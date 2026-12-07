@@ -53,8 +53,8 @@ async function buildOne(job, name, sys, n, e, { clang, gcc }) {
     // (this computer's arm-none-eabi-gcc for a trusted project, as Build; else clang-arm in WebAssembly)
     const native = trusted ? await S.stm32Gcc(gcc).catch(err => err) : null;
     if (native && !(native instanceof Error)) return S.compileStm32Node(job, name, sys, n, native);
-    if (!clang && !await S.clangInstalled()) throw native instanceof Error ? native : new Error(untrustedMessage(name, 'arm-none-eabi-gcc', sys.pj));
-    return S.compileStm32NodeClang(job, name, sys, n, clang ?? S.clangHere);
+    // (clang-arm installed, or downloaded by its first use, #7817)
+    return S.compileStm32NodeClang(job, name, sys, n, clang ?? undefined);
   }
   if (e.build === 'pic24-asm' || e.build === 'xc16') {
     const { compilePic24, detectXc16 } = await import('./xc16-compile.js');

@@ -79,7 +79,7 @@ test('#6647 new_project with a Blue Pill; new_source\'s C and assembly for an ST
   assert.match(await P.readFile('bp1', 'bluepill/fast.s'), /^@ fast\.s: an assembly source of the program \(GNU as, Thumb\)\.[\s\S]*\.syntax unified[\s\S]*add1:\n {4}adds r0, r0, #1\n {4}bx lr\n$/);
 });
 
-test('#6647 run_process firmware: this computer\'s arm-none-eabi-gcc builds it, or its absence is said', async () => {
+test('#6647 #7817 run_process firmware: this computer\'s arm-none-eabi-gcc builds it, else clang-arm in WebAssembly', async () => {
   await ok('new_project', { name: 'bp2', board: 'bluepill' });
   await P.trustProject('bp2');
   const { detectArmGcc } = await import('../server/zynq-ps-compile.js');
@@ -89,7 +89,11 @@ test('#6647 run_process firmware: this computer\'s arm-none-eabi-gcc builds it, 
     assert.equal(b.isError, false, b.text);
     assert.ok(lines(b.text).some(l => l === 'System node bluepill: its firmware bluepill/build/bluepill.hex, 528 byte(s) of flash.' || /^System node bluepill: its firmware bluepill\/build\/bluepill\.hex, \d+ byte\(s\) of flash\.$/.test(l)), b.text);
   } else {
-    assert.equal(b.isError, true);
-    assert.match(b.text, /^run_process: Build: an STM32 node's Build needs arm-none-eabi-gcc on this computer \(the Arm GNU Toolchain\): arm-none-eabi-gcc not found/);
+    // (no arm-none-eabi-gcc here: clang and lld in WebAssembly, the package installed in a development checkout, #7817)
+    assert.equal(b.isError, false, b.text);
+    assert.ok(lines(b.text).includes('System node bluepill: its program (1 C and assembly file(s) of bluepill/) for the STM32F103C8 (Blue Pill), by clang and lld in WebAssembly on this computer.'), b.text);
+    assert.ok(lines(b.text).some(l => /^System node bluepill: its firmware bluepill\/build\/bluepill\.hex, \d+ byte\(s\) of flash\.$/.test(l)), b.text);
+    assert.equal(lines(b.text).at(-1), 'Process "firmware" of <node bluepill> completed successfully (clang and lld in WebAssembly).');
+    assert.deepEqual(lines(b.text).filter(l => /^(WARNING|ERROR)/.test(l)), []);
   }
 });

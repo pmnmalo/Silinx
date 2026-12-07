@@ -6,8 +6,8 @@
 // image written as the node's firmware <id>/<id>.hex (a project's files are text), the ELF kept for its debugger
 // (build/nodes/<id>/firmware.elf.b64, as an Arduino's), the compiler's errors and warnings by the project's file and line,
 // its memory report. With no arm-none-eabi-gcc here, or for a project not trusted, by clang and ld.lld in WebAssembly
-// (@silinx/clang-arm in Node, in its sandbox: core/stm32-node-build.js, as the browser edition builds it), when installed
-// (#7787: an example's firmware built before it runs).
+// (@silinx/clang-arm in Node, in its sandbox: core/stm32-node-build.js, as the browser edition builds it), installed or
+// downloaded by its first use (#7817, server/clang-arm.js; #7787: an example's firmware built before it runs).
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
@@ -21,12 +21,14 @@ import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { writeMemoryReport } from './mcu-memory.js';
 import { listedCode } from '../core/listed-code.js';
 import { buildStm32Node } from '../core/stm32-node-build.js';
+import { clangArm } from './clang-arm.js';
 
 const decoder = new TextDecoder();
 
-/** @silinx/clang-arm's commands as core/stm32-clang.js's runner: { tree, output, ok } (Try it's too, server/stm32-try.js). */
-export async function clangHere(tool, args, tree) {
-  const { commands } = await import('@silinx/clang-arm');
+/** @silinx/clang-arm's commands as core/stm32-clang.js's runner: { tree, output, ok }; log(line) says its download (#7817;
+ *  `opts`: server/clang-arm.js clangArm's, a test's). */
+export const clangRunner = (log = () => {}, opts = {}) => async (tool, args, tree) => {
+  const { commands } = await clangArm({ log, ...opts });
   let output = '';
   const o = { stdout: b => { if (b) output += decoder.decode(b); }, stderr: b => { if (b) output += decoder.decode(b); } };
   try {
@@ -34,10 +36,9 @@ export async function clangHere(tool, args, tree) {
   } catch (e) {
     return { tree, output: `${output}${e.code === undefined ? e.message : ''}`, ok: false };
   }
-}
-
-/** Whether @silinx/clang-arm is installed here (a development checkout's; the release zip leaves it out, a devDependency). */
-export const clangInstalled = () => import('@silinx/clang-arm').then(() => true, () => false);
+};
+/** The runner with no download said (Try it's, server/stm32-try.js). */
+export const clangHere = clangRunner();
 
 /** arm-none-eabi-gcc on this computer for an STM32's build (`detect`: detectArmGcc, a test's): its detection, or an Error
  *  that says what is missing. */
@@ -79,7 +80,7 @@ export async function compileStm32Node(job, name, sys, node, gcc) {
 
 /** The node `node` of the project `name` (its System `sys`: { files, preferred }) built by clang and ld.lld in WebAssembly
  *  (`run`: clangHere, a test's), as compileStm32Node builds it by gcc (#7787): compileOne's result. */
-export async function compileStm32NodeClang(job, name, sys, node, run = clangHere) {
+export async function compileStm32NodeClang(job, name, sys, node, run = clangRunner((l) => job.log(l))) {
   const prog = nodeStm32(node, sys.files);
   if (prog.error) throw new Error(prog.error);
   const listed = await listedCode(node, sys.files, (f) => P.readFile(name, f), sys.preferred);

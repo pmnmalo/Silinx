@@ -240,10 +240,10 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const stms = chosen.filter(isStm32), pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n) && !isStm32(n) && !isMsp430(n) && !isMicrobitNode(n));
   // (an MSP430's C by msp430-elf-gcc in WebAssembly, #6648: server/msp430-node-build.js)
   const M = chosen.some(isMsp430) ? await import('./msp430-node-build.js') : null;
-  // (an STM32's C by this computer's arm-none-eabi-gcc, #6647: server/stm32-node-build.js)
+  // (an STM32's C by this computer's arm-none-eabi-gcc, #6647: server/stm32-node-build.js; with none, by clang-arm in
+  // WebAssembly, installed or downloaded by its first use, #7817)
   const S = stms.length ? await import('./stm32-node-build.js') : null;
-  let gcc = null;
-  if (S) { try { gcc = await S.stm32Gcc(); } catch (e) { throw new P.HttpError(400, `Build: ${e.message}`); } }
+  const gcc = S ? await S.stm32Gcc().catch(() => null) : null;
   // (a sketch's compiler: Silinx's avr-gcc, or the arduino-cli config.json names, #5934; an assembly program Silinx's assembler, #5933)
   const tool = avrs.some(n => !nodeAssembly(n, sys.files)) ? await sketchCompiler() : null;
   if (tool && !tool.available) throw new P.HttpError(400, `Build needs arduino-cli on the local server: ${tool.reason}`);
@@ -259,13 +259,13 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const job = createJob('firmware', async j => {
     const failed = [], made = [];
     for (const n of chosen) {
-      try { made.push(isMicrobitNode(n) ? await pythonOne(j, name, sys, n) : isMsp430(n) ? await M.compileMsp430Node(j, name, sys, n) : isStm32(n) ? await S.compileStm32Node(j, name, sys, n, gcc) : isPic24(n) ? await X.compilePic24(j, name, sys, n, xc16) : await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null)); }
+      try { made.push(isMicrobitNode(n) ? await pythonOne(j, name, sys, n) : isMsp430(n) ? await M.compileMsp430Node(j, name, sys, n) : isStm32(n) ? await (gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n)) : isPic24(n) ? await X.compilePic24(j, name, sys, n, xc16) : await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null)); }
       catch (e) { if (e?.name === 'JobCancelled') throw e; failed.push(n.id); j.log(`ERROR: System node ${n.id}: ${e.message}`); }
     }
     await setMadeFirmwares(j, name, sys, made);
     if (failed.length) throw new Error(`the System node(s) ${failed.join(', ')} failed`);
     return { nodes: made };
-  }, { meta: { project: name, node, toolchain: !stms.length && !pics.length && !avrs.length && M ? 'msp430-gcc' : stms.length && !pics.length && !avrs.length ? 'arm-gcc' : !pics.length ? (!tool ? 'avr-asm' : tool.kind === 'avr-gcc' ? 'avr-gcc' : 'arduino') : !avrs.length ? (xc16 ? 'xc16' : 'pic24-asm') : 'arduino+xc16' } });
+  }, { meta: { project: name, node, toolchain: !stms.length && !pics.length && !avrs.length && M ? 'msp430-gcc' : stms.length && !pics.length && !avrs.length ? (gcc ? 'arm-gcc' : 'clang-arm') : !pics.length ? (!tool ? 'avr-asm' : tool.kind === 'avr-gcc' ? 'avr-gcc' : 'arduino') : !avrs.length ? (xc16 ? 'xc16' : 'pic24-asm') : 'arduino+xc16' } });
   running.set(key, job.id);
   return job;
 }
