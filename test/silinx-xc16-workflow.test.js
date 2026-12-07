@@ -57,5 +57,5 @@ test('#7812 the build script\'s pinned sources: each one declared, its value rea
   // the patches applied, each one (06 and 08 to the binutils, the others to gcc); 02 (a native arm64 host's) not among them
   assert.deepEqual(fs.readdirSync(path.join(ROOT, 'packages/silinx-xc16/build/patches')).sort(), ['01-pic30-64bit-hwint.patch', '03-insn-gen-fn-not-variadic.patch',
     '04-libcpp-pic30-64bit-hwint.patch', '05-hwi-printf-formats.patch', '06-gas-file-directive-handler.patch', '07-free-edition-levels.patch',
-    '08-gas-dwarf2-phantom-bytes-declared.patch']);
+    '08-gas-dwarf2-phantom-bytes-declared.patch', '09-expr-by-pieces-not-variadic.patch']);
 });
