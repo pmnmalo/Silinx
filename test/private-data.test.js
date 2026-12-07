@@ -550,3 +550,26 @@ test('#6918 the workflows scan what they publish before uploading it, and a pull
   // (in the plan, which related-tests needs: a finding fails the required check)
   assert.ok(pr.indexOf('--commits') > pr.indexOf('\n  plan:\n') && pr.indexOf('--commits') < pr.indexOf('\n  tests:\n'));
 });
+
+test('#7805 regression: the site\'s copy of the ESP32\'s JSPI build passes (Emscripten\'s home folder, web_user), nothing else allowed by it', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-7805-'));
+  try {
+    const home = ['', 'home', 'web_user'].join('/'), other = ['', 'home', 'carol'].join('/');
+    const jspi = path.join(dir, 'site', 'dev', 'assets', 'vendor', 'micropython-jspi', 'micropython-wasm-v1.29.0-1');
+    fs.mkdirSync(jspi, { recursive: true });
+    // (Emscripten's module as it sets its file system's home: the build's line)
+    fs.writeFileSync(path.join(jspi, 'micropython.mjs'), `FS.mkdir("${home}");\nENV.HOME = "${home}";\n`);
+    // (the same folder elsewhere, another user's in the build: found)
+    fs.writeFileSync(path.join(jspi, 'micropython.js'), `const h = "${home}";\n`);
+    fs.writeFileSync(path.join(dir, 'site', 'x.mjs'), `const h = "${home}";\n`);
+    const s = dir.split(path.sep).join('/');
+    assert.deepEqual(scanFiles([path.join(dir, 'site')]).map((x) => `${x.file.slice(s.length + 1)}:${x.line}: ${x.text}`),
+      [`site/dev/assets/vendor/micropython-jspi/micropython-wasm-v1.29.0-1/micropython.js:1: ${home}`, `site/x.mjs:1: ${home}`]);
+    fs.writeFileSync(path.join(jspi, 'micropython.mjs'), `ENV.HOME = "${other}";\n`);
+    assert.deepEqual(scanFiles([path.join(jspi, 'micropython.mjs')]).map((x) => x.text), [other]);
+    // (the release's site: its assets at the root)
+    assert.deepEqual(scanText(`site/assets/vendor/micropython-jspi/micropython-wasm-v1.29.0-1/micropython.mjs`, `ENV.HOME = "${home}";\n`), []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
