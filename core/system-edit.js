@@ -47,7 +47,7 @@ const reaching = (sys, node, iface = null) => sys.links.filter(l => [l.a, l.b].s
  * with its UART (`serial`), a circuit (#5215) with its circuit (a .circ.json of the project; no interface: its boards'
  * pins are its links). Returns { system, id } or { error }.
  */
-export function addNode(sys, { kind, id = null, board = null, module = null, circuit = null, lang = null, runtime = null, x = 0, y = 0 } = {}) {
+export function addNode(sys, { kind, id = null, board = null, chip = null, module = null, circuit = null, lang = null, runtime = null, x = 0, y = 0 } = {}) {
   if (!NODE_KINDS.includes(kind)) return { error: `no node kind '${kind}': ${NODE_KINDS.join(', ')}` };
   if (lang != null && langError(kind, lang)) return { error: langError(kind, lang) };
   const out = copy(sys);
@@ -56,7 +56,7 @@ export function addNode(sys, { kind, id = null, board = null, module = null, cir
   const bad = idError(out, nid) ?? reservedNameError(nid);
   if (bad) return { error: bad };
   let n;
-  if (kind === 'fpga') n = { id: nid, kind, module, board: board ?? 'basys2', interfaces: [] };   // (its pins in its constraints file, #5581)
+  if (kind === 'fpga') n = { id: nid, kind, module, ...(chip ? { chip } : { board: board ?? 'basys2' }), interfaces: [] };   // (its pins in its constraints file, #5581; a bare chip's none, #7658)
   else if (kind === 'mcu') {
     const b = mcuBoard(board ?? 'arduino-uno');
     if (!b) return { error: `no microcontroller board '${board}': ${MCU_BOARDS.map(m => m.id).join(', ')}` };

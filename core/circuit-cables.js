@@ -151,7 +151,7 @@ const NODE_BASE = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'esp32-devkitc
  */
 export function placeBoard(m, sys, partId, { defOf, addNode, freeId, bench = null }) {
   const p = (m.parts ?? []).find((x) => lc(x.id) === lc(partId)), d = p && defOf(p.type);
-  if (!p || (d?.kind !== 'board' && d?.kind !== 'node')) return null;
+  if (!p || (d?.kind !== 'board' && d?.kind !== 'node' && d?.kind !== 'chip')) return null;
   const named = sys.nodes.find((n) => lc(n.id) === lc(p.label || p.id));
   // (a Terminal or an MQTT broker, #6433: a node of its kind, its id the label's when free, else term or broker)
   if (d.kind === 'node') {
@@ -161,11 +161,13 @@ export function placeBoard(m, sys, partId, { defOf, addNode, freeId, bench = nul
     if (r.error) return r;
     return { model: { ...m, parts: m.parts.map((q) => (q === p ? { ...q, label: r.id } : q)) }, system: r.system, id: r.id };
   }
-  if (named && named.board === d.board) return null;
-  const mcu = !!mcuBoard(d.board), want = p.label && !named ? p.label : NODE_BASE[d.board] ?? (mcu ? 'mcu' : 'fpga');
+  // (a bare chip, #7658: an FPGA's node, named after its part, xc3s250e)
+  const chip = d.kind === 'chip' ? String(p.type).replace(/^chip:/, '') : null;
+  if (named && (chip ? named.chip === chip : named.board === d.board)) return null;
+  const mcu = !chip && !!mcuBoard(d.board), want = p.label && !named ? p.label : chip ? String(d.device).toLowerCase().replace(/[^a-z0-9_]/g, '_') : NODE_BASE[d.board] ?? (mcu ? 'mcu' : 'fpga');
   // (beside the System's other nodes in its diagram)
   const x = Math.max(-300, ...sys.nodes.map((n) => n.x ?? 0)) + 300;
-  const r = addNode(sys, { kind: mcu ? 'mcu' : 'fpga', board: d.board, id: freeId(sys, want), x, y: 0 });
+  const r = addNode(sys, { kind: mcu ? 'mcu' : 'fpga', ...(chip ? { chip } : { board: d.board }), id: freeId(sys, want), x, y: 0 });
   if (r.error) return r;
   // (the circuit node `bench` holding it: the System's bench, run with its boards)
   const system = bench ? { ...r.system, nodes: r.system.nodes.map((n) => (lc(n.id) === lc(bench) ? { ...n, bench: true } : n)) } : r.system;

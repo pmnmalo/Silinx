@@ -20,10 +20,14 @@ import { qualifierOf } from '/core/circuit-inside-blocks.js';
 import { attachSymbolTip, hideSymbolTip, TIP_W, TIP_H } from './symbol-tip.js';
 import { systemsOn } from '/core/build-channel.js';
 import { hasLibraryParts } from './part-library-key.js';
+import { CHIP_TYPES } from '/core/chip-parts.js';
 
+const CHIPS = 'Chips';
 const GROUPS = [['Breadboards', ['breadboard-half', 'breadboard-full']], ['Power', ['supply', 'pull-up', 'pull-down']],
   // (the boards, #5215: an Arduino, an FPGA board, with their real pins)
   ['Boards', PART_ORDER.filter((t) => PARTS[t].kind === 'board')],
+  // (the bare chips, #7658: every device the toolchains support, each package; a device of its own placed, as a board)
+  [CHIPS, CHIP_TYPES],
   // (a System's instruments, #6433: a Terminal, an MQTT broker, each a node)
   ['Instruments', PART_ORDER.filter((t) => PARTS[t].kind === 'node')],
   // (the shields, #6321: placed on a board, its header's pins theirs)
@@ -225,7 +229,7 @@ const PKG_HOW = { table: 'by its truth table', fsm: 'by its state machine', hdl:
 // a row's name and tip: a library part's, or a project's KiCad part's (its part number and what it does, #4281)
 function rowOf(t) {
   const d = partDef(t), k = d.kicad;
-  if (!k) return { name: d.chip ? `${t} ${d.title}` : d.title, tip: `${d.title}: click it, then the drawing (Esc: done)`, noI18n: false };
+  if (!k) return { name: d.chip ? `${t} ${d.title}` : d.title, tip: `${d.title}: click it, then the drawing (Esc: done)`, noI18n: d.kind === 'chip' };   // (a chip's name its part's and package's, #7658)
   // (a module of the project, #6839: its name, its file)
   // (a schematic's palette block by its symbol, its module the one placed; a level of its composition, #7052)
   if (d.palette) return { name: k.value, noI18n: true, tip: `${k.value}, the palette's symbol, the project's module ${d.palette.module}: click it, then the drawing (Esc: done)` };
@@ -263,7 +267,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); e.target.replaceWith(preview(e.target.dataset.part)); }
   }, { root: list, rootMargin: '400px 0px' });
   const thumbnail = (t) => {
-    if (!near || !['board', 'node'].includes(partDef(t).kind)) return preview(t);
+    if (!near || !['board', 'node', 'chip'].includes(partDef(t).kind)) return preview(t);   // (a chip's too, #7658)
     return sv('svg', { class: 'circ-pv circ-pv-wait', viewBox: `0 0 ${W} ${H}`, width: W, height: H, 'data-part': t });
   };
   // (a project's KiCad parts, #4281: its parts/ folder's libraries)
@@ -302,7 +306,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     row.addEventListener('contextmenu', (e) => pkgMenu(e, items));
     return h('div', { class: 'circ-pkg-row' }, row, more);
   };
-  const folded = new Set([CAT, ...(foldedAtFirst ?? [])]);   // (the catalogue folded at first: its parts found by a search, or opened, #4305)
+  const folded = new Set([CAT, CHIPS, ...(foldedAtFirst ?? [])]);   // (the chips, 277, folded at first too, #7658)   // (the catalogue folded at first: its parts found by a search, or opened, #4305)
   search.addEventListener('input', () => renderParts());
   // (the functions in the interface's language, #4495)
   const off = onLanguageChange(() => { if (!root.isConnected) off(); else renderParts(); });
@@ -334,7 +338,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     for (const [title, types] of [...(mods.length ? [[MODULES, mods]] : []), ...GROUPS, ...(mine.length ? [['KiCad parts (project)', mine]] : []), ...(pkgs.length || pkgTools ? [[MINE, pkgs]] : [])]) {
       // (the boards, #5215: the Systems', not in a release yet, #5202; a System's instruments those its profile allows, #5910,
       // #6477: an Embedded / SoC project's none; the boards, shields and instruments its mode allows, #6590)
-      const its = types.filter((t) => !['board', 'node'].includes(partDef(t).kind) || systemsOn()).filter((t) => partDef(t).kind !== 'node' || nodeAllowed(partDef(t).node))
+      const its = types.filter((t) => !['board', 'node', 'chip'].includes(partDef(t).kind) || systemsOn()).filter((t) => partDef(t).kind !== 'node' || nodeAllowed(partDef(t).node))
         .filter((t) => !MODAL.includes(t) || partAllowed(t))
         .filter((t) => !q || foldText(`${t} ${partDef(t).title} ${tr(partDef(t).title)} ${partDef(t).chip || ''} ${partDef(t).kicad?.value || ''} ${partDef(t).kicad?.description || ''} ${partDef(t).kicad ? functionTextOf(kicadFunction(partDef(t))) : ''}`).includes(q));
       if (!its.length && title !== MINE) continue;
