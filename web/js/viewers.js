@@ -397,8 +397,9 @@ const enginePref = () => { try { return localStorage.getItem(prefKey(ENGINE_KEY)
 const setEnginePref = (e) => { try { localStorage.setItem(prefKey(ENGINE_KEY), e); } catch { /* ignore */ } };
 // the design as the emulator runs it: its sources and its pins (#1401)
 const designNow = () => JSON.stringify([designState.sources.filter(s => s.lang === 'vhdl' || s.lang === 'verilog').map(s => [s.path, s.text]), filesState.ucfText || '']);
-// `quiet`: run again on a change of the design (#1401), behind the document in front, no dialog
-export async function openEmulator(mod, { scale, model = null, engine = null, quiet = false } = {}) {
+// `quiet`: run again on a change of the design (#1401), behind the document in front, no dialog; `as`: its title's process
+// ('Try it': a device's Try it, #7785)
+export async function openEmulator(mod, { scale, model = null, engine = null, quiet = false, as = 'Board Emulator' } = {}) {
   await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   if (!mod) { logInfo('Select the top module first'); return; }
   if (!await saveAll()) return;
@@ -462,7 +463,7 @@ export async function openEmulator(mod, { scale, model = null, engine = null, qu
   if (old) await closeDoc(old);
   const ran = designNow();
   openDoc({
-    id, title: `Board Emulator (${mod}${model ? `, ${SIM_MODEL_NAMES[model]}` : ''})`, icon: 'board', reopen: `emulator:${mod}${model ? `@${model}` : ''}`, background: quiet,
+    id, title: `${as} (${mod}${model ? `, ${SIM_MODEL_NAMES[model]}` : ''})`, icon: 'board', reopen: `emulator:${mod}${model ? `@${model}` : ''}`, background: quiet,
     create(el, doc) {
       let closed = false;
       const wait = document.createElement('div');
@@ -478,10 +479,10 @@ export async function openEmulator(mod, { scale, model = null, engine = null, qu
         let headed = false;   // (its first line written)
         const onNote = (text, kind = '') => (headed ? uiLog(`Board Emulator: ${text}`, kind, EMU) : notes.push([text, kind]));
         const view = mountEmulator(el, { onNote, design: r.design, board: withHeaderModules(board, r.design.top.ports, assignments), assignments, title: `${mod}${model ? ` — ${SIM_MODEL_NAMES[model]} netlist` : ''}`, files,
-          timing: { gens, scale: r.scale, onChange: (k) => setTimeout(() => openEmulator(mod, { scale: k, model, engine }), 0) },
+          timing: { gens, scale: r.scale, onChange: (k) => setTimeout(() => openEmulator(mod, { scale: k, model, engine, as }), 0) },
           model: { current: model, available: models, names: SIM_MODEL_NAMES,
-            onChange: (m) => setTimeout(() => openEmulator(mod, { model: m || null, engine }), 0) },
-          engine: { netlist: r.netlist, reason: r.reason, auto: chosen.auto, onChange: (e) => { setEnginePref(e); setTimeout(() => openEmulator(mod, { model, engine: e }), 0); } },
+            onChange: (m) => setTimeout(() => openEmulator(mod, { model: m || null, engine, as }), 0) },
+          engine: { netlist: r.netlist, reason: r.reason, auto: chosen.auto, onChange: (e) => { setEnginePref(e); setTimeout(() => openEmulator(mod, { model, engine: e, as }), 0); } },
           // (its Watch and its scope as the project keeps them, #6812)
           view: { module: mod, project: () => S.project, setProject: (pj) => { S.project = pj; saveProjectJson(); } } });
         doc.view = view;
@@ -500,7 +501,7 @@ export async function openEmulator(mod, { scale, model = null, engine = null, qu
           if (closed) return;
           await loadUcfText();
           if (closed || designNow() === ran) return;
-          if (!model) { openEmulator(mod, { scale: doc.scale, model, engine, quiet: true }); return; }
+          if (!model) { openEmulator(mod, { scale: doc.scale, model, engine, quiet: true, as }); return; }
           if (!said) { said = true; uiLog(`Board Emulator: the design changed — the ${SIM_MODEL_NAMES[model]} netlist emulated is the one before; emulate it again to update it.`, 'warn', EMU); }
         }, 800);
       };

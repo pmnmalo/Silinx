@@ -196,7 +196,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(FPGA|Microcontroller|Serial terminal|Circuit) ([A-Za-z]\w*)$/, (m, k, id) => `${{ FPGA: 'FPGA', Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k]} ${id}`],
   [/^Link ([A-Za-z]\w*)$/, 'Ligação $1'], [/^Waves \((.+)\)$/, 'Ondas ($1)'],
   [/^(Emulate Bench|Simulate Bench|(?:Emulate|Simulate) Node \S+): compiling…$/, (m, w) => `${/ Node /.test(w) ? w.replace(/^(Emulate|Simulate) Node /, (x, v) => `${v === 'Emulate' ? 'Emular' : 'Simular'} o Nó `) : t(w)}: a compilar…`],   // (its console line, #6256)
-  [/^Emulate \((.+)\)$/, 'Emular ($1)'], [/^Simulate \((.+)\)$/, 'Simular ($1)'], [/^1\/(\d+) of real time$/, '1/$1 do tempo real'],
+  [/^Emulate \((.+)\)$/, 'Emular ($1)'], [/^Try it \((.+)\)$/, 'Experimentar ($1)'], [/^Simulate \((.+)\)$/, 'Simular ($1)'], [/^1\/(\d+) of real time$/, '1/$1 do tempo real'],
   [/^(\S+): (Behavioral \(RTL\)|Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)$/, (m, n, x) => `${n}: ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[x]}`],
   // (the System's run's time, its Simulation Properties', #5581)
   [/^Run (\d+) ms$/, 'Correr $1 ms'], [/^Run the bench for (\d+) ms$/, 'Correr a bancada durante $1 ms'], [/^New: (\S+)$/, 'Novo: $1'],

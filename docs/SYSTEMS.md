@@ -1024,6 +1024,12 @@ there or for 1 000 000 cycles: its cycles (the RET's or RETURN's in), the regist
 memory it changed (its stack's left out; by its `.dseg` / `.bss` label), the board's pins it changed. The MCP's
 `try_routine` (the `verify` set; the `system` set before #6590) does the same.
 
+**A device's Try it** (#7785, `web/js/device-try.js`): a device's row's Try it (its menu, and the Processes of a bench's
+device, an FPGA's models under it) runs the device on its board, as Emulate Node did: the bench's emulator with the node
+alone (a processor board's with its bench, `withShield`), titled Try it; a single device project's device, its top on
+the Board Emulator's view. What follows (`nodeTry`) is a circuit node's Try it now, and the MCP's `try_routine` `node`
+until the MCP's `try_it` replaces it.
+
 **Try it a node from the bench** (#6651, #6541's "On the bench", `core/node-try.js`, `web/js/node-try-ui.js`): a node's
 row in the Design pane has Try it among its processes (before Simulate Node and Emulate Node; its board part's
 Properties no Try it button since #7594). `nodeTry` picks the file: a processor's

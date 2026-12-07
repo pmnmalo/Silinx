@@ -70,6 +70,11 @@ export const MESSAGES_PT_PATTERNS = [
   [/^'(.+)' cannot be shown as an ASM chart: ([\s\S]*)$/, (m, n, e) => `'${n}' não pode ser representado como fluxograma ASM: ${tr(e)}`],
   // (an editor's message, #4747: the command's name, then its error)
   [/^Try it: node (\S+): (\S+)$/, 'Experimentar: nó $1: $2'],   // (a bench node's Try it, #6651: web/js/node-try-ui.js)
+  // (a device's Try it, #7785: web/js/device-try.js)
+  [/^Try it: (\S+) on its board$/, 'Experimentar: $1 na sua placa'],
+  [/^Try it: (\S+) on its board, its (.+) model$/, (m, d, x) => `Experimentar: ${d} na sua placa, o seu modelo ${tr(x)}`],
+  [/^Try it: (\S+): a (\S+) has no Try it of its own \(its circuit's\)$/, 'Experimentar: $1: um $2 não tem Experimentar próprio (é o do seu circuito)'],
+  [/^Try it: ([A-Za-z]\w*(?:, [A-Za-z]\w*)*): ([\s\S]+)$/, (m, ids, e) => `Experimentar: ${ids}: ${tr(e)}`],   // (its devices' messages)
   [/^(Save PNG|Try it): ([\s\S]*)$/, (m, w, e) => `${tr(w)}: ${tr(e)}`],
   [/^Cannot save the stimuli: ([\s\S]*)$/, (m, e) => `Não foi possível guardar os estímulos: ${tr(e)}`],
   // (iMPACT's and Program's jobs, web/js/impact.js, program-open.js)

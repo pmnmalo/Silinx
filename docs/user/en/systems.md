@@ -245,13 +245,15 @@ Simulate runs it, but for what would run the program rather than set it up (its 
 or the exception it raised, what it printed, the global variables and the pins it changed, its time in µs. One that does
 not return is stopped after 50 ms of the board's time.
 
-### Try it a node from the bench
+### Try it a device
 
-Each node of the bench can be tried alone: **Try it** in the Processes of its row in the Design pane, or the **Try it**
-button of its board part's Properties in the Circuit editor. A processor's program opens in the code editor with its Try
-it panel (its MicroPython file, its assembly program, its sketch's main .ino); an FPGA node's top module, when it is a
-drawing (a schematic, a state diagram, a Petri net, an ASM chart, a circuit), opens with its live simulation. An HDL top
-module has no Try it: **Simulate Node** runs it. The AI assistant does the same with `try_routine`'s `node`.
+**Try it** runs whatever it is started on. A device's Try it, in its row's menu in the Design pane (and in the Processes
+of its row), runs the device on its board, as Emulate did: an FPGA's top module on its board, a microcontroller's
+program on its board with its bench. Its tab is titled Try it. An FPGA's Try it has its models under it in the
+Processes: **Behavioral Model (RTL)** and those its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map,
+Post-Place & Route), each made first when it is not made yet. A single device project's device has the same Try it in
+its row's menu. A program's routine or function is tried in its code editor, by the editor's own **Try it** (above); a
+drawing by its editor's.
 
 ## Simulate: a stimulus and its assertions
 

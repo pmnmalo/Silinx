@@ -26,7 +26,7 @@ export function circuitsOf(sys) {
 }
 
 // (its tab: the System's name, the node alone's, its model when it runs on one: #5612)
-const docTitle = (sys, nodes, models) => (nodes?.length === 1 ? `Emulate (${sys.name}: ${nodes[0]}${models?.[nodes[0]] ? `, ${MODEL_NAMES[models[nodes[0]]]}` : ''})` : `Emulate (${sys.name})`);
+const docTitle = (sys, nodes, models, as = 'Emulate') => (nodes?.length === 1 ? `${as} (${sys.name}: ${nodes[0]}${models?.[nodes[0]] ? `, ${MODEL_NAMES[models[nodes[0]]]}` : ''})` : `${as} (${sys.name})`);
 
 // the FPGA nodes' models that run (`models`: { id: model }), each read from its node's build ({ id: { path, lang, text } });
 // one not made yet made first by its node's flow (#5612, as Generate and Emulate does), or null (one could not be)
@@ -53,8 +53,8 @@ async function modelNetlists(sys, models, name) {
 }
 
 /** The System of `path` emulated (`model()`: the System to run; else as saved); `nodes`: the ids of the
- *  nodes that run (null: every node). */
-export async function openSystemEmulator(path, model = null, { nodes = null, models = null } = {}) {
+ *  nodes that run (null: every node); `as`: its title's process ('Try it': a device's Try it, #7785). */
+export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Emulate' } = {}) {
   if (!systemsOn()) { logError(`cannot emulate ${path}: ${SYSTEMS_OFF}`); return; }
   const id = `sysemu:${path}`;
   const pj = S.project.name;
@@ -69,16 +69,18 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
     if (!isSystemFile(path)) sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(JSON.parse(text)) }, { isBoard: t => isNodePart(partDef(t)) });
   }
   const cut = runningSystem(sys, nodes, { circuits: circuitsOf(sys) });
-  if (cut.error) { logError(`${runName('Emulate', nodes)}: ${cut.error}`); return; }
-  for (const w of cut.warnings) uiLog(`WARNING: ${runName('Emulate', nodes)}: ${w}`, 'warn');
+  // (its messages' name: Emulate Bench's, Emulate Node's; a device's Try it's, its nodes', #7785)
+  const said = as === 'Emulate' ? runName('Emulate', nodes) : `${as}: ${nodes?.join(', ') ?? sys.name}`;
+  if (cut.error) { logError(`${said}: ${cut.error}`); return; }
+  for (const w of cut.warnings) uiLog(`WARNING: ${said}: ${w}`, 'warn');
   // (its FPGA nodes' models: those asked for, else the Emulation Properties'; each read, made first if need be, #5612)
   const mods = Object.fromEntries(Object.entries(models ?? emulateModelsOf(S.project, sys)).filter(([id]) => cut.system.nodes.some(n => n.id === id)));
-  const nets = await modelNetlists(sys, mods, runName('Emulate', nodes));
+  const nets = await modelNetlists(sys, mods, said);
   if (!nets) return;
   const open = findDoc(id);
   if (open) {
     open.run = { model, sys, nodes, mods, nets };
-    open.title = docTitle(sys, nodes, mods);
+    open.title = docTitle(sys, nodes, mods, as);
     const label = open.tab?.querySelector('.tlabel');
     if (label) label.textContent = open.title;
     open.emulator?.restart();
@@ -87,7 +89,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
   const [{ mountSystemEmulator }, { prepareHere }] = await Promise.all([import('./system-emu-view.js'), import('./system-open.js')]);
   if (S.project?.name !== pj) return;   // another project opened meanwhile (#1231)
   openDoc({
-    id, title: docTitle(sys, nodes, mods), icon: 'system',
+    id, title: docTitle(sys, nodes, mods, as), icon: 'system',
     create(el, d) {
       d.run = { model, sys, nodes, mods, nets };
       // (the System as it is now, cut to the nodes that run)
