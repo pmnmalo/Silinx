@@ -244,10 +244,10 @@ test('validation: names and reading combinational outputs', () => {
     ['error', "Output 'red' clashes with input 'red'"],
     ['error', "Decision 'car && green': output 'green' is combinational and cannot be read (mark it 'registered' to use its value)"],
   ]);
-  assert.deepEqual(validate({ nodes: [] }).map((x) => [x.severity, x.message]), [
-    ['error', 'The chart has no states'],
-    ['error', 'No initial (reset) state selected'],
-  ]);
+  // (an empty chart: a warning, its module made all the same, #7839; boxes but no state: errors)
+  assert.deepEqual(validate({ nodes: [] }).map((x) => [x.severity, x.message]), [['warning', 'The chart has no states']]);
+  assert.deepEqual(validate({ inputs: [{ name: 'go', width: 1 }], nodes: [{ id: 'd1', type: 'decision', cond: 'go', x: 0, y: 0 }] })
+    .filter((x) => x.severity === 'error').map((x) => x.message).slice(0, 2), ['The chart has no states', 'No initial (reset) state selected']);
 });
 
 test('vector expressions translate to numeric_std in VHDL', () => {

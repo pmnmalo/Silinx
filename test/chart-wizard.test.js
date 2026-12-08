@@ -43,7 +43,8 @@ test('#2082 fsmFromSpec: the errors of the states left to the diagram\'s validat
     ["Two states are named 'a' (letter case does not count)"]);
   const empty = fsmFromSpec({ name: 'f', lang: 'vhdl', ports, states: [] });
   assert.equal(empty.initial, '');
-  assert.match(validateFsm(empty).find((d) => d.severity === 'error').message, /no states/);
+  // (a warning since #7839: its module made all the same)
+  assert.deepEqual(validateFsm(empty).filter((d) => /no states/.test(d.message)).map((d) => d.severity), ['warning']);
 });
 
 test('#2082 asmFromSpec: a state box per state, top to bottom, each followed by the next and the last by the first', () => {

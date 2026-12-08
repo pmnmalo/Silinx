@@ -211,10 +211,14 @@ test('related_view: a state diagram\'s schematic, its gate-level implementation 
 test('related_view refuses: an ASM chart that is not a plain state machine, a state diagram with errors, the wrong kind of source, a file not there', async () => {
   await call('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   await fails({ project: 'b', path: 'basys2/src/speed_ctrl.asm.json', view: 'fsm' }, 'speed_ctrl.asm.json cannot be shown as a state diagram: it is not a plain state machine: it has internal registers (cnt_f, deb_f, cnt_s, deb_s, level, ticks); it has generics/parameters (DEBOUNCE); it has registered outputs (step); it synchronises inputs; it has logic that runs on every cycle besides the states');
+  // (a diagram with errors refused; an empty one, no error since #7839, an empty chart)
+  await call('write_file', { project: 'b', path: 'basys2/src/twice.fsm.json', text: JSON.stringify({ name: 'twice', states: [{ id: 's1', name: 'A', x: 0, y: 0, outputs: {} }, { id: 's2', name: 'a', x: 200, y: 0, outputs: {} }], transitions: [], inputs: [], outputs: [], initial: 's1' }) });
+  const r = await call('related_view', { project: 'b', path: 'basys2/src/twice.fsm.json', view: 'asm' });
+  assert.deepEqual([r.isError, r.text], [true, "related_view: the ASM chart of twice.fsm.json: Two states are named 'a' (letter case does not count)"]);
   await call('write_file', { project: 'b', path: 'basys2/src/empty.fsm.json', text: JSON.stringify({ name: 'empty', states: [], transitions: [], inputs: [], outputs: [] }) });
-  const r = await call('related_view', { project: 'b', path: 'basys2/src/empty.fsm.json', view: 'asm' });
-  assert.equal(r.isError, true);
-  assert.match(r.text, /^related_view: the ASM chart of empty\.fsm\.json: /);
+  const e = await call('related_view', { project: 'b', path: 'basys2/src/empty.fsm.json', view: 'asm' });
+  assert.equal(e.isError, false, e.text);
+  assert.deepEqual([e.data.model.name, e.data.model.nodes, e.data.model.edges], ['empty', [], []]);
   await fails({ project: 'b', path: 'basys2/src/top.vhd', view: 'asm' }, 'basys2/src/top.vhd: a state diagram (.fsm.json) has an ASM chart');
   await fails({ project: 'b', path: 'basys2/src/top.vhd', view: 'schematic' }, 'basys2/src/top.vhd: a truth table (.bool.json, .tt.json), a circuit (.circ.json) or a state diagram (.fsm.json) has a schematic');
   await fails({ project: 'b', path: 'basys2/src/top.vhd', view: 'results' }, 'basys2/src/top.vhd: a truth table (.bool.json, .tt.json) has results');

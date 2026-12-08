@@ -59,9 +59,13 @@ test('#7708 a CPU node\'s drawing\'s C gone: made again by the check before a fl
 
 test('#7708 make_target\'s refusals: a drawing with errors, a file of its name in its way, not a drawing', async () => {
   await ok('new_project_from_example', { example: 'uart-fpga-pic24', name: 'T2' });
-  await ok('new_source', { project: 'T2', type: 'fsm', name: 'empty', node: 'pic' });
-  const e = await call('make_target', { project: 'T2', file: 'pic/empty.fsm.json' });
-  assert.deepEqual([e.isError, e.text], [true, 'make_target: pic/empty.fsm.json: its target not made: it has errors: The diagram has no states: double-click the drawing to add one']);
+  // (an empty state diagram has its C, #7839: an ASM chart with a box but no state has errors)
+  const n0 = await ok('new_source', { project: 'T2', type: 'fsm', name: 'empty', node: 'pic' });
+  assert.equal(n0.text, "Created Finite State Machine (FSM) 'pic/empty.fsm.json'.\npic/empty.c generated from pic/empty.fsm.json");
+  assert.ok(await has('T2', 'pic/empty.c'));
+  await ok('write_file', { project: 'T2', path: 'pic/bad.asm.json', text: JSON.stringify({ name: 'bad', inputs: [{ name: 'x', width: 1 }], nodes: [{ id: 'd1', type: 'decision', cond: 'x', x: 0, y: 0 }], edges: [] }, null, 2) });
+  const e = await call('make_target', { project: 'T2', file: 'pic/bad.asm.json' });
+  assert.deepEqual([e.isError, e.text], [true, "make_target: pic/bad.asm.json: its target not made: it has errors: The chart has no states; No initial (reset) state selected; Decision 'x' has no exits (needs a 1 and a 0 branch)"]);
   await ok('write_file', { project: 'T2', path: 'pic/way.c', text: 'int x;\n' });
   await ok('write_file', { project: 'T2', path: 'pic/way.fsm.json', text: JSON.stringify({ ...TRAFFIC, name: 'way', generatedFile: 'pic/gone.c' }, null, 2) });
   const w = await call('make_target', { project: 'T2', file: 'pic/way.fsm.json' });

@@ -24,7 +24,7 @@ function renamed(e, map) {
 
 /** The chart as a reactive model: { model } or { errors: [{ severity, message }] }. */
 export function asmToReactive(chart, { source } = {}) {
-  const p = prepareAsmSim(chart);
+  const p = prepareAsmSim(chart, { empty: true });   // (an empty chart: no state, its outputs at their defaults, #7839)
   if (p.errors) return { errors: p.errors };
   const { a, m, enc } = p.sim;
   // a symbol's width as an expression reads it: a combinational output is not read (it reads 0, as simulated)
@@ -90,7 +90,7 @@ export function asmToReactive(chart, { source } = {}) {
       vars,
       consts: [...p.sim.generics].map(([name, value]) => ({ name, value })),
       states: enc.map((s) => ({ name: s.name, ...(nameOf(s.id) && a.idx.nodes.get(s.id).comment ? { comment: a.idx.nodes.get(s.id).comment } : {}) })),
-      initial: enc[0].name,
+      initial: enc[0]?.name ?? null,
       every,
       arms,
     };

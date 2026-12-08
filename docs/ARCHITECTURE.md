@@ -57,7 +57,8 @@ A project is a folder with `silinx.json`: its sources, its top, its device and b
 opens and closes it). Its profile says which node kinds its System may hold (the next part); its kind, as kept, is an FPGA project or a design and simulation project, with no board, no flow and no
 HDL shown (`core/project-kind.js`, `web/js/design-only.js`; New Project's first page, `web/js/project-kind-step.js`, #5041, and, since #6906, what the project's bench holds (`core/bench-shape.js`,
 `web/js/bench-shape-ui.js`), #6182, #3780, #3891). A new project is empty, its top added as any module (#5786: no Top-Level Source Type). The Design pane shows one row per module: a drawing is the module's base and its HDL file is always
-generated from it (CLAUDE.md): a cache of the drawing, checked by hashes (#5872, `core/hdl-cache.js`: its last line,
+generated from it (CLAUDE.md), an empty drawing's too, in every target language (#7839: an empty state machine's
+entity or module of its ports, `core/hdl-emit-fsm.js emptyMachine`; in a CPU node its C or MicroPython): a cache of the drawing, checked by hashes (#5872, `core/hdl-cache.js`: its last line,
 `silinx-sync`, holds the drawing's hash and its own text's; `core/drawing-sync.js checkDrawings` at a project's opening,
 on the folder's changes and before every flow, the drawing winning and an HDL file edited by hand kept in a version; a
 CPU node's drawing's C or MicroPython the same, its line a `//` or `#` comment, #7647;

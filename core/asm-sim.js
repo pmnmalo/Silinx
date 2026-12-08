@@ -22,17 +22,18 @@ const SHIFT = new Set(['<<', '>>']);
 const CMP = new Set(['==', '!=', '<', '>', '<=', '>=']);
 const mask = (w) => (1n << BigInt(w)) - 1n;
 
-/** The chart ready to simulate: { sim } or { errors } (its validation's errors, the reason it cannot be simulated). */
-export function prepareAsmSim(model) {
+/** The chart ready to simulate: { sim } or { errors } (its validation's errors, the reason it cannot be simulated).
+ *  empty: an empty chart (no box) taken, no state (a CPU's code of a new chart, core/reactive-asm.js, #7839). */
+export function prepareAsmSim(model, { empty = false } = {}) {
   let a;
   try { a = analyze(model); } catch (e) { return { errors: [{ severity: 'error', message: `Internal error: ${e.message}` }] }; }
   const errors = a.diags.filter((d) => d.severity === 'error');
   if (errors.length) return { errors };
-  if (!a.m.nodes.some((n) => n.type === 'state')) return { errors: [{ severity: 'error', message: 'The chart has no state' }] };
+  if (!a.m.nodes.some((n) => n.type === 'state') && !(empty && !a.m.nodes.length)) return { errors: [{ severity: 'error', message: 'The chart has no state' }] };
   const enc = stateEncoding(a.m);
   const generics = new Map(a.generics.map((g) => [g.name, BigInt(g.default)]));
   const regs = [...a.m.outputs.filter((o) => o.registered), ...a.registers];
-  return { sim: { a, m: a.m, enc, initial: enc[0].id, generics, regs, synced: a.m.inputs.filter((i) => i.sync) } };
+  return { sim: { a, m: a.m, enc, initial: enc[0]?.id ?? null, generics, regs, synced: a.m.inputs.filter((i) => i.sync) } };
 }
 
 /** Verilog's self-determined width of an expression (core/asm-emit.js vlSelfWidth). */

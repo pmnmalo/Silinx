@@ -198,7 +198,8 @@ test('validation: names, widths, initial state, expressions and output values (e
   has(/^Transition a → A: 'z' is an output; conditions can only test inputs$/);
   has(/^A transition starts or ends at a state that does not exist$/);
   has(/^Transition 2nd → A: 'x' has 1 bit/);
-  assert.match(errorsOf({ states: [] }).join('\n'), /The diagram has no states/);
+  // (no states: a warning, its module made all the same, #7839)
+  assert.deepEqual(validateFsm({ name: 'e', states: [] }).map((d) => [d.severity, d.message]), [['warning', 'The diagram has no states: double-click the drawing to add one']]);
   const m = mealy101();
   m.states[0].outputs = { q: '1' };
   m.transitions[2].outputs = { z: 'x' };

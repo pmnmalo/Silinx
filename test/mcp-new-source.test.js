@@ -1,6 +1,7 @@
 // The MCP server's New Source (#2674, server/mcp-new-source.js): every type of the wizard, in VHDL and in Verilog, from
 // its templates: the module (its ports) and its test bench compiled, elaborated and simulated; the drawings' Check
-// Syntax with its exact warnings (an empty state diagram or ASM chart has no HDL yet, as in the interface); the
+// Syntax with its exact warnings (an empty state diagram or ASM chart has its HDL too, #7839); every empty source's target
+// file in every target language (#7839); the
 // constraints file the project's when it has none; the wizard's refusals.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -91,8 +92,8 @@ test('new_source: the drawings, empty, in VHDL and in Verilog; their Check Synta
   for (const [lang, ext] of [['vhdl', 'v'], ['verilog', 'g']]) {
     for (const [type, label, fileExt] of [['schematic', 'Schematic', 'sch.json'], ['fsm', 'Finite State Machine (FSM)', 'fsm.json'], ['asm', 'Algorithmic State Machine (ASM)', 'asm.json'], ['petri', 'Petri Net', 'pn.json'], ['boolean', 'Boolean Algebra', 'bool.json'], ['circuit', 'Digital Electronic Circuit', 'circ.json'], ['regmap', 'Register Map', 'regs.json']]) {
       const r = await ok('new_source', { project: 'p', type, name: `${type}_${ext}`, language: lang });
-      // its HDL file, as the interface gives it (#3184): not an empty state diagram's or ASM chart's (no module yet)
-      const hdl = ['fsm', 'asm'].includes(type) ? null : `basys2/src/${type}_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+      // its HDL file, as the interface gives it (#3184): an empty state diagram's and ASM chart's too (#7839)
+      const hdl = `basys2/src/${type}_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
       assert.equal(r.text, [`Created ${label} 'basys2/src/${type}_${ext}.${fileExt}'.`, ...(hdl ? [`${hdl} generated from basys2/src/${type}_${ext}.${fileExt}`] : [])].join('\n'));
       const d = JSON.parse(read(`basys2/src/${type}_${ext}.${fileExt}`));
       // (its language, written into the drawing: its HDL is made in it)
@@ -108,11 +109,11 @@ test('new_source: the drawings, empty, in VHDL and in Verilog; their Check Synta
     const line = lang === 'vhdl' ? 13 : 9;
     assert.equal(await checks(`boolean_${ext}`), ['a', 'b', 'c'].map(i => `WARNING:Silinx:647 - "basys2/src/boolean_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}" Line ${line}: Input <${i}> is never used.`).join('\n')
       + `\nProcess "Check Syntax" of <boolean_${ext}> completed successfully with 3 warning(s) (4 signals, 1 process).`);
-    // an empty state diagram or ASM chart: no module until it has a state, its errors said on it (#3934)
-    const WHY = { fsm: 'The diagram has no states: double-click the drawing to add one', asm: 'The chart has no states; No initial (reset) state selected' };
+    // an empty state diagram or ASM chart: its module all the same, its clock and reset (#7839, once no module until it had a
+    // state, #3934)
     for (const k of ['fsm', 'asm']) {
       const d = `${k}_${ext}`;
-      assert.equal(await checks(d), `ERROR:Silinx - "basys2/src/${d}.${k}.json": its HDL cannot be made: ${WHY[k]}. Fix basys2/src/${d}.${k}.json (its HDL is then made).\nProcess "Check Syntax" of <${d}> failed (1 error(s), 0 warning(s)).`);
+      assert.equal(await checks(d), `Process "Check Syntax" of <${d}> completed successfully (2 signals, 0 processes).`);   // (no warnings)
     }
   }
 });
@@ -297,3 +298,48 @@ test('#7341 new_source with a Location outside the device\'s folder: its file in
   const b = await call('new_source', { project: 'loc', type: 'module', name: 'm', location: 'build' });
   assert.deepEqual([b.isError, b.text], [true, 'new_source: build/ is written by Silinx itself.']);
 });
+
+// #7839: every source New Source makes, empty, has its target file from the start, in every target language: an FPGA's
+// drawings their HDL (VHDL-93, VHDL-2008, Verilog), its module's file, Check Syntax's exact lines; a C or C++ function
+// (Silinx HLS) its HDL made in memory (no file of its own, #1531), checked as well; a microcontroller's drawings their
+// code (an Arduino's and a PIC24's C, an ESP32's and a Pico's MicroPython). (The STM32's and the MSP430's: #7842.)
+test('#7839 new_source: every empty source has its target file from the start, in every target language', async () => {
+  for (const [language, hdlExt] of [['vhdl-93', 'vhd'], ['vhdl-2008', 'vhd'], ['verilog', 'v']]) {
+    const pj = `e_${language.replace(/-/g, '')}`;
+    await ok('new_project', { name: pj, board: 'basys2', language });
+    for (const type of ['schematic', 'fsm', 'asm', 'petri', 'boolean', 'circuit', 'regmap']) {
+      const r = await ok('new_source', { project: pj, type, name: `e_${type}` });
+      const hdl = `basys2/src/e_${type}.${hdlExt}`;
+      assert.deepEqual([r.data.hdl, r.data.role], [hdl, 'design'], `${language} ${type}`);
+      assert.match(fs.readFileSync(path.join(P.projectDir(pj), hdl), 'utf8'), language === 'verilog' ? new RegExp(`^module e_${type}\\b`, 'm') : new RegExp(`^entity e_${type} is`, 'm'), `${language} ${type}`);
+      // (the drawing's language its project's, VHDL-2008's standard kept in it, #6801)
+      const d = JSON.parse(fs.readFileSync(path.join(P.projectDir(pj), `basys2/src/e_${type}.${EXTS[type]}`), 'utf8'));
+      assert.deepEqual([d.lang, d.vhdlStandard, d.generatedFile], [hdlExt === 'v' ? 'verilog' : 'vhdl', language === 'vhdl-2008' ? '2008' : undefined, hdl], `${language} ${type}`);
+      const line = type === 'boolean' ? hdlExt === 'v' ? 9 : 13 : null;
+      assert.equal((await ok('check_syntax', { project: pj, top: `e_${type}` })).text, [
+        ...(line ? ['a', 'b', 'c'].map((i) => `WARNING:Silinx:647 - "${hdl}" Line ${line}: Input <${i}> is never used.`) : []),
+        `Process "Check Syntax" of <e_${type}> completed successfully${line ? ' with 3 warning(s)' : ''} (${COUNTS[type]}).`].join('\n'), `${language} ${type}`);
+    }
+    for (const type of ['c', 'cpp']) {
+      const r = await ok('new_source', { project: pj, type, name: `e_${type}` });
+      assert.equal(r.data.hdl, undefined, `${language} ${type}: its HDL in memory`);
+      assert.equal((await ok('check_syntax', { project: pj, top: `e_${type}` })).text, `Process "Check Syntax" of <e_${type}> completed successfully (18 signals, 14 processes).`, `${language} ${type}`);
+    }
+  }
+  // a microcontroller's: its drawings' code (a schematic, a circuit, a register map are hardware: refused, #5486)
+  for (const [board, dir, ext, init] of [['arduino-uno', 'uno', 'c', /^void e_\w+_init\(void\) \{$/m], ['explorer-1632', 'pic', 'c', /^void e_\w+_init\(void\) \{$/m],
+    ['esp32-devkitc', 'esp32', 'py', /^def main\(\):$/m], ['pico', 'pico', 'py', /^def main\(\):$/m]]) {
+    const pj = `e_${dir}`;
+    await ok('new_project', { name: pj, start: 'single', board });
+    for (const [type, fileExt] of [['fsm', 'fsm.json'], ['asm', 'asm.json'], ['petri', 'pn.json'], ['boolean', 'bool.json']]) {
+      const r = await ok('new_source', { project: pj, type, name: `e_${type}` });
+      const code = `${dir}/e_${type}.${ext}`;
+      assert.equal(r.text, `Created ${LABELS[type]} '${dir}/e_${type}.${fileExt}'.\n${code} generated from ${dir}/e_${type}.${fileExt}`, `${board} ${type}`);
+      assert.match(fs.readFileSync(path.join(P.projectDir(pj), code), 'utf8'), init, `${board} ${type}`);
+      assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir(pj), `${dir}/e_${type}.${fileExt}`), 'utf8')).generatedFile, code);
+    }
+  }
+});
+const COUNTS = { schematic: '0 signals, 0 processes', fsm: '2 signals, 0 processes', asm: '2 signals, 0 processes', petri: '2 signals, 1 process', boolean: '4 signals, 1 process', circuit: '0 signals, 0 processes', regmap: '17 signals, 4 processes' };
+const EXTS = { schematic: 'sch.json', fsm: 'fsm.json', asm: 'asm.json', petri: 'pn.json', boolean: 'bool.json', circuit: 'circ.json', regmap: 'regs.json' };
+const LABELS = { fsm: 'Finite State Machine (FSM)', asm: 'Algorithmic State Machine (ASM)', petri: 'Petri Net', boolean: 'Boolean Algebra' };

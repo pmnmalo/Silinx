@@ -47,3 +47,28 @@ export function vlogStates(enc, W) {
 
 /** VHDL: the state register's encoding is the user's (XST keeps it), the attribute's two lines. */
 export const VHDL_USER_ENCODING = Object.freeze(['    attribute fsm_encoding : string;', '    attribute fsm_encoding of state_reg : signal is "user";']);
+
+/**
+ * The module of a state machine with no states yet (#7839: a new, empty drawing is its module's base all the same): its
+ * header, its entity or module (machineEntity's, machineModule's: the clock and the reset first) and its outputs at
+ * their default values, no state register. m as machineEntity's; lang 'vhdl' | 'verilog'; what: the drawing's
+ * description in the header ('the state diagram x.fsm.json'); editor: 'FSM' | 'ASM'; drawing: 'diagram' | 'chart';
+ * values(o): an output's default value, an HDL literal of its width; generics as machineEntity's.
+ */
+export function emptyMachine(m, lang, { what, editor, drawing, values, generics = [] }) {
+  const V = lang === 'vhdl', c = V ? '--' : '//';
+  const rule = c + '='.repeat(78);
+  const L = [rule, `${c} ${V ? 'Entity' : 'Module'}      : ${m.name}`, `${c} Description : finite state machine generated from ${what}`];
+  if (m.description) for (const line of m.description.split(/\r?\n/)) L.push(`${c}               ${line}`.trimEnd());
+  L.push(`${c} Generator   : Silinx ${editor} editor (edit the ${drawing}, not this file).`,
+    `${c} Clock       : ${m.clock} (rising edge)`,
+    `${c} Reset       : ${m.reset.name}, active-${m.reset.active}, ${m.reset.sync ? 'synchronous' : 'asynchronous'}`,
+    `${c} States      : none yet: the outputs at their default values`, rule, '');
+  const outs = m.outputs.map((o) => (V ? `    ${o.name} <= ${values(o)};` : `    assign ${o.name} = ${values(o)};`));
+  const body = outs.length ? ['', `    ${c} no states yet: the outputs at their default values`, ...outs, ''] : [''];
+  if (V) {
+    L.push('library ieee;', 'use ieee.std_logic_1164.all;', 'use ieee.numeric_std.all;', '', ...machineEntity(m, { generics }), '',
+      `architecture rtl of ${m.name} is`, 'begin', ...body, 'end architecture rtl;', '');
+  } else L.push(...machineModule(m, { generics, outKind: () => 'wire' }), ...body, 'endmodule', '');
+  return L.join('\n');
+}
