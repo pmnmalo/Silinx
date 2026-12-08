@@ -15,6 +15,9 @@ import { ROOT } from '../server-helpers.js';
 import { TRY_C } from '../fixtures/xc16-stub/try-stub.mjs';
 import { XC16_OPEN } from '../../core/xc16-pin.js';
 
+// (the example's own C, #7898, taken out: its main() would clash with the tried program's)
+const dropExampleC = (name) => { for (const f of ['lcd_uart.c', 'explorer.c', 'explorer.h']) fs.rmSync(path.join(env.server.workspace, name, 'pic', f)); };
+
 // (Silinx's XC16 kept once in the tests' shared folder, as test/xc16-open.test.js's: downloaded by the first run)
 process.env.SILINX_XC16_DIR ??= path.join(os.tmpdir(), 'silinx-xc16-tests', XC16_OPEN.version);
 const { xc16OpenDir, xc16OpenFolder } = await import('../../server/xc16-open.js');
@@ -37,6 +40,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 uiTest('#6652 Try it a PIC24\'s C function: its functions, a call built by XC16 on the local server and run, its results, its warning; the arguments\' count; Portuguese', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-in for XC16 is a script run by its #! line)
   await makeProject(env, { name: 'PicTry', template: 'uart-fpga-pic24' });
+  dropExampleC('PicTry');
   fs.writeFileSync(path.join(env.server.workspace, 'PicTry', 'pic/main.c'), `#warning check me\n${TRY_C}`);
   await page.openProject('PicTry');
   await page.eval(async () => (await import('/js/app.js')).app.openFile('pic/main.c'));
@@ -83,6 +87,7 @@ uiTest('#6652 Try it a PIC24\'s C function: its functions, a call built by XC16 
 
 uiTest('#7897 Try it a PIC24\'s C function in the browser edition: built in the page by Silinx\'s XC16, run, its results and cycles XC16 2.10\'s; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'PicTryB', template: 'uart-fpga-pic24' });
+  dropExampleC('PicTryB');
   fs.writeFileSync(path.join(env.server.workspace, 'PicTryB', 'pic/main.c'), TRY_C);
   await page.openProject('PicTryB');
   // (the page's Cache Storage given the package's tarball, as its worker keeps it after a download)
