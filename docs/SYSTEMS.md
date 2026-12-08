@@ -807,7 +807,8 @@ it needs the emulation.
   XC16's `<libpic30.h>` delays (`__delay32`, `__delay_ms`, `__delay_us`: the same cycles, #5938), `#pragma config` by
   XC16's names and values from Silinx's own table of the configuration words (the same words as XC16's), and a crt0
   that starts a program with no initialised data (#7881); the drawings' C (the reactive model's) builds to XC16's own
-  `.hex`.
+  `.hex`. Its devices' database is XC16's trimmed to the board's device (#7811: 19.6 KB of 12.9 MB), the same `.hex` and
+  messages, a small program's build in about a tenth of the time.
 - **Where an emulator of Silinx's own lives** (decided, Pedro, 2026-11-24, if Silinx writes its own): a monorepo package
   of its own, `packages/silinx-pic24`, as `silinx-fpga` is (its own changelog and npm releases, importing nothing from
   `core/` or `web/`), under the MIT licence (the rest of Silinx stays AGPL-3.0-only).

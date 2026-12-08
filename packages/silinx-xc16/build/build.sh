@@ -122,8 +122,9 @@ for t in acme-build/gas/as-new.js:as acme-build/ld/ld-new.js:ld acme-build/binut
   f="$WORK/${t%%:*}"
   cp "$f" "$OUT/tools/${t##*:}.js"; cp "${f%.js}.wasm" "$OUT/tools/${t##*:}.wasm"
 done
-# the devices' database (cc1's -mresource, the binutils' -mdfp=<folder>: <folder>/bin/c30_device.info)
-cp "$R/c30_device.info" "$OUT/xc16/bin/c30_device.info"
+# the devices' database (cc1's -mresource, the binutils' -mdfp=<folder>: <folder>/bin/c30_device.info), trimmed to the
+# package's devices (#7811: 19.6 KB of the archive's 12.9 MB, which the tools read on every run)
+node "$HERE/devices.mjs" "$R/c30_device.info" "$OUT/xc16/bin/c30_device.info"
 # gcc's freestanding headers (no C library: <stdint.h> is gcc's own, its types the pic30 back end's)
 G="$S/XC_GCC/gcc/gcc/ginclude"
 cp "$G"/{float.h,iso646.h,stdarg.h,stdbool.h,stddef.h,stdfix.h,varargs.h,stdint-gcc.h} "$OUT/sysroot/include/"
