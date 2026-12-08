@@ -40,15 +40,15 @@ test('CI: at a release (a tag v*, or the toolchain package\'s silinx-fpga-v*, #1
   for (const name of TESTS)
     assert.deepEqual(j[name].filter(l => /^    (needs|if):/.test(l)), ['    needs: changes', "    if: needs.changes.outputs.run == 'true'"], `${name}: gated by the change check only`);
   // the unit tests on every system in parts of about the same time (#573), each Linux part's file times uploaded: on
-  // Linux all of them in six parts (five until they took 57 to 85 of their 90 minutes, 2026-11-27), on Windows in six
-  // (four until a part reached its 90 minutes, 2026-11-30, #6456) and on macOS in six too (four until 2026-12-03, #7118), but the toolchain's heaviest
-  // (--light, #3124)
+  // Linux all of them in eight parts (five until they took 57 to 85 of their 90 minutes, 2026-11-27; six until they took
+  // 62 to over 90, 2026-12-08, #7870), on Windows and macOS in eight too (four until a part reached its 90 minutes,
+  // 2026-11-30, #6456, and 2026-12-03, #7118; then six), but the toolchain's heaviest (--light, #3124)
   const unit = j.unit.join('\n');
   // (#5314: four parts on macOS until they reached 90 minutes, 2026-12-03, #7118: six there too; Windows's six, #6456)
-  assert.match(unit, /^        os: \[ubuntu-latest, macos-latest, windows-latest\]\n        shard: \[1, 2, 3, 4, 5, 6\]\n(?! {8}exclude:)/m);
+  assert.match(unit, /^        os: \[ubuntu-latest, macos-latest, windows-latest\]\n        shard: \[1, 2, 3, 4, 5, 6, 7, 8\]\n(?! {8}exclude:)/m);
   assert.ok(!unit.includes('exclude:'), 'every part of every system');
-  assert.match(unit, /^    name: unit \(\$\{\{ matrix\.os \}\}, \$\{\{ matrix\.shard \}\}\/6\)$/m);
-  assert.match(unit, /^ {10}SHARD: \$\{\{ matrix\.shard \}\}\n {10}PARTS: 6\n {10}LIGHT: \$\{\{ matrix\.os != 'ubuntu-latest' && '--light' \|\| '' \}\}$/m);
+  assert.match(unit, /^    name: unit \(\$\{\{ matrix\.os \}\}, \$\{\{ matrix\.shard \}\}\/8\)$/m);
+  assert.match(unit, /^ {10}SHARD: \$\{\{ matrix\.shard \}\}\n {10}PARTS: 8\n {10}LIGHT: \$\{\{ matrix\.os != 'ubuntu-latest' && '--light' \|\| '' \}\}$/m);
   assert.match(unit, /node scripts\/test-shard\.mjs "\$SHARD\/\$PARTS" \$LIGHT\n\s+--test-reporter=tap --test-reporter-destination=stdout\n\s+--test-reporter=\.\/scripts\/test-file-times\.mjs --test-reporter-destination=stdout\n\s+--test-reporter=\.\/scripts\/test-times-reporter\.mjs --test-reporter-destination=test-times\.json\n\s+shell: bash/);
   assert.match(unit, /- if: always\(\) && matrix\.os == 'ubuntu-latest'\n\s+uses: actions\/upload-artifact@.+\n\s+with:\n\s+name: unit-times-\$\{\{ matrix\.shard \}\}\n\s+path: test-times\.json\n/);
   assert.match(unit, /^    timeout-minutes: 90$/m, 'a part about 40 minutes since #3124 (before, up to 80 on macOS and Windows, #2665)');
