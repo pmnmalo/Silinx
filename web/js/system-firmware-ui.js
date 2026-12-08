@@ -4,7 +4,7 @@
 // { node }), its errors and warnings in the console as a run of its own, by file and line; its .hex in the node's folder,
 // the node's firmware, which Emulate Bench runs. The browser edition builds an Arduino's program itself: its .asm by
 // Silinx's AVR assembler (#5933), its sketch by Arduino's avr-gcc in WebAssembly (#5934), as the server does; an STM32's
-// C by clang-arm in WebAssembly (#6647); a PIC24's C it cannot: it says so; a Python node's it checks itself (core/python-build.js). A build says its memory report
+// C by clang-arm in WebAssembly (#6647); a PIC24's C by Silinx's XC16 in WebAssembly (#7813); a Python node's it checks itself (core/python-build.js). A build says its memory report
 // (core/mcu-memory.js, #6542), in the console and in build/nodes/<id>/memory.txt (View Memory Report's).
 import { S } from './app.js';
 import { api, followJob } from './api.js';
@@ -13,13 +13,13 @@ import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { saveAll } from './processes.js';
 import { reloadProject } from './project.js';
-import { mcuBoard, readSystem, systemFileText } from '/core/system-doc.js';
+import { readSystem, systemFileText } from '/core/system-doc.js';
 import { changeNode } from '/core/system-edit.js';
 import { assembleNode, nodeAssembly, nodeSketch } from '/core/avr-compile.js';
 import { buildNodeSketch } from '/core/avr-sketch-build.js';
 import { debugElfPath, elfText } from '/core/c-debug.js';
 import { nodePic24Assembly } from '/core/pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
-import { isPic24 } from '/core/xc16-compile.js';
+import { isPic24, nodeProgram } from '/core/xc16-compile.js';
 import { isStm32, nodeStm32, isMsp430, nodeMsp430, systemBuildPlan } from '/core/system-plan.js';
 import { buildPythonNode, isPythonNode } from '/core/python-build.js';
 import { firmwareMemory, memoryReportPath, memoryReportText, withMemory } from '/core/mcu-memory.js';
@@ -38,13 +38,11 @@ export async function runNodeFirmware(node, file, board = null, { reopen = true 
   if (api.standalone) {
     // (an Arduino's assembly program assembled here, #5933: Silinx's AVR assembler, as the local server does)
     // (and its sketch built here, #5934: Arduino's avr-gcc in WebAssembly, web/js/avr-gcc-browser.js)
-    // (a PIC24's assembly program here too, #5932: silinx-pic24's assembler; its C XC16's, #5482)
+    // (a PIC24's assembly program here too, #5932: silinx-pic24's assembler; its C Silinx's XC16's, #7813)
     const own = await browserProgram(node, file);
     if (own?.error) { logError(`${name}: ${own.error}`); return false; }
     if (own) return buildHere(own, file, { reopen });
-    logError(mcuBoard(board)?.arch === 'pic24'
-      ? `${name}: a PIC24 node's C is compiled by XC16, on the local server or its ISE machine (the browser edition assembles its .s or .asm only): give the node the .hex MPLAB X built`
-      : `${name}: the node has no sketch (an .ino) nor assembly program (an .asm) in its folder ${node}/: write one, or give the node a .hex made elsewhere`);
+    logError(`${name}: the node has no sketch (an .ino) nor assembly program (an .asm) in its folder ${node}/: write one, or give the node a .hex made elsewhere`);
     return false;
   }
   // (the sketch as the editor shows it: saved first)
@@ -74,7 +72,8 @@ export async function runNodeFirmware(node, file, board = null, { reopen = true 
 }
 
 // the node `id` of the System `file` and its program in the browser edition: { node, sys, asm } (its .asm, #5933) or
-// { node, sys, sketch } (its sketch, #5934), { node, sys, pic } (a PIC24's assembly, #5932), { node, sys, py } (a Python
+// { node, sys, sketch } (its sketch, #5934), { node, sys, pic } (a PIC24's assembly, #5932), { node, sys, picC } (a PIC24's
+// C, #7813: Silinx's XC16), { node, sys, py } (a Python
 // node's, #6542: the project's files), { node, sys, stm32 } (an STM32's C, #6647), { node, sys, msp430 } (an MSP430's C,
 // #6648), { error }, or null (none)
 async function browserProgram(id, file) {
@@ -89,7 +88,9 @@ async function browserProgram(id, file) {
   if (isMsp430(node)) { const msp430 = nodeMsp430(node, files); return msp430.error ? { error: msp430.error } : { node, sys, msp430 }; }
   if (isPic24(node)) {
     const pic = nodePic24Assembly(node, files);
-    return pic?.error ? { error: pic.error } : pic ? { node, sys, pic } : null;
+    if (pic) return pic.error ? { error: pic.error } : { node, sys, pic };
+    const picC = nodeProgram(node, files);
+    return picC.error ? { error: picC.error } : { node, sys, picC };
   }
   const asm = nodeAssembly(node, files);
   if (asm) return { node, sys, asm };
@@ -102,7 +103,7 @@ const assembledWithMemory = (node, r) => (r.ok ? withMemory(r, firmwareMemory(no
 
 // the program built in the page (core/avr-compile.js assembleNode, core/avr-sketch-build.js buildNodeSketch: the local
 // server's too): a run of the console, its .hex written, the node's firmware set when it had none
-async function buildHere({ node, sys, asm, sketch, pic, py, stm32, msp430 }, file, { reopen = true } = {}) {
+async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 }, file, { reopen = true } = {}) {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (!await saveAll()) return false;
   const what = `Build (System node ${node.id})`;
@@ -112,37 +113,39 @@ async function buildHere({ node, sys, asm, sketch, pic, py, stm32, msp430 }, fil
   try {
     const read = f => api.readFile(S.project.name, f);
     // (a drawing's unit its sketch does not call, #7197, a pin two of them take, #7239: said)
-    if (sketch) {
+    if (sketch || picC) {
       const U = await import('/core/node-units.js');
-      const texts = Object.fromEntries(await Promise.all(U.unitSources(sketch.sources, node.id).map(async f => [f, await read(f).catch(() => '')])));
+      const texts = Object.fromEntries(await Promise.all(U.unitSources((sketch || picC).sources, node.id).map(async f => [f, await read(f).catch(() => '')])));
       for (const u of U.uncalledUnits(texts)) R.log(U.uncalledLine(u, node.id));
       for (const w of U.pinClashes(node.id, U.unitsOf(texts))) R.log(`WARNING: ${w}`, 'warn');   // (#7239)
     }
     // (the drawn modules it lists from outside its folder, #7193, #7388: their code made for its pins, beside its sources,
     // as the local server's build does; an STM32's and an MSP430's C too, #7842)
-    let own = { read };
-    if (sketch || stm32 || msp430) {
+    let own = { read }, picListed = [];
+    if (sketch || stm32 || msp430 || picC) {
       const L = await import('/core/listed-code.js');
       const listed = await L.listedCode(node, filesState.diskTree || [], read, S.project?.preferredLanguage);
       for (const l of [...listed.lines, ...listed.errors]) R.log(l, cls(l));
       if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
       if (sketch) sketch.extra = listed.units;
+      else if (picC) picListed = listed.units;
       else own = L.withListed(node.id, (stm32 || msp430).sources, read, listed.units);
     }
     // (the record of what it is built from, as the local server's: Emulate's build first reads it, #7787)
     const FF = await import('./firmware-first.js');
     const entry = systemBuildPlan(sys, { files: filesState.diskTree || [] }).nodes.find(e => e.id === node.id);
-    const record = entry ? await FF.takePageRecord(node, (msp430 || stm32 || pic || asm || sketch).hex, entry.sources) : null;
+    const record = entry ? await FF.takePageRecord(node, (msp430 || stm32 || pic || picC || asm || sketch).hex, entry.sources) : null;
     const r = msp430 ? await (await import('/core/msp430-node-build.js')).buildMsp430Node((await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log: l => R.log(l) }), node, { ...msp430, sources: own.sources }, own.read)
       : stm32 ? await (await import('/core/stm32-node-build.js')).buildStm32Node(node, { ...stm32, sources: own.sources }, own.read, clangRunner(R))
       : pic ? (await import('/core/pic24-asm-node.js')).assemblePic24Node(node, pic, await read(pic.main))
+      : picC ? await (await import('/core/xc16-open-build.js')).buildPic24Node((await import('./xc16-browser.js')).browserXc16({ log: l => R.log(l) }), node, picC, read, picListed)
       : asm ? assembledWithMemory(node, assembleNode(node, asm, await read(asm.main)))
         : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l) }), node, sketch, read);
-    const hex = (msp430 || stm32 || pic || asm || sketch).hex;
+    const hex = (msp430 || stm32 || pic || picC || asm || sketch).hex;
     for (const l of r.lines) R.log(l, cls(l));
     if (!r.ok) { R.log(`ERROR: System node ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
     await api.writeFile(S.project.name, hex, r.hex);
-    if (r.elf) await api.writeFile(S.project.name, debugElfPath(node.id), elfText(r.elf));   // (a sketch's ELF, its debugger's, #6618; an STM32's, an MSP430's)
+    if (r.elf) await api.writeFile(S.project.name, debugElfPath(node.id), elfText(r.elf));   // (a sketch's ELF, its debugger's, #6618; an STM32's, an MSP430's, a PIC24's)
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
     if (record) await FF.writePageRecord(node, record);
     if (!node.firmware) {

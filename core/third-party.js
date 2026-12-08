@@ -187,6 +187,13 @@ export const THIRD_PARTY = [
     "downloaded": true
   },
   {
+    "name": "@silinx/xc16",
+    "version": "0.1.0",
+    "license": "GPL-3.0-or-later AND GPL-2.0-or-later AND MIT AND BSD-3-Clause AND BSD-2-Clause AND AGPL-3.0-only",
+    "url": "https://gh.ali360.cloudns.ch/pmnmalo/Silinx/tree/main/packages/silinx-xc16",
+    "ported": true
+  },
+  {
     "name": "@trystero-p2p/core",
     "version": "0.27.0",
     "license": "MIT",

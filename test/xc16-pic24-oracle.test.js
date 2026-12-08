@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
-import { assertThere, compilersConfig, skipWithout } from './compilers-lib.mjs';
+import { assertThere, compilersConfig, microchipOnly, skipWithout } from './compilers-lib.mjs';
 import { DEVICE, oracleScript, wordDifferences, differenceLine, placeOf, parseInc, parseGld, symbolDifferences, xc16Oracle, xc16SourceMessages } from './pic24-oracle-lib.mjs';
 import { assembleProgram, MNEMONICS, SYMBOLS } from '../packages/silinx-pic24/src/asm.js';
 import { writeHex } from '../packages/silinx-pic24/src/hex.js';
@@ -152,7 +152,7 @@ test('#5937 the names compared: each difference by its kind, Silinx\'s value and
 let built = null;
 const oracle = async () => (built ??= await xc16Oracle(xc16, cfg, path.join(tmp, 'oracle'), Object.fromEntries(SOURCES.map((s) => [s.name, s.text]))));
 
-test('#5936 every PIC24 example and the every-form source built by XC16 (xc16-as, xc16-ld, xc16-bin2hex) and by Silinx\'s assembler: the same program words, word for word, the configuration words too', { skip: skipWithout(xc16, 'XC16'), timeout: 600000 }, async (t) => {
+test('#5936 every PIC24 example and the every-form source built by XC16 (xc16-as, xc16-ld, xc16-bin2hex) and by Silinx\'s assembler: the same program words, word for word, the configuration words too', { skip: microchipOnly(xc16) || skipWithout(xc16, 'XC16'), timeout: 600000 }, async (t) => {
   assertThere(xc16, 'XC16');
   const o = await oracle();
   const failures = [];
@@ -170,7 +170,7 @@ test('#5936 every PIC24 example and the every-form source built by XC16 (xc16-as
   assert.deepEqual(failures, [], failures.join('\n'));
 });
 
-test('#5937 Silinx\'s PIC24FJ1024GB610 names at XC16\'s addresses and bit positions (its p24FJ1024GB610.inc and .gld); XC16\'s names it lacks listed', { skip: skipWithout(xc16, 'XC16'), timeout: 600000 }, async (t) => {
+test('#5937 Silinx\'s PIC24FJ1024GB610 names at XC16\'s addresses and bit positions (its p24FJ1024GB610.inc and .gld); XC16\'s names it lacks listed', { skip: microchipOnly(xc16) || skipWithout(xc16, 'XC16'), timeout: 600000 }, async (t) => {
   assertThere(xc16, 'XC16');
   const o = await oracle();
   assert.ok(o.inc && o.gld, `XC16's ${DEVICE.inc} and ${DEVICE.gld} read: ${o.log.split('\n').slice(-5).join(' ')}`);

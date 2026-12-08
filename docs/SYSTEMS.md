@@ -1548,7 +1548,22 @@ one file). The Explorer 16/32 examples (blinky, traffic, stopwatch, clock, lock 
 shipped `.hex`, byte for byte. A node with C goes to XC16 (#5482,
 `server/xc16-compile.js`, `core/xc16-compile.js`): [MPLAB XC16](https://www.microchip.com/xc16) compiles and links the
 node's folder's C (`.c`, `.h`) and assembly (`.s`, `.S`; MPASM's `.asm` is not XC16's) to an ELF, then `xc16-bin2hex`
-writes its `.hex`. XC16 is proprietary, installed by the user and never shipped, as ISE is. It is found in one of two
+writes its `.hex`. That XC16 is Silinx's own or Microchip's:
+
+- **Silinx's XC16** (#7813, `server/xc16-open.js`, `core/xc16-open-build.js`): Microchip's XC16 v2.10 built from its GPL
+  source to WebAssembly, the package `@silinx/xc16` (#7812), with Silinx's runtime (its crt0, linker script, device
+  header, `<libpic30.h>`'s delays, `#pragma config`'s table) and picolibc, no Microchip library. Its version is pinned
+  (`core/xc16-pin.js`), never shipped nor a dependency: its tarball (4 MB) is downloaded from npm's registry by the first
+  build, its SHA-512 checked, and kept (the local server's in `~/.silinx/xc16/`, the browser's in Cache Storage), as
+  Silinx's avr-gcc is. The local server and the MCP run it in their process; the browser edition runs it in a Web
+  Worker of its own (`web/js/xc16-worker.js`), its C built in the page, its lines those of the local server's (but its
+  build folder, which the page has none of). Its steps are xc16-gcc's for the same command (each unit compiled in its
+  order at `-O1` with `-g` and `-Wall`, linked with the runtime, `xc16-bin2hex`'s `.hex`), its messages XC16's own, its
+  `.hex` the one Microchip's XC16 builds on the same runtime (the package's oracles), its code XC16 2.10's (Try it's
+  cycles the same). The console's first line names it: `by Silinx's XC16 v2.10 (Microchip's XC16 in WebAssembly,
+  @silinx/xc16 <version>)`. A program for Microchip's own runtime (its `.inc` in an assembly program, its libraries'
+  functions) is Microchip's XC16's.
+- **Microchip's XC16** is proprietary, installed by the user and never shipped, as ISE is. It is found in one of two
 places, as ISE's ways (`detectXc16`; the MCP's `toolchain_info` says which one is used and why the other is not):
 
 - **this computer's**: config.json's `paths.xc16` (its `bin` folder), the PATH, `/Applications/microchip/xc16/<version>/bin`
@@ -1558,8 +1573,10 @@ places, as ISE's ways (`detectXc16`; the MCP's `toolchain_info` says which one i
   installer, reached over ssh as ISE's image is (`ssh.host`; the node's build folder sent to `ssh.remoteDir`, its
   `out/` brought back, the remote folder removed).
 
-config.json's `xc16.mode` (`local` or `ssh`) chooses one; without it, this computer's when it has one. `docker` is the
-image in this computer's own Docker (the ISE runner's nightly tests, #6019: its build folder at `/work`, no ssh).
+config.json's `xc16.mode` chooses: `silinx` Silinx's XC16, `local` or `ssh` Microchip's; without it, this computer's
+when it has one. `docker` is the image in this computer's own Docker (the ISE runner's nightly tests, #6019: its build
+folder at `/work`, no ssh). The MCP's `toolchain_info` says `built in (#7813)` for Silinx's. The tests of the real compilers
+run on Silinx's XC16 with `SILINX_TEST_COMPILERS=silinx` (but those of Microchip's own `.inc` and `.gld`).
 
 - The commands are the XC16 C Compiler User's Guide's: `xc16-gcc -mcpu=24FJ1024GB610 -omf=elf -O1 -Wall -o out/<id>.elf
   <sources> -T <install>/support/PIC24F/gld/p24FJ1024GB610.gld -Wl,--heap=512,-Map=out/<id>.map` (the command line
@@ -1575,7 +1592,8 @@ image in this computer's own Docker (the ISE runner's nightly tests, #6019: its 
   drives none of them, as the board does, and says so once a pin.
 - The `.hex` is written over the node's firmware when that is a `.hex`, else to `<id>/build/<id>.hex`, which becomes the
   node's firmware; Emulate Bench runs it on silinx-pic24. The build plan's XC16 step is the same (Build All).
-- The MCP's `run_process` process `firmware` with the node's id; the browser edition says the `.hex` is MPLAB X's.
+- The MCP's `run_process` process `firmware` with the node's id; the browser edition builds a node's C by Silinx's XC16
+  in the page (#7813), as it assembles its assembly.
 - **A drawing's C** (#5552, `core/reactive-c-pic24.js`): a state diagram, an ASM chart, a Petri net or a truth table in
   the node's folder is a unit of its program, as an Arduino's is (the synchronous reactive model's generator,
   `core/reactive-c.js`), on the PIC24's port registers instead of the Arduino API: each pin's `ANSx` bit cleared (a

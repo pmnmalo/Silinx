@@ -33,6 +33,8 @@ import { pic24PlanSources } from '../core/system-plan.js';
 import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-node.js';
 import { firmwareMemory, memoryLines, xc16Ram } from '../core/mcu-memory.js';
 import { writeMemoryReport } from './mcu-memory.js';
+import { runOpenXc16, xc16OpenPresent } from './xc16-open.js';
+import { XC16_OPEN_NAME } from '../core/xc16-pin.js';
 
 /** Where XC16's installers put it: <folder>/<version>/bin. */
 const XC16_DIRS = ['/Applications/microchip/xc16', '/opt/microchip/xc16'];
@@ -59,6 +61,13 @@ function localBin(cfg, dirs) {
   return { reason: 'no XC16 installed here (MPLAB XC16: its bin folder on the PATH or in config.json\'s paths.xc16)' };
 }
 
+/** Silinx's XC16 (#7813): XC16 v2.10 in WebAssembly, @silinx/xc16 (core/xc16-pin.js), detectXc16's answer for it. */
+export function openXc16() {
+  const unused = { available: false, reason: 'not used (Silinx\'s XC16 builds)' };
+  return { available: true, via: 'silinx', bin: null, root: null, version: '2.10', image: null,
+    reason: `${XC16_OPEN_NAME}${xc16OpenPresent() ? '' : ', downloaded by its first build'}`, local: unused, remote: unused };
+}
+
 /**
  * Can a PIC24 node's firmware be compiled, and where? { available, via ('local' | 'ssh' | 'docker' | null), bin, root (XC16's
  * install folder, this computer's), version (this computer's XC16's, or null), image (the ISE machine's, or null),
@@ -67,6 +76,8 @@ function localBin(cfg, dirs) {
  */
 export async function detectXc16(cfg = null, { dirs = XC16_DIRS } = {}) {
   cfg ??= await loadConfig();
+  // (Silinx's XC16, #7813: the package @silinx/xc16 in WebAssembly, in this process, downloaded by its first build)
+  if (cfg.xc16?.mode === 'silinx') return openXc16();
   const mode = ['local', 'ssh', 'docker'].includes(cfg.xc16?.mode) ? cfg.xc16.mode : 'auto';
   const image = cfg.xc16?.image || XC16_IMAGE;
   let local = { available: false, reason: `not used (config.json's xc16.mode is ${mode})` }, bin = null, root = null, version = null;
@@ -165,6 +176,7 @@ export async function compilePic24(job, name, sys, node, tool = null) {
  * log (each line, #6262); `said` a line of the job's own. Its exit code.
  */
 export async function runXc16(quiet, { name, node, root, tool, commands, device, units, harness, remoteTag = 'xc16' }, said) {
+  if (tool.via === 'silinx') return runOpenXc16(quiet, { root, id: node.id, device, units, harness });
   if (tool.via === 'local') return runLocal(quiet, root, commands({ id: node.id, device, units, harness, bin: tool.bin, root: tool.root }), null);
   await fs.writeFile(path.join(root, 'build.sh'), xc16Script({ id: node.id, device, units, harness, commands }));
   if (tool.via === 'docker') return runInLocalImage(quiet, { root, image: tool.image, docker: tool.docker }, null);
@@ -185,7 +197,7 @@ export async function xc16Build(job, name, node, files, tool, listed = []) {
   for (const u of listed) await fs.writeFile(path.join(root, 'src', u.file), u.text);
   const units = [...prog.units.map(f => `src/${f.slice(node.id.length + 1)}`), ...listed.filter(u => /\.c$/.test(u.file)).map(u => `src/${u.file}`)];
   const b = mcuBoard(node.board);
-  const where = tool.via === 'local' ? `XC16 ${tool.version || ''} on this computer`.replace('  ', ' ') : `XC16 in the image ${tool.image} ${tool.via === 'docker' ? 'in this computer\'s Docker' : 'on the ISE machine'}`;
+  const where = tool.via === 'silinx' ? XC16_OPEN_NAME : tool.via === 'local' ? `XC16 ${tool.version || ''} on this computer`.replace('  ', ' ') : `XC16 in the image ${tool.image} ${tool.via === 'docker' ? 'in this computer\'s Docker' : 'on the ISE machine'}`;
   job.log(`System node ${node.id}: its program (${prog.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by ${where}, ${XC16_OPT} (XC16's free licence: -O0 to -O2), in build/nodes/${node.id}/firmware/.`);
   const text = [];
   // (its lines the console's once parsed: the job's own log not the compiler's raw output, which names the build folder)

@@ -250,9 +250,6 @@ export const SYSTEM_PT_PATTERNS = [
   // (a node's firmware compiled in the browser edition: web/js/system-firmware-ui.js, #4695 phase 5)
   [/^(.+): the node has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder (.+)\/: write one, or give the node a \.hex made elsewhere$/,
     '$1: o nó não tem sketch (um .ino) nem programa em assembly (um .asm) na sua pasta $2/: escreva um, ou dê ao nó um .hex feito noutro lado'],
-  // (a PIC24 node's in the browser edition, #5482)
-  [/^(.+): a PIC24 node's C is compiled by XC16, on the local server or its ISE machine \(the browser edition assembles its \.s or \.asm only\): give the node the \.hex MPLAB X built$/,
-    '$1: o C de um nó PIC24 é compilado pelo XC16, no servidor local ou na sua máquina do ISE (a edição do browser só assembla o seu .s ou .asm): dê ao nó o .hex que o MPLAB X construiu'],
   [/^(.+): (\w+): (\d+) assembly files in its folder (.+)\/ \((.+)\): Silinx's assembler builds one, the one named as the node's firmware \(its \.hex\)$/,
     '$1: $2: $3 ficheiros de assembly na sua pasta $4/ ($5): o assembler do Silinx constrói um, o que tem o nome do programa (firmware) do nó (o seu .hex)'],
   [/^PS UART (\S+)$/, 'UART do PS $1'],

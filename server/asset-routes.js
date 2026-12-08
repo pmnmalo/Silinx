@@ -48,6 +48,9 @@ export function mountAssets(app, root) {
   // TI's msp430-elf-gcc's driver (@silinx/msp430-gcc, #6648): its .js files only, the browser edition's LaunchPads' build
   // (its tools downloaded by the page from npm's registry: web/js/msp430-gcc-browser.js)
   app.use('/packages/silinx-msp430-gcc/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-msp430-gcc/src')));
+  // Silinx's XC16's driver (@silinx/xc16, #7813): its .js files only, the browser edition's PIC24 C build (its tools
+  // downloaded by the page from npm's registry: web/js/xc16-worker.js)
+  app.use('/packages/silinx-xc16/src', (req, res, next) => (/^(?!.*\.\.)\/[\w./-]+\.js$/.test(decodedPath(req)) ? next() : res.status(404).end()), asset(path.join(root, 'packages/silinx-xc16/src')));
   app.use('/vendor/elk', asset(path.join(root, 'node_modules/elkjs/lib')));
   // the editor's ES modules (CodeMirror 6): the packages the import map of web/index.html names, only
   // (avr8js's ES modules import each other with no extension, './cpu/cpu', '..': resolved as a bundler does, the Systems

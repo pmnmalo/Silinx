@@ -236,7 +236,7 @@ test('check-pins: the pins declared in the repository, each read with what its k
     'v2.10.src.zip',
     'eecircuit-engine-1.9.0.tgz']);
   // ngspice's engine, downloaded on first use (#5386): its version on npm
-  assert.deepEqual(pins.filter(p => p.kind === 'npm').map(p => [p.package, p.version, p.file]), [['@silinx/avr-gcc', '0.1.0', 'core/avr-gcc-pin.js'], ['@silinx/msp430-gcc', '0.1.0', 'core/msp430-gcc-pin.js'], ['eecircuit-engine', '1.9.0', 'server/ngspice.js']]);
+  assert.deepEqual(pins.filter(p => p.kind === 'npm').map(p => [p.package, p.version, p.file]), [['@silinx/avr-gcc', '0.1.0', 'core/avr-gcc-pin.js'], ['@silinx/msp430-gcc', '0.1.0', 'core/msp430-gcc-pin.js'], ['eecircuit-engine', '1.9.0', 'server/ngspice.js'], ['@silinx/xc16', '0.1.0', 'core/xc16-pin.js']]);
   // the ported code and data (light8080's is the corpus's), Digilent's XDCs (core/boards.js's comment: its constant's commit)
   assert.deepEqual(['ported: prjxray', 'ported: prjxray-db', 'ported: apicula'].map(n => by(n).kind), ['commit', 'commit', 'tag']);
   assert.ok(!pins.some(p => /light8080|SparkFun/.test(p.name) && p.file === 'scripts/third-party.mjs'));

@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
-import { assertThere, compilersConfig, skipWithout } from './compilers-lib.mjs';
+import { assertThere, compilersConfig, microchipOnly, skipWithout } from './compilers-lib.mjs';
 import { readSystem, systemFileOf } from '../core/system-doc.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { isPic24 } from '../core/xc16-compile.js';
@@ -175,7 +175,7 @@ test('#6102 every PIC24 example\'s own .hex runs on silinx-pic24 with no warning
     ['traffic-pic24', false, true, true], ['uart-fpga-pic24', true, true, true]]);
 });
 
-test('#6019 every PIC24 example\'s program built by XC16 with its exact warnings, its .hex run on silinx-pic24 as the example\'s own .hex is', { skip: skipWithout(xc16, 'XC16'), timeout: 600000 }, async () => {
+test('#6019 every PIC24 example\'s program built by XC16 with its exact warnings, its .hex run on silinx-pic24 as the example\'s own .hex is', { skip: microchipOnly(xc16) || skipWithout(xc16, 'XC16'), timeout: 600000 }, async () => {
   assertThere(xc16, 'XC16');
   for (const [ex, n] of PIC24) {
     const name = `${ex}-fw`;
