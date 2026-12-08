@@ -240,6 +240,8 @@ export const WIZARDS_PT_PATTERNS = [
     "O armazenamento deste navegador tem $1 projeto(s): $2. Copiá-los para a pasta '$3'? Mover… copia-os e depois apaga-os do armazenamento deste navegador, depois de confirmar."],
   [/^Delete (\d+) project\(s\) from this browser's storage: (.*)\? They are now in the folder '(.*)'; this cannot be undone\.$/,
     "Apagar $1 projeto(s) do armazenamento deste navegador: $2? Estão agora na pasta '$3'; não se pode desfazer."],
+  // a bench changed in its editor while it was being saved (#7867: saved again three times, then as it was)
+  [/^(\S+): changed while it was being saved: saved as it was, its later changes still to save$/, '$1: alterado enquanto era guardado: guardado como estava, as suas alterações seguintes ainda por guardar'],
   // a file changed meanwhile by another writer (core/text-tag.js, #5915)
   [/^'(.+)' was changed meanwhile \(by another window, tab or tool\): not written over; reopen it to see that change, or save again to keep yours$/, "'$1' foi alterado entretanto (por outra janela, separador ou ferramenta): não escrito por cima; reabra-o para ver essa alteração, ou guarde de novo para manter a sua"],
   // a document a newer Silinx saved (core/doc-format.js, #4756)
