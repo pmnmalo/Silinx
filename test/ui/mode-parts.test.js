@@ -1,6 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// UI (#6590; #6906: no mode refuses a part, the bench deciding what the project is): a circuit other than the bench has
-// no Boards, no Shields and no Instruments in its Parts panel (#6809); every project's bench has them all. No warnings.
+// UI (#6590; #6906: no mode refuses a part, the bench deciding what the project is): the bench and its circuits (src/,
+// #7716) have the Boards, Chips and Instruments in their Parts panel, a device's own circuit none (#6809); every
+// project's bench has them all. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -26,12 +27,12 @@ const place = (page, type) => page.eval(async (ed, t) => {
 }, ED, type);
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 
-uiTest('#6590 #6906 the Parts panel: a circuit not the bench no boards, shields nor instruments (#6809); every project\'s bench all, no mode refusing them', E, async (page) => {
+uiTest('#6590 #6906 #7716 the Parts panel: the bench and its circuits (src/) its boards and instruments, a device\'s own circuit none (#6809); every project\'s bench all, no mode refusing them', E, async (page) => {
   await makeProject(env, { name: 'ModeC', kind: 'design', files: { 'src/c.circ.json': C } });
   await openCircuit(page, 'ModeC', 'src/c.circ.json');
+  // (a circuit of the bench's, src/: its boards, chips and instruments too, as the bench's, #7716)
   const c = await groups(page);
-  for (const g of ['Boards', 'Shields', 'Instruments']) assert.ok(!c.includes(g), `${g}: ${c.join(', ')}`);
-  assert.ok(c.includes('Breadboards'), c.join(', '));
+  for (const g of ['Breadboards', 'Boards', 'Chips', 'Instruments']) assert.ok(c.includes(g), `${g}: ${c.join(', ')}`);
   // (a circuit's bench: its boards and instruments too, a board placed making the project a single device, #6906)
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part'), [], { what: 'its bench' });
