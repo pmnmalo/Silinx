@@ -271,7 +271,15 @@ class PageBase {
       if (!e || !e.getClientRects().length) return null;
       e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       const b = e.getBoundingClientRect();
-      return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      // (its middle, or where it is on top when another element covers its middle, as one clicks what one sees: a board
+      // over another on the bench took the Cable tool's click meant for the one under it, #7859, #7867; none: its middle)
+      const mine = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h)); };
+      const mid = { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      if (mine(mid.x, mid.y)) return mid;
+      const spots = [];
+      for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) spots.push({ x: b.left + (b.width * i) / 10, y: b.top + (b.height * j) / 10 });
+      spots.sort((u, v) => Math.hypot(u.x - mid.x, u.y - mid.y) - Math.hypot(v.x - mid.x, v.y - mid.y));
+      return spots.find((q) => mine(q.x, q.y)) ?? mid;
     }, target, index, text ?? null);
     if (!r) throw new Error(`no visible element ${target}${text != null ? ` with text '${text}'` : ''}${index ? ` #${index}` : ''}`);
     return r;
