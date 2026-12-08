@@ -18,7 +18,6 @@ import { projectSystem } from '/core/project-system.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { panes } from './state-panes.js';
-import { profileOf } from '/core/project-profile.js';
 import { cpuCode, isCpuDrawing } from './design-cpu.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { psOfBoard, isPsPath, psNodeRoot } from '/core/zynq-ps.js';
@@ -69,12 +68,15 @@ const NODE_ICON = { fpga: 'chip', mcu: 'board', circuit: 'circuit', terminal: 's
 // a node's board, as the user knows it (its name, else its id)
 const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.boards?.find(b => b.id === n.board)?.name) || n.board;
 
+/** The kind of device of a project of one node (no multi-device System): 'design' when its bench holds no device (#7892:
+ *  its System's node, read from its bench), else 'fpga'. */
+export const singleKind = () => (deviceKind(shownModel()?.nodes?.[0]) === 'design' ? 'design' : 'fpga');
+
 /** The kind of device of the files of the open project (#6157, core/source-types.js deviceKind): a function of a path,
  *  its node's in a multi-device project (a file in no node's folder an FPGA's: the System's own modules), else the project's
  *  ('design' for a design and simulation project, else 'fpga'). Its nodes read once. */
 export function fileDevices() {
-  // (its node's kind its profile's until #7892's third part: the bench the only truth)
-  if (!systemProject()) { const k = profileOf(S.project) === 'logic' ? 'design' : 'fpga'; return () => k; }
+  if (!systemProject()) { const k = singleKind(); return () => k; }
   const { nodes } = shownNodes(), ids = nodes.map(n => n.id);
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
   // (a Library module's, lib/, the Library's own kind, #7428)

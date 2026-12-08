@@ -14,7 +14,7 @@ import { projectSystem } from '../core/project-system.js';
 import { checkSystem } from '../core/system-check.js';
 import { resolveBoard } from '../core/devices.js';
 import { importXise } from '../core/xise.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem, BENCH_PATH as BENCH } from '../core/system-doc.js';
 import { constraintsPaths } from '../core/system-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { processorBoardOf } from '../core/processor-board.js';
@@ -157,6 +157,22 @@ test('#5416 phase 3: a design and simulation project; the old kind id, a profile
   assert.deepEqual([v('basys2', 'xc3s250e'), v('basys2', 'xc3s100e'), v('nexys2', 'xc3s1200e'), v('nexys3', 'xc6slx16'), v('nope', 'xc3s250e')], ['250', '100', '1200', null, null]);
   // (no description at all: an FPGA project's, empty)
   assert.deepEqual(projectSystem(null).model.nodes.map(n => [n.kind, n.module, n.board]), [['fpga', null, null]]);
+});
+
+test('#7892 a project of one node: its kind its bench\'s, not its profile: no device on it a design node, an FPGA on it its node; its bench\'s text first, then the devices it was read with', async () => {
+  const { missingBench } = await import('../core/project-bench.js');
+  const fpga = { name: 'f', profile: 'fpga', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: 'top' };
+  const withBoard = missingBench(fpga, []).text, empty = missingBench({ name: 'c', profile: 'logic', top: 'top' }, []).text;
+  const kind = (pj, texts) => projectSystem(pj, { files: Object.keys(texts ?? {}), texts }).model.nodes.map((n) => [n.kind, n.module]);
+  // (an FPGA project whose board was taken off its bench: a design node; a circuit given a board: its FPGA's)
+  assert.deepEqual(kind(fpga, { [BENCH]: empty }), [['design', 'top']]);
+  assert.deepEqual(kind({ ...fpga, profile: 'logic' }, { [BENCH]: withBoard }), [['fpga', 'top']]);
+  // (no bench's text: the devices it was read with, onBench; neither: its profile, a description read without its bench)
+  assert.deepEqual(kind({ ...fpga, onBench: [] }), [['design', 'top']]);
+  assert.deepEqual(kind({ ...fpga, profile: 'logic', onBench: [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }] }), [['fpga', 'top']]);
+  assert.deepEqual([kind(fpga), kind({ ...fpga, profile: 'logic' })], [[['fpga', 'top']], [['design', 'top']]]);
+  // (a bench that does not read: the devices it was read with)
+  assert.deepEqual(kind({ ...fpga, onBench: [] }, { [BENCH]: '{' }), [['design', 'top']]);
 });
 
 test('#7785 a single FPGA project\'s bench as a System (its bench\'s Try it): its board\'s node the project\'s device, its circuit\'s; none for the others', async () => {

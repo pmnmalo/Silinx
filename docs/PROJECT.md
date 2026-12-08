@@ -225,8 +225,12 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   circuits simulated, its HDL shown as any project's; with **exactly one FPGA** (a board's or a chip's) and nothing else,
   that FPGA's Toolchain and programmer are the project's. The last device taken off the bench hides the flow at once,
   one placed again shows it (the project read again); nothing else changes (no file deleted, its profile as it was).
-  `project_info` and `list_projects` say them (`devices`). A description read without its bench (none yet) is asked its
-  profile, until the bench holds every setting (#7892's third part).
+  `project_info` and `list_projects` say them (`devices`). The System of a project that is not multi-device
+  (`core/project-system.js`, one node) is read from its bench too: with no device on it, its node is a design one
+  (drawings simulated, no board), the kind of device of its files and of Add Source's `design`; else its FPGA's, the
+  settings that its silinx.json and its bench's part give it (format 5); a single FPGA placed on a circuit's bench takes
+  its settings on its part as any single device's. A description read without its bench (none yet, one a plan rewrites
+  in memory) is asked its profile; whether a project is multi-device is its profile's until #7892's fourth part.
 * **What the project is** (#6906: no project modes; roadmap #5753, `core/project-mode.js`): what its bench holds, a
   circuit, a single device or a multi-device project, New Project's Start with and the MCP's `start` (`circuit`, `single`,
   `multi`: `project_info`'s and `list_projects'`, `list_examples'` `starts`; their `mode` and `modes`, `circuit`, `board`

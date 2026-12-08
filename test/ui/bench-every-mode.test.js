@@ -61,7 +61,11 @@ uiTest('#6834 an FPGA single device project is its bench: the board\'s device un
 
 uiTest('#6834 a project of before: its bench given when it opens, the project its bench; a multi-device project the same, its boards under it', E, async (page) => {
   await makeProject(env, { name: 'OldBench', board: 'basys2' });
-  await fs.rm(path.join(env.server.workspace, 'OldBench', 'bench.circ.json'), { force: true });
+  // (one of before the bench, format 3: its settings all its silinx.json's, #7892's format 5 putting them on its part)
+  const dir = path.join(env.server.workspace, 'OldBench'), { projectFromBench } = await import('../../core/device-settings.js');
+  const { onBench, ...old } = projectFromBench(JSON.parse(await fs.readFile(path.join(dir, 'silinx.json'), 'utf8')), await fs.readFile(path.join(dir, 'bench.circ.json'), 'utf8'));
+  await fs.writeFile(path.join(dir, 'silinx.json'), `${JSON.stringify({ ...old, version: 3 }, null, 2)}\n`);
+  await fs.rm(path.join(dir, 'bench.circ.json'), { force: true });
   await page.openProject('OldBench');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the project its bench' });

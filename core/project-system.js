@@ -7,7 +7,8 @@
 // Isomorphic module (browser + Node).
 import { isSystemProject } from './project-kind.js';
 import { profileOf } from './project-profile.js';
-import { SYSTEM_FORMAT, SYSTEM_VERSION, systemFileOf, readSystem } from './system-doc.js';
+import { SYSTEM_FORMAT, SYSTEM_VERSION, systemFileOf, readSystem, BENCH_PATH } from './system-doc.js';
+import { devicesOnBench } from './project-devices.js';
 import { resolveBoard } from './devices.js';
 import { baseLang } from './system-layout.js';
 import { deviceDir } from './import-source.js';
@@ -18,13 +19,24 @@ function variantOf(board, device) {
   try { return resolveBoard(board, { part: device?.part })?.variant?.id ?? null; } catch { return null; }
 }
 
+// whether the project `pj`'s bench holds no device (#7892: a project is what its bench holds): its bench's text among
+// `texts` read, else the devices it was read with (onBench), else (a description read without its bench: a test's, one
+// a change of mode rewrote in memory) its profile as it was kept
+function benchHoldsNone(pj, texts) {
+  if (texts?.[BENCH_PATH] != null) {
+    const r = readSystem(texts[BENCH_PATH], { path: BENCH_PATH, project: pj.name });
+    if (!r.error) return r.system.nodes.every((n) => n.circuit != null);   // (its circuits' nodes alone)
+  }
+  const d = devicesOnBench(pj);
+  return d ? !d.length : profileOf(pj) === 'logic';
+}
+
 /** The one node of a project that is no multi-device System (#5416, #7200's step 3: a node as a System's, no `implicit` of its
- *  own): an FPGA project's, its id its device's folder, or a design and simulation project's. */
-function singleNode(pj) {
+ *  own): an FPGA project's, its id its device's folder, or, its bench holding no device, a design and simulation one's. */
+function singleNode(pj, texts) {
   // (its base language the project's preferred HDL, #5488)
   const at = { pins: {}, interfaces: [], x: 0, y: 0 };
-  // (its node's kind its profile's until #7892's third part: the bench the only truth)
-  if (profileOf(pj) === 'logic') return { id: 'design', kind: 'design', module: pj.top || null, board: null, device: null, constraints: null, lang: baseLang({ kind: 'design' }, pj.preferredLanguage), ...at };
+  if (benchHoldsNone(pj, texts)) return { id: 'design', kind: 'design', module: pj.top || null, board: null, device: null, constraints: null, lang: baseLang({ kind: 'design' }, pj.preferredLanguage), ...at };
   const variant = variantOf(pj.board, pj.device);
   // (its id its device's folder, its bench's part's label, when its files are in one (#7013, #7200's step 2: a single
   // device's node a real one, as a multi-device project's, core/bench-system.js); else fpga, a project of before at its root)
@@ -44,7 +56,7 @@ export function projectSystem(pj, { files = [], texts = {} } = {}) {
   const p = pj || {};
   // (a System document the project's System when it is its top: a multi-device project's with no module as its top, #5440)
   if (!isSystemProject(p) || p.top) {
-    return { model: { format: SYSTEM_FORMAT, version: SYSTEM_VERSION, name: String(p.name ?? 'system'), nodes: [singleNode(p)], links: [] },
+    return { model: { format: SYSTEM_FORMAT, version: SYSTEM_VERSION, name: String(p.name ?? 'system'), nodes: [singleNode(p, texts)], links: [] },
       implicit: true, system: null, error: null };
   }
   const system = systemFileOf(files) || null;

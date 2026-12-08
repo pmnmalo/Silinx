@@ -178,11 +178,12 @@ export async function readProject(name) {
  *  (null: a node that is no device, a circuit, a processor board's shield), a file in no node's folder an FPGA's; a
  *  project of one device its own ('design', else 'fpga'). */
 async function fileDeviceKind(name, rel) {
-  const [{ projectSystem }, { systemFileOf, BENCH_PATH }, { nodeOfPath }, { deviceKind }, { profileOf }] = await Promise.all([import('../core/project-system.js'),
-    import('../core/system-doc.js'), import('../core/system-layout.js'), import('../core/source-types.js'), import('../core/project-profile.js')]);
+  const [{ projectSystem }, { systemFileOf, BENCH_PATH }, { nodeOfPath }, { deviceKind }] = await Promise.all([import('../core/project-system.js'),
+    import('../core/system-doc.js'), import('../core/system-layout.js'), import('../core/source-types.js')]);
   const pj = await P.readProject(name), files = await P.fileTree(name), doc = systemFileOf(files);
   const { model, implicit } = projectSystem(pj, { files, texts: await systemTexts(name, files, doc) });
-  if (!model || implicit) return profileOf(pj) === 'logic' ? 'design' : 'fpga';
+  // (a project of one node: its kind, design when its bench holds no device, #7892)
+  if (!model || implicit) return deviceKind(model?.nodes[0]) === 'design' ? 'design' : 'fpga';
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
   if (rel === BENCH_PATH || model.nodes.some(n => n.circuit === rel)) return null;
   if (/^lib\//i.test(rel)) return 'library';   // (a Library module's, #7428: core/system-layout.js inLibrary)
