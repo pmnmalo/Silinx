@@ -430,6 +430,9 @@ requests); the fourth is decided and filed (#7892).
    the profile. They disagree when a processor board alone is kept as the System profile with `board` set
    (`core/project-mode.js:43` special-casing it back), when an instrument makes a one-device project multi-device, and
    when a bench changed outside Silinx (by hand, a git pull) keeps its old profile.
+   Decided with it: `isSystemProject`, `isDesignOnly` and `modeOf` disappear, not re-derived from the bench; nothing
+   needs to know whether a project is a System, a design project or of a mode: each caller asks the bench and its
+   devices the question it has (which device a file is in, what that device takes, its toolchain, the cables).
 5. **The MCP server's instructions and the app's self-descriptions** (`server/mcp.js:76`, `package.json`'s
    description, `web/js/app.js`'s header): the positioning of the statement, not "FPGA design … the Spartan-3E's Basys2
    and Nexys2 first". An assistant reads them before anything else.
