@@ -2,7 +2,7 @@
 // multi-device project's bench, two Arduino Unos placed on it; the Cable tool's click on a board opens the menu of its
 // interfaces, which stays open (the press's mousedown closed it as it opened); Serial chosen, the other board clicked,
 // its Serial chosen: the cable drawn. In the parts view, then again in the component view (the cable deleted first).
-// No warnings.
+// No warnings. A board pressed while its placement is still being saved (#7867): its menu once it is.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -56,6 +56,36 @@ uiTest('#7795 the Cable tool with the mouse: a board\'s menu stays open, an inte
   await cableEnd(page, 'A2');
   await cabled(page);
   // (each Uno joined nothing until the cable: the circuit's warnings, none now)
+  assert.deepEqual(await problems(page), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 180000 });
+
+uiTest('#7867 a board pressed with the Cable tool while its placement is still being saved: its menu once it is, not "no board of the bench"', () => env, async (page) => {
+  await makeProject(env, { name: 'CableSaving', kind: 'system' });
+  await page.setViewport(1440, 900);
+  await page.openProject('CableSaving');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas`), [ED], { what: 'the bench open' });
+  await page.click(`${ED} .circ-lib-part[data-part="arduino-uno"]`);
+  await page.click(await at(page, 0.3, 0.4));
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((x) => x.textContent.trim() === 'uno'), [], { what: 'uno in the Design pane' });
+  // (the second board's save slow, as on a busy machine: its node not the project's yet when it is pressed)
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    const write = api.writeFile;
+    api.writeFile = async (...a) => { await new Promise((r) => setTimeout(r, 1500)); api.writeFile = write; return write(...a); };
+  });
+  await page.click(`${ED} .circ-lib-part[data-part="arduino-uno"]`);
+  await page.click(await at(page, 0.75, 0.4));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=A2]`), [ED], { what: 'the second board' });
+  if (await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED)) await page.click(`${ED} .circ-comp-btn`);
+  await page.click(`${ED} .circ-cable-tool`);
+  await cableEnd(page, 'A1');
+  await page.click(`${ED} .circ-canvas [data-id="A2"]`);
+  await page.waitFor(() => document.querySelector('body > .menu-popup'), [], { what: 'its menu, once its node is saved', timeout: 15000 });
+  assert.deepEqual(await menuStays(page), ['Serial (UART)']);
+  await page.click('body > .menu-popup .mi', { text: 'Serial (UART)' });
+  await cabled(page);
   assert.deepEqual(await problems(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
