@@ -189,8 +189,13 @@ function placed(art, q, live = null) {
 // screen on its stand, its prompt, its USB-serial cable's end (TX, RX: its pins) under it; an MQTT broker, a server's
 // case, its name. Each with its node's id (its label) under it.
 const txt = (x, y, s, cls) => sv('text', { x, y, 'text-anchor': 'middle', class: cls, 'data-no-i18n': 'true' }, s);
-/** The body of a Terminal or an MQTT broker (`d` its definition), appended to g. */
-export function drawNodePart(g, p, d) {
+// the lines a Terminal's screen shows on the bench's run: its text's last ones, each cut to the screen's width
+const TERM_LINES = 5, TERM_COLS = 24;
+const lastLines = (text) => String(text).replace(/\r/g, '').split('\n').slice(-TERM_LINES).map((l) => (l.length > TERM_COLS ? l.slice(-TERM_COLS) : l));
+
+/** The body of a Terminal or an MQTT broker (`d` its definition), appended to g; `live`, on the bench's run (#7785): a
+ *  Terminal's { text } received, its last lines on its screen, which a click types into (data-input term). */
+export function drawNodePart(g, p, d, live = null) {
   const ox = (p.x + d.size.x0) * P, oy = (p.y + d.size.y0) * P, w = (d.size.x1 - d.size.x0) * P, ht = (d.size.y1 - d.size.y0) * P, cx = ox + w / 2;
   if (d.node === 'terminal') {
     // (its screen and stand over its cable's end, a header of its two pins at its place)
@@ -200,6 +205,11 @@ export function drawNodePart(g, p, d) {
       sv('path', { d: `M${cx - P * 0.5},${oy + sh}h${P}l${P * 0.4},${P * 0.8}h${-P * 1.8}z`, class: 'circ-node-case' }),
       sv('rect', { x: p.x * P - P * 0.5, y: p.y * P - P * 0.5, width: P * 2, height: P, rx: 2, class: 'circ-node-plug' }),
       txt(ox + P * 1.4, oy + P * 1.4, '>_', 'circ-node-prompt'));
+    if (live) {
+      const lines = lastLines(live.text ?? '');
+      g.append(sv('g', { 'data-input': 'term' }, sv('rect', { x: ox + P * 0.4, y: oy + P * 0.4, width: w - P * 0.8, height: sh - P * 0.8, rx: 2, class: 'circ-node-screen circ-term-live' }),
+        ...lines.map((l, i) => sv('text', { x: ox + P * 0.7, y: oy + P * 1.3 + i * P * 0.7, class: 'circ-term-text', 'data-no-i18n': 'true' }, l))));
+    }
   } else {
     g.append(sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-node-case' }),
       ...[1, 2, 3].map((k) => sv('rect', { x: ox + P * 0.4, y: oy + k * P * 1.1 - P * 0.6, width: w - P * 0.8, height: P * 0.8, rx: 2, class: 'circ-node-screen' })),

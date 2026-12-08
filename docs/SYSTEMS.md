@@ -1067,6 +1067,10 @@ A single FPGA project's bench (its board on it) runs the same, its System its be
 `core/project-system.js`: the board's node the project's own device, its top module, device, variant and constraints;
 the bench's circuit node), its pins read from its constraints file; where Systems are on (`systemsOn`), else its own Try
 it. The MCP's `try_it` with `bench` or the bench's file runs it so too.
+A Terminal on the bench shows its text's last lines on its screen (`drawNodePart`'s `live`); a click on it opens a line
+over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`benchFace.type`, the view's `send`), as the
+System Emulator's terminal panel's. A circuit that is not the bench says its boards run on the bench's Try it
+(`boardsNote`; on their device's Try it where Systems are off), Emulate Bench no longer named.
 
 **Try it a node from the bench** (#6651, #6541's "On the bench", `core/node-try.js`, `web/js/node-try-ui.js`): a node's
 row in the Design pane has Try it among its processes (before Simulate Node and Emulate Node; its board part's

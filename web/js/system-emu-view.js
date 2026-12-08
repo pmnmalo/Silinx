@@ -332,6 +332,8 @@ export function mountSystemEmulator(host, opts) {
     },
     /** A board's or a circuit's input set to `value` (its pin: core/system-emu.js setBoardInput's), as its click does. */
     set(node, pin, value) { ready?.set(node, pin, value); },
+    send(node, bytes) { ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785)
+    terminals: () => ready?.terminals ?? [],
     /** The boards it runs (core/system-emu.js emulationBoards'), and the rate against real time it keeps (load: its text). */
     boards: () => boards,
     load: () => (rate != null && running ? loadText(devices(), rate) : null),

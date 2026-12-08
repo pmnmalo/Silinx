@@ -83,11 +83,17 @@ function benchFace(v, model, id) {
       const x = b?.inputs.find((y) => y.res === res && y.idx === k);
       if (x) v.set(node, x.pin, on !== x.activeLow ? 1 : 0);
     },
-    /** What each board shows, by its part's id (its LEDs, digits, LED L) and its switches and buttons as set. */
+    /** What each board shows, by its part's id (its LEDs, digits, LED L) and its switches and buttons as set; a Terminal its text. */
     boards() {
-      const st = v.state()?.boards ?? {};
-      return Object.fromEntries(model().parts.filter((p) => partDefOf(p)?.kind === 'board').map((p) => [p.id, { ...st[p.label || p.id], ins: ins[p.label || p.id] ?? {} }]));
+      const st = v.state()?.boards ?? {}, text = v.state()?.terminals ?? {}, terms = new Set(v.terminals());
+      return Object.fromEntries(model().parts.flatMap((p) => {
+        const node = p.label || p.id;
+        if (terms.has(node)) return [[p.id, { text: text[node] ?? '' }]];   // (a Terminal: its text received)
+        return partDefOf(p)?.kind === 'board' ? [[p.id, { ...st[node], ins: ins[node] ?? {} }]] : [];
+      }));
     },
+    /** A line typed into a Terminal (its part `id`), sent with its newline, as the Emulator's terminal sends it. */
+    type(id, line) { const p = part(id); v.send(p?.label || id, [...new TextEncoder().encode(`${line}\n`)]); },
     load: () => v.load(),
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
   };

@@ -409,6 +409,10 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .circuit-editor .circ-node-screen { fill: #1c2430; stroke: #4b5563; }
 .circuit-editor .circ-node-plug { fill: #2b2b2b; stroke: #111; }
 .circuit-editor .circ-node-prompt { font: bold 12px var(--asm-mono, monospace); fill: #7ee787; pointer-events: none; }
+/* (a Terminal on the bench's run, #7785: its last lines; a click types a line) */
+.circuit-editor .circ-term-text { font: 9px var(--asm-mono, monospace); fill: #7ee787; pointer-events: none; white-space: pre; }
+.circuit-editor.circ-simulating [data-input="term"] { cursor: text; }
+.circ-term-line { position: absolute; z-index: 5; font: 12px var(--asm-mono, monospace); }
 .circuit-editor .circ-node-name { font: bold 10px Arial, sans-serif; fill: #1c1c1e; pointer-events: none; }
 .circuit-editor .circ-bench-wave { fill: none; stroke: #1d4f9a; stroke-width: 1.6; }
 .circuit-editor .circ-bench-text { font: 9px var(--asm-mono, monospace); fill: #1c1c1e; pointer-events: none; }

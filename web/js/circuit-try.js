@@ -85,9 +85,11 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     bench = r; sim = r.sim; detents = {};
     render();
   }
-  function stopBench() { bench?.stop(); bench = null; }
+  function stopBench() { if (bench) import('./circuit-try-terminal.js').then((m) => m.closeLine()); bench?.stop(); bench = null; }
   /** A board's switch or button (`res`, its index `k`) on or off on the bench's run (#7785). */
   function boardInput(id, res, k, on) { if (!bench) return; sim.board(id, res, k, on); render(); }
+  // (a Terminal's screen clicked: a line typed over it, sent to the run; web/js/circuit-try-terminal.js)
+  function terminalLine(id, screen) { if (!bench) return; const s = sim; import('./circuit-try-terminal.js').then((m) => m.typeLine(root, screen, (line) => s.type(id, line))); }
   function stopTicks() { for (const t of ticks) t.stop(); ticks = []; clearTimeout(wakeTimer); wakeTimer = null; }
   // (a device that keeps time, #5456: an ultrasonic sensor, a motion sensor (#5463), a DHT (#5470), a stepper motor
   // (#5476); the simulated time follows the real one, at most a second at a time, so that a trigger pressed by hand lasts
@@ -154,7 +156,7 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   function toggleSim() { if (sim || bench) stopSim(); else { startSim(); if (sim) sayBoards(); } }
   // (a bench's boards and devices' chips are not run by Try it, #7550: their designs and programs run in Emulate Bench; said
   // once as it starts, their names)
-  function sayBoards() { const note = boardsNote(M()); if (note) status(note); }
+  function sayBoards() { const note = boardsNote(M(), { bench: systemsOn() }); if (note) status(note); }
   // an oscilloscope while trying it (#5383): each one's screen now
   function scopes() {
     if (!sim || !rec) return null;
@@ -188,5 +190,5 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     } catch (e) { status(`ngspice: ${e.message}`, true); } finally { spicing = false; }
   }
 
-  return { sim: () => sim, ngspice, startSim, stopSim, stopTicks: () => { stopTicks(); stopBench(); }, setInput, boardInput, runSim, tryState, setTryState, toggleSim, turn, detents: () => (sim ? detents : null), scopes, scopeInput };
+  return { sim: () => sim, ngspice, startSim, stopSim, stopTicks: () => { stopTicks(); stopBench(); }, setInput, boardInput, terminalLine, runSim, tryState, setTryState, toggleSim, turn, detents: () => (sim ? detents : null), scopes, scopeInput };
 }

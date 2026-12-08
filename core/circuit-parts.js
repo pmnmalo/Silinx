@@ -191,11 +191,12 @@ export const setInstanceDefs = (fn) => { instanceDef = fn; };
  *  generics), its own (its pins its module's ports with them). Every reader of a placed part's pins asks this. */
 export const partDefOf = (p) => (p?.generics && instanceDef ? instanceDef(p) ?? partDef(p?.type) : partDef(p?.type));
 
-/** What Try it says of a circuit `m`'s boards and devices' chips (#7550: it runs the circuit's own parts, their designs and
- *  programs run in Emulate Bench), or null when it holds none: Try it's console line and try_it's. */
-export function boardsNote(m) {
+/** What a circuit's Try it says of its boards, which it does not run itself (#7550; #7785: Emulate Bench retired): run on
+ *  the bench's Try it (`bench`: Systems on, the bench run whole on its drawing), else on their device's Try it; null when
+ *  it holds none. */
+export function boardsNote(m, { bench = true } = {}) {
   const boards = (Array.isArray(m?.parts) ? m.parts : []).filter((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)).map((p) => p.label || p.id);
-  return boards.length ? `Try it runs the circuit's own parts; its boards (${boards.join(', ')}) and their designs run in Emulate Bench (the Emulate task: Bench ▸ Emulate Bench)` : null;
+  return boards.length ? `Try it runs the circuit's own parts; its boards (${boards.join(', ')}) run on ${bench ? 'the bench\'s Try it' : 'their device\'s Try it'}` : null;
 }
 
 /** The pins a part drives as a supply's terminals: [{ n, value: '1' | '0', volts }] (the supply's + and −, a board's 5V, 3V3 and

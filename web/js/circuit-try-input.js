@@ -5,7 +5,7 @@
 import { partDef, nudged } from '/core/circuit-parts.js';
 
 /** The input t ({ id, input, lever }: the part's under the pointer) of the pointer event e set in the simulation `sim` (M:
- *  the circuit; tryIt: its Try it's { setInput, runSim, turn, scopeInput, boardInput }): a button's press, { kind: 'press', id,
+ *  the circuit; tryIt: its Try it's { setInput, runSim, turn, scopeInput, boardInput, terminalLine }): a button's press, { kind: 'press', id,
  *  lever } (a board's, 'bd-press', its res), the drag that releases it; else null. */
 export function tryInput(t, e, { M, sim, tryIt }) {
   const { setInput, runSim } = tryIt;
@@ -20,6 +20,8 @@ export function tryInput(t, e, { M, sim, tryIt }) {
   else if (t.input.startsWith('scope-')) { const r = e.target.closest('[data-input=scope-screen]')?.getBoundingClientRect(); tryIt.scopeInput(t.id, t.input, r ? (e.clientX - r.left) / r.width : 0); }
   // (a board's switch or button, on the bench's run, #7785: its resource and index)
   else if (t.input === 'bd-sw') tryIt.boardInput(t.id, t.res, t.lever, !sim.boards?.()[t.id]?.ins?.[`${t.res}${t.lever}`]);
+  // (a Terminal's screen, on the bench's run: a line typed over it; its focus not taken back by the press, #7785)
+  else if (t.input === 'term') { e.preventDefault(); tryIt.terminalLine(t.id, e.target.closest('[data-input=term]')); }
   else if (t.input === 'bd-btn') { tryIt.boardInput(t.id, t.res, t.lever, true); return { kind: 'bd-press', id: t.id, res: t.res, lever: t.lever }; }
   else if (t.input === 'switch') setInput(t.id, !sim.inputs()[t.id]);
   else if (t.input === 'dip') setInput(t.id, !sim.inputs()[t.id][t.lever], t.lever);
