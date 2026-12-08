@@ -106,12 +106,14 @@ uiTest('#3704 the Tasks interface: a Basys 3 project has the Emulate task; Emula
   // its processes: the top's I/O Pin Planning (no User Constraints folder, #5642) and Emulate, its RTL model only; under
   // the project, the device and the top module (#5789)
   await page.waitFor(() => document.querySelectorAll('#task-emu-panel .task-emu-tree li').length > 0, [], { what: 'Emulate\'s Processes' });
-  // (the device's row: its board's name, its device beside it, #6895)
-  const dev = await page.eval(() => { const d = window.Silinx.project.device; return `Basys 3 (${d.part}${d.speed}-${d.package})`; });
+  // (the device's row: its board's name, its device beside it as its meta, #6895, #7660)
+  const dev = 'Basys 3';
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-emu-panel .task-emu-tree .row .lbl')].map((x) => x.textContent)),
     ['Emu7Tasks', dev, 'emu7', 'I/O Pin Planning', 'Emulate', 'Emulate Behavioral Model (RTL)']);
-  // (Emulate: the device's menu's, a bar above the tree before #5939)
-  assert.deepEqual((await rowItems(page, '#task-emu-panel', dev)).slice(0, 2), ['Emulate', 'Add Source…']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-emu-panel .task-emu-tree .meta')].map((x) => x.textContent)),
+    [await page.eval(() => { const d = window.Silinx.project.device; return `(${d.part}${d.speed}-${d.package})`; })]);
+  // (Emulate: the device's menu's, a bar above the tree before #5939; its Try it after it, #7785)
+  assert.deepEqual((await rowItems(page, '#task-emu-panel', dev)).slice(0, 3), ['Emulate', 'Try it', 'Add Source…']);
   await runRowItem(page, '#task-emu-panel', dev, 'Emulate');
   await reacts(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

@@ -28,3 +28,13 @@ test('#7555 git\'s and Merge Contribution\'s dictionaries: loaded after start-up
   for (const [k, v] of [...Object.entries(GIT_PT), ...Object.entries(MERGE_PT)]) assert.ok(k in LOCALES.pt.strings, k);
   assert.equal(LOCALES.pt.strings[Object.keys(GIT_PT)[0]], Object.values(GIT_PT)[0]);
 });
+
+test('#7869 a change\'s state, (in conflict), git\'s, not a sub-circuit\'s device\'s place (#7716: (Arduino Uno, in U1))', async () => {
+  await lateDictionaries;
+  // (the first pattern that matches, as t() takes it)
+  const pt = (s) => { const re = LOCALES.pt.patterns.find(([r]) => r.test(s)); return re ? s.replace(re[0], re[1]) : s; };
+  assert.equal(pt('(in conflict)'), '(em conflito)');
+  assert.equal(pt('(changed)'), '(alterado)');
+  assert.equal(pt('(Arduino Uno, in U1)'), '(Arduino Uno, em U1)');
+  assert.equal(pt('(in U1/U2)'), '(em U1/U2)');
+});

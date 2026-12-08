@@ -51,8 +51,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)" opened \(a design and simulation project, no FPGA\)\.$/, 'Projeto "$1" aberto (um projeto de desenho e simulação, sem FPGA).'],
   [/^Project "(.+)" opened \((\S+)\)\.$/, 'Projeto "$1" aberto ($2).'],
   [/^Project "(.+)" opened \(the (.+) board\)\.$/, 'Projeto "$1" aberto (a placa $2).'],   // (a processor board's, #5756)
-  // (a device in a sub-circuit of the bench, its row's meta, #7716: (Arduino Uno, in U1))
-  [/^\((.+, )?in ([A-Za-z]\w*(?:\/[A-Za-z]\w*)*)\)$/, '($1em $2)'],
+  // (a device in a sub-circuit of the bench, its row's meta, #7716: (Arduino Uno, in U1); not git's (in conflict), #7869)
+  [/^\((.+, )?in (?!conflict\)$)([A-Za-z]\w*(?:\/[A-Za-z]\w*)*)\)$/, '($1em $2)'],
   [/^Project "(.+)" opened \(a multi-device project: (.+)\)\.$/, 'Projeto "$1" aberto (um projeto multidispositivo: $2).'],   // (#7547)
   [/^Project "(.+)" opened \(a multi-device project, no device on its bench yet\)\.$/, 'Projeto "$1" aberto (um projeto multidispositivo, ainda sem dispositivos na bancada).'],
   // (its files moved into its device's folder as it opened, #7013: core/device-folder.js deviceFolderLine)
