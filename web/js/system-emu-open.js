@@ -12,15 +12,20 @@ import { readSystem, isSystemFile, isNodePart } from '/core/system-doc.js';
 import { withCableLinks } from '/core/circuit-cables.js';
 import { partDef } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
+import { flattenBench } from '/core/bench-flatten.js';
 import { runningSystem, runName } from '/core/system-alone.js';
 import { MODEL_NAMES, emulateModelsOf, modelSteps, nodeModelFile, nodeReportsPath } from '/core/system-models.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
+
+// the project's circuits as last read, { path: text }: a bench's sub-circuits, their devices its own (#7716, #7852)
+const benchCircuits = () => Object.fromEntries(Object.entries(designState.viewTexts || {}).filter(([f]) => /\.circ\.json$/i.test(f) && !/^build\//.test(f)));
 
 /** The circuit nodes' circuits, as the project has them (their boards: which run). */
 export function circuitsOf(sys) {
   const out = {};
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && x.circuit)) {
-    try { out[n.circuit] = normalizeCircuit(JSON.parse(designState.viewTexts?.[n.circuit] ?? '')); } catch { /* (not read: kept) */ }
+    // (a bench's sub-circuits' devices and cables on it, #7716, #7852: as its System is read, benchCircuits)
+    try { out[n.circuit] = normalizeCircuit(flattenBench(normalizeCircuit(JSON.parse(designState.viewTexts?.[n.circuit] ?? '')), benchCircuits()).model); } catch { /* (not read: kept) */ }
   }
   return out;
 }
@@ -66,11 +71,11 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
   if (!sys) {
     let r;
     let text;
-    try { text = await api.readFile(pj, path); r = readSystem(text, { path, project: pj }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return null; }
+    try { text = await api.readFile(pj, path); r = readSystem(text, { path, project: pj, circuits: isSystemFile(path) ? null : benchCircuits() }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return null; }
     if (r.error) { logError(`cannot emulate ${path}: ${r.error}`); return null; }
     sys = r.system;
     // (a bench-only project's, its bench not open: its cables its links, from the bench just read, #6654)
-    if (!isSystemFile(path)) sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(JSON.parse(text)) }, { isBoard: t => isNodePart(partDef(t)) });
+    if (!isSystemFile(path)) sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(flattenBench(normalizeCircuit(JSON.parse(text)), benchCircuits()).model) }, { isBoard: t => isNodePart(partDef(t)) });
   }
   const cut = runningSystem(sys, nodes, { circuits: circuitsOf(sys) });
   // (its messages' name: Emulate Bench's, Emulate Node's; a device's Try it's, its nodes', #7785)

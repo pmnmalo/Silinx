@@ -15,6 +15,10 @@ import { recordNodes, systemVcd } from '../core/system-waves.js';
 import { wireFrames } from '../core/system-build.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
+import { flattenBench } from '../core/bench-flatten.js';
+import { systemTexts } from './system-texts.js';
+
+const CIRCUIT = /\.circ\.json$/i;
 import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/system-alone.js';
 import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/system-stimulus.js';
 import { debugRun, memoryText } from './mcp-system-debug.js';
@@ -30,10 +34,12 @@ import { isRegmapFile, regmapFor, hierModules } from '../core/regmap.js';
 import { controlSteps } from '../core/system-controls.js';
 
 // the circuit nodes' circuits ({ path: circuit }: their boards, which run); one not read left out
-async function circuitsOf(name, sys) {
+async function circuitsOf(name, sys, texts = null) {
   const out = {};
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && x.circuit)) {
     try { out[n.circuit] = normalizeCircuit(JSON.parse(await P.readFile(name, n.circuit))); } catch { /* (kept) */ }
+    // (the bench's, its sub-circuits' devices and cables on it, #7852: as its System was read)
+    if (texts?.[n.circuit] != null && out[n.circuit]) out[n.circuit] = normalizeCircuit(flattenBench(out[n.circuit], texts).model);
   }
   return out;
 }
@@ -107,7 +113,10 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   const [file, only] = String(top).split('#');
   if (!system && !isSystemSource(file)) throw toolError(`'${file}' is not a System's bench (bench.circ.json) nor a System document of before (.sys.json)`);
   const at = system ? system.file : await systemFileArg(name, file);   // (a multi-device project of before migrated onto its bench first: its bench's, #6477)
-  const r = system ?? readSystem(await projectText(name, at, `no System '${file}' in the project '${name}'`), { path: at, project: name });
+  // (a bench's sub-circuits' devices its own, #7716, #7852: read with the project's circuits, its circuit node's the bench
+  // flattened, their devices and cables in it)
+  const texts = system || !CIRCUIT.test(at) ? null : await systemTexts(name, await P.fileTree(name), at);
+  const r = system ?? readSystem(texts?.[at] ?? await projectText(name, at, `no System '${file}' in the project '${name}'`), { path: at, project: name, circuits: texts });
   if (r.error) throw toolError(`${at}: ${r.error}`);
   const pj = await P.readProject(name), set = controls ? null : simulateSettingsOf(pj, r.system);
   // (its circuit nodes' own parts, #6559: its part packages and KiCad parts, as try_it reads them)
@@ -118,7 +127,7 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   const stimulus = set?.stimulus ? await stimulusOf(name, set.stimulus) : null;
   // (each FPGA node's pins its constraints file's, #5581; its problems the run's warnings)
   const pinned = withNodePins(r.system, await constraintsTexts(name, r.system, await P.fileTree(name)));
-  const cut = runningSystem(pinned.system, ids, { circuits: await circuitsOf(name, r.system) });
+  const cut = runningSystem(pinned.system, ids, { circuits: await circuitsOf(name, r.system, texts) });
   if (cut.error) throw toolError(`top: ${cut.error}`);
   const run = as ?? runName(controls ? 'Emulate' : 'Simulate', ids);
   const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${run}: ${w}`);

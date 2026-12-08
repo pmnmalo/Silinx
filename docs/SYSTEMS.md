@@ -26,7 +26,7 @@ instruments too (#7716, `core/bench-flatten.js`): at any depth, they are nodes o
 their cables its links; a Library circuit placed several times gives each placement its own devices, named after it
 (`U1_uno`, its folder `U1_uno/`; nested, `U1_U3_uno`), one of the project's own is placed once, and a device's circuit
 holds none. Each such node carries its placement (`within`: `U1`, `U1/U3`), which the Design pane's row and
-`project_info` say: `U1_uno (Arduino Uno, in U1)`. The bench itself is never a module (#7780): no circuit holds it. There is no System
+`project_info` say: `U1_uno (Arduino Uno, in U1)`. The bench's run (its Try it, Emulate Bench, the MCP's `try_it` and `simulate`) runs them too (#7852): the bench read with the project's circuits, its circuit node's circuit the flattened bench (`flattenBench`: their device parts and cables on it), so their links are the bench's. The bench itself is never a module (#7780): no circuit holds it. There is no System
 document and no System editor any more (#6678); an old project's System document (`.sys.json`) is migrated onto its
 bench when it opens (#6477). Where this document says "the System", it is the one made from the bench
 (`core/bench-system.js`), in the model `core/system-doc.js` describes.
