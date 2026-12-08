@@ -383,6 +383,8 @@ export const deleteAny = () => clipEditor(docsState.active)?.deleteSelection();
 /** Add to Project of `file`: false when refused, else the HDL file of a drawing added back with it (#7530), or null. */
 export function addToProject(file) { return refusedHere(file) ? Promise.resolve(false) : serialOp(() => addNow(file)); }   // (no HDL in a design project, #3780)
 async function addNow(file) {
+  // (a kind its place does not take, #7863)
+  if (await (await import('./source-guard-ui.js')).refusedAt('Add to Project', file)) return false;
   // (a drawing: its HDL file with it, as Remove from Project took them both, #7530)
   const text = /\.json$/i.test(file) ? await api.readFile(S.project.name, file).catch(() => null) : null;
   const hdl = text == null ? null : drawnHdlOf(S.project, file, text, filesState.diskTree || []);

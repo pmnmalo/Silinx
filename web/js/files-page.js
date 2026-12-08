@@ -64,6 +64,8 @@ async function renameFolder(dir) {
   if (to.startsWith('/') || to.split('/').some(x => !x || x === '..' || x === '.')) return commandError('Rename Folder', 'Enter a folder path inside the project.');
   if (to.startsWith(`${dir}/`)) return commandError('Rename Folder', 'A folder cannot be moved into itself.');
   if (filesState.fileTree.some(f => f === to || f.startsWith(`${to}/`))) return commandError('Rename Folder', `'${to}' already exists.`);
+  // (a file it carries of a kind its new place does not take, #7863)
+  if (await (await import('./source-guard-ui.js')).refusedRename('Rename Folder', dir, to)) return;
   if (!await saveAll()) return;
   await moveFolder(dir, to);
 }

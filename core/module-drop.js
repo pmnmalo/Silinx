@@ -7,7 +7,9 @@ import { addPart } from './circuit-edit.js';
 import { partPins, partCorners, partDef } from './circuit-parts.js';
 import { modulePartType } from './circuit-modules.js';
 import { setNodeProps, NODE_FIELDS } from './bench-node.js';
-import { partNodeKind } from './system-doc.js';
+import { partNodeKind, mcuBoard } from './system-doc.js';
+import { deviceKind } from './source-types.js';
+import { sourceRefusal } from './source-guard.js';
 
 /** Where a part placed with no place given goes on the circuit `m`: under everything on it, at its left edge. */
 export function belowAll(m) {
@@ -23,9 +25,9 @@ export const placeModule = (m, module) => addPart(m, { type: modulePartType(modu
  * The bench `m` with the module `module` in the Modules of its device `id` (its node's id): { model (null: listed already),
  * line (the console's) } or { error } (no such device; a device with no list; a microcontroller's for a module not drawn,
  * `drawn` false: its code is made from a drawing only, #7413; a module that is no Library module, `library` false: a
- * device lists the Library's alone, #7428).
+ * device lists the Library's alone, #7428; its `drawing` (its path) of a kind a microcontroller does not take, #7863).
  */
-export function listModule(m, id, module, { drawn = false, library = true } = {}) {
+export function listModule(m, id, module, { drawn = false, library = true, drawing = null } = {}) {
   const p = m.parts.find((x) => String(x.label || x.id) === id);
   if (!p) return { error: `no device '${id}' on the bench` };
   const kind = partNodeKind(p, partDef(p.type));
@@ -33,6 +35,9 @@ export function listModule(m, id, module, { drawn = false, library = true } = {}
   // (a program's device, a microcontroller's: its drawn modules only, their code made for its pins in its build, #7193; an
   // HDL module an FPGA's; by its fields, not its kind's name, #6051, #7435)
   if (NODE_FIELDS[kind].includes('firmware') && !drawn) return { error: `${module}: ${id} lists drawn modules only (their code made for its pins): an HDL module goes in an FPGA` };
+  // (its drawing one of the kinds the device takes: a schematic not a PIC24's, #7863)
+  const def = partDef(p.type), why = drawing && mcuBoard(def?.board) ? sourceRefusal(deviceKind({ kind: 'mcu', board: def.board }), drawing) : null;
+  if (why) return { error: why };
   if (!library) return { error: `${module}: no Library module: a device lists those of the Library (lib/) alone; move its file into lib/ first` };
   const mods = p.modules ?? [];
   if (mods.some((x) => x.toLowerCase() === String(module).toLowerCase())) return { model: null, line: `${module} is in ${id}'s Modules already` };

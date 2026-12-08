@@ -340,7 +340,10 @@ export const PROJECT_TOOLS = [
       // (a design and simulation project, #3780: its HDL not shown, nor its internal device)
       // (shared live by share_project, #4643: its mode, its followers and their paths)
       // (where it is kept and its last back-up, #4971: the application's own, as its Start page's)
-      const shared = async r => (await import('./mcp-collab.js')).withSharing(name, withBackup(name, await withFormats(name, pj, r)));
+      // (a file its device does not take: said, as the interface says it when the project opens, left as it is, #7863)
+      const G = await import('../core/source-guard.js'), misplaced = await G.guardContext(P, name).then(({ pj: p, ...g }) => G.misplacedSources(p, g).map(w => `WARNING: ${w}`));
+      const said = r => (misplaced.length ? Object.assign(r, { text: [r.text, ...misplaced].join('\n'), data: Object.assign(r.data, { misplaced }) }) : r);
+      const shared = async r => (await import('./mcp-collab.js')).withSharing(name, withBackup(name, await withFormats(name, pj, said(r))));
       // (its nodes, #5414, #5416: one for an FPGA or a design project, a System's node like any other, #7200; a System's, each with its files; and its
       // System, the model of a System document, implicit for those: #5416's phase 3)
       // (its benches, #6314, #6466: a circuit holding its boards, the devices on it)
@@ -422,6 +425,9 @@ export const PROJECT_TOOLS = [
       const refusal = await cpuRefusal(name, rel);
       if (refusal) throw toolError(refusal);
       const existed = (await P.fileTree(name)).includes(rel);
+      // (a new file of a kind its device does not take, #7863; one there already is written as it was)
+      const why = existed ? null : await (await import('../core/source-guard.js')).storeRefusal(P, name, rel);
+      if (why) throw toolError(why);
       try { await P.writeFile(name, rel, text); } catch (e) { throw toolError(e.message); }
       const added = !existed && (await P.readProject(name)).files.some(f => f.path === rel);
       // a drawing: its HDL file made again from it (#2674), as its editor does when it is saved

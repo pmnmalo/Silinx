@@ -88,7 +88,7 @@ const TYPES = {
   python: { label: 'Python Program', ext: '.py', dir: 'src' },
 };
 const ident = n => n.replace(/[^A-Za-z0-9_]/g, '_');
-const DRAWN = ['schematic', 'fsm', 'asm', 'petri', 'boolean', 'circuit', 'regmap'];
+const DRAWN = ['schematic', 'fsm', 'asm', 'petri', 'boolean', 'circuit', 'regmap'], HARDWARE = ['schematic', 'circuit', 'regmap'];
 
 // the source's text, as the wizard's Finish writes it: core/new-source-text.js, the interface's (#4751)
 async function sourceText(type, opts) {
@@ -136,9 +136,10 @@ export const NEW_SOURCE_TOOLS = [
       const bad = fileNameRefusal(file);
       if (bad) throw toolError(bad);
       const { place, kind, sys = null } = await sourceDevice(name, pj, { node, dir: t.dir, location });
-      // (a schematic, a circuit, a register map in a microcontroller's folder: cpuRefusal's words below, #5486)
+      // (a schematic, a circuit, a register map in a microcontroller's folder: cpuRefusal's words below, #5486; any other
+      // drawing a microcontroller has no generator of refused by the table, an STM32's state diagram, #7863)
       const refused = sourceTypeRefusal(kind, type, t.label);
-      if (refused && !(DRAWN.includes(type) && !['fpga', 'design'].includes(kind))) throw toolError(refused);
+      if (refused && !(HARDWARE.includes(type) && !['fpga', 'design', 'bench', 'library'].includes(kind))) throw toolError(refused);
       // (a device's folder, #7013; one typed outside it there, #7341; the bench's own at the root, #7427)
       const loc = kind === 'bench' || kind === 'library' ? sourceLocation(location ?? place.location) : inDeviceLocation(pj, sourceLocation(location ?? place?.location ?? deviceSub(pj, t.dir)));
       const why = newSourceRefusal(file, loc, { lab: type === 'lab' });   // (the interface's check, #6271)

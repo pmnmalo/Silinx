@@ -11,6 +11,14 @@ const counts = (s) => s.replace(/(\d+) source file\(s\)/g, '$1 ficheiro(s) de fo
 // a part of Rename's line: a module renamed, or a file moved (core/rename-module.js, web/js/rename.js)
 const renamed = (p) => p.replace(/^module '(.+)' renamed to '(.+)' \((\d+) file\(s\) updated\)$/, "módulo '$1' passou a chamar-se '$2' ($3 ficheiro(s) atualizado(s))");
 
+// the kinds of source a device takes (#7863, core/source-guard.js): a file's kind, a kind of device, the kinds it takes
+const KIND_PT = { 'a schematic': 'um esquemático', 'a state diagram': 'um diagrama de estados', 'an ASM chart': 'um fluxograma ASM', 'a Petri net': 'uma rede de Petri', 'a truth table': 'uma tabela de verdade', 'a circuit': 'um circuito', 'a register map': 'um mapa de registos', 'a guided lab': 'um laboratório guiado' };
+const KINDS_PT = { schematics: 'esquemáticos', 'state diagrams': 'diagramas de estados', 'ASM charts': 'fluxogramas ASM', 'Petri nets': 'redes de Petri', 'truth tables': 'tabelas de verdade', circuits: 'circuitos', 'register maps': 'mapas de registos', 'guided labs': 'laboratórios guiados' };
+const DEVICE_PT = { 'the bench': 'da bancada', 'the Library': 'da Biblioteca', 'an FPGA': 'de uma FPGA', 'a design and simulation project': 'de um projeto de desenho e simulação', 'a PIC24': 'de um PIC24', 'an STM32': 'de um STM32', 'an ESP32': 'de um ESP32' };
+const kindPt = (k) => KIND_PT[k] ?? k.replace(/^a (\.\S+) file$/, 'um ficheiro $1');
+const devicePt = (d) => DEVICE_PT[d] ?? d.replace(/^an? /, 'de um ');
+const takesPt = (t) => (t === 'it takes no source' ? 'não recebe nenhuma fonte' : `recebe ${t.replace(/^it takes /, '').split(/, | and /).map((x) => KINDS_PT[x] ?? x).join(', ').replace(/, ([^,]+)$/, ' e $1')}`);
+
 export const PROJECT_PT = {
   'Rename: nothing to rename.': 'Mudar o Nome: nada a mudar.',
   'Rename Signal': 'Mudar o Nome do Sinal',   // (a drawing's signal renamed everywhere: its command, its Undo, #7644)
@@ -57,6 +65,8 @@ export const PROJECT_PT_PATTERNS = [
   // (the bench's use, #7736: its chips retargeted)
   [/^Make Local Copy: (\w+) copied into the bench as (\w+) \((\S+)\)(?:; its (\d+) chip\(s\) on the bench now of \w+)?(?:; its instances there renamed \((.+)\))?\.$/, (m, mod, copy, path, n, inst) => `Fazer Cópia Local: ${mod} copiado para a bancada como ${copy} (${path})${n ? `; os seus ${n} chip(s) na bancada agora de ${copy}` : ''}${inst ? `; as suas instâncias aí renomeadas (${inst})` : ''}.`],
   [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\); (\S+) no longer lists (\w+)\.$/, 'Fazer Cópia Local: $1 copiado para $2 como $3 ($4); $5 deixa de listar $6.'],
+  // (a source refused where its device does not take it, #7863: core/source-guard.js; a project opened with one, left as it is)
+  [/^(\S+): (an? .+?) is not a source of (.+?): (it takes .+?)( \(left as it is: move it, or remove it from the project\))?$/, (m, f, k, d, takes, left) => `${f}: ${kindPt(k)} não é uma fonte ${devicePt(d)}: ${takesPt(takes)}${left ? ' (deixado como está: mova-o, ou remova-o do projeto)' : ''}`],
   [/^(\w+) is a Library module already \((\S+)\)$/, '$1 já é um módulo da Biblioteca ($2)'],
   [/^(\S+) already exists: the Library has a file of that name$/, '$1 já existe: a Biblioteca tem um ficheiro com esse nome'],
   [/^(\w+) is no Library module: its file is (\S+)$/, '$1 não é um módulo da Biblioteca: o seu ficheiro é $2'],

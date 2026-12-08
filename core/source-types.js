@@ -17,8 +17,9 @@ export const DEVICE_SOURCES = {
   design: ['boolean', 'circuit', 'schematic', 'fsm', 'asm', 'petri', 'lab'],
   // (the bench's own modules, #7427: a virtual chip's, HDL or drawn; their test benches; no constraints, IP nor C, a device's)
   bench: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package', 'lab'],
-  // (the Library's modules, #7428: shared by the devices and the bench, HDL or drawn; their test benches)
-  library: ['boolean', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package'],
+  // (the Library's modules, #7428: shared by the devices and the bench, HDL or drawn; their test benches; its circuits, the
+  // benches' sub-circuits, #7716)
+  library: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package'],
   avr: ['sketch', 'c_source', 'cpp_source', 'assembly', ...CPU_DRAWINGS],
   rp2040: ['python', ...CPU_DRAWINGS],
   esp32: ['python', ...CPU_DRAWINGS],
@@ -105,6 +106,8 @@ export const importAcceptOf = (kind, device = null) => importsOf(kind, device).j
 export const deviceOf = node => node?.device ?? nodeBoard(node)?.device ?? null;
 
 const what = kind => DEVICE_TEXT[kind] ?? 'this device';
+/** A kind of device in a sentence: "a PIC24", "the bench" (its refusals', core/source-guard.js too). */
+export const deviceText = what;
 
 /** Why New Source makes no source of type `type` (its name `label`) for the kind of device `kind`, or null. */
 export function sourceTypeRefusal(kind, type, label = type) {

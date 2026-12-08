@@ -155,62 +155,62 @@ test('the C tools: a C with an error, the errors', async () => {
 
 test('#2339 an RTL blackbox with a memory port: the project\'s description, module and C model; C Simulation and C/RTL Co-simulation PASS in VHDL and in Verilog; the report names it', async () => {
   await ok('new_project', { name: 'bbmem' });
-  for (const [path, text] of [['src/msum.json', JSON.stringify(MDESC(), null, 2)], ['src/msum.cpp', MSUM_C], ['src/msum.v', MSUM_V], ['src/top.cpp', EXT]]) await ok('write_file', { project: 'bbmem', path, text });
-  const s = await ok('hls', { action: 'simulation', project: 'bbmem', path: 'src/top.cpp' });
+  for (const [path, text] of [['xc3s250e/src/msum.json', JSON.stringify(MDESC(), null, 2)], ['xc3s250e/src/msum.cpp', MSUM_C], ['xc3s250e/src/msum.v', MSUM_V], ['xc3s250e/src/top.cpp', EXT]]) await ok('write_file', { project: 'bbmem', path, text });
+  const s = await ok('hls', { action: 'simulation', project: 'bbmem', path: 'xc3s250e/src/top.cpp' });
   assert.deepEqual([s.data.exitCode, s.data.calls, s.data.top], [0, 2, 'top']);
   for (const language of ['vhdl', 'verilog']) {
-    const c = await ok('hls', { action: 'cosimulation', project: 'bbmem', path: 'src/top.cpp', language });
+    const c = await ok('hls', { action: 'cosimulation', project: 'bbmem', path: 'xc3s250e/src/top.cpp', language });
     assert.deepEqual([c.data.pass, c.data.calls, c.data.mismatches], [true, 2, []], language);
   }
-  const r = await ok('hls', { action: 'synthesis_report', project: 'bbmem', path: 'src/top.cpp' });
+  const r = await ok('hls', { action: 'synthesis_report', project: 'bbmem', path: 'xc3s250e/src/top.cpp' });
   assert.match(r.text, /RTL blackbox: msum is the module msum \(msum\.v\)/);
   assert.match(r.text, /a_address0 +out +3 bits/);
 });
 
 test('#2340 an RTL blackbox in a DATAFLOW region: two processes of its module, a stream between them; C Simulation and C/RTL Co-simulation PASS in VHDL and in Verilog; the report\'s processes', async () => {
   await ok('new_project', { name: 'bbdf' });
-  for (const [path, text] of [['src/inc.json', JSON.stringify(IDESC(), null, 2)], ['src/inc.cpp', INC_C], ['src/inc.v', INC_V], ['src/top.cpp', CHAIN]]) await ok('write_file', { project: 'bbdf', path, text });
-  const s = await ok('hls', { action: 'simulation', project: 'bbdf', path: 'src/top.cpp' });
+  for (const [path, text] of [['xc3s250e/src/inc.json', JSON.stringify(IDESC(), null, 2)], ['xc3s250e/src/inc.cpp', INC_C], ['xc3s250e/src/inc.v', INC_V], ['xc3s250e/src/top.cpp', CHAIN]]) await ok('write_file', { project: 'bbdf', path, text });
+  const s = await ok('hls', { action: 'simulation', project: 'bbdf', path: 'xc3s250e/src/top.cpp' });
   assert.deepEqual([s.data.exitCode, s.data.calls, s.data.top], [0, 5, 'top']);
   for (const language of ['vhdl', 'verilog']) {
-    const c = await ok('hls', { action: 'cosimulation', project: 'bbdf', path: 'src/top.cpp', language });
+    const c = await ok('hls', { action: 'cosimulation', project: 'bbdf', path: 'xc3s250e/src/top.cpp', language });
     assert.deepEqual([c.data.pass, c.data.calls, c.data.mismatches], [true, 5, []], language);
   }
-  const r = await ok('hls', { action: 'synthesis_report', project: 'bbdf', path: 'src/top.cpp' });
+  const r = await ok('hls', { action: 'synthesis_report', project: 'bbdf', path: 'xc3s250e/src/top.cpp' });
   assert.match(r.text, /\nRTL blackbox: inc is the module inc \(inc\.v\)\n/);
   assert.match(r.text, /\n {2}inc_bb_U0 {8}inc: the RTL blackbox inc, ended by its ap_done\n {2}inc_bb_U1 {8}inc: the RTL blackbox inc, ended by its ap_done\n\nFIFOs:\n {2}t {16}2 words\n/);
 });
 
 test('#2342 an RTL blackbox\'s files written while the project is open: the next tool reads them (the module, the description, the C model)', async () => {
   await ok('new_project', { name: 'bbedit' });
-  for (const [path, text] of [['src/msum.json', JSON.stringify(MDESC(), null, 2)], ['src/msum.cpp', MSUM_C], ['src/msum.v', MSUM_V], ['src/top.cpp', EXT]]) await ok('write_file', { project: 'bbedit', path, text });
-  assert.equal((await ok('hls', { action: 'cosimulation', project: 'bbedit', path: 'src/top.cpp' })).data.pass, true);
+  for (const [path, text] of [['xc3s250e/src/msum.json', JSON.stringify(MDESC(), null, 2)], ['xc3s250e/src/msum.cpp', MSUM_C], ['xc3s250e/src/msum.v', MSUM_V], ['xc3s250e/src/top.cpp', EXT]]) await ok('write_file', { project: 'bbedit', path, text });
+  assert.equal((await ok('hls', { action: 'cosimulation', project: 'bbedit', path: 'xc3s250e/src/top.cpp' })).data.pass, true);
   // the module's port renamed: refused, said
-  await ok('write_file', { project: 'bbedit', path: 'src/msum.v', text: MSUM_V.split('m_q0').join('m_qq') });
-  const r = await call('hls', { action: 'synthesis_report', project: 'bbedit', path: 'src/top.cpp' });
+  await ok('write_file', { project: 'bbedit', path: 'xc3s250e/src/msum.v', text: MSUM_V.split('m_q0').join('m_qq') });
+  const r = await call('hls', { action: 'synthesis_report', project: 'bbedit', path: 'xc3s250e/src/top.cpp' });
   assert.equal(r.isError, true);
   assert.match(r.text, /syn\.blackbox: msum\.json: the argument 'm': the module 'msum' has no port 'm_q0'/);
   // the description corrected: made again
-  await ok('write_file', { project: 'bbedit', path: 'src/msum.json', text: JSON.stringify(MDESC({}, { rtl_ports: { RAM_address: 'm_address0', RAM_clock_enable: 'm_ce0', RAM_write_enable: 'm_we0', RAM_data_write_out: 'm_d0', RAM_data_read_in: 'm_qq' } }), null, 2) });
-  assert.equal((await ok('hls', { action: 'cosimulation', project: 'bbedit', path: 'src/top.cpp' })).data.pass, true);
+  await ok('write_file', { project: 'bbedit', path: 'xc3s250e/src/msum.json', text: JSON.stringify(MDESC({}, { rtl_ports: { RAM_address: 'm_address0', RAM_clock_enable: 'm_ce0', RAM_write_enable: 'm_we0', RAM_data_write_out: 'm_d0', RAM_data_read_in: 'm_qq' } }), null, 2) });
+  assert.equal((await ok('hls', { action: 'cosimulation', project: 'bbedit', path: 'xc3s250e/src/top.cpp' })).data.pass, true);
   // the C model changed: the C simulation runs it
-  await ok('write_file', { project: 'bbedit', path: 'src/msum.cpp', text: MSUM_C.replace('m[i] = m[i] + 1', 'm[i] = m[i] + 2') });
-  assert.equal((await ok('hls', { action: 'simulation', project: 'bbedit', path: 'src/top.cpp' })).data.exitCode, 2);
+  await ok('write_file', { project: 'bbedit', path: 'xc3s250e/src/msum.cpp', text: MSUM_C.replace('m[i] = m[i] + 1', 'm[i] = m[i] + 2') });
+  assert.equal((await ok('hls', { action: 'simulation', project: 'bbedit', path: 'xc3s250e/src/top.cpp' })).data.exitCode, 2);
 });
 
 // (#2995) a blackbox refused: check_syntax of the top (the C's module) says the description's error, in its file, not that
 // the module is missing, as the interface's Check Syntax; corrected, the module again
 test('#2995 an RTL blackbox refused: check_syntax of the C\'s module says the description\'s error, not a missing top; no warnings', async () => {
   await ok('new_project', { name: 'bbcheck' });
-  for (const [path, text] of [['src/msum.json', JSON.stringify(MDESC(), null, 2)], ['src/msum.cpp', MSUM_C], ['src/msum.v', MSUM_V], ['src/top.cpp', EXT]]) await ok('write_file', { project: 'bbcheck', path, text });
+  for (const [path, text] of [['xc3s250e/src/msum.json', JSON.stringify(MDESC(), null, 2)], ['xc3s250e/src/msum.cpp', MSUM_C], ['xc3s250e/src/msum.v', MSUM_V], ['xc3s250e/src/top.cpp', EXT]]) await ok('write_file', { project: 'bbcheck', path, text });
   await ok('set_top', { project: 'bbcheck', top: 'top' });
   const a = await ok('check_syntax', { project: 'bbcheck' });
   assert.deepEqual([a.data.ok, a.data.errors, a.data.warnings], [true, [], []]);
-  await ok('write_file', { project: 'bbcheck', path: 'src/msum.v', text: MSUM_V.split('m_q0').join('m_qq') });
+  await ok('write_file', { project: 'bbcheck', path: 'xc3s250e/src/msum.v', text: MSUM_V.split('m_q0').join('m_qq') });
   const b = await ok('check_syntax', { project: 'bbcheck' });
-  assert.deepEqual([b.data.ok, b.data.errors, b.data.warnings], [false, [{ severity: 'error', file: 'src/msum.json', line: 1, col: 1, tool: 'SilinxC', message: "syn.blackbox: msum.json: the argument 'm': the module 'msum' has no port 'm_q0'" }], []]);
-  assert.equal(b.text, `ERROR:SilinxC - "src/msum.json" Line 1: syn.blackbox: msum.json: the argument 'm': the module 'msum' has no port 'm_q0'\nProcess "Check Syntax" of <top> failed (1 error(s), 0 warning(s)).`);
-  await ok('write_file', { project: 'bbcheck', path: 'src/msum.v', text: MSUM_V });
+  assert.deepEqual([b.data.ok, b.data.errors, b.data.warnings], [false, [{ severity: 'error', file: 'xc3s250e/src/msum.json', line: 1, col: 1, tool: 'SilinxC', message: "syn.blackbox: msum.json: the argument 'm': the module 'msum' has no port 'm_q0'" }], []]);
+  assert.equal(b.text, `ERROR:SilinxC - "xc3s250e/src/msum.json" Line 1: syn.blackbox: msum.json: the argument 'm': the module 'msum' has no port 'm_q0'\nProcess "Check Syntax" of <top> failed (1 error(s), 0 warning(s)).`);
+  await ok('write_file', { project: 'bbcheck', path: 'xc3s250e/src/msum.v', text: MSUM_V });
   assert.equal((await ok('check_syntax', { project: 'bbcheck' })).data.ok, true);
 });
 
@@ -218,18 +218,18 @@ test('#2995 an RTL blackbox refused: check_syntax of the C\'s module says the de
 // C source of the design declaring it (its C model not one), check_syntax's warning in the description, once
 test('#3022 a C source that calls no RTL blackbox: its module made, c_synthesis_report as the interface\'s; a description no C source declares, check_syntax\'s warning', async () => {
   await ok('new_project', { name: 'bbother' });
-  for (const [path, text] of [['src/msum.json', JSON.stringify(MDESC(), null, 2)], ['src/msum.cpp', MSUM_C], ['src/msum.v', MSUM_V], ['src/other.c', 'int f(int a) { return a + 1; }\n']]) await ok('write_file', { project: 'bbother', path, text });
+  for (const [path, text] of [['xc3s250e/src/msum.json', JSON.stringify(MDESC(), null, 2)], ['xc3s250e/src/msum.cpp', MSUM_C], ['xc3s250e/src/msum.v', MSUM_V], ['xc3s250e/src/other.c', 'int f(int a) { return a + 1; }\n']]) await ok('write_file', { project: 'bbother', path, text });
   await ok('set_top', { project: 'bbother', top: 'f' });
-  const r = await ok('hls', { action: 'synthesis_report', project: 'bbother', path: 'src/other.c' });
-  assert.match(r.text, /^C Synthesis Report of 'f' \(src\/other.c, VHDL\)\n\nModule: combinational\n[\s\S]*completed successfully$/);
-  const W = { severity: 'warning', file: 'src/msum.json', line: 1, col: 1, tool: 'SilinxC', message: "syn.blackbox: msum.json: the function 'msum' is not declared in the C sources: not used" };
+  const r = await ok('hls', { action: 'synthesis_report', project: 'bbother', path: 'xc3s250e/src/other.c' });
+  assert.match(r.text, /^C Synthesis Report of 'f' \(xc3s250e\/src\/other.c, VHDL\)\n\nModule: combinational\n[\s\S]*completed successfully$/);
+  const W = { severity: 'warning', file: 'xc3s250e/src/msum.json', line: 1, col: 1, tool: 'SilinxC', message: "syn.blackbox: msum.json: the function 'msum' is not declared in the C sources: not used" };
   const a = await ok('check_syntax', { project: 'bbother' });
   assert.deepEqual([a.data.ok, a.data.errors, a.data.warnings], [true, [], [W]]);
   // (a C source that calls it: no warning, both modules made)
-  await ok('write_file', { project: 'bbother', path: 'src/top.cpp', text: EXT });
+  await ok('write_file', { project: 'bbother', path: 'xc3s250e/src/top.cpp', text: EXT });
   const b = await ok('check_syntax', { project: 'bbother' });
   assert.deepEqual([b.data.ok, b.data.errors, b.data.warnings], [true, [], []]);
-  assert.match((await ok('hls', { action: 'synthesis_report', project: 'bbother', path: 'src/top.cpp' })).text, /^C Synthesis Report of 'top' \(src\/top.cpp, VHDL\)\n[\s\S]*completed successfully$/);
+  assert.match((await ok('hls', { action: 'synthesis_report', project: 'bbother', path: 'xc3s250e/src/top.cpp' })).text, /^C Synthesis Report of 'top' \(xc3s250e\/src\/top.cpp, VHDL\)\n[\s\S]*completed successfully$/);
 });
 
 test('#3558 the C tools on a source past Silinx HLS\'s limits: its one error each, as the interface\'s, not an exception', async () => {

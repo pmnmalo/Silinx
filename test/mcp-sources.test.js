@@ -329,9 +329,11 @@ test('rename_project: as Rename Project… (#4641): renamed, its files and check
 // (#4733) Add to Project of a constraints file, any family's format, makes it the project's constraints when it has none
 // (the .ucf alone did), as the interface's; Remove from Project leaves none
 test('#4733 add_to_project: a constraints file of every format is the project\'s constraints when it has none', async () => {
+  // (each on a board of its family: a device takes its own family's constraints file alone, #6096, #7863)
+  const BOARDS = { ucf: 'basys2', pcf: 'icestick', lpf: 'colorlight-i5', cst: 'tangnano20k', ccf: 'gatemate-evb', xdc: 'basys3' };
   for (const f of ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc']) {
     const name = `k${f}`;
-    await ok('new_project', { name });
+    await ok('new_project', { name, board: BOARDS[f] });
     await P.updateProject(name, pj => ({ ...pj, constraints: '' }));
     await ok('write_file', { project: name, path: `pins.${f}`, text: '' });
     const a = await ok('add_to_project', { project: name, path: `pins.${f}` });

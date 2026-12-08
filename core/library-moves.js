@@ -17,6 +17,7 @@ import { normalizeCircuit } from './circuit.js';
 import { listModule } from './module-drop.js';
 import { setNodeProps } from './bench-node.js';
 import { codeOf, codeAgain } from './moved-code.js';
+import { storeRefusal } from './source-guard.js';
 
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 const base = (p) => String(p).split('/').pop();
@@ -61,6 +62,9 @@ export async function moveToLibrary(P, name, module) {
   const own = drawing || hdl;
   if (!own) throw fail(`no module '${module}' in the project`);
   if (inLibrary(own)) throw fail(`${mod} is a Library module already (${own})`);
+  // (a kind the Library does not take: a circuit, a register map, a program, #7863)
+  const why = await storeRefusal(P, name, `lib/${base(own)}`);
+  if (why) throw fail(why);
   const dev = folderOf(own);
   const tbs = tree.filter((f) => HDL_RE.test(f) && eq(base(f).replace(/\.[^.]*$/, ''), `tb_${mod}`) && folderOf(f) === dev && !inLibrary(f));
   const plan = [...new Set([drawing, hdl].filter(Boolean))].map((f) => [f, `lib/${base(f)}`]).concat(tbs.map((f) => [f, `lib/sim/${base(f)}`]));
