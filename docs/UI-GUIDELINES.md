@@ -23,10 +23,15 @@ answer here.
 - **A source's language is one of four, everywhere** (#6801): Project Preferred Language, VHDL-93, VHDL-2008, Verilog,
   in that order, from `SOURCE_LANGUAGES` of `core/preferred-language.js` (Source Properties, a drawing's Properties, New
   Source, every wizard, the MCP's tools); never a list of a dialog's own. A VHDL file written by hand shows Verilog
-  disabled (its standard alone). New Project and Design Properties choose the project's own: the three after the first.
+  disabled (its standard alone). New Project and Design Properties choose the project's own: the three after the first,
+  VHDL-93 by default (#6416, `core/preferred-language.js` DEFAULT_LANGUAGE: New Project preselects it, the MCP's
+  `new_project` writes it when none is given).
 - **A drawing editor's tools** (#3971): its select arrow is the toolbar's first tool and the default one; an add tool
   stays on (pressed, a crosshair) and adds at each click until another tool, the arrow or Esc (`web/js/editor-tools.js`,
-  the state diagram's, the ASM chart's and the Petri net's).
+  the state diagram's, the ASM chart's and the Petri net's). A box dragged on the empty canvas with the arrow selects the
+  items within it, Shift / Ctrl-click adds or removes one, and the group moves, deletes, copies and pastes together, one
+  Undo each, in the Schematic, Circuit, state diagram, ASM chart and Petri net editors alike (#7707,
+  `web/js/drawing-select.js`; the MCP's `edit_fsm` `delete_items`, `move_items`).
 - **A ⋮ menu holds menu items, never form fields** (#2846): no `<select>`, input or check box in it. A choice is a
   section title and its options, checkable items with a ✓ on the current one (`menuChoice`); a setting on or off is one
   checkable item (`menuCheck`); an option that can't be chosen is disabled, its reason its tip. They are
@@ -160,13 +165,29 @@ viewer of its own:
 
 - One row per module: its drawing's badge first (the base, which opens it), the views made from it next (`[FSM]` of a
   Petri net, `[ASM]` of a C source), its HDL last (`[VHDL-93]` or `[VHDL-2008]`, the project's VHDL standard, #6147;
-  `[Verilog]`). A badge's right-click opens the module's commands, which also hold every view its badges open.
-- A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a System's bench) is a
-  Bench row (#6466: never Assembly, which is assembly language's), its circuit's `[Circuit]` badge, the devices on it under it, each with its program or its modules: a
-  single device project's top row. The tree shows what is built, not the folders it is kept in. Every project is its bench
-  (#6834): the top row is the project's, named after it, its bench's `[Circuit]` badge opening the bench and its menu
-  the project's; a Circuit project's modules under it (no Design device), an FPGA single device project's device row under it,
-  a multi-device project's boards under it.
+  `[Verilog]`). A badge's right-click opens the module's commands, which also hold every view its badges open. The views
+  a row shows depend on its device (#6157, `core/source-types.js` deviceViews): an FPGA's drawing its gate-level
+  schematic and its HDL, a design project's its schematic, a microcontroller's and a node that is no device's neither (a
+  shield's circuit: `[Circuit]` alone, no Set as Top Module, View RTL Schematic, Verify nor Test Bench).
+- A module's row names no file (#7576, the maintainer's): its badges say what it is drawn as, its path is the row's tip
+  (a device's top, an instance, a Library module, a chip of one on the bench, a processor node's drawn module). A row a
+  meta describes keeps it: a device's (its board or part), the Library's (`lib/`). A file's row and its tab have its
+  kind's icon (VHD, V, UCF, C, C++, H, INO, ASM, LD, PY, HEX, MEM, DAT…), its tip its kind in Add Source's words (#6126).
+- A row's **tags** are commands, set apart from the modules' badges (#6155): in capitals and bold, the theme's text colour
+  their background (`web/css/theme.css` `.tree .row-tag`), where badges are outlined. The project's row, each device's
+  and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place); Emulate's device row
+  `[I/O Pins]` (#5939).
+- **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
+  project's and the device's rows; New Project… and Open Project… heading Project Commands). A device's row has one menu
+  in the Design pane and in Implement, Emulate and Simulate (#5878), each task's own items first.
+- A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a System's bench) is never
+  Assembly (#6466, which is assembly language's). The tree shows what is built, not the folders it is kept in. Every
+  project is its bench (#6834, #7642): the top row is the project's, named after it, its bench's `[Circuit]` badge opening
+  the bench (no file named, #7593: `bench.circ.json` its tip) and its menu the project's; a Circuit project's modules
+  under it (no Design device), an FPGA single device project's device row under it, a multi-device project's boards
+  under it. The Simulate, Emulate and Implement trees' top row is the bench too (#7660), a device's or node's row its
+  name then its board or part as meta, their rows drawn by the Design pane's badge and meta function
+  (`web/js/tree-badges.js`), one row height and indent.
 - A design and simulation project shows no HDL (#3891, `web/js/design-only.js`): no HDL badges, no
   Show VHDL / Verilog Beside.
 
