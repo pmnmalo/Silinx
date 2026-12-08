@@ -43,7 +43,9 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf
 // and the EDGE Spartan 6's, already compressed: +2.4 MB unpacked) took it to 52.3 MB (2026-12-07)
 // appMB 160 → 166 (#7788, Pedro's decision): the same chip database and the examples since took the unzipped app to
 // 160.3 MB, the zip 52.4 MB (2026-12-08)
-const BUDGET = { zipMB: 54, appMB: 166 };
+// zipMB 54 → 56 (#7860, Pedro's decision): the zip at 52.4 MB of its 54 MB, room for about two more MB-sized additions
+// (2026-12-08)
+const BUDGET = { zipMB: 56, appMB: 166 };
 
 const has = (cmd) => { try { execFileSync(cmd, ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } };
 const SKIP = process.platform === 'win32' ? 'the release is packaged on Linux (zip): not on Windows'
