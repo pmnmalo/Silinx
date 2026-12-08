@@ -115,13 +115,14 @@ const KIND_NAME = { uart: 'UART', gpio: 'GPIO', spi: 'SPI', i2c: 'I²C', mqtt: '
  * networked board's), its board's buses. None for a part that is no FPGA's or microcontroller's board.
  */
 export function interfaceAdds(p, d) {
-  const kind = partNodeKind(p, d);
-  if (kind !== 'fpga' && kind !== 'mcu') return [];
-  const n = benchSystem({ parts: [p] }, { defOf: partDef }).nodes[0];
-  if (kind === 'fpga') return [{ kind: 'uart' }, { kind: 'gpio' }, { kind: 'spi' }, { kind: 'i2c' }, ...(isZynq(n.board) && !n.interfaces.some((f) => f.ps) ? [{ kind: 'uart', ps: true }] : [])];
-  const b = mcuBoard(n.board);
-  return [{ kind: 'gpio' }, ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [{ kind: 'mqtt', name: 'mqtt' }] : []), ...(MCU_BUSES[b?.arch] ?? MCU_BUSES.avr).map((k) => ({ kind: k }))];
+  const adds = ADDS[partNodeKind(p, d)];
+  return adds ? adds(benchSystem({ parts: [p] }, { defOf: partDef }).nodes[0]) : [];
 }
+// (each board's node kind's, by its node `n`: an FPGA's, a microcontroller's; #7846: by kind, not tested by its name)
+const ADDS = {
+  fpga: (n) => [{ kind: 'uart' }, { kind: 'gpio' }, { kind: 'spi' }, { kind: 'i2c' }, ...(isZynq(n.board) && !n.interfaces.some((f) => f.ps) ? [{ kind: 'uart', ps: true }] : [])],
+  mcu: (n) => { const b = mcuBoard(n.board); return [{ kind: 'gpio' }, ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [{ kind: 'mqtt', name: 'mqtt' }] : []), ...(MCU_BUSES[b?.arch] ?? MCU_BUSES.avr).map((k) => ({ kind: k }))]; },
+};
 
 /** The interfaces the bench `m`'s part `id` can be given for a cable (#7790: the Cable tool's menu on a board with none,
  *  edit_circuit's cable): interfaceAdds' that editInterface takes (a microcontroller's buses all added: none), of the
