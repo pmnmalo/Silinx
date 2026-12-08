@@ -101,9 +101,11 @@ async function avrProgram(source, file) {
 // a PIC24's program assembled and linked as XC16's linker places it
 async function pic24Program(source, file) {
   const { assembleProgram } = await import('../packages/silinx-pic24/src/asm.js');
+  const { LINK } = await import('../packages/silinx-pic24/src/gb610-names.js');
   const r = assembleProgram(source, { file });
   if (r.errors.length) return { error: `${file || 'the program'} does not assemble: ${r.errors.length} error(s), the first: line ${r.errors[0].line}: ${r.errors[0].message}` };
-  return { ...r, isCode: n => r.labels[n] < 2 * r.words.length && r.labels[n] >= 0x200 };
+  // (its code from the linker's code base, past the vector table: XC16's layout, #7895, #7915)
+  return { ...r, isCode: n => r.labels[n] < 2 * r.words.length && r.labels[n] >= LINK.CODE_BASE };
 }
 
 // the board's pins' levels now (`level(pin)`; a pin the CPU has no port bit of, a Nano's A6 and A7, left out)
