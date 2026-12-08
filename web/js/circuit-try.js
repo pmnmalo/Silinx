@@ -14,7 +14,9 @@ import { createScopeRecorder, scopeSettings } from '/core/circuit-scope.js';
 import { turnKnob } from '/core/scope.js';
 import { spiceNetlist, readSpiceResult, spiceReadings } from '/core/circuit-spice.js';
 import { partDefOf } from '/core/circuit-parts.js';
-import { isNodePart } from '/core/system-doc.js';
+import { BENCH_PATH, isNodePart } from '/core/system-doc.js';
+import { singleBenchSystem } from '/core/project-system.js';
+import { systemsOn } from '/core/build-channel.js';
 
 /** Whether the circuit `m` at `path` is a bench whose Try it runs it whole (#7785: its devices too, web/js/circuit-try-bench.js):
  *  the bench of the project's System (`system`: a multi-device project's, a processor board's; its circuit node's), holding
@@ -34,7 +36,11 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   let wakeTimer = null, seen = 0;       // (a device's own wake-up, its timer; the real time last caught up with, #5456)
   let rec = null, views = {};           // (the oscilloscopes' recording, and each one's settings and cursors while trying it, #5383)
   let bench = null, starting = false;   // (the bench's whole run, #7785, and whether it is being prepared)
-  const benchHere = () => { const b = opts.bench?.(); return b && benchRuns(M(), b.path, b.system) ? b : null; };
+  // (a single FPGA project's bench its own System, #7785: its board's node the project's device, core/project-system.js)
+  const benchHere = () => {
+    const b = opts.bench?.(), single = b && !b.system && b.path === BENCH_PATH && systemsOn() ? singleBenchSystem(b.project, M(), b.path) : null;
+    return b && benchRuns(M(), b.path, single ?? b.system) ? { ...b, system: single ?? b.system, single: !!single } : null;
+  };
   // a simulation of the circuit, its oscilloscopes recording it
   function makeSim() {
     rec = createScopeRecorder(M());
@@ -73,7 +79,7 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     stopTicks(); stopBench(); sim = null; rec = null; render();
     starting = true;
     let r = null;
-    try { r = await (await import('./circuit-try-bench.js')).startBenchTry({ path: b.path, root, render, model: M }); } finally { starting = false; }
+    try { r = await (await import('./circuit-try-bench.js')).startBenchTry({ path: b.path, root, render, model: M, single: b.single ? b.system : null }); } finally { starting = false; }
     if (!r) { render(); return; }
     if (destroyed()) { r.stop(); return; }
     bench = r; sim = r.sim; detents = {};

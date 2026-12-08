@@ -72,6 +72,12 @@ test('#7785 try_it: a drawing, a program\'s routine, a bench\'s devices, the ben
   assert.deepEqual([c3.data.warnings, c3.data.errors], [[], []]);
   const c15 = await ok(sw(['sw0', 'sw1', 'sw2', 'sw3']));
   assert.deepEqual([c15.data.boards[gd].leds, c15.data.warnings, c15.data.errors], [[0, 0], [], []]);
+  // its bench (#7785: its Basys2 on it, its own System), as the interface's bench's Try it: by bench, by its file the same
+  const onBench = { time_ns: 1000, controls: [{ node: gd, control: 'sw1', on: true, at_ns: 100 }] };
+  const tb2 = await ok({ project: 'tc', bench: true, ...onBench });
+  assert.deepEqual([tb2.data.boards[gd].leds, tb2.data.warnings, tb2.data.errors], [[1, 1], [], []]);
+  assert.match(tb2.text, /^Try it: bench: 0\.001 ms simulated\./);
+  assert.equal((await ok({ project: 'tc', file: 'bench.circ.json', ...onBench })).text, tb2.text);
 
   // the refusals
   assert.equal(await err({ project: 'tb' }), 'try_it: file, device or bench: what is tried, one of them');
@@ -85,6 +91,8 @@ test('#7785 try_it: a drawing, a program\'s routine, a bench\'s devices, the ben
   assert.equal(await err({ project: 'tb', device: 'bench' }), 'try_it: device: bench is a circuit, no device: its Try it is its file\'s (try_it file)');
   assert.equal(await err({ project: 'tb', device: 'uno', model: 'postsynth' }), 'try_it: model: uno\'s models are rtl');
   assert.equal(await err({ project: 'tb', bench: true, model: 'rtl' }), 'try_it: model: a device\'s (device), each bench\'s FPGA its Emulation Properties\' (set_process_properties emulate_nodes)');
-  assert.equal(await err({ project: 'tg', bench: true }), `try_it: bench: the project 'tg' is a single device's: try_it device ${dev}`);
+  // (a single device project's bench with no board on it)
+  assert.equal((await call('write_file', { project: 'tg', path: 'bench.circ.json', text: JSON.stringify({ format: 'silinx-circuit', name: 'bench', parts: [], wires: [] }) })).isError, false);
+  assert.equal(await err({ project: 'tg', bench: true }), `try_it: bench: the project 'tg' is a single device's with no board on its bench: try_it device ${dev}`);
   assert.equal(await err({ project: 'tg', device: dev, model: 'postsynth' }), 'try_it: model: a single device project\'s device is tried on its behavioral model (rtl); its Post-Synthesis model by simulate\'s model');
 });
