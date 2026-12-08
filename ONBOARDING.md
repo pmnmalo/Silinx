@@ -241,7 +241,7 @@ docs/          the user's guide (user/en, English only since #6132; its images/)
   `"privateData": { "salt": "<random>", "names": [] }`, the hashes from `node scripts/check-private-data.mjs --hash-name`
   (one name a line on its input, never on the command line).
 - **The security checks** (#498, [SECURITY.md](SECURITY.md)): CodeQL (`.github/workflows/codeql.yml`)
-  analyses the JavaScript nightly on main when its code changed, and at every release (a tag `v*`), its findings under Security ▸ Code scanning; Dependabot's
+  analyses the JavaScript (not test/'s: test-only code, never in the app, #7789) nightly on main when its code changed, and at every release (a tag `v*`), its findings under Security ▸ Code scanning; Dependabot's
   alerts report a dependency with a known vulnerability (licences are tracked by `scripts/third-party.mjs`).
   Secret scanning, push protection and Dependabot's alerts are the repository's settings, on.
 

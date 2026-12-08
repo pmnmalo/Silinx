@@ -182,7 +182,7 @@ test('CodeQL (#498): a workflow of its own, nightly on main when its code change
   assert.doesNotMatch(iss, /npm ci|self-hosted/);
   // the nightly run skipped when none of the JavaScript changed since the last successful one
   const ch = j.changes.join('\n');
-  assert.match(ch, /uses: \.\/\.github\/workflows\/scheduled-changes\.yml\n[\s\S]*workflow: codeql\.yml\n\s+only: core\/,packages\/,server\/,web\/,scripts\/,bin\/,test\/,\.github\/workflows\/codeql\.yml$/m);
+  assert.match(ch, /uses: \.\/\.github\/workflows\/scheduled-changes\.yml\n[\s\S]*workflow: codeql\.yml\n\s+only: core\/,packages\/,server\/,web\/,scripts\/,bin\/,\.github\/workflows\/codeql\.yml$/m);
   assert.ok(j.analyze.includes('    needs: changes') && j.analyze.includes("    if: needs.changes.outputs.run == 'true'"));
   const a = j.analyze.join('\n');
   assert.match(a, /^    permissions:\n      contents: read\n      security-events: write\s*(#.*)?\n      actions: read\s*(#.*)?\n/m);
@@ -190,7 +190,10 @@ test('CodeQL (#498): a workflow of its own, nightly on main when its code change
   const init = a.match(/codeql-action\/init@(.+)/)[1], analyze = a.match(/codeql-action\/analyze@(.+)/)[1];
   assert.match(init, /^[0-9a-f]{40} # v\d+\.\d+\.\d+$/, 'pinned by commit, its version in a comment (#414)');
   assert.equal(init, analyze, 'init and analyze at the same commit');
-  assert.match(a, /paths-ignore:\n\s+- node_modules\n\s+- research\n/, 'the vendored data left out, nothing else');
+  assert.match(a, /paths-ignore:\n\s+- node_modules\n\s+- research\n\s+- packages\/silinx-fpga\/research\n\s+- test\n\s+- uses: github\/codeql-action\/analyze/,
+    'the vendored data and test/ left out (#7789), nothing else');
+  assert.doesNotMatch(ch, /test\//, "a change of test/ alone runs no analysis (#7789)");
+  assert.match(read('SECURITY.md'), /CodeQL analyses\s+the JavaScript[^.]*but test\//, 'SECURITY.md says test/ is left out');
   assert.doesNotMatch(a, /npm ci|runs-on: \[self-hosted/, "GitHub's runner, no install");
   // not a job of ci.yml, and the documentation says so
   assert.doesNotMatch(read('.github/workflows/ci.yml'), /codeql/i);
