@@ -25,6 +25,7 @@ const BENCH = {
   'Implement Bench': ['run_process'],
   'Check Bench': ['check_drawing'],
   'Emulate Bench': ['simulate'],
+  'Try it': ['try_it'],   // (the bench's run in place, #7785; a device's on its board)
 };
 // a Zynq's PS program (#4687): compiled by run_process' process ps, loaded and run by program_board
 const PS = {
