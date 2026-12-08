@@ -32,7 +32,7 @@ test('#6961 list_devices: the Tang Nano 4K and its + VGA board, their GW1NSR-4C;
 
 test('#6961 new_project on the Tang Nano 4K; set_design_properties: an example\'s constraints a CST from its pins, at their banks\' voltages', async () => {
   const r = await ok('new_project', { name: 'tn4', board: 'tangnano4k' });
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('tn4'), 'silinx.json'), 'utf8')).device, { family: 'gowin', part: 'gw1nsr-4c', package: 'qn48', speed: '-6' });
+  assert.deepEqual((await P.readProject('tn4')).device, { family: 'gowin', part: 'gw1nsr-4c', package: 'qn48', speed: '-6' });
   assert.match(r.text, /^Empty project 'tn4' made: tangnano4k \(gw1nsr-4cqn48-6\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'tangnano4k', update_constraints: true });

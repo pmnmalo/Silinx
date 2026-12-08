@@ -64,12 +64,13 @@ test('#5416 project_info\'s system: a multi-device project\'s document, an FPGA 
   const ua = await call('project_info', { project: 'ua' });
   // (its System document migrated onto its bench when the MCP opened it, #6477: its System its bench's, its name its document's kept)
   assert.deepEqual([ua.data.system.name, ua.data.system.nodes.map((n) => n.id)], ['uart_avr', ['uno', 'fpga', 'bench']]);
+  // (its device its bench part's, format 5, #7892: read as the project is)
+  const read = await P.readProject('bl');
   const before = fs.readdirSync(P.projectDir('bl'), { recursive: true }).sort();
   const desc = fs.readFileSync(path.join(P.projectDir('bl'), 'silinx.json'), 'utf8');
   const bl = await call('project_info', { project: 'bl' });
-  const pj = JSON.parse(desc);
   assert.deepEqual(bl.data.system, { format: 'silinx-system', version: 2, name: 'bl', links: [], nodes: [{ id: 'basys2', kind: 'fpga', module: 'top', board: 'basys2', variant: '250',
-    device: pj.device, constraints: 'basys2/constraints/top.ucf', lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] });
+    device: read.device, constraints: 'basys2/constraints/top.ucf', lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] });
   assert.deepEqual([fs.readdirSync(P.projectDir('bl'), { recursive: true }).sort(), fs.readFileSync(path.join(P.projectDir('bl'), 'silinx.json'), 'utf8')], [before, desc]);
   const dl = await call('project_info', { project: 'dl' });
   assert.deepEqual(dl.data.system.nodes.map(n => [n.id, n.kind, 'implicit' in n, n.board]), [['design', 'design', false, null]]);

@@ -31,7 +31,7 @@ test('#6642 list_devices: the Tang Primer 25K and its + VGA board, their GW5A-25
 
 test('#6642 new_project on the Tang Primer 25K; set_design_properties: an example\'s constraints a CST from its pins', async () => {
   const r = await ok('new_project', { name: 'tp', board: 'tangprimer25k' });
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('tp'), 'silinx.json'), 'utf8')).device, { family: 'gowin', part: 'gw5a-25a', package: 'mg121', speed: '-1' });
+  assert.deepEqual((await P.readProject('tp')).device, { family: 'gowin', part: 'gw5a-25a', package: 'mg121', speed: '-1' });
   assert.match(r.text, /^Empty project 'tp' made: tangprimer25k \(gw5a-25amg121-1\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'tangprimer25k', update_constraints: true });

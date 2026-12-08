@@ -68,7 +68,8 @@ test('#4686 new_source ps: a single device project on a Zynq board, its PS progr
   assert.equal((await ok('new_source', { project: 'zb', type: 'ps', name: 'main' })).text, 'Created PS Program (Zynq) \'zybo_z7/ps/main.c\'.');
   assert.equal((await ok('new_source', { project: 'zb', type: 'ps', name: 'blink' })).text, 'Created PS Program (Zynq) \'zybo_z7/ps/blink.c\'.');
   assert.match((await ok('read_file', { project: 'zb', path: 'zybo_z7/ps/main.c' })).text, /Hello from the Cortex-A9 of Digilent Zybo Z7/);
-  const pj = JSON.parse((await ok('read_file', { project: 'zb', path: 'silinx.json' })).text);
+  // (its PS program its bench part's, format 5, #7892: read as the project is)
+  const pj = await (await import('../server/projects.js')).readProject('zb');
   assert.deepEqual([pj.ps, pj.files], ['zybo_z7/ps/main.c', []]);
   await ok('new_project', { name: 'b3', board: 'basys3' });
   const r = await call('new_source', { project: 'b3', type: 'ps', name: 'main' });

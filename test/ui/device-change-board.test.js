@@ -84,8 +84,9 @@ uiTest('#7604 Change… a device: a multi-device FPGA from its row, one Undo; a 
   await page.click('.dlg-overlay button', { text: 'Change' });
   await page.waitConsole(/^nexys2: nexys2\/constraints\/gates\.ucf written for the Digilent Nexys2: 6 I\/O\(s\) on the pins of the same names, 0 by Auto-assign from Board$/m);
   await until(() => !!read('ChgSd', 'nexys2/constraints/gates.ucf') && !fs.existsSync(disk('ChgSd', 'basys2')), 'its folder renamed');
-  // (its bench's part and silinx.json written as the command ends: waited for, a slow run's, #7665)
-  await until(() => part('ChgSd', 'nexys2')?.type === 'fpga-nexys2' && JSON.parse(read('ChgSd', 'silinx.json')).board === 'nexys2', 'its part and its board the Nexys2');
+  // (its bench's part and silinx.json written as the command ends: waited for, a slow run's, #7665; its board the part's
+  // alone, format 5, #7892: none in silinx.json)
+  await until(() => part('ChgSd', 'nexys2')?.type === 'fpga-nexys2' && !('board' in JSON.parse(read('ChgSd', 'silinx.json'))), 'its part and its board the Nexys2');
   assert.ok((await lines(page)).includes('Its device\'s folder basys2/ renamed nexys2/ with its board.'));
   // in Portuguese: its item, its dialog, its line
   try {

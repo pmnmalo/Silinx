@@ -30,7 +30,7 @@ test('#6639 list_devices: the OrangeCrab and the OrangeCrab + VGA, their LFE5U-2
 
 test('#6639 new_project on the OrangeCrab; set_design_properties: an example\'s LPF from its pins; run_process: its .bit', { timeout: 300000 }, async () => {
   const r = await ok('new_project', { name: 'crab', board: 'orangecrab' });
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('crab'), 'silinx.json'), 'utf8')).device, { family: 'ecp5', part: 'lfe5u-25f', package: 'csfbga285', speed: '-8' });
+  assert.deepEqual((await P.readProject('crab')).device, { family: 'ecp5', part: 'lfe5u-25f', package: 'csfbga285', speed: '-8' });
   assert.match(r.text, /^Empty project 'crab' made: orangecrab \(lfe5u-25fcsfbga285-8\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'orangecrab', update_constraints: true });
