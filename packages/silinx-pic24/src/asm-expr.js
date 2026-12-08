@@ -1,10 +1,13 @@
 // silinx-pic24 - the assembler's expressions (#5931), as xc16-as reads them: numbers (decimal, 0x hex, 0b binary, 'c'),
 // names (labels, .equ's, the device's registers and bits), '.' and '$' (the address here), parentheses, the unary - ~ !,
 // C's binary operators by their precedence, and xc16-as's operators on a program address: tblpage() (its TBLPAG),
-// tbloffset() (its offset in that page) and handle() (its 16-bit address).
+// tbloffset() (its offset in that page) and handle() (its 16-bit address): the names in their parentheses said to
+// env.address(function, name) (handle()'s jump table's entries the linker makes, #7895), env.inProgram(name) a program
+// label's (tblpage()'s bit 8).
 
 const OPS = [['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '<=', '>', '>='], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
-const FUNCS = { tblpage: (v) => (v >> 16) & 0x7f, tbloffset: (v) => v & 0xffff, handle: (v) => v & 0xffff };
+// (tblpage() of a program label: its page with bit 8 set, as XC16's linker relocates it for this device's TBLPAG, #7895)
+const FUNCS = { tblpage: (v, label) => ((v >> 16) & 0x7f) | (label ? 0x100 : 0), tbloffset: (v) => v & 0xffff, handle: (v) => v & 0xffff };
 const ESC = { n: 10, r: 13, t: 9, 0: 0, '\\': 92, "'": 39, '"': 34 };
 
 function fail(msg) { throw new Error(msg); }
@@ -22,6 +25,7 @@ export function evaluate(text, env) {
   const t = tokens(String(text));
   if (!t.length) fail('no value');
   let i = 0;
+  const seen = [];   // (the names read, in order: those in a function's parentheses said to env.address)
   const primary = () => {
     const x = t[i++];
     if (x == null) fail(`an expression ends too soon: ${text}`);
@@ -36,8 +40,16 @@ export function evaluate(text, env) {
     if (x[0] === "'") return x[1] === '\\' ? (ESC[x[2]] ?? fail(`no escape \\${x[2]}`)) : x.charCodeAt(1);
     if (x === '.' || x === '$') return env.pc;
     const f = FUNCS[x.toLowerCase()];
-    if (f && t[i] === '(') { i++; const v = binary(0); if (t[i++] !== ')') fail(`a ')' is missing: ${text}`); return f(v); }
+    if (f && t[i] === '(') {
+      i++;
+      const from = seen.length, v = binary(0);
+      if (t[i++] !== ')') fail(`a ')' is missing: ${text}`);
+      const names = seen.slice(from);
+      for (const n of names) env.address?.(x.toLowerCase(), n);
+      return f(v, names.some((n) => env.inProgram?.(n)));
+    }
     if (/^(psvpage|psvoffset|edspage|edsoffset)$/i.test(x)) fail(`${x}(): not supported yet`);
+    seen.push(x);
     return env.lookup(x);
   };
   const binary = (level) => {

@@ -104,7 +104,7 @@ test('#7787 simulate blinky-pic24 with no .hex: its assembly built first by sili
   await example('blinky-pic24');
   const s = await simulate('blinky-pic24');
   assert.deepEqual(lines(s.text).slice(0, 3), ['Building pic\'s firmware first (no pic/build/blinky.hex yet)',
-    'System node pic: its program pic/blinky.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', 'System node pic: its firmware pic/build/blinky.hex, 491 program word(s).']);
+    'System node pic: its program pic/blinky.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', 'System node pic: its firmware pic/build/blinky.hex, 364 program word(s).']);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.ok(lines(s.text).some(l => /^pic's Explorer 16\/32: LEDs D3; .*LCD "Knight rider"/.test(l)), s.text);
 });

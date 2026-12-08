@@ -40,13 +40,13 @@ const sysOf = () => 'bench.circ.json';   // (the examples bench-only, #6477: the
 const EX_BENCH = 'bench/bench.circ.json';   // (the example's own, format 3's)
 // (its program, the source of its firmware pic/build/<name>.hex: no .hex shipped, #7787, built as a run builds it)
 const sourceOf = name => firmwareOf(name).replace('/build/', '/').replace(/\.hex$/, '.asm');
-// (the SHA-256 of each example's .hex as it shipped until #7787)
+// (the SHA-256 of each example's .hex built from its .asm: XC16's words since #7895, its layout from 0x104)
 const SHIPPED = {
-  'blinky-pic24': 'a7f76ea680f843a873ddc5035d4417049655ecdc4276422e12dc25f5ad214dd1',
-  'traffic-pic24': '86f462b49dd78ae743cf67fe84caac7cd2624e1cfcc71662402027b7aedb6731',
-  'stopwatch-pic24': '686a4efb3fbb9d8998c6d242b55a85940ada201ab1ed0803d3e16feb997e32d6',
-  'clock-pic24': '923a0bffe45cf71096298e8cd1db13faaa2cb3e1b69e785028b6327e3ce51e6a',
-  'lock-pic24': '6868438f250d617d46ebc6e6c1106073f17d9cd1778f35b10f7df383bc4327da',};
+  'blinky-pic24': '4c5f62796024ce8feefcc799ee1a660d883da5d1aac64213f6b4eaf99aa6465a',
+  'traffic-pic24': '78ef2c89a3ac3fc4d814c98dfca9de1601d9ec9d4b1efa1ecd1938571ea99314',
+  'stopwatch-pic24': '0ab020cfc4af226d87a45227212fbbbf95b7e7293752a1942076d698b5072fa2',
+  'clock-pic24': '36debe62c3ac16b83caa37d319791effa4a96478b71cd240fa449fac11accefe',
+  'lock-pic24': '403d928bbffbe7ea3d2e7cd0c9d3cde7dcdc5b9e403bfd043ab4b1d4c3607feb',};
 const firmwareOf = name => readSystem(fs.readFileSync(path.join(EX(name), EX_BENCH), 'utf8'), { path: sysOf(name) }).system.nodes[0].firmware;
 // a project made from the example, its System's file
 async function made(example) {

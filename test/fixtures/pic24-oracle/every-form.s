@@ -222,8 +222,11 @@ __reset:
     goto sub
     goto w1
     repeat #FIVE
+    nop                     ; (what REPEAT repeats: not another REPEAT, a DISI, a branch…, which xc16-as refuses)
     repeat #0x3fff
+    nop
     repeat w1
+    nop
     disi #100
     lnk #8
     ulnk

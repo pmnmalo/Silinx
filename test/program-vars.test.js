@@ -88,7 +88,7 @@ test('#6558 a PIC24\'s variables recorded at each change; its registers', () => 
   const regs = engineOf(sim.nodes.get('pic')).registers();
   assert.deepEqual(Object.keys(regs), [...Array.from({ length: 16 }, (_, i) => `W${i}`), 'SR', 'PC']);
   assert.equal(regs.W15, 0x800, 'W15, its stack pointer, at the RAM\'s start');
-  assert.ok([0x202, 0x204].includes(regs.PC), `PC in its loop (0x${regs.PC.toString(16)})`);
+  assert.ok([0x106, 0x108].includes(regs.PC), `PC in its loop (0x${regs.PC.toString(16)})`);
 });
 
 let tmp;

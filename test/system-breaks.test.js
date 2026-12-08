@@ -46,7 +46,7 @@ test('#6565 the assemblers\' lines\' addresses; a breakpoint on its line\'s inst
   assert.deepEqual(nodeBreaks(d, [{ file: FILE, line: 9 }, { file: FILE, line: 7 }, { file: FILE, line: 8 }, { file: FILE, line: 40 }, { file: 'other.asm', line: 4 }]),
     [{ addr: 4, file: FILE, line: 9 }, { addr: 3, file: FILE, line: 8 }]);
   const p = assembleProgram(['.global __reset', '.text', '__reset: mov #1, w0', 'loop: inc w0, w0', '  bra loop', 'config __FWDT, FWDTEN_OFF']);
-  assert.deepEqual(p.code, { 3: 0x200, 4: 0x202, 5: 0x204 });
+  assert.deepEqual(p.code, { 3: 0x104, 4: 0x106, 5: 0x108 });   // (XC16's layout, #7895)
   assert.equal(stopText({ node: 'uno', pc: 3, t: 250000, file: FILE, line: 8 }), 'uno stopped at uno/main.asm:8, at 250 ns');
   assert.equal(stopText({ node: 'uno', pc: 0x2a, t: 2.5e9 }), 'uno stopped at PC 0x2a, at 2.5 ms');
 });
@@ -89,14 +89,14 @@ test('#6565 a PIC24 stops before its breakpoint\'s instruction, Step and Run on'
   const sim = new SystemSim();
   sim.addNode('pic', pic24Contract({ firmware: { name: 'p.hex', data: p.hex, debug, breaks: nodeBreaks(debug, [{ file: 'pic/main.s', line: 5 }]) } }));
   const a = sim.run(1e9);
-  assert.deepEqual([a.stopped.node, a.stopped.pc, a.stopped.file, a.stopped.line], ['pic', 0x204, 'pic/main.s', 5]);
+  assert.deepEqual([a.stopped.node, a.stopped.pc, a.stopped.file, a.stopped.line], ['pic', 0x108, 'pic/main.s', 5]);
   sim.resume({ step: true });
   const b = sim.run(1e9);
-  assert.deepEqual([b.stopped.pc, b.stopped.line], [0x202, 4]);
+  assert.deepEqual([b.stopped.pc, b.stopped.line], [0x106, 4]);
   assert.ok(b.stopped.t > a.stopped.t);
   sim.resume();
   const c = sim.run(1e9);
-  assert.deepEqual([c.stopped.pc, c.stopped.line], [0x204, 5]);
+  assert.deepEqual([c.stopped.pc, c.stopped.line], [0x108, 5]);
 });
 
 test('#6565 the Simulation Properties\' breakpoints: kept, cleared, refused', () => {
