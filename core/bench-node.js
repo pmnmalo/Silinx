@@ -5,7 +5,7 @@
 // the System editor's and edit_system's checks and words), on the System made from the bench (core/system-doc.js
 // benchSystem), then written back onto the part: the Circuit editor's Properties panel and edit_circuit's set. A node's
 // id is its part's label, its board its part's type, its place its part's: not set here. Isomorphic module.
-import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd } from './system-doc.js';
+import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd, mcuBoard } from './system-doc.js';
 import { renamedInBench } from './circuit-cables.js';
 import { changeNode, addInterface, changeInterface, removeInterface } from './system-edit.js';
 import { partDef, partDefOf } from './circuit-parts.js';
@@ -98,6 +98,60 @@ export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
   const ends = (list) => (from ? list.filter((c) => to || (!hit(c.a) && !hit(c.b))).map((c) => (to && (hit(c.a) || hit(c.b)) ? { ...c, a: hit(c.a) ? to : c.a, b: hit(c.b) ? to : c.b } : c)) : list);
   const parts = m.parts.map((x, k) => (k === i ? out : x)).map((x) => (Array.isArray(x.links) && from ? { ...x, links: ends(x.links) } : x));
   return { model: { ...m, parts, ...(m.cables ? { cables: ends(m.cables) } : {}) }, id: r.id, node: n };
+}
+
+// a microcontroller board's buses that can be added, the master, by its architecture (core/system-doc.js MCU_BOARDS' arch;
+// an STM32's SPI and I²C not emulated yet, #6647; an MSP430's, #7360; a Pico's none here)
+const MCU_BUSES = { esp32: ['spi', 'i2c'], pic24: ['spi', 'i2c'], rp2040: [], stm32: [], msp430: [], rp2350: ['spi', 'i2c'], avr: ['spi', 'i2c'] };
+const isZynq = (board) => /zybo|arty-z7|zynq/i.test(board ?? '');
+/** An interface's kind as edit_circuit's cable names it to add (#7790): uart, gpio, spi, i2c, mqtt, ps_uart (a Zynq's). */
+export const addKey = (a) => (a.ps ? 'ps_uart' : a.kind);
+const KIND_NAME = { uart: 'UART', gpio: 'GPIO', spi: 'SPI', i2c: 'I²C', mqtt: 'MQTT', ps_uart: 'PS UART' };
+
+/**
+ * The interfaces the board part `p` (its definition `d`) can be given (#6656: its Properties' + UART, + GPIO…; the Cable
+ * tool's menu, #7790): [{ kind, ps?, name? }], editInterface's add, in its Properties' order: an FPGA's a UART, GPIO, an
+ * SPI and an I²C bus (its module's ports), a Zynq's PS UART; a microcontroller's GPIO (its board's pins), its MQTT (a
+ * networked board's), its board's buses. None for a part that is no FPGA's or microcontroller's board.
+ */
+export function interfaceAdds(p, d) {
+  const kind = partNodeKind(p, d);
+  if (kind !== 'fpga' && kind !== 'mcu') return [];
+  const n = benchSystem({ parts: [p] }, { defOf: partDef }).nodes[0];
+  if (kind === 'fpga') return [{ kind: 'uart' }, { kind: 'gpio' }, { kind: 'spi' }, { kind: 'i2c' }, ...(isZynq(n.board) && !n.interfaces.some((f) => f.ps) ? [{ kind: 'uart', ps: true }] : [])];
+  const b = mcuBoard(n.board);
+  return [{ kind: 'gpio' }, ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [{ kind: 'mqtt', name: 'mqtt' }] : []), ...(MCU_BUSES[b?.arch] ?? MCU_BUSES.avr).map((k) => ({ kind: k }))];
+}
+
+/** The interfaces the bench `m`'s part `id` can be given for a cable (#7790: the Cable tool's menu on a board with none,
+ *  edit_circuit's cable): interfaceAdds' that editInterface takes (a microcontroller's buses all added: none), of the
+ *  kind `kind` when given (the cable's other end's). */
+export function cableAdds(m, id, { path = BENCH_PATH, kind = null } = {}) {
+  const p = (m.parts ?? []).find((x) => lc(x.id) === lc(id));
+  if (!p) return [];
+  return interfaceAdds(p, partDefOf(p)).filter((a) => (!kind || a.kind === kind) && !editInterface(m, p.id, { add: a }, { path }).error);
+}
+
+/** Why a cable cannot reach the node `node` (its part with no interface, #7790): none of the interfaces `adds` (cableAdds')
+ *  its board takes, of the kind `kind` when given. The Cable tool's console line, edit_circuit's error. */
+export const noCableInterface = (node, kind = null) => `${node} has no interface to join, and its board takes no ${kind ? `${KIND_NAME[kind] ?? kind} ` : ''}interface a cable could join`;
+
+/**
+ * The bench `m` at `path` with an interface added to its part `id` (a board with none, #7790) for a cable's end, as its
+ * Properties add it (editInterface): `key` its kind (addKey's: uart, gpio, spi, i2c, mqtt, ps_uart), one of cableAdds' (of
+ * `kind`, the other end's, when given). { model, end (node.iface), line } or { error }: a kind its board does not take
+ * refused, with those it takes.
+ */
+export function addCableInterface(m, id, key, { path = BENCH_PATH, kind = null } = {}) {
+  const p = (m.parts ?? []).find((x) => lc(x.id) === lc(id));
+  if (!p) return { error: `no part ${id} in the circuit` };
+  const node = String(p.label || p.id), adds = cableAdds(m, p.id, { path, kind });
+  if (!adds.length) return { error: noCableInterface(node, kind) };
+  const a = adds.find((x) => addKey(x) === lc(key));
+  if (!a) return { error: `${node} has no interface to join: add one of the kinds its board takes${kind ? ' for this cable' : ''} (${adds.map(addKey).join(', ')})${key ? `, not '${key}'` : ''}` };
+  const r = editInterface(m, p.id, { add: a }, { path });
+  if (r.error) return r;
+  return { model: r.model, end: r.id, line: `${r.id}: ${a.ps ? 'its PS UART' : `${['spi', 'i2c', 'mqtt'].includes(a.kind) ? 'an' : 'a'} ${KIND_NAME[a.kind]} interface`} added to ${node}, for the cable` };
 }
 
 /** The nodes renamed from the bench `before` (as saved) to `after` (#6683, the Circuit editor's save): each board part in

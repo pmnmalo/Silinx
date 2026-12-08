@@ -6,6 +6,7 @@
 import { h } from './ui.js';
 import { benchSystem, partNodeKind, mcuBoard } from '/core/system-doc.js';
 import { partDef } from '/core/circuit-parts.js';
+import { interfaceAdds } from '/core/bench-node.js';
 
 const KIND_NAMES = { uart: 'UART', gpio: 'GPIO', spi: 'SPI', i2c: 'I²C', mqtt: 'MQTT' };
 // an FPGA's interface's signals (its module's ports, or its board's pins, #6477), each its field's label
@@ -29,7 +30,25 @@ const BUSES = {
     ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GP5, SDA GP4) or I2C1 (GP7, GP6)']],
   avr: [['spi', '+ SPI', 'Add the board\'s SPI bus, the master: SCK D13, MOSI D11, MISO D12, SS D10'], ['i2c', '+ I²C', 'Add the board\'s I²C bus (Wire), the master: SCL A5, SDA A4']],
 };
-const isZynq = (board) => /zybo|arty-z7|zynq/i.test(board ?? '');
+
+/** An interface's add as its board part's Properties and the Cable tool's menu say it (#7790): [label, title] of
+ *  core/bench-node.js interfaceAdds' `a`, on the node `n` (its board's buses' pins in the title). */
+export function addLabel(n, a) {
+  if (a.ps) return ['+ PS UART', 'Add its processing system\'s UART: the board\'s USB serial port, for a serial terminal'];
+  if (IFACE_KINDS[n.kind] === 'module') return FPGA_ADDS[a.kind];
+  if (a.kind === 'gpio') return ['+ GPIO', 'Add GPIO wires: the board\'s pins and their direction'];
+  if (a.kind === 'mqtt') return ['+ MQTT', 'Add its MQTT interface: its link to a broker'];
+  // (the board's buses, the master: an ESP32's two of each, #5495; the Explorer 16/32's mikroBUS, #6074; an Arduino's)
+  const bus = (BUSES[mcuBoard(n.board)?.arch] ?? BUSES.avr).find(([k]) => k === a.kind);
+  return bus ? [bus[1], bus[2]] : [`+ ${KIND_NAMES[a.kind] ?? a.kind}`, ''];
+}
+// an FPGA's adds: its module's ports
+const FPGA_ADDS = {
+  uart: ['+ UART', 'Add a UART interface: its TX and RX ports'],
+  gpio: ['+ GPIO', 'Add GPIO wires: their ports and direction'],
+  spi: ['+ SPI', 'Add an SPI bus, the peripheral: its SCK, MOSI, MISO and SS ports'],
+  i2c: ['+ I²C', 'Add an I²C bus, the peripheral: its SCL port and its SDA, an inout port'],
+};
 
 /** The interfaces' fields of the board part `p` (`d` its definition), each edit made by `edit(op)` (op: { add }, { change,
  *  fields }, { remove }, core/bench-node.js editInterface's); none for a part that is no FPGA's or microcontroller's board. */
@@ -41,22 +60,8 @@ export function interfaceFields(p, d, edit, field) {
   const add = (label, title, f, cls) => btn(label, title, () => edit({ add: f }), `circ-add-iface ${cls}`);
   const out = [];
   for (const f of n.interfaces) out.push(...ifaceFields(n, f, edit, field, btn));
-  const b = mcuBoard(n.board), buses = BUSES[b?.arch] ?? BUSES.avr;
-  const adds = IFACE_KINDS[kind] === 'module' ? [
-    add('+ UART', 'Add a UART interface: its TX and RX ports', { kind: 'uart' }, 'circ-add-uart'),
-    add('+ GPIO', 'Add GPIO wires: their ports and direction', { kind: 'gpio' }, 'circ-add-gpio'),
-    add('+ SPI', 'Add an SPI bus, the peripheral: its SCK, MOSI, MISO and SS ports', { kind: 'spi' }, 'circ-add-spi'),
-    add('+ I²C', 'Add an I²C bus, the peripheral: its SCL port and its SDA, an inout port', { kind: 'i2c' }, 'circ-add-i2c'),
-    // (a Zynq's PS UART, #4687: its board's USB serial port)
-    ...(isZynq(n.board) && !n.interfaces.some((f) => f.ps) ? [add('+ PS UART', 'Add its processing system\'s UART: the board\'s USB serial port, for a serial terminal', { kind: 'uart', ps: true }, 'circ-add-ps-uart')] : []),
-  ] : [
-    add('+ GPIO', 'Add GPIO wires: the board\'s pins and their direction', { kind: 'gpio' }, 'circ-add-gpio'),
-    // (a Pico W's network: its MQTT interface, #5500)
-    ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [add('+ MQTT', 'Add its MQTT interface: its link to a broker', { kind: 'mqtt', name: 'mqtt' }, 'circ-add-mqtt')] : []),
-    // (the board's buses, the master: an ESP32's two of each, #5495; the Explorer 16/32's mikroBUS, #6074; an Arduino's;
-    // a Pico's none here)
-    ...buses.map(([k, label, title]) => add(label, title, { kind: k }, `circ-add-${k}`)),
-  ];
+  // (the kinds its board takes, core/bench-node.js interfaceAdds: its Cable tool's menu's too, #7790)
+  const adds = interfaceAdds(p, d).map((a) => { const [label, title] = addLabel(n, a); return add(label, title, a, `circ-add-${a.ps ? 'ps-uart' : a.kind}`); });
   return [...out, h('div', { class: 'asm-row circ-iface-adds' }, ...adds)];
 }
 

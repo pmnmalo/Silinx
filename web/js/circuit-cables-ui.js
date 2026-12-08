@@ -2,16 +2,19 @@
 // The circuit editor's communication cables (#6328, core/circuit-cables.js), on a multi-device project's bench (`bench()`: the
 // circuit's path, its project's System and the drawings' and constraints' texts; drawings.js gives it): the Cable tool (a
 // click on a board, its interface chosen in a menu, then on another board, one of that kind: the cable added, Esc or
-// another tool: none), and the cables' wires, as the System's wiring resolves them, for the drawing. A circuit that is no
+// another tool: none; a board with no interface: a menu of those its board takes, the one chosen added, #7790), and the cables' wires, as the System's wiring resolves them, for the drawing. A circuit that is no
 // System's bench has no cables to draw and no Cable tool.
 import { popupMenu } from './ui.js';
 import { partDef, partPins, partDefOf } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
-import { addCable, cableWires, cableLabel, placeBoard, boardNodeText } from '/core/circuit-cables.js';
+import { addCable, cableWires, cableLabel, placeBoard, boardNodeText, withBenchInterfaces } from '/core/circuit-cables.js';
 import { addNode, freeId } from '/core/system-edit.js';
 import { analyzeSystem } from '/core/system-check.js';
 import { isNodePart } from '/core/bench-system.js';
 import { NODE_PROPS } from '/core/system-doc.js';
+
+import { cableAdds, addCableInterface, addKey, noCableInterface } from '/core/bench-node.js';
+import { addLabel } from './circuit-node-ifaces.js';
 
 // (a board or an instrument, a Terminal: a cable's end, #6433)
 const isBoard = (t) => isNodePart(partDef(t));
@@ -27,7 +30,9 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
   const ctx = () => { const b = bench?.(); return b?.system?.nodes?.some((n) => n.circuit === b.path) ? b : null; };
   const lc = (s) => String(s ?? '').toLowerCase();
   // the node a board part stands for, and its interfaces
-  const nodeOf = (b, p) => b.system.nodes.find((n) => lc(n.id) === lc(p.label || p.id)) ?? null;
+  const nodeOf = (b, p) => sysOf(b).nodes.find((n) => lc(n.id) === lc(p.label || p.id)) ?? null;
+  // (its interfaces its board parts' on the bench, those added and not saved yet among them, #7790)
+  const sysOf = (b) => withBenchInterfaces(b.system, M(), { path: b.path, defOf: partDef });
   const used = (b, e) => (M().cables ?? []).some((c) => [c.a, c.b].includes(e)) || (b.system.links ?? []).some((l) => [l.a, l.b].includes(e));
   // (a network's hub, an MQTT broker: its MQTT interface every client's link's end, #6701)
   const hub = (n) => !!NODE_PROPS[n.kind]?.includes('links');
@@ -55,7 +60,7 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
     if (!n && p && isBoard(p.type) && b.settled && !e.settled) { b.settled().then(() => click(t, { clientX: e.clientX, clientY: e.clientY, settled: true })); return true; }
     if (!n) { status(p ? `${p.id} is no board of the bench: a cable joins two boards' interfaces` : 'Cable: click a board on the bench', true); return true; }
     const ifaces = n.interfaces ?? [];
-    if (!ifaces.length) { status(`${n.id} has no interface to join: add one in its Properties`, true); return true; }
+    if (!ifaces.length) { addMenu(b, p, n, e); return true; }
     popupMenu(ifaces.map((f) => {
       const end = `${n.id}.${f.name}`;
       const off = (!hub(n) && used(b, end)) || (pending && (pending.kind !== f.kind || pending.node === n.id));
@@ -65,11 +70,27 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
   }
   function pick(b, n, f, end) {
     if (!pending) { pending = { end, kind: f.kind, node: n.id }; status(`Cable: from ${end}; now click the other board`); return; }
-    const r = addCable(M(), b.system, { a: pending.end, b: end }, { isBoard });
+    const r = addCable(M(), sysOf(b), { a: pending.end, b: end }, { isBoard });
     pending = null;
     if (r.error) { status(r.error, true); return; }
     // (an MQTT link, #6701: the broker's part's, drawn in the component view; no cable to select)
     if (applyEdit({ model: normalizeCircuit(r.model) }, r.model.cables?.some((c) => c.id === r.id) ? { kind: 'cable', id: r.id } : null)) setTool('select');
+  }
+  // a board with no interface (#7790): a menu of those its board takes (of the cable's kind, its other end chosen), the one
+  // chosen added as its Properties add it (core/bench-node.js addCableInterface: one Undo), then its end; none: why, in the
+  // console
+  function addMenu(b, p, n, e) {
+    const kind = pending?.kind ?? null, adds = cableAdds(M(), p.id, { path: b.path, kind });
+    if (!adds.length) { status(noCableInterface(n.id, kind), true); return; }
+    popupMenu(adds.map((a) => ({ label: addLabel(n, a)[0], action: () => addFor(b, p, a, kind) })), e.clientX, e.clientY);
+  }
+  function addFor(b, p, a, kind) {
+    const r = addCableInterface(M(), p.id, addKey(a), { path: b.path, kind });
+    if (r.error) { status(r.error, true); return; }
+    if (!applyEdit({ model: normalizeCircuit(r.model) }, { kind: 'part', id: p.id })) return;
+    status(r.line);
+    const n = nodeOf(b, p), f = n?.interfaces.find((x) => `${n.id}.${x.name}` === r.end);
+    if (f) pick(b, n, f, r.end);
   }
   // a board placed on the bench (#6328's third step): its node added to the System (written by the bench's saveSystem),
   // the part labelled with it, said in the console

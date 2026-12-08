@@ -1306,7 +1306,13 @@ a, b }]`), its kind and settings its interfaces'. Its wires are the link's as th
 RX, an FPGA's port on its package pin through its constraints), drawn as a bundle between the two boards, its label the
 kind and settings (`serial · UART · 9600 8N1`). The Circuit editor's **Cable** tool (a multi-device project's bench only)
 makes one: a click on a board, its interface chosen in a menu, then on another board, one of that kind; Esc or another
-tool cancels it. The MCP's `edit_circuit` `cable { a, b, id }` does the same. The check says a cable refused (an end on
+tool cancels it. A board with no interface yet (an FPGA's, before its Properties add one; #7790): its menu lists the
+interfaces its board takes (`+ UART`, `+ GPIO`, `+ SPI`, `+ I²C`, a Zynq's `+ PS UART`, a microcontroller's buses; of the
+cable's kind when its other end is chosen, `core/bench-node.js` `cableAdds`), the one chosen added as its Properties add
+it (`addCableInterface`, one Undo, its line in the console), then the cable goes on from it; a board that takes none of
+the cable's kind: the console says why. The MCP's `edit_circuit` `cable { a, b, id }` does the same, an end naming a
+board with none by its node alone and `add` the kind to give it (`uart`, `gpio`, `spi`, `i2c`, `mqtt`, `ps_uart`; none,
+or one its board does not take: refused, the kinds it takes listed). The check says a cable refused (an end on
 no board of the bench, no interface, two kinds, an interface on two cables, an id a link's). In a run (Simulate,
 Emulate, the MCP's `simulate`), the bench's cables are the System's links (`withCableLinks`, `core/system-run.js`
 systemInputs: the System it runs, `inputs.system`): their traffic decoded, their terminals and checks a link's; a cable

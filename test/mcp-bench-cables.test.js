@@ -2,7 +2,7 @@
 // cable of a bench (its stored link removed, a bench node with the ESP32 DevKitC and the Basys2 as parts): edit_circuit's
 // cable added (its line), refused (an interface on it already, a project with no System: nothing written); check_system
 // says its wires as the System's, TX crossed with RX on their pins, no error; edit_system gone (#6590); deleted, its wires
-// gone; its route moved by reshape's bend (#7818).
+// gone; its route moved by reshape's bend (#7818); a cable to a board with no interface, one of the kind add given it (#7790).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -236,4 +236,31 @@ test('#6433 edit_circuit places a Terminal and an MQTT broker on a System\'s ben
   const no = await call('edit_circuit', { project: 'instr', path: BENCH, operations: [{ op: 'cable', a: 'uno.Serial', b: 'broker.mqtt' }] });
   assert.equal(no.error, true);
   assert.match(no.text, /a cable joins two interfaces of one kind/);
+});
+
+test('#7790 edit_circuit\'s cable to a board with no interface: its node alone, add the kind to give it (as the Cable tool\'s menu); refused, the kinds listed', async () => {
+  await P.createProject({ name: 'cb7790', template: 'uart-fpga-esp32' });
+  await ok('edit_circuit', { project: 'cb7790', path: BENCH, operations: [{ op: 'delete', id: 'serial' }, { op: 'interface', id: 'F1', remove: 'uart' }] });
+  const read = () => JSON.parse(fs.readFileSync(path.join(P.projectDir('cb7790'), BENCH), 'utf8'));
+  const before = fs.readFileSync(path.join(P.projectDir('cb7790'), BENCH), 'utf8');
+  assert.equal(read().parts.find((p) => p.label === 'fpga').interfaces, undefined);
+  // (no kind, a kind its board does not take, one not the cable's: refused with the kinds, nothing written)
+  for (const [op, why] of [[{ a: 'esp.UART2', b: 'fpga' }, 'fpga has no interface to join: add one of the kinds its board takes for this cable (uart)'],
+    [{ a: 'fpga', b: 'esp.UART2', add: 'mqtt' }, 'fpga has no interface to join: add one of the kinds its board takes for this cable (uart), not \'mqtt\''],
+    [{ a: 'fpga', b: 'esp', add: 'uart' }, '\'esp\' is not a cable\'s end: node.interface']]) {
+    const r = await call('edit_circuit', { project: 'cb7790', path: BENCH, operations: [{ op: 'cable', ...op }] });
+    assert.deepEqual([r.error, r.text], [true, `edit_circuit: operation 0 (cable): ${why} (nothing written)`]);
+  }
+  assert.equal(fs.readFileSync(path.join(P.projectDir('cb7790'), BENCH), 'utf8'), before);
+  // (its UART added, as its Properties add it, then the cable; the interface op's { kind } taken too)
+  const r = await ok('edit_circuit', { project: 'cb7790', path: BENCH, operations: [{ op: 'cable', a: 'esp.UART2', b: 'fpga', add: 'uart' }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 2), ['fpga.uart1: a UART interface added to fpga, for the cable', 'c1: a cable from esp.UART2 to fpga.uart1']);
+  assert.deepEqual(read().cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart1' }]);
+  assert.deepEqual(read().parts.find((p) => p.label === 'fpga').interfaces, [{ name: 'uart1', kind: 'uart', baud: 9600, frame: '8N1' }]);
+  assert.equal(r.data.cables, 1);
+  await ok('edit_circuit', { project: 'cb7790', path: BENCH, operations: [{ op: 'delete', id: 'c1' }, { op: 'interface', id: 'F1', remove: 'uart1' }] });
+  const o = await ok('edit_circuit', { project: 'cb7790', path: BENCH, operations: [{ op: 'cable', a: 'fpga', b: 'esp.UART2', add: { kind: 'uart' } }] });
+  assert.deepEqual(o.text.split('\n').slice(0, 2), ['fpga.uart1: a UART interface added to fpga, for the cable', 'c1: a cable from fpga.uart1 to esp.UART2']);
+  // (no error nor warning: its signals set later in its Properties)
+  assert.deepEqual([r.data.errors, r.data.warnings, o.data.errors, o.data.warnings], [[], [], [], []]);
 });
