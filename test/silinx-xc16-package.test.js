@@ -33,7 +33,7 @@ test('#7812 @silinx/xc16\'s modules import one another only; its package.json; i
   assert.equal(pj.publishConfig.provenance, true);
   // its JavaScript AGPL-3.0 (Silinx's LICENSE), the compiler's GPL-3.0, the binutils' GPL-2.0, the runtime's MIT (the
   // devices' database, with no licence of its own, goes with the GPL source archive's terms: #7811)
-  assert.equal(pj.license, 'AGPL-3.0-only AND GPL-3.0-or-later AND GPL-2.0-or-later AND MIT');
+  assert.equal(pj.license, 'AGPL-3.0-only AND GPL-3.0-or-later AND GPL-2.0-or-later AND MIT AND BSD-3-Clause AND BSD-2-Clause');
   assert.equal(fs.readFileSync(path.join(PKG, 'LICENSE'), 'utf8'), fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8'));
   assert.equal(fs.readFileSync(path.join(PKG, '.gitignore'), 'utf8'), 'dist/\n');
   for (const f of fs.readdirSync(path.join(PKG, 'src'))) {
@@ -55,7 +55,8 @@ test('#7812 @silinx/xc16\'s modules import one another only; its package.json; i
   for (const p of PROGRAMS) assert.equal(oracle[p]['-O3'].hex, oracle[p]['-O2'].hex, p);
   // Microchip's files are never in the repository: the database and the libraries come from the source at build time
   assert.deepEqual(fs.readdirSync(path.join(PKG, 'build')).sort(), ['SOURCES.md', 'assemble.mjs', 'build.sh', 'expat', 'fields.mjs', 'gen-fields-program.mjs', 'gen-runtime.mjs',
-    'libgcc', 'libgcc.mjs', 'oracle', 'oracle-libs', 'oracle-libs.json', 'oracle-xc', 'oracle-xc.json', 'oracle.json', 'oracle.mjs', 'oracle.sh', 'patches']);
+    'libgcc', 'libgcc.mjs', 'oracle', 'oracle-libc', 'oracle-libc.json', 'oracle-libs', 'oracle-libs.json', 'oracle-xc', 'oracle-xc.json', 'oracle.json',
+    'oracle.mjs', 'oracle.sh', 'patches', 'picolibc', 'picolibc.mjs']);
 });
 
 const mod = BUILT ? null : await import('../packages/silinx-xc16/src/index.js');
@@ -99,12 +100,13 @@ test('#7812 every oracle program at each level: XC16\'s own .hex, no warning; it
   for (const f of ['tools/cc1.js', 'tools/cc1.wasm', 'tools/as.wasm', 'tools/ld.wasm', 'tools/ar.wasm', 'tools/bin2hex.wasm', 'xc16/bin/c30_device.info',
     'sysroot/include/stdint.h', 'sysroot/include/stdint-gcc.h', 'sysroot/include/limits.h', 'sysroot/silinx/include/xc.h', 'sysroot/silinx/include/p24FJ1024GB610.h',
     'sysroot/silinx/p24FJ1024GB610.gld', 'sysroot/silinx/silinx-crt0.s', 'sysroot/silinx/lib/silinx-crt0.o', 'sysroot/silinx/lib/libgcc.a',
-    'LICENSES/SOURCES.md', 'LICENSES/GPL-3.0-gcc.txt', 'LICENSES/GPL-2.0-binutils.txt', 'LICENSES/GCC-runtime-library-exception.txt', 'LICENSES/MIT-silinx-runtime.txt']) {
+    'sysroot/silinx/lib/libc.a', 'sysroot/silinx/lib/libm.a', 'sysroot/picolibc/include/stdio.h', 'sysroot/picolibc/include/picolibc.h',
+    'LICENSES/SOURCES.md', 'LICENSES/picolibc.txt', 'LICENSES/GPL-3.0-gcc.txt', 'LICENSES/GPL-2.0-binutils.txt', 'LICENSES/GCC-runtime-library-exception.txt', 'LICENSES/MIT-silinx-runtime.txt']) {
     assert.ok(files.includes(f), f);
     assert.equal(sha(fs.readFileSync(path.join(DIST, f))), sums[f], f);
   }
-  // no Microchip library, no Microchip header: the runtime is Silinx's
-  assert.deepEqual(files.filter((f) => /\.(a|gld|h)$/.test(f) && !/^sysroot\/(include|silinx)\//.test(f)), []);
+  // no Microchip library, no Microchip header: the runtime is Silinx's, the C library picolibc's (#7816)
+  assert.deepEqual(files.filter((f) => /\.(a|gld|h)$/.test(f) && !/^sysroot\/(include|silinx|picolibc)\//.test(f)), []);
 });
 
 test('#7812 the oracle\'s programs run in the PIC24 emulator: their LEDs as the C says, the arithmetic as JavaScript\'s', { skip: BUILT }, async () => {

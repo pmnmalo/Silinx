@@ -69,4 +69,25 @@ for (const O of LEVELS) {
 }
 if (write) fs.writeFileSync(path.join(HERE, 'oracle-libs.json'), `${JSON.stringify(libs, null, 1)}\n`);
 console.log(libDiffs.join('\n'));
+
+// (#7816) the C library's programs (oracle-libc/): XC16's build (its own headers and libraries) and the package's
+// (picolibc), each run in the PIC24 emulator; XC16's text (its results, not its .hex: that holds Microchip's code) and
+// the cases where the package's differ written to build/oracle-libc.json
+const libcText = await import('./oracle-libc/text.mjs');
+const libc = {};
+for (const p of fs.readdirSync(path.join(HERE, 'oracle-libc')).filter((f) => fs.statSync(path.join(HERE, 'oracle-libc', f)).isDirectory()).sort()) {
+  libc[p] = {};
+  for (const O of LEVELS) {
+    const o = path.join(out, 'libc', p, O.slice(1));
+    const theirs = libcText.text(fs.readFileSync(path.join(o, 'program.hex'), 'utf8'), Pic24Node);
+    const log = fs.readFileSync(path.join(o, 'log.txt'), 'utf8').replaceAll(`oracle-libc/${p}/`, '').split('\n')
+      .filter((l) => l.trim() && !/^Info: Loading file: /.test(l)).join('\n');
+    const r = await xc16.build({ files: programFiles('oracle-libc', p), optimize: O });
+    const mine = r.ok && libcText.text(r.hex, Pic24Node);
+    if (theirs === null || !mine) { diffs.push(`${p} ${O}: ${theirs === null ? 'XC16\'s' : 'the package\'s'} build never finished\n${r.log}`); continue; }
+    libc[p][O] = { log, text: theirs, differences: libcText.compare(theirs, mine) };
+    console.log(`${p} ${O}: the package's text differs from XC16's in ${Object.keys(libc[p][O].differences).length} cases`);
+  }
+}
+if (write) fs.writeFileSync(path.join(HERE, 'oracle-libc.json'), `${JSON.stringify(libc, null, 1)}\n`);
 process.exitCode = diffs.length ? 1 : 0;

@@ -9,7 +9,7 @@
 set -uo pipefail
 gcc=$(command -v xc16-gcc || ls -d /opt/microchip/xc16/*/bin/xc16-gcc | sort -V | tail -n 1); B=$(dirname "$gcc")
 "$gcc" --version | head -1
-I=(-nostdinc -isystem sysroot/silinx/include -isystem sysroot/include)
+I=(-msmart-io=0 -nostdinc -isystem sysroot/silinx/include -isystem sysroot/picolibc/include -isystem sysroot/include)
 CPU=(-mcpu=24FJ1024GB610 -omf=elf)
 mkdir -p out/crt0 && "$B/xc16-as" -p24FJ1024GB610 -omf=elf sysroot/silinx/silinx-crt0.s -o out/crt0/silinx-crt0.o || exit 1
 # build <program folder> <out folder> <include options…>: its sources compiled, linked on Silinx's crt0 and linker script
@@ -39,6 +39,15 @@ for d in oracle-xc/*/; do [ -d "$d" ] && build "$d" out/xc; done
 for d in oracle-libs/*/; do [ -d "$d" ] || continue; p=$(basename "$d"); for O in O0 O1 O2 Os O3; do
   o="out/libs/$p/$O"; mkdir -p "$o"
   "$gcc" "${CPU[@]}" "${I[@]}" -DXC16_LIBS -g -"$O" -nostartfiles -o "$o/program.elf" out/crt0/silinx-crt0.o "$d"*.c -T sysroot/silinx/p24FJ1024GB610.gld \
+    -Wl,--heap=512,-Map="$o/program.map" >> "$o/log.txt" 2>&1 || echo "$p $O: build failed"
+  "$B/xc16-bin2hex" "$o/program.elf" -a -omf=elf >> "$o/log.txt" 2>&1 || echo "$p $O: bin2hex failed"
+done; done
+# (#7816) oracle-libc/'s programs, which use the C library: compiled on XC16's own headers and linked with its own
+# libraries (its driver's defaults: libc99, libm, libpic30), on Silinx's crt0 and linker script; their results (the
+# text they write, not their .hex) are compared with the package's on picolibc (build/oracle.mjs)
+for d in oracle-libc/*/; do [ -d "$d" ] || continue; p=$(basename "$d"); for O in O0 O1 O2 Os O3; do
+  o="out/libc/$p/$O"; mkdir -p "$o"
+  "$gcc" "${CPU[@]}" -DXC16_LIBS -g -"$O" -nostartfiles -o "$o/program.elf" out/crt0/silinx-crt0.o "$d"*.c -T sysroot/silinx/p24FJ1024GB610.gld \
     -Wl,--heap=512,-Map="$o/program.map" >> "$o/log.txt" 2>&1 || echo "$p $O: build failed"
   "$B/xc16-bin2hex" "$o/program.elf" -a -omf=elf >> "$o/log.txt" 2>&1 || echo "$p $O: bin2hex failed"
 done; done

@@ -25,8 +25,11 @@ const level = (o) => {
   if (!LEVELS.includes(o)) throw new Error(`@silinx/xc16: no optimisation level '${o}' (${LEVELS.join(', ')})`);
   return o;
 };
-/** The include folders: Silinx's device headers (<xc.h>), then gcc's freestanding ones. */
-const includes = ['-nostdinc', '-isystem', '/sysroot/silinx/include', '-isystem', '/sysroot/include'];
+/** The include folders: Silinx's device headers (<xc.h>), picolibc's (the C library's, #7816), then gcc's freestanding ones. */
+const includes = ['-nostdinc', '-isystem', '/sysroot/silinx/include', '-isystem', '/sysroot/picolibc/include', '-isystem', '/sysroot/include'];
+/** XC16's smart IO off (#7816): its cc1 renames a printf-family call by the conversions of its format (__sprintf_cdnopsuxX), which
+ *  Microchip's libraries answer; picolibc's printf is one. A program with no such call compiles as XC16's xc16-gcc does. */
+const SMART_IO = '-msmart-io=0';
 
 /**
  * A source's compile: [{ tool, args }] (cc1 to its assembly, then as; a .S preprocessed by cc1, then as; a .s
@@ -41,19 +44,21 @@ export function compileSteps(src, obj, { device: name = '24FJ1024GB610', debug =
   if (/\.S$/.test(src)) {
     return [{ tool: 'cc1', args: ['-E', '-lang-asm', '-quiet', ...includes, ...extra, src, `-mresource=${RESOURCE}`, `-mcpu=${name}`, '-o', s] }, as(s, debug)];
   }
-  return [{ tool: 'cc1', args: ['-quiet', ...includes, ...extra, src, `-mresource=${RESOURCE}`, '-quiet', '-dumpbase', base, `-mcpu=${name}`,
+  return [{ tool: 'cc1', args: ['-quiet', ...includes, SMART_IO, ...extra, src, `-mresource=${RESOURCE}`, '-quiet', '-dumpbase', base, `-mcpu=${name}`,
     '-auxbase-strip', obj, ...(debug ? ['-g'] : []), level(optimize), '-o', s] }, as(s)];
 }
 
 /**
- * The link (crt0, the objects, Silinx's linker script for the device; the heap XC16's guide's) and the .hex (bin2hex,
+ * The link (crt0, the objects, the C library (picolibc's libc and libm, #7816) and gcc's helpers, Silinx's linker
+ * script for the device; the heap XC16's guide's) and the .hex (bin2hex,
  * its addresses the program memory's, -a): [{ tool, args }]. bin2hex writes the ELF's name with .hex.
  */
 export function linkSteps(objs, { device: name = '24FJ1024GB610', elf = 'program.elf', heap = HEAP } = {}) {
   const d = device(name);
   return [
     { tool: 'ld', args: [`-p${name}`, DFP, `--heap=${heap}`, '-L/sysroot/silinx/lib', '-T', `/sysroot/silinx/${d.gld}`,
-      '-Map', elf.replace(/\.elf$/, '.map'), '-o', elf, '/sysroot/silinx/lib/silinx-crt0.o', ...objs, '-lgcc'] },
+      '-Map', elf.replace(/\.elf$/, '.map'), '-o', elf, '/sysroot/silinx/lib/silinx-crt0.o', ...objs,
+      '--start-group', '-lc', '-lm', '-lgcc', '--end-group'] },
     { tool: 'bin2hex', args: [elf, '-a', DFP] },
   ];
 }

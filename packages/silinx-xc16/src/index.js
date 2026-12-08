@@ -14,7 +14,7 @@ export { DEVICES, LEVELS, HEAP, compileSteps, linkSteps } from './flags.js';
 const TOOLS = ['cc1', 'as', 'ld', 'ar', 'bin2hex'];
 // a tool's files: each reads the devices' database; the compiler the headers, the linker Silinx's runtime
 const NEEDS = {
-  cc1: /^(xc16\/bin\/|sysroot\/include\/|sysroot\/silinx\/include\/)/,
+  cc1: /^(xc16\/bin\/|sysroot\/include\/|sysroot\/picolibc\/include\/|sysroot\/silinx\/include\/)/,
   as: /^xc16\/bin\//,
   ld: /^(xc16\/bin\/|sysroot\/silinx\/[^/]+\.gld$|sysroot\/silinx\/lib\/)/,
   ar: /^xc16\/bin\//,
