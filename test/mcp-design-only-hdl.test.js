@@ -1,6 +1,7 @@
-// The MCP server in a design and simulation project without HDL (#3891, after #3780): what the interface's wizards and
-// dialogs no longer show there, its tools neither: new_source with no language; remove_from_project and rename_module
-// naming the drawing, never its HDL file; list_projects with no device. An FPGA project keeps them.
+// The MCP server in a project with no device (#3780): its HDL the bench's, as any project's (#7892, the HDL rule of
+// #3891 gone): new_source and import_source take a VHDL or a Verilog module, with a language; remove_from_project and
+// rename_module name the drawing's HDL file; check_syntax is Check Syntax, its HDL named; the test bench and Verify take a
+// language; find_in_project searches the HDL. list_projects: no device.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,34 +35,26 @@ async function designProject(name) {
 }
 
 
-test('new_source in a design project: a drawing with no language; refused with one (the interface has no Language field)', async () => {
+test('#7892 new_source in a project with no device: a drawing in a language; a VHDL and a Verilog module; import_source takes HDL', async () => {
   await designProject('n1');
-  const r = await ok('new_source', { project: 'n1', type: 'fsm', name: 'st' });
-  assert.equal(r.text, 'Created Finite State Machine (FSM) \'src/st.fsm.json\'.');
-  await fails('new_source', { project: 'n1', type: 'fsm', name: 'st2', language: 'verilog' }, 'a design and simulation project has no HDL language (its drawings are its sources)');
-  // (an FPGA project: its language)
-  await ok('new_project', { name: 'f1' });
-  await ok('new_source', { project: 'f1', type: 'fsm', name: 'st', language: 'verilog' });
+  assert.equal((await ok('new_source', { project: 'n1', type: 'fsm', name: 'st', language: 'verilog' })).text, 'Created Finite State Machine (FSM) \'src/st.fsm.json\'.\nsrc/st.v generated from src/st.fsm.json');
+  assert.equal((await ok('new_source', { project: 'n1', type: 'module', name: 'mv', language: 'vhdl' })).text, 'Created Module (HDL) (VHDL-93) \'src/mv.vhd\'.');
+  assert.equal((await ok('new_source', { project: 'n1', type: 'module', name: 'mg', language: 'verilog' })).text, 'Created Module (HDL) (Verilog) \'src/mg.v\'.');
+  fs.writeFileSync(path.join(process.env.SILINX_MCP_FOLDER, 'imp.v'), 'module imp(input a, output y);\n  assign y = ~a;\nendmodule\n');
+  assert.equal((await ok('import_source', { project: 'n1', files: ['imp.v'] })).text, 'Added 1 source file(s).');
+  assert.deepEqual((await P.readProject('n1')).files.map(f => f.path).filter(f => /\.(vhd|v)$/.test(f)).sort(), ['src/imp.v', 'src/mg.v', 'src/mv.vhd', 'src/st.v', 'src/traffic.vhd']);
 });
 
-test('remove_from_project in a design project: the drawing named alone; an FPGA project names its HDL file', async () => {
+test('#7892 remove_from_project and rename_module in a project with no device: the drawing\'s HDL file named, as an FPGA project\'s', async () => {
   await designProject('r1');
   await ok('new_source', { project: 'r1', type: 'schematic', name: 'sh' });
   const r = await ok('remove_from_project', { project: 'r1', path: 'src/sh.sch.json' });
-  assert.equal(r.text, 'Removed src/sh.sch.json from the project (the file is kept in the project folder).');
-  assert.deepEqual(r.data.removed, ['src/sh.sch.json']);
-  await ok('new_project', { name: 'r2' });
-  await ok('new_source', { project: 'r2', type: 'schematic', name: 'sh' });
-  const f = await ok('remove_from_project', { project: 'r2', path: 'xc3s250e/src/sh.sch.json' });
-  assert.equal(f.text, 'Removed xc3s250e/src/sh.sch.json and its HDL file xc3s250e/src/sh.vhd from the project (the files are kept in the project folder).');
-});
-
-test('rename_module in a design project: its drawing renamed, its HDL file never named', async () => {
+  assert.equal(r.text, 'Removed src/sh.sch.json and its HDL file src/sh.vhd from the project (the files are kept in the project folder).');
   await designProject('m1');
   await ok('new_source', { project: 'm1', type: 'schematic', name: 'sh' });
-  const r = await ok('rename_module', { project: 'm1', module: 'sh', to: 'sheet' });
-  assert.equal(r.text.split('\n')[0], 'Rename: module \'sh\' renamed to \'sheet\' (1 file(s) updated); src/sh.sch.json → src/sheet.sch.json.');
-  await fails('rename_module', { project: 'm1', module: 'nothing', to: 'x' }, 'no module \'nothing\' in the project');
+  const m = await ok('rename_module', { project: 'm1', module: 'sh', to: 'sheet' });
+  assert.equal(m.text.split('\n')[0], 'Rename: module \'sh\' renamed to \'sheet\' (2 file(s) updated); src/sh.sch.json → src/sheet.sch.json; src/sh.vhd → src/sheet.vhd.');
+  await fails('rename_module', { project: 'm1', module: 'nothing', to: 'x' }, 'no module \'nothing\' in the project\'s HDL files (a drawing with no HDL file: write_file its name)');
 });
 
 test('list_projects: a design project with no device nor board, its kind', async () => {
@@ -73,25 +66,19 @@ test('list_projects: a design project with no device nor board, its kind', async
   assert.match(r.text.split('\n').find(l => l.startsWith('l2:')), /^l2: top \(none\), no board \(xc3s/);
 });
 
-// (#3891, part 4: the messages)
-test('a design project\'s messages: a drawing made without its HDL named, one with errors its module not made again; Check Design on the drawing', async () => {
+test('#7892 check_syntax in a project with no device: Check Syntax, a drawing with errors its HDL named', async () => {
   await designProject('c1');
-  assert.equal((await ok('new_source', { project: 'c1', type: 'schematic', name: 'sh' })).text, 'Created Schematic \'src/sh.sch.json\'.');
   const bad = JSON.parse(FSM);
   bad.states[1].name = bad.states[0].name;
   await ok('write_file', { project: 'c1', path: 'src/traffic.fsm.json', text: JSON.stringify(bad, null, 2) });
   const chk = await call('check_syntax', { project: 'c1' });
-  // (its errors on the drawing, #3934; its HDL file made when it was written, #5764, now out of date: the drawing named,
-  // as the interface's Check Design says it, #5809)
-  assert.equal(chk.text, 'ERROR:Silinx - "src/traffic.fsm.json": src/traffic.fsm.json: its module is not up to date: it has errors: Two states are named \'CARS\' (letter case does not count). Fix src/traffic.fsm.json.\nProcess "Check Design" of <traffic> failed (1 error(s), 0 warning(s)).');
-  assert.doesNotMatch(chk.text, /HDL|\.vhd/);
+  assert.equal(chk.text, 'ERROR:Silinx - "src/traffic.vhd" Line 1: src/traffic.vhd is not up to date: src/traffic.fsm.json cannot generate it, it has errors: Two states are named \'CARS\' (letter case does not count). Fix src/traffic.fsm.json (its HDL is then generated again).\nProcess "Check Syntax" of <traffic> failed (1 error(s), 0 warning(s)).');
 });
 
-test('a design project\'s test bench and Verify: no language, the test bench by its name; find_in_project without the HDL', async () => {
+test('#7892 the test bench and Verify in a project with no device: a language; find_in_project searches the HDL', async () => {
   await designProject('c2');
-  await fails('test_bench_wizard', { project: 'c2', module: 'traffic', language: 'verilog' }, 'a design and simulation project has no HDL language (its drawings are its sources)');
-  await fails('verify', { project: 'c2', language: 'verilog' }, 'a design and simulation project has no HDL language (its drawings are its sources)');
+  assert.equal((await ok('test_bench_wizard', { project: 'c2', module: 'traffic', language: 'verilog' })).text.split('\n')[0], 'Test Bench Wizard: created sim/tb_traffic.v (Verilog), the test bench tb_traffic of traffic.');
   await ok('new_source', { project: 'c2', type: 'schematic', name: 'sh' });
   const f = await ok('find_in_project', { project: 'c2', text: 'sh' });
-  assert.ok(f.data.files.length && f.data.files.every(x => !/\.vhd$/.test(x.path)), JSON.stringify(f.data.files.map(x => x.path)));
+  assert.ok(f.data.files.some(x => /\.vhd$/.test(x.path)), JSON.stringify(f.data.files.map(x => x.path)));
 });

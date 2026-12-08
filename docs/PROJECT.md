@@ -72,7 +72,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   * an FPGA: HDL (`.v`, `.sv`, `.vh`, `.vhd`, `.vhdl`), its constraints file, `.mem` / `.hex`, Silinx HLS's C / C++ and
     their headers, every drawing (schematic, state diagram, ASM chart, Petri net, truth table, circuit, register map), a
     guided lab, the wizards' IP;
-  * a design and simulation project: the drawings and guided labs (its HDL, generated and test benches, hidden);
+  * a project with no device: the bench's (#7892: its HDL, generated and written, shown and taken as any project's);
   * the bench (the root's `src/`, `sim/`): HDL and the drawings but register maps (its virtual chips, its sub-circuits);
   * the Library (`lib/`): HDL and the drawings a device shares (schematics, state diagrams, ASM charts, Petri nets, truth
     tables) and the benches' sub-circuits (#7716): no register map nor program;

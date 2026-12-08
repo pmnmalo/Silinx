@@ -1,8 +1,8 @@
-// UI: no HDL in a design and simulation project's wizards and dialogs (#3891, after #3780): the drawings' wizards with no
-// Language field, no "its HDL is generated from it", no language in their summaries; New Project's note; Design
-// Properties' Top Module; Rename… and Source Properties… of a drawn module (its drawing, never its HDL file); Remove from
-// Project (the drawing alone named); the Design pane's badges' tips; the Command Palette's files; in Portuguese; no
-// warnings. An FPGA project keeps them (test/ui/modwizard.test.js, test/ui/remove-module.test.js…). Both interfaces.
+// UI: a project with no device's wizards and dialogs show its HDL as an FPGA project's (#7892, which retired #3891's rule,
+// after #3780): the drawings' wizards with their Language field, "its HDL is generated from it", the language in their
+// summaries; New Project's note; Rename… and Source Properties… of a drawn module (its HDL file named); Remove from
+// Project (the drawing and its HDL file named); the Design pane's badges; the Command Palette's files; in Portuguese; no
+// warnings. As an FPGA project's (test/ui/modwizard.test.js, test/ui/remove-module.test.js…).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,36 +27,35 @@ const cancel = async (page) => {
 // a wizard opened from its module (its first page: the name)
 const wizard = (page, mod, fn) => page.eval((m, f) => { import(`/js/${m}.js`).then((x) => x[f]()); }, mod, fn);
 
-uiTest('#3891 a design project\'s wizards: no Language, no HDL in their hints and summaries; New Project\'s note; Portuguese', E, async (page) => {
+uiTest('#7892 a project with no device\'s wizards: their Language, their HDL in their hints and summaries; New Project\'s note; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'DrawnWiz', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnWiz');
   await page.waitFor(() => document.documentElement.dataset.projectKind === 'design' && window.Silinx.modules.some((m) => m.name === 'traffic'), [], { what: 'the design project' });
-  // the Schematic Wizard: its first page "Name", no Language; its summary without the HDL's language
+  // the Schematic Wizard: its first page "Name and Language"; its summary with the HDL's language
   wizard(page, 'modwizard', 'schematicWizard');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3'), [], { what: 'the Schematic Wizard' });
-  assert.equal(await h3(page), 'Name');
-  assert.deepEqual(await labels(page), ['Schematic (module) name:', 'Location:', 'File:']);
+  assert.equal(await h3(page), 'Name and Language');
+  assert.deepEqual(await labels(page), ['Schematic (module) name:', 'Language:', 'Location:', 'File:']);
   await page.fill('.dlg-overlay .mw-name', 'gate');
-  // (every page's text without HDL: the ports' hint without std_logic / wire)
+  // (the ports' hint with std_logic / wire)
   const seen = [];
   for (let i = 0; i < 4 && (await h3(page)) !== 'Summary'; i++) {
     seen.push(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main').textContent));
     await page.dialogButton('Next >');
   }
   assert.equal(await h3(page), 'Summary');
-  assert.ok(seen.some((t) => t.includes('Width 1 is a single bit; a width N makes a bus')), 'the ports\' hint');
-  for (const t of seen) assert.doesNotMatch(t, /HDL|VHDL|Verilog|std_logic/);
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /\n\nModule: gate\n/);
+  assert.ok(seen.some((t) => t.includes('Width 1 is a single bit (std_logic / wire); a width N makes a bus')), 'the ports\' hint');
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /\n\nModule: gate \(its HDL: VHDL\)\n/);
   await cancel(page);
-  // the FSM, ASM and Petri Net wizards: their hints without the HDL
+  // the FSM, ASM and Petri Net wizards: their hints with the HDL, their Language
   for (const [mod, fn, text] of [
-    ['chart-wizards', 'fsmWizard', 'The wizard creates a state diagram with its inputs, outputs, states and transitions, ready for you to set the outputs of its states.'],
-    ['chart-wizards', 'asmWizard', 'The wizard creates an ASM chart with its inputs, outputs and state boxes, ready for you to add the decisions and the outputs.'],
-    ['petri-wizard', 'petriWizard', 'The wizard creates a Petri net with its inputs and outputs declared, ready for you to draw its places, transitions and arcs.'],
+    ['chart-wizards', 'fsmWizard', 'The wizard creates a state diagram with its inputs, outputs, states and transitions, ready for you to set the outputs of its states; its HDL is generated from it.'],
+    ['chart-wizards', 'asmWizard', 'The wizard creates an ASM chart with its inputs, outputs and state boxes, ready for you to add the decisions and the outputs; its HDL is generated from it.'],
+    ['petri-wizard', 'petriWizard', 'The wizard creates a Petri net with its inputs and outputs declared, ready for you to draw its places, transitions and arcs; its HDL is generated from it.'],
   ]) {
     wizard(page, mod, fn);
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3'), [], { what: fn });
-    assert.deepEqual([await h3(page), await hint(page), (await labels(page)).includes('Language:')], ['Name', text, false], fn);
+    assert.deepEqual([await h3(page), await hint(page), (await labels(page)).includes('Language:')], ['Name and Language', text, true], fn);
     await cancel(page);
   }
   // in Portuguese
@@ -64,7 +63,7 @@ uiTest('#3891 a design project\'s wizards: no Language, no HDL in their hints an
   try {
     wizard(page, 'chart-wizards', 'fsmWizard');
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3'), [], { what: 'the FSM Wizard' });
-    assert.deepEqual([await h3(page), await hint(page)], ['Nome', 'O assistente cria um diagrama de estados com as entradas, as saídas, os estados e as transições, pronto para definir as saídas dos estados.']);
+    assert.deepEqual([await h3(page), await hint(page)], ['Nome e Linguagem', 'O assistente cria um diagrama de estados com as entradas, as saídas, os estados e as transições, pronto para definir as saídas dos estados; o HDL é gerado a partir dele.']);
     await cancel(page);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
@@ -84,7 +83,7 @@ uiTest('#3891 a design project\'s wizards: no Language, no HDL in their hints an
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#3891 a design project\'s drawn module: Rename…, Source Properties…, Remove from Project, its badges, the Command Palette, without its HDL file', E, async (page) => {
+uiTest('#7892 a project with no device\'s drawn module: Rename…, Source Properties…, Remove from Project, its badges, the Command Palette, with its HDL file', E, async (page) => {
   await makeProject(env, { name: 'DrawnDlg', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnDlg');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json', [], { what: 'the drawing\'s HDL' });
@@ -98,38 +97,37 @@ uiTest('#3891 a design project\'s drawn module: Rename…, Source Properties…,
   assert.deepEqual(row.slice(0, 3), ['DrawnDlg', '', 'Digital Logic']);   // (no Top column, #4314)
   await cancel(page);
   // its badge's tip
-  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent === 'traffic').querySelectorAll('.badge')].map((b) => [b.textContent, b.title])), [['FSM', 'Open'], ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates']]);
-  // the Command Palette: the drawing, not its HDL
+  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent === 'traffic').querySelectorAll('.badge')].map((b) => [b.textContent, b.title])), [['FSM', 'Base: its HDL is generated from it'], ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates'], ['VHDL-93', 'Generated from the state diagram']]);
+  // the Command Palette: its HDL file
   page.eval(async () => (await import('/js/menus.js')).showPalette()).catch(() => {});
   await page.waitFor(() => document.querySelector('.pal-input'), [], { what: 'the palette' });
   await page.eval(() => { const i = document.querySelector('.pal-input'); i.value = 'traffic'; i.dispatchEvent(new Event('input')); });
   const files = await page.waitFor(() => { const l = [...document.querySelectorAll('.pal-file .pal-label')].map((e) => e.textContent); return l.length ? l : null; }, [], { what: 'the palette\'s files' });
-  assert.ok(files.some((f) => f.includes('src/traffic.fsm.json')) && !files.some((f) => /\.vhd/.test(f)), String(files));
+  assert.ok(files.some((f) => f.includes('src/traffic.vhd')), String(files));
   await page.key('Escape');
   await page.waitFor(() => !document.querySelector('.pal-overlay'), [], { what: 'the palette closed' });
-  // Source Properties… of its module: its drawing
+  // Source Properties… of its module: its HDL file
   page.eval(async () => (await import('/js/wizards.js')).sourceProperties('src/traffic.vhd')).catch(() => {});
-  await page.waitDialog('Source Properties - src/traffic.fsm.json');
-  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid span')].map((s) => s.textContent).join()), 'src/traffic.fsm.json');
+  await page.waitDialog('Source Properties - src/traffic.vhd');
+  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid span')].map((s) => s.textContent).join()), 'src/traffic.vhd');
   await cancel(page);
-  // Rename… of its module: its name alone, the file following it; the console without the HDL file
+  // Rename… of its module: its name alone, the files following it; the console with the HDL file
   page.eval(async () => (await import('/js/rename.js')).renameDialog('src/traffic.vhd', 'traffic')).catch(() => {});
   await page.waitDialog('Rename');
-  assert.deepEqual(await labels(page), ['Module:']);
+  assert.deepEqual(await labels(page), ['Entity:', 'File:', ' File name follows the module name']);
   await page.eval(() => { const i = document.querySelector('.dlg-overlay .form-grid input'); i.value = 'lights'; i.dispatchEvent(new Event('input')); });
   await page.dialogButton('Rename');
   await page.waitNoDialog();
   await page.waitConsole(/Rename: module 'traffic' renamed to 'lights'/);
   const line = (await page.consoleText()).split('\n').find((l) => /^Rename: /.test(l));
-  assert.equal(line, 'Rename: module \'traffic\' renamed to \'lights\' (1 file(s) updated); src/traffic.fsm.json → src/lights.fsm.json.');
+  assert.equal(line, 'Rename: module \'traffic\' renamed to \'lights\' (2 file(s) updated); src/traffic.fsm.json → src/lights.fsm.json; src/traffic.vhd → src/lights.vhd.');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/lights.vhd'] === 'src/lights.fsm.json', [], { what: 'the renamed drawing' });
-  // Remove from Project of its module: the drawing alone named
+  // Remove from Project of its module: the drawing and its HDL file named
   page.eval(async () => (await import('/js/design.js')).removeModule('src/lights.vhd')).catch(() => {});
   await page.waitDialog('Remove Source');
-  assert.equal(await msg(page), 'Remove \'src/lights.fsm.json\' from the project?\n(The file stays in the project folder: Undo or Add to Project in the Files view brings it back.)\n\nRemove and Delete File moves it to the workspace\'s .trash folder.');
+  assert.equal(await msg(page), 'Remove \'src/lights.fsm.json\' and its HDL file \'src/lights.vhd\' from the project?\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace\'s .trash folder.');
   await page.dialogButton('Remove from Project');
   await page.waitNoDialog();
-  await page.waitConsole(/^Removed src\/lights\.fsm\.json from the project/m);
-  assert.ok(!(await page.consoleText()).includes('lights.vhd'), 'no HDL file named');
+  await page.waitConsole(/^Removed src\/lights\.fsm\.json and its HDL file src\/lights\.vhd from the project/m);
   assert.deepEqual(await warnings(page), []);
 });

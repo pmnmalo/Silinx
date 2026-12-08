@@ -105,10 +105,6 @@ export const PROJECT_PT_PATTERNS = [
     '$1 foi alterado fora do Silinx: gerado de novo a partir de $2, o desenho sendo a sua fonte; o ficheiro alterado fica guardado na versão $3 ("$4").'],
   [/^(\S+) was changed outside Silinx: made again from (\S+), the drawing being its source; the changed file could not be kept in a version: (.+)\.$/,
     '$1 foi alterado fora do Silinx: gerado de novo a partir de $2, o desenho sendo a sua fonte; o ficheiro alterado não pôde ser guardado numa versão: $3.'],
-  [/^(\S+): its module was changed outside Silinx: made again from the drawing; the changed file is kept in version (\S+) \("(.+)"\)\.$/,
-    '$1: o seu módulo foi alterado fora do Silinx: gerado de novo a partir do desenho; o ficheiro alterado fica guardado na versão $2 ("$3").'],
-  [/^(\S+): its module was changed outside Silinx: made again from the drawing; the changed file could not be kept in a version: (.+)\.$/,
-    '$1: o seu módulo foi alterado fora do Silinx: gerado de novo a partir do desenho; o ficheiro alterado não pôde ser guardado numa versão: $2.'],
   [/^the drawings' HDL files not checked: (.+)$/, 'os ficheiros HDL dos desenhos não foram verificados: $1'],
   // (a module's symbol in step with its interface, #5872: core/symbol-sync.js)
   [/^(\S+) updated: the ports of (\S+) changed$/, '$1 atualizado: as portas de $2 mudaram'],

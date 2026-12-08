@@ -16,7 +16,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   import/export (`.zip` with the `.xise` and all files; a Silinx project from its `.zip` or its folder, the one with
   its `silinx.json`, #3965). What it starts with (New Project's first page, Start with, #5754, #6906; then what its bench holds) is
   a **Single device** (one board: an FPGA design, or a processor board's firmware), a **Circuit** (a design and simulation project,
-  #5133: no board, no constraints, no HDL shown, #3891) or **Multi-device** (several
+  #5133: no board, no constraints; its HDL shown, #7892) or **Multi-device** (several
   devices linked, not available yet in a release); see [Project starts](modes.md). A new project has no module: its top is added as any module, with Add Source (#5786); a Circuit project opens on its
   bench, a full breadboard and its 5 V supply wired to its rails (#7745), and a processor board's starts with its starter
   program, a template that is yours (#7735).

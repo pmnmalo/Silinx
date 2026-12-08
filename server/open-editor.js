@@ -11,7 +11,6 @@ import os from 'node:os';
 import { spawn as spawnChild } from 'node:child_process';
 import * as P from './projects.js';
 import { loadConfig } from './toolchain.js';
-import { DESIGN_ONLY_MESSAGES, hdlSideFile, isDesignOnly } from '../core/project-kind.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 
 /** The editors Silinx knows: their label, their link's scheme, their command, where they are installed. */
@@ -83,7 +82,6 @@ async function editorTarget(project, rel) {
   if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(project, 'Open in VS Code', pj));
   if (rel == null || rel === '') return { dir, full: null };
   if (typeof rel !== 'string') throw new P.HttpError(400, 'path must be a string');
-  if (isDesignOnly(pj) && hdlSideFile(rel)) throw new P.HttpError(400, DESIGN_ONLY_MESSAGES.hidden(rel));
   const full = await P.spelledJoin(dir, rel);
   P.refuseHidden(dir, rel, full, 'opened');
   let st;

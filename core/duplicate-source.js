@@ -42,11 +42,11 @@ async function hdlOf(P, name) {
 
 /**
  * Duplicate `path` (a file of the project; a drawing's HDL file: its drawing) of the project `name`: `to`, the copy's
- * path, and `module`, its module's name (a file declaring one module), are made when not given. `hidden(path)`: the
- * files the message does not name (a design project's HDL, #3891); `dry`: checked, nothing written. Errors: Error with `duplicate: true`, nothing written.
+ * path, and `module`, its module's name (a file declaring one module), are made when not given; `dry`: checked, nothing
+ * written. Errors: Error with `duplicate: true`, nothing written.
  * Returns { from, to, files: [the paths written], modules: [[old, new]], message, hdl: [the drawing's HDL messages] }.
  */
-export async function duplicateSource(P, name, path, { to = null, module = null, hidden = null, dry = false } = {}) {
+export async function duplicateSource(P, name, path, { to = null, module = null, dry = false } = {}) {
   if (typeof path !== 'string' || !path) throw fail('Choose a file to duplicate.');
   if (/^build(\/|$)/i.test(path)) throw fail(`${path} is written by Silinx itself: it is not duplicated.`);
   const tree = await P.fileTree(name);
@@ -149,8 +149,7 @@ export async function duplicateSource(P, name, path, { to = null, module = null,
     if (r?.messages?.length) msgs.push(...r.messages);
     if (r?.written && !written.includes(r.written)) written.push(r.written);
   }
-  const shown = f => !hidden?.(f);
-  const files = written.filter(shown);
+  const files = written;
   const pairs = [...p.ren];
   const message = pairs.length
     ? `Duplicate: ${src} → ${p.path}${pairs.map(([o, n]) => `; module '${o}' copied as '${n}'`).join('')}${files.length > 1 ? ` (${files.filter(f => f !== p.path).join(', ')} with it)` : ''}.`

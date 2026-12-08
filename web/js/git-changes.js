@@ -4,15 +4,12 @@
 // them); a click compares the file with the last commit (#3197, web/js/git-history.js compareNow). The window follows
 // git's status while it is open (silinx:git-status), and says so when nothing changed.
 import { h, dialog } from './ui.js';
-import { S } from './app.js';
 import { gitMarks, refreshGitStatus } from './git.js';
-import { designOnly } from './design-only.js';
-import { hdlSideFile } from '/core/project-kind.js';
 import { changesFirst, conflictCount, stateWord } from '/core/git-messages.js';
 import { filesState } from './state-files.js';
 
 /** The changes Changes… lists, the conflicts first (a design project's HDL never: committed with its drawings, #3891). */
-export const shownChanges = () => (filesState.git ? changesFirst(filesState.git.files.filter(f => !designOnly() || !hdlSideFile(f.path))) : []);
+export const shownChanges = () => (filesState.git ? changesFirst(filesState.git.files) : []);
 
 /** Changes…: the changed files; a click on one compares it with the last commit (the window closed for it). */
 export async function changesDialog() {

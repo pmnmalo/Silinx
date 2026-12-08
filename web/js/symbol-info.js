@@ -181,8 +181,7 @@ export function openSymbolInfo(opts) {
     if (d.params.length) {
       const pt = h('div', { class: 'sd-params' });
       for (const p of d.params) pt.append(h('label', { class: 'sd-param' }, h('span', { text: p.label }), paramInput(p, lang)));
-      // (a design and simulation project's: no HDL shown, #3891)
-      side.append(pt, h('div', { class: 'sd-note', text: T(designKind() ? 'Change the parameters to see the tables update (the placed symbol is not changed).' : 'Change the parameters to see the tables and the HDL update (the placed symbol is not changed).', lang) }));
+      side.append(pt, h('div', { class: 'sd-note', text: T('Change the parameters to see the tables and the HDL update (the placed symbol is not changed).', lang) }));
     }
     if (d.xilinx.length && !designKind()) side.append(h('div', { class: 'sd-xil' }, h('div', { class: 'sd-h4', text: T('Xilinx library equivalents', lang) }), h('div', { class: 'sd-xnames', text: d.xilinx.join(', ') })));
     const main = h('div', { class: 'sd-main' });
@@ -221,7 +220,7 @@ export function openSymbolInfo(opts) {
         h('div', { class: 'sd-note', text: T('How the symbol is built, down to the gates: a view, its HDL is the symbol\'s own.', lang) }),
         opts.onOpenComposition ? h('div', { class: 'se-pbtns' }, h('button', { class: 'btn', type: 'button', 'data-act': 'composition', text: T('Open the composition', lang), onclick: () => { const p = { ...params }; close(); opts.onOpenComposition({ type, params: p }); } })) : null);
     }
-    const hd = !designKind() && hdlEl(d, lang);   // (none in a design and simulation project, #3891)
+    const hd = hdlEl(d, lang);
     if (hd) main.append(h('h3', { text: T('Equivalent HDL', lang) }), hd);
     const body = h('div', { class: 'sd-body' }, side, main);
     box.append(body);

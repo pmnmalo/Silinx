@@ -172,8 +172,8 @@ test('every kind of drawing (Petri net, truth table, state diagram, circuit, ASM
   const was = Object.fromEntries(files.map(f => [f, read('kinds', `src/${f}.vhd`)]));
   for (const f of files) put('kinds', `src/${f}.vhd`, `-- edited\n${was[f]}`);
   const r = await D.checkDrawings(P, 'kinds');
-  // (a design project's: its drawings named, never their HDL, #3891)
-  assert.deepEqual(r.messages, files.map((f, i) => `WARNING: src/${drawing[f]}: its module was changed outside Silinx: made again from the drawing; the changed file is kept in version ${i + 1} ("src/${drawing[f]}: its module changed outside Silinx").`));
+  // (a project with no device's: its HDL named, as any project's, #7892)
+  assert.deepEqual(r.messages, files.map((f, i) => `WARNING: src/${f}.vhd was changed outside Silinx: made again from src/${drawing[f]}, the drawing being its source; the changed file is kept in version ${i + 1} ("src/${f}.vhd changed outside Silinx").`));
   for (const f of files) assert.equal(read('kinds', `src/${f}.vhd`), was[f], f);
   // a state moved: the same HDL, its file left as it is (no change in git), nothing said; checked again, the same
   const fsm = JSON.parse(read('kinds', 'src/lock.fsm.json'));
@@ -185,7 +185,7 @@ test('every kind of drawing (Petri net, truth table, state diagram, circuit, ASM
   assert.deepEqual(await D.checkDrawings(P, 'kinds'), { results: [], written: [], messages: [] });
   // (then its HDL edited by hand: noticed all the same)
   put('kinds', 'src/lock.vhd', `-- edited\n${was.lock}`);
-  assert.deepEqual((await D.checkDrawings(P, 'kinds')).messages, ['WARNING: src/lock.fsm.json: its module was changed outside Silinx: made again from the drawing; the changed file is kept in version 8 ("src/lock.fsm.json: its module changed outside Silinx").']);
+  assert.deepEqual((await D.checkDrawings(P, 'kinds')).messages, ['WARNING: src/lock.vhd was changed outside Silinx: made again from src/lock.fsm.json, the drawing being its source; the changed file is kept in version 8 ("src/lock.vhd changed outside Silinx").']);
   assert.ok(sameBody(read('kinds', 'src/lock.vhd'), was.lock));
   assert.equal(await cacheState(read('kinds', 'src/lock.vhd'), fsm), 'fresh');
   // a drawing's editor's save (syncDrawing, not a check): the same as before #5872, its file's line kept

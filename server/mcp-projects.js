@@ -279,7 +279,6 @@ export const PROJECT_TOOLS = [
       }
       const designOnly = (given ?? 'fpga') === DESIGN_KIND;
       if (designOnly && (board || variant)) throw toolError('a Circuit project (start circuit) has no board: give start circuit or a board, not both');
-      if (designOnly && language !== undefined) throw toolError('language: a Circuit project shows no HDL (its drawings are its sources)');
       let device;
       if (board || variant) ({ board, device } = await boardDevice(board, variant));
       try { await P.createProject({ name, device, board, kind: designOnly ? DESIGN_KIND : null, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }

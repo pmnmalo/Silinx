@@ -4,7 +4,6 @@
 // called by mountAsmEditor where this code was.
 import { h } from './dom.js';
 import { moduleNameInput } from './module-name-field.js';
-import { designKind } from './project-kind-flag.js';
 import { condAsText } from '/core/cond-notation.js';
 import { widthValue } from '/core/asm-width.js';
 import { signalNameField } from './signal-field.js';
@@ -136,7 +135,7 @@ export function mountInspector(ctx) {
       oninput: (ev) => { p.width = parseInt(ev.target.value, 10) || 0; commit(key); } }));
     // a register's: a number or an expression of the generics (#4378: clog2(N), N + 1; core/asm-width.js)
     const regWidthCell = (r, key) => h('td', {}, h('input', { class: 'asm-input mono w', value: String(r.width), spellcheck: 'false',
-      title: designKind() ? 'Width: a number (1..256) or an expression of the parameters, e.g. clog2(N)' : 'Width: a number (1..256) or an expression of the generics, e.g. clog2(N)',
+      title: 'Width: a number (1..256) or an expression of the generics, e.g. clog2(N)',
       oninput: (ev) => { r.width = widthValue(ev.target.value, 0); commit(key); } }));
     const removeCell = (list, i) => h('td', { class: 'c' }, h('button', { type: 'button', class: 'asm-x', title: 'Remove',
       onclick: () => {
@@ -183,17 +182,14 @@ export function mountInspector(ctx) {
       '+ register', 'Add an internal register (data path)', () => ({ name: freshName('r', regs.length), width: 8, init: '0' }),
       (l) => { M().registers = l; }));
     const gens = M().generics || [];
-    machineBody.append(table(designKind() ? 'Parameters' : 'Generics', 'gens', [['Name'], ['Default', 'Default value (integer)']], gens,
+    machineBody.append(table('Generics', 'gens', [['Name'], ['Default', 'Default value (integer)']], gens,
       (g, i) => [nameCell(g, `g-n:${i}`),
         h('td', {}, h('input', { class: 'asm-input mono d', value: String(g.default), spellcheck: 'false', title: 'Default value (non-negative integer)',
           oninput: (ev) => { const t = ev.target.value.trim().replace(/_/g, ''); g.default = /^\d+$/.test(t) ? Number(t) : ev.target.value.trim(); commit(`g-d:${i}`); } })),
         removeCell(gens, i)],
-      designKind() ? '+ parameter' : '+ generic', designKind() ? 'Add an integer parameter' : 'Add an integer generic / parameter', () => ({ name: freshName('N', gens.length + 1), default: 1 }),
+      '+ generic', 'Add an integer generic / parameter', () => ({ name: freshName('N', gens.length + 1), default: 1 }),
       (l) => { M().generics = l; }));
-    // (a design project's: no VHDL or Verilog, #3891)
-    machineBody.append(h('small', { class: 'asm-fhint' }, designKind()
-      ? 'Registers are internal: assign them like registered outputs (next value at the clock edge, they hold otherwise) and read them anywhere. Parameters are integers, usable in expressions (e.g. cnt == N - 1) and in the registers\' widths (e.g. clog2(N)).'
-      : 'Registers are internal: assign them like registered outputs (next value at the clock edge, they hold otherwise) ' +
+    machineBody.append(h('small', { class: 'asm-fhint' }, 'Registers are internal: assign them like registered outputs (next value at the clock edge, they hold otherwise) ' +
       'and read them anywhere. Generics are integer VHDL generics / Verilog parameters, usable in expressions (e.g. cnt == N - 1) and in the registers\' widths (e.g. clog2(N)).'));
   }
 

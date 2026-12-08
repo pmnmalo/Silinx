@@ -12,7 +12,7 @@ import { circuitPartModules } from './circuit-modules.js';
 import { benchModule } from './bench-flatten.js';
 import { attachSymbols, isSymbolFile, modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath, modelLanguage, viewHdl } from './view-hdl.js';
-import { isDesignOnly, isSystemProject, ownBench } from './project-kind.js';
+import { isSystemProject, ownBench } from './project-kind.js';
 import { useProjectParts } from './circuit-kicad.js';
 import { modelRunners, withDrawingModels } from './circuit-live-model.js';
 import { codeName, cpuDrawingRefusal, drawingC, drawingNode, isCodeFile, isCpuLang, nodeCodeOpts } from './drawing-code.js';
@@ -26,9 +26,6 @@ import { circuitChipsOf } from './circuit-check.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
 const isVerilog = file => /\.s?v$/i.test(file);
-// (a design project's messages name its drawings, never their HDL: none when it is made, its module when it is not, as
-// the interface's, #3891)
-const designProject = async (P, name) => isDesignOnly(await Promise.resolve(P.readProject?.(name)).catch(() => null));
 
 /** The project's modules from its HDL sources (the schematics' module symbols), as the editors read them, with their
  *  symbols of their own (<module>.sym.json, #3755). */
@@ -134,24 +131,23 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
   const r = viewHdl(path, JSON.stringify(m), { modules: await modsOf(), linked: () => false });
   if (r.errors.length) {
     const why = r.errors.map(e => e.replace(`${path}: `, '')).join('; ');
-    return { target, written: null, removed: null, stale: why, messages: [await designProject(P, name) ? `WARNING: ${path}: its module is not made again: ${why}` : `WARNING: ${target} not updated: ${path} has errors: ${why}`] };
+    return { target, written: null, removed: null, stale: why, messages: [`WARNING: ${target} not updated: ${path} has errors: ${why}`] };
   }
   const want = await stampHdl(r.text, dh, isVerilog(target) ? 'verilog' : 'vhdl');
   if (had === want) return unchanged;
   const body = had === null || readStamp(had).body !== readStamp(want).body;
   // (the drawing's layout changed, its HDL the same: the file left as it is, no change in git; its check remembered)
   if (!body && state === 'drawing') { remember(seen, sig); return unchanged; }
-  const design = await designProject(P, name);
   // (its text changed outside Silinx, or a file of before #5872 not the drawing's: kept in a version, then the drawing's)
-  const kept = had !== null && body && (state === 'edited' || state === 'unknown') ? await keepVersion(P, name, editedLabel(target, path, design)) : null;
+  const kept = had !== null && body && (state === 'edited' || state === 'unknown') ? await keepVersion(P, name, editedLabel(target)) : null;
   await P.writeFile(name, target, want);
   // (only its line new: a file of before #5872, or its line changed by hand, its text the drawing's)
   if (!body) return { ...unchanged, written: target, stamped: target };
   const done = { target, written: target, removed: null, stale: null, ...(kept ? { kept: kept.id ?? null } : {}) };
-  if (state === 'edited') return { ...done, messages: [editedWarning(target, path, kept, design)] };
+  if (state === 'edited') return { ...done, messages: [editedWarning(target, path, kept)] };
   const before = kept ? ` (${kept.id ? `its text before, from a file with no silinx-sync line, is kept in version ${kept.id}` : `its text before could not be kept in a version: ${kept.error}`})` : '';
   const why = outside && state === 'drawing' ? ' (the drawing was changed outside Silinx)' : '';
-  return { ...done, messages: design ? [] : [`${target} updated from ${path}${why}${before}`] };
+  return { ...done, messages: [`${target} updated from ${path}${why}${before}`] };
 }
 
 /** Every drawing of the project checked against its HDL file (#5872), as the project is opened, the project's folder
@@ -267,9 +263,8 @@ function remember(key, sig) {
   if (verified.size > 500) verified.delete(verified.keys().next().value);
 }
 
-// the label of the version kept before an HDL file changed outside Silinx is made again from its drawing (#5872; a
-// design project's names its drawing, never its HDL, #3891)
-const editedLabel = (target, path, design = false) => (design ? `${path}: its module changed outside Silinx` : `${target} changed outside Silinx`);
+// the label of the version kept before an HDL file changed outside Silinx is made again from its drawing (#5872)
+const editedLabel = target => `${target} changed outside Silinx`;
 
 // a version of the project as it is (the HDL file changed outside Silinx in it), before its drawing's HDL replaces it:
 // { id } or { error } (a store with no versions: none kept)
@@ -279,10 +274,9 @@ async function keepVersion(P, name, label) {
 }
 
 // the warning of an HDL file changed outside Silinx, made again from its drawing (#5872)
-function editedWarning(target, path, kept, design) {
-  const where = kept.id ? `the changed file is kept in version ${kept.id} ("${editedLabel(target, path, design)}")` : `the changed file could not be kept in a version: ${kept.error}`;
-  return design ? `WARNING: ${path}: its module was changed outside Silinx: made again from the drawing; ${where}.`
-    : `WARNING: ${target} was changed outside Silinx: made again from ${path}, the drawing being its source; ${where}.`;
+function editedWarning(target, path, kept) {
+  const where = kept.id ? `the changed file is kept in version ${kept.id} ("${editedLabel(target)}")` : `the changed file could not be kept in a version: ${kept.error}`;
+  return `WARNING: ${target} was changed outside Silinx: made again from ${path}, the drawing being its source; ${where}.`;
 }
 
 // a drawing's code made again (its file the C or the MicroPython, or its HDL from before its node's language was C,
@@ -324,11 +318,11 @@ async function codeAgain(P, name, path, { m, target, tree }, at) {
   // (the drawing's layout changed, its code the same: the file left as it is, as an HDL file, #5872)
   if (!body && state === 'drawing') return { target, written: null, removed: null, stale: null, messages: warn };
   // (its text changed outside Silinx, or one of before #7647 not the drawing's: kept in a version, then the drawing's)
-  const kept = had !== null && body && (state === 'edited' || state === 'unknown') ? await keepVersion(P, name, editedLabel(target, path)) : null;
+  const kept = had !== null && body && (state === 'edited' || state === 'unknown') ? await keepVersion(P, name, editedLabel(target)) : null;
   await P.writeFile(name, target, want);
   // (only its line new: a file of before, its text the drawing's)
   if (!body) return { target, written: target, removed: null, stale: null, stamped: target, messages: warn };
-  if (state === 'edited') return { target, written: target, removed: null, stale: null, ...(kept?.id ? { kept: kept.id } : {}), messages: [editedWarning(target, path, kept, false), ...warn] };
+  if (state === 'edited') return { target, written: target, removed: null, stale: null, ...(kept?.id ? { kept: kept.id } : {}), messages: [editedWarning(target, path, kept), ...warn] };
   return { target, written: target, removed: null, stale: null, ...(kept?.id ? { kept: kept.id } : {}), messages: [`${target} updated from ${path}`, ...warn] };
 }
 
@@ -381,7 +375,7 @@ export async function adoptDrawing(P, name, path, { deleted = false } = {}) {
   if (r?.errors.length) {
     // (with errors: a module by itself until it has none, said, #5799; Check Syntax says them too)
     const why = r.errors.map(e => e.replace(`${path}: `, '')).join('; ');
-    return { target: null, written: null, removed: null, stale: why, messages: [await designProject(P, name) ? `WARNING: ${path}: its module is not made: ${why}` : `WARNING: ${path} has no HDL file yet: it has errors: ${why}`] };
+    return { target: null, written: null, removed: null, stale: why, messages: [`WARNING: ${path} has no HDL file yet: it has errors: ${why}`] };
   }
   if (!r || !r.module || !r.text) return null;
   const target = drawnHdlPath(path, r.module, r.lang);
@@ -394,12 +388,12 @@ export async function adoptDrawing(P, name, path, { deleted = false } = {}) {
     const other = c.kind === 'same' ? await drawingOfHdl(P, name, tree, c.file, path) : null;
     // (#231: that file its own HDL file, removed from the project: made again from it once the user says so)
     const clash = other ? { ...c, kind: 'drawn', other } : c.kind === 'same' && c.file === lost ? { ...c, kind: 'removed' } : c;
-    return { target: null, written: null, removed: null, stale: null, clash, messages: [clashWarning(clash, await designProject(P, name))] };
+    return { target: null, written: null, removed: null, stale: null, clash, messages: [clashWarning(clash)] };
   }
   await P.writeFile(name, target, await stampHdl(r.text, await drawingHash(m), r.lang));
   await P.writeFile(name, path, JSON.stringify({ ...m, generatedFile: target }, null, indent(path)));
   const why = lost ? ` (its HDL file ${lost} ${tree.includes(lost) ? 'was removed from the project' : 'is no longer in the project folder'})` : '';
-  return { target, written: target, removed: null, stale: null, messages: await designProject(P, name) ? [] : [`${target} generated from ${path}${why}`] };
+  return { target, written: target, removed: null, stale: null, messages: [`${target} generated from ${path}${why}`] };
 }
 
 // the drawing (other than `path`) whose HDL file is `file` (its generatedFile), or null
@@ -411,16 +405,10 @@ async function drawingOfHdl(P, name, tree, file, path) {
 }
 
 /** Why a drawing has no HDL file (adoptDrawing's clash), as the interface's console says it (drawings.js
- *  drawnHdlClashes; a design project's: its module named, never its HDL file, #3891), with the assistant's way to
+ *  drawnHdlClashes), with the assistant's way to
  *  resolve it: the drawing written with that file as its generatedFile replaces it (#4693). */
-export function clashWarning(c, designOnly = false) {
+export function clashWarning(c) {
   const own = `, or the drawing written with "generatedFile": "${c.file}",`;
-  if (designOnly) {
-    return `WARNING: ${c.path}: ${c.kind === 'same' ? `Not made: another file of the project folder defines its module ${c.module}. Make Module… (right-click)${own} replaces it with the drawing's.`
-      : c.kind === 'removed' ? 'Not made: its module was removed from the project. Make Module… (right-click) makes it again from the drawing.'
-      : c.kind === 'drawn' ? `Not made: its module ${c.module} is the module of ${c.other}. Rename one of them.`
-        : 'Not made: another file of the project folder has its name. Make Module… (right-click) makes it under another name.'}`;
-  }
   return c.kind === 'same'
     ? `WARNING: ${c.path} has no HDL file: ${c.file} exists already and defines its module ${c.module}. Generate HDL File… (its right-click menu in the Design pane)${own} replaces ${c.file} with the HDL generated from it.`
     : c.kind === 'removed'

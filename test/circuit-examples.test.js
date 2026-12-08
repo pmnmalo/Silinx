@@ -54,7 +54,7 @@ for (const [n, [top, simTop, counts, passed]] of Object.entries(VERSIONS)) {
     const pj = await P.readProject(n);
     assert.deepEqual([pj.profile, pj.board, pj.constraints, (await ok('project_info', { project: n })).data.mode], ['logic', null, null, 'circuit']);
     const c = await ok('check_syntax', { project: n });
-    assert.equal(c.text, `Process "Check Design" of <${top}> completed successfully (${counts}).`);
+    assert.equal(c.text, `Process "Check Syntax" of <${top}> completed successfully (${counts}).`);
     const s = await ok('simulate', { project: n, time_ns: 5000 });
     const lines = s.text.split('\n');
     assert.equal(lines[0], passed);

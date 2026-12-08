@@ -72,28 +72,18 @@ export const isDesignOnly = pj => profileOf(pj) === 'logic';
 // the files that belong to the HDL side of a project: HDL, C / C++ (Silinx HLS), constraints, memory images
 const CONSTRAINTS = new RegExp(`\\.(${CONSTRAINTS_ALT})$`, 'i');
 const HDL_SIDE = new RegExp(`\\.(vhdl?|v|sv|vh|svh|c|cc|cpp|cxx|h|hh|hpp|${CONSTRAINTS_ALT}|mem|hex|coe)$`, 'i');   // (the constraints: the formats' registry's, #6071)
-const HDL_FILE = /\.(vhdl?|v|sv)$/i;
-/** Whether `path` is a file of the HDL side (an HDL, C, constraints or memory file): none is added to a design project. */
+/** Whether `path` is a file of the HDL side (an HDL, C, constraints or memory file). */
 export const hdlSideFile = path => HDL_SIDE.test(String(path || ''));
-/** Whether `path` is an HDL file (generated from a drawing or a test bench in a design project: never shown). */
-export const hdlFile = path => HDL_FILE.test(String(path || ''));
 
 /** The messages (the interface's console and dialogs and the MCP server's results say the same). */
 export const DESIGN_ONLY_MESSAGES = {
   ise: name => `the project '${name}' is a design and simulation project (no FPGA): it is exported as a Silinx project, not as an ISE project`,
-  hdl: path => `${path}: a design and simulation project has drawings only: choose a board in Design Properties to add HDL sources`,
-  hidden: path => `${path}: a design and simulation project does not show its HDL (its drawings are its sources)`,
-  notation: n => `notation ${n}: a design and simulation project shows no HDL (its drawings are its sources)`,
   flow: name => `the project '${name}' is a design and simulation project (no FPGA): choose a board in Design Properties to implement, emulate or program it`,
-  language: () => 'a design and simulation project has no HDL language (its drawings are its sources)',
   toDesign: (name, files) => `the project '${name}' cannot become a design and simulation project: its HDL and C sources are not drawings (${files.join(', ')})`,
   // what a change of kind does, said in Design Properties as the kind is chosen (#5041): nothing is deleted
   toDesignNote: 'Its board and its constraints file leave the project (the file stays on the disk); its drawings stay, their HDL and the test benches hidden, none deleted.',
   toFpgaNote: 'Its HDL and the FPGA flow are shown, nothing lost: choose its board or its device.',
 };
-
-/** Why `path` cannot be added to the project `pj` (an HDL-side file in a design project), or null. */
-export const addRefusal = (pj, path) => (isDesignOnly(pj) && hdlSideFile(path) ? DESIGN_ONLY_MESSAGES.hdl(path) : null);
 
 /** A Circuit example made a design project (#5757): its silinx.json with no board nor constraints, and the files to leave
  *  out of the copy (its constraints file: a new project's, nothing lost). */

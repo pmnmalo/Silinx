@@ -15,7 +15,7 @@ export const WIZARDS_PT = {
   'Read-only, a project of a newer Silinx': 'Só de leitura, um projeto de um Silinx mais recente', 'Update Silinx to change it': 'Atualize o Silinx para o alterar',   // (a project a newer Silinx saved, #7190)
   // a design and simulation project (#3780: New Project's Project Mode, Design Properties' board list)
 
-  'Design and simulation only (no FPGA)': 'Só desenho e simulação (sem FPGA)', 'Digital Logic': 'Lógica Digital', 'Check Design of the selected module': 'Verificar Projeto do módulo selecionado',
+  'Design and simulation only (no FPGA)': 'Só desenho e simulação (sem FPGA)', 'Digital Logic': 'Lógica Digital',
   // New Project's first page, Start with (#5041, #5754; #6906: web/js/project-kind-step.js, core/project-mode.js)
   'Start with': 'Começar com', 'Choose what the project starts with.': 'Escolha com que começa o projeto.',
   'Single device': 'Dispositivo único', 'Multi-device': 'Multidispositivo', 'Device Type:': 'Tipo de Dispositivo:', 'Example:': 'Exemplo:',
@@ -250,9 +250,7 @@ export const WIZARDS_PT_PATTERNS = [
   [/^a project of a newer Silinx version \(its format (\d+); this one reads up to (\d+)\): opened read-only, nothing of it written here: update Silinx to change it$/, 'um projeto de uma versão mais recente do Silinx (o seu formato $1; este lê até ao $2): aberto só de leitura, nada dele escrito aqui: atualize o Silinx para o alterar'],
   [/^'(.+)' is a project of a newer Silinx version \(its format (\d+); this one writes (\d+)\): not written, which would lose what that Silinx added: update Silinx to change it$/, "'$1' é um projeto de uma versão mais recente do Silinx (o seu formato $2; este escreve o $3): não escrito, o que perderia o que esse Silinx acrescentou: atualize o Silinx para o alterar"],
   [/^'(.+)' was saved by a newer Silinx \(its format (\d+); this one writes (\d+)\): not written in the older format, which would lose what that Silinx added: update Silinx to change it$/, "'$1' foi guardado por um Silinx mais recente (o seu formato $2; este escreve o $3): não escrito no formato antigo, que perderia o que esse Silinx acrescentou: atualize o Silinx para o alterar"],
-  // a design and simulation project's refusals (core/project-kind.js, the MCP server's too, #3780)
-  [/^(.*): a design and simulation project has drawings only: choose a board in Design Properties to add HDL sources$/, '$1: um projeto só de desenho e simulação tem apenas desenhos: escolha uma placa nas Propriedades do Desenho para acrescentar fontes HDL'],
-  [/^(.*): a design and simulation project does not show its HDL \(its drawings are its sources\)$/, '$1: um projeto só de desenho e simulação não mostra o HDL (as fontes são os desenhos)'],
+  // a project with no device's refusals (core/project-kind.js, the MCP server's too, #3780)
   [/^the project '(.*)' is a design and simulation project \(no FPGA\): choose a board in Design Properties to implement, emulate or program it$/, "o projeto '$1' é só de desenho e simulação (sem FPGA): escolha uma placa nas Propriedades do Desenho para o implementar, emular ou programar"],
   [/^the project '(.*)' cannot become a design and simulation project: its HDL and C sources are not drawings \((.*)\)$/, "o projeto '$1' não pode passar a só desenho e simulação: as fontes HDL e C não são desenhos ($2)"],
   // a project's name (core/project-name.js: the New Project wizard's, the imports', the server's, #3538)

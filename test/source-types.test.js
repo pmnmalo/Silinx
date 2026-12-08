@@ -20,7 +20,7 @@ test('the table: every kind of device, every type a source New Source makes (or 
     for (const t of types) assert.ok(SOURCE_KINDS.includes(t) || (kind === 'fpga' && WIZARDS.includes(t)), `${kind}: ${t}`);
     assert.ok(!types.includes('constraints'), kind);
   }
-  assert.deepEqual(DEVICE_SOURCES.design, ['boolean', 'circuit', 'schematic', 'fsm', 'asm', 'petri', 'lab']);   // (#3780's: no HDL)
+  assert.deepEqual(DEVICE_SOURCES.design, DEVICE_SOURCES.bench);   // (a project with no device: the bench's, its HDL too, #7892)
   assert.deepEqual(DEVICE_SOURCES.avr, ['sketch', 'c_source', 'cpp_source', 'assembly', 'fsm', 'asm', 'petri', 'boolean']);
   assert.deepEqual(DEVICE_SOURCES.rp2040, ['python', 'fsm', 'asm', 'petri', 'boolean']);
   assert.deepEqual(DEVICE_SOURCES.esp32, DEVICE_SOURCES.rp2040);
@@ -50,7 +50,7 @@ test('deviceKind: an FPGA, a design node, each microcontroller board by its arch
 
 test('Import Source: the files of each kind of device, its accept; a constraints file still an FPGA\'s', () => {
   assert.equal(importAcceptOf('fpga'), '.v,.sv,.vh,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst,.ccf,.xdc,.qsf,.mem,.hex,.c,.cpp,.h,.hpp,.json');
-  assert.equal(importAcceptOf('design'), '.json');
+  assert.equal(importAcceptOf('design'), '.v,.sv,.vh,.vhd,.vhdl,.json');   // (its HDL the bench's, #7892)
   assert.equal(importAcceptOf('avr'), '.ino,.c,.cc,.cpp,.cxx,.h,.hh,.hpp,.S,.asm,.hex,.json');
   assert.equal(importAcceptOf('rp2040'), '.py,.toml,.txt,.csv,.json');
   assert.equal(importAcceptOf('esp32'), '.py,.toml,.txt,.csv,.json');   // (#6112)
@@ -64,7 +64,8 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   for (const f of ['blink.ino', 'x.c', 'x.H', 'b.asm', 'fw.hex', 'a.fsm.json']) assert.equal(importRefusal('avr', f), null, f);
   assert.equal(importRefusal('fpga', 'main.py'), 'main.py: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
   assert.equal(importRefusal('rp2040', 'top.vhd'), 'top.vhd: not a file of an RP2040 (Pico) (.py, .toml, .txt, .csv, .json)');
-  assert.equal(importRefusal('design', 'top.vhd'), 'top.vhd: not a file of a design and simulation project (.json)');
+  assert.equal(importRefusal('design', 'top.vhd'), null);   // (#7892)
+  assert.equal(importRefusal('design', 'top.ucf'), 'top.ucf: not a file of the bench (.v, .sv, .vh, .vhd, .vhdl, .json)');
   for (const f of ['main.c', 'io.h', 'lcd.s', 'lcd_uart.asm', 'fw.hex', 'a.fsm.json']) assert.equal(importRefusal('pic24', f), null, f);
   assert.equal(importRefusal('pic24', 'blink.ino'), 'blink.ino: not a file of a PIC24 (.c, .h, .s, .asm, .hex, .json)');
   assert.equal(importRefusal('terminal', 'x.c'), 'x.c: this device takes no source');
@@ -74,7 +75,7 @@ test('New Source\'s refusals; a PIC24\'s sources (#6093)', () => {
   assert.equal(sourceTypeRefusal('fpga', 'module', 'Module (HDL)'), null);
   assert.equal(sourceTypeRefusal('avr', 'module', 'Module (HDL)'), 'Module (HDL): not a source of an AVR (Arduino)');
   assert.equal(sourceTypeRefusal('esp32', 'sketch', 'Arduino Sketch'), 'Arduino Sketch: not a source of an ESP32');
-  assert.equal(sourceTypeRefusal('design', 'c'), 'c: not a source of a design and simulation project');
+  assert.equal(sourceTypeRefusal('design', 'c'), 'c: not a source of the bench');
   assert.equal(noSourcesText('terminal'), 'This device takes no source.');
   assert.equal(sourceTypeRefusal('pic24', 'sketch', 'Arduino Sketch'), 'Arduino Sketch: not a source of a PIC24');
   assert.equal(sourceTypeRefusal('pic24', 'c_source', 'C Source'), null);
@@ -139,13 +140,13 @@ test('#6094 #6095 #6097 Import Source takes what the device builds: a sketch\'s 
   assert.equal(importRefusal('esp32', 'top.vhd'), 'top.vhd: not a file of an ESP32 (.py, .toml, .txt, .csv, .json)');
   // an FPGA: Silinx HLS's C and C++ and their headers, SystemVerilog and a Verilog header
   for (const f of ['f.c', 'f.cpp', 'f.h', 'f.hpp', 'top.sv', 'defs.vh']) assert.equal(importRefusal('fpga', f, findBoard('basys2').device), null, f);
-  assert.equal(importRefusal('design', 'f.c'), 'f.c: not a file of a design and simulation project (.json)');
+  assert.equal(importRefusal('design', 'f.c'), 'f.c: not a file of the bench (.v, .sv, .vh, .vhd, .vhdl, .json)');
 });
 
-test('#6157 deviceViews: an FPGA a drawing\'s gate-level schematic and its HDL, a design project its schematic, a microcontroller and a node that is no device none', () => {
+test('#6157 deviceViews: an FPGA a drawing\'s gate-level schematic and its HDL, a design project its schematic and its HDL (#7892), a microcontroller and a node that is no device none', () => {
   const { deviceViews } = DEVICE_VIEWS_MODULE;
   assert.deepEqual(deviceViews('fpga'), { gates: true, hdl: true });
-  assert.deepEqual(deviceViews('design'), { gates: true, hdl: false });
+  assert.deepEqual(deviceViews('design'), { gates: true, hdl: true });
   for (const k of ['avr', 'rp2040', 'esp32', 'nrf52', 'pic24', 'stm32', null, undefined, 'nope', '__proto__']) assert.deepEqual(deviceViews(k), { gates: false, hdl: false }, String(k));
 });
 

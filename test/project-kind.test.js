@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CIRCUIT_ORDER } from '../core/examples.js';
-import { DESIGN_KIND, DESIGN_ONLY_LABEL, DESIGN_ONLY_MESSAGES as M, addRefusal, asDesignProject, asFpgaProject, hdlFile, hdlSideFile, isDesignOnly, ownSources, toDesignProject } from '../core/project-kind.js';
+import { DESIGN_KIND, DESIGN_ONLY_LABEL, DESIGN_ONLY_MESSAGES as M, asDesignProject, asFpgaProject, hdlSideFile, isDesignOnly, ownSources, toDesignProject } from '../core/project-kind.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const design = { name: 'd', kind: 'design', board: null, constraints: null, device: { part: 'xc3s250e' }, files: [] };
@@ -30,17 +30,15 @@ test('#5133 #5754 the design project\'s name: Digital Logic (a profile\'s label,
   assert.doesNotMatch(`${c.label} ${c.about}`, /FPGA|HDL/);
 });
 
-test('hdlSideFile / hdlFile: HDL, C, constraints and memory files; the drawings, labs and documents not', () => {
+test('hdlSideFile: HDL, C, constraints and memory files; the drawings, labs and documents not', () => {
   for (const f of ['src/a.vhd', 'src/a.VHDL', 'src/a.v', 'src/a.sv', 'inc/a.vh', 'src/f.c', 'src/f.cpp', 'src/f.h', 'constraints/top.ucf', 'c/t.pcf', 'c/t.xdc', 'c/t.lpf', 'c/t.cst', 'src/rom.mem', 'src/rom.hex', 'src/rom.coe']) assert.equal(hdlSideFile(f), true, f);
   for (const f of ['src/a.sch.json', 'src/a.fsm.json', 'src/a.asm.json', 'src/a.bool.json', 'src/a.tt.json', 'src/a.pn.json', 'src/a.sym.json', 'labs/l.lab.json', 'sim/w.wcfg', 'README.md', 'src/vhd', '', null]) assert.equal(hdlSideFile(f), false, String(f));
-  assert.deepEqual(['src/a.vhd', 'src/a.v', 'src/a.sv', 'src/f.c', 'top.ucf'].map(hdlFile), [true, true, true, false, false]);
 });
 
-test('addRefusal: an HDL-side file in a design project, with its message; nothing in an FPGA project', () => {
-  assert.equal(addRefusal(design, 'src/x.vhd'), 'src/x.vhd: a design and simulation project has drawings only: choose a board in Design Properties to add HDL sources');
-  assert.equal(addRefusal(design, 'src/x.sch.json'), null);
-  assert.equal(addRefusal({ ...design, kind: undefined }, 'src/x.vhd'), null);
-  assert.equal(M.hidden('src/x.vhd'), 'src/x.vhd: a design and simulation project does not show its HDL (its drawings are its sources)');
+test('the HDL rule gone (#7892): no refusal of an HDL file nor its hidden message; the flow\'s kept', async () => {
+  const K = await import('../core/project-kind.js');
+  for (const n of ['addRefusal', 'hdlFile']) assert.equal(n in K, false, n);
+  for (const n of ['hdl', 'hidden', 'language', 'notation']) assert.equal(n in M, false, n);
   assert.equal(M.flow('d'), 'the project \'d\' is a design and simulation project (no FPGA): choose a board in Design Properties to implement, emulate or program it');
 });
 

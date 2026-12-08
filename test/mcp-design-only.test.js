@@ -26,8 +26,6 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
-const HDL = path => `${path}: a design and simulation project has drawings only: choose a board in Design Properties to add HDL sources`;
-const HIDDEN = path => `${path}: a design and simulation project does not show its HDL (its drawings are its sources)`;
 const FLOW = name => `the project '${name}' is a design and simulation project (no FPGA): choose a board in Design Properties to implement, emulate or program it`;
 
 /** A design project with the traffic example's state diagram as its top. */
@@ -52,21 +50,21 @@ test('new_project design_only: no board, no device, no constraints; refused with
   assert.equal(f.data.board, null);
 });
 
-test('a design project: its drawings, Check Syntax, the Test Bench Wizard and the simulation; project_info without HDL', async () => {
+test('a design project: its drawings, Check Syntax, the Test Bench Wizard and the simulation; project_info with its HDL (#7892)', async () => {
   await designProject('d1');
   const tb = await ok('test_bench_wizard', { project: 'd1', module: 'traffic' });
-  assert.match(tb.text, /^Test Bench Wizard: created the test bench tb_traffic of traffic\.\n/);   // (its HDL file never named, #3891)
+  assert.match(tb.text, /^Test Bench Wizard: created sim\/tb_traffic\.vhd \(VHDL\), the test bench tb_traffic of traffic\.\n/);   // (its HDL file named, #7892)
   await ok('set_top', { project: 'd1', sim_top: 'tb_traffic' });
   const chk = await ok('check_syntax', { project: 'd1' });
-  assert.equal(chk.text, 'Process "Check Design" of <traffic> completed successfully (8 signals, 3 processes).');   // (#3891)
+  assert.equal(chk.text, 'Process "Check Syntax" of <traffic> completed successfully (8 signals, 3 processes).');   // (#7892)
   const sim = await ok('simulate', { project: 'd1', time_ns: 400 });
   // (the core simulates the drawing's HDL, as in any project)
   assert.match(sim.text, /^\[200\.000 ns\] NOTE: TEST PASSED: 8 vector\(s\) \(no expected values\)\nSimulation of <tb_traffic> stopped at 400 ns\.\n/);
   assert.doesNotMatch(sim.text, /ERROR|WARNING/);
   const info = await ok('project_info', { project: 'd1' });
   // (where it is stored and its last back-up, #4971)
-  assert.equal(info.text, 'd1: a design and simulation project (no FPGA), top traffic, test bench tb_traffic\n  bench.circ.json\n  src/traffic.fsm.json\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
-  assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench.circ.json', 'src/traffic.fsm.json'], untrusted: info.data.untrusted, start: 'circuit', mode: 'circuit',   // (its mode, #5754)
+  assert.equal(info.text, 'd1: a design and simulation project (no FPGA), top traffic, test bench tb_traffic\n  bench.circ.json\n  sim/tb_traffic.vhd\n  src/traffic.fsm.json\n  src/traffic.vhd\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
+  assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench.circ.json', 'sim/tb_traffic.vhd', 'src/traffic.fsm.json', 'src/traffic.vhd'], untrusted: info.data.untrusted, start: 'circuit', mode: 'circuit',   // (its mode, #5754)
     nodes: [{ id: 'design', kind: 'design', board: null, module: 'traffic', lang: 'vhdl', files: [] }],   // (its one node, #5414: no implicit one, its files at its root no folder, #7200's step 3)
     system: { format: 'silinx-system', version: 2, name: 'd1', links: [], nodes: [{ id: 'design', kind: 'design', module: 'traffic', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] },   // (its System, derived, #5416)
     benches: [],   // (none: no circuit holding boards, #6314, #6466)
@@ -89,25 +87,21 @@ test('a design project: the flow\'s tools refused', async () => {
   // (design_only false: kind fpga's deprecated alias, an FPGA project with no board then: test/mcp-project-kind.test.js, #4103)
 });
 
-test('a design project: the HDL\'s files and actions refused, the drawings\' kept', async () => {
+test('#7892 a project with no device: its HDL taken, read, written and translated as the bench\'s; a C source and a constraints file refused', async () => {
   await designProject('d3');
-  await fails('new_source', { project: 'd3', type: 'module', name: 'm' }, HDL('m'));
-  await fails('new_source', { project: 'd3', type: 'test_bench', name: 'tb' }, HDL('tb'));
-  await fails('new_source', { project: 'd3', type: 'c', name: 'f' }, HDL('f'));
+  await ok('new_source', { project: 'd3', type: 'module', name: 'm' });
+  await ok('new_source', { project: 'd3', type: 'test_bench', name: 'tb' });
+  assert.equal((await call('new_source', { project: 'd3', type: 'c', name: 'f' })).text, 'new_source: C Function (HLS): not a source of the bench');
   await ok('new_source', { project: 'd3', type: 'schematic', name: 'sheet' });
-  await fails('write_file', { project: 'd3', path: 'src/x.vhd', text: '' }, HDL('src/x.vhd'));
-  await fails('write_file', { project: 'd3', path: 'constraints/top.ucf', text: '' }, HDL('constraints/top.ucf'));
-  await fails('write_file', { project: 'd3', path: 'src/traffic.vhd', text: '' }, HDL('src/traffic.vhd'));
-  await fails('add_to_project', { project: 'd3', path: 'src/traffic.vhd' }, HDL('src/traffic.vhd'));
-  await fails('read_file', { project: 'd3', path: 'src/traffic.vhd' }, HIDDEN('src/traffic.vhd'));
-  assert.equal((await ok('read_file', { project: 'd3', path: 'src/traffic.fsm.json' })).text.includes('"states"'), true);
-  await fails('set_source_properties', { project: 'd3', path: 'src/traffic.fsm.json', language: 'verilog' }, HIDDEN('src/traffic.fsm.json'));
-  await fails('convert_module', { project: 'd3', module: 'traffic', to: 'asm' }, HIDDEN('traffic'));
-  await fails('related_view', { project: 'd3', path: 'src/traffic.fsm.json', view: 'translation' }, HIDDEN('src/traffic.fsm.json'));
+  await ok('write_file', { project: 'd3', path: 'src/x.vhd', text: 'entity x is end;\narchitecture a of x is begin end;\n' });
+  assert.equal((await call('write_file', { project: 'd3', path: 'constraints/top.ucf', text: '' })).text, 'write_file: constraints/top.ucf: a .ucf file is not a source of the bench: it takes .v, .sv, .vh, .vhd, .vhdl, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits and guided labs');
+  assert.match((await ok('read_file', { project: 'd3', path: 'src/traffic.vhd' })).text, /entity traffic is/i);
+  await ok('set_source_properties', { project: 'd3', path: 'src/traffic.fsm.json', language: 'verilog' });
+  assert.match((await ok('related_view', { project: 'd3', path: 'src/x.vhd', view: 'translation' })).text, /module x/);
   await ok('related_view', { project: 'd3', path: 'src/traffic.fsm.json', view: 'asm' });
   const exch = process.env.SILINX_MCP_FOLDER;
-  fs.writeFileSync(path.join(exch, 'extra.vhd'), 'entity extra is end;');
-  await fails('import_source', { project: 'd3', files: ['extra.vhd'] }, HDL('extra.vhd'));
+  fs.writeFileSync(path.join(exch, 'extra.vhd'), 'entity extra is end;\narchitecture a of extra is begin end;\n');
+  await ok('import_source', { project: 'd3', files: ['extra.vhd'] });
 });
 
 test('set_design_properties: a board makes a design project an FPGA project, design_only the reverse', async () => {

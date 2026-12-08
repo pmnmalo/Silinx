@@ -1,9 +1,8 @@
-// UI: no HDL in a design and simulation project's editors (#3891, after #3780): the schematic's sheet (no HDL kept with
-// it), its I/O markers (no HDL type), its palette (no HDL BLOCK, no device primitives, a module's ports alone) and its
-// tips; a flip-flop's and an instance's properties; the state diagram's description, the ASM chart's parameters, the
-// truth table's tick boxes; nothing of an editor (its text, tips, placeholders) names HDL, VHDL, Verilog or std_logic;
-// in Portuguese; no warnings. An FPGA project keeps them (test/ui/diagrams.test.js, test/ui/fsm-side.test.js…). Both
-// interfaces.
+// UI: a project with no device's editors show their HDL as an FPGA project's (#7892, which retired #3891's rule, after
+// #3780): the schematic's sheet (its Language, the HDL kept with it), its I/O markers (their HDL type), its palette (the
+// HDL BLOCK, a module's language; no device primitives, a device's), the state diagram's description, the ASM chart's
+// generics, the truth table's tick boxes; in Portuguese; no warnings. As an FPGA project's (test/ui/diagrams.test.js,
+// test/ui/fsm-side.test.js…).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -20,7 +19,6 @@ const E = () => env;
 const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 const BOOL = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/lamps.bool.json'), 'utf8');
 const D = '.doc:not([hidden])';
-const HDL_WORDS = /\b(HDL|VHDL|Verilog|std_logic\w*|generics?|Xilinx)\b/i;
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));
 // every text of the document in front: its text, its tips, its placeholders, its options (the hidden ones too)
 const texts = (page) => page.eval((d) => {
@@ -35,13 +33,12 @@ const texts = (page) => page.eval((d) => {
   walk(el);
   return out;
 }, D);
-const hdlTexts = async (page) => (await texts(page)).filter((t) => HDL_WORDS.test(t));
 const open = async (page, file, id) => {
   await page.eval((f) => window.SilinxApp.openFile(f), file);
   await page.waitFor((x) => window.Silinx.active?.id === x && document.querySelector('.doc:not([hidden])'), [id], { what: id });
 };
 
-uiTest('#3891 a design project\'s editors: no HDL in the schematic\'s, the state diagram\'s, the ASM chart\'s and the truth table\'s panels and tips; Portuguese; no warnings', E, async (page) => {
+uiTest('#7892 a project with no device\'s editors: their HDL fields, as an FPGA project\'s; no device primitive; Portuguese; no warnings', E, async (page) => {
   const sch = newDoc('board', 'vhdl');
   sch.ports.push({ id: 'P1', name: 'a', dir: 'in', width: 1, x: 100, y: 200, rot: 0 });
   sch.symbols.push({ id: 'S1', type: 'fdce', x: 400, y: 300, rot: 0, mirror: false, name: 'U1', params: { init: '0' } });
@@ -52,47 +49,40 @@ uiTest('#3891 a design project\'s editors: no HDL in the schematic\'s, the state
   await page.openProject('DrawnEd');
   await page.waitFor(() => document.documentElement.dataset.projectKind === 'design' && window.Silinx.modules.some((m) => m.name === 'seq'), [], { what: 'the design project' });
 
-  // the schematic: its sheet's properties, the palette (no HDL BLOCK, no Device Primitives, a module's ports alone)
+  // the schematic: its sheet's properties with its Language and its HDL; the palette's HDL BLOCK, no Device Primitives
   await open(page, 'src/board.sch.json', 'sch:src/board.sch.json');
   await page.waitFor((d) => document.querySelector(`${d} .se-symrow`), [D], { what: 'the palette' });
   const sheet = await page.eval((d) => ({ fields: [...document.querySelectorAll(`${d} .se-props .se-field > label`)].map((l) => l.textContent), sections: [...document.querySelectorAll(`${d} .se-props summary`)].map((s) => s.textContent),
     cats: [...document.querySelectorAll(`${d} .se-cat option`)].map((o) => o.textContent) }), D);
-  assert.deepEqual(sheet.fields, ['Module name', 'Description', 'Sheet size']);
-  assert.deepEqual(sheet.sections, []);
-  assert.ok(!sheet.cats.some((c) => /Device Primitives/.test(c)), sheet.cats.join(' | '));
+  assert.deepEqual(sheet.fields, ['Module name', 'Language', 'Description', 'Sheet size', 'Context clause', 'Generics', 'Declarations', 'Architecture name']);
+  assert.deepEqual(sheet.cats, ['<--All Symbols-->', 'Logic', 'Buffers', 'Arithmetic', 'Flip-Flops', 'Mux', 'Decoders/Encoders', 'Bus', 'General', 'Project modules']);   // (no Device Primitives)
   await page.fill(`${D} .se-search`, 'HDL');
-  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .se-symrow`)].filter((r) => r.getClientRects().length).map((r) => r.textContent), D), []);
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .se-symrow`)].filter((r) => r.getClientRects().length).map((r) => r.textContent), D), ['HDL BLOCK', 'lamps', 'seq', 'traffic']);   // (its HDL BLOCK; the modules by their language)
   await page.fill(`${D} .se-search`, 'traffic');
   await page.click(`${D} .se-symrow`, { text: 'traffic' });
-  assert.match(await page.eval((d) => document.querySelector(`${d} .se-sum`).textContent, D), /^\d+ ports$/);
-  // an I/O marker's properties: no HDL type; the flip-flop's
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .se-sum`).textContent, D), '6 ports · VHDL · src/traffic.vhd');
+  // an I/O marker's properties: its HDL type
   await page.key('Escape');   // (the palette's symbol no longer being placed)
   await page.click(`${D} g.port[data-id="P1"] .iomark`);
   const fields = () => page.eval((d) => [...document.querySelectorAll(`${d} .se-props .se-field > label`)].map((l) => l.textContent), D);
   await page.waitFor((d) => [...document.querySelectorAll(`${d} .se-props .se-ptitle`)].some((t) => t.textContent === 'I/O Marker'), [D], { what: 'the marker\'s properties' });
-  assert.deepEqual(await fields(page), ['Name', 'Direction', 'Width']);
-  assert.deepEqual(await hdlTexts(page), []);
+  assert.deepEqual(await fields(page), ['Name', 'Direction', 'Width', 'HDL type']);
 
-  // the state diagram, the ASM chart, the truth table: nothing names HDL
-  for (const [file, id] of [['src/traffic.fsm.json', 'fsm:src/traffic.fsm.json'], ['src/seq.asm.json', 'asm:src/seq.asm.json'], ['src/lamps.bool.json', 'tt:src/lamps.bool.json']]) {
-    await open(page, file, id);
-    await page.waitFor(() => (document.querySelector('.doc:not([hidden])')?.textContent || '').length > 20, [], { what: `${id} drawn` });
-    assert.deepEqual(await hdlTexts(page), [], id);
-  }
-  // the truth table's tick boxes: the output's logic
+  // the truth table's tick boxes: the output's HDL logic
+  await open(page, 'src/lamps.bool.json', 'tt:src/lamps.bool.json');
+  await page.waitFor((d) => document.querySelector(`${d} .tt-hdl`), [D], { what: 'the truth table\'s results' });
   const ticks = await page.eval((d) => [...new Set([...document.querySelectorAll(`${d} .tt-hdl`)].map((e) => e.title))], D);
-  assert.deepEqual(ticks, ['The logic of this output: its module and its schematic in this form']);
-  // the ASM chart's parameters
+  assert.deepEqual(ticks, ['The HDL logic of this output: its module and its schematic in this form']);
+  // the ASM chart's generics
   await open(page, 'src/seq.asm.json', 'asm:src/seq.asm.json');
-  assert.ok((await texts(page)).includes('Registers are internal: assign them like registered outputs (next value at the clock edge, they hold otherwise) and read them anywhere. Parameters are integers, usable in expressions (e.g. cnt == N - 1) and in the registers\' widths (e.g. clog2(N)).'));
+  assert.ok((await texts(page)).some((t) => t.includes('Generics are integer VHDL generics / Verilog parameters')));
 
   // in Portuguese
   await page.eval(() => Promise.all(window.Silinx.docs.filter((d) => d.id === 'asm:src/seq.asm.json').map((d) => window.SilinxApp.closeDoc(d))));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await open(page, 'src/seq.asm.json', 'asm:src/seq.asm.json');
-    await page.waitFor((d) => document.querySelector(d).textContent.includes('Os parâmetros são inteiros, usáveis em expressões (p. ex. cnt == N - 1) e nas larguras dos registos (p. ex. clog2(N)).'), [D], { what: 'the ASM chart\'s hint in Portuguese' });
-    assert.deepEqual(await hdlTexts(page), []);
+    assert.ok((await texts(page)).some((t) => /genéricos/i.test(t)), 'PT');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

@@ -1,6 +1,7 @@
-// A drawing that makes no module (#3934, core/drawing-diags.js): its errors as Check Syntax's (Check Design's)
+// A drawing that makes no module (#3934, core/drawing-diags.js): its errors as Check Syntax's
 // diagnostics, on the drawing, the fix said, its module (the top) not elaborated; the MCP server's check_syntax as the
-// interface's (test/ui/check-drawing-errors.test.js), in an FPGA project and in a design and simulation project.
+// interface's (test/ui/check-drawing-errors.test.js), in an FPGA project and in a project with no device (the
+// same, #7892).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,18 +31,17 @@ const { drawingDiags, failedModule } = await import('../core/drawing-diags.js');
 const BAD = (() => { const m = JSON.parse(FSM); m.states[1].name = m.states[0].name; delete m.generatedFile; return JSON.stringify(m, null, 2); })();
 const WHY = 'Two states are named \'CARS\' (letter case does not count)';
 
-test('drawingDiags: a failed drawing\'s errors, its path left out of them, the fix; a design project\'s module; failedModule', () => {
+test('drawingDiags: a failed drawing\'s errors, its path left out of them, the fix; failedModule', () => {
   const failed = [{ path: 'src/a.fsm.json', module: 'a', errors: ['src/a.fsm.json: x is wrong', 'src/a.fsm.json: y too'] }, { path: 'src/b.sch.json', module: 'b', errors: [] }];
   assert.deepEqual(drawingDiags(failed), [{ severity: 'error', file: 'src/a.fsm.json', line: 0, col: 0, tool: 'Silinx', drawn: true,
     message: 'its HDL cannot be made: x is wrong; y too. Fix src/a.fsm.json (its HDL is then made).' }]);
-  assert.equal(drawingDiags(failed, { design: true })[0].message, 'its module is not made: x is wrong; y too. Fix src/a.fsm.json.');
   assert.deepEqual([drawingDiags(), drawingDiags([null])], [[], []]);
   assert.deepEqual([failedModule(failed, 'A'), failedModule(failed, 'b'), failedModule(failed, 'c'), failedModule(undefined, 'a')], [true, false, false, false]);
 });
 
 for (const [design, proc, message] of [
   [false, 'Check Syntax', `its HDL cannot be made: ${WHY}. Fix src/traffic.fsm.json (its HDL is then made).`],
-  [true, 'Check Design', `its module is not made: ${WHY}. Fix src/traffic.fsm.json.`],
+  [true, 'Check Syntax', `its HDL cannot be made: ${WHY}. Fix src/traffic.fsm.json (its HDL is then made).`],   // (#7892)
 ]) {
   test(`check_syntax of a drawing that makes no module (${design ? 'a design project' : 'an FPGA project'}): its errors on the drawing, as the interface's`, async () => {
     const name = design ? 'dd' : 'df';

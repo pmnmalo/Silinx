@@ -6,7 +6,6 @@ import { quickFixes } from '/core/quickfix.js';
 import { t, onLanguageChange, getLanguage } from './i18n.js';
 import { hintRow, sevWord } from './diaghelp.js';
 import { S, app } from './app.js';
-import { shownDiag } from './design-only.js';
 import { isTrusted, refusedProject } from '/core/trust.js';
 import { needsWinUsb, WINUSB_GUIDE } from '/core/webusb-support.js';
 import { severityOf } from '/core/log-severity.js';
@@ -307,7 +306,6 @@ export function showConsolePage(page) {
 
 // Diagnostics (Errors / Warnings tabs)
 export function setDiagnostics(diags, { keepConsole = true } = {}) {
-  diags = diags.map(shownDiag);   // (a design project's: its drawings', never its HDL's, #3891)
   // a check replaces its own entries; warnings/errors collected from the console (e.g. a running
   // implementation) are kept unless keepConsole is false, and the open editors' problems (editor-problems.js) always
   procState.diags = [...diags, ...procState.diags.filter(d => (keepConsole && (d.source === 'console' || d.source === 'sim')) || d.source === 'editor')];

@@ -9,8 +9,6 @@ import { api } from './api.js';
 import { S, app, findDoc, openDoc, openFile, setDirty } from './app.js';
 import { logInfo } from './console.js';
 import { findPattern, findPaths, findInProject, replaceInText } from '/core/find.js';
-import { designOnly } from './design-only.js';
-import { hdlSideFile } from '/core/project-kind.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
@@ -22,7 +20,6 @@ async function projectTexts() {
   const out = [];
   for (const { path, drawing } of findPaths(filesState.fileTree || [], pj.files || [], pj.constraints)) {
     if (drawing) { const t = designState.viewTexts?.[path]; if (t != null) out.push({ path, text: t, drawing: true }); continue; }
-    if (designOnly() && hdlSideFile(path)) continue;   // (a design project's HDL never searched nor shown, #3891)
     const ed = findDoc(`file:${path}`)?.editor;
     let text = ed ? ed.getValue() : designState.sources.find(s => s.path === path)?.text;
     if (text == null) { try { text = await api.readFile(pj.name, path); } catch { continue; } }

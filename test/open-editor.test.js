@@ -2,8 +2,9 @@
 // unknown value warned), the editor's program found (on PATH, where it is installed: macOS, Windows, Linux), its link,
 // who may ask (a page on this computer only); the route (GET /api/editor, POST /api/editor/open) with a fake editor
 // that writes down its arguments: a file at a line, the project's folder; its refusals (a path outside the project, by
-// `..` or a symbolic link, a hidden file or folder, a file that is not there, a bad line, no project, a design project's
-// HDL, the editor turned off, a command in the request ignored); the link when no program is found; the MCP tool.
+// `..` or a symbolic link, a hidden file or folder, a file that is not there, a bad line, no project, the editor turned
+// off, a command in the request ignored); the link when no program is found; the MCP tool (a project with no device's
+// HDL opened as any project's, #7892).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -160,7 +161,6 @@ test('POST /api/editor/open: its refusals, the editor never run', { skip: POSIX_
     [{ project: 'ed', path: 'src/top.vhd', line: 0 }, 400, 'line must be a whole number from 1'],
     [{ project: 'ed', path: 'src/top.vhd', line: '3; rm' }, 400, 'line must be a whole number from 1'],
     [{ project: 'ed', path: ['src/top.vhd'] }, 400, 'path must be a string'],
-    [{ project: 'drawn', path: 'top.vhd' }, 400, 'top.vhd: a design and simulation project does not show its HDL (its drawings are its sources)'],
   ];
   for (const [body, status, error] of refused) {
     const r = await srv.call('POST', '/editor/open', body);
@@ -188,9 +188,11 @@ test('the MCP tool open_in_editor: the same function, its text and data, its ref
   r = await call({ project: 'ed', path: '.vscode/settings.json' });
   assert.equal(r.isError, true);
   assert.match(r.content.map(c => c.text).join('\n'), /'\.vscode\/settings\.json': not opened: hidden file or folder \('\.vscode'\)/);
-  r = await call({ project: 'drawn', path: 'top.vhd' });
-  assert.equal(r.isError, true);
-  assert.match(r.content.map(c => c.text).join('\n'), /top\.vhd: a design and simulation project does not show its HDL/);
+  // (a project with no device's HDL: opened as any project's, #7892)
+  await P.writeFile('drawn', 'src/x.vhd', 'entity x is end;\n');
+  r = await call({ project: 'drawn', path: 'src/x.vhd' });
+  assert.ok(!r.isError, r.content[0].text);
+  assert.equal(r.content[0].text, 'Opened src/x.vhd in fake-editor.');
 });
 
 test('#6921 a project not trusted yet (from outside, made by an assistant): opened in no editor, nor by its link, until the user trusts it', async () => {

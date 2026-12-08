@@ -1,8 +1,7 @@
-// UI: Check Design's lines under the console's Design filter (#4716): in a design and simulation project Check Syntax is
-// Check Design (Verificar Projeto), whose header web/js/messages.js's sourceOf took for Implementation's, its lines shown
-// under All only. With Design picked (Projeto in Portuguese), Check Design run after another process's header: every
-// line of it shown under Design, the filter left as it is, the other process's header hidden; no warnings. Both
-// interfaces, English and Portuguese.
+// UI: Check Syntax's lines under the console's Design filter in a project with no device (#4716: its Check Design then,
+// whose header web/js/messages.js's sourceOf took for Implementation's; Check Syntax since #7892). With Design picked
+// (Projeto in Portuguese), Check Syntax run after another process's header: every line of it shown under Design, its HDL
+// file named, the filter left as it is, the other process's header hidden; no warnings. English and Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,7 +20,7 @@ const consoleLines = (page) => page.eval(() => [...document.getElementById('cons
 const pressed = (page) => page.eval(() => [...document.querySelectorAll('#mc-filters .filt')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent));
 
 for (const lang of ['en', 'pt']) {
-  uiTest(`#4716 Check Design's lines under the Design filter (${lang})`, E, async (page) => {
+  uiTest(`#4716 #7892 a project with no device's Check Syntax's lines under the Design filter (${lang})`, E, async (page) => {
     const name = `CheckDesign${lang}`;
     await makeProject(env, { name, kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
     await page.openProject(name);
@@ -34,13 +33,13 @@ for (const lang of ['en', 'pt']) {
     assert.deepEqual(await pressed(page), [design]);
     const before = (await consoleLines(page)).length;
     await page.eval(async () => (await import('/js/processes.js')).checkSyntax('traffic'));
-    await page.waitConsole(/Process "Check Design" completed successfully(?! with)/);
+    await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
     const run = (await consoleLines(page)).slice(before);
     assert.deepEqual(run, [
-      ['Started : "Check Design".', 'check', true],
-      ['Checking drawing "src/traffic.fsm.json"', 'check', true],
-      ['Checking top module <traffic>: 8 signals, 3 processes.', 'check', true],
-      ['Process "Check Design" completed successfully', 'check', true],
+      ['Started : "Check Syntax".', 'check', true],
+      ['Parsing VHDL file "src/traffic.vhd" into library work', 'check', true],
+      ['Elaborating top module <traffic>: 8 signals, 3 processes.', 'check', true],
+      ['Process "Check Syntax" completed successfully', 'check', true],
     ]);
     assert.deepEqual(await pressed(page), [design]);   // (the filter left on Design, not turned to Implementation)
     assert.deepEqual((await consoleLines(page)).filter(([t]) => t === 'Started : "Synthesize - XST".'), [['Started : "Synthesize - XST".', 'impl', false]]);

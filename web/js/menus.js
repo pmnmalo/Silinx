@@ -22,7 +22,7 @@ import { runImpl, stopProcesses } from './implement.js';
 import { setViewAsTop, topOfView, viewSel } from './drawings.js';
 import { checkSyntax, projectTool, runProcess, saveAll, topConfirmed } from './processes.js';
 import { hasTask } from './tool-descriptors.js';
-import { checkLabel, designOnly, flowOnly, shownFiles } from './design-only.js';
+import { designOnly, flowOnly } from './design-only.js';
 import { addFromFolderDialog, setTop, unsetTop } from './design.js';
 import { isDeviceTop } from './design-system.js';
 import { openEmulator, openSchematic, runSimulation } from './viewers.js';
@@ -138,7 +138,7 @@ export function setupMenus() {
       { label: 'Find in Project…', icon: icon('find'), action: () => openFindInProject(), shortcut: 'Ctrl+Shift+F', disabled: () => !S.project },   // (#1430)
       { label: 'Go to Line…', action: () => docsState.active?.editor?.exec('jumpToLine'), shortcut: 'Ctrl+G', disabled: () => !docsState.active?.editor },
       '-',
-      { label: 'Design Checks (Lint Warnings)', checked: lintEnabled(), action: () => { setLintEnabled(!lintEnabled()); toast(lintEnabled() ? (designOnly() ? 'Design checks on: Check Design and the editor show the lint warnings' : 'Design checks on: Check Syntax and the editor show the lint warnings') : 'Design checks off: only errors are shown'); for (const d of docsState.docs) d.liveCheck?.(); } },
+      { label: 'Design Checks (Lint Warnings)', checked: lintEnabled(), action: () => { setLintEnabled(!lintEnabled()); toast(lintEnabled() ? 'Design checks on: Check Syntax and the editor show the lint warnings' : 'Design checks off: only errors are shown'); for (const d of docsState.docs) d.liveCheck?.(); } },
     ] },
     { label: 'View', items: () => [
       { label: designOnly() ? 'Design' : 'Implementation', checked: designState.view === 'impl', action: () => setView('impl') },   // (a design project's: no implementation, #3891)
@@ -189,7 +189,7 @@ export function setupMenus() {
       ...flowOnly({ label: 'Implement Top Module', icon: icon('run'), action: () => S.project?.top && runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen']), disabled: () => !S.project?.top || procState.busy || !toolHas('impl') }),
       { label: 'Stop', icon: icon('stop'), action: () => stopProcesses(), disabled: () => !runState.currentJob },
       { label: 'Run', action: () => panes.selProc && runProcess(panes.selProc), disabled: () => !panes.selProc?.run },
-      { label: checkLabel(), action: () => panes.sel?.module && checkSyntax(panes.sel.module, designState.view === 'sim'), disabled: () => !panes.sel?.module },
+      { label: 'Check Syntax', action: () => panes.sel?.module && checkSyntax(panes.sel.module, designState.view === 'sim'), disabled: () => !panes.sel?.module },
       { label: 'Simulate Behavioral Model', icon: icon('wave'), action: () => panes.sel?.module && runSimulation(panes.sel.module), disabled: () => !panes.sel?.module },
     ] },
     { label: 'Tools', items: () => [
@@ -200,9 +200,9 @@ export function setupMenus() {
       ...flowOnly({ label: 'I/O Pin Planning', icon: icon('pins'), action: () => openPinPlanner(panes.sel?.module), disabled: hasPj },
         { label: 'iMPACT (Configure Target Device)', icon: icon('impact'), action: () => openImpact() },
         { label: 'Board Emulator', icon: icon('board'), action: () => openEmulator(S.project.top), disabled: hasPj }),
-      // (a design project's: no RTL schematic nor toolchain, #3891)
-      ...flowOnly({ label: 'RTL Schematic', icon: icon('schematic'), action: () => panes.sel?.module && openSchematic(panes.sel.module), disabled: () => !panes.sel?.module },
-        { label: 'Implemented Design (FPGA View)', icon: icon('chip'), action: () => openFpgaView(), disabled: () => !S.project?.top },
+      // (a project with no device's: its RTL schematic (#7892), no FPGA view nor toolchain, #3891)
+      { label: 'RTL Schematic', icon: icon('schematic'), action: () => panes.sel?.module && openSchematic(panes.sel.module), disabled: () => !panes.sel?.module },
+      ...flowOnly({ label: 'Implemented Design (FPGA View)', icon: icon('chip'), action: () => openFpgaView(), disabled: () => !S.project?.top },
         '-',
         { label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }),
     ] },
@@ -299,7 +299,7 @@ export function refreshSteps() {
     b.disabled = !b._enabled();
     // (a design and simulation project, #3780: no Implement, Emulate or Program; Check is Check Design)
     b.hidden = FLOW_STEPS.includes(b.dataset.step) && designOnly();
-    if (b.dataset.step === 'check') setText(b, 'title', `${checkLabel()} of the selected module`);
+    if (b.dataset.step === 'check') setText(b, 'title', 'Check Syntax of the selected module');
   }
   for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=run], [data-cmd=board], [data-cmd=impact], [data-cmd=gear])')) b.hidden = designOnly();   // (the gear: the toolchain's, #3891)
   for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=cut], [data-cmd=copy], [data-cmd=paste], [data-cmd=undo], [data-cmd=redo], [data-cmd=print], [data-cmd=share], [data-cmd=closeProject], [data-cmd=board])')) b.disabled = !b._enabled();
@@ -307,8 +307,7 @@ export function refreshSteps() {
 
 // Command palette: every enabled menu command and every project file
 export function showPalette() {
-  // (a design project's: a drawn module's drawing for its HDL file, the rest of the HDL side left out, #3891)
-  const files = S.project ? shownFiles([...new Set(S.project.files.map(f => (designOnly() && designState.hdlToSch?.[f.path]) || f.path))]).sort().map(path => ({ path, open: () => openFocused(() => openFile(path)) })) : [];
+  const files = S.project ? [...new Set(S.project.files.map(f => f.path))].sort().map(path => ({ path, open: () => openFocused(() => openFile(path)) })) : [];
   return openPalette({ commands: menuCommands(panes.menus), files });
 }
 

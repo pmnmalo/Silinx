@@ -108,9 +108,7 @@ export const PT = {
   'Generated from the state diagram': 'Gerado a partir do diagrama de estados', 'Generated from the Boolean algebra': 'Gerado a partir da álgebra booleana',
   'Generated from the Petri net': 'Gerado a partir da rede de Petri',
   // a drawing without its HDL file, a file in the way (#230)
-  'Not made': 'Não gerado', 'Make Module…': 'Gerar Módulo…', 'Make Module': 'Gerar Módulo',
-  'Not made: its module was removed from the project. Make Module… (right-click) makes it again from the drawing.': 'Não gerado: o seu módulo foi retirado do projeto. Gerar Módulo… (botão direito) gera-o de novo a partir do desenho.',
-  'Not made: another file of the project folder has its name. Make Module… (right-click) makes it under another name.': 'Não gerado: outro ficheiro da pasta do projeto tem o seu nome. Gerar Módulo… (botão direito) gera-o com outro nome.',
+  'Not made': 'Não gerado',
   'No HDL': 'Sem HDL', 'Its HDL cannot be made: its errors are in the Console': 'O seu HDL não pode ser gerado: os seus erros estão na Consola', 'Generate HDL File…': 'Gerar Ficheiro HDL…', 'Generate HDL File': 'Gerar Ficheiro HDL',
   'Design hierarchy': 'Hierarquia do projeto',
   // a Library module's uses (#7198, #7429: web/js/design-modules.js)
@@ -332,7 +330,7 @@ export const PT = {
   'Registers': 'Registos', 'Reset (initial) value': 'Valor de reset (inicial)', 'Reset value': 'Valor de reset', '+ register': '+ registo',
   'Add an internal register (data path)': 'Adicionar um registo interno (caminho de dados)', 'Generics': 'Genéricos',
   'Default value (integer)': 'Valor por omissão (inteiro)', 'Default value (non-negative integer)': 'Valor por omissão (inteiro não negativo)',
-  '+ parameter': '+ parâmetro', 'Add an integer parameter': 'Adicionar um parâmetro inteiro', '+ generic': '+ genérico', 'Add an integer generic / parameter': 'Adicionar um genérico / parâmetro inteiro', 'Remove': 'Remover',
+  '+ generic': '+ genérico', 'Add an integer generic / parameter': 'Adicionar um genérico / parâmetro inteiro', 'Remove': 'Remover',
   '+ input': '+ entrada', '+ output': '+ saída', 'Add an input port': 'Adicionar um porto de entrada', 'Add an output port': 'Adicionar um porto de saída',
   'Registers are internal: assign them like registered outputs (next value at the clock edge, they hold otherwise) and read them anywhere. Parameters are integers, usable in expressions (e.g. cnt == N - 1) and in the registers\' widths (e.g. clog2(N)).':
     'Os registos são internos: atribua-os como saídas registadas (o próximo valor no flanco do relógio; mantêm-se nos outros casos) e leia-os em qualquer lado. Os parâmetros são inteiros, usáveis em expressões (p. ex. cnt == N - 1) e nas larguras dos registos (p. ex. clog2(N)).',

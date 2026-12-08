@@ -18,9 +18,9 @@ const WHY = 'Two states are named \'CARS\' (letter case does not count)';
 // (F: the drawing's path, an FPGA project's in its device's folder, #7200; a design project's at its root)
 for (const [kind, label, error, F] of [
   [undefined, 'Check Syntax', `ERROR:Silinx - "xc3s250e/src/traffic.fsm.json": its HDL cannot be made: ${WHY}. Fix xc3s250e/src/traffic.fsm.json (its HDL is then made).`, 'xc3s250e/src/traffic.fsm.json'],
-  ['design', 'Check Design', `ERROR:Silinx - "src/traffic.fsm.json": its module is not made: ${WHY}. Fix src/traffic.fsm.json.`, 'src/traffic.fsm.json'],
+  ['design', 'Check Syntax', `ERROR:Silinx - "src/traffic.fsm.json": its HDL cannot be made: ${WHY}. Fix src/traffic.fsm.json (its HDL is then made).`, 'src/traffic.fsm.json'],   // (as any project's, #7892)
 ]) {
-  uiTest(`#3934 ${label} of a drawing that makes no module (${kind ? 'a design project' : 'an FPGA project'}): its errors on the drawing, no "top module not found"`, E, async (page) => {
+  uiTest(`#3934 ${kind ? '#7892 ' : ''}${label} of a drawing that makes no module (${kind ? 'a design project' : 'an FPGA project'}): its errors on the drawing, no "top module not found"`, E, async (page) => {
     const name = kind ? 'BadDrawn' : 'BadFpga';
     await makeProject(env, { name, kind, files: { [F]: BAD }, top: 'traffic' });
     await page.openProject(name);

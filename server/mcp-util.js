@@ -252,7 +252,6 @@ export async function elaborateView(name, { top, sim = false, lint = true, hiera
   // (a drawing whose module cannot be made: its errors on it, the design needing it; its module, the top, not elaborated,
   // #3934)
   const { withDrawingErrors } = await import('../core/drawing-diags.js');
-  const { isDesignOnly } = await import('../core/project-kind.js');
   const cTop = failed.some(v => String(v.module || '').toLowerCase() === String(mod).toLowerCase());
   // (a blackbox no C source declares, #3022: a warning of its description, as the interface's Check Syntax)
   const { blackboxesIn, undeclaredBlackboxes } = await import('../core/c-blackbox.js');
@@ -268,12 +267,11 @@ export async function elaborateView(name, { top, sim = false, lint = true, hiera
   // (an HDL file its drawing cannot make again, #303: an error of the file, the drawing's errors in it, as Check Syntax's)
   const { staleDrawings } = await import('./drawing-sync.js');
   const inView = new Set(srcs.map(s => s.path));
-  // (a design project's: its drawing named, never its HDL file, as the interface's, #3891, #5809)
   const stale = (await staleDrawings(P, name)).filter(s => inView.has(s.target)).map(({ target, from, why }) => ({ severity: 'error', file: target, line: 1, col: 1, tool: 'Silinx',
-    message: isDesignOnly(project) ? `${from}: its module is not up to date: ${why}. Fix ${from}.` : `${target} is not up to date: ${from} cannot generate it, ${why}. Fix ${from} (its HDL is then generated again).` }));
+    message: `${target} is not up to date: ${from} cannot generate it, ${why}. Fix ${from} (its HDL is then generated again).` }));
   const seen = new Set();
   const diags = withDrawingErrors([...lib.errors, ...(design?.diags || []), ...extra, ...stale, ...cErrs, ...bbWarn]
-    .filter(d => { const k = `${d.file}:${d.line}:${d.message}`; if (seen.has(k)) return false; seen.add(k); return true; }), failed.filter(v => !isC(v)), { top: mod, design: isDesignOnly(project) })
+    .filter(d => { const k = `${d.file}:${d.line}:${d.message}`; if (seen.has(k)) return false; seen.add(k); return true; }), failed.filter(v => !isC(v)), { top: mod })
     .map(d => ({ ...d, tool: d.tool || 'HDLCompiler' }));
   if (!hierarchy) return { project, srcs, lib, design, top: mod, diags };
   const { leftOut, leftOutDiag } = await import('../core/top-hierarchy.js');

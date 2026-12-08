@@ -60,13 +60,15 @@ test('symbol_info by its type, its parameters changing it; a flip-flop\'s mode t
   assert.ok(pt.text.includes('\nPinos:\n') && pt.text.includes('\nHDL equivalente (VHDL):\n'), pt.text);
 });
 
-test('symbol_info in a design project: no HDL, no Xilinx equivalents, no device primitive nor HDL BLOCK', async () => {
+test('symbol_info in a project with no device: its HDL (#7892), no Xilinx equivalents, no device primitive; an HDL BLOCK', async () => {
   await setup();
   const r = await ok('symbol_info', { project: 'drawn', symbol: 'M4_1' });
-  assert.doesNotMatch(r.text, /HDL|VHDL|Verilog|Xilinx/);
+  assert.doesNotMatch(r.text, /Xilinx/);
+  assert.match(r.text, /Equivalent HDL \(VHDL\):/);
   assert.equal(r.data.truthTable.compact.length, 8);
-  assert.ok(!('hdl' in r.data) && !('xilinx' in r.data), JSON.stringify(Object.keys(r.data)));
-  for (const s of ['hdlblock', 'bufgmux']) await fails('symbol_info', { project: 'drawn', symbol: s }, `${s}: not a symbol of a design and simulation project (no FPGA)`);
+  assert.ok('hdl' in r.data && !('xilinx' in r.data), JSON.stringify(Object.keys(r.data)));
+  await fails('symbol_info', { project: 'drawn', symbol: 'bufgmux' }, 'bufgmux: not a symbol of a design and simulation project (no FPGA)');
+  await ok('symbol_info', { project: 'drawn', symbol: 'hdlblock' });
 });
 
 test('symbol_info: a device primitive\'s resource on the project\'s device; its errors', async () => {

@@ -448,12 +448,9 @@ PT_PATTERNS.push(
   [/^The text of '(.+?)' is not found in (\S+)\.$/, "O texto de '$1' não foi encontrado em $2."],
   [/^No module '(.+?)' in the project\.$/, "Não há nenhum módulo '$1' no projeto."],
   [/^'(.+?)' is not an HDL module\.$/, "'$1' não é um módulo HDL."],
+  [/^HDL not synchronized: (.+)$/, 'HDL não sincronizado: $1'],
+  [/^The project already has a module '(.+)' \((.+)\)\.$/, "O projeto já tem um módulo '$1' ($2)."],
   // a drawing whose HDL file name is taken (#230): the tip of its [No HDL] badge, Generate HDL File…, the New Source wizards
-  // (a design project's, #3891: its module named, Make Module…)
-  [/^Not made: another file of the project folder defines its module (\S+)\. Make Module… \(right-click\) replaces it with the drawing's\.$/, 'Não gerado: outro ficheiro da pasta do projeto já define o seu módulo $1. Gerar Módulo… (botão direito) substitui-o pelo do desenho.'],
-  [/^Not made: its module (\S+) is the module of (\S+)\. Rename one of them\.$/, 'Não gerado: o seu módulo $1 é o módulo de $2. Mude o nome de um deles.'],
-  [/^Another file of the project folder defines the module (\S+) already\.\n\nReplace it with the module of (\S+)\? Its current contents will be lost\.$/, 'Outro ficheiro da pasta do projeto já define o módulo $1.\n\nSubstituí-lo pelo módulo de $2? O seu conteúdo atual perde-se.'],
-  [/^The module of (\S+) was removed from the project\.\n\nMake it again from (\S+) and put it back in the project\?$/, 'O módulo de $1 foi retirado do projeto.\n\nGerá-lo de novo a partir de $2 e repô-lo no projeto?'],
   [/^No HDL file: (\S+) defines its module (\S+) already\. Generate HDL File… \(right-click\) replaces it with the HDL generated from the drawing\.$/, 'Sem ficheiro HDL: $1 já define o seu módulo $2. Gerar Ficheiro HDL… (botão direito) substitui-o pelo HDL gerado a partir do desenho.'],
   [/^No HDL file: (\S+) holds something else\. Generate HDL File… \(right-click\) writes its HDL to (\S+)\.$/, 'Sem ficheiro HDL: $1 contém outra coisa. Gerar Ficheiro HDL… (botão direito) escreve o seu HDL em $2.'],
   [/^No HDL file: its module (\S+) is the module of (\S+)\. Rename one of them\.$/, 'Sem ficheiro HDL: o seu módulo $1 é o módulo de $2. Mude o nome de um deles.'],

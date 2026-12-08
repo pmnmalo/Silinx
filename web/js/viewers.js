@@ -27,7 +27,7 @@ import { wcfgFiles } from './sim-wcfg.js';
 import { prefKey } from './prefs.js';
 import { pinsReady } from './pins-check.js';
 import { isName } from '/core/ident.js';
-import { designOnly, isHdlBadge, shownDiag } from './design-only.js';
+import { isHdlBadge } from './design-only.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
@@ -358,10 +358,8 @@ async function saveStimTestbench(mod, inst, m) {
   const dir = String(info?.file || 'src/x').replace(/\/[^/]*$/, '');
   const path = `${dir}/${name}.${lang === 'verilog' ? 'v' : 'vhd'}`;
   const other = wiz.moduleElsewhere(name, path);
-  // (a design project's: the test bench by its name, its HDL file never named, #3891)
-  const named = designOnly() ? `The test bench ${name}` : path;
-  if (other) return commandError(title, designOnly() ? `The project already has a module '${other.name}'.` : `The project already has a module '${other.name}' (${other.file}).`);
-  if (filesState.fileTree?.includes(path) && !await confirmDlg(title, `${named} exists. Replace it?`)) return;
+  if (other) return commandError(title, `The project already has a module '${other.name}' (${other.file}).`);
+  if (filesState.fileTree?.includes(path) && !await confirmDlg(title, `${path} exists. Replace it?`)) return;
   let text;
   try {
     const types = Object.fromEntries((info?.portList || []).map(p => [p.name, p.type]));
@@ -373,14 +371,14 @@ async function saveStimTestbench(mod, inst, m) {
   // (a simulation source, whatever its name)
   const f = S.project.files?.find(x => x.path === path);
   if (f && f.role !== 'sim') { f.role = 'sim'; await saveProjectJson(); await reloadProject(); }
-  appLog(`Save as Test Bench: created ${designOnly() ? `the test bench ${name}` : path} from the stimuli of '${mod}' (${m.cycles} cycle(s)); run Simulate Behavioral Model on ${name} to check the design.`, 'ok');
-  toast(`Test bench ${designOnly() ? name : path} created`, 'ok');
+  appLog(`Save as Test Bench: created ${path} from the stimuli of '${mod}' (${m.cycles} cycle(s)); run Simulate Behavioral Model on ${name} to check the design.`, 'ok');
+  toast(`Test bench ${path} created`, 'ok');
 }
 
 // Elaboration errors of a design about to be simulated (e.g. a netlist cell without a model, which
 // would run as an empty black box): listed in the console and the Errors tab; true = run anyway.
 async function confirmElabErrors(title, lib, design) {
-  const errs = diagsFor(lib, design).map(shownDiag).filter(d => (d.severity || 'error') === 'error');   // (a design project's: its drawings, #3891)
+  const errs = diagsFor(lib, design).filter(d => (d.severity || 'error') === 'error');
   if (!errs.length) return true;
   setDiagnostics(diagsFor(lib, design));
   // (listed in the Errors tab by setDiagnostics: not again, #4728)

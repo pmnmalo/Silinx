@@ -6,7 +6,7 @@
 // none (web/js/app.js fixMissingTops).
 import * as P from './projects.js';
 import { toolError, projectPath, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
-import { hdlSideFile, isDesignOnly, isSystemProject } from '../core/project-kind.js';
+import { isSystemProject } from '../core/project-kind.js';
 import { renamedPath } from '../core/import-source.js';
 import { inLibrary } from '../core/system-layout.js';
 import { NODE_UNSET_REFUSAL } from '../core/system-top.js';
@@ -41,10 +41,9 @@ async function duplicate(name, from, to) {
   const a = await sourcePath(name, from, 'duplicated');
   const b = to === undefined ? null : await sourcePath(name, to, null, { last: false });
   const { duplicateSource } = await import('../core/duplicate-source.js');
-  const design = isDesignOnly(await P.readProject(name));   // (a design project's: its HDL never named, #3891)
   let r;
-  try { r = await duplicateSource(P, name, a, { to: b, hidden: design ? hdlSideFile : null }); } catch (e) { throw toolError(e.message); }
-  return { text: [r.message, ...r.hdl].join('\n'), data: { project: name, from: r.from, to: r.to, copy: true, files: design ? r.files.filter(f => !hdlSideFile(f)) : r.files, modules: r.modules.map(([o, n]) => ({ from: o, to: n })) } };
+  try { r = await duplicateSource(P, name, a, { to: b }); } catch (e) { throw toolError(e.message); }
+  return { text: [r.message, ...r.hdl].join('\n'), data: { project: name, from: r.from, to: r.to, copy: true, files: r.files, modules: r.modules.map(([o, n]) => ({ from: o, to: n })) } };
 }
 
 // a path of the project as the project lists it, inside it, not hidden; not silinx.json nor build/ (verb: what the
@@ -134,10 +133,8 @@ export const SOURCE_TOOLS = [
         }
       }
       const lines = await fixMissingTops(name);
-      // (a design project's: the drawing alone named, its HDL never shown, as the interface's, #3891)
-      const hidden = isDesignOnly(pj0);
-      const text = [...uses.flatMap(u => [u.warning, ...u.lines]).filter(Boolean), ...lines, ...list.map(e => removedMessage({ file: e.file, hdl: hidden ? null : e.hdl, deleted: del }))];
-      return { text: text.join('\n'), data: { project: name, removed: hidden ? list.map(e => e.file) : all, deleted: del ? (hidden ? list.map(e => e.file) : all) : [], ...(del ? { trashed } : {}), ...await tops(name), messages: lines, uses: uses.flatMap(u => (u.warning ? [u.warning] : [])) } };
+      const text = [...uses.flatMap(u => [u.warning, ...u.lines]).filter(Boolean), ...lines, ...list.map(e => removedMessage({ file: e.file, hdl: e.hdl, deleted: del }))];
+      return { text: text.join('\n'), data: { project: name, removed: all, deleted: del ? all : [], ...(del ? { trashed } : {}), ...await tops(name), messages: lines, uses: uses.flatMap(u => (u.warning ? [u.warning] : [])) } };
     },
   },
   {
@@ -160,7 +157,7 @@ export const SOURCE_TOOLS = [
       const hdl = text == null ? null : drawnHdlOf(pj0, file, text, await P.fileTree(name));
       await P.updateProject(name, pj => addToProject(pj, file, { hdl }));
       const entry = (await P.readProject(name)).files.find(f => f.path === file);
-      if (hdl) return { text: addedMessage(file, isDesignOnly(pj0) ? null : hdl), data: { project: name, added: true, path: file, role: entry?.role || null, hdl } };
+      if (hdl) return { text: addedMessage(file, hdl), data: { project: name, added: true, path: file, role: entry?.role || null, hdl } };
       return { text: `${file} added to the project${entry ? ` (${entry.lang}, ${entry.role})` : ''}.`, data: { project: name, added: true, path: file, role: entry?.role || null } };
     },
   },
@@ -210,13 +207,12 @@ export const SOURCE_TOOLS = [
       if (typeof newName !== 'string' || !newName) throw toolError('to: the module\'s new name');
       const R = await import('./rename-module.js');
       const mod = (await R.projectModules(P, name)).find(m => m.name.toLowerCase() === String(oldName).toLowerCase() && m.kind !== 'package');
-      const design = isDesignOnly(await P.readProject(name));   // (a design project's: its HDL never named, #3891)
-      if (!mod) throw toolError(design ? `no module '${oldName}' in the project` : `no module '${oldName}' in the project's HDL files (a drawing with no HDL file: write_file its name)`);
+      if (!mod) throw toolError(`no module '${oldName}' in the project's HDL files (a drawing with no HDL file: write_file its name)`);
       let to = null;
       if (file === undefined) to = R.followingFile(mod.file, mod.name, newName);
       else if (file !== 'keep') to = await sourcePath(name, file, 'renamed');
       let r;
-      try { r = await R.renameModule(P, name, mod.name, newName, { to, hidden: design ? hdlSideFile : null }); } catch (e) { throw toolError(e.message); }
+      try { r = await R.renameModule(P, name, mod.name, newName, { to }); } catch (e) { throw toolError(e.message); }
       return { text: [r.message, ...r.hdl].join('\n'), data: { project: name, module: r.module, file: r.file, changed: r.changed, moved: r.moved.map(([a, b]) => ({ from: a, to: b })), ...await tops(name) } };
     },
   },

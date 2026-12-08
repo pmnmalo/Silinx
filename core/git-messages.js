@@ -23,9 +23,9 @@ export const pullText = r => (r.upToDate ? `Already up to date: ${r.branch} has 
 export const hunkLines = (path, hunks) => hunks.map(h => `  ${path}: ${h.id} (line ${h.at.mine}): mine ${JSON.stringify(h.mine.join('\n'))}, theirs ${JSON.stringify(h.theirs.join('\n'))}`);
 
 /** What a pull did beyond taking files: the drawings merged by their objects, the text files by their lines, the files
- *  renamed (#4214). designOnly: a design project's drawings have no HDL. */
-export const pullMergeLines = (r, { designOnly = false } = {}) => [
-  ...(r.resolved || []).map(f => (designOnly ? `${f}: merged by its objects.` : `${f}: merged by its objects, its HDL made again.`)),
+ *  renamed (#4214). */
+export const pullMergeLines = r => [
+  ...(r.resolved || []).map(f => `${f}: merged by its objects, its HDL made again.`),
   ...(r.merged || []).map(f => `${f}: merged by its lines.`),
   ...(r.renamed || []).map(x => `${x.from}: renamed ${x.side === 'theirs' ? 'on GitHub' : 'here'} to ${x.to}, the other side's changes merged into it.`),
 ];

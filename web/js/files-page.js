@@ -7,7 +7,6 @@ import { h, confirmDlg, promptDlg, popupMenu, longPressMenu } from './ui.js';
 import { commandError, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
-import { designOnly, shownFiles } from './design-only.js';
 import { fileContextMenu, filesPageItems } from './design.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
@@ -19,12 +18,11 @@ export function renderFilesPage() {
   const host = $('files-page');
   host.innerHTML = '';
   if (!S.project) return;
-  const lang = !designOnly();   // (a design project's: no Language column, #3891)
-  const tbl = h('table', { class: 'grid' }, h('tr', {}, h('th', {}, 'File Name'), h('th', {}, 'Association'), lang ? h('th', {}, 'Language') : null));
+  const tbl = h('table', { class: 'grid' }, h('tr', {}, h('th', {}, 'File Name'), h('th', {}, 'Association'), h('th', {}, 'Language')));
   // files sorted by path, each folder as a row of its own (right-click: rename / delete the folder)
   const reg = new Map(S.project.files.map(f => [f.path, f]));
   const inProject = new Set(filesState.fileTree);
-  const paths = shownFiles([...new Set([...S.project.files.map(f => f.path), ...(filesState.diskTree || filesState.fileTree)])]).sort((a, b) => a.localeCompare(b));   // (no HDL in a design project, #3780)
+  const paths = [...new Set([...S.project.files.map(f => f.path), ...(filesState.diskTree || filesState.fileTree)])].sort((a, b) => a.localeCompare(b));
   const shown = new Set();
   for (const path of paths) {
     const parts = path.split('/');
@@ -33,14 +31,14 @@ export function renderFilesPage() {
       if (shown.has(dir)) continue;
       shown.add(dir);
       tbl.append(h('tr', { class: 'folder-row', 'data-folder': dir, oncontextmenu: e => { e.preventDefault(); folderContextMenu(e, dir); } },
-        h('td', { style: { fontWeight: 'bold', paddingLeft: `${4 + (i - 1) * 14}px` } }, icon('folder'), `${parts[i - 1]}/`), h('td', {}), lang ? h('td', {}) : null));
+        h('td', { style: { fontWeight: 'bold', paddingLeft: `${4 + (i - 1) * 14}px` } }, icon('folder'), `${parts[i - 1]}/`), h('td', {}), h('td', {})));
     }
     const f = reg.get(path);
     const pad = { paddingLeft: `${4 + (parts.length - 1) * 14}px` };
     tbl.append(h('tr', { 'data-file': path, ondblclick: () => openFile(path), oncontextmenu: e => { e.preventDefault(); fileContextMenu(e, path, { files: true }); } },
       h('td', { style: pad }, path),
       h('td', {}, !inProject.has(path) ? 'Not in project' : f ? (f.role === 'sim' ? 'Simulation' : f.role === 'impl' ? 'Implementation' : 'All') : path === S.project.constraints ? 'Implementation' : '—'),
-      lang ? h('td', {}, f ? f.lang : path.split('.').pop()) : null));
+      h('td', {}, f ? f.lang : path.split('.').pop())));
   }
   longPressMenu(tbl);   // (each row's menu, on touch)
   host.append(tbl);

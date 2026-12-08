@@ -1,36 +1,22 @@
-// The MCP server in a design and simulation project (#3780, core/project-kind.js): what the interface hides there, its
-// tools refuse, with the interface's messages: the flow (implementation, its reports, the board, the logic analyzer, the
-// constraints, the device's wizards, Silinx HLS) and the HDL (an HDL, C, constraints or memory file added, read or
-// written; an HDL test bench's skeleton, a module's language, a translation). server/mcp.js asks before every call.
+// The MCP server in a project with no device (#3780, core/project-kind.js): what the interface hides there, its tools
+// refuse, with the interface's messages: the flow (implementation, its reports, the board, the logic analyzer, the
+// constraints, the device's wizards, Silinx HLS) and ISE's export; its HDL is the bench's, as any project's (#7892).
+// server/mcp.js asks before every call.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
-import { DESIGN_ONLY_MESSAGES as M, DESIGN_KIND, hdlSideFile, isDesignOnly, asDesignProject, toDesignProject } from '../core/project-kind.js';
+import { DESIGN_ONLY_MESSAGES as M, DESIGN_KIND, isDesignOnly, asDesignProject, toDesignProject } from '../core/project-kind.js';
 import { toolError } from './mcp-util.js';
 
 // the tools of the flow: none runs in a design project
 const FLOW_TOOLS = new Set(['run_process', 'get_report', 'timing_paths', 'program_board', 'capture_settings', 'capture', 'check_constraints',
   'pin_planning', 'constraints_wizard', 'clock_manager', 'block_memory', 'xadc_wizard', 'set_process_properties', 'c_simulation', 'c_cosimulation', 'c_synthesis_report', 'c_generated']);
-// new_source's types of the HDL side (the drawings, the labs are the design project's)
-const HDL_TYPES = new Set(['module', 'test_bench', 'package', 'constraints', 'mem', 'c', 'cpp']);
-
 /** Why the call of `tool` with `args` is refused in a design project (a message), or null: the project is not one, or
  *  the call is one of its tools. */
 function designOnlyRefusal(tool, args, pj) {
   if (!isDesignOnly(pj)) return null;
-  const hdl = p => (hdlSideFile(p) ? p : null);
   if (FLOW_TOOLS.has(tool)) return M.flow(pj.name);
-  switch (tool) {
-    case 'new_source': return HDL_TYPES.has(args.type) ? M.hdl(args.name || args.type) : args.language !== undefined ? M.language() : null;   // (no Language field there, #3891)
-    case 'write_file': case 'add_to_project': return hdl(args.path) ? M.hdl(args.path) : null;
-    case 'import_source': { const f = (args.files || []).find(hdl); return f ? M.hdl(f) : null; }
-    case 'export_project': return args.kind === 'xilinx' ? M.ise(pj.name) : null;   // (Export Project offers Silinx's alone, #3891)
-    case 'read_file': return hdl(args.path) ? M.hidden(args.path) : null;
-    case 'set_source_properties': case 'convert_module': return M.hidden(args.path || args.module);
-    case 'verify': case 'test_bench_wizard': return args.language !== undefined ? M.language() : null;   // (no Language field there, #3891)
-    case 'related_view': return args.view === 'translation' ? M.hidden(args.path) : args.view === 'results' && /^(vhdl|verilog)$/.test(args.notation) ? M.notation(args.notation) : null;   // (#3891: the editor's notations)
-    default: return null;
-  }
+  return tool === 'export_project' && args.kind === 'xilinx' ? M.ise(pj.name) : null;   // (Export Project offers Silinx's alone, #3891)
 }
 
 /** Throws the refusal of a call in a design project (designOnlyRefusal): the project named by its `project` argument. */
@@ -56,17 +42,10 @@ async function drawingsOfHdl(name) {
 /** The HDL files a project's drawings generate: the HDL that is no source of the user's own. */
 export const generatedFiles = async name => Object.keys(await drawingsOfHdl(name));
 
-/** A design project's diagnostics as its interface shows them (web/js/design-only.js shownDiag, #3891): an HDL file's,
- *  its drawing's (`drawn`: no line, the HDL's lines are not the drawing's), the checker Silinx. */
-export async function designDiags(name, diags) {
-  const of = await drawingsOfHdl(name);
-  return diags.map(d => ({ ...d, ...(hdlSideFile(d.file) && of[d.file] ? { file: of[d.file], line: 0, drawn: true } : {}), tool: !d.tool || d.tool === 'HDLCompiler' ? 'Silinx' : d.tool }));
-}
-
-/** project_info of a design project: its top and test bench, its drawings and other files, no HDL, no device, board or
- *  constraints (what its Design pane and Files tab show). */
+/** project_info of a project with no device: its top and test bench, its files (its HDL too, #7892), no device, board
+ *  or constraints (what its Design pane and Files tab show). */
 export function designProjectInfo(name, pj, tree) {
-  const files = tree.filter(f => !/^build\//.test(f) && f !== 'silinx.json' && !hdlSideFile(f));
+  const files = tree.filter(f => !/^build\//.test(f) && f !== 'silinx.json');
   const data = { project: name, kind: DESIGN_KIND, top: pj.top || null, simTop: pj.simTop || null, device: null, board: null, constraints: null, files };
   return { text: [`${name}: a design and simulation project (no FPGA), top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}`, ...files.map(f => `  ${f}`)].join('\n'), data,
     untrusted: 'the project\'s settings and files\' names' };
