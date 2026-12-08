@@ -1070,9 +1070,10 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   const example = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/stopwatch-fpga/silinx.json'), 'utf8'));
   const pj = JSON.parse(tree['Disk/silinx.json']);
   assert.equal(tree['Disk/silinx.json'], `${JSON.stringify(pj, null, 2)}\n`);
-  // (its top and constraints on its bench's part, #7191: read as the project is)
+  // (its top and constraints on its bench's part, #7191, its board too, #7892: read as the project is)
   const pjRead = (await import('../../core/device-settings.js')).projectFromBench(pj, tree['Disk/bench.circ.json'] ?? null);
-  assert.deepEqual({ name: pj.name, board: pj.board, top: pjRead.top, files: pj.files, constraints: pjRead.constraints },
+  assert.equal(pj.board, undefined);
+  assert.deepEqual({ name: pj.name, board: pjRead.board, top: pjRead.top, files: pj.files, constraints: pjRead.constraints },
     // (the example's files at its root, the project's in basys2/: #7013)
     { name: 'Disk', board: 'basys2', top: example.top, files: example.files.map((f) => ({ ...f, path: `basys2/${f.path}` })), constraints: `basys2/${example.constraints}` });
   for (const f of await fs.readdir(path.join(ROOT, 'examples/stopwatch-fpga/src'))) assert.ok(`Disk/basys2/src/${f}` in tree, f);

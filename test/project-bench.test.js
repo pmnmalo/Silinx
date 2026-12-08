@@ -11,6 +11,7 @@ import { missingBench, benchedProject, fpgaBoardPart, benchText, benchWithBoard,
 import { ownBench } from '../core/project-kind.js';
 import { BENCH_PATH } from '../core/system-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
+import { projectFromBench } from '../core/device-settings.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { checkCircuit } from '../core/circuit-check.js';
 import { addWire } from '../core/circuit-edit.js';
@@ -183,13 +184,22 @@ test('the browser edition: a new project made with its bench; one of before give
   await ops.create({ name: 'BS', template: 'empty', kind: 'system' });
   assert.ok(Object.keys((await store.load('BC')).files).includes(BENCH_PATH));
   assert.deepEqual(parts((await store.load('BF')).files[BENCH_PATH]), ['F1 fpga-basys2 fpga']);
+  // (one of before the bench, format 3: its settings all its silinx.json's)
+  const bf = await store.load('BF');
+  await store.saveJson('BF', { ...projectFromBench(bf.json, bf.files[BENCH_PATH]), version: 3 });
   await store.removePath('BF', BENCH_PATH);
   const p = await ops.project('BF');
   assert.ok(p.fileTree.includes(BENCH_PATH), p.fileTree.join(', '));
   assert.deepEqual(calls, [['BF', false]]);   // (its version kept before, holding no bench)
   assert.deepEqual(parts((await store.load('BF', { fresh: true })).files[BENCH_PATH]), ['F1 fpga-basys2 fpga']);
+  // (opened again: its device's settings then on its bench's part, format 5, #7892, that version kept too; then nothing more)
   await ops.project('BF');
-  assert.equal(calls.length, 1);   // (opened again: nothing more)
+  assert.equal(calls.length, 2);
+  const after = await store.load('BF', { fresh: true });
+  assert.ok(!('board' in after.json) && !('device' in after.json), JSON.stringify(after.json));
+  assert.equal(projectFromBench(after.json, after.files[BENCH_PATH]).board, 'basys2');
+  await ops.project('BF');
+  assert.equal(calls.length, 2);
 });
 
 test('#6838 the bench\'s board follows the project\'s: the new one\'s part where the old one was, its label and id kept; the wires\' ends left off its pins said; none to change; a board with no part its device\'s chip, a package not known the old one taken off', async () => {

@@ -81,6 +81,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+) already exists: (the bench|\S+) has a file of that name$/, (m, f, p) => `${f} já existe: ${placePt(p, true)} tem um ficheiro com esse nome`],
   [/^a module named '(\w+)' exists already: rename it first$/, "já existe um módulo chamado '$1': mude-lhe primeiro o nome"],
   [/^Project "(.+)": its bench moved to its root, (\S+) \((\S+) before\), its version before kept\.$/, 'Projeto "$1": a sua bancada foi movida para a sua raiz, $2 ($3 antes), guardada antes a sua versão.'],
+  // (its device's settings on its bench's part, format 5's, #7892)
+  [/^Project "(.+)": its device's settings \((.+)\) on its bench's part, (\S+), its version before kept\.$/, 'Projeto "$1": as definições do seu dispositivo ($2) na sua peça da bancada, $3, guardada antes a sua versão.'],
   [/^Project "(.+)": the modules its devices list moved into its Library, lib\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os módulos que os seus dispositivos listam foram movidos para a sua Biblioteca, lib/ ($2), guardada antes a sua versão.'],
   // (its device's folder renamed with its board, #7410: core/device-folder.js folderMovedLine)
   [/^Its device's folder (\S+)\/ renamed (\S+)\/ with its (board|device)\.$/, (m, a, b, w) => `A pasta do seu dispositivo, ${a}/, mudou de nome para ${b}/ com ${w === 'board' ? 'a sua placa' : 'o seu dispositivo'}.`],

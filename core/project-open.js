@@ -21,6 +21,7 @@ import { VIEW_RE } from './view-hdl.js';
 import { reservedRenames } from './reserved-names.js';
 import { newerProject } from './doc-format.js';
 import { libraryPlan, libraryLines } from './library-migrate.js';
+import { benchFromProject, DEVICE_FIELDS } from './device-settings.js';
 
 // the files a System document's migration reads (its document, circuits, stimuli, constraints)
 const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
@@ -49,7 +50,7 @@ export async function openMigration(io) {
   // its drawings before, the user's now, #7197: once the steps before are done)
   const reserved = await reservedStep(io);
   const lib = reserved ? null : await libraryStep(io);
-  const rest = reserved ?? (await layoutSteps(io)) ?? (await ownPrograms(io));
+  const rest = reserved ?? (await layoutSteps(io)) ?? (await ownPrograms(io)) ?? (await deviceStep(io));
   if (!rooted && !lib) return rest;
   const migrated = rooted ? [BENCH_PATH] : [], moved = [rooted, lib].filter(Boolean).join('\n');
   return rest ? { ...rest, migrated: [...new Set([...migrated, ...rest.migrated])], moved: [moved, rest.moved].filter(Boolean).join('\n') }
@@ -134,6 +135,18 @@ async function layoutSteps(io) {
   for (const f of r.removes) await io.deleteFile(f);
   if (io.migrated) await io.migrated({ from: r.removes, to: r.writes.map((w) => w.path) });
   return { migrated: r.writes.map((w) => w.path), removed: r.removes, refused: null };
+}
+
+// a single device's board, device and PS put on its bench part (#7892, format 5: core/device-settings.js DEVICE_FIELDS), its
+// description first (the store's write keeping its version as it was), then its part: null (nothing to move), or its result
+async function deviceStep(io) {
+  if ((io.version ? await io.version() : 1) >= 5 || !io.files.includes(BENCH_PATH)) return null;
+  const split = benchFromProject(io.project, await io.read(BENCH_PATH).catch(() => null));
+  if (!split || !DEVICE_FIELDS.some((k) => k in io.project && !(k in split.json))) return null;
+  if (!await io.older()) await io.keepVersion();
+  await io.writeProject(split.json);
+  if (split.bench) await io.writeFile(BENCH_PATH, split.bench);
+  return { migrated: [], removed: [], refused: null, moved: `Project "${io.name}": its device's settings (${DEVICE_FIELDS.filter((k) => k in io.project && !(k in split.json)).join(', ')}) on its bench's part, ${BENCH_PATH}, its version before kept.` };
 }
 
 /** The first line of a microcontroller's program Silinx made from its node's drawings before #7197 (an Arduino's sketch's,
