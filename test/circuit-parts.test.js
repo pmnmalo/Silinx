@@ -367,3 +367,11 @@ test('the edits: a DIP switch\'s levers, a clock\'s frequency, a display\'s colo
   m = addPart(m, { type: 'pull-up', at: [-8, 6] }).model;
   assert.deepEqual(setPartProps(m, 'R1', { label: 'x' }), { error: 'R1 (pull-up) has no property \'label\' (none)' });
 });
+
+test('#7785 a circuit\'s boards, which its own Try it does not run: run on the bench\'s Try it, else on their device\'s; none without boards', async () => {
+  const { boardsNote } = await import('../core/circuit-parts.js');
+  const m = { parts: [{ id: 'A1', type: 'arduino-uno', label: 'uno' }, { id: 'F1', type: 'fpga-basys2' }, { id: 'R1', type: 'resistor' }] };
+  assert.equal(boardsNote(m), 'Try it runs the circuit\'s own parts; its boards (uno, F1) run on the bench\'s Try it');
+  assert.equal(boardsNote(m, { bench: false }), 'Try it runs the circuit\'s own parts; its boards (uno, F1) run on their device\'s Try it');
+  assert.deepEqual([boardsNote({ parts: [{ id: 'R1', type: 'resistor' }] }), boardsNote(null)], [null, null]);
+});

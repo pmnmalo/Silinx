@@ -288,6 +288,8 @@ boards drawn on the bench light their LEDs and digits as the real ones would; cl
 there. The status line shows the run's time and its load (the devices and the rate it keeps up with), and the console
 its messages (Try it: bench). A single FPGA project's bench runs so too: its board on the bench runs the project's
 design, wired to the parts around it.
+A Terminal on the bench shows its last lines on its screen; click the screen to type a line, which Enter sends (Escape
+closes it). A circuit that is not the bench runs its own parts only: its boards run on the bench's Try it.
 
 **Emulate Bench** (in the Emulate task, or in the Bench's menu in the Design pane) opens the System Emulator in a tab of
 its own (a board's **Emulate Node** that board alone):

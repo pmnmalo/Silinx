@@ -104,4 +104,8 @@ test('#7785 try_it of a bench with boards, by its file: the whole bench, as benc
   await ok('new_project_from_example', { example: 'gates-circuit', name: 'try7550c', start: 'circuit' });
   const c = await ok('try_it', { project: 'try7550c', file: 'bench.circ.json', cycles: [{}] });
   assert.doesNotMatch(c.text, /Emulate Bench|Try it: bench/);
+  // a circuit holding a board that is not the bench: its own parts stepped, its board run on the bench's Try it, as said
+  await ok('write_file', { project: 'try7550', path: 'station.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'station', parts: [{ id: 'A1', type: 'arduino-uno', label: 'uno', x: 0, y: 0 }], wires: [] }) });
+  const st = await ok('try_it', { project: 'try7550', file: 'station.circ.json', cycles: [{}] });
+  assert.equal(st.text.split('\n')[1], 'Try it runs the circuit\'s own parts; its boards (uno) run on the bench\'s Try it');
 });

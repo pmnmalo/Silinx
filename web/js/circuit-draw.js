@@ -53,7 +53,7 @@ export function drawCircuit(m, { sel = null, many = null, levels = null, leds = 
   for (const w of m.wires) g.append(wireSvg(w, isSel(w.id), d[w.id]));
   // (a bench's communication cables, #6328: over the wires, under the parts)
   drawCables(g, cables, sel, many);
-  for (const p of m.parts) if (partDefOf(p) && !['breadboard', 'board'].includes(partDefOf(p).kind)) g.append(partSvg(p, isSel(p.id), { levels, leds, lcds, oleds, sensors, servos, buzzers, shields, steppers, sds, sonars, pirs, dhts, serials, analog, scopes, inputs, encoders, inside, hops }));
+  for (const p of m.parts) if (partDefOf(p) && !['breadboard', 'board'].includes(partDefOf(p).kind)) g.append(partSvg(p, isSel(p.id), { board: boards?.[p.id] ?? null, levels, leds, lcds, oleds, sensors, servos, buzzers, shields, steppers, sds, sonars, pirs, dhts, serials, analog, scopes, inputs, encoders, inside, hops }));
   // (the selected wire's handles while editing, #4930, #4931: over the parts, an end on a pin)
   const hw = handles && !many && sel?.kind === 'wire' ? m.wires.find((w) => w.id === sel.id) : null;
   if (hw) g.append(handlesSvg(hw));
@@ -280,7 +280,7 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
       sv('path', { d: `M${cx - r * 0.55},${yb - P * 0.2}V${yt + r}a${r * 0.55},${r * 0.55} 0 0 1 ${r * 0.4},${-r * 0.45}`, class: 'circ-led-shine' }),
       sv('text', { x: cx, y: yt - P * 0.3, 'text-anchor': 'middle', class: 'circ-label', 'data-no-i18n': 'true' }, portName(p)));
   } else if (d.kind === 'board') drawBoard(g, p, d, board);
-  else if (d.kind === 'node') drawNodePart(g, p, d);   // (a Terminal, an MQTT broker, #6433)
+  else if (d.kind === 'node') drawNodePart(g, p, d, board);   // (a Terminal, an MQTT broker, #6433; a Terminal's text on the bench's run, #7785)
   else if (d.kind === 'shield') drawShield(g, p, d, { leds: leds?.[p.id], inputs: inputs?.[p.id], shield: shields?.[p.id] });   // (#6321)
   else if (d.kind === 'lcd') drawLcd(g, p, d, lcds?.[p.id]);   // (#5330)
   else if (d.kind === 'oled') drawOled(g, p, d, oleds?.[p.id]);   // (#5336)
