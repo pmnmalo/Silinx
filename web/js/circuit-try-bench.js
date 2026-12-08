@@ -41,7 +41,7 @@ export async function startBenchTry({ path, root, render, model, single = null }
   const s = single ? { file: path, system: await withOwnPins(single) } : shownSystem();
   if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return null; }
   const pj = S.project?.name;
-  const R = await (await import('./system-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes: single ? null : emulateNodesOf(S.project, s.system), as: 'Try it' });
+  const R = await (await import('./system-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes: single ? null : emulateNodesOf(S.project, s.system), as: 'Try it', reopen: false });
   if (!R || S.project?.name !== pj) return null;
   const { mountSystemEmulator } = await import('./system-emu-view.js');
   const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x) => R.prepare(x), models: () => R.models(),
