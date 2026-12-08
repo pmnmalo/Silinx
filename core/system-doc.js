@@ -224,6 +224,8 @@ function normalNode(n) {
     // (a device's own chip, #7189: its part, chip:<part>-<package>, a node with no board)
     if (!out.board && n.chip) out.chip = String(n.chip);
     if (n.variant != null) out.variant = String(n.variant);
+    // (its device's speed grade, #7892: a single device's on its part, format 5)
+    if (n.speed) out.speed = String(n.speed);
     // (its pins in its constraints file, #5581: `constraints` its path, else <id>/<module><ext>; a document's `pins`, one
     // of before or an edit's, kept until it is saved: core/system-constraints.js pinsToConstraints)
     if (n.constraints) out.constraints = String(n.constraints);
@@ -348,7 +350,7 @@ const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
  *  language: the Pico's MicroPython). Here, as the circuit's normal form keeps a part's node settings on the page's
  *  start-up (#6440). */
 const PART_KINDS = {
-  fpga: { props: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'vhdlStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
+  fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'vhdlStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
   mcu: { props: ['firmware', 'runtime', 'lang', 'modules', 'usb', 'interfaces'], board: true, mcu: true,
     interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
     lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },

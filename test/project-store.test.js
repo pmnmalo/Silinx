@@ -467,7 +467,7 @@ test('#483 normalizeProjectJson: the examples\' descriptions unchanged (but migr
     'silinx.json: constraints path outside the project dropped (["not","a","string"])',
   ]);
   assert.deepEqual(r.json, {
-    name: 'P', version: 4, profile: 'fpga', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: null, top: '', simTop: '',
+    name: 'P', version: 5, profile: 'fpga', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: null, top: '', simTop: '',
     files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }, { path: 'sim/tb.v', lang: 'verilog', role: 'sim' }, { path: 'docs/notes.txt', lang: 'text', role: 'design' }],
     constraints: null, excluded: ['src/old.vhd'], stimuli: {}, impl: { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' },
   });

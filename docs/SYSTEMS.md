@@ -841,7 +841,7 @@ System document and no System editor any more (#6678). What the System is made o
 - **the nodes are the bench's board and instrument parts** (#6433): an FPGA board, an Arduino Uno or Nano, the
   Explorer 16/32, a Raspberry Pi Pico, Pico W or Pico 2, an ESP32 DevKitC, a Zynq board, the Terminal and the MQTT broker. A
   part's **label is its node's id** (`uno`, `fpga`, `term`), and its folder's name; its node's settings (an FPGA's top
-  module, variant, constraints file (the first and the last not in its Properties since #7594), a Zynq's PS program, a microcontroller's firmware, language and runtime, a board's
+  module, variant, speed grade (`speed`, when not its device's first, #7892), constraints file (the first and the last not in its Properties since #7594), a Zynq's PS program, a microcontroller's firmware, language and runtime, a board's
   USB id) and its interfaces are the part's properties, edited in its Properties panel (`core/bench-node.js`, the MCP's
   `edit_circuit` `set` and `interface`);
 - **the links are the bench's cables** (#6328): a cable joins an interface of one part to one of the same kind on

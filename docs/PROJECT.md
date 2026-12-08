@@ -32,6 +32,15 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   silinx.json until its first save, a version of it kept first (`before-migrate`); a description written with no `top`
   (a pull, an import) leaves its part's. A circuit, a multi-device project and a processor board's keep them in
   silinx.json. Its VHDL standard is set on the part too (its Properties, `edit_circuit`'s `set`: `vhdlStandard` '2008').
+  **Format 5** (#7892, the bench the truth): its `board`, `device`, `ps` and `psClocks` are its part's too
+  (`core/device-settings.js` DEVICE_FIELDS): its board its part's type (a device's own chip: none), its device its board's
+  variant's or its chip's (`variant`, the chip's `<part>-<package>`), its speed grade the part's `speed` when it is not
+  the device's first, its Zynq PS's program and clocks its `ps` and `psClocks`. Read into the project when silinx.json
+  has them not; a write takes `ps` and `psClocks` onto the part, and the board and the device out of silinx.json only
+  when the part is them already (another board or device is its part's change first, `core/project-bench.js`
+  benchForTarget, which Design Properties and `set_design_properties` make after saving: till then silinx.json's, read
+  first). A project of format 4 has them moved as it opens (`core/project-open.js`), its description first, a version of
+  it kept as it was (`before-migrate`). The part gone from the bench, they are silinx.json's again (leftSettings).
   A drawing's model keeps its standard beside its language (#6820, `core/preferred-language.js` modelStandard): in
   VHDL-2008 its combinational processes (a state diagram's and an ASM chart's next state and outputs, a Petri net's
   outputs, a register map's read multiplexer) are `process (all)`; a change of standard makes the drawings' HDL again (a
@@ -181,8 +190,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   This project (its toolchain, programmer and cable), Installed tools and Supported devices. The MCP's
   `set_design_properties` `toolchain`, `set_process_properties` `programmer_tool` and `cable`, `toolchain_info`
   `project`.
-* `version`: 4 since #7426 (`core/doc-envelope.js`: 2 since #5907, 3 the device's folder, #7013, 4 the bench at the
-  project's root); an older description is read through its migrations (`core/project-migrations.js`: version 1's `kind`
+* `version`: 5 since #7892 (`core/doc-envelope.js`: 2 since #5907, 3 the device's folder, #7013, 4 the bench at the
+  project's root, #7426, 5 a single device's board, device and PS on its bench part); an older description is read through its migrations (`core/project-migrations.js`: version 1's `kind`
   as its `profile`; a project's files moved as it opens, `core/project-open.js`) and written in the newest
   on its next save, a version of the project (`before-migrate`) holding it as it was kept first. A newer one is said.
 * `kind` (version 1 only, never written since #5907): `"design"` for a design and simulation project (#3891, #4103),

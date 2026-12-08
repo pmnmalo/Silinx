@@ -28,3 +28,8 @@ export const projectV2toV3 = (pj) => ({ ...pj });
  *  its bench at the root (bench.circ.json), its src/ and sim/ the bench's, lib/ the Library, one folder per device; a
  *  description alone cannot move files: the project's opening does (core/project-open.js), by the version stored. */
 export const projectV3toV4 = (pj) => ({ ...pj });
+
+/** A description of version 4 as version 5 (#7892, the bench the truth): as it is. Format 5 keeps a single device's board,
+ *  device (its speed grade) and Zynq PS on its bench part too (core/device-settings.js DEVICE_FIELDS), which a description
+ *  alone cannot reach: the project's opening moves them (core/project-open.js), its version kept first. */
+export const projectV4toV5 = (pj) => ({ ...pj });

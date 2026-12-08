@@ -26,7 +26,7 @@ test('parseDescription: a byte order mark skipped; not JSON, the parser\'s error
   assert.deepEqual(raw('﻿{"a":1}'), { a: 1 });
   assert.deepEqual(raw('{"a":1}'), { a: 1 });
   assert.deepEqual(raw(' \n{"top":"x"}\n'), { top: 'x' });
-  assert.deepEqual(parseDescription('﻿{"version":2,"a":1}'), { version: 4, a: 1 });   // (2 to 4 as it is, #7191, #7426)
+  assert.deepEqual(parseDescription('﻿{"version":2,"a":1}'), { version: 5, a: 1 });   // (2 to 5 as it is, #7191, #7426, #7892)
   assert.throws(() => parseDescription('﻿﻿{}'), SyntaxError, 'one mark only: a second one is text');
   assert.throws(() => parseDescription('<<<<<<< HEAD\n{}'), SyntaxError);
   assert.throws(() => parseDescription(''), SyntaxError);

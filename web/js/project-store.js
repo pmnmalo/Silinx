@@ -114,6 +114,9 @@ export function normalizeProjectJson(saved, name) {
   // are read, never written over by a default)
   const onPart = (versionField(saved) ?? 0) >= 3;
   if (onPart && !('top' in saved)) delete json.top;
+  // (format 5, #7892: its board and device on that part too, kept absent the same way)
+  const onPartDevice = (versionField(saved) ?? 0) >= 5;
+  for (const k of ['board', 'device']) if (onPartDevice && !(k in saved)) delete json[k];
   const seen = new Set();
   json.files = [];
   for (const f of Array.isArray(saved.files) ? saved.files : []) {

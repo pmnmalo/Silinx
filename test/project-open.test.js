@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { openMigration } from '../core/project-open.js';
-import { benchFromProject } from '../core/device-settings.js';
+import { benchFromProject, projectFromBench } from '../core/device-settings.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH } from '../core/system-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { asSystemProject } from '../core/project-kind.js';
@@ -146,13 +146,20 @@ test('#7426 a project of format 3: its bench, bench/bench.circ.json, moved to it
   assert.ok(!Object.keys(one.files).some((f) => /^(src|sim|constraints)\//.test(f)), Object.keys(one.files).join(', '));
 });
 
-test('#7426 a project of format 4 with one device: its root src/ the bench\'s, nothing moved', async () => {
+test('#7426 #7892 a project of format 4 with one device: its root src/ the bench\'s, nothing moved; its board and device onto its bench\'s part (format 5), its description first; of format 5, nothing done', async () => {
   const { json, texts } = await withBench('traffic-fpga', BENCH_PATH);
-  const run = memIo('F', { ...json, version: 4 }, texts, { version: 4 });
-  assert.equal(await openMigration(run.io), null);
-  assert.deepEqual(run.log, []);
+  const run = memIo('F', { ...json, version: 4 }, texts, { version: 4, older: true });
+  assert.deepEqual(await openMigration(run.io), { migrated: [], removed: [], refused: null, moved: `Project "F": its device's settings (board, device) on its bench's part, ${BENCH_PATH}, its version before kept.` });
+  // (its description first: the store's write keeps its version as it was; its part then: its settings, no speed grade of its own)
+  assert.deepEqual(run.log, ['silinx.json', `write ${BENCH_PATH}`]);
+  assert.deepEqual([('board' in run.io.saved), ('device' in run.io.saved)], [false, false]);
+  assert.deepEqual(projectFromBench(run.io.saved, run.files[BENCH_PATH]).device, json.device);
   assert.deepEqual(Object.keys(run.files).sort(), Object.keys(texts).sort());
   assert.ok(Object.keys(run.files).some((f) => f.startsWith('src/')));
+  // (of format 5: nothing to do)
+  const five = memIo('F', { ...json, version: 5 }, texts, { version: 5 });
+  assert.equal(await openMigration(five.io), null);
+  assert.deepEqual(five.log, []);
 });
 
 let tmp, P;

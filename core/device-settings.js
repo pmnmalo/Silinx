@@ -12,11 +12,30 @@
 // the browser edition's store (web/js/project-store.js) call it with their bench's text.
 import { partNodeKind, mcuBoard } from './system-doc.js';
 import { isSystemProject, isDesignOnly } from './project-kind.js';
-import { benchDevices } from './bench-shape.js';
+import { benchDevices, chipDevice } from './bench-shape.js';
+import { resolveBoard } from './devices.js';
 import { partDefOf } from './circuit-parts.js';
 
 /** silinx.json's fields a single device's part holds (#7191), and the part's name of each. */
 export const DEVICE_SETTINGS = Object.freeze({ top: 'module', constraints: 'constraints', preferredLanguage: 'lang', vhdlStandard: 'vhdlStandard' });
+
+/** silinx.json's device fields a single device's part holds too (#7892, format 5): its board (its part's type's; a chip's
+ *  none), its device (its board's variant's, or its chip's, its speed grade the part's `speed` when it is not the
+ *  device's first), its Zynq PS's program and clocks (`ps`, `psClocks`, as a System's FPGA node's). */
+export const DEVICE_FIELDS = Object.freeze(['board', 'device', 'ps', 'psClocks']);
+
+// the board and the device a settings part is: { board, device ({ family, part, package, speed }), speed (the device's
+// first, its default) }, or null (a board or a chip the database has not)
+function partDevice(p) {
+  const d = partDefOf(p), board = d?.kind === 'board' ? d.board ?? null : null;
+  let dev = null;
+  if (board) { try { dev = resolveBoard(board, { variant: p.variant })?.device ?? null; } catch { dev = null; } }
+  else dev = chipDevice(p.type);
+  if (!dev?.part) return null;
+  return { board, device: { family: dev.family, part: dev.part, package: dev.package, speed: p.speed ?? dev.speed }, speed: dev.speed };
+}
+// whether a description's device is the part's (its part and package: its speed grade the part's to hold)
+const samePart = (a, b) => !!a && !!b && String(a.part).toLowerCase() === b.part && String(a.package).toLowerCase() === b.package;
 
 const read = (text) => { try { const m = JSON.parse(String(text ?? '')); return m && typeof m === 'object' && Array.isArray(m.parts) ? m : null; } catch { return null; } };
 
@@ -40,11 +59,17 @@ const ownsDevice = (pj) => !isDesignOnly(pj) && !isSystemProject(pj) && !mcuBoar
 
 export function projectFromBench(pj, benchText) {
   if (!pj || typeof pj !== 'object' || !ownsDevice(pj)) return pj;
-  const missing = Object.keys(DEVICE_SETTINGS).filter((k) => !(k in pj));
-  if (!missing.length) return pj;
+  const missing = Object.keys(DEVICE_SETTINGS).filter((k) => !(k in pj)), fields = DEVICE_FIELDS.filter((k) => !(k in pj));
+  if (!missing.length && !fields.length) return pj;
   const part = settingsPart(read(benchText));
   if (!part) return pj;
   const out = { ...pj };
+  // (its board and device, its PS's: format 5's, #7892, read from its part)
+  const pd = fields.length ? partDevice(part) : null;
+  for (const k of fields) {
+    if (k === 'board' || k === 'device') { if (pd) out[k] = pd[k]; }
+    else if (part[k] != null) out[k] = k === 'psClocks' ? { ...part[k] } : part[k];
+  }
   for (const k of missing) {
     const v = part[DEVICE_SETTINGS[k]];
     if (k === 'top') out.top = v ?? '';
@@ -67,8 +92,15 @@ export function benchFromProject(pj, benchText) {
   if (!part) return null;
   const json = { ...pj };
   for (const k of Object.keys(DEVICE_SETTINGS)) delete json[k];
-  if (!('top' in pj)) return { json, bench: null };
-  const set = { module: pj.top || '', constraints: pj.constraints || null, lang: pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl', vhdlStandard: String(pj.vhdlStandard ?? '') === '2008' ? '2008' : null };
+  // (its board and device, format 5, #7892: out of silinx.json only when its part is them already: a board or a device
+  // changed is its part's change first, core/project-bench.js benchForTarget; till then silinx.json's, read first)
+  const pd = partDevice(part), set = {};
+  if (pd && 'board' in pj && (pj.board ?? null) === pd.board) delete json.board;
+  if (pd && 'device' in pj && samePart(pj.device, pd.device)) { delete json.device; set.speed = pj.device.speed && pj.device.speed !== pd.speed ? String(pj.device.speed) : null; }
+  for (const k of ['ps', 'psClocks']) if (k in pj) { delete json[k]; set[k] = pj[k] ?? null; }
+  if (!('top' in pj)) {
+    if (!Object.keys(set).length) return { json, bench: null };
+  } else Object.assign(set, { module: pj.top || '', constraints: pj.constraints || null, lang: pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl', vhdlStandard: String(pj.vhdlStandard ?? '') === '2008' ? '2008' : null });
   const next = { ...part };
   for (const [k, v] of Object.entries(set)) { if (v == null) delete next[k]; else next[k] = v; }
   if (JSON.stringify(next) === JSON.stringify(part)) return { json, bench: null };
@@ -81,7 +113,7 @@ export function benchFromProject(pj, benchText) {
  *  change of the top is one of its description's. */
 export function benchSettingsKey(benchText) {
   const part = settingsPart(read(benchText));
-  return part ? JSON.stringify(Object.values(DEVICE_SETTINGS).map((k) => part[k] ?? null)) : '';
+  return part ? JSON.stringify([...Object.values(DEVICE_SETTINGS), 'type', 'variant', 'speed', 'ps', 'psClocks'].map((k) => part[k] ?? null)) : '';
 }
 
 /** The project `pj` without the settings the description `given` leaves to its bench's part (format 3: not in it), so
@@ -89,7 +121,7 @@ export function benchSettingsKey(benchText) {
  *  `pj`'s (a new project's empty top). */
 export function withoutDeviceSettings(pj, given) {
   const out = { ...pj };
-  for (const k of Object.keys(DEVICE_SETTINGS)) if (given && typeof given === 'object' && !(k in given)) delete out[k];
+  for (const k of [...Object.keys(DEVICE_SETTINGS), ...DEVICE_FIELDS]) if (given && typeof given === 'object' && !(k in given)) delete out[k];
   return out;
 }
 
@@ -98,5 +130,5 @@ export function withoutDeviceSettings(pj, given) {
  *  (its top, constraints, language, standard: those it has), else null (still on a part, or none was). */
 export function leftSettings(oldBench, newBench, pj) {
   if (!pj || !ownsDevice(pj) || !settingsPart(read(oldBench)) || settingsPart(read(newBench))) return null;
-  return Object.fromEntries(Object.keys(DEVICE_SETTINGS).filter((k) => pj[k] !== undefined).map((k) => [k, pj[k]]));
+  return Object.fromEntries([...Object.keys(DEVICE_SETTINGS), ...DEVICE_FIELDS].filter((k) => pj[k] !== undefined).map((k) => [k, pj[k]]));
 }

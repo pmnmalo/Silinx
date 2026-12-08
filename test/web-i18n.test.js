@@ -250,6 +250,7 @@ test('#5223 the simulation\'s application lines: the wave configuration\'s (as S
 test('#5254 the project\'s lines: opened, New Source, the HDL made, Remove, Undo / Redo, Rename, Export, Import, the wizards\'', () => {
   assert.deepEqual([
     'Project "UsabLife" opened (xc3s250e-4-cp132).', 'Project "d" opened (a design and simulation project, no FPGA).',
+    'Project "P": its device\'s settings (board, device) on its bench\'s part, bench.circ.json, its version before kept.',
     "Created Module (HDL) (VHDL) 'src/alu.vhd'.", "Created Schematic 'src/sheet.sch.json'.", "Created Memory Initialization File (.mem) 'src/rom.mem'.",
     "Created Test Bench (Verilog) 'sim/tb_alu.v'.", "Created Clock Manager (DCM / PLL) 'src/c.vhd'.",
     'src/sheet.vhd generated from src/sheet.sch.json (every source has its HDL)',
@@ -274,6 +275,7 @@ test('#5254 the project\'s lines: opened, New Source, the HDL made, Remove, Undo
     "Save as Test Bench: created sim/tb_m.vhd from the stimuli of 'm' (8 cycle(s)); run Simulate Behavioral Model on tb_m to check the design.",
   ].map(t), [
     'Projeto "UsabLife" aberto (xc3s250e-4-cp132).', 'Projeto "d" aberto (um projeto de desenho e simulação, sem FPGA).',
+    'Projeto "P": as definições do seu dispositivo (board, device) na sua peça da bancada, bench.circ.json, guardada antes a sua versão.',
     "Nova fonte criada: Módulo (HDL) (VHDL) 'src/alu.vhd'.", "Nova fonte criada: Esquemático 'src/sheet.sch.json'.", "Nova fonte criada: Ficheiro de Inicialização de Memória (.mem) 'src/rom.mem'.",
     "Nova fonte criada: Bancada de Teste (Verilog) 'sim/tb_alu.v'.", "Nova fonte criada: Gestor de Relógio (DCM / PLL) 'src/c.vhd'.",
     'src/sheet.vhd gerado a partir de src/sheet.sch.json (todas as fontes têm o seu HDL)',
