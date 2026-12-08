@@ -1,0 +1,78 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The Cable tool on a board with no interface (#7790, core/bench-node.js): the interfaces its board takes (interfaceAdds,
+// its Properties' + buttons; cableAdds, those editInterface takes, of the cable's kind), one added for the cable as its
+// Properties add it (addCableInterface: its line, its refusals listing the kinds), the System seeing it before the bench is
+// saved (core/circuit-cables.js withBenchInterfaces), then the cable added on it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { interfaceAdds, cableAdds, addCableInterface, addKey, noCableInterface, editInterface } from '../core/bench-node.js';
+import { withBenchInterfaces, addCable } from '../core/circuit-cables.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { benchSystem, isNodePart } from '../core/system-doc.js';
+import { partDef, partDefOf } from '../core/circuit-parts.js';
+
+const isBoard = (t) => isNodePart(partDef(t));
+const bench = () => normalizeCircuit({ name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', label: 'fpga' }, { id: 'U1', type: 'arduino-uno', label: 'uno', x: 40 },
+  { id: 'P1', type: 'pico', label: 'pico', x: 80 }, { id: 'Z1', type: 'fpga-zybo-z7', label: 'zybo', x: 120 }, { id: 'E1', type: 'esp32-devkitc', label: 'esp', x: 160 },
+  { id: 'W1', type: 'pico-w', label: 'picow', x: 200 }, { id: 'T1', type: 'terminal', label: 'term', x: 240 }, { id: 'D1', type: 'led', x: 280 }], wires: [] });
+const keys = (list) => list.map(addKey);
+const part = (m, id) => m.parts.find((p) => p.id === id);
+
+test('the interfaces each board takes: an FPGA\'s four (a Zynq\'s PS UART too), a microcontroller\'s GPIO, MQTT and buses; none but a board\'s', () => {
+  const m = bench(), adds = (id) => keys(interfaceAdds(part(m, id), partDefOf(part(m, id))));
+  assert.deepEqual(adds('F1'), ['uart', 'gpio', 'spi', 'i2c']);
+  assert.deepEqual(adds('Z1'), ['uart', 'gpio', 'spi', 'i2c', 'ps_uart']);
+  assert.deepEqual(adds('U1'), ['gpio', 'spi', 'i2c']);
+  assert.deepEqual(adds('E1'), ['gpio', 'spi', 'i2c']);
+  // (a Pico's buses not here; a Pico W's MQTT its own already)
+  assert.deepEqual(adds('P1'), ['gpio']);
+  assert.deepEqual(adds('W1'), ['gpio']);
+  assert.deepEqual([adds('T1'), adds('D1')], [[], []]);
+  // (a Zynq's PS UART added: no second)
+  const z = editInterface(m, 'Z1', { add: { kind: 'uart', ps: true } }).model;
+  assert.deepEqual(keys(interfaceAdds(part(z, 'Z1'), partDefOf(part(z, 'Z1')))), ['uart', 'gpio', 'spi', 'i2c']);
+});
+
+test('a cable\'s kinds: those editInterface takes, of the other end\'s kind; an Uno\'s buses all added: none', () => {
+  const m = bench();
+  assert.deepEqual(keys(cableAdds(m, 'F1')), ['uart', 'gpio', 'spi', 'i2c']);
+  assert.deepEqual(keys(cableAdds(m, 'f1', { kind: 'uart' })), ['uart']);
+  assert.deepEqual(keys(cableAdds(m, 'Z1', { kind: 'uart' })), ['uart', 'ps_uart']);
+  assert.deepEqual(keys(cableAdds(m, 'F1', { kind: 'mqtt' })), []);
+  assert.deepEqual(keys(cableAdds(m, 'P1', { kind: 'spi' })), []);
+  // (an Uno's one SPI bus and one I²C bus, added: no second)
+  const u = editInterface(editInterface(m, 'U1', { add: { kind: 'spi' } }).model, 'U1', { add: { kind: 'i2c' } }).model;
+  assert.deepEqual(keys(cableAdds(u, 'U1')), ['gpio']);
+  assert.deepEqual([cableAdds(m, 'T1'), cableAdds(m, 'D1'), cableAdds(m, 'X9')], [[], [], []]);
+});
+
+test('an interface added for the cable, as its Properties add it: on the part, its line; the System sees it unsaved; the cable on it', () => {
+  const m = bench(), r = addCableInterface(m, 'F1', 'uart', { kind: 'uart' });
+  assert.equal(r.end, 'fpga.uart1');
+  assert.equal(r.line, 'fpga.uart1: a UART interface added to fpga, for the cable');
+  assert.deepEqual(r.model, editInterface(m, 'F1', { add: { kind: 'uart' } }).model);
+  assert.deepEqual(part(r.model, 'F1').interfaces, [{ name: 'uart1', kind: 'uart', baud: 9600, frame: '8N1' }]);
+  // (the System of the bench as saved, its FPGA with none: its bench's interfaces over it)
+  const saved = benchSystem(m, { defOf: partDef }), now = withBenchInterfaces(saved, r.model, { defOf: partDef });
+  assert.deepEqual(now.nodes.find((n) => n.id === 'fpga').interfaces, [{ name: 'uart1', kind: 'uart', baud: 9600, frame: '8N1' }]);
+  assert.deepEqual(now.nodes.find((n) => n.id === 'uno'), saved.nodes.find((n) => n.id === 'uno'));
+  assert.equal(withBenchInterfaces(saved, m, { defOf: partDef }), saved);
+  assert.equal(addCable(r.model, saved, { a: 'uno.Serial', b: 'fpga.uart1' }, { isBoard }).error, 'fpga: no interface \'uart1\'');
+  assert.deepEqual(addCable(r.model, now, { a: 'uno.Serial', b: 'fpga.uart1' }, { isBoard }).model.cables, [{ id: 'c1', a: 'uno.Serial', b: 'fpga.uart1' }]);
+  // (the others' lines: an SPI, an I²C, GPIO, a Zynq's PS UART)
+  assert.equal(addCableInterface(m, 'F1', 'spi').line, 'fpga.spi1: an SPI interface added to fpga, for the cable');
+  assert.equal(addCableInterface(m, 'F1', 'I2C').line, 'fpga.i2c1: an I²C interface added to fpga, for the cable');
+  assert.equal(addCableInterface(m, 'U1', 'gpio').line, 'uno.gpio1: a GPIO interface added to uno, for the cable');
+  assert.equal(addCableInterface(m, 'Z1', 'ps_uart', { kind: 'uart' }).line, 'zybo.PS_UART1: its PS UART added to zybo, for the cable');
+});
+
+test('refused: a kind its board does not take (those it takes listed), none of the cable\'s kind, no kind, no part', () => {
+  const m = bench();
+  assert.deepEqual(addCableInterface(m, 'F1', null), { error: 'fpga has no interface to join: add one of the kinds its board takes (uart, gpio, spi, i2c)' });
+  assert.deepEqual(addCableInterface(m, 'F1', 'mqtt'), { error: 'fpga has no interface to join: add one of the kinds its board takes (uart, gpio, spi, i2c), not \'mqtt\'' });
+  assert.deepEqual(addCableInterface(m, 'Z1', 'spi', { kind: 'uart' }), { error: 'zybo has no interface to join: add one of the kinds its board takes for this cable (uart, ps_uart), not \'spi\'' });
+  assert.deepEqual(addCableInterface(m, 'F1', 'mqtt', { kind: 'mqtt' }), { error: 'fpga has no interface to join, and its board takes no MQTT interface a cable could join' });
+  assert.deepEqual(addCableInterface(m, 'T1', 'uart'), { error: 'term has no interface to join, and its board takes no interface a cable could join' });
+  assert.deepEqual(addCableInterface(m, 'X9', 'uart'), { error: 'no part X9 in the circuit' });
+  assert.equal(noCableInterface('pico', 'i2c'), 'pico has no interface to join, and its board takes no I²C interface a cable could join');
+});

@@ -164,7 +164,13 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): no interface '([^']+)'$/, "$1: nenhuma interface '$2'"],
   [/^Cable: from (\S+); now click the other board$/, 'Cabo: de $1; agora clique na outra placa'],
   [/^(\S+) is no board of the bench: a cable joins two boards' interfaces$/, '$1 não é uma placa da bancada: um cabo liga as interfaces de duas placas'],
-  [/^(\S+) has no interface to join: add one in its Properties$/, '$1 não tem nenhuma interface para ligar: acrescente uma nas suas Propriedades'],
+  // (the Cable tool on a board with no interface, #7790: one of those its board takes added, core/bench-node.js)
+  [/^(\S+): a (UART|GPIO) interface added to (\S+), for the cable$/, '$1: uma interface $2 acrescentada a $3, para o cabo'],
+  [/^(\S+): an (SPI|I²C|MQTT) interface added to (\S+), for the cable$/, '$1: uma interface $2 acrescentada a $3, para o cabo'],
+  [/^(\S+): its PS UART added to (\S+), for the cable$/, '$1: a sua UART do PS acrescentada a $2, para o cabo'],
+  [/^(\S+) has no interface to join, and its board takes no interface a cable could join$/, '$1 não tem nenhuma interface para ligar, e a sua placa não aceita nenhuma interface que um cabo possa ligar'],
+  [/^(\S+) has no interface to join, and its board takes no (UART|GPIO|SPI|I²C|MQTT|PS UART) interface a cable could join$/, '$1 não tem nenhuma interface para ligar, e a sua placa não aceita nenhuma interface $2 que um cabo possa ligar'],
+  [/^(\S+) has no interface to join: add one of the kinds its board takes( for this cable)? \(([^)]*)\)(?:, not '([^']*)')?$/, (_, n, c, k, x) => `${n} não tem nenhuma interface para ligar: acrescente uma, de um dos tipos que a sua placa aceita${c ? ' para este cabo' : ''} (${k})${x ? `, não '${x}'` : ''}`],
   // (Program All / Program Node's board picked by hand, #5489: web/js/system-program-ui.js)
   [/^The board to program the node (\w+) on:$/, 'A placa onde programar o nó $1:'],
   [/^How to program the node (\w+) from this browser:$/, 'Como programar o nó $1 a partir deste navegador:'],

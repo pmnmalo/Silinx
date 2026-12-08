@@ -161,6 +161,29 @@ const G = () => import('../core/circuit-group.js');
 // (an operation's item, or its items, #7518)
 const named = (op) => (Array.isArray(op.ids) ? op.ids.join(', ') : op.id);
 
+// a cable's ends (#7790): an end that names a board's node alone, the board with no interface, given one of the kind
+// `op.add` (core/bench-node.js addCableInterface: the Cable tool's menu's, of the other end's kind); { model, sys (its
+// interfaces the bench's), a, b, lines } or { error }
+async function cableInterfaces(m, sys, op, { isBoard, path, CC }) {
+  const { addCableInterface } = await import('../core/bench-node.js');
+  const { partDef } = await import('../core/circuit-parts.js');
+  const lc = (s) => String(s ?? '').toLowerCase(), lines = [], ends = { a: op.a, b: op.b };
+  const now = (model) => CC.withBenchInterfaces(sys, model, { path, defOf: partDef });
+  const kindOf = (s, e) => { const [node, iface] = String(e ?? '').split('.'); return s.nodes.find((n) => lc(n.id) === lc(node))?.interfaces?.find((f) => f.name === iface)?.kind ?? null; };
+  let model = m, s = now(m);
+  for (const [k, other] of [['a', 'b'], ['b', 'a']]) {
+    const e = String(op[k] ?? ''), n = !e.includes('.') && s.nodes.find((x) => lc(x.id) === lc(e));
+    const part = n && !n.interfaces?.length && model.parts.find((p) => isBoard(p.type) && lc(p.label || p.id) === lc(n.id));
+    if (!part) continue;   // (addCable's refusal says why)
+    // (its kind a name, uart, or as the interface op's add, { kind: 'uart', ps })
+    const key = op.add && typeof op.add === 'object' ? (op.add.ps ? 'ps_uart' : op.add.kind) : op.add ?? null;
+    const r = addCableInterface(model, part.id, key, { path, kind: kindOf(s, ends[other]) });
+    if (r.error) return r;
+    model = r.model; s = now(model); ends[k] = r.end; lines.push(r.line);
+  }
+  return { model, sys: s, ...ends, lines };
+}
+
 /** One operation applied: { model, line } or { error }. `sys`: the project's System (a cable's, #6328), or null. */
 async function apply(E, m, op, sys = null) {
   switch (op?.op) {
@@ -168,8 +191,12 @@ async function apply(E, m, op, sys = null) {
     case 'cable': {
       if (!sys) return { error: 'a cable joins two boards of a multi-device project\'s bench: this project has no System' };
       const { partDef } = await import('../core/circuit-parts.js');
-      const r = (await import('../core/circuit-cables.js')).addCable(m, sys, op, { isBoard: (t) => isNodePart(partDef(t)) });
-      return r.error ? r : { model: (await import('../core/circuit.js')).normalizeCircuit(r.model), line: `${r.id}: ${r.model.cables?.some((c) => c.id === r.id) ? 'a cable' : 'an MQTT link'} from ${op.a} to ${op.b}` };
+      const isBoard = (t) => isNodePart(partDef(t)), CC = await import('../core/circuit-cables.js');
+      // (an end naming a board with no interface alone, #7790: one of the kind `add` added to it, as the Cable tool's menu)
+      const ends = await cableInterfaces(m, sys, op, { isBoard, path: op.path, CC });
+      if (ends.error) return ends;
+      const r = CC.addCable(ends.model, ends.sys, { ...op, a: ends.a, b: ends.b }, { isBoard });
+      return r.error ? r : { model: (await import('../core/circuit.js')).normalizeCircuit(r.model), line: [...ends.lines, `${r.id}: ${r.model.cables?.some((c) => c.id === r.id) ? 'a cable' : 'an MQTT link'} from ${ends.a} to ${ends.b}`].join('\n') };
     }
     case 'add': { const r = E.addPart(m, { ...op, props: await addedLanguage(op.type) }); return r.error ? r : { model: r.model, line: `${r.id} (${op.type}) added` }; }
     // (the editor's Templates, #7056: a breadboard and its supply, switches and LEDs, an assembly of ICs, below the rest)
@@ -300,10 +327,10 @@ export const CIRCUIT_TOOLS = [
   },
   {
     name: 'edit_circuit', title: 'Edit a digital circuit',
-    description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none done): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wires follow unless keep); copy { id, by }; delete { id } (wires stay); wires { style: direct|orthogonal|curved }; wire { from, to, via, color, id }; cable { a, b, id } (node.interface ends); reconnect { id, end, at }; reshape { id, via | bend }; set { id, label, color, on, hz, hold, retrigger, temp, circuit_parts\' values, sense, choices, settings (ohms "4k7"), a board\'s settings: firmware, module, lang (\'\' its default)… }; interface (see op). Written, its HDL remade, checked.',
+    description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none done): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wires follow unless keep); copy { id, by }; delete { id } (wires stay); wires { style: direct|orthogonal|curved }; wire { from, to, via, color, id }; cable { a, b, id, add } (node.interface ends); reconnect { id, end, at }; reshape { id, via | bend }; set { id, label, color, on, hz, hold, retrigger, temp, circuit_parts\' values, sense, choices, settings (ohms "4k7"), a board\'s settings: firmware, module, lang (\'\' its default)… }; interface (see op). Written, its HDL remade, checked.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The circuit: a .circ.json file of the project.'),
-      operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS, description: 'interface { id, add: { kind, name… } | change: name, fields | remove: name }: a board\'s interface added, changed or removed, as its Properties do; template { template, params }: Templates…, new_source\'s circuit templates, below the rest.' }, at: POINT, from: POINT, to: POINT, bend: { type: 'array', items: { type: 'integer' }, description: 'reshape a bench\'s cable: its route\'s middle moved by [dx, dy] grid steps from its own ([0, 0]: its own)' }, ids: { type: 'array', items: { type: 'string' }, description: 'move, rotate, copy, delete: several items together (a selection) for id; move\'s by [dx, dy] for at; turned about the first part\'s pin 1' }, spiHz: { type: ['number', 'null'], description: 'set with no id: a System bench\'s SPI clock, Hz (null: 3.125 MHz)' } } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
+      operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS, description: 'interface { id, add: { kind, name… } | change: name, fields | remove: name }: a board\'s interface added, changed or removed, as its Properties do; template { template, params }: Templates…, new_source\'s circuit templates, below the rest.' }, at: POINT, from: POINT, to: POINT, bend: { type: 'array', items: { type: 'integer' }, description: 'reshape a bench\'s cable: its route\'s middle moved by [dx, dy] grid steps from its own ([0, 0]: its own)' }, ids: { type: 'array', items: { type: 'string' }, description: 'move, rotate, copy, delete: several items together (a selection) for id; move\'s by [dx, dy] for at; turned about the first part\'s pin 1' }, add: { type: ['string', 'object'], description: 'cable: an end a board with no interface, named by its node alone: the kind to give it (uart, gpio, spi, i2c, mqtt, ps_uart), as the Cable tool\'s menu; interface: { kind, name… }' }, spiHz: { type: ['number', 'null'], description: 'set with no id: a System bench\'s SPI clock, Hz (null: 3.125 MHz)' } } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
       delete_folders: { type: 'boolean', description: 'A bench-only System\'s board deleted: its node\'s folder to the trash (else kept).' },
     }, required: ['project', 'path', 'operations'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
@@ -396,7 +423,7 @@ export const CIRCUIT_TOOLS = [
         // (a device's language changed, #7192: its node's sources written by hand checked; its drawings made again once written)
         const relang = op?.op === 'set' && (op.lang !== undefined || op.vhdlStandard !== undefined) ? await nodeSourcesOf(name, m, op.id) : null;
         if (relang) relanguaged.add(op.id);
-        const r = await apply(E, m, ['set', 'interface'].includes(op?.op) ? { ...op, path: rel, ...(relang ? { sources: relang } : {}) } : op, sys);
+        const r = await apply(E, m, ['set', 'interface', 'cable'].includes(op?.op) ? { ...op, path: rel, ...(relang ? { sources: relang } : {}) } : op, sys);
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);
         m = r.model;
         lines.push(r.line);

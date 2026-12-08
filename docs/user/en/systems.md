@@ -67,7 +67,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   Its top module is set by Set as Top Module in the Design pane, its constraints by I/O Pin Planning, and its modules are
   its folder's and the Library's (#7594).
 - **Cables join the boards.** The **Cable** tool: click a board, choose one of its interfaces in the menu, then click
-  another board: the cable joins it to that board's interface of the same kind (Esc cancels). A cable is drawn as a
+  another board: the cable joins it to that board's interface of the same kind (Esc cancels). A board with no
+  interface yet (an FPGA before you add one) shows the kinds it can take instead (**+ UART**, **+ GPIO**…): the one you
+  choose is added to it, as its Properties would (Undo takes it off), and the cable goes on from it. A cable is drawn as a
   bundle of wires between the two boards, labelled with its kind and settings (`serial · UART · 9600 8N1`). Selected,
   every wire of it is highlighted; drag it to move its route out of the way (Undo puts it back): the route is kept with
   the bench and follows the boards when they move.

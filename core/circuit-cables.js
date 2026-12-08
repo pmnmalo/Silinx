@@ -8,7 +8,7 @@
 // analyzeSystem: TX crossed with RX, an FPGA's port on its package pin), each from one board part's pin to the other's.
 // The bench is the one source of truth: its cables are the System's links (benchLinks), nothing kept in step elsewhere.
 // Isomorphic module.
-import { linkEnd, mcuBoard, NODE_PROPS } from './system-doc.js';
+import { linkEnd, mcuBoard, NODE_PROPS, benchSystem, BENCH_PATH } from './system-doc.js';
 import { isName } from './ident.js';
 import { cableBend, MAX_BEND } from './circuit.js';
 const lc = (s) => String(s ?? '').toLowerCase();
@@ -48,6 +48,16 @@ export function cableRefusal(sys, m, { a, b }, { isBoard, except = null } = {}) 
   const used = (e) => (m.cables ?? []).find((c) => c.id !== except && [c.a, c.b].includes(e))?.id ?? (sys.links ?? []).find((l) => l.id !== except && [l.a, l.b].includes(e))?.id;
   for (const { e, n } of ends) { const u = !(mqtt && hub(n)) && used(e); if (u) return `${e} is on ${u} already: an interface joins one cable or link`; }
   return null;
+}
+
+/** The System `sys` with its nodes' interfaces those their board parts on the bench `m` (at `path`) carry (#7790: an
+ *  interface added in a part's Properties or by the Cable tool, the bench not saved yet), each node's own else. `defOf`: a
+ *  part's definition. */
+export function withBenchInterfaces(sys, m, { path = BENCH_PATH, defOf }) {
+  const carried = (m?.parts ?? []).filter((p) => Array.isArray(p.interfaces));
+  if (!sys?.nodes || !carried.length) return sys;
+  const mine = benchSystem({ parts: carried }, { path, defOf }).nodes;
+  return { ...sys, nodes: sys.nodes.map((n) => { const x = mine.find((q) => lc(q.id) === lc(n.id)); return x ? { ...n, interfaces: x.interfaces } : n; }) };
 }
 
 /** The bench `m` with a cable added ({ a, b, id }: its id, cN by default): { model, id } or { error }. Two MQTT interfaces
