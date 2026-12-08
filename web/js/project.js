@@ -124,6 +124,8 @@ async function openProjectNow(name, { startup = false } = {}) {
   // (the browser edition: a project kept only in the browser's storage and not backed up for days, said once, #4971)
   if (api.standalone) import('./backup-reminder.js').then(m => m.remindBackup(name)).catch(() => {});
   warnReservedNames();
+  // (a file its device does not take: said, left as it is, #7863)
+  await (await import('./source-guard-ui.js')).warnMisplaced().catch(() => {});
   // (a multi-device project whose System cannot be read, said: one made before its nodes were folders, #5488, or damaged)
   const sysError = (await import('./design-system.js')).systemProblem();
   if (sysError) logError(sysError);

@@ -90,7 +90,10 @@ export async function renameDialog(file, mod = null) {
   }
   if (!r) return;
   // (one typed outside its device's folder in it, where the file goes, #7409)
-  await renameSource(file, renamedPath(S.project, file, fIn.value), modName, mIn ? mIn.value.trim() : null);
+  const to = renamedPath(S.project, file, fIn.value);
+  // (a kind its new place does not take: its end changed, or another device's folder, #7863)
+  if (to !== file && await (await import('./source-guard-ui.js')).refusedRename('Rename', file, to)) return;
+  await renameSource(file, to, modName, mIn ? mIn.value.trim() : null);
 }
 
 // close the editors of the files that move or change: their places, to open them again there (#5250): the tabs' order

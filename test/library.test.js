@@ -23,7 +23,7 @@ test('#7428 a Library module\'s place: lib/, a test bench lib/sim/, in a design\
     { node: 'lib', location: 'lib', lang: 'verilog', kind: 'library', device: null });
   assert.equal(devicePlace({ nodes: [LIBRARY_NODE] }, { id: 'lib', dir: 'sim' }).location, 'lib/sim');
   assert.equal(deviceKind(LIBRARY_NODE), 'library');
-  assert.deepEqual(DEVICE_SOURCES.library, ['boolean', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package']);
+  assert.deepEqual(DEVICE_SOURCES.library, ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package']);   // (its circuits the benches' sub-circuits, #7716, #7863)
   assert.deepEqual(deviceViews('library'), { gates: true, hdl: true });
   // (a Library module's test bench lib/sim/, whatever the project; another's as before)
   const pj = { files: [{ path: 'basys2/src/top.vhd' }] };

@@ -22,6 +22,7 @@ import { setNodeProps } from './bench-node.js';
 import { moveToLibrary, makeLocalCopy } from './library-moves.js';
 import { BENCH, LIBRARY, placeOfFile, placeText, devicesOf } from './module-places.js';
 import { nodeLangs } from './system-layout.js';
+import { storeRefusal } from './source-guard.js';
 
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 const base = (p) => String(p).split('/').pop();
@@ -107,6 +108,9 @@ export async function moveModule(P, name, module, to, { keep = null } = {}) {
   if (keep && !['copy', 'library'].includes(keep)) throw fail(`keep: copy or library, not '${keep}'`);
   // (a microcontroller takes a drawing alone, its code made in its language: Implement in's rule)
   if (dev && !hdlDevice(dev) && !drawing) throw fail(`${mod} is a hand-written HDL module: it goes in an FPGA, not in ${to} (a microcontroller takes a drawing, its code made in its language)`);
+  // (the kinds of source the place takes, core/source-guard.js: a schematic into a PIC24 refused, #7863)
+  const why = await storeRefusal(P, name, `${to === LIBRARY ? 'lib' : dirsOf(to, tree, dev).dir}/${base(drawing || hdl)}`);
+  if (why) throw fail(why);
   const code = await codeOf(P, name, drawing);
   if (to === LIBRARY) return { ...(await moveToLibrary(P, name, mod)), to };
   const own = [drawing, hdl, ...tbs].filter(Boolean);

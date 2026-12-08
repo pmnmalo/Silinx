@@ -151,6 +151,9 @@ export const SOURCE_TOOLS = [
       if (/^build(\/|$)/i.test(file)) throw toolError(`'${file}' is written by Silinx itself`);
       if (!(await P.fileTree(name)).includes(file)) throw toolError(`no file '${file}' in the project folder of '${name}'`);
       const pj0 = await P.readProject(name);
+      // (a kind its place does not take, #7863)
+      const why = await (await import('../core/source-guard.js')).storeRefusal(P, name, file);
+      if (why) throw toolError(why);
       if (!addsToProject(pj0, file)) return { text: `${file} is in the project already.`, data: { project: name, added: false } };
       // (a drawing: its HDL file with it, as Remove from Project took them both, #7530)
       const text = /\.json$/i.test(file) ? await P.readFile(name, file).catch(() => null) : null;
@@ -177,6 +180,9 @@ export const SOURCE_TOOLS = [
       if (/^build(\/|$)/i.test(a) || /^build(\/|$)/i.test(b)) throw toolError('build/ is written by Silinx itself');
       // (the new name by the import gate's rules: P.renameFile, as the interface's Rename, #2973)
       if (a === b) return { text: `${a}: the same path, nothing renamed.`, data: { project: name, from: a, to: b, links: [] } };
+      // (a kind its new place does not take: its end changed, or another device's folder, #7863)
+      const G = await import('../core/source-guard.js'), g = await G.guardContext(P, name), why = G.renameRefusal(g.pj, a, b, g);
+      if (why) throw toolError(why);
       try { await P.renameFile(name, a, b); } catch (e) { throw toolError(e.message); }
       // the drawings linked to a renamed HDL file (or to one in a renamed folder) follow it
       const tree = await P.fileTree(name);

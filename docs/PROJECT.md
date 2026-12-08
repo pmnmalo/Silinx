@@ -65,6 +65,37 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   folder: every FPGA example built there as at its root, the same warnings, its `.bit` byte for byte
   (`test/device-folder-examples.test.js`), the MCP's tools (`test/mcp-device-folder.test.js`), the interface
   (`test/ui/device-folder*.test.js`).
+* **The kinds of source each device takes** (#7863, the maintainer's): one table, `core/source-types.js` (`DEVICE_SOURCES`,
+  the types New Source makes; `DEVICE_IMPORTS`, the files' ends Import Source copies), by kind of device and refined by
+  board where one differs (an FPGA's constraints its family's alone; a Zynq's PS's `ps/` its `.c`, `.h`, `.s`, `.S`,
+  `.ld`; XADC on the 7-series, the PS on a Zynq):
+  * an FPGA: HDL (`.v`, `.sv`, `.vh`, `.vhd`, `.vhdl`), its constraints file, `.mem` / `.hex`, Silinx HLS's C / C++ and
+    their headers, every drawing (schematic, state diagram, ASM chart, Petri net, truth table, circuit, register map), a
+    guided lab, the wizards' IP;
+  * a design and simulation project: the drawings and guided labs (its HDL, generated and test benches, hidden);
+  * the bench (the root's `src/`, `sim/`): HDL and the drawings but register maps (its virtual chips, its sub-circuits);
+  * the Library (`lib/`): HDL and the drawings a device shares (schematics, state diagrams, ASM charts, Petri nets, truth
+    tables) and the benches' sub-circuits (#7716): no register map nor program;
+  * an Arduino (AVR): `.ino`, C, C++ (`.c`, `.cc`, `.cpp`, `.cxx`, their headers), `.S`, `.asm`, `.hex`; a PIC24: `.c`,
+    `.h`, `.s`, `.asm`, `.hex`; both the drawings their generators make code of (state diagrams, ASM charts, Petri nets,
+    truth tables: `core/drawing-code.js`), never a schematic, a circuit nor a register map (hardware);
+  * an STM32, an MSP430: `.c`, `.h`, `.s`, `.S`, `.hex`, and the same drawings, their C made (#7842); the drawings a
+    microcontroller takes are one list, `CPU_DRAWINGS`, its row switched on when its generator is;
+  * an ESP32, a Pico (RP2040, RP2350): MicroPython (`.py`) and its file system's data files (`.toml`, `.txt`, `.csv`),
+    the drawings; a micro:bit (nRF52): `.py`, `.txt`, `.csv`, no drawing (no code of one made for it).
+
+  Every way a source enters a device goes through one guard, `core/source-guard.js` (a file judged by its kind: a
+  drawing's, else its name's end; a file that is no device's source, a note or a symbol, not judged): New Source and its
+  wizards, Add Source / Import Source, Move to ▸ and a row dragged in the Design pane (`core/module-moves.js`), Move to
+  Library and Make Local Copy (`core/library-moves.js`), a device's Modules listing a Library drawing
+  (`core/module-drop.js`), Rename, Rename Folder and Duplicate (a name's end changed, a copy or a folder into another
+  device), Add to Project, and the MCP's `new_source`, `import_source`, `move_module`, `move_to_library`,
+  `make_local_copy`, `rename_file`, `write_file` (a new file) and `add_to_project`. A refusal changes nothing and says
+  why in the console, the interface's words the MCP's: `pic/blk.sch.json: a schematic is not a source of a PIC24: it
+  takes .c, .h, .s, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables`. A project opened with a file
+  its device does not take (put there by hand, or by a Silinx of before) is said in the console, Open Project's warning
+  (the MCP's `project_info` its `WARNING:` lines and `misplaced`), its files left as they are: neither moved nor removed.
+  A drawing's generated file (its HDL, its C) and `build/` are not judged.
 * **Reserved names** (#7426): `src`, `sim`, `lib` and `constraints` are the project root's own folders (the bench's sources
   and test benches, the Library, a device's constraints), so no device's folder (its node's id) may take one of them: a
   rename to one, a new device so named and the MCP's `edit_circuit` are refused with a console message

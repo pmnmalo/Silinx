@@ -15,6 +15,7 @@ import { syncDrawing, adoptDrawing } from './drawing-sync.js';
 import { isName } from './ident.js';
 import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
 import { addToProject } from './project-entries.js';
+import { storeRefusal } from './source-guard.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 // (not copied: what is not text)
@@ -72,6 +73,9 @@ export async function duplicateSource(P, name, path, { to = null, module = null,
   if (to != null && (typeof to !== 'string' || !to.trim() || to.startsWith('/') || to.split('/').includes('..'))) throw fail('Enter a file path inside the project.');
   if (to && /^build(\/|$)/i.test(to)) throw fail('build/ is written by Silinx itself.');
   if (to && extOf(to).toLowerCase() !== extOf(src).toLowerCase()) throw fail(`The copy keeps the file's kind: its name ends in ${extOf(src)}.`);
+  // (a copy in another device's folder: one of the kinds it takes, #7863; Make Local Copy's and Move to ▸'s too)
+  const why = to ? await storeRefusal(P, name, to) : null;
+  if (why) throw fail(why);
   const exists = p => tree.some(f => eq(f, p));
   const free = n => !taken.some(m => eq(m, n));
   const syms = {};
