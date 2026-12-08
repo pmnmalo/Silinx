@@ -11,7 +11,8 @@ package, the corresponding source code is available on request from its author t
 (https://gh.ali360.cloudns.ch/pmnmalo/Silinx/issues).
 
 dist/xc16/bin/c30_device.info is the devices' database the tools read (each device's memory, its registers, its
-features), Microchip's file as the same source archive holds it (src/c30_resource/src/c30/c30_device.info). It has no
+features), Microchip's file from the same source archive (src/c30_resource/src/c30/c30_device.info), trimmed to the
+package's devices by packages/silinx-xc16/build/devices.mjs (their records alone, byte for byte as the archive's). It has no
 licence of its own: it is distributed as part of Microchip's GPL source archive, under that archive's terms, as the
 tools that read it (Silinx's decision, #7811, #5491).
 

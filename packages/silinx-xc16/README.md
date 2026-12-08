@@ -57,5 +57,6 @@ console.log(r.ok, r.words, r.log);   // r.hex: its Intel HEX, r.elf: its ELF, r.
 Licences: the compiler GPL-3.0-or-later, the binutils GPL-2.0-or-later, gcc's freestanding headers and helpers with the GCC Runtime
 Library Exception, Silinx's runtime MIT (a program built with it may be under any licence), picolibc BSD-style (its
 `COPYING.picolibc`), the package's JavaScript AGPL-3.0-only (`LICENSE`); the devices' database the tools read (`dist/xc16/bin/c30_device.info`) is Microchip's file from
-the same GPL source archive, with no licence of its own: it goes with the archive's terms, as the tools that read it. The
+the same GPL source archive, trimmed to the package's devices (#7811: 19.6 KB of its 12.9 MB, a build of a small program
+ten times faster), with no licence of its own: it goes with the archive's terms, as the tools that read it. The
 texts and sources are in `dist/LICENSES/` and `dist/LICENSES/SOURCES.md`.
