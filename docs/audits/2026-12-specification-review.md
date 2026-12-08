@@ -330,7 +330,7 @@ One module (say a `device-classes.js` in core/), holding each class and what it 
 |---|---|---|---|---|---|
 | FPGA | family: Spartan-3E, iCE40, ECP5, Gowin, 7-series… | HDL, drawings, IP, constraints, HLS's C / C++ | the HDL simulator (`silinx-hdl`), the Board Emulator | the Silinx toolchain, Vivado or Quartus Prime (by family); JTAG over WebUSB, openFPGALoader | VHDL-93, VHDL-2008, Verilog |
 | Microcontroller | arch: AVR, PIC24, STM32, MSP430, RP2040, RP2350, ESP32, nRF52 | C, C++, assembly, a sketch, Python, the CPU drawings (by arch) | the arch's emulator (avr8js, `silinx-pic24`, `silinx-cortexm`, `silinx-msp430`, MicroPython) | the arch's compiler (avr-gcc, XC16, msp430-gcc, arm-none-eabi-gcc; a Python program checked); Web Serial, ST-Link… | C, C++, MicroPython, CircuitPython (by arch, then the board's `langs`) |
-| SoC (?) | Zynq-7000: an FPGA and its PS | the FPGA's, and the PS's program | both | both | both |
+| Co-design device | Zynq-7000: an FPGA's fabric and its PS | the FPGA's, and the PS's program | both | both | both |
 
 - **An instance** (a board, a chip) names its class and sub-class and refines what the class gives: a family's
   constraints format, a board's `langs`, the XADC on the 7-series, a Zynq's PS. Its other data (pins, resources,
@@ -449,12 +449,14 @@ requests); the fourth is decided and filed (#7892).
    release (`SYSTEMS_IN_RELEASE`). Do the README and the user's guide describe them now, marked "in the development
    build (the site's `dev/`)", or only once they are released, the statement's positioning written then? (Proposed:
    now, marked; the README's positioning is the product's direction, and the guide says what the release has.)
+   **Answered (2026-12-08): now, marked as the development build's.**
 2. **Issue 2** (a Circuit project refusing a processor board as its first device): meant, or to change? (Issue 3, its
    HDL, is decided: the rule disappears, #7892.)
 3. **The three pillars and the four steps:** are Draw it / Run it / Build it the positioning only (the README, the
    guide), or also the interface's grouping of its steps (`UI-GUIDELINES.md`), Run it being Try it and Simulate once
-   #7785 retires Emulate?
+   #7785 retires Emulate? **Answered (2026-12-08): the positioning only; the interface's steps stay as they are.**
 4. **A `DEVICES.md`** as a specification document of its own (the classes, their capabilities, the
    per-architecture sections out of `SYSTEMS.md`), added to CLAUDE.md's list; or the classes kept in `SYSTEMS.md`?
-5. **The Zynq:** a class of its own (SoC), or an FPGA with a processing system?
+5. **The Zynq:** a class of its own (SoC), or an FPGA with a processing system? **Answered (2026-12-08): a class of
+   its own, the co-design devices** (an FPGA's fabric and a processor in one device; issue 7 is issue 1's).
 6. **Grading** microcontroller programs and benches: an issue now, or later?
