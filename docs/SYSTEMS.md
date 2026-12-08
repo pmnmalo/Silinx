@@ -1548,7 +1548,7 @@ one file). The Explorer 16/32 examples (blinky, traffic, stopwatch, clock, lock 
 shipped `.hex`, byte for byte. A node with C goes to XC16 (#5482,
 `server/xc16-compile.js`, `core/xc16-compile.js`): [MPLAB XC16](https://www.microchip.com/xc16) compiles and links the
 node's folder's C (`.c`, `.h`) and assembly (`.s`, `.S`; MPASM's `.asm` is not XC16's) to an ELF, then `xc16-bin2hex`
-writes its `.hex`. That XC16 is Silinx's own or Microchip's:
+writes its `.hex`. That XC16 is Silinx's own, the default, or Microchip's:
 
 - **Silinx's XC16** (#7813, `server/xc16-open.js`, `core/xc16-open-build.js`): Microchip's XC16 v2.10 built from its GPL
   source to WebAssembly, the package `@silinx/xc16` (#7812), with Silinx's runtime (its crt0, linker script, device
@@ -1562,7 +1562,9 @@ writes its `.hex`. That XC16 is Silinx's own or Microchip's:
   `.hex` the one Microchip's XC16 builds on the same runtime (the package's oracles), its code XC16 2.10's (Try it's
   cycles the same). The console's first line names it: `by Silinx's XC16 v2.10 (Microchip's XC16 in WebAssembly,
   @silinx/xc16 <version>)`. A program for Microchip's own runtime (its `.inc` in an assembly program, its libraries'
-  functions) is Microchip's XC16's.
+  functions) is Microchip's XC16's. When its tarball is not kept and cannot be downloaded (offline, or the version not
+  published), Build fails with an ERROR line in the console that says so (`could not be downloaded from <url> (HTTP
+  404)`), nothing built; the next build tries again.
 - **Microchip's XC16** is proprietary, installed by the user and never shipped, as ISE is. It is found in one of two
 places, as ISE's ways (`detectXc16`; the MCP's `toolchain_info` says which one is used and why the other is not):
 
@@ -1573,10 +1575,12 @@ places, as ISE's ways (`detectXc16`; the MCP's `toolchain_info` says which one i
   installer, reached over ssh as ISE's image is (`ssh.host`; the node's build folder sent to `ssh.remoteDir`, its
   `out/` brought back, the remote folder removed).
 
-config.json's `xc16.mode` chooses: `silinx` Silinx's XC16, `local` or `ssh` Microchip's; without it, this computer's
-when it has one. `docker` is the image in this computer's own Docker (the ISE runner's nightly tests, #6019: its build
-folder at `/work`, no ssh). The MCP's `toolchain_info` says `built in (#7813)` for Silinx's. The tests of the real compilers
-run on Silinx's XC16 with `SILINX_TEST_COMPILERS=silinx` (but those of Microchip's own `.inc` and `.gld`).
+Silinx's XC16 builds unless config.json's `xc16.mode` asks for Microchip's (#7813): `local` this computer's, `ssh` the
+ISE machine's, `docker` the image in this computer's own Docker (the ISE runner's nightly tests, #6019: its build folder
+at `/work`, no ssh); without a mode, or with another one, Silinx's (this computer's XC16 and the ISE machine's not looked
+for). The MCP's `toolchain_info` says `built in (#7813)` for Silinx's. The tests of the real compilers run on this
+computer's XC16 when it has one (`xc16.mode` `local`), and on Silinx's XC16 with `SILINX_TEST_COMPILERS=silinx` (but
+those of Microchip's own `.inc` and `.gld`).
 
 - The commands are the XC16 C Compiler User's Guide's: `xc16-gcc -mcpu=24FJ1024GB610 -omf=elf -O1 -Wall -o out/<id>.elf
   <sources> -T <install>/support/PIC24F/gld/p24FJ1024GB610.gld -Wl,--heap=512,-Map=out/<id>.map` (the command line

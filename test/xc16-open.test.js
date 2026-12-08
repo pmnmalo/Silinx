@@ -1,7 +1,7 @@
 // A System's PIC24 node's C built by Silinx's XC16 (#7813, server/xc16-open.js): Microchip's XC16 v2.10 in WebAssembly, the
 // package @silinx/xc16 pinned (core/xc16-pin.js), kept in SILINX_XC16_DIR (the tests' shared folder; downloaded from
-// npm's registry when it is not there). config.json's xc16.mode 'silinx' chooses it: detectXc16 and toolchain_info say
-// so; Build of the uart-fpga-pic24 example's pic node (its C, its .hex in its folder run by the PIC24 emulator), the job's
+// npm's registry when it is not there). It is the default, config.json's xc16.mode none: detectXc16 and toolchain_info say
+// so; not there and not downloadable (its tarball not published, offline), Build's error says so; Build of the uart-fpga-pic24 example's pic node (its C, its .hex in its folder run by the PIC24 emulator), the job's
 // exact lines (its warnings by the project's file and line, none when there is none; an error, the build refused); the
 // MCP's run_process firmware; Try it's program; a drawing's C (#5552) with the node's main.c.
 import { test, before, after } from 'node:test';
@@ -13,7 +13,7 @@ import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { XC16_OPEN, XC16_OPEN_NAME } from '../core/xc16-pin.js';
 
 let tmp;
-before(async () => { tmp = await scratchEnv('silinx-xc16-open-'); await writeConfig({ mode: 'silinx', xc16: { mode: 'silinx' } }); });
+before(async () => { tmp = await scratchEnv('silinx-xc16-open-'); await writeConfig({ mode: 'silinx' }); });
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const jobs = await import('../server/jobs.js');
@@ -40,7 +40,7 @@ const run = async (name, node = 'pic') => waitJob(jobs, (await startFirmwareComp
 const fileOf = (name, f) => fs.readFileSync(path.join(P.projectDir(name), f), 'utf8');
 const HEAD = n => `System node pic: its program (${n} C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`;
 
-test('#7813 detectXc16 with xc16.mode silinx: Silinx\'s XC16, built in; toolchain_info says so', async () => {
+test('#7813 detectXc16 with no xc16.mode: Silinx\'s XC16, built in; toolchain_info says so', async () => {
   const d = await detectXc16();
   assert.deepEqual([d.available, d.via, d.version, d.bin, d.image], [true, 'silinx', '2.10', null, null]);
   assert.equal(d.reason, `Silinx's XC16 v2.10 (Microchip's XC16 in WebAssembly, @silinx/xc16 ${XC16_OPEN.version})${NONE ? ', downloaded by its first build' : ''}`);
@@ -48,6 +48,25 @@ test('#7813 detectXc16 with xc16.mode silinx: Silinx\'s XC16, built in; toolchai
   const t = await tool('toolchain_info').run({});
   assert.equal(t.text.split('\n').find(l => l.startsWith('XC16')), `XC16 2.10 (a PIC24's Build): available, built in (#7813): ${d.reason}.`);
   assert.deepEqual(t.data.xc16, { available: true, via: 'silinx', version: '2.10', reason: d.reason, local: 'not used (Silinx\'s XC16 builds)', remote: 'not used (Silinx\'s XC16 builds)' });
+});
+
+test('#7813 Silinx\'s XC16 not kept and not downloadable (its tarball a 404, or offline): Build\'s error says so, nothing built', async () => {
+  const dir = process.env.SILINX_XC16_DIR, real = globalThis.fetch, asked = [];
+  process.env.SILINX_XC16_DIR = path.join(tmp, 'no-xc16');
+  globalThis.fetch = async (url) => { asked.push(url); return new Response('Not Found', { status: 404 }); };
+  try {
+    const name = await project();
+    const j = await run(name);
+    assert.equal(j.status, 'error');
+    assert.deepEqual(asked, [XC16_OPEN.url]);
+    assert.deepEqual(j.lines, [HEAD(1),
+      `ERROR: System node pic: Silinx's XC16 (@silinx/xc16) is not in this installation and could not be downloaded from ${XC16_OPEN.url} (HTTP 404): connect to the Internet once`,
+      'ERROR: the System node(s) pic failed']);
+    assert.equal(fs.existsSync(path.join(P.projectDir(name), 'pic/build/lcd_uart.hex')), false);
+  } finally {
+    globalThis.fetch = real;
+    if (dir === undefined) delete process.env.SILINX_XC16_DIR; else process.env.SILINX_XC16_DIR = dir;
+  }
 });
 
 test('#7813 Build of a PIC24 node\'s C by Silinx\'s XC16: its .hex in its folder, the emulator\'s; no warning; its warnings and errors by file and line', { skip: NONE, timeout: 300000 }, async () => {

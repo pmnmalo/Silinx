@@ -62,6 +62,7 @@ const ALLOW = [
   [/^test\/git(-core)?\.test\.js$/, /^(https:\/\/x:y@host\/a|ghp_secret@gitlab\.com|tok@github\.com|https:\/\/user:ghp_secret@gitlab\.com\/a\/b|https:\/\/ana:tok@github\.com\/a\/b\/\\?)$/,
     'made-up credentials in URLs, which git\'s messages lose (#3195)'],
   ['test/launcher-page.test.js', /^C:\\+Users\\+A&B\^%x%$/, 'a made-up Windows home folder whose name holds & ^ %, the characters cmd /c start re-read (#4743)'],
+  ['scripts/licences/@silinx__xc16.txt', 'eudcodcvder3104.internal', 'a copyright line of picolibc\'s (its COPYING.picolibc, kept as it is in @silinx/xc16\'s notices, #7813)'],
   ['test/corpus/vloghammer-gen.mjs', 'claire@yosyshq.com', 'the copyright notice of VlogHammer (ISC licence), which a port must keep'],
   ['test/lang-vhdl-types.test.js', '6.4.2.3', 'a section of the VHDL standard'],
   [/^((core|packages\/silinx-hdl\/src)\/(elab-expr|elaborate)\.js|test\/vhdl-unconstrained-const\.test\.js)$/, '9.3.3.3', 'a section of the VHDL standard (#2559; in the HDL front end package since #1710)'],

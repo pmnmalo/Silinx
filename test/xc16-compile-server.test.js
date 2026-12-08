@@ -19,7 +19,7 @@ const WIN = process.platform === 'win32' ? 'the stand-in for XC16 is a script ru
 // (the stand-in XC16's output: test/fixtures/xc16-stub/lcd_uart.hex)
 const LCD_HEX = fs.readFileSync(path.join(ROOT, 'test/fixtures/xc16-stub/lcd_uart.hex'), 'utf8');
 let tmp, fakes;
-before(async () => { tmp = await scratchEnv('silinx-xc16-'); fakes = await makeFakes(tmp); await writeConfig({ mode: 'silinx', paths: { xc16: STUB } }); });
+before(async () => { tmp = await scratchEnv('silinx-xc16-'); fakes = await makeFakes(tmp); await writeConfig({ mode: 'silinx', paths: { xc16: STUB }, xc16: { mode: 'local' } }); });
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const jobs = await import('../server/jobs.js');
@@ -46,32 +46,37 @@ const WORDS = parseHex(LCD_HEX).words;
 // its memory report (#6542): its program words, the data memory XC16's linker map says (the stand-in's: 528 bytes)
 const MEMORY = ['Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${WORDS} of 352256 program words (0%)`, '  RAM: 528 of 32768 bytes (2%), its static data (its global variables)'];
 
-test('#5482 XC16 found: this computer\'s (its version), else the ISE machine\'s image over ssh; which one and why not the other', { skip: WIN }, async () => {
+test('#5482 #7813 XC16 found: Silinx\'s by default; Microchip\'s by config.json\'s xc16.mode, local (this computer\'s, its version) or ssh (the ISE machine\'s image); which one and why not the other', { skip: WIN }, async () => {
   const local = { available: true, reason: 'XC16 2.10 installed here' };
+  const LOCAL = { xc16: { mode: 'local' } };
   assert.deepEqual(await detectXc16(), { available: true, via: 'local', bin: STUB, root: path.dirname(STUB), version: '2.10', image: null, reason: 'XC16 2.10 installed here',
-    local, remote: { available: false, reason: 'no ISE machine (no ssh host in the toolchain settings)' } });
+    local, remote: { available: false, reason: 'not used (config.json\'s xc16.mode is local)' } });
+  // (no mode, or one Silinx does not know: Silinx's XC16, this computer's and the ISE machine's not looked for, #7813)
   const ssh = { host: 'mini', user: 'dev', remoteDir: 'silinx-build' };
-  const both = await detectXc16({ paths: { xc16: STUB }, ssh });
-  assert.deepEqual([both.via, both.reason, both.remote], ['local', 'XC16 2.10 installed here (the ISE machine\'s image not used)', { available: true, reason: 'the image silinx/xc16:2.10 on the ISE machine, over ssh' }]);
+  for (const xc16 of [undefined, {}, { mode: 'auto' }, { mode: 'silinx' }]) {
+    const o = await detectXc16({ paths: { xc16: STUB }, ssh, xc16 });
+    assert.deepEqual([o.available, o.via, o.version, o.bin, o.image, o.local, o.remote], [true, 'silinx', '2.10', null, null,
+      { available: false, reason: 'not used (Silinx\'s XC16 builds)' }, { available: false, reason: 'not used (Silinx\'s XC16 builds)' }]);
+    assert.match(o.reason, /^Silinx's XC16 v2\.10 \(Microchip's XC16 in WebAssembly, @silinx\/xc16 0\.1\.0\)/);
+  }
   const none = 'no XC16 installed here (MPLAB XC16: its bin folder on the PATH or in config.json\'s paths.xc16)';
-  if (!(await detectXc16({ ssh: {} })).available) {
-    const r = await detectXc16({ ssh }, { dirs: [] });
-    assert.deepEqual([r.available, r.via, r.image, r.version, r.reason], [true, 'ssh', 'silinx/xc16:2.10', '2.10', `XC16 in the image silinx/xc16:2.10 on the ISE machine, over ssh (${none})`]);
-    assert.deepEqual(await detectXc16({ ssh: {} }, { dirs: [] }), { available: false, via: null, bin: null, root: null, version: null, image: null,
-      reason: `${none}; no ISE machine (no ssh host in the toolchain settings)`, local: { available: false, reason: none }, remote: { available: false, reason: 'no ISE machine (no ssh host in the toolchain settings)' } });
+  if (!(await detectXc16({ ssh: {}, ...LOCAL })).available) {
+    assert.deepEqual(await detectXc16({ ssh: {}, ...LOCAL }, { dirs: [] }), { available: false, via: null, bin: null, root: null, version: null, image: null,
+      reason: `${none}; not used (config.json's xc16.mode is local)`, local: { available: false, reason: none }, remote: { available: false, reason: 'not used (config.json\'s xc16.mode is local)' } });
   }
   // (config.json's xc16: its mode, its image)
   const forced = await detectXc16({ paths: { xc16: STUB }, ssh, xc16: { mode: 'ssh', image: 'me/xc16:2.10' } });
   assert.deepEqual([forced.via, forced.version, forced.reason], ['ssh', '2.10', 'XC16 in the image me/xc16:2.10 on the ISE machine, over ssh (not used (config.json\'s xc16.mode is ssh))']);
-  const only = await detectXc16({ paths: { xc16: STUB }, ssh, xc16: { mode: 'local' } });
+  assert.deepEqual((await detectXc16({ ssh: {}, xc16: { mode: 'ssh' } })).remote, { available: false, reason: 'no ISE machine (no ssh host in the toolchain settings)' });
+  const only = await detectXc16({ paths: { xc16: STUB }, ssh, ...LOCAL });
   assert.deepEqual([only.via, only.remote.reason], ['local', 'not used (config.json\'s xc16.mode is local)']);
-  assert.equal((await detectXc16({ paths: { xc16: path.join(tmp, 'none') }, ssh: {} })).local.reason, 'config.json\'s paths.xc16 is not a bin folder of XC16 (its xc16-gcc and xc16-bin2hex)');
+  assert.equal((await detectXc16({ paths: { xc16: path.join(tmp, 'none') }, ssh: {}, ...LOCAL })).local.reason, 'config.json\'s paths.xc16 is not a bin folder of XC16 (its xc16-gcc and xc16-bin2hex)');
   // (its install's folders: <folder>/<version>/bin, the newest; its linker script needed)
   const inst = path.join(tmp, 'microchip-xc16');
   for (const v of ['v1.70', 'v2.10', 'v2.9']) fs.cpSync(path.dirname(STUB), path.join(inst, v), { recursive: true });
   fs.rmSync(path.join(inst, 'v2.10', 'support'), { recursive: true });
-  if (!(await detectXc16({ ssh: {} })).available) {
-    const i = await detectXc16({ ssh: {} }, { dirs: [inst] });
+  if (!(await detectXc16({ ssh: {}, ...LOCAL })).available) {
+    const i = await detectXc16({ ssh: {}, ...LOCAL }, { dirs: [inst] });
     assert.deepEqual([i.available, i.version, i.local.reason], [false, '2.10', 'XC16 2.10 installed here, without the PIC24FJ1024GB610\'s linker script (its PIC24F support)']);
   }
 });
@@ -194,10 +199,10 @@ test('#5482 the refusals: no C nor assembly in the node\'s folder, no XC16 anywh
   const j = await run(name);
   assert.equal(j.status, 'error');
   assert.deepEqual(j.lines, ['ERROR: System node pic: pic: no C or assembly in its folder pic/ (a .c or a .s: write one)', 'ERROR: the System node(s) pic failed']);
-  await writeConfig({ mode: 'silinx', paths: { xc16: path.join(tmp, 'none') } });
+  await writeConfig({ mode: 'silinx', paths: { xc16: path.join(tmp, 'none') }, xc16: { mode: 'local' } });
   try {
-    await assert.rejects(startFirmwareCompile(name, { node: 'pic' }), { message: 'Build needs XC16 on the local server or the ISE machine: config.json\'s paths.xc16 is not a bin folder of XC16 (its xc16-gcc and xc16-bin2hex); no ISE machine (no ssh host in the toolchain settings)' });
-  } finally { await writeConfig({ mode: 'silinx', paths: { xc16: STUB } }); }
+    await assert.rejects(startFirmwareCompile(name, { node: 'pic' }), { message: 'Build needs XC16 on the local server or the ISE machine: config.json\'s paths.xc16 is not a bin folder of XC16 (its xc16-gcc and xc16-bin2hex); not used (config.json\'s xc16.mode is local)' });
+  } finally { await writeConfig({ mode: 'silinx', paths: { xc16: STUB }, xc16: { mode: 'local' } }); }
 });
 
 test('#5482 XC16 in its image on the ISE machine: the build folder sent over ssh, build.sh run in the image, its .hex brought back; the remote folder removed', { skip: WIN }, async () => {
@@ -246,7 +251,7 @@ test('#5482 XC16 in its image on the ISE machine: the build folder sent over ssh
   } finally {
     process.env.PATH = was;
     for (const k of ['FAKE_SSH_HOME', 'FAKE_SSH_LOG', 'FAKE_DOCKER_LOG', 'FAKE_SSH_FAIL']) delete process.env[k];
-    await writeConfig({ mode: 'silinx', paths: { xc16: STUB } });
+    await writeConfig({ mode: 'silinx', paths: { xc16: STUB }, xc16: { mode: 'local' } });
   }
 });
 
@@ -283,7 +288,7 @@ test('#6019 XC16 in its image in this computer\'s Docker (xc16.mode docker, the 
   } finally {
     process.env.PATH = was;
     for (const k of ['FAKE_DOCKER_LOG', 'FAKE_DOCKER_NO_IMAGE']) delete process.env[k];
-    await writeConfig({ mode: 'silinx', paths: { xc16: STUB } });
+    await writeConfig({ mode: 'silinx', paths: { xc16: STUB }, xc16: { mode: 'local' } });
   }
 });
 
@@ -302,13 +307,13 @@ test('#5482 MCP: run_process firmware on a PIC24 node, its errors, warnings and 
   await assert.rejects(tool('run_process').run({ project: name, process: 'firmware', node: 'pic', toolchain: 'ise' }), { message: 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose' });
   const t = await tool('toolchain_info').run({});
   assert.equal(t.text.split('\n').find(l => l.startsWith('XC16')), 'XC16 2.10 (a PIC24\'s Build): available, on this computer: XC16 2.10 installed here.');
-  assert.deepEqual(t.data.xc16, { available: true, via: 'local', version: '2.10', reason: 'XC16 2.10 installed here', local: 'XC16 2.10 installed here', remote: 'no ISE machine (no ssh host in the toolchain settings)' });
+  assert.deepEqual(t.data.xc16, { available: true, via: 'local', version: '2.10', reason: 'XC16 2.10 installed here', local: 'XC16 2.10 installed here', remote: 'not used (config.json\'s xc16.mode is local)' });
 });
 
 // the real XC16, when this computer has it (config.json's path none: the PATH's and the installers' folders)
-const real = await detectXc16({ ssh: {} });
+const real = await detectXc16({ ssh: {}, xc16: { mode: 'local' } });
 test('#5482 the real XC16: a C program compiled with no warning, its .hex read by the emulator; an error by file and line', { skip: (WIN || !real.available) && `no XC16 here (${real.reason})`, timeout: 300000 }, async () => {
-  await writeConfig({ mode: 'silinx' });
+  await writeConfig({ mode: 'silinx', xc16: { mode: 'local' } });
   try {
     const name = await project();
     const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id, { timeoutMs: 280000 });
@@ -320,7 +325,7 @@ test('#5482 the real XC16: a C program compiled with no warning, its .hex read b
     const e = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id, { timeoutMs: 280000 });
     assert.equal(e.status, 'error');
     assert.ok(e.lines.some(l => /^ERROR: pic\/main\.c:3(:\d+)?: .*TRISQ/.test(l)), e.lines.join('\n'));
-  } finally { await writeConfig({ mode: 'silinx', paths: { xc16: STUB } }); }
+  } finally { await writeConfig({ mode: 'silinx', paths: { xc16: STUB }, xc16: { mode: 'local' } }); }
 });
 
 test('#5552 a drawing in the pic node: its C made (MCP write_file), compiled with the user\'s main.c calling it (#7197) by run_process firmware with them; the plan\'s sources the drawing too', { skip: WIN }, async () => {

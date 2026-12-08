@@ -97,7 +97,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('#7069 the MCP: Build keeps XC16\'s ELF; Simulate stops at a line of the C, its call stack; the globals in the VCD', { timeout: 120000, skip: process.platform === 'win32' }, async () => {
   const STUB = path.join(import.meta.dirname, 'fixtures/xc16-stub/v2.10/bin');
-  await writeConfig({ mode: 'silinx', paths: { xc16: STUB } });
+  await writeConfig({ mode: 'silinx', paths: { xc16: STUB }, xc16: { mode: 'local' } });
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   const { readVcd } = await import('../core/vcd.js');

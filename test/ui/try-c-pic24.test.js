@@ -15,7 +15,7 @@ const STUB = path.join(ROOT, 'test/fixtures/xc16-stub/v2.10/bin');
 let env;
 before(async () => {
   env = await setupUi();
-  if (env?.server) fs.writeFileSync(path.join(env.server.configDir, 'config.json'), JSON.stringify({ mode: 'silinx', editor: 'off', paths: { xc16: STUB } }));
+  if (env?.server) fs.writeFileSync(path.join(env.server.configDir, 'config.json'), JSON.stringify({ mode: 'silinx', editor: 'off', paths: { xc16: STUB }, xc16: { mode: 'local' } }));
 });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;

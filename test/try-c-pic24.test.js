@@ -83,7 +83,7 @@ test('#6652 the refusals: not a PIC24\'s, no such function, the arguments\' coun
 // ---- on the local server: XC16's stand-in, the HTTP route, the MCP -----------------------------------------------------
 
 let tmp, P;
-before(async () => { tmp = await scratchEnv('silinx-try-pic24-'); await writeConfig({ mode: 'silinx', paths: { xc16: STUB } }); P = await import('../server/projects.js'); });
+before(async () => { tmp = await scratchEnv('silinx-try-pic24-'); await writeConfig({ mode: 'silinx', paths: { xc16: STUB }, xc16: { mode: 'local' } }); P = await import('../server/projects.js'); });
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 let made = 0;
 async function project(main = TRY_C) {
@@ -166,5 +166,5 @@ test('#6652 the real XC16: the same C\'s functions tried, no warning; their resu
     assert.deepEqual((await t('sum', [100000, -3])).lines, ['sum(100000, -3) returned 99997 after 7 cycle(s).', 'Globals changed: total 0 → 99997.', 'Pins changed: none.']);
     assert.deepEqual([(await t('neg', [5])).result, (await t('half', [5])).result], [-5, 2.5]);
     assert.deepEqual((await t('led', [1])).lines, ['led(1) returned after 11 cycle(s).', 'Globals changed: none.', 'Pins changed: RA2 z → 1.']);
-  } finally { await writeConfig({ mode: 'silinx', paths: { xc16: STUB } }); }
+  } finally { await writeConfig({ mode: 'silinx', paths: { xc16: STUB }, xc16: { mode: 'local' } }); }
 });

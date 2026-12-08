@@ -1,11 +1,11 @@
 // UI (#5482): a System's PIC24 node's firmware compiled from the Design pane, by XC16 on the local server (a stand-in for
-// it: test/fixtures/xc16-stub, config.json's paths.xc16): the uart-fpga-pic24 example's pic node, given a C program, has
+// it: test/fixtures/xc16-stub, config.json's paths.xc16 and xc16.mode local): the uart-fpga-pic24 example's pic node, given a C program, has
 // Build (its Program still MPLAB IPE's, disabled); run, its lines in the console, its .hex the node's
 // firmware, no warning; a program with a warning and an error: their exact lines in the console, by file and line, in the
 // Errors and Warnings tabs' rows; in Portuguese; the browser edition builds its C in the page by Silinx's XC16 (#7813: its
 // worker, the package's tarball the pinned one, kept by the local server and given to the page's Cache Storage), its .hex
 // the node's firmware, and assembles its assembly alone in the page (#5932: silinx-pic24's assembler, the example's .hex).
-// With config.json's xc16.mode silinx, the local server's Build by Silinx's XC16 too (#7813): its lines, its .hex run.
+// With no xc16.mode, the default, the local server's Build by Silinx's XC16 too (#7813): its lines, its .hex run.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -33,7 +33,7 @@ const LCD_HEX = fs.readFileSync(path.join(ROOT, 'test/fixtures/xc16-stub/lcd_uar
 let env;
 before(async () => {
   env = await setupUi();
-  if (env?.server) fs.writeFileSync(path.join(env.server.configDir, 'config.json'), JSON.stringify({ mode: 'silinx', editor: 'off', paths: { xc16: STUB } }));
+  if (env?.server) fs.writeFileSync(path.join(env.server.configDir, 'config.json'), JSON.stringify({ mode: 'silinx', editor: 'off', paths: { xc16: STUB }, xc16: { mode: 'local' } }));
 });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
@@ -114,10 +114,10 @@ uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s fir
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
-uiTest('#7813 a PIC24 node\'s Build on the local server by Silinx\'s XC16 (config.json\'s xc16.mode silinx): its lines, its warning by file and line, its .hex run', E, async (page) => {
+uiTest('#7813 a PIC24 node\'s Build on the local server by Silinx\'s XC16 (the default: config.json\'s xc16.mode none): its lines, its warning by file and line, its .hex run', E, async (page) => {
   if (!OPEN) return;   // (Silinx's XC16 not here: said above)
   const cfg = path.join(env.server.configDir, 'config.json'), was = fs.readFileSync(cfg, 'utf8');
-  fs.writeFileSync(cfg, JSON.stringify({ mode: 'silinx', editor: 'off', xc16: { mode: 'silinx' } }));
+  fs.writeFileSync(cfg, JSON.stringify({ mode: 'silinx', editor: 'off' }));
   try {
     await makeProject(env, { name: 'PicOpen', template: 'uart-fpga-pic24' });
     const dir = path.join(env.server.workspace, 'PicOpen');

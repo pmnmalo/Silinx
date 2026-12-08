@@ -17,7 +17,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARCHS = [...new Set(MCU_BOARDS.map(b => b.arch))];
 // the conditions on a microcontroller's architecture of today
 const ARCH_ALLOWED = new Map([
-  ['web/js/circuit-draw-board.js', 1], ['web/js/system-emu-view.js', 3], ['web/js/system-firmware-ui.js', 1],
+  ['web/js/circuit-draw-board.js', 1], ['web/js/system-emu-view.js', 3],
   ['web/js/system-implement-tree.js', 1], ['core/avr-compile.js', 1],
   ['core/drawing-code.js', 1], ['core/processor-board.js', 3],
 ['core/system-check.js', 1], ['core/system-controls.js', 1], ['core/system-emu.js', 2],
