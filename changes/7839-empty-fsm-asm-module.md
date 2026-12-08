@@ -15,7 +15,7 @@ In detail:
   tick. Check Syntax of it says no warnings. An ASM chart with boxes but no state keeps its errors; an empty diagram's
   encoded table and gate-level schematic say it has no states, its ASM chart (related_view) is an empty chart, and as a
   chip of a circuit its HDL runs it, as before.
-- **Every empty source, in every target language (#7839):** the rule written in the specification (docs/PROJECT.md,
+- **Every empty source, in every target language (#7839):** the rule written in the specification (CLAUDE.md's Design pane rule, docs/PROJECT.md,
   docs/ARCHITECTURE.md) and checked for every kind New Source makes: the schematic, the truth table, the Petri net, the
   circuit, the register map and the C / C++ functions of Silinx HLS on an FPGA (they made their files already), the
   state diagram, the ASM chart, the Petri net and the truth table on an Arduino, a PIC24, an ESP32 and a Pico. A drawing's
