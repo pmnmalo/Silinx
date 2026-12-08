@@ -27,7 +27,7 @@ const files = async (name) => (await env.server.api('GET', `/api/projects/${name
 uiTest('#6906 a board placed on a circuit\'s bench: the project its single device, its board the board placed, the console says it', E, async (page) => {
   await makeProject(env, { name: 'ShapeC', kind: 'design' });
   await openBench(page, 'ShapeC');
-  assert.deepEqual(await types(page), ['breadboard-half', 'supply']);
+  assert.deepEqual(await types(page), ['supply', 'breadboard-full']);   // (a new Circuit project's bench: a full breadboard and its supply, bb1580d66)
   await page.eval(async () => {
     const d = window.Silinx.active, m = d.circuitEditor.getModel();
     d.circuitEditor.setModel({ ...m, parts: [...m.parts, { id: 'F1', type: 'fpga-basys2', x: 0, y: 40, label: 'fpga' }] });
