@@ -376,7 +376,7 @@ repository-wide doc tests (`test/docs*.test.js`) passing; the specification repl
 **PR 2: the specification and the architecture.**
 
 - `docs/PROJECT.md`: reordered (2.5): what a project is first, its bench always the top; the format-4 example; the
-  device classes pointed to; the profile's history shortened to a migrations note; what `SYSTEMS.md` repeats moved here.
+  device classes pointed to; the profile gone (#7892), the shape the bench's, `profile` and `kind` read only by a migration; what `SYSTEMS.md` repeats moved here.
 - A new `DEVICES.md` (if the maintainer agrees, question 4): the device classes and instances as they are
   (section 3.1), each class's capabilities in one table, the per-architecture sections and the firmware builds moved
   from `SYSTEMS.md`, and what the code lacks named (section 3.2, with its issue).
@@ -408,8 +408,8 @@ first; the tools as a table by set), `faq.md`, `projects.md`; the leftover "· E
 
 ## 5. Issues proposed for the code
 
-None filed yet: the maintainer decides which become one (phase 2 files those agreed, each with no code change in
-#7884's pull requests).
+The maintainer decides which become one (phase 2 files those agreed, each with no code change in #7884's pull
+requests); the fourth is decided and filed (#7892).
 
 1. **One device-class model** (section 3.2): a `device-classes.js` in core/, the classes, their sub-classes and their
    capabilities in one registry; the five membership tests, the three language tables, the toolchain deciders and the
@@ -422,10 +422,13 @@ None filed yet: the maintainer decides which become one (phase 2 files those agr
    `web/js/design-only.js`): a VHDL or Verilog module on the bench (a virtual chip, which the bench takes in an FPGA's
    project, `DEVICE_SOURCES.bench`) is refused until a device is placed; the statement's Draw it has VHDL and Verilog
    in any project.
-4. **The profiles and the project's kind retired** in favour of the bench's shape (`core/project-profile.js`,
-   `core/project-kind.js`, `core/project-mode.js`'s `MODES`): they still decide behaviour (3 above, `isDesignOnly`,
-   `isSystemProject`) where #6906 says the bench does; a processor board's single device project is still kept as a
-   System profile with `board` set (`core/project-mode.js:43`).
+4. **The profiles and the project's kind retired** (decided by the maintainer, 2026-12-08: filed as #7892): a
+   project is what has been added to it, its shape read from its bench, never stored. Today `silinx.json`'s `profile`
+   is a cache of the bench: the devices are counted (`benchShape`, `core/bench-shape.js:38`) only when the bench
+   changes, the profile rewritten then, and `modeOf`, `isSystemProject` (43 files) and `isDesignOnly` (33 files) read
+   the profile. They disagree when a processor board alone is kept as the System profile with `board` set
+   (`core/project-mode.js:43` special-casing it back), when an instrument makes a one-device project multi-device, and
+   when a bench changed outside Silinx (by hand, a git pull) keeps its old profile.
 5. **The MCP server's instructions and the app's self-descriptions** (`server/mcp.js:76`, `package.json`'s
    description, `web/js/app.js`'s header): the positioning of the statement, not "FPGA design … the Spartan-3E's Basys2
    and Nexys2 first". An assistant reads them before anything else.
