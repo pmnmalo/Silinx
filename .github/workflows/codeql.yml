@@ -3,7 +3,8 @@ name: CodeQL
 # web/js and core/: nightly on main when its JavaScript changed since the last successful run
 # (scheduled-changes.yml; Security ▸ Code scanning tracks the default branch's alerts), at a release (a
 # version tag v*, alongside CI) and on demand, which always run; not on pull requests (#607). A workflow of its own, not a job of ci.yml: the Release does not wait for it. Its findings are in Security ▸ Code scanning. The vendored data
-# (research/'s corpora and records) and node_modules are left out: no code of ours there.
+# (research/'s corpora and records) and node_modules are left out: no code of ours there. So is test/ (#7789):
+# test-only code, never in the app, whose alerts were all false positives (about 59 dismissed).
 on:
   push:
     tags: ['v*']
@@ -25,7 +26,7 @@ jobs:
       contents: read
     with:
       workflow: codeql.yml
-      only: core/,packages/,server/,web/,scripts/,bin/,test/,.github/workflows/codeql.yml
+      only: core/,packages/,server/,web/,scripts/,bin/,.github/workflows/codeql.yml
   analyze:
     needs: changes
     if: needs.changes.outputs.run == 'true'
@@ -48,6 +49,7 @@ jobs:
               - node_modules
               - research
               - packages/silinx-fpga/research
+              - test
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:javascript-typescript
