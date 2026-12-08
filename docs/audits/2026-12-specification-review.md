@@ -437,7 +437,7 @@ requests); the fourth is decided and filed (#7892).
    description, `web/js/app.js`'s header): the positioning of the statement, not "FPGA design … the Spartan-3E's Basys2
    and Nexys2 first". An assistant reads them before anything else.
 6. **Grading a program**: `core/grade*.js` grades HDL and drawings alone (`allow.languages` vhdl, verilog); a
-   microcontroller's program or a bench is not graded. A teaching lab's gap (question 6).
+   microcontroller's program or a bench is not graded. A teaching lab's gap (question 6). Filed: #7894.
 7. **The Zynq's PS as a device**: a field on two boards, a run kind and a source type; whether it becomes a class (a
    SoC) or a sub-device of its FPGA board is issue 1's, unless the maintainer wants it apart.
 
@@ -460,4 +460,4 @@ requests); the fourth is decided and filed (#7892).
    per-architecture sections out of `SYSTEMS.md`), added to CLAUDE.md's list; or the classes kept in `SYSTEMS.md`?
 5. **The Zynq:** a class of its own (SoC), or an FPGA with a processing system? **Answered (2026-12-08): a class of
    its own, the co-design devices** (an FPGA's fabric and a processor in one device; issue 7 is issue 1's).
-6. **Grading** microcontroller programs and benches: an issue now, or later?
+6. **Grading** microcontroller programs and benches: an issue now, or later? **Answered (2026-12-08): filed as #7894, to be solved later.**
