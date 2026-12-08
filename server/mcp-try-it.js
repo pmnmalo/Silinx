@@ -4,7 +4,8 @@
 // steps it (server/mcp-simulate-drawing.js); a processor program's routine or function called (`file` and `routine`,
 // server/mcp-try-routine.js); a device (`device`: a bench's FPGA or microcontroller, a single device project's own) run
 // on its board, its controls set at their times, what its board shows said (server/mcp-system-sim.js, as the device's
-// Try it opens it: web/js/device-try.js, a processor board's with its bench); the whole bench (`bench`), every device the
+// Try it opens it: web/js/device-try.js, a processor board's with its bench); the whole bench (`bench`, or its file: the
+// bench's Try it on its drawing runs it whole, its devices too, #7785: web/js/circuit-try-bench.js), every device the
 // Emulation Properties tick.
 import { toolError, PROJECT, STR } from './mcp-util.js';
 import * as P from './projects.js';
@@ -13,7 +14,8 @@ import { tryProgram } from './mcp-try-routine.js';
 import { TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
 import { isSystemProject } from '../core/project-kind.js';
-import { systemFileOf } from '../core/system-doc.js';
+import { systemFileOf, isSystemFile, isNodePart } from '../core/system-doc.js';
+import { partDef } from '../core/circuit-parts.js';
 import { MODEL_NAMES, nodeModels } from '../core/system-models.js';
 
 // a drawing's file (its Try it steps it), else a program's (a routine called)
@@ -77,10 +79,21 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
   return simulateSystem(name, `${s.file}#${withShield(s.model, device).join(',')}`, { ms, type, controls, pause, debug, as, models: model == null ? null : model === 'rtl' ? {} : { [device]: model } });
 }
 
+// whether `file` is the bench of the project's System holding its devices: its Try it runs the whole bench (#7785), as the
+// interface's on its drawing (web/js/circuit-try.js benchRuns)
+async function benchFile(name, file) {
+  if (!/\.circ\.json$/i.test(file) || isSystemFile(file)) return false;
+  const pj = await P.readProject(name).catch(() => null);
+  if (!pj || !isSystemProject(pj) || pj.top || systemFileOf(await P.fileTree(name)) !== file) return false;
+  let m;
+  try { m = JSON.parse(await P.readFile(name, file)); } catch { return false; }
+  return (m?.parts ?? []).some((p) => isNodePart(partDef(p.type)));
+}
+
 export const TRY_IT_TOOLS = [
   {
     name: 'try_it', title: 'Try it',
-    description: 'Try it, as the interface\'s Try it. file: a drawing stepped (an ASM chart or state diagram edge by edge from reset: per cycle its state, outputs, path, next state; a schematic\'s inputs set: its outputs and pins; a circuit\'s steps: LEDs, probes, meters), or a processor program\'s routine or function called (registers or arguments: its result, what it changed, its cycles). device: a device on its board (a processor board with its bench), controls set at their times: what its board shows, its links\' bytes, its terminals. bench: every device of the bench (Emulation Properties).',
+    description: 'Try it, as the interface\'s Try it. file: a drawing stepped (an ASM chart or state diagram edge by edge from reset: per cycle its state, outputs, path, next state; a schematic\'s inputs set: its outputs and pins; a circuit\'s steps: LEDs, probes, meters), or a processor program\'s routine or function called (registers or arguments: its result, what it changed, its cycles). device: a device on its board (a processor board with its bench), controls set at their times: what its board shows, its links\' bytes, its terminals. bench (or its file): every device of the bench (Emulation Properties).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       file: STR('A drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py).'),
@@ -105,10 +118,12 @@ export const TRY_IT_TOOLS = [
       const { project: name, file, device, bench } = args;
       const targets = [file !== undefined, device !== undefined, !!bench].filter(Boolean).length;
       if (targets !== 1) throw toolError('file, device or bench: what is tried, one of them');
-      const kind = device !== undefined || bench ? 'board' : DRAWING.test(file) ? 'drawing' : PROGRAM.test(file) ? 'program' : null;
+      // (the bench's file holding its devices: the whole bench, #7785)
+      const asBench = file !== undefined && await benchFile(name, file);
+      const kind = device !== undefined || bench || asBench ? 'board' : DRAWING.test(file) ? 'drawing' : PROGRAM.test(file) ? 'program' : null;
       if (!kind) throw toolError(`file: '${file}' has no Try it: a drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor's program (.asm, .s, .c, .ino, .cpp, .py)`);
       const wrong = Object.keys(args).filter(k => Object.entries(OWN).some(([t, ks]) => t !== kind && ks.includes(k)));
-      if (wrong.length) throw toolError(`${wrong.join(', ')}: not a ${kind === 'board' ? (bench ? 'bench' : 'device') : kind}'s`);
+      if (wrong.length) throw toolError(`${wrong.join(', ')}: not a ${kind === 'board' ? (bench || asBench ? 'bench' : 'device') : kind}'s`);
       if (kind === 'drawing') {
         if (!args.cycles) throw toolError('cycles: a drawing\'s inputs, one object per clock cycle (a circuit\'s per step)');
         return tryDrawing(name, file, args.cycles, { ngspice: args.ngspice });
@@ -117,6 +132,7 @@ export const TRY_IT_TOOLS = [
         if (!args.routine) throw toolError('routine: the label of the routine, or the name of the function, to call');
         return tryProgram(name, args);
       }
+      if (asBench) { const { file: _, ...rest } = args; return tryBoard(name, { ...rest, bench: true }); }
       return tryBoard(name, args);
     },
   },

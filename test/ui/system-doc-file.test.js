@@ -27,7 +27,7 @@ uiTest('#6678 a System document its migration refused: its Design row opens it a
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System row' });
   await page.treeRow('#hier', 'lab', { exact: true, right: true });
   await page.waitForSelector('body > .menu-popup');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((m) => m.textContent.trim())), ['Implement Bench', 'Open', 'Check Bench', 'Emulate Bench']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((m) => m.textContent.trim())), ['Implement Bench', 'Open', 'Check Bench', 'Try it', 'Emulate Bench']);
   await page.click('body > .menu-popup .mi', { text: 'Open' });
   await page.waitFor(() => window.Silinx.active?.id === 'file:lab.sys.json' && window.Silinx.active.editor, [], { what: 'the text editor' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), SYS);

@@ -282,6 +282,12 @@ bench checks a design.
 
 ## Emulate
 
+**Try it** on the bench (its toolbar's Try it, or Try it in the Bench's menu and in its Processes) runs the whole bench
+on the bench's own drawing: its boards, their devices and the chips on it together, as Emulate Bench runs them. The
+boards drawn on the bench light their LEDs and digits as the real ones would; click a board's switch or press its button
+there. The status line shows the run's time and its load (the devices and the rate it keeps up with), and the console
+its messages (Try it: bench).
+
 **Emulate Bench** (in the Emulate task, or in the Bench's menu in the Design pane) opens the System Emulator in a tab of
 its own (a board's **Emulate Node** that board alone):
 

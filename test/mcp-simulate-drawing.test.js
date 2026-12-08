@@ -93,11 +93,15 @@ test('try_it: a drawing with errors is not simulated; inputs that are not its ow
   await fails({ project: 'e', file: 'xc3s250e/src/z.fsm.json', cycles: [{}] }, 'ERROR: State has no name\nCorrect the errors of the diagram to simulate it.');
 });
 
-test('#7550 try_it of a bench with boards: its second line says they run in Emulate Bench, as Try it\'s console; none without', async () => {
+test('#7785 try_it of a bench with boards, by its file: the whole bench, as bench: true (#7550\'s note gone: its boards run); a circuit with none stepped', async () => {
   await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'try7550', start: 'multi' });
-  const s = await ok('try_it', { project: 'try7550', file: 'bench.circ.json', cycles: [{}] });
-  assert.equal(s.text.split('\n')[1], 'Try it runs the circuit\'s own parts; its boards (pico, fpga) and their designs run in Emulate Bench (the Emulate task: Bench ▸ Emulate Bench)');
+  const s = await ok('try_it', { project: 'try7550', file: 'bench.circ.json', time_ns: 2e6 });
+  const b = await ok('try_it', { project: 'try7550', bench: true, time_ns: 2e6 });
+  assert.equal(s.text, b.text);
+  assert.equal(s.text.split('\n')[0], 'Try it: bench: 2 ms simulated.');
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+  await fails({ project: 'try7550', file: 'bench.circ.json', cycles: [{}] }, 'cycles: not a bench\'s');
   await ok('new_project_from_example', { example: 'gates-circuit', name: 'try7550c', start: 'circuit' });
   const c = await ok('try_it', { project: 'try7550c', file: 'bench.circ.json', cycles: [{}] });
-  assert.doesNotMatch(c.text, /Emulate Bench/);
+  assert.doesNotMatch(c.text, /Emulate Bench|Try it: bench/);
 });

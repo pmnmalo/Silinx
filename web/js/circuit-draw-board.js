@@ -103,7 +103,7 @@ function loadArt(id) {
 }
 
 /** The body of a board part, appended to g (its pins are circuit-draw.js's). */
-export function drawBoard(g, p, d) {
+export function drawBoard(g, p, d, live = null) {
   // (a board with a VGA module on a header, #6749: its base board's drawing, the module over the pins it covers)
   const id = d.art ?? d.board, a = BOARD_ART[id], k = P / a.pitch;
   const ox = p.x * P - a.pin1[0] * k, oy = p.y * P - a.pin1[1] * k, w = a.w * k, ht = a.h * k;
@@ -119,7 +119,7 @@ export function drawBoard(g, p, d) {
   if (fpga) {
     const board = BOARDS.find((b) => b.id === d.board);
     art.append(svgEl(a.w, a.h, fpga[0](board)));
-    for (const q of fpga[1](board)) placed(art, q);
+    for (const q of fpga[1](board)) placed(art, q, live);
   } else if (d.board === 'explorer-1632') {
     // (the Explorer 16/32's: the System Emulator's drawing, #5484; its LEDs, buttons and LCD the emulator's alone)
     art.append(svgEl(a.w, a.h, explorerArt()));
@@ -128,7 +128,7 @@ export function drawBoard(g, p, d) {
     // micro:bit on its edge connector's breakout, its display's LEDs the emulator's alone, #6646; an STM32 board's LED and
     // power LED, #6647; an MSP430 LaunchPad's, its LEDs the emulator's alone, #6648)
     const { art: body, l, on } = mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : d.board === 'microbit-v2' ? microbitArt({ breakout: true }) : STM32_ARTS.includes(d.board) ? stm32Art(d.board) : MSP430_ARTS.includes(d.board) ? msp430Art(d.board) : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
-    art.append(svgEl(a.w, a.h, body), ...(l ? [sv('circle', { cx: l.x, cy: l.y, r: 6, class: 'circ-bd-led' })] : []), ...(on ? [sv('circle', { cx: on.x, cy: on.y, r: 6, class: 'circ-bd-led circ-bd-on' })] : []));
+    art.append(svgEl(a.w, a.h, body), ...(l ? [sv('circle', { cx: l.x, cy: l.y, r: 6, class: `circ-bd-led${live?.led > 0.05 ? ' circ-bd-on' : ''}`, ...(live?.led > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * live.led } : {}) })] : []), ...(on ? [sv('circle', { cx: on.x, cy: on.y, r: 6, class: 'circ-bd-led circ-bd-on' })] : []));
   }
   g.append(art, ...(VGA_OVER[d.board] ? [vgaModule(p, VGA_OVER[d.board])] : []), sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-outline' }),
     sv('text', { x: ox, y: oy + ht + 14, class: 'circ-label', 'data-no-i18n': 'true' }, p.label || p.id));
@@ -156,18 +156,27 @@ function vgaBoardOver(p, over, module) {
 // one of an FPGA board's parts where the Board Emulator puts it (x its middle, y its top; emulator-pcb.js putPlaces),
 // drawn as it shows it off: an LED dark, a switch down, a button up, a digit dark, the power switch on (lying: `flat`,
 // the EDGE Spartan 6's, #6750; a red push button: `round`, Terasic's, #6758); a name dark on a white board (`ink`, the Arty S7's)
-function placed(art, q) {
+function placed(art, q, live = null) {
   const { x, y } = q;
+  // (tried on the bench, #7785: `live` what the board shows ({ leds, digits }, core/system-emu.js boardStates') and its
+  // switches' and buttons' states ({ sw, btn }: { res+k: on }); a switch or a button a Try it's input, its resource and
+  // index its lever)
+  const input = (kind, res) => (live ? { 'data-input': kind, 'data-res': res, 'data-lever': String(q.k) } : {});
   if (q.kind === 'silk') art.append(sv('text', { x, y: y + 7, 'text-anchor': 'middle', class: q.ink ? 'circ-bd-silk circ-bd-silk-dark' : 'circ-bd-silk' }, q.text));
-  else if (q.kind === 'led') art.append(sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 2, class: 'circ-bd-led' }));
-  else if (q.kind === 'sw') {
-    art.append(sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 2, class: 'circ-bd-sw' }),
-      sv('rect', { x: x - q.w * 0.35, y: y + q.h * 0.54, width: q.w * 0.7, height: q.h * 0.39, rx: 1, class: 'circ-bd-sw-knob' }));
+  else if (q.kind === 'led') {
+    const v = live?.leds?.[q.num ?? q.k] ?? 0;
+    art.append(sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 2, class: `circ-bd-led${v > 0.05 ? ` circ-bd-on circ-bd-${q.colour ?? 'green'}` : ''}`, ...(v > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * v } : {}) }));
+  } else if (q.kind === 'sw') {
+    const res = q.res ?? 'sw', on = !!live?.ins?.[`${res}${q.k}`];
+    art.append(sv('g', input('bd-sw', res), sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 2, class: 'circ-bd-sw' }),
+      sv('rect', { x: x - q.w * 0.35, y: y + q.h * (on ? 0.07 : 0.54), width: q.w * 0.7, height: q.h * 0.39, rx: 1, class: 'circ-bd-sw-knob' })));
   } else if (q.kind === 'btn') {
-    art.append(sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 3, class: `circ-bd-btn circ-bd-btn-${q.look}` }),
-      sv('circle', { cx: x, cy: y + q.h / 2, r: q.w * 0.26, class: `circ-bd-cap circ-bd-cap-${q.look}` }));
+    const res = q.res ?? 'btn', on = !!live?.ins?.[`${res}${q.k}`];
+    art.append(sv('g', input('bd-btn', res), sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 3, class: `circ-bd-btn circ-bd-btn-${q.look}${on ? ' circ-bd-pressed' : ''}` }),
+      sv('circle', { cx: x, cy: y + q.h / 2, r: q.w * (on ? 0.22 : 0.26), class: `circ-bd-cap circ-bd-cap-${q.look}` })));
   } else if (q.kind === 'digit') {
-    const s = makeDigit().el, w = q.w ?? 36;
+    const dg = makeDigit(), s = dg.el, w = q.w ?? 36;
+    if (live?.digits) dg.set(live.digits[q.k] ?? null);
     s.setAttribute('x', x - w / 2); s.setAttribute('y', y);
     if (q.w) { s.setAttribute('width', q.w); s.setAttribute('height', q.h); }
     art.append(s);
