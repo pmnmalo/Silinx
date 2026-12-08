@@ -439,7 +439,8 @@ export function validateFsm(model) {
   }
 
   // states
-  if (!m.states.length) add('error', 'The diagram has no states: double-click the drawing to add one');
+  // (a warning: a new diagram's module is made all the same, its outputs at their defaults, #7839)
+  if (!m.states.length) add('warning', 'The diagram has no states: double-click the drawing to add one');
   const names = new Map();
   for (const s of m.states) {
     if (badName(s.name, 'State', { state: s.id })) continue;
@@ -753,6 +754,7 @@ export function encodedTable(model) {
   // (the user's codes too, #4908: the unused codes don't cares, as the binary encoding's)
   if (!['binary', 'gray', USER_ENCODING].includes(m.encoding)) return { error: 'The encoded table is made for the binary, gray and user-defined encodings (choose one of them)' };
   if (fsmErrors(m).length) return { error: 'Correct the errors of the diagram first' };
+  if (!m.states.length) return { error: 'The diagram has no states: double-click the drawing to add one' };   // (no state bits, #7839)
   const enc = fsmEncoding(m);
   const w = enc[0]?.width ?? 1;
   const ib = inputBits(m), ob = outputBits(m);

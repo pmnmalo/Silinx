@@ -134,16 +134,16 @@ uiTest('New Source on an existing drawing: Replace / Cancel (in Portuguese too);
   await page.dialogButton('Replace');
   await page.waitNoDialog();
   let fsm = JSON.parse(OLD_FSM);
-  // the new FSM, empty (#2176): the old one's HDL file gone with it, none until it can have one
-  for (let i = 0; i < 200 && fsm.comment; i++) { fsm = JSON.parse(await readWs(env, 'Repl3', 'xc3s250e/src/ctl.fsm.json')); await new Promise((r) => setTimeout(r, 50)); }
+  // the new FSM, empty (#2176): its HDL file the empty one's, its module there from the start (#7839: once none until it
+  // could have one)
+  for (let i = 0; i < 200 && (fsm.comment || !fsm.generatedFile); i++) { fsm = JSON.parse(await readWs(env, 'Repl3', 'xc3s250e/src/ctl.fsm.json')); await new Promise((r) => setTimeout(r, 50)); }
   assert.equal(fsm.comment, undefined, 'replaced');
   assert.equal(fsm.name, 'ctl');
   assert.deepEqual(fsm.states, []);
-  assert.equal(fsm.generatedFile, undefined);
+  assert.equal(fsm.generatedFile, 'xc3s250e/src/ctl.vhd');
   await assert.rejects(readWs(env, 'Repl3', 'xc3s250e/src/ctl.fsm.json.fsm.json'));
-  // the drawing's HDL not in the project, its module neither
-  await page.waitFor(() => window.Silinx.project.files.map((f) => f.path).join() === 'xc3s250e/src/inv.vhd' && !window.Silinx.modules.some((m) => m.name === 'ctl'), [], { what: 'no HDL of the empty FSM' });
-  await assert.rejects(readWs(env, 'Repl3', 'xc3s250e/src/ctl.vhd'));
+  await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'ctl'), [], { what: 'the empty FSM\'s module' });
+  assert.match(await readWs(env, 'Repl3', 'xc3s250e/src/ctl.vhd'), /^entity ctl is\n {4}port \(\n {8}clk : in {2}std_logic;\n {8}rst : in {2}std_logic\n {4}\);\nend entity ctl;$/m);
   assert.deepEqual(await logWarnings(page), []);
   assert.deepEqual(warnings(page), []);
 });

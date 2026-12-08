@@ -6,7 +6,7 @@ import {
   analyzeFsm, constValue, fsmEncoding, fsmErrors, isOtherwise, mask, nameOf, normalizeFsm, pad, stateById, transitionsFrom
 } from './fsm.js';
 import { vlogRange } from './hdl-emit.js';
-import { VHDL_USER_ENCODING, machineEntity, machineModule, vhdlStates, vlogStates } from './hdl-emit-fsm.js';
+import { VHDL_USER_ENCODING, emptyMachine, machineEntity, machineModule, vhdlStates, vlogStates } from './hdl-emit-fsm.js';
 import { sensitivity } from './preferred-language.js';
 
 // ---------------------------------------------------------------------------------------
@@ -47,7 +47,7 @@ export function generateFsm(model, lang, { source } = {}) {
   const V = lang === 'vhdl';
   const c = V ? '--' : '//';
   const enc = fsmEncoding(m);
-  const W = enc[0].width;
+  const W = enc[0]?.width;
   const encById = new Map(enc.map((e) => [e.id, e]));
   const coderN = portExprCoder(m, lang), coderO = portExprCoder(m, lang);
   const ow = new Map(m.outputs.map((o) => [o.name, o.width]));
@@ -62,6 +62,11 @@ export function generateFsm(model, lang, { source } = {}) {
     return coderN.lit(mask(constValue(text) ?? 0n, w), w, /^\d+$/.test(String(text).trim()) && w > 1 ? 'd' : 'b');
   };
   const asg = (o, text) => (V ? `${o} <= ${lit(text, o)};` : `${o} = ${lit(text, o)};`);
+  // (no states yet, a new diagram's: its module all the same, its outputs at their defaults, #7839)
+  if (!m.states.length) {
+    return { lang, filename: `${m.name}.${V ? 'vhd' : 'v'}`, code: emptyMachine(m, lang, { what: `the state diagram ${source || `${m.name}.fsm.json`}`,
+      editor: 'FSM', drawing: 'diagram', values: (o) => lit(o.default, o.name) }) };
+  }
   const setState = (id) => (V ? `state_next <= ${encById.get(id).constName};` : `state_next = ${encById.get(id).constName};`);
   const two = m.style === '2process';
   const states = enc.map((e) => stateById(m, e.id));

@@ -8,7 +8,7 @@ import { compile, elaborate } from './compile.js';
 import { Simulator } from './simulator.js';
 import * as V from './values.js';
 import { modulePart } from './circuit-modules.js';
-import { normalizeFsm, fsmErrors, stepFsm } from './fsm.js';
+import { normalizeFsm, fsmErrors, stepFsm, validateFsm } from './fsm.js';
 import { prepareAsmSim, asmSimReset, asmSimEval, asmSimStep, asmResetActive } from './asm-sim.js';
 import { normalizeTable, validateTable, outputForm, exprColumn } from './logic.js';
 import { normalizePetri, petriErrors, initialMarking, clockStep, outputsOf } from './petri.js';
@@ -151,6 +151,7 @@ export function fsmChipModel(model) {
   try { m = normalizeFsm(model); } catch (e) { return { reason: e.message }; }
   const errs = fsmErrors(m);
   if (errs.length) return { reason: errs[0].message };
+  if (!m.states.length) return { reason: validateFsm(m).find((d) => /no states/.test(d.message)).message };   // (no states, a warning since #7839: its HDL runs it, as before)
   if ((model?.generics ?? []).length) return { reason: 'its generics: its HDL runs it' };
   let st = m.initial, unknown = false, clk0 = null;
   const active = m.reset.active === 'high' ? '1' : '0';

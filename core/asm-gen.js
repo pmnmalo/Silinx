@@ -7,7 +7,7 @@ import { isIdent } from './ident.js';
 import { vhDcW, vhLitP, vlDcW } from './asm-emit.js';
 import { clog2Lines } from './asm-width.js';
 import { vhdlType, vlogRange } from './hdl-emit.js';
-import { VHDL_USER_ENCODING, machineEntity, machineModule, vhdlStates, vlogStates } from './hdl-emit-fsm.js';
+import { VHDL_USER_ENCODING, emptyMachine, machineEntity, machineModule, vhdlStates, vlogStates } from './hdl-emit-fsm.js';
 import { sensitivity } from './preferred-language.js';
 
 // ---------------------------------------------------------------------------------------
@@ -646,7 +646,18 @@ export function generateVhdl(model) {
 export function generate(model, lang) {
   const l = lang || (model && model.lang) || 'vhdl';
   const name = (model && model.name) || 'fsm';
+  if (!normalizeModel(model).nodes.length) return { lang: l === 'verilog' ? 'verilog' : 'vhdl', filename: `${name}.${l === 'verilog' ? 'v' : 'vhd'}`, code: generateEmpty(model, l) };
   return l === 'verilog'
     ? { lang: 'verilog', filename: `${name}.v`, code: generateVerilog(model) }
     : { lang: 'vhdl', filename: `${name}.vhd`, code: generateVhdl(model) };
+}
+
+// an empty chart, a new one's (#7839): its module all the same, no state register, its outputs at their defaults (don't
+// cares as the chart's)
+function generateEmpty(model, lang) {
+  const a = prepare(model);
+  const V = lang !== 'verilog';
+  const values = (o) => (a.defaultX.has(o.name) ? (V ? vhDcW : vlDcW)(a.defaults.get(o.name), a.defaultX.get(o.name), o.width)
+    : V ? vhLitW(a.defaults.get(o.name), o.width) : vlLitW(a.defaults.get(o.name), o.width, 'd'));
+  return emptyMachine(a.m, V ? 'vhdl' : 'verilog', { what: `the ASM chart ${a.m.name}.asm.json`, editor: 'ASM', drawing: 'chart', values, generics: a.generics });
 }

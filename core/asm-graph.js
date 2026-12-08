@@ -16,7 +16,8 @@ export function mountGraphChecks(ctx) {
     seenIds.add(n.id);
   }
   const states = m.nodes.filter((n) => n.type === 'state');
-  if (!states.length) err('The chart has no states');
+  // (an empty chart, a new one's: a warning, its module made all the same, its outputs at their defaults, #7839)
+  if (!states.length) (m.nodes.length ? err : warn)('The chart has no states');
   const stateNames = new Map();
   for (const s of states) {
     if (!checkName(s.name, 'State', s.id, false)) continue;
@@ -25,7 +26,7 @@ export function mountGraphChecks(ctx) {
     stateNames.set(k, s.id);
     claim(`S_${s.name}`, `State constant`, s.id);
   }
-  if (!m.initial) err('No initial (reset) state selected');
+  if (!m.initial) { if (m.nodes.length) err('No initial (reset) state selected'); }
   else if (!idx.nodes.has(m.initial) || idx.nodes.get(m.initial).type !== 'state') err(`Initial state '${m.initial}' is not a state of the chart`);
 
   for (const e of idx.badEdges) {

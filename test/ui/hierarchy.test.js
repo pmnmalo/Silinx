@@ -313,7 +313,7 @@ for (const [lang, L, ext] of [['vhdl', 'VHDL-93', 'vhd'], ['verilog', 'Verilog',
   });
 }
 
-uiTest('#2176 #207 New Source of an empty ASM chart or state diagram: no HDL file until it can have one, no warnings', E, async (page) => {
+uiTest('#2176 #207 #7839 New Source of an empty ASM chart or state diagram: its HDL file made at once, no warnings', E, async (page) => {
   await makeProject(env, { name: 'H_empty', top: '' });
   await page.openProject('H_empty');
   for (const k of KINDS.filter((x) => CHART[x.type])) {
@@ -323,8 +323,9 @@ uiTest('#2176 #207 New Source of an empty ASM chart or state diagram: no HDL fil
     await page.dialogButton('Finish');
     await page.waitNoDialog();
     await page.waitFor((id) => window.Silinx.active?.id === id, [k.id], { what: `the editor of ${k.file}` });
-    assert.equal(JSON.parse(await readWs(env, 'H_empty', k.file)).generatedFile, undefined, k.file);
-    assert.equal(await page.eval((f) => window.Silinx.fileTree.includes(f), `xc3s250e/src/${k.name}.vhd`), false, k.file);
+    // (its module from the start, an empty one's too, #7839: once none until it had a state)
+    await page.waitFor((f) => window.Silinx.fileTree.includes(f), [`xc3s250e/src/${k.name}.vhd`], { what: `${k.name}.vhd` });
+    assert.equal(JSON.parse(await readWs(env, 'H_empty', k.file)).generatedFile, `xc3s250e/src/${k.name}.vhd`, k.file);
   }
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
