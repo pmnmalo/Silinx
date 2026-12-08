@@ -375,14 +375,20 @@ repository-wide doc tests (`test/docs*.test.js`) passing; the specification repl
 
 **PR 2: the specification and the architecture.**
 
-- `docs/PROJECT.md`: reordered (2.5): what a project is first, its bench always the top; the format-4 example; the
-  device classes pointed to; the profile gone (#7892), the shape the bench's, a Circuit project taking HDL, `profile` and `kind` read only by a migration; what `SYSTEMS.md` repeats moved here.
+- `docs/PROJECT.md`: rewritten against the present project model (the maintainer, 2026-12-08: "check if it is coherent
+  with the present project model"): what a project is first, its bench always the top, no kinds of project; the
+  format-4 layout and a correct `silinx.json` example (version 4, the settings on the bench's parts); the device classes
+  pointed to; the profile gone (#7892), every project taking HDL (#7902), `profile` and `kind` read only by a migration;
+  the undocumented fields, the trust, the release flag and the migrations at open, in their order; the HTTP routes
+  complete or pointed to; what `SYSTEMS.md` repeats moved here.
 - A new `DEVICES.md` (if the maintainer agrees, question 4): the device classes and instances as they are
   (section 3.1), each class's capabilities in one table, the per-architecture sections and the firmware builds moved
   from `SYSTEMS.md`, and what the code lacks named (section 3.2, with its issue).
-- `docs/SYSTEMS.md`: the contradictions of 2.6 fixed (profiles, what circuits may hold, the Bench row, the "Later"
-  tools, phase 3), the node tables completed, the bench first and its System second; the plans and the research moved
-  to their issues; the project's shape to `PROJECT.md`.
+- `docs/SYSTEMS.md`: revised for no kinds of project (the maintainer, 2026-12-08: "we do not have Systems projects, all
+  projects can have everything that a user wants to use"): no "System project" nor "multi-device project", a bench
+  with several devices being one any project may have; the contradictions of 2.6 fixed (profiles, what circuits may
+  hold, the Bench row, the "Later" tools, phase 3), the node tables completed, the bench first and its System second;
+  the plans and the research moved to their issues; the project's shape to `PROJECT.md`.
 - `docs/ARCHITECTURE.md`: the statuses of 2.8 made current; "the flows" as Build it's (the FPGA's three toolchains, the
   microcontrollers' compilers); a section "Devices" (classes, instances, capabilities, where each lives); constraints
   and programming for both classes.
@@ -409,12 +415,12 @@ first; the tools as a table by set), `faq.md`, `projects.md`; the leftover "· E
 ## 5. Issues proposed for the code
 
 The maintainer decides which become one (phase 2 files those agreed, each with no code change in #7884's pull
-requests); the fourth is decided and filed (#7892).
+requests); the fourth is decided and filed (#7892), the first and the fifth filed (#7899, #7900), the sixth (#7894).
 
 1. **One device-class model** (section 3.2): a `device-classes.js` in core/, the classes, their sub-classes and their
    capabilities in one registry; the five membership tests, the three language tables, the toolchain deciders and the
    firmware builds' branches made views of it; the FPGA and microcontroller boards' common shape. In phases, one
-   capability at a time, `source-types.js` the first already.
+   capability at a time, `source-types.js` the first already. Filed: #7899 (the co-design devices a class, question 5).
 2. **A Circuit project refuses a processor board as its first device** (`core/bench-shape.js:72`: "a circuit's
    drawings go to an FPGA (a processor board's project: New Project ▸ Single device)"), against "one opens a project
    and adds components". Its drawings stay the bench's; the board would become its device. Decided (2026-12-08): every project takes any device; part of #7892.
@@ -435,11 +441,12 @@ requests); the fourth is decided and filed (#7892).
    devices the question it has (which device a file is in, what that device takes, its toolchain, the cables).
 5. **The MCP server's instructions and the app's self-descriptions** (`server/mcp.js:76`, `package.json`'s
    description, `web/js/app.js`'s header): the positioning of the statement, not "FPGA design … the Spartan-3E's Basys2
-   and Nexys2 first". An assistant reads them before anything else.
+   and Nexys2 first". An assistant reads them before anything else. Filed: #7900.
 6. **Grading a program**: `core/grade*.js` grades HDL and drawings alone (`allow.languages` vhdl, verilog); a
    microcontroller's program or a bench is not graded. A teaching lab's gap (question 6). Filed: #7894.
 7. **The Zynq's PS as a device**: a field on two boards, a run kind and a source type; whether it becomes a class (a
-   SoC) or a sub-device of its FPGA board is issue 1's, unless the maintainer wants it apart.
+   SoC) or a sub-device of its FPGA board is issue 1's, unless the maintainer wants it apart. Decided: a class of its
+   own, the co-design devices (#7899).
 
 ---
 
