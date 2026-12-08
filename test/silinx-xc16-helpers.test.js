@@ -3,8 +3,9 @@
 // program (build/oracle-libs/helpers/helpers.c: 32-bit division, 64-bit integers, float and long double arithmetic,
 // comparisons and conversions, bit counts, on edge cases) at every level, run in the PIC24 emulator: its ~8000 results
 // as JavaScript's arithmetic gives them (build/oracle-libs/helpers.mjs), word for word; XC16 v2.10's own build (its
-// libraries' helpers, build/oracle-libs.json by build/oracle.sh and oracle.mjs) the same but for x != NaN, which XC16
-// says false. On the built package only (dist/: skipped, said why, elsewhere); the reference checked everywhere.
+// libraries' helpers, build/oracle-libs.json by build/oracle.sh and oracle.mjs) the same, x != NaN included: false, as
+// XC16 says (IEEE says true), and Silinx's __nesf2 and __nedf2 too (build/libgcc/fp-bit-pic24.c). On the built package
+// only (dist/: skipped, said why, elsewhere); the reference checked everywhere.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -54,7 +55,7 @@ test('#7810 the helpers\' reference: integers rounded once to float, NaNs recogn
   assert.deepEqual(compare(words.map((w, i) => (i === nan + 1 ? 0 : w)), all), { [nan]: 0xffff });
 });
 
-test('#7810 XC16\'s own helpers (build/oracle-libs.json): JavaScript\'s results but for x != NaN, false for XC16', () => {
+test('#7810 XC16\'s own helpers (build/oracle-libs.json): the reference\'s results at every level, x != NaN false as XC16 says', () => {
   const libs = JSON.parse(fs.readFileSync(path.join(PKG, 'build/oracle-libs.json'), 'utf8'));
   assert.deepEqual(Object.keys(libs), ['helpers']);
   assert.deepEqual(Object.keys(libs.helpers), LEVELS);
@@ -63,10 +64,10 @@ test('#7810 XC16\'s own helpers (build/oracle-libs.json): JavaScript\'s results 
     const { words, log, differences } = libs.helpers[O];
     assert.equal(words, want.length, O);
     assert.equal(log, ['-Os', '-O3'].includes(O) ? NOTICE : '', O);
-    // each difference a comparison's flags (0x20: !=) where an operand is the NaN: 27 for float, 27 for long double
-    assert.equal(Object.keys(differences).length, 54, O);
-    for (const [i, v] of Object.entries(differences)) assert.ok(want[i] === 0x20 && v === 0, `${O} word ${i}: ${want[i]} → ${v}`);
+    assert.deepEqual(differences, {}, O);
   }
+  // x != NaN: XC16's 0 where IEEE says 0x20 (!= alone true), 27 times for float, 27 for long double; four of them
+  for (const i of [2245, 3883, 4330, 7424]) assert.equal(want[i], 0, `word ${i}`);
 });
 
 test('#7810 the package\'s helpers: libgcc.a, linked; the helpers program\'s results JavaScript\'s at every level', { skip: BUILT }, async () => {
