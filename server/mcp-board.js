@@ -199,7 +199,7 @@ export const BOARD_TOOLS = [
       // (a PIC24 node's, #5482: this computer's XC16 or the ISE machine's image, which one and why not the other)
       const x = await (await import('./xc16-compile.js')).detectXc16();
       const said = r => pathless(redact(r));
-      const WHERE = { local: 'on this computer', ssh: 'on the ISE machine', docker: 'in this computer\'s Docker' };
+      const WHERE = { local: 'on this computer', ssh: 'on the ISE machine', docker: 'in this computer\'s Docker', silinx: 'built in (#7813)' };
       const xc16 = { available: x.available, via: x.via, version: x.version, reason: said(x.reason), local: said(x.local.reason), remote: said(x.remote.reason) };
       // (a Zynq board's PS program's, #4687: this computer's arm-none-eabi-gcc or the ISE machine's image, as XC16's)
       const g = await (await import('./zynq-ps-compile.js')).detectArmGcc();
