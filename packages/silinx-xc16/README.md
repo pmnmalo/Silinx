@@ -25,10 +25,19 @@ tool and no Microchip library.
   (`-msmart-io=0`): the program calls `printf` itself. A program using it gives the same results as with XC16's own
   libraries (`build/oracle-libc.json`), `%g` too: its style (`f` or `e`) chosen by the exponent before rounding, as
   XC16 does (`0.0001f`, 9.9999997e-05, prints `1e-04`, where C says `0.0001`).
+- **`<libpic30.h>`'s delays** are Silinx's own (`libpic30.a`, `build/libpic30/`), XC16's names and timing:
+  `__delay32(cycles)` takes `max(cycles, 12)` instruction cycles, the call's included; `__delay_ms(d)` and
+  `__delay_us(d)` on the instruction clock the program defines first (`#define FCY 2000000UL`). Timed by Timer1 as
+  XC16's own libpic30's at every level (`build/oracle-libc.json`).
+- **`#pragma config`** sets the configuration words by XC16's names (`#pragma config JTAGEN = OFF, FWDTEN = OFF`): every
+  setting of the device's nine words and every value XC16 gives it, its aliases too, or a number (`BSLIM = 8191`), from
+  Silinx's own table (`build/config.mjs`, written as the file XC16's cc1 reads); a word the program sets none of stays
+  erased. Every value of every setting gives XC16's own `.hex` (`build/oracle-config.json`).
 - A program built here is the `.hex` Microchip's `xc16-gcc -mcpu=24FJ1024GB610 -O<level>` builds on the same runtime,
   byte for byte, at each of the free edition's levels: the package's tests check it against the `.hex` files XC16 built
   (`build/oracle.json`). A program using the bit-field structs is the same `.hex` XC16 builds on its own header
-  (`build/oracle-xc.json`: every field written and read).
+  (`build/oracle-xc.json`: every field written and read). The C that Silinx's drawings generate (the reactive model's,
+  with the node's `main.c`) is the same `.hex` XC16 builds (`build/oracle-reactive.json`).
 
 ```js
 import fs from 'node:fs';

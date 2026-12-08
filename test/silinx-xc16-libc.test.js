@@ -57,6 +57,29 @@ test('#7816 the libc program: XC16\'s text at every level, %g\'s too (its style 
   }
 });
 
+test('#5938 <libpic30.h>\'s delays: __delay32, __delay_ms and __delay_us timed by Timer1 as XC16\'s libpic30\'s at every level', { skip: BUILT }, async () => {
+  const oracle = JSON.parse(fs.readFileSync(path.join(PKG, 'build/oracle-libc.json'), 'utf8')).delays;
+  const files = { 'delays.c': fs.readFileSync(path.join(PKG, 'build/oracle-libc/delays/delays.c'), 'utf8') };
+  const x = await xc16();
+  for (const O of LEVELS) {
+    assert.equal(oracle[O].log, ['-Os', '-O3'].includes(O) ? NOTICE : '', O);
+    assert.deepEqual(oracle[O].differences, {}, O);
+    const r = await x.build({ files, optimize: O });
+    assert.ok(r.ok, r.log);
+    const mine = text(r.hex, Pic24Node);
+    assert.deepEqual(compare(oracle[O].text, mine), {}, O);
+    // max(cycles, 12) a call, the caller's moves and Timer1's reads besides (4 cycles at -O0 and -O1, 2 above)
+    const extra = ['-O0', '-O1'].includes(O) ? 4 : 2, cases = mine.split('|');
+    assert.equal(cases[0], '3', O);
+    for (const c of cases.slice(1, 22)) {
+      const [n, t] = c.split(' ').map(Number);
+      assert.equal(t, (Math.max(n, 12) + extra) % 65536, `${O}: __delay32(${n})`);
+    }
+    // __delay_us(1), (10), (250), __delay_ms(1), (25) at FCY 2 MHz: 2, 20, 500, 2000, 50000 cycles (12 at the least)
+    assert.deepEqual(cases.slice(24, 29), ['16', '24', '504', '2004', '50004'], O);
+  }
+});
+
 test('#7816 stdout, stderr and stdin on UART1: printf, puts, fputs, putchar, getchar; off when UART1 is', { skip: BUILT }, async () => {
   const x = await xc16();
   const program = (body) => `#include <xc.h>\n#include <stdio.h>\n${CONFIG}int main(void) {\n${body}\n  LATA = 0xa5;\n  for (;;) { }\n}\n`;
