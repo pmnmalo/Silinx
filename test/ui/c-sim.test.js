@@ -327,7 +327,7 @@ uiTest('#2783 View C Synthesis Report: the multiplications within the device\'s 
   const six = 'int six(short a, short b, short c, short d, short e, short g) {\n  return a * b + c * d + e * g + a * c + b * d + e * a;\n}\nint main() {\n  return six(3, -4, 5, 6, -7, 8) == 3 * -4 + 5 * 6 + -7 * 8 + 3 * 5 + -4 * 6 + -7 * 3 ? 0 : 1;\n}\n';
   for (const [part, n] of [['xc3s100e', 4], ['xc3s250e', 6]]) {
     const name = `CMul${n}`;
-    await makeProject(env, { name, top: 'six', device: { family: 'spartan3e', part, package: 'cp132', speed: '-4' }, files: { 'src/six.c': six } });
+    await makeProject(env, { name, top: 'six', device: { family: 'spartan3e', part, package: 'cp132', speed: '-4' }, files: { [`${part}/src/six.c`]: six } });   // (in its device's folder: a root src/ is the bench's, which takes no C, #7863)
     await page.openProject(name);
     await page.showMessages();
     await page.treeRow('#hier', 'six');

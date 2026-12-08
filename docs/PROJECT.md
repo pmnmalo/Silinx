@@ -94,7 +94,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   why in the console, the interface's words the MCP's: `pic/blk.sch.json: a schematic is not a source of a PIC24: it
   takes .c, .h, .s, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables`. A project opened with a file
   its device does not take (put there by hand, or by a Silinx of before) is said in the console, Open Project's warning
-  (the MCP's `project_info` its `WARNING:` lines and `misplaced`), its files left as they are: neither moved nor removed.
+  (the MCP's `project_info` its `WARNING:` lines and `misplaced`), its files left as they are: neither moved nor removed;
+  a followed project's not said to its follower, who cannot move them (its owner's, #7887).
   A drawing's generated file (its HDL, its C) and `build/` are not judged.
 * **Reserved names** (#7426): `src`, `sim`, `lib` and `constraints` are the project root's own folders (the bench's sources
   and test benches, the Library, a device's constraints), so no device's folder (its node's id) may take one of them: a

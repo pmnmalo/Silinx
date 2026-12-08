@@ -6,6 +6,7 @@ import { S } from './app.js';   // (read inside the functions only: no cycle at 
 import { pageStore } from './page-store.js';
 import { commandError, commandWarning } from './console.js';
 import { guardContext, pathRefusal, renameRefusal, misplacedSources } from '/core/source-guard.js';
+import { following } from './collab-state.js';
 
 const context = () => guardContext(pageStore(), S.project.name);
 
@@ -23,9 +24,10 @@ export async function refusedRename(title, from, to) {
   return !!why;
 }
 
-/** A project opened: the files its devices do not take, each a warning of Open Project's in the console. */
+/** A project opened: the files its devices do not take, each a warning of Open Project's in the console (a followed
+ *  project's not: its owner's to move, as its pins are, #3181; its follower cannot, #7887). */
 export async function warnMisplaced() {
-  if (!S.project) return;
+  if (!S.project || following()) return;
   const lines = misplacedSources(...(({ pj, ...o }) => [pj, o])(await context()));
   if (lines.length) commandWarning('Open Project', lines);
 }
