@@ -1063,6 +1063,10 @@ bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from
 bench's circuit node's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
 and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the run. A circuit that is not the bench, or
 a bench with no device on it, keeps its own Try it. The MCP's `try_it` with the bench's file runs the bench (`bench`).
+A single FPGA project's bench (its board on it) runs the same, its System its bench's (`singleBenchSystem`,
+`core/project-system.js`: the board's node the project's own device, its top module, device, variant and constraints;
+the bench's circuit node), its pins read from its constraints file; where Systems are on (`systemsOn`), else its own Try
+it. The MCP's `try_it` with `bench` or the bench's file runs it so too.
 
 **Try it a node from the bench** (#6651, #6541's "On the bench", `core/node-try.js`, `web/js/node-try-ui.js`): a node's
 row in the Design pane has Try it among its processes (before Simulate Node and Emulate Node; its board part's

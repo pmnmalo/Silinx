@@ -14,7 +14,7 @@ import { tryProgram } from './mcp-try-routine.js';
 import { TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
 import { isSystemProject } from '../core/project-kind.js';
-import { systemFileOf, isSystemFile, isNodePart } from '../core/system-doc.js';
+import { BENCH_PATH, systemFileOf, isSystemFile, isNodePart } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { MODEL_NAMES, nodeModels } from '../core/system-models.js';
 
@@ -61,7 +61,12 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
   const s = await systemOfProject(name);
   if (bench) {
     if (model != null) throw toolError('model: a device\'s (device), each bench\'s FPGA its Emulation Properties\' (set_process_properties emulate_nodes)');
-    if (s.own) throw toolError(`bench: the project '${name}' is a single device's: try_it device ${s.model.nodes[0].id}`);
+    if (s.own) {
+      // (a single FPGA project's bench, its board on it: its own System, as the interface's bench's Try it, #7785)
+      const own = await singleBench(name);
+      if (!own) throw toolError(`bench: the project '${name}' is a single device's with no board on its bench: try_it device ${s.model.nodes[0].id}`);
+      return simulateSystem(name, BENCH_PATH, { ms, type, controls, pause, debug, as: 'Try it: bench', system: { file: BENCH_PATH, system: own } });
+    }
     return simulateSystem(name, s.file, { ms, type, controls, pause, debug, as: 'Try it: bench' });
   }
   const n = s.model.nodes.find(x => x.id === device);
@@ -79,11 +84,21 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
   return simulateSystem(name, `${s.file}#${withShield(s.model, device).join(',')}`, { ms, type, controls, pause, debug, as, models: model == null ? null : model === 'rtl' ? {} : { [device]: model } });
 }
 
+// a single FPGA project's bench as its System (core/project-system.js singleBenchSystem), or null: none, or no board on it
+async function singleBench(name) {
+  const pj = await P.readProject(name).catch(() => null);
+  let m;
+  try { m = JSON.parse(await P.readFile(name, BENCH_PATH)); } catch { return null; }
+  const { singleBenchSystem } = await import('../core/project-system.js');
+  return pj ? singleBenchSystem(pj, m, BENCH_PATH) : null;
+}
+
 // whether `file` is the bench of the project's System holding its devices: its Try it runs the whole bench (#7785), as the
 // interface's on its drawing (web/js/circuit-try.js benchRuns)
 async function benchFile(name, file) {
   if (!/\.circ\.json$/i.test(file) || isSystemFile(file)) return false;
   const pj = await P.readProject(name).catch(() => null);
+  if (pj && file === BENCH_PATH && (!isSystemProject(pj) || pj.top)) return !!await singleBench(name);   // (a single FPGA project's)
   if (!pj || !isSystemProject(pj) || pj.top || systemFileOf(await P.fileTree(name)) !== file) return false;
   let m;
   try { m = JSON.parse(await P.readFile(name, file)); } catch { return false; }

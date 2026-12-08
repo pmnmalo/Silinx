@@ -9,10 +9,22 @@
 // what web/js/circuit-editor.js draws from and web/js/circuit-try-input.js sets), its inputs set in the run. Loaded when
 // the bench's Try it starts (web/js/circuit-try.js).
 import { S, findDoc } from './app.js';
+import { api } from './api.js';
 import { uiLog, logError } from './console.js';
 import { partDefOf, sensePin } from '/core/circuit-parts.js';
 import { emulateNodesOf } from '/core/system-alone.js';
 import { isSystemFile } from '/core/system-doc.js';
+
+// a single FPGA project's bench's System with its board's pins, its constraints file's (not among the texts a System's
+// nodes' pins are read from: core/system-constraints.js withNodePins), each node then its pins alone (as a document of
+// before's, read again as they are)
+async function withOwnPins(sys) {
+  const { withNodePins, constraintsPaths } = await import('/core/system-constraints.js');
+  const texts = {};
+  for (const p of constraintsPaths(sys)) { try { texts[p] = await api.readFile(S.project.name, p); } catch { /* none yet: said by the run */ } }
+  const r = withNodePins(sys, texts).system;
+  return { ...r, nodes: r.nodes.map((n) => (n.constraints ? { ...n, constraints: null } : n)) };
+}
 
 /** The run's name in the console (as the MCP's try_it says it). */
 const BENCH_RUN = 'Try it: bench';
@@ -22,13 +34,14 @@ const BENCH_RUN = 'Try it: bench';
  * again; `model()` its circuit): its run, { sim (the circuit editor's simulation's face), stop() }, or null (said in the
  * console). Its drawings saved first, its microcontrollers' firmware built first, as Emulate Bench's.
  */
-export async function startBenchTry({ path, root, render, model }) {
+export async function startBenchTry({ path, root, render, model, single = null }) {
   await (await import('./drawing-check.js')).drawingsBeforeFlow();
   const { shownSystem } = await import('./design-system.js');
-  const s = shownSystem();
+  // (a single FPGA project's bench: its own System, `single`, its board's node the project's device; every node runs)
+  const s = single ? { file: path, system: await withOwnPins(single) } : shownSystem();
   if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return null; }
   const pj = S.project?.name;
-  const R = await (await import('./system-emu-open.js')).prepareBenchRun(s.file, null, { nodes: emulateNodesOf(S.project, s.system), as: 'Try it' });
+  const R = await (await import('./system-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes: single ? null : emulateNodesOf(S.project, s.system), as: 'Try it' });
   if (!R || S.project?.name !== pj) return null;
   const { mountSystemEmulator } = await import('./system-emu-view.js');
   const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x) => R.prepare(x), models: () => R.models(),

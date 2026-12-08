@@ -52,3 +52,18 @@ export function projectSystem(pj, { files = [], texts = {} } = {}) {
   const r = readSystem(texts[system] ?? '', { path: system, project: p.name, circuits: circuitTexts(texts) });
   return r.error ? { model: null, implicit: false, system, error: r.error } : { model: r.system, implicit: false, system, error: null };
 }
+
+/** A single FPGA project's bench as a System (#7785, the bench's Try it on its drawing): the bench's (`m` its circuit, at
+ *  `path`: its board's node, its circuit's, their wires' links), its FPGA node the project's own device (its top module,
+ *  device, board's variant, constraints: the project's System's node); null for any other project, or a bench with no
+ *  FPGA board on it. */
+export function singleBenchSystem(pj, m, path) {
+  if (isSystemProject(pj) && !pj?.top) return null;
+  const own = projectSystem(pj).model.nodes[0];
+  if (!own.board) return null;   // (a design and simulation project's: no board)
+  const r = readSystem(JSON.stringify(m), { path, project: pj.name });
+  const fpga = r.system?.nodes.find((n) => n.board === own.board);
+  if (!fpga) return null;
+  const keep = { module: own.module, device: own.device, constraints: own.constraints, lang: own.lang, ...(own.variant != null ? { variant: own.variant } : {}) };
+  return { ...r.system, nodes: r.system.nodes.map((n) => (n === fpga ? { ...n, ...keep } : n)) };
+}

@@ -158,3 +158,23 @@ test('#5416 phase 3: a design and simulation project; the old kind id, a profile
   // (no description at all: an FPGA project's, empty)
   assert.deepEqual(projectSystem(null).model.nodes.map(n => [n.kind, n.module, n.board]), [['fpga', null, null]]);
 });
+
+test('#7785 a single FPGA project\'s bench as a System (its bench\'s Try it): its board\'s node the project\'s device, its circuit\'s; none for the others', async () => {
+  const { singleBenchSystem } = await import('../core/project-system.js');
+  const { missingBench } = await import('../core/project-bench.js');
+  const ROOT_EX = path.join(ROOT, 'examples'), read = (ex) => JSON.parse(fs.readFileSync(path.join(ROOT_EX, ex, 'silinx.json'), 'utf8'));
+  for (const ex of ['gates-fpga', 'blinky-fpga', 'breadboard-fpga']) {
+    const pj = read(ex), m = JSON.parse(missingBench(pj, []).text);
+    const s = singleBenchSystem(pj, m, 'bench.circ.json');
+    const own = projectSystem(pj).model.nodes[0];
+    assert.deepEqual(s.nodes.map((n) => [n.kind, n.board ?? null, n.module ?? null, n.constraints ?? null, n.circuit ?? null]),
+      [['fpga', pj.board, pj.top, pj.constraints, null], ['circuit', null, null, null, 'bench.circ.json']], ex);
+    assert.equal(s.nodes[0].id, m.parts[0].label, ex);   // (its bench part's label: the board's node's)
+    assert.deepEqual([s.nodes[0].variant, s.nodes[0].device], [own.variant, own.device], ex);
+    // (its bench with no board: none)
+    assert.equal(singleBenchSystem(pj, { ...m, parts: [] }, 'bench.circ.json'), null, ex);
+  }
+  // (a design and simulation project's, a multi-device project's: none)
+  const multi = JSON.parse(fs.readFileSync(path.join(ROOT_EX, 'uart-fpga-pico', 'bench', 'bench.circ.json'), 'utf8'));
+  assert.deepEqual([singleBenchSystem(read('gates-circuit'), multi, 'bench.circ.json'), singleBenchSystem(read('uart-fpga-pico'), multi, 'bench.circ.json')], [null, null]);
+});
