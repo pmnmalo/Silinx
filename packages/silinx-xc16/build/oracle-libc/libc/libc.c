@@ -33,6 +33,8 @@ static void formats(void) {
   put("%.3f %.0f %.1f %10.4f", 3.14159f, 2.5f, 0.05f, 123.456f);
   put("%e %.2e %E", 12345.678f, 0.000123f, 1e10f);
   put("%g %g %g %g", 100000.0f, 1000000.0f, 0.0001f, 0.00001f);
+  /* %g's style where rounding moves the exponent: 0.0001f is 9.9999997e-05, 9999.6f rounded to 4 places is 1.000e+04 */
+  put("%g %g %.2g %.3g %.4g %g %g", 999999.5f, 9999999.0f, 0.00009999f, 99.99f, 9999.6f, -0.00009999999f, 0.000099999f);
   put("%d", snprintf(small, sizeof small, "%s", "truncated text"));
   put("%s", small);
 }

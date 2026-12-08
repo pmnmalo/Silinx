@@ -773,8 +773,8 @@ it needs the emulation.
   browser becomes a later phase of its own.
   Its package, `@silinx/xc16` (#7812), builds on Silinx's runtime: its helpers (#7810) give XC16's own libraries'
   results, `x != NaN` false as XC16 says (Pedro, 2026-12-08); its C library is picolibc 1.8.12 (#7816), `stdout`,
-  `stderr` and `stdin` on UART1, XC16's smart IO off; where its results differ from XC16's libraries, C's (`%g` of
-  `0.0001` is `0.0001`, XC16's `1e-04`; the one difference, recorded in `build/oracle-libc.json`), pending Pedro's choice.
+  `stderr` and `stdin` on UART1, XC16's smart IO off; its results XC16's libraries', `%g`'s too: its style chosen by
+  the exponent before rounding, XC16's (`0.0001f` prints `1e-04`, C's `0.0001`; Pedro, 2026-12-08).
 - **Where an emulator of Silinx's own lives** (decided, Pedro, 2026-11-24, if Silinx writes its own): a monorepo package
   of its own, `packages/silinx-pic24`, as `silinx-fpga` is (its own changelog and npm releases, importing nothing from
   `core/` or `web/`), under the MIT licence (the rest of Silinx stays AGPL-3.0-only).
