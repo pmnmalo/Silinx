@@ -365,8 +365,9 @@ uiTest('open, switch and close projects (Open Project dialog, Recent Projects, S
   await page.waitFor(() => [...document.querySelectorAll('#start-page a')].some((a) => a.textContent === 'Beta'));
   await page.click('#start-page a', { text: 'Beta' });
   await page.waitFor(() => window.Silinx.project?.name === 'Beta' && !document.querySelector('[data-page=design]').hidden);
-  // the last project is reopened when the page is loaded again
-  await page.goto(env.server.url);
+  // the last project is reopened when the page is loaded again (reloaded: Beta's requests still in flight, cancelled, not
+  // page errors, as WebKit on CI said them, #4475, #7866)
+  await page.reload();
   await page.waitFor(() => window.Silinx?.project?.name === 'Beta');
   // File ▸ Recent Projects ▸ Clear Recent Projects: the list is empty (the projects stay)
   const recentSub = async () => {
