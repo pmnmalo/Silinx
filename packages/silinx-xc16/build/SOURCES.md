@@ -23,5 +23,10 @@ configuration and wrappers (packages/silinx-xc16/build/libgcc/, build/libgcc.mjs
 Runtime Library Exception, so a program linked with them may be under any licence; Microchip's own (its libpic30) are not
 in the source and not used. dist/sysroot/silinx/ (the PIC24FJ1024GB610's header, linker script and crt0) is Silinx's own,
 generated from its PIC24 emulator's register map (packages/silinx-pic24), under the MIT licence as silinx-pic24 is
-(LICENSES/MIT-silinx-runtime.txt), so that a program built with it may be under any licence. The package's JavaScript
+(LICENSES/MIT-silinx-runtime.txt), so that a program built with it may be under any licence. dist/sysroot/silinx/lib/libc.a
+and libm.a and dist/sysroot/picolibc/include/ are picolibc 1.8.12 (https://gh.ali360.cloudns.ch/picolibc/picolibc, its release's
+picolibc-1.8.12.tar.xz, checked by its SHA-256 in build.sh), Copyright Keith Packard, the Newlib Project and the
+authors its COPYING.picolibc names: BSD-style licences, that file as it is in LICENSES/picolibc.txt; built by the
+package's tools with Silinx's configuration and port (packages/silinx-xc16/build/picolibc/, build/picolibc.mjs: MIT, as
+the runtime). The package's JavaScript
 (src/) is under the GNU Affero General Public License version 3 only.

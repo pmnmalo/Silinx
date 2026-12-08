@@ -43,10 +43,13 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Build
         run: packages/silinx-xc16/build/build.sh "$RUNNER_TEMP/work" packages/silinx-xc16/dist
-      # (the oracle's programs against XC16's recorded results, build/oracle.json, and in the PIC24 emulator)
+      # (the oracle's programs against XC16's recorded results, build/oracle.json, and in the PIC24 emulator; picolibc's
+      # own tests from the source the build unpacked, #7816)
       - name: The package's tests
         run: node --test test/silinx-xc16*.test.js
         shell: bash
+        env:
+          SILINX_PICOLIBC_SRC: ${{ runner.temp }}/work/picolibc-1.8.12
       - name: Pack
         run: |
           mkdir -p out && npm pack -w @silinx/xc16 --ignore-scripts --pack-destination out

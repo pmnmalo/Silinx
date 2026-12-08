@@ -18,7 +18,12 @@ tool and no Microchip library.
   arithmetic, comparisons and conversions, bit counts), GCC's own `libgcc2.c` and `fp-bit.c` built by the package's tools.
   Their results are XC16's own libraries' (`build/oracle-libs.json`): IEEE's, but for `x != NaN`, false as XC16 says (IEEE says
   true).
-  No C library yet: no `printf`, no `<math.h>`.
+- **Its C library** is picolibc 1.8.12 (`libc.a`, `libm.a` and its headers: `<stdio.h>`, `<string.h>`, `<stdlib.h>`,
+  `<ctype.h>`, `<math.h>`, `<setjmp.h>`…), built from its source by the package's own tools (`build/picolibc.mjs`,
+  Silinx's port in `build/picolibc/`): `stdout`, `stderr` and `stdin` on UART1 (nothing sent while UART1 is off),
+  `malloc` on the linker's heap (`--heap=<bytes>`), `double` 32 bits as XC16's. XC16's smart IO is off
+  (`-msmart-io=0`): the program calls `printf` itself. A program using it gives the same results as with XC16's own
+  libraries (`build/oracle-libc.json`), but `%g` of `0.0001`: C's `0.0001` where XC16 prints `1e-04`.
 - A program built here is the `.hex` Microchip's `xc16-gcc -mcpu=24FJ1024GB610 -O<level>` builds on the same runtime,
   byte for byte, at each of the free edition's levels: the package's tests check it against the `.hex` files XC16 built
   (`build/oracle.json`). A program using the bit-field structs is the same `.hex` XC16 builds on its own header
@@ -40,7 +45,7 @@ console.log(r.ok, r.words, r.log);   // r.hex: its Intel HEX, r.elf: its ELF, r.
 `debug` (true) compiles with `-g`; `extra`, more compiler flags (`-Wall`, `-DNAME`).
 
 Licences: the compiler GPL-3.0-or-later, the binutils GPL-2.0-or-later, gcc's freestanding headers and helpers with the GCC Runtime
-Library Exception, Silinx's runtime MIT (a program built with it may be under any licence), the package's JavaScript
-AGPL-3.0-only (`LICENSE`); the devices' database the tools read (`dist/xc16/bin/c30_device.info`) is Microchip's file from
+Library Exception, Silinx's runtime MIT (a program built with it may be under any licence), picolibc BSD-style (its
+`COPYING.picolibc`), the package's JavaScript AGPL-3.0-only (`LICENSE`); the devices' database the tools read (`dist/xc16/bin/c30_device.info`) is Microchip's file from
 the same GPL source archive, with no licence of its own: it goes with the archive's terms, as the tools that read it. The
 texts and sources are in `dist/LICENSES/` and `dist/LICENSES/SOURCES.md`.

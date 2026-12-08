@@ -5,16 +5,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compileSteps, linkSteps, DEVICES, LEVELS, HEAP } from '../packages/silinx-xc16/src/flags.js';
 
-const INC = ['-nostdinc', '-isystem', '/sysroot/silinx/include', '-isystem', '/sysroot/include'];
+// (#7816: picolibc's headers between Silinx's and gcc's; XC16's smart IO off for a C source, picolibc's printf being one)
+const INC = ['-nostdinc', '-isystem', '/sysroot/silinx/include', '-isystem', '/sysroot/picolibc/include', '-isystem', '/sysroot/include'];
 
 test('#7812 a C source: cc1 to its assembly, as with --relax; -g and the level cc1\'s; extra flags before the source', () => {
   assert.deepEqual(compileSteps('main.c', 'main.c.o'), [
-    { tool: 'cc1', args: ['-quiet', ...INC, 'main.c', '-mresource=/xc16/bin/c30_device.info', '-quiet', '-dumpbase', 'main.c', '-mcpu=24FJ1024GB610',
+    { tool: 'cc1', args: ['-quiet', ...INC, '-msmart-io=0', 'main.c', '-mresource=/xc16/bin/c30_device.info', '-quiet', '-dumpbase', 'main.c', '-mcpu=24FJ1024GB610',
       '-auxbase-strip', 'main.c.o', '-g', '-O1', '-o', 'main.c.s'] },
     { tool: 'as', args: ['--relax', '-p24FJ1024GB610', '-mdfp=/xc16', '-o', 'main.c.o', 'main.c.s'] },
   ]);
   const [cc1] = compileSteps('src/a.c', 'src_a.c.o', { debug: false, optimize: '-Os', extra: ['-Wall', '-DN=3'] });
-  assert.deepEqual(cc1.args, ['-quiet', ...INC, '-Wall', '-DN=3', 'src/a.c', '-mresource=/xc16/bin/c30_device.info', '-quiet', '-dumpbase', 'a.c',
+  assert.deepEqual(cc1.args, ['-quiet', ...INC, '-msmart-io=0', '-Wall', '-DN=3', 'src/a.c', '-mresource=/xc16/bin/c30_device.info', '-quiet', '-dumpbase', 'a.c',
     '-mcpu=24FJ1024GB610', '-auxbase-strip', 'src_a.c.o', '-Os', '-o', 'src_a.c.s']);
 });
 
@@ -29,7 +30,8 @@ test('#7812 assembly: .s assembled (with -g, its lines), .S preprocessed by cc1 
 test('#7812 the link: Silinx\'s crt0 first, the objects, its linker script, the heap; bin2hex its program memory\'s addresses', () => {
   assert.deepEqual(linkSteps(['main.c.o', 'swap.s.o']), [
     { tool: 'ld', args: ['-p24FJ1024GB610', '-mdfp=/xc16', '--heap=512', '-L/sysroot/silinx/lib', '-T', '/sysroot/silinx/p24FJ1024GB610.gld',
-      '-Map', 'program.map', '-o', 'program.elf', '/sysroot/silinx/lib/silinx-crt0.o', 'main.c.o', 'swap.s.o', '-lgcc'] },
+      '-Map', 'program.map', '-o', 'program.elf', '/sysroot/silinx/lib/silinx-crt0.o', 'main.c.o', 'swap.s.o',
+      '--start-group', '-lc', '-lm', '-lgcc', '--end-group'] },
     { tool: 'bin2hex', args: ['program.elf', '-a', '-mdfp=/xc16'] },
   ]);
   assert.equal(HEAP, 512);

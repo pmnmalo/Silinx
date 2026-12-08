@@ -21,6 +21,8 @@ EMSDK_TAG="7.0.1" EMSDK_COMMIT="a7c808831a666cc903fedb906c171a718cd97341"
 EMSDK_SHA256="5c3ac494d7917be781f29b8f75f27bd725dc268a96df2654442511d9570fadc2"
 # pinned: {"kind": "sha256", "name": "MPLAB XC16 v2.10's GPL source (@silinx/xc16)", "match": "^SOURCE_URL=\"(?<url>[^\"]+)\" +SOURCE_SHA256=\"(?<sha256>[0-9a-f]{64})\"", "update": "the URL and SHA-256 here, the patches rebased (build/patches/), the oracle's .hex files from the new XC16 (build/oracle.json), then a release of the package"}
 SOURCE_URL="https://ww1.microchip.com/downloads/aemDocuments/documents/DEV/ProductDocuments/SoftwareTools/v2.10.src.zip" SOURCE_SHA256="faf4d0c0f5d1f9c9f24f0d7203c054300b6fbb142bb286f2af3e65970a20a9c1"
+# pinned: {"kind": "tag", "name": "picolibc (@silinx/xc16's C library)", "repo": "picolibc/picolibc", "match": "^PICOLIBC_TAG=\"(?<tag>[0-9.]+)\"", "update": "the tag and its tarball's SHA-256 here, build/picolibc/ followed, the C library's oracle (build/oracle-libc.json) run again, then a release of the package"}
+PICOLIBC_TAG="1.8.12" PICOLIBC_SHA256="64e8c412e1c40fa6eb1a72d2b5cdbcbfe6ceca4cbea454edbad54557ffc747fa"
 
 [ $# -eq 2 ] || { echo "usage: $0 <work folder> <output folder>"; exit 2; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -133,11 +135,17 @@ node "$HERE/assemble.mjs" "$OUT"
 # the runtime's helpers (32-bit division, 64-bit integers, floats): GCC's libgcc2.c and fp-bit.c built by the package's
 # own cc1, as and ar, with Silinx's configuration (build/libgcc/), into sysroot/silinx/lib/libgcc.a (#7810)
 node "$HERE/libgcc.mjs" "$OUT" "$S/XC_GCC/gcc"
+# picolibc (#7816), its release's source: libc.a and libm.a, its headers (sysroot/picolibc/include/)
+PL="$WORK/picolibc-$PICOLIBC_TAG"
+rm -rf "$PL"
+(cd "$WORK" && tar -xJf "$(fetch "https://github.com/picolibc/picolibc/releases/download/$PICOLIBC_TAG/picolibc-$PICOLIBC_TAG.tar.xz" "$PICOLIBC_SHA256")")
+node "$HERE/picolibc.mjs" "$OUT" "$PL"
 
 # the licences
 cp "$S/XC_GCC/gcc/COPYING3" "$OUT/LICENSES/GPL-3.0-gcc.txt"
 cp "$S/acme/COPYING" "$OUT/LICENSES/GPL-2.0-binutils.txt"
 cp "$S/XC_GCC/gcc/COPYING.RUNTIME" "$OUT/LICENSES/GCC-runtime-library-exception.txt"
+cp "$PL/COPYING.picolibc" "$OUT/LICENSES/picolibc.txt"
 cp "$ROOT/packages/silinx-pic24/LICENSE" "$OUT/LICENSES/MIT-silinx-runtime.txt"
 cp "$HERE/SOURCES.md" "$OUT/LICENSES/SOURCES.md"
 

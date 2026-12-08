@@ -26,6 +26,8 @@ test('#7812 silinx-xc16: built on its pull requests, published from its tag only
   for (const step of ['packages/silinx-xc16/build/build.sh "$RUNNER_TEMP/work" packages/silinx-xc16/dist', 'node --test test/silinx-xc16*.test.js',
     'npm pack -w @silinx/xc16 --ignore-scripts --pack-destination out', 'git merge-base --is-ancestor "$GITHUB_SHA" origin/main',
     'V="${GITHUB_REF_NAME#silinx-xc16-v}"', 'node scripts/sync-version.mjs --package silinx-xc16']) assert.ok(jobs.build.includes(step), step);
+  // picolibc's own tests (#7816): its source where build.sh unpacked it
+  assert.match(jobs.build, /\n {6}- name: The package's tests\n {8}run: node --test test\/silinx-xc16\*\.test\.js\n {8}shell: bash\n {8}env:\n {10}SILINX_PICOLIBC_SRC: \$\{\{ runner\.temp \}\}\/work\/picolibc-1\.8\.12\n/);
   // (no XC16 on GitHub's runners: its results are build/oracle.json's, which the package's tests read)
   assert.doesNotMatch(jobs.build, /xc16-gcc|oracle\.sh|microchip\.com/);
   assert.match(jobs.publish, /npm publish \.\/out\/silinx-xc16-\*\.tgz --provenance --access public --ignore-scripts --loglevel verbose\n/);
@@ -38,14 +40,20 @@ test('#7812 silinx-xc16: built on its pull requests, published from its tag only
 test('#7812 the build script\'s pinned sources: each one declared, its value read from the script; the Emscripten @silinx/msp430-gcc\'s', () => {
   const sh = read('packages/silinx-xc16/build/build.sh');
   const pins = [...sh.matchAll(/^# pinned: (\{.*\})$/gm)].map((m) => JSON.parse(m[1]));
-  assert.deepEqual(pins.map((p) => p.kind), ['tag', 'sha256']);
+  assert.deepEqual(pins.map((p) => [p.kind, p.repo]), [['tag', 'emscripten-core/emsdk'], ['sha256', undefined], ['tag', 'picolibc/picolibc']]);
   for (const p of pins) {
     const m = new RegExp(p.match, 'm').exec(sh);
     assert.ok(m, `${p.name}: its value in the script`);
     if (p.kind === 'sha256') {
       assert.match(m.groups.sha256, /^[0-9a-f]{64}$/);
       assert.equal(m.groups.url, 'https://ww1.microchip.com/downloads/aemDocuments/documents/DEV/ProductDocuments/SoftwareTools/v2.10.src.zip');
-    } else assert.match(m.groups.commit, /^[0-9a-f]{40}$/);
+    } else if (p.repo === 'emscripten-core/emsdk') assert.match(m.groups.commit, /^[0-9a-f]{40}$/);
+    // (#7816) picolibc's release: its tag, its tarball's SHA-256 beside it, the URL its release's
+    else {
+      assert.equal(m.groups.tag, '1.8.12');
+      assert.match(sh, /^PICOLIBC_TAG="1\.8\.12" PICOLIBC_SHA256="[0-9a-f]{64}"$/m);
+      assert.ok(sh.includes('fetch "https://github.com/picolibc/picolibc/releases/download/$PICOLIBC_TAG/picolibc-$PICOLIBC_TAG.tar.xz" "$PICOLIBC_SHA256"'));
+    }
   }
   // every URL the script downloads has its SHA-256 beside it
   for (const [, name] of sh.matchAll(/^(\w+)_URL="/gm)) assert.match(sh, new RegExp(`^${name}_URL="[^"]+" +${name}_SHA256="[0-9a-f]{64}"$`, 'm'), name);
