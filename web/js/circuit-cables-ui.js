@@ -27,6 +27,7 @@ const pinsOf = (p) => { const d = partDefOf(p); return partPins(p).map((q) => ({
  *  placed(partId) (a part placed: a board's node added, #6328), reset() } of mountCircuitEditor. */
 export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
   let pending = null, memo = { key: null, list: null };
+  let placing = Promise.resolve();   // (the boards placed: their nodes being saved, #7867)
   const ctx = () => { const b = bench?.(); return b?.system?.nodes?.some((n) => n.circuit === b.path) ? b : null; };
   const lc = (s) => String(s ?? '').toLowerCase();
   // the node a board part stands for, and its interfaces
@@ -56,8 +57,12 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
     const b = ctx(), p = t?.kind === 'part' ? M().parts.find((x) => x.id === t.id) : null;
     if (!b) return false;
     const n = p && isBoard(p.type) ? nodeOf(b, p) : null;
-    // (a board just placed: its node the project's once its reload is done, #7673: the menu then, not a refusal)
-    if (!n && p && isBoard(p.type) && b.settled && !e.settled) { b.settled().then(() => click(t, { clientX: e.clientX, clientY: e.clientY, settled: true })); return true; }
+    // (a board just placed: its node the project's once its save (#7867: pressed before it, the reload not asked yet) and
+    // its reload are done, #7673: the menu then, not a refusal)
+    if (!n && p && isBoard(p.type) && !e.settled) {
+      placing.then(() => b.settled?.()).then(() => click(t, { clientX: e.clientX, clientY: e.clientY, settled: true }));
+      return true;
+    }
     if (!n) { status(p ? `${p.id} is no board of the bench: a cable joins two boards' interfaces` : 'Cable: click a board on the bench', true); return true; }
     const ifaces = n.interfaces ?? [];
     if (!ifaces.length) { addMenu(b, p, n, e); return true; }
@@ -94,7 +99,12 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
   }
   // a board placed on the bench (#6328's third step): its node added to the System (written by the bench's saveSystem),
   // the part labelled with it, said in the console
-  async function placed(id) {
+  function placed(id) {
+    const job = place(id);
+    placing = Promise.all([placing, job.catch(() => {})]);
+    return job;
+  }
+  async function place(id) {
     const b = ctx();
     const r = b?.saveSystem ? placeBoard(M(), b.system, id, { defOf: partDef, addNode, freeId, bench: b.system.nodes.find((n) => n.circuit === b.path)?.id ?? null }) : null;
     if (!r) return;
