@@ -132,6 +132,10 @@ printf '/* @silinx/xc16: <stdint.h>, gcc'"'"'s own (no C library behind it) */\n
 # Silinx's runtime: the device's header (and <xc.h>), its linker script, crt0 (assembled by the package's own as)
 node "$HERE/gen-runtime.mjs" "$ROOT" "$OUT/sysroot/silinx"
 node "$HERE/assemble.mjs" "$OUT"
+# Silinx's libpic30 (#5938): <libpic30.h>'s delays, XC16's names and timing (build/libpic30/), sysroot/silinx/lib/libpic30.a
+node "$HERE/libpic30.mjs" "$OUT"
+# #pragma config's data (#5938): Silinx's table of the configuration words (build/config.mjs), as cc1 reads it
+node "$HERE/config.mjs" "$OUT"
 # the runtime's helpers (32-bit division, 64-bit integers, floats): GCC's libgcc2.c and fp-bit.c built by the package's
 # own cc1, as and ar, with Silinx's configuration (build/libgcc/), into sysroot/silinx/lib/libgcc.a (#7810)
 node "$HERE/libgcc.mjs" "$OUT" "$S/XC_GCC/gcc"

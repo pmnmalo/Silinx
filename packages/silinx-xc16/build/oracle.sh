@@ -33,6 +33,12 @@ for d in oracle/*/; do build "$d" out "${I[@]}"; done
 # device's p24FJ1024GB610.h; no code of Microchip's in the program), linked as the others; the same .hex as the
 # package's on Silinx's header says each field's name, position and width are XC16's
 for d in oracle-xc/*/; do [ -d "$d" ] && build "$d" out/xc; done
+# (#5938) oracle-config/'s programs, which set the configuration words by #pragma config: XC16's own configuration
+# data, the package's from Silinx's table (build/config.mjs); on Silinx's headers, the same .hex
+for d in oracle-config/*/; do [ -d "$d" ] && build "$d" out/config "${I[@]}"; done
+# (#5938) oracle-reactive/'s programs, the drawings' C as core/reactive-c-pic24.js writes it with the node's main.c
+# (test/xc16-reactive-programs.mjs): on Silinx's headers, the same .hex
+for d in oracle-reactive/*/; do [ -d "$d" ] && build "$d" out/reactive "${I[@]}"; done
 # (#7810) oracle-libs/'s programs, which call the runtime's helpers: linked with XC16's own libraries (its driver's
 # default ones), on Silinx's crt0 and linker script; their results (not their .hex, which holds Microchip's code) are
 # compared, run in the PIC24 emulator (build/oracle.mjs)

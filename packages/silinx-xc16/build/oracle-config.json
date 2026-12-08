@@ -1,0 +1,376 @@
+{
+ "template": {
+  "-O0": {
+   "hex": "6fa111129fa0f406f553619cb3c1cf093ab2811b172f85074c66ad5ff5a7f0a8",
+   "log": ""
+  },
+  "-O1": {
+   "hex": "f650509cb9dd44fc6e19edaeaa8c4c9db8d6e9be571e4a9de5cdd2cb61d45e4a",
+   "log": ""
+  },
+  "-O2": {
+   "hex": "f650509cb9dd44fc6e19edaeaa8c4c9db8d6e9be571e4a9de5cdd2cb61d45e4a",
+   "log": ""
+  },
+  "-Os": {
+   "hex": "f650509cb9dd44fc6e19edaeaa8c4c9db8d6e9be571e4a9de5cdd2cb61d45e4a",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  },
+  "-O3": {
+   "hex": "f650509cb9dd44fc6e19edaeaa8c4c9db8d6e9be571e4a9de5cdd2cb61d45e4a",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  }
+ },
+ "value0": {
+  "-O0": {
+   "hex": "0aa4b90f508264ffd13194cb235d469e5734c1657704e479cfa6285c27b0fb85",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xfff000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "43860dd8ba8a249c8dd02e66ee9412ca009495498c234b07077943ac288e8ba5",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xfff000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "43860dd8ba8a249c8dd02e66ee9412ca009495498c234b07077943ac288e8ba5",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xfff000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "43860dd8ba8a249c8dd02e66ee9412ca009495498c234b07077943ac288e8ba5",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xfff000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "43860dd8ba8a249c8dd02e66ee9412ca009495498c234b07077943ac288e8ba5",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xfff000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value1": {
+  "-O0": {
+   "hex": "a421a499fe1e03754f0714c3fe8c06caea51e01bab7346b87735bc5473097a04",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xeff800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "265fd7d5b2886cc79c56d3302b7b58504af14adb36cb18c01ffad61e5161ce45",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xeff800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "265fd7d5b2886cc79c56d3302b7b58504af14adb36cb18c01ffad61e5161ce45",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xeff800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "265fd7d5b2886cc79c56d3302b7b58504af14adb36cb18c01ffad61e5161ce45",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xeff800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "265fd7d5b2886cc79c56d3302b7b58504af14adb36cb18c01ffad61e5161ce45",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xeff800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value10": {
+  "-O0": {
+   "hex": "10ac45bdf75e1cd0a43e8b2291959e6cc6473d93489701704f829e63e62c1ffb",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x604000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "ef69839be5ab8e307f854a14b56ecb5dfdf24ba2e99d2d93b761e577a3162287",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x604000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "ef69839be5ab8e307f854a14b56ecb5dfdf24ba2e99d2d93b761e577a3162287",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x604000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "ef69839be5ab8e307f854a14b56ecb5dfdf24ba2e99d2d93b761e577a3162287",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x604000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "ef69839be5ab8e307f854a14b56ecb5dfdf24ba2e99d2d93b761e577a3162287",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x604000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value11": {
+  "-O0": {
+   "hex": "9e3a6dab3b52c03d6edfa3c93e0fe27d401bd5127f20fb402dd752f994fdf7d1",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x504800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "6f2da6e67a88aeb01fedec3b4f0123ddec43fcde26e04517c37d337a98712aea",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x504800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "6f2da6e67a88aeb01fedec3b4f0123ddec43fcde26e04517c37d337a98712aea",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x504800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "6f2da6e67a88aeb01fedec3b4f0123ddec43fcde26e04517c37d337a98712aea",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x504800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "6f2da6e67a88aeb01fedec3b4f0123ddec43fcde26e04517c37d337a98712aea",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x504800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value12": {
+  "-O0": {
+   "hex": "e3ed69e5476df3f1605c67b31df902f14419566d8f0e41d7640bf77f322e69f5",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x405000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "5f4cdf46ad8622a45a3e2039f1373e1bdd389fd1e48bffc5dda41ef520950ed9",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x405000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "5f4cdf46ad8622a45a3e2039f1373e1bdd389fd1e48bffc5dda41ef520950ed9",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x405000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "5f4cdf46ad8622a45a3e2039f1373e1bdd389fd1e48bffc5dda41ef520950ed9",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x405000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "5f4cdf46ad8622a45a3e2039f1373e1bdd389fd1e48bffc5dda41ef520950ed9",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x405000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value13": {
+  "-O0": {
+   "hex": "1efa3743decf64dc3744f9c42f24cae2238ba146fbe30237d61fd485ef25508d",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x305800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "06ca4d6bbfbce62bf7e7ef175eca85182422ba351cf0bd9b07ec4db698779bb4",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x305800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "06ca4d6bbfbce62bf7e7ef175eca85182422ba351cf0bd9b07ec4db698779bb4",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x305800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "06ca4d6bbfbce62bf7e7ef175eca85182422ba351cf0bd9b07ec4db698779bb4",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x305800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "06ca4d6bbfbce62bf7e7ef175eca85182422ba351cf0bd9b07ec4db698779bb4",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x305800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value14": {
+  "-O0": {
+   "hex": "77c9aea884d025dffa678a645155f65941800e28515d85a18a42bf8dc46a8dcb",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x206000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "b9f35e9bc44e3ffde7b54d250ce3539f5c3669f8557ee7af1252d6d7517d8c59",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x206000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "b9f35e9bc44e3ffde7b54d250ce3539f5c3669f8557ee7af1252d6d7517d8c59",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x206000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "b9f35e9bc44e3ffde7b54d250ce3539f5c3669f8557ee7af1252d6d7517d8c59",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x206000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "b9f35e9bc44e3ffde7b54d250ce3539f5c3669f8557ee7af1252d6d7517d8c59",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x206000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value15": {
+  "-O0": {
+   "hex": "2e765dcd23204b44c5508b0447774d997d8b177649e12ebb2d4c706a3f15121e",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x106800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "abb4b8d485d87be00fff9c55331546e66f8965a20538223aa2617e600c0b8425",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x106800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "abb4b8d485d87be00fff9c55331546e66f8965a20538223aa2617e600c0b8425",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x106800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "abb4b8d485d87be00fff9c55331546e66f8965a20538223aa2617e600c0b8425",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x106800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "abb4b8d485d87be00fff9c55331546e66f8965a20538223aa2617e600c0b8425",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x106800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value2": {
+  "-O0": {
+   "hex": "c2cc2da29c5c32edd1c3327f4fd4b13f5535a15d963ad0a6823736101ceae8f5",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xe00000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "18c006e626db7b77545d01f55958ed9b392de41f1fef1f830796bcba4eeb6b0d",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xe00000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "18c006e626db7b77545d01f55958ed9b392de41f1fef1f830796bcba4eeb6b0d",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xe00000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "18c006e626db7b77545d01f55958ed9b392de41f1fef1f830796bcba4eeb6b0d",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xe00000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "18c006e626db7b77545d01f55958ed9b392de41f1fef1f830796bcba4eeb6b0d",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xe00000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value3": {
+  "-O0": {
+   "hex": "009488e91296911fe62beca7189c38c08e0cee18e705d1bbc54812362394f256",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xd00800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "8770736603838a6eb2b9f45f9093868592e53b90256df859892c9a6a8a79bb4d",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xd00800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "8770736603838a6eb2b9f45f9093868592e53b90256df859892c9a6a8a79bb4d",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xd00800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "8770736603838a6eb2b9f45f9093868592e53b90256df859892c9a6a8a79bb4d",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xd00800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "8770736603838a6eb2b9f45f9093868592e53b90256df859892c9a6a8a79bb4d",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xd00800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value4": {
+  "-O0": {
+   "hex": "3b39475e914419a0d66ec269ffb1517c7038c4fa0ae221f5c0602d406a1fc5c3",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xc01000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "2df464f7fe601a76a92c902b1fed4b85788580e0864c918831cf10150413360b",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xc01000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "2df464f7fe601a76a92c902b1fed4b85788580e0864c918831cf10150413360b",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xc01000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "2df464f7fe601a76a92c902b1fed4b85788580e0864c918831cf10150413360b",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xc01000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "2df464f7fe601a76a92c902b1fed4b85788580e0864c918831cf10150413360b",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xc01000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value5": {
+  "-O0": {
+   "hex": "e4d93ff5252342c547a11ea67531818086d232f40d0da5396439e4a76608228c",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xb01800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "4364abdec79cdf2a92efc30be6f18737b2f1ee6f4cbd4b58fb9497de88f63db1",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xb01800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "4364abdec79cdf2a92efc30be6f18737b2f1ee6f4cbd4b58fb9497de88f63db1",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xb01800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "4364abdec79cdf2a92efc30be6f18737b2f1ee6f4cbd4b58fb9497de88f63db1",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xb01800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "4364abdec79cdf2a92efc30be6f18737b2f1ee6f4cbd4b58fb9497de88f63db1",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xb01800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value6": {
+  "-O0": {
+   "hex": "fe27a769b920baf8723ec3a07c72673ae9f2e0abdf12550c77bd624df9f450dd",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xa02000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "b33d403efd45e0659680eafb1e259f7d843fe58c6974f905fae23b1ba57a1497",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xa02000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "b33d403efd45e0659680eafb1e259f7d843fe58c6974f905fae23b1ba57a1497",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xa02000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "b33d403efd45e0659680eafb1e259f7d843fe58c6974f905fae23b1ba57a1497",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xa02000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "b33d403efd45e0659680eafb1e259f7d843fe58c6974f905fae23b1ba57a1497",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0xa02000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value7": {
+  "-O0": {
+   "hex": "e6bf9488106fc0676889182d8ac7767eb2e7cd727d24eeb464d03a5778235ff9",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x902800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "34a4970774556fad8849e22dd4e180bbfb83bf5ca198d5f9ff13a85e5403b582",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x902800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "34a4970774556fad8849e22dd4e180bbfb83bf5ca198d5f9ff13a85e5403b582",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x902800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "34a4970774556fad8849e22dd4e180bbfb83bf5ca198d5f9ff13a85e5403b582",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x902800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "34a4970774556fad8849e22dd4e180bbfb83bf5ca198d5f9ff13a85e5403b582",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x902800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value8": {
+  "-O0": {
+   "hex": "f96ecbeb7cc4f7c7331600509467252c4f3ed8e385fa10cd5eaeedd0ae89597b",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x803000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "7c309f42da205e9fa638f4d768eee767f4766bfef16e53265cb605d8d954468f",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x803000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "7c309f42da205e9fa638f4d768eee767f4766bfef16e53265cb605d8d954468f",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x803000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "7c309f42da205e9fa638f4d768eee767f4766bfef16e53265cb605d8d954468f",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x803000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "7c309f42da205e9fa638f4d768eee767f4766bfef16e53265cb605d8d954468f",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x803000   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ },
+ "value9": {
+  "-O0": {
+   "hex": "14e31ff260f6316419f5a11d20a277c9f038f164bfd20c7f06e390eacaab8889",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x703800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O1": {
+   "hex": "e02922b911cb96dc917ed3390756db0a7dee738bae81363e3e2aaa2b3255b493",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x703800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O2": {
+   "hex": "e02922b911cb96dc917ed3390756db0a7dee738bae81363e3e2aaa2b3255b493",
+   "log": "xc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x703800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-Os": {
+   "hex": "e02922b911cb96dc917ed3390756db0a7dee738bae81363e3e2aaa2b3255b493",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x703800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  },
+  "-O3": {
+   "hex": "e02922b911cb96dc917ed3390756db0a7dee738bae81363e3e2aaa2b3255b493",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nxc16-ld: Warning: Invalid FBSLIM setting.\n  calculated end address of 0x703800   is not within bounds:\n  0x000200   to 0x0abefe   for 'program' region"
+  }
+ }
+}

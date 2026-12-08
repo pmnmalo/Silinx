@@ -79,7 +79,10 @@ writeFileSync(`${out}/silinx-crt0.s`, [
   '    mov #__SP_init, w15', '    mov #__SPLIM_init, w0', '    mov w0, _SPLIM', '    nop',
   '    mov #__const_psvpage, w0', '    mov w0, _DSRPAG',
   '    mov #__dinit_tbloffset, w0', '    mov #__dinit_tblpage, w1', '    mov w1, _TBLPAG',
-  '    rcall __data_init', '    call _main', '    reset                     ; main returned',
+  // (#5938: a program with no C data to initialise has no .dinit, the linker's __dinit_tbloffset and __dinit_tblpage 0:
+  // no records to read, not those at the program memory's start, the reset's GOTO)
+  '    ior w0, w1, w2            ; no .dinit: no C data to initialise', '    bra z, 1f',
+  '    rcall __data_init', '1:  call _main', '    reset                     ; main returned',
   '__data_init:                  ; w0 the records (TBLPAG their page)',
   '1:  tblrdl [w0], w2           ; the destination', '    add w0, #2, w0', '    cp0 w2', '    bra z, 9f',
   '    tblrdl [w0], w3           ; the length (bytes)', '    add w0, #2, w0',

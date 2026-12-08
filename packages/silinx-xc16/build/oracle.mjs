@@ -27,9 +27,10 @@ async function record(dir, sub) {
       const o = path.join(out, sub, p, O.slice(1));
       const hex = fs.readFileSync(path.join(o, 'program.hex'));
       // (XC16's messages, the build's own lines: the files' paths relative to the program's folder; but the note xc16-gcc's
-      // linker gives of the script it reads, "Info: Loading file: <script>", which the package's ld, given -T, does not)
+      // linker gives of the script it reads, "Info: Loading file: <script>", which the package's ld, given -T, does not; its
+      // linker's warnings by the package's name for it, xc16-ld, not its path)
       const log = fs.readFileSync(path.join(o, 'log.txt'), 'utf8').replaceAll(`${dir}/${p}/`, '').split('\n')
-        .filter((l) => l.trim() && !/^Info: Loading file: /.test(l)).join('\n');
+        .filter((l) => l.trim() && !/^Info: Loading file: /.test(l)).join('\n').replace(/^\S*\/elf-ld: /gm, 'xc16-ld: ');
       oracle[p][O] = { hex: sha(hex), log };
       const r = await xc16.build({ files: programFiles(dir, p), optimize: O });
       const mine = r.log.split('\n').filter((l) => l && !l.startsWith('Program: ')).join('\n');
@@ -44,7 +45,11 @@ async function record(dir, sub) {
 const n = await record('oracle', '');
 // (#7815) oracle-xc/'s programs: XC16's builds on its own headers (oracle.sh's out/xc/), the package's on Silinx's
 const nx = await record('oracle-xc', 'xc');
-console.log(diffs.length ? diffs.join('\n') : `the same .hex and messages: ${n} + ${nx} programs × ${LEVELS.length} levels`);
+// (#5938) oracle-config/'s programs: their configuration words by #pragma config, XC16's data and Silinx's table
+const nc = await record('oracle-config', 'config');
+// (#5938) oracle-reactive/'s programs: the drawings' C (core/reactive-c-pic24.js) with the node's main.c
+const nr = await record('oracle-reactive', 'reactive');
+console.log(diffs.length ? diffs.join('\n') : `the same .hex and messages: ${n} + ${nx} + ${nc} + ${nr} programs × ${LEVELS.length} levels`);
 
 // (#7810) the helpers program: XC16's build (its libraries' helpers, without the bit counts they lack) and the package's,
 // each run in the PIC24 emulator, their results against JavaScript's (oracle-libs/helpers.mjs); XC16's differences from

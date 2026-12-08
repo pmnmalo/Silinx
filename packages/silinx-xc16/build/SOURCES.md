@@ -21,7 +21,11 @@ be under any licence). dist/sysroot/silinx/lib/libgcc.a holds the runtime's help
 float and long double arithmetic) built from GCC's libgcc2.c and config/fp-bit.c in the same source, with Silinx's
 configuration and wrappers (packages/silinx-xc16/build/libgcc/, build/libgcc.mjs): GPL-3.0-or-later with the same GCC
 Runtime Library Exception, so a program linked with them may be under any licence; Microchip's own (its libpic30) are not
-in the source and not used. dist/sysroot/silinx/ (the PIC24FJ1024GB610's header, linker script and crt0) is Silinx's own,
+in the source and not used. dist/sysroot/silinx/ (the PIC24FJ1024GB610's header, linker script and crt0, and its
+libpic30.a and <libpic30.h>: the delays, packages/silinx-xc16/build/libpic30/) is Silinx's own, as is
+dist/xc16/bin/config/24FJ1024GB610/configuration.data (#pragma config's table of the configuration words, written by
+packages/silinx-xc16/build/config.mjs from the device's data sheet in the format XC16's cc1 reads; Microchip's own is
+not in the source),
 generated from its PIC24 emulator's register map (packages/silinx-pic24), under the MIT licence as silinx-pic24 is
 (LICENSES/MIT-silinx-runtime.txt), so that a program built with it may be under any licence. dist/sysroot/silinx/lib/libc.a
 and libm.a and dist/sysroot/picolibc/include/ are picolibc 1.8.12 (https://gh.ali360.cloudns.ch/picolibc/picolibc, its release's

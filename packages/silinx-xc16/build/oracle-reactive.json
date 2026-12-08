@@ -1,0 +1,200 @@
+{
+ "alarm": {
+  "-O0": {
+   "hex": "11d3055e6dfe5529a8f55acadba9333c1b076d23d2a25db015de3bf0a4f1163f",
+   "log": ""
+  },
+  "-O1": {
+   "hex": "09f493445aaa8b15f888a99f4556fe3255c9ab439cac7f0f79977d2d3dde0a14",
+   "log": ""
+  },
+  "-O2": {
+   "hex": "71cb5208d73d1931bba9a38ddf46b11e275bbf211b8f8a2c7590dd74762f5fc0",
+   "log": ""
+  },
+  "-Os": {
+   "hex": "1fc48adbfd30937c3fab482352a59fced3eee0f0e51e4a297df1ce3b236bb5bc",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  },
+  "-O3": {
+   "hex": "71cb5208d73d1931bba9a38ddf46b11e275bbf211b8f8a2c7590dd74762f5fc0",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  }
+ },
+ "blink": {
+  "-O0": {
+   "hex": "6e367cf513c18cb2cdafdfced449e08e9ff195c141463d1e05634a4152bff351",
+   "log": ""
+  },
+  "-O1": {
+   "hex": "97f4314a4acc6ee541a8d02ae0f05e9029679e01daaa01fc36a48ee5a0b50f1f",
+   "log": ""
+  },
+  "-O2": {
+   "hex": "c060e4a6f52711645f113043f18dd001dedbfea955910b1c2a817a5ee348c76b",
+   "log": ""
+  },
+  "-Os": {
+   "hex": "2ea035fd63b9238230e1b6ac5da6def1202dd73b5357f8996ddb29bec92dcdd7",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  },
+  "-O3": {
+   "hex": "c060e4a6f52711645f113043f18dd001dedbfea955910b1c2a817a5ee348c76b",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  }
+ },
+ "edge_a": {
+  "-O0": {
+   "hex": "cea761e3ee3300cfcb50314896d087c0fb9d36d0e395a586e9ee42bdbce2f739",
+   "log": ""
+  },
+  "-O1": {
+   "hex": "5f4ff395611a93dbef1e40dd806fe261aff29a8d48554961729a422e0b21048c",
+   "log": ""
+  },
+  "-O2": {
+   "hex": "38d6ef934b5a0be5f7c17ae3b9224bac6b7d3e02f9a2623388fb090aced3b5d0",
+   "log": ""
+  },
+  "-Os": {
+   "hex": "53a392633839d562fde00876cbb1f5c3b418b63e4a1a4defc61a98217440fc94",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  },
+  "-O3": {
+   "hex": "38d6ef934b5a0be5f7c17ae3b9224bac6b7d3e02f9a2623388fb090aced3b5d0",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  }
+ },
+ "edge_m": {
+  "-O0": {
+   "hex": "188fe291b8632161d699e21c7c7138fe4f9d328df5d9040add98dfdf01d62358",
+   "log": ""
+  },
+  "-O1": {
+   "hex": "61ae07882e04e2463dd8af813109c1fc86fe7aafa46c0258fdaaf64b81b69080",
+   "log": ""
+  },
+  "-O2": {
+   "hex": "3515546039d30536c79f2594492d264dc852fcb79ec3388380d3b0e00af4c24f",
+   "log": ""
+  },
+  "-Os": {
+   "hex": "31e933269afab2264b93c9f74e46ca353646c85e99ca08247922792749b9f35d",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  },
+  "-O3": {
+   "hex": "3515546039d30536c79f2594492d264dc852fcb79ec3388380d3b0e00af4c24f",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  }
+ },
+ "edge_p": {
+  "-O0": {
+   "hex": "3cdec6b2337cccef2eb2c5ffaa2d0784d5b54ea63edb7936254c95210943191a",
+   "log": ""
+  },
+  "-O1": {
+   "hex": "4c15892fbd1682949d247bac64e6b5a48e43f4da81633cceea4959e1f4cf3b9b",
+   "log": ""
+  },
+  "-O2": {
+   "hex": "e710cd543f95d9eea8561f15dc11e2577dd3588801209cf6a27b2c30cadb8713",
+   "log": ""
+  },
+  "-Os": {
+   "hex": "2972158b6e49d7871a69d148afcee80e238d414071c856ca3d85c8d4e8ded7ac",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  },
+  "-O3": {
+   "hex": "e710cd543f95d9eea8561f15dc11e2577dd3588801209cf6a27b2c30cadb8713",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  }
+ },
+ "edge_t": {
+  "-O0": {
+   "hex": "d8d58344a142e5e889f61bb183ca580d1bc71d38e549c92e7575763a195ba31a",
+   "log": ""
+  },
+  "-O1": {
+   "hex": "4ab1d6eb9a1fa1451b301f588ab58d322c649c69c2ab71e9a73e4ebc7099630d",
+   "log": ""
+  },
+  "-O2": {
+   "hex": "0412198a1b689f663a89cd94ebba006c6cee213863b62522c2bf542de5bffe38",
+   "log": ""
+  },
+  "-Os": {
+   "hex": "3c8960956991611ff9e7f9922d4bc81884216423a1c145f49491210e1de6e6db",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  },
+  "-O3": {
+   "hex": "0412198a1b689f663a89cd94ebba006c6cee213863b62522c2bf542de5bffe38",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  }
+ },
+ "lamps": {
+  "-O0": {
+   "hex": "3dcc0251eb9112ab33e4cabaf273235be682d694e6d443b3426a9282483c1b85",
+   "log": ""
+  },
+  "-O1": {
+   "hex": "7e3497d13125a34e0d67a4619bb1134bc815569ba384d73396c1221a123f0fbe",
+   "log": ""
+  },
+  "-O2": {
+   "hex": "2cfba0e545d03911eb4463ba3ea340099eb5bb04763fe98562cee55dfca11c68",
+   "log": ""
+  },
+  "-Os": {
+   "hex": "7124869d432dc467f1cd9715b88c667c8717bc3885e26f19580ed7df2dd987ca",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  },
+  "-O3": {
+   "hex": "2cfba0e545d03911eb4463ba3ea340099eb5bb04763fe98562cee55dfca11c68",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  }
+ },
+ "timer": {
+  "-O0": {
+   "hex": "69523cfdc8a6eda511463febb69e384503b8e0b634a67e128fb34928dac95103",
+   "log": ""
+  },
+  "-O1": {
+   "hex": "55c22a675dd26f320b4ab97cbb88d14e9c50264a5f4aaa45bbfb5a353cf39903",
+   "log": ""
+  },
+  "-O2": {
+   "hex": "b393aca42d6f21ba26bd2bdd960c6770cc8fe1eed7bab82133278759b6b02a43",
+   "log": ""
+  },
+  "-Os": {
+   "hex": "5a46bbf85d8926258f97afdab21aff95763efd1c944388748b07dfacbf2e3a61",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  },
+  "-O3": {
+   "hex": "b393aca42d6f21ba26bd2bdd960c6770cc8fe1eed7bab82133278759b6b02a43",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  }
+ },
+ "traffic": {
+  "-O0": {
+   "hex": "384162f92998ae5429b3be6cd96c6e4adf5cb6bc28ace81fdc5eb8f6ff221403",
+   "log": ""
+  },
+  "-O1": {
+   "hex": "8108ae3b130a0f307f4950b72f6bbdee0bfa7ac143b434a1c006c65ff267ee36",
+   "log": ""
+  },
+  "-O2": {
+   "hex": "e5c6b0bec6e7794faade79a8767df466d55929f56d4b6b1d1965bbe1f027067b",
+   "log": ""
+  },
+  "-Os": {
+   "hex": "13b2f14fd07be0a6b7a6bedc1825d78c8b11ad76bb5490235a5f95f126e0fdbc",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  },
+  "-O3": {
+   "hex": "e5c6b0bec6e7794faade79a8767df466d55929f56d4b6b1d1965bbe1f027067b",
+   "log": "Options have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key.\nOptions have been disabled due to restricted license\nVisit https://www.microchip.com/compilers to purchase a new key."
+  }
+ }
+}
