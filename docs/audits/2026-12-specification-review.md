@@ -417,7 +417,7 @@ requests); the fourth is decided and filed (#7892).
    capability at a time, `source-types.js` the first already.
 2. **A Circuit project refuses a processor board as its first device** (`core/bench-shape.js:72`: "a circuit's
    drawings go to an FPGA (a processor board's project: New Project ▸ Single device)"), against "one opens a project
-   and adds components". Its drawings stay the bench's; the board would become its device.
+   and adds components". Its drawings stay the bench's; the board would become its device. Decided (2026-12-08): every project takes any device; part of #7892.
 3. **A Circuit project refuses HDL and hides it** (the Digital Logic profile: `core/project-kind.js:96` addRefusal,
    `web/js/design-only.js`): a VHDL or Verilog module on the bench (a virtual chip, which the bench takes in an FPGA's
    project, `DEVICE_SOURCES.bench`) is refused until a device is placed; the statement's Draw it has VHDL and Verilog
@@ -450,8 +450,9 @@ requests); the fourth is decided and filed (#7892).
    build (the site's `dev/`)", or only once they are released, the statement's positioning written then? (Proposed:
    now, marked; the README's positioning is the product's direction, and the guide says what the release has.)
    **Answered (2026-12-08): now, marked as the development build's.**
-2. **Issue 2** (a Circuit project refusing a processor board as its first device): meant, or to change? (Issue 3, its
-   HDL, is decided: the rule disappears, #7892.)
+2. **Issue 2** (a Circuit project refusing a processor board as its first device): meant, or to change? **Answered
+   (2026-12-08): there are no kinds of project any more (no Circuit, single device or multi-device project): every
+   project takes any device, part or component; the refusal goes with every other refusal by kind (#7892).**
 3. **The three pillars and the four steps:** are Draw it / Run it / Build it the positioning only (the README, the
    guide), or also the interface's grouping of its steps (`UI-GUIDELINES.md`), Run it being Try it and Simulate once
    #7785 retires Emulate? **Answered (2026-12-08): the positioning only; the interface's steps stay as they are.**
