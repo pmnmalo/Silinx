@@ -376,7 +376,7 @@ repository-wide doc tests (`test/docs*.test.js`) passing; the specification repl
 **PR 2: the specification and the architecture.**
 
 - `docs/PROJECT.md`: reordered (2.5): what a project is first, its bench always the top; the format-4 example; the
-  device classes pointed to; the profile gone (#7892), the shape the bench's, `profile` and `kind` read only by a migration; what `SYSTEMS.md` repeats moved here.
+  device classes pointed to; the profile gone (#7892), the shape the bench's, a Circuit project taking HDL, `profile` and `kind` read only by a migration; what `SYSTEMS.md` repeats moved here.
 - A new `DEVICES.md` (if the maintainer agrees, question 4): the device classes and instances as they are
   (section 3.1), each class's capabilities in one table, the per-architecture sections and the firmware builds moved
   from `SYSTEMS.md`, and what the code lacks named (section 3.2, with its issue).
@@ -421,7 +421,8 @@ requests); the fourth is decided and filed (#7892).
 3. **A Circuit project refuses HDL and hides it** (the Digital Logic profile: `core/project-kind.js:96` addRefusal,
    `web/js/design-only.js`): a VHDL or Verilog module on the bench (a virtual chip, which the bench takes in an FPGA's
    project, `DEVICE_SOURCES.bench`) is refused until a device is placed; the statement's Draw it has VHDL and Verilog
-   in any project.
+   in any project. Decided by the maintainer (2026-12-08): the rule disappears with the profile, a Circuit project
+   taking HDL as any other and showing its badges (part of #7892).
 4. **The profiles and the project's kind retired** (decided by the maintainer, 2026-12-08: filed as #7892): a
    project is what has been added to it, its shape read from its bench, never stored. Today `silinx.json`'s `profile`
    is a cache of the bench: the devices are counted (`benchShape`, `core/bench-shape.js:38`) only when the bench
@@ -445,8 +446,8 @@ requests); the fourth is decided and filed (#7892).
    release (`SYSTEMS_IN_RELEASE`). Do the README and the user's guide describe them now, marked "in the development
    build (the site's `dev/`)", or only once they are released, the statement's positioning written then? (Proposed:
    now, marked; the README's positioning is the product's direction, and the guide says what the release has.)
-2. **Issues 2 and 3** (a Circuit project's first processor board, its HDL): are they meant (a course's first weeks kept
-   free of HDL), or to change? The documents say whichever is decided.
+2. **Issue 2** (a Circuit project refusing a processor board as its first device): meant, or to change? (Issue 3, its
+   HDL, is decided: the rule disappears, #7892.)
 3. **The three pillars and the four steps:** are Draw it / Run it / Build it the positioning only (the README, the
    guide), or also the interface's grouping of its steps (`UI-GUIDELINES.md`), Run it being Try it and Simulate once
    #7785 retires Emulate?
