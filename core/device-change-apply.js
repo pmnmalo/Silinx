@@ -71,6 +71,9 @@ export async function changeSingle(P, name, m, p, r, H) {
   const from = boardOf(p);
   // (its part's language the project's, #7191: set by setSingle, with its drawings' HDL)
   await P.writeFile(name, BENCH_PATH, JSON.stringify(C.withOldLanguage(r), null, 2));
+  // (its board and device of before held in silinx.json, the part's no longer: format 5, #7892, read the part's once it
+  // changed; Design Properties then sees them change, its folder renamed with them)
+  await P.updateProject(name, (x) => ({ ...x, board: pj.board ?? null, device: pj.device }));
   H.say(...await H.setSingle(r));
   const after = await P.readProject(name), label = deviceDir(after) ?? named(p);
   // (a device on its own chip: setSingle's to say its pins, unless `H.chipLine`, the interface's: said here)

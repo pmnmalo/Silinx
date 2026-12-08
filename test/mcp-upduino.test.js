@@ -29,7 +29,7 @@ test('#6638 list_devices: the UPduino v3, its iCE40UP5K-SG48', async () => {
 
 test('#6638 new_project on the UPduino v3; set_design_properties: an example\'s constraints a PCF from its pins', async () => {
   const r = await ok('new_project', { name: 'up', board: 'upduino' });
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('up'), 'silinx.json'), 'utf8')).device, { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' });
+  assert.deepEqual((await P.readProject('up')).device, { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' });
   assert.match(r.text, /^Empty project 'up' made: upduino \(ice40up5ksg48\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'upduino', update_constraints: true });

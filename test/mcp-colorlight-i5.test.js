@@ -29,7 +29,7 @@ test('#6640 list_devices: the Colorlight i5, its LFE5U-25F', async () => {
 
 test('#6640 new_project on the Colorlight i5; set_design_properties: an example\'s constraints an LPF from its pins', async () => {
   const r = await ok('new_project', { name: 'i5', board: 'colorlight-i5' });
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('i5'), 'silinx.json'), 'utf8')).device, { family: 'ecp5', part: 'lfe5u-25f', package: 'cabga381', speed: '-6' });
+  assert.deepEqual((await P.readProject('i5')).device, { family: 'ecp5', part: 'lfe5u-25f', package: 'cabga381', speed: '-6' });
   assert.match(r.text, /^Empty project 'i5' made: colorlight-i5 \(lfe5u-25fcabga381-6\)\. Write its sources with write_file, then set_top\./);
   await ok('new_project_from_example', { name: 'g1', example: 'gates-fpga' });
   const s = await ok('set_design_properties', { project: 'g1', board: 'colorlight-i5', update_constraints: true });
