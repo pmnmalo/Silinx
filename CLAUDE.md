@@ -87,7 +87,9 @@ the code and the lessons learnt.
   `server/` first (a move, as below). Only what is the view alone stays out (zoom, layout, theme, language, tabs);
   a file the user picks in the interface is one of the MCP's exchange folder (`SILINX_MCP_FOLDER`).
 - The Design pane shows one row per module: its drawing (schematic, ASM, FSM, truth table, Petri
-  net, circuit) is the base and its HDL file is always generated from it; the badges show the drawing first,
+  net, circuit) is the base and its file in the target language is always generated from it, an empty drawing's too,
+  from the moment it is created, in every target language (VHDL-93, VHDL-2008, Verilog, a processor's C or
+  MicroPython, #7839); the badges show the drawing first,
   `[VHDL-93]` / `[VHDL-2008]` (the project's VHDL standard, #6147) / `[Verilog]` last (none in a design and simulation
   project, #3891).
 - Never commit Xilinx files: ISE itself, its Docker image, or ISE's raw outputs (`.bit`, `.ncd`,
