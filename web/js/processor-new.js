@@ -55,7 +55,7 @@ export function processorSummary(name, board, runtime, template = 'empty') {
   return 'Project Navigator will create a new project with the following specifications.\n\n'
     + `Project:\n  Project Name: ${name}\n${example ? `  Template:     ${template}\n` : ''}  Start with:   Single device\n\n`
     + `Board:\n  Board:        ${b.name}\n  Processor:    ${b.mcu}`
-    + (example ? '' : `\n\nFirmware:\n  ${['stm32', 'msp430'].includes(b.build) ? `Starter:      ${start.files[0].path} (its Build makes ${start.firmware})` : start.firmware ? `Starter:      ${start.firmware}` : 'Starter:      none (its .hex, MPLAB X\'s)'}${b.runtimes ? `\n  Python:       ${RUNTIME_NAMES[runtime]}` : ''}`);
+    + (example ? '' : `\n\nFirmware:\n  ${/\.c$/.test(start.files[0]?.path ?? '') ? `Starter:      ${start.files[0].path} (its Build makes ${start.firmware})` : `Starter:      ${start.firmware}`}${b.runtimes ? `\n  Python:       ${RUNTIME_NAMES[runtime]}` : ''}`);
 }
 
 // a node's program as the user reads it: a .hex's sketch or assembly in its node's folder (a build's .hex in its build/,

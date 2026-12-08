@@ -153,10 +153,10 @@ uiTest('#7735 em português: a new Pico project bench only, no System document; 
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#6104 New Project: an Explorer 16/32 alone, no firmware yet: the console\'s line says its row\'s New Source and Build make it; Portuguese', E, async (page) => {
+uiTest('#6104 #7896 New Project: an Explorer 16/32 alone, its starter main.c: the console\'s line says its Build makes its firmware; Portuguese', E, async (page) => {
   for (const [l, name, line] of [
-    [L.en, 'PicB', 'Single device project \'PicB\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).'],
-    [L.pt, 'PicPt', 'Projeto de dispositivo único \'PicPt\' criado para a Explorer 16/32: ainda sem firmware: o Adicionar Fonte da sua linha faz o seu programa em pic/ (o seu main.c, o modelo do XC16), e o Construir da Implementação o seu .hex (o new_source e o run_process firmware do MCP).'],
+    [L.en, 'PicB', 'Single device project \'PicB\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.'],
+    [L.pt, 'PicPt', 'Projeto de dispositivo único \'PicPt\' criado para a Explorer 16/32: o seu programa pic/main.c, que faz piscar o seu LED: o Construir da Implementação faz o seu firmware pic/build/pic.hex.'],
   ]) {
     if (l === L.pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
