@@ -2,8 +2,8 @@
 // with a drawing each: Circuit (the design and simulation project, #3780, #3891; no FPGA or HDL in its card, #5133), Board (the
 // default: an FPGA project) or System (#4702:
 // test/ui/system-new-project.test.js); with no FPGA, no example to start from. A project with no
-// FPGA made there shows nothing of HDL or FPGA: no VHDL / Verilog badges, no synthesis, implementation or bitstream
-// process, task, menu item or toolbar button, no board, device or constraints. In English and in Portuguese, no
+// FPGA made there shows nothing of an FPGA: no synthesis, implementation or bitstream process, task, menu item or toolbar
+// button, no board, device or constraints; its HDL shown as any project's (#7892). In English and in Portuguese, no
 // warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,9 +54,9 @@ const PT_CARDS = [
   ['system', 'system', true, 'Multidispositivo', 'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.', null, false, false],
 ];
 
-// what of HDL or FPGA the interface shows of the open project (none in a project with no FPGA): the Design pane's badges,
-// the Files tab's HDL and constraints, the menus' items, the toolbar's buttons, the process tree, the tasks, the status line
-const FLOW = /synthe|sintet|implement|programming file|ficheiro de programa|bitstream|translate|place ?& ?route|configure target|impact|i\/o pin|pinos de e\/s|constraints|restrições|board emulator|emulador|fpga view|vista da fpga|timing|temporiza|\bvhdl\b|\bverilog\b/i;
+// what of an FPGA the interface shows of the open project (none in a project with no FPGA; its HDL shown, #7892): the
+// Design pane's badges, the Files tab's constraints, the menus' items, the toolbar's buttons, the process tree, the tasks, the status line
+const FLOW = /synthe|sintet|implement|programming file|ficheiro de programa|bitstream|translate|place ?& ?route|configure target|impact|i\/o pin|pinos de e\/s|constraints|restrições|board emulator|emulador|fpga view|vista da fpga|timing|temporiza/i;
 const fpgaShown = page => page.eval((src) => {
   const re = new RegExp(src, 'i');
   const S = window.SilinxApp.S;
@@ -65,7 +65,7 @@ const fpgaShown = page => page.eval((src) => {
     .flatMap(m => m.items().filter(x => x && x !== '-').map(x => x.label));
   return {
     badges: [...document.querySelectorAll('#hier .badge')].map(b => b.textContent).filter(t => re.test(t)),
-    files: [...document.querySelectorAll('#files-page tr[data-file]')].map(r => r.dataset.file).filter(f => /\.(vhdl?|v|ucf|xdc)$/.test(f)),
+    files: [...document.querySelectorAll('#files-page tr[data-file]')].map(r => r.dataset.file).filter(f => /\.(ucf|xdc)$/.test(f)),
     menus: items.filter(t => re.test(t)),
     toolbar: [...document.querySelectorAll('#toolbar :is(.tb-btn, .m-step)')].filter(visible).map(b => b.title || b.textContent).filter(t => re.test(t)),
     procs: [...document.querySelectorAll('#procs .row .lbl')].filter(visible).map(e => e.textContent).filter(t => re.test(t)),
@@ -124,11 +124,11 @@ uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards w
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5041 a project with no FPGA made by New Project shows nothing of HDL or FPGA: no badges, no flow, no board, no constraints', E, async (page) => {
+uiTest('#5041 a project with no FPGA made by New Project shows nothing of an FPGA: no badges, no flow, no board, no constraints', E, async (page) => {
   await makeNoFpga(page, 'NoFpga', L.en);
   assert.deepEqual(await fpgaShown(page), NOTHING);
   // (its drawing's rows: its kinds alone)
-  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find(r => r.querySelector('.lbl')?.textContent === 'top').querySelectorAll('.badge')].map(b => b.textContent)), ['FSM', 'Schematic']);
+  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find(r => r.querySelector('.lbl')?.textContent === 'top').querySelectorAll('.badge')].map(b => b.textContent)), ['FSM', 'Schematic', 'VHDL-93']);   // (its HDL's badge, #7892)
   assert.deepEqual(await warnings(page), []);
   // (the same state diagram in a project with an FPGA: its HDL badge, its flow, its device shown, what the check looks for)
   // (in the board's folder, its HDL link with it, #7200: a root src/ is the bench's, #7426)
@@ -137,10 +137,10 @@ uiTest('#5041 a project with no FPGA made by New Project shows nothing of HDL or
   await page.waitFor(() => window.Silinx.hdlToSch?.['basys2/src/traffic.vhd'] === 'basys2/src/traffic.fsm.json', [], { what: 'its HDL' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some(b => b.textContent === 'VHDL-93'), [], { what: 'its VHDL badge' });
   const fpga = await fpgaShown(page);
-  assert.ok(fpga.badges.includes('VHDL-93') && fpga.files.includes('basys2/src/traffic.vhd') && fpga.menus.length && (fpga.procs.length || fpga.tasks.length) && fpga.device, JSON.stringify(fpga));
+  assert.ok(fpga.menus.length && (fpga.procs.length || fpga.tasks.length) && fpga.device, JSON.stringify(fpga));
 });
 
-uiTest('#5041 #5133 #5754 in Portuguese: New Project\'s mode, its cards (Circuito, Placa, Sistema); a project with no FPGA shows nothing of HDL or FPGA', E, async (page) => {
+uiTest('#5041 #5133 #5754 in Portuguese: New Project\'s mode, its cards (Circuito, Placa, Sistema); a project with no FPGA shows nothing of an FPGA', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await openWizard(page, L.pt);
@@ -157,7 +157,7 @@ uiTest('#5041 #5133 #5754 in Portuguese: New Project\'s mode, its cards (Circuit
   }
 });
 
-uiTest('#5757 New Project: a Circuit project from the gates example, no board, no constraints, nothing of HDL or FPGA shown', E, async (page) => {
+uiTest('#5757 New Project: a Circuit project from the gates example, no board, no constraints, nothing of an FPGA shown', E, async (page) => {
   await openWizard(page, L.en);
   await page.click('.dlg-overlay .kind-card[data-kind=design] input');
   await page.dialogButton('Next >');
@@ -189,7 +189,7 @@ async function circuitExample(page, name, l, example) {
   await page.waitFor((n) => window.Silinx.project?.name === n && document.querySelector('#hier .row.top-mod'), [name], { what: `${name} open` });
 }
 
-uiTest('#5779 New Project ▸ Circuit ▸ traffic-circuit: a Circuit project, its drawings its rows, nothing of HDL or FPGA shown, no warning', E, async (page) => {
+uiTest('#5779 New Project ▸ Circuit ▸ traffic-circuit: a Circuit project, its drawings its rows, nothing of an FPGA shown, no warning', E, async (page) => {
   await circuitExample(page, 'CrossingC', L.en, 'traffic-circuit');
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top, pj.simTop], ['logic', null, null, 'crossing', 'tb_crossing']);

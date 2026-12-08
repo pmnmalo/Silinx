@@ -80,8 +80,8 @@ The Design pane shows the project as its bench holds it:
 - **the Library** (`lib/`), last, when the project has one: the modules the devices share.
 
 One row per module: its drawing is the base and its HDL is generated from it; the badges say what it is drawn as and its
-language. A module's row names no file: hover it to see its file. A design and simulation project (no FPGA, no board)
-shows only the drawings, for a course that does not reach the board. Selecting a module's row marks its instances in
+language. A module's row names no file: hover it to see its file. A project with no device (no FPGA, no board) shows
+its drawings and their HDL as any project does; it has no flow, for a course that does not reach the board. Selecting a module's row marks its instances in
 the tree; opening one used several times says in the console how many instances the change affects.
 
 A module's menu (right-click its row):

@@ -14,7 +14,8 @@ const CPU_DRAWINGS = ['fsm', 'asm', 'petri', 'boolean'];
 /** The source types of each kind of device, in New Source's order. */
 export const DEVICE_SOURCES = {
   fpga: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'regmap', 'clock_manager', 'block_memory', 'xadc', 'test_bench', 'mem', 'lab', 'c', 'cpp', 'ps', 'package'],   // (ps: a Zynq board's PS program, #4686)
-  design: ['boolean', 'circuit', 'schematic', 'fsm', 'asm', 'petri', 'lab'],
+  // (a project with no device: its sources the bench's, HDL too, #7892)
+  design: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package', 'lab'],
   // (the bench's own modules, #7427: a virtual chip's, HDL or drawn; their test benches; no constraints, IP nor C, a device's)
   bench: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package', 'lab'],
   // (the Library's modules, #7428: shared by the devices and the bench, HDL or drawn; their test benches; its circuits, the
@@ -42,7 +43,7 @@ const CONSTRAINTS = CONSTRAINTS_EXTS;   // (the formats' registry's, #6071)
 export const DEVICE_IMPORTS = {
   // (Silinx HLS's C and C++ and their headers, #6097)
   fpga: [...HDL, ...CONSTRAINTS, '.mem', '.hex', '.c', '.cpp', '.h', '.hpp', ...DRAWING],
-  design: DRAWING,
+  design: [...HDL, ...DRAWING],   // (#7892: HDL too)
   bench: [...HDL, ...DRAWING],   // (#7427)
   library: [...HDL, ...DRAWING],   // (#7428)
   // (what arduino-cli compiles of a sketch's folder, core/avr-compile.js firmwareSources, #6094)
@@ -64,16 +65,16 @@ const DEVICE_EXT = { pic24: { assembly: '.s' }, stm32: { assembly: '.s' }, msp43
 /** The end of a source of type `type` (new_source's name) for the kind of device `kind`: its own, else `ext`. */
 export const sourceExtOf = (kind, type, ext) => DEVICE_EXT[kind]?.[type] ?? ext;
 // the views a drawing of each kind of device shows beside it (#6157): its gate-level schematic (a truth table's, a
-// circuit's, a state diagram's) and its HDL an FPGA's, a design and simulation project's its schematic (no HDL, #3780);
+// circuit's, a state diagram's) and its HDL an FPGA's, the bench's and a project's with no device (#7892: its HDL shown);
 // a microcontroller's its program generated from it (its node's language, core/drawing-code.js), no hardware view
-const DEVICE_VIEWS = { fpga: { gates: true, hdl: true }, design: { gates: true, hdl: false }, bench: { gates: true, hdl: true }, library: { gates: true, hdl: true } };
+const DEVICE_VIEWS = { fpga: { gates: true, hdl: true }, design: { gates: true, hdl: true }, bench: { gates: true, hdl: true }, library: { gates: true, hdl: true } };
 /** The views a drawing of the kind of device `kind` shows beside it: { gates (its gate-level schematic), hdl (its HDL) };
  *  none for a microcontroller (its program its own) nor for a node that is no device (a circuit, a processor board's
  *  shield, a terminal: its drawing only). */
 export const deviceViews = kind => (Object.hasOwn(DEVICE_VIEWS, kind ?? '') ? DEVICE_VIEWS[kind] : { gates: false, hdl: false });
 
 // a kind of device in a sentence
-const DEVICE_TEXT = { bench: 'the bench', library: 'the Library', fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', nrf52: 'an nRF52 (micro:bit)', stm32: 'an STM32', msp430: 'an MSP430 (LaunchPad)', pic24: 'a PIC24' };
+const DEVICE_TEXT = { bench: 'the bench', library: 'the Library', fpga: 'an FPGA', design: 'the bench', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', nrf52: 'an nRF52 (micro:bit)', stm32: 'an STM32', msp430: 'an MSP430 (LaunchPad)', pic24: 'a PIC24' };
 
 /** The kind of device of a node (core/project-nodes.js's, a System's or a project's implicit one): fpga, design, or its
  *  microcontroller's architecture (avr, rp2040, rp2350, esp32, nrf52, pic24, stm32, msp430); null for a node with no sources of its own (a terminal, a

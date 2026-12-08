@@ -1,6 +1,6 @@
-// The MCP server in a design and simulation project without HDL, the editors (#3891, after #3780): a truth table's
-// results (related_view results, its editor's results panel) with no HDL notation and its logic not called HDL's. An FPGA
-// project keeps them.
+// The MCP server in a project with no device, the editors (#3891, after #3780): a truth table's results (related_view
+// results, its editor's results panel) with its HDL notations and its HDL logic, as an FPGA project's (#7892: the HDL
+// rule gone).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,7 +23,6 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 
 /** A design project with the traffic example's state diagram as its top. */
@@ -35,13 +34,11 @@ async function designProject(name) {
 
 const BOOL = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/lamps.bool.json'), 'utf8');
 
-test('related_view results in a design project: no HDL notation, its logic named so; an FPGA project\'s HDL logic', async () => {
+test('#7892 related_view results in a project with no device: the HDL notations and the HDL logic, as an FPGA project\'s', async () => {
   await designProject('t1');
   await ok('write_file', { project: 't1', path: 'src/lamps.bool.json', text: BOOL });
-  const r = await ok('related_view', { project: 't1', path: 'src/lamps.bool.json', view: 'results' });
-  assert.match(r.text, /^Logic: /m);
-  assert.doesNotMatch(r.text, /HDL/);
-  for (const n of ['vhdl', 'verilog']) await fails('related_view', { project: 't1', path: 'src/lamps.bool.json', view: 'results', notation: n }, `notation ${n}: a design and simulation project shows no HDL (its drawings are its sources)`);
+  assert.match((await ok('related_view', { project: 't1', path: 'src/lamps.bool.json', view: 'results' })).text, /^HDL logic: /m);
+  for (const n of ['vhdl', 'verilog']) assert.match((await ok('related_view', { project: 't1', path: 'src/lamps.bool.json', view: 'results', notation: n })).text, /^HDL logic: /m);
   await ok('new_project', { name: 't2' });
   await ok('write_file', { project: 't2', path: 'src/lamps.bool.json', text: BOOL });
   assert.match((await ok('related_view', { project: 't2', path: 'src/lamps.bool.json', view: 'results', notation: 'vhdl' })).text, /^HDL logic: /m);

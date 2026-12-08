@@ -40,7 +40,6 @@ import { ownerRecord, restoredDoc } from '/core/collab-resume.js';
 import { keepOnReload, forgetRecord } from './collab-resume.js';
 import { linkField } from './link-field.js';
 import { SHARE_WIDTH, howRow, shareTitle } from './share-how.js';
-import { hdlWarning } from './design-only.js';
 import { ownerActivity } from './collab-activity.js';
 import { shareVersions } from './collab-versions.js';
 import { TRACK_MS, soon, trackOnEvents } from '/core/collab-pace.js';
@@ -484,6 +483,6 @@ async function writeMerged(s, path, { edited = false } = {}) {
   if (d && sameDrawing(drawingText(path, modelOf(editorOf(d))), gated)) app.setDirty(d, false);
   const m = await import('./drawings.js');
   // (its HDL made again, as its save does: core/drawing-sync.js, #4750)
-  await m.syncDrawingHdl(path).catch(e => collabLog(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
+  await m.syncDrawingHdl(path).catch(e => collabLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
   return true;
 }

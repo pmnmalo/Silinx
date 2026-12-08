@@ -14,10 +14,8 @@ import { S, closeDoc, fixMissingTops, projectUndo } from './app.js';
 import { appLog, commandError, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
-import { designOnly } from './design-only.js';
 import { saveProjectJson, serialOp } from './design.js';
 import { deleteEntries, removeFromProject, removedMessage } from '/core/project-entries.js';
-import { HDL_RE } from '/core/file-kinds.js';
 import { inLibrary } from '/core/system-layout.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { deviceDir } from '/core/import-source.js';
@@ -32,13 +30,11 @@ export function removal(file, pair = true) {
   return hdl ? { file: drawing, hdl } : { file, hdl: null };
 }
 
-// (a design project's hidden HDL file, a test bench's: its module named, #3891; a drawing's HDL file never named there)
-const shownName = file => (designOnly() && HDL_RE.test(file) && designState.modules?.find(m => m.file === file)?.name) || file;
-const named = r => (r.hdl && !designOnly() ? `'${r.file}' and its HDL file '${r.hdl}'` : `'${shownName(r.file)}'`);
+const named = r => (r.hdl ? `'${r.file}' and its HDL file '${r.hdl}'` : `'${r.file}'`);
 
 // the question: null (cancelled), 'keep' or 'delete'; `warnings` the Library modules' uses above it (#7625)
 function ask(list, warnings = []) {
-  const shown = list.length + (designOnly() ? 0 : list.filter(r => r.hdl).length);
+  const shown = list.length + list.filter(r => r.hdl).length;
   const many = shown > 1, them = many ? 'them' : 'it';
   const del = many ? 'Remove and Delete Files' : 'Remove and Delete File';
   const trash = !api.standalone || api.keepsTrash;
@@ -139,11 +135,11 @@ export async function removeSources(sources, how = null) {
     await reloadProject();
     await fixMissingTops();   // (the top module removed, #253)
     for (const l of used) appLog(l, 'info');
-    for (const r of items) appLog(removedMessage({ file: shownName(r.file), hdl: designOnly() ? null : r.hdl, deleted: del && !failed.has(r.file), trash }), 'info');
+    for (const r of items) appLog(removedMessage({ file: r.file, hdl: r.hdl, deleted: del && !failed.has(r.file), trash }), 'info');
     const one = items.length === 1 && items[0];
     const undo = { label: 'Undo', run: () => projectUndo() };
     if (!items.length) return toast(at.length === 1 ? `Removed ${libraryModuleOf(at[0].file)} from ${at[0].use.replace(/^\w+:/, '')}` : `Removed ${at.length} uses`, 'info', 10000, undo);
-    toast(!one ? `Removed ${items.length} sources from the project` : one.hdl && !designOnly() ? `Removed ${one.file.split('/').pop()} and ${one.hdl.split('/').pop()} from the project`
-      : `Removed ${shownName(one.file).split('/').pop()} from the project`, 'info', 10000, undo);
+    toast(!one ? `Removed ${items.length} sources from the project` : one.hdl ? `Removed ${one.file.split('/').pop()} and ${one.hdl.split('/').pop()} from the project`
+      : `Removed ${one.file.split('/').pop()} from the project`, 'info', 10000, undo);
   });
 }

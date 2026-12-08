@@ -52,9 +52,9 @@ for (const kind of ['fpga', 'design']) {
     await page.openProject(name);
     await page.waitFor(() => ['traffic', 'hot'].every((n) => window.Silinx.modules.some((m) => m.name === n)), [], { what: 'the modules' });
     const tip = 'Its gate-level implementation: the state flip-flops and the logic in gates';
-    const hdl = kind === 'design' ? [] : [['VHDL-93', 'Generated from the state diagram']];
+    const hdl = [['VHDL-93', 'Generated from the state diagram']];   // (a project with no device's too, #7892)
     await page.waitFor((l) => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl')?.textContent === l && r.querySelector('.badge')), ['traffic']);
-    const own = kind === 'design' ? 'Open' : 'Base: its HDL is generated from it';
+    const own = 'Base: its HDL is generated from it';
     assert.deepEqual(await badges(page, 'traffic'), [['FSM', own], ['Schematic', tip], ...hdl]);
 
     // the badge: the schematic, read-only, generated from the diagram

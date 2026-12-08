@@ -80,8 +80,8 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // (modwiz, schwiz, pnwiz, tbwiz) select the type whose Wizard button opens that wizard (#958)
   const LEGACY = { vhdl: ['hdl', 'vhdl'], verilog: ['hdl', 'verilog'], 'vhdl-tb': ['tb', 'vhdl'], 'verilog-tb': ['tb', 'verilog'],
     modwiz: ['hdl'], schwiz: ['sch'], pnwiz: ['petri'], tbwiz: ['tb'] };
-  // the types of the device (#5873, core/source-types.js): a design and simulation project's its drawings and its labs
-  // only, a Schematic by default, no language (#3780); a microcontroller's its program's; a PIC24's none
+  // the types of the device (#5873, core/source-types.js): a project with no device the bench's, a Schematic by
+  // default (#3780, #7892); a microcontroller's its program's; a PIC24's none
   const design = designOnly(), at = newSourcePlace('src', node);
   const device = at?.kind ?? (design ? 'design' : 'fpga'), offered = ps && node ? [] : sourceTypesOf(device);
   // (its imports, Import Source's before #6417: the device's kinds, an FPGA's family's constraints only, #6096; a PS's)

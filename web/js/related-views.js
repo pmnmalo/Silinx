@@ -17,8 +17,6 @@ import { openTtSchematic } from './drawings-tt.js';
 import { openPetriFsm } from './petri-fsm-doc.js';
 import { openFsmSchematic } from './drawings-fsm-sch.js';
 import { openAsmFsm, openCReportDoc, openFsmAsm } from './related-docs.js';
-import { designOnly } from './design-only.js';
-import { hdlSideFile } from '/core/project-kind.js';
 import { designState } from './state-design.js';
 
 const KINDS = { sch: 'Show Schematic Beside', asm: 'Show ASM Chart Beside', fsm: 'Show State Diagram Beside', tt: 'Show Boolean Algebra Beside', pn: 'Show Petri Net Beside' };
@@ -117,6 +115,5 @@ export function relatedViews(doc) {
     list = isBench(name) ? benchViews(name) : moduleViews(name);
   } else if (['rtl', 'tech', 'cmodel'].includes(kind)) list = moduleViews(rest);
   const seen = new Set([doc.id]);
-  const shown = (e) => !designOnly() || !(/^(tr|chdl|casm|crep):/.test(e.id) || (e.id.startsWith('file:') && hdlSideFile(e.id.slice(5))));
-  return list.filter((e) => e && shown(e) && !seen.has(e.id) && seen.add(e.id));
+  return list.filter((e) => e && !seen.has(e.id) && seen.add(e.id));
 }

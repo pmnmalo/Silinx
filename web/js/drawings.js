@@ -27,7 +27,6 @@ import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlI
 import { changedMeanwhile, textTag } from '/core/text-tag.js';
 import { appLog, commandError, commandWarning, dropRun, log, logError, logWarning, uiLog } from './console.js';
 import { newerDrawing, olderDrawing } from '/core/doc-format.js';
-import { designOnly, hdlWarning } from './design-only.js';
 import { getNotation } from './notation.js';
 import { editorProblems } from './editor-problems.js';
 import { t } from './i18n.js';
@@ -110,7 +109,7 @@ export async function openAsm(path) {
         save: async () => {
           const m = ed.getModel();
           await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2)); setDirty(d, false);
-          syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
+          syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },
       };
@@ -262,7 +261,7 @@ export async function openFsm(path) {
         save: async () => {
           const m = ed.getModel();
           await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2)); setDirty(d, false);
-          syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
+          syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },
       };
@@ -401,7 +400,7 @@ export async function openPetri(path) {
         save: async () => {
           const m = ed.getModel();
           await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2)); setDirty(d, false);
-          await syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
+          await syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },
       };
@@ -564,7 +563,7 @@ export async function openCircuit(path) {
         if (!w) return { refused: true };
         done();
         if (shape?.placed) setTimeout(shape.placed);   // (a single device's sources back, #7570)
-        await syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
+        await syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
       }
       return {
         save: () => save(),
@@ -654,7 +653,7 @@ export async function openSch(path) {
         save: async () => {
           const m = ed.getDoc();
           await save(m);
-          syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
+          syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
         },
         destroy: () => ed.destroy?.() };
     },
@@ -706,7 +705,7 @@ export async function adoptDrawnHdl() {
     if ((filesState.diskTree || filesState.fileTree || []).includes(target)) continue;
     if (!await writeDrawnHdl(v.path, target, v.text)) continue;
     // (#231: its HDL file was deleted, or removed from the project and another name is free)
-    if (!designOnly()) appLog(`${target} generated from ${v.path} (${!v.lost ? 'every source has its HDL' : `its HDL file ${v.lost} ${(filesState.diskTree || []).includes(v.lost) ? 'was removed from the project' : 'is no longer in the project folder'}`})`, 'info');
+    appLog(`${target} generated from ${v.path} (${!v.lost ? 'every source has its HDL' : `its HDL file ${v.lost} ${(filesState.diskTree || []).includes(v.lost) ? 'was removed from the project' : 'is no longer in the project folder'}`})`, 'info');
     n++;
   }
   // (a System's CPU node's drawing with no C: its C, core/drawing-sync.js adoptDrawing's, as the MCP's; #5486)
@@ -749,12 +748,7 @@ function linkOpenEditor(path, target) {
 // defines its module already. Found after every load (syncState.hdlClash: drawing -> drawnHdlClash), said once
 // in the console per opening of the project (never a dialog then), shown on its Design-pane row (a
 // [No HDL] badge, its tip says why) and resolved from its menu, Generate HDL File… (resolveHdlClash).
-// (a design project's: its module named, never its HDL file; Make Module… for Generate HDL File…, #3891)
-const designClash = c => (c.kind === 'same' ? `Not made: another file of the project folder defines its module ${c.module}. Make Module… (right-click) replaces it with the drawing's.`
-  : c.kind === 'removed' ? 'Not made: its module was removed from the project. Make Module… (right-click) makes it again from the drawing.'
-    : c.kind === 'drawn' ? `Not made: its module ${c.module} is the module of ${c.other}. Rename one of them.`
-      : 'Not made: another file of the project folder has its name. Make Module… (right-click) makes it under another name.');
-export const clashTip = c => (designOnly() ? designClash(c) : c.kind === 'same'
+export const clashTip = c => (c.kind === 'same'
   ? `No HDL file: ${c.file} defines its module ${c.module} already. Generate HDL File… (right-click) replaces it with the HDL generated from the drawing.`
   : c.kind === 'removed'
     ? `No HDL file: its HDL file ${c.file} was removed from the project. Generate HDL File… (right-click) makes it again from the drawing.`
@@ -785,7 +779,7 @@ export async function drawnHdlClashes() {
     const key = `${S.project.name}|${v.path}|${c.kind}|${c.file}`;
     if (syncState.hdlClashWarned?.has(key)) continue;
     (syncState.hdlClashWarned ||= new Set()).add(key);
-    log(designOnly() ? `WARNING: ${v.path}: ${designClash(c)}` : c.kind === 'same'
+    log(c.kind === 'same'
       ? `WARNING: ${v.path} has no HDL file: ${c.file} exists already and defines its module ${c.module}. Generate HDL File… (its right-click menu in the Design pane) replaces ${c.file} with the HDL generated from it.`
       : c.kind === 'removed'
         ? `WARNING: ${v.path} has no HDL file: its HDL file ${c.file} was removed from the project (it is still in the project folder). Generate HDL File… (its right-click menu in the Design pane) makes it again from ${v.path}; Add to Project (Files) brings it back as it is.`
@@ -795,25 +789,23 @@ export async function drawnHdlClashes() {
   }
 }
 // the menu item of a drawing without its HDL file
-export const clashItem = file => (syncState.hdlClash?.[file] && syncState.hdlClash[file].kind !== 'drawn' ? { label: designOnly() ? 'Make Module…' : 'Generate HDL File…', action: () => resolveHdlClash(file) } : null);
+export const clashItem = file => (syncState.hdlClash?.[file] && syncState.hdlClash[file].kind !== 'drawn' ? { label: 'Generate HDL File…', action: () => resolveHdlClash(file) } : null);
 // Generate HDL File…: the file that defines its module replaced (once the user says so) or the free
 // name written; the drawing linked to it
 export async function resolveHdlClash(path) {
   const c = syncState.hdlClash?.[path];
   if (!c || !S.project) return false;
-  const title = designOnly() ? 'Make Module' : 'Generate HDL File';
+  const title = 'Generate HDL File';
   if (c.kind === 'drawn') { commandWarning(title, clashTip(c)); return false; }
   const name = path.split('/').pop();
-  if (c.kind === 'same' && !await confirmDlg(title, designOnly() ? `Another file of the project folder defines the module ${c.module} already.\n\nReplace it with the module of ${name}? Its current contents will be lost.`
-    : `${c.file} defines the module ${c.module} already.\n\nReplace it with the HDL generated from ${name}? Its current contents will be lost.`)) return false;
-  if (c.kind === 'removed' && !await confirmDlg(title, designOnly() ? `The module of ${name} was removed from the project.\n\nMake it again from ${name} and put it back in the project?`
-    : `${c.file}, the HDL file of ${name}, was removed from the project.\n\nMake it again from ${name} and put it back in the project? Its current contents will be lost.`)) return false;
+  if (c.kind === 'same' && !await confirmDlg(title, `${c.file} defines the module ${c.module} already.\n\nReplace it with the HDL generated from ${name}? Its current contents will be lost.`)) return false;
+  if (c.kind === 'removed' && !await confirmDlg(title, `${c.file}, the HDL file of ${name}, was removed from the project.\n\nMake it again from ${name} and put it back in the project? Its current contents will be lost.`)) return false;
   const r = viewHdl(path, designState.viewTexts?.[path] ?? '', { modules: viewKind(path) === 'sch' ? await schModules() : {}, linked: hdlInProject });
   if (!r?.text || r.errors.length) { commandError(title, `${name} has errors: correct them first.`); return false; }
   const target = c.kind === 'same' || c.kind === 'removed' ? c.file : c.free;
   closeDocByPath(target);
   if (!await writeDrawnHdl(path, target, r.text)) return false;
-  appLog(designOnly() ? `${path}: its module made` : c.kind === 'same' ? `${target} replaced by the HDL generated from ${path}, linked to it`
+  appLog(c.kind === 'same' ? `${target} replaced by the HDL generated from ${path}, linked to it`
     : c.kind === 'removed' ? `${target} generated again from ${path}, back in the project`
       : `${target} generated from ${path} (${c.target} holds something else)`, 'info');
   await reloadProject(false);
@@ -973,7 +965,7 @@ export async function setViewAsTop(path) {
   const mod = designState.modules.find(m => m.file === path && m.kind !== 'package')?.name || topOfView(path);
   if (mod) {
     await setTop(mod, false);
-    log(designOnly() ? `Top module: ${mod} (${path.split('/').pop()}).` : `Top module: ${mod} (${path.split('/').pop()}${designState.schOwners?.[path] ? `, its HDL ${designState.schOwners[path].split('/').pop()} generated from it` : ', no HDL file needed'}).`, 'ok');
+    log(`Top module: ${mod} (${path.split('/').pop()}${designState.schOwners?.[path] ? `, its HDL ${designState.schOwners[path].split('/').pop()} generated from it` : ', no HDL file needed'}).`, 'ok');
     return;
   }
   // it does not make a module (errors in it): say why

@@ -5,7 +5,6 @@ import { S, activateDoc, findDoc, flushDoc, openDoc, openFile, setDirty } from '
 import { confirmDlg, dialog, h, popupMenu } from './ui.js';
 import { api } from './api.js';
 import { commandError, log, logError, uiLog } from './console.js';
-import { hdlWarning } from './design-only.js';
 import { saveAll } from './processes.js';
 import { removeModule, topMenuItem } from './design.js';
 import { renameDialog } from './rename.js';
@@ -52,7 +51,7 @@ export async function openTt(path) {
         save: async () => {
           const m = ed.getModel();
           await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2)); setDirty(d, false);
-          syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
+          syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
         },
         destroy: () => ed.destroy?.(),
       };

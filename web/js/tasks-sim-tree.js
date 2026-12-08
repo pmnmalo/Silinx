@@ -3,11 +3,7 @@
 // panel (web/js/tasks-sim-panel.js) and SSim's tree (web/js/viewers.js) have them.
 
 import { newBench } from './tasks-sim.js';
-import { isDesignOnly } from '../../core/project-kind.js';   // (a relative path: Node imports this module too)
 import { removeItems } from './ui.js';   // (its one Remove, #7625; ui.js's, Node loads it, #7451)
-
-// (a design and simulation project, #3780: no HDL test bench imported, Check Syntax is Check Design)
-const design = app => isDesignOnly(app.S.project);
 
 const wizards = () => import('./wizards.js');
 /** Import Test Bench…: Import Source…, its association Simulation only (#1501). */
@@ -19,22 +15,22 @@ export function benchItems(app, name) {
   const info = () => app.S.modules.find(m => m.name === name);
   const file = () => info()?.file;
   return [
-    design(app) ? { label: 'Simulate', action: () => app.runSimulation(name) } : { label: 'Open', action: () => { const i = info(); if (i) app.openFile(i.file, i.line, undefined, { task: 'sim' }); } },
+    { label: 'Open', action: () => { const i = info(); if (i) app.openFile(i.file, i.line, undefined, { task: 'sim' }); } },
     { label: 'Rename…', action: () => import('./rename.js').then(r => r.renameDialog(file(), name)) },
-    { label: design(app) ? 'Check Design' : 'Check Syntax', action: () => check(name) },
+    { label: 'Check Syntax', action: () => check(name) },
     // (no Share Module… since #5897, as the Design pane's: Share Project… chooses the test bench in its window, #2883)
     '-',
     { label: 'New Test Bench…', action: () => newBench(app) },
-    design(app) ? null : { label: 'Import Test Bench…', action: addCopy },
+    { label: 'Import Test Bench…', action: addCopy },
     ...removeItems((how) => import('./design.js').then(d => d.removeModule(file(), how))),   // (as the Design pane's, #5897, #5992)
-    ...(design(app) ? [] : ['-', { label: 'Source Properties…', action: () => wizards().then(w => w.sourceProperties(file())) }]),
+    '-', { label: 'Source Properties…', action: () => wizards().then(w => w.sourceProperties(file())) },
   ].filter(Boolean);
 }
 /** The hierarchy's empty space's menu. */
 export function treeItems(app) {
   return [
     { label: 'New Test Bench…', action: () => newBench(app) },
-    design(app) ? null : { label: 'Import Test Bench…', action: addCopy },
+    { label: 'Import Test Bench…', action: addCopy },
   ].filter(Boolean);
 }
 /** The app's menu items in SSim's (its separators { sep: true }). */

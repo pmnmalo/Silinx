@@ -11,14 +11,11 @@ import { S } from './app.js';
 import { appLog, commandError } from './console.js';
 import { reloadProject } from './project.js';
 import { markStale, saveAll } from './processes.js';
-import { designOnly } from './design-only.js';
 import { pageStore, serialDrawings } from './page-store.js';
-import { hdlSideFile } from '/core/project-kind.js';
 import { isName } from '/core/ident.js';
 import { duplicateSource } from '/core/duplicate-source.js';
 import { designState } from './state-design.js';
 
-const hidden = () => (designOnly() ? hdlSideFile : null);
 const say = r => {
   appLog(r.message, 'ok');
   for (const m of r.hdl) appLog(m, /^ERROR/.test(m) ? 'err' : /^WARNING/.test(m) ? 'warn' : 'info');
@@ -30,9 +27,9 @@ export async function duplicateDialog(file) {
   if (!await saveAll()) return;
   const name = S.project.name;
   let plan;
-  try { plan = await duplicateSource(pageStore(), name, file, { dry: true, hidden: hidden() }); } catch (e) { commandError('Duplicate', e.message); return; }
+  try { plan = await duplicateSource(pageStore(), name, file, { dry: true }); } catch (e) { commandError('Duplicate', e.message); return; }
   const one = plan.modules.length === 1;
-  const vhdl = one && designState.modules?.find(m => m.name === plan.modules[0][0])?.lang === 'vhdl' && !designOnly();
+  const vhdl = one && designState.modules?.find(m => m.name === plan.modules[0][0])?.lang === 'vhdl';
   const input = h('input', { type: 'text', value: one ? plan.modules[0][1] : plan.to, style: { width: '100%' } });
   const err = h('div', { class: 'hint', style: { color: 'var(--error-fg)', minHeight: '16px' } });
   const check = () => {
@@ -70,7 +67,7 @@ async function duplicateNow(files, opts) {
   for (const f of files) {
     try {
       // (in the drawings' queue: no drawing's HDL made again in the middle of it, #4750)
-      say(await serialDrawings(() => duplicateSource(pageStore(), name, f, { ...opts, hidden: hidden() })));
+      say(await serialDrawings(() => duplicateSource(pageStore(), name, f, opts)));
       copied++;
     } catch (e) { commandError('Duplicate', e.message); }
   }

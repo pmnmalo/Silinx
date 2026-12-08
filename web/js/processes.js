@@ -29,7 +29,7 @@ import { openEmulator, openSchematic, openTechSchematic, runSimulation } from '.
 import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, isC } from './c-source.js';
 import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
-import { checkLabel, designOnly, shownDiag } from './design-only.js';
+import { designOnly } from './design-only.js';
 import { failedModule, withDrawingErrors } from '/core/drawing-diags.js';
 import { hierarchyDiags } from '/core/top-hierarchy.js';
 import { syncState } from './state-sync.js';
@@ -126,16 +126,16 @@ function selectionProcesses(sel, view) {
   if (view === 'sim') return [
     ...cp,
     { id: 'isim', label: 'SSim Simulator', ico: 'sim', children: [
-      { id: 'sim-check', label: checkLabel('Behavioral Check Syntax'), ico: 'process', run: () => checkSyntax(mod, true) },
+      { id: 'sim-check', label: 'Behavioral Check Syntax', ico: 'process', run: () => checkSyntax(mod, true) },
       { id: 'sim-run', label: 'Simulate Behavioral Model', ico: 'wave', run: () => runSimulation(mod) },
       // (the models the project's tool generates: none in the flows with no netgen, #3707)
       ...Object.entries(SIM_MODEL_NAMES).filter(([step]) => simModelsOf(projectTool()).includes(step)).map(([step, name]) => ({ id: `sim-${step}`, label: `Simulate ${name} Model`, ico: 'wave', run: () => runSimulation(mod, step) })),
     ] },
     { id: 'verify', label: 'Verify Equivalence…', ico: 'process', run: async () => (await import('./verify.js')).verifyProcess(mod) },   // (#3177)
     { id: 'verify-assert', label: 'Verify Assertions…', ico: 'process', run: async () => (await import('./verify.js')).assertProcess(mod) },
-    ...(designOnly() ? [] : [{ id: 'rtl-sim', label: 'View RTL Schematic', ico: 'schematic', run: () => openSchematic(mod) }]),   // (#3891)
+    { id: 'rtl-sim', label: 'View RTL Schematic', ico: 'schematic', run: () => openSchematic(mod) },
     { id: 'tb-wiz', label: 'Create Test Bench (Wizard)…', ico: 'template', run: () => testBench(mod) },
-    ...(cp.length || designOnly() ? [] : [{ id: 'cmodel-sim', label: 'View C Model', ico: 'process', run: () => openCModel(mod) }]),   // (#1530; none in a design project, #3780)
+    ...(cp.length ? [] : [{ id: 'cmodel-sim', label: 'View C Model', ico: 'process', run: () => openCModel(mod) }]),   // (#1530)
   ];
   // synthesis, implementation and emulation work on the project's top module (onTop: what they do to
   // it, said before running when another module is selected, #223)
@@ -377,13 +377,11 @@ async function checkSyntaxInner(mod, sim, id, hierarchy) {
   // (a drawing's missing target made first, #7708)
   await (await import('./drawing-check.js')).drawingsBeforeFlow();
   setStatus(id, 'running');
-  const R = startRun({ process: checkLabel(sim ? 'Behavioral Check Syntax' : 'Check Syntax'), source: 'check' });   // (its lines its own, #4749)
+  const R = startRun({ process: sim ? 'Behavioral Check Syntax' : 'Check Syntax', source: 'check' });   // (its lines its own, #4749)
   // (not the HDL of a drawing with errors: its errors said instead, #5799)
   const srcs = designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, sim) && !(s.view && s.errors && !/\.(c|cpp|cc|cxx)$/i.test(s.path)));
-  // (a design and simulation project, #3780: its drawings named, not their HDL files)
   for (const s of srcs) {
-    if (!designOnly()) R.log(`${s.lang === 'vhdl' ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${s.path}" into library work`);
-    else if (designState.hdlToSch?.[s.path]) R.log(`Checking drawing "${designState.hdlToSch[s.path]}"`);
+    R.log(`${s.lang === 'vhdl' ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${s.path}" into library work`);
   }
   const lib = compile(withPrimitives(srcs));
   // (a C source whose HDL cannot be made, #2995: its errors; its module, the top, then not elaborated)
@@ -395,15 +393,14 @@ async function checkSyntaxInner(mod, sim, id, hierarchy) {
   // (an HDL file its drawing could not generate again, #303: an error of the file, the drawing's errors in it)
   const stale = srcs.filter(s => syncState.staleHdl?.[s.path]).map(s => {
     const { from, why } = syncState.staleHdl[s.path];
-    return { severity: 'error', file: s.path, line: 1, col: 1, tool: 'Silinx', message: designOnly() ? `${from}: its module is not up to date: ${why}. Fix ${from}.`   // (#3891)
-      : `${s.path} is not up to date: ${from} cannot generate it, ${why}. Fix ${from} (its HDL is then generated again).` };
+    return { severity: 'error', file: s.path, line: 1, col: 1, tool: 'Silinx', message: `${s.path} is not up to date: ${from} cannot generate it, ${why}. Fix ${from} (its HDL is then generated again).` };
   });
   // (+ the modules named with a reserved word, #679)
   // (a design project's: its drawings named, #3891)
-  const all = withDrawingErrors(diagsFor(lib, design, [...(design ? designDiags(lib, design) : []), ...stale, ...cErrs, ...reservedNameDiags()]), designState.failedDrawings, { top: mod, design: designOnly() });   // + design checks (core/lint.js)
+  const all = withDrawingErrors(diagsFor(lib, design, [...(design ? designDiags(lib, design) : []), ...stale, ...cErrs, ...reservedNameDiags()]), designState.failedDrawings, { top: mod });   // + design checks (core/lint.js)
   const owners = Object.entries(cState.cFailed || {}).map(([file, c]) => ({ file, module: c.module }));
-  const diags = (hierarchy ? hierarchyDiags(all, lib, mod, owners) : all).map(shownDiag);
-  const { ne, nw } = checkedLines(R, diags, checkLabel(), () => [`${designOnly() ? 'Checking' : 'Elaborating'} top module <${mod}>: ${designSize(design)}.`]);
+  const diags = (hierarchy ? hierarchyDiags(all, lib, mod, owners) : all);
+  const { ne, nw } = checkedLines(R, diags, 'Check Syntax', () => [`Elaborating top module <${mod}>: ${designSize(design)}.`]);
   setStatus(id, ne ? 'err' : nw ? 'warn' : 'ok');
   return !ne;
 }
@@ -414,7 +411,7 @@ async function checkSyntaxInner(mod, sim, id, hierarchy) {
 function checkedLines(R, diags, label, elaborated) {
   setDiagnostics(diags);
   const ne = diags.filter(d => d.severity === 'error').length, nw = diags.length - ne;
-  for (const d of diags) R.log(`${sevWord(d)}:${d.tool || 'HDLCompiler'} - ${d.drawn || (!d.line && designOnly()) ? `"${d.file}"` : `"${d.file}" Line ${d.line}`}: ${d.message}`, d.severity === 'error' ? 'err' : 'warn', { diag: false, location: diagLocation(d) });
+  for (const d of diags) R.log(`${sevWord(d)}:${d.tool || 'HDLCompiler'} - ${d.drawn ? `"${d.file}"` : `"${d.file}" Line ${d.line}`}: ${d.message}`, d.severity === 'error' ? 'err' : 'warn', { diag: false, location: diagLocation(d) });
   showProblems(diags);   // (the Errors tab, else the Warnings tab, in front: run again too, #2803)
   if (ne) R.log(`\nProcess "${label}" failed (${ne} error(s), ${nw} warning(s))`, 'err', { diag: false });
   else {

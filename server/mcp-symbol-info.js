@@ -1,8 +1,8 @@
 // The MCP server's Symbol Info (server/mcp.js, #3935): a schematic symbol's datasheet, as the schematic editor's Symbol
 // Info dialog shows it (web/js/symbol-info.js), through the same functions (core/symdocs.js symbolDoc, core/symtables.js
 // truthTable): its description and formula, its pins, its parameters, its truth table or mode table, its Xilinx library
-// equivalents, a device primitive's resource on the project's part, and its equivalent VHDL and Verilog. A design and
-// simulation project's (#3891): no HDL, no Xilinx equivalents, no device primitive nor HDL BLOCK, as its palette. A
+// equivalents, a device primitive's resource on the project's part, and its equivalent VHDL and Verilog. A project with
+// no device's (#3891): no Xilinx equivalents, no device primitive, as its palette; its HDL shown (#7892). A
 // symbol built of others (#4806, core/symlib.js: ADD8 of ADD4, ADD4 of FA1, FA1 of gates): its composition's levels, and
 // symbol_composition draws each one, as a schematic, for an assistant to walk down them as a student pushes into them.
 import * as P from './projects.js';
@@ -58,7 +58,7 @@ function truthLines(tt, T, lang) {
 export const SYMBOL_INFO_TOOLS = [
   {
     name: 'symbol_info', title: 'Symbol Info',
-    description: 'A schematic symbol\'s datasheet, as the schematic editor\'s Symbol Info (F1) shows it: its description and formula, its pins, its parameters, its truth table (by simulating it alone) or mode table, its Xilinx library equivalents, a primitive\'s resource on the project\'s device, and its equivalent VHDL and Verilog (a design and simulation project: no HDL, no Xilinx equivalents). params change it as the dialog\'s fields do.',
+    description: 'A schematic symbol\'s datasheet, as the schematic editor\'s Symbol Info (F1) shows it: its description and formula, its pins, its parameters, its truth table (by simulating it alone) or mode table, its Xilinx library equivalents, a primitive\'s resource on the project\'s device, and its equivalent VHDL and Verilog (a project with no device: no Xilinx equivalents). params change it as the dialog\'s fields do.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, symbol: STR('The symbol: its name in the palette or the Xilinx library (M4_1, FDCE, AND2), its type (mux4), or a module of the project.'),
       params: { type: 'object', description: 'Its parameters, as the dialog\'s fields (e.g. { "width": 4 }); left out: the symbol\'s.' },
@@ -74,12 +74,12 @@ export const SYMBOL_INFO_TOOLS = [
       const found = findSymbol(symbol, { SYMBOLS: Sch.SYMBOLS, XILINX_SYMBOLS: D.XILINX_SYMBOLS, titleOf: t => D.symbolDoc(t, {}, { withHdl: false }).title }, mods);
       if (!found) throw toolError(`no symbol '${symbol}' in the palette nor a module '${symbol}' in the project`);
       const design = isDesignOnly(pj);
-      // (a design project's palette: no HDL BLOCK, no device primitive, #3891)
-      if (design && (found.type === 'hdlblock' || Sch.SYMBOLS[found.type]?.prim)) throw toolError(`${symbol}: not a symbol of a design and simulation project (no FPGA)`);
+      // (a project with no device's palette: no device primitive, #3891; its HDL BLOCK the bench's, #7892)
+      if (design && Sch.SYMBOLS[found.type]?.prim) throw toolError(`${symbol}: not a symbol of a design and simulation project (no FPGA)`);
       const { getDeviceDb } = await import('./devices.js');
       const part = design ? null : getDeviceDb().parts.find(p => p.part === pj.device?.part) || null;
       const p = { ...found.params, ...params };
-      const d = D.symbolDoc(found.type, p, { lang, modules: mods, preset: found.preset, part, withHdl: !design });
+      const d = D.symbolDoc(found.type, p, { lang, modules: mods, preset: found.preset, part, withHdl: true });
       const T = k => D.T(k, lang);
       const dir = x => T(x === 'in' ? 'input' : x === 'out' ? 'output' : 'bidirectional');
       const lines = [`${T('Symbol Info')}: ${d.preset && d.preset !== Sch.SYMBOLS[found.type]?.title ? `${d.title} (${Sch.SYMBOLS[found.type].title})` : d.title}   ${T('Category')}: ${d.category}`, '',
@@ -107,7 +107,7 @@ export const SYMBOL_INFO_TOOLS = [
         params: d.params.map(x => ({ name: x.name, label: x.label, value: x.value, default: x.default, meaning: x.meaning })), mode: d.mode || null,
         truthTable: table && table.kind !== 'none' ? table : null, resource: d.resource || null,
         composition: comp ? { top: comp.top, levels: comp.modules.map(m => ({ module: m.name, parts: L.levelParts(m) })) } : null,
-        ...(design ? {} : { xilinx: d.xilinx, hdl: d.hdl || null }) };
+        ...(design ? {} : { xilinx: d.xilinx }), hdl: d.hdl || null };
       return { text: lines.join('\n'), data, untrusted: found.type === 'module' ? 'the project\'s module\'s names' : undefined };
     },
   },

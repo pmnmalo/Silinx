@@ -13,9 +13,8 @@ import { checkFileSyntax, checkSyntax, saveAll } from './processes.js';
 import { openSchematic, runSimulation } from './viewers.js';
 import { renameDialog } from './rename.js';
 import { gitMenuItems, gitStartItems, hasGit } from './git.js';
-import { checkLabel, designOnly, shownFiles } from './design-only.js';
+import { designOnly } from './design-only.js';
 import { editorItem, projectEditorItem } from './open-editor.js';
-import { hdlSideFile } from '/core/project-kind.js';
 import { addedMessage } from '/core/project-entries.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
@@ -45,17 +44,17 @@ export function moduleContextMenu(e, mod, file) {
     // (what a double-click opens: its drawing, else its HDL, #2872)
     { label: 'Open', action: () => openModuleSource(mod) },
     // (its HDL or C in the user's editor, #4017: not a drawing's, which the drawing makes)
-    designState.hdlToSch?.[file] || designOnly() ? null : editorItem(file),
+    designState.hdlToSch?.[file] ? null : editorItem(file),
     { label: 'Rename…', action: () => renameDialog(file, mod) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (a copy of its module, #5862)
     // (the moves between the two scopes, #7430: a device's or the bench's module into the Library; a Library module's use
     // by a device a copy of its own)
     ...scopeMoves(e, mod, designState.hdlToSch?.[file] || file),
     // (a drawing's HDL made a source of its own, #7193: web/js/eject-ui.js)
-    designState.hdlToSch?.[file] && !designOnly() ? { label: 'Eject', action: () => import('./eject-ui.js').then(m => m.ejectFile(file)) } : null,
+    designState.hdlToSch?.[file] ? { label: 'Eject', action: () => import('./eject-ui.js').then(m => m.ejectFile(file)) } : null,
     ...removeItems((how, use) => removeModule(file, how, use), e),   // (after Duplicate, #5897; its row's Library use, #7625)
-    { label: checkLabel(), action: () => checkSyntax(mod, isSimView) },
-    designOnly() ? null : { label: 'View RTL Schematic', action: () => openSchematic(mod) },   // (none in a design project, #3891)
+    { label: 'Check Syntax', action: () => checkSyntax(mod, isSimView) },
+    { label: 'View RTL Schematic', action: () => openSchematic(mod) },
     // (its symbol in the schematics, the Symbol Editor's: its pins' order and sides, #3755)
     { label: 'Edit Symbol', action: () => import('./symbol-doc.js').then(m => m.editSymbol(mod)) },
     // (its equivalence with a reference module, #3177: the Silinx interface's way to it, the ISE style's Processes too)
@@ -65,7 +64,7 @@ export function moduleContextMenu(e, mod, file) {
     // a plain HDL module can be drawn (the drawing then its base); a drawing's module has the drawing's commands
     // (#2872: here, on its name and on every badge alike); a block of a drawing's HDL (#175: its file is the
     // drawing's) neither
-    ...(designState.hdlToSch?.[file] ? ownDrawingCommands(mod, file) : designOnly() ? [] : [
+    ...(designState.hdlToSch?.[file] ? ownDrawingCommands(mod, file) : [
       { label: 'Convert to Schematic (editable)…', action: () => convertToSchematic(mod) },
       { label: 'Convert to State Machine (ASM)…', action: () => convertToAsm(mod) },
       { label: 'Convert to State Diagram (FSM)…', action: () => convertToFsm(mod) },
@@ -115,13 +114,13 @@ function deviceOfRow(el) {
 }
 // a source's Versions… (#6529): the versions that changed its file (none on a follower's page: the owner keeps them)
 const versionsItem = file => (following() ? null : { label: 'Versions…', action: () => import('./versions.js').then(m => m.fileVersionsDialog(file)) });
-// a file the user's editor opens as text (#4017): not a drawing, a symbol, an image, a design project's HDL
-const textFile = file => !/\.(json|png|jpe?g|gif|bmp|svg|pdf|zip|bit|bin|wcfg|xise)$/i.test(file) && !(designOnly() && hdlSideFile(file));
+// a file the user's editor opens as text (#4017): not a drawing, a symbol, an image
+const textFile = file => !/\.(json|png|jpe?g|gif|bmp|svg|pdf|zip|bit|bin|wcfg|xise)$/i.test(file);
 /** A file's menu (`files`: the Files page's, its Add to Project… and Add Copy to Project… too, #5939). */
 export function fileContextMenu(e, file, { files = false } = {}) {
   if (!filesState.fileTree.includes(file)) {   // a file of the folder that is not in the project
     popupMenu([
-      { label: 'Add to Project', action: () => addToProject(file).then(added => added !== false && uiLog(addedMessage(file, designOnly() ? null : added), 'ok')) },
+      { label: 'Add to Project', action: () => addToProject(file).then(added => added !== false && uiLog(addedMessage(file, added), 'ok')) },
       isSystemFile(file) && !systemProject() && systemsOn() ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeSystemTop(file) } : null,
       { label: 'Open', action: () => openFile(file) },
       textFile(file) ? editorItem(file) : null,
@@ -142,7 +141,7 @@ export function fileContextMenu(e, file, { files = false } = {}) {
     // (a microcontroller's program source: its node's program, its top, #7197)
     systemProject() && /\.(ino|c|cpp|s|asm|py)$/i.test(file) && inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(file) === true
       ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeNodeTop(null, file) } : null,
-    /\.(vhdl?|v|sv|c)$/i.test(file) && !designOnly() ? { label: 'Check Syntax', action: () => checkFileSyntax(file) } : null,   // (.c: Silinx HLS, #1524)
+    /\.(vhdl?|v|sv|c)$/i.test(file) ? { label: 'Check Syntax', action: () => checkFileSyntax(file) } : null,   // (.c: Silinx HLS, #1524)
     CONSTRAINTS_FILE.test(file) ? { label: 'Check Syntax', action: () => checkUcfFile(file) } : null,
     // (no Delete File… of its own: Remove above, its question deleting the files too, #7399, #7625)
     versionsItem(file),   // (#6529)
@@ -177,7 +176,7 @@ async function deleteFile(file) {
 export async function addFromFolderDialog() {
   if (!S.project) return;
   const listed = new Set(filesState.fileTree);
-  const free = shownFiles((filesState.diskTree || []).filter(f => !listed.has(f))).sort((a, b) => a.localeCompare(b));   // (no HDL in a design project, #3780)
+  const free = (filesState.diskTree || []).filter(f => !listed.has(f)).sort((a, b) => a.localeCompare(b));
   if (!free.length) return commandInfo('Add to Project', 'Every file of the project folder is in the project.');
   const boxes = free.map(f => h('input', { type: 'checkbox', value: f }));
   const r = await dialog({
@@ -189,7 +188,7 @@ export async function addFromFolderDialog() {
   if (!r) return;
   for (const b of boxes.filter(x => x.checked)) {
     const added = await addToProject(b.value);
-    if (added !== false) uiLog(addedMessage(b.value, designOnly() ? null : added), 'ok');
+    if (added !== false) uiLog(addedMessage(b.value, added), 'ok');
   }
 }
 /** The project's row's menu (the Tasks interface's hierarchies' too, #5878: `extra`, the task's own items, first). */

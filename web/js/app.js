@@ -43,8 +43,7 @@ import { boardUcf, checkUcfFile, constraintsData, constraintsTargetOf, regenerat
 import { adoptDrawnHdl, drawnHdlClashes, freshHdl, openAsm, openFsm, openPetri, openSch,
   openTt, openTtSchematic, openView, projectPart, refreshSyncBanner, schModules, staleHdl, syncBanner, viewTitle } from './drawings.js';
 import { checkFileSyntax, ownChecker, hdlDiagnostics, liveHdlDiagnostics, markStale, openMode, renderProcesses, saveAll, projectTool } from './processes.js';
-import { designOnly, hiddenHdl, refusedHere } from './design-only.js';
-import { hdlSideFile, ownBench as isOwnBench } from '/core/project-kind.js';
+import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { inView, renderHierarchy, saveProjectJson, select, serialOp, setTop } from './design.js';
 import { printActive, printable, refreshSteps, settingsItems, setupMenus, setupToolbar, showPalette } from './menus.js';
 import { runSimulation } from './viewers.js';
@@ -381,7 +380,7 @@ export const deleteAny = () => clipEditor(docsState.active)?.deleteSelection();
 
 // put a file of the project folder (back) into the project
 /** Add to Project of `file`: false when refused, else the HDL file of a drawing added back with it (#7530), or null. */
-export function addToProject(file) { return refusedHere(file) ? Promise.resolve(false) : serialOp(() => addNow(file)); }   // (no HDL in a design project, #3780)
+export function addToProject(file) { return serialOp(() => addNow(file)); }
 async function addNow(file) {
   // (a kind its place does not take, #7863)
   if (await (await import('./source-guard-ui.js')).refusedAt('Add to Project', file)) return false;
@@ -535,7 +534,6 @@ export function closeDocByPath(path) { for (const d of [...docsState.docs]) if (
 // its id's, web/js/tasks.js taskOfDoc)
 export async function openFile(path, line, col, { task } = {}) {
   if (!S.project) return;
-  if (designOnly() && hdlSideFile(path)) return hiddenHdl(path);   // (a design and simulation project's HDL: its drawing instead, #3780)
   if (path.endsWith('.asm.json')) return openAsm(path);
   if (path.endsWith('.sch.json')) return openSch(path);
   if (/\.(tt|bool)\.json$/.test(path)) return openTt(path);

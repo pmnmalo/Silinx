@@ -13,7 +13,6 @@ import { saveAll } from './processes.js';
 import { field } from './wizards.js';
 import { applyChanges } from './project-watch.js';
 import { logGitError, refreshGitStatus, chooseConflicts } from './git.js';
-import { designOnly } from './design-only.js';
 import { newBranchText, switchText, mergeBranchText, pullMergeLines } from '/core/git-messages.js';
 import { checkBranchName } from '/core/git-branch-name.js';
 import { filesState } from './state-files.js';
@@ -107,7 +106,7 @@ async function mergeBranch(name, branch, mine, resolve = null) {
   try {
     const m = await api.gitMerge(name, branch, resolve ? { resolve } : {});
     collabLog(mergeBranchText(m), 'ok');
-    for (const l of pullMergeLines(m, { designOnly: designOnly() })) collabLog(l, 'info');
+    for (const l of pullMergeLines(m)) collabLog(l, 'info');
     for (const w of m.warnings || []) collabLog(`WARNING: ${w}`, 'warn');
     await reread(name, m.upToDate ? [] : m.files);
     return m;

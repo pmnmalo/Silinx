@@ -16,7 +16,7 @@ import { namePage, portEditor } from './modwizard.js';
 import { S, app } from './app.js';
 import { appLog } from './console.js';
 import { portText, namedPages } from './wizard-util.js';
-import { designOnly, langNote } from './design-only.js';
+import { langNote } from './design-only.js';
 
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
@@ -26,8 +26,7 @@ export async function petriWizard({ name = '', location = 'src', lang = null, ch
   const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({
     title: 'Name and Language', name, lang: L, choice, loc: location, guard, ext: '.pn.json', nameLabel: 'Petri net (module) name:',
-    hint: designOnly() ? 'The wizard creates a Petri net with its inputs and outputs declared, ready for you to draw its places, transitions and arcs.'   // (no HDL, #3891)
-      : 'The wizard creates a Petri net with its inputs and outputs declared, ready for you to draw its places, transitions and arcs; its HDL is generated from it.',
+    hint: 'The wizard creates a Petri net with its inputs and outputs declared, ready for you to draw its places, transitions and arcs; its HDL is generated from it.',
   });
   const ports = [];
   const pe = portEditor(ports, { lang: p1.lang, dirs: ['in', 'out'] });   // only the user's own ports (#2082); the clock and the reset: fields of their own

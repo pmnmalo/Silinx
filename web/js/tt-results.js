@@ -4,23 +4,18 @@
 // NOR-only forms (#694), each with its tick box (its HDL logic, #2951), in the notation of the Settings (#3915).
 import { h } from './ui.js';
 import { circuitCost, formCost, outputForm, formOf, setOutputLogic, MAX_KMAP_INPUTS } from '/core/logic.js';
-import { DEFAULT_NOTATION, NOTATIONS, showExpr as formatExpr } from '/core/expr-notation.js';
+import { NOTATIONS, showExpr as formatExpr } from '/core/expr-notation.js';
 import { menuChoice } from './toolbar-menu.js';
 import { getNotation } from './notation.js';
-import { designKind } from './project-kind-flag.js';
 import { kindSwitch, qmResult, showButton } from './tt-qm.js';
 import { MAX_NODES, litsOf, part, sizeOf } from '/core/expr-part.js';
 import { drawBarsIn } from './overbar.js';
 
-// (a design and simulation project's, #3780: no HDL)
-const HDL_NOTATIONS = ['vhdl', 'verilog'];
-/** The notation the expressions are shown in: the Settings' (#3915; not an HDL's in a design and simulation project, #3780). */
-const shownNotation = () => { const n = getNotation(); return designKind() && HDL_NOTATIONS.includes(n) ? DEFAULT_NOTATION : n; };
 /** The notation a table's expressions are shown in: its own (#3939: its toolbar menu's), else the Settings'. */
-export const tableNotation = M => (M?.notation && !(designKind() && HDL_NOTATIONS.includes(M.notation)) ? M.notation : shownNotation());
+export const tableNotation = M => (M?.notation || getNotation());
 /** The toolbar menu's Notation (#3939): the Settings' (the default) or one of the table's own; onChange(id or ''). */
 export function notationChoice(M, onChange) {
-  const ns = NOTATIONS.filter(([v]) => !designKind() || !HDL_NOTATIONS.includes(v));
+  const ns = NOTATIONS;
   return menuChoice('Notation', [{ value: '', label: 'As in the Settings', title: 'The notation of Settings ▸ Boolean Notation' },
     ...ns.map(([v, name, ex]) => ({ value: v, label: `${name}: ${ex}` }))], { value: M.notation || '', onChange, title: 'The notation of this table\'s expressions' });
 }
@@ -30,8 +25,7 @@ const GATES_TIP = 'The form with the fewest gates, each symbol one gate whatever
 const DELAY_TIP = 'The form with the fewest gates on its longest path, every gate the same delay';
 // the tick box of a result (#2951): ticked, the output's HDL logic (its module and schematic in that form); `pick()` ticks it
 const HDL_TIP = 'The HDL logic of this output: its module and its schematic in this form';
-const LOGIC_TIP = 'The logic of this output: its module and its schematic in this form';   // (a design project's: no HDL, #3891)
-const hdlTick = (on, pick) => h('input', { type: 'checkbox', class: 'tt-hdl', checked: on, title: designKind() ? LOGIC_TIP : HDL_TIP, onchange: e => { if (e.target.checked) pick(); else e.target.checked = true; } });
+const hdlTick = (on, pick) => h('input', { type: 'checkbox', class: 'tt-hdl', checked: on, title: HDL_TIP, onchange: e => { if (e.target.checked) pick(); else e.target.checked = true; } });
 // an output's expression (#3939): a large table's shown in part (core/expr-part.js)
 function exprCode(out, ast, notation) {
   const cut = sizeOf(ast) > MAX_NODES;

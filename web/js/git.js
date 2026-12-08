@@ -22,8 +22,6 @@ import { checksLines } from '/core/github-checks.js';
 import { keptBothText } from '/core/git-clone-exists.js';
 import { repoList } from './git-repo-list.js';
 import { checkUrl, nameFromRepo } from '/core/github-url.js';
-import { designOnly } from './design-only.js';
-import { hdlSideFile } from '/core/project-kind.js';
 import { branchMenuItems } from './git-branch.js';
 import { filesState } from './state-files.js';
 
@@ -173,7 +171,7 @@ async function commitDialog() {
   // (Compare: the file against the last commit, #3197; the dialog closed for it)
   let compare = null, closeIt = null;
   // (a design project's HDL committed with its drawings, never listed, #3891)
-  const list = h('ul', { class: 'git-changes' }, ...s.files.filter(f => !designOnly() || !hdlSideFile(f.path)).map(f => h('li', { 'data-state': f.state }, h('span', { 'data-no-i18n': '' }, f.path), ` (${STATE[f.state]}) `,
+  const list = h('ul', { class: 'git-changes' }, ...s.files.map(f => h('li', { 'data-state': f.state }, h('span', { 'data-no-i18n': '' }, f.path), ` (${STATE[f.state]}) `,
     h('a', { href: '#', class: 'git-compare', 'data-path': f.path, onclick: e => { e.preventDefault(); compare = f.path; closeIt?.(); } }, 'Compare'))));
   const err = fieldError('git-message-error');
   msg.addEventListener('input', () => { err.textContent = ''; });
@@ -232,7 +230,7 @@ async function gitPull({ resolve = null } = {}) {
   try {
     const p = await api.gitPull(name, resolve ? { resolve } : {});
     collabLog(pullText(p), 'ok');
-    for (const l of pullMergeLines(p, { designOnly: designOnly() })) collabLog(l, 'info');
+    for (const l of pullMergeLines(p)) collabLog(l, 'info');
     for (const w of p.warnings || []) collabLog(`WARNING: ${w}`, 'warn');
     // (the server's watcher tells the page what changed; the browser edition has none: its open documents told here)
     if (!p.upToDate && S.project?.name === name) {

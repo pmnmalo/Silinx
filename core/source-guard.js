@@ -8,11 +8,11 @@
 // judged. One message for a refusal, the interface's and the MCP's: the file, its kind, the device, the kinds it takes.
 // A project opened with a file its device does not take is said in the console (misplacedSources), its files left as
 // they are. Isomorphic module (browser + Node).
-import { DEVICE_IMPORTS, deviceKind, deviceOf, deviceText, deviceViews, importsOf, sourceTypesOf } from './source-types.js';
+import { DEVICE_IMPORTS, deviceKind, deviceOf, deviceText, importsOf, sourceTypesOf } from './source-types.js';
 import { projectSystem } from './project-system.js';
 import { nodeOfPath, relInNode, inLibrary, baseLang } from './system-layout.js';
 import { deviceDir } from './import-source.js';
-import { isDesignOnly, hdlFile } from './project-kind.js';
+import { isDesignOnly } from './project-kind.js';
 import { mcuBoard, systemFileOf } from './system-doc.js';
 import { isPsPath, PS_IMPORTS } from './zynq-ps.js';
 
@@ -67,9 +67,6 @@ export function sourceRefusal(kind, path, { device = null, ps = false, lang = nu
   if (!kind) return null;
   const k = sourceKindOf(path);
   if (!k) return null;
-  // (a design project's HDL, its drawings' and its test benches', hidden: not judged, #3891; its views no HDL)
-  const views = deviceViews(kind);
-  if (views.gates && !views.hdl && hdlFile(path)) return null;
   const ends = ps ? PS_IMPORTS : [...importsOf(kind, device), ...(lang === 'micropython' ? ['.py'] : [])];
   if (k.type ? sourceTypesOf(kind).includes(k.type) : endIn(k.end, ends)) return null;
   return `${path}: ${k.a} is not a source of ${deviceText(kind)}: ${takesText(kind, device)}`;

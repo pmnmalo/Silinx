@@ -9,7 +9,6 @@ import { h, popupMenu } from './ui.js';
 import { api } from './api.js';
 import { log, logError, uiLog } from './console.js';
 import { editorProblems } from './editor-problems.js';
-import { hdlWarning } from './design-only.js';
 import { removeModule, topMenuItem, renderHierarchy } from './design.js';
 import { renameDialog } from './rename.js';
 import { clashItem, drawnTop, newerOnly, setViewAsTop, syncDrawingHdl } from './drawings.js';
@@ -62,7 +61,7 @@ export async function openRegs(path) {
           const text = writeRegmap(ed.getModel());
           await api.writeFile(S.project.name, path, text); setDirty(d, false);
           designState.viewTexts = { ...designState.viewTexts, [path]: text };
-          syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
+          syncDrawingHdl(path).catch(e => uiLog(`WARNING: HDL not synchronized: ${e.message}`, 'warn'));
           renderHierarchy();
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },

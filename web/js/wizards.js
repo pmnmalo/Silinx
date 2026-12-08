@@ -10,7 +10,7 @@ import { appLog, commandError, commandInfo } from './console.js';   // (the appl
 import { THIRD_PARTY } from '/core/third-party.js';
 import { systemsOn } from '/core/build-channel.js';
 import { drawnHdlPath, isView } from '/core/view-hdl.js';
-import { assignImported, importSourceFile, importSourcePath, deviceDir, libraryModules } from '/core/import-source.js';
+import { assignImported, importSourceFile, deviceDir, libraryModules } from '/core/import-source.js';
 import { importAcceptOf, importRefusal } from '/core/source-types.js';
 import { reservedNameDiags } from './processes.js';
 import { countEvent, siteCounts } from './analytics.js';
@@ -25,7 +25,7 @@ import { DESIGN_KIND, DESIGN_ONLY_LABEL, isDesignOnly, isSystemProject } from '/
 import { isMultiDevice, processorBoardOf } from '/core/processor-board.js';
 import { modeOf } from '/core/project-mode.js';
 import { placeLines, placeText } from '/core/project-place.js';
-import { designOnly, refusedHere } from './design-only.js';
+import { designOnly } from './design-only.js';
 import { byLastUsed } from './project-store.js';
 import { currentProject, opened } from './project.js';
 import { prefKey } from './prefs.js';
@@ -494,12 +494,11 @@ export async function importSources(files, { role: first = 'design', title = 'Ad
   for (const f of files) {
     // through the import gate (#2830): a file it refuses is not added, said in the console; a drawing named with a
     // reserved word refused (#679) (core/import-source.js)
-    const why = ps ? Z.psImportRefusal(f.name) : !refusedHere(importSourcePath(f.name, role.value, at?.node, { device: deviceDir(S.project) })) && importRefusal(device, f.name, part);   // (an HDL file in a design project: refusedHere's, below)
+    const why = ps ? Z.psImportRefusal(f.name) : importRefusal(device, f.name, part);
     if (why) { commandError(title, why); continue; }
     const c = importSourceFile(f.name, new Uint8Array(await f.arrayBuffer()), role.value, at?.node, { ps, device: deviceDir(S.project), library });   // (a device's folder, #7013)
     if (c.refused === 'gate') { appLog(`WARNING: ${c.message}`, 'warn'); continue; }
     if (c.refused) { await commandError(title, c.message); continue; }
-    if (refusedHere(c.path)) continue;   // (an HDL file in a design and simulation project, #3780: the console says why)
     if (c.warning) appLog(`WARNING: ${c.warning}`, 'warn');
     if ((filesState.diskTree || filesState.fileTree).includes(c.path) && !await confirmDlg(title, `${c.path} already exists in the project. Replace it with the copy of ${f.name}?`)) continue;
     await api.writeFile(S.project.name, c.path, c.text);
@@ -520,14 +519,13 @@ export async function sourceProperties(path) {
   const { setSourceLanguage, setFileLanguage, sourceLanguageChoice } = await import('./drawings-lang.js');
   const own = await sourceLanguageChoice(path);
   if (!f && !own) return;
-  // (a design and simulation project: no language, its HDL hidden, #3780; the four choices, #6801: a VHDL file written
-  // by hand its standard alone, Verilog shown, not chosen)
-  const lang = own && !designOnly() && select(SOURCE_LANGUAGES, own.choice);
+  // (the four choices, #6801: a VHDL file written by hand its standard alone, Verilog shown, not chosen)
+  const lang = own && select(SOURCE_LANGUAGES, own.choice);
   if (lang && own.vhdlOnly) Object.assign(lang.querySelector('option[value="verilog"]'), { disabled: true, title: 'A VHDL file written by hand: its VHDL standard only' });
-  const shown = (designOnly() && designState.hdlToSch?.[path]) || path;   // (a design project's drawn module: its drawing, #3891)
+  const shown = path;
   const r = await dialog({
     title: `Source Properties - ${shown}`, width: 440,
-    body: h('div', { class: 'form-grid' }, ...field('File:', h('span', {}, shown)), ...(designOnly() ? [] : field('Language:', lang || h('span', {}, f.lang)))),
+    body: h('div', { class: 'form-grid' }, ...field('File:', h('span', {}, shown)), ...field('Language:', lang || h('span', {}, f.lang))),
   });
   if (!r || !lang || lang.value === own.choice) return;
   if (own.file) await setFileLanguage(own.file, lang.value); else await setSourceLanguage(own.drawing, lang.value);

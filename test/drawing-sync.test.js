@@ -99,7 +99,7 @@ test('#6272 drawingsInLanguage / setSourceLanguage with the interface\'s hooks: 
   assert.deepEqual([own.changed, own.id, calls.map(c => c[0])], [true, 'verilog', ['before', 'written', 'sync']]);
 });
 
-test('adoptDrawing: a drawing whose HDL file is in the way says why, a design project\'s naming its module (#4693)', async () => {
+test('adoptDrawing: a drawing whose HDL file is in the way says why, its HDL file named (#4693, #7892)', async () => {
   const same = { kind: 'same', path: 'src/m.sch.json', module: 'm', target: 'src/m.vhd', file: 'src/m.vhd' };
   const other = { kind: 'other', path: 'src/m.sch.json', module: 'm', target: 'src/m.vhd', file: 'src/m.vhd', free: 'src/m_sch.vhd' };
   const drawn = { ...same, kind: 'drawn', other: 'src/n.sch.json' };
@@ -108,11 +108,8 @@ test('adoptDrawing: a drawing whose HDL file is in the way says why, a design pr
     'WARNING: src/m.sch.json has no HDL file: src/m.vhd exists already and holds something else. Generate HDL File… (its right-click menu in the Design pane) writes its HDL to src/m_sch.vhd.',
     'WARNING: src/m.sch.json has no HDL file: its module m is the module of src/n.sch.json (src/m.vhd). Rename one of them.',
   ]);
-  assert.deepEqual([same, other, drawn].map(c => D.clashWarning(c, true)), [
-    'WARNING: src/m.sch.json: Not made: another file of the project folder defines its module m. Make Module… (right-click), or the drawing written with "generatedFile": "src/m.vhd", replaces it with the drawing\'s.',
-    'WARNING: src/m.sch.json: Not made: another file of the project folder has its name. Make Module… (right-click) makes it under another name.',
-    'WARNING: src/m.sch.json: Not made: its module m is the module of src/n.sch.json. Rename one of them.',
-  ]);
+  // (a project with no device's: the same, its HDL named, #7892)
+  assert.deepEqual([same, other, drawn].map(c => D.clashWarning(c, true)), [same, other, drawn].map(c => D.clashWarning(c)));
   // on a project: the HDL file left as it was, the drawing not linked
   await P.createProject({ name: 'clash' });
   const hand = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity maj is\n  port (a, b, c : in std_logic; f : out std_logic);\nend maj;\narchitecture rtl of maj is\nbegin\n  f <= a;\nend rtl;\n';
@@ -149,7 +146,6 @@ test('#5764 adoptDrawing: a drawing whose generatedFile is missing gets its HDL 
   assert.deepEqual(r, { target: null, written: null, removed: null, stale: null, clash: { kind: 'removed', path: 'xc3s250e/src/maj.bool.json', module: 'maj', target: 'xc3s250e/src/maj.vhd', file: 'xc3s250e/src/maj.vhd' },
     messages: ['WARNING: xc3s250e/src/maj.bool.json has no HDL file: its HDL file xc3s250e/src/maj.vhd was removed from the project (it is still in the project folder). Generate HDL File… (its right-click menu in the Design pane) makes it again from xc3s250e/src/maj.bool.json; Add to Project (Files) brings it back as it is.'] });
   assert.equal(read('lost', 'xc3s250e/src/maj.vhd'), hdl);
-  assert.equal(D.clashWarning(r.clash, true), 'WARNING: xc3s250e/src/maj.bool.json: Not made: its module was removed from the project. Make Module… (right-click) makes it again from the drawing.');
   // a drawing with errors: no HDL file, saying why (#5799)
   await P.writeFile('lost', 'xc3s250e/src/bad.bool.json', table('bad', { generatedFile: 'xc3s250e/src/bad.vhd', outputs: [] , table: {} }));
   assert.deepEqual(await D.adoptDrawing(P, 'lost', 'xc3s250e/src/bad.bool.json'), { target: null, written: null, removed: null, stale: 'a truth table has at least 1 output',

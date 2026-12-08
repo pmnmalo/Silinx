@@ -70,9 +70,9 @@ uiTest('#6157 an FPGA single device project (as before): a state diagram [FSM] [
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6157 a Circuit project (as before): a state diagram [FSM] [Schematic], no HDL', E, async (page) => {
+uiTest('#6157 #7892 a Circuit project: a state diagram [FSM] [Schematic] [VHDL-2008], its HDL as any project\'s', E, async (page) => {
   await open(page, { name: 'BadgesCircuit', template: 'traffic-circuit' }, 'fsm : traffic');
-  assert.deepEqual(await badges(page, ['fsm : traffic']), { 'fsm : traffic': [['FSM', 'Open'], ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates']] });
+  assert.deepEqual(await badges(page, ['fsm : traffic']), { 'fsm : traffic': [['FSM', 'Base: its HDL is generated from it'], ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates'], ['VHDL-2008', 'Generated from the state diagram']] });
   assert.deepEqual(await problems(page), []);
 });
 

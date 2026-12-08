@@ -14,7 +14,6 @@ import { drawnCond, onNotation } from './notation.js';
 import { drawBarsIn } from './overbar.js';
 import { dropOutputValues, outputRows, outputsWhere, setOutputValue } from '/core/fsm-outputs.js';
 import { signalNameField } from './signal-field.js';
-import { designKind } from './project-kind-flag.js';
 import { lockFields } from './lock-fields.js';
 
 /** { renderSide } of an FSM editor (M(), sel(): its current model and selection; setSel(s) selects). */
@@ -192,7 +191,7 @@ export function mountSide(ctx) {
       setEncoding(M(), enc.value, (sid) => encOf().get(sid)?.bits);
       commit(); renderSide();
     });
-    const desc = h('textarea', { class: 'asm-input', rows: 2, placeholder: designKind() ? 'What the machine does' : 'What the machine does (written in the HDL header)' }, M().description || '');
+    const desc = h('textarea', { class: 'asm-input', rows: 2, placeholder: 'What the machine does (written in the HDL header)' }, M().description || '');
     desc.addEventListener('change', () => { if (desc.value.trim()) M().description = desc.value.trim(); else delete M().description; commit(); });
     machineBody.append(
       field('Module name', name),

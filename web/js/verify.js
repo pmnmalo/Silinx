@@ -15,7 +15,6 @@ import { log, logInfo } from './console.js';
 import { inView } from './design.js';
 import { saveAll, setStatus } from './processes.js';
 import { runSimulation } from './viewers.js';
-import { designOnly } from './design-only.js';
 import { designState } from './state-design.js';
 import { inDevice } from '/core/import-source.js';
 
@@ -122,8 +121,7 @@ async function verifyInner(mod, { reference = null, depth, timeLimit }) {
   const r = reference ? await verifyEquivalence(srcs, { top: mod, reference, depth, timeLimit, run }) : await verifyAssertions(srcs, { top: mod, depth, timeLimit, run });
   const tb = benchName(r.top);
   const bench = r.status === 'failed' ? await writeBench(tb, inDevice(S.project, `sim/${tb}.${r.lang === 'vhdl' ? 'vhd' : 'v'}`), () => counterexampleBench(r, { name: tb })) : null;
-  // (a design project's: the test bench by its name, its HDL file never named, #3891)
-  for (const m of (reference ? verifyMessages : assertMessages)(r, { bench: bench && designOnly() ? tb : bench })) log(m.text, m.kind === 'info' ? undefined : m.kind);
+  for (const m of (reference ? verifyMessages : assertMessages)(r, { bench })) log(m.text, m.kind === 'info' ? undefined : m.kind);
   setStatus(id, r.status === 'proved' && !r.warnings.length ? 'ok' : r.status === 'proved' || r.status === 'bounded' || (r.status === 'timeout' && r.checked) ? 'warn' : 'err');
   // the counterexample replayed: the waveform viewer shows it, the console the same difference
   if (bench) await runSimulation(tb);
@@ -138,7 +136,7 @@ export async function writeBench(tb, bench, text) {
   const mine = designState.sources.find(s => s.path === bench);
   const other = designState.modules.find(m => m.name.toLowerCase() === tb.toLowerCase() && !isVerifyBench(designState.sources.find(x => x.path === m.file)?.text));
   if ((mine && !isVerifyBench(mine.text)) || other) {
-    log(`WARNING:Verify - the counterexample's test bench is not written: ${other ? `a module named '${tb}' already exists${designOnly() ? '' : ` (${other.file})`}` : `${designOnly() ? `the test bench ${tb}` : bench} exists and is not a test bench of Verify`}.`, 'warn');
+    log(`WARNING:Verify - the counterexample's test bench is not written: ${other ? `a module named '${tb}' already exists (${other.file})` : `${bench} exists and is not a test bench of Verify`}.`, 'warn');
     return null;
   }
   // (an earlier one in the other language, the MCP server's: replaced by this one)

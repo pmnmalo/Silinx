@@ -8,7 +8,6 @@
 // c_synthesis_report's (a C source's).
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, noGatesRefusal } from './mcp-util.js';
-import { isDesignOnly } from '../core/project-kind.js';
 import { hdlLangOf } from '../core/file-kinds.js';
 import { notationSetting } from './mcp-notation.js';
 import { NOTATION_IDS, showExpr } from '../core/expr-notation.js';
@@ -63,7 +62,7 @@ async function relatedView({ project: name, path: rel, view, notation }) {
     if (!/\.(tt|bool)\.json$/i.test(rel)) throw toolError(`${rel}: a truth table (.bool.json, .tt.json) has results`);
     if (notation === undefined) notation = json(text, rel).notation || await notationSetting();   // (the table's own, #3939, else the one set)
     if (!NOTATIONS.includes(notation)) throw toolError(`notation: ${NOTATIONS.join(', ')}`);
-    return tableResults(name, rel, json(text, rel), notation, isDesignOnly(await P.readProject(name)));
+    return tableResults(name, rel, json(text, rel), notation);
   }
   if (view === 'schematic') {
     // (a drawing's gate-level schematic: its device's view, an FPGA's or a design project's; not a microcontroller's nor a
@@ -113,7 +112,7 @@ const reply = (name, rel, view, model, more = {}) => ({ text: JSON.stringify(mod
 
 // a truth table's results, as the editor's results panel shows them (web/js/truthtable.js renderResults, #2927): each
 // output's HDL logic too (#2951), and the minimal solution its SOP and POS use (#2950)
-async function tableResults(name, rel, doc, notation, design = false) {
+async function tableResults(name, rel, doc, notation) {
   const L = await import('../core/logic.js');
   const { canonicalCost } = await import('../core/logic-canon.js');
   const m = L.normalizeTable(doc);
@@ -164,7 +163,7 @@ async function tableResults(name, rel, doc, notation, design = false) {
     `Canonical SOP: ${r.minterms}   (${r.canonicalSopCost.cost})`, `  ${r.canonicalSop}`,
     `Canonical POS: ${r.maxterms}   (${r.canonicalPosCost.cost})`, `  ${r.canonicalPos}`,
     ...(r.xor ? [`XOR form: ${r.xor}   (${r.xorCost.cost})`] : []), `NAND form: ${r.nand}   (${r.nandCost.cost})`, `NOR form: ${r.nor}   (${r.norCost.cost})`,
-    `${design ? 'Logic' : 'HDL logic'}: ${r.hdlLogic.name}: ${r.hdlLogic.expr}   (${r.hdlLogic.what})`, '']);   // (a design project's: no HDL, #3891)
+    `HDL logic: ${r.hdlLogic.name}: ${r.hdlLogic.expr}   (${r.hdlLogic.what})`, '']);
   return { text: lines.join('\n').trimEnd(), data: { project: name, path: rel, view: 'results', notation, inputs: m.inputs, outputs } };
 }
 // Quine-McCluskey's SOP or POS (#3939): its expression, its prime implicants (up to 40 listed) and the essential ones
