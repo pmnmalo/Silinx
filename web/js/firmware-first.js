@@ -49,9 +49,10 @@ export const writePageRecord = (node, record) => api.writeFile(S.project.name, b
 /**
  * Before a run of the System document `file`: its microcontroller nodes `ids` (null: every one) whose firmware is not
  * built or out of date built first, a console line each (`Building uno's firmware first (no uno/blinky.hex yet)`);
- * whether the run goes on (false: a build failed, said).
+ * whether the run goes on (false: a build failed, said). `reopen` false: the open document `file` not opened again (the
+ * bench's Try it, its editor trying it, #7785).
  */
-export async function buildFirmwareFirst(file, ids = null) {
+export async function buildFirmwareFirst(file, ids = null, { reopen = true } = {}) {
   let plan;
   try {
     if (api.standalone) {
@@ -63,7 +64,7 @@ export async function buildFirmwareFirst(file, ids = null) {
   const { runNodeFirmware } = await import('./system-firmware-ui.js');
   for (const e of firmwareFirst(plan, ids)) {
     uiLog(firmwareFirstLine(e));   // (in the interface's language)
-    if (!await runNodeFirmware(e.id, file, e.board)) { logError(`${e.id}: its firmware ${e.image} did not build: the run does not start`); return false; }
+    if (!await runNodeFirmware(e.id, file, e.board, { reopen })) { logError(`${e.id}: its firmware ${e.image} did not build: the run does not start`); return false; }
   }
   return true;
 }

@@ -29,8 +29,9 @@ import { filesState } from './state-files.js';
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
 /** The firmware of the node `node` (its id, its board `board`) compiled, its System document `file`; whether it ended
- *  well. One run at a time, as an implementation. */
-export async function runNodeFirmware(node, file, board = null) {
+ *  well. One run at a time, as an implementation. `reopen` false: its open document not opened again (the bench whose Try
+ *  it builds it first, #7787: its editor kept, trying it). */
+export async function runNodeFirmware(node, file, board = null, { reopen = true } = {}) {
   const name = 'Build';
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   await (await import('./drawing-check.js')).drawingsBeforeFlow();   // (its drawings' missing code made first, #7708)
@@ -40,7 +41,7 @@ export async function runNodeFirmware(node, file, board = null) {
     // (a PIC24's assembly program here too, #5932: silinx-pic24's assembler; its C XC16's, #5482)
     const own = await browserProgram(node, file);
     if (own?.error) { logError(`${name}: ${own.error}`); return false; }
-    if (own) return buildHere(own, file);
+    if (own) return buildHere(own, file, { reopen });
     logError(mcuBoard(board)?.arch === 'pic24'
       ? `${name}: a PIC24 node's C is compiled by XC16, on the local server or its ISE machine (the browser edition assembles its .s or .asm only): give the node the .hex MPLAB X built`
       : `${name}: the node has no sketch (an .ino) nor assembly program (an .asm) in its folder ${node}/: write one, or give the node a .hex made elsewhere`);
@@ -68,7 +69,7 @@ export async function runNodeFirmware(node, file, board = null) {
   } finally {
     procState.busy = false; runState.currentJob = null;
     // (its .hex a file of the project now, and the System's firmware set when it had none: the open System read again)
-    if (ok) await refreshSystem(file);
+    if (ok) await refreshSystem(file, { reopen });
   }
 }
 
@@ -101,7 +102,7 @@ const assembledWithMemory = (node, r) => (r.ok ? withMemory(r, firmwareMemory(no
 
 // the program built in the page (core/avr-compile.js assembleNode, core/avr-sketch-build.js buildNodeSketch: the local
 // server's too): a run of the console, its .hex written, the node's firmware set when it had none
-async function buildHere({ node, sys, asm, sketch, pic, py, stm32, msp430 }, file) {
+async function buildHere({ node, sys, asm, sketch, pic, py, stm32, msp430 }, file, { reopen = true } = {}) {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (!await saveAll()) return false;
   const what = `Build (System node ${node.id})`;
@@ -146,7 +147,7 @@ async function buildHere({ node, sys, asm, sketch, pic, py, stm32, msp430 }, fil
       if (!c.error) { await api.writeFile(S.project.name, file, systemFileText(file, c.system, await api.readFile(S.project.name, file).catch(() => ''))); R.log(`System node ${node.id}: its firmware set to ${hex} in ${file}.`); }
     }
     R.log(`\nProcess "${what}" completed successfully`, 'ok');
-    await refreshSystem(file);
+    await refreshSystem(file, { reopen });
     return true;
   } catch (e) {
     R.log(`Process "${what}" failed: ${e.message}`, 'err');
@@ -193,9 +194,9 @@ async function checkHere(node, files, what) {
 
 /** The project read again after a build (its .hex a file of it now, the System's firmware set when it had none): the open
  *  bench `file` opened again unless it has unsaved edits (#6678). */
-export async function refreshSystem(file) {
+export async function refreshSystem(file, { reopen = true } = {}) {
   await reloadProject();
-  await (await import('./system-doc-open.js')).reopenSystemDoc(file);
+  if (reopen) await (await import('./system-doc-open.js')).reopenSystemDoc(file);
   // (its build plan asked again: a node built, its Program's state, a micro:bit's .hex, #6646)
   (await import('./system-implement-tree.js')).planChanged({ draw: true });
 }

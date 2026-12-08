@@ -59,13 +59,14 @@ async function modelNetlists(sys, models, name) {
 
 /** What a run of the System of `path` needs (`model()`: the System to run; else as saved; `nodes`: the ids of the nodes
  *  that run, null: every node; `models`: their FPGA nodes' models, else the Emulation Properties'; `as`: its process's
- *  name), or null, said in the console: { sys, nodes, mods, nets, said, system() (the System as it is now, cut to the
+ *  name; `reopen` false: the document `path` not opened again after its firmware is built first), or null, said in the console: { sys, nodes, mods, nets, said, system() (the System as it is now, cut to the
  *  nodes that run; `run()` what it reads), prepare(system), models() }. Opened by the System Emulator, and by the bench's
  *  Try it on its own drawing (#7785, web/js/circuit-try-bench.js). */
-export async function prepareBenchRun(path, model = null, { nodes = null, models = null, as = 'Emulate' } = {}) {
+export async function prepareBenchRun(path, model = null, { nodes = null, models = null, as = 'Emulate', reopen = true } = {}) {
   if (!systemsOn()) { logError(`cannot emulate ${path}: ${SYSTEMS_OFF}`); return null; }
-  // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
-  if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes)) return null;
+  // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none; the bench's
+  // Try it's drawing not opened again, `reopen` false: its editor is the one trying it)
+  if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes, { reopen })) return null;
   const pj = S.project.name;
   let sys = model?.();
   if (!sys) {

@@ -12,9 +12,10 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
-// (the shield the System of the single device project, #6477: the Uno's node settings on its part, as the example's)
+// (the shield the System of the single device project, #6477: the Uno's node settings on its part, as the example's; its
+// firmware in its build/, #7787)
 const CIRC = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', system: 'blinky_arduino',
-  parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', firmware: 'uno/blinky.hex', lang: 'c', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }] }, { id: 'SH1', type: 'mfs', x: 0, y: 0 }], wires: [] };
+  parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', firmware: 'uno/build/blinky.hex', lang: 'c', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }] }, { id: 'SH1', type: 'mfs', x: 0, y: 0 }], wires: [] };
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 async function open(page, name) {
   await makeProject(env, { name, template: 'blinky-arduino', files: { 'bench.circ.json': JSON.stringify(CIRC, null, 2) } });
@@ -37,7 +38,8 @@ uiTest('#6321 Circuit editor: the Multi-function Shield on the Uno: the Parts pa
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check Circuit" completed successfully$/.test(l.textContent)), [], { what: 'Check' });
   // Try it: S2 held while the pointer is down
   await page.click(`${ED} .circ-sim-btn`);
-  await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  // (its firmware built first, #7787: the example ships no .hex)
+  await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it', timeout: 90000 });
   // (the bench run whole, #7785: its button pressed once the run is ready, compiled and its worker started)
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((x) => /^Try it: bench: uno, bench ready, 2 board\(s\)\.$/.test(x.textContent)), [], { what: 'the bench ready', timeout: 30000 });
   await press(page, ED, 1, 'pointerdown');
