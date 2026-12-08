@@ -86,7 +86,8 @@ function toSystem(pj, files, texts = {}) {
   // (a single device's files in its device's folder already, #7013, #7301: that folder the node's, its id; never its folder
   // in the node's, fpga/basys2/src; what is outside it, a Zynq's ps/ at the root, moved in)
   const folder = deviceDir(pj);
-  const node = { ...projectSystem(pj).model.nodes[0], ...(folder ? { id: folder } : {}) };
+  // (its node read with its bench as the plan has it, #7892: a circuit's given its board the step before)
+  const node = { ...projectSystem(pj, { files, texts }).model.nodes[0], ...(folder ? { id: folder } : {}) };
   const id = node.id, moves = nodeMoves(files, id, ownedOf(pj, files));
   const first = { ...node, constraints: node.constraints ? moved(node.constraints, moves) : null, ...(node.ps ? { ps: moved(node.ps, moves) } : {}) };
   for (const k of ['pins', 'device']) delete first[k];
