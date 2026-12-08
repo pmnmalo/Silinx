@@ -11,6 +11,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { MSP430_GCC } from '../core/msp430-gcc-pin.js';
+import { XC16_OPEN_NAME } from '../core/xc16-pin.js';
+import './xc16-example-build.mjs';   // (Silinx's XC16 kept in the tests' shared folder)
 import { systemBuildPlan, buildRecord, firmwareFirst, firmwareFirstLine, NO_RECORD } from '../core/system-plan.js';
 
 process.env.SILINX_MSP430_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-msp430-gcc-tests', MSP430_GCC.version);
@@ -100,11 +102,11 @@ test('#7787 a .hex written by hand beside the sources, no record: run as it is, 
   assert.equal(await P.readFile('blinky-arduino', 'uno/build/blinky.hex'), hex);
 });
 
-test('#7787 simulate blinky-pic24 with no .hex: its assembly built first by silinx-pic24\'s assembler, run', async () => {
+test('#7787 #7898 simulate blinky-pic24 with no .hex: its C built first by Silinx\'s XC16 (in WebAssembly: the project made through the MCP, not trusted), run', { timeout: 300000 }, async () => {
   await example('blinky-pic24');
   const s = await simulate('blinky-pic24');
   assert.deepEqual(lines(s.text).slice(0, 3), ['Building pic\'s firmware first (no pic/build/blinky.hex yet)',
-    'System node pic: its program pic/blinky.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', 'System node pic: its firmware pic/build/blinky.hex, 364 program word(s).']);
+    `System node pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`, 'System node pic: its firmware pic/build/blinky.hex, 462 program word(s).']);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.ok(lines(s.text).some(l => /^pic's Explorer 16\/32: LEDs D3; .*LCD "Knight rider"/.test(l)), s.text);
 });

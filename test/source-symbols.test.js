@@ -16,6 +16,7 @@ const files = (re) => {
   const out = [];
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name).replaceAll('\\', '/'); if (e.isDirectory()) walk(p); else if (re.test(p)) out.push(p); } };
   walk(path.join(ROOT, 'examples'));
+  walk(path.join(ROOT, 'test/fixtures/pic24-asm'));   // (the PIC24 examples' programs in assembly until #7898)
   return out;
 };
 
@@ -43,7 +44,7 @@ test('an assembly: labels, .equ, .set, .def; every example\'s labels its assembl
   assert.deepEqual(s('.include "m328Pdef.inc"\n.equ LED = 5\n.def tmp = r16\nreset:\n  ldi tmp, 1 ; not: a label\nloop: rjmp loop\n', 'asm-avr'),
     ['LED:constant:2:6', 'tmp:register:3:6', 'reset:label:4:1', 'loop:label:6:1']);
   assert.deepEqual(s('    .equ LED, 5\n__reset:\n    bra __reset\n', 'asm-pic24'), ['LED:constant:1:10', '__reset:label:2:1']);
-  const asm = files(/\/(uno|pic)\/[^/]+\.(asm|s)$/);
+  const asm = files(/\/(uno|pic|pic24-asm)\/[^/]+\.(asm|s)$/);
   assert.ok(asm.length >= 10, String(asm.length));
   for (const f of asm) {
     const text = fs.readFileSync(f, 'utf8'), avr = /\/uno\//.test(f);

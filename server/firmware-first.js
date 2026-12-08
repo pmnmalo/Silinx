@@ -59,8 +59,9 @@ async function buildOne(job, name, sys, n, e, { clang, gcc }) {
   if (e.build === 'pic24-asm' || e.build === 'xc16') {
     const { compilePic24, detectXc16 } = await import('./xc16-compile.js');
     if (e.build === 'pic24-asm') return compilePic24(job, name, sys, n, null);
-    if (!trusted) throw new Error(untrustedMessage(name, 'XC16', sys.pj));
     const tool = await detectXc16();
+    // (Silinx's XC16 in WebAssembly runs in its sandbox, as msp430-elf-gcc and clang-arm: no trust asked, #7898)
+    if (!trusted && tool.via !== 'silinx') throw new Error(untrustedMessage(name, 'XC16', sys.pj));
     if (!tool.available) throw new Error(`its firmware needs XC16 on the local server or the ISE machine: ${tool.reason}`);
     return compilePic24(job, name, sys, n, tool);
   }

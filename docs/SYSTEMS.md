@@ -1520,7 +1520,9 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   firmware first (uno/blink.ino changed since its last build)`. A build that fails stops the run. A `.hex` with no record
   (written by hand, or made outside Silinx) runs as it is, never overwritten. Every microcontroller Silinx builds is
   built so: an Arduino's, an MSP430's, an STM32's (on the local server by clang-arm in WebAssembly when the computer has
-  no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is. Program and
+  no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is (by Silinx's XC16,
+  in WebAssembly, for a project that is not trusted too, as msp430-elf-gcc and clang-arm; Microchip's XC16, a program of
+  the computer's, for a trusted one only, #7898). Program and
   Program All build first too. A new project's starter ships no `.hex`: its firmware is `<id>/build/<name>.hex`, built
   from its program (the node's folder's `build/`, which git ignores, as the `build/` of every project). The Explorer
   16/32's starter (#7896) is a `main.c` that blinks its LED D3 (RA0) every half second (`<libpic30.h>`'s `__delay_ms` at
@@ -1554,7 +1556,7 @@ the code; the data sections near ones first, then the largest first; the configu
 for word (`.org` an offset from the code's start, `.align`'s fill NOPs, `tblpage()` of a label, `clr WREG`), and it refuses
 what xc16-as refuses after a REPEAT; XC16 checks it nightly on every example (#5936). Its errors and warnings are by file and line; a program that
 leaves the watchdog on is warned. Several assembly files: the one named as the node's firmware is built (the assembler builds
-one file). The Explorer 16/32 examples (blinky, traffic, stopwatch, clock, lock and uart-fpga-pic24) are built so. A node with C goes to XC16 (#5482,
+one file). A node with C goes to XC16 (#5482,
 `server/xc16-compile.js`, `core/xc16-compile.js`): [MPLAB XC16](https://www.microchip.com/xc16) compiles and links the
 node's folder's C (`.c`, `.h`) and assembly (`.s`, `.S`; MPASM's `.asm` is not XC16's) to an ELF, then `xc16-bin2hex`
 writes its `.hex`. That XC16 is Silinx's own, the default, or Microchip's:
@@ -1623,8 +1625,7 @@ those of Microchip's own `.inc` and `.gld`).
   compiler with a stand-in `<xc.h>`, and XC16's `.hex` on silinx-pic24 when XC16 is there.
   The ISE runner's nightly (`ise.yml`, #6019) runs the tests of the real compilers on its images
   (`SILINX_TEST_COMPILERS=docker`, `test/compilers-lib.mjs`): these, the starter's link, and every Zynq and PIC24
-  example's program with its exact warnings (none, but xc16-as's deprecation of an assembly program's `config`
-  directive), XC16's `.hex` of uart-fpga-pic24 run on silinx-pic24 as Silinx's own; an image missing
+  example's program with no warning, XC16's `.hex` of each PIC24 example run on silinx-pic24 as Silinx's XC16's; an image missing
   fails them.
 
 ### Compiling a Zynq board's PS program
@@ -2118,8 +2119,8 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
    its LCD, sends "Hi from PIC24!" over UART (UART2 on the USB-UART's pins through PPS, 9600 baud), and shows on the
    LCD's second row each byte the FPGA echoes back or sends (its BTN0: "Hello from Silinx!"), the last one on its LEDs;
    the FPGA (the uart-fpga example's module) shows them on its LEDs. Both sides are at 3.3 V: no level shifter. Its firmware
-   is `pic/lcd_uart.asm`, assembled into `pic/build/lcd_uart.hex` by silinx-pic24's assembler when it first runs
-   (#7787; XC16, #5482, builds a PIC24's C). It teaches PPS, a UART polled while it sends (its 4-byte receive buffer) and a character LCD through the PMP.
+   is C, `pic/lcd_uart.c` with the Explorer's helpers `pic/explorer.c` and `explorer.h` (#7898), built into
+   `pic/build/lcd_uart.hex` by Silinx's XC16 when it first runs (#7787). It teaches PPS, a UART polled while it sends (its 4-byte receive buffer) and a character LCD through the PMP.
 8. **`adc-pmod`** (#5384). A Basys 2 reads a Digilent Pmod AD1 on its JA header over SPI and shows the 12-bit code in
    hexadecimal on its four displays, its top 8 bits on its LEDs. The AD1 and a potentiometer on its A0 are a circuit
    node, the board one of its parts; turn the potentiometer while it runs. A circuit with an SPI part makes its wires

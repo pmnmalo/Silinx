@@ -56,7 +56,7 @@ test('#7069 programDebug: a PIC24 node with C, its Build\'s ELF its variables an
   assert.deepEqual([d.file, d.lines.length, d.vars.map(v => v.name), d.code], ['pic/main.c', 9, ['count8', 'total', 'flag', 'count16'], {}]);
   // (another firmware: none)
   const blinky = { main: 'pic/blinky.asm', hex: 'pic/build/blinky.hex' };
-  const other = assemblePic24Node({ id: 'pic', board: 'explorer-1632' }, blinky, fs.readFileSync(path.join(import.meta.dirname, '../examples/blinky-pic24/pic/blinky.asm'), 'utf8')).hex;
+  const other = assemblePic24Node({ id: 'pic', board: 'explorer-1632' }, blinky, fs.readFileSync(path.join(import.meta.dirname, 'fixtures/pic24-asm/blinky.asm'), 'utf8')).hex;
   assert.equal(await programDebug(node, ['pic/main.c'], read, other), null);
   delete stored[debugElfPath('pic')];
   assert.equal(await programDebug(node, ['pic/main.c'], read, HEX), null);

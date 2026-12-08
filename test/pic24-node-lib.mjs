@@ -15,7 +15,7 @@ const FWDT = 0x0abf20, FWDT_OFF = 0xffff9f, FICD = 0x0abf28, FICD_JTAG_OFF = 0xf
 const START = ['goto main', '.org 0x200', 'main: mov #0x0900, w15'];
 
 /** A program's .hex (its source's lines, from address 0): its words, then the configuration words FWDT (the watchdog
- *  off) and FICD (JTAGEN off): an example's firmware (examples/uart-fpga-pic24/pic/lcd_uart.asm). */
+ *  off) and FICD (JTAGEN off): as the examples' assembly had them (test/fixtures/pic24-asm/lcd_uart.asm). */
 export function asmHex(lines) {
   const { words } = pic24Assemble(lines);
   const end = /:00000001FF\n$/;

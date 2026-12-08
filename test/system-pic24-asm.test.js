@@ -3,7 +3,8 @@
 // on warned; errors and warnings by file and line. On the local server with no XC16 anywhere (config.json's xc16 a missing
 // folder): the uart-fpga-pic24 example's program assembled to the .hex it shipped (none since #7787), its exact lines; Build All; the build plan;
 // the MCP's run_process firmware and toolchain_info. And each of the Explorer 16/32 examples (#5874, #5931) built by Compile
-// Firmware to the .hex it shipped, byte for byte, with no warning.
+// Firmware to the .hex it shipped, byte for byte, with no warning. (The examples' programs in assembly as they were until
+// #7898, which made them C: test/fixtures/pic24-asm/.)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -11,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-node.js';
+import { asAssembly } from './xc16-example-build.mjs';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-pic24-asm-'); await writeConfig({ mode: 'silinx', paths: { xc16: path.join(tmp, 'no-xc16') } }); });
@@ -63,10 +65,11 @@ test('#5932 assembled: its lines, its words; the watchdog left on warned; errors
 test('#5932 on the server, no XC16 anywhere: the example\'s program assembled to its .hex; Build All; the plan; the MCP', async () => {
   const name = 'asmpic';
   await P.createProject({ name, template: 'uart-fpga-pic24' });
+  await asAssembly(P, name, 'uart-fpga-pic24', 'lcd_uart');   // (its program in assembly, as it was until #7898)
   assert.ok(!fs.existsSync(path.join(P.projectDir(name), 'pic/build/lcd_uart.hex')), 'no .hex shipped (#7787)');
   const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  const words = assemblePic24Node(NODE, { main: 'pic/lcd_uart.asm', hex: 'pic/build/lcd_uart.hex' }, fs.readFileSync(path.join(ROOT, 'examples/uart-fpga-pic24/pic/lcd_uart.asm'), 'utf8')).words;
+  const words = assemblePic24Node(NODE, { main: 'pic/lcd_uart.asm', hex: 'pic/build/lcd_uart.hex' }, fs.readFileSync(path.join(ROOT, 'test/fixtures/pic24-asm/lcd_uart.asm'), 'utf8')).words;
   assert.deepEqual(j.lines, ['System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', `System node pic: its firmware pic/build/lcd_uart.hex, ${words} program word(s).`,
     'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${words} of 352256 program words (0%)`, '  RAM: not known (32768 bytes): an assembly program\'s is what it uses at run time']);
   assert.equal(sha(hexOf(name, 'pic/build/lcd_uart.hex')), SHIPPED.lcd_uart, 'the .hex the example shipped, byte for byte');
@@ -95,6 +98,7 @@ test('#5931 #5932 each Explorer 16/32 example built by Compile Firmware to the .
   for (const n of ['blinky', 'traffic', 'stopwatch', 'clock', 'lock']) {
     const name = `ex-${n}`;
     await P.createProject({ name, template: `${n}-pic24` });
+    await asAssembly(P, name, `${n}-pic24`, n);
     const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id);
     assert.equal(j.status, 'ok', `${n}: ${j.lines.join('\n')}`);
     assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), [], `${n}: no warning`);

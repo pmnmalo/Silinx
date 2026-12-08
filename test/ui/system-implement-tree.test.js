@@ -47,8 +47,8 @@ uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark,
   fs.rmSync(path.join(env.server.workspace, 'SysImplTree/uno/hello.asm'));
   given('SysImplTree/uno/build/hello.hex');
   await makeProject(env, { name: 'SysImplPic', template: 'uart-fpga-pic24' });
-  // (its PIC24's firmware given: its .asm, which silinx-pic24's assembler builds (#5932, test/ui/system-firmware-pic24), left out)
-  fs.rmSync(path.join(env.server.workspace, 'SysImplPic/pic/lcd_uart.asm'));
+  // (its PIC24's firmware given: its C, which Silinx's XC16 builds (#7898, test/ui/system-firmware-pic24), left out)
+  for (const f of ['lcd_uart.c', 'explorer.c', 'explorer.h']) fs.rmSync(path.join(env.server.workspace, 'SysImplPic/pic', f));
   given('SysImplPic/pic/build/lcd_uart.hex');
   // (the FPGA node built before, its build's record lost: out of date)
   const built = path.join(env.server.workspace, 'SysImplTree/build/nodes/fpga');

@@ -16,6 +16,7 @@ import { XC16_DEVICES, xc16Script, xc16TryCommands } from '../core/xc16-compile.
 import { TRY_C, stubTryBuild, pic30Elf } from './fixtures/xc16-stub/try-stub.mjs';
 import { scratchEnv, writeConfig, startApp, ROOT } from './server-helpers.js';
 import { assertThere, compilersConfig, skipWithout } from './compilers-lib.mjs';
+import { asAssembly } from './xc16-example-build.mjs';
 
 const STUB = path.join(ROOT, 'test/fixtures/xc16-stub/v2.10/bin');
 const WIN = process.platform === 'win32' ? 'the stand-in for XC16 is a script run by its #! line, not on Windows' : false;
@@ -89,6 +90,7 @@ let made = 0;
 async function project(main = TRY_C) {
   const name = `tp${++made}`;
   await P.createProject({ name, template: 'uart-fpga-pic24' });
+  await asAssembly(P, name, 'uart-fpga-pic24', 'lcd_uart');   // (its program as these tests knew it: in assembly, #7898)
   await P.writeFile(name, 'pic/main.c', main);
   return name;
 }
@@ -137,6 +139,7 @@ test('#6652 the MCP\'s try_it with a PIC24\'s C function: a trusted project\'s, 
   const call = async (n, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: n, arguments: args } })).result;
   await call('tool_sets', { enable: ['verify'] });
   assert.equal((await call('new_project_from_example', { example: 'uart-fpga-pic24', name: 'tpm' })).isError, false);
+  await asAssembly(P, 'tpm', 'uart-fpga-pic24', 'lcd_uart');
   await P.writeFile('tpm', 'pic/main.c', `#warning check me\n${TRY_C}`);
   const no = await call('try_it', { project: 'tpm', file: 'pic/main.c', routine: 'add', arguments: [200, 100] });
   assert.equal(no.isError, true);

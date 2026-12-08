@@ -1,10 +1,8 @@
 // The examples' processors' programs built by the real compilers (#6019): every Zynq node's PS program (its ps/: uart-zynq,
 // regs-zynq) linked by arm-none-eabi-gcc with Compile PS Program, and by the browser editions' clang and lld
-// (@silinx/clang-arm in WebAssembly, run in Node here, #5904): no warning, gcc's sections and entry, every PIC24 node's program (uart-fpga-pic24's
-// lcd_uart.asm, in xc16-as's syntax, #5931) by XC16 (xc16Build: Compile Firmware's for C, since #5932 silinx-pic24's
-// assembler builds an assembly program, #6320), each with its exact warnings (none, but an
-// assembly program's config directive's: assembly has no #pragma config); XC16's .hex run on silinx-pic24 on the
-// Explorer 16/32 beside the example's own .hex (Silinx's PIC24 assembler's build of the same source, its model): the
+// (@silinx/clang-arm in WebAssembly, run in Node here, #5904): no warning, gcc's sections and entry, every PIC24 node's program (its C, #7898)
+// by XC16 (xc16Build: Compile Firmware's for C) with no warning; XC16's .hex run on silinx-pic24 on the
+// Explorer 16/32 beside the example's own .hex (Silinx's XC16's build of the same sources, its model): the
 // same text on the USB-UART, the same LCD, the same LEDs, before and after characters typed on the terminal. The
 // compilers: this computer's, or their images (SILINX_TEST_COMPILERS, test/compilers-lib.mjs: this computer's Docker,
 // the ISE runner's nightly, or the ISE machine's over ssh); skipped, said why, without them, failed when asked for.
@@ -18,7 +16,7 @@ import { readSystem, systemFileOf } from '../core/system-doc.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { isPic24 } from '../core/xc16-compile.js';
 import { Explorer1632, Pic24Node } from '../packages/silinx-pic24/src/index.js';
-import { assemblePic24Node, nodePic24Assembly } from '../core/pic24-asm-node.js';
+import { exampleBuild } from './xc16-example-build.mjs';
 import { localPsProgram } from '../web/js/api-local-ps.js';
 
 const tmp = await scratchEnv('silinx-examples-compilers-');
@@ -51,13 +49,6 @@ test('#6019 the examples\' processors\' nodes: the Zynq\'s with a PS program, th
 const shows = (r) => r.seen[1].text.length > 0 || !!r.seen[1].lcd.join('').trim() || r.seen[1].leds.length > 0;
 
 const errorsAndWarnings = (j) => j.lines.filter((l) => /^(ERROR|WARNING)/.test(l));
-// XC16's warnings on the PIC24 examples' programs: xc16-as deprecates the config directive, which an assembly program has
-// no other way to say (#pragma config is C's): one a word, FWDT's (line 9) and FICD's (line 10, the JTAG port off, #6027)
-const deprecated = (file, lines) => lines.map((n) => `WARNING: pic/${file}.s:${n}: DEPRECATED. Please use #pragma config in a C file`);
-const XC16_WARNINGS = { 'uart-fpga-pic24': deprecated('lcd_uart', [9, 10]),
-  // (the Explorer 16/32's examples, #5874: their config lines)
-  'blinky-pic24': deprecated('blinky', [12, 13]), 'traffic-pic24': deprecated('traffic', [15, 16]), 'stopwatch-pic24': deprecated('stopwatch', [14, 15]),
-  'clock-pic24': deprecated('clock', [15, 16]), 'lock-pic24': deprecated('lock', [15, 16]) };
 
 test('#6019 every Zynq example\'s PS program linked by arm-none-eabi-gcc with no warning, its ELF in the on-chip memory', { skip: skipWithout(gcc, 'arm-none-eabi-gcc'), timeout: 600000 }, async () => {
   assertThere(gcc, 'arm-none-eabi-gcc');
@@ -141,12 +132,10 @@ test('#5904 clang\'s and arm-none-eabi-gcc\'s ELF of every Zynq example: the sam
 
 // what the Explorer 16/32 shows of a .hex run: the USB-UART's text, the LCD, the LEDs at 40 ms, then at 120 ms with
 // characters typed on the terminal at 50 ms; the emulator's warnings (no XC16 needed: the examples' own .hex too, #6102)
-// (an example's own .hex: its .asm built by Silinx's PIC24 assembler, as a run builds it, #7787: none shipped)
-function ownHex(ex, n) {
-  const files = fs.readdirSync(path.join(EX, ex, n.id)).map(f => `${n.id}/${f}`);
-  const prog = nodePic24Assembly(n, files);
-  const r = assemblePic24Node(n, prog, fs.readFileSync(path.join(EX, ex, prog.main), 'utf8'));
-  assert.equal(r.ok, true, `${ex}: ${r.error}`);
+// (an example's own .hex: its C built by Silinx's XC16, as a run builds it, #7787: none shipped; #7898: C, no assembly)
+async function ownHex(ex, n) {
+  const r = await exampleBuild(path.join(EX, ex, n.id));
+  assert.equal(r.code, 0, `${ex}: ${r.log}`);
   return r.hex;
 }
 function board(hex) {
@@ -164,13 +153,14 @@ function board(hex) {
   return { seen, said: node.messages().filter((m) => m.kind !== 'info').map((m) => m.text) };
 }
 
-test('#6102 every PIC24 example\'s own .hex runs on silinx-pic24 with no warning and shows something (with no XC16): the uart-fpga-pic24 example text, its LCD, its LEDs; the Explorer\'s own its LCD and LEDs, no text', () => {
-  const seen = PIC24.map(([ex, n]) => {
-    const r = board(ownHex(ex, n));
+test('#6102 every PIC24 example\'s own .hex runs on silinx-pic24 with no warning and shows something (with Silinx\'s XC16): the uart-fpga-pic24 example text, its LCD, its LEDs; the Explorer\'s own its LCD and LEDs, no text', { timeout: 600000 }, async () => {
+  const seen = [];
+  for (const [ex, n] of PIC24) {
+    const r = board(await ownHex(ex, n));
     assert.deepEqual(r.said, [], `${ex}: no warning`);
     assert.ok(shows(r), `${ex}: it shows something`);
-    return [ex, r.seen[1].text.length > 0, !!r.seen[1].lcd.join('').trim(), r.seen[1].leds.length > 0];
-  });
+    seen.push([ex, r.seen[1].text.length > 0, !!r.seen[1].lcd.join('').trim(), r.seen[1].leds.length > 0]);
+  }
   assert.deepEqual(seen, [['blinky-pic24', false, true, true], ['clock-pic24', false, true, true], ['lock-pic24', false, true, true], ['stopwatch-pic24', false, true, false],
     ['traffic-pic24', false, true, true], ['uart-fpga-pic24', true, true, true]]);
 });
@@ -180,19 +170,13 @@ test('#6019 every PIC24 example\'s program built by XC16 with its exact warnings
   for (const [ex, n] of PIC24) {
     const name = `${ex}-fw`;
     await P.createProject({ name, template: ex });
-    const model = ownHex(ex, n);
-    // (an assembly program in xc16-as's syntax, a .asm: XC16's assembly is a .s)
-    const dir = path.join(P.projectDir(name), n.id);
-    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.asm'))) {
-      await P.writeFile(name, `${n.id}/${f.replace(/\.asm$/, '.s')}`, fs.readFileSync(path.join(dir, f), 'utf8'));
-      await P.deleteFile(name, `${n.id}/${f}`);
-    }
-    // (by XC16 itself: Compile Firmware assembles a node's assembly with silinx-pic24's assembler, #5932, #6320)
+    const model = await ownHex(ex, n);
+    // (by XC16 itself: its C, #7898)
     const files = await P.fileTree(name);
     const j = await waitJob(jobs, jobs.createJob('firmware', (job) => xc16Build(job, name, n, files, xc16)).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', `${ex}: ${j.lines.join('\n')}`);
-    assert.ok(j.lines.some((l) => l.startsWith(`System node ${n.id}: its program (1 C and assembly file(s) of ${n.id}/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16`)), `${ex}: built by XC16: ${j.lines.join('\n')}`);
-    assert.deepEqual(errorsAndWarnings(j), XC16_WARNINGS[ex] ?? [], `${ex}: its warnings`);
+    assert.ok(j.lines.some((l) => l.startsWith(`System node ${n.id}: its program (2 C and assembly file(s) of ${n.id}/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16`)), `${ex}: built by XC16: ${j.lines.join('\n')}`);
+    assert.deepEqual(errorsAndWarnings(j), [], `${ex}: no warning`);
     const built = fs.readFileSync(path.join(P.projectDir(name), n.firmware), 'utf8');
     const [got, want] = [board(built), board(model)];
     assert.deepEqual(want.said, [], `${ex}: the example's own .hex runs with no warning`);

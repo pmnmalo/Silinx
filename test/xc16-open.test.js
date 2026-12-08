@@ -12,6 +12,7 @@ import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { XC16_OPEN, XC16_OPEN_NAME } from '../core/xc16-pin.js';
+import { asAssembly } from './xc16-example-build.mjs';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-xc16-open-'); await writeConfig({ mode: 'silinx' }); });
@@ -33,6 +34,7 @@ let made = 0;
 async function project(files = { 'pic/main.c': MAIN }) {
   const name = `xo${++made}`;
   await P.createProject({ name, template: 'uart-fpga-pic24' });
+  await asAssembly(P, name, 'uart-fpga-pic24', 'lcd_uart');   // (its program as these tests knew it: in assembly, #7898)
   for (const [f, t] of Object.entries(files)) await P.writeFile(name, f, t);
   return name;
 }
@@ -137,6 +139,7 @@ test('#7813 MCP: try_it a PIC24\'s C function built by Silinx\'s XC16: its resul
   const call = async (n, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: n, arguments: args } })).result;
   await call('tool_sets', { enable: ['verify'] });
   assert.equal((await call('new_project_from_example', { example: 'uart-fpga-pic24', name: 'xtry' })).isError, false);
+  await asAssembly(P, 'xtry', 'uart-fpga-pic24', 'lcd_uart');
   await P.writeFile('xtry', 'pic/main.c', TRY_C);
   await P.trustProject('xtry');
   const r = await call('try_it', { project: 'xtry', file: 'pic/main.c', routine: 'add', arguments: [200, 100] });
