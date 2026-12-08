@@ -26,7 +26,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
-const FLOW = name => `the project '${name}' is a design and simulation project (no FPGA): choose a board in Design Properties to implement, emulate or program it`;
+const FLOW = name => `the project '${name}' has no device on its bench: place a board or a device on it to implement, emulate or program it`;
 
 /** A design project with the traffic example's state diagram as its top. */
 async function designProject(name) {
@@ -63,8 +63,8 @@ test('a design project: its drawings, Check Syntax, the Test Bench Wizard and th
   assert.doesNotMatch(sim.text, /ERROR|WARNING/);
   const info = await ok('project_info', { project: 'd1' });
   // (where it is stored and its last back-up, #4971)
-  assert.equal(info.text, 'd1: a design and simulation project (no FPGA), top traffic, test bench tb_traffic\n  bench.circ.json\n  sim/tb_traffic.vhd\n  src/traffic.fsm.json\n  src/traffic.vhd\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
-  assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench.circ.json', 'sim/tb_traffic.vhd', 'src/traffic.fsm.json', 'src/traffic.vhd'], untrusted: info.data.untrusted, start: 'circuit', mode: 'circuit',   // (its mode, #5754)
+  assert.equal(info.text, 'd1: no device on its bench, top traffic, test bench tb_traffic\n  bench.circ.json\n  sim/tb_traffic.vhd\n  src/traffic.fsm.json\n  src/traffic.vhd\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
+  assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench.circ.json', 'sim/tb_traffic.vhd', 'src/traffic.fsm.json', 'src/traffic.vhd'], untrusted: info.data.untrusted, start: 'circuit', mode: 'circuit', devices: [],   // (its mode, #5754; the devices on its bench, #7892)
     nodes: [{ id: 'design', kind: 'design', board: null, module: 'traffic', lang: 'vhdl', files: [] }],   // (its one node, #5414: no implicit one, its files at its root no folder, #7200's step 3)
     system: { format: 'silinx-system', version: 2, name: 'd1', links: [], nodes: [{ id: 'design', kind: 'design', module: 'traffic', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] },   // (its System, derived, #5416)
     benches: [],   // (none: no circuit holding boards, #6314, #6466)
@@ -118,13 +118,17 @@ test('set_design_properties: a board makes a design project an FPGA project, des
   assert.equal(b.text, 'WARNING: design_only is deprecated (#4103): give profile (true is profile logic, false profile fpga).\nd4: a design and simulation project now (no FPGA): no board, no constraints (basys2/constraints/top.ucf left on the disk, out of the project).');
   pj = await P.readProject('d4');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
+  // (#7892: its board taken off its bench too, as Change Mode's Circuit does: no device there, no flow)
+  assert.deepEqual([pj.onBench, (await ok('project_info', { project: 'd4' })).data.devices], [[], []]);
+  await fails('run_process', { project: 'd4', process: 'synthesize' }, 'the project \'d4\' has no device on its bench: place a board or a device on it to implement, emulate or program it');
   await fails('set_design_properties', { project: 'd4', design_only: true }, 'the project \'d4\' is a design and simulation project already');
   // a device with no board makes it an FPGA project too
   // (a device: refused on a Circuit project, #6268: mode board first, then the device, as the interface does)
   await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' is a circuit: give its board first (or place it on its bench, edit_circuit), then these');
   await ok('set_design_properties', { project: 'd4', profile: 'fpga' });
   const d = await ok('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' });
-  assert.match(d.text, /^its bench bench\.circ\.json: its Digilent Basys2 the XC3S500E FG320 now, where it was\nDevice set to xc3s500e-4-fg320; /);
+  // (its bench empty since design_only, #7892: the device's chip placed on it)
+  assert.match(d.text, /^its bench bench\.circ\.json: the XC3S500E FG320 placed on it\nDevice set to xc3s500e-4-fg320; /);
   assert.equal((await P.readProject('d4')).profile, 'fpga');
 });
 
@@ -156,4 +160,22 @@ test('#7536 edit_circuit placing a board on a circuit\'s bench: a version of the
   const pj = await P.readProject('d7536');
   assert.deepEqual([pj.profile, pj.board ?? null], [before, null]);
   assert.ok(fs.existsSync(path.join(P.projectDir('d7536'), 'src/traffic.fsm.json')), 'its drawing back in src/');
+});
+
+test('#7892 regression: a single device whose board is taken off its bench has no device: its flow refused, project_info and list_projects say it; placed again, its flow back', async () => {
+  await ok('new_project', { name: 'b7892', board: 'basys2' });
+  await ok('project_info', { project: 'b7892' });   // (its bench made as it opens)
+  const bench = JSON.parse(await P.readFile('b7892', 'bench.circ.json'));
+  const board = bench.parts.find(p => p.type === 'fpga-basys2');
+  assert.deepEqual((await ok('project_info', { project: 'b7892' })).data.devices, [{ id: board.id, kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }]);
+  await ok('edit_circuit', { project: 'b7892', path: 'bench.circ.json', operations: [{ op: 'delete', id: board.id }] });
+  // (its profile still FPGA: the old rule, its profile asked, let the flow run)
+  assert.equal((await P.readProject('b7892')).profile, 'fpga');
+  assert.deepEqual((await ok('project_info', { project: 'b7892' })).data.devices, []);
+  assert.deepEqual((await ok('list_projects', {})).data.projects.find(p => p.name === 'b7892').devices, []);
+  await fails('run_process', { project: 'b7892', process: 'synthesize' }, FLOW('b7892'));
+  await fails('toolchain_info', { project: 'b7892' }, 'the project \'b7892\' has no FPGA of its own: no toolchain');
+  await P.writeFile('b7892', 'bench.circ.json', JSON.stringify(bench, null, 2));
+  assert.deepEqual((await ok('project_info', { project: 'b7892' })).data.devices.map(d => d.kind), ['fpga']);
+  assert.equal(await call('run_process', { project: 'b7892', process: 'synthesize' }).then(r => r.text.includes('has no device on its bench')), false);
 });

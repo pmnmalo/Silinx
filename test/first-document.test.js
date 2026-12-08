@@ -8,7 +8,7 @@ import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { firstDocument, opensText } from '../core/first-document.js';
-import { isDesignOnly } from '../core/project-kind.js';
+import { noDevice } from '../core/project-devices.js';
 
 
 let tmp;
@@ -38,7 +38,7 @@ test('every example: its bench, its circuit, or none (an FPGA example\'s Design 
     const dir = path.join(EX, name), pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
     const files = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).split(path.sep).join('/'));
     const bench = ['bench/bench.circ.json', 'shield/shield.circ.json'].find((f) => files.includes(f)) ?? null;
-    const got = firstDocument(files, { top: pj.top, circuitProject: isDesignOnly(pj) });
+    const got = firstDocument(files, { top: pj.top, circuitProject: noDevice(pj) });
     if (bench) { assert.equal(got, bench, name); benches++; } else if (name in EXPECTED) assert.equal(got, EXPECTED[name], name);
     else assert.equal(got, null, name);
   }

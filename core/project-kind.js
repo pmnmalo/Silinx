@@ -66,9 +66,6 @@ export function boardRefusal(json, { board, device } = {}) {
  *  System, or Embedded / SoC if it had that one (#5440). */
 export const asSystemProject = json => ({ ...withProfile(json, isSystemProject(json) ? profileOf(json) : 'system'), board: null, constraints: null, top: '' });
 
-/** Whether a project (its silinx.json) is a design and simulation project: its profile Digital Logic (#5440). */
-export const isDesignOnly = pj => profileOf(pj) === 'logic';
-
 // the files that belong to the HDL side of a project: HDL, C / C++ (Silinx HLS), constraints, memory images
 const CONSTRAINTS = new RegExp(`\\.(${CONSTRAINTS_ALT})$`, 'i');
 const HDL_SIDE = new RegExp(`\\.(vhdl?|v|sv|vh|svh|c|cc|cpp|cxx|h|hh|hpp|${CONSTRAINTS_ALT}|mem|hex|coe)$`, 'i');   // (the constraints: the formats' registry's, #6071)
@@ -77,8 +74,8 @@ export const hdlSideFile = path => HDL_SIDE.test(String(path || ''));
 
 /** The messages (the interface's console and dialogs and the MCP server's results say the same). */
 export const DESIGN_ONLY_MESSAGES = {
-  ise: name => `the project '${name}' is a design and simulation project (no FPGA): it is exported as a Silinx project, not as an ISE project`,
-  flow: name => `the project '${name}' is a design and simulation project (no FPGA): choose a board in Design Properties to implement, emulate or program it`,
+  ise: name => `the project '${name}' has no device on its bench: it is exported as a Silinx project, not as an ISE project`,
+  flow: name => `the project '${name}' has no device on its bench: place a board or a device on it to implement, emulate or program it`,
   toDesign: (name, files) => `the project '${name}' cannot become a design and simulation project: its HDL and C sources are not drawings (${files.join(', ')})`,
   // what a change of kind does, said in Design Properties as the kind is chosen (#5041): nothing is deleted
   toDesignNote: 'Its board and its constraints file leave the project (the file stays on the disk); its drawings stay, their HDL and the test benches hidden, none deleted.',

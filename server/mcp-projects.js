@@ -7,7 +7,10 @@ import * as P from './projects.js';
 import { readWithin } from './paths.js';
 import { orderExamples, exampleModes, exampleName, exampleBoardType } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
-import { SYSTEM_KIND, DESIGN_KIND, isSystemProject, isDesignOnly, newSystemKind, offeredExamples } from '../core/project-kind.js';
+import { SYSTEM_KIND, DESIGN_KIND, isSystemProject, newSystemKind, offeredExamples } from '../core/project-kind.js';
+import { noDevice, devicesOnBench } from '../core/project-devices.js';
+// (the devices on a project's bench, #7892: what it is; [] read without its bench)
+const devicesOf = p => (devicesOnBench(p) ?? []).map(({ id, kind, board, type }) => ({ id, kind, board: board ?? null, type }));
 import { LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
 import { deviceLanguagesOf } from '../core/device-languages.js';
 import { MODES, modeOf, startOf, newProjectProfile, STARTS, startMode, modeStart } from '../core/project-mode.js';
@@ -93,7 +96,7 @@ async function systemOf(name, pj) {
   try { const b = pj.board ? (await import('./devices.js')).resolveBoard(pj.board)?.board : null; boardTitle = pj.board ? (b ? (await import('../core/devices.js')).boardShortName(b) : pj.board) : null; } catch { boardTitle = pj.board; }
   const label = boardTitle ? `${boardTitle}${dev ? ` (${dev})` : ''}` : dev;
   const bench = !isSystemProject(pj) && files.includes(BENCH_PATH) ? { kind: 'bench', node: 'bench', circuit: BENCH_PATH,
-    children: isDesignOnly(pj) ? [] : nodes.map(n => ({ kind: 'node', node: n.id, ...(label ? { label } : {}), children: [] })) } : null;
+    children: noDevice(pj) ? [] : nodes.map(n => ({ kind: 'node', node: n.id, ...(label ? { label } : {}), children: [] })) } : null;
   const tree = isSystemProject(pj) && model ? systemTree({ name: model.name, nodes, assemblies: benches, board: processorBoardOf(pj) }) : bench;
   return { system: model, nodes, benches, tree };
 }
@@ -121,7 +124,7 @@ async function moduleViews(name, pj, nodes, tree) {
   }
   // (a Library module's said so, #7429: the Design pane's Library row's; the bench's own (src/), its bench row's)
   const { inBench, inLibrary } = await import('../core/system-layout.js');
-  const benchOwn = (f) => !isDesignOnly(pj) && inBench(f);
+  const benchOwn = (f) => !noDevice(pj) && inBench(f);
   const withSource = (u) => ({ ...u, source: VIEW_RE.test(u.file ?? '') ? u.file : drawnOf[u.file] ?? u.file ?? null, ...(inLibrary(u.file) ? { library: true } : benchOwn(u.file) ? { bench: true } : {}) });
   // (the Library modules a device lists, its row's where it uses them, #7492: the bench's parts' Modules)
   const { BENCH_PATH } = await import('../core/system-doc.js');
@@ -176,7 +179,7 @@ export const PROJECT_TOOLS = [
         if (processorBoardOf(pj)) return { name: n, ...starts(n), boardType: exampleBoardType(n), top: null, simTop: null, board: pj.board, device: null, files: fs.readdirSync(path.join(dir, n), { recursive: true }).filter(f => !fs.statSync(path.join(dir, n, f)).isDirectory() && f !== 'silinx.json').length };
         // (a System example: its System its top, no board nor device, #4702)
         if (isSystemProject(pj)) return { name: n, kind: SYSTEM_KIND, ...starts(n), boardType: null, top: null, simTop: null, board: null, device: null, files: (pj.files || []).length };
-        return { name: n, ...starts(n), boardType: exampleBoardType(n), top: pj.top, simTop: pj.simTop || null, board: pj.board || null, device: pj.device && !isDesignOnly(pj) ? `${pj.device.part}${pj.device.package}${pj.device.speed}` : null, files: (pj.files || []).length };
+        return { name: n, ...starts(n), boardType: exampleBoardType(n), top: pj.top, simTop: pj.simTop || null, board: pj.board || null, device: pj.device && !noDevice(pj) ? `${pj.device.part}${pj.device.package}${pj.device.speed}` : null, files: (pj.files || []).length };
       };
       // (the examples only, as New Project's Start from: not the test designs, #5108; New Project's by its mode and Board
       // Type, #5874)
@@ -189,20 +192,20 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'list_projects', title: 'List the projects',
-    description: 'The projects of the Silinx workspace, with their top module, device and board, and where each is kept (the workspace folder, its GitHub repository).',
+    description: 'The projects of the Silinx workspace, with their top module, device and board, the devices on their benches, and where each is kept (the workspace folder, its GitHub repository).',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run() {
       // (a design project's: no board, no device, its kind instead, #3891)
       // (where each is kept, as Open Project's Stored In: the workspace folder, its GitHub repository, #4314)
       // (a damaged one, its silinx.json unreadable: listed with why, #4755)
-      const projects = (await withPlaces(await P.listProjects())).map(p => ({ ...(p.damaged ? { name: p.name, damaged: p.damaged } : isDesignOnly(p) ? { name: p.name, top: p.top || null, kind: DESIGN_KIND, board: null, device: null }
+      const projects = (await withPlaces(await P.listProjects())).map(p => ({ ...(p.damaged ? { name: p.name, damaged: p.damaged } : noDevice(p) ? { name: p.name, top: p.top || null, kind: DESIGN_KIND, board: null, device: null }
         // (a multi-device one's: its devices on its bench, no board nor device of its own; a processor board's: its board, no
         // FPGA device, #7631)
         : isMultiDevice(p) ? { name: p.name, top: null, kind: SYSTEM_KIND, board: null, device: null }
-        : { name: p.name, top: p.top || null, board: p.board || null, device: p.device && !processorBoardOf(p) ? `${p.device.part}${p.device.package}${p.device.speed}` : null }), ...(p.damaged ? {} : { start: startOf(p), mode: modeOf(p) }), stored: p.stored, github: p.github }));   // (its mode, #5754)
+        : { name: p.name, top: p.top || null, board: p.board || null, device: p.device && !processorBoardOf(p) ? `${p.device.part}${p.device.package}${p.device.speed}` : null }), ...(p.damaged ? {} : { start: startOf(p), mode: modeOf(p), devices: devicesOf(p) }), stored: p.stored, github: p.github }));   // (its mode, #5754)
       // (#6929: each project's silinx.json, a zip's, a clone's or a follower's own text: labelled whenever one is listed)
-      return { text: projects.length ? projects.map(p => p.damaged ? `${p.name}: damaged, ${p.damaged}; ${placeText(p)}` : p.kind === SYSTEM_KIND ? `${p.name}: a multi-device project; ${placeText(p)}` : `${p.name}: top ${p.top || '(none)'}, ${p.kind ? 'a design and simulation project (no FPGA)' : p.device ? `${p.board || 'no board'} (${p.device})` : p.board || 'no board'}; ${placeText(p)}`).join('\n') : 'No project in the workspace (new_project_from_example makes one).', data: { workspace: P.workspaceDir(), projects },
+      return { text: projects.length ? projects.map(p => p.damaged ? `${p.name}: damaged, ${p.damaged}; ${placeText(p)}` : p.kind === SYSTEM_KIND ? `${p.name}: a multi-device project; ${placeText(p)}` : `${p.name}: top ${p.top || '(none)'}, ${p.kind ? 'no device on its bench' : p.device ? `${p.board || 'no board'} (${p.device})` : p.board || 'no board'}; ${placeText(p)}`).join('\n') : 'No project in the workspace (new_project_from_example makes one).', data: { workspace: P.workspaceDir(), projects },
         untrusted: projects.length ? LISTED_UNTRUSTED : false };
     },
   },
@@ -242,7 +245,7 @@ export const PROJECT_TOOLS = [
         ({ board, device } = await boardDevice(board || ex.board, variant));
       }
       try { await P.createProject({ name, template: example, device, board, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
-      const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: isDesignOnly(pj) });
+      const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: noDevice(pj) });
       // (no board: its bench's chip and the parts around it said, #6898)
       const chip = none ? (await import('../core/chip-bench.js')).chipBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null'))) : null;
       return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, opens, trusted: false } };
@@ -331,7 +334,7 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'project_info', title: 'A project\'s settings and files',
-    description: 'Where a project is stored (stored) and its last back-up (lastBackup: { at, how: export or github }, or null); its nodes and System, its benches (a circuit holding boards: { node, circuit, devices }), its tree, top module, test bench, device, board, constraints file, files (path, language, role: design, sim or impl), the roots of its Implementation and Simulation hierarchies as the Design pane lists them, and the files the implementation and the Board Emulator read beside the HDL (flowFiles: constraints, then memory images); shared live (share_project): sharing, its mode and followers (p2p or relay); documents: its documents\' formats (newer: read only; older: migrated on the next save).',
+    description: 'Where a project is stored (stored) and its last back-up (lastBackup: { at, how }, or null); its bench\'s devices (devices: none, no flow); its nodes and System, its benches (a circuit holding boards: { node, circuit, devices }), its tree, top module, test bench, device, board, constraints file, files (path, language, role: design, sim or impl), the roots of its Implementation and Simulation hierarchies (the Design pane\'s), and the files the implementation and the Board Emulator read (flowFiles: constraints, then memory images); shared live (share_project): sharing, its mode and followers (p2p or relay); documents: its documents\' formats (newer: read only; older: migrated on the next save).',
     inputSchema: { type: 'object', properties: { project: PROJECT }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name }) {
@@ -347,9 +350,9 @@ export const PROJECT_TOOLS = [
       // System, the model of a System document, implicit for those: #5416's phase 3)
       // (its benches, #6314, #6466: a circuit holding its boards, the devices on it)
       const { system, nodes, benches, tree } = await systemOf(name, pj);
-      if (isDesignOnly(pj)) {
+      if (noDevice(pj)) {
         const r = designProjectInfo(name, pj, await P.fileTree(name));
-        Object.assign(r.data, { start: startOf(pj), mode: modeOf(pj), nodes, system, benches, ...(tree ? { tree } : {}) });
+        Object.assign(r.data, { start: startOf(pj), mode: modeOf(pj), devices: devicesOf(pj), nodes, system, benches, ...(tree ? { tree } : {}) });
         if (tree) r.text = [r.text, '  tree (the rows of the Design pane: its bench its top, #6834):', ...treeLines(tree, name)].join('\n');
         return shared(r);
       }
@@ -364,7 +367,7 @@ export const PROJECT_TOOLS = [
       const retired = mcu ? null : (await import('../core/family-profile.js')).retiredToolchainNote({ ...pj, name });
       // (its modules with their uses, its instances under its bench: the Design pane's Modules and Hierarchy, #7198)
       const views = await moduleViews(name, pj, nodes, tree);
-      const data = { start: startOf(pj), mode: modeOf(pj), nodes, system, benches, ...(tree ? { tree } : {}), modules: views.modules, instances: views.instances, project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu || isMultiDevice(pj) ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, ...(retired ? { note: retired } : {}), files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, flowFiles: flow };
+      const data = { start: startOf(pj), mode: modeOf(pj), devices: devicesOf(pj), nodes, system, benches, ...(tree ? { tree } : {}), modules: views.modules, instances: views.instances, project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu || isMultiDevice(pj) ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, ...(retired ? { note: retired } : {}), files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, flowFiles: flow };
       // (a multi-device one's: its devices on its bench, no board nor device of its own, #7631)
       return shared({ text: [mcu ? `${name}: a single device project on the ${mcu.name} (${mcu.mcu})` : isMultiDevice(pj) ? `${name}: a multi-device project, test bench ${data.simTop || '(none)'}` : `${name}: top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}, ${data.board || 'no board'} (${data.device ? `${data.device.part}${data.device.package}${data.device.speed}` : 'no device'}), constraints ${data.constraints || '(none)'}`,
         ...(retired ? [`  note: ${retired}`] : []),

@@ -11,7 +11,9 @@ import * as P from './projects.js';
 import { topForBoardText } from '../core/board-generics.js';
 import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
-import { DESIGN_KIND, DESIGN_ONLY_MESSAGES, isDesignOnly, isSystemProject } from '../core/project-kind.js';
+import { DESIGN_KIND, DESIGN_ONLY_MESSAGES, isSystemProject } from '../core/project-kind.js';
+import { oneFpga } from '../core/project-devices.js';
+import { profileOf } from '../core/project-profile.js';
 import { systemFileOf, readSystem, mcuBoard, mcuType } from '../core/system-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
@@ -29,7 +31,7 @@ const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) 
 // a project's programmer (#6800, Toolchain Settings' This project): a tool of its board's or its family's
 // (core/family-profile.js programmersFor), its cable; both empty: the board's default
 async function setProgrammer(name, pj, { tool, cable }) {
-  if (!pj.device?.part || isDesignOnly(pj) || isSystemProject(pj)) throw toolError(`the project '${name}' has no FPGA of its own: no programmer to choose`);
+  if (!pj.device?.part || !oneFpga(pj) || isSystemProject(pj)) throw toolError(`the project '${name}' has no FPGA of its own: no programmer to choose`);
   const { programmersFor } = await import('../core/family-profile.js');
   const { VALUE } = await import('./programmer-values.js');
   const board = pj.board ? (await devices()).resolveBoard(pj.board)?.board || null : null;
@@ -198,7 +200,7 @@ export const SETTINGS_TOOLS = [
           : `the project '${name}' is a multi-device project: its nodes name their boards and languages, their parts on its bench (edit_circuit)`);
       }
       if (kind === DESIGN_KIND) return makeDesignProject(name, pj, args);
-      const fromDesign = isDesignOnly(pj);
+      const fromDesign = profileOf(pj) === 'logic';   // (a change of profile, its own question: #7892's fourth part takes it out)
       if (kind === 'fpga' && !fromDesign && !device) throw toolError(`the project '${name}' is an FPGA project already`);
       // (a Circuit project given a board, or made an FPGA project: Change Mode's plan, the interface's one way, #6268: its
       // constraints written from the board's pins, the same result as mode board; its device, synthesis tool and

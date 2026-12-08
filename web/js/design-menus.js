@@ -13,7 +13,7 @@ import { checkFileSyntax, checkSyntax, saveAll } from './processes.js';
 import { openSchematic, runSimulation } from './viewers.js';
 import { renameDialog } from './rename.js';
 import { gitMenuItems, gitStartItems, hasGit } from './git.js';
-import { designOnly } from './design-only.js';
+import { noDevice } from '/core/project-devices.js';
 import { editorItem, projectEditorItem } from './open-editor.js';
 import { addedMessage } from '/core/project-entries.js';
 import { filesState } from './state-files.js';
@@ -86,7 +86,7 @@ export const cpuDrawingMenu = (e, file, mod) => viewContextMenu(e, file, scopeMo
 // beside Move to Library, the Library's (not a design project's); Make Local Copy, a Library module's, for the device whose
 // branch its row is in, else for one of the devices chosen
 function scopeMoves(e, mod, src) {
-  if (designOnly()) return [];
+  if (noDevice(S.project)) return [];
   const moves = () => import('./library-moves-ui.js');
   let bench = null;
   try { bench = JSON.parse(designState.viewTexts?.[BENCH_PATH] ?? 'null'); } catch { /* none */ }

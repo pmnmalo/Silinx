@@ -12,7 +12,7 @@ import { DEVICE_IMPORTS, deviceKind, deviceOf, deviceText, importsOf, sourceType
 import { projectSystem } from './project-system.js';
 import { nodeOfPath, relInNode, inLibrary, baseLang } from './system-layout.js';
 import { deviceDir } from './import-source.js';
-import { isDesignOnly } from './project-kind.js';
+import { profileOf } from './project-profile.js';
 import { mcuBoard, systemFileOf } from './system-doc.js';
 import { isPsPath, PS_IMPORTS } from './zynq-ps.js';
 
@@ -73,7 +73,8 @@ export function sourceRefusal(kind, path, { device = null, ps = false, lang = nu
 }
 
 // the kind of device of a project's implicit node (a single device's, a design project's)
-const implicitKind = (pj, node) => (isDesignOnly(pj) ? 'design' : mcuBoard(pj?.board) ? deviceKind({ kind: 'mcu', board: pj.board }) : deviceKind(node));
+// (its node's kind its profile's until #7892's third part: the bench the only truth)
+const implicitKind = (pj, node) => (profileOf(pj) === 'logic' ? 'design' : mcuBoard(pj?.board) ? deviceKind({ kind: 'mcu', board: pj.board }) : deviceKind(node));
 
 /**
  * The place a path of the project `pj` is in, as a source's: { id (a device's, 'bench', 'lib'), kind (its kind of

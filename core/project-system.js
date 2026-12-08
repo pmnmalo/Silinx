@@ -5,7 +5,8 @@
 // variant the board's for the device), device, top module and constraints as silinx.json says them; a design project's node
 // (kind design: drawings simulated, no board) its top module. core/project-nodes.js reads its nodes from here.
 // Isomorphic module (browser + Node).
-import { isDesignOnly, isSystemProject } from './project-kind.js';
+import { isSystemProject } from './project-kind.js';
+import { profileOf } from './project-profile.js';
 import { SYSTEM_FORMAT, SYSTEM_VERSION, systemFileOf, readSystem } from './system-doc.js';
 import { resolveBoard } from './devices.js';
 import { baseLang } from './system-layout.js';
@@ -22,7 +23,8 @@ function variantOf(board, device) {
 function singleNode(pj) {
   // (its base language the project's preferred HDL, #5488)
   const at = { pins: {}, interfaces: [], x: 0, y: 0 };
-  if (isDesignOnly(pj)) return { id: 'design', kind: 'design', module: pj.top || null, board: null, device: null, constraints: null, lang: baseLang({ kind: 'design' }, pj.preferredLanguage), ...at };
+  // (its node's kind its profile's until #7892's third part: the bench the only truth)
+  if (profileOf(pj) === 'logic') return { id: 'design', kind: 'design', module: pj.top || null, board: null, device: null, constraints: null, lang: baseLang({ kind: 'design' }, pj.preferredLanguage), ...at };
   const variant = variantOf(pj.board, pj.device);
   // (its id its device's folder, its bench's part's label, when its files are in one (#7013, #7200's step 2: a single
   // device's node a real one, as a multi-device project's, core/bench-system.js); else fpga, a project of before at its root)

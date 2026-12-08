@@ -15,7 +15,7 @@ import { filesState } from './state-files.js';
 import { rowBadges, rowMeta } from './tree-badges.js';
 import { BENCH_PATH } from '../../core/system-doc.js';
 import { instanceOrder } from '../../core/hier-order.js';   // (relative: tasks.js loads in Node too, #4843)
-import { isDesignOnly } from '../../core/project-kind.js';
+import { noDevice } from '../../core/project-devices.js';
 import { BOARDS } from '../../core/boards.js';
 import { boardShortName } from '../../core/devices.js';
 
@@ -35,7 +35,7 @@ const row = (id, label, ico, children) => ({ id, label, ico, children, raw: true
 /** The project's row, its device's under it (a Circuit project's Design, as the Design pane's, #6537), `rows` under that;
  *  `task` keeps each task's rows folded apart (their ids). */
 export function hierarchyDefs(pj, rows, task) {
-  const under = isDesignOnly(pj) ? [row(`${task}-device`, 'Design', 'chip', rows)]
+  const under = noDevice(pj) ? [row(`${task}-device`, 'Design', 'chip', rows)]
     : !pj.device?.part ? rows : [{ ...row(`${task}-device`, '', 'chip', rows), ...boardOrDevice(pj) }];
   // (its bench, the Design pane's top row, #7593, #7660; a project of no bench, its own)
   const bench = (filesState.fileTree || []).includes(BENCH_PATH);

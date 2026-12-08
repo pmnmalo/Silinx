@@ -137,7 +137,7 @@ export const WIZARDS_PT = {
   'Toolchain:': 'Cadeia de ferramentas:', 'This project': 'Este projeto', 'Installed tools (this computer)': 'Ferramentas instaladas (este computador)',
   'Supported devices': 'Dispositivos suportados', 'Xilinx ISE runs:': 'O Xilinx ISE corre:',
   'Open a project to choose its toolchain and programmer.': 'Abra um projeto para escolher a sua cadeia de ferramentas e o seu programador.',
-  'This project has no FPGA of its own (a Circuit or multi-device project): no toolchain to choose.': 'Este projeto não tem FPGA própria (um projeto de Circuito ou de Sistema): não há cadeia de ferramentas a escolher.',
+  'This project has no FPGA of its own on its bench: no toolchain to choose.': 'Este projeto não tem FPGA própria na sua bancada: não há cadeia de ferramentas a escolher.',
   'The browser edition runs the Silinx toolchain alone: AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).':
     'A edição no navegador corre só a toolchain Silinx: o AMD Vivado e o Intel Quartus Prime correm na aplicação Silinx (npm start; Ficheiro > Exportar Projeto (.zip)… leva um projeto para lá).',
   'Silinx no longer synthesizes with Xilinx ISE (XST). ISE builds the description of a Spartan-3E or Spartan-6 device that Silinx does not ship, and runs iMPACT.':

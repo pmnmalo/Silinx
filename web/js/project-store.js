@@ -21,7 +21,8 @@ import { filePath, gateMessages, normalizePath, requireGated } from '../../core/
 import { markUntrusted } from '../../core/trust.js';
 import * as trustRecords from './trust-records.js';
 import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js';
-import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, isDesignOnly, isSystemProject, newSystemKind } from '../../core/project-kind.js';
+import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, isSystemProject, newSystemKind } from '../../core/project-kind.js';
+import { ON_BENCH, noDevice } from '../../core/project-devices.js';
 import { exampleName } from '../../core/examples.js';
 import { profileOf } from '../../core/project-profile.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../../core/system-doc.js';
@@ -147,7 +148,7 @@ export function normalizeProjectJson(saved, name) {
   // (its profile, #5440, written whichever it is, #5907; a design and simulation project has no board, #3780; a System
   // project of before #5440, kind system, none; one since, none unless it has a top, or is a processor board's: #5756, #5883)
   json.profile = profileOf(saved);
-  if (isDesignOnly(saved) || (isSystemProject(saved) && (saved.kind === SYSTEM_KIND || (!saved.top && !processorBoardOf(saved))))) json.board = null;
+  if (noDevice(saved) || (isSystemProject(saved) && (saved.kind === SYSTEM_KIND || (!saved.top && !processorBoardOf(saved))))) json.board = null;
   if (saved.trusted === false) json.trusted = false;   // (a project from outside, #2830: never made trusted by its description)
   // (its id and the origin of a copy, #4205)
   if (isProjectId(saved.id)) json.id = saved.id;
@@ -306,7 +307,7 @@ export function browserStore(storage = () => globalThis.localStorage) {
       const p = { json: { ...clone(json), name }, files: Object.fromEntries(Object.entries(files).map(([k, v]) => [cleanPath(k), v])), modified: Date.now() };
       setItem(keyOf(name), JSON.stringify(p));
     },
-    saveJson: async (name, json) => change(name, p => { p.json = { ...clone(json), name }; delete p.json.fileTree; }),
+    saveJson: async (name, json) => change(name, p => { p.json = { ...clone(json), name }; delete p.json.fileTree; delete p.json[ON_BENCH]; }),   // (its bench's devices read from its bench, #7892)
     writeFile: async (name, path, text) => change(name, p => { p.files[cleanPath(path)] = text; }),
     // a file, or a folder (everything under it)
     removePath: async (name, path) => change(name, p => {
@@ -655,7 +656,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
     const refused = (path == null || !/^build\//.test(path)) && newerProjectRefusal(name, p?.json);
     if (refused) throw Object.assign(new Error(refused), { status: 409 });
   };
-  const saveJson = async (name, json) => {
+  const saveJson = async (name, json0) => {
+    const { [ON_BENCH]: _devs, ...json } = json0;   // eslint-disable-line no-unused-vars (its bench's devices: read, never written, #7892)
     const was = await S().load(name).catch(() => null);
     writable(name, was);
     if (olderProject(was?.json)) {
@@ -797,7 +799,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       if (cur.json?.id !== undefined) clean.id = cur.json.id;
       if (cur.json?.origin !== undefined) clean.origin = cur.json.origin;
       await saveJson(name, clean);
-      return clone(clean);
+      return clone((await import('../../core/bench-shape.js')).withBenchDevices(clean, cur.files?.[BENCH_PATH] ?? null));   // (its bench's devices, #7892)
     },
     // the user trusts a project from outside (#2830): the vendor tools and programming may run for it
     trustProject: async (name) => {

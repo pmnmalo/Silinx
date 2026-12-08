@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject, diagLine, STR, PROJECT } from './mcp-util.js';
-import { isDesignOnly } from '../core/project-kind.js';
+import { noDevice } from '../core/project-devices.js';
 import { foldName } from '../core/fold-name.js';
 import { hiddenName, nativeRealOf, realOf } from './paths.js';
 import { configDir } from './toolchain.js';
@@ -103,7 +103,7 @@ export const TRANSFER_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ project: name, kind: given, path: to }) {
       const pj = await readProject(name);
-      const kind = given ?? (isDesignOnly(pj) ? 'silinx' : 'xilinx');   // (a design project's: Silinx's, #3891)
+      const kind = given ?? (noDevice(pj) ? 'silinx' : 'xilinx');   // (a design project's: Silinx's, #3891)
       if (!KINDS[kind]) throw toolError(`kind: one of ${Object.keys(KINDS).join(', ')}`);
       const file = await exchangePath(to, 'path');
       if (!/\.zip$/i.test(file)) throw toolError(`path: '${to}' is not a .zip`);

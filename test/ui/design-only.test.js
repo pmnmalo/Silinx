@@ -76,7 +76,7 @@ uiTest('#7074 a top drawing added through the API while the project is still ope
   await page.eval(() => { window.SilinxApp.openProject('Opening'); });
   await page.waitFor(() => window.Silinx.project?.name === 'Opening', [], { what: 'project Opening open' });
   await projectSettled(page);
-  assert.match(await page.consoleText(), /Project "Opening" opened \(a design and simulation project, no FPGA\)\./);
+  assert.match(await page.consoleText(), /Project "Opening" opened \(no device on its bench\)\./);
   await addTopDrawing(env, page, 'Opening', 'fsm');
   await page.openProject('Opening');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/top.vhd'] === 'src/top.fsm.json' && document.querySelector('#hier .row.top-mod'), [], { what: 'its top drawing' });
@@ -109,5 +109,36 @@ uiTest('#7892 a project with no device: its HDL opened and added as any project\
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].map(l => l.textContent)), ['File:', 'Language:']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#7892 regression: a single device\'s board deleted from its bench: the flow hidden at once (its profile still FPGA); placed again, back; no warnings', E, async (page) => {
+  await makeProject(env, { name: 'OffBench', template: 'blinky-fpga' });
+  await page.openProject('OffBench');
+  await page.waitFor(() => window.Silinx.project?.name === 'OffBench' && document.querySelector('#hier .row.top-mod'), [], { what: 'OffBench open' });
+  let s = await shown(page);
+  assert.deepEqual([s.steps.includes('implement'), s.buttons, s.kind], [true, ['run', 'impact'], null]);
+  const board = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'OffBench', 'bench.circ.json'), 'utf8')).parts.find(p => p.type === 'fpga-basys2');
+  // its row's Delete, its sources leaving the project (asked)
+  await page.leftTab('design');
+  await page.treeRow('#hier', 'Basys2', { right: true, exact: true });   // (its row named by its board)
+  await page.waitForSelector('body > .menu-popup');
+  await page.click('body > .menu-popup .mi', { text: 'Delete' });
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .msg-text'), [], { what: 'the question' });
+  await page.click('.dlg-overlay button', { text: 'Delete' });
+  await page.waitFor(() => document.documentElement.dataset.projectKind === 'design', [], { what: 'no device on its bench' });
+  s = await shown(page);
+  // (its profile still FPGA: the old rule asked it and kept the flow)
+  assert.deepEqual([s.steps.includes('implement'), s.buttons, await page.eval(() => [window.Silinx.project.profile, window.Silinx.project.onBench])], [false, [], ['fpga', []]]);
+  assert.ok(!s.process.includes('Implement Top Module'), JSON.stringify(s.process));
+  // placed again in the Circuit editor: the flow back
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => { const d = window.SilinxApp.findDoc('circ:bench.circ.json'); return !d?.dirty && d?.circuitEditor && !d.circuitEditor.getModel().parts.some(p => p.type === 'fpga-basys2'); }, [], { what: 'the bench without its board' });
+  await page.eval(async (b) => {
+    const d = window.SilinxApp.findDoc('circ:bench.circ.json'), m = d.circuitEditor.getModel();
+    d.circuitEditor.applyModel({ ...m, parts: [...m.parts, b] }, { mine: true });
+    await (await import('/js/app.js')).flushDoc(d);
+  }, board);
+  await page.waitFor(() => !document.documentElement.dataset.projectKind && [...document.querySelectorAll('#toolbar .m-step')].some(b => b.dataset.step === 'implement' && !b.hidden), [], { what: 'the flow back' });
   assert.deepEqual(await warnings(page), []);
 });

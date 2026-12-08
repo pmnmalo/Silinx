@@ -13,7 +13,7 @@ import { isView } from '/core/view-hdl.js';
 import { reservedError } from '/core/reserved.js';
 import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, drawnHdlTaken, importSources, languageSelect } from './wizards.js';
 import { NAME_RE, sourceBase, newSourceRefusal } from '/core/ident.js';
-import { designOnly } from './design-only.js';
+import { noDevice } from '/core/project-devices.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
 import { systemsOn } from '/core/build-channel.js';
@@ -82,7 +82,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     modwiz: ['hdl'], schwiz: ['sch'], pnwiz: ['petri'], tbwiz: ['tb'] };
   // the types of the device (#5873, core/source-types.js): a project with no device the bench's, a Schematic by
   // default (#3780, #7892); a microcontroller's its program's; a PIC24's none
-  const design = designOnly(), at = newSourcePlace('src', node);
+  const design = noDevice(S.project), at = newSourcePlace('src', node);
   const device = at?.kind ?? (design ? 'design' : 'fpga'), offered = ps && node ? [] : sourceTypesOf(device);
   // (its imports, Import Source's before #6417: the device's kinds, an FPGA's family's constraints only, #6096; a PS's)
   const part = at ? at.device : S.project?.device, imports = ps || importsOf(device, part).length > 0;

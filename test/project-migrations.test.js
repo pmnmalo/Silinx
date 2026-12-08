@@ -16,7 +16,8 @@ import { newProjectJson, projectJsonText } from '../core/project-defaults.js';
 import { PROJECT_VERSION } from '../core/doc-format.js';
 import { profileOf, withProfile } from '../core/project-profile.js';
 import { modeOf } from '../core/project-mode.js';
-import { isDesignOnly, isSystemProject } from '../core/project-kind.js';
+import { isSystemProject } from '../core/project-kind.js';
+import { noDevice } from '../core/project-devices.js';
 import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
@@ -70,7 +71,7 @@ test('every project of the repository: the same mode, profile and kind of projec
     if (!pj || typeof pj !== 'object' || Array.isArray(pj)) continue;
     if ('kind' in pj) kinds++;
     const v2 = migrateProject(pj);
-    assert.deepEqual([modeOf(v2), profileOf(v2), isDesignOnly(v2), isSystemProject(v2)], [modeOf(pj), profileOf(pj), isDesignOnly(pj), isSystemProject(pj)], f);
+    assert.deepEqual([modeOf(v2), profileOf(v2), noDevice(v2), isSystemProject(v2)], [modeOf(pj), profileOf(pj), noDevice(pj), isSystemProject(pj)], f);
     if ((pj.version ?? 1) <= 2) assert.deepEqual([v2.version, 'kind' in v2, typeof v2.profile], [PROJECT_VERSION, false, 'string'], f);
   }
   assert.ok(kinds >= 12, `${kinds} with a kind`);

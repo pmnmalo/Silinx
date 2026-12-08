@@ -11,7 +11,7 @@ import { prefKey } from './prefs.js';
 import { SOFTWARE, SUPPORTED, projectSoftware } from '/core/project-software.js';
 import { projectNameError, projectNameFrom } from '/core/project-name.js';
 import { askReplaceProject, field, replaceProjectWith, zipFolderSelection } from './wizards.js';
-import { isDesignOnly } from '/core/project-kind.js';
+import { noDevice } from '/core/project-devices.js';
 
 // what Import Project needs (#4747: said in its dialog, else in the console)
 const PICK_ISE = 'Select the project folder, a .zip, or a .xise with its sources.', PICK_SILINX = 'Select the project folder or the .zip of the Silinx project.';
@@ -45,7 +45,7 @@ const EXPORT_HINTS = {
 export async function exportProjectDialog() {
   if (!S.project) return;
   // (a design project's: Silinx's alone, no Xilinx ISE project of its HDL, #3891)
-  const design = isDesignOnly(S.project);
+  const design = noDevice(S.project);
   let software = design ? 'silinx' : saved(EXPORT_KEY);
   const hint = h('div', { class: 'hint', style: { marginTop: '10px' } });
   const row = softwareRow(software, id => { software = id; hint.textContent = EXPORT_HINTS[id]; }, 'export-software');

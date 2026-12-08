@@ -17,7 +17,8 @@ import { openWizardModule, wizardLabelOf } from './wizard-modules.js';
 import { cBadge, cBadges, cSequential, isC } from './c-source.js';
 import { translationBadge } from './translation.js';
 import { gitMark } from './git.js';
-import { designOnly, hdlBadge, isHdlBadge } from './design-only.js';
+import { hdlBadge, isHdlBadge } from './design-only.js';
+import { noDevice } from '/core/project-devices.js';
 import { topRefusal } from '/core/project-entries.js';
 import { fileKind } from './file-kind-icons.js';
 import { renderFlowFiles } from './tasks-flow-files.js';
@@ -86,9 +87,9 @@ export function renderHierarchy() {
   // (the Library's modules none of a device's, #7429: the Library's row's)
   // (a Library module the device's top: its row under the device, the top's, #7516)
   // (the bench's own modules none of a device's either, #7429: the bench's row's)
-  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file) && (!inLibrary(moduleInfo(r)?.file) || isTopName(r)) && (designOnly() || !inBench(moduleInfo(r)?.file)));
+  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file) && (!inLibrary(moduleInfo(r)?.file) || isTopName(r)) && (noDevice(S.project) || !inBench(moduleInfo(r)?.file)));
   // (a device's modules no top instantiates greyed, under its top's tree, #7429: a device with a top, not a design project's)
-  const hasTops = !designOnly() && (!!topName || !!sysRow?.tops?.size);
+  const hasTops = !noDevice(S.project) && (!!topName || !!sysRow?.tops?.size);
   // (a source's kind of device, its node's: the views its drawing shows beside it, #6157)
   const deviceOf = fileDevices();
   // (cpu: a CPU node's base language's name, #5488: its drawing's last badge that language's, not its HDL's, and no
@@ -175,7 +176,7 @@ export function renderHierarchy() {
   // (the bench's row, after the devices', #7429: its virtual chips, each its label : its module, then its own modules (src/) no chip uses)
   // (none a node's own, #7666: a System's circuit node's drawing in src/ is its node's row, not the bench's too)
   const nodeOwn = new Set((sysRow?.owned ?? []).flatMap(p => [designState.modules.find(m => m.file === p)?.name, designState.viewModule?.[p]]).filter(Boolean));
-  if (!designOnly()) benchRows(root.ul, addModule, hierarchyOrder(viewRoots(false), null).filter(r => inBench(moduleInfo(r)?.file) && !nodeOwn.has(r)));
+  if (!noDevice(S.project)) benchRows(root.ul, addModule, hierarchyOrder(viewRoots(false), null).filter(r => inBench(moduleInfo(r)?.file) && !nodeOwn.has(r)));
   // (the Library's row, #7429: its modules, shared by the devices and the bench, each with its uses; its [Add] a Library
   // module's; last under the project's row, after the bench's and the devices' rows, #7516)
   const libMods = (designState.modules || []).filter(m => m.kind !== 'package' && inLibrary(m.file)).map(m => m.name);

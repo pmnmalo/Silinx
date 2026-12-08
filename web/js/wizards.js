@@ -21,11 +21,12 @@ import { kindStep } from './project-kind-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { projectToolchain } from '/core/family-profile.js';
-import { DESIGN_KIND, DESIGN_ONLY_LABEL, isDesignOnly, isSystemProject } from '/core/project-kind.js';
+import { DESIGN_KIND, DESIGN_ONLY_LABEL, isSystemProject } from '/core/project-kind.js';
+import { noDevice } from '/core/project-devices.js';
+import { profileOf } from '/core/project-profile.js';
 import { isMultiDevice, processorBoardOf } from '/core/processor-board.js';
 import { modeOf } from '/core/project-mode.js';
 import { placeLines, placeText } from '/core/project-place.js';
-import { designOnly } from './design-only.js';
 import { byLastUsed } from './project-store.js';
 import { currentProject, opened } from './project.js';
 import { prefKey } from './prefs.js';
@@ -342,7 +343,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     app.showLeftPage('design');
     // (an example's circuit first, #6786: its bench, or a circuit of its own; with none, its Design Summary; an empty
     // System's, its System, #4702)
-    const first = tplSel.value !== 'empty' && (await import('/core/first-document.js')).firstDocument((await api.project(pj.name)).fileTree || [], { top: pj.top, circuitProject: isDesignOnly(pj) });
+    const first = tplSel.value !== 'empty' && (await import('/core/first-document.js')).firstDocument((await api.project(pj.name)).fileTree || [], { top: pj.top, circuitProject: noDevice(pj) });
     if (first) await app.openFile(first);
     else if (asSystem) await openNewSystem(pj.name);   // (its System, its top, #4702)
     else if (design) await app.openFile('bench.circ.json');   // (an empty Circuit project's bench, its breadboard and supply ready, #7745)
@@ -363,7 +364,7 @@ export async function openProjectDialog() {
     // (a design project's: no device, its kind for a board, #3891)
     // (a multi-device one's: its boards on its bench, none of its own, #7547; a processor board's single device project its
     // board, no FPGA device, #7631)
-    const design = isDesignOnly(p), multi = !design && isMultiDevice(p), proc = !!processorBoardOf(p);
+    const design = noDevice(p), multi = !design && isMultiDevice(p), proc = !!processorBoardOf(p);
     const tr = h('tr', { 'data-project': p.name }, h('td', { 'data-no-i18n': '' }, p.name),   // (its name: not translated, 'clock' not 'relógio', #4705)
       // (a damaged one, its silinx.json unreadable: said in its row, why in its tip; opened, the console says it, #4755)
       p.damaged ? h('td', { class: 'pj-damaged', colspan: 2, title: p.damaged }, 'Damaged: silinx.json cannot be read')
@@ -466,7 +467,7 @@ export { newSourceWizard } from './new-source.js';
  *  picked, then importSources. Add Source's Import Files tab is the same, #6417. */
 export async function addSourceDialog({ role = 'design', title = 'Add Copy to Project', node = null } = {}) {
   const at = (await import('./design-system.js')).newSourcePlace('src', node);
-  const device = at?.kind ?? (designOnly() ? 'design' : 'fpga'), part = at ? at.device : S.project?.device;   // (an FPGA's family's constraints only, #6096)
+  const device = at?.kind ?? (profileOf(S.project) === 'logic' ? 'design' : 'fpga'), part = at ? at.device : S.project?.device;   // (an FPGA's family's constraints only, #6096)
   const inp = h('input', { type: 'file', multiple: true, accept: importAcceptOf(device, part) });
   // (no association asked: Add Copy to Project's All, Import Test Bench's Simulation only, #1501)
   const r = await dialog({
@@ -482,7 +483,7 @@ export async function addSourceDialog({ role = 'design', title = 'Add Copy to Pr
  *  PS row's, its program's files into its ps/, #6100; `role` their association; `title` the messages'. */
 export async function importSources(files, { role: first = 'design', title = 'Add Source', node = null, ps = false } = {}) {
   const at = (await import('./design-system.js')).newSourcePlace('src', node);
-  const device = at?.kind ?? (designOnly() ? 'design' : 'fpga'), part = at ? at.device : S.project?.device;
+  const device = at?.kind ?? (profileOf(S.project) === 'logic' ? 'design' : 'fpga'), part = at ? at.device : S.project?.device;
   // (a Zynq's PS row's: its program's files into its ps/, #6100)
   const Z = ps ? await import('/core/zynq-ps.js') : null;
   const role = { value: typeof first === 'string' ? first : 'design' };

@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import * as profileModule from '../core/project-profile.js';
 import { PROFILES, profileOf, withProfile } from '../core/project-profile.js';
 import { existsSync } from 'node:fs';
-import { isDesignOnly, isSystemProject } from '../core/project-kind.js';
+import { isSystemProject } from '../core/project-kind.js';
+import { noDevice } from '../core/project-devices.js';
 import { setBuildChannel } from '../core/build-channel.js';
 import { newProjectJson, projectJsonText } from '../core/project-defaults.js';
 import { DOCUMENTS } from '../core/doc-envelope.js';
@@ -25,7 +26,7 @@ test('#5440 the profiles: each the node kinds it allows, each containing the one
 test('#5440 a project\'s profile read from today\'s silinx.json; written only when changed, an FPGA or design project\'s as before', () => {
   assert.deepEqual([profileOf({}), profileOf({ kind: 'design' }), profileOf({ kind: 'system' }), profileOf({ profile: 'embedded' }), profileOf({ kind: 'codesign' }), profileOf({ profile: 'x' }), profileOf(null)],
     ['fpga', 'logic', 'system', 'embedded', 'fpga', 'fpga', 'fpga']);
-  assert.deepEqual([isDesignOnly({ kind: 'design' }), isSystemProject({ profile: 'embedded' }), isSystemProject({ kind: 'system' }), isSystemProject({ profile: 'fpga' })], [true, true, true, false]);
+  assert.deepEqual([noDevice({ kind: 'design' }), isSystemProject({ profile: 'embedded' }), isSystemProject({ kind: 'system' }), isSystemProject({ profile: 'fpga' })], [true, true, true, false]);
   // (written as kept, #5907: its profile whichever it is, never a kind; and back: the same bytes)
   assert.deepEqual([withProfile(FPGA, 'logic').profile, 'kind' in withProfile(LOGIC, 'logic'), withProfile(FPGA, 'embedded').profile, withProfile(LOGIC, 'fpga').profile], ['logic', false, 'embedded', 'fpga']);
   // (an FPGA project back from any profile; a design project kept a design project: its fields in their places)

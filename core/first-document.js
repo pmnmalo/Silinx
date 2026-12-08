@@ -8,7 +8,7 @@ import { systemFileOf, isSystemFile } from './system-doc.js';
 const CIRCUIT = /\.circ\.json$/i;
 
 /** The path of the circuit a project made from an example opens on, or null. `files`: its files' paths; `top`: its top;
- *  `circuitProject`: a Circuit project (its drawings its design, core/project-kind.js isDesignOnly). */
+ *  `circuitProject`: a project with no device on its bench (its drawings its design, core/project-devices.js noDevice). */
 export function firstDocument(files = [], { top = '', circuitProject = false } = {}) {
   const bench = systemFileOf(files.filter((f) => !isSystemFile(f)));   // (a System document's project: its bench too)
   const circuits = files.filter((f) => CIRCUIT.test(f) && f !== bench).sort();
