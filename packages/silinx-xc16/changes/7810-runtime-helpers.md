@@ -17,9 +17,10 @@ In detail:
   the other tools do (`-mdfp`), without which its archives had no symbol index.
 - **Their oracle:** a program of ~8000 results on edge cases (`build/oracle-libs/helpers/`: rounding, denormals,
   infinities, NaNs, signed zeros, the conversions in range), built at each level and run in the PIC24 emulator: the
-  package's results JavaScript's arithmetic's word for word (`build/oracle-libs/helpers.mjs`); XC16 v2.10's own build
-  (its libraries' helpers, by `build/oracle.sh` in its image) the same but for `x != NaN`, which XC16's say is false
-  (`build/oracle-libs.json`, its results' differences only). XC16's own libraries lack the bit counts' helpers
+  package's results and XC16 v2.10's own build's (its libraries' helpers, by `build/oracle.sh` in its image;
+  `build/oracle-libs.json`, its results' differences only: none) the reference's word for word (`build/oracle-libs/helpers.mjs`:
+  JavaScript's arithmetic, but for `x != NaN`, false as XC16 says where IEEE says true; the package's `__nesf2` and
+  `__nedf2` do the same, `build/libgcc/fp-bit-pic24.c`). XC16's own libraries lack the bit counts' helpers
   (`__builtin_clzl` and its kin do not link with XC16); the package has GCC's.
 - **crt0's call records (#7810):** the linker's `.dinit` records of the `priority(N)` functions are called, in the
   records' order (before the C data's, as XC16's crt0 does), anywhere in the program memory; a function whose address's

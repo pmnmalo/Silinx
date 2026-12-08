@@ -15,7 +15,8 @@ tool and no Microchip library.
   emulator (`silinx-pic24`); gcc's freestanding headers (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`, `<stdarg.h>`,
   `<limits.h>`); the helpers the compiler calls (`libgcc.a`: 32-bit division, 64-bit integers, `float` and `long double`
   arithmetic, comparisons and conversions, bit counts), GCC's own `libgcc2.c` and `fp-bit.c` built by the package's tools.
-  Their results are IEEE's, as XC16's own libraries' but for one: XC16 says `x != NaN` is false (`build/oracle-libs.json`).
+  Their results are XC16's own libraries' (`build/oracle-libs.json`): IEEE's, but for `x != NaN`, false as XC16 says (IEEE says
+  true).
   No C library yet: no `printf`, no `<math.h>`.
 - A program built here is the `.hex` Microchip's `xc16-gcc -mcpu=24FJ1024GB610 -O<level>` builds on the same runtime,
   byte for byte, at each of the free edition's levels: the package's tests check it against the `.hex` files XC16 built

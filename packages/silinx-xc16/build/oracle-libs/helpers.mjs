@@ -3,6 +3,8 @@
 // long 32, long long 64 (two's complement, division truncated), float IEEE single (JavaScript's Math.fround of the exact
 // double result: rounded once), long double IEEE double (JavaScript's number). A NaN is 'nan2' (a float) or 'nan4' (a long
 // double), then nulls for its other words: its bits are the library's choice, not the language's (isNaN checks one).
+// != is XC16's: false where an operand is a NaN (IEEE says true; build/oracle-libs.json, XC16 v2.10's own results).
+// The Silinx helpers do the same (build/libgcc/fp-bit-pic24.c's __nesf2 and __nedf2): the project's choice, #7810.
 
 const S32 = [123456789, -987654, 7, -1, 0x7fffffff, -65536, 1, -2147483647].map(BigInt);
 const U32 = [0xdeadbeef, 1, 65535, 65536, 0x80000000, 3, 0xffffffff, 1000000007].map(BigInt);
@@ -29,7 +31,7 @@ export function expected({ bits = true } = {}) {
   const ctz = (x) => { let n = 0; while (!((x >> BigInt(n)) & 1n)) n++; return n; };
   const ffs = (x, bits) => (BigInt.asUintN(bits, x) === 0n ? 0 : ctz(BigInt.asUintN(bits, x)) + 1);
   const pop = (x) => x.toString(2).split('').filter((c) => c === '1').length;
-  const flags = (a, b) => (a < b) | (a <= b) << 1 | (a > b) << 2 | (a >= b) << 3 | (a === b) << 4 | (a !== b) << 5;
+  const flags = (a, b) => (a < b) | (a <= b) << 1 | (a > b) << 2 | (a >= b) << 3 | (a === b) << 4 | (a !== b && a === a && b === b) << 5;
 
   // integers
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
