@@ -10,9 +10,10 @@ import fs from 'node:fs';
 
 export const ASKED = process.env.SILINX_TEST_COMPILERS || '';
 
-/** The config.json settings that point the compilers at the images asked for (none when none is). */
+/** The config.json settings that point the compilers at the images asked for (this computer's XC16 when none is). */
 export function compilersConfig(asked = ASKED) {
-  if (!asked) return {};
+  // (none asked for: Microchip's XC16 on this computer, when it has one; Silinx's, the default, only when asked for, #7813)
+  if (!asked) return { xc16: { mode: 'local' } };
   if (asked === 'docker') return { xc16: { mode: 'docker' }, armGcc: { mode: 'docker' } };
   if (asked === 'silinx') return { xc16: { mode: 'silinx' } };
   const cfg = JSON.parse(fs.readFileSync(asked, 'utf8'));

@@ -7,8 +7,8 @@
 //   - the Docker image silinx/xc16:2.10 (config.json's xc16.image) on the ISE machine, reached over ssh as ISE's image is
 //     (server/ise.js: ssh.host, its build folder under ssh.remoteDir), the node's build folder uploaded and its out/
 //     brought back.
-// config.json's xc16.mode chooses: 'local', 'ssh', or neither (this computer's when it has one, else the ISE machine's);
-// or 'docker': the image in this computer's Docker (the ISE runner's nightly tests, #6019).
+// config.json's xc16.mode chooses one of them: 'local', 'ssh', or 'docker' (the image in this computer's Docker, the ISE
+// runner's nightly tests, #6019); without one of these, Silinx's XC16 builds (#7813: server/xc16-open.js).
 // The node's C and assembly (core/xc16-compile.js) are copied into build/nodes/<id>/firmware/src/ and built there:
 // xc16-gcc to out/<id>.elf, xc16-bin2hex to out/<id>.hex, which is written to the node's folder, the node's firmware (set
 // to it when it had none), which the Board Emulator runs on silinx-pic24. XC16's errors and warnings are the job's ERROR
@@ -62,26 +62,27 @@ function localBin(cfg, dirs) {
 }
 
 /** Silinx's XC16 (#7813): XC16 v2.10 in WebAssembly, @silinx/xc16 (core/xc16-pin.js), detectXc16's answer for it. */
-export function openXc16() {
+function openXc16() {
   const unused = { available: false, reason: 'not used (Silinx\'s XC16 builds)' };
   return { available: true, via: 'silinx', bin: null, root: null, version: '2.10', image: null,
     reason: `${XC16_OPEN_NAME}${xc16OpenPresent() ? '' : ', downloaded by its first build'}`, local: unused, remote: unused };
 }
 
 /**
- * Can a PIC24 node's firmware be compiled, and where? { available, via ('local' | 'ssh' | 'docker' | null), bin, root (XC16's
+ * Can a PIC24 node's firmware be compiled, and where? { available, via ('silinx' | 'local' | 'ssh' | 'docker' | null), bin, root (XC16's
  * install folder, this computer's), version (this computer's XC16's, or null), image (the ISE machine's, or null),
  * reason, local: { available, reason }, remote: { available, reason } }: which one is used, and why the other is not.
  * `dirs`: where the installers put XC16 (XC16_DIRS).
  */
 export async function detectXc16(cfg = null, { dirs = XC16_DIRS } = {}) {
   cfg ??= await loadConfig();
-  // (Silinx's XC16, #7813: the package @silinx/xc16 in WebAssembly, in this process, downloaded by its first build)
-  if (cfg.xc16?.mode === 'silinx') return openXc16();
-  const mode = ['local', 'ssh', 'docker'].includes(cfg.xc16?.mode) ? cfg.xc16.mode : 'auto';
+  // (Silinx's XC16 but when config.json's xc16.mode asks for Microchip's, #7813: the package @silinx/xc16 in WebAssembly,
+  // in this process, downloaded by its first build)
+  const mode = cfg.xc16?.mode;
+  if (!['local', 'ssh', 'docker'].includes(mode)) return openXc16();
   const image = cfg.xc16?.image || XC16_IMAGE;
   let local = { available: false, reason: `not used (config.json's xc16.mode is ${mode})` }, bin = null, root = null, version = null;
-  if (mode === 'local' || mode === 'auto') {
+  if (mode === 'local') {
     const l = localBin(cfg, dirs);
     if (l.bin) {
       bin = l.bin; root = path.dirname(bin);
@@ -100,7 +101,7 @@ export async function detectXc16(cfg = null, { dirs = XC16_DIRS } = {}) {
   else if (!which('ssh')) remote = { available: false, reason: 'ssh not found' };
   else remote = { available: true, reason: `the image ${image} on the ISE machine, over ssh` };
   const both = { local, remote };
-  if (local.available) return { available: true, via: 'local', bin, root, version, image: null, reason: `${local.reason}${remote.available ? ' (the ISE machine\'s image not used)' : ''}`, ...both };
+  if (local.available) return { available: true, via: 'local', bin, root, version, image: null, reason: local.reason, ...both };
   // (the image's version its tag's: silinx/xc16:2.10; `docker` this computer's, the image in its Docker)
   if (remote.available) return { available: true, via: mode === 'docker' ? 'docker' : 'ssh', bin: null, root: null, version: /:v?(\d+\.\d+)$/.exec(image)?.[1] || null, image, reason: `XC16 in ${remote.reason} (${local.reason})`, ...both, ...(docker ? { docker } : {}) };
   return { available: false, via: null, bin: null, root: null, version, image: null, reason: `${local.reason}; ${remote.reason}`, ...both };

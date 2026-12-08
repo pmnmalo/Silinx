@@ -3,13 +3,15 @@
 // -O1 -g -Wall, linked with the package's runtime, its .hex); buildPic24Node run by the package in this process (as the
 // page's worker runs it, web/js/xc16-worker.js), on the uart-fpga-pic24 example's pic node: its exact lines (none a
 // warning; gcc's warnings and errors by the project's file and line; the JTAG port's warning, #6027; a drawing's C it
-// lists, #7388), its .hex the emulator's (its LEDs as the C says), its ELF.
+// lists, #7388), its .hex the emulator's (its LEDs as the C says), its ELF; the worker's error when its package cannot
+// be downloaded (its tarball a 404, offline).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { openXc16Steps, runOpenXc16Steps, buildPic24Node } from '../core/xc16-open-build.js';
-import { XC16_OPEN_NAME } from '../core/xc16-pin.js';
+import { XC16_OPEN, XC16_OPEN_NAME } from '../core/xc16-pin.js';
 import { Pic24Node } from '../packages/silinx-pic24/src/index.js';
 
 const MCPU = '24FJ1024GB610';
@@ -96,10 +98,41 @@ test('#7813 buildPic24Node: a drawing\'s C it lists (#7388) built beside its own
 });
 
 test('#7813 the browser edition\'s worker and the single-file edition: the worker runs the steps it is given; it is embedded', () => {
-  const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+  const ROOT = path.join(import.meta.dirname, '..');
   const worker = fs.readFileSync(path.join(ROOT, 'web/js/xc16-worker.js'), 'utf8');
   assert.ok(worker.includes("import { XC16_OPEN } from '/core/xc16-pin.js'") && worker.includes('checkIntegrity(bytes, XC16_OPEN.integrity)'));
   const standalone = fs.readFileSync(path.join(ROOT, 'scripts/build-standalone.mjs'), 'utf8');
   assert.ok(standalone.includes("'web/js/xc16-worker.js'") && standalone.includes('window.SILINX_XC16_WORKER_SRC'));
   assert.ok(fs.readFileSync(path.join(ROOT, 'web/js/xc16-browser.js'), 'utf8').includes('globalThis.SILINX_XC16_WORKER_SRC'));
+});
+
+test('#7813 the browser edition\'s worker, its package not kept and not downloadable (its tarball a 404, offline): the build\'s error says so, for the console', async () => {
+  const ROOT = path.join(import.meta.dirname, '..');
+  // (the worker's module run in this process: its imports the repository's files, `self` and fetch stand-ins, no Cache Storage)
+  const src = fs.readFileSync(path.join(ROOT, 'web/js/xc16-worker.js'), 'utf8')
+    .replace(/from '\/(core|packages)\//g, (m, d) => `from '${new URL(`../${d}/`, import.meta.url).href}`);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc16-worker-'));
+  const file = path.join(tmp, 'xc16-worker.mjs');
+  fs.writeFileSync(file, src);
+  const sent = [], asked = [], was = { self: globalThis.self, fetch: globalThis.fetch };
+  globalThis.self = { postMessage: (m) => sent.push(m) };
+  try {
+    await import(new URL(`file://${file}`).href);
+    for (const fails of [false, true]) {
+      globalThis.fetch = async (url) => { asked.push(url); if (fails) throw new Error('fetch failed'); return new Response('Not Found', { status: 404 }); };
+      sent.length = 0;
+      await globalThis.self.onmessage({ data: { id: 7, steps: [], work: {} } });
+      assert.deepEqual(sent, [
+        { id: 7, line: `xc16: downloading ${XC16_OPEN.package} ${XC16_OPEN.version} (about ${XC16_OPEN.mb} MB, once: the PIC24's C compiler) from npm's registry…` },
+        { id: 7, error: fails ? `Silinx's XC16 (@silinx/xc16) could not be downloaded from ${XC16_OPEN.url} (fetch failed): connect to the Internet once`
+          : `Silinx's XC16 (@silinx/xc16) could not be downloaded from ${XC16_OPEN.url} (HTTP 404)` }]);
+    }
+    assert.deepEqual(asked, [XC16_OPEN.url, XC16_OPEN.url]);   // (a failed download tried again by the next build)
+  } finally {
+    globalThis.self = was.self; globalThis.fetch = was.fetch;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  // (the page's side: the worker's error rejects the build, whose process says it in the console, web/js/system-firmware-ui.js)
+  assert.ok(fs.readFileSync(path.join(ROOT, 'web/js/xc16-browser.js'), 'utf8').includes('if (error) job.reject(new Error(error))'));
+  assert.ok(fs.readFileSync(path.join(ROOT, 'web/js/system-firmware-ui.js'), 'utf8').includes('R.log(`Process "${what}" failed: ${e.message}`, \'err\')'));
 });
