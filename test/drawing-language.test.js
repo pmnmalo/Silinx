@@ -92,12 +92,16 @@ test('a drawing with no HDL file, with errors, or whose language the drawing doe
   // no HDL file (a module by itself): its language only, no file
   const t = drawingInLanguage('src/n.pn.json', JSON.stringify(newPetri('n', 'vhdl')), 'verilog');
   assert.deepEqual([t.from, t.target, t.model.lang, 'generatedFile' in t.model, t.errors], [null, null, 'verilog', false, []]);
-  // errors (a state diagram with no states): the language changed, its link kept until it has none
-  const bad = drawingInLanguage('src/f.fsm.json', JSON.stringify({ name: 'f', lang: 'vhdl', states: [], transitions: [], generatedFile: 'src/f.vhd' }), 'verilog');
+  // errors (a state diagram with two states of one name): the language changed, its link kept until it has none
+  const twice = [{ name: 'A', x: 0, y: 0 }, { name: 'A', x: 100, y: 0 }];
+  const bad = drawingInLanguage('src/f.fsm.json', JSON.stringify({ name: 'f', lang: 'vhdl', states: twice, transitions: [], generatedFile: 'src/f.vhd' }), 'verilog');
   assert.equal(bad.model.lang, 'verilog');
   assert.equal(bad.model.generatedFile, 'src/f.vhd');
   assert.equal(bad.target, 'src/f.v');
-  assert.ok(bad.errors.length > 0);
+  assert.deepEqual(bad.errors, ["src/f.fsm.json: Two states are named 'A' (letter case does not count)"]);
+  // a state diagram with no states is no error (its module's skeleton, #7839): made in the new language at once
+  const empty = drawingInLanguage('src/f.fsm.json', JSON.stringify({ name: 'f', lang: 'vhdl', states: [], transitions: [], generatedFile: 'src/f.vhd' }), 'verilog');
+  assert.deepEqual([empty.model.lang, empty.model.generatedFile, empty.target, empty.errors], ['verilog', 'src/f.v', 'src/f.v', []]);
   // no `lang` in the drawing: its HDL file's
   const gates = JSON.parse(read('gates-fpga', 'src/gates.sch.json'));
   delete gates.lang;
