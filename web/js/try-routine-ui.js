@@ -4,7 +4,8 @@
 // (core/try-routine.js tryRoutine). An Arduino's sketch's (.ino, .c, .cpp): a function chosen among its file's, its
 // arguments typed (3, 200), Call: the sketch built with a caller by Silinx's avr-gcc in the page's worker
 // (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction); a PIC24's C (#6652) built by XC16 on the
-// local server and run there (POST /projects/:p/try-c, server/xc16-try.js); an STM32's C (#7081) built by clang in the
+// local server and run there (POST /projects/:p/try-c, server/xc16-try.js), in the browser edition by Silinx's XC16 in the
+// page's worker and run in the page (#7897: core/xc16-open-build.js buildPic24Try, web/js/xc16-browser.js); an STM32's C (#7081) built by clang in the
 // page's worker, as its Build (core/try-c-stm32.js tryStm32Function), and its assembly (#7288, core/try-asm-stm32.js); an MSP430's C or assembly (#7082) by msp430-elf-gcc
 // in the page's worker (core/try-c-msp430.js, core/try-asm-msp430.js). A Pico's, an ESP32's or a micro:bit's MicroPython
 // (.py, #6603, #6576): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
@@ -59,19 +60,34 @@ const C = {
 };
 
 // a PIC24's C (#6652): its file's functions, their arguments, one called (its program built by XC16 on the local server:
-// server/xc16-try.js; the browser edition has no XC16)
+// server/xc16-try.js; in the browser edition, #7897, by Silinx's XC16 in the page's worker, as its Build, and run here)
 const PIC24_C = {
-  title: [C.title[0], C.title[1], 'Build the program with a caller by XC16 on the local server and call the function'],
+  title: [C.title[0], C.title[1], 'Build the program with a caller by XC16 and call the function'],
   list: C.list,
   async call(d, node, path, name, text) {
     const { parseArguments } = await import('/core/try-c.js');
     const a = parseArguments(text);
     if (a.error) return a;
-    if (api.standalone) return { error: 'a PIC24\'s C is built by XC16, which is not in the browser: Try it works on the local server' };
+    if (api.standalone) return pic24InPage(d, node, path, name, a.args);
     uiLog(`Try it ${path}: ${name} built by XC16 on the local server…`);
     return api.tryC(S.project.name, { file: path, fn: name, args: a.args, text: d.editor.getValue() });
   },
 };
+
+// a PIC24's C function tried in the page (#7897): its node's sources as the editors have them (this one's text, the others'
+// saved), built with the caller by Silinx's XC16 in the page's worker, called on the emulated PIC24 (core/try-c-pic24.js)
+async function pic24InPage(d, node, path, name, args) {
+  const { nodeProgram } = await import('/core/xc16-compile.js');
+  const { tryPic24Function } = await import('/core/try-c-pic24.js');
+  const { buildPic24Try } = await import('/core/xc16-open-build.js');
+  const { browserXc16 } = await import('./xc16-browser.js');
+  const prog = nodeProgram(node, filesState.diskTree || filesState.fileTree || []);
+  if (prog.error) return prog;
+  const read = f => (f === path ? d.editor.getValue() : api.readFile(S.project.name, f));
+  const run = browserXc16({ log: l => uiLog(l) });
+  uiLog(`Try it ${path}: ${name} built by Silinx's XC16 in this page…`);
+  return tryPic24Function({ build: o => buildPic24Try(run, node, prog, read, o.harness), board: node.board, files: { [relInNode(path, node.id)]: d.editor.getValue() }, file: relInNode(path, node.id), fn: name, args });
+}
 
 // an STM32's program (#7081, #7288): its node's sources as the editors have them (this one's text, the others' saved), clang
 // run in the page's worker, as its Build runs it (web/js/open-flow-browser.js runBrowserClang)
