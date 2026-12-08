@@ -11,7 +11,7 @@
       "x": 0,
       "y": 0,
       "label": "bluepill",
-      "firmware": "bluepill/bluepill.hex",
+      "firmware": "bluepill/build/bluepill.hex",
       "lang": "c",
       "interfaces": [
         {

@@ -123,9 +123,9 @@ test('#7787 simulate blinky-g2et with no .hex: its C built first by msp430-elf-g
 test('#7787 simulate blinky-nucleo with no .hex, the project untrusted: its C built first by clang-arm in WebAssembly, run', async () => {
   await example('blinky-nucleo');
   const s = await simulate('blinky-nucleo');
-  assert.deepEqual(lines(s.text).slice(0, 2), ['Building nucleo\'s firmware first (no nucleo/nucleo.hex yet)',
+  assert.deepEqual(lines(s.text).slice(0, 2), ['Building nucleo\'s firmware first (no nucleo/build/nucleo.hex yet)',
     'System node nucleo: its program (3 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by clang and lld in WebAssembly on this computer.']);
-  assert.match(lines(s.text)[2], /^System node nucleo: its firmware nucleo\/nucleo\.hex, \d+ byte\(s\) of flash\.$/);
+  assert.match(lines(s.text)[2], /^System node nucleo: its firmware nucleo\/build\/nucleo\.hex, \d+ byte\(s\) of flash\.$/);
   assert.ok(lines(s.text).includes('Try it: bench: 10 ms simulated.'), s.text);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });

@@ -79,12 +79,12 @@ export const RESERVED_NAMES = ['src', 'sim', 'lib', 'constraints'];
 /** Why `id` cannot name a device (its folder), being one of the root's own folders, or null. */
 export const reservedNameError = (id) => (RESERVED_NAMES.includes(String(id ?? '').toLowerCase()) ? `${String(id).toLowerCase()} is a reserved name of the project (its root's ${RESERVED_NAMES.join(', ')}): name the device otherwise` : null);
 
-/** A node's folder (its id), or throws when the id is no identifier (#5446: a node's id names its folders). */
 /** Where a microcontroller node's build writes its firmware when the node names no .hex of its own (#7787): its folder's
  *  build/, <id>/build/<name>.hex (as a micro:bit's .hex, #6646), never one of its sources (each scan of them leaves a
  *  node's build/ out, as git's .gitignore of a project does): made when it is needed, never shipped. */
 export const builtFirmwarePath = (id, name) => `${id}/build/${name}.hex`;
 
+/** A node's folder (its id), or throws when the id is no identifier (#5446: a node's id names its folders). */
 export function nodeDir(id) {
   if (!isName(String(id ?? ''))) throw new Error(`'${id}' is not a node's id: a letter, then letters, digits and _`);
   return String(id);

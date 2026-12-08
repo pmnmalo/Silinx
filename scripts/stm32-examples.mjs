@@ -8,7 +8,8 @@
 // USART and clock (its internal oscillator: 16 MHz, 8 MHz). Each example: its silinx.json, its bench (the board's part
 // and the shield, each wire from a pin of its part down to a lane of its own below the shield, along it, and up to the
 // other pin, as the ESP32 boards' benches, scripts/esp32-examples.mjs), its node's folder (nucleo/, bluepill/) with its
-// C and its firmware, the .hex @silinx/clang-arm builds (core/stm32-node-build.js, as the browser edition builds it).
+// C and its firmware, the .hex @silinx/clang-arm builds (core/stm32-node-build.js, as the browser edition builds it),
+// none shipped: built into <id>/build/ when it first runs or by its Build (#7787).
 // node scripts/stm32-examples.mjs writes them; test/processor-examples-stm32.test.js checks the files are what it makes.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,7 +65,7 @@ function at(parts, ref) {
 /** The bench of the example `n` on the board `k` (BOARDS' key). */
 function bench(n, k) {
   const b = BOARDS[k], size = partDef(b.board).size;
-  const parts = [{ id: b.id, type: b.board, x: 0, y: 0, label: k, firmware: `${k}/${k}.hex`, lang: 'c', interfaces: [{ name: b.uart, kind: 'uart', baud: 9600, frame: '8N1' }] },
+  const parts = [{ id: b.id, type: b.board, x: 0, y: 0, label: k, firmware: `${k}/build/${k}.hex`, lang: 'c', interfaces: [{ name: b.uart, kind: 'uart', baud: 9600, frame: '8N1' }] },
     ...shield(Math.ceil(size.y1) + 3)];
   // (each wire down from its first pin to a lane of its own, 5 below the lowest part, along it, up to its other pin)
   const lane0 = Math.max(...parts.slice(1).flatMap((p) => partPins(p).map((q) => q.y))) + 5;
@@ -129,7 +130,7 @@ export function stm32Examples() {
 export async function exampleHex(n, k, run) {
   const { nodeStm32 } = await import('../core/system-plan.js');
   const { buildStm32Node } = await import('../core/stm32-node-build.js');
-  const src = exampleSources(n, k), node = { id: k, kind: 'mcu', board: BOARDS[k].board, firmware: `${k}/${k}.hex` };
+  const src = exampleSources(n, k), node = { id: k, kind: 'mcu', board: BOARDS[k].board, firmware: `${k}/build/${k}.hex` };
   const prog = nodeStm32(node, Object.keys(src).map((f) => `${k}/${f}`));
   const r = await buildStm32Node(node, prog, async (f) => src[f.slice(k.length + 1)], run);
   if (!r.ok || r.warnings) throw new Error(`${n}-${k}: ${r.error ?? 'warnings'}\n${r.lines.join('\n')}`);
@@ -143,6 +144,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     fs.writeFileSync(path.join(ROOT, f), text);
   }
   const { clangRun } = await import('../test/stm32-lib.mjs');
-  for (const k of Object.keys(BOARDS)) for (const n of NAMES) fs.writeFileSync(path.join(ROOT, `examples/${n}-${k}/${k}/${k}.hex`), (await exampleHex(n, k, clangRun)).hex);
-  console.log(`${Object.keys(files).length} files and ${Object.keys(BOARDS).length * NAMES.length} firmwares written`);
+  // (each firmware built, its errors and warnings refused; none written: the examples ship no .hex, #7787)
+  for (const k of Object.keys(BOARDS)) for (const n of NAMES) await exampleHex(n, k, clangRun);
+  console.log(`${Object.keys(files).length} files written, ${Object.keys(BOARDS).length * NAMES.length} firmwares built`);
 }
