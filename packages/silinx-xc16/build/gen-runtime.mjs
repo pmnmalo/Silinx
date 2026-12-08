@@ -8,6 +8,9 @@ const [repo, out] = process.argv.slice(2);
 mkdirSync(`${out}/include`, { recursive: true });
 const names = await import(`${repo}/packages/silinx-pic24/src/gb610-names.js`);
 const dev = await import(`${repo}/packages/silinx-pic24/src/device.js`);
+// (#7815) the registers' bit fields, the ports' pins as the emulator implements them (its registers' masks)
+const { deviceFields, struct } = await import('./fields.mjs');
+const bits = await deviceFields(repo);
 const hex = (n, w = 4) => '0x' + n.toString(16).toUpperCase().padStart(w, '0');
 const regs = Object.entries(names.REGISTERS).filter(([k]) => !/^WREG\d/.test(k)).sort((a, b) => a[1] - b[1]);
 
@@ -19,6 +22,8 @@ writeFileSync(`${out}/include/p24FJ1024GB610.h`, [
   ...regs.map(([k]) => `extern volatile unsigned int ${k} __attribute__((__sfr__));`),
   '/* the bits\' numbers (TON, T1IF…): (1u << _T1IF_BIT) */',
   ...Object.entries(names.BITS).filter(([k]) => /^[A-Z][A-Z0-9]*$/.test(k)).map(([k, v]) => `#define ${k}_BIT ${v}`),
+  '/* (#7815) the registers\' bit fields, XC16\'s names (LATAbits.LATA0, T1CONbits.TCKPS), at their registers\' addresses */',
+  ...regs.filter(([k]) => bits[k]).flatMap(([k]) => struct(k, bits[k])),
   '#define Nop() __builtin_nop()', '#define ClrWdt() __asm__ volatile ("clrwdt")', '#endif', ''].join('\n'));
 // <xc.h>: the device's header (the one device the package builds for)
 writeFileSync(`${out}/include/xc.h`, ['/* Silinx\'s <xc.h> (@silinx/xc16, #7812): the device\'s own header */', '#include "p24FJ1024GB610.h"', ''].join('\n'));
@@ -56,7 +61,8 @@ writeFileSync(`${out}/p24FJ1024GB610.gld`, [
   '  .debug_loc 0 : { *(.debug_loc) }', '  .debug_aranges 0 : { *(.debug_aranges) }', '  .debug_ranges 0 : { *(.debug_ranges) }',
   '}', '',
   ...[['WREG', 0]].flatMap(() => Array.from({ length: 16 }, (_, i) => [` WREG${i} = ${hex(2 * i)};`, `_WREG${i} = ${hex(2 * i)};`]).flat()),
-  ...regs.flatMap(([k, a]) => [` ${k} = ${hex(a)};`, `_${k} = ${hex(a)};`]), ''].join('\n'));
+  ...regs.flatMap(([k, a]) => [` ${k} = ${hex(a)};`, `_${k} = ${hex(a)};`]),
+  ...regs.filter(([k]) => bits[k]).map(([k, a]) => `_${k}bits = ${hex(a)};`), ''].join('\n'));
 
 // crt0: the stack (from the linker's .stack: __SP_init, __SPLIM_init), the C data's initial values (the pic30
 // linker's .dinit records, bfd/elf32-pic30.c: three program words, the destination, the length in bytes and the format

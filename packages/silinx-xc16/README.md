@@ -9,9 +9,10 @@ tool and no Microchip library.
   32-bit host and printf's formats for it, function pointers called as they are declared, the free edition's
   optimisation levels with no licence manager (`-O3` as `-O2`, `-Os` without its size optimisation). C and assembly
   (`.S`, `.s`).
-- **Its runtime** is Silinx's own: the **PIC24FJ1024GB610**'s header (`<xc.h>`: its special function registers and their
-  bits' numbers), linker script (its memory, the reset and interrupt vectors, the configuration words) and crt0 (the
-  stack, the C data's initial values, the `priority(N)` functions, `main`), generated from the register map of Silinx's PIC24
+- **Its runtime** is Silinx's own: the **PIC24FJ1024GB610**'s header (`<xc.h>`: its special function registers, their
+  bits' numbers and their bit-field structs, XC16's names: `LATAbits.LATA0`, `T1CONbits.TCKPS`, `IFS0bits.T1IF`),
+  linker script (its memory, the reset and interrupt vectors, the configuration words) and crt0 (the stack, the C data's
+  initial values, the `priority(N)` functions, `main`), generated from the register map of Silinx's PIC24
   emulator (`silinx-pic24`); gcc's freestanding headers (`<stdint.h>`, `<stdbool.h>`, `<stddef.h>`, `<stdarg.h>`,
   `<limits.h>`); the helpers the compiler calls (`libgcc.a`: 32-bit division, 64-bit integers, `float` and `long double`
   arithmetic, comparisons and conversions, bit counts), GCC's own `libgcc2.c` and `fp-bit.c` built by the package's tools.
@@ -20,7 +21,8 @@ tool and no Microchip library.
   No C library yet: no `printf`, no `<math.h>`.
 - A program built here is the `.hex` Microchip's `xc16-gcc -mcpu=24FJ1024GB610 -O<level>` builds on the same runtime,
   byte for byte, at each of the free edition's levels: the package's tests check it against the `.hex` files XC16 built
-  (`build/oracle.json`).
+  (`build/oracle.json`). A program using the bit-field structs is the same `.hex` XC16 builds on its own header
+  (`build/oracle-xc.json`: every field written and read).
 
 ```js
 import fs from 'node:fs';
