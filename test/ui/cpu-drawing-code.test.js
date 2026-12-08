@@ -1,5 +1,6 @@
 // UI (#7645, the maintainer's): a drawing in a CPU node, an FSM on a PIC (uart-fpga-pic24's Explorer 16/32), its C kept in
-// step with it. Made empty (as Add Source makes it) and drawn in its editor: its C appears when it is saved, the drawing
+// step with it. Made empty (as Add Source makes it: its C at once, the skeleton of no states, #7839) and drawn in its
+// editor: its C made again when it is saved, the drawing
 // linked to it, its open editor too, so that the next edit's save keeps the link and its C follows it (it was lost
 // before, the C never updated again, "has no C file: … exists already"). Its Properties' base language: C alone (an
 // Explorer 16/32 runs XC16's C). No warnings.
@@ -32,10 +33,12 @@ uiTest('#7645 an FSM on a PIC: drawn and saved, its C made and linked; the next 
   await page.openProject(NAME);
   await page.eval(() => window.SilinxApp.openFile('pic/blink.fsm.json'));
   await page.waitFor(() => window.Silinx.active?.id === 'fsm:pic/blink.fsm.json' && !!window.Silinx.active.fsmEditor, [], { what: 'its editor' });
-  assert.equal(read('pic/blink.c'), null, 'empty: no C yet');
-  // (drawn: the traffic light's states; saved: its C made, the drawing linked)
+  // (empty: its C made at once, its module's skeleton of no states, #7839)
+  await until(() => /^void blink_tick\(void\) \{\n {2}stepMachine\(\);\n\}$/m.test(read('pic/blink.c') ?? ''), 'its empty C');
+  assert.ok(!/CARS/i.test(read('pic/blink.c')), 'no state yet');
+  // (drawn: the traffic light's states; saved: its C made again, the drawing linked)
   await draw(page, `const t = ${JSON.stringify(TRAFFIC)}; for (const k of ['inputs', 'outputs', 'states', 'transitions', 'initial', 'type']) m[k] = t[k];`);
-  await until(() => read('pic/blink.c') && JSON.parse(read('pic/blink.fsm.json')).generatedFile === 'pic/blink.c', 'its C made, linked');
+  await until(() => /CARS_YELLOW/i.test(read('pic/blink.c') ?? '') && JSON.parse(read('pic/blink.fsm.json')).generatedFile === 'pic/blink.c', 'its C made, linked');
   await page.waitConsole(/^pic\/blink\.c generated from pic\/blink\.fsm\.json$/m);
   // (the next edit: its link kept by the editor's save, its C following)
   await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'saved' });

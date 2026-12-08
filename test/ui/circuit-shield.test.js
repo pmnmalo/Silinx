@@ -38,6 +38,8 @@ uiTest('#6321 Circuit editor: the Multi-function Shield on the Uno: the Parts pa
   // Try it: S2 held while the pointer is down
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  // (the bench run whole, #7785: its button pressed once the run is ready, compiled and its worker started)
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((x) => /^Try it: bench: uno, bench ready, 2 board\(s\)\.$/.test(x.textContent)), [], { what: 'the bench ready', timeout: 30000 });
   await press(page, ED, 1, 'pointerdown');
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=SH1] [data-lever="1"] .circ-btn-cap.down`), [ED], { what: 'S2 down' });
   assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.sim().inputs().SH1), [false, true, false]);
