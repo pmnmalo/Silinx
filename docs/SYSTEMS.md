@@ -242,7 +242,10 @@ and its A pins by their numbers (`14 /* A0 */`: in C an initializer is a constan
 `<module>_init()` in `setup()` and its `<module>_tick()` every few milliseconds in `loop()`, the C ones declared
 `extern "C"` in a C++ sketch. Silinx makes no sketch from the drawings: a sketch it made before (its first line says
 so) is the user's when the project opens, its node's top, its first line its own, the rest as it was, so that it
-builds the same.
+builds the same. A pin two drawings of a C or C++ node take is warned (#7239, `core/node-units.js` pinClashes: `uno: D5
+D6 D7 are timer's secs and waits's phase: give one of them its pins…`; none for a pin both only read) when a drawing's
+code is made (the editors, the MCP's `write_file`) and when the firmware is built (the server's Arduino and PIC24, the
+browser's Arduino).
 
 **Its MicroPython** (`core/reactive-py.js`, #5487) is a program as a student writes one, the same `.py` on the ESP32 and
 on the Pico, its HAL MicroPython's `machine.Pin` and `time.ticks_ms`, with the same ticks as the C:
@@ -272,7 +275,12 @@ the board's own run comes with the ESP32's and the Pico's nodes (#5495, #5494).
 `<node>/<module>.c` (`.cpp` in C++: a unit of the node's program, above), next to it, as an FPGA node's drawing has its
 HDL file. It is made when the drawing is made, and made again when the drawing changes (`core/drawing-sync.js`, as for
 the HDL: the interface and the MCP's `write_file`, `new_source` and the drawings' tools), the node's sketch with it. A
-drawing with errors leaves its C as it was, said. A drawing whose HDL file was made before its node's language was C
+drawing with errors leaves its C as it was, said. Its code carries a `silinx-sync` line as an HDL file does (#7647: `//`
+in C and C++, `#` in MicroPython; `core/hdl-cache.js`): a change by hand is kept in a version and the code made again
+from the drawing, with the HDL's warning; a layout change leaves it. Its code deleted stays deleted as the project is
+read, its badge marked not made (#7708): the badge clicked makes and opens it, and the check before a flow (Simulate /
+Emulate Bench, a node's Build, Check Syntax, the MCP's flows) makes it first, said (`core/drawing-sync.js`; the MCP's
+`make_target`). A drawing whose HDL file was made before its node's language was C
 gets its C instead, its HDL file removed (and one whose sketch of its own, `<module>.ino`, was made before, #5486's
 first form: its unit). The pins of its ports are its
 node's GPIO interfaces named as the ports (their pins, bit 0 first), the others the board's next free ones; its ports are
@@ -820,8 +828,12 @@ device's folder (`basys2`), where its files are. The MCP's `project_info` gives 
   tool joins their interfaces, and a part's Properties edit its node's settings and interfaces; each edit is one of
   `core/system-edit.js` (`core/bench-node.js`), with the same checks and words as the MCP's `edit_circuit`'s.
 - **Each node of a kind with sources** (an FPGA, a design, a microcontroller) has its **base language** (`lang`,
-  #5488): VHDL or Verilog for an FPGA or a design node, C, C++ or MicroPython for a microcontroller, its kind's default
-  when not given (VHDL, C). Its folder is named by its id (`core/system-layout.js`: the node's paths, the traversals
+  #5488): VHDL or Verilog for an FPGA or a design node, C, C++ or MicroPython for a microcontroller. An FPGA with none of
+  its own follows the project's Preferred Language and VHDL standard (#7629: its language list's (default), first;
+  `core/preferred-language.js` deviceLanguage, its badge and `project_info`'s `langDefault` saying which, `edit_circuit`
+  `set` `lang: ''` clearing it); a drawing's or a new source's HDL in an FPGA's folder follows its device's language and
+  VHDL standard, VHDL-93 too (#7710, #7727: pathDeviceLanguage, the interface and the MCP's `new_source` alike); a
+  microcontroller with none is C. Its folder is named by its id (`core/system-layout.js`: the node's paths, the traversals
   refused, what mixes in a node: VHDL with Verilog, C with C++ and assembly).
 - **A node is a folder** (#5488): its files (an FPGA node's modules, a microcontroller's firmware) in `<id>/`, the
   bench in `bench/`; the edits refuse a firmware outside its node's folder. A node renamed (its part's label, in its
@@ -836,14 +848,16 @@ device's folder (`basys2`), where its files are. The MCP's `project_info` gives 
   constraints remapped by its pins' names and Auto-assign, in the new format; a name that is the old board's default
   following the new one, its folder with it. A folder is a path's, in every store (git's and a zip's too): a new node has none
   until its first file. An FPGA node is built from its folder alone (`build/nodes/<id>/`).
-- **The Design pane** (#5488, #6537): the project's row on top, the **Bench** under it (its circuit's file beside it,
-  `bench.circ.json`), and under the Bench one branch per board with its folder's rows: an FPGA node's module and its
+- **The Design pane** (#5488, #6537, the one tree of [PROJECT.md](PROJECT.md), #7429): the project's row on top, which
+  is the bench's (#7642, #7593: its `[Circuit]` badge opening `bench.circ.json`, no file named, its path the row's tip;
+  no Bench row under it), and under it one branch per board with its folder's rows: an FPGA node's module and its
   hierarchy, its folder's other modules, drawings and packages (its constraints file on Implement's and Emulate's Files
   page, #6316); a microcontroller's drawings, their last badge its base language's (`[C]`, no schematic: hardware), its
   firmware, then its folder's sources; each module's row as anywhere (its drawing's badge first, its HDL's last). The
-  Bench's menu: Open, **Check Bench**, **Emulate Bench**, and the processes no task's tree shows (#6423: Implement
-  Bench). New Source (and the MCP's `new_source`) puts a source in the selected node's folder (`<id>`, a test bench in
-  `<id>/sim`), else the first FPGA node's, in the node's base language. A node's sub-folders (a Zynq's PL and PS,
+  project's row's menu: Open, **Check Bench**, **Emulate Bench**, and the processes no task's tree shows (#6423:
+  Implement Bench). Add Source puts a source at the place of the `[Add Source]` tag clicked (the project's row, each
+  device's, the Library's: #7593), else of the selected row, else the default, in that place's language, never asked
+  (#7592, #7615; PROJECT.md's two scopes); the MCP's `new_source` its `node` or `location`. A node's sub-folders (a Zynq's PL and PS,
   #4679) will be rows of its branch.
 - **A multi-device project has no `board` of its own.** Each FPGA node is a module of the multi-device project itself (HDL
   or a drawing), on its own board part, has its pins in its own constraints file (#5581), and is built with the flow of
@@ -1008,7 +1022,10 @@ console when a run stops. The **regs-avr** example (step 3) shows it: the Arduin
 
 **Simulate Bench** (#4701) runs the System made from the bench in a document of its own (`syssim:`, #5581; a panel of
 the System editor before #6678): the page compiles each FPGA node's module (Yosys) and reads the firmware (`core/system-run.js` systemInputs), a Web Worker builds and runs the System (`core/system-host.js`,
-`core/system-build.js`: an FPGA node at its board's clock, its UART's RX idle at 1 when no link drives it; each wire with
+`core/system-build.js`: an FPGA node at its board's clock (a combinational top, no clock input, run by its board's
+clock's steps as the Board Emulator runs it, #7808: systemPlan, `fpgaClock`'s virtual clock; Emulate Bench, a device's
+Try it and the MCP's `try_it` alike), its UART's RX idle at 1 when no link drives it (a UART link takes 1 when its source
+floats, #5561: an AVR's TX until its USART is enabled, a sketch's core starting before `Serial.begin`); each wire with
 a fixed latency, a sixteenth of its bit), and the view shows the run: its time, a terminal for each terminal node, the
 link inspector (each wire's decoded bytes) and the waves in the waveform viewer. The worker sends each slice of the
 run what is new since the last (each wire's bytes decoded since, each terminal's text added, #6247:
@@ -1127,7 +1144,9 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
 - **The Simulation Properties** are the project's (`silinx.json`'s `system.simulate`, `core/system-alone.js`):
   - the nodes Simulate Bench runs, cut as Emulate's are, each open end said (`WARNING: Simulate Node fpga: link serial:
     …`);
-  - the run's time, 100 ms by default (the view's `Run 100 ms`);
+  - the run's time, 100 ms by default (the view's `Run 100 ms`): more than 0 and at most 10000 ms (10 s), and at least
+    one node chosen; the Simulation and Emulation Properties, the project's settings and the MCP's `simulate` refuse the
+    rest with the same check and words (#6257, `core/system-alone.js` runTimeRefusal, runRefusal);
   - its stimulus file.
 - **The stimulus file** (`<name>.stim.json`, `core/system-stimulus.js`) makes a run repeatable:
   `{ "format": "silinx-stimulus", "version": 1, "controls": [{ "node", "control", "on" | "value", "at_ns" }], "type": [{
@@ -1286,7 +1305,9 @@ alone; on a System's bench they are its nodes' (below).
 panel's Instruments group has the Terminal (a computer's serial terminal: its screen, its USB-serial cable's end, TX and
 RX, where a cable's wires land) and the MQTT broker (a network: no cable, no pins). Each placed on a System's bench is a
 node of its kind (`term`, `broker`, or its label when free), as a board is; the Cable tool and `edit_circuit`'s `cable`
-join a board's UART to the Terminal's.
+join a board's UART to the Terminal's, and a board's MQTT interface to the broker's: an MQTT link kept by the broker's
+part (its `links`), no cable (#6701, `core/circuit-cables.js` addCable), refused between two boards' MQTT interfaces or a
+board's twice; `edit_circuit`'s `delete` removes one as any item.
 
 **A board part's Properties are its node's** (#6433, #6656, #6675, `core/bench-node.js`): its node's settings (its id,
 the part's label, its **Name**; an FPGA's variant and base language (its top module, constraints file and modules no
@@ -1326,6 +1347,12 @@ at each end (an FPGA's port and its package pin, `rx · J3`, the board's label o
 hot (`⚠`), its warning its tip. Its wires are the check's (`analyzeSystem` of `core/system-check.js`), so the table and
 the warnings cannot disagree. The MCP server's `check_drawing` says them too, a line each after the System described
 (`wiringLines`), and gives them in its data (`wires`).
+
+**A cable's route** (#7818, `core/circuit-cables.js` setCableBend, `web/js/circuit-wire-drag.js`): the selected cable,
+dragged in the parts view, moves its route, one Undo; kept in the bench's circuit as the cable's `bend` (its middle moved
+by `[dx, dy]` grid steps from its own, so it follows its boards when they move). The MCP's `edit_circuit` `reshape
+{ id, bend }` does the same. A selected cable highlights every one of its wires (a serial cable's TX and RX), each
+outlined and drawn thicker, the outlines all under the wires (`web/js/circuit-draw-cables.js`).
 
 **The bench as a System's circuit node** (#5215, `core/system-circuit.js`, `core/system-sim-circuit.js`): the bench is
 the System's node of kind `circuit` (`bench`), its parts other than the boards and instruments and its wires what lies
@@ -1376,7 +1403,8 @@ breadboard, its supply and the board below it). A new single device project open
 (`bench.circ.json`, #6494): Add Bench completes that bench, its half breadboard and supply around the board, the
 board's part and its settings kept (#6539). The project stays a single device project: its bench has no cables and no component
 view, its Design pane's top row is its Bench (#6314: the shield's circuit, the bench), the board under it and the
-board's program under the board, the board's double-click opening its program, not the bench; the board's Emulate Node
+board's program under the board, the board's double-click opening the bench, its part selected (#7569; its program
+opened by its own row); the board's Emulate Node
 and Simulate Node, and the Simulate and Emulate pages' ones, run the board with its bench (`withShield`); the mode
 changes keep it (up, a circuit node of the System; down to the board, its shield with it). The Explorer 16/32 has its
 own buttons and display, and no part for a circuit: no shield. A real shield that plugs onto the board's headers (the
@@ -1911,15 +1939,14 @@ change is said in the console. The Explorer's are its buttons, and its port pins
   `WARNING: Emulate Node fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)`.
 
 **The Emulate task** of a multi-device project shows the System's tree in its panel
-(`web/js/system-emulate-ui.js`):
+(`web/js/system-emulate-ui.js`), its rows the Design pane's (#6537, #7660: the top row the bench's, named after the
+project, its `[Circuit]` badge; each node's row its name, its board or part as meta), its emulation's options and runs
+alone (#5597: no firmware file, no Build or Compile Firmware):
 
-- the Bench's row: Emulation Properties… and Emulate Bench;
-- each node's row: its processes (an Arduino's or a PIC24's firmware and Build, a circuit's circuit) and
-  Emulate Node;
-- the bar: Emulate Bench.
+- the project's row: Emulation Properties… and Emulate Bench (no button bar, #5939: its commands in the rows' menus);
+- each node's row: Emulate Node; an FPGA node's User Constraints and I/O Pin Planning too (#5611, its `[I/O Pins]` tag).
 
-Simulate and Implement have the same
-kind of tree (#5581's parts 3 and 4). An FPGA node's constraints (a `.ucf` in its folder, its I/O Pin Planning) are part 2.
+Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660).
 
 **Its toolbar** (#5613) has the Board Emulator's controls that a System has, laid out as [UI-GUIDELINES.md](UI-GUIDELINES.md)
 says:
@@ -1929,7 +1956,10 @@ says:
 - Power cycle;
 - its rate against real time: real time, 1/10, 1/100, 1/1000;
 - its ⋮ menu: what it does while hidden;
-- its status line: the time, the rate and each FPGA node's model.
+- its status line: the time, its devices and its rate against real time (`6 devices: emulation at 0.3× real time`), each
+  FPGA node's model. One worker and one scheduler run every device (#7199, the maintainer's choice): a bench is never
+  refused for its size, it is slowed down, and a run below half its chosen rate for 5 s is said once in the console, the
+  browser edition's line suggesting Silinx on the user's computer (`core/emulation-load.js`).
 
 **An FPGA node's models** (#5612, `core/system-models.js`): an FPGA node is emulated on its RTL or on one of the models
 its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as an FPGA project's Emulate on

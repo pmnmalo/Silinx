@@ -32,12 +32,24 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   silinx.json until its first save, a version of it kept first (`before-migrate`); a description written with no `top`
   (a pull, an import) leaves its part's. A circuit, a multi-device project and a processor board's keep them in
   silinx.json. Its VHDL standard is set on the part too (its Properties, `edit_circuit`'s `set`: `vhdlStandard` '2008').
+  A drawing's model keeps its standard beside its language (#6820, `core/preferred-language.js` modelStandard): in
+  VHDL-2008 its combinational processes (a state diagram's and an ASM chart's next state and outputs, a Petri net's
+  outputs, a register map's read multiplexer) are `process (all)`; a change of standard makes the drawings' HDL again (a
+  drawing made before keeps its sensitivity lists until then, #6836).
 * **A device's folder** (#7013, roadmap #6906's phase 3): each device's files live in its own folder, named by the
   device's name on the bench (its board's id by default: `basys2`, a second Basys2 `basys2_2`; a chip's part), with the
   same sub-folders as at a project's root before: `basys2/src/top.vhd`, `basys2/sim/tb_top.vhd`,
   `basys2/constraints/top.ucf`. A project's device folder is read from its constraints' path (else from its list's,
-  every file in one of its sub-folders: `core/import-source.js`); New Source, the wizards, Import Source and Verify's
-  counterexample test bench put their new files in it, the interface and the MCP's tools alike. A new FPGA project is
+  every file in one of its sub-folders: `core/import-source.js`); Add Source (its New Source and Import Files, #6417), the
+  wizards and Verify's counterexample test bench put their new files in it, the interface and the MCP's tools alike. Each
+  kind of device takes its own source types, one table (`core/source-types.js`, #5873: an FPGA's HDL, `.sv` / `.vh`,
+  drawings, wizards, Silinx HLS's C / C++, and only its own family's constraints file, `constraintsExtOf`, #6096, #6097;
+  an Arduino's sketch, C, C++, `.S` and assembly, #6094; a Pico's or an ESP32's Python and its file system's data files,
+  #6095, #6112; a PIC24's `.hex`, imported only), the MCP's `new_source` and `import_source` refusing with the same
+  words; Add Source makes no constraints file, I/O Pin Planning does (the Constraints Wizard removed, #5877; the MCP's
+  `pin_planning`). A file renamed to a path outside its device's folder stays in it (#7409, #7733: Rename in the Files
+  view and the Design pane, the MCP's `rename_file`; one typed into another device's folder or `lib/` goes as typed), the
+  console naming where it went. A new FPGA project is
   made in it (its constraints, its `src/`, `sim/` and `constraints/`, its bench's part named by it); one made from an FPGA
   example too, its files copied into it (#7063: no version kept, the project being new). A single device's
   project of before, its files at its root, moves into it when it opens (`server/bench-migrate.js`, the browser
@@ -61,38 +73,76 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   (`core/reserved-names.js`).
 * **The two scopes of modules** (#7189, phases #7426–#7431): a module is a device's or the project's.
   - **The project's root** (format 4, #7426): its bench `bench.circ.json`; the bench's own modules in `src/`, their test
-    benches in `sim/` (#7427: the project's row's Add Source, the MCP's `new_source` node `bench`); the **Library** in
+    benches in `sim/` (#7427: the project's row's Add Source, the MCP's `new_source` node `bench`; the bench takes
+    drawings, HDL modules, sub-circuits and test benches, not C, constraints or a program, #7484); the **Library** in
     `lib/`, its test benches in `lib/sim/` (#7428); each device's folder (`basys2/`, a System's node's id). A project of
     format 3 has its bench, `bench/bench.circ.json`, moved to the root as it opens (`core/project-open.js`), and a single
     device's root `src/`, `sim/` and `constraints/` moved into its folder; in format 4 a root `src/` is the bench's.
   - **A device's modules** are its folder's; **the Library's** are shared by reference, one file for every device and the
     bench that use them. A device's **Modules** (its bench part's `modules`, #7197) are the Library modules it uses: an
     FPGA's build takes their HDL as it is, a microcontroller's makes a drawing's code for its pins (`core/system-node.js`
-    listedFiles, `core/listed-code.js`); a module listed from elsewhere is said as no Library module, and a project of
+    listedFiles, `core/listed-code.js`; a microcontroller lists drawn modules alone, a hand-written HDL module dropped
+    on it refused and said, #7413); a module listed from elsewhere is said as no Library module, and a project of
     before has its listed modules moved into `lib/` as it opens (`core/library-migrate.js`). A module's name is unique in
     the whole project for now, not per device (#7428's comment): a name taken anywhere is refused, a Library module's
-    with its own words (`core/system-layout.js` takenMessage: New Source, the wizards, Rename, the MCP).
+    with its own words (`core/system-layout.js` takenMessage: New Source, the wizards, Rename, the MCP; Import Source and
+    `import_source` refuse a copy outside `lib/` declaring a Library module's name, the other files copied, #7732).
+  - **Add Source** asks neither place nor language (#7592, #7615, the maintainer's): one panel, the source type list with
+    File name under it, a wizard's steps on its left (#7794); its place the `[Add Source]` row's, else the selected
+    row's, else the default (`web/js/design-system.js` newSourcePlace), its language the place's (its device's, else the
+    project's Preferred Language and VHDL standard; a bench's or the Library's drawing none of its own, #7483). The MCP's
+    `new_source` keeps its optional `location` and `language`.
   - **Moves** (#7430, `core/library-moves.js`): Move to Library (a module, its drawing, HDL file, symbol and `tb_` test
     benches into `lib/`, its device listing it) and Make Local Copy (a device's own copy of a Library module,
-    `<module>_<device>`, its instances renamed, its listing dropped), each one command with one Undo; the MCP's
-    `move_to_library` and `make_local_copy`. **Move to ▸** (#7603, `core/module-moves.js`, `core/module-places.js`): a
-    module moved to another device, the bench (the root's `src/`) or the Library, both ways, from its row's menu or its
-    row dragged onto the place's row; a module its place still uses (instantiated there, its top, listed by another
-    device) is asked about first: a copy left there (`<module>_<target>`), or the Library instead; a microcontroller
-    takes a drawing alone. One command, one Undo; the MCP's `move_module`.
+    `<module>_<device>`, its instances renamed, its listing dropped; on the bench's use, `<module>_bench` in the root's
+    `src/`, the bench's chips of it retargeted, the Library keeping its module, #7736), each one command with one Undo;
+    the MCP's `move_to_library` and `make_local_copy` (node `bench`). **Eject** (#7193, `core/eject.js`): a drawn
+    module's generated code made a source of its own beside the drawing's, its module `<module>_copy` (`_copy2`… when
+    taken), its sync line gone and a first line saying where it came from; a microcontroller's drawing's C, C++ or
+    MicroPython as `<module>_copy.c` / `.cpp` / `.py`, its `_init`, `_tick` and `_State` renamed (#7725); the drawing
+    and its code stay as they are; the MCP's `eject`. **Move to ▸** (#7603, `core/module-moves.js`, `core/module-places.js`): a
+    module moved to another device, the bench (the root's `src/`) or the Library, both ways, from its row's menu; a
+    module its place still uses (instantiated there, its top, listed by another device) is asked about first: a copy
+    left there (`<module>_<target>`), or the Library instead; a microcontroller takes a drawing alone. One command, one
+    Undo; the MCP's `move_module`. **A module's row dragged** (`web/js/design-modules.js` dropped) onto: **the bench's
+    row**, its virtual chip placed on the bench at once, no menu, its files where they were (#7801, the maintainer's:
+    moving it to the bench is Move to ▸'s; `core/module-drop.js`); **the Library's row**, Move to Library; **a device's
+    row**, moved there when it is another place's, a Library module dropped on a System's device asked in a menu (Move
+    to the device, or List in Its Modules), its own place's listed (a single device's said). **A microcontroller's
+    drawing** (#7803: a state diagram, an ASM chart, a Petri net, a truth table of an AVR, a PIC24, a Pico…, a module
+    with no HDL) is moved as an FPGA's module, by a drag (on the bench's row moved to the bench, no chip of it being
+    possible), Move to ▸, Move to Library and `move_module`: its code (the C, C++ or MicroPython made from it in its
+    node) is not moved with it but removed, and its own made where it goes, an FPGA's, the bench's or the Library's HDL
+    or another microcontroller's code, said in the console (`core/moved-code.js`).
   - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
     a double-click opening `bench.circ.json`, a multi-device project's Implement / Check / Emulate Bench in its menu),
-    each device's row (its top's tree, then its modules no top instantiates, greyed), the bench's own rows (its virtual
+    each device's row (its top's tree, then its modules no top instantiates, greyed; its menu Open, Add Source…,
+    Properties… with Change… beside it, Delete, then its processes, each group separated, #7606; double-clicked, or its
+    Properties…, the bench's Circuit editor opened on its part, selected and in view, its Properties panel shown,
+    unfolded, #7569, #7568: `web/js/device-menu.js` deviceProperties), the bench's own rows (its virtual
     chips, its modules in `src/` no chip uses, #7575), and the Library's row last, shown only when the Library has
-    modules (#7516: its modules' uses, ×N); a Library module's rows tagged Library. A module's menu has one **Remove**
-    (#7625: Remove from Project, its files kept, or Remove and Delete Files, into `.trash`; on a Library module's use,
-    that place's alone; the MCP's `remove_from_project` `place`, `files`), and a drawing's signal renamed in its
+    modules (#7516: its modules' uses, ×N); a Library module's rows tagged Library. In the Circuit editor a virtual chip
+    double-clicked opens its module (its drawing, else its HDL file) and selects its row (#7621, `web/js/module-open.js`).
+    A module's menu has **Duplicate…** (#5862: a module's, a drawing's or a file's copy, `name_copy`, `name_copy2`… or
+    as typed, its module renamed inside, its HDL and symbol following, a test bench's copy still instantiating its unit
+    under test; the original's role, never the top, one Undo; the MCP's `rename_file` `copy`), then one **Remove**
+    (#5897, #7625: Remove from Project, its files kept, or Remove and Delete Files, into `.trash`; on a Library module's
+    use, that place's alone; the MCP's `remove_from_project` `place`, `files`, `paths`); several rows selected (Ctrl/Cmd
+    and Shift-click, Esc clearing them, #5720), its commands act on each. A drawing's signal renamed in its
     Properties is renamed everywhere: its conditions, the module's instances in the schematics and HDL sources, its
     symbol and its devices' constraints, one Undo (#7644, `core/rename-signal-project.js`; the MCP's `rename_signal`).
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
   `'quartus'` (Intel Quartus Prime, the Intel FPGAs of the local server, #5378) or `'vivado'` (AMD Vivado, the 7-series devices of the local server: the Artix-7's and the
   Zynq-7000's XC7Z010 / XC7Z020's and the Spartan-7's XC7S50's default, #4680, #6842, the Kintex-7's and the other Spartan-7 and Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read
-  as the Silinx toolchain's (core/family-profile.js projectToolchain), its console saying so when it opens.
+  as the Silinx toolchain's (core/family-profile.js projectToolchain), its console saying so when it opens. Design
+  Properties' Toolchain offers its device's (`core/family-profile.js` toolchainsFor).
+* `programmer` (#6800): `{ tool, cable }`, the project's own, after a request's and before its board's
+  (`server/programmer.js` resolveOptions). The toolchain and the programmer are the project's device's:
+  `~/.silinx/config.json`'s `mode` says only how ISE runs (local, docker, ssh), the old global toolchain and programmer
+  kept as `legacy`, the defaults of a project of before (`server/toolchain.js` migrateConfig). Toolchain Settings shows
+  This project (its toolchain, programmer and cable), Installed tools and Supported devices. The MCP's
+  `set_design_properties` `toolchain`, `set_process_properties` `programmer_tool` and `cable`, `toolchain_info`
+  `project`.
 * `version`: 4 since #7426 (`core/doc-envelope.js`: 2 since #5907, 3 the device's folder, #7013, 4 the bench at the
   project's root); an older description is read through its migrations (`core/project-migrations.js`: version 1's `kind`
   as its `profile`; a project's files moved as it opens, `core/project-open.js`) and written in the newest
@@ -132,7 +182,9 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   then on, not a top a wizard keeps making (#7189 §5 as amended, #7735). Since #6906 its bench
   changes it, a device placed or deleted (`core/bench-shape.js`, by `core/mode-change.js`'s plans): a second device
   moves the project's files into its first device's folder, and a device deleted takes its sources out of the project
-  (said first); nothing is deleted from the disk.
+  (said first); nothing is deleted from the disk. **Project Properties** (#6808, `web/js/project-properties.js`) holds
+  the project's own Name (renamed as Rename Project… does), Design Properties the device's fields alone, shown on an
+  FPGA's device row; the MCP's `set_project_properties` (`name`).
 * The project's **bench** (#6834, `core/project-bench.js`): every project has one, `bench.circ.json`, the circuit
   that stands for the bench where the circuit is assembled, tested and experimented with. The project is its bench: the Design
   pane's top row is the project's, named after it, its bench's `[Circuit]` badge opening it. A Circuit project's (a full
@@ -142,13 +194,18 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   slower one on a tick or a step, a button on a reset or a command, a switch on each other input bit, a 7447 and a display
   on a 4-bit BCD output, an LED on each other output bit, each labelled with its port, #7044: `core/circuit-module-bench.js`)
   has the project's modules under it, no Design device; a single device project's on
-  an FPGA board holds the board's part, the board's device row under it (with a device and no board, its own chip, drawn by
-  its package: an XC3S250E PQ208 as its QFP, a CP132 as its ball grid, #6840; an FPGA example made with no board, None
+  an FPGA board holds the board's part, the board's device row under it (named by the board's short name, its maker left
+  out, the device its meta, `Basys2 (xc3s250e-4-cp132)`, #6895, #6903: `core/devices.js` boardShortName, in the task
+  trees and `project_info` too; with a device and no board, its own chip, drawn by
+  its package: an XC3S250E PQ208 as its QFP, a CP132 as its ball grid, #6840; every device and package of the database
+  has one, #6901: `core/circuit-parts.js` packageForm; an FPGA example made with no board, None
   Specified in New Project, the MCP's `new_project_from_example` board `none`, gets around its chip the parts its top needs,
   a clock, switches, buttons, LEDs, 7-segment displays, each wired to the pin the example's constraints give it when its
   package is the example's, its top's levels active high, #6898: `core/chip-bench.js`);
   a multi-device project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
-  too), written when a project of before opens (its version `before-migrate` kept first; not an imported one, untrusted: its files are its own), and it decides what the
+  too: New Project from an example opens its bench first, a processor board's over its program, else its top's circuit,
+  else a Circuit project's first, else its Design Summary, #6786, `core/first-document.js`; the MCP's
+  `new_project_from_example` says which, `opens`), written when a project of before opens (its version `before-migrate` kept first; not an imported one, untrusted: its files are its own), and it decides what the
   project is (#6906, `core/bench-shape.js`: a board placed on a circuit's bench makes it a single device, a second
   device a multi-device project, its bench the System's; a device taken off leaves it what it is, nothing deleted: its folder's sources out of the project, asked first, one Undo, #7570, #7588); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.
 * `topSourceType`: none since #5786 (a project of before saved its Top-Level Source Type there: it is dropped when the
@@ -177,7 +234,13 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   tabs, a Web Lock; IndexedDB, one transaction). An index read back is checked (#5908): an entry that cannot be read is
   left out and the others kept; a damaged index is set aside (`index.json.damaged-<time>`), never written over, and
   rebuilt from the records, said in the console and by the MCP's version tools; a version's number is never given again.
-* Generated implementation output lives in `<project>/build/` (ISE work dir), bitstream `build/<top>.bit`.
+  The project row's menu has Save Version… and Versions…, and a module's row (a drawn module's: its drawing's) and a
+  file's have Versions… (#6529, `core/versions.js` fileVersions): the versions that changed that file, newest first,
+  each with what it did to it (added, changed, removed), Open (read only), Compare (with now) and Restore (that file
+  alone, the project kept as a version first); the MCP's `versions` with a file.
+* Generated implementation output lives in `<project>/build/` (ISE work dir), bitstream `build/<top>.bit`; no source is
+  made there (#6271: Add Source, Duplicate and the MCP's `new_source` share one check, `core/ident.js`
+  newSourceRefusal, "build/ is written by Silinx itself.").
 
 ## HTTP API (server/)
 
@@ -191,9 +254,9 @@ reload (#4754).
 | POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … lock-fpga, the Circuit, processor board and, where Systems are on, multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board? }` create |
 | GET | /projects/:p | project json + `fileTree` |
 | PUT | /projects/:p | replace project json |
-| DELETE | /projects/:p | move project to `.trash` inside workspace |
+| DELETE | /projects/:p | move project to `.trash` inside workspace (Open Project's Delete, one or several selected, asked first; the open one closed first; one whose process runs or shared live refused, #5785; the MCP's `delete_project` `projects`, each checked before any is deleted) |
 | GET | /projects/:p/file?path=... | raw file text |
-| PUT | /projects/:p/file?path=... | write raw text body -> `{ ok, tag }`; with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the System editor and `edit_system` use it) |
+| PUT | /projects/:p/file?path=... | write raw text body -> `{ ok, tag }`; with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655; the System editor and `edit_system` that used it are gone, #6678, #6697) |
 | DELETE | /projects/:p/file?path=... | delete file (and remove from files list) |
 | GET | /projects/:p/sources | `[{ path, lang, role, text }]` all HDL sources (for the in-browser compiler) |
 | GET | /devices | the parts of every ISE 14.7 WebPACK family, the 7-series families AMD Vivado builds (Artix-7, Spartan-7, Kintex-7, Zynq-7000), the iCE40, ECP5 and Gowin families + boards database (server/devices.js) |

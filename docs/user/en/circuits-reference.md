@@ -217,18 +217,15 @@ A virtual chip of the project's bench (a chip of one of its modules, #7196, #741
 **Implement in** lists the devices; **Implement** moves it. The chip and the wires on its pins leave the bench; in an
 FPGA, each of its ports goes on the package pin of the board's pin its wire reached, written into the device's
 constraints file (wire each of the chip's pins to one of the board's pins first: a pin wired to none is refused,
-named); in a multi-device project an FPGA lists the module in its modules (the MCP's `edit_circuit` `modules`), its source staying where it
-is, so that several devices can use the same module; a microcontroller gets the module's file in its folder, its drawing
+named); the module moves into the device as Move to ▸ moves it (#7724): its files into the device's folder, one the
+bench still uses asked about first (a copy `<module>_<device>` left, or the Library instead), a Library module listed in
+the device's Modules; a microcontroller gets the module's file in its folder, its drawing
 with it, its code made in the device's language. A drawing goes into any device; a hand-written VHDL or Verilog module only
 into an FPGA. The device's top is not changed: instantiate the module in it. The MCP's `implement_in` does the same.
 
-A schematic's palette block (a counter, an adder, a comparator drawn from the palette, #7052) is listed by its symbol's
-name, as the Design pane shows it: traffic-circuit's counter is **CNT2**, its tip *CNT2, the palette's symbol, the
-project's module crossing_cnt*, and what is placed is that module. The levels its symbol is built of (the Design pane's
-rows under it: **INC2**, **HA**) are parts too, after the project's modules (a module of the project of the same name
-kept). A level's HDL is generated from the symbol's composition and written into the circuit's HDL, renamed for that
-circuit as its ICs' entities are (`<circuit>_inc2`, `<circuit>_ha`); Try it runs it live. `circuit_parts` lists them the
-same way (the block's `symbol`; a level's `level`, the symbol it belongs to).
+The Project modules group lists the project's own modules alone (#7488, `core/circuit-modules.js` moduleParts): a
+schematic's palette block's module (a counter, an adder drawn from the palette, its HDL Silinx's, made for its symbol)
+and the levels its symbol is built of (INC2, HA…) are no parts (#7052 had listed them); `circuit_parts` the same.
 
 ## A device as its own chip
 
@@ -243,7 +240,9 @@ Quartus names them (`PIN_A8`…) and its kind in Part info (#6876); the MCP's `s
 code as its part. Its pins are one step of the grid apart, so that a
 wire reaches each (the package's own pitch is not on the 0.1 inch grid). It is the bench's FPGA as a board is, on the bench and its circuits alone (#7716):
 placed on a circuit's bench it makes the project a single device of its device (#6906); taken off, the project stays a single device (its folder kept, its sources out of the project, asked first, #7588). Its pins are not simulated yet, and which are supplies is not said (the packages'
-pinouts are the makers' tables). The MCP's `circuit_parts` gives one by its type.
+pinouts are the makers' tables). The MCP's `circuit_parts` lists the Chips group's chips (`chip:<part>-<package>`, the FPGAs' and the
+microcontrollers') in one line of its list, finds them by `query` (`xc3s250e`, `atmega328p`, `msp430 pdip20`) and
+describes one by its `type` (#7730).
 
 ## KiCad parts
 

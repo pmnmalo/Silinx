@@ -21,6 +21,13 @@ the code and the lessons learnt.
     with `SILINX_UI_INTERFACE=<id>`), and in Portuguese when it adds labels;
   - generated HDL: compiled, elaborated and simulated, in VHDL and in Verilog;
   - a bug fix: a regression test that fails on the old code.
+- **Every change keeps the specification current** (#7841): every change to the product's behaviour, and every decision
+  of the maintainer on how it behaves, is written in the specification in the same pull request: `docs/PROJECT.md` (the
+  project model, the Design pane, the modules' places and moves), `docs/SYSTEMS.md` (Systems, benches, cables, the
+  devices' interfaces), `docs/CIRCUITS.md` (circuits: the reference it points to, `docs/user/en/circuits-reference.md`)
+  and `docs/UI-GUIDELINES.md` (the interface's rules). The specification says what the product does now: a decision
+  that changes an earlier one replaces its text, never stacks a contradiction under it. The rest of the user guide
+  (`docs/user/`) follows it, but is not the specification.
 - **Tests assert the warnings too**: the exact expected warnings of every flow (Check Syntax,
   simulation, synthesis, implementation, ISE), or an explicit "no warnings", never only "no errors".
 - **The examples are the test designs**: gates-fpga, breadboard-fpga, traffic-fpga, blinky-fpga, pong-fpga,
@@ -124,7 +131,8 @@ the code and the lessons learnt.
   release's CI, the nightly or ISE runs, the CI watcher) becomes an issue, fixed in the next change.
 - **Reviewing** another session's pull request: its intent and its evidence, not every line. Does it do
   what its issue asks and nothing more; do its tests prove it (a regression test, the warnings asserted);
-  does it keep the rules above; is its changelog fragment right. Read the lines closely only where the
+  does it keep the rules above; is the specification updated (what it changes or decides written there, an
+  earlier text it changes replaced); is its changelog fragment right. Read the lines closely only where the
   risk is: the project lifecycle, the board and PROM programming, the bitstream, security, the workflows.
 - **During a release** nothing merges to `main` until the releaser says the tag is pushed: a merge in
   between moves `main` under the release commit and the tag has to be redone.
