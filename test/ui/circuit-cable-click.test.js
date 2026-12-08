@@ -2,7 +2,8 @@
 // multi-device project's bench, two Arduino Unos placed on it; the Cable tool's click on a board opens the menu of its
 // interfaces, which stays open (the press's mousedown closed it as it opened); Serial chosen, the other board clicked,
 // its Serial chosen: the cable drawn. In the parts view, then again in the component view (the cable deleted first).
-// No warnings. A board pressed while its placement is still being saved (#7867): its menu once it is.
+// No warnings. A board pressed while its placement is still being saved (#7867): its menu once it is. A board placed while
+// the bench is being saved (#7867): that save does not write the bench of before over its own, the bench saved again.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -85,6 +86,55 @@ uiTest('#7867 a board pressed with the Cable tool while its placement is still b
   await page.waitFor(() => document.querySelector('body > .menu-popup'), [], { what: 'its menu, once its node is saved', timeout: 15000 });
   assert.deepEqual(await menuStays(page), ['Serial (UART)']);
   await page.click('body > .menu-popup .mi', { text: 'Serial (UART)' });
+  await cabled(page);
+  assert.deepEqual(await problems(page), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 180000 });
+uiTest('#7867 a board placed while the bench is being saved: the save does not write the bench of before over it, the bench saved again with it', () => env, async (page) => {
+  await makeProject(env, { name: 'CableStale', kind: 'system' });
+  await page.setViewport(1440, 900);
+  await page.openProject('CableStale');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas`), [ED], { what: 'the bench open' });
+  await page.click(`${ED} .circ-lib-part[data-part="arduino-uno"]`);
+  await page.click(await at(page, 0.3, 0.4));
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((x) => x.textContent.trim() === 'uno'), [], { what: 'uno in the Design pane' });
+  // (an LED placed: the bench not saved; its save's read of the bench slow, as on a busy machine)
+  await page.click(`${ED} .circ-lib-part[data-part="led"]`);
+  await page.click(await at(page, 0.3, 0.8));
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'led'), [], { what: 'the LED' });
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    const read = api.readFile;
+    api.readFile = async (pj, f, ...a) => { if (f === 'bench.circ.json') { api.readFile = read; await new Promise((r) => setTimeout(r, 1500)); } return read(pj, f, ...a); };
+    // (every write of the bench: whether it holds the second board)
+    const write = api.writeFile;
+    window.__writes = [];
+    api.writeFile = (pj, f, t, ...a) => { if (f === 'bench.circ.json') window.__writes.push(JSON.parse(t).parts.some((p) => p.label === 'uno2')); return write(pj, f, t, ...a); };
+    window.__saving = window.SilinxApp.saveAll();
+  });
+  // a second board placed while it is being saved: its node's save written first
+  await page.click(`${ED} .circ-lib-part[data-part="arduino-uno"]`);
+  await page.click(await at(page, 0.75, 0.4));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=A2]`), [ED], { what: 'the second board' });
+  await page.eval(async () => { await window.__saving; });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^bench\.circ\.json: uno2: on the bench/.test(l.textContent)), [], { what: 'the second board\'s node saved', timeout: 15000 });
+  await page.eval(async () => { await (await import('/js/project.js')).currentProject(); });
+  // (saved: its document clean, the bench on disk its editor's)
+  await page.waitFor(() => !window.SilinxApp.findDoc('circ:bench.circ.json')?.dirty, [], { what: 'the bench saved', timeout: 15000 });
+  await page.eval(async () => { await (await import('/js/project.js')).currentProject(); });
+  assert.equal(await page.eval(async () => (await (await import('/js/api.js')).api.readFile(window.SilinxApp.S.project.name, 'bench.circ.json')) === JSON.stringify(window.Silinx.active.circuitEditor.getModel(), null, 2)), true);
+  // (none written without it once it was: the save of before not written over its own)
+  const writes = await page.eval(() => window.__writes);
+  assert.deepEqual(writes.slice(writes.indexOf(true)), writes.slice(writes.indexOf(true)).map(() => true), `the bench's writes, with the second board: ${writes}`);
+  const saved = await page.eval(async () => JSON.parse(await (await import('/js/api.js')).api.readFile(window.SilinxApp.S.project.name, 'bench.circ.json')).parts.map((p) => [p.id, p.type, p.label ?? null]));
+  assert.deepEqual(saved.map((p) => p[1]).sort(), ['arduino-uno', 'arduino-uno', 'led']);
+  assert.deepEqual(saved.filter((p) => p[1] === 'arduino-uno').map((p) => p[2]), ['uno', 'uno2']);
+  // (and the Cable tool takes it)
+  if (await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED)) await page.click(`${ED} .circ-comp-btn`);
+  await page.click(`${ED} .circ-cable-tool`);
+  await cableEnd(page, 'A1');
+  await cableEnd(page, 'A2');
   await cabled(page);
   assert.deepEqual(await problems(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
