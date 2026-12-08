@@ -1055,6 +1055,15 @@ the Board Emulator's view. The MCP's `try_it` with `device` runs it the same (`s
 emulation with that device alone, `controls` set at their times; a single device project's own System), `bench` the
 whole bench. What follows (`nodeTry`) is a circuit node's Try it now.
 
+**The bench's Try it** (#7785, phase 3, `web/js/circuit-try-bench.js`): Try it on a System project's bench drawing (its
+toolbar's, the Bench's menu's and Processes' Try it, `tryBench`) runs the whole bench on that drawing, as Emulate Bench:
+the same run (`prepareBenchRun` in `web/js/system-emu-open.js`: built first, the Emulation Properties' nodes and models)
+in the System Emulator's worker, its view mounted headless (`mountSystemEmulator` with `headless`, `name: 'Try it:
+bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from its own simulation (`benchFace`: the
+bench's circuit node's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
+and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the run. A circuit that is not the bench, or
+a bench with no device on it, keeps its own Try it. The MCP's `try_it` with the bench's file runs the bench (`bench`).
+
 **Try it a node from the bench** (#6651, #6541's "On the bench", `core/node-try.js`, `web/js/node-try-ui.js`): a node's
 row in the Design pane has Try it among its processes (before Simulate Node and Emulate Node; its board part's
 Properties no Try it button since #7594). `nodeTry` picks the file: a processor's

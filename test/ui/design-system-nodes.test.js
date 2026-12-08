@@ -53,7 +53,7 @@ uiTest('#5414 a multi-device project\'s nodes as the Design pane\'s branches, ea
   // the processes: the System's, a microcontroller's, an FPGA node's
   await page.treeRow('#hier', 'lab', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Bench'), [], { what: 'the System\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit Bench', 'Check Bench', 'Simulate Bench', 'Simulation Properties…', 'Emulate Bench', 'Emulation Properties…', 'Implement Bench', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);   // (Implement Bench, #5446; Build Plan, Build All, #5489)
+  assert.deepEqual(await procs(page), ['View/Edit Bench', 'Check Bench', 'Try it', 'Simulate Bench', 'Simulation Properties…', 'Emulate Bench', 'Emulation Properties…', 'Implement Bench', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);   // (Implement Bench, #5446; Build Plan, Build All, #5489)
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => ![...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Bench'), [], { what: 'the node\'s processes' });
   assert.deepEqual(await procs(page), ['View/Edit Bench', 'Build', 'View Memory Report', 'Program', 'Try it', 'Simulate Node', 'Emulate Node']);   // (its sketch's, #5503)

@@ -13,7 +13,9 @@
 //
 //   const v = mountSystemEmulator(host, { system, prepare(system) -> { run, inputs } | { error }, onMessage(text, level), models(),
 //     cursor(file) (its editor's cursor's line, #6627) });
-//   v.run(); v.pause(); v.step(); v.restart(); v.rate(f); v.press(node, res, idx, on); v.pin(node, pin, mode); v.state(); v.held(); v.destroy();
+//   v.run(); v.pause(); v.step(); v.restart(); v.rate(f); v.press(node, res, idx, on); v.set(node, pin, value); v.pin(node, pin, mode); v.state(); v.boards(); v.load(); v.held(); v.destroy();
+// Its options name (its messages' run, Emulate Bench by default), headless, seen and onFrame: the bench's Try it on its own
+// drawing (#7785, web/js/circuit-try-bench.js).
 // While it is not seen (another browser tab, another document tab) it is held, as the Board Emulator (#5276:
 // web/js/when-hidden.js, its When hidden setting), and on in real time when seen again, the time held not caught up.
 import { h } from './ui.js';
@@ -59,6 +61,9 @@ const BEHIND = 200e9;      // behind real time by more (ps): the backlog dropped
 
 export function mountSystemEmulator(host, opts) {
   injectStyle();
+  // (its messages' name, Emulate Bench's; `headless`: no boards nor terminals drawn, what it shows painted by `onFrame`
+  // from state(), `seen` the element whose sight holds it: the bench's Try it on its own drawing, #7785)
+  const NAME = opts.name ?? 'Emulate Bench';
   let ready = null, boards = [], views = new Map(), shown = {}, report = null, running = false, busy = false, destroyed = false;
   const reals = new Map();   // (each terminal's Real Board, #5449)
   const pinsOf = new Map();  // (each processor board's header pins as inputs, #5885)
@@ -96,7 +101,7 @@ export function mountSystemEmulator(host, opts) {
   mountSideFold({ root, side, key: 'silinx.sysemu.side.folded', titles: { fold: 'Collapse the terminals panel', unfold: 'Expand the terminals panel' } });
   // (next: the next frame's cancel; none while held)
   let next = null;
-  const seen = watchSeen(root, () => {
+  const seen = watchSeen(opts.seen ?? root, () => {
     if (seen.held()) { next?.(); next = null; return; }
     if (running && report) { wall0 = performance.now(); sim0 = report.now; rateAt = { wall: wall0, sim: sim0 }; }
     schedule();
@@ -168,6 +173,7 @@ export function mountSystemEmulator(host, opts) {
   }
   function layout() {
     pinsOf.clear();
+    if (opts.headless) { views = new Map(); paint(); return; }
     views = new Map(boards.map(b => {
       if (b.kind === 'fpga') return [b.id, fpgaView(b)];
       if (b.kind === 'circuit') return [b.id, circuitView(b)];
@@ -207,7 +213,8 @@ export function mountSystemEmulator(host, opts) {
       ...boards.filter(b => b.kind === 'fpga').map(b => ({ text: `${b.id}: ${modelName(b.id)}`, cls: 'sysemu-model' }))]);
     // (each line once: the report's lists rebuilt every time, a new one not always last, #6248)
     const lines = [...(report?.errors || []).map(e => ['ERROR', e, 'error']), ...(report?.warnings || []).map(w => ['WARNING', w, 'warn'])];
-    for (const [tag, text, level] of unsaid(lines, said)) say(`${tag}: Emulate Bench: ${text}`, level);
+    for (const [tag, text, level] of unsaid(lines, said)) say(`${tag}: ${NAME}: ${text}`, level);
+    opts.onFrame?.();
   }
 
   // the System made ready (again after Restart): compiled, its worker started with its boards
@@ -219,13 +226,13 @@ export function mountSystemEmulator(host, opts) {
     return preparing;
   }
   async function start() {
-    info.set([]); say('Emulate Bench: compiling…');   // (in the console; the status line empty until the time is known, #6256)
+    info.set([]); say(`${NAME}: compiling…`);   // (in the console; the status line empty until the time is known, #6256)
     const r = await opts.prepare(opts.system());
     if (destroyed) { r.close?.(); return null; }
-    if (r.error) { say(`ERROR: Emulate Bench: ${r.error}`, 'error'); info.set([]); return null; }
+    if (r.error) { say(`ERROR: ${NAME}: ${r.error}`, 'error'); info.set([]); return null; }
     ready = r; boards = emulationBoards(r.system ?? opts.system(), r.inputs); said = new Map(); clock.now = 0;   // (its nodes' pins read, #5581)
-    say(readyText(r.nodes, r.system ?? opts.system(), boards.length));   // (not a board's USB terminal, #6201)
-    for (const [id, b] of Object.entries(r.engines ?? {})) say(`Emulate Bench: ${esp32EngineText(id, b)}.`);   // (#5658)
+    say(readyText(r.nodes, r.system ?? opts.system(), boards.length, NAME));   // (not a board's USB terminal, #6201)
+    for (const [id, b] of Object.entries(r.engines ?? {})) say(`${NAME}: ${esp32EngineText(id, b)}.`);   // (#5658)
     const st = await r.run(0);
     report = st.report; shown = st.boards || {};
     layout();
@@ -245,7 +252,7 @@ export function mountSystemEmulator(host, opts) {
   async function frameRun(target) {
     const was = ready;
     let st;
-    try { st = await was.run(Math.min(Math.max(target, report.now), report.now + MAX_STEP)); } catch (e) { if (ready !== was) return; say(`ERROR: Emulate Bench: ${e.message}`, 'error'); busy = false; pause(); return; }
+    try { st = await was.run(Math.min(Math.max(target, report.now), report.now + MAX_STEP)); } catch (e) { if (ready !== was) return; say(`ERROR: ${NAME}: ${e.message}`, 'error'); busy = false; pause(); return; }
     if (ready !== was) return;   // (power-cycled meanwhile: the old run's answer dropped)
     busy = false; clock.busy = false;
     if (destroyed) return;
@@ -254,12 +261,12 @@ export function mountSystemEmulator(host, opts) {
     // (its processor stopped, a step's end, #6627: paused there, its panels shown)
     if (st.stopped) { pause(); D.showStop(st.stopped); return; }
     // (paused while it ran, #6254: its time and boards shown, the next Step from there, the pause said at it)
-    if (!running) { paint(); if (pausedSay) { pausedSay = false; say(`Emulate Bench: paused at ${runTimeText(report.now)}.`); } return; }
+    if (!running) { paint(); if (pausedSay) { pausedSay = false; say(`${NAME}: paused at ${runTimeText(report.now)}.`); } return; }
     const wall = performance.now();
     if (wall - rateAt.wall > 500) {
       rate = (report.now - rateAt.sim) / 1e9 / (wall - rateAt.wall); rateAt = { wall, sim: report.now };
       // (slowed down to keep up, said once, #7199: never refused)
-      if (slow.feed(rate / factor, wall)) say(`WARNING: Emulate Bench: ${slowWarning(devices(), rate, { browser: !!api.standalone })}`, 'warn');
+      if (slow.feed(rate / factor, wall)) say(`WARNING: ${NAME}: ${slowWarning(devices(), rate, { browser: !!api.standalone })}`, 'warn');
     }
     paint();
     if (st.finished) { pause(); return; }
@@ -278,7 +285,7 @@ export function mountSystemEmulator(host, opts) {
     running = false; runBtn.textContent = '▶ Run';
     next?.(); next = null;
     if (busy) pausedSay = true;   // (a frame in flight: said when it lands, at its time)
-    else if (report) say(`Emulate Bench: paused at ${runTimeText(report.now)}.`);
+    else if (report) say(`${NAME}: paused at ${runTimeText(report.now)}.`);
     paint();
   }
   // its rate against real time changed: from now on
@@ -296,7 +303,7 @@ export function mountSystemEmulator(host, opts) {
     const dt = fpga.length === 1 ? fpga[0].clock.period : STEP_PS;
     busy = true;
     let st;
-    try { st = await ready.run(report.now + dt); } catch (e) { say(`ERROR: Emulate Bench: ${e.message}`, 'error'); return; } finally { busy = false; }
+    try { st = await ready.run(report.now + dt); } catch (e) { say(`ERROR: ${NAME}: ${e.message}`, 'error'); return; } finally { busy = false; }
     report = st.report; shown = st.boards || shown; clock.now = report.now;
     holds.tick(clock.now, { settled: true });
     paint();
@@ -323,6 +330,11 @@ export function mountSystemEmulator(host, opts) {
       if (!x) throw new Error(`no ${res}${idx} on ${node}'s board`);
       ready.set(node, pinOf(x), on ? 1 : 0);
     },
+    /** A board's or a circuit's input set to `value` (its pin: core/system-emu.js setBoardInput's), as its click does. */
+    set(node, pin, value) { ready?.set(node, pin, value); },
+    /** The boards it runs (core/system-emu.js emulationBoards'), and the rate against real time it keeps (load: its text). */
+    boards: () => boards,
+    load: () => (rate != null && running ? loadText(devices(), rate) : null),
     /** A processor board's header pin driven as its menu does (#5885: float, low, high, press-low, press-high). */
     pin(node, pin, mode) { const p = pinsOf.get(node); if (!p) throw new Error(`no header pins to drive on ${node}`); p.mode(pin, mode); },
     state: () => (report ? { now: report.now, running, boards: shown, terminals: report.terminals, warnings: report.warnings, errors: report.errors, stopped: D.stopped() } : null),

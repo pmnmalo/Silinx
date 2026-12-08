@@ -52,20 +52,22 @@ async function modelNetlists(sys, models, name) {
   return out;
 }
 
-/** The System of `path` emulated (`model()`: the System to run; else as saved); `nodes`: the ids of the
- *  nodes that run (null: every node); `as`: its title's process ('Try it': a device's Try it, #7785). */
-export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Emulate' } = {}) {
-  if (!systemsOn()) { logError(`cannot emulate ${path}: ${SYSTEMS_OFF}`); return; }
+/** What a run of the System of `path` needs (`model()`: the System to run; else as saved; `nodes`: the ids of the nodes
+ *  that run, null: every node; `models`: their FPGA nodes' models, else the Emulation Properties'; `as`: its process's
+ *  name), or null, said in the console: { sys, nodes, mods, nets, said, system() (the System as it is now, cut to the
+ *  nodes that run; `run()` what it reads), prepare(system), models() }. Opened by the System Emulator, and by the bench's
+ *  Try it on its own drawing (#7785, web/js/circuit-try-bench.js). */
+export async function prepareBenchRun(path, model = null, { nodes = null, models = null, as = 'Emulate' } = {}) {
+  if (!systemsOn()) { logError(`cannot emulate ${path}: ${SYSTEMS_OFF}`); return null; }
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
-  if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes)) return;
-  const id = `sysemu:${path}`;
+  if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes)) return null;
   const pj = S.project.name;
   let sys = model?.();
   if (!sys) {
     let r;
     let text;
-    try { text = await api.readFile(pj, path); r = readSystem(text, { path, project: pj }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return; }
-    if (r.error) { logError(`cannot emulate ${path}: ${r.error}`); return; }
+    try { text = await api.readFile(pj, path); r = readSystem(text, { path, project: pj }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return null; }
+    if (r.error) { logError(`cannot emulate ${path}: ${r.error}`); return null; }
     sys = r.system;
     // (a bench-only project's, its bench not open: its cables its links, from the bench just read, #6654)
     if (!isSystemFile(path)) sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(JSON.parse(text)) }, { isBoard: t => isNodePart(partDef(t)) });
@@ -73,12 +75,28 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
   const cut = runningSystem(sys, nodes, { circuits: circuitsOf(sys) });
   // (its messages' name: Emulate Bench's, Emulate Node's; a device's Try it's, its nodes', #7785)
   const said = as === 'Emulate' ? runName('Emulate', nodes) : `${as}: ${nodes?.join(', ') ?? sys.name}`;
-  if (cut.error) { logError(`${said}: ${cut.error}`); return; }
+  if (cut.error) { logError(`${said}: ${cut.error}`); return null; }
   for (const w of cut.warnings) uiLog(`WARNING: ${said}: ${w}`, 'warn');
   // (its FPGA nodes' models: those asked for, else the Emulation Properties'; each read, made first if need be, #5612)
   const mods = Object.fromEntries(Object.entries(models ?? emulateModelsOf(S.project, sys)).filter(([id]) => cut.system.nodes.some(n => n.id === id)));
   const nets = await modelNetlists(sys, mods, said);
-  if (!nets) return;
+  if (!nets) return null;
+  const { prepareHere } = await import('./system-open.js');
+  const run = { model, sys, nodes, mods, nets };
+  return { ...run, said, run: () => run,
+    system() { const { model: m, sys: s, nodes: ns } = this.run(); const all = m?.() || s; return runningSystem(all, ns, { circuits: circuitsOf(all) }).system || all; },
+    prepare(system) { return prepareHere(system, { emulate: true, models: this.run().nets }); },
+    models() { return Object.fromEntries(Object.entries(this.run().mods).map(([id, m]) => [id, MODEL_NAMES[m]])); } };
+}
+
+/** The System of `path` emulated (`model()`: the System to run; else as saved); `nodes`: the ids of the
+ *  nodes that run (null: every node); `as`: its title's process ('Try it': a device's Try it, #7785). */
+export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Emulate' } = {}) {
+  const id = `sysemu:${path}`;
+  const pj = S.project.name;
+  const R = await prepareBenchRun(path, model, { nodes, models, as });
+  if (!R) return;
+  const { sys, mods, nets } = R;
   const open = findDoc(id);
   if (open) {
     open.run = { model, sys, nodes, mods, nets };
@@ -88,16 +106,16 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
     open.emulator?.restart();
     return activateDoc(open);
   }
-  const [{ mountSystemEmulator }, { prepareHere }] = await Promise.all([import('./system-emu-view.js'), import('./system-open.js')]);
+  const { mountSystemEmulator } = await import('./system-emu-view.js');
   if (S.project?.name !== pj) return;   // another project opened meanwhile (#1231)
   openDoc({
     id, title: docTitle(sys, nodes, mods, as), icon: 'system',
     create(el, d) {
       d.run = { model, sys, nodes, mods, nets };
-      // (the System as it is now, cut to the nodes that run)
-      const system = () => { const { model: m, sys: s, nodes: ns } = d.run; const all = m?.() || s; return runningSystem(all, ns, { circuits: circuitsOf(all) }).system || all; };
-      const v = mountSystemEmulator(el, { system, prepare: s => prepareHere(s, { emulate: true, models: d.run.nets }), onMessage: (text, level) => uiLog(text, level),   // (#6274)
-        models: () => Object.fromEntries(Object.entries(d.run.mods).map(([id, m]) => [id, MODEL_NAMES[m]])),
+      // (the System as it is now, cut to the nodes that run: the document's run, a second one's after a restart)
+      const run = Object.assign(Object.create(R), { run: () => d.run });
+      const v = mountSystemEmulator(el, { system: () => run.system(), prepare: s => run.prepare(s), onMessage: (text, level) => uiLog(text, level),   // (#6274)
+        models: () => run.models(),
         // (Run to Cursor's line, #6627: the cursor's of the file's editor, when it is open)
         cursor: file => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; } });
       d.emulator = v;

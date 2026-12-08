@@ -1,0 +1,94 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The bench's Try it on its own drawing (#7785, its decision 1: the bench's Try it runs on the bench as every drawing's
+// does): the whole bench run as Emulate Bench runs it (its devices, its devices' chips and its sub-circuits, one scheduler,
+// in its Web Worker: web/js/system-emu-view.js mountSystemEmulator, headless, its run's engine and pace; the Try it
+// Properties' devices and models, web/js/system-emu-open.js prepareBenchRun), what it shows painted on the bench's
+// drawing: its parts as Try it shows them (the run's circuit node's lamps, displays, inputs), each board's own LEDs,
+// digits, switches and buttons on its drawing (web/js/circuit-draw-board.js), its time and its load in the status line,
+// its messages in the console (Try it: bench). Its face is the circuit editor's simulation's (core/circuit-sim.js's,
+// what web/js/circuit-editor.js draws from and web/js/circuit-try-input.js sets), its inputs set in the run. Loaded when
+// the bench's Try it starts (web/js/circuit-try.js).
+import { S, findDoc } from './app.js';
+import { uiLog, logError } from './console.js';
+import { partDefOf, sensePin } from '/core/circuit-parts.js';
+import { emulateNodesOf } from '/core/system-alone.js';
+import { isSystemFile } from '/core/system-doc.js';
+
+/** The run's name in the console (as the MCP's try_it says it). */
+const BENCH_RUN = 'Try it: bench';
+
+/**
+ * The bench at `path` tried on its own drawing (`root` the editor's: the run held while it is not seen; `render()` its drawing
+ * again; `model()` its circuit): its run, { sim (the circuit editor's simulation's face), stop() }, or null (said in the
+ * console). Its drawings saved first, its microcontrollers' firmware built first, as Emulate Bench's.
+ */
+export async function startBenchTry({ path, root, render, model }) {
+  await (await import('./drawing-check.js')).drawingsBeforeFlow();
+  const { shownSystem } = await import('./design-system.js');
+  const s = shownSystem();
+  if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return null; }
+  const pj = S.project?.name;
+  const R = await (await import('./system-emu-open.js')).prepareBenchRun(s.file, null, { nodes: emulateNodesOf(S.project, s.system), as: 'Try it' });
+  if (!R || S.project?.name !== pj) return null;
+  const { mountSystemEmulator } = await import('./system-emu-view.js');
+  const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x) => R.prepare(x), models: () => R.models(),
+    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render() });
+  // (its circuit node: the bench's)
+  const id = () => R.system().nodes.find((n) => n.circuit === path)?.id;
+  return { sim: benchFace(v, model, id), stop: () => v.destroy() };
+}
+
+// the circuit editor's simulation's face of the run `v` (`model()` the bench's circuit, `id()` its node's): what it draws
+// and sets
+function benchFace(v, model, id) {
+  const ins = {};   // (each board's switches and buttons as set, { node: { sw0: true } })
+  const boards = () => v.boards();
+  const bench = () => boards().find((b) => b.id === id());
+  const mine = () => { const b = bench(); return b ? v.state()?.boards?.[b.id] ?? null : null; };
+  const of = (k) => () => mine()?.[k] ?? null;
+  // (a part's input's pin in the run: a DIP switch's lever, a keypad's key, `DIP1:2`; a switch's, its id)
+  const pinFor = (id, index) => { const xs = bench()?.inputs.filter((x) => x.part === id) ?? []; return (xs.find((x) => x.index === index) ?? xs[0])?.pin ?? id; };
+  const set = (pin, value) => { const b = bench(); if (b) v.set(b.id, pin, value); };
+  const part = (id) => model().parts.find((p) => p.id === id);
+  return {
+    get time() { return Math.round((v.state()?.now ?? 0) / 1000); },
+    analog: false,
+    inputs: () => mine()?.inputs ?? {},
+    outputs: () => ({}),
+    pin: () => null,
+    leds: of('leds'), lcds: of('lcds'), oleds: of('oleds'), sensors: of('sensors'), servos: of('servos'), buzzers: of('buzzers'), shields: of('shields'),
+    steppers: of('steppers'), sds: of('sds'), sonars: of('sonars'), pirs: of('pirs'), dhts: of('dhts'), serials: of('serials'),
+    meters: () => ({}), lampMeans: () => ({}), pmods: () => null,
+    sensed(id, prop) { const p = part(id), x = partDefOf(p)?.sense?.find((y) => y.prop === prop); return mine()?.sonars?.[id]?.[prop] ?? mine()?.dhts?.[id]?.[prop] ?? p?.[prop] ?? x?.default; },
+    set(id, value, index = 0) { set(pinFor(id, index), value ? 1 : 0); },
+    setTemp(id, t) { set(id, t); },
+    setSensed(id, prop, value) { const p = part(id), x = partDefOf(p)?.sense?.find((y) => y.prop === prop); if (x) set(sensePin(p, x), value); },
+    /** A board's switch or button (`res`, its index `k`) on or off, as the Board Emulator's. */
+    board(id, res, k, on) {
+      const p = part(id), node = p?.label || id, b = boards().find((x) => x.id === node && x.wiring);
+      (ins[node] ??= {})[`${res}${k}`] = !!on;   // (shown as set, a button the design leaves unused too)
+      const x = b?.inputs.find((y) => y.res === res && y.idx === k);
+      if (x) v.set(node, x.pin, on !== x.activeLow ? 1 : 0);
+    },
+    /** What each board shows, by its part's id (its LEDs, digits, LED L) and its switches and buttons as set. */
+    boards() {
+      const st = v.state()?.boards ?? {};
+      return Object.fromEntries(model().parts.filter((p) => partDefOf(p)?.kind === 'board').map((p) => [p.id, { ...st[p.label || p.id], ins: ins[p.label || p.id] ?? {} }]));
+    },
+    load: () => v.load(),
+    run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
+  };
+}
+
+/** The bench's Try it from its row's menu or its Processes (#7785): its drawing opened, its Try it on (a System document of
+ *  before, not a bench: the System Emulator, as Emulate Bench). */
+export async function tryBench() {
+  const { shownSystem } = await import('./design-system.js');
+  const s = shownSystem();
+  if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return; }
+  const path = isSystemFile(s.file) ? null : s.file;
+  if (!path) { await (await import('./system-emulate-ui.js')).emulateSystem(); return; }
+  await (await import('./drawings.js')).openCircuit(path);
+  const ed = findDoc(`circ:${path}`)?.circuitEditor;
+  if (ed && !ed.simulating()) ed.toggleSim();
+}

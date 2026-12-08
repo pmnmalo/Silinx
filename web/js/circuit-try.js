@@ -1,7 +1,8 @@
 // The circuit editor's Try it (#5357, moved from web/js/circuit-editor.js's mountCircuitEditor as it was): the circuit's
 // live simulation (core/circuit-sim.js) started, run after each of its inputs set, stopped; its clock sources ticking in
 // real time while the circuit is seen; its messages (a short, an oscillation, a servo's pulses) in the console; shared
-// live as its steps (web/js/collab-try.js, #4244).
+// live as its steps (web/js/collab-try.js, #4244). A System's bench holding its devices runs whole, on its drawing, as
+// Emulate Bench runs it (#7785: web/js/circuit-try-bench.js), its boards' own inputs set (boardInput), not shared live.
 import { adoptOps, recordCircuit, replayCircuit, replayPlan, tryOps } from '/core/collab-try.js';
 import { checkCircuit } from '/core/circuit-check.js';
 import { boardsNote } from '/core/circuit-parts.js';
@@ -12,6 +13,13 @@ import { isAnalogCircuit } from '/core/circuit-analog.js';
 import { createScopeRecorder, scopeSettings } from '/core/circuit-scope.js';
 import { turnKnob } from '/core/scope.js';
 import { spiceNetlist, readSpiceResult, spiceReadings } from '/core/circuit-spice.js';
+import { partDefOf } from '/core/circuit-parts.js';
+import { isNodePart } from '/core/system-doc.js';
+
+/** Whether the circuit `m` at `path` is a bench whose Try it runs it whole (#7785: its devices too, web/js/circuit-try-bench.js):
+ *  the bench of the project's System (`system`: a multi-device project's, a processor board's; its circuit node's), holding
+ *  a device (a board, a device's chip, an instrument: a node of the System); the other circuits' Try it their own. */
+const benchRuns = (m, path, system) => !!system?.nodes.some((n) => n.circuit === path) && (m?.parts ?? []).some((p) => isNodePart(partDefOf(p)));
 
 /**
  * Its Try it: ctx { M() (the circuit), opts (the editor's: hdl), root, status(msg, err), render(), destroyed() }; returns
@@ -25,6 +33,8 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   let ticks = [];                       // the clocks' timers while trying it (each ticking at its frequency, in real time)
   let wakeTimer = null, seen = 0;       // (a device's own wake-up, its timer; the real time last caught up with, #5456)
   let rec = null, views = {};           // (the oscilloscopes' recording, and each one's settings and cursors while trying it, #5383)
+  let bench = null, starting = false;   // (the bench's whole run, #7785, and whether it is being prepared)
+  const benchHere = () => { const b = opts.bench?.(); return b && benchRuns(M(), b.path, b.system) ? b : null; };
   // a simulation of the circuit, its oscilloscopes recording it
   function makeSim() {
     rec = createScopeRecorder(M());
@@ -37,6 +47,8 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     return made;
   }
   function startSim() {
+    const b = benchHere();
+    if (b) { startBench(b); return; }
     const errs = checkCircuit(M(), undefined, opts.hdl?.() ?? {}).filter((d) => d.severity === 'error');
     if (errs.length) { status(`The circuit cannot be simulated: ${errs.map((d) => d.message).join('; ')}`, true); stopSim(); return; }
     stopTicks();
@@ -55,6 +67,21 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     // (an analog circuit's own steps redraw it already)
     if (rec.scopes.length && !sim.analog) ticks.push(intervalWhileSeen(root, 50, () => { if (!sim || destroyed()) return; catchUp(); render(); }));
   }
+  // the bench run whole, on its drawing (#7785): its run prepared (compiled, its worker started), then shown
+  async function startBench(b) {
+    if (starting) return;
+    stopTicks(); stopBench(); sim = null; rec = null; render();
+    starting = true;
+    let r = null;
+    try { r = await (await import('./circuit-try-bench.js')).startBenchTry({ path: b.path, root, render, model: M }); } finally { starting = false; }
+    if (!r) { render(); return; }
+    if (destroyed()) { r.stop(); return; }
+    bench = r; sim = r.sim; detents = {};
+    render();
+  }
+  function stopBench() { bench?.stop(); bench = null; }
+  /** A board's switch or button (`res`, its index `k`) on or off on the bench's run (#7785). */
+  function boardInput(id, res, k, on) { if (!bench) return; sim.board(id, res, k, on); render(); }
   function stopTicks() { for (const t of ticks) t.stop(); ticks = []; clearTimeout(wakeTimer); wakeTimer = null; }
   // (a device that keeps time, #5456: an ultrasonic sensor, a motion sensor (#5463), a DHT (#5470), a stepper motor
   // (#5476); the simulated time follows the real one, at most a second at a time, so that a trigger pressed by hand lasts
@@ -78,13 +105,16 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   // a rotary encoder turned a detent (`dir` 1 clockwise, -1 anticlockwise, #5451): its quadrature a quarter at a time, the
   // simulated time moving on between them, its knob's detents counted
   function turn(id, dir) {
+    // (on the bench's run, its quadrature a quarter every 5 ms, as the System Emulator's)
+    if (bench) { encoderTurn(dir).forEach(([a, q], k) => setTimeout(() => { sim?.set(id, a, 0); sim?.set(id, q, 1); }, k * 5)); detents[id] = (detents[id] ?? 0) + dir; render(); return; }
     for (const [a, b] of encoderTurn(dir)) { sim.set(id, a, 0); sim.set(id, b, 1); sim.advance(ENCODER_STEP_NS); }
     detents[id] = (detents[id] ?? 0) + dir;
     runSim();
   }
   // one of a part's inputs set while trying it, then run
-  function setInput(id, v, index = 0) { catchUp(); sim.set(id, v, index); runSim(); }
+  function setInput(id, v, index = 0) { if (bench) { sim.set(id, v, index); render(); return; } catchUp(); sim.set(id, v, index); runSim(); }
   function runSim() {
+    if (bench) { render(); return; }
     const r = sim.run();
     for (const line of runMessages(sim, r)) status(line.replace(/^(ERROR|WARNING): /, ''), true);
     // (a servo's pulses that are no servo's, #5347: once each)
@@ -94,15 +124,16 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     pumpWakes();
     render();
   }
-  function stopSim() { stopTicks(); sim = null; steps = null; detents = {}; render(); }
+  function stopSim() { stopTicks(); stopBench(); sim = null; steps = null; detents = {}; render(); }
   // (shared live, #4244, web/js/collab-try.js: the owner's Try it as its steps, replayed by its follower, its own clocks
   // stopped: the owner's ticks are among them)
   function tryState() {
-    if (!sim || !steps) return null;
+    if (!sim || !steps || bench) return null;
     const lv = (v) => (Array.isArray(v) ? v.map((x) => (x ? '1' : '0')).join('') : v ? '1' : '0');
     return { kind: 'circ', sum: { state: null, steps: steps.n, inputs: Object.fromEntries(Object.entries(sim.inputs()).slice(0, 64).map(([k, v]) => [k, lv(v)])), outputs: sim.outputs() }, ...steps.wire() };
   }
   function setTryState(o, applied) {
+    if (bench) return null;
     if (!o) { if (sim) stopSim(); return null; }
     if (!sim) startSim();
     if (!sim) return null;
@@ -114,7 +145,7 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     runSim();
     return plan;
   }
-  function toggleSim() { if (sim) stopSim(); else { startSim(); if (sim) sayBoards(); } }
+  function toggleSim() { if (sim || bench) stopSim(); else { startSim(); if (sim) sayBoards(); } }
   // (a bench's boards and devices' chips are not run by Try it, #7550: their designs and programs run in Emulate Bench; said
   // once as it starts, their names)
   function sayBoards() { const note = boardsNote(M()); if (note) status(note); }
@@ -151,5 +182,5 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     } catch (e) { status(`ngspice: ${e.message}`, true); } finally { spicing = false; }
   }
 
-  return { sim: () => sim, ngspice, startSim, stopSim, stopTicks, setInput, runSim, tryState, setTryState, toggleSim, turn, detents: () => (sim ? detents : null), scopes, scopeInput };
+  return { sim: () => sim, ngspice, startSim, stopSim, stopTicks: () => { stopTicks(); stopBench(); }, setInput, boardInput, runSim, tryState, setTryState, toggleSim, turn, detents: () => (sim ? detents : null), scopes, scopeInput };
 }

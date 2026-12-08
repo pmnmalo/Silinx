@@ -3,7 +3,7 @@
 // console as the MCP server says them.
 import { t } from './i18n.js';   // (an error's own text, read only inside its pattern's function: no cycle at load time)
 // a System run's name: Emulate / Simulate Bench, or Emulate / Simulate Node <id> (#6274)
-const runName = n => { const m = /^(Emulate|Simulate) Node (\S+)$/.exec(n); return m ? `${t(`${m[1]} Node`)} ${m[2]}` : t(n); };
+const runName = n => { const m = /^(Emulate|Simulate) Node (\S+)$/.exec(n); return m ? `${t(`${m[1]} Node`)} ${m[2]}` : n === 'Try it: bench' ? 'Experimentar: bancada' : t(n); };
 
 export const SYSTEM_PT = {
   // toolbar
@@ -97,7 +97,7 @@ export const SYSTEM_PT = {
   // (the Emulate task's tree of a System, #5581: web/js/system-emulate-ui.js)
   'Open Bench': 'Abrir a Bancada', 'Add Bench': 'Criar Bancada', 'Emulate Node': 'Emular o Nó', 'Emulation Properties…': 'Propriedades da Emulação…', 'Emulation Properties': 'Propriedades da Emulação',
   'The nodes Emulate Bench runs:': 'Os nós que Emular a Bancada corre:',
-  'Emulate Bench': 'Emular a Bancada',
+  'Emulate Bench': 'Emular a Bancada', 'the project has no bench of devices': 'o projeto não tem uma bancada de dispositivos',
   'Terminals': 'Terminais', '☰ Terminals': '☰ Terminais', 'Show / hide the terminals panel': 'Mostrar / ocultar o painel dos terminais',
   'Collapse the terminals panel': 'Recolher o painel dos terminais', 'Expand the terminals panel': 'Expandir o painel dos terminais',
   // (a terminal joined to a real board over Web Serial, #5449: web/js/system-serial-ui.js)
@@ -201,7 +201,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Not made: it has errors: (.+)$/, 'Não gerado: tem erros: $1'], [/^Not updated: (.+)$/, 'Não atualizado: $1'],
   [/^(FPGA|Microcontroller|Serial terminal|Circuit) ([A-Za-z]\w*)$/, (m, k, id) => `${{ FPGA: 'FPGA', Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k]} ${id}`],
   [/^Link ([A-Za-z]\w*)$/, 'Ligação $1'], [/^Waves \((.+)\)$/, 'Ondas ($1)'],
-  [/^(Emulate Bench|Simulate Bench|(?:Emulate|Simulate) Node \S+): compiling…$/, (m, w) => `${/ Node /.test(w) ? w.replace(/^(Emulate|Simulate) Node /, (x, v) => `${v === 'Emulate' ? 'Emular' : 'Simular'} o Nó `) : t(w)}: a compilar…`],   // (its console line, #6256)
+  [/^(Emulate Bench|Simulate Bench|Try it: bench|(?:Emulate|Simulate) Node \S+): compiling…$/, (m, w) => `${/ Node /.test(w) ? w.replace(/^(Emulate|Simulate) Node /, (x, v) => `${v === 'Emulate' ? 'Emular' : 'Simular'} o Nó `) : runName(w)}: a compilar…`],   // (its console line, #6256)
   [/^Emulate \((.+)\)$/, 'Emular ($1)'], [/^Try it \((.+)\)$/, 'Experimentar ($1)'], [/^Simulate \((.+)\)$/, 'Simular ($1)'], [/^1\/(\d+) of real time$/, '1/$1 do tempo real'],
   [/^(\S+): (Behavioral \(RTL\)|Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)$/, (m, n, x) => `${n}: ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[x]}`],
   // (the System's run's time, its Simulation Properties', #5581)
@@ -242,8 +242,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(Emulate Bench|Emulate Node \S+): (\S+)'s flow made no (.+) model$/, '$1: o fluxo de $2 não fez nenhum modelo $3'],
   // (the emulation's load, #7199: core/emulation-load.js)
   [/^(\d+) (devices?): emulation at ([\d.]+)× real time$/, (m, n, d, r) => `${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}: emulação a ${r}× o tempo real`],
-  [/^Emulate Bench: the emulation runs at ([\d.]+)× real time \((\d+) (devices?)\), slowed down to keep up(: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster)?$/,
-    (m, r, n, d, more) => `Emular a Bancada: a emulação corre a ${r}× o tempo real (${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}), abrandada para acompanhar${more ? ': o Silinx no seu computador (o zip da sua versão, corrido com Node.js) corre-a mais depressa' : ''}`],
+  [/^(Emulate Bench|Try it: bench): the emulation runs at ([\d.]+)× real time \((\d+) (devices?)\), slowed down to keep up(: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster)?$/,
+    (m, w, r, n, d, more) => `${runName(w)}: a emulação corre a ${r}× o tempo real (${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}), abrandada para acompanhar${more ? ': o Silinx no seu computador (o zip da sua versão, corrido com Node.js) corre-a mais depressa' : ''}`],
   // (a node's Implement in the browser edition: web/js/system-implement-ui.js, #5446)
   [/^(.+): a System's node is implemented by the local server for now \(the browser edition implements an FPGA project\)$/,
     '$1: um nó de um Sistema é implementado pelo servidor local, por agora (a edição do browser implementa um projeto FPGA)'],
@@ -298,8 +298,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Registers of (\S+) at (.+)$/, 'Registos de $1 aos $2'],   // (a processor's registers when its run stops, #6558)
   // (a System run's own lines, its views' console, #6274: the run's name, then its line; the general one last, its line
   // translated by the patterns above, an engine's text as it is)
-  [/^(Emulate Bench|Simulate Bench|Emulate Node \S+|Simulate Node \S+): paused at (.+)\.$/, (m, n, at) => `${runName(n)}: em pausa a ${at}.`],
-  [/^(Emulate Bench|Simulate Bench|Emulate Node \S+|Simulate Node \S+): (.+) ready, (\d+) (wire|board)\(s\)\.$/,
+  [/^(Emulate Bench|Simulate Bench|Try it: bench|Emulate Node \S+|Simulate Node \S+): paused at (.+)\.$/, (m, n, at) => `${runName(n)}: em pausa a ${at}.`],
+  [/^(Emulate Bench|Simulate Bench|Try it: bench|Emulate Node \S+|Simulate Node \S+): (.+) ready, (\d+) (wire|board)\(s\)\.$/,
     (m, n, ids, k, w) => `${runName(n)}: ${ids} pronto(s), ${k} ${w === 'wire' ? 'fio(s)' : 'placa(s)'}.`],
-  [/^(Emulate Bench|Simulate Bench|Emulate Node \S+|Simulate Node \S+): ([\s\S]+)$/, (m, n, line) => `${runName(n)}: ${t(line)}`],
+  [/^(Emulate Bench|Simulate Bench|Try it: bench|Emulate Node \S+|Simulate Node \S+): ([\s\S]+)$/, (m, n, line) => `${runName(n)}: ${t(line)}`],
 ];

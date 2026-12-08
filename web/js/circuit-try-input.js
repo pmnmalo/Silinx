@@ -1,11 +1,12 @@
 // The circuit editor's inputs clicked while trying it (#7521, moved from web/js/circuit-editor.js's mountCircuitEditor as
 // it was): a switch flipped, a DIP lever, a button or a keypad's key held, a temperature sensor's and a sensing part's −
-// and +, an encoder's detents, an oscilloscope's knobs and screen. Its Try it: web/js/circuit-try.js.
+// and +, an encoder's detents, an oscilloscope's knobs and screen; a board's switches and buttons on the bench's run (#7785).
+// Its Try it: web/js/circuit-try.js.
 import { partDef, nudged } from '/core/circuit-parts.js';
 
 /** The input t ({ id, input, lever }: the part's under the pointer) of the pointer event e set in the simulation `sim` (M:
- *  the circuit; tryIt: its Try it's { setInput, runSim, turn, scopeInput }): a button's press, { kind: 'press', id, lever },
- *  the drag that releases it; else null. */
+ *  the circuit; tryIt: its Try it's { setInput, runSim, turn, scopeInput, boardInput }): a button's press, { kind: 'press', id,
+ *  lever } (a board's, 'bd-press', its res), the drag that releases it; else null. */
 export function tryInput(t, e, { M, sim, tryIt }) {
   const { setInput, runSim } = tryIt;
   // (a temperature sensor's − and +, #5342: a degree less or more, now)
@@ -17,6 +18,9 @@ export function tryInput(t, e, { M, sim, tryIt }) {
   else if (t.input === 'enc-cw' || t.input === 'enc-ccw') tryIt.turn(t.id, t.input === 'enc-cw' ? 1 : -1);
   // (an oscilloscope's knobs, a click on its screen: a cursor, #5383)
   else if (t.input.startsWith('scope-')) { const r = e.target.closest('[data-input=scope-screen]')?.getBoundingClientRect(); tryIt.scopeInput(t.id, t.input, r ? (e.clientX - r.left) / r.width : 0); }
+  // (a board's switch or button, on the bench's run, #7785: its resource and index)
+  else if (t.input === 'bd-sw') tryIt.boardInput(t.id, t.res, t.lever, !sim.boards?.()[t.id]?.ins?.[`${t.res}${t.lever}`]);
+  else if (t.input === 'bd-btn') { tryIt.boardInput(t.id, t.res, t.lever, true); return { kind: 'bd-press', id: t.id, res: t.res, lever: t.lever }; }
   else if (t.input === 'switch') setInput(t.id, !sim.inputs()[t.id]);
   else if (t.input === 'dip') setInput(t.id, !sim.inputs()[t.id][t.lever], t.lever);
   else { setInput(t.id, true, t.lever); return { kind: 'press', id: t.id, lever: t.lever }; }   // (a button, a keypad's key, #5364)

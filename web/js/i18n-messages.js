@@ -74,8 +74,8 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Try it: (\S+) on its board$/, 'Experimentar: $1 na sua placa'],
   [/^Try it: (\S+) on its board, its (.+) model$/, (m, d, x) => `Experimentar: ${d} na sua placa, o seu modelo ${tr(x)}`],
   [/^Try it: (\S+): a (\S+) has no Try it of its own \(its circuit's\)$/, 'Experimentar: $1: um $2 não tem Experimentar próprio (é o do seu circuito)'],
-  [/^Try it: ([A-Za-z]\w*(?:, [A-Za-z]\w*)*): ([\s\S]+)$/, (m, ids, e) => `Experimentar: ${ids}: ${tr(e)}`],   // (its devices' messages)
-  [/^(Save PNG|Try it): ([\s\S]*)$/, (m, w, e) => `${tr(w)}: ${tr(e)}`],
+  [/^Try it: (?!bench: )([A-Za-z]\w*(?:, [A-Za-z]\w*)*): ([\s\S]+)$/, (m, ids, e) => `Experimentar: ${ids}: ${tr(e)}`],   // (its devices' messages; the bench's run's, i18n-system.js)
+  [/^(Save PNG|Try it): (?!bench: )([\s\S]*)$/, (m, w, e) => `${tr(w)}: ${tr(e)}`],
   [/^Cannot save the stimuli: ([\s\S]*)$/, (m, e) => `Não foi possível guardar os estímulos: ${tr(e)}`],
   // (iMPACT's and Program's jobs, web/js/impact.js, program-open.js)
   [/^(Programming|Verifying|Erasing|Backing up) (.+?) failed: ([\s\S]*)$/, (m, w, x, e) => `${{ Programming: 'A programação', Verifying: 'A verificação', Erasing: 'O apagamento', 'Backing up': 'A cópia de segurança' }[w]} ${of(x)} falhou: ${failure(e)}`],

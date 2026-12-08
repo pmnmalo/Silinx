@@ -164,7 +164,7 @@ export function mountCircuitEditor(container, opts = {}) {
     applyView();
     const cv = comp && !sim ? comp.mod.drawComponents(comp.mod.componentsOf(M, { path: opts.bench?.()?.path, labels: Object.fromEntries((cables?.cables() ?? []).map((c) => [c.cable, c.label])) }), { sel }) : null;
     if (cv) { comp.box = cv.box; world.replaceChildren(cv.g); }
-    else world.replaceChildren(drawCircuit({ ...M, wireStyle: wireStyle() }, { sel, many: pick.many() ? new Set(pick.ids()) : null, draft, ghost, inside: inside(), hops: hops(), handles: !readOnly && !sim, levels: sim ? (id, n) => sim.pin(id, n) : null, leds: sim?.leds(), lcds: sim?.lcds(), oleds: sim?.oleds(), sensors: sim?.sensors(), servos: sim?.servos(), buzzers: sim?.buzzers(), shields: sim?.shields?.(), cables: cables?.cables(), steppers: sim?.steppers(), sds: sim?.sds(), sonars: sim?.sonars(), pirs: sim?.pirs(), dhts: sim?.dhts(), serials: sim?.serials(), analog: sim ? { volts: sim.meters(), mA: sim.lampMeans(), sensed: (id, prop) => sim.sensed(id, prop), pmods: sim.pmods() } : null, scopes: tryIt.scopes(), inputs: sim?.inputs(), encoders: tryIt.detents() }));
+    else world.replaceChildren(drawCircuit({ ...M, wireStyle: wireStyle() }, { sel, many: pick.many() ? new Set(pick.ids()) : null, draft, ghost, inside: inside(), hops: hops(), handles: !readOnly && !sim, levels: sim ? (id, n) => sim.pin(id, n) : null, leds: sim?.leds(), lcds: sim?.lcds(), oleds: sim?.oleds(), sensors: sim?.sensors(), servos: sim?.servos(), buzzers: sim?.buzzers(), shields: sim?.shields?.(), cables: cables?.cables(), steppers: sim?.steppers(), sds: sim?.sds(), sonars: sim?.sonars(), pirs: sim?.pirs(), dhts: sim?.dhts(), serials: sim?.serials(), analog: sim ? { volts: sim.meters(), mA: sim.lampMeans(), sensed: (id, prop) => sim.sensed(id, prop), pmods: sim.pmods() } : null, scopes: tryIt.scopes(), inputs: sim?.inputs(), encoders: tryIt.detents(), boards: sim?.boards?.() }));
     sync();   // (the Wires' ✓: an undo, a model set)
     for (const b of [delBtn]) b.disabled = !sel || !!sim;
     rotBtn.disabled = !turnable() || !!sim;
@@ -175,7 +175,7 @@ export function mountCircuitEditor(container, opts = {}) {
     side.classList.toggle('try-it-body', !!sim);   // (tried out: its Properties the Try it's body, a lighter green, #3924)
     showCables(); compBtn.classList.toggle('active', !!cv);
     tools.wire.disabled = simBtn.disabled = !!cv; if (cv) rotBtn.disabled = true;   // (the parts' tools: the parts view's)
-    info.set(cv ? cv.counts : [circuitCounts(M), sim ? { text: `t = ${sim.time} ns`, cls: 'circ-time', noI18n: true } : null].filter(Boolean));
+    info.set(cv ? cv.counts : [circuitCounts(M), sim ? { text: `t = ${sim.time} ns`, cls: 'circ-time', noI18n: true } : null, sim?.load?.() ? { text: sim.load(), cls: 'circ-load' } : null].filter(Boolean));
     renderSide();
     if (!readOnly) parts.renderParts();
   }
@@ -191,7 +191,7 @@ export function mountCircuitEditor(container, opts = {}) {
 
   // ---------------------------------------------------------------- mouse and keys
   // (what is under the pointer: a part or a wire, and a switch's, a button's or a DIP lever's input there)
-  const hit = (e) => { const g = e.target.closest?.('[data-kind]'), i = e.target.closest?.('[data-input]'); return g ? { kind: g.dataset.kind, id: g.dataset.id, input: i?.dataset.input, lever: Number(i?.dataset.lever ?? 0) } : null; };
+  const hit = (e) => { const g = e.target.closest?.('[data-kind]'), i = e.target.closest?.('[data-input]'); return g ? { kind: g.dataset.kind, id: g.dataset.id, input: i?.dataset.input, lever: Number(i?.dataset.lever ?? 0), res: i?.dataset.res } : null; };
   // (the schematic's gestures, #4291: the wheel's and the pinch's smooth zoom, the trackpad's pan, Space or the middle button)
   viewGestures(svg, {
     cancel: () => { const d = drag; drag = null; pick.cancel(); if (d?.kind === 'move' || d?.kind === 'wire' || d?.kind === 'group') { M = normalizeCircuit(JSON.parse(hist[hi])); render(); } },
@@ -262,6 +262,7 @@ export function mountCircuitEditor(container, opts = {}) {
     const d = drag;
     drag = null;
     if (d?.kind === 'press' && tryIt.sim()) setInput(d.id, false, d.lever);
+    if (d?.kind === 'bd-press') tryIt.boardInput(d.id, d.res, d.lever, false);   // (a board's button let go, on the bench's run, #7785)
     if (d?.kind === 'band') { pick.bandEnd(); render(); }
     if (d?.kind === 'group' && !d.moved) pick.set(d.item);
     if (d?.kind === 'move' || d?.kind === 'wire' || d?.kind === 'group') { if (d.moved) commit(); else { M = d.base; render(); } }
