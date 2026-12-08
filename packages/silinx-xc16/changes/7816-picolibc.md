@@ -17,10 +17,14 @@ In detail:
 - **XC16's smart IO off:** the driver and the library compile with `-msmart-io=0`, else XC16's cc1 renames `printf`
   and its kin (`__sprintf_cdeEfF…`), their definitions too. Every earlier oracle program's `.hex` is unchanged.
 - **Its oracle:** `build/oracle-libc/libc/libc.c` (formats, strings, conversions, sorting, the heap, ctype, maths,
-  jumps: 41 cases written as text) built by XC16 v2.10 with its own headers and libraries (`build/oracle.sh`) and by
-  the package with picolibc, each run in the PIC24 emulator: the same text at every level (`build/oracle-libc.json`)
-  but `%g` of `0.0001f`, `0.0001` (C's) where XC16 prints `1e-04`.
-- **Tests:** silinx-xc16-libc (the oracle's text at every level and its notices; UART1's output, and none while it is
+  jumps: 42 cases written as text) built by XC16 v2.10 with its own headers and libraries (`build/oracle.sh`) and by
+  the package with picolibc, each run in the PIC24 emulator: the same text at every level (`build/oracle-libc.json`).
+- **`%g` as XC16 prints it (Pedro's choice):** its style (`f` or `e`) chosen by the value's exponent before rounding,
+  XC16's, not after, C's: `0.0001f` (9.9999997e-05) prints `1e-04` (C's `0.0001`), `999999.5f` `1000000` (C's
+  `1e+06`), `%.4g` of `9999.6f` `10000` (C's `1e+04`). A change to picolibc's `vfprintf_float.c` made by
+  `build/picolibc.mjs` (`PATCHES`, its text checked), with the exact table of the powers of ten whose nearest float is
+  below them (BigInt); `float` and `double`, not `long double`'s `%Lg`.
+- **Tests:** silinx-xc16-libc (the oracle's text at every level, no difference, and its notices; UART1's output, and none while it is
   off; `setjmp` and `longjmp` at every level; picolibc's own tests, from its source: strncpy, ffs, setjmp, malloc, put,
   strchr, memchr-simple, strtod, efcvt, atexit, ungetc, fdevopen), silinx-xc16-flags (the include path, `-msmart-io=0`,
   the link's group), silinx-xc16-workflow (the picolibc pin, `SILINX_PICOLIBC_SRC` for the tests),

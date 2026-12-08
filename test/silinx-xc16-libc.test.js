@@ -1,9 +1,9 @@
 // @silinx/xc16's C library (#7816, packages/silinx-xc16): picolibc 1.8.12 built by the package's own cc1 (build/picolibc.mjs,
 // libc.a and libm.a), its headers in the sysroot. XC16's oracle (build/oracle-libc/, built by XC16 v2.10 with its own
-// headers and libraries: build/oracle-libc.json): the libc program's text the same as XC16's at every level but the one
-// case recorded (%g of 1e-4: XC16's "1e-04", picolibc's "0.0001", C's). stdout, stderr and stdin on UART1, in the PIC24
-// emulator; setjmp and longjmp; picolibc's own tests, from its source (the workflow's, $SILINX_PICOLIBC_SRC). The builds on
-// the built package only (dist/: skipped, said why, elsewhere).
+// headers and libraries: build/oracle-libc.json): the libc program's text the same as XC16's at every level, %g's style
+// XC16's (Pedro's choice). stdout, stderr and stdin on UART1, in the PIC24 emulator; setjmp and longjmp; picolibc's own
+// tests, from its source (the workflow's, $SILINX_PICOLIBC_SRC). The builds on the built package only (dist/: skipped,
+// said why, elsewhere).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -35,17 +35,16 @@ function run(hex, max = 2000, input = '') {
   return { node, done: (node.mcu.get(LATA) & 0xff) === 0xa5, sent: String.fromCharCode(...sent) };
 }
 
-test('#7816 the libc program: XC16\'s text at every level, but %g of 1e-4 (picolibc\'s, C\'s)', { skip: BUILT }, async () => {
+test('#7816 the libc program: XC16\'s text at every level, %g\'s too (its style by the exponent before rounding)', { skip: BUILT }, async () => {
   const oracle = JSON.parse(fs.readFileSync(path.join(PKG, 'build/oracle-libc.json'), 'utf8')).libc;
   const files = { 'libc.c': fs.readFileSync(path.join(PKG, 'build/oracle-libc/libc/libc.c'), 'utf8') };
   const x = await xc16();
   for (const O of LEVELS) {
     // XC16's own build: its notice at -Os and -O3 (the free licence), no warning
     assert.equal(oracle[O].log, ['-Os', '-O3'].includes(O) ? NOTICE : '', O);
-    // the one known difference, recorded in oracle-libc.json alone (the project's choice: C's %g, #7816): the same at every
-    // level, its case only
-    assert.deepEqual(oracle[O].differences, oracle['-O0'].differences, O);
-    assert.deepEqual(Object.keys(oracle[O].differences), ['12'], O);
+    // no difference: %g as XC16 prints it (0.0001f 1e-04, 999999.5f 1000000, %.4g of 9999.6f 10000), C's elsewhere
+    assert.deepEqual(oracle[O].differences, {}, O);
+    assert.deepEqual(oracle[O].text.split('|').slice(12, 14), ['100000 1e+06 1e-04 1e-05', '1000000 1e+07 1e-04 100 10000 -1e-04 9.9999e-05'], O);
     const r = await x.build({ files, optimize: O });
     assert.ok(r.ok, r.log);
     // the package's: the same notice (XC16's own cc1), then the program's size
@@ -54,7 +53,7 @@ test('#7816 the libc program: XC16\'s text at every level, but %g of 1e-4 (picol
     assert.match(size, /^Program: \d+ instruction words of 24FJ1024GB610's 352128 \(\d+%\), static data \d+ bytes of its 32768 of RAM \(\d+%\)\n$/, O);
     const mine = text(r.hex, Pic24Node);
     assert.deepEqual(compare(oracle[O].text, mine), oracle[O].differences, O);
-    assert.equal(mine.split('|').length, 41, O);
+    assert.equal(mine.split('|').length, 42, O);
   }
 });
 

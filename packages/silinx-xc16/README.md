@@ -23,7 +23,8 @@ tool and no Microchip library.
   Silinx's port in `build/picolibc/`): `stdout`, `stderr` and `stdin` on UART1 (nothing sent while UART1 is off),
   `malloc` on the linker's heap (`--heap=<bytes>`), `double` 32 bits as XC16's. XC16's smart IO is off
   (`-msmart-io=0`): the program calls `printf` itself. A program using it gives the same results as with XC16's own
-  libraries (`build/oracle-libc.json`), but `%g` of `0.0001`: C's `0.0001` where XC16 prints `1e-04`.
+  libraries (`build/oracle-libc.json`), `%g` too: its style (`f` or `e`) chosen by the exponent before rounding, as
+  XC16 does (`0.0001f`, 9.9999997e-05, prints `1e-04`, where C says `0.0001`).
 - A program built here is the `.hex` Microchip's `xc16-gcc -mcpu=24FJ1024GB610 -O<level>` builds on the same runtime,
   byte for byte, at each of the free edition's levels: the package's tests check it against the `.hex` files XC16 built
   (`build/oracle.json`). A program using the bit-field structs is the same `.hex` XC16 builds on its own header
