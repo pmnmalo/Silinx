@@ -31,6 +31,11 @@ const seedXc16 = (page) => page.eval(async (url, b64) => {
 
 const STUB = path.join(ROOT, 'test/fixtures/xc16-stub/v2.10/bin');
 const LCD_HEX = fs.readFileSync(path.join(ROOT, 'test/fixtures/xc16-stub/lcd_uart.hex'), 'utf8');
+// (the example's program in assembly, as these tests knew it: its C, #7898, taken out)
+const toAssembly = (dir) => {
+  for (const f of ['lcd_uart.c', 'explorer.c', 'explorer.h']) fs.rmSync(path.join(dir, 'pic', f));
+  fs.copyFileSync(path.join(ROOT, 'test/fixtures/pic24-asm/lcd_uart.asm'), path.join(dir, 'pic/lcd_uart.asm'));
+};
 let env;
 before(async () => {
   env = await setupUi();
@@ -46,6 +51,7 @@ uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s fir
   if (process.platform === 'win32') return;   // (the stand-in for XC16 is a script run by its #! line)
   await makeProject(env, { name: 'PicFw', template: 'uart-fpga-pic24' });
   const dir = path.join(env.server.workspace, 'PicFw');
+  toAssembly(dir);
   fs.writeFileSync(path.join(dir, 'pic/main.c'), '#include <xc.h>\n\nint main(void) {\n  for (;;);\n}\n');
   fs.mkdirSync(path.join(dir, 'pic/build'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'pic/build/lcd_uart.hex'), ':00000001FF\n');
@@ -121,6 +127,7 @@ uiTest('#7813 a PIC24 node\'s Build on the local server by Silinx\'s XC16 (the d
   try {
     await makeProject(env, { name: 'PicOpen', template: 'uart-fpga-pic24' });
     const dir = path.join(env.server.workspace, 'PicOpen');
+    toAssembly(dir);
     fs.writeFileSync(path.join(dir, 'pic/main.c'), '#include <xc.h>\n#pragma config JTAGEN = OFF\n\nint main(void) {\n  int unused;\n  TRISA = 0;\n  LATA = 0x3c;\n  for (;;);\n}\n');
     await page.openProject('PicOpen');
     await page.leftTab('design');
@@ -147,6 +154,7 @@ uiTest('#5552 a drawing in a PIC24 node: its C on the PIC24\'s registers made on
   if (process.platform === 'win32') return;   // (the stand-in for XC16 is a script run by its #! line)
   await makeProject(env, { name: 'PicDraw', template: 'uart-fpga-pic24', files: { 'pic/lock.fsm.json': JSON.stringify(LOCK, null, 2), 'pic/main.c': pic24Main('pic', [{ module: 'lock', file: 'pic/lock.fsm.json' }]) } });   // (its main.c the user's, #7197)
   const dir = path.join(env.server.workspace, 'PicDraw');
+  toAssembly(dir);
   await page.openProject('PicDraw');
   await page.leftTab('design');
   await page.waitConsole(/^pic\/lock\.c generated from pic\/lock\.fsm\.json$/m);

@@ -37,7 +37,8 @@ no menu to change it.
   buttons and display, named with the board's suffix, so that the hardware and the software solutions of a problem
   compare. The Explorer 16/32 (PIC24) has **blinky-pic24** (the knight rider, its steps on the LCD), **traffic-pic24**
   (the pedestrian crossing), **stopwatch-pic24** (with its laps), **clock-pic24** and **lock-pic24** (the code set with
-  the potentiometer R6), in assembly, each with its `.hex`; the buttons S3..S6 stand for the FPGA boards' buttons and
+  the potentiometer R6), in C (each its program and the board's helpers, `explorer.c` and `explorer.h`: the LCD, the
+  buttons, the 1 ms tick), built by Silinx's XC16 when it first runs; the buttons S3..S6 stand for the FPGA boards' buttons and
   switches, each program's first lines say which. The Raspberry Pi Pico has **blinky-pico**, **traffic-pico**,
   **stopwatch-pico**, **clock-pico**, **lock-pico** and **uart-pico** (its console the terminal), in MicroPython, on a
   shield with the FPGA boards' parts: LEDs LD0..LD7, buttons BTN0..BTN3, switches SW0..SW3 and a 16x2 LCD for their

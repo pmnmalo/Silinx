@@ -70,21 +70,21 @@ uiTest('#5874 New Project: Start from\'s examples by Board Type: the FPGA\'s; th
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5874 New Project from clock-pic24: its summary, the project on the Explorer 16/32, its assembly opened, the console\'s line', E, async (page) => {
-  const r = await make(page, { name: 'ClockEx', example: 'clock-pic24', tab: 'clock.asm' });
+uiTest('#5874 New Project from clock-pic24: its summary, the project on the Explorer 16/32, its C opened, the console\'s line', E, async (page) => {
+  const r = await make(page, { name: 'ClockEx', example: 'clock-pic24', tab: 'clock.c' });
   assert.deepEqual(r.labels, ['Evaluation Development Board:']);
   assert.equal(r.summary, 'Project Navigator will create a new project with the following specifications.\n\n'
     + 'Project:\n  Project Name: ClockEx\n  Template:     clock-pic24\n  Start with:   Single device\n\nBoard:\n  Board:        Explorer 16/32\n  Processor:    PIC24FJ1024GB610');
   assert.deepEqual([r.project.board, r.project.profile], ['explorer-1632', 'embedded']);
   // (its source before the firmware made from it, #6314)
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'ClockEx,pic,clock.asm,clock.hex', [], { what: 'its rows' });   // (its board on its bench, #6477, holding it alone: no row of its own, #6569)
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'ClockEx,pic,clock.c,explorer.c,explorer.h,clock.hex', [], { what: 'its rows' });   // (its board on its bench, #6477, holding it alone: no row of its own, #6569)
   assert.ok((await page.consoleText()).includes('Single device project \'ClockEx\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.'));
   assert.deepEqual(await warnings(page), []);
 });
 
 uiTest('#5874 New Project from each of the Explorer 16/32\'s other examples: blinky, traffic, stopwatch, lock', E, async (page) => {
   for (const d of ['blinky', 'traffic', 'stopwatch', 'lock']) {
-    const r = await make(page, { name: `${d}Ex`, example: `${d}-pic24`, tab: `${d}.asm` });
+    const r = await make(page, { name: `${d}Ex`, example: `${d}-pic24`, tab: `${d}.c` });
     assert.equal(r.project.board, 'explorer-1632', d);
     assert.ok((await page.consoleText()).includes(`Single device project '${d}Ex' made from the example ${d}-pic24 for the Explorer 16/32: its firmware pic/build/${d}.hex.`), d);
   }
@@ -97,7 +97,7 @@ uiTest('#5874 in Portuguese: Start from\'s examples, the summary\'s template, th
     await toName(page, 'pic24', L.pt);
     assert.deepEqual(await startFrom(page, 'text'), ['Projeto vazio', ...PROCESSOR_EXAMPLES.pic24.map(n => `Exemplo: ${n}`)]);
     await cancel(page, L.pt);
-    const r = await make(page, { name: 'LockPt', example: 'lock-pic24', tab: 'lock.asm', l: L.pt });
+    const r = await make(page, { name: 'LockPt', example: 'lock-pic24', tab: 'lock.c', l: L.pt });
     assert.ok(r.summary.includes('lock-pic24'), r.summary);
     await page.waitFor(() => /Projeto de dispositivo único 'LockPt' criado a partir do exemplo lock-pic24 para a Explorer 16\/32: o seu firmware pic\/build\/lock\.hex\./.test(window.__console()), [], { what: 'its line' });
   } finally {

@@ -81,6 +81,9 @@ test('#6465 check_syntax of an AVR\'s and a PIC24\'s assembly program: their ass
     'WARNING:SilinxAsm - "uno/bad.asm" Line 3: .db with an odd number of bytes (3): a 0 byte is added to fill its last word',
     'Process "Check Syntax" of uno/bad.asm failed (1 error(s), 1 warning(s))']);
   await ok('new_project_from_example', { name: 'picasm', example: 'blinky-pic24' });
+  // (an assembly program: the blinky example's, as it was until #7898 made it C)
+  await ok('write_file', { project: 'picasm', path: 'pic/blinky.asm', text: fs.readFileSync(new URL('fixtures/pic24-asm/blinky.asm', import.meta.url), 'utf8') });
+  for (const f of ['blinky.c', 'explorer.c', 'explorer.h']) await ok('delete_file', { project: 'picasm', path: `pic/${f}` });
   const p = await ok('check_syntax', { project: 'picasm', file: 'pic/blinky.asm' });
   assert.deepEqual([p.data.checker, p.data.ok, p.data.errors, p.data.warnings], ['PIC24 assembly', true, [], []]);
   await ok('write_file', { project: 'picasm', path: 'pic/bad.s', text: '__reset:\n    frob W1\n' });

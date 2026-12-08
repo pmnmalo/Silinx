@@ -66,12 +66,12 @@ uiTest('#7863 a schematic dragged onto a PIC24 refused, a .vhd renamed into it r
   assert.ok(has('fpga/blk.sch.json') && !has('pic/blk.sch.json'));
   // renamed to a .vhd in the Files view: refused, its file as it was
   await page.leftTab('files');
-  await rename(page, 'pic/lcd_uart.asm', 'pic/lcd_uart.vhd');
+  await rename(page, 'pic/lcd_uart.c', 'pic/lcd_uart.vhd');
   await page.waitConsole(new RegExp(`^ERROR: Rename: pic/lcd_uart\\.vhd: a \\.vhd file is not a source of a PIC24: ${esc(TAKES)}$`, 'm'));
-  assert.ok(has('pic/lcd_uart.asm') && !has('pic/lcd_uart.vhd'));
+  assert.ok(has('pic/lcd_uart.c') && !has('pic/lcd_uart.vhd'));
   try {
     await lang(page, 'pt');
-    await rename(page, 'pic/lcd_uart.asm', 'pic/lcd_uart.v', ['Mudar o Nome', 'Mudar o Nome']);
+    await rename(page, 'pic/lcd_uart.c', 'pic/lcd_uart.v', ['Mudar o Nome', 'Mudar o Nome']);
     await page.waitConsole(new RegExp(`^ERROR: Mudar o Nome: pic/lcd_uart\\.v: um ficheiro \\.v não é uma fonte de um PIC24: ${esc(RECEBE)}$`, 'm'));
     await page.leftTab('design');
     await page.waitForSelector('#hier .row[data-module="blk"]');
@@ -80,7 +80,7 @@ uiTest('#7863 a schematic dragged onto a PIC24 refused, a .vhd renamed into it r
   } finally {
     await lang(page, 'en');
   }
-  assert.ok(has('fpga/blk.sch.json') && has('pic/lcd_uart.asm'));
+  assert.ok(has('fpga/blk.sch.json') && has('pic/lcd_uart.c'));
   // nothing else said: the refusals and the warning alone
   const said = (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)\b/.test(l));
   assert.equal(said.length, 4, said.join('\n'));

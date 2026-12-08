@@ -1,5 +1,5 @@
 // UI (#7885, found after #7863): a module refused where it is moved stays in front in its editor. The schematic in the
-// FPGA's folder opened first, three more tabs after it (uart.vhd, debounce.vhd, the PIC24's lcd_uart.asm), the schematic
+// FPGA's folder opened first, three more tabs after it (uart.vhd, debounce.vhd, the PIC24's lcd_uart.c), the schematic
 // brought to the front by its tab; dragged with the mouse onto the PIC24's row (core/source-guard.js refuses it), then
 // its row's Move to ▸ pic: each time the console's exact line, the schematic still in front, the tabs where they were.
 // Before, closing it to move it brought the last tab forward, and that tab was taken for the one in front
@@ -54,7 +54,7 @@ uiTest('#7885 regression: the FPGA\'s schematic in front, its tab the first, ref
   await page.openProject(NAME);
   await page.leftTab('design');
   // the schematic opened first, then the others (the last one in front), then the schematic's tab clicked
-  for (const [label, path] of [['schematic', SCH], ['uart', 'fpga/uart.vhd'], ['button : debounce', 'fpga/debounce.vhd'], ['lcd_uart.asm', 'pic/lcd_uart.asm']]) {
+  for (const [label, path] of [['schematic', SCH], ['uart', 'fpga/uart.vhd'], ['button : debounce', 'fpga/debounce.vhd'], ['lcd_uart.c', 'pic/lcd_uart.c']]) {
     await page.treeRow('#hier', label, { dbl: true, exact: true });
     await page.waitFor((p) => window.Silinx.active?.path === p, [path], { what: `${path} open` });
   }

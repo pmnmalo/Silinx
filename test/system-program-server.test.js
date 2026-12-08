@@ -17,6 +17,7 @@ import { fpgaSources } from '../core/system-plan.js';
 import { readSystem } from '../core/system-doc.js';
 import { avrAssemble } from '../core/avr-asm.js';
 import { assembleProgram } from '../packages/silinx-pic24/src/asm.js';
+import { asAssembly } from './xc16-example-build.mjs';
 const pic24Assemble = text => assembleProgram(text).hex;
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
@@ -186,7 +187,8 @@ test('#6236 programPlan refuses an untrusted project (the plan the browser\'s We
 
 test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark) by check_system; the PIC24\'s Program Node refused, its tip\'s text', { skip: POSIX_ONLY }, async () => {
   await P.createProject({ name: 'pic', template: 'uart-fpga-pic24' });
-  // (its PIC24's .hex given: no .asm to assemble, #5932, the programming this test is about; its .asm's, #7787)
+  // (its PIC24's .hex given: no program to build, #5932, the programming this test is about; the assembly's, #7787, #7898)
+  await asAssembly(P, 'pic', 'uart-fpga-pic24', 'lcd_uart');
   await P.writeFile('pic', 'pic/build/lcd_uart.hex', pic24Assemble(await P.readFile('pic', 'pic/lcd_uart.asm')));
   await P.deleteFile('pic', 'pic/lcd_uart.asm');
   const sys = await TOOLS.find(t => t.name === 'check_drawing').run({ project: 'pic', file: 'bench.circ.json' });

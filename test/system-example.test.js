@@ -19,6 +19,7 @@ import { newSystemFile, readSystem } from '../core/system-doc.js';
 import { benchLinks } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { exampleSystemText } from './example-system.mjs';
+import { exampleBuild } from './xc16-example-build.mjs';
 
 const EX = path.join(ROOT, 'examples/uart-avr');
 // a System example's links: its document's and its bench's cables (#6328: its links cables of its bench); `dir` a project's
@@ -189,15 +190,12 @@ test('#5288 regs-avr: its map\'s slave generated from it, its firmware regs.asm 
   assert.ok(e.data.boards.fpga.leds[0] > 0 && e.data.boards.fpga.leds[0] < 0.05, `LD0: ${e.data.boards.fpga.leds[0]}`);
 });
 
-test('#5484 uart-fpga-pic24: its firmware lcd_uart.asm assembled, its FPGA module uart-avr\'s; made with the MCP server, checked (no warning: 3.3 V on both sides), simulated (the PIC24\'s hello echoed) and emulated (its LCD the echo, BTN0\'s message, its LEDs the last byte)', async () => {
+test('#5484 uart-fpga-pic24: its firmware lcd_uart.c built by Silinx\'s XC16 (#7898), its FPGA module uart-avr\'s; made with the MCP server, checked (no warning: 3.3 V on both sides), simulated (the PIC24\'s hello echoed) and emulated (its LCD the echo, BTN0\'s message, its LEDs the last byte)', async () => {
   const UP = path.join(ROOT, 'examples/uart-fpga-pic24');
-  const { assembleProgram } = await import('../packages/silinx-pic24/src/index.js');
-  // (its .hex Silinx's PIC24 assembler's build of its xc16-as source, #5931, with no error or warning)
-  const built = assembleProgram(fs.readFileSync(path.join(UP, 'pic/lcd_uart.asm'), 'utf8'), { file: 'lcd_uart.asm' });
-  assert.deepEqual([built.errors, built.warnings, built.linked], [[], [], true]);
-  // (no .hex shipped, #7787: the one built, as the one it shipped, its SHA-256)
+  // (its C, #7898, built by Silinx's XC16 with no error or warning; no .hex shipped, #7787)
+  const built = await exampleBuild(path.join(UP, 'pic'));
+  assert.deepEqual([built.code, built.log], [0, '']);
   assert.ok(!fs.existsSync(path.join(UP, 'pic/build/lcd_uart.hex')));
-  assert.equal(crypto.createHash('sha256').update(built.hex).digest('hex'), 'f8ea220a3620c42958cfb2580f63f3d577b6fb2fd8feb6919f4e31ac72791811');
   for (const f of fs.readdirSync(path.join(EX, 'fpga'))) assert.equal(fs.readFileSync(path.join(UP, 'fpga', f), 'utf8'), fs.readFileSync(path.join(EX, 'fpga', f), 'utf8'), f);
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-8), 'uart-fpga-pic24: a System example (FPGA and microcontroller nodes in a System), 5 file(s)');
@@ -410,6 +408,6 @@ test('#5894 the System examples renamed uart-fpga-<board>: their old names still
   // (the server's store, its example's files)
   await P.createProject({ name: 'old_pic', template: 'uart-pic24' });
   assert.ok(fs.existsSync(path.join(P.projectDir('old_pic'), 'bench.circ.json')));
-  assert.ok(P.exampleFiles('uart-pic24').files['pic/lcd_uart.asm'].includes('uart-fpga-pic24 example'));
+  assert.ok(P.exampleFiles('uart-pic24').files['pic/lcd_uart.c'].includes('uart-fpga-pic24 example'));
   await assert.rejects(P.createProject({ name: 'nope', template: 'uart-nothere' }), { message: 'unknown template \'uart-nothere\'' });
 });

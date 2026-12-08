@@ -315,9 +315,9 @@ test('#6025 a name the .inc gives a register and its bit field (DSRPAG…): the 
   // (a program's own .equ, or its symbols, of the name: theirs, nothing said)
   const own = assemble(['.equ TBLPAG, 0x54', 'mov w0, TBLPAG']), given = assemble(['mov w0, DISICNT'], { symbols: { DISICNT: 0x52 } });
   assert.deepEqual([[...own.words], own.warnings, [...given.words], given.warnings], [[0x8802a0], [], [0x880290], []]);
-  // (the uart-fpga-pic24 example names the registers _DSRPAG and _DSWPAG: no warning, its words the register's)
+  // (the uart-fpga-pic24 example's assembly, until #7898, names the registers _DSRPAG and _DSWPAG: no warning, its words the register's)
   const fs = await import('node:fs');
-  const ex = assembleProgram(fs.readFileSync(new URL('../examples/uart-fpga-pic24/pic/lcd_uart.asm', import.meta.url), 'utf8'), { file: 'lcd_uart.asm' });
+  const ex = assembleProgram(fs.readFileSync(new URL('fixtures/pic24-asm/lcd_uart.asm', import.meta.url), 'utf8'), { file: 'lcd_uart.asm' });
   assert.deepEqual([ex.errors, ex.warnings], [[], []]);
   assert.ok([...ex.words].includes(0x880190) && [...ex.words].includes(0x8801a0) && ![...ex.words].includes(0x880000));
 });

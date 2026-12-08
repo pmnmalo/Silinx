@@ -3,17 +3,17 @@
 // listed by its Board Type; made with the MCP server (new_project_from_example), checked (check_system: no warning) and
 // run as the Board Emulator runs it (simulate with controls: its buttons pressed, R6 turned), its behaviour and its
 // warnings asserted; a run longer than simulate's 10 s on the PIC24 node and its Explorer 16/32 themselves. The
-// Explorer 16/32's: blinky, traffic, stopwatch, clock and lock in PIC24 assembly, xc16-as's syntax (#5931), each .hex
-// Silinx's PIC24 assembler's build of its .asm (XC16's: test/examples-compilers.test.js). The
-// refusals, each said.
+// Explorer 16/32's: blinky, traffic, stopwatch, clock and lock in C (#7898; in PIC24 assembly before, kept as the
+// assembler's test programs, test/fixtures/pic24-asm/), each .hex Silinx's XC16's build of its C (tes./xc16-example-build.mjs),
+// with no warning. The refusals, each said.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
-import { Pic24Node, Explorer1632, assembleProgram } from '../packages/silinx-pic24/src/index.js';
+import { Pic24Node, Explorer1632 } from '../packages/silinx-pic24/src/index.js';
+import { exampleBuild } from './xc16-example-build.mjs';
 import { PROCESSOR_EXAMPLES, PROCESSOR_ORDER, exampleBoardType, exampleModes, orderExamples } from '../core/examples.js';
 import { createRefusal } from '../core/project-kind.js';
 import { modeOf } from '../core/project-mode.js';
@@ -38,15 +38,6 @@ const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l)
 const EX = name => path.join(ROOT, 'examples', name);
 const sysOf = () => 'bench.circ.json';   // (the examples bench-only, #6477: the System their bench's, at their copy's root, #7426)
 const EX_BENCH = 'bench/bench.circ.json';   // (the example's own, format 3's)
-// (its program, the source of its firmware pic/build/<name>.hex: no .hex shipped, #7787, built as a run builds it)
-const sourceOf = name => firmwareOf(name).replace('/build/', '/').replace(/\.hex$/, '.asm');
-// (the SHA-256 of each example's .hex built from its .asm: XC16's words since #7895, its layout from 0x104)
-const SHIPPED = {
-  'blinky-pic24': '4c5f62796024ce8feefcc799ee1a660d883da5d1aac64213f6b4eaf99aa6465a',
-  'traffic-pic24': '78ef2c89a3ac3fc4d814c98dfca9de1601d9ec9d4b1efa1ecd1938571ea99314',
-  'stopwatch-pic24': '0ab020cfc4af226d87a45227212fbbbf95b7e7293752a1942076d698b5072fa2',
-  'clock-pic24': '36debe62c3ac16b83caa37d319791effa4a96478b71cd240fa449fac11accefe',
-  'lock-pic24': '403d928bbffbe7ea3d2e7cd0c9d3cde7dcdc5b9e403bfd043ab4b1d4c3607feb',};
 const firmwareOf = name => readSystem(fs.readFileSync(path.join(EX(name), EX_BENCH), 'utf8'), { path: sysOf(name) }).system.nodes[0].firmware;
 // a project made from the example, its System's file
 async function made(example) {
@@ -67,8 +58,8 @@ const LEDS = ['D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10'];
 const bits = (n, from = 0) => LEDS.filter((_, i) => i >= from && ((n >> (i - from)) & 1));
 // the example's firmware on the PIC24 node and its board themselves, for a run of any length: at(ms) runs it to ms,
 // press / release a button, leds(), lcd()
-function onBoard(name) {
-  const node = new Pic24Node({ hex: assembleProgram(fs.readFileSync(path.join(EX(name), sourceOf(name)), 'utf8')).hex });
+async function onBoard(name) {
+  const node = new Pic24Node({ hex: (await exampleBuild(path.join(EX(name), 'pic'))).hex });
   const board = new Explorer1632(node.device);
   let t = 0;
   const b = {
@@ -101,16 +92,17 @@ test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explo
       'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']);
 });
 
-test('#5874 each example: a single device project of its board alone (its System of one node, its firmware in the node\'s folder, as New Project\'s starter); its .hex Silinx\'s PIC24 assembler\'s build of its xc16-as source, no error nor warning', () => {
+test('#5874 #7898 each example: a single device project of its board alone (its System of one node, its firmware in the node\'s folder, as New Project\'s starter); its C built by Silinx\'s XC16, no error nor warning', { timeout: 300000 }, async () => {
   for (const n of PIC) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), processorBoardOf(pj), boardType(pj.board), pj.top, pj.constraints], [n, 'board', 'explorer-1632', 'pic24', '', null], n);
     const r = readSystem(fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'), { path: sysOf(n) });
     assert.deepEqual([fs.readdirSync(EX(n)).filter(isSystemFile), r.system.name, r.system.links, r.system.nodes.map(x => [x.id, x.kind, x.board, x.firmware])], [[], n.replace(/-/g, '_'), [], [['pic', 'mcu', 'explorer-1632', `pic/build/${n.replace(/-pic24$/, '')}.hex`], ['bench', 'circuit', undefined, undefined]]], n);
-    const src = sourceOf(n), built = assembleProgram(fs.readFileSync(path.join(EX(n), src), 'utf8'), { file: src.split('/').pop() });
-    assert.deepEqual([built.errors, built.warnings, built.linked], [[], [], true], n);
+    const name = n.replace(/-pic24$/, '');
+    assert.deepEqual(fs.readdirSync(path.join(EX(n), 'pic')).sort(), [`${name}.c`, 'explorer.c', 'explorer.h'].sort(), n);
+    const built = await exampleBuild(path.join(EX(n), 'pic'));
+    assert.deepEqual([built.code, built.log, typeof built.hex], [0, '', 'string'], n);
     assert.ok(!fs.existsSync(path.join(EX(n), firmwareOf(n))), `${n}: no .hex shipped (#7787)`);
-    assert.equal(crypto.createHash('sha256').update(built.hex).digest('hex'), SHIPPED[n], `${n}: the .hex it shipped, byte for byte`);
   }
 });
 
@@ -129,10 +121,10 @@ test('#5874 exampleOnBoard: an example on another board of its type (its node\'s
 test('#5874 list_examples: each one\'s Board Type; filtered by mode and Board Type as New Project\'s Start from; none, said', async () => {
   const all = await ok('list_examples', {});
   assert.deepEqual(all.data.examples.filter(e => PROCESSOR_ORDER.includes(e.name)).map(e => e.name), PROCESSOR_ORDER);
-  assert.deepEqual(all.data.examples.find(e => e.name === 'clock-pic24'), { name: 'clock-pic24', starts: ['single'], modes: ['board'], boardType: 'pic24', top: null, simTop: null, board: 'explorer-1632', device: null, files: 2 });
+  assert.deepEqual(all.data.examples.find(e => e.name === 'clock-pic24'), { name: 'clock-pic24', starts: ['single'], modes: ['board'], boardType: 'pic24', top: null, simTop: null, board: 'explorer-1632', device: null, files: 4 });
   assert.equal(all.data.examples.find(e => e.name === 'gates-fpga').boardType, 'fpga');
   const pic = await ok('list_examples', { start: 'single', board_type: 'pic24' });
-  assert.deepEqual(lines(pic.text), PIC.map(n => `${n}: a PIC24 example (Board Type pic24) for the Explorer 16/32, 2 file(s)`));
+  assert.deepEqual(lines(pic.text), PIC.map(n => `${n}: a PIC24 example (Board Type pic24) for the Explorer 16/32, 4 file(s)`));
   const by = async args => (await ok('list_examples', args)).data.examples.map(e => e.name);
   assert.deepEqual(await by({ board_type: 'fpga' }), ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga']);
   assert.deepEqual(await by({ mode: 'circuit' }), ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
@@ -184,7 +176,7 @@ test('#5874 traffic-pic24: the cars\' green until S3; yellow, all red, walk (the
   assert.deepEqual(await emulate(p, 9500, [['S3', 1000]]), { leds: ['D3', 'D10'], lcd: ['Walk            ', 'Cross: 7 s      '] });
   // (the rest, past simulate's 10 s, on the board itself: the green blinking 13 to 16 s (2 Hz: on in each second's first
   // and third quarter), all red to 17 s, the cars' green from 17 s)
-  const b = onBoard('traffic-pic24').at(1000).press('S3').at(1100).release('S3');
+  const b = (await onBoard('traffic-pic24')).at(1000).press('S3').at(1100).release('S3');
   const seen = ms => { b.at(ms); return [b.leds(), b.lcd()]; };
   assert.deepEqual(seen(13100), [['D3', 'D10'], ['Walk: hurry     ', 'Cross: 3 s      ']]);
   assert.deepEqual(seen(13400), [['D10'], ['Walk: hurry     ', 'Cross: 3 s      ']]);
@@ -223,7 +215,7 @@ test('#5874 clock-pic24: HH:MM, its colon blinking; the seconds on D3..D8, D9 ea
   assert.deepEqual(await run(2300, [['S5', 100]]), [[...bits(2), 'D9'], ['     00:02      ', 'Minutes:seconds ']]);
   assert.deepEqual(await run(1300, [['S6', 900]]), [['D9'], ['     00:00      ', ' Hours:minutes  ']]);
   // (on the board itself: 23 hours and 59 minutes set, then a minute: 00:00)
-  const b = onBoard('clock-pic24');
+  const b = await onBoard('clock-pic24');
   for (let k = 0; k < 23; k++) b.at(100 + 200 * k).press('S3').at(200 + 200 * k).release('S3');
   for (let k = 0; k < 59; k++) b.at(5000 + 200 * k).press('S4').at(5100 + 200 * k).release('S4');
   b.at(17200);   // (in a second's first half: the colon lit)
@@ -245,7 +237,7 @@ test('#5874 lock-pic24: R6 the digit, S3 Enter: 2 0 2 6 opens; a wrong one locks
   assert.deepEqual(await emulate(p, 4000, enter([9])), { leds: bits(9, 4), lcd: ['Code _ _ _ _    ', 'Digit 9         '] });
   // (on the board itself, R6 at its middle, 5: a wrong first digit each time; the second locks out 6 s, the third
   // sounds the alarm, until reset)
-  const b = onBoard('lock-pic24');
+  const b = await onBoard('lock-pic24');
   const typed = ms => b.at(ms).press('S3').at(ms + 100).release('S3');
   typed(300).at(1500);
   assert.equal(b.lcd()[1], 'Wait 2 s        ');

@@ -15,6 +15,7 @@ import { avrAssemble } from '../core/avr-asm.js';
 import { readVcd } from '../core/vcd.js';
 import * as V from '../core/values.js';
 import { scratchEnv } from './server-helpers.js';
+import './xc16-example-build.mjs';   // (Silinx's XC16, blinky-pic24's C's, #7898, kept in the tests' shared folder)
 
 await loadAvr8js();
 
@@ -106,7 +107,7 @@ test('#6550 the MCP\'s simulate of an Arduino\'s single device project: its VCD 
   assert.deepEqual(r.structuredContent.warnings, []);
 });
 
-test('#6550 each processor\'s example (PIC24, RP2040, ESP32): its pins once each in the VCD (its LEDs\', its UART\'s RX)', async () => {
+test('#6550 each processor\'s example (PIC24, RP2040, ESP32): its pins once each in the VCD (its LEDs\', its UART\'s RX)', { timeout: 300000 }, async () => {
   const { handle } = await import('../server/mcp.js');
   const P = await import('../server/projects.js');
   let id = 100;

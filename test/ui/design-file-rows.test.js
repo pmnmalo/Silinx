@@ -42,7 +42,7 @@ const HEX = ':00000001FF\n';
 
 uiTest('#6125 #6126 a PIC24\'s single device project: its .hex, .asm, .c, .h and .s open on a double-click, each its icon and tip', E, async (page) => {
   const names = ['blinky.hex', 'blinky.asm', 'main.c', 'io.h', 'lcd.s'];
-  await open(page, { name: 'RowsPic', template: 'blinky-pic24', files: { 'pic/build/blinky.hex': HEX, 'pic/main.c': C, 'pic/io.h': '#define X 1\n', 'pic/lcd.s': '    .text\n' } }, names);
+  await open(page, { name: 'RowsPic', template: 'blinky-pic24', files: { 'pic/build/blinky.hex': HEX, 'pic/blinky.asm': '    .text\n', 'pic/main.c': C, 'pic/io.h': '#define X 1\n', 'pic/lcd.s': '    .text\n' } }, names);
   await check(page, { 'blinky.hex': ['srcHex', 'Firmware (Intel HEX)'], 'blinky.asm': ['srcAsm', 'Assembly'], 'main.c': ['srcC', 'C Source'], 'io.h': ['srcH', 'C Header'], 'lcd.s': ['srcAsm', 'Assembly'] });
 });
 

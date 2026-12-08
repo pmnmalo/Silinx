@@ -1,6 +1,6 @@
 // XC16 as the oracle of silinx-pic24's own PIC24 assembler and of its PIC24FJ1024GB610 symbol file, as ISE is the open
 // FPGA toolchain's (test/pic24-oracle-lib.mjs):
-//   - #5936: every Explorer 16/32 example's program (examples/*-pic24*: its .asm, in xc16-as's syntax) and a source of every
+//   - #5936: every Explorer 16/32 example's program in assembly (test/fixtures/pic24-asm/, in xc16-as's syntax, #7898) and a source of every
 //     instruction form and directive (test/fixtures/pic24-oracle/every-form.s) assembled and linked by XC16 (xc16-as,
 //     xc16-ld, xc16-bin2hex) and by Silinx's assembler: the same program words, word for word, the configuration words
 //     too; each difference by its address, both words and the source's line; XC16's warnings the config directive's only;
@@ -31,10 +31,10 @@ const cfg = { mode: 'silinx', ...compilersConfig() };
 const { detectXc16 } = await import('../server/xc16-compile.js');
 const xc16 = await detectXc16(cfg);
 
-// the sources: every PIC24 example's assembly program, the every-form source
-const EX = path.join(ROOT, 'examples');
-const EXAMPLES = fs.readdirSync(EX).filter((e) => /-pic24$/.test(e)).sort().flatMap((ex) =>
-  fs.readdirSync(path.join(EX, ex), { recursive: true }).map(String).filter((f) => /\.(asm|s)$/.test(f)).sort().map((f) => ({ name: ex, file: `${ex}/${f.split(path.sep).join('/')}`, text: fs.readFileSync(path.join(EX, ex, f), 'utf8') })));
+// the sources: every PIC24 example's assembly program (as they were until #7898 made them C: test/fixtures/pic24-asm/), the
+// every-form source
+const ASM = path.join(ROOT, 'test', 'fixtures', 'pic24-asm');
+const EXAMPLES = fs.readdirSync(ASM).filter((f) => /\.asm$/.test(f)).sort().map((f) => ({ name: f.replace(/\.asm$/, ''), file: `test/fixtures/pic24-asm/${f}`, text: fs.readFileSync(path.join(ASM, f), 'utf8') }));
 const EVERY = path.join(ROOT, 'test', 'fixtures', 'pic24-oracle', 'every-form.s');
 const SOURCES = [...EXAMPLES, { name: 'every-form', file: 'test/fixtures/pic24-oracle/every-form.s', text: fs.readFileSync(EVERY, 'utf8') }];
 // XC16's warnings: xc16-as deprecates the config directive, which assembly has no other way to say (#6019's): one a line
@@ -42,8 +42,7 @@ const configLines = (text) => text.split('\n').flatMap((l, i) => (/^\s*config\s/
 const xc16Warnings = (s) => configLines(s.text).map((n) => `WARNING: ${s.file}:${n}: DEPRECATED. Please use #pragma config in a C file`);
 
 test('#5936 the oracle\'s sources: every PIC24 example\'s program, and every instruction form and directive in one source that Silinx builds with no warning', () => {
-  assert.deepEqual(EXAMPLES.map((s) => s.file), ['blinky-pic24/pic/blinky.asm', 'clock-pic24/pic/clock.asm', 'lock-pic24/pic/lock.asm', 'stopwatch-pic24/pic/stopwatch.asm',
-    'traffic-pic24/pic/traffic.asm', 'uart-fpga-pic24/pic/lcd_uart.asm']);
+  assert.deepEqual(EXAMPLES.map((s) => s.name), ['blinky', 'clock', 'lcd_uart', 'lock', 'stopwatch', 'traffic']);
   const lines = SOURCES.at(-1).text.split('\n').map((l) => l.replace(/;.*/, '').trim().replace(/^[\w.$]+:\s*/, '')).filter(Boolean);
   const heads = new Set(lines.map((l) => l.split(/\s+/)[0].toLowerCase().replace(/^(\w+)\..*$/, '$1')));   // (an instruction's suffixes left out)
   assert.deepEqual(MNEMONICS.filter((m) => !heads.has(m.toLowerCase())), [], 'every mnemonic');

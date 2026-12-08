@@ -89,9 +89,9 @@ test('#7708 make_target\'s refusals: a drawing with errors, a file of its name i
   const w = await call('make_target', { project: 'T2', file: 'pic/way.fsm.json' });
   assert.deepEqual([w.isError, w.text], [true, 'make_target: WARNING: pic/way.fsm.json has no C file: pic/way.c exists already']);
   assert.equal(await P.readFile('T2', 'pic/way.c'), 'int x;\n', 'not overwritten');
-  const n = await call('make_target', { project: 'T2', file: 'pic/lcd_uart.asm' });
+  const n = await call('make_target', { project: 'T2', file: 'pic/explorer.h' });
   assert.equal(n.isError, true);
-  assert.match(n.text, /pic\/lcd_uart\.asm has no target to make/);
+  assert.match(n.text, /pic\/explorer\.h has no target to make/);
 });
 
 test('#7708 an FPGA drawing\'s HDL gone: make_target makes it; check_syntax\'s check leaves it as before (#231: the interface makes it as it reads the project)', async () => {

@@ -13,6 +13,7 @@ import { scratchEnv, waitJob, writeConfig, makeFakes, isolatedPath, ROOT } from 
 import { readSystem } from '../core/system-doc.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { pic24Main } from './node-main-helpers.mjs';
+import { asAssembly } from './xc16-example-build.mjs';
 
 const STUB = path.join(ROOT, 'test/fixtures/xc16-stub/v2.10/bin');
 const WIN = process.platform === 'win32' ? 'the stand-in for XC16 is a script run by its #! line, not on Windows' : false;
@@ -36,6 +37,7 @@ let made = 0;
 async function project(files = { 'pic/main.c': MAIN }) {
   const name = `up${++made}`;
   await P.createProject({ name, template: 'uart-fpga-pic24' });
+  await asAssembly(P, name, 'uart-fpga-pic24', 'lcd_uart');   // (its program as these tests knew it: in assembly, #7898)
   for (const [f, t] of Object.entries(files)) await P.writeFile(name, f, t);
   return name;
 }

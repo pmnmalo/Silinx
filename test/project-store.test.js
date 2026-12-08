@@ -130,7 +130,7 @@ test('folder: a project from each example is the server\'s, file for file', asyn
   await ops.create({ name: 'Ex_old', template: 'uart-pic24' });
   // (its System on its bench, #6477: the renamed example's name)
   const old = under(await dump(root), 'Ex_old');
-  assert.ok(Object.keys(old).includes('pic/lcd_uart.asm'));
+  assert.ok(Object.keys(old).includes('pic/lcd_uart.c'));
   assert.equal(JSON.parse(old['bench.circ.json']).system, 'uart_fpga_pic24');
 });
 
