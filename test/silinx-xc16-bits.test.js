@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -86,6 +87,15 @@ test('#7815 a register\'s struct as XC16\'s headers write it: single bits in ord
     '    struct {', '      unsigned :1;', '      unsigned TCS:1;', '      unsigned :2;', '      unsigned TCKPS:2;', '      unsigned :9;', '      unsigned TON:1;', '    };',
     '    struct {', '      unsigned :4;', '      unsigned TCKPS0:1;', '      unsigned TCKPS1:1;', '    };', '  };',
     '} TXCONBITS;', 'extern volatile TXCONBITS TXCONbits __attribute__((__sfr__));']);
+});
+
+test('#7871 the fields read from a repository at any path: a Windows one (D:\\…), one with a # in it, as file URLs', async () => {
+  // (a path that is no URL as it is: its # a fragment's start, as a Windows path's D: a scheme; a link to the repository)
+  const dir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'xc16 #')), repo = path.join(dir, 'repo');
+  try {
+    fs.symlinkSync(ROOT, repo, 'junction');
+    assert.deepEqual(await deviceFields(repo), await deviceFields(ROOT));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('#7815 the oracle\'s fields program is gen-fields-program.mjs\'s: every field, written and read', async () => {

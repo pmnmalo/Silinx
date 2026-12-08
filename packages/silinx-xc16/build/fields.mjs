@@ -4,6 +4,8 @@
 // CPU's and the peripherals' control bits at the numbers gb610-names.js gives them (BITS). gen-runtime.mjs writes each
 // register's struct; a multi-bit field (TCKPS) has its single bits too (TCKPS0, TCKPS1), as XC16's headers do.
 // fields(names, mask) -> { register: [[name, bit, width], …] }; mask(register) is its implemented bits.
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const T = (t32, sync) => [['TCS', 1], ...(sync ? [['TSYNC', 2]] : []), ...(t32 ? [['T32', 3]] : []), ['TCKPS', 4, 2], ['TGATE', 6],
   ['TSIDL', 13], ['TON', 15]];
@@ -73,8 +75,10 @@ export function struct(reg, fs) {
 
 /** The device's fields from silinx-pic24 in the repository at repo: its names (gb610-names.js), its emulator's masks. */
 export async function deviceFields(repo) {
-  const names = await import(`${repo}/packages/silinx-pic24/src/gb610-names.js`);
-  const { Pic24Node } = await import(`${repo}/packages/silinx-pic24/src/index.js`);
+  // (as file URLs: a Windows path, D:\…, is no URL the ESM loader takes)
+  const at = (f) => pathToFileURL(path.join(repo, 'packages/silinx-pic24/src', f)).href;
+  const names = await import(at('gb610-names.js'));
+  const { Pic24Node } = await import(at('index.js'));
   const mcu = new Pic24Node().mcu;
   return fields(names, (r) => mcu.regs.get(names.REGISTERS[r])?.mask ?? 0);
 }
