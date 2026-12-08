@@ -114,3 +114,21 @@ uiTest('#2497 a load that does not come names the requests still pending; a page
     assert.deepEqual(unhandled, []);
   } finally { process.off('unhandledRejection', onUnhandled); }
 });
+
+// (#7859, #7867) a click on an element whose middle another one covers: where it is on top, as one clicks what one sees
+// (a board over another on the bench took the Cable tool's click meant for the one under it); covered all over: its middle
+uiTest('#7859 a click on an element partly covered by another lands where it is on top; one covered all over, its middle', () => env || { skip: 'the CDP backend\'s (Chrome)' }, async (page) => {
+  await page.goto(`http://127.0.0.1:${server.address().port}/loads`);
+  await page.eval(() => {
+    const box = (id, l, w, z) => Object.assign(document.body.appendChild(document.createElement('div')), { id }).setAttribute('style', `position:absolute;left:${l}px;top:100px;width:${w}px;height:100px;z-index:${z}`);
+    box('under', 100, 200, 1); box('over', 160, 300, 2); box('hidden', 200, 50, 0);
+    window.hits = [];
+    document.addEventListener('click', (e) => window.hits.push(e.target.id));
+  });
+  // (the under one's middle, x = 200, the over one's; its left part, 100 to 160, its own)
+  const a = await page.click('#under');
+  assert.ok(a.x < 160, `x ${a.x}`);
+  await page.click('#over');
+  await page.click('#hidden');   // (all under #over: its middle, the over one's)
+  assert.deepEqual(await page.eval(() => window.hits), ['under', 'over', 'over']);
+});
