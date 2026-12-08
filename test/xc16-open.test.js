@@ -107,6 +107,29 @@ test('#7813 MCP: run_process firmware on a PIC24 node by Silinx\'s XC16, its war
   assert.deepEqual([e.data.errors, e.data.warnings], [['ERROR: pic/main.c:2:2: #error nope', 'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed'], []]);
 });
 
+test('#7896 an Explorer 16/32\'s new project (the MCP\'s new_project): its starter main.c built by Silinx\'s XC16 with no warning, its .hex blinks the LED D3 every half second on the emulator', { timeout: 300000 }, async () => {
+  const { Pic24Node } = await import('../packages/silinx-pic24/src/index.js');
+  const n = await tool('new_project').run({ name: 'pstart', board: 'explorer-1632' });
+  assert.ok(!n.isError, n.text);
+  assert.ok(n.text.startsWith('Single device project \'pstart\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.'), n.text);
+  assert.equal(n.data.firmware, 'pic/build/pic.hex');
+  await P.trustProject('pstart');   // (a project the MCP made: its build the user's to trust, #2830)
+  const r = await tool('run_process').run({ project: 'pstart', process: 'firmware', node: 'pic' });
+  assert.equal(r.isError, false, r.text);
+  assert.ok(r.text.includes('Process "firmware" of <node pic> completed successfully (XC16).'), r.text);
+  assert.deepEqual([r.data.errors, r.data.warnings], [[], []]);
+  // (run 2.2 s: RA0 an output, low, then set at once and toggled every 500 ms: __delay_ms's 1,000,000 cycles at Fcy 2 MHz,
+  // and the loop's few)
+  const node = new Pic24Node({ hex: fileOf('pstart', 'pic/build/pic.hex') });
+  const edges = node.run(2.2e12).outputs.filter(o => o.pin === 'RA0');
+  assert.deepEqual(edges.map(e => e.value), [0, 1, 0, 1, 0, 1]);
+  assert.equal(node.messages().filter(m => m.kind !== 'info').length, 0, 'the emulator silent');
+  for (let i = 2; i < edges.length; i++) {
+    const ms = (edges[i].t - edges[i - 1].t) / 1e9;
+    assert.ok(Math.abs(ms - 500) < 1, `a half second between its toggles (${ms} ms)`);
+  }
+});
+
 test('#7813 MCP: try_it a PIC24\'s C function built by Silinx\'s XC16: its result, globals, pins and cycles as XC16 2.10\'s -O1 code', { timeout: 300000 }, async () => {
   const { TRY_C } = await import('./fixtures/xc16-stub/try-stub.mjs');
   const { handle } = await import('../server/mcp.js');

@@ -51,7 +51,9 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
   assert.equal(p.data.firmware, 'pico/code.py');
   assert.match(fs.readFileSync(path.join(P.projectDir('p1'), 'pico/code.py'), 'utf8'), /^# code\.py: the starter program of a Raspberry Pi Pico's project \(CircuitPython\)/);
   const e = await ok('new_project', { name: 'x1', board: 'explorer-1632' });
-  assert.deepEqual([e.data.firmware, lines(e.text)[0]], [null, 'Single device project \'x1\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Implement\'s Build its .hex (the MCP\'s new_source and run_process firmware).']);
+  // (its starter main.c, #7896: built by Silinx's XC16, test/xc16-open.test.js)
+  assert.deepEqual([e.data.firmware, lines(e.text)[0]], ['pic/build/pic.hex', 'Single device project \'x1\' made for the Explorer 16/32: its program pic/main.c, which blinks its LED: Implement\'s Build makes its firmware pic/build/pic.hex.']);
+  assert.match(fs.readFileSync(path.join(P.projectDir('x1'), 'pic/main.c'), 'utf8'), /^\/\* main\.c: the starter program of an Explorer 16\/32 project/);
   const d = await ok('list_devices', {});
   assert.deepEqual(d.data.processorBoards.map(b => [b.id, b.type]), [['arduino-uno', 'avr'], ['arduino-nano', 'avr'], ['explorer-1632', 'pic24'], ['pico', 'rp2040'], ['pico-w', 'rp2040'], ['pico2', 'rp2040'], ['pico2-w', 'rp2040'], ['esp32-devkitc', 'esp32'], ['esp32-c3-devkitm', 'esp32'], ['esp32-s3-devkitc', 'esp32'], ['microbit-v2', 'nrf52'], ['nucleo-f401re', 'stm32'], ['bluepill', 'stm32'], ['msp-exp430g2et', 'msp430'], ['msp-exp430fr2433', 'msp430']]);
   assert.deepEqual(lines(d.text).slice(-16), ['Processor boards (a single device project of one: new_project board):', '  arduino-uno: Arduino Uno (ATmega328P)', '  arduino-nano: Arduino Nano (ATmega328P)',

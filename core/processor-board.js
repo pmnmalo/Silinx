@@ -6,7 +6,7 @@
 // Implement's Build and Program, Emulate Node, the MCP's simulate, read it there) with its board named in silinx.json's
 // `board`, which no other multi-device project has (theirs is null): that makes it a single device project (core/project-mode.js
 // modeOf, its start single), its Design pane's top row the board (web/js/design-system.js), no System row.
-// It starts with a starter program, a template that is the user's from then on (#7735, #7189 §5 as amended), that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24 none: no compiler for it here; its .hex is MPLAB X's;
+// It starts with a starter program, a template that is the user's from then on (#7735, #7189 §5 as amended), that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24's a C program, built by Silinx's XC16, #7896;
 // an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).
 import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem } from './system-doc.js';
@@ -149,6 +149,35 @@ __attribute__((interrupt(WDT_VECTOR))) void watchdog(void) {
 `;
 }
 
+// the Explorer 16/32's starter (#7896): its LED D3 (RA0) blinked every half second by <libpic30.h>'s __delay_ms, at the
+// Fcy the part starts with (its FRC, 8 MHz, divided by 2: Fosc 4 MHz, Fcy 2 MHz), built by Silinx's XC16 (#7813)
+/** The starter's main.c of the PIC24 board `board`: its LED blinked. */
+function pic24Starter(board) {
+  const b = mcuBoard(board);
+  return `/* main.c: the starter program of an ${b.name} project (its ${b.mcu}). Its LED D3 (RA0) blinks every half
+ * second, timed by <libpic30.h>'s __delay_ms at the Fcy the part starts with (its FRC, 8 MHz, divided by 2: 2 MHz).
+ * Build it (Implement's Build), then emulate it (Emulate Node) or program the board. */
+#define FCY 2000000UL         /* the instruction clock, for __delay_ms */
+#include <xc.h>
+#include <libpic30.h>
+
+#pragma config JTAGEN = OFF   /* the JTAG port off: RA0 free for the LED D3 */
+#pragma config FWDTEN = OFF   /* the watchdog off */
+
+int main(void) {
+    ANSA = 0;                 /* port A digital */
+    TRISAbits.TRISA0 = 0;     /* RA0: an output, the LED D3 */
+    for (;;) {
+        LATAbits.LATA0 ^= 1;  /* the LED toggled */
+        __delay_ms(500);
+    }
+}
+`;
+}
+
+// (the boards' C starters by their architecture, but the STM32's and the MSP430's, by their build, below)
+const C_STARTERS = { pic24: pic24Starter };
+
 export function stm32Starter(board) {
   const b = mcuBoard(board), f1 = b.chip === 'stm32f103c8';
   const port = b.led.slice(1, 2), bit = Number(b.led.slice(2)), hz = f1 ? 8 : 16;
@@ -195,6 +224,8 @@ export function starterFiles(board, id, runtime = null) {
   if (b.arch === 'esp32') return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: MICROPYTHON(b.name, 2).replace('its LED on', 'an LED on GPIO2 on').replace('led = Pin(2, Pin.OUT)\n', 'led = Pin(2, Pin.OUT)\non = False\n').replace('    led.toggle()\n', '    on = not on\n    led.value(on)\n') }] };
   // (an STM32 board's C, #6647: its firmware the .hex its Build makes)
   if (b.build === 'stm32') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: stm32Starter(board) }] };
+  // (a PIC24 board's C, #7896: its firmware the .hex its Build makes, by Silinx's XC16)
+  if (C_STARTERS[b.arch]) return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: C_STARTERS[b.arch](board) }] };
   // (an MSP430 LaunchPad's C, #6648: its firmware the .hex its Build makes)
   if (b.build === 'msp430') return { firmware: builtFirmwarePath(id, id), files: [{ path: `${id}/main.c`, text: msp430Starter(board) }] };
   if (OWN_STARTERS[b.arch]) return { firmware: `${id}/main.py`, files: [{ path: `${id}/main.py`, text: OWN_STARTERS[b.arch].text }] };
@@ -236,7 +267,7 @@ const programOf = board => {
 };
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board) ? `its program ${programOf(board)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : firmware ? `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
+export const processorProjectText = (name, board, firmware) => `Single device project '${name}' made for the ${mcuBoard(board).name}: ${programOf(board) ? `its program ${programOf(board)}, which blinks its LED: Implement's Build makes its firmware ${firmware}` : `its firmware ${firmware}, which ${OWN_STARTERS[mcuBoard(board).arch]?.does ?? 'blinks its LED'}`}.`;
 
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's

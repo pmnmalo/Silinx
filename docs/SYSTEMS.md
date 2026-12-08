@@ -767,8 +767,9 @@ it needs the emulation.
 - **The core:** the PIC24F's 24-bit instructions, W0–W15, the addressing modes, the interrupts.
 - **The Explorer 16/32's peripherals** (#5481): GPIO (the LEDs, the buttons), the Timers, UART, SPI, I²C, the ADC (the
   potentiometer, the temperature sensor), the character LCD through the PMP, PPS.
-- **XC16** is installed by the user, like ISE, and used by the local server, or runs in its Docker image on the ISE
-  machine (#5482: compiling a PIC24 node's firmware, below). In the browser alone the student gives a `.hex`.
+- **XC16**: Silinx's, Microchip's XC16 in WebAssembly (#7813), by default, on the local server, through the MCP and in
+  the browser edition; or Microchip's, installed by the user like ISE, on the local server or in its Docker image on the
+  ISE machine (#5482: compiling a PIC24 node's firmware, below).
 - **MPLAB X's simulator is the oracle** (#5483): the same `.hex` in both, compared trace by trace, as ISE is the open
   toolchain's.
 - **Its node** (#5484): the Explorer 16/32 is a microcontroller's board of the System (`explorer-1632`, `core/system-doc.js`
@@ -1521,11 +1522,13 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   built so: an Arduino's, an MSP430's, an STM32's (on the local server by clang-arm in WebAssembly when the computer has
   no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is. Program and
   Program All build first too. A new project's starter ships no `.hex`: its firmware is `<id>/build/<name>.hex`, built
-  from its program (the node's folder's `build/`, which git ignores, as the `build/` of every project).
+  from its program (the node's folder's `build/`, which git ignores, as the `build/` of every project). The Explorer
+  16/32's starter (#7896) is a `main.c` that blinks its LED D3 (RA0) every half second (`<libpic30.h>`'s `__delay_ms` at
+  the Fcy the part starts with, 2 MHz), built by Silinx's XC16 with no warning.
   The examples ship none either: an Arduino's, an MSP430's, an STM32's and a PIC24's are built from their sources when
   they first run (a PIC24's assembly by silinx-pic24's assembler, an STM32's C by clang-arm where the computer has no
-  arm-none-eabi-gcc, downloaded by the local server on its first use, #7817, in both editions). A PIC24's C needs XC16, which is not in the browser
-  (#5491): its firmware is built on a local server that has it.
+  arm-none-eabi-gcc, downloaded by the local server on its first use, #7817, in both editions). A PIC24's C is built by Silinx's XC16
+  (#7813), on the local server and in the browser edition alike, its package downloaded by its first build.
 - The MCP's `run_process` does the same, with process `firmware` and the node's id (`*`: every Arduino node).
 - A project imported from elsewhere compiles once it is trusted, as with ISE.
 - An **assembly program** (#5933: the node's folder has an `.asm` and no `.ino`) is assembled by Silinx's own AVR
