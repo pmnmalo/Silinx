@@ -1547,11 +1547,14 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
 A PIC24 node's row (the Explorer 16/32's PIC24FJ1024GB610) has **Build** too. A node whose folder holds
 assembly alone (`.s` or `.asm`, no C) is built by **silinx-pic24's own assembler** (#5932, `core/pic24-asm-node.js`), with no
 XC16, on the local server and in the browser edition alike: xc16-as's syntax (`.include "p24FJ1024GB610.inc"`, `.global
-__reset`, `config __FWDT, FWDTEN_OFF`, the registers and bits by name), linked as XC16's linker places it (the reset vector,
-the vector table, the code from 0x200, the configuration words). Its errors and warnings are by file and line; a program that
+__reset`, `config __FWDT, FWDTEN_OFF`, the registers and bits by name, XC16's own), linked as XC16's linker places it with the
+device's linker script (#7895): the reset vector, the vector table (0x004 to 0x0FE), then from 0x100 the jump table of the
+labels `handle()` names, the linker's `__DefaultInterrupt` (BREAK, RESET) unless the program has its own `.global` one, and
+the code; the data sections near ones first, then the largest first; the configuration words. Its words are XC16's, word
+for word (`.org` an offset from the code's start, `.align`'s fill NOPs, `tblpage()` of a label, `clr WREG`), and it refuses
+what xc16-as refuses after a REPEAT; XC16 checks it nightly on every example (#5936). Its errors and warnings are by file and line; a program that
 leaves the watchdog on is warned. Several assembly files: the one named as the node's firmware is built (the assembler builds
-one file). The Explorer 16/32 examples (blinky, traffic, stopwatch, clock, lock and uart-fpga-pic24) are built so, to their
-shipped `.hex`, byte for byte. A node with C goes to XC16 (#5482,
+one file). The Explorer 16/32 examples (blinky, traffic, stopwatch, clock, lock and uart-fpga-pic24) are built so. A node with C goes to XC16 (#5482,
 `server/xc16-compile.js`, `core/xc16-compile.js`): [MPLAB XC16](https://www.microchip.com/xc16) compiles and links the
 node's folder's C (`.c`, `.h`) and assembly (`.s`, `.S`; MPASM's `.asm` is not XC16's) to an ELF, then `xc16-bin2hex`
 writes its `.hex`. That XC16 is Silinx's own, the default, or Microchip's:

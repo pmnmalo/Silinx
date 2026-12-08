@@ -74,22 +74,24 @@ test('#5936 the words compared: a .hex the same as Silinx\'s build has no differ
   const r = assembleProgram(text, { file: 'p.s' });
   assert.deepEqual(wordDifferences(r.hex, text, 'p.s').differences, []);
   const words = [...r.words];
-  words[0x200 / 2] = 0x212341;   // (mov #0x1234, w1 where Silinx wrote w0)
+  words[0x104 / 2] = 0x212341;   // (mov #0x1234, w1 where Silinx wrote w0: the code from 0x104, after the linker's __DefaultInterrupt)
   words.push(0xfe0000);
   const config = Object.entries(r.config).map(([a, v]) => writeHex([v & ~0x100], Number(a)).replace(/:00000001FF\n$/, '')).join('');
   const hex = writeHex(Uint32Array.from(words)).replace(/:00000001FF\n$/, '') + config + ':00000001FF\n';
   const d = wordDifferences(hex, text, 'p.s').differences;
   const lines = text.split('\n');
   assert.deepEqual(d.map((x) => differenceLine(x, lines)), [
-    '0x000200: XC16 0x212341, Silinx 0x212340 (line 5: mov #0x1234, w0)',
-    `0x00020a: XC16 0xfe0000, Silinx 0xffffff (after line 6 (a directive's word, or the linker's))`,
+    '0x000104: XC16 0x212341, Silinx 0x212340 (line 5: mov #0x1234, w0)',
+    `0x00010c: XC16 0xfe0000, Silinx 0xffffff (after line 6 (a directive's word, or the linker's))`,
     `0x0abf20: XC16 0x${(r.config[CONFIG_WORDS.FWDT] & ~0x100).toString(16).padStart(6, '0')}, Silinx 0x${r.config[CONFIG_WORDS.FWDT].toString(16).padStart(6, '0')} (config __FWDT)`,
   ]);
   // (the places of the linker's image)
   assert.equal(placeOf(0x000002, r), 'the reset vector (GOTO __reset)');
   assert.equal(placeOf(0x000026, r), 'the interrupt vector table');
-  assert.equal(placeOf(0x000204, r), 'line 6');   // (GOTO's second word)
-  assert.equal(placeOf(0x000206, r), 'after line 6 (a directive\'s word, or the linker\'s)');   // (the .word's)
+  assert.equal(placeOf(0x0000fe, r), 'the interrupt vector table');
+  assert.equal(placeOf(0x000102, r), 'the linker\'s __DefaultInterrupt');
+  assert.equal(placeOf(0x000108, r), 'line 6');   // (GOTO's second word)
+  assert.equal(placeOf(0x00010a, r), 'after line 6 (a directive\'s word, or the linker\'s)');   // (the .word's)
   // (Silinx's own errors, not compared)
   assert.deepEqual(wordDifferences(hex, 'foo w0', 'q.s').errors.map((e) => e.line), [1]);
 });

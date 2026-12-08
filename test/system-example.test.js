@@ -197,7 +197,7 @@ test('#5484 uart-fpga-pic24: its firmware lcd_uart.asm assembled, its FPGA modul
   assert.deepEqual([built.errors, built.warnings, built.linked], [[], [], true]);
   // (no .hex shipped, #7787: the one built, as the one it shipped, its SHA-256)
   assert.ok(!fs.existsSync(path.join(UP, 'pic/build/lcd_uart.hex')));
-  assert.equal(crypto.createHash('sha256').update(built.hex).digest('hex'), 'f6a826dc4c88971fa07365806f58941aa906f7420687b16b720f48bc4f3ff828');
+  assert.equal(crypto.createHash('sha256').update(built.hex).digest('hex'), 'f8ea220a3620c42958cfb2580f63f3d577b6fb2fd8feb6919f4e31ac72791811');
   for (const f of fs.readdirSync(path.join(EX, 'fpga'))) assert.equal(fs.readFileSync(path.join(UP, 'fpga', f), 'utf8'), fs.readFileSync(path.join(EX, 'fpga', f), 'utf8'), f);
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-8), 'uart-fpga-pic24: a System example (FPGA and microcontroller nodes in a System), 5 file(s)');

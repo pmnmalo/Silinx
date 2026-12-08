@@ -3,7 +3,7 @@
 // the same constants its peripherals use), their bits' numbers, its interrupts' vector names and flag bits, its
 // configuration words' settings. Silinx's own (Microchip's .inc is not shipped); checked against XC16's where it is
 // (#5937).
-import { SFR, CONFIG_WORDS, TRAPS, irqVector } from './device.js';
+import { SFR, CONFIG_WORDS, TRAPS, PORT_PINS, irqVector } from './device.js';
 
 const range = (prefix, from, to, base, step = 2) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`${prefix}${from + i}`, base + step * i]));
 
@@ -39,7 +39,9 @@ export const REGISTERS = {
   ...ports, ...uarts, ...spis, ...i2cs,
   ...range('ADC1BUF', 0, 25, 0x0712),
   AD1CON1: 0x0746, AD1CON2: 0x0748, AD1CON3: 0x074a, AD1CHS: 0x074c, AD1CSSH: 0x074e, AD1CSSL: 0x0750, AD1CON4: 0x0752, AD1CON5: 0x0754,
-  ...range('RPINR', 0, 37, 0x0790), ...range('RPOR', 0, 15, 0x07d4),
+  // (the peripheral pin select's inputs: the device's RPINRx only, #7895)
+  ...Object.fromEntries([0, 1, 2, 3, 4, 7, 8, 11, 12, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 29].map((n) => [`RPINR${n}`, 0x0790 + 2 * n])),
+  ...range('RPOR', 0, 15, 0x07d4),
 };
 
 // the interrupts (table 8-2): IRQ number -> its vector's name (XC16's _<name>Interrupt) and its flag bits' (<name>IF, IE)
@@ -57,23 +59,26 @@ const VECTOR_NAME = { AD1:'ADC1', U1ER: 'U1Err', U2ER: 'U2Err', U3ER: 'U3Err', U
 /** The vectors a program names (its handlers' labels, XC16's): __<name>Interrupt (and the traps') -> program address. */
 export const VECTORS = {
   ...Object.fromEntries(IRQ.map(([n, name]) => [`__${VECTOR_NAME[name] || name}Interrupt`, irqVector(n)])),
-  __OscillatorFail: TRAPS[0].vector, __AddressError: TRAPS[1].vector, __HardTrapError: TRAPS[2].vector,
-  __StackError: TRAPS[3].vector, __MathError: TRAPS[4].vector, __SoftTrapError: TRAPS[6].vector,
+  // (the traps' as XC16's .gld names them, #7895: the general hardware trap __GeneralError, the software one __NVMError)
+  __OscillatorFail: TRAPS[0].vector, __AddressError: TRAPS[1].vector, __GeneralError: TRAPS[2].vector,
+  __StackError: TRAPS[3].vector, __MathError: TRAPS[4].vector, __NVMError: TRAPS[6].vector,
 };
 
 // the bits (a bit's number in its register, as bset / bclr / btss take it)
 const flags = Object.fromEntries(IRQ.flatMap(([n, name]) => [[`${name}IF`, n % 16], [`${name}IE`, n % 16]]));
 /** The registers' bits' numbers (TON, UTXEN, T1IF…; a name the registers share has one number: theirs). */
 export const BITS = {
-  C: 0, Z: 1, OV: 2, N: 3, RA: 4, DC: 8, IPL0: 5, IPL1: 6, IPL2: 7, IPL3: 3, PSV: 2,   // (SR, CORCON)
+  C: 0, Z: 1, OV: 2, N: 3, RA: 4, DC: 8, IPL0: 5, IPL1: 6, IPL2: 7, IPL3: 3,   // (SR, CORCON: no PSV bit on this EDS device)
   NSTDIS: 15, MATHERR: 4, ADDRERR: 3, STKERR: 2, OSCFAIL: 1, GIE: 15, DISI: 14, SWTRAP: 13,   // (INTCON1, INTCON2)
-  TON: 15, TSIDL: 13, TGATE: 6, TCKPS0: 4, TCKPS1: 5, T32: 3, TSYNC: 2, TCS: 1,   // (TxCON)
+  // (TxCON; T32 is XC16's T32_T2CON and T32_T4CON: the CCPs' T32 is bit 5)
+  TON: 15, TSIDL: 13, TGATE: 6, TCKPS0: 4, TCKPS1: 5, T32_T2CON: 3, T32_T4CON: 3, TSYNC: 2, TCS: 1,
   UARTEN: 15, USIDL: 13, IREN: 12, RTSMD: 11, UEN0: 8, UEN1: 9, WAKE: 7, LPBACK: 6, ABAUD: 5, URXINV: 4, BRGH: 3, PDSEL0: 1, PDSEL1: 2, STSEL: 0,   // (UxMODE)
   UTXISEL1: 15, UTXINV: 14, UTXISEL0: 13, UTXBRK: 11, UTXEN: 10, UTXBF: 9, TRMT: 8, URXISEL0: 6, URXISEL1: 7, ADDEN: 5, RIDLE: 4, PERR: 3, FERR: 2, OERR: 1, URXDA: 0,   // (UxSTA)
   SPIEN: 15, MSTEN: 5, CKP: 6, CKE: 8, SMP: 9, MODE16: 10, MODE32: 11, SPIRBF: 0, SPITBF: 1, SPITBE: 3, SPIRBE: 5, SPIROV: 6, SPIBUSY: 11,   // (SPIxCON1L, SPIxSTATL)
   I2CEN: 15, SEN: 0, RSEN: 1, PEN: 2, RCEN: 3, ACKEN: 4, ACKDT: 5, ACKSTAT: 15, TRSTAT: 14, RBF: 1, TBF: 0,   // (I2CxCONL, I2CxSTAT)
   ADON: 15, MODE12: 10, ASAM: 2, SAMP: 1, DONE: 0,   // (AD1CON1)
-  ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [[`RA${i}`, i], [`RB${i}`, i], [`RC${i}`, i], [`RD${i}`, i], [`RE${i}`, i], [`RF${i}`, i], [`RG${i}`, i]]).flat()),
+  // (the ports' pins: the 100-pin device's only, #7895)
+  ...Object.fromEntries(Object.entries(PORT_PINS).flatMap(([p, pins]) => Array.from({ length: 16 }, (_, i) => i).filter((i) => (pins >> i) & 1).map((i) => [`R${p}${i}`, i]))),
   ...flags,
 };
 
@@ -93,12 +98,14 @@ export const FIELD_NAMES = {
  *  other bits ones (an erased word's), ANDed together. FWDT's FWDTEN (bits 5-6), FOSCSEL's FNOSC (bits 0-2) and FICD's
  *  JTAGEN (bit 5, #6027), as config.js reads them. */
 export const CONFIG_SETTINGS = {
-  FWDT: { FWDTEN_OFF: 0xff9f, FWDTEN_ON_ACTIVE: 0xffbf, FWDTEN_SWON: 0xffdf, FWDTEN_ON: 0xffff },
-  FOSCSEL: { FNOSC_FRC: 0xfff8, FNOSC_FRCPLL: 0xfff9, FNOSC_PRI: 0xfffa, FNOSC_PRIPLL: 0xfffb, FNOSC_SOSC: 0xfffc, FNOSC_LPRC: 0xfffd, FNOSC_DCO: 0xfffe, FNOSC_FRCDIV: 0xffff },
+  // (XC16's names, #7895: FWDTEN's other two values have none in its .inc; FNOSC 111 is OSCFDIV)
+  FWDT: { FWDTEN_OFF: 0xff9f, FWDTEN_ON: 0xffff },
+  FOSCSEL: { FNOSC_FRC: 0xfff8, FNOSC_FRCPLL: 0xfff9, FNOSC_PRI: 0xfffa, FNOSC_PRIPLL: 0xfffb, FNOSC_SOSC: 0xfffc, FNOSC_LPRC: 0xfffd, FNOSC_DCO: 0xfffe, FNOSC_OSCFDIV: 0xffff },
   FICD: { JTAGEN_OFF: 0xffdf, JTAGEN_ON: 0xffff },
 };
 /** The configuration words' program addresses, by their names as `config` takes them (__FWDT). */
 export const CONFIG_ADDRESSES = Object.fromEntries(Object.entries(CONFIG_WORDS).map(([k, v]) => [`__${k}`, v]));
 
-/** The linker's places (XC16's p24FJ1024GB610.gld): the code's start, after the vector table, and the stack's. */
-export const LINK = { CODE_BASE: 0x000200, DATA_BASE: 0x0800, DATA_END: 0x87ff };
+/** The linker's places (XC16's p24FJ1024GB610.gld): the code's start, after the vector table (0x004-0x0FE: no
+ *  alternate table there, #7895), and the data memory's. */
+export const LINK = { CODE_BASE: 0x000100, DATA_BASE: 0x0800, DATA_END: 0x87ff };

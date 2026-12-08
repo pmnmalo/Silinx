@@ -83,8 +83,9 @@ SFRs' hooks, `cpu.addClockEvent(fn, cycles)` a peripheral's timing, `cpu.raise(i
 It has its own assembler (#5930, #5931), so a program needs no XC16: `assembleProgram(source, { file })` reads xc16-as's
 syntax (`.include "p24FJ1024GB610.inc"`, `.global __reset`, `.text`, `.bss` with `.space`, `.equ`, `.word` / `.pword`,
 `config __FWDT, FWDTEN_OFF`, the device's registers and bits by name, `tblpage()` / `tbloffset()` / `handle()`) and links it
-as XC16's linker places it (the reset vector, the vector table's handlers and `__DefaultInterrupt`, the code from 0x200,
-the configuration words): `{ hex, words, labels, config, errors, warnings }`, its errors and warnings by file and line.
+as XC16's linker places it with the device's linker script (the reset vector, the vector table's handlers to 0x0FE, then
+from 0x100 `handle()`'s jump table, the linker's `__DefaultInterrupt` unless the program has its own, the code; the data
+sections near ones first, then the largest first; the configuration words), XC16's words word for word (#7895): `{ hex, words, labels, config, errors, warnings }`, its errors and warnings by file and line.
 The names are XC16's (#6025): a register is also `_NAME`, its linker script's; and 27 names that XC16's .inc gives a
 register's bit field as well as the register (`DSRPAG`, `DSWPAG`, `TBLPAG`, `DISICNT`, the SPI buffers, `NVMADR`…) are that
 field's position, as xc16-as reads them (`mov w0, DSRPAG` writes W0), each use warned of: the register is `_DSRPAG`.

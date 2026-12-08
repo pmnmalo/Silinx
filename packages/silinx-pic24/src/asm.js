@@ -49,6 +49,14 @@ function operand(text) {
 function value(expr, env) {
   return evaluate(expr, {
     pc: env.pc,
+    // (a label in tblpage(), tbloffset(), handle(): the program's, not the data memory's; a handle()'s its jump table's
+    // entry, the linker's, in the order of their first handle(), #7895)
+    address(fn, t) {
+      if (env.pass !== 2 || !(t in env.labels)) return;
+      if (env.dataNames.has(t)) fail(`${fn}(${t}): ${t} is in the data memory (.bss), not the program's`);
+      if (fn === 'handle' && !env.handles.includes(t)) env.handles.push(t);
+    },
+    inProgram: (t) => t in env.labels && !env.dataNames.has(t),
     lookup(t) {
       if (t in env.labels) return env.labels[t];
       const up = t.toUpperCase();
@@ -117,6 +125,8 @@ const UN = { INC: 0, INC2: 1, DEC: 2, DEC2: 3, NEG: 4, COM: 5, CLR: 6, SETM: 7 }
 function unary(c) {
   const { ops } = c, k = UN[c.m], b = B(c), sel = ((k >> 1) << 16) | ((k & 1) << 15);
   if (ops[0].kind === 'expr') return [fileOp(c, 0xec0000 | sel)];
+  // (CLR WREG, SETM WREG: xc16-as's f form, its result WREG (D = 0, f 0), not CLR W0's, #7895)
+  if (k >= 6 && ops.length === 1 && ops[0].wreg) return [0xec0000 | sel | (b << 14)];
   if (k >= 6) { if (ops.length !== 1) fail(`${c.m} Wd`); return [0xe80000 | sel | (b << 14) | qd(ws(ops[0]))]; }
   if (ops.length !== 2) fail(`${c.m} Ws, Wd`);
   return [0xe80000 | sel | (b << 14) | qd(ws(ops[1])) | pq(ws(ops[0]))];
@@ -317,26 +327,53 @@ function split(rest) {
 // xc16-as's directives (#5931): name -> (rest, env, put); the sections .text (the program's) and .bss (the data memory's,
 // .space reserving it), .equ / .set, .global, .include of the device's names, .word / .pword, .align, .org, .end, config
 const INCLUDES = /^"?(p24FJ1024GB610\.inc|xc\.inc)"?$/i;
+
+// the data memory's sections (.bss, .nbss, a .section's of bss): each its bytes from its own start, placed as XC16's
+// linker places them (#7895): the near ones first, then the others, each group the largest first (in the source's order
+// when equal), each one's size padded to its alignment (2, or its .align's)
+function enterData(env, name, near) {
+  env.section = 'bss';
+  env.dsec = name;
+  if (!env.dsecs.has(name)) env.dsecs.set(name, { size: 0, align: 2, near, order: env.dsecs.size });
+  else if (near) env.dsecs.get(name).near = true;
+}
+const dataSection = (env) => env.dsecs.get(env.dsec);
+// (each section's start in the data memory, and their end)
+function placeData(env) {
+  const at = {};
+  let end = LINK.DATA_BASE;
+  const list = [...env.dsecs].map(([name, d]) => ({ name, ...d, padded: Math.ceil(d.size / d.align) * d.align }));
+  list.sort((a, b) => (b.near - a.near) || (b.padded - a.padded) || (a.order - b.order));
+  for (const d of list) { end = Math.ceil(end / d.align) * d.align; at[d.name] = end; end += d.padded; }
+  return { at, end };
+}
 const DIRECTIVES = {
   '.word': (r, env, put) => { for (const e of split(r).map((o) => o.expr ?? r)) put(range(value(e, env), -32768, 0xffff, '.word') & 0xffff); },
   '.pword': (r, env, put) => { for (const e of split(r).map((o) => o.expr ?? r)) put(value(e, env)); },
+  // (.org: an offset from `section`, a linked program's section's start as xc16-as's (#7895); the words between NOPs, its fill)
   '.org': (r, env, put) => {
-    const a = value(r, env);
+    const a = env.section0 + value(r, env);
     if (env.section !== 'text') fail('.org: in the program\'s section (.text) only');
-    if (a < env.pc || a & 1) fail(`.org ${r}: not an even address after 0x${env.pc.toString(16)}`);
-    while (env.pc < a) put(0xffffff);   // (the erased flash between)
+    if (a < env.pc || a & 1) fail(`.org ${r}: not an even address after 0x${env.pc.toString(16)}${env.section0 ? ` (an offset from the section's start, 0x${env.section0.toString(16)})` : ''}`);
+    while (env.pc < a) put(0x000000);
   },
-  '.align': (r, env, put) => { const n = value(r, env); if (env.section === 'text') { while (env.pc % n) put(0xffffff); } else env.dpc = Math.ceil(env.dpc / n) * n; },
+  '.align': (r, env, put) => {
+    const n = value(r, env);
+    // (the program section's start aligned as its largest .align, by the linker: the words between NOPs, xc16-as's)
+    if (env.section === 'text') { env.textAlign = Math.max(env.textAlign, n); while (env.pc % n) put(0x000000); return; }
+    const d = dataSection(env);
+    d.size = Math.ceil(d.size / n) * n; d.align = Math.max(d.align, n);
+  },
   '.text': (r, env) => { env.section = 'text'; },
-  '.bss': (r, env) => { env.section = 'bss'; },
+  '.bss': (r, env) => { enterData(env, '.bss', false); },
   '.data': () => fail('.data: initialised data needs XC16\'s startup code: reserve it in .bss and write it in the program'),
   '.section': (r, env) => {
     const name = r.split(',')[0].trim();
     if (/^\.text\b/.test(name)) env.section = 'text';
-    else if (/^\.(bss|nbss)\b/.test(name) || /\bbss\b/.test(r.split(',').slice(1).join(','))) env.section = 'bss';
+    else if (/^\.(bss|nbss)\b/.test(name) || /\bbss\b/.test(r.split(',').slice(1).join(','))) enterData(env, name, /^\.nbss\b/.test(name) || /\bnear\b/.test(r.split(',').slice(1).join(',')));
     else fail(`.section ${name}: the program's (.text) or the data memory's (.bss) only`);
   },
-  '.space': (r, env, put) => { const n = value(r, env); if (env.section === 'text') fail('.space: in .bss (the program\'s words are .word / .pword)'); env.dpc += n; },
+  '.space': (r, env, put) => { const n = value(r, env); if (env.section === 'text') fail('.space: in .bss (the program\'s words are .word / .pword)'); dataSection(env).size += n; },
   '.skip': (r, env, put) => DIRECTIVES['.space'](r, env, put),
   '.equ': (r, env) => { const [n, ...e] = r.split(','); if (!e.length) fail('.equ name, value'); env.fields.delete(n.trim().toUpperCase()); env.symbols[n.trim().toUpperCase()] = value(e.join(','), env); },
   '.set': (r, env) => DIRECTIVES['.equ'](r, env),
@@ -360,6 +397,11 @@ const DIRECTIVES = {
   },
 };
 
+// the instructions xc16-as refuses right after a REPEAT (and MOV.D): the flow's, the skips that compare, those that
+// change the stack frame or the CPU's state (XC16 2.10's xc16-as, #7895)
+const NOT_REPEATED = new Set(['BRA', 'RCALL', 'CALL', 'GOTO', 'RETURN', 'RETFIE', 'RETLW', 'REPEAT', 'DISI', 'LNK', 'ULNK', 'PWRSAV', 'RESET',
+  'CPSEQ', 'CPSGT', 'CPSLT', 'CPSNE']);
+
 // a line's statement assembled into put(): a directive or an instruction (its errors thrown, its line's text before)
 function statement(s, raw, env, put) {
   const [head, rest = ''] = s.split(/\s+(.*)/);
@@ -369,6 +411,10 @@ function statement(s, raw, env, put) {
   if (env.section !== 'text') fail(`an instruction outside the program's section (.text): ${raw.trim()}`);
   const [mn, ...sfx] = head.toUpperCase().split('.');
   const enc = TABLE[mn] ?? fail(`no instruction ${mn}: ${raw}`);
+  // (xc16-as's: an instruction REPEAT cannot repeat, right after one, whatever labels or directives are between, #7895)
+  const repeated = env.repeat;
+  env.repeat = mn === 'REPEAT';
+  if (repeated && (NOT_REPEATED.has(mn) || (mn === 'MOV' && sfx.includes('D')))) fail(`${head.toLowerCase()} cannot follow a REPEAT`);
   let out;
   try { out = enc({ m: mn, sfx: sfx.filter((x) => x !== 'W'), ops: rest ? split(rest) : [], env, pc: env.pc }); } catch (e) { throw new Error(`${raw.trim()}: ${e.message}`); }
   for (const w of out) put(w);
@@ -379,9 +425,10 @@ function statement(s, raw, env, put) {
  * addresses: a .bss label's its data address), globals, config (program address -> its configuration word), errors,
  * warnings } (each { file, line, message }, the line counted from 1). Every line is assembled though an earlier one
  * failed; a label defined twice is an error at its second line, naming the first (#5893). Its names: the device's
- * (gb610-names.js) and `symbols`.
+ * (gb610-names.js) and `symbols`. `.org` an offset from `section` (a linked program's section's start, as xc16-as's
+ * object's, #7895; 0: an address).
  */
-export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
+export function assemble(lines, { org = 0, section = 0, symbols = {}, file = '' } = {}) {
   const src = (Array.isArray(lines) ? lines : String(lines).split('\n'));
   const own = Object.fromEntries(Object.entries(symbols).map(([k, v]) => [k.toUpperCase(), v]));
   // (the registers also as the linker script names them, _NAME; a name the .inc gives a bit field too its field's, #6025)
@@ -395,7 +442,7 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
   let words;
   for (env.pass = 1; env.pass <= 2; env.pass++) {
     words = [];
-    Object.assign(env, { pc: org, dpc: LINK.DATA_BASE, section: 'text', symbols: { ...base }, fields: new Set(Object.keys(fields).filter((k) => !(k in own))), warned: new Set(), globals: new Set(), config: new Map(), configLine: new Map(), ended: false });
+    Object.assign(env, { pc: org, section0: section, textAlign: 2, dsecs: new Map(), dsec: '.bss', dataAt: {}, section: 'text', symbols: { ...base }, fields: new Set(Object.keys(fields).filter((k) => !(k in own))), warned: new Set(), globals: new Set(), config: new Map(), configLine: new Map(), ended: false, repeat: false, handles: [] });
     env.warn = (message) => { if (env.pass === 2) warnings.push({ file, line: env.line, message }); };
     const put = (w) => { words.push(w & 0xffffff); env.pc += 2; };
     src.forEach((raw, i) => {
@@ -406,8 +453,10 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
       while ((m = /^([A-Za-z_.$][\w.$]*):\s*/.exec(s))) {
         if (env.pass === 1) {
           if (m[1] in where) error(i + 1, `the label '${m[1]}' is defined twice: at line ${where[m[1]]} and at line ${i + 1}`);
-          else { where[m[1]] = i + 1; env.labels[m[1]] = env.section === 'text' ? env.pc : env.dpc; if (env.section !== 'text') env.dataNames.add(m[1]); }
+          else if (env.section === 'text') { where[m[1]] = i + 1; env.labels[m[1]] = env.pc; }
+          else { where[m[1]] = i + 1; env.labels[m[1]] = LINK.DATA_BASE; env.dataNames.add(m[1]); }
         }
+        if (env.section !== 'text' && env.dataNames.has(m[1]) && where[m[1]] === i + 1) env.dataAt[m[1]] = [env.dsec, dataSection(env).size];
         s = s.slice(m[0].length);
       }
       if (!s) return;
@@ -415,22 +464,31 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
       try { statement(s, raw, env, put); } catch (e) { if (env.pass === 2) error(i + 1, e.message); }
       if (env.pass === 2 && text && env.pc > at && !/^\s*\./.test(s)) env.code[i + 1] = at;   // (an instruction's line: its address, a debugger's)
     });
-    if (env.pass === 2 && env.dpc > LINK.DATA_END + 1) error(src.length, `the data memory overflowed: .bss reaches 0x${env.dpc.toString(16)}, past 0x${LINK.DATA_END.toString(16)}`);
+    // (the data labels at their sections' places)
+    env.data = placeData(env);
+    for (const [n, [sec, off]] of Object.entries(env.dataAt)) env.labels[n] = env.data.at[sec] + off;
+    if (env.pass === 2 && env.data.end > LINK.DATA_END + 1) error(src.length, `the data memory overflowed: .bss reaches 0x${env.data.end.toString(16)}, past 0x${LINK.DATA_END.toString(16)}`);
   }
-  // (the data memory's labels, each its bytes to the next one or to .bss's end: a debugger's variables)
-  const at0 = [...env.dataNames].map((n) => [n, env.labels[n]]).sort((a, b) => a[1] - b[1]);
-  const data = at0.map(([name, addr], i) => ({ name, addr, size: (i + 1 < at0.length ? at0[i + 1][1] : env.dpc) - addr })).filter((v) => v.size > 0);
-  return { words: Uint32Array.from(words), labels: env.labels, data, code: env.code, globals: [...env.globals], config: Object.fromEntries(env.config), errors, warnings, where };
+  // (the data memory's labels, each its bytes to the next one of its section or to the section's end: a debugger's variables)
+  const at0 = [...env.dataNames].filter((n) => n in env.dataAt).map((n) => [n, env.labels[n], env.dataAt[n][0]]).sort((a, b) => a[1] - b[1]);
+  const endOf = (sec) => env.data.at[sec] + env.dsecs.get(sec).size;
+  const data = at0.map(([name, addr, sec], i) => ({ name, addr, size: (i + 1 < at0.length && at0[i + 1][2] === sec ? at0[i + 1][1] : endOf(sec)) - addr })).filter((v) => v.size > 0);
+  return { words: Uint32Array.from(words), labels: env.labels, data, code: env.code, globals: [...env.globals], handles: env.handles, textAlign: env.textAlign, config: Object.fromEntries(env.config), errors, warnings, where };
 }
 
 /**
- * A program assembled and linked as XC16's linker places it (#5931): an xc16-as source (its .global __reset) from the
- * code's start (0x200, after the vector table), the reset vector a GOTO __reset, each vector the address of its handler
- * (a .global __T1Interrupt…) or of __DefaultInterrupt (a RESET of the linker's, after the program, when the source
- * has none); an older source (no __reset: its own GOTO and vectors) from 0. Its configuration words (config). {
+ * A program assembled and linked as XC16's linker places it (#5931) with the device's p24FJ1024GB610.gld (#7895): an
+ * xc16-as source (its .global __reset) from the code's start (0x100, after the vector table), the reset vector a GOTO
+ * __reset, each vector the address of its handler (a .global __T1Interrupt…) or of __DefaultInterrupt: the source's
+ * (.global), else the linker's own (its .isr section: BREAK, RESET); from the code's start the linker's sections, the
+ * jump table of the program labels the source's handle()s name (a GOTO each, in the order of their first handle()),
+ * then that .isr, then the source's code; an older source (no __reset: its own GOTO and vectors) from 0. Its configuration words (config). {
  * words (the flash's, from 0), hex (XC16's Intel HEX), labels, data (its .bss labels: { name, addr, size } each, bytes),
  * code (each instruction's line: its address), config, linked, errors, warnings }.
  */
+// XC16's linker's __DefaultInterrupt when the program has none (its .isr section): BREAK, RESET
+const DEFAULT_INTERRUPT = [0xda4000, 0xfe0000];
+
 export function assembleProgram(lines, { file = '', symbols = {} } = {}) {
   const src = Array.isArray(lines) ? lines : String(lines).split('\n');
   // line by line, the comment cut first (one regular expression on the whole source took quadratic time, #6030)
@@ -438,7 +496,16 @@ export function assembleProgram(lines, { file = '', symbols = {} } = {}) {
     const l = String(line).split(';')[0].trim();
     return (/^\.globa?l\s/.test(l) && /\b__reset\b/.test(l.slice(7))) || /^__reset\s*:/.test(l);
   });
-  const r = assemble(src, { file, symbols, org: probe ? LINK.CODE_BASE : 0 });
+  // (the linker's sections first, from the code's start: the jump table of the handle()s, then its __DefaultInterrupt
+  // unless the source has its own; the source's code after them)
+  const start = (q) => {
+    const at = LINK.CODE_BASE + 4 * q.handles.length + (q.globals.includes('__DefaultInterrupt') && '__DefaultInterrupt' in q.labels ? 0 : 2 * DEFAULT_INTERRUPT.length);
+    return Math.ceil(at / q.textAlign) * q.textAlign;   // (the section aligned as its largest .align)
+  };
+  const first = probe ? LINK.CODE_BASE + 2 * DEFAULT_INTERRUPT.length : 0;
+  let r = assemble(src, { file, symbols, org: first, section: first });
+  if (probe && start(r) !== first) r = assemble(src, { file, symbols, org: start(r), section: start(r) });
+  const own = probe && r.globals.includes('__DefaultInterrupt') && '__DefaultInterrupt' in r.labels;
   const warnings = [...r.warnings], errors = [...r.errors];
   let words = [...r.words];
   if (probe) {
@@ -447,13 +514,17 @@ export function assembleProgram(lines, { file = '', symbols = {} } = {}) {
     else if (!r.globals.includes('__reset')) warnings.push({ file, line: at('__reset'), message: '__reset is not .global: XC16\'s linker would not see the entry' });
     const handlers = Object.keys(VECTORS).filter((v) => v in r.labels);
     for (const h of handlers) if (!r.globals.includes(h)) warnings.push({ file, line: at(h), message: `${h} is not .global: XC16's linker would leave its vector to __DefaultInterrupt` });
-    let fallback = r.labels.__DefaultInterrupt;
-    if (fallback == null) { fallback = LINK.CODE_BASE + 2 * words.length; words.push(0xfe0000); }   // (RESET)
+    if (!own && '__DefaultInterrupt' in r.labels) warnings.push({ file, line: at('__DefaultInterrupt'), message: '__DefaultInterrupt is not .global: XC16\'s linker would use its own' });
+    const fallback = own ? r.labels.__DefaultInterrupt : LINK.CODE_BASE + 4 * r.handles.length;
     const image = new Array(LINK.CODE_BASE / 2).fill(0xffffff);
     image[0] = 0x040000 | ((r.labels.__reset ?? 0) & 0xfffe); image[1] = ((r.labels.__reset ?? 0) >> 16) & 0x7f;
     for (const [name, addr] of Object.entries(VECTORS)) image[addr / 2] = (r.globals.includes(name) && name in r.labels ? r.labels[name] : fallback) & 0xffffff;
     for (let a = 0x04; a < LINK.CODE_BASE; a += 2) if (image[a / 2] === 0xffffff) image[a / 2] = fallback;
-    words = [...image, ...words];
+    const table = r.handles.flatMap((n) => [0x040000 | (r.labels[n] & 0xfffe), (r.labels[n] >> 16) & 0x7f]);   // (GOTO each)
+    while ((start(r) + 2 * words.length) % r.textAlign) words.push(0x000000);   // (the section's end aligned too: a NOP)
+    const linker = [...table, ...(own ? [] : DEFAULT_INTERRUPT)];
+    while (LINK.CODE_BASE + 2 * linker.length < start(r)) linker.push(0xffffff);   // (an aligned section's gap: erased)
+    words = [...image, ...linker, ...words];
   }
   const flash = Uint32Array.from(words);
   let hex = writeHex(flash).replace(/:00000001FF\n$/, '');

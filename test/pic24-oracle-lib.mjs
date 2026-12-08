@@ -13,7 +13,7 @@ import { assembleProgram } from '../packages/silinx-pic24/src/asm.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { evaluate } from '../packages/silinx-pic24/src/asm-expr.js';
 import { CONFIG_WORDS, ERASED, FLASH_END } from '../packages/silinx-pic24/src/device.js';
-import { REGISTERS, BITS, VECTORS, FIELD_NAMES, CONFIG_SETTINGS } from '../packages/silinx-pic24/src/gb610-names.js';
+import { REGISTERS, BITS, VECTORS, FIELD_NAMES, CONFIG_SETTINGS, LINK } from '../packages/silinx-pic24/src/gb610-names.js';
 import { SYMBOLS } from '../packages/silinx-pic24/src/asm.js';
 
 /** The device as XC16 names it, and its support files (under XC16's install folder). */
@@ -82,10 +82,10 @@ const CONFIG_AT = Object.fromEntries(Object.entries(CONFIG_WORDS).map(([k, v]) =
 export function placeOf(addr, r) {
   if (addr in CONFIG_AT) return `config __${CONFIG_AT[addr]}`;
   if (r.linked && addr < 0x004) return 'the reset vector (GOTO __reset)';
-  if (r.linked && addr < 0x200) return 'the interrupt vector table';
+  if (r.linked && addr < LINK.CODE_BASE) return 'the interrupt vector table';
   let best = null;
   for (const [line, at] of Object.entries(r.code)) if (at <= addr && (!best || at > best[1])) best = [+line, at];
-  if (!best) return 'before the first instruction';
+  if (!best) return r.linked ? 'the linker\'s __DefaultInterrupt' : 'before the first instruction';
   // (an instruction's own word: its line; a two-word instruction's second too; else the words after it, a directive's)
   return addr - best[1] <= 2 ? `line ${best[0]}` : `after line ${best[0]} (a directive's word, or the linker's)`;
 }
@@ -135,14 +135,47 @@ export function parseInc(text) {
   return { names, all };
 }
 
+/** What XC16 2.10's preprocessor defines for its linker scripts that they test: its version. */
+export const XC16_DEFINES = { __XC16_VERSION__: 2100 };
+
 /**
- * A linker script's symbols and places (XC16's p24FJ1024GB610.gld): { symbols (NAME = value;: the SFRs, _NAME and NAME,
+ * A linker script's text as xc16-ld reads it (#7895): its C preprocessor's conditionals (#if, #ifdef, #ifndef, #elif,
+ * #else, #endif) kept to the branches `defines` (name -> value; #define's added) takes, a name not defined 0 as cpp's
+ * (__DUAL_PARTITION: none, a single partition's memory map), their lines and the other directives' left out.
+ */
+export function preprocess(text, defines = {}) {
+  const defs = { ...defines }, out = [], stack = [];   // (each open #if: { on (its branch taken), done (one was), outer (its parent's on) })
+  const on = () => stack.every((f) => f.on);
+  const test = (expr) => {
+    const e = expr.replace(/\bdefined\s*\(\s*(\w+)\s*\)|\bdefined\s+(\w+)/g, (m, a, b) => ((a || b) in defs ? '1' : '0'))
+      .replace(/\b[A-Za-z_]\w*\b/g, (n) => String(Number(defs[n]) || 0));
+    try { return !!evaluate(e, { pc: 0, lookup: () => 0 }); } catch { return false; }
+  };
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*#\s*(\w+)\s*(.*?)\s*$/.exec(line);
+    if (!m) { if (on()) out.push(line); continue; }
+    const [, d, rest] = m;
+    if (d === 'if' || d === 'ifdef' || d === 'ifndef') {
+      const t = d === 'if' ? test(rest) : (rest in defs) === (d === 'ifdef');
+      stack.push({ on: t, done: t });
+    } else if (d === 'elif' && stack.length) {
+      const f = stack.at(-1); f.on = !f.done && test(rest); f.done ||= f.on;
+    } else if (d === 'else' && stack.length) {
+      const f = stack.at(-1); f.on = !f.done; f.done = true;
+    } else if (d === 'endif') stack.pop();
+    else if (d === 'define' && on()) { const [n, ...v] = rest.split(/\s+/); defs[n] = v.join(' ') || 1; }
+  }
+  return out.join('\n');
+}
+
+/**
+ * A linker script's symbols and places (XC16's p24FJ1024GB610.gld, preprocessed: its single partition's, #7895): { symbols (NAME = value;: the SFRs, _NAME and NAME,
  * the configuration words' __NAME), regions (its MEMORY's NAME : ORIGIN = value), vectors (each handler's name its
  * vector's program address: the .ivt section's entries in order from its origin, LONG(DEFINED(__T1Interrupt) ? …) each
  * one, a reserved one too) }.
  */
-export function parseGld(text) {
-  const src = String(text).replace(/\/\*[\s\S]*?\*\//g, '');
+export function parseGld(text, defines = XC16_DEFINES) {
+  const src = preprocess(String(text).replace(/\/\*[\s\S]*?\*\//g, ''), defines);
   const symbols = {}, regions = {}, vectors = {};
   for (const m of src.matchAll(/^\s*([A-Za-z_.$][\w.$]*)\s*=\s*(0x[0-9a-f]+|\d+)\s*;/gim)) symbols[m[1]] = Number(m[2]);
   for (const m of src.matchAll(/^\s*([A-Za-z_.$][\w.$]*)\s*(?:\([^)]*\))?\s*:\s*ORIGIN\s*=\s*(0x[0-9a-f]+|\d+)/gim)) regions[m[1]] = Number(m[2]);

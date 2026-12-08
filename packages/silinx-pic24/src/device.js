@@ -19,6 +19,8 @@ export const CONFIG_WORDS = {
 
 // the data memory: the SFRs from 0x0000 to 0x07FF, the RAM from 0x0800 to 0x87FF (32 Kbytes; above 0x7FFF through
 // the EDS window, page 1)
+/** The I/O ports' pins of the 100-pin TQFP (table 5): port -> a bit each pin (RA0..RA7, RA9, RA10, RA14, RA15…). */
+export const PORT_PINS = { A: 0xc6ff, B: 0xffff, C: 0xf01e, D: 0xffff, E: 0x03ff, F: 0x31bf, G: 0xf3cf };
 export const SFR_END = 0x07ff;
 export const RAM_START = 0x0800;
 export const RAM_END = 0x87ff;

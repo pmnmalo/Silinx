@@ -12,6 +12,9 @@ const dev = await import(`${repo}/packages/silinx-pic24/src/device.js`);
 const { deviceFields, struct } = await import('./fields.mjs');
 const bits = await deviceFields(repo);
 const hex = (n, w = 4) => '0x' + n.toString(16).toUpperCase().padStart(w, '0');
+// (the program's start: 0x200, the runtime's own as its oracle's hashes were recorded with it, not the assembler's
+// LINK.CODE_BASE, XC16's .gld's 0x100 since #7895)
+const CODE_BASE = 0x000200;
 const regs = Object.entries(names.REGISTERS).filter(([k]) => !/^WREG\d/.test(k)).sort((a, b) => a[1] - b[1]);
 
 // the header: each register an SFR the linker places (_NAME = its address), as XC16's headers declare them
@@ -46,9 +49,9 @@ writeFileSync(`${out}/p24FJ1024GB610.gld`, [
   `  data  (a!xr) : ORIGIN = ${hex(dev.RAM_START)}, LENGTH = ${dev.RAM_END - dev.RAM_START + 1}`,
   `  reset        : ORIGIN = 0x0, LENGTH = 0x4`,
   `  ivt          : ORIGIN = 0x4, LENGTH = ${hex(dev.irqVector(dev.IRQS) - 4)}`,
-  `  program (xr) : ORIGIN = ${hex(names.LINK.CODE_BASE, 6)}, LENGTH = ${hex(dev.CONFIG_WORDS.FSEC - names.LINK.CODE_BASE, 6)}`,
+  `  program (xr) : ORIGIN = ${hex(CODE_BASE, 6)}, LENGTH = ${hex(dev.CONFIG_WORDS.FSEC - CODE_BASE, 6)}`,
   ...cw.map(([k, a]) => `  __${k} : ORIGIN = ${hex(a, 6)}, LENGTH = 0x2`), '}', '',
-  `__CODE_BASE = ${hex(names.LINK.CODE_BASE, 6)};`, `__DATA_BASE = ${hex(dev.RAM_START)};`, '__SFR_BASE = 0;',
+  `__CODE_BASE = ${hex(CODE_BASE, 6)};`, `__DATA_BASE = ${hex(dev.RAM_START)};`, '__SFR_BASE = 0;',
   ...cw.map(([k, a]) => `__${k} = ${hex(a, 6)};`), '',
   'SECTIONS', '{',
   '  .reset 0x0 :', '  {', '        SHORT(ABSOLUTE(__reset));', '        SHORT(0x04);',

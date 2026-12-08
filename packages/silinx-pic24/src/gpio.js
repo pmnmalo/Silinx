@@ -10,11 +10,13 @@
 // Not modelled: the pins' electrical levels and currents (a 5 V input on a 3.3 V pin), the input's Schmitt trigger
 // and its synchronisation delay (a read sees the level at once), the PMP's TTL buffers (PADCON's PMPTTL).
 
+import { PORT_PINS } from './device.js';
+
 const PORTS = 'ABCDEFG';
 const BASE = 0x0662, STRIDE = 0x14;   // TRISA at 0x0662, TRISB at 0x0676…
 const OFF = { TRIS: 0, PORT: 2, LAT: 4, ODC: 6, ANS: 8, IOCP: 10, IOCN: 12, IOCF: 14, IOCPU: 16, IOCPD: 18 };
-// the pins of the 100-pin TQFP (table 5), and the analog ones (registers 11-1 to 11-6; RD13's ANS bit reads 1)
-const PINS = { A: 0xc6ff, B: 0xffff, C: 0xf01e, D: 0xffff, E: 0x03ff, F: 0x31bf, G: 0xf3cf };
+// the pins of the 100-pin TQFP (device.js's PORT_PINS), and the analog ones (registers 11-1 to 11-6; RD13's ANS bit reads 1)
+const PINS = PORT_PINS;
 const ANALOG = { A: 0x06c0, B: 0xffff, C: 0x6010, D: 0x00c0, E: 0x0210, F: 0, G: 0x03c0 };
 const PADCON = 0x065e, IOCSTAT = 0x0660, IOC_IRQ = 19;
 const JTAG_PINS = { RA0: 'TMS', RA1: 'TCK', RA4: 'TDI', RA5: 'TDO' };
