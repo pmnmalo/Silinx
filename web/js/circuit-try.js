@@ -20,8 +20,9 @@ import { systemsOn } from '/core/build-channel.js';
 
 /** Whether the circuit `m` at `path` is a bench whose Try it runs it whole (#7785: its devices too, web/js/circuit-try-bench.js):
  *  the bench of the project's System (`system`: a multi-device project's, a processor board's; its circuit node's), holding
- *  a device (a board, a device's chip, an instrument: a node of the System); the other circuits' Try it their own. */
-const benchRuns = (m, path, system) => !!system?.nodes.some((n) => n.circuit === path) && (m?.parts ?? []).some((p) => isNodePart(partDefOf(p)));
+ *  a device (a board, a device's chip, an instrument: a node of the System), on it or in one of its sub-circuits (#7852);
+ *  the other circuits' Try it their own. */
+const benchRuns = (m, path, system) => !!system?.nodes.some((n) => n.circuit === path) && ((m?.parts ?? []).some((p) => isNodePart(partDefOf(p))) || system.nodes.some((n) => n.within));
 
 /**
  * Its Try it: ctx { M() (the circuit), opts (the editor's: hdl), root, status(msg, err), render(), destroyed() }; returns

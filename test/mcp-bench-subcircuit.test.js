@@ -86,3 +86,20 @@ test('#7716 #5202 a release: a circuit holding a device placed on a bench holdin
     assert.equal(fs.readFileSync(path.join(P.projectDir('rel'), 'bench.circ.json'), 'utf8'), before);
   } finally { setBuildChannel('dev'); }
 });
+
+test('#7852 the bench\'s run runs its sub-circuits\' devices: uart-fpga-pico\'s Pico in a circuit of the project, its line to the FPGA as on the bench', async () => {
+  await P.createProject({ name: 'sp', template: 'uart-fpga-pico' });
+  const dir = P.projectDir('sp'), bench = JSON.parse(fs.readFileSync(path.join(dir, 'bench.circ.json'), 'utf8'));
+  const run = () => ok('try_it', { project: 'sp', bench: true, time_ns: 300e6 });
+  const lines = (r) => r.text.split('\n').filter((l) => /^serial_/.test(l));
+  const before = await run();
+  // (its Pico moved into station.circ.json, placed on the bench as U1; the bench's cable kept)
+  const pico = bench.parts.find((p) => p.type === 'pico');
+  write('sp', 'station.circ.json', circ('station', [{ ...pico, x: 0, y: 0 }]));
+  write('sp', 'bench.circ.json', { ...bench, parts: [...bench.parts.filter((p) => p !== pico), { id: 'U1', type: 'module:station', x: 0, y: 0 }] });
+  const after = await run();
+  assert.deepEqual(Object.keys(after.data.boards).sort(), ['bench', 'fpga', 'pico']);
+  assert.deepEqual(lines(after), lines(before));
+  assert.match(lines(after)[0], /^serial_pico \(pico\.GP0 → fpga\.rx, 9600 8N1\): 20 byte\(s\), .*: "Hello from the Pico!"$/);
+  assert.deepEqual([after.data.warnings, after.data.errors], [[], []]);
+});
