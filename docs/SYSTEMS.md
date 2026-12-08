@@ -1129,15 +1129,18 @@ the emulated ATmega328P to the function's entry, then to its return (its return 
 entry to return. `try_it` with a C file and `arguments` does the same (a trusted project's).
 
 **Try it a C function of a PIC24** (#6652, #6541's phase 3, `core/try-c-pic24.js`, `server/xc16-try.js`): the editor of a
-PIC24 node's `.c` offers its functions the same way. XC16 is not in the browser: the program is built on the local server
-by the XC16 its Build finds (this computer's, or its image in Docker or on the ISE machine), a trusted project's only, in
-`build/nodes/<id>/try/` (its firmware's build folder left as it is), from the file as the editor has it. Each of the
+PIC24 node's `.c` offers its functions the same way. On the local server the program is built by the XC16 its Build
+finds (Silinx's by default, or Microchip's: this computer's, or its image in Docker or on the ISE machine), a trusted
+project's only, in `build/nodes/<id>/try/` (its firmware's build folder left as it is), from the file as the editor has
+it; in the browser edition (#7897, `core/xc16-open-build.js` buildPic24Try) by Silinx's XC16 in the page's worker, as its
+Build, with the same steps, results and cycles. Each of the
 node's C and assembly units is compiled with its `main` renamed (`-Dmain=__silinx_user_main`: compiled, not run), a
 generated caller's `main()` calls the function, and they are linked as Build links them (the device's linker script,
 `-O1`); XC16's start-up code runs as on the board. The program runs on the emulated PIC24 (silinx-pic24) to the
 function's entry, then to its return (the CALL's return address from the stack): its result (XC16's registers: W0, W1:W0;
 a float's), the globals it changed by their C names (the ELF's objects of data memory), the pins, its cycles from entry to
-return, and XC16's warnings. The page calls `POST /api/projects/<name>/try-c`; `try_it` with a PIC24's `.c` and
+return, and XC16's warnings. The page calls `POST /api/projects/<name>/try-c` (the browser edition builds and runs it
+itself); `try_it` with a PIC24's `.c` and
 `arguments` does the same.
 
 **Try it a C function of an STM32** (#7081, #6576 for the STM32 boards, `core/try-c-stm32.js`, `server/stm32-try.js`): the

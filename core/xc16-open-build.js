@@ -10,6 +10,7 @@
 import { compileSteps, linkSteps } from '../packages/silinx-xc16/src/flags.js';
 import { XC16_OPT, jtagWarning, pic24FileOf, xc16Messages } from './xc16-compile.js';
 import { XC16_OPEN_NAME } from './xc16-pin.js';
+import { TRY_HARNESS } from './try-c-pic24.js';
 import { mcuBoard } from './system-doc.js';
 import { relInNode } from './system-layout.js';
 import { firmwareMemory, memoryLines, xc16Ram } from './mcu-memory.js';
@@ -81,4 +82,21 @@ export async function buildPic24Node(run, node, prog, read, listed = []) {
   const memory = firmwareMemory(node, { flash: parsed.words, ram: xc16Ram(typeof map === 'string' ? map : new TextDecoder().decode(map ?? new Uint8Array())) });
   lines.push(...memoryLines(memory));
   return { ok: true, hex, elf: r.out[`out/${id}.elf`] ?? null, size: parsed.words, lines, errors: 0, warnings: warnings.length + memory.warnings.length, memory };
+}
+
+/**
+ * Try it's program (#7897, core/try-c-pic24.js): the node's program (nodeProgram's `prog`, its files read by `read(path)`)
+ * built with the caller `harness` (its text, at TRY_HARNESS) by `run` (the page's worker, as buildPic24Node's), as the
+ * local server builds it (server/xc16-try.js): { ok, elf, hex, log (XC16's errors and warnings, by the project's file) }.
+ */
+export async function buildPic24Try(run, node, prog, read, harness) {
+  const id = node.id, files = { [TRY_HARNESS]: harness };
+  for (const f of prog.sources) files[`src/${relInNode(f, id)}`] = await read(f);
+  const r = await run({ files, id, mcpu: prog.device.mcpu, units: prog.units.map((f) => `src/${relInNode(f, id)}`), harness: TRY_HARNESS });
+  const { errors, warnings } = xc16Messages(r.log, (p) => pic24FileOf(p, '', id));
+  const log = [...errors, ...warnings].join('\n');
+  if (r.code !== 0) return { ok: false, log: log || `ERROR: XC16 failed: ${r.log.split('\n').filter((l) => l.trim()).slice(-2).join(' ').slice(0, 300)}` };
+  const elf = r.out?.[`out/${id}.elf`], hex = r.out?.[`out/${id}.hex`];
+  if (!elf || hex == null) return { ok: false, log: `ERROR: XC16 made no out/${id}.elf and .hex` };
+  return { ok: true, elf: elf instanceof Uint8Array ? elf : new Uint8Array(elf), hex: typeof hex === 'string' ? hex : new TextDecoder().decode(hex), log };
 }

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { openXc16Steps, runOpenXc16Steps, buildPic24Node } from '../core/xc16-open-build.js';
+import { openXc16Steps, runOpenXc16Steps, buildPic24Node, buildPic24Try } from '../core/xc16-open-build.js';
 import { XC16_OPEN, XC16_OPEN_NAME } from '../core/xc16-pin.js';
 import { Pic24Node } from '../packages/silinx-pic24/src/index.js';
 
@@ -46,9 +46,9 @@ test('#7813 runOpenXc16Steps: the steps in order, stopping at the first that fai
 process.env.SILINX_XC16_DIR ??= path.join(os.tmpdir(), 'silinx-xc16-tests', XC16_OPEN.version);
 const xc16 = await (await import('../server/xc16-open.js')).serverXc16();
 // the page's run, as web/js/xc16-browser.js and its worker do it
-const run = async ({ files, id, mcpu, units }) => {
+const run = async ({ files, id, mcpu, units, harness }) => {
   const lines = [];
-  const r = await runOpenXc16Steps(xc16, openXc16Steps({ id, mcpu, units }), files, { log: (l) => lines.push(l) });
+  const r = await runOpenXc16Steps(xc16, openXc16Steps({ id, mcpu, units, harness }), files, { log: (l) => lines.push(l) });
   return { code: r.code, log: lines.join('\n'), out: r.out };
 };
 const prog = (files) => ({ device: { mcpu: MCPU }, sources: Object.keys(files).sort(), units: Object.keys(files).filter((f) => /\.(c|s|S)$/.test(f)).sort(), hex: 'pic/build/lcd_uart.hex' });
@@ -95,6 +95,20 @@ test('#7813 buildPic24Node: a drawing\'s C it lists (#7388) built beside its own
   const node = new Pic24Node({ hex: r.hex });
   node.run(1e9);
   assert.equal(node.mcu.get(0x0666) & 0xff, 0x81);   // (LATA)
+});
+
+test('#7897 buildPic24Try: Try it\'s program built as the page builds it, called on the emulated PIC24: the local server\'s results and cycles (test/xc16-open.test.js); its errors by file and line', { timeout: 300000 }, async () => {
+  const { TRY_C } = await import('./fixtures/xc16-stub/try-stub.mjs');
+  const { tryPic24Function } = await import('../core/try-c-pic24.js');
+  const files = { 'pic/main.c': TRY_C };
+  const read = async (f) => files[f];
+  const call = (fn, args) => tryPic24Function({ build: (o) => buildPic24Try(run, NODE, prog(files), read, o.harness), board: NODE.board, files: { 'main.c': files['pic/main.c'] }, file: 'main.c', fn, args });
+  assert.deepEqual((await call('add', [200, 100])).lines, ['add(200, 100) returned 300 after 5 cycle(s).', 'Globals changed: count 0 → 1.', 'Pins changed: none.']);
+  assert.deepEqual((await call('led', [1])).lines, ['led(1) returned after 11 cycle(s).', 'Globals changed: none.', 'Pins changed: RA2 z → 1.']);
+  // (the caller built with the program: an error of the program by its file and line, the function not called)
+  const t = await buildPic24Try(run, NODE, prog({ 'pic/main.c': 'int add(int a, int b) { return a + q; }\n' }), async () => 'int add(int a, int b) { return a + q; }\n', 'int main(void) { return 0; }\n');
+  assert.equal(t.ok, false);
+  assert.match(t.log, /^ERROR: pic\/main\.c:1:\d+: 'q' undeclared/);
 });
 
 test('#7813 the browser edition\'s worker and the single-file edition: the worker runs the steps it is given; it is embedded', () => {
