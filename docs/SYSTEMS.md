@@ -604,6 +604,21 @@ is C (#6647). Its node kind is `mcu:stm32`.
   in WebAssembly, as the browser edition does (`core/stm32-node-build.js`), with picolibc and compiler-rt for the part's core (#7037: floating point,
   `<math.h>`, `snprintf`; `printf` writes nothing, as gcc's build with nosys, unless the program gives its own `stdout`).
   Check Bench warns while its .hex is not built yet.
+- **A drawing's C** (#7842, `core/reactive-c-stm32.js`): a state diagram, an ASM chart, a Petri net or a truth table in
+  the node's folder is a unit of its program, `<module>.c` beside it, as a PIC24's is (the synchronous reactive model's
+  generator, `core/reactive-c.js`), on the part's GPIO registers by `stm32.h`: its ports' clocks turned on (the F4's
+  `RCC->AHB1ENR`, the F1's `RCC->APB2ENR`), each pin's mode set (the F4's `MODER`: an input, an output; the F1's `CRL` /
+  `CRH`: a floating input, a push-pull output), its inputs read from `IDR` and its outputs written through `BSRR`, once a
+  tick. Its pins are the node's GPIO interfaces named as its ports; else on the Nucleo its inputs go on B1 (PC13, 0
+  pressed), its outputs on LD2 (PA5), then on its Arduino header's D2–D12 and A0–A5, then its morpho connectors' other
+  pins; on the Blue Pill its outputs on its LED (PC13, lit by a 0), then its pins in their order, its JTAG port's PA15,
+  PB3 and PB4 last (a unit that takes one turns the JTAG port off, SWD kept: `AFIO->MAPR`). The pins the board uses
+  otherwise (the Nucleo's USART2, PA2 and PA3; the Blue Pill's USART1, USB and 32 kHz crystal) are given only by the
+  node, warned of. A name of `stm32.h`'s (its peripherals, `RCC`, `GPIOA`…, a capitalized name with an underscore) is
+  renamed, said. The node's program, its `main.c`, calls each unit's `<module>_init()`, then its `<module>_tick()` at
+  every tick (SysTick's, say). Its language is C, not C++. A drawing of the Library the node lists (its Modules) is made
+  for its pins in its build, beside its sources. The tests build each drawing with a `main.c` of SysTick's ticks by
+  clang-arm and check it on silinx-cortexm against the model tick by tick, on both boards.
 - **clang-arm on the local server** (#7817, `server/clang-arm.js`): `@silinx/clang-arm` is a development dependency, not
   in a release's zip; a local server without it downloads it from npm's registry on its first STM32 build (about 30 MB,
   once), at package-lock.json's version and SHA-512, and keeps its `gen/` in `~/.silinx/clang-arm/clang-arm-<version>`
@@ -662,6 +677,20 @@ node whose program is C or assembly (#6648). Its node kind is `mcu:msp430`.
   in the browser's Cache Storage) into its ELF, written as `<id>/build/<id>.hex` (the node's firmware) and kept for its
   debugger (`core/msp430-node-build.js`, the same on both). Nothing native runs. Check Bench warns while its .hex is not
   built yet.
+- **A drawing's C** (#7842, `core/reactive-c-msp430.js`): a state diagram, an ASM chart, a Petri net or a truth table in
+  the node's folder is a unit of its program, `<module>.c` beside it, as a PIC24's is, on the device's port registers by
+  TI's `msp430.h`: `PxDIR` each pin's direction (the G2553's P2.6 and P2.7, XIN and XOUT at the reset, port pins by their
+  `P2SEL` bits), its inputs read from `PxIN` and its outputs written to `PxOUT`, once a tick; a button the board does not
+  pull up (the FR2433's S1 and S2) pulled up by `PxREN` and `PxOUT`; the FR2433's pins' settings turned on once they are
+  made (`PM5CTL0`'s `LOCKLPM5` cleared). Its pins are the node's GPIO interfaces named as its ports; else its inputs go
+  on its buttons (the G2ET's S1; the FR2433's S1, S2), its outputs on its LEDs (the G2ET's D1, D2 and the RGB D3; the
+  FR2433's LED1, LED2), then on its headers' other pins, but the eZ-FET's backchannel UART's (the G2ET's P1.1 and P1.2,
+  the FR2433's P1.4 and P1.5), given only by the node, warned of. A name of `msp430.h`'s (a port's register, `P1IN`, a
+  bit, `BIT0`, `C`, a module's register, `WDTCTL`, `TA0CTL`, a capitalized name with an underscore) is renamed, said. The
+  node's program, its `main.c`, stops the watchdog, calls each unit's `<module>_init()`, then its `<module>_tick()` at
+  every tick (Timer_A's, say). Its language is C, not C++. A drawing of the Library the node lists (its Modules) is made
+  for its pins in its build, beside its sources. The tests build each drawing with a `main.c` of Timer_A's ticks by
+  msp430-elf-gcc and check it on silinx-msp430 against the model tick by tick, on both LaunchPads.
 - **Its debugger** (#7071): its breakpoints, steps and call stack (`core/msp430-debug.js`: CALL, CALLA and the interrupts'
   frames), its variables and registers (R4..R15, SP, SR) in a Simulate run's waves, as an STM32's. A Simulate run reads
   its Build's ELF when its loaded bytes are the .hex's (`msp430HexDebug`): a C program's lines, functions and globals; an

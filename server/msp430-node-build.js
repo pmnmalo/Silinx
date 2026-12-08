@@ -10,6 +10,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { nodeMsp430 } from '../core/system-plan.js';
 import { buildMsp430Node } from '../core/msp430-node-build.js';
+import { listedCode, withListed } from '../core/listed-code.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { writeMemoryReport } from './mcu-memory.js';
@@ -18,11 +19,16 @@ import { writeMemoryReport } from './mcu-memory.js';
 export async function compileMsp430Node(job, name, sys, node) {
   const prog = nodeMsp430(node, sys.files);
   if (prog.error) throw new Error(prog.error);
-  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, prog.sources);
+  // (the drawn modules it lists, #7388: their C made for its pins, #7842, beside its own sources)
+  const listed = await listedCode(node, sys.files, (f) => P.readFile(name, f), sys.preferred);
+  for (const l of [...listed.lines, ...listed.errors]) job.log(l);
+  if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
+  const own = withListed(node.id, prog.sources, (f) => P.readFile(name, f), listed.units);
+  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, [...prog.sources, ...listed.units.map((u) => u.from)]);
   const { serverMsp430Gcc } = await import('./msp430-gcc.js');
   const gcc = await serverMsp430Gcc({ log: (l) => job.log(l) });
   job.checkCancelled?.();
-  const r = await buildMsp430Node(gcc, node, prog, (f) => P.readFile(name, f));
+  const r = await buildMsp430Node(gcc, node, { ...prog, sources: own.sources }, own.read);
   for (const l of r.lines) job.log(l);
   if (!r.ok) throw new Error(r.error);
   await P.writeFile(name, prog.hex, r.hex);

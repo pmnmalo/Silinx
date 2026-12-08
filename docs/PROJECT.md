@@ -135,8 +135,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
     diagram or an ASM chart with no states yet, a truth table, a Petri net, a circuit, a register map) makes its file in
     its place's target language as New Source or the MCP's `new_source` creates it, its row's language badge shown at
     once: an FPGA's HDL (VHDL-93, VHDL-2008 or Verilog; an empty state machine its entity or module of its ports, its
-    outputs at their defaults), a microcontroller's C (an Arduino's, a PIC24's) or MicroPython (an ESP32's, a Pico's);
-    a C or C++ function of Silinx HLS its HDL. (A drawing's C on the STM32 and MSP430 boards: #7842.)
+    outputs at their defaults), a microcontroller's C (an Arduino's, a PIC24's, an STM32's, an MSP430's, #7842) or
+    MicroPython (an ESP32's, a Pico's); a C or C++ function of Silinx HLS its HDL.
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
   `'quartus'` (Intel Quartus Prime, the Intel FPGAs of the local server, #5378) or `'vivado'` (AMD Vivado, the 7-series devices of the local server: the Artix-7's and the
   Zynq-7000's XC7Z010 / XC7Z020's and the Spartan-7's XC7S50's default, #4680, #6842, the Kintex-7's and the other Spartan-7 and Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read

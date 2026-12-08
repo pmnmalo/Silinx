@@ -19,7 +19,7 @@ import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';
 import { writeHex } from '../packages/silinx-cortexm/src/image.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { writeMemoryReport } from './mcu-memory.js';
-import { listedCode } from '../core/listed-code.js';
+import { listedCode, withListed } from '../core/listed-code.js';
 import { buildStm32Node } from '../core/stm32-node-build.js';
 import { clangArm } from './clang-arm.js';
 
@@ -52,16 +52,17 @@ export async function stm32Gcc(detect = null) {
 export async function compileStm32Node(job, name, sys, node, gcc) {
   const prog = nodeStm32(node, sys.files);
   if (prog.error) throw new Error(prog.error);
-  // (the drawn modules it lists, #7388: a drawing's C for an STM32 not made yet, said as the error it is)
+  // (the drawn modules it lists, #7388: their C made for its pins, #7842, units of its build beside its own)
   const listed = await listedCode(node, sys.files, (f) => P.readFile(name, f), sys.preferred);
   for (const l of [...listed.lines, ...listed.errors]) job.log(l);
   if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
-  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, prog.sources);
+  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, [...prog.sources, ...listed.units.map((u) => u.from)]);
+  const own = withListed(node.id, prog.sources, (f) => P.readFile(name, f), listed.units);
   const b = mcuBoard(node.board);
-  const build = stm32Program(prog.part, prog.sources, { dir: node.id, name: node.id });
+  const build = stm32Program(prog.part, own.sources, { dir: node.id, name: node.id });
   if (build.error) throw new Error(build.error);
   job.log(`System node ${node.id}: its program (${build.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by arm-none-eabi-gcc ${gcc.version || ''} on this computer, in build/nodes/${node.id}/firmware/.`.replace(' gcc  on', ' gcc on'));
-  const texts = Object.fromEntries(await Promise.all(prog.sources.map(async f => [f, await P.readFile(name, f)])));
+  const texts = Object.fromEntries(await Promise.all(own.sources.map(async f => [f, await own.read(f)])));
   const { compileStm32 } = await import('./stm32-compile.js');
   const root = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
   const r = await compileStm32({ gcc: gcc.path, prog: build, texts, root });
@@ -86,8 +87,10 @@ export async function compileStm32NodeClang(job, name, sys, node, run = clangRun
   const listed = await listedCode(node, sys.files, (f) => P.readFile(name, f), sys.preferred);
   for (const l of [...listed.lines, ...listed.errors]) job.log(l);
   if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
-  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, prog.sources);
-  const r = await buildStm32Node(node, prog, (f) => P.readFile(name, f), run, { where: 'in WebAssembly on this computer' });
+  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || prog.hex }, [...prog.sources, ...listed.units.map((u) => u.from)]);
+  // (the modules it lists: their C beside its own, #7842)
+  const own = withListed(node.id, prog.sources, (f) => P.readFile(name, f), listed.units);
+  const r = await buildStm32Node(node, { ...prog, sources: own.sources }, own.read, run, { where: 'in WebAssembly on this computer' });
   job.checkCancelled?.();
   for (const l of r.lines) job.log(l);
   if (!r.ok) throw new Error(`${node.id}: ${r.error}`);

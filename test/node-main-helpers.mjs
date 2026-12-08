@@ -63,3 +63,43 @@ export function pic24Main(id, units, { tickMs = TICK_MS, mark = '' } = {}) {
     '  for (;;) {', '    ClrWdt();', '    if (IFS0 & (1u << 3)) {', '      IFS0 &= ~(1u << 3);', ...units.map((u) => `      ${u.module}_tick();`), '    }', '  }', '}', '',
   ].join('\n');
 }
+
+/**
+ * An STM32 node's program calling its drawings' units ([{ module, file }]), as a student writes it (#7842): its main.c,
+ * each unit's init, then every TICK_MS milliseconds of SysTick (the core's clock, SystemCoreClock: the internal
+ * oscillator's at the reset) each one's tick, SysTick's COUNTFLAG polled.
+ */
+export function stm32Main(id, units, { tickMs = TICK_MS, mark = '' } = {}) {
+  return [
+    `// ${id}: its program, ${mark} (${units.map((u) => u.file.split('/').pop()).join(', ')}).`,
+    '// main() calls each drawing\'s <module>_init(), then each one\'s <module>_tick() every TICK_MS milliseconds, timed by SysTick.',
+    '', '#include "stm32.h"', '', ...units.flatMap((u) => [`void ${u.module}_init(void);`, `void ${u.module}_tick(void);`]),
+    '', `#define TICK_MS ${tickMs}   // the tick's period`,
+    '', 'int main(void) {', ...units.map((u) => `  ${u.module}_init();`),
+    '  SysTick->LOAD = SystemCoreClock / 1000 * TICK_MS - 1;', '  SysTick->VAL = 0;', '  SysTick->CTRL = SysTick_CTRL_CLKSOURCE_Msk | SysTick_CTRL_ENABLE_Msk;   // the core\'s clock, no interrupt',
+    '  for (;;) {', '    if (SysTick->CTRL & SysTick_CTRL_COUNTFLAG_Msk) {', ...units.map((u) => `      ${u.module}_tick();`), '    }', '  }', '}', '',
+  ].join('\n');
+}
+
+/** SMCLK at the reset of the LaunchPads' MSP430s as msp430Main sets it: the G2553's DCO at its 1 MHz calibration, the
+ *  FR2433's DCOCLKDIV (the FLL's 32 x 32768 Hz). */
+export const MSP430_SMCLK = { msp430g2553: 1000000, msp430fr2433: 1048576 };
+
+/**
+ * An MSP430 node's program calling its drawings' units ([{ module, file }]), as a student writes it (#7842): its main.c,
+ * the watchdog stopped (the G2553's DCO at its 1 MHz calibration), each unit's init, then every TICK_MS milliseconds of
+ * Timer_A (SMCLK, up mode) each one's tick, its TAIFG polled. Its tick's period: (MSP430_SMCLK / 1000 * TICK_MS) clocks.
+ */
+export function msp430Main(id, units, { chip, tickMs = TICK_MS, mark = '' } = {}) {
+  const g2553 = chip === 'msp430g2553';
+  return [
+    `// ${id}: its program, ${mark} (${units.map((u) => u.file.split('/').pop()).join(', ')}).`,
+    '// main() calls each drawing\'s <module>_init(), then each one\'s <module>_tick() every TICK_MS milliseconds, timed by Timer_A.',
+    '', '#include <msp430.h>', '', ...units.flatMap((u) => [`void ${u.module}_init(void);`, `void ${u.module}_tick(void);`]),
+    '', `#define TICK_MS ${tickMs}   // the tick's period`, `#define SMCLK_HZ ${MSP430_SMCLK[chip]}UL`,
+    '', 'int main(void) {', '  WDTCTL = WDTPW | WDTHOLD;', ...(g2553 ? ['  BCSCTL1 = CALBC1_1MHZ;', '  DCOCTL = CALDCO_1MHZ;'] : []),
+    ...units.map((u) => `  ${u.module}_init();`),
+    '  TA0CCR0 = SMCLK_HZ / 1000 * TICK_MS - 1;', '  TA0CTL = TASSEL_2 | MC_1 | TACLR;   // SMCLK, up mode',
+    '  for (;;) {', '    if (TA0CTL & TAIFG) {', '      TA0CTL &= ~TAIFG;', ...units.map((u) => `      ${u.module}_tick();`), '    }', '  }', '}', '',
+  ].join('\n');
+}

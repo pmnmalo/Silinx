@@ -51,3 +51,13 @@ export async function listedCode(node, files, read, preferred = null) {
   if (units.length) lines.unshift(`System node ${node.id}: its Library modules, made for its pins: ${units.map((u) => `${u.file} (${u.from})`).join(', ')}`);
   return { units, lines, errors };
 }
+
+/**
+ * A node's program with the code of the modules it lists (listedCode's `units`) beside its own sources, as files of its
+ * folder (<id>/<module>.c; an STM32's and an MSP430's build, #7842, as the PIC24's writes them in its build's src/): { sources
+ * (its own, then theirs), read(path) (theirs from memory, the others by `read`) }.
+ */
+export function withListed(id, sources, read, units = []) {
+  const extra = new Map(units.map((u) => [`${id}/${u.file}`, u.text]));
+  return { sources: [...sources.filter((f) => !extra.has(f)), ...extra.keys()], read: (f) => (extra.has(f) ? extra.get(f) : read(f)) };
+}

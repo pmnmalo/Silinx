@@ -119,19 +119,22 @@ async function buildHere({ node, sys, asm, sketch, pic, py, stm32, msp430 }, fil
       for (const w of U.pinClashes(node.id, U.unitsOf(texts))) R.log(`WARNING: ${w}`, 'warn');   // (#7239)
     }
     // (the drawn modules it lists from outside its folder, #7193, #7388: their code made for its pins, beside its sources,
-    // as the local server's build does; none for an STM32's yet, said)
-    if (sketch || stm32) {
-      const listed = await (await import('/core/listed-code.js')).listedCode(node, filesState.diskTree || [], read, S.project?.preferredLanguage);
+    // as the local server's build does; an STM32's and an MSP430's C too, #7842)
+    let own = { read };
+    if (sketch || stm32 || msp430) {
+      const L = await import('/core/listed-code.js');
+      const listed = await L.listedCode(node, filesState.diskTree || [], read, S.project?.preferredLanguage);
       for (const l of [...listed.lines, ...listed.errors]) R.log(l, cls(l));
       if (listed.errors.length) throw new Error(`${node.id}: a module it lists is not made (${listed.errors.length} error(s))`);
       if (sketch) sketch.extra = listed.units;
+      else own = L.withListed(node.id, (stm32 || msp430).sources, read, listed.units);
     }
     // (the record of what it is built from, as the local server's: Emulate's build first reads it, #7787)
     const FF = await import('./firmware-first.js');
     const entry = systemBuildPlan(sys, { files: filesState.diskTree || [] }).nodes.find(e => e.id === node.id);
     const record = entry ? await FF.takePageRecord(node, (msp430 || stm32 || pic || asm || sketch).hex, entry.sources) : null;
-    const r = msp430 ? await (await import('/core/msp430-node-build.js')).buildMsp430Node((await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log: l => R.log(l) }), node, msp430, read)
-      : stm32 ? await (await import('/core/stm32-node-build.js')).buildStm32Node(node, stm32, read, clangRunner(R))
+    const r = msp430 ? await (await import('/core/msp430-node-build.js')).buildMsp430Node((await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log: l => R.log(l) }), node, { ...msp430, sources: own.sources }, own.read)
+      : stm32 ? await (await import('/core/stm32-node-build.js')).buildStm32Node(node, { ...stm32, sources: own.sources }, own.read, clangRunner(R))
       : pic ? (await import('/core/pic24-asm-node.js')).assemblePic24Node(node, pic, await read(pic.main))
       : asm ? assembledWithMemory(node, assembleNode(node, asm, await read(asm.main)))
         : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l) }), node, sketch, read);
