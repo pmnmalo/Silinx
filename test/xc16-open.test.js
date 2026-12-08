@@ -7,6 +7,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
@@ -23,10 +24,9 @@ const { xc16OpenFolder } = await import('../server/xc16-open.js');
 const { TOOLS } = await import('../server/mcp.js');
 const tool = n => TOOLS.find(t => t.name === n);
 
-// (the package kept, or downloaded once: offline with none kept, the tests that build are skipped, said why)
-let kept = null;
-try { kept = await xc16OpenFolder(); } catch (e) { kept = e; }
-const NONE = kept instanceof Error ? `Silinx's XC16 is not here (${kept.message})` : false;
+// (the package kept in the tests' shared folder, or downloaded once, as avr-gcc's tests download theirs)
+process.env.SILINX_XC16_DIR ??= path.join(os.tmpdir(), 'silinx-xc16-tests', XC16_OPEN.version);
+await xc16OpenFolder();
 
 const MAIN = '#include <xc.h>\n#pragma config JTAGEN = OFF\n\nint main(void) {\n  TRISA = 0;\n  for (;;) LATA = 0x55;\n}\n';
 let made = 0;
@@ -43,7 +43,7 @@ const HEAD = n => `System node pic: its program (${n} C and assembly file(s) of 
 test('#7813 detectXc16 with no xc16.mode: Silinx\'s XC16, built in; toolchain_info says so', async () => {
   const d = await detectXc16();
   assert.deepEqual([d.available, d.via, d.version, d.bin, d.image], [true, 'silinx', '2.10', null, null]);
-  assert.equal(d.reason, `Silinx's XC16 v2.10 (Microchip's XC16 in WebAssembly, @silinx/xc16 ${XC16_OPEN.version})${NONE ? ', downloaded by its first build' : ''}`);
+  assert.equal(d.reason, `Silinx's XC16 v2.10 (Microchip's XC16 in WebAssembly, @silinx/xc16 ${XC16_OPEN.version})`);
   assert.deepEqual([d.local.reason, d.remote.reason], ['not used (Silinx\'s XC16 builds)', 'not used (Silinx\'s XC16 builds)']);
   const t = await tool('toolchain_info').run({});
   assert.equal(t.text.split('\n').find(l => l.startsWith('XC16')), `XC16 2.10 (a PIC24's Build): available, built in (#7813): ${d.reason}.`);
@@ -69,7 +69,7 @@ test('#7813 Silinx\'s XC16 not kept and not downloadable (its tarball a 404, or 
   }
 });
 
-test('#7813 Build of a PIC24 node\'s C by Silinx\'s XC16: its .hex in its folder, the emulator\'s; no warning; its warnings and errors by file and line', { skip: NONE, timeout: 300000 }, async () => {
+test('#7813 Build of a PIC24 node\'s C by Silinx\'s XC16: its .hex in its folder, the emulator\'s; no warning; its warnings and errors by file and line', { timeout: 300000 }, async () => {
   const name = await project();
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
@@ -93,7 +93,7 @@ test('#7813 Build of a PIC24 node\'s C by Silinx\'s XC16: its .hex in its folder
     'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed']);
 });
 
-test('#7813 MCP: run_process firmware on a PIC24 node by Silinx\'s XC16, its warnings and locations as the console\'s; an error', { skip: NONE, timeout: 300000 }, async () => {
+test('#7813 MCP: run_process firmware on a PIC24 node by Silinx\'s XC16, its warnings and locations as the console\'s; an error', { timeout: 300000 }, async () => {
   const name = await project({ 'pic/main.c': '#include <xc.h>\n#pragma config JTAGEN = OFF\n#warning check the baud\nint main(void) { for (;;); }\n' });
   const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'pic' });
   assert.equal(r.isError, false, r.text);
@@ -107,7 +107,7 @@ test('#7813 MCP: run_process firmware on a PIC24 node by Silinx\'s XC16, its war
   assert.deepEqual([e.data.errors, e.data.warnings], [['ERROR: pic/main.c:2:2: #error nope', 'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed'], []]);
 });
 
-test('#7813 MCP: try_it a PIC24\'s C function built by Silinx\'s XC16: its result, globals, pins and cycles as XC16 2.10\'s -O1 code', { skip: NONE, timeout: 300000 }, async () => {
+test('#7813 MCP: try_it a PIC24\'s C function built by Silinx\'s XC16: its result, globals, pins and cycles as XC16 2.10\'s -O1 code', { timeout: 300000 }, async () => {
   const { TRY_C } = await import('./fixtures/xc16-stub/try-stub.mjs');
   const { handle } = await import('../server/mcp.js');
   let id = 0;

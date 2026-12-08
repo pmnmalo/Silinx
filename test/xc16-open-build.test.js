@@ -42,9 +42,9 @@ test('#7813 runOpenXc16Steps: the steps in order, stopping at the first that fai
   assert.equal((await runOpenXc16Steps(xc16, [{ tool: 'cc1', args: [] }], {}, { cancelled: () => true })).code, 1);
 });
 
-// the package's toolchain in this process, over the folder kept (SILINX_XC16_DIR, or downloaded once); none: skipped
-let xc16 = null, NONE = false;
-try { xc16 = await (await import('../server/xc16-open.js')).serverXc16(); } catch (e) { NONE = `Silinx's XC16 is not here (${e.message})`; }
+// the package's toolchain in this process, over the folder kept (SILINX_XC16_DIR, the tests' shared one, or downloaded once)
+process.env.SILINX_XC16_DIR ??= path.join(os.tmpdir(), 'silinx-xc16-tests', XC16_OPEN.version);
+const xc16 = await (await import('../server/xc16-open.js')).serverXc16();
 // the page's run, as web/js/xc16-browser.js and its worker do it
 const run = async ({ files, id, mcpu, units }) => {
   const lines = [];
@@ -54,7 +54,7 @@ const run = async ({ files, id, mcpu, units }) => {
 const prog = (files) => ({ device: { mcpu: MCPU }, sources: Object.keys(files).sort(), units: Object.keys(files).filter((f) => /\.(c|s|S)$/.test(f)).sort(), hex: 'pic/build/lcd_uart.hex' });
 const HEAD = (n) => `System node pic: its program (${n} C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2).`;
 
-test('#7813 buildPic24Node: a PIC24 node\'s C built as the page builds it, its lines exact; its .hex the emulator\'s; its warnings and errors by file and line', { skip: NONE, timeout: 300000 }, async () => {
+test('#7813 buildPic24Node: a PIC24 node\'s C built as the page builds it, its lines exact; its .hex the emulator\'s; its warnings and errors by file and line', { timeout: 300000 }, async () => {
   const files = {
     'pic/main.c': '#include <xc.h>\n#include "leds.h"\n#pragma config JTAGEN = OFF\n\nint main(void) {\n  TRISA = 0;\n  LATA = LEDS;\n  for (;;);\n}\n',
     'pic/leds.h': '#define LEDS 0xa5\n',
@@ -86,7 +86,7 @@ test('#7813 buildPic24Node: a PIC24 node\'s C built as the page builds it, its l
   assert.deepEqual(e.lines.slice(1), ['ERROR: pic/main.c:3:3: \'TRISQ\' undeclared (first use in this function)']);
 });
 
-test('#7813 buildPic24Node: a drawing\'s C it lists (#7388) built beside its own, after them', { skip: NONE, timeout: 300000 }, async () => {
+test('#7813 buildPic24Node: a drawing\'s C it lists (#7388) built beside its own, after them', { timeout: 300000 }, async () => {
   const files = { 'pic/main.c': '#include <xc.h>\n#pragma config JTAGEN = OFF\nvoid lamp_init(void);\nint main(void) {\n  lamp_init();\n  for (;;);\n}\n' };
   const listed = [{ file: 'lamp.c', text: '#include <xc.h>\nvoid lamp_init(void) { TRISA = 0; LATA = 0x81; }\n', from: 'lib/lamp.fsm.json' }];
   const r = await buildPic24Node(run, NODE, prog(files), async (f) => files[f], listed);
