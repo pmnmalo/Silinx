@@ -1481,9 +1481,9 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is. Program and
   Program All build first too. A new project's starter ships no `.hex`: its firmware is `<id>/build/<name>.hex`, built
   from its program (the node's folder's `build/`, which git ignores, as the `build/` of every project).
-  The examples ship none either: an Arduino's, an MSP430's and a PIC24's are built from their sources when they first
-  run (a PIC24's assembly by silinx-pic24's assembler, in both editions); the STM32 examples keep theirs until the local
-  server downloads clang-arm as the browser editions do (#7817). A PIC24's C needs XC16, which is not in the browser
+  The examples ship none either: an Arduino's, an MSP430's, an STM32's and a PIC24's are built from their sources when
+  they first run (a PIC24's assembly by silinx-pic24's assembler, an STM32's C by clang-arm where the computer has no
+  arm-none-eabi-gcc, downloaded by the local server on its first use, #7817, in both editions). A PIC24's C needs XC16, which is not in the browser
   (#5491): its firmware is built on a local server that has it.
 - The MCP's `run_process` does the same, with process `firmware` and the node's id (`*`: every Arduino node).
 - A project imported from elsewhere compiles once it is trusted, as with ISE.
@@ -2115,7 +2115,7 @@ C on the Pico's shield (`scripts/stm32-examples.mjs`): the same `main.c` on both
 received by its interrupt), each board's pins, USART and clock (its HSI) in `board.c`. On the Nucleo: LD0..LD7 on
 PC0..PC7, BTN0..BTN3 on PB4..PB7 (pulled down, as the shield), SW0..SW3 on PB12..PB15, the LCD on PB0, PB1, PC8..PC11.
 On the Blue Pill: LD0..LD7 on PB8..PB15, BTN0..BTN3 on PA4..PA7, SW0..SW3 on PA0..PA3, the LCD on PB0, PB1, PB5..PB7,
-PA8. Their `.hex` comes with them, clang's build; `uart-nucleo` runs on the ST-Link's virtual COM port (USART2,
+PA8. They ship no `.hex` (#7787): each is built into `<id>/build/<id>.hex` when it first runs; `uart-nucleo` runs on the ST-Link's virtual COM port (USART2,
 `nucleo.usb`), `uart-bluepill` on a USB-serial adapter on USART1 (`bluepill.usb`). A circuit sends a pin's level back
 to the part that drives it a few microseconds later: the STM32 node takes a level it drove in the last 50 µs as its own
 echo, not a short circuit (the LCD's E pulsed in microseconds).

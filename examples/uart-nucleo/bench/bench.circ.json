@@ -11,7 +11,7 @@
       "x": 0,
       "y": 0,
       "label": "nucleo",
-      "firmware": "nucleo/nucleo.hex",
+      "firmware": "nucleo/build/nucleo.hex",
       "lang": "c",
       "interfaces": [
         {

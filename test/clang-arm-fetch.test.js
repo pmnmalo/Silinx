@@ -2,7 +2,7 @@
 // package-lock.json's; a package of the test's own in place of @silinx/clang-arm (its gen/ a bundle that re-exports the
 // installed package's, and a file): downloaded once, its SHA-512 checked, its sums made and kept, used again; a kept file
 // changed, downloaded again by the next process; a wrong SHA-512, an offline first run: the errors. And an example's C
-// built by the package downloaded: the .hex the example ships, byte for byte.
+// built by the package downloaded: the .hex the example shipped, byte for byte.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -72,12 +72,13 @@ test('#7817 a tarball whose SHA-512 is not the pinned one, an offline first run:
   assert.equal(fs.existsSync(clangArmDir(pin)), false);
 });
 
-test('#7817 blinky-nucleo\'s C built by the package downloaded (none installed): the download said, the .hex the example ships', async () => {
+test('#7817 blinky-nucleo\'s C built by the package downloaded (none installed): the download said, the .hex the example shipped', async () => {
   const { pin, fetchFn, calls } = setup(), log = [];
   const mod = await clangArm({ installed: false, pin, fetchFn });
   assert.equal(typeof mod.commands.clang, 'function');
   const built = await exampleHex('blinky', 'nucleo', clangRunner((l) => log.push(l), { installed: false, pin, fetchFn }));
-  assert.equal(built.hex, fs.readFileSync(path.join(ROOT, 'examples/blinky-nucleo/nucleo/nucleo.hex'), 'utf8'));
+  // (the .hex the example shipped until #7787, by its SHA-256)
+  assert.equal(crypto.createHash('sha256').update(built.hex).digest('hex'), 'b30efaa162c7c6d9b4cabd78e93b348f9697c3f42604f4af900820c7ff7dffe5');
   assert.deepEqual(built.lines.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(log, [], 'kept by the first: no download said again');
   assert.equal(calls.length, 1);

@@ -6,6 +6,7 @@
 // warnings asserted; uart's echo by its stimulus file.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
@@ -16,6 +17,22 @@ import { modeOf } from '../core/project-mode.js';
 import { readSystem } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { stm32Examples, exampleHex, BOARDS, NAMES } from '../scripts/stm32-examples.mjs';
+
+// (the SHA-256 of each example's .hex as it shipped until #7787: clang's build of its C)
+const SHIPPED = {
+  'blinky-nucleo': 'b30efaa162c7c6d9b4cabd78e93b348f9697c3f42604f4af900820c7ff7dffe5',
+  'traffic-nucleo': 'ce77b405fbbafa4e2ba26ede09ea76b9c8a0469a6d5beca0eedaf440414e4f55',
+  'stopwatch-nucleo': '9281f23b770a35b039b49ac76ac68fa608a9afc19fe04f9272bf8d9e95c72e01',
+  'clock-nucleo': '018dcb2201f5269eff3d7e254f4377b73502f108d50a40c9cae1ec3f5be9e1a8',
+  'lock-nucleo': '1ca1fc560feadb005657629288f887b0bd1ee2528eb8ae464981add5ad1269fe',
+  'uart-nucleo': '4139fdf1217ccf2deb94418f0febcd4c5cf857c733a5b2cdb3c6aba5704dcf5d',
+  'blinky-bluepill': '429a6b55bafab676c8414504d1feab4cb916922da4b6edf14d2a03ac14055781',
+  'traffic-bluepill': '66858336117ed26401d5aac6cae4f2a709d73fa13c5761084ea0356427fe682e',
+  'stopwatch-bluepill': '67ef7736643eae58dc8877e3a86a58ed3d3892ddbc284405b18a8044c8387be0',
+  'clock-bluepill': 'a50fe5f7d16101dcb551630536f247bdfb0baaf1d3545610c74b1224f47b0ab1',
+  'lock-bluepill': '439e2fb18af16e87e3043c8eebd7acb81af343ddbf3fb83f42594c3b5d975e57',
+  'uart-bluepill': '3f6b90fe3de2b69161b5a719039ce134a4f9e55d288010eb259c132e64ab8cb6',
+};
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-processor-examples-stm32-'); });
@@ -55,12 +72,13 @@ test('#6647 the STM32 examples: single device projects of the board with its shi
     const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [ex, 'board', BOARDS[k].board, ''], ex);
     const sys = readSystem(fs.readFileSync(path.join(dir, EX_SYS), 'utf8'), { path: SYS }).system;
-    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [[k, 'mcu', BOARDS[k].board, `${k}/${k}.hex`], ['bench', 'circuit', SYS, null]], ex);
+    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [[k, 'mcu', BOARDS[k].board, `${k}/build/${k}.hex`], ['bench', 'circuit', SYS, null]], ex);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, EX_SYS), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), [BOARDS[k].id, ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], ex);
     // (its firmware: clang's build of its C, no warning)
     const n = ex.slice(0, ex.lastIndexOf('-'));
-    assert.equal(fs.readFileSync(path.join(dir, k, `${k}.hex`), 'utf8'), (await exampleHex(n, k, clangRun)).hex, `${ex}: its .hex clang's`);
+    assert.ok(!fs.existsSync(path.join(dir, k, `${k}.hex`)) && !fs.existsSync(path.join(dir, k, 'build')), `${ex}: no .hex shipped (#7787)`);
+    assert.equal(crypto.createHash('sha256').update((await exampleHex(n, k, clangRun)).hex).digest('hex'), SHIPPED[ex], `${ex}: clang's build, the .hex it shipped byte for byte`);
     const name = await made(ex);
     const c = await ok('check_drawing', { project: name, file: SYS });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n}_${k}: 2 nodes, 0 links`, [], []], ex);
