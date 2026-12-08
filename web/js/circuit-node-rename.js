@@ -12,12 +12,16 @@ import { readSystem } from '/core/system-doc.js';
 import { layoutPlan } from '/core/system-layout.js';
 
 /** The bench `m` at `path` saved by `write()`, its renamed nodes' folders moved first. Throws when one cannot be (its
- *  save's error: the bench not written, its changes kept). */
-export async function saveBench(path, m, write) {
+ *  save's error: the bench not written, its changes kept). 'stale' when `stale()` says its editor's model changed since
+ *  `m`, before anything is moved (nothing done). */
+export async function saveBench(path, m, write, stale = () => false) {
   let before = null;
   try { before = JSON.parse(await api.readFile(S.project.name, path)); } catch { /* (not saved yet: no folder to move) */ }
   const sys = (x) => readSystem(JSON.stringify(x), { path }).system;
   const renames = before ? layoutPlan(sys(before), sys(m), benchRenames(before, m)).renames : [];
+  // (its model changed in its editor meanwhile, #7867: nothing moved nor written, 'stale', saved again; once its folders
+  // are moved, written as it was, with them)
+  if (stale()) return 'stale';
   await moveNodeFolders(renames);
   await write();
   // (a device placed again in a folder of its name: its sources back in the project, its top found, #7570; once the save
