@@ -9,7 +9,19 @@ import { execFileSync } from 'node:child_process';
 import { cToHdl } from '../core/c-hdl.js';
 import { isPsPath } from '../core/zynq-ps.js';
 import { exampleBoardType } from '../core/examples.js';
+import { readSystem, systemFileOf } from '../core/system-doc.js';
+import { nodeOfPath } from '../core/system-layout.js';
 
+// an example's System's microcontroller nodes' ids (its folders of firmware), none with no System
+const mcus = new Map();
+function mcuNodes(ex) {
+  if (!mcus.has(ex)) {
+    const files = fs.readdirSync(new URL(`../examples/${ex}`, import.meta.url), { recursive: true }).map((f) => String(f).split('\\').join('/'));
+    const file = systemFileOf(files);
+    mcus.set(ex, file ? (readSystem(read(`${ex}/${file}`), { path: file }).system?.nodes ?? []).filter((n) => n.kind === 'mcu').map((n) => n.id) : []);
+  }
+  return mcus.get(ex);
+}
 const read = (f) => fs.readFileSync(new URL(`../examples/${f}`, import.meta.url), 'utf8');
 
 // stopwatch's to_decimal (#4877 registered its value before the multipliers): one register shared by the three
@@ -51,7 +63,9 @@ test('#5654 lock: typed\'s registers, in VHDL and in Verilog: the last three dig
 const SOURCES = execFileSync('git', ['ls-files', 'examples/*.c', 'examples/*.cpp'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) }).trim().split('\n')
   .map((f) => f.slice('examples/'.length)).filter((f) => { const rel = f.split('/').slice(1); return !isPsPath(rel.join('/')) && !isPsPath(rel.slice(1).join('/')); })
   // (a processor board's example's C its program, not Silinx HLS's: the STM32 boards', #6647)
-  .filter((f) => [null, 'fpga'].includes(exampleBoardType(f.split('/')[0])));
+  .filter((f) => [null, 'fpga'].includes(exampleBoardType(f.split('/')[0])))
+  // (nor a System example's microcontroller node's: its firmware, uart-fpga-pic24's pic/, #7898)
+  .filter((f) => { const [ex, ...rel] = f.split('/'); return !mcuNodes(ex).includes(nodeOfPath(rel.join('/'), mcuNodes(ex))); });
 
 /** The registers of a module's HDL that only the reset writes (constant flip-flops, XST's Xst:1710, 1895, 2404). */
 export function constantRegisters(hdl, lang) {
@@ -108,6 +122,7 @@ end behav;`;
 test('#5841 the examples\' C and C++ modules: no register of a constant value, no bit of a signal unread; their block protocol\'s outputs not left open', () => {
   assert.ok(SOURCES.includes('lock-fpga/src/penalty.c') && SOURCES.includes('lock-fpga/src/typed.cpp'), SOURCES.join(' '));
   assert.ok(!SOURCES.some((f) => /\/ps\//.test(f)), SOURCES.join(' '));   // (uart-zynq's zybo/ps/main.c: the PS's)
+  assert.ok(!SOURCES.some((f) => f.startsWith('uart-fpga-pic24/')), SOURCES.join(' '));   // (its PIC24's C its firmware, #7898)
   for (const f of SOURCES) {
     for (const lang of ['vhdl', 'verilog']) {
       const r = cToHdl(read(f), { file: f, lang });
