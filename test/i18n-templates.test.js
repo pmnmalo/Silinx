@@ -83,10 +83,12 @@ const EXAMPLES = {
   '${NAME()}: paused at ${runTimeText(report.now)}.': 'Simulate Bench: paused at 100 ms.',
   '${NAME()}: compiling…': 'Simulate Node uno: compiling…',   // (#6256)
   "${NAME()}: ${r.nodes.join(', ')} ready, ${r.wires.length} wire(s).": 'Simulate Node uno: uno, fpga ready, 2 wire(s).',
-  '${tag}: Emulate Bench: ${text}': 'WARNING: Emulate Bench: paused at 2 ms.',
-  'ERROR: Emulate Bench: ${r.error}': "ERROR: Emulate Bench: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad)",
-  'Emulate Bench: ${esp32EngineText(id, b)}.': 'Emulate Bench: ESP32 esp1: MicroPython in a Worker (Atomics).',
-  'ERROR: Emulate Bench: ${e.message}': 'ERROR: Emulate Bench: paused at 1 ms.',
+  // (the System Emulator's view's, its run's name: Emulate Bench, Try it: bench, #7785)
+  '${NAME}: compiling…': 'Try it: bench: compiling…',
+  '${NAME}: paused at ${runTimeText(report.now)}.': 'Emulate Bench: paused at 2 ms.',
+  'WARNING: ${NAME}: ${slowWarning(devices(), rate, { browser: !!api.standalone })}': 'WARNING: Try it: bench: the emulation runs at 0.38× real time (2 devices), slowed down to keep up',
+  'ERROR: ${NAME}: ${r.error}': "ERROR: Emulate Bench: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad)",
+  'ERROR: ${NAME}: ${e.message}': 'ERROR: Emulate Bench: paused at 1 ms.',
   'ERROR: Serial terminal ${id}: ${missing}.': "ERROR: Serial terminal term: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad).",
   'ERROR: Serial terminal ${id}: ${e.message}': "ERROR: Serial terminal term: the serial port did not close: x",
   "ERROR: Serial terminal ${id}: ${serialPortText(port.getInfo?.())} did not open: ${e.message}": 'ERROR: Serial terminal term: USB 2341:0043 did not open: x',
