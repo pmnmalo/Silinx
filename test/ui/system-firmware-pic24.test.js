@@ -17,11 +17,12 @@ import { ROOT } from '../server-helpers.js';
 import { XC16_OPEN, XC16_OPEN_NAME } from '../../core/xc16-pin.js';
 import { Pic24Node } from '../../packages/silinx-pic24/src/index.js';
 
-// (Silinx's XC16 kept once in the tests' shared folder, as test/xc16-open.test.js's; offline with none kept: its parts skipped)
+// (Silinx's XC16 kept once in the tests' shared folder, as test/xc16-open.test.js's: downloaded by the first run, as
+// avr-gcc's tests download theirs)
 process.env.SILINX_XC16_DIR ??= path.join(os.tmpdir(), 'silinx-xc16-tests', XC16_OPEN.version);
 const { xc16OpenDir, xc16OpenFolder } = await import('../../server/xc16-open.js');
-let OPEN = null;
-try { await xc16OpenFolder(); OPEN = fs.readFileSync(path.join(xc16OpenDir(), 'package.tgz')).toString('base64'); } catch (e) { OPEN = null; console.log(`# Silinx's XC16 not here (${e.message}): its parts skipped`); }
+await xc16OpenFolder();
+const OPEN = fs.readFileSync(path.join(xc16OpenDir(), 'package.tgz')).toString('base64');
 // the page's Cache Storage given the package's tarball, as its worker keeps it after a download (web/js/xc16-worker.js)
 const seedXc16 = (page) => page.eval(async (url, b64) => {
   const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -81,7 +82,7 @@ uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s fir
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir'), [], { what: 'Portuguese' });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // the browser edition: its C built in the page by Silinx's XC16 (#7813), its warnings by file and line, its .hex the node's
-  if (OPEN) {
+  {
     await seedXc16(page);
     fs.writeFileSync(path.join(dir, 'pic/main.c'), '#include <xc.h>\n#pragma config JTAGEN = OFF\n#warning check the baud\nint main(void) {\n  TRISA = 0;\n  LATA = 0x5a;\n  for (;;);\n}\n');
     fs.writeFileSync(path.join(dir, 'pic/build/lcd_uart.hex'), ':00000001FF\n');
@@ -115,7 +116,6 @@ uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s fir
 }, { timeout: 180000 });
 
 uiTest('#7813 a PIC24 node\'s Build on the local server by Silinx\'s XC16 (the default: config.json\'s xc16.mode none): its lines, its warning by file and line, its .hex run', E, async (page) => {
-  if (!OPEN) return;   // (Silinx's XC16 not here: said above)
   const cfg = path.join(env.server.configDir, 'config.json'), was = fs.readFileSync(cfg, 'utf8');
   fs.writeFileSync(cfg, JSON.stringify({ mode: 'silinx', editor: 'off' }));
   try {
