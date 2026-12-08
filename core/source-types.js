@@ -27,10 +27,10 @@ export const DEVICE_SOURCES = {
   nrf52: ['python'],
   // (XC16's C and headers, xc16-as's assembly: Compile Firmware builds them, #5482; its drawings' C, #5552; #6093)
   pic24: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
-  // (an STM32 board's C, its headers and its GNU assembly, #6647: its Build's)
-  stm32: ['c_source', 'c_header', 'assembly'],
-  // (an MSP430 LaunchPad's C, its headers and its GNU assembly, #6648: its Build's)
-  msp430: ['c_source', 'c_header', 'assembly'],
+  // (an STM32 board's C, its headers and its GNU assembly, #6647: its Build's; its drawings' C, #7842)
+  stm32: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS],
+  // (an MSP430 LaunchPad's C, its headers and its GNU assembly, #6648: its Build's; its drawings' C, #7842)
+  msp430: ['c_source', 'c_header', 'assembly', ...CPU_DRAWINGS],
 };
 // the files Import Source copies for each kind of device (by their names' ends: a drawing's .json; one with a capital
 // letter, its case too: a sketch's .S is gcc's preprocessed assembly, a .s not compiled)
@@ -54,9 +54,9 @@ export const DEVICE_IMPORTS = {
   nrf52: ['.py', '.txt', '.csv'],
   pic24: ['.c', '.h', '.s', '.asm', '.hex', ...DRAWING],
   // (an STM32's sources, a firmware made elsewhere, #6647: core/system-plan.js nodeStm32)
-  stm32: ['.c', '.h', '.s', '.S', '.hex'],
+  stm32: ['.c', '.h', '.s', '.S', '.hex', ...DRAWING],
   // (an MSP430's sources, a firmware made elsewhere, #6648: core/system-plan.js nodeMsp430)
-  msp430: ['.c', '.h', '.s', '.S', '.hex'],
+  msp430: ['.c', '.h', '.s', '.S', '.hex', ...DRAWING],
 };
 // a source type's file's end of its own on a kind of device (a PIC24's assembly xc16-as's .s, #6093)
 const DEVICE_EXT = { pic24: { assembly: '.s' }, stm32: { assembly: '.s' }, msp430: { assembly: '.s' } };

@@ -146,14 +146,18 @@ test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its 
     const hex = readHex(await P.readFile('nu', 'nucleo/build/nucleo.hex'));
     assert.deepEqual(hex.segments.map((s) => [s.address, s.bytes.length]), [[0x08000000, 8]]);
     assert.match(await P.readFile('nu', 'build/nodes/nucleo/firmware.elf.b64'), /^f0VMR/, 'the ELF, base64');
-    // (a Library drawing it lists, #7388, #7428: a drawing's C for an STM32 not made yet, said, the build refused)
+    // (a Library drawing it lists, #7388, #7428: its C made for its pins, a unit of its build beside its own, #7842; once
+    // "not made yet", the build refused)
     const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
     delete fsm.generatedFile;
     await P.writeFile('nu', 'lib/traffic.fsm.json', JSON.stringify(fsm));
     log.length = 0;
-    await assert.rejects(compileStm32Node(job, 'nu', { files: await P.fileTree('nu') }, { ...n, modules: ['traffic'] }, { path: path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc'), version: '13.2' }),
-      { message: 'nucleo: a module it lists is not made (1 error(s))' });
-    assert.deepEqual(log, ['ERROR: System node nucleo: lib/traffic.fsm.json: a drawing\'s C for the Nucleo-F401RE\'s STM32F401RE is not made yet: only an Arduino\'s and a PIC24\'s are']);
+    const listed = await compileStm32Node(job, 'nu', { files: await P.fileTree('nu') }, { ...n, modules: ['traffic'] }, { path: path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc'), version: '13.2' });
+    assert.equal(listed.warnings, 0);
+    assert.deepEqual(log.slice(0, 2), ['System node nucleo: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)',
+      'System node nucleo: its program (2 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by arm-none-eabi-gcc 13.2 on this computer, in build/nodes/nucleo/firmware/.']);
+    assert.match(fs.readFileSync(path.join(P.projectDir('nu'), 'build/nodes/nucleo/firmware/src/traffic.c'), 'utf8'), /^void traffic_tick\(void\) \{$/m, 'its C in the build\'s src/');
+    assert.ok(!(await P.fileTree('nu')).includes('nucleo/traffic.c'), 'nothing written beside the node\'s sources');
     // (no arm-none-eabi-gcc on this computer: said; the ISE machine's image not used for an STM32)
     await assert.rejects(stm32Gcc(async () => ({ available: true, via: 'ssh', local: { reason: 'arm-none-eabi-gcc not found' } })),
       { message: 'an STM32 node\'s Build needs arm-none-eabi-gcc on this computer (the Arm GNU Toolchain): arm-none-eabi-gcc not found' });

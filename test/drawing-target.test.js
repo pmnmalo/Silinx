@@ -57,6 +57,24 @@ test('#7708 a CPU node\'s drawing\'s C gone: made again by the check before a fl
   assert.doesNotMatch(await P.readFile('T1', 'pic/fsm.c'), /mine/);
 });
 
+// #7842: an STM32's and an MSP430's drawing has its C (it was "not made yet"): written as the drawing is, made again by
+// make_target when gone, with no warning; the pins of its node's board (the Nucleo's B1 and LD2, the LaunchPad's S1 and D1)
+test('#7842 an STM32 node\'s and an MSP430 node\'s drawing: its C made, by make_target too, no warning', async () => {
+  for (const [example, id, init] of [['traffic-nucleo', 'nucleo', '  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN | RCC_AHB1ENR_GPIOCEN;   // the ports\' clocks'],
+    ['traffic-bluepill', 'bluepill', '  RCC->APB2ENR |= RCC_APB2ENR_IOPAEN | RCC_APB2ENR_IOPCEN;   // the ports\' clocks'],
+    ['traffic-g2et', 'g2et', '  P1DIR &= ~BIT3;   // P1.3 an input'], ['traffic-fr2433', 'fr2433', '  PM5CTL0 &= ~LOCKLPM5;   // the pins\' settings on']]) {
+    const pj = `T7842_${id}`;
+    await ok('new_project_from_example', { example, name: pj });
+    const w = await ok('write_file', { project: pj, path: `${id}/fsm.fsm.json`, text: JSON.stringify({ ...TRAFFIC, name: 'fsm' }, null, 2) });
+    assert.doesNotMatch(w.text, /WARNING|not made/, w.text);
+    assert.ok((await P.readFile(pj, `${id}/fsm.c`)).split('\n').includes(init), `${example}: ${init}`);
+    await P.deleteFile(pj, `${id}/fsm.c`);
+    const m = await ok('make_target', { project: pj, file: `${id}/fsm.fsm.json` });
+    assert.deepEqual([m.text, m.data.target, m.data.warnings], [`${id}/fsm.c generated from ${id}/fsm.fsm.json`, `${id}/fsm.c`, []], example);
+    assert.match(await P.readFile(pj, `${id}/fsm.c`), /^void fsm_tick\(void\) \{$/m);
+  }
+});
+
 test('#7708 make_target\'s refusals: a drawing with errors, a file of its name in its way, not a drawing', async () => {
   await ok('new_project_from_example', { example: 'uart-fpga-pic24', name: 'T2' });
   // (an empty state diagram has its C, #7839: an ASM chart with a box but no state has errors)

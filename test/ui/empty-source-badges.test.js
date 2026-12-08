@@ -75,3 +75,25 @@ uiTest('#7839 every empty drawing of a microcontroller\'s New Source: its [C] ba
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });
+
+// #7842: an STM32's and an MSP430's drawings have their C too (once "not made yet", their rows with no language badge): the
+// [C] badge from the start, its C on the board's registers, no warning in Silinx's console
+uiTest('#7842 every empty drawing of an STM32\'s and an MSP430\'s New Source: its [C] badge from the start, its C made, no warning', E, async (page) => {
+  for (const [template, dir, inc] of [['traffic-nucleo', 'nucleo', '#include "stm32.h"'], ['traffic-g2et', 'g2et', '#include <msp430.h>']]) {
+    const pj = `Empty_${dir}`;
+    await makeProject(env, { name: pj, template });
+    await page.openProject(pj);
+    for (const [type, name, ext, badge] of [['Finite State Machine (FSM)', 'e_fsm', 'fsm.json', 'FSM*'], ['Algorithmic State Machine (ASM)', 'e_asm', 'asm.json', 'ASM*'],
+      ['Petri Net', 'e_pn', 'pn.json', 'Petri*'], ['Boolean Algebra', 'e_bool', 'bool.json', 'Algebra*']]) {
+      await create(page, type, name);
+      const key = `cpu:${dir}/${name}.${ext}`;
+      await waitBadges(page, key, [badge, 'C']);
+      assert.doesNotMatch((await row(page, key)).title, /^Not made/, `${dir} ${name}`);
+      const c = fs.readFileSync(path.join(env.server.workspace, pj, `${dir}/${name}.c`), 'utf8');
+      assert.match(c, new RegExp(`^void ${name}_init\\(void\\) \\{$`, 'm'), `${dir} ${name}`);
+      assert.ok(c.split('\n').includes(inc), `${dir} ${name}: ${inc}`);
+    }
+    assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR|not made/, dir);
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 300000 });

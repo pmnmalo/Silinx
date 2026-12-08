@@ -302,7 +302,7 @@ test('#7341 new_source with a Location outside the device\'s folder: its file in
 // #7839: every source New Source makes, empty, has its target file from the start, in every target language: an FPGA's
 // drawings their HDL (VHDL-93, VHDL-2008, Verilog), its module's file, Check Syntax's exact lines; a C or C++ function
 // (Silinx HLS) its HDL made in memory (no file of its own, #1531), checked as well; a microcontroller's drawings their
-// code (an Arduino's and a PIC24's C, an ESP32's and a Pico's MicroPython). (The STM32's and the MSP430's: #7842.)
+// code (an Arduino's, a PIC24's, an STM32's and an MSP430's C, #7842; an ESP32's and a Pico's MicroPython), no warning.
 test('#7839 new_source: every empty source has its target file from the start, in every target language', async () => {
   for (const [language, hdlExt] of [['vhdl-93', 'vhd'], ['vhdl-2008', 'vhd'], ['verilog', 'v']]) {
     const pj = `e_${language.replace(/-/g, '')}`;
@@ -328,6 +328,8 @@ test('#7839 new_source: every empty source has its target file from the start, i
   }
   // a microcontroller's: its drawings' code (a schematic, a circuit, a register map are hardware: refused, #5486)
   for (const [board, dir, ext, init] of [['arduino-uno', 'uno', 'c', /^void e_\w+_init\(void\) \{$/m], ['explorer-1632', 'pic', 'c', /^void e_\w+_init\(void\) \{$/m],
+    ['nucleo-f401re', 'nucleo', 'c', /^void e_\w+_init\(void\) \{$/m], ['bluepill', 'bluepill', 'c', /^void e_\w+_init\(void\) \{$/m],
+    ['msp-exp430g2et', 'g2et', 'c', /^void e_\w+_init\(void\) \{$/m], ['msp-exp430fr2433', 'fr2433', 'c', /^void e_\w+_init\(void\) \{$/m],
     ['esp32-devkitc', 'esp32', 'py', /^def main\(\):$/m], ['pico', 'pico', 'py', /^def main\(\):$/m]]) {
     const pj = `e_${dir}`;
     await ok('new_project', { name: pj, start: 'single', board });

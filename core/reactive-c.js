@@ -29,7 +29,8 @@ export const C_TAKEN = [...C_WORDS, ...OWN];
 /**
  * The Arduino's HAL: its words, its pins (core/reactive-c-pins.js), its header, a port's pins declared, read, written and
  * set as inputs or outputs (by the Arduino API's pinMode, digitalRead, digitalWrite). A HAL of another board (the PIC24's,
- * core/reactive-c-pic24.js, #5552) has the same members.
+ * core/reactive-c-pic24.js, #5552; the STM32's and the MSP430's, #7842) has the same members, and may have start(pins) and
+ * end(pins): the init's lines before the pins' modes and after them.
  */
 const ARDUINO_HAL = {
   taken: new Set([...C_TAKEN, ...ARDUINO]), api: 'the Arduino API', init: 'setup()\'s',
@@ -213,8 +214,11 @@ function generate(model, { pins: given, tickMs = TICK_MS, unit = null, hal = ARD
   L.push('  writeOutputs();');
   for (const x of nexts) L.push(`  ${cn(x.name)} = ${cn(x.name)}_next;`);
   L.push('}', '', unit ? `// ${hal.init}: the pins' modes, the reset state\nvoid ${model.name}_init(void) {` : 'void setup() {');
+  // (a HAL's lines before the pins' modes and after them: the ports' clocks on, the pins' settings on, #7842)
+  L.push(...(hal.start?.(pa.pins) ?? []));
   for (const i of model.inputs) L.push(...hal.mode(i, false, pinName(i), pa.pins[i.name]));
   for (const o of model.outputs) L.push(...hal.mode(o, true, pinName(o), pa.pins[o.name]));
+  L.push(...(hal.end?.(pa.pins) ?? []));
   if (unit) {
     L.push('  resetMachine();', '}', '', '// one tick', `void ${model.name}_tick(void) {`, '  stepMachine();', '}', '');
     return { code: L.join('\n'), filename: `${model.name}.${unit}`, functions: [`${model.name}_init`, `${model.name}_tick`], pins: pa.pins, warnings: [...pa.warnings, ...warnings] };

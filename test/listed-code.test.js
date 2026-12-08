@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { listedDrawings, listedCode } from '../core/listed-code.js';
+import { listedDrawings, listedCode, withListed } from '../core/listed-code.js';
 
 const FSM = fs.readFileSync(path.join(import.meta.dirname, '..', 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 const files = ['lib/traffic.fsm.json', 'lib/traffic.vhd', 'uno/clock.ino', 'uno/lamp.fsm.json', 'bench.circ.json'];
@@ -45,4 +45,16 @@ test('#7388 a MicroPython board\'s listed drawing made in MicroPython, its node\
   assert.deepEqual(mb, { units: [], lines: [], errors: ['ERROR: System node mb: lib/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are'] });
   const cp = await listedCode({ id: 'cp', kind: 'mcu', board: 'pico', runtime: 'circuitpython', modules: ['traffic'], interfaces: [] }, files, read);
   assert.deepEqual(cp, { units: [], lines: [], errors: ['ERROR: System node cp: lib/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is'] });
+});
+
+test('#7842 an STM32\'s and an MSP430\'s listed drawing made in C on their registers; withListed puts it beside the node\'s sources', async () => {
+  for (const [board, inc] of [['nucleo-f401re', '#include "stm32.h"'], ['bluepill', '#include "stm32.h"'], ['msp-exp430g2et', '#include <msp430.h>'], ['msp-exp430fr2433', '#include <msp430.h>']]) {
+    const r = await listedCode({ id: 'n', kind: 'mcu', board, modules: ['traffic'], interfaces: [] }, files, read, 'vhdl');
+    assert.deepEqual([r.units.map((u) => u.file), r.errors, r.lines], [['traffic.c'], [], ['System node n: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)']], board);
+    assert.ok(r.units[0].text.split('\n').includes(inc), board);
+  }
+  const own = withListed('n', ['n/main.c', 'n/traffic.c'], async (f) => `own ${f}`, [{ file: 'traffic.c', text: 'listed' }, { file: 'lamp.c', text: 'lamp' }]);
+  assert.deepEqual(own.sources, ['n/main.c', 'n/traffic.c', 'n/lamp.c'], 'a listed module\'s file once');
+  assert.deepEqual([await own.read('n/main.c'), await own.read('n/traffic.c'), await own.read('n/lamp.c')], ['own n/main.c', 'listed', 'lamp']);
+  assert.deepEqual(withListed('n', ['n/main.c'], read).sources, ['n/main.c']);
 });

@@ -27,12 +27,14 @@ test('the table: every kind of device, every type a source New Source makes (or 
   assert.deepEqual(DEVICE_SOURCES.rp2350, DEVICE_SOURCES.rp2040);   // (a Pico 2's, #6644)
   // (a micro:bit's, #6646: its program only, no drawing generates its microbit's MicroPython)
   assert.deepEqual(DEVICE_SOURCES.nrf52, ['python']);
-  assert.deepEqual(DEVICE_SOURCES.stm32, ['c_source', 'c_header', 'assembly']);   // (an STM32 board's, #6647)
+  // (an STM32 board's, #6647, and an MSP430 LaunchPad's, #6648: C, headers, assembly, and their drawings, #7842)
+  assert.deepEqual(DEVICE_SOURCES.stm32, ['c_source', 'c_header', 'assembly', 'fsm', 'asm', 'petri', 'boolean']);
+  assert.deepEqual(DEVICE_SOURCES.msp430, DEVICE_SOURCES.stm32);
   // (#6093: a PIC24's C, assembly and headers, XC16's, and its drawings)
   assert.deepEqual(DEVICE_SOURCES.pic24, ['c_source', 'assembly', 'c_header', 'fsm', 'asm', 'petri', 'boolean']);
   // (an FPGA: no microcontroller's program; a microcontroller: no HDL, no schematic, no HLS)
   for (const t of ['sketch', 'c_source', 'cpp_source', 'assembly', 'python']) assert.ok(!DEVICE_SOURCES.fpga.includes(t), t);
-  for (const k of ['avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24', 'stm32']) for (const t of ['module', 'test_bench', 'schematic', 'circuit', 'c', 'cpp']) assert.ok(!DEVICE_SOURCES[k].includes(t), `${k}: ${t}`);
+  for (const k of ['avr', 'rp2040', 'esp32', 'rp2350', 'nrf52', 'pic24', 'stm32', 'msp430']) for (const t of ['module', 'test_bench', 'schematic', 'circuit', 'c', 'cpp']) assert.ok(!DEVICE_SOURCES[k].includes(t), `${k}: ${t}`);
   assert.deepEqual(sourceTypesOf('nope'), []);
   assert.deepEqual(sourceTypesOf(null), []);
   assert.deepEqual(sourceTypesOf('__proto__'), []);
@@ -54,7 +56,8 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   assert.equal(importAcceptOf('esp32'), '.py,.toml,.txt,.csv,.json');   // (#6112)
   assert.equal(importAcceptOf('rp2350'), '.py,.toml,.txt,.csv,.json');   // (#6644)
   assert.equal(importAcceptOf('nrf52'), '.py,.txt,.csv');   // (#6646)
-  assert.equal(importAcceptOf('stm32'), '.c,.h,.s,.S,.hex');   // (#6647)
+  assert.equal(importAcceptOf('stm32'), '.c,.h,.s,.S,.hex,.json');   // (#6647; its drawings, #7842)
+  assert.equal(importAcceptOf('msp430'), '.c,.h,.s,.S,.hex,.json');
   assert.equal(importAcceptOf('pic24'), '.c,.h,.s,.asm,.hex,.json');
   assert.deepEqual(importsOf('terminal'), []);
   for (const f of ['a.v', 'A.VHD', 'a.vhdl', 'pins.ucf', 'pins.XDC', 'rom.mem', 'a.fsm.json']) assert.equal(importRefusal('fpga', f), null, f);

@@ -113,7 +113,9 @@ Every device has exactly one top:
   assembly program): **Set as Top Module** on it in the Files page, and its firmware is built from it.
 
 A drawing in a microcontroller's folder gets its C (or C++ or MicroPython) with two functions, `<module>_init()` and
-`<module>_tick()`; your program calls them, `setup()` the first and `loop()` the second every few milliseconds. Silinx
+`<module>_tick()`: C on an Arduino (or C++), the PIC24, an STM32 board and an MSP430 LaunchPad (on the chip's own port
+registers, its inputs on the board's buttons and its outputs on its LEDs first), MicroPython on an ESP32 and a Pico. Your
+program calls them, `setup()` the first and `loop()` the second every few milliseconds. Silinx
 writes no program from the drawings. A program it wrote before is yours when the project opens: its first line says
 so, the rest stays as it was, and it builds the same. A drawing's code you deleted (in the Files view, for example) stays
 deleted, its **[C]** badge marked not made: a click on it makes it again and opens it (or says the drawing's errors), and
