@@ -7,7 +7,7 @@ import { popupMenu } from './ui.js';
 import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { projectNodes } from '/core/project-nodes.js';
-import { isDesignOnly } from '/core/project-kind.js';
+import { noDevice } from '/core/project-devices.js';
 import { BENCH_PATH } from '/core/system-doc.js';
 import { projectSystem } from '/core/project-system.js';
 import { designState } from './state-design.js';
@@ -47,9 +47,9 @@ const groups = (...gs) => gs.map((g) => g.filter(Boolean)).filter((g) => g.lengt
  *  Design pane's rows, #6808: the Processes pane's User Constraints and the Tasks' trees have it). */
 export function deviceItems({ node = null, task, extra = [], open = null, processes = [], pins = true, remove = false } = {}) {
   const n = node ?? implicitNode(), kind = deviceKind(n), at = node ? node.id : null;
-  const bench = !isDesignOnly(S.project) && (filesState.fileTree || []).includes(BENCH_PATH);
+  const bench = !noDevice(S.project) && (filesState.fileTree || []).includes(BENCH_PATH);
   // (its Try it, #7785: the device on its board, right after its Open)
-  return groups(extra, [open], [isDesignOnly(S.project) ? null : deviceTryItem(node)], [
+  return groups(extra, [open], [noDevice(S.project) ? null : deviceTryItem(node)], [
     // (New Source… and Import Source… in one, #6417: its New Source tab first, else its Import Files')
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
     pins ? pinsItem({ node, task }) : null,
@@ -63,7 +63,7 @@ export function deviceItems({ node = null, task, extra = [], open = null, proces
     remove && bench ? { label: 'Delete', action: () => import('./device-remove-ui.js').then((m) => m.deleteDeviceRow(node)) } : null,
   ],
   // (an FPGA's: Design Properties are the device's, #6808; a Circuit project's its Project Properties, the project's row's)
-  [node || isDesignOnly(S.project) ? null : { label: 'Design Properties…', action: wizard('projectProperties') }],
+  [node || noDevice(S.project) ? null : { label: 'Design Properties…', action: wizard('projectProperties') }],
   // (its checks last, #7606)
   [...processes, node ? null : checkItem()]);
 }
@@ -121,7 +121,7 @@ export function taskItems(task, { node = null, pins = true, system = false } = {
     ? [{ label: 'Emulate Bench', action: () => import('./system-emulate-ui.js').then(m => m.emulateSystem()) }]
     : [pins ? pinsItem({ task: 'emu' }) : null, { label: 'Emulate', disabled: !top, action: () => top && import('./viewers.js').then(m => m.openEmulator(top)) }].filter(Boolean);
   if (task === 'sim') return [{ label: 'New Test Bench…', action: () => newBench(node) },
-    isDesignOnly(S.project) ? null : { label: 'Import Test Bench…', action: wizard('addSourceDialog', { role: 'sim', title: 'Import Test Bench', node: node?.id ?? null }) }].filter(Boolean);
+    noDevice(S.project) ? null : { label: 'Import Test Bench…', action: wizard('addSourceDialog', { role: 'sim', title: 'Import Test Bench', node: node?.id ?? null }) }].filter(Boolean);
   return [];
 }
 

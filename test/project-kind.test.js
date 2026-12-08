@@ -6,18 +6,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CIRCUIT_ORDER } from '../core/examples.js';
-import { DESIGN_KIND, DESIGN_ONLY_LABEL, DESIGN_ONLY_MESSAGES as M, asDesignProject, asFpgaProject, hdlSideFile, isDesignOnly, ownSources, toDesignProject } from '../core/project-kind.js';
+import { DESIGN_KIND, DESIGN_ONLY_LABEL, DESIGN_ONLY_MESSAGES as M, asDesignProject, asFpgaProject, hdlSideFile, ownSources, toDesignProject } from '../core/project-kind.js';
+import { noDevice } from '../core/project-devices.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const design = { name: 'd', kind: 'design', board: null, constraints: null, device: { part: 'xc3s250e' }, files: [] };
 
-test('isDesignOnly: the kind design only; an FPGA project has none (every project before)', () => {
+test('noDevice, a description read without its bench: the kind design only; an FPGA project has a device (every project before)', () => {
   assert.equal(DESIGN_KIND, 'design');
   assert.equal(DESIGN_ONLY_LABEL, 'Digital Logic');   // (#5133: no FPGA or HDL in its name)
-  assert.deepEqual([design, { kind: 'fpga' }, {}, null, undefined].map(isDesignOnly), [true, false, false, false, false]);
+  assert.deepEqual([design, { kind: 'fpga' }, {}, null, undefined].map(noDevice), [true, false, false, false, false]);
   // (every example an FPGA project, but the Circuit versions, Circuit projects', #5757)
   for (const ex of fs.readdirSync(path.join(ROOT, 'examples')).filter(e => fs.existsSync(path.join(ROOT, 'examples', e, 'silinx.json')))) {
-    assert.equal(isDesignOnly(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', ex, 'silinx.json'), 'utf8'))), CIRCUIT_ORDER.includes(ex), ex);
+    assert.equal(noDevice(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', ex, 'silinx.json'), 'utf8'))), CIRCUIT_ORDER.includes(ex), ex);
   }
 });
 
@@ -39,7 +40,7 @@ test('the HDL rule gone (#7892): no refusal of an HDL file nor its hidden messag
   const K = await import('../core/project-kind.js');
   for (const n of ['addRefusal', 'hdlFile']) assert.equal(n in K, false, n);
   for (const n of ['hdl', 'hidden', 'language', 'notation']) assert.equal(n in M, false, n);
-  assert.equal(M.flow('d'), 'the project \'d\' is a design and simulation project (no FPGA): choose a board in Design Properties to implement, emulate or program it');
+  assert.equal(M.flow('d'), 'the project \'d\' has no device on its bench: place a board or a device on it to implement, emulate or program it');
 });
 
 test('asDesignProject / asFpgaProject: the kind, the board and the constraints; the rest kept', () => {

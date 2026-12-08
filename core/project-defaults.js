@@ -6,6 +6,7 @@ import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { asDesignProject, asSystemProject, newSystemKind } from './project-kind.js';
 import { withProfile } from './project-profile.js';
 import { migrateProject } from './project-json.js';
+import { ON_BENCH } from './project-devices.js';
 import { DOCUMENTS } from './doc-envelope.js';
 
 const PROJECT_VERSION = DOCUMENTS.find(d => d.type === 'project').version;
@@ -50,6 +51,7 @@ export function projectJsonText(name, pj) {
   const clean = { ...migrateProject(pj), name };
   delete clean.fileTree;
   delete clean.topSourceType;
+  delete clean[ON_BENCH];   // (its bench's devices, read from its bench, #7892)
   return JSON.stringify(clean, null, 2) + '\n';
 }
 

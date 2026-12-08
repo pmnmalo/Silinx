@@ -216,6 +216,17 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 * `psClocks` (#5896): a single device project on a Zynq board's own PS clocks, `{ cpu, fclk0 }` in Hz (each optional: its
   board's when absent), as a System's FPGA node's `psClocks` (`core/zynq-ps-clocks.js`: the CPU's clock the ARM PLL / 1 to 63,
   at most 667 MHz; FCLK0 the IO PLL / two divisors of 1 to 63; another refused with the nearest ones).
+* **The devices on its bench** (#7892, `core/project-devices.js`): a project read (the local server's, the browser
+  edition's store, an import's, a link's) carries its bench's devices (`onBench`: each FPGA board, FPGA chip, processor
+  board and instrument part, `{ id, kind, board, type }`), read from `bench.circ.json` and never written to silinx.json.
+  What depends on the devices asks them, not the profile: with **no device on the bench** the project has no flow
+  (Implement, Emulate, Program, Design Summary, I/O Pin Planning, the Toolchain, Design Properties; the local server's
+  and the MCP's flow refused: "has no device on its bench: place a board or a device on it…"), its drawings and
+  circuits simulated, its HDL shown as any project's; with **exactly one FPGA** (a board's or a chip's) and nothing else,
+  that FPGA's Toolchain and programmer are the project's. The last device taken off the bench hides the flow at once,
+  one placed again shows it (the project read again); nothing else changes (no file deleted, its profile as it was).
+  `project_info` and `list_projects` say them (`devices`). A description read without its bench (none yet) is asked its
+  profile, until the bench holds every setting (#7892's third part).
 * **What the project is** (#6906: no project modes; roadmap #5753, `core/project-mode.js`): what its bench holds, a
   circuit, a single device or a multi-device project, New Project's Start with and the MCP's `start` (`circuit`, `single`,
   `multi`: `project_info`'s and `list_projects'`, `list_examples'` `starts`; their `mode` and `modes`, `circuit`, `board`

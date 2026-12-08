@@ -225,7 +225,7 @@ test('#3142 an experimental family\'s tool: no step, no report, nothing to progr
 });
 
 test('#3780 a design and simulation project\'s tool: Check Syntax alone (#7892), the tasks Design and Simulate, whatever its device', () => {
-  for (const part of ['xc3s250e', 'xc7a35t', 'ice40up5k']) for (const open of [false, true]) assert.equal(toolOf({ part }, open, { designOnly: true }), DESIGN_ONLY, part);
+  for (const part of ['xc3s250e', 'xc7a35t', 'ice40up5k']) for (const open of [false, true]) assert.equal(toolOf({ part }, open, { noDevice: true }), DESIGN_ONLY, part);
   assert.deepEqual([DESIGN_ONLY.steps, DESIGN_ONLY.reports, DESIGN_ONLY.program, DESIGN_ONLY.constraints, DESIGN_ONLY.open], [[], [], null, null, false]);
   assert.deepEqual(built(DESIGN_ONLY).map(shape), ['check']);
   assert.equal(DESIGN_ONLY.tree[0].label, 'Check Syntax');
@@ -336,7 +336,7 @@ test('#3895 the Spartan-7\'s, the Kintex-7, the Zynq-7000\'s parts with no bit d
   for (const part of ['xc7s6', 'xc7s25', 'xc7s100', 'xc7k70t', 'xc7k160t', 'xc7z007s', 'xc7z015', 'xc7z030']) {
     for (const open of [false, true]) assert.equal(toolOf({ part }, open), VIVADO, `${part} open=${open}: no Silinx toolchain of theirs`);
     for (const open of [false, true]) assert.equal(toolOf({ part }, open, { standalone: true }), NO_FLOW, `${part}: none in the browser edition`);
-    assert.equal(toolOf({ part }, false, { designOnly: true }), DESIGN_ONLY, part);
+    assert.equal(toolOf({ part }, false, { noDevice: true }), DESIGN_ONLY, part);
   }
   // the light entry's helpers: Vivado's families, the Artix-7, the Zynq-7000's XC7Z010 / XC7Z020 (#4680) and the Spartan-7's
   // XC7S50 (#6842) with a flow of the Silinx toolchain

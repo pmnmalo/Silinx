@@ -13,7 +13,8 @@
 import { getDeviceDb, findPart, findBoard } from '../../core/devices.js';
 import { vendorFlashText } from '../../core/vendor-flash.js';
 import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
-import { DESIGN_ONLY_MESSAGES, isDesignOnly, offeredExamples } from '../../core/project-kind.js';
+import { DESIGN_ONLY_MESSAGES, offeredExamples } from '../../core/project-kind.js';
+import { noDevice } from '../../core/project-devices.js';
 import { resourcesOf, openOnlyDevice, experimentalDevice, vivadoDevice, openFlowDevice, noFlowMessage, noOpenFlowMessage, MODEL_VERSION } from '../../packages/silinx-fpga/src/parts.js';
 import { exportCSources, exportXise, importXise, importIseSchematics, iseModuleSymbols, exportIseSchematics } from '../../core/xise.js';
 import EXAMPLES from 'silinx-examples';
@@ -444,7 +445,7 @@ export const api = {
   implement: async (name, { steps, synthUpToDate = false } = {}) => {
     const p = await ops.load(name);   // (its top and constraints read as the project's, #7191)
     // (a design and simulation project, #3780: no flow, the server's message)
-    if (isDesignOnly(p.json)) return fakeJob('implement', [`ERROR: ${DESIGN_ONLY_MESSAGES.flow(name)}`], 'error', DESIGN_ONLY_MESSAGES.flow(name));
+    if (noDevice(p.json)) return fakeJob('implement', [`ERROR: ${DESIGN_ONLY_MESSAGES.flow(name)}`], 'error', DESIGN_ONLY_MESSAGES.flow(name));
     // (the Artix-7's: the Silinx toolchain's 7-series back end, #3143)
     // (an experimental family with no back end here; the Cyclone V's parts of nextpnr-mistral's are the Silinx toolchain's, #5377)
     if (experimentalDevice(p.json.device) && !vivadoDevice(p.json.device) && !openFlowDevice(p.json.device)) return fakeJob('implement', [`ERROR: ${noFlowMessage(p.json.device)}`], 'error', noFlowMessage(p.json.device));

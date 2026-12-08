@@ -7,7 +7,7 @@
 // symbol_composition draws each one, as a schematic, for an assistant to walk down them as a student pushes into them.
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
-import { isDesignOnly } from '../core/project-kind.js';
+import { noDevice } from '../core/project-devices.js';
 
 const LIST = 64;   // the truth table's rows listed at most
 
@@ -73,7 +73,7 @@ export const SYMBOL_INFO_TOOLS = [
       const mods = await projectModules(P, name);
       const found = findSymbol(symbol, { SYMBOLS: Sch.SYMBOLS, XILINX_SYMBOLS: D.XILINX_SYMBOLS, titleOf: t => D.symbolDoc(t, {}, { withHdl: false }).title }, mods);
       if (!found) throw toolError(`no symbol '${symbol}' in the palette nor a module '${symbol}' in the project`);
-      const design = isDesignOnly(pj);
+      const design = noDevice(pj);
       // (a project with no device's palette: no device primitive, #3891; its HDL BLOCK the bench's, #7892)
       if (design && Sch.SYMBOLS[found.type]?.prim) throw toolError(`${symbol}: not a symbol of a design and simulation project (no FPGA)`);
       const { getDeviceDb } = await import('./devices.js');

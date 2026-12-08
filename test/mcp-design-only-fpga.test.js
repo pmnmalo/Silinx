@@ -38,7 +38,7 @@ test('export_project in a design project: a Silinx project by default, an ISE pr
   await designProject('e1');
   const r = await ok('export_project', { project: 'e1', path: 'e1.zip' });
   assert.equal(r.data.kind, 'silinx', JSON.stringify(r.data));
-  await fails('export_project', { project: 'e1', kind: 'xilinx', path: 'e1-ise.zip' }, 'the project \'e1\' is a design and simulation project (no FPGA): it is exported as a Silinx project, not as an ISE project');
+  await fails('export_project', { project: 'e1', kind: 'xilinx', path: 'e1-ise.zip' }, 'the project \'e1\' has no device on its bench: it is exported as a Silinx project, not as an ISE project');
   await ok('new_project', { name: 'e2', board: 'basys2' });
   await ok('write_file', { project: 'e2', path: 'src/traffic.fsm.json', text: FSM });
   await ok('set_top', { project: 'e2', top: 'traffic' });

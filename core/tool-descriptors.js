@@ -428,10 +428,10 @@ const OPEN_BY_FAMILY = { ice40: SILINX_ICE40, artix7: SILINX_XC7, ecp5: SILINX_E
  *  `open` (the project's synthesis tool Silinx, #3146), and always in the browser edition (`standalone`, #3143), the Artix-7's
  *  only: a Vivado-only family's (the Kintex-7, the Spartan-7's but the XC7S50, #3895, #6842) none there; another experimental family's
  *  none yet; `iseOnly`, an ISE family's device the Silinx toolchain does not implement (core/family-profile.js iseOnlyDevice,
- *  #6940), none; the others the Silinx toolchain, its back end by the family (Xilinx ISE's no more, #6940); a design and simulation project's
- *  (`designOnly`, #3780) DESIGN_ONLY whatever its device; an Intel device's Intel Quartus Prime on the local server (#5378), a
+ *  #6940), none; the others the Silinx toolchain, its back end by the family (Xilinx ISE's no more, #6940); a project with no device on its
+ *  bench (`noDevice`, #3780, #7892) DESIGN_ONLY whatever its device; an Intel device's Intel Quartus Prime on the local server (#5378), a
  *  Cyclone V part of nextpnr-mistral's the Silinx toolchain when `open` and in the browser edition (#5377). */
-export const toolOf = (device, open, { standalone = false, designOnly = false, iseOnly = false } = {}) => (designOnly ? DESIGN_ONLY
+export const toolOf = (device, open, { standalone = false, noDevice = false, iseOnly = false } = {}) => (noDevice ? DESIGN_ONLY
   : vivadoDevice(device) ? (!openFlowDevice(device) ? (standalone ? NO_FLOW : VIVADO) : open || standalone ? SILINX_XC7 : VIVADO)
   : quartusDevice(device) ? (openFlowDevice(device) && (open || standalone) ? SILINX_MISTRAL : standalone ? NO_FLOW_QSF : bitstreamExtOf(device) === '.svf' ? QUARTUS_SVF : QUARTUS)
   : experimentalDevice(device) ? (constraintsFormatOf(device) === 'qsf' ? NO_FLOW_QSF : NO_FLOW)

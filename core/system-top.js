@@ -7,7 +7,8 @@
 // before, it made the project an FPGA project again). Off in a release, as Systems are (#5202). One rule and one set of
 // messages for the interface and the MCP server. Isomorphic module (browser + Node).
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
-import { asSystemProject, isSystemProject, isDesignOnly } from './project-kind.js';
+import { asSystemProject, isSystemProject } from './project-kind.js';
+import { noDevice } from './project-devices.js';
 import { changeNode, NODE_KIND_NAMES } from './system-edit.js';
 import { nodeOfPath, builtFirmwarePath } from './system-layout.js';
 import { mcuBoard } from './system-doc.js';
@@ -20,7 +21,7 @@ export const systemFlowRefusal = name => `the project '${name}' has its System a
 /** Why the project `pj` cannot have a System as its top, or null. */
 export function systemTopRefusal(pj) {
   if (!systemsOn()) return SYSTEMS_OFF;
-  if (isDesignOnly(pj)) return 'a design and simulation project\'s top is a drawing: a System is a multi-device project\'s top (New Project ▸ System)';
+  if (noDevice(pj)) return `the project '${pj.name}' has no device on its bench: its top is a drawing, a System a multi-device project's (devices placed on its bench make it one)`;
   if (!isSystemProject(pj)) return `the project '${pj.name}' is no multi-device project: a multi-device project's top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP's edit_circuit)`;
   return null;
 }

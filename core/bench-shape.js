@@ -8,6 +8,7 @@
 // no file deleted (Pedro's correction, 2026-12-02; its sources out of the project, its folder kept, #7570:
 // core/device-remove.js). Isomorphic module.
 import { partDefOf } from './circuit-parts.js';
+import { ON_BENCH } from './project-devices.js';
 import { mcuBoard } from './system-doc.js';
 import { modeOf } from './project-mode.js';
 import { modeChange } from './mode-change.js';
@@ -32,6 +33,16 @@ export function benchDevices(m) {
     if (kind) out.push({ id: p.id, type: p.type, label: p.label ?? null, kind, board: d.board ?? null });
   }
   return out;
+}
+
+/** The project `pj` with its bench's devices (#7892, core/project-devices.js) (`benchText` the text of bench.circ.json, or its model; null when it has
+ *  none or it does not read: `pj` as it is). */
+export function withBenchDevices(pj, benchText) {
+  if (!pj || typeof pj !== 'object' || benchText == null) return pj;
+  let m = benchText;
+  if (typeof m === 'string') { try { m = JSON.parse(m); } catch { return pj; } }
+  if (!m || typeof m !== 'object' || !Array.isArray(m.parts)) return pj;
+  return { ...pj, [ON_BENCH]: benchDevices(m).map(({ id, kind, board, type }) => ({ id, kind, board, type })) };
 }
 
 /** A bench's shape: circuit (no device), single (one), multi (two or more, or an instrument). */

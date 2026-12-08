@@ -6,7 +6,8 @@
 // (#4609, #4622) and the MCP server's project_info list them so. A design and simulation project (#3780) has none.
 // Isomorphic module (browser + Node).
 
-import { isDesignOnly, isSystemProject } from './project-kind.js';
+import { isSystemProject } from './project-kind.js';
+import { noDevice } from './project-devices.js';
 import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
 
 /** A constraints file's name (any family's format). */
@@ -21,7 +22,7 @@ export const MEMORY_FILE = /\.(mem|hex|coe)$/i;
  * 'constraints' or 'memory', node a System node's folder.
  */
 export function flowFiles(pj, fileTree = []) {
-  if (!pj || isDesignOnly(pj)) return [];
+  if (!pj || noDevice(pj)) return [];
   const tree = new Set(fileTree);
   const out = [];
   if (pj.constraints && tree.has(pj.constraints)) out.push({ path: pj.constraints, kind: 'constraints' });

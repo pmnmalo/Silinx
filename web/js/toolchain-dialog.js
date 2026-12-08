@@ -10,7 +10,7 @@ import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';
 import { select } from './wizards.js';
 import { currentProject } from './project.js';
-import { designOnly } from './design-only.js';
+import { oneFpga } from '/core/project-devices.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { programmersFor, projectToolchain, supportedFamilies } from '/core/family-profile.js';
@@ -39,7 +39,7 @@ function statusOf(id, tc, pj) {
 function projectPart(tc) {
   const pj = S.project;
   if (!pj) return { rows: [h('div', { class: 'hint' }, 'Open a project to choose its toolchain and programmer.')] };
-  if (!pj.device?.part || designOnly() || isSystemProject(pj)) return { rows: [h('div', { class: 'hint' }, 'This project has no FPGA of its own (a Circuit or multi-device project): no toolchain to choose.')] };
+  if (!pj.device?.part || !oneFpga(pj) || isSystemProject(pj)) return { rows: [h('div', { class: 'hint' }, 'This project has no FPGA of its own on its bench: no toolchain to choose.')] };
   // (Design Properties' Toolchain list, its labels and its locks: web/js/device-picker.js)
   const t = toolchainOptions(pj.device);
   const tool = select(t.options, projectToolchain(pj, { standalone: api.standalone }));

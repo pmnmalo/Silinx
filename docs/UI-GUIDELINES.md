@@ -188,7 +188,8 @@ viewer of its own:
   under it. The Simulate, Emulate and Implement trees' top row is the bench too (#7660), a device's or node's row its
   name then its board or part as meta, their rows drawn by the Design pane's badge and meta function
   (`web/js/tree-badges.js`), one row height and indent.
-- A project with no device shows its HDL as any project does (#7892, which retired #3891's rule): its drawings' HDL
+- A project with no device on its bench (its bench's devices asked, #7892: `core/project-devices.js`, not its profile;
+  the last one taken off hides the flow at once) shows its HDL as any project does (#7892, which retired #3891's rule): its drawings' HDL
   badges, Show VHDL / Verilog Beside, the HDL files in Files, Check Syntax by its name, a Language field in the wizards;
   only what is a device's is hidden there (the flow, the constraints, the device primitives and their Xilinx equivalents).
 

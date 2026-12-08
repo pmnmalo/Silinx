@@ -12,7 +12,8 @@ import { collectReports, normalizeSteps } from './ise.js';
 import { runVivado, isVivadoDevice, vivadoSteps, collectVivadoReports } from './vivado.js';
 import { runQuartus, isQuartusDevice, quartusSteps } from './quartus.js';
 import { collectQuartusReports } from './quartus-reports.js';
-import { DESIGN_ONLY_MESSAGES, isDesignOnly } from '../core/project-kind.js';
+import { DESIGN_ONLY_MESSAGES } from '../core/project-kind.js';
+import { noDevice } from '../core/project-devices.js';
 import { deviceFamily, experimentalDevice, familyName, noFlowMessage, noOpenFlowMessage, openFlowDevice, openFamilyOf, openOnlyDevice, bitstreamExtOf, quartusDevice } from '../packages/silinx-fpga/src/parts.js';
 import { runOpenImplementation, openStatus, openSteps, buildDeviceJob, reportPart } from './open-flow.js';
 import { programJob, scanJob, promJob, readBitInfo, checkBitPart, expectedDevice, parseBitHeader } from './programmer.js';
@@ -184,7 +185,7 @@ export async function startImplementation(name, body = {}) {
   const projectDir = P.projectDir(name);
   let steps;
   try { steps = normalizeSteps(body.steps); } catch (e) { throw bad(e.message); }
-  if (isDesignOnly(project)) throw bad(DESIGN_ONLY_MESSAGES.flow(project.name));   // (a design and simulation project, #3780)
+  if (noDevice(project)) throw bad(DESIGN_ONLY_MESSAGES.flow(project.name));   // (a design and simulation project, #3780)
   if (!topOf(project)) throw bad('set the top module of the project before implementing');
   // (an experimental family with no back end: its flows to come; the 7-series' is Vivado's, #1649, the Silinx toolchain's #3146)
   if (experimentalDevice(project.device) && !isVivadoDevice(project.device) && !isQuartusDevice(project.device)) throw bad(noFlowMessage(project.device));

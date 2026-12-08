@@ -22,7 +22,8 @@ import { runImpl, stopProcesses } from './implement.js';
 import { setViewAsTop, topOfView, viewSel } from './drawings.js';
 import { checkSyntax, projectTool, runProcess, saveAll, topConfirmed } from './processes.js';
 import { hasTask } from './tool-descriptors.js';
-import { designOnly, flowOnly } from './design-only.js';
+import { flowOnly } from './design-only.js';
+import { noDevice } from '/core/project-devices.js';
 import { addFromFolderDialog, setTop, unsetTop } from './design.js';
 import { isDeviceTop } from './design-system.js';
 import { openEmulator, openSchematic, runSimulation } from './viewers.js';
@@ -141,7 +142,7 @@ export function setupMenus() {
       { label: 'Design Checks (Lint Warnings)', checked: lintEnabled(), action: () => { setLintEnabled(!lintEnabled()); toast(lintEnabled() ? 'Design checks on: Check Syntax and the editor show the lint warnings' : 'Design checks off: only errors are shown'); for (const d of docsState.docs) d.liveCheck?.(); } },
     ] },
     { label: 'View', items: () => [
-      { label: designOnly() ? 'Design' : 'Implementation', checked: designState.view === 'impl', action: () => setView('impl') },   // (a design project's: no implementation, #3891)
+      { label: noDevice(S.project) ? 'Design' : 'Implementation', checked: designState.view === 'impl', action: () => setView('impl') },   // (a design project's: no implementation, #3891)
       { label: 'Simulation', checked: designState.view === 'sim', action: () => setView('sim') },
       '-',
       // (a design and simulation project, #3780: no flow, no board, no HDL: their items left out, web/js/design-only.js)
@@ -298,10 +299,10 @@ export function refreshSteps() {
   for (const b of document.querySelectorAll('#toolbar .m-step')) {
     b.disabled = !b._enabled();
     // (a design and simulation project, #3780: no Implement, Emulate or Program; Check is Check Design)
-    b.hidden = FLOW_STEPS.includes(b.dataset.step) && designOnly();
+    b.hidden = FLOW_STEPS.includes(b.dataset.step) && noDevice(S.project);
     if (b.dataset.step === 'check') setText(b, 'title', 'Check Syntax of the selected module');
   }
-  for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=run], [data-cmd=board], [data-cmd=impact], [data-cmd=gear])')) b.hidden = designOnly();   // (the gear: the toolchain's, #3891)
+  for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=run], [data-cmd=board], [data-cmd=impact], [data-cmd=gear])')) b.hidden = noDevice(S.project);   // (the gear: the toolchain's, #3891)
   for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=cut], [data-cmd=copy], [data-cmd=paste], [data-cmd=undo], [data-cmd=redo], [data-cmd=print], [data-cmd=share], [data-cmd=closeProject], [data-cmd=board])')) b.disabled = !b._enabled();
 }
 

@@ -36,12 +36,13 @@ test('#7191 every project of the repository: its settings moved onto its single 
     // (its bench, else the one it gets when it opens: core/project-bench.js missingBench)
     const bench = read(dir, BENCH_PATH) ?? missingBench(pj, pj.files.map((x) => x.path))?.text ?? null;
     const sp = benchFromProject(pj, bench);
-    if (!sp) { kept++; assert.equal(projectFromBench(pj, bench), pj, f); continue; }
+    // (its bench's devices with it, #7892: core/project-devices.js)
+    if (!sp) { kept++; const { onBench, ...read } = projectFromBench(pj, bench); assert.ok(bench == null || Array.isArray(onBench), f); assert.deepEqual(read, pj, f); continue; }
     moved++;
     for (const k of KEYS) assert.ok(!(k in sp.json), `${f}: ${k} out of its silinx.json`);
     const back = projectFromBench(sp.json, sp.bench ?? bench);
     // (its language and standard as read: absent, VHDL and VHDL-93)
-    const norm = (p) => ({ ...p, preferredLanguage: p.preferredLanguage ?? 'vhdl', vhdlStandard: p.vhdlStandard ?? null, constraints: p.constraints ?? null, board: p.board ?? null });   // (no board: none, #7892)
+    const norm = ({ onBench, ...p }) => ({ ...p, preferredLanguage: p.preferredLanguage ?? 'vhdl', vhdlStandard: p.vhdlStandard ?? null, constraints: p.constraints ?? null, board: p.board ?? null });   // (no board: none, #7892)
     assert.deepEqual(norm(back), norm(pj), f);
     // (the bench's part through the circuit's normal form: its settings kept)
     const part = settingsPart(normalizeCircuit(JSON.parse(sp.bench ?? bench)));
@@ -54,7 +55,7 @@ test('#7191 every project of the repository: its settings moved onto its single 
 test('#7191 benchFromProject: a description with no top leaves its part\'s; the same settings, no bench written; a change, its part\'s only', () => {
   const bench = `${JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2', module: 'top', constraints: 'c.ucf', lang: 'vhdl', vhdlStandard: '2008' }, { id: 'R1', type: 'resistor', x: 9, y: 9 }], wires: [] }, null, 2)}\n`;
   const pj = { version: 3, profile: 'fpga', board: 'basys2', files: [] };
-  assert.deepEqual(projectFromBench(pj, bench), { ...pj, top: 'top', constraints: 'c.ucf', preferredLanguage: 'vhdl', vhdlStandard: '2008', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' } });   // (its device its board's, format 5, #7892)
+  assert.deepEqual(projectFromBench(pj, bench), { ...pj, top: 'top', constraints: 'c.ucf', preferredLanguage: 'vhdl', vhdlStandard: '2008', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, onBench: [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }] });   // (its device its board's, format 5, #7892)
   // (its board the part's: out of silinx.json too, format 5, #7892)
   const { board, ...json } = pj;
   assert.equal(board, 'basys2');
@@ -82,7 +83,8 @@ test('#7892 format 5: a single device\'s board and device on its part (its speed
   assert.deepEqual(Object.keys(r.json).sort(), ['files', 'profile', 'version']);
   const part = JSON.parse(r.bench).parts[0];
   assert.equal('speed' in part, false, 'its first speed grade: none written');
-  assert.deepEqual(projectFromBench(r.json, r.bench), { ...pj, preferredLanguage: 'vhdl' });
+  const { onBench, ...back } = projectFromBench(r.json, r.bench);
+  assert.deepEqual([back, onBench], [{ ...pj, preferredLanguage: 'vhdl' }, [{ id: 'F1', kind: 'fpga', board: 'nexys2', type: 'fpga-nexys2' }]]);
   // (another speed grade: its part's `speed`)
   const fast = benchFromProject({ ...pj, device: { ...N2, speed: '-5' } }, bench);
   assert.equal(JSON.parse(fast.bench).parts[0].speed, '-5');

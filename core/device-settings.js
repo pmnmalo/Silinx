@@ -11,8 +11,9 @@
 // one board too) or a processor board's keeps them in its silinx.json. Isomorphic: the local server (server/projects.js) and
 // the browser edition's store (web/js/project-store.js) call it with their bench's text.
 import { partNodeKind, mcuBoard } from './system-doc.js';
-import { isSystemProject, isDesignOnly } from './project-kind.js';
-import { benchDevices, chipDevice } from './bench-shape.js';
+import { isSystemProject } from './project-kind.js';
+import { profileOf } from './project-profile.js';
+import { benchDevices, chipDevice, withBenchDevices } from './bench-shape.js';
 import { resolveBoard } from './devices.js';
 import { partDefOf } from './circuit-parts.js';
 
@@ -48,16 +49,19 @@ export function settingsPart(m) {
   return p && partNodeKind(p, partDefOf(p)) === 'fpga' ? p : null;
 }
 
+// whether the project `pj`'s settings may be its single device's part's: an FPGA project (not a circuit's, a System's nor a
+// processor board's; its profile asked until the bench holds every setting, #7892's third part)
+const ownsDevice = (pj) => profileOf(pj) !== 'logic' && !isSystemProject(pj) && !mcuBoard(pj.board);
+
 /**
  * The project `pj` (its silinx.json, read) as the project is in memory: the settings its silinx.json has not (format 3) read
  * from its bench's single device part (`benchText` the text of bench.circ.json, or null); `pj` itself when there is
- * nothing to fill (a project of before, no bench, no such part).
+ * nothing to fill (a project of before, no bench, no such part); its bench's devices with it (`onBench`, #7892:
+ * core/project-devices.js).
  */
-// whether the project `pj`'s settings may be its single device's part's: an FPGA project (not a circuit's, a System's nor a
-// processor board's)
-const ownsDevice = (pj) => !isDesignOnly(pj) && !isSystemProject(pj) && !mcuBoard(pj.board);
+export const projectFromBench = (pj, benchText) => withBenchDevices(settingsFromBench(pj, benchText), benchText);
 
-export function projectFromBench(pj, benchText) {
+function settingsFromBench(pj, benchText) {
   if (!pj || typeof pj !== 'object' || !ownsDevice(pj)) return pj;
   const missing = Object.keys(DEVICE_SETTINGS).filter((k) => !(k in pj)), fields = DEVICE_FIELDS.filter((k) => !(k in pj));
   if (!missing.length && !fields.length) return pj;

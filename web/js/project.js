@@ -20,7 +20,8 @@ import { watchProject, stopWatching } from './project-watch.js';
 import { gitAvailable } from './git.js';
 import { refreshSteps } from './menus.js';
 import { setKindFlag } from './project-kind-flag.js';
-import { isDesignOnly, isSystemProject } from '/core/project-kind.js';
+import { isSystemProject } from '/core/project-kind.js';
+import { noDevice } from '/core/project-devices.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { reopenWaiting, forgetWaiting } from './storage-late.js';
@@ -112,8 +113,8 @@ async function openProjectNow(name, { startup = false } = {}) {
   // project, its board's or its device's line, core/bench-shape.js, #7627)
   const all = isSystemProject(S.project) ? (await import('./design-system.js')).systemDevices() : null;
   const devices = all?.length === 1 ? null : all;
-  appLog(isDesignOnly(S.project) ? `Project "${name}" opened (a design and simulation project, no FPGA).` : devices ? (devices.length ? `Project "${name}" opened (a multi-device project: ${devices.join(', ')}).` : `Project "${name}" opened (a multi-device project, no device on its bench yet).`)
-    : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
+  appLog(devices ? (devices.length ? `Project "${name}" opened (a multi-device project: ${devices.join(', ')}).` : `Project "${name}" opened (a multi-device project, no device on its bench yet).`)
+    : noDevice(S.project) ? `Project "${name}" opened (no device on its bench).` : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
   // (a project that synthesized with XST, which Silinx no longer runs, #6940: the Silinx toolchain's now, or none for its device)
   // (its lines: a device of a reserved name renamed, warned, #7426)
   if (moved) for (const l of String(moved).split('\n')) appLog(l, /^WARNING: /.test(l) ? 'warn' : 'info');

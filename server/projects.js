@@ -25,6 +25,7 @@ import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind
 import { exampleName } from '../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
 import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings } from '../core/device-settings.js';
+import { withBenchDevices } from '../core/bench-shape.js';
 import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
@@ -138,7 +139,7 @@ export async function listProjects() {
     try { pj = parseDescription(text); if (!pj || typeof pj !== 'object' || Array.isArray(pj)) throw new SyntaxError('not an object'); }
     catch (e) { return { name: ent.name, damaged: damagedText(e), modified: await lastChange(dir) }; }
     pj = projectFromBench(pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
-    return { name: ent.name, device: pj.device, top: pj.top, board: pj.board, ...(pj.kind ? { kind: pj.kind } : {}), ...(pj.profile ? { profile: pj.profile } : {}), modified: await lastChange(dir) };
+    return { name: ent.name, device: pj.device, top: pj.top, board: pj.board, ...(pj.onBench ? { onBench: pj.onBench } : {}), ...(pj.kind ? { kind: pj.kind } : {}), ...(pj.profile ? { profile: pj.profile } : {}), modified: await lastChange(dir) };
   });
   return out.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -343,7 +344,7 @@ async function writeProjectUnlocked(name, pj) {
   const newer = newerProjectRefusal(name, was);
   if (newer) throw new HttpError(409, newer);
   if (olderProject(was) && sameDescription({ ...asIs, name }, clean)) {
-    const kept = ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) } : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean;
+    const kept = withBenchDevices(ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) } : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean, bench);
     etags.set(kept, descriptionEtag(wasText + benchSettingsKey(bench)));
     return kept;
   }
@@ -362,8 +363,9 @@ async function writeProjectUnlocked(name, pj) {
     await fs.rm(tmp, { force: true }).catch(() => {});
     throw e;
   }
-  const out = ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) }
-    : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean;
+  // (its bench's devices as it was read, #7892)
+  const out = withBenchDevices(ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) }
+    : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean, split?.bench ?? bench);
   etags.set(out, descriptionEtag(text + benchSettingsKey(split?.bench ?? bench)));
   changed(name);
   return out;

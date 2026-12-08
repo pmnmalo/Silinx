@@ -18,7 +18,7 @@ import { projectSystem } from '/core/project-system.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { panes } from './state-panes.js';
-import { designOnly } from './design-only.js';
+import { profileOf } from '/core/project-profile.js';
 import { cpuCode, isCpuDrawing } from './design-cpu.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { psOfBoard, isPsPath, psNodeRoot } from '/core/zynq-ps.js';
@@ -73,7 +73,8 @@ const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.
  *  its node's in a multi-device project (a file in no node's folder an FPGA's: the System's own modules), else the project's
  *  ('design' for a design and simulation project, else 'fpga'). Its nodes read once. */
 export function fileDevices() {
-  if (!systemProject()) { const k = designOnly() ? 'design' : 'fpga'; return () => k; }
+  // (its node's kind its profile's until #7892's third part: the bench the only truth)
+  if (!systemProject()) { const k = profileOf(S.project) === 'logic' ? 'design' : 'fpga'; return () => k; }
   const { nodes } = shownNodes(), ids = nodes.map(n => n.id);
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
   // (a Library module's, lib/, the Library's own kind, #7428)

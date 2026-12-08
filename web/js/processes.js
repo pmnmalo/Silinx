@@ -29,7 +29,7 @@ import { openEmulator, openSchematic, openTechSchematic, runSimulation } from '.
 import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, isC } from './c-source.js';
 import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
-import { designOnly } from './design-only.js';
+import { noDevice } from '/core/project-devices.js';
 import { failedModule, withDrawingErrors } from '/core/drawing-diags.js';
 import { hierarchyDiags } from '/core/top-hierarchy.js';
 import { syncState } from './state-sync.js';
@@ -73,7 +73,7 @@ const openIntel = () => quartusDevice(S.project?.device) && openFlowDevice(S.pro
 export const quartusMode = () => !api.standalone && quartusDevice(S.project?.device) && !openIntel();
 export const openMode = () => !vivadoMode() && !quartusMode() && (openOnlyDevice(S.project?.device) || openIntel() || projectToolchain(S.project, { standalone: api.standalone }) === 'silinx');
 /** The project's tool (its descriptor, web/js/tool-descriptors.js): what the process tree and the tasks are built from. */
-export const projectTool = () => toolOf(S.project?.device, openMode(), { standalone: api.standalone, designOnly: designOnly(), iseOnly: iseOnlyDevice(S.project?.device) });
+export const projectTool = () => toolOf(S.project?.device, openMode(), { standalone: api.standalone, noDevice: noDevice(S.project), iseOnly: iseOnlyDevice(S.project?.device) });
 // Tasks ▸ Implement: the top module's processes, whatever the Design pane has selected since (#1208)
 const implTop = () => { const d = document.documentElement.dataset; return d.layout === 'tasks' && d.task === 'impl'; };
 /** The item whose processes are shown and the view: the selection's, or in Implement the top module's. */
@@ -86,7 +86,7 @@ function processDefs(sel, view) {
   if (!S.project) return [];
   const defs = selectionProcesses(sel, view);
   // (a design and simulation project: no Design Summary, its reports the flow's, #3780)
-  if (designOnly()) return defs.filter(p => p.id !== 'summary');
+  if (noDevice(S.project)) return defs.filter(p => p.id !== 'summary');
   return defs.some(p => p.id === 'summary') ? defs : [SUMMARY_PROC, ...defs.filter(p => p.id !== 'none')];
 }
 // a row's processes that no task's tree shows (#6423): the Silinx interface offers them in the row's menu (a board's

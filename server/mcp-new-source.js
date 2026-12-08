@@ -17,7 +17,8 @@ import { projectNodes } from '../core/project-nodes.js';
 import { systemFileOf, BENCH_PATH } from '../core/system-doc.js';
 import { nodeOfPath, inLibrary } from '../core/system-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
-import { isDesignOnly, isSystemProject } from '../core/project-kind.js';
+import { isSystemProject } from '../core/project-kind.js';
+import { profileOf } from '../core/project-profile.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
@@ -49,7 +50,7 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
   }
   if (!model || implicit) {
     if (node != null) throw toolError('node: a multi-device project\'s node');
-    return { place: null, kind: isDesignOnly(pj) ? 'design' : 'fpga', device: isDesignOnly(pj) ? null : pj.device ?? null };
+    return { place: null, kind: profileOf(pj) === 'logic' ? 'design' : 'fpga', device: profileOf(pj) === 'logic' ? null : pj.device ?? null };   // (its node's kind its profile's until #7892's third part: the bench the only truth)
   }
   const ids = model.nodes.map(n => n.id), at = location != null ? nodeOfPath(`${String(location).replace(/\/+$/, '')}/x`, ids) : null;
   if (node != null) {

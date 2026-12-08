@@ -89,7 +89,7 @@ uiTest('#7892 a project with no device\'s drawn module: Rename…, Source Proper
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json', [], { what: 'the drawing\'s HDL' });
   // opened: no device in the console, the Design pane, Open Project's list
   await page.waitConsole(/Project "DrawnDlg" opened/);
-  assert.ok((await page.consoleText()).split('\n').includes('Project "DrawnDlg" opened (a design and simulation project, no FPGA).'));
+  assert.ok((await page.consoleText()).split('\n').includes('Project "DrawnDlg" opened (no device on its bench).'));
   assert.equal(await page.eval(() => { const d = window.SilinxApp.S.project.device; return !!d && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent.includes(d.part)); }), false);
   page.eval(async () => (await import('/js/wizards.js')).openProjectDialog()).catch(() => {});
   await page.waitDialog('Open Project');
