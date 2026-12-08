@@ -12,13 +12,14 @@ gcc=$(command -v xc16-gcc || ls -d /opt/microchip/xc16/*/bin/xc16-gcc | sort -V 
 I=(-nostdinc -isystem sysroot/silinx/include -isystem sysroot/include)
 CPU=(-mcpu=24FJ1024GB610 -omf=elf)
 mkdir -p out/crt0 && "$B/xc16-as" -p24FJ1024GB610 -omf=elf sysroot/silinx/silinx-crt0.s -o out/crt0/silinx-crt0.o || exit 1
-for d in oracle/*/; do p=$(basename "$d"); for O in O0 O1 O2 Os O3; do
-  o="out/$p/$O"; mkdir -p "$o"; objs=()
+# build <program folder> <out folder> <include options…>: its sources compiled, linked on Silinx's crt0 and linker script
+build() { local d=$1 out=$2; shift 2; local p; p=$(basename "$d"); for O in O0 O1 O2 Os O3; do
+  o="$out/$p/$O"; mkdir -p "$o"; objs=()
   for s in "$d"*.c "$d"*.s; do
     [ -f "$s" ] || continue
     b=$(basename "$s"); b=${b//[^A-Za-z0-9_.-]/_}
     case "$s" in
-      *.c) "$gcc" "${CPU[@]}" "${I[@]}" -I "$d" -g -"$O" -c "$s" -o "$o/$b.o" >> "$o/log.txt" 2>&1 || echo "$p $O: $s failed";;
+      *.c) "$gcc" "${CPU[@]}" "$@" -I "$d" -g -"$O" -c "$s" -o "$o/$b.o" >> "$o/log.txt" 2>&1 || echo "$p $O: $s failed";;
       *.s) "$B/xc16-as" --relax -p24FJ1024GB610 -omf=elf -g "$s" -o "$o/$b.o" >> "$o/log.txt" 2>&1 || echo "$p $O: $s failed";;
     esac
     objs+=("$o/$b.o")
@@ -26,7 +27,12 @@ for d in oracle/*/; do p=$(basename "$d"); for O in O0 O1 O2 Os O3; do
   "$gcc" "${CPU[@]}" -nostartfiles -nodefaultlibs -o "$o/program.elf" out/crt0/silinx-crt0.o "${objs[@]}" -T sysroot/silinx/p24FJ1024GB610.gld \
     -Wl,--heap=512,-Map="$o/program.map" >> "$o/log.txt" 2>&1 || echo "$p $O: link failed"
   "$B/xc16-bin2hex" "$o/program.elf" -a -omf=elf >> "$o/log.txt" 2>&1 || echo "$p $O: bin2hex failed"
-done; done
+done; }
+for d in oracle/*/; do build "$d" out "${I[@]}"; done
+# (#7815) oracle-xc/'s programs, which use the registers' bit fields: compiled on XC16's own headers (its <xc.h>, its
+# device's p24FJ1024GB610.h; no code of Microchip's in the program), linked as the others; the same .hex as the
+# package's on Silinx's header says each field's name, position and width are XC16's
+for d in oracle-xc/*/; do [ -d "$d" ] && build "$d" out/xc; done
 # (#7810) oracle-libs/'s programs, which call the runtime's helpers: linked with XC16's own libraries (its driver's
 # default ones), on Silinx's crt0 and linker script; their results (not their .hex, which holds Microchip's code) are
 # compared, run in the PIC24 emulator (build/oracle.mjs)

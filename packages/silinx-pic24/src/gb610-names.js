@@ -51,7 +51,9 @@ const IRQ = [
   [87, 'U4ER'], [88, 'U4RX'], [89, 'U4TX'], [90, 'SPI3'], [91, 'SPI3TX'], [111, 'U5RX'], [112, 'U5TX'], [113, 'U5ER'], [114, 'U6RX'],
   [115, 'U6TX'], [116, 'U6ER'],
 ];
-const VECTOR_NAME = { AD1: 'ADC1', U1ER: 'U1Err', U2ER: 'U2Err', U3ER: 'U3Err', U4ER: 'U4Err', U5ER: 'U5Err', U6ER: 'U6Err' };
+/** The interrupts' names by IRQ number (their flag bits' prefix: T1 for T1IF, T1IE, T1IP; #7815's bit-field structs). */
+export const IRQ_NAMES = Object.fromEntries(IRQ);
+const VECTOR_NAME = { AD1:'ADC1', U1ER: 'U1Err', U2ER: 'U2Err', U3ER: 'U3Err', U4ER: 'U4Err', U5ER: 'U5Err', U6ER: 'U6Err' };
 /** The vectors a program names (its handlers' labels, XC16's): __<name>Interrupt (and the traps') -> program address. */
 export const VECTORS = {
   ...Object.fromEntries(IRQ.map(([n, name]) => [`__${VECTOR_NAME[name] || name}Interrupt`, irqVector(n)])),

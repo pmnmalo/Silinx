@@ -54,8 +54,8 @@ test('#7812 @silinx/xc16\'s modules import one another only; its package.json; i
   // XC16 optimises -O3 as -O2 in its free edition (patch 07): the same .hex
   for (const p of PROGRAMS) assert.equal(oracle[p]['-O3'].hex, oracle[p]['-O2'].hex, p);
   // Microchip's files are never in the repository: the database and the libraries come from the source at build time
-  assert.deepEqual(fs.readdirSync(path.join(PKG, 'build')).sort(), ['SOURCES.md', 'assemble.mjs', 'build.sh', 'expat', 'gen-runtime.mjs', 'libgcc', 'libgcc.mjs', 'oracle', 'oracle-libs',
-    'oracle-libs.json', 'oracle.json', 'oracle.mjs', 'oracle.sh', 'patches']);
+  assert.deepEqual(fs.readdirSync(path.join(PKG, 'build')).sort(), ['SOURCES.md', 'assemble.mjs', 'build.sh', 'expat', 'fields.mjs', 'gen-fields-program.mjs', 'gen-runtime.mjs',
+    'libgcc', 'libgcc.mjs', 'oracle', 'oracle-libs', 'oracle-libs.json', 'oracle-xc', 'oracle-xc.json', 'oracle.json', 'oracle.mjs', 'oracle.sh', 'patches']);
 });
 
 const mod = BUILT ? null : await import('../packages/silinx-xc16/src/index.js');
