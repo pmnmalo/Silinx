@@ -90,8 +90,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   Library and Make Local Copy (`core/library-moves.js`), a device's Modules listing a Library drawing
   (`core/module-drop.js`), Rename, Rename Folder and Duplicate (a name's end changed, a copy or a folder into another
   device), Add to Project, and the MCP's `new_source`, `import_source`, `move_module`, `move_to_library`,
-  `make_local_copy`, `rename_file`, `write_file` (a new file) and `add_to_project`. A refusal changes nothing and says
-  why in the console, the interface's words the MCP's: `pic/blk.sch.json: a schematic is not a source of a PIC24: it
+  `make_local_copy`, `rename_file`, `write_file` (a new file) and `add_to_project`. A refusal changes nothing (the
+  editors open stay as they were, the one tried still in front, #7885) and says why in the console, the interface's words the MCP's: `pic/blk.sch.json: a schematic is not a source of a PIC24: it
   takes .c, .h, .s, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables`. A project opened with a file
   its device does not take (put there by hand, or by a Silinx of before) is said in the console, Open Project's warning
   (the MCP's `project_info` its `WARNING:` lines and `misplaced`), its files left as they are: neither moved nor removed.

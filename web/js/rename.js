@@ -100,17 +100,19 @@ export async function renameDialog(file, mod = null) {
 // (each closed one by the path it is opened again at), the one in front, a closed one's side and task, its cursor
 export async function closeTouched(paths, moved) {
   const pj = S.project.name, keep = { order: [], active: null, reopen: [] };
+  // (the one in front before any is closed: closing it brings the last tab forward, not the one to keep there, #7885)
+  const front = docsState.active;
   for (const d of [...docsState.docs]) {
     if (d.path && (paths.has(d.path) || moved.has(d.path))) {
       const p = moved.get(d.path) || d.path;
       keep.order.push({ path: p, side: d.side, task: d.task });
       keep.reopen.push(p);
-      if (docsState.active === d) keep.active = p;
+      if (front === d) keep.active = p;
       if (d.editor?.getCursor) keepCursor(pj, p, d.editor.getCursor());   // (the renamed file's too: under its new path)
       d.dirty = false; clearTimeout(d._autosave); await closeDoc(d);
     } else {
       keep.order.push({ doc: d });
-      if (docsState.active === d) keep.active = d;
+      if (front === d) keep.active = d;
     }
   }
   // a document brought to the front meanwhile, by the user or another command (#6006: the reload after the rename has
