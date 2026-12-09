@@ -12,7 +12,7 @@ export const SETS = [
   { name: 'wizards', about: 'the wizards (clocks, memories, XADC, test benches), I/O Pin Planning (constraints_wizard its deprecated name, #5877), Check Constraints, Process Properties', tools: ['clock_manager', 'xadc_wizard', 'block_memory', 'pin_planning', 'constraints_wizard', 'check_constraints', 'test_bench_wizard', 'set_process_properties'] },
   { name: 'drawings', about: 'the drawings: converted, their targets made (HDL, C, MicroPython), their related views, a truth table\'s logic, the notation, a state diagram\'s settings and edits', tools: ['convert_module', 'convert_drawing', 'eject', 'make_target', 'related_view', 'set_output_logic', 'set_notation', 'set_schematic_symbols', 'set_fsm', 'edit_fsm', 'rename_signal'] },
   { name: 'schematic', about: 'a schematic\'s wires, junctions, markers and instances; the modules\' symbols, their datasheets and compositions', tools: ['rearrange_wires', 'rearrange_schematic', 'move_junction', 'add_markers', 'set_wire_style', 'read_symbol', 'edit_symbol', 'update_symbols', 'place_instance', 'set_instance_width', 'symbol_info', 'symbol_composition'] },
-  { name: 'circuits', about: 'the digital circuits on a breadboard: their parts and edits, a device changed for another (Change…), the language a device takes when added, KiCad parts, part packages; a System\'s bench\'s tools of before (#6590: edit_system gone, check_system deprecated)', tools: ['circuit_parts', 'edit_circuit', 'change_device', 'implement_in', 'set_device_languages', 'part_libraries', 'import_part', 'export_part', 'new_part', 'edit_part', 'edit_system', 'check_system'] },
+  { name: 'circuits', about: 'the digital circuits on a breadboard: their parts and edits, a device changed for another (Change…), the language a device takes when added, KiCad parts, part packages', tools: ['circuit_parts', 'edit_circuit', 'change_device', 'implement_in', 'set_device_languages', 'part_libraries', 'import_part', 'export_part', 'new_part', 'edit_part'] },
   { name: 'verify', about: 'Verify, the wave configurations, Silinx HLS\'s C / C++', tools: ['verify', 'save_wave_config', 'load_wave_config', 'hls'] },
   { name: 'board', about: 'the board and its PROM programmed, the JTAG chain, the toolchain\'s state, a serial terminal, the logic analyzer, the timing paths', tools: ['program_board', 'program_prom', 'jtag_scan', 'bitstream_info', 'toolchain_info', 'serial_terminal', 'capture_settings', 'capture', 'timing_paths'] },
   { name: 'git', about: 'a project in a GitHub repository', tools: ['git'] },
@@ -20,8 +20,8 @@ export const SETS = [
   { name: 'versions', about: 'the project\'s versions; another person\'s copy merged in', tools: ['versions', 'contribution'] },
   { name: 'teaching', about: 'the guided labs, an exercise\'s grading', tools: ['lab', 'grade'] },
 ];
-// (a set of before: the sets that hold its tools now, #6590's 'system': edit_system and check_system in circuits; its
-// try_routine try_it's since #7785, in core)
+// (a set of before: the sets that hold its tools now, #6590's 'system': its edit_system and check_system removed, #7925
+// (edit_circuit and check_drawing in circuits and core); its try_routine try_it's since #7785, in core)
 const GONE = { system: ['core', 'circuits'] };
 const gone = n => `the tool set '${n}' is gone (#6590): its tools are in ${GONE[n].join(' and ')}`;
 /** The set listed by default. */

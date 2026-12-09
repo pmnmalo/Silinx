@@ -1,7 +1,7 @@
-// The MCP server's check_system (server/mcp-system.js, #4697, #2674): a System document checked as Check Bench does, with
+// The MCP server's check_drawing on a System (server/mcp-system.js, #4697, #2674; check_system's before, removed #7925): a System document checked as Check Bench does, with
 // the project's modules (the uart example's top elaborated: its ports' directions) and files (the firmware); the exact
 // errors and warnings with their node or link; a file that is not a System, not there, not a System document's text.
-// The System described before its check. A System edited on its bench by edit_circuit (#4700, #6590: edit_system gone),
+// The System described before its check. A System edited on its bench by edit_circuit (#4700, #6590; edit_system removed, #7925),
 // written and checked; an edit refused writes nothing.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
-import { EDIT_SYSTEM_GONE } from '../server/mcp-system.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-system-'); });
@@ -30,7 +29,7 @@ const system = (over = {}) => ({ format: 'silinx-system', version: 2, name: 'uar
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }, ...(over.links || [])] });
 const write = (path, m) => ok('write_file', { project: 'u', path, text: typeof m === 'string' ? m : JSON.stringify(m, null, 2) });
 
-test('check_system: a valid System, no warnings; an Arduino at 5 V, its warning; the module\'s ports and the firmware checked', async () => {
+test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V, its warning; the module\'s ports and the firmware checked', async () => {
   await ok('new_project_from_example', { name: 'u', example: 'uart-fpga' });
   await write('uart_avr.sys.json', system());
   const v = await ok('check_drawing', { project: 'u', file: 'uart_avr.sys.json' });
@@ -100,18 +99,21 @@ test('check_drawing of a System: not a drawing, not in the project, not a System
   await err({ project: 'u', file: 'src/none.circ.json', boards: true }, 'boards: a System\'s bench only (its nodes\' connected boards)');
 });
 
-test('#6590 check_system, deprecated: check_drawing\'s result on the bench, its last line naming it', async () => {
+test('#7925 check_system and edit_system removed, no alias: unknown tools, listed nowhere; check_drawing says Check Bench on the bench', async () => {
   await ok('new_project_from_example', { name: 'cs', example: 'uart-avr' });
+  for (const name of ['check_system', 'edit_system']) {
+    const r = await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: { project: 'cs', file: 'bench.circ.json' } } });
+    assert.deepEqual([r.result, r.error?.message], [undefined, `unknown tool '${name}'`]);
+  }
+  const listed = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/list', params: {} })).result.tools.map(t => t.name);
+  assert.deepEqual(['check_system', 'edit_system', 'check_drawing'].map(n => listed.includes(n)), [false, false, true]);
   const d = await ok('check_drawing', { project: 'cs', file: 'bench.circ.json' });
-  const s = await ok('check_system', { project: 'cs', file: 'bench.circ.json' });
-  assert.equal(s.text, `${d.text}\nWARNING: check_system is deprecated (#6590): check_drawing on the bench.`);
-  assert.deepEqual(s.data, d.data);
   // (its one warning, the example's: the Uno's 5 V into the FPGA)
   assert.deepEqual(d.text.split('\n').slice(-2), ['WARNING: serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards',
     'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).']);
 });
 
-test('#4700 #6590 a System edited on its bench by edit_circuit: operations in order, written, checked by check_drawing (its warning); one refused writes nothing; edit_system gone', async () => {
+test('#4700 #6590 a System edited on its bench by edit_circuit: operations in order, written, checked by check_drawing (its warning); one refused writes nothing', async () => {
   await ok('new_project_from_example', { name: 'eb', example: 'uart-avr' });
   const B = 'bench.circ.json', at = path.join(tmp, 'ws', 'eb', B);
   const r = await ok('edit_circuit', { project: 'eb', path: B, operations: [
@@ -131,9 +133,6 @@ test('#4700 #6590 a System edited on its bench by edit_circuit: operations in or
   assert.deepEqual([bad.isError, bad.text], [true, "edit_circuit: operation 1 (cable): no node 'nope' in the System (nothing written)"]);
   const none = await call('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'spin' }] });
   assert.deepEqual([none.isError, none.text], [true, 'edit_circuit: operations[0].op: one of add, move, rotate, copy, delete, wire, cable, reconnect, reshape, set, interface, wires, template']);
-  // (edit_system, its tool of before: gone, its error naming what replaced it, nothing written)
-  const gone = await call('edit_system', { project: 'eb', file: B, edits: [{ action: 'remove_link', link: 'c1' }] });
-  assert.deepEqual([gone.isError, gone.text], [true, `edit_system: ${EDIT_SYSTEM_GONE}`]);
   assert.equal(fs.readFileSync(at, 'utf8'), before, 'nothing written');
 });
 

@@ -1,10 +1,10 @@
 // The MCP server's check of a multi-device project's System (#4697, #2674, docs/SYSTEMS.md): checkBench, check_drawing's on the
 // bench (#6590), the System's Check (core/system-check.js), with the project's modules (their ports, the FPGA nodes' modules
 // elaborated) and its files (the firmware), each message as the console says it, after the System described
-// (core/system-edit.js). Its tools of before: check_system, checkBench's deprecated alias; edit_system, gone (its nodes are
-// its bench's parts, edited by edit_circuit), its call naming what replaced it.
+// (core/system-edit.js). Its tools of before, check_system and edit_system, removed with no alias (#7925): check_drawing
+// and edit_circuit on the bench.
 import * as P from './projects.js';
-import { toolError, STR, PROJECT, projectText, readProject, elaborateView, systemFileArg } from './mcp-util.js';
+import { toolError, projectText, readProject, elaborateView, systemFileArg } from './mcp-util.js';
 import { readSystem, isSystemSource, isNodePart } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { describeSystem } from '../core/system-edit.js';
@@ -74,7 +74,7 @@ async function readSystemFile(name, file) {
 }
 
 /** A System's bench (or a System document of before, migrated onto its bench) checked as Check Bench checks it (#6590:
- *  check_drawing on a multi-device project's bench, check_system its deprecated alias): described, its wires, its check's
+ *  check_drawing on a multi-device project's bench): described, its wires, its check's
  *  lines; its build plan, its nodes' connected boards (`boards`). The tool's result. */
 export async function checkBench(name, file, { boards = false } = {}) {
   const { text, system: doc, file: at } = await readSystemFile(name, file);
@@ -109,29 +109,3 @@ export async function systemCheck(name, file) {
   const { text, file: at } = await readSystemFile(name, file);
   return checkSystemFile(name, at, text);
 }
-
-// check_system's last line (#6590): its replacement
-const CHECK_SYSTEM_GONE = 'WARNING: check_system is deprecated (#6590): check_drawing on the bench.';
-const SYS_FILE = STR('The System document (.sys.json).');
-/** edit_system's error (#6590): what replaced it. */
-export const EDIT_SYSTEM_GONE = 'gone (#6590): a multi-device project\'s nodes are its bench\'s parts (bench.circ.json), edited by edit_circuit: add (a board or an instrument), set (a part\'s settings: firmware, module…; label renames its node), interface (a board\'s interfaces added, changed, removed), cable (a link), delete; a processor board\'s bench made by run_process add_bench';
-
-export const SYSTEM_TOOLS = [
-  {
-    name: 'edit_system', title: 'Edit a System (gone: edit_circuit on the bench)',
-    description: 'Gone (#6590): a multi-device project\'s nodes are its bench\'s parts, edited by edit_circuit on the bench; a processor board\'s bench made by run_process add_bench. Its call names them.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, file: STR('The System\'s bench.'), edits: { type: 'array' }, delete_folders: { type: 'boolean' } }, additionalProperties: false },
-    annotations: { readOnlyHint: true },
-    async run() { throw toolError(EDIT_SYSTEM_GONE); },
-  },
-  {
-    name: 'check_system', title: 'Check a System (deprecated: check_drawing)',
-    description: 'Deprecated (#6590): check_drawing on the System\'s bench, which says what Check Bench says. Describe and check a multi-device project\'s System; its build plan; boards: its nodes\' connected boards by USB id.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, file: SYS_FILE, boards: { type: 'boolean' } }, required: ['project', 'file'], additionalProperties: false },
-    annotations: { readOnlyHint: true },
-    async run({ project: name, file, boards = false }) {
-      const r = await checkBench(name, file, { boards });
-      return { ...r, text: `${r.text}\n${CHECK_SYSTEM_GONE}` };
-    },
-  },
-];

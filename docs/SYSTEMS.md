@@ -1003,7 +1003,7 @@ are:
   and migrates onto its bench. The console says so: `bench.circ.json: fpga: its pins written to its
   constraints file fpga/uart.ucf (…)`.
 - The MCP's `check_constraints` with a node's file checks it against that node's module and board (`edit_system`, which
-  set a node's `pins`, is gone, #6590: #6700).
+  set a node's `pins`, is removed, #6590, #7925: #6700).
 
 **A register map** is the advanced interface. The student declares the registers once: name, address, width,
 read / write. Silinx generates both sides:
@@ -2242,9 +2242,9 @@ Every action is a tool (#2674), through the same functions as the interface:
 
 | Tool | What it does |
 |---|---|
-| `edit_circuit` on the bench (`edit_system`, #4700, gone since #6590: its call names it) | adds, changes or removes a board, its interfaces, a cable |
+| `edit_circuit` on the bench (`edit_system`, #4700, removed with no alias, #7925) | adds, changes or removes a board, its interfaces, a cable |
 | `run_process` `add_bench` | a processor board's bench made, as Add Bench (#6590) |
-| `check_drawing` on the bench (`check_system`, #4700, its deprecated alias since #6590) | describes the system and runs the check, as Check Bench |
+| `check_drawing` on the bench (Check Bench; `check_system`, #4700, removed with no alias, #7925) | describes the system and runs the check, as Check Bench |
 | `simulate` (a System) | the existing tool: `top` the bench (a multi-device project's by default) runs it for a time and returns each wire's bytes, the terminals' text and the warnings; the VCD in `build/<name>.vcd` (#4701); `#a,b` its nodes a and b alone, and with `controls` the Emulation Properties' nodes (#5581) |
 | `set_process_properties` `emulate_nodes` | the nodes Emulate Bench runs, the Emulation Properties (#5581) |
 | `run_process` `firmware` | compiles an Arduino node's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 node's C with XC16 |

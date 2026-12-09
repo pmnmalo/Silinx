@@ -1,6 +1,6 @@
 // A multi-device project's System (its bench, bench.circ.json, #6633; docs/SYSTEMS.md) checked and run: Check Bench
 // (core/system-check.js) with the project's modules (the FPGA nodes' modules elaborated: their ports' directions and
-// widths) and files (the firmware), its problems in the console's Errors and Warnings, as the MCP server's check_system
+// widths) and files (the firmware), its problems in the console's Errors and Warnings, as the MCP server's check_drawing on the bench
 // says them; its simulation (mountSimulation) and its run made ready (prepareHere). The System editor is gone (#6678).
 import { api } from './api.js';
 import { S, findDoc, openFile } from './app.js';
@@ -108,7 +108,7 @@ function modelDesign(net, mod) {
   return d;
 }
 
-/** A System's problems, as Check Bench says them (the MCP server's check_system's). */
+/** A System's problems, as Check Bench says them (the MCP server's check_drawing's on the bench). */
 const checkProjectSystem = sys => checkSystem(sys, { modules: projectModules(sys), files: filesState.fileTree || [], circuits: projectCircuits(sys), constraints: constraintsHere(sys) });
 // the circuit nodes' circuits, as the project has them (#5215: their boards and pins checked; one not read left out)
 function projectCircuits(sys) {

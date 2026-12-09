@@ -9,7 +9,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
-import { EDIT_SYSTEM_GONE } from '../server/mcp-system.js';
 
 let tmp;
 before(async () => {
@@ -53,9 +52,6 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.deepEqual(c.data.errors, []);
   const mine = c.data.wires.filter((w) => w.link === 'c1').map((w) => `${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`);
   assert.deepEqual(mine, ['esp.GPIO17 -> fpga.rx', 'fpga.tx -> esp.GPIO16']);
-  // (its System not edited as a document: its bench's parts are, #6477; edit_system gone, #6590)
-  const rm = await call('edit_system', { project: 'cb', file: BENCH, edits: [{ action: 'remove_node', node: 'esp' }] });
-  assert.deepEqual([rm.error, rm.text], [true, `edit_system: ${EDIT_SYSTEM_GONE}`]);
   assert.equal(fs.existsSync(path.join(P.projectDir('cb'), SYS)), false);
   // (refused, nothing written: an interface on it already)
   const again = await call('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'cable', a: 'fpga.uart', b: 'esp.UART2' }] });

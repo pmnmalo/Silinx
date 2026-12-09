@@ -1,6 +1,6 @@
 // Silinx - the USB devices connected to the local server's computer (#5489's part 2, docs/SYSTEMS.md): what a System's
 // nodes are matched to by their USB id (core/system-usb.js), for the System row's Connected Boards (GET
-// /projects/:p/boards) and the MCP's check_system (boards). Listed by the operating system, read only, nothing opened:
+// /projects/:p/boards) and the MCP's check_drawing on the bench (boards). Listed by the operating system, read only, nothing opened:
 // macOS's system_profiler (SPUSBHostDataType, SPUSBDataType before macOS 15), Linux's /sys/bus/usb/devices, Windows's
 // Get-PnpDevice; a board's serial port (an Arduino's, an FTDI's) added by arduino-cli's board list when it is installed
 // (#5503), its port the one an upload uses. config.json's paths['usb-devices'] names a command of the user's (or a
