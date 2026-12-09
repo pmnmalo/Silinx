@@ -156,7 +156,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
     node) is not moved with it but removed, and its own made where it goes, an FPGA's, the bench's or the Library's HDL
     or another microcontroller's code, said in the console (`core/moved-code.js`).
   - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
-    a double-click opening `bench.circ.json`, a multi-device project's Implement / Check / Emulate Bench in its menu),
+    a double-click opening `bench.circ.json`, a multi-device project's Implement / Check / Emulate Bench in its menu; Emulate Bench Try it on the bench once #7927
+    retires the Emulate task),
     each device's row (its top's tree, then its modules no top instantiates, greyed; its menu Open, Add Source…,
     Properties… with Change… beside it, Delete, then its processes, each group separated, #7606; double-clicked, or its
     Properties…, the bench's Circuit editor opened on its part, selected and in view, its Properties panel shown,
