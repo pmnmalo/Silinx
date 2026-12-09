@@ -26,7 +26,11 @@ const SOURCES = {
     'architecture rtl of top is', '  signal r : std_logic_vector(63 downto 0) := (others => \'0\');', 'begin',
     '  process (clk) begin', '    if rising_edge(clk) then r <= r(62 downto 0) & d; end if;', '  end process;', '  q <= r;', 'end rtl;', ''].join('\n')],
 };
-export const PARTS = [{ board: 'nexys3', part: 'xc6slx16', clk: 'V10', seed: 1 }, { board: 'atlys', part: 'xc6slx45', clk: 'L15', seed: 4, seeds: { vhdl: 7 } }];
+// (a case's timeout: 600 s; the xc6slx45's 900 s, #7971: its cases run side by side, and on GitHub's ubuntu runners they took
+// 338 s (Verilog) and 246 s (VHDL) on 2026-12-06, 456 s (VHDL) and over 600 s (Verilog, timed out) on 2026-12-09, all
+// of it the runners' speed: alone on a developer's computer 142.5 s and 95.9 s, the same with 12-06's code and nextpnr;
+// at 12-09's speed Verilog takes about 680 s, the file about 11.5 minutes, under a test file's 15)
+export const PARTS = [{ board: 'nexys3', part: 'xc6slx16', clk: 'V10', seed: 1 }, { board: 'atlys', part: 'xc6slx45', clk: 'L15', seed: 4, seeds: { vhdl: 7 }, timeout: 900000 }];
 
 /** The Silinx toolchain's flow on a project folder from placement seed `seed`, as the application runs it: the job. */
 async function flow(dir, project, seed) {
@@ -41,7 +45,7 @@ async function flow(dir, project, seed) {
 export function padFlowTests(t) {
   describe('ports without a LOC on the Spartan-6, and on the pads #3349 gave paths, by nextpnr (#3152, #3349)', { concurrency: 2 }, () => {
     for (const lang of ['verilog', 'vhdl']) {
-      test(`${lang} on the ${t.part}: every seed routes, the bitstream written, the free pins' warning only`, { timeout: 600000 }, async () => {
+      test(`${lang} on the ${t.part}: every seed routes, the bitstream written, the free pins' warning only`, { timeout: t.timeout ?? 600000 }, async () => {
         const dir = path.join(tmp, `${lang}-${t.board}`), [file, text] = SOURCES[lang];
         fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
         fs.writeFileSync(path.join(dir, 'src', file), text);
