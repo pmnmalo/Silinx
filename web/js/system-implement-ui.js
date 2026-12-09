@@ -1,7 +1,7 @@
 // A System's FPGA node implemented on its own board, from the interface (#5446, roadmap #4695's phase 3): its node's row's
 // Synthesize, Implement Design and Generate Programming File, and the System's row's Implement Bench (every FPGA node,
 // one after another): the local server's job (server/system-implement.js, POST /projects/:p/implement with { node }),
-// its lines in the console as a run of its own; the browser edition says it is the local server's for now.
+// its lines in the console as a run of its own; the browser edition's in the page, the same call (web/js/api-local-node.js, #7984).
 import { S } from './app.js';
 import { api, followJob } from './api.js';
 import { logError, startRun } from './console.js';
@@ -14,7 +14,6 @@ const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn
  *  well. One run at a time, as the project's own implementation. */
 export async function runNodeImpl(node, steps, name) {
   if (procState.busy) { logError('An implementation is already running (use Stop to cancel it)'); return false; }
-  if (api.standalone) { logError(`${name}: a System's node is implemented by the local server for now (the browser edition implements an FPGA project)`); return false; }
   procState.busy = true;
   const what = node === '*' ? name : `${name} (System node ${node})`;
   const R = startRun({ process: what, source: 'impl' });

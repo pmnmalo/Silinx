@@ -1,0 +1,156 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// An FPGA device of the bench implemented in the browser edition (#7984): the job of web/js/api-local.js's implement
+// with a `node`, as the local server's (server/system-implement.js startNodeImplementation): the same devices and
+// refusals (core/bench-fpga-build.js), the same lines; each device built as a project of its own (core/system-node.js
+// nodeProject: its module the top, its board's device, its constraints file, its folder's files and its Library
+// modules', #5488, #7197) by the Silinx toolchain in this browser, its outputs in build/nodes/<id>/ (its bitstream
+// build/nodes/<id>/build/<module>.bit, Program's), kept with the browser's build (in a workspace folder, written there
+// too), and the record of what it was built from (core/system-plan.js buildRecord) written as the local server writes it.
+import { systemFileOf } from '../../core/system-doc.js';
+import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../../core/bench-fpga-build.js';
+import { listedFiles, nodeConstraints, nodeProject, nodeRefusal } from '../../core/system-node.js';
+import { nodeConstraintsPath } from '../../core/system-constraints.js';
+import { baseLang, relInNode } from '../../core/system-layout.js';
+import { buildRecord, buildRecordPath, fpgaSources } from '../../core/system-plan.js';
+
+// (the flow's worker, loaded with the first run: a test gives its own)
+const runBrowserFlow = (o) => import('./open-flow-browser.js').then((m) => m.runBrowserFlow(o));
+const CIRCUIT = /\.circ\.json$/i;
+
+/** The folder an FPGA device of the bench is built in, the project's path (its own build/ inside). */
+const nodeBuildDir = (id) => `build/nodes/${id}`;
+
+// a text's hash as the local server's (server/system-plan.js fileHashes: the first 16 hex digits of its SHA-256)
+async function hashOf(text) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...d].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+
+// the project `p` ({ json, files }) its System and its FPGA nodes, or throws why (the local server's systemOf)
+function systemOf(name, p) {
+  const paths = Object.keys(p.files), doc = systemFileOf(paths);
+  const texts = doc ? Object.fromEntries([doc, ...(CIRCUIT.test(doc) ? paths.filter((f) => f !== doc && CIRCUIT.test(f) && !f.startsWith('build/')) : [])].map((f) => [f, p.files[f] ?? ''])) : {};
+  const m = benchFpgaModel(p.json, name, { files: paths, texts });
+  if (m.error) throw new Error(m.error);
+  const constraints = Object.fromEntries(benchConstraintsPaths(m.model, paths).map((f) => [f, p.files[f]]).filter(([, t]) => typeof t === 'string'));
+  return { paths, nodes: benchFpgaNodes(p.json, m.model, { files: paths, texts, constraints }) };
+}
+
+// the node's module's ports, as the constraints read them (its folder's sources only, #5488)
+async function portsOf(node, sources) {
+  const [{ compile, elaborate }, { primitiveSources }, { ucfPort }] = await Promise.all([import('../../core/compile.js'), import('../../core/unisim.js'), import('../../core/board-constraints.js')]);
+  const design = sources.filter((x) => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog') && (x.role || 'design') === 'design' && relInNode(x.path, node.id) != null);
+  const d = elaborate(compile([...primitiveSources(design), ...design]), node.module);
+  if (!d.top) throw new Error(`the module '${node.module}' does not elaborate: ${(d.diags || []).find((x) => x.severity === 'error')?.message || 'it has errors'}`);
+  return d.top.ports.map(ucfPort);
+}
+
+// a Zynq node's PL top with its PS–PL register map (#4688), as the local server writes it: { file, top, lang, text } or null
+async function psMapTop(node, files, ports) {
+  if (!node.psMap) return null;
+  const [{ readRegmap }, { zynqPlTop }] = await Promise.all([import('../../core/regmap.js'), import('../../core/zynq-pl-top.js')]);
+  const r = readRegmap(files[node.psMap] ?? '');
+  if (r.error) throw new Error(`${node.psMap}: ${r.error}`);
+  const lang = baseLang(node) === 'verilog' ? 'verilog' : 'vhdl';
+  const t = zynqPlTop({ module: { name: node.module, ports: await ports() }, map: r.regmap, pins: node.pins || {}, lang, fixedIo: false });
+  if (t.errors.length) throw new Error(`${node.id}: ${t.errors.join('; ')}`);
+  return { file: `${node.id}/${t.file}`, top: t.top, lang, text: t.code };
+}
+
+/**
+ * implement(name, { steps, node }) for an FPGA device of the bench in the browser edition: { job } once its checks pass,
+ * else throws their message, as the local server's route answers. `load(name)` the project as api-local reads it ({ json,
+ * files }), `sources(name)` its sources with their texts, `addJob(job)` and `jobId()` api-local's, `buildOf(name)` this
+ * session's build, `folder()` the workspace folder's store (or null), `writeFile(name, path, text)` a file of the project,
+ * `reportsOf(project, report)` build/reports.json's shape, `run` the flow (runBrowserFlow; a test's).
+ */
+export function localNodeImplement({ load, sources, addJob, jobId, buildOf, folder = () => null, writeFile, reportsOf, resources = () => null, run = runBrowserFlow }) {
+  const running = new Map();   // project -> job
+  return async (name, { steps, node } = {}) => {
+    const p = await load(name);
+    const { paths, nodes } = systemOf(name, p);
+    const chosen = node === '*' ? nodes : nodes.filter((n) => n.id === node);
+    if (node !== '*' && !chosen.length) throw new Error(`no FPGA node '${node}' in the System of '${name}' (${nodes.map((n) => n.id).join(', ') || 'none'})`);
+    if (!chosen.length) throw new Error(`the System of '${name}' has no FPGA node`);
+    const was = running.get(name.toLowerCase());
+    if (was?.status === 'running') throw new Error(`an implementation of '${name}' is already running (job ${was.id}); wait for it or cancel it`);
+    const job = addJob({ id: jobId(), kind: 'implement', status: 'running', lines: [], next: 0, error: null });
+    running.set(name.toLowerCase(), job);
+    const push = (l) => { job.lines.push(l); job.next = job.lines.length; };
+    const ctl = new AbortController();
+    job.cancel = () => ctl.abort();
+    const ctx = { name, p, paths, steps, push, signal: ctl.signal, sources, buildOf, folder, writeFile, reportsOf, resources, run };
+    (async () => {
+      const failed = [];
+      for (const n of chosen) {
+        try { await implementOne(ctx, n); push(`System node ${n.id}: done.`); }
+        catch (e) { if (job.cancelled) throw Object.assign(new Error('cancelled by user'), { cancelled: true }); failed.push(n.id); push(`ERROR: System node ${n.id}: ${e.message}`); }
+      }
+      if (failed.length) throw new Error(`the System node(s) ${failed.join(', ')} failed`);
+      job.result = { nodes: chosen.map((n) => n.id) };
+    })().then(() => { job.status = 'ok'; }, (e) => { job.status = 'error'; job.error = e.cancelled ? 'cancelled by user' : e.message; });
+    return { job: job.id };
+  };
+}
+
+// one node made ready (its folder's files, its constraints) and implemented, as the local server's implementOne
+async function implementOne({ name, p, paths, steps, push, signal, sources, buildOf, folder, writeFile, reportsOf, resources, run }, node) {
+  const why = nodeRefusal(node);
+  if (why) throw new Error(why);
+  let srcs = null;
+  const ports = async () => portsOf(node, srcs ||= await sources(name));
+  // (its constraints file as it is, #5581; a document of before, its pins in it: a file made from them, as before)
+  const file = nodeConstraintsPath(node), has = typeof p.files[file] === 'string';
+  const c = has ? { path: file, own: true } : nodeConstraints(node, await ports());
+  // (what its bitstream is built from, for the build plan: its sources as they are now)
+  const built = !steps?.length || steps.includes('bitgen');
+  const from = built ? fpgaSources(paths, node.id) : [];
+  const record = built ? buildRecord(node, from, Object.fromEntries(await Promise.all(from.map(async (f) => [f, typeof p.files[f] === 'string' ? await hashOf(p.files[f]) : null])))) : null;
+  // (the node's folder alone, #5488: its files at their paths, another node's not built with it)
+  const files = Object.fromEntries(Object.entries(p.files).filter(([f]) => relInNode(f, node.id) != null));
+  if (!c.own) files[c.path] = c.text;
+  // (the modules placed in it from outside its folder, #7197: their files with it, at their paths)
+  const listed = node.modules?.length ? listedFiles(node, await (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name)) : { files: [], missing: [] };
+  for (const f of listed.files) files[f] = p.files[f];
+  for (const m of listed.missing) push(`WARNING: System node ${node.id}: its module ${m} (its Modules) is no module of the Library (lib/)`);
+  if (listed.files.length) push(`System node ${node.id}: its Library modules: ${listed.files.join(', ')}`);
+  const plain = nodeProject(p.json, node, c.path, listed.files), ps = await psMapTop(node, p.files, ports);
+  if (ps) files[ps.file] = ps.text;
+  const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
+  const dir = nodeBuildDir(node.id);
+  push(`System node ${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in ${dir}/.`);
+  if (ps) push(`System node ${node.id}: its PL's top ${ps.top} (${ps.file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of ${node.psMap}, and ${node.module}.`);
+  // (its build of before gone: a failure leaves no bitstream)
+  const b = buildOf(name), fold = folder();
+  for (const k of Object.keys(b.files)) if (k.startsWith(`${dir}/`)) delete b.files[k];
+  if (b.nodeReports) delete b.nodeReports[node.id];
+  if (fold) await fold.removePath(name, dir).catch(() => {});
+  const writes = [];
+  let report = null;
+  const res = await run({
+    project, files, steps, signal, onLine: push, resources: resources(project.device),
+    onWrite: (path, data) => {
+      b.files[`${dir}/${path}`] = data;
+      if (fold) writes.push(fold.writeBuild(name, `${dir}/${path}`, data).catch((e) => push(`WARNING: ${dir}/${path} was not written into the workspace folder: ${e.message}`)));
+    },
+    onReport: (r) => { report = r; },
+  });
+  await Promise.all(writes);
+  if (res.report) report = res.report;
+  if (report) {
+    (b.nodeReports ||= {})[node.id] = reportsOf(project, report);
+    if (fold) await fold.writeBuild(name, `${dir}/build/reports.json`, JSON.stringify(b.nodeReports[node.id], null, 2) + '\n').catch(() => {});
+  }
+  if (!res.ok) throw new Error(`Silinx toolchain failed${res.error ? `: ${res.error}` : ''}`);
+  if (record) await writeFile(name, buildRecordPath(node), JSON.stringify(record, null, 2) + '\n');
+}
+
+/** An FPGA device's reports (#5632) in the browser edition: this session's build's, else its workspace folder's
+ *  (build/nodes/<id>/build/reports.json, `read(path)`), with { node, module, dir }; { available: false, … } before its
+ *  first run. */
+export async function localNodeReports(b, id, read) {
+  const dir = `${nodeBuildDir(id)}/build`;
+  let r = b?.nodeReports?.[id] || null;
+  if (!r) { const t = await read(`${dir}/reports.json`); try { r = t ? JSON.parse(typeof t === 'string' ? t : new TextDecoder().decode(t)) : null; } catch { r = null; } }
+  return r ? { ...r, node: id, module: r.top ?? null, dir } : { available: false, node: id, module: null, dir };
+}

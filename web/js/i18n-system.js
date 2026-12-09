@@ -23,7 +23,7 @@ export const SYSTEM_PT = {
   'Every device (Program All)': 'Todos os dispositivos (Programar Tudo)',   // (Program's choice of a device, #7925: web/js/program-choose.js)
   'Program All': 'Programar Tudo', 'Program Node': 'Programar Nó', 'Choose the Board': 'Escolher a Placa', 'Skip': 'Saltar',   // (its nodes on their boards, #5489)
   // (an STM32 board programmed from the browser, #6647: web/js/system-program-ui.js, web/js/system-stm32-program.js)
-  'Program the STM32 Board': 'Programar a Placa STM32', 'Program the MSP430 LaunchPad': 'Programar a LaunchPad MSP430', 'Download .hex': 'Descarregar .hex', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
+  'Program the FPGA': 'Programar a FPGA', 'Program the STM32 Board': 'Programar a Placa STM32', 'Program the MSP430 LaunchPad': 'Programar a LaunchPad MSP430', 'Download .hex': 'Descarregar .hex', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
   'its serial bootloader (Web Serial)…': 'o seu bootloader série (Web Serial)…',
   'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.': 'O seu bootloader série: um adaptador USB-série em PA9 e PA10, o seu jumper BOOT0 a 1 e o seu reset premido.',
   'No connected board was found by the local server.': 'O servidor local não encontrou nenhuma placa ligada.',   // (an Arduino over Web Serial, #5448)
@@ -175,6 +175,8 @@ export const SYSTEM_PT_PATTERNS = [
   // (Program All / Program Node's board picked by hand, #5489: web/js/system-program-ui.js)
   [/^The board to program the node (\w+) on:$/, 'A placa onde programar o nó $1:'],
   [/^How to program the node (\w+) from this browser:$/, 'Como programar o nó $1 a partir deste navegador:'],
+  // (an FPGA device of the bench programmed from the browser, #7984: web/js/bench-fpga-program.js)
+  [/^(\w+): program its (\S+) on the (.+) over its USB\?$/, '$1: programar o seu $2 na $3 através da sua USB?'],
   [/^(\w+): the local server does not see its board: program it from this browser\?$/, '$1: o servidor local não vê a sua placa: programá-la a partir deste navegador?'],
   [/^(\w+): the local server has no OpenOCD \((.+)\): program it from this browser\?$/, '$1: o servidor local não tem o OpenOCD ($2): programá-la a partir deste navegador?'],
   [/^Push button to 1 \(([\d.]+) V\)$/, 'Botão de pressão para 1 ($1 V)'],
@@ -245,9 +247,6 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\d+) (devices?): emulation at ([\d.]+)× real time$/, (m, n, d, r) => `${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}: emulação a ${r}× o tempo real`],
   [/^(Emulate Bench|Try it: bench): the emulation runs at ([\d.]+)× real time \((\d+) (devices?)\), slowed down to keep up(: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster)?$/,
     (m, w, r, n, d, more) => `${runName(w)}: a emulação corre a ${r}× o tempo real (${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}), abrandada para acompanhar${more ? ': o Silinx no seu computador (o zip da sua versão, corrido com Node.js) corre-a mais depressa' : ''}`],
-  // (a node's Implement in the browser edition: web/js/system-implement-ui.js, #5446)
-  [/^(.+): a System's node is implemented by the local server for now \(the browser edition implements an FPGA project\)$/,
-    '$1: um nó de um Sistema é implementado pelo servidor local, por agora (a edição do browser implementa um projeto FPGA)'],
   // (a node's firmware compiled in the browser edition: web/js/system-firmware-ui.js, #4695 phase 5)
   [/^(.+): the node has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder (.+)\/: write one, or give the node a \.hex made elsewhere$/,
     '$1: o nó não tem sketch (um .ino) nem programa em assembly (um .asm) na sua pasta $2/: escreva um, ou dê ao nó um .hex feito noutro lado'],

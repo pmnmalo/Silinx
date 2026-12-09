@@ -12,6 +12,7 @@ import { showCommandLines } from './messages.js';
 import { filesState } from './state-files.js';
 import { readSystem } from '/core/system-doc.js';
 import { systemBuildPlan, buildRecord, buildRecordPath, firmwareFirst, firmwareFirstLine } from '/core/system-plan.js';
+import { constraintsPaths, withNodePins } from '/core/system-constraints.js';
 
 // a file's hash as the local server's (server/system-plan.js fileHashes: the first 16 hex digits of its SHA-256)
 async function hashOf(text) {
@@ -28,14 +29,21 @@ async function hashesOf(files) {
 
 /** The browser edition's plan of the System `sys`: its sources' hashes and each node's record read from the project
  *  (Program's too, #7787). */
-export async function pagePlan(sys) {
+export async function pagePlan(given) {
   const files = filesState.diskTree || [];
+  // (each FPGA device's pins its constraints file's, as the local server's plan reads them, #5581, #7984)
+  const cons = constraintsPaths(given).filter(f => files.includes(f));
+  const sys = cons.length ? withNodePins(given, Object.fromEntries(await Promise.all(cons.map(async f => [f, await api.readFile(S.project.name, f).catch(() => '')])))).system : given;
   const first = systemBuildPlan(sys, { files });
   const records = {};
   for (const n of sys.nodes.filter(x => first.nodes.some(e => e.id === x.id && e.build))) {
     records[n.id] = await api.readFile(S.project.name, buildRecordPath(n)).then(t => JSON.parse(t), () => null);
   }
-  return systemBuildPlan(sys, { files, records, hashes: await hashesOf([...new Set(first.nodes.flatMap(e => e.sources))]) });
+  // (an FPGA device's bitstream this session's build, not a file of the project, #7984)
+  const built = [];
+  const there = img => (api.buildFile ? api.buildFile(S.project.name, img).then(b => b !== undefined, () => false) : api.readFileBytes(S.project.name, img).then(() => true, () => false));
+  for (const e of first.nodes.filter(x => x.programmer === 'jtag' && x.image && !files.includes(x.image))) if (await there(e.image)) built.push(e.image);
+  return systemBuildPlan(sys, { files, records, exists: [...files, ...built], hashes: await hashesOf([...new Set(first.nodes.flatMap(e => e.sources))]) });
 }
 
 /** The record of the node `node`'s build in the page (`sources` its plan's), taken before it starts: written by

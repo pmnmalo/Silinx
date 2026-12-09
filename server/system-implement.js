@@ -10,14 +10,13 @@ import * as P from './projects.js';
 import { createJob, getJob } from './jobs.js';
 import { runOpenImplementation, openSteps } from './open-flow.js';
 import { openFamilyOf, deviceFamily } from '../packages/silinx-fpga/src/parts.js';
-import { projectSystem } from '../core/project-system.js';
-import { projectNodes } from '../core/project-nodes.js';
+import { benchFpgaModel, benchFpgaNodes } from '../core/bench-fpga-build.js';
 import { systemFileOf } from '../core/system-doc.js';
 import { nodeConstraints, nodeProject, nodeRefusal, listedFiles } from '../core/system-node.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { relInNode } from '../core/system-layout.js';
 import { fpgaSources } from '../core/system-plan.js';
-import { withNodePins, nodeConstraintsPath } from '../core/system-constraints.js';
+import { nodeConstraintsPath } from '../core/system-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { readRegmap } from '../core/regmap.js';
@@ -38,22 +37,16 @@ function nodeDir(name, id) {
   return dir;
 }
 
-// the project's System (its document read) and its FPGA nodes; the error when its top is no System
+// the project's System (its document read) and its FPGA nodes (core/bench-fpga-build.js, the browser edition's too, #7984);
+// the error when its top is no System
 async function systemOf(name) {
   const pj = await P.readProject(name);
   const files = await P.fileTree(name);
-  const system = systemFileOf(files);
-  const texts = await systemTexts(name, files, system);
-  const r = projectSystem(pj, { files, texts });
-  if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
-  if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no System as its top: implement it as an FPGA project`);
+  const texts = await systemTexts(name, files, systemFileOf(files));
+  const m = benchFpgaModel(pj, name, { files, texts });
+  if (m.error) throw new P.HttpError(400, m.error);
   // (each FPGA node's pins its constraints file's, #5581)
-  const model = withNodePins(r.model, await constraintsTexts(name, r.model, files)).system;
-  // (each one's language resolved as the Design pane's: an FPGA of none of its own the project's, #7629; its build
-  // project's, core/system-node.js nodeProject, #7718)
-  const shown = new Map(projectNodes(pj, { files, texts }).nodes.map(n => [n.id, n]));
-  const resolved = n => { const x = shown.get(n.id); if (!x) return n; const { vhdlStandard, ...rest } = n; return { ...rest, lang: x.lang, ...(x.vhdlStandard ? { vhdlStandard: x.vhdlStandard } : {}) }; };
-  return { pj, nodes: model.nodes.filter(n => n.kind === 'fpga').map(resolved) };
+  return { pj, nodes: benchFpgaNodes(pj, m.model, { files, texts, constraints: await constraintsTexts(name, m.model, files) }) };
 }
 
 /**

@@ -1,0 +1,122 @@
+// An FPGA device of the bench implemented in the browser edition (#7984, web/js/api-local-node.js), its flow a stand-in
+// (the Silinx toolchain in the page is the UI test's, test/ui/bench-fpga-browser): the project of #7984 (a Basys2 alone
+// on the bench of a project that says it is a System) built as the local server builds it: its lines, its project (its
+// module the top, its board's device, its constraints file, its folder's files alone), its outputs in build/nodes/<id>/,
+// the record of what it was built from the local server's (server/system-plan.js takeBuildRecord, the reference), its
+// reports; a flow that fails: its ERROR line, no bitstream left, no record; a device with no constraints file: no pins,
+// refused; the refusals (no such device, no System, one already running), the local server's messages.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { scratchEnv, writeConfig } from './server-helpers.js';
+import { setBuildChannel } from '../core/build-channel.js';
+import { localNodeImplement, localNodeReports } from '../web/js/api-local-node.js';
+import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../core/bench-fpga-build.js';
+import { fpgaSources } from '../core/system-plan.js';
+import { loneBasys2System } from './bench-lone-system.mjs';
+
+let tmp, P;
+before(async () => {
+  tmp = await scratchEnv('silinx-api-local-node-');
+  await writeConfig({ mode: 'silinx' });
+  setBuildChannel('dev');
+  P = await import('../server/projects.js');
+  await loneBasys2System(P, 'lone');
+  await P.createProject({ name: 'ua', template: 'uart-avr' });
+  await P.createProject({ name: 'solo', template: 'blinky-fpga', board: 'basys2' });
+});
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+// the project as the browser edition's store reads it: { json, files: { path: text } } (`drop`: paths left out)
+async function load(name, drop = []) {
+  const files = {};
+  for (const f of (await P.fileTree(name)).filter((x) => !drop.includes(x))) files[f] = await P.readFile(name, f);
+  return { json: await P.readProject(name), files };
+}
+const BIT = Uint8Array.from([0xff, 0xff, 0xaa, 0x99, 0x55, 0x66]);
+
+// the implement of api-local's with its own jobs, build, writes and flow (`flow(o)`: the stand-in's result)
+function setup({ flow = () => ({ ok: true }), drop = [] } = {}) {
+  const jobs = new Map(), builds = new Map(), written = {}, runs = [];
+  let seq = 0;
+  const implement = localNodeImplement({
+    load: (n) => load(n, drop), sources: (n) => P.readSources(n), addJob: (j) => { jobs.set(j.id, j); return j; }, jobId: () => `local-${++seq}`,
+    buildOf: (n) => { if (!builds.has(n)) builds.set(n, { files: {}, report: null, view: null }); return builds.get(n); },
+    writeFile: async (n, p, t) => { written[`${n}:${p}`] = t; }, reportsOf: (pj, r) => ({ generatedAt: 'T', top: pj.top, device: pj.device, ...r }),
+    run: async (o) => {
+      runs.push(o);
+      await o.gate;
+      o.onLine('Silinx toolchain: the stand-in\'s line');
+      const r = await flow(o);
+      if (r.ok) { o.onWrite(`build/${o.project.top}.bit`, BIT); o.onReport({ bit: { bytes: BIT.length } }); }
+      return r;
+    },
+  });
+  const done = async (id) => { const j = jobs.get(id); for (let t = Date.now(); j.status === 'running' && Date.now() - t < 10000;) await new Promise((r) => setTimeout(r, 5)); return j; };
+  return { implement, jobs, builds, written, runs, done };
+}
+
+test('#7984 the project of #7984: its Basys2 built as the local server builds it, its bitstream in build/nodes/basys2/, its record the local server\'s', async () => {
+  const s = setup();
+  // (a bitstream of before: gone, a failure leaves none)
+  s.builds.set('lone', { files: { 'build/nodes/basys2/build/old.bit': BIT }, report: null, view: null });
+  const j = await s.done((await s.implement('lone', { node: 'basys2' })).job);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.lines, ['System node basys2: its module top on basys2 (250), its constraints basys2/constraints/top.ucf, built in build/nodes/basys2/.',
+    'Silinx toolchain: the stand-in\'s line', 'System node basys2: done.']);
+  assert.deepEqual(j.result, { nodes: ['basys2'] });
+  // (its project: its module the top, its board's device, its constraints file, its folder's files alone)
+  const { project, files } = s.runs[0];
+  assert.deepEqual([project.top, project.board, project.device.part, project.device.package, project.constraints], ['top', 'basys2', 'xc3s250e', 'cp132', 'basys2/constraints/top.ucf']);
+  assert.ok(project.files.length && project.files.every((f) => f.path.startsWith('basys2/')), project.files.map((f) => f.path).join(', '));
+  assert.ok(Object.keys(files).every((f) => f.startsWith('basys2/')) && files['basys2/src/top.vhd'] && files['basys2/constraints/top.ucf'], Object.keys(files).join(', '));
+  assert.ok(!('bench.circ.json' in files));
+  assert.deepEqual(Object.keys(s.builds.get('lone').files), ['build/nodes/basys2/build/top.bit']);
+  // (its record: the local server's for the same sources, its reference)
+  const pj = await P.readProject('lone'), paths = await P.fileTree('lone'), texts = { 'bench.circ.json': await P.readFile('lone', 'bench.circ.json') };
+  const m = benchFpgaModel(pj, 'lone', { files: paths, texts }).model;
+  const node = benchFpgaNodes(pj, m, { files: paths, texts, constraints: Object.fromEntries(await Promise.all(benchConstraintsPaths(m, paths).map(async (f) => [f, await P.readFile('lone', f)]))) })[0];
+  const { takeBuildRecord } = await import('../server/system-plan.js');
+  assert.deepEqual(Object.keys(s.written), ['lone:build/nodes/basys2/built-from.json']);
+  assert.deepEqual(JSON.parse(s.written['lone:build/nodes/basys2/built-from.json']), JSON.parse(JSON.stringify(await takeBuildRecord('lone', node, fpgaSources(paths, 'basys2')))));
+  // (its reports: this session's, with its node, module and folder)
+  assert.deepEqual(await localNodeReports(s.builds.get('lone'), 'basys2', async () => null), { generatedAt: 'T', top: 'top', device: project.device, bit: { bytes: 6 }, node: 'basys2', module: 'top', dir: 'build/nodes/basys2/build' });
+  assert.deepEqual(await localNodeReports(null, 'basys2', async () => '{"top":"top","summary":{}}'), { top: 'top', summary: {}, node: 'basys2', module: 'top', dir: 'build/nodes/basys2/build' });
+  assert.deepEqual(await localNodeReports(null, 'basys2', async () => undefined), { available: false, node: 'basys2', module: null, dir: 'build/nodes/basys2/build' });
+});
+
+test('#7984 a flow that fails: its ERROR line, the job\'s error the local server\'s, no bitstream, no record', async () => {
+  const s = setup({ flow: () => ({ ok: false, error: 'the design does not fit' }) });
+  const j = await s.done((await s.implement('lone', { node: '*' })).job);
+  assert.equal(j.status, 'error');
+  assert.equal(j.error, 'the System node(s) basys2 failed');
+  assert.deepEqual(j.lines.slice(-1), ['ERROR: System node basys2: Silinx toolchain failed: the design does not fit']);
+  assert.deepEqual(Object.keys(s.builds.get('lone').files), []);
+  assert.deepEqual(s.written, {});
+});
+
+test('#7984 a System example\'s FPGA node: every one (*), its constraints file\'s; with none, one made from its pins', async () => {
+  const s = setup();
+  const j = await s.done((await s.implement('ua', { node: '*', steps: ['synth'] })).job);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.equal(j.lines[0], 'System node fpga: its module uart on basys2 (250), its constraints fpga/uart.ucf, built in build/nodes/fpga/.');
+  assert.deepEqual(s.written, {}, 'no record: not built down to its bitstream');
+  // (its constraints file gone: its pins none, refused as the local server refuses it, core/system-node.js nodeRefusal)
+  const t = setup({ drop: ['fpga/uart.ucf'] });
+  const k = await t.done((await t.implement('ua', { node: 'fpga' })).job);
+  assert.deepEqual([k.status, k.error, k.lines], ['error', 'the System node(s) fpga failed', ['ERROR: System node fpga: fpga: its module\'s ports are on no pin of its board (its I/O Pin Planning)']]);
+  assert.deepEqual(t.runs, []);
+});
+
+test('#7984 refused, the local server\'s messages: no such device, no System, one already running', async () => {
+  const s = setup();
+  await assert.rejects(s.implement('lone', { node: 'nope' }), { message: 'no FPGA node \'nope\' in the System of \'lone\' (basys2)' });
+  await assert.rejects(s.implement('solo', { node: 'basys2' }), { message: 'the project \'solo\' has no System as its top: implement it as an FPGA project' });
+  let open;
+  const held = new Promise((r) => { open = r; });
+  const w = setup({ flow: async () => { await held; return { ok: true }; } });
+  const first = await w.implement('lone', { node: 'basys2' });
+  await assert.rejects(w.implement('lone', { node: 'basys2' }), { message: `an implementation of 'lone' is already running (job ${first.job}); wait for it or cancel it` });
+  open();
+  assert.equal((await w.done(first.job)).status, 'ok');
+});

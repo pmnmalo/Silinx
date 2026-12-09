@@ -27,6 +27,7 @@ import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '.
 import { localSnapshots } from './snapshots-local.js';
 import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
 import { localPsProgram } from './api-local-ps.js';
+import { localNodeImplement, localNodeReports } from './api-local-node.js';
 import { ADEPT_FILTERS, ADEPT_VENDOR, bitHeader } from '../../core/adept.js';
 import { programUsb, scanUsb, usbTarget } from '../../core/usb-program.js';
 import { adeptLink, runCapture, captureRecord, captureLinkError } from '../../core/ila-link.js';
@@ -239,6 +240,10 @@ async function buildFileOf(name, path) {
   return (await store.readBinary(name, path).catch(() => null)) ?? undefined;
 }
 const buildOf = name => { if (!builds.has(name)) builds.set(name, { files: {}, report: null, view: null }); return builds.get(name); };
+// an FPGA device of the bench implemented here (#7984: web/js/api-local-node.js), its outputs in this session's build
+const nodeImplement = localNodeImplement({ load: name => ops.load(name), sources: name => ops.sources(name), addJob, jobId: () => `local-${++jobSeq}`, buildOf,
+  folder: () => (store.kind === 'folder' ? store : null), writeFile: (name, path, text) => ops.writeFile(name, path, text),
+  reportsOf: (pj, r) => reportsOf(pj, r), resources: device => (findPart(device?.part) ? resourcesOf(findPart(device.part), device.package) : null) });
 // the simulation models of the earlier runs that this one did not make, while their files are in the build (#625:
 // a run's report has only its own; the full application finds them by their files): the models kept
 function keepModels(rep, earlier, b) {
@@ -440,7 +445,9 @@ export const api = {
     return api.toolchain();
   },
   openStatus: async name => browserOpenStatus((await projectJson(name)).device || {}),
-  implement: async (name, { steps, synthUpToDate = false } = {}) => {
+  implement: async (name, { steps, synthUpToDate = false, node = null } = {}) => {
+    // (an FPGA device of the bench, or every one ('*'), #7984: its own build, as the local server's)
+    if (node) return nodeImplement(name, { steps, node });
     const p = await ops.load(name);   // (its top and constraints read as the project's, #7191)
     // (a design and simulation project, #3780: no flow, the server's message)
     if (noDevice(p.json)) return fakeJob('implement', [`ERROR: ${DESIGN_ONLY_MESSAGES.flow(name)}`], 'error', DESIGN_ONLY_MESSAGES.flow(name));
@@ -505,7 +512,7 @@ export const api = {
   },
   // (a Zynq's PS program, clang and lld in this browser, #5904)
   psProgram: localPsProgram({ store: () => store, addJob, jobId: () => `local-${++jobSeq}`, buildOf }),
-  reports: async (name, node) => (node ? { available: false } : (await savedBuild(name))?.report || { available: false }),   // (a node's: the local server's, #5632)
+  reports: async (name, node) => (node ? localNodeReports(builds.get(name), node, path => buildFileOf(name, path)) : (await savedBuild(name))?.report || { available: false }),   // (an FPGA device's, #5632, #7984)
   fpgaView: async name => ((await savedBuild(name))?.view || { available: false, reason: 'no-ncd' }),
   buildFile: (name, path) => buildFileOf(name, path),
   bitinfo: async name => {
@@ -524,13 +531,14 @@ export const api = {
   },
   // { project, bitfile, bitData? (a .bit chosen from the disk), board, force }: the board's USB driver by its board and the file
   // (core/usb-program.js: the Adept's, an iCE40's flash, an FT2232H's JTAG for the 7-series and the Gowin, #2298)
-  program: async ({ project, bitfile, bitData, board, force = false } = {}) => usbJob('program', async log => {
+  // (`device`: an FPGA device of the bench's, its board's variant's, #7984; else the project's)
+  program: async ({ project, bitfile, bitData, board, device = null, force = false } = {}) => usbJob('program', async log => {
     const pjb = project && await projectJson(project);
     refuseFirst(log, project, pjb, 'programming the board');
     const data = bitData || await bitOf(project, bitfile);
     if (!data) fail(/\.(bin|fs)$/i.test(bitfile || '') ? `no ${bitfile} in this browser: run Generate Programming File first`
       : `no bitstream ${bitfile || ''} in this browser: run Generate Programming File first, or choose a .bit file`);
-    return programUsb({ board: findBoard(board || pjb?.board), device: pjb?.device || null, file: bitfile || '', data, getUsb: adeptDevice, log, force });
+    return programUsb({ board: findBoard(board || pjb?.board), device: device || pjb?.device || null, file: bitfile || '', data, getUsb: adeptDevice, log, force });
   }),
   scan: async ({ board } = {}) => usbJob('scan', async log => scanUsb({ board: findBoard(board), getUsb: adeptDevice, log })),
   // the logic analyzer's capture (#3176): the core's spec and probes the page made (web/js/capture-ui.js, as Implement
