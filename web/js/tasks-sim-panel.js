@@ -15,12 +15,13 @@ import { mountSimPages } from './tasks-sim-files.js';
 import { designState } from './state-design.js';
 import { hierarchyDefs, hierarchyTree, objectsOf } from './task-hierarchy.js';
 import { withMenus } from './device-menu-rows.js';
-import { isSystemProject } from '../../core/project-kind.js';   // (relative: tasks.js loads in Node too, #4843)
+import { devicesApart } from '../../core/project-devices.js';   // (relative: tasks.js loads in Node too, #4843)
 import { systemsOn } from '../../core/build-channel.js';
 
 /** The panel, appended to the work area: `simulate` runs the test bench chosen. */
-// (a multi-device project's tree in place of the test benches, #5581: its System the top)
-export const systemTree = pj => !!pj && isSystemProject(pj) && systemsOn() && !pj.top;
+// (a multi-device project's tree in place of the test benches, #5581: its System the top; its devices each in its folder by
+// what its bench holds, #7925: core/project-devices.js devicesApart)
+export const systemTree = pj => !!pj && devicesApart(pj) && systemsOn() && !pj.top;
 
 export function mountSimPanel(app, { simulate }) {
   const row = (cls, ico, ...kids) => h('li', {}, h('div', { class: `row ${cls}` }, h('span', { class: 'twisty' }), icon(ico), ...kids));

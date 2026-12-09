@@ -35,3 +35,14 @@ uiTest('#7925 a bench holding no device: the Design pane the bench\'s row alone,
   assert.ok(['basys2', 'uno'].every((d) => r.rows.includes(d)), r.rows.join(', '));
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
 });
+
+uiTest('#7925 Simulate\'s tree by the bench: a bench of two devices its devices\' tree whatever the profile (Digital Logic here); a bench of none the test benches\'', E, async (page) => {
+  await makeProject(env, { name: 'Wired', kind: 'design' });
+  await writeWs(env, 'Wired', 'bench.circ.json', bench([{ id: 'F1', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', label: 'uno', x: 60, y: 0 }]));
+  await page.openProject('Wired');
+  const tree = () => page.eval(async () => [window.Silinx.project.profile, (await import('/js/tasks-sim-panel.js')).systemTree(window.Silinx.project)]);
+  assert.deepEqual(await tree(), ['logic', true]);
+  await makeProject(env, { name: 'Bare', kind: 'system' });
+  await page.openProject('Bare');
+  assert.deepEqual(await tree(), ['system', false]);
+});
