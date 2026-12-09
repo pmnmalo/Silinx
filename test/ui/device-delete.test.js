@@ -62,7 +62,17 @@ uiTest('#7570 a device deleted from the bench: asked when it has sources, its fo
   // the Circuit editor's part menu: Properties…, Change… (#7604) and Delete
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .circuit-editor [data-kind=part][data-id=F1]'), [], { what: 'the bench' });
-  const at = await page.eval(() => { const r = document.querySelector('.doc:not([hidden]) .circuit-editor [data-kind=part][data-id=F1]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  // (its centre once the editor is laid out: the same twice, the part there, #7959: on a slow CPU the part moved after it
+  // appeared, the editor drawn again, the click landing beside it)
+  const centre = () => page.eval(() => { const e = document.querySelector('.doc:not([hidden]) .circuit-editor [data-kind=part][data-id=F1]'); if (!e) return { on: null }; const r = e.getBoundingClientRect(); const c = { x: r.x + r.width / 2, y: r.y + r.height / 2 }; return { ...c, on: document.elementFromPoint(c.x, c.y)?.closest('[data-kind=part]')?.getAttribute('data-id') ?? null }; });
+  let at = await centre();
+  for (const t0 = Date.now(); ; ) {
+    await new Promise((r) => setTimeout(r, 250));
+    const now = await centre();
+    if (now.on === 'F1' && now.x === at.x && now.y === at.y) break;
+    if (Date.now() - t0 > 15000) assert.fail(`timed out waiting for the bench laid out (${JSON.stringify(now)})`);
+    at = now;
+  }
   await page.click(at, { button: 'right' });
   await page.waitForSelector('body > .menu-popup');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi .lbl')].map((m) => m.textContent.trim())), ['Properties…', 'Change…', 'Delete']);   // (an FPGA's Change…, #7604)
