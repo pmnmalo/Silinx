@@ -212,7 +212,7 @@ test('#6416 the default Preferred Language VHDL-93: new_project with none, a pro
   const r = await ok('set_design_properties', { project: 'd6416', board: 'nexys2' });
   assert.deepEqual([r.data.preferredLanguage, r.data.language, r.data.warnings], ['vhdl', 'vhdl-93', []]);
   assert.doesNotMatch(r.text, /Preferred Language/);
-  // (an example's own wins, #6270)
+  // (no language given: the example's own, #6270; one given kept, #7930: test/mcp-example-language.test.js)
   await ok('new_project_from_example', { name: 'c6416', example: 'clock-fpga' });
   assert.equal((await P.readProject('c6416')).preferredLanguage, 'verilog');
   // (a Digital Logic project: the default too)

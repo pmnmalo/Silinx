@@ -1,6 +1,6 @@
 // UI: New Project from an FPGA example with no evaluation board (#6898, core/chip-bench.js): its bench the device's chip
 // and around it the parts its top needs (a clock, switches, buttons, LEDs, displays), each wired to its pin, opened
-// first; the console says what is on it (the wizard showing the example's board, None Specified no board); with another package, its parts not wired, said as a warning. No other warning.
+// first; the console says what is on it (None Specified: no board, kept when the example is chosen, #7930); with another package, its parts not wired, said as a warning. No other warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -21,9 +21,7 @@ async function newProject(page, name, template, pkg = null) {
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill('.dlg-overlay .wiz-main select', template, { index: 0 });
-  // (its board shown chosen, the example's; None Specified then: no board)
-  const board = await wizSelect(page, 'Evaluation Development Board:');
-  await page.waitFor((i) => document.querySelectorAll('.dlg-overlay .wiz-main select')[i].value === 'basys2', [board], { what: 'the example\'s board' });
+  // (None Specified: no board; the example leaves it as the user set it, #7930)
   await wizFill(page, 'Evaluation Development Board:', '');
   if (pkg) await wizFill(page, 'Package:', pkg);
   await page.dialogButton('Next >');

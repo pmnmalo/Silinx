@@ -212,10 +212,13 @@ export const PROJECT_TOOLS = [
   {
     name: 'new_project_from_example', title: 'New project from an example',
     description: 'Make a new project in the workspace from an example (list_examples), optionally for another board (list_devices: basys2, nexys2, basys3…): its pins are then the board\'s. A processor board\'s: on a board of its type.',
-    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), example: STR('The example (list_examples).'), start: { type: 'string', enum: STARTS, description: 'Its start (list_examples).' }, board: STR('The board (list_devices; default: the example\'s), or none: its chip, wired to parts for its ports.'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.') }, required: ['name', 'example'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), example: STR('The example (list_examples).'), start: { type: 'string', enum: STARTS, description: 'Its start (list_examples).' }, board: STR('The board (list_devices; default: the example\'s), or none: its chip, wired to parts for its ports.'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'),
+      language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'An FPGA example\'s Preferred Language, as New Project\'s: vhdl-93, vhdl-2008 or verilog (default: the example\'s own); its drawings made again in it, its HDL written by hand kept as it is.' } }, required: ['name', 'example'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ name, example: asked, board, variant, start }) {
+    async run({ name, example: asked, board, variant, start, language: askedLanguage }) {
       const given = startMode(start);   // (what it starts with, #6906: its mode)
+      // (the language chosen kept, the example made in it, #7930: core/example-language.js, New Project's too)
+      const language = askedLanguage === undefined ? null : parseLanguage(askedLanguage);   // (its enum checked first)
       const example = exampleName(asked);   // (an example's old name, #5894)
       // (a Circuit version, #5757: Circuit mode, its only one, unless another is given)
       const mode = given ?? (/^[a-z0-9_-]+$/i.test(String(example || '')) && exampleModes(example).length === 1 && exampleModes(example)[0] === 'circuit' ? 'circuit' : undefined);
@@ -223,6 +226,7 @@ export const PROJECT_TOOLS = [
       if (mode !== undefined && /^[a-z0-9_-]+$/i.test(String(example || '')) && !exampleModes(example).includes(mode)) throw toolError(`${example} is not a ${modeStart(mode)} example (it starts with ${exampleModes(example).map(modeStart).join(', ')})`);
       if (mode === 'circuit') {
         if (board || variant) throw toolError('start circuit: a circuit has no board');
+        if (language) throw toolError('start circuit: language is an FPGA example\'s');
         try { await P.createProject({ name, template: example, kind: DESIGN_KIND, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
         const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: true });
         // (its bench's chip, the top module, and the parts on its ports said, #7044)
@@ -233,7 +237,10 @@ export const PROJECT_TOOLS = [
       const dir = P.EXAMPLES_DIR;
       if (!/^[a-z0-9_-]+$/i.test(String(example || '')) || !fs.existsSync(path.join(dir, example, 'silinx.json'))) throw toolError(`unknown example '${example}' (list_examples)`);
       // (a processor board's, #5874: a single device project of its board, or of another of its type)
-      if (!['fpga', null].includes(exampleBoardType(example))) return newProcessorExampleProject(name, example, { board, variant });
+      if (!['fpga', null].includes(exampleBoardType(example))) {
+        if (language) throw toolError(`${example} is a processor board's example: language is an FPGA example's`);
+        return newProcessorExampleProject(name, example, { board, variant });
+      }
       let device;
       // (none: no evaluation board, the example's device; its bench the chip and the circuit around it, #6898)
       const none = board === 'none';
@@ -245,10 +252,11 @@ export const PROJECT_TOOLS = [
         ({ board, device } = await boardDevice(board || ex.board, variant));
       }
       try { await P.createProject({ name, template: example, device, board, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
+      const inLanguage = language ? await (await import('../core/example-language.js')).exampleInLanguage(P, name, language, { example }) : { lines: [], warnings: [] };
       const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: noDevice(pj) });
       // (no board: its bench's chip and the parts around it said, #6898)
       const chip = none ? (await import('../core/chip-bench.js')).chipBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null'))) : null;
-      return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, opens, trusted: false } };
+      return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}${inLanguage.lines.map((l) => `\n${l}`).join('')}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, language: languageOf(pj), warnings: inLanguage.warnings, opens, trusted: false } };
     },
   },
   {

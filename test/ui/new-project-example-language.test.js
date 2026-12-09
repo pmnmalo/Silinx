@@ -1,7 +1,9 @@
-// UI (#6270): New Project from an example takes the example's Preferred Language: Start from clock (Verilog) shows Verilog
-// in the page's Preferred Language, the summary says it, and the project made is Verilog (before #6270: the field's
-// VHDL-93 written over the example's); blinky's VHDL-2008, the example's (#6841); the language changed after choosing the example, the
-// user's. The MCP's new_project_from_example keeps it too (test/mcp-settings.test.js #6147). Both interfaces, no warning.
+// UI (#7930): New Project from an example keeps the board, the device and the Preferred Language the user set, chosen
+// before the example or after it (before #7930 the example's own were written over them, #6270's and #6898's: the
+// Basys2 and VHDL-2008, clock's and pong's Verilog). The summary and the project made say them; the example's drawings
+// are in the language, its HDL written by hand as the example has it, the console saying both
+// (core/example-language.js; the MCP's new_project_from_example the same: test/mcp-example-language.test.js). In
+// English and in Portuguese, no warning. And (#6416) an empty project's default, VHDL-93.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -10,62 +12,103 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
+
+const L = {
+  en: { file: 'File', item: 'New Project…', next: 'Next >', finish: 'Finish', example: 'Example:', board: 'Evaluation Development Board:', language: 'Preferred Language:' },
+  pt: { file: 'Ficheiro', item: 'Novo Projeto…', next: 'Seguinte >', finish: 'Concluir', example: 'Exemplo:', board: 'Placa de Desenvolvimento:', language: 'Linguagem Preferida:' },
+};
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
+const consoleLines = page => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map(l => l.textContent));
 // a field of the page by its label: its value, or set as the user does
 const field = (page, label) => page.eval(l => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === l).nextElementSibling.value, label);
 const choose = (page, label, value) => page.eval((l, v) => { const s = [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === l).nextElementSibling; s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, label, value);
 const summary = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre')?.textContent ?? null);
+// (time for an example's settings to be looked up, as the wizard did before #7930)
+const settle = page => page.eval(() => new Promise(r => setTimeout(r, 400)));
 
-// New Project ▸ Board ▸ Start from `example`, the name `name`: its Preferred Language now; finish(): its summary, the
-// project made
-async function fromExample(page, example, name) {
-  await page.menu('File', 'New Project…');
+// New Project ▸ Single device ▸ the name `name`, then `steps` (each [label, value], in that order: the example, the board,
+// the language); the page's board and language then; finish(): the summary, the project made
+async function newProject(page, l, name, steps) {
+  await page.menu(l.file, l.item);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
   await page.click('.dlg-overlay .kind-card[data-mode=board] input');
-  await page.dialogButton('Next >');
+  await page.dialogButton(l.next);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
-  await choose(page, 'Example:', example);
+  for (const [label, value] of steps) await choose(page, l[label], value);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-  return { lang: async () => field(page, 'Preferred Language:'), async finish() {
-    await page.dialogButton('Next >');
+  await settle(page);
+  return { shown: { board: await field(page, l.board), language: await field(page, l.language) }, async finish() {
+    await page.dialogButton(l.next);
     await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
     const s = await summary(page);
-    await page.dialogButton('Finish');
+    await page.dialogButton(l.finish);
     await page.waitNoDialog();
     await page.waitFor(n => window.Silinx.project?.name === n, [name], { what: 'the project' });
-    return { summary: s, pj: await page.eval(() => ({ preferredLanguage: window.Silinx.project.preferredLanguage ?? null, vhdlStandard: window.Silinx.project.vhdlStandard ?? null })) };
+    await page.waitFor(n => [...document.querySelectorAll('#console-log .ln')].some(x => x.textContent.startsWith(`${n}: made from the example`)), [name], { what: 'the console\'s line' });
+    return { summary: s, pj: await page.eval(() => ({ board: window.Silinx.project.board ?? null, part: window.Silinx.project.device.part, preferredLanguage: window.Silinx.project.preferredLanguage ?? null, vhdlStandard: window.Silinx.project.vhdlStandard ?? null })) };
   } };
 }
 
-uiTest('#6270 regression: New Project from the clock example is Verilog, the page and the summary saying so; blinky VHDL-2008; a language chosen after it the user\'s', E, async (page) => {
-  const clock = await fromExample(page, 'clock-fpga', 'ClockLang');
-  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === 'Preferred Language:').nextElementSibling.value === 'verilog', [], { what: 'Verilog shown, the example\'s' });
-  const c = await clock.finish();
-  assert.match(c.summary, /Preferred Language: Verilog$/);
-  assert.equal(c.pj.preferredLanguage, 'verilog');
-  const blinky = await fromExample(page, 'blinky-fpga', 'BlinkyLang');
-  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === 'Preferred Language:').nextElementSibling.value === 'vhdl-2008', [], { what: 'VHDL-2008 shown, the example\'s' });
-  assert.equal(await blinky.lang(), 'vhdl-2008');
-  const b = await blinky.finish();
-  assert.match(b.summary, /Preferred Language: VHDL-2008$/);
-  assert.deepEqual([b.pj.preferredLanguage === 'verilog', b.pj.vhdlStandard], [false, '2008']);
-  // (pong, Verilog, then VHDL-2008 chosen: the user's)
-  const pong = await fromExample(page, 'pong-fpga', 'PongLang');
-  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === 'Preferred Language:').nextElementSibling.value === 'verilog', [], { what: 'Verilog shown' });
-  await choose(page, 'Preferred Language:', 'vhdl-2008');
-  const p = await pong.finish();
-  assert.match(p.summary, /Preferred Language: VHDL-2008$/);
-  assert.deepEqual([p.pj.preferredLanguage === 'verilog', p.pj.vhdlStandard], [false, '2008']);
+// the board and the language chosen first, then the example; then the example first; each kept (`l`: the interface's language)
+async function keepsChoice(page, l, suffix) {
+  const gates = await newProject(page, l, `GatesV${suffix}`, [['board', 'nexys2'], ['language', 'verilog'], ['example', 'gates-fpga']]);
+  assert.deepEqual(gates.shown, { board: 'nexys2', language: 'verilog' });
+  const g = await gates.finish();
+  assert.match(g.summary, /\n {2}Board: {8}Digilent Nexys2\n/);
+  assert.match(g.summary, /Preferred Language: Verilog$/);
+  assert.deepEqual(g.pj, { board: 'nexys2', part: 'xc3s500e', preferredLanguage: 'verilog', vhdlStandard: '2008' });
+  const lines = await consoleLines(page);
+  for (const line of [
+    `GatesV${suffix}: made from the example gates-fpga in Verilog, the project's Preferred Language (the example's own: VHDL-2008); 1 drawing(s) made again in it.`,
+    `GatesV${suffix}: its HDL written by hand stays as the example has it: nexys2/sim/tb_gates.vhd in VHDL-2008; new sources are Verilog.`,
+    'nexys2/src/gates.sch.json: its HDL is now in Verilog, nexys2/src/gates.v (nexys2/src/gates.vhd removed)']) assert.ok(lines.includes(line), `${line}\n${lines.join('\n')}`);
+  // (the example first, then the board and the language)
+  const traffic = await newProject(page, l, `TrafficN${suffix}`, [['example', 'traffic-fpga'], ['board', 'nexys2'], ['language', 'vhdl-93']]);
+  assert.deepEqual(traffic.shown, { board: 'nexys2', language: 'vhdl-93' });
+  const t = await traffic.finish();
+  assert.match(t.summary, /Preferred Language: VHDL-93$/);
+  assert.deepEqual(t.pj, { board: 'nexys2', part: 'xc3s500e', preferredLanguage: 'vhdl', vhdlStandard: null });
+  assert.ok((await consoleLines(page)).includes(`TrafficN${suffix}: made from the example traffic-fpga in VHDL-93, the project's Preferred Language (the example's own: VHDL-2008); 2 drawing(s) made again in it.`));
+  assert.deepEqual(await warnings(page), []);
+}
+
+uiTest('#7930 regression: Nexys2 and Verilog chosen, then the gates example (or the example first): both kept, in the page, the summary and the project; its schematic in Verilog, said; no warning', E, async (page) => {
+  await keepsChoice(page, L.en, '');
+});
+
+uiTest('#7930 in Portuguese: the same, the fields\' labels translated, the console\'s lines as they are', E, async (page) => {
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await keepsChoice(page, L.pt, 'Pt');
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+});
+
+uiTest('#7930 an example in its own language (clock, Verilog, chosen): nothing said of its language', E, async (page) => {
+  const clock = await newProject(page, L.en, 'ClockOwn', [['board', 'basys2'], ['language', 'verilog'], ['example', 'clock-fpga']]);
+  assert.deepEqual(clock.shown, { board: 'basys2', language: 'verilog' });
+  await page.dialogButton(L.en.next);
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
+  await page.dialogButton(L.en.finish);
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'ClockOwn', [], { what: 'the project' });
+  assert.equal(await page.eval(() => window.Silinx.project.preferredLanguage), 'verilog');
+  assert.ok(!(await consoleLines(page)).some(x => x.startsWith('ClockOwn: made from the example')));
   assert.deepEqual(await warnings(page), []);
 });
 
 uiTest('#6416 New Project, an empty project: VHDL-93 preselected (core\'s DEFAULT_LANGUAGE), the summary saying it, the project VHDL-93; no warning', E, async (page) => {
   const { DEFAULT_LANGUAGE } = await import('../../core/preferred-language.js');
   assert.equal(DEFAULT_LANGUAGE, 'vhdl-93');
-  const empty = await fromExample(page, 'empty', 'EmptyLang');
-  assert.equal(await empty.lang(), DEFAULT_LANGUAGE);
-  const e = await empty.finish();
-  assert.match(e.summary, /Preferred Language: VHDL-93$/);
-  assert.deepEqual(e.pj, { preferredLanguage: 'vhdl', vhdlStandard: null });
+  const empty = await newProject(page, L.en, 'EmptyLang', [['example', 'empty']]);
+  assert.equal(empty.shown.language, DEFAULT_LANGUAGE);
+  await page.dialogButton(L.en.next);
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
+  assert.match(await summary(page), /Preferred Language: VHDL-93$/);
+  await page.dialogButton(L.en.finish);
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'EmptyLang', [], { what: 'the project' });
+  assert.deepEqual(await page.eval(() => ({ preferredLanguage: window.Silinx.project.preferredLanguage ?? null, vhdlStandard: window.Silinx.project.vhdlStandard ?? null })), { preferredLanguage: 'vhdl', vhdlStandard: null });
   assert.deepEqual(await warnings(page), []);
 });
