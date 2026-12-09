@@ -94,8 +94,8 @@ test('#5520 SILINX_MCP_TOOLS: the sets a session starts with ("all", names by co
   assert.ok(fresh.sets.has(CORE));
 });
 
-test('#6590 the tool set system of before: gone, its tools in circuits (edit_system, check_system) and core (try_routine, try_it\'s since #7785); enabled or in SILINX_MCP_TOOLS, those two, with a warning', async () => {
-  assert.deepEqual(['edit_system', 'check_system', 'try_it'].map(setOf), ['circuits', 'circuits', 'core']);
+test('#6590 #7925 the tool set system of before: gone, its edit_system and check_system removed (no set holds them), its try_routine in core (try_routine, try_it\'s since #7785); enabled or in SILINX_MCP_TOOLS, those two, with a warning', async () => {
+  assert.deepEqual(['edit_system', 'check_system', 'try_it'].map(setOf), [undefined, undefined, 'core']);
   const s = session();
   const on = (await s.call('tool_sets', { enable: ['system'] })).result;
   assert.equal(on.isError, false);
@@ -104,7 +104,7 @@ test('#6590 the tool set system of before: gone, its tools in circuits (edit_sys
   assert.deepEqual(on.structuredContent.sets.filter(x => x.enabled).map(x => x.name), ['core', 'circuits']);
   assert.deepEqual(s.sent, [LIST_CHANGED]);
   const listed = await s.list();
-  assert.deepEqual(['edit_circuit', 'edit_system', 'check_system', 'try_it', 'git'].map(n => listed.includes(n)), [true, true, true, true, false]);
+  assert.deepEqual(['edit_circuit', 'edit_system', 'check_system', 'try_it', 'git'].map(n => listed.includes(n)), [true, false, false, true, false]);
   const warned = [];
   assert.deepEqual([...initialSets({ SILINX_MCP_TOOLS: 'system,git' }, m => warned.push(m))], ['core', 'circuits', 'git']);
   assert.deepEqual(warned, ['SILINX_MCP_TOOLS: the tool set \'system\' is gone (#6590): its tools are in core and circuits']);

@@ -6,12 +6,12 @@ import * as P from './projects.js';
 
 /** The tools that run a flow on the project's sources: the drawings checked before each. */
 export const FLOW_TOOLS = new Set(['check_syntax', 'check_constraints', 'simulate', 'try_it', 'verify', 'run_process', 'timing_paths',
-  'export_project', 'grade', 'check_system', 'c_simulation', 'c_cosimulation']);
+  'export_project', 'grade', 'c_simulation', 'c_cosimulation']);
 
 /** The drawings of the tool's project checked before it runs (server/mcp.js): the lines to say (what was made again,
  *  the HDL files changed outside Silinx), [] for none or another tool. */
 export async function checkBeforeTool(tool, args) {
-  // (check_drawing on a System's bench, #6590: check_system's of before, a flow)
+  // (check_drawing on a System's bench, #6590: a flow)
   const bench = tool === 'check_drawing' && (await import('../core/system-doc.js')).isSystemSource(args?.file);
   if (!(FLOW_TOOLS.has(tool) || bench) || typeof args?.project !== 'string') return [];
   try { await P.readProject(args.project); } catch { return []; }   // (no such project: the tool's own error)

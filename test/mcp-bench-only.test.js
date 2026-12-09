@@ -10,7 +10,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { exampleSystemText } from './example-system.mjs';
-import { EDIT_SYSTEM_GONE } from '../server/mcp-system.js';
 import { setBuildChannel } from '../core/build-channel.js';
 import { readSystem, BENCH_PATH, systemFileOf, isSystemSource, benchPartDef } from '../core/system-doc.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
@@ -76,9 +75,6 @@ for (const [example, ns] of [['uart-avr', 30e6], ['spi-avr', 30e6], ['uart-fpga-
     const run = await ok('simulate', { project: name, time_ns: ns });
     assert.deepEqual([trafficOf(run.data), run.data.errors, run.data.warnings], [trafficOf(run0.data), run0.data.errors, run0.data.warnings]);
     assert.ok(trafficOf(run.data).length, 'its links carried something');
-    // (its System not edited as a document: its bench's parts are; edit_system gone, #6590)
-    const no = await call('edit_system', { project: name, file: BENCH_PATH, edits: [{ action: 'remove_link', link: 'x' }] });
-    assert.deepEqual([no.error, no.text], [true, `edit_system: ${EDIT_SYSTEM_GONE}`]);
   });
 }
 

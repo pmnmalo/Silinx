@@ -249,5 +249,5 @@ export function planLine(e) {
   return `${e.id}: ${e.state}${e.reason ? ` (${e.reason})` : ''}${how ? `; ${how}` : ''}`;
 }
 
-/** The plan's lines, the console's (Build Plan's, Build All's first, check_system's last): none when it has no node. */
+/** The plan's lines, the console's (Build Plan's, Build All's first, check_drawing's last): none when it has no node. */
 export const planLines = plan => (plan.nodes.length ? ['Build plan (the FPGA nodes first, then the microcontrollers):', ...plan.nodes.map(e => `  ${planLine(e)}`)] : []);

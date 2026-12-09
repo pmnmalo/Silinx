@@ -1,6 +1,6 @@
 // Silinx - a System's build plan on the local server (#5489, roadmap #5479's phase 2, docs/SYSTEMS.md): the plan of
 // core/system-plan.js from the project's files (their hashes, the images there, each node's record of its last build),
-// for the System row's Build Plan (GET /projects/:p/build-plan), the MCP's check_system (plan) and Build All. A node's
+// for the System row's Build Plan (GET /projects/:p/build-plan), the MCP's check_drawing on the bench (plan) and Build All. A node's
 // record, `built-from.json`, is written by its build (server/system-implement.js: build/nodes/<id>/; server/avr-compile.js:
 // build/nodes/<id>/firmware/) once it succeeded, its sources' hashes taken before it started.
 import fs from 'node:fs/promises';

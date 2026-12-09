@@ -190,9 +190,6 @@ test('#6590 run_process add_bench: the bench made, its text the bench\'s line th
     const r = await call('run_process', { project: 'ak', process: 'add_bench', [arg]: v });
     assert.deepEqual([r.isError, r.text], [true, `run_process: ${arg}: add_bench makes a processor board's bench (no toolchain, no node)`]);
   }
-  const { EDIT_SYSTEM_GONE } = await import('../server/mcp-system.js');
-  const gone = await call('edit_system', { project: 'ak', file: 'ak.sys.json', edits: [{ action: 'add_bench' }] });
-  assert.deepEqual([gone.isError, gone.text], [true, `edit_system: ${EDIT_SYSTEM_GONE}`]);
   assert.deepEqual(await P.fileTree('ak'), before, 'nothing written');
   const r = await ok('run_process', { project: 'ak', process: 'add_bench' });
   assert.deepEqual(lines(r.text), ['ak: a bench for its Arduino Uno, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.',

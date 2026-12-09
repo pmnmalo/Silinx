@@ -55,7 +55,7 @@ export const CHECK_TOOLS = [
     annotations: { readOnlyHint: true },
     async run({ project: name, file, boards }) {
       // (a multi-device project's bench, a processor board's assembly, a System document of before: Check Bench's, the System's
-      // checks with the bench's own, #6590; check_system's of before)
+      // checks with the bench's own, #6590)
       if (await isBench(name, file)) return (await import('./mcp-system.js')).checkBench(name, file, { boards: !!boards });
       if (boards !== undefined) throw toolError('boards: a System\'s bench only (its nodes\' connected boards)');
       const kind = KINDS.find(k => k.re.test(file));
