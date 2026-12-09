@@ -15,6 +15,7 @@ import { mcuBoard, BENCH_PATH, isSystemFile } from '/core/system-doc.js';
 import { inLibrary, LIBRARY_NODE } from '/core/system-layout.js';
 import { boardShortName } from '/core/devices.js';
 import { projectSystem } from '/core/project-system.js';
+import { benchDevicesOf, benchCircuitsOf, benchKindOf } from '/core/bench-devices.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { panes } from './state-panes.js';
@@ -70,12 +71,21 @@ const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.
 
 /** The kind of device of a project of one node (no multi-device System): 'design' when its bench holds no device (#7892:
  *  its System's node, read from its bench), else 'fpga'. */
-export const singleKind = () => (deviceKind(shownModel()?.nodes?.[0]) === 'design' ? 'design' : 'fpga');
+export const singleKind = () => {
+  // (by what its bench holds, #7925)
+  const devs = benchDevicesOf(S.project, viewed());
+  return devs ? (devs.length ? 'fpga' : 'design') : deviceKind(shownModel()?.nodes?.[0]) === 'design' ? 'design' : 'fpga';
+};
+// the open project's files and the texts its view read (its bench's, its circuits')
+const viewed = () => ({ files: filesState.fileTree || [], texts: designState.viewTexts || {} });
 
 /** The kind of device of the files of the open project (#6157, core/source-types.js deviceKind): a function of a path,
  *  its node's in a multi-device project (a file in no node's folder an FPGA's: the System's own modules), else the project's
  *  ('design' for a design and simulation project, else 'fpga'). Its nodes read once. */
 export function fileDevices() {
+  // (by what its bench holds, #7925: core/bench-devices.js benchKindOf)
+  const at = viewed();
+  if (benchCircuitsOf(S.project, at)) return path => benchKindOf(S.project, path, at);
   if (!systemProject()) { const k = singleKind(); return () => k; }
   const { nodes } = shownNodes(), ids = nodes.map(n => n.id);
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)

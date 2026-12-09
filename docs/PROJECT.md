@@ -231,6 +231,17 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   settings that its silinx.json and its bench's part give it (format 5); a single FPGA placed on a circuit's bench takes
   its settings on its part as any single device's. A description read without its bench (none yet, one a plan rewrites
   in memory) is asked its profile; whether a project is multi-device is its profile's until #7892's fourth part.
+* **The project's top is always its bench** (#7925, the maintainer's decision: no System, the project is what its bench
+  holds; `core/bench-devices.js`): its devices (`benchDevicesOf`: each with its kind, its settings and its folder, a lone
+  FPGA's settings the project's as read) and the place of each of its files (`benchPlaceOf`) are read from
+  `bench.circ.json`, never from its profile nor its kind. A file is in a device's folder (its part's label: that device's,
+  its kind and base language), the Library's `lib/`, or the bench's own modules (the root's `src/` and `sim/`; with no
+  device on the bench, every file at the root and its `constraints/`); a lone FPGA of before, its files at the root, has
+  every file but the Library's; a folder of no device's is no place (a device's to be placed). Its kind of device
+  (`benchKindOf`) is none for a circuit of the bench's, `design` for the bench's own modules, its device's in its folder
+  (the sources' check and its refusals, the Design pane's views, the MCP's hardware views and conversions). A project
+  whose System document of before (`.sys.json`) is still there, or read without its bench, keeps the old reading till it
+  is gone. Where Add Source and `new_source` put a new file moves onto the bench next.
 * **What the project is** (#6906: no project modes; roadmap #5753, `core/project-mode.js`): what its bench holds, a
   circuit, a single device or a multi-device project, New Project's Start with and the MCP's `start` (`circuit`, `single`,
   `multi`: `project_info`'s and `list_projects'`, `list_examples'` `starts`; their `mode` and `modes`, `circuit`, `board`

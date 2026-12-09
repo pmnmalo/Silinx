@@ -181,7 +181,11 @@ async function fileDeviceKind(name, rel) {
   const [{ projectSystem }, { systemFileOf, BENCH_PATH }, { nodeOfPath }, { deviceKind }] = await Promise.all([import('../core/project-system.js'),
     import('../core/system-doc.js'), import('../core/system-layout.js'), import('../core/source-types.js')]);
   const pj = await P.readProject(name), files = await P.fileTree(name), doc = systemFileOf(files);
-  const { model, implicit } = projectSystem(pj, { files, texts: await systemTexts(name, files, doc) });
+  const texts = await systemTexts(name, files, doc);
+  // (by what its bench holds, #7925: a circuit no device's, the bench's own modules a design's)
+  const kind = (await import('../core/bench-devices.js')).benchKindOf(pj, rel, { files, texts });
+  if (kind !== undefined) return kind;
+  const { model, implicit } = projectSystem(pj, { files, texts });
   // (a project of one node: its kind, design when its bench holds no device, #7892)
   if (!model || implicit) return deviceKind(model?.nodes[0]) === 'design' ? 'design' : 'fpga';
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
