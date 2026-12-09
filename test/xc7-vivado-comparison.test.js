@@ -213,8 +213,8 @@ const NETLIST_DRC = (board, name) => (name === 'gates-fpga' ? [] : name !== 'sto
 for (const { board } of COMPARED) test(`the recorded comparison with Vivado on the ${board}: every example, Vivado's builds clean, Silinx's netlist through Vivado's DRC, the open flow within its bounds`, () => {
   const ex = results.boards[board];
   // (lock, #5111: not recorded yet on the Artix-7's boards, until their next run of the comparison with Vivado; the
-  // Spartan-7's run with it, #6842)
-  assert.deepEqual(Object.keys(ex), EXAMPLES.filter(n => n !== 'lock-fpga' || SPARTAN7_BOARDS.includes(board)));
+  // Spartan-7's run with it, #6842; selftest, #7983, on none until the next run)
+  assert.deepEqual(Object.keys(ex), EXAMPLES.filter(n => n !== 'selftest-fpga' && (n !== 'lock-fpga' || SPARTAN7_BOARDS.includes(board))));
   assert.equal(results.parts[board], PARTS[board]);
   for (const [name, { silinx: s, vivado: v, netlist: n, cfgmem: c }] of Object.entries(ex)) {
     const clocked = name !== 'gates-fpga';

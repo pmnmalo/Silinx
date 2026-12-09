@@ -29,7 +29,7 @@ process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 // nextpnr's warnings of each example (seed 1): "Failed to route net … using dedicated routing."
-const DEDICATED_9K = { 'gates-fpga': 1, 'breadboard-fpga': 0, 'traffic-fpga': 1, 'blinky-fpga': 8, 'pong-fpga': 17, 'stopwatch-fpga': 0, 'clock-fpga': 11, 'vga-fpga': 0, 'isqrt-fpga': 1, 'uart-fpga': 0, 'micro80-fpga': 1, 'lock-fpga': 1 };
+const DEDICATED_9K = { 'gates-fpga': 1, 'breadboard-fpga': 0, 'traffic-fpga': 1, 'blinky-fpga': 8, 'pong-fpga': 17, 'stopwatch-fpga': 0, 'clock-fpga': 11, 'vga-fpga': 0, 'isqrt-fpga': 1, 'uart-fpga': 0, 'micro80-fpga': 1, 'lock-fpga': 1, 'selftest-fpga': 1 };
 const FALLBACK = /^WARNING:Place - Failed to route net '[^']+' from \S+ to \S+ using dedicated routing\.$/;
 
 test('the examples\' ports on the Tang Nano 9K and the Tang Primer 20K: every one with a pin', () => {

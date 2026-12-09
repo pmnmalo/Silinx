@@ -1,0 +1,38 @@
+{
+  "name": "selftest-fpga",
+  "version": 1,
+  "device": {
+    "family": "spartan3e",
+    "part": "xc3s250e",
+    "package": "cp132",
+    "speed": "-4"
+  },
+  "board": "basys2",
+  "top": "selftest",
+  "simTop": "tb_selftest",
+  "files": [
+    {
+      "path": "src/display.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/selftest.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "sim/tb_selftest.vhd",
+      "lang": "vhdl",
+      "role": "sim"
+    }
+  ],
+  "constraints": "constraints/selftest.ucf",
+  "stimuli": {},
+  "impl": {
+    "optMode": "Speed",
+    "optLevel": 1,
+    "startupClk": "JtagClk"
+  },
+  "preferredLanguage": "vhdl"
+}

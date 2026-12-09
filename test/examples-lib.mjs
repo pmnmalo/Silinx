@@ -11,15 +11,15 @@ import { S3E_TARGETS, example } from '../scripts/example-project.mjs';
 export { S3E_TARGETS, targetName, example, exampleUcf, exampleProject } from '../scripts/example-project.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const EXAMPLES = EXAMPLE_ORDER;   // gates-fpga, breadboard-fpga, traffic-fpga, blinky-fpga, pong-fpga, stopwatch-fpga, clock-fpga, vga-fpga, isqrt-fpga, uart-fpga, micro80-fpga, lock-fpga
+export const EXAMPLES = EXAMPLE_ORDER;   // gates-fpga, breadboard-fpga, traffic-fpga, blinky-fpga, pong-fpga, stopwatch-fpga, clock-fpga, vga-fpga, isqrt-fpga, uart-fpga, micro80-fpga, lock-fpga, selftest-fpga
 // the examples of the ISE records made before isqrt (#1966): the Spartan-6's night 1 (packages/silinx-fpga/research/s6/
 // measured), XPower's fit (scripts/data/xpower-examples.json); isqrt, uart (#2537), micro80 (#2544) and breadboard (#3901) are checked against
-// ISE in test/ise/examples.test.js (lock, #5111, too)
+// ISE in test/ise/examples.test.js (lock, #5111, and selftest, #7983, too)
 // the examples whose HDL is generated from a digital circuit (#3901): the circuit is their drawing, their modules
 // (an entity per IC, two models each) no schematic's; Convert to Schematic of a circuit is #3901's phase 4c
 export const CIRCUIT_EXAMPLES = ['breadboard-fpga'];
 export const HDL_EXAMPLES = EXAMPLES.filter(n => !CIRCUIT_EXAMPLES.includes(n));
-export const ISE_RECORDED = EXAMPLES.filter(n => n !== 'breadboard-fpga' && n !== 'isqrt-fpga' && n !== 'uart-fpga' && n !== 'micro80-fpga' && n !== 'lock-fpga');
+export const ISE_RECORDED = EXAMPLES.filter(n => n !== 'breadboard-fpga' && n !== 'isqrt-fpga' && n !== 'uart-fpga' && n !== 'micro80-fpga' && n !== 'lock-fpga' && n !== 'selftest-fpga');
 export const S6_TARGETS = [{ board: 'nexys3' }, { board: 'atlys' }, { board: 'mimas-v2' }, { board: 'edge-spartan6' }];   // (the Mimas V2's XC6SLX9-2, #7066; the EDGE Spartan 6's in TQG144, #7364)
 export const TARGETS = [...S3E_TARGETS, ...S6_TARGETS];
 // the warnings of a board with fewer pins than the examples' ports (#7337): the Mimas V2's display has three digits, its
@@ -30,8 +30,9 @@ export const BOARD_WARNINGS = {
     .map(n => [n, [NO_PIN('an<3>', 'io_p6<0>')]]).concat([['uart-fpga', [NO_PIN('rx', 'io_p6<0>'), NO_PIN('an<3>', 'io_p6<1>')]]])),
 };
 // the examples the Spartan-6 builds: all of them since micro80's (its ALU's carry chain, #2638; the post-synthesis model of
-// its distributed RAM, #2639; the bitstream of its two block RAMs, #2679)
-export const S6_EXAMPLES = EXAMPLES;
+// its distributed RAM, #2639; the bitstream of its two block RAMs, #2679), but selftest (#7983): its step counter's carry
+// out and sum of one stage both leave their slice, which the Spartan-6's packer cannot pack yet (#7985: back in once fixed)
+export const S6_EXAMPLES = EXAMPLES.filter(n => n !== 'selftest-fpga');
 export const targetsOf = name => (S6_EXAMPLES.includes(name) ? TARGETS : S3E_TARGETS);
 // the iCE40's board (#2517): the examples on the iCEBreaker, the display and the switches on its Pmods; vga on its
 // PmodVGA, a board of its own (icebreaker-vga). Its ports with no pin on the board, warned (btn<3>, led<5..7>…). The
@@ -55,12 +56,12 @@ export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }, { boar
 // The Tang Primer 20K (#6642, its GW2A-18C): every port on its Dock's Pmods; vga on the tangprimer20k-vga. The Tang Primer 25K
 // (#6642, its GW5A-25A): every port on its Dock's headers, vga on the tangprimer25k-vga; not micro80 (nextpnr's hold violations, #6847).
 // The Tang Nano 4K (#6961, its GW1NSR-4C): every port on its headers P6 and P7 and its keys, vga on the tangnano4k-vga; not isqrt
-// nor micro80 (8 switches: 4 on its headers), nor uart (no UART on the board). The Tang Nano 1K (#6984, its GW1NZ-1): the same
+// nor micro80 nor selftest (8 switches: 4 on its headers), nor uart (no UART on the board). The Tang Nano 1K (#6984, its GW1NZ-1): the same
 // ones but stopwatch (1262 LUTs of its 1152), on its headers P4 and P5 and its keys, the display's AN0..AN2 its RGB LED's lines; vga on the tangnano1k-vga
 export const GOWIN_TARGETS = [{ board: 'tangnano9k' }, { board: 'tangnano20k', examples: EXAMPLES.filter(n => n !== 'vga-fpga' && n !== 'micro80-fpga') }, { board: 'tangprimer20k' },
   { board: 'tangprimer25k', examples: EXAMPLES.filter(n => n !== 'micro80-fpga') },
-  { board: 'tangnano4k', examples: EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga'].includes(n)) },
-  { board: 'tangnano1k', examples: EXAMPLES.filter(n => !['stopwatch-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga'].includes(n)) }];
+  { board: 'tangnano4k', examples: EXAMPLES.filter(n => !['isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)) },
+  { board: 'tangnano1k', examples: EXAMPLES.filter(n => !['stopwatch-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)) }];
 // the GateMate's board (#2431): the examples on Cologne Chip's evaluation board (its CCGM1A1), the LEDs, switches and buttons on
 // its headers, the display on its Pmods; vga on the gatemate-evb-vga; to its .bit through nextpnr-himbaechel-gatemate and gmpack
 export const GATEMATE_TARGETS = [{ board: 'gatemate-evb' }];

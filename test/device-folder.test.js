@@ -75,7 +75,7 @@ test('#7013 every example: a single FPGA device\'s files moved into basys2/, its
     }
     assert.deepEqual(r.done, [`its device F1 named basys2 (was fpga)`, `its files moved into its folder, basys2/ (constraints, sim, src)`], name);
   }
-  assert.deepEqual(moved, ['blinky-fpga', 'breadboard-fpga', 'clock-fpga', 'gates-fpga', 'isqrt-fpga', 'lock-fpga', 'micro80-fpga', 'pong-fpga', 'stopwatch-fpga', 'traffic-fpga', 'uart-fpga', 'vga-fpga']);
+  assert.deepEqual(moved, ['blinky-fpga', 'breadboard-fpga', 'clock-fpga', 'gates-fpga', 'isqrt-fpga', 'lock-fpga', 'micro80-fpga', 'pong-fpga', 'selftest-fpga', 'stopwatch-fpga', 'traffic-fpga', 'uart-fpga', 'vga-fpga']);
   // (a circuit, a processor board's project in its folder already, a single device in fpga/ already, a multi-device one)
   for (const k of ['blinky-circuit', 'blinky-arduino', 'adc-pmod', 'uart-fpga-esp32', 'regs-zynq']) assert.ok(kept.includes(k), k);
 });

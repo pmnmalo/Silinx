@@ -22,7 +22,7 @@ test('#6636 the Cmod A7\'s target: its -35T alone (its -15T\'s XC7A15T AMD Vivad
 const QUALITY = {
   'cmod-a7-35': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 260.89], 'traffic-fpga': [70, 54, 131.77], 'blinky-fpga': [76, 90, 140.86],
     'pong-fpga': [219, 236, 124.44], 'stopwatch-fpga': [162, 190, 150.58], 'clock-fpga': [133, 146, 139.74], 'vga-fpga': [115, 56, 140.75],
-    'isqrt-fpga': [64, 84, 224.72], 'uart-fpga': [95, 130, 184.23], 'micro80-fpga': [152, 181, 112.63], 'lock-fpga': [101, 149, 143.7] },
+    'isqrt-fpga': [64, 84, 224.72], 'uart-fpga': [95, 130, 184.23], 'micro80-fpga': [152, 181, 112.63], 'lock-fpga': [101, 149, 143.7], 'selftest-fpga': [79, 57, 145.88] },
 };
 
 xc7ExampleTests(TARGETS, { parts: PARTS, quality: QUALITY });

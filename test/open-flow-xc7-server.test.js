@@ -95,10 +95,10 @@ test('openSteps: the 7-series\' list (nextpnr maps in its Place & Route); the Sp
 const QUALITY = {
   basys3: { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 241.02], 'traffic-fpga': [74, 60, 130.38], 'blinky-fpga': [79, 96, 175.99],
     'pong-fpga': [243, 266, 102.08], 'stopwatch-fpga': [157, 208, 153.59], 'clock-fpga': [145, 164, 147.91], 'vga-fpga': [116, 58, 137.55],
-    'isqrt-fpga': [67, 87, 185.7], 'uart-fpga': [104, 142, 153.07], 'micro80-fpga': [153, 187, 110.27], 'lock-fpga': [107, 179, 134.88] },
+    'isqrt-fpga': [67, 87, 185.7], 'uart-fpga': [104, 142, 153.07], 'micro80-fpga': [153, 187, 110.27], 'lock-fpga': [107, 179, 134.88], 'selftest-fpga': [86, 63, 170.88] },
   'nexys-a7': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 249.81], 'traffic-fpga': [74, 60, 130.77], 'blinky-fpga': [79, 96, 180.28],
     'pong-fpga': [243, 266, 117.14], 'stopwatch-fpga': [156, 208, 160.82], 'clock-fpga': [147, 164, 141.74], 'vga-fpga': [117, 58, 130.33],
-    'isqrt-fpga': [67, 87, 178.03], 'uart-fpga': [103, 142, 154.68], 'micro80-fpga': [153, 187, 109.37], 'lock-fpga': [107, 179, 145.31] },
+    'isqrt-fpga': [67, 87, 178.03], 'uart-fpga': [103, 142, 154.68], 'micro80-fpga': [153, 187, 109.37], 'lock-fpga': [107, 179, 145.31], 'selftest-fpga': [86, 63, 164.28] },
 };
 
 // (the Arty A7's variants in a file of their own, for its time: test/open-flow-arty-a7-server.test.js, #6635)

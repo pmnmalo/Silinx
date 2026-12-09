@@ -13,7 +13,7 @@ import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { readYosysJson } from '../packages/silinx-fpga/src/fpga/netlist.js';
 import { packS6, checkSlice, ctrlKey, lutInputs, PackError, AND2L } from '../packages/silinx-fpga/src/fpga/s6/pack.js';
 import { physS6 } from '../packages/silinx-fpga/src/fpga/s6/phys.js';
-import { example, EXAMPLES, ISE_RECORDED } from './examples-lib.mjs';
+import { example, S6_EXAMPLES, ISE_RECORDED } from './examples-lib.mjs';
 
 // a design synthesized for the Spartan-6 and read as the packer reads it
 async function netlistOf(sources, top) {
@@ -315,7 +315,7 @@ test('a cell the packer has no place for: a PackError naming it', () => {
   assert.throws(() => packS6(nl), e => e instanceof PackError && e.message === 'the Spartan-6 packer has no place for the cell u0 (ICAP_SPARTAN6)');
 });
 
-// every example for the XC6SLX16: its slices by kind and the packer's warnings (none: clock's 2-bit adder, whose sum
+// every example for the XC6SLX16 (S6_EXAMPLES: selftest not yet, #7985): its slices by kind and the packer's warnings (none: clock's 2-bit adder, whose sum
 // and carry out both leave the slice, has its sum through a storage element as a gate, as map packs it on night 1)
 // (#5634: Yosys 0.71's netlists, its cells in another order, one to six LUTs apart, the slices with them; clock's has two
 // such adders, uart's none)
@@ -359,9 +359,9 @@ test('the packer\'s SLICELs are those of ISE\'s map on the same netlists, every 
 });
 
 test('every example packs into legal slices for the XC6SLX16 (the slices by kind, the warnings)', { timeout: 300000 }, async () => {
-  assert.deepEqual(Object.keys(EXAMPLE_PACK), EXAMPLES);
-  assert.deepEqual(Object.keys(EXAMPLE_AREA), EXAMPLES);
-  for (const name of EXAMPLES) {
+  assert.deepEqual(Object.keys(EXAMPLE_PACK), S6_EXAMPLES);
+  assert.deepEqual(Object.keys(EXAMPLE_AREA), S6_EXAMPLES);
+  for (const name of S6_EXAMPLES) {
     const ex = example(name);
     const nl = await netlistOf(ex.design.map(f => ({ path: f.path, lang: f.lang, text: f.text })), ex.project.top);
     const p = packed(nl);

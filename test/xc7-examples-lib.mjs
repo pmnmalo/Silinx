@@ -31,7 +31,7 @@ export async function run(dir, project, steps = ['synth', 'translate', 'par', 't
   } catch (e) { return { lines, error: e }; }
 }
 // each example's pins (its ports with a pin in the XDC, a bit each), the same on every board
-export const PINS = { 'gates-fpga': 6, 'breadboard-fpga': 11, 'traffic-fpga': 24, 'blinky-fpga': 27, 'pong-fpga': 27, 'stopwatch-fpga': 26, 'clock-fpga': 27, 'vga-fpga': 16, 'isqrt-fpga': 23, 'uart-fpga': 24, 'micro80-fpga': 29, 'lock-fpga': 28 };
+export const PINS = { 'gates-fpga': 6, 'breadboard-fpga': 11, 'traffic-fpga': 24, 'blinky-fpga': 27, 'pong-fpga': 27, 'stopwatch-fpga': 26, 'clock-fpga': 27, 'vga-fpga': 16, 'isqrt-fpga': 23, 'uart-fpga': 24, 'micro80-fpga': 29, 'lock-fpga': 28, 'selftest-fpga': 33 };
 export const warnings = lines => lines.join('\n').split('\n').filter(l => /WARNING|ERROR/.test(l));
 
 /** The tests of every example on each target: parts (each target's part, by its name: part, slices, regs, iobs, bitPart,

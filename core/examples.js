@@ -2,9 +2,10 @@
 // steps (gates: combinational logic drawn as a schematic; breadboard: 74LS chips wired on a breadboard, #3901;
 // traffic: a state diagram and a truth table)
 // to the larger designs; uart, serial communication with a terminal (#2537); lock, every kind of source in one design
-// (#5111). The FPGA boards' named with the suffix -fpga, as the processor boards' with theirs (#6180). Isomorphic.
+// (#5111); selftest, the board's own switches, LEDs, display and buttons checked (#7983). The FPGA boards' named with
+// the suffix -fpga, as the processor boards' with theirs (#6180). Isomorphic.
 
-export const EXAMPLE_ORDER = ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga'];
+export const EXAMPLE_ORDER = ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga'];
 
 /** The System examples, in their order after the FPGA ones (core/project-kind.js SYSTEM_EXAMPLES, #5214). */
 export const SYSTEM_ORDER = ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'regs-zynq', 'uart-two-fpga'];
@@ -77,7 +78,7 @@ export function orderExamples(names) {
  *  their short names the processor boards' own uart examples' (#5894); the FPGA boards' examples, now <name>-fpga
  *  (#6180). */
 export const EXAMPLE_ALIASES = { 'uart-pic24': 'uart-fpga-pic24', 'uart-pico': 'uart-fpga-pico', 'uart-esp32': 'uart-fpga-esp32',
-  ...Object.fromEntries(EXAMPLE_ORDER.map(n => [n.replace(/-fpga$/, ''), n])) };
+  ...Object.fromEntries(EXAMPLE_ORDER.filter(n => n !== 'selftest-fpga').map(n => [n.replace(/-fpga$/, ''), n])) };   // (selftest so named from the start, #7983)
 /** An example's name as given (a link's, a short link's, the MCP's, New Project's): its new name if it is an old one
  *  that no example has now (#5894, #6180), else as it is. */
 export const exampleName = name => ([...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_ORDER].includes(name) ? name : EXAMPLE_ALIASES[name] ?? name);

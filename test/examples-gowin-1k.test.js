@@ -23,13 +23,14 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-gowin-1k-'));
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-test('the examples on the Tang Nano 1K: all but stopwatch, isqrt, uart and micro80, every port with a pin; a reference for each', () => {
-  assert.deepEqual(BUILT, EXAMPLES.filter(n => !['stopwatch-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga'].includes(n)));
+test('the examples on the Tang Nano 1K: all but stopwatch, isqrt, uart, micro80 and selftest, every port with a pin; a reference for each', () => {
+  assert.deepEqual(BUILT, EXAMPLES.filter(n => !['stopwatch-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'selftest-fpga'].includes(n)));
   assert.deepEqual(Object.keys(REF), BUILT);
   for (const name of BUILT) assert.deepEqual(exampleUcf(name, exampleBoard(name, T1K)).unmatched, [], name);
-  // (the ones left out: their switches 4..7, uart's rx and tx have no pin)
+  // (the ones left out: their switches 4..7 (isqrt's, selftest's), uart's rx and tx have no pin)
   assert.deepEqual(exampleUcf('isqrt-fpga', T1K).unmatched.length > 0, true);
   assert.deepEqual(exampleUcf('uart-fpga', T1K).unmatched.length > 0, true);
+  assert.deepEqual(exampleUcf('selftest-fpga', T1K).unmatched, ['sw[4..]']);
   // (stopwatch's pins all there: too big for the GW1NZ-1)
   assert.deepEqual(exampleUcf('stopwatch-fpga', exampleBoard('stopwatch-fpga', T1K)).unmatched, []);
   assert.equal(exampleBoard('vga-fpga', T1K).board, 'tangnano1k-vga');

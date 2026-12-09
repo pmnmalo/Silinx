@@ -21,7 +21,7 @@ const BOARD = {
 const boardOf = t => BOARD[t.board.replace(/-vga$/, '')];
 // the ports a board has no pin for: the STEP-MXO2's header has 4 of the 8 switches (isqrt's and micro80's sw<4..7> warned)
 const SW = ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]'];
-const NO_PIN = { 'step-mxo2': { 'isqrt-fpga': SW, 'micro80-fpga': SW } };
+const NO_PIN = { 'step-mxo2': { 'isqrt-fpga': SW, 'micro80-fpga': SW, 'selftest-fpga': SW } };
 
 test('the examples\' ports on the MachXO boards: every one with a pin but the STEP-MXO2\'s switches\' upper half; vga on the -vga board', () => {
   for (const t0 of MACHXO_TARGETS) {

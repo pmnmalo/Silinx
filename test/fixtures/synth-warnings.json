@@ -29,6 +29,7 @@
   "examples/lock-circuit": [],
   "examples/micro80-fpga": [],
   "examples/pong-fpga": [],
+  "examples/selftest-fpga": [],
   "examples/stopwatch-fpga": [],
   "examples/stopwatch-circuit": [],
   "examples/traffic-fpga": [],

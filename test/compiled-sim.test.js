@@ -867,8 +867,8 @@ test('#670 activity: the work of a step, as the profile estimates it, of every e
   // (the combinational cells' operations evaluated in a step, at most: gates is all guards, vga reads the pixel
   // clock's enable, which changes at every other step, nearly everywhere: unguarded; isqrt's machine, called again and again,
   // changes its state at every step: unguarded too; breadboard's counter, its enable the button's edge, read at every
-  // step: 2 of its 7)
-  const most = { 'gates-fpga': 0.1, 'breadboard-fpga': 0.3, 'traffic-fpga': 0.2, 'blinky-fpga': 0.2, 'pong-fpga': 0.15, 'stopwatch-fpga': 0.1, 'clock-fpga': 0.15, 'vga-fpga': 1, 'isqrt-fpga': 1, 'uart-fpga': 0.2, 'micro80-fpga': 1, 'lock-fpga': 1 };
+  // step: 2 of its 7; selftest's step counter and display refresh read at every step, #7983: about a third)
+  const most = { 'gates-fpga': 0.1, 'breadboard-fpga': 0.3, 'traffic-fpga': 0.2, 'blinky-fpga': 0.2, 'pong-fpga': 0.15, 'stopwatch-fpga': 0.1, 'clock-fpga': 0.15, 'vga-fpga': 1, 'isqrt-fpga': 1, 'uart-fpga': 0.2, 'micro80-fpga': 1, 'lock-fpga': 1, 'selftest-fpga': 0.4 };
   for (const name of EXAMPLES) {
     const ex = example(name);
     const { json, top, warnings } = await netlistOf(designOf(ex.design, ex.project.top), { run: yosysNode });
