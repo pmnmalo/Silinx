@@ -31,7 +31,8 @@ export function benchUses(m, module, { single = null } = {}) {
     if (p.module && eq(p.module, module)) out.push({ kind: 'top', place, part: p.id });
     if ((p.modules ?? []).some((x) => eq(x, module))) out.push({ kind: 'listed', place, part: p.id });
   }
-  if (single?.top && eq(single.top, module) && !out.some((u) => u.kind === 'top' && eq(u.place, single.id))) out.unshift({ kind: 'top', place: single.id, part: null });
+  // (a single device with no folder of its own, a bench holding no device's: none, #7958)
+  if (single?.id && single.top && eq(single.top, module) && !out.some((u) => u.kind === 'top' && eq(u.place, single.id))) out.unshift({ kind: 'top', place: single.id, part: null });
   return out;
 }
 
