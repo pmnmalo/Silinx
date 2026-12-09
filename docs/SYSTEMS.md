@@ -1521,7 +1521,9 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   firmware first (uno/blink.ino changed since its last build)`. A build that fails stops the run, its last line
   `ERROR: uno: its firmware uno/build/blink.hex did not build: the run does not start`; before it, whatever task ran it,
   the console shows the build's lines (its filter turned to them, #7946) and the Errors tab lists why: the compiler's
-  errors by file and line, or a build that could not start (`ERROR: System node uno: <why>`). A `.hex` with no record
+  errors by file and line, or a build that could not start (`ERROR: System node uno: <why>`). A build that fails keeps
+  the record of the last good build (#7947), so its `.hex` stays that build's: out of date while a source differs from
+  it, built again by the next run (and its failure said again), never run in its place. A `.hex` with no record
   (written by hand, or made outside Silinx) runs as it is, never overwritten. Every microcontroller Silinx builds is
   built so: an Arduino's, an MSP430's, an STM32's (on the local server by clang-arm in WebAssembly when the computer has
   no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is (by Silinx's XC16,

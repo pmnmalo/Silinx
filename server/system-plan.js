@@ -4,6 +4,7 @@
 // record, `built-from.json`, is written by its build (server/system-implement.js: build/nodes/<id>/; server/avr-compile.js:
 // build/nodes/<id>/firmware/) once it succeeded, its sources' hashes taken before it started.
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import crypto from 'node:crypto';
 import * as P from './projects.js';
 import { projectSystem } from '../core/project-system.js';
@@ -16,6 +17,7 @@ import { systemTexts } from './system-texts.js';
 
 // where a node's record is (core/system-plan.js buildRecordPath: an FPGA node's build/nodes/<id>/, a microcontroller's firmware/ in it)
 const recordPath = buildRecordPath;
+const RECORD = 'built-from.json';   // (its file's name, as buildRecordPath's)
 
 /** The files' hashes (the project `name`'s paths `files`): { path: the first 16 hex digits of its SHA-256 }. */
 async function fileHashes(name, files) {
@@ -35,6 +37,19 @@ export async function takeBuildRecord(name, node, sources) {
 /** The node's record written (`record`: takeBuildRecord's), in its build's folder. */
 export async function writeBuildRecord(name, node, record) {
   await fs.writeFile(P.safeJoin(P.projectDir(name), recordPath(node)), JSON.stringify(record, null, 2) + '\n');
+}
+
+/**
+ * A build folder `root` emptied before a build, but for the record of its last build (#7947): a build that fails leaves
+ * it, so the node's image stays the last good build's, out of date once a source changed since, and the next run builds
+ * it again (its image with no record would run as one written by hand, never rebuilt).
+ */
+export async function emptyBuildFolder(root) {
+  const keep = path.join(root, RECORD);
+  const record = await fs.readFile(keep).catch(() => null);
+  await fs.rm(root, { recursive: true, force: true });
+  await fs.mkdir(root, { recursive: true });
+  if (record) await fs.writeFile(keep, record);
 }
 
 async function readRecord(name, node) {

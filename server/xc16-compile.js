@@ -27,7 +27,7 @@ import { isPic30Elf } from '../core/pic24-c-debug.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { readConfig } from '../packages/silinx-pic24/src/config.js';
 import { FLASH_END } from '../packages/silinx-pic24/src/device.js';
-import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
+import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './system-plan.js';
 import { listedCode } from '../core/listed-code.js';
 import { pic24PlanSources } from '../core/system-plan.js';
 import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-node.js';
@@ -110,7 +110,7 @@ export async function detectXc16(cfg = null, { dirs = XC16_DIRS } = {}) {
 // the node's sources copied into its build folder's src/ (its .hex and the compiler's outputs, out/, made there)
 async function buildDir(name, node, prog) {
   const root = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
-  await fs.rm(root, { recursive: true, force: true });
+  await emptyBuildFolder(root);   // (its last build's record kept, #7947)
   for (const f of prog.sources) {
     const to = P.safeJoin(root, path.join('src', f.slice(node.id.length + 1)));
     await fs.mkdir(path.dirname(to), { recursive: true });

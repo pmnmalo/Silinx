@@ -9,15 +9,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { capture } from './jobs.js';
+import { emptyBuildFolder } from './system-plan.js';
 import { stm32Elf, stm32FileOf, stm32GccCommand, stm32Messages, stm32SilinxFiles, stm32Src } from '../core/stm32-compile.js';
 
 /**
  * The program `prog` (core/stm32-compile.js stm32Program's) of the sources `texts` (their project paths to their text)
- * built in the folder `root` (emptied first) by `gcc` (arm-none-eabi-gcc's path: armGccPath's): { elf (its bytes, or null), image
+ * built in the folder `root` (emptied first, its record of the last build kept) by `gcc` (arm-none-eabi-gcc's path: armGccPath's): { elf (its bytes, or null), image
  * (stm32Elf's: its segments, flash and SRAM used), errors, warnings }.
  */
 export async function compileStm32({ gcc, prog, texts, root, timeoutMs = 120000 }) {
-  await fs.rm(root, { recursive: true, force: true });
+  await emptyBuildFolder(root);   // (but for the record of its last build, #7947)
   const write = async (rel, text) => {
     const to = path.join(root, rel);
     await fs.mkdir(path.dirname(to), { recursive: true });
