@@ -242,7 +242,11 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   (`benchKindOf`) is none for a circuit of the bench's, `design` for the bench's own modules, its device's in its folder
   (the sources' check and its refusals, the Design pane's views, the MCP's hardware views and conversions). A project
   whose System document of before (`.sys.json`) is still there, or read without its bench, keeps the old reading till it
-  is gone. Where Add Source and `new_source` put a new file moves onto the bench next.
+  is gone. Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
+  bench's too (`benchLoneOf`): with no device on the bench, the bench's; with one FPGA alone and the project holding its
+  constraints file (a single device's), that FPGA's, laid out as a single device's (its folder's `src/`, or the root for
+  a project of before); else the chosen or selected device's folder (the first FPGA's by default). Until #7925's A2 lays
+  out every device alike, the lone FPGA's layout is told by its constraints file, not by the project's profile.
 * **What the project is** (#6906: no project modes; roadmap #5753, `core/project-mode.js`): what its bench holds, a
   circuit, a single device or a multi-device project, New Project's Start with and the MCP's `start` (`circuit`, `single`,
   `multi`: `project_info`'s and `list_projects'`, `list_examples'` `starts`; their `mode` and `modes`, `circuit`, `board`

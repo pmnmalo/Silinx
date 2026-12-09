@@ -15,7 +15,7 @@ import { mcuBoard, BENCH_PATH, isSystemFile } from '/core/system-doc.js';
 import { inLibrary, LIBRARY_NODE } from '/core/system-layout.js';
 import { boardShortName } from '/core/devices.js';
 import { projectSystem } from '/core/project-system.js';
-import { benchDevicesOf, benchCircuitsOf, benchKindOf } from '/core/bench-devices.js';
+import { benchDevicesOf, benchCircuitsOf, benchKindOf, benchLoneOf, benchNodesOf } from '/core/bench-devices.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { panes } from './state-panes.js';
@@ -116,10 +116,17 @@ export function newSourcePlace(dir, node = null) {
   if (node === 'bench') return devicePlace(BENCH_NODE, { id: 'bench', dir, preferred: S.project?.preferredLanguage });
   // (the Library's modules, any project's: lib/, a test bench lib/sim/, #7428)
   if (node === LIBRARY_NODE.id) return devicePlace({ nodes: [LIBRARY_NODE] }, { id: LIBRARY_NODE.id, dir, preferred: S.project?.preferredLanguage });
-  if (!systemProject()) return null;
+  // (by what its bench holds, #7925: its lone device's layout, a single device's, else its devices', each in its folder)
+  const lone = benchLoneOf(S.project, viewed());
+  if (lone === undefined ? !systemProject() : lone || !systemsOn()) return null;
+  const sel = panes.sel;
+  if (lone === null) {
+    const nodes = benchNodesOf(S.project, viewed()), id = node ?? sel?.node ?? nodeOfPath(sel?.file, nodes.map(n => n.id));
+    return devicePlace({ nodes }, { id, dir, preferred: S.project?.preferredLanguage });
+  }
   const { system: f, nodes } = shownNodes();
   const sys = f ? shownModel() : null;
-  const sel = panes.sel, id = node ?? sel?.node ?? nodeOfPath(sel?.file, nodes.map(n => n.id));
+  const id = node ?? sel?.node ?? nodeOfPath(sel?.file, nodes.map(n => n.id));
   return devicePlace(sys, { id, dir, preferred: S.project?.preferredLanguage });
 }
 
