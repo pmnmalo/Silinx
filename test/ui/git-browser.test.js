@@ -188,6 +188,7 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Fresh');
   await page.fill('.dlg-overlay .wiz-main select', 'gates-fpga', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board, chosen: the example's no longer set, #7930)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
