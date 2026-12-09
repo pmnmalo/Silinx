@@ -50,8 +50,15 @@ const want = (pins) => ({
   used: pins.map(([, l]) => l).sort(),
   board: pins.map(([n, l]) => `${n} ${l}`).sort(),
 });
+// (the views once they show it, #7975: a save's text reaches them after it is written, the board view last on a slow
+// machine; compared again for up to 10 s, then asserted)
 const same = async (page, pins, re) => {
-  const v = await views(page);
+  const w = JSON.stringify(want(pins)), t0 = Date.now();
+  let v = await views(page);
+  while (JSON.stringify({ table: v.table, used: v.used, board: v.board }) !== w && Date.now() - t0 < 10000) {
+    await new Promise((r) => setTimeout(r, 200));
+    v = await views(page);
+  }
   assert.deepEqual({ table: v.table, used: v.used, board: v.board }, want(pins));
   if (re) assert.match(v.text, re);
   return v;
