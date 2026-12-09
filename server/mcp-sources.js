@@ -8,7 +8,7 @@ import * as P from './projects.js';
 import { toolError, projectPath, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
 import { isSystemProject } from '../core/project-kind.js';
 import { renamedPath } from '../core/import-source.js';
-import { inLibrary } from '../core/system-layout.js';
+import { inBench, inLibrary } from '../core/system-layout.js';
 import { NODE_UNSET_REFUSAL } from '../core/system-top.js';
 import { addToProject, addsToProject, addedMessage, declares, drawnHdlOf, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
 
@@ -83,15 +83,21 @@ export const SOURCE_TOOLS = [
   },
   {
     name: 'remove_from_project', title: 'Remove from Project',
-    description: 'Remove sources from the project, as Remove does in the Design pane (one, or several): the files stay in the project folder (add_to_project brings them back), or, with files "delete", they go to the workspace\'s .trash; a drawing\'s HDL file goes with it. A top module no longer in the project becomes the one root of its view, else none. A Library module (lib/): with place, its use there alone is removed (the device no longer lists it, the chip is deleted, the device has no top), the module kept; without, it leaves the project with every use of it on the bench, the message naming each use first.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s path in the project (project_info).'), paths: { type: 'array', items: { type: 'string' }, description: 'Several files\' paths in the project (instead of path).' }, with_hdl: { type: 'boolean', description: 'A drawing: its HDL file removed too (default true).' }, delete: { type: 'boolean', description: 'The files deleted too, into the workspace\'s .trash (default false: kept in the project folder); files "delete" says the same.' }, files: { type: 'string', enum: ['keep', 'delete'], description: 'The files kept in the project folder (keep, the default) or deleted too (delete, into the workspace\'s .trash).' }, place: STR('A Library module\'s use to remove, its file the path: a device\'s id or a bench chip\'s label; the module stays in the project (#7625).') }, required: ['project'], additionalProperties: false },
+    description: 'Remove sources from the project, as Remove does in the Design pane (one, or several): the files stay in the project folder (add_to_project brings them back), or, with files "delete", they go to the workspace\'s .trash; a drawing\'s HDL file goes with it. A top module no longer in the project becomes the one root of its view, else none. A Library module (lib/): with place, its use there alone is removed (the device no longer lists it, the chip is deleted, the device has no top), the module kept; without, it leaves the project with every use of it on the bench, each use named first (a bench module\'s chips too). A missing module (module): its references removed, nothing deleted.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s path in the project (project_info).'), paths: { type: 'array', items: { type: 'string' }, description: 'Several files\' paths in the project (instead of path).' }, with_hdl: { type: 'boolean', description: 'A drawing: its HDL file removed too (default true).' }, delete: { type: 'boolean', description: 'The files deleted too, into the workspace\'s .trash (default false: kept in the project folder); files "delete" says the same.' }, files: { type: 'string', enum: ['keep', 'delete'], description: 'The files kept in the project folder (keep, the default) or deleted too (delete, into the workspace\'s .trash).' }, place: STR('A Library module\'s use to remove, its file the path: a device\'s id or a bench chip\'s label; the module stays in the project (#7625).'), module: STR('A missing module (its source gone, shown missing in the Design pane) instead of a path: its references removed, its chips on the bench, its devices\' tops and listings (with place, at that place only); no file to delete (#7940).') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
-    async run({ project: name, path: rel, paths: rels, with_hdl: withHdl = true, delete: del0, files: how, place }) {
+    async run({ project: name, path: rel, paths: rels, with_hdl: withHdl = true, delete: del0, files: how, place, module }) {
       await readProject(name);
       if (rel !== undefined && rels !== undefined) throw toolError('path or paths, not both');
       if (del0 !== undefined && how !== undefined) throw toolError('delete or files, not both');
       const del = how !== undefined ? how === 'delete' : !!del0;
       const LR = await import('./mcp-module-remove.js');
+      // (a missing module's references, #7940: no file of it to delete)
+      if (module !== undefined) {
+        if (rel !== undefined || rels !== undefined) throw toolError('module or path, not both');
+        if (del) throw toolError('module: a missing module has no file to delete');
+        return LR.removeMissingModule(name, module, place);
+      }
       // (a Library module's use at one place, #7625: the module stays, its files with it)
       if (place != null) {
         if (rels !== undefined) throw toolError('place: one Library module\'s file (path), not paths');
@@ -122,9 +128,9 @@ export const SOURCE_TOOLS = [
       const owned = new Set(entries.map(e => e.hdl).filter(Boolean));
       const list = entries.filter(e => !owned.has(e.file));
       const all = list.flatMap(e => [e.file, e.hdl]).filter(Boolean);
-      // (a Library module leaving the project, #7625: its uses on the bench removed with it, each named first)
+      // (a Library module leaving the project, #7625, a bench module, #7942: its uses on the bench removed with it, each named first)
       const uses = [];
-      for (const e of list.filter(x => inLibrary(x.file))) uses.push(await LR.removeLibraryUses(name, e.file));
+      for (const e of list.filter(x => inLibrary(x.file) || inBench(x.file))) uses.push(await LR.removeLibraryUses(name, e.file));   // (a bench module's chips too, #7942)
       await P.updateProject(name, pj => removeFromProject(pj, all));
       const trashed = [];
       if (del) {

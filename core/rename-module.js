@@ -9,7 +9,7 @@
 // (browser + Node).
 import { compile } from './compile.js';
 import { projectModulesOf } from './circuit-modules.js';
-import { renameModuleInSource, renameModuleInSchematic } from './rename.js';
+import { renameModuleInSource, renameModuleInSchematic, renameModuleInCircuit } from './rename.js';
 import { reservedError } from './reserved.js';
 import { syncDrawing } from './drawing-sync.js';
 import { isName } from './ident.js';
@@ -78,8 +78,10 @@ export async function renameModule(P, name, oldName, newName, { to = null, befor
       const linked = d.generatedFile === from;
       let ch = false;
       if (/\.sch\.json$/i.test(f)) ch = renameModuleInSchematic(d, oldName, newName, { linked });
+      // (a circuit's chips of it, the bench's devices' tops and listings, #7941)
+      else if (/\.circ\.json$/i.test(f) && !linked) ch = renameModuleInCircuit(d, oldName, newName);
       else if (linked && eq(d.name, oldName)) { d.name = newName; ch = true; }
-      if (ch) changed.set(f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(f) ? 2 : 1));
+      if (ch) changed.set(f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs|circ)\.json$/i.test(f) ? 2 : 1));
       // a synchronized view named after the module follows it
       if (linked && eq(baseOf(f), oldName)) moved.set(f, dirOf(f) + newName + extOf(f));
     }

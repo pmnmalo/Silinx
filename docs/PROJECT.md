@@ -169,7 +169,14 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
     as typed, its module renamed inside, its HDL and symbol following, a test bench's copy still instantiating its unit
     under test; the original's role, never the top, one Undo; the MCP's `rename_file` `copy`), then one **Remove**
     (#5897, #7625: Remove from Project, its files kept, or Remove and Delete Files, into `.trash`; on a Library module's
-    use, that place's alone; the MCP's `remove_from_project` `place`, `files`, `paths`); several rows selected (Ctrl/Cmd
+    use, that place's alone; the MCP's `remove_from_project` `place`, `files`, `paths`; a bench module's (`src/`) chips go
+    with it as a Library module's uses do, named first, #7942). A module the project refers to whose source is gone (a
+    chip of the bench, a device's top, a device's listing of a Library module: its row `name (missing)`) keeps one
+    **Remove** and Add Source… (#7940): its Remove, the menu's or the Delete key's, asked nothing, takes the reference
+    away at its row's place (the chip deleted, the listing dropped, the top unset), deletes no file, the console saying
+    `<module> removed from the project: its source is missing, no file to delete.` (the MCP's `remove_from_project`
+    `module`, `place`); an instance of it in another module's HDL has none (that module's code). A module renamed renames
+    its chips and its devices' tops and listings on the bench with it (#7941). Several rows selected (Ctrl/Cmd
     and Shift-click, Esc clearing them, #5720), its commands act on each. A drawing's signal renamed in its
     Properties is renamed everywhere: its conditions, the module's instances in the schematics and HDL sources, its
     symbol and its devices' constraints, one Undo (#7644, `core/rename-signal-project.js`; the MCP's `rename_signal`).

@@ -96,6 +96,20 @@ export function renameModuleInSchematic(doc, oldName, newName, { linked = false 
   return changed;
 }
 
+/** Rename the module in a circuit's model (.circ.json, the bench's, #7941): its virtual chips (type module:<name>), its
+ *  devices' top modules and their Modules listings. True: changed. */
+export function renameModuleInCircuit(doc, oldName, newName) {
+  let changed = false;
+  const eq = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+  for (const p of doc.parts || []) {
+    const chip = /^module:(.+)$/.exec(String(p.type ?? ''))?.[1];
+    if (chip && eq(chip, oldName)) { p.type = `module:${newName}`; changed = true; }
+    if (p.module && eq(p.module, oldName)) { p.module = newName; changed = true; }
+    if ((p.modules ?? []).some(x => eq(x, oldName))) { p.modules = p.modules.map(x => (eq(x, oldName) ? newName : x)); changed = true; }
+  }
+  return changed;
+}
+
 // ------------------------------------------------------------------ rename a symbol (F2)
 // Every occurrence of the object named at a position (a signal, port, variable, constant, type,
 // label, generic / parameter, instance, function…) is renamed in the file, through the scopes of

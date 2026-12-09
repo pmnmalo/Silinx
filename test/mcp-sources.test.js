@@ -259,8 +259,10 @@ test('rename_module: its references, the drawing it is made from, the top; the f
   // a schematic's module
   await ok('new_project_from_example', { name: 'mg', example: 'gates-fpga' });
   assert.equal((await ok('rename_module', { project: 'mg', module: 'gates', to: 'gate_set' })).text,
-    'Rename: module \'gates\' renamed to \'gate_set\' (3 file(s) updated); basys2/src/gates.sch.json → basys2/src/gate_set.sch.json; basys2/src/gates.vhd → basys2/src/gate_set.vhd.\nbasys2/src/gate_set.vhd updated from basys2/src/gate_set.sch.json');
+    'Rename: module \'gates\' renamed to \'gate_set\' (4 file(s) updated); basys2/src/gates.sch.json → basys2/src/gate_set.sch.json; basys2/src/gates.vhd → basys2/src/gate_set.vhd.\nbasys2/src/gate_set.vhd updated from basys2/src/gate_set.sch.json');
   assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('mg'), 'basys2/src/gate_set.sch.json'), 'utf8')).name, 'gate_set');
+  // (the bench's device its top renamed with it, #7941)
+  assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('mg'), 'bench.circ.json'), 'utf8')).parts.find((x) => x.module).module, 'gate_set');
   assert.equal((await ok('check_syntax', { project: 'mg', simulation: true })).text, 'Process "Check Syntax" of <tb_gates> completed successfully (22 signals, 22 processes).');
   // the dialog's refusals
   for (const [args, message] of [

@@ -121,6 +121,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+) is no longer (\S+)'s top module: (\S+) has none\.$/, '$1 deixa de ser o módulo de topo de $2: $3 fica sem nenhum.'],
   [/^(\S+) \((\S+)\) deleted from the bench\.$/, '$1 ($2) apagado da bancada.'],
   [/^Removed (\d+) uses$/, 'Removidos $1 usos'],
+  // (a missing module's references removed, #7940: core/module-remove.js)
+  [/^(\S+) removed from the project: its source is missing, no file to delete\.$/, '$1 removido do projeto: a sua fonte está em falta, nenhum ficheiro a apagar.'],
+  [/^(\S+) is not used on the bench: nothing to remove \(an instance of it in another module is that module's code\)$/, '$1 não é usado na bancada: nada a remover (uma instância dele noutro módulo é código desse módulo)'],
   [/^Removed (\S+) from (\S+)$/, 'Removido $1 de $2'],
   [/^Removed (.+) from the project \(the file is kept in the project folder\)\.$/, 'Removido $1 do projeto (o ficheiro fica na pasta do projeto).'],
   // (the files deleted too, #5720: core/project-entries.js removedMessage)

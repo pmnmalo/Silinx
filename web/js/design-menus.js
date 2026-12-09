@@ -27,7 +27,7 @@ import { systemsOn } from '/core/build-channel.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { following } from './collab-state.js';
 import { filesPageItems, openModuleSource, removeFile, removeModule, saveProjectJson, serialOp, setTop, topMenuItem, viewOfModule } from './design.js';
-import { removeItems } from './design-remove.js';   // (its one Remove, #7625)
+import { removeItems, removeSources } from './design-remove.js';   // (its one Remove, #7625)
 import { inLibrary } from '/core/system-layout.js';
 import { BENCH, LIBRARY, movePlaces, placeOfFile, placeText } from '/core/module-places.js';
 import { deviceDir } from '/core/import-source.js';
@@ -78,6 +78,15 @@ export function moduleContextMenu(e, mod, file) {
     versionsItem(designState.hdlToSch?.[file] || file),
     { label: 'Source Properties…', action: () => wiz.sourceProperties(file) },
   ].filter(Boolean), e.clientX, e.clientY);
+}
+/** A missing module's row's menu (#7940: the project refers to `mod`, its source gone): its Remove, its references taken
+ *  away at its row's place (a chip of the bench, a device's top or listing), none on an instance in another module (that
+ *  module's code); Add Source…. */
+export function missingContextMenu(e, mod) {
+  popupMenu([
+    ...removeItems((how, use) => removeSources([{ missing: mod, use }]), e),
+    { label: 'Add Source…', action: () => wiz.newSourceWizard() },
+  ], e.clientX, e.clientY);
 }
 /** A microcontroller's drawing's row's menu (#7803): its drawing's, with its module's moves, Move to ▸ and Move to Library,
  *  as an FPGA's module's (`mod` its module's name, as the moves know it: its file's). */

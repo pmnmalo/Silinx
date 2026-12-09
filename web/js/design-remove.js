@@ -16,7 +16,7 @@ import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { saveProjectJson, serialOp } from './design.js';
 import { deleteEntries, removeFromProject, removedMessage } from '/core/project-entries.js';
-import { inLibrary } from '/core/system-layout.js';
+import { inBench, inLibrary } from '/core/system-layout.js';
 import { systemProject } from './design-system.js';
 import { deviceDir } from '/core/import-source.js';
 import { designState } from './state-design.js';
@@ -61,26 +61,27 @@ async function benchModel() {
   try { return normalizeCircuit(JSON.parse(await api.readFile(S.project.name, BENCH_PATH))); } catch { return null; }
 }
 
-// the warnings of the Library modules `libs` ({ file }) leaving the project: each one's uses named (#7625)
+// the warnings of the Library modules `libs` ({ file }) leaving the project: each one's uses named (#7625; a bench module's
+// chips, #7942)
 async function usesWarnings(libs) {
   if (!libs.length) return [];
   const [M, D] = await Promise.all([import('/core/module-remove.js'), import('./design-modules.js')]);
   const m = await benchModel(), single = singleDevice();
-  return libs.map(r => { const mod = M.libraryModuleOf(r.file); return M.usesWarning(mod, M.moduleRemovalUses(mod, D.usesOfModule(mod), m, { single })); }).filter(Boolean);
+  return libs.map(r => { const mod = M.libraryModuleOf(r.file); return M.usesWarning(mod, M.leavingUses(r.file, D.usesOfModule(mod), m, { single })); }).filter(Boolean);
 }
 
-// the bench's uses removed (#7625): `jobs` [module, place (null: everywhere)]; written once, the single device's top unset
-// with it: the console's lines, or null (refused: said)
+// the bench's uses removed (#7625): `jobs` [module, place (null: everywhere), missing: a missing module's references,
+// #7940]; written once, the single device's top unset with it: the console's lines, or null (refused: said)
 async function benchUsesRemoved(jobs) {
   const [M, { BENCH_PATH }] = await Promise.all([import('/core/module-remove.js'), import('/core/system-doc.js')]);
   let m = await benchModel(), changed = false, top = false;
   const lines = [], single = singleDevice();
-  for (const [mod, place] of jobs) {
-    const r = M.removeUses(m, mod, place, { single });
+  for (const [mod, place, missing] of jobs) {
+    const r = (missing ? M.removeMissing : M.removeUses)(m, mod, place, { single });
     if (r.error) { commandError('Remove', r.error); return null; }
     if (r.model) { m = r.model; changed = true; }
     top ||= r.projectTop;
-    lines.push(...r.removed.map(u => M.useRemovedLine(mod, u)));
+    lines.push(...r.removed.map(u => M.useRemovedLine(mod, u)), ...(missing ? [M.missingRemovedLine(mod)] : []));
   }
   if (changed) {
     const text = JSON.stringify(m, null, 2);
@@ -93,23 +94,25 @@ async function benchUsesRemoved(jobs) {
 }
 
 /** Remove of `sources` ({ file, hdl, use }: removal's; `use` a Library module's place, its row's: 'node:<id>', 'chip:<label>',
- *  removed from there alone): `how` 'keep' (its files in the project folder) or 'delete' (its files deleted too); none:
- *  asked which. */
+ *  removed from there alone; { missing, use }: a missing module's references, at its row's place, else everywhere, asked
+ *  nothing, #7940): `how` 'keep' (its files in the project folder) or 'delete' (its files deleted too); none: asked which. */
 export async function removeSources(sources, how = null) {
-  const at = sources.filter(r => r.use), list = [];
+  const lost = sources.filter(r => r.missing), at = sources.filter(r => r.use && !r.missing), list = [];
   // (each file once; a drawing's HDL file chosen too goes with its drawing)
-  for (const r of sources.filter(x => !x.use)) if (!list.some(x => x.file === r.file)) list.push({ file: r.file, hdl: r.hdl });
+  for (const r of sources.filter(x => !x.use && !x.missing)) if (!list.some(x => x.file === r.file)) list.push({ file: r.file, hdl: r.hdl });
   const owned = new Set(list.map(r => r.hdl).filter(Boolean));
   const items = list.filter(r => !owned.has(r.file));
-  if (!items.length && !at.length) return;
-  const libs = items.filter(r => inLibrary(r.file));
+  if (!items.length && !at.length && !lost.length) return;
+  // (a Library module's uses on the bench go with it, #7625, a bench module's chips too, #7942)
+  const libs = items.filter(r => inLibrary(r.file) || inBench(r.file));
   if (items.length) {
     how = how === 'keep' || how === 'delete' ? how : await ask(items, await usesWarnings(libs));
     if (!how) return;
   }
   if (!await saveAll()) return;
   const { libraryModuleOf } = await import('/core/module-remove.js');
-  const jobs = [...at.map(r => [libraryModuleOf(r.file), r.use.replace(/^\w+:/, '')]), ...libs.map(r => [libraryModuleOf(r.file), null])];
+  const place = use => use?.replace(/^\w+:/, '') || null;
+  const jobs = [...at.map(r => [libraryModuleOf(r.file), place(r.use)]), ...libs.map(r => [libraryModuleOf(r.file), null]), ...lost.map(r => [r.missing, place(r.use), true])];
   const del = how === 'delete', trash = !api.standalone || api.keepsTrash;
   const paths = items.flatMap(r => [r.file, r.hdl]).filter(Boolean);
   for (const d of [...docsState.docs]) {
@@ -139,7 +142,8 @@ export async function removeSources(sources, how = null) {
     for (const r of items) appLog(removedMessage({ file: r.file, hdl: r.hdl, deleted: del && !failed.has(r.file), trash }), 'info');
     const one = items.length === 1 && items[0];
     const undo = { label: 'Undo', run: () => projectUndo() };
-    if (!items.length) return toast(at.length === 1 ? `Removed ${libraryModuleOf(at[0].file)} from ${at[0].use.replace(/^\w+:/, '')}` : `Removed ${at.length} uses`, 'info', 10000, undo);
+    if (!items.length && lost.length === 1 && !at.length) return toast(`Removed ${lost[0].missing} from the project`, 'info', 10000, undo);
+    if (!items.length) return toast(at.length + lost.length === 1 ? `Removed ${libraryModuleOf(at[0].file)} from ${at[0].use.replace(/^\w+:/, '')}` : `Removed ${at.length + lost.length} uses`, 'info', 10000, undo);
     toast(!one ? `Removed ${items.length} sources from the project` : one.hdl ? `Removed ${one.file.split('/').pop()} and ${one.hdl.split('/').pop()} from the project`
       : `Removed ${one.file.split('/').pop()} from the project`, 'info', 10000, undo);
   });

@@ -88,3 +88,26 @@ export function useRemovedLine(module, u) {
   if (u.kind === 'listed') return `${u.place} no longer lists ${module}.`;
   return `${u.place} (${module}) deleted from the bench.`;
 }
+
+/**
+ * A missing module's references removed (#7940: a module the project refers to, its source gone): its uses at `place` (a
+ * part's label; null: everywhere) on the bench `m`, as removeUses's (its chips deleted, its listings dropped, its tops
+ * unset), nothing to delete on disk. { error } when it has none there (an instance of it in another module is that
+ * module's code).
+ */
+export function removeMissing(m, module, place = null, opts = {}) {
+  const r = removeUses(m, module, place, opts);
+  if (!r.error && !r.removed.length) return { error: `${module} is not used on the bench: nothing to remove (an instance of it in another module is that module's code)` };
+  return r;
+}
+
+/** The line a missing module's removal ends with (the console's, the MCP's). */
+export const missingRemovedLine = (module) => `${module} removed from the project: its source is missing, no file to delete.`;
+
+/** The uses a module leaving the project with its file `file` names in its warning (moduleRemovalUses's): a Library
+ *  module's all of them; a bench module's (src/, #7942) none unless it has some on the bench (its chips go with it). */
+export function leavingUses(file, uses = [], m = null, opts = {}) {
+  const module = libraryModuleOf(file);
+  if (!/^lib\//i.test(String(file)) && !benchUses(m, module, opts).length) return [];
+  return moduleRemovalUses(module, uses, m, opts);
+}

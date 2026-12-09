@@ -1,10 +1,12 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // One Remove for a module (#7625, core/module-remove.js): a Library module's uses on the bench (a device's top, its listing,
-// a chip), named in the warning with its instances in other modules; removed at one place, or everywhere.
+// a chip), named in the warning with its instances in other modules; removed at one place, or everywhere. A missing module's
+// references (#7940), a bench module's warning (#7942), a module renamed in a circuit (#7941).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { benchUses, moduleRemovalUses, useWords, usesWarning, removeUses, useRemovedLine } from '../core/module-remove.js';
+import { benchUses, leavingUses, missingRemovedLine, moduleRemovalUses, removeMissing, useWords, usesWarning, removeUses, useRemovedLine } from '../core/module-remove.js';
+import { renameModuleInCircuit } from '../core/rename.js';
 import { listModule, placeModule } from '../core/module-drop.js';
 import { modulePart } from '../core/circuit-modules.js';
 import { setModuleParts } from '../core/circuit-parts.js';
@@ -74,4 +76,33 @@ test('#7625 removeUses everywhere: every listing, chip and top; the bench as it 
   assert.equal(r.model.parts.find((p) => p.label === 'fpga').module, 'uart');
   assert.equal(JSON.stringify(m), before);
   assert.deepEqual(removeUses(m, 'nothere'), { model: null, removed: [], projectTop: false });
+});
+
+test('#7940 removeMissing: a missing module\'s references at a place or everywhere, as removeUses\'s; none refused; its line', () => {
+  const m = bench();
+  const c = removeMissing(m, 'bool', 'U1');
+  assert.deepEqual(kinds(c.removed), ['chip:U1']);
+  const all = removeMissing(m, 'BOOL');
+  assert.deepEqual(kinds(all.removed), ['listed:uno', 'listed:fpga', 'chip:U1']);
+  assert.deepEqual(removeMissing(m, 'nothere'), { error: 'nothere is not used on the bench: nothing to remove (an instance of it in another module is that module\'s code)' });
+  assert.deepEqual(removeMissing(m, 'bool', 'nowhere'), { error: 'bool is not used at nowhere: neither its top, nor listed there, nor a chip of it' });
+  assert.deepEqual(removeMissing(null, 'bool').error, 'bool is not used on the bench: nothing to remove (an instance of it in another module is that module\'s code)');
+  assert.equal(missingRemovedLine('aaa'), 'aaa removed from the project: its source is missing, no file to delete.');
+});
+
+test('#7942 leavingUses: a Library module\'s every use; a bench module\'s only when it has chips (then all); a device\'s none', () => {
+  const m = bench(), inst = [{ in: 'traffic', instance: 'u7' }];
+  assert.deepEqual(kinds(leavingUses('lib/bool.vhd', inst, m)), ['instance:u7', 'listed:uno', 'listed:fpga', 'chip:U1']);
+  assert.deepEqual(kinds(leavingUses('src/bool.sch.json', inst, m)), ['instance:u7', 'listed:uno', 'listed:fpga', 'chip:U1']);
+  assert.deepEqual(leavingUses('src/other.vhd', [{ in: 'traffic', instance: 'u8' }], m), []);
+});
+
+test('#7941 renameModuleInCircuit: its chips, its devices\' tops and listings renamed; another module\'s kept; none: unchanged', () => {
+  const m = JSON.parse(JSON.stringify(bench()));
+  assert.equal(renameModuleInCircuit(m, 'BOOL', 'bool2'), true);
+  assert.deepEqual(kinds(benchUses(m, 'bool2')), ['listed:uno', 'listed:fpga', 'chip:U1']);
+  assert.deepEqual(benchUses(m, 'bool'), []);
+  assert.equal(renameModuleInCircuit(m, 'uart', 'uart2'), true);
+  assert.deepEqual(kinds(benchUses(m, 'uart2')), ['top:fpga']);
+  assert.equal(renameModuleInCircuit(m, 'nothere', 'x'), false);
 });
