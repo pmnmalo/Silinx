@@ -25,7 +25,9 @@ uiTest('#7925 a bench holding no device: the Design pane the bench\'s row alone,
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]'), [], { what: 'the project\'s row' });
   // (its profile a System's: the bench says it has no device, its sources the bench's)
   assert.equal(await page.eval(() => window.Silinx.project.profile), 'system');
-  assert.deepEqual(await read(page), { rows: ['Empty'], devices: false, place: null, kind: 'design' });
+  // (#7956: its bench, holding no device yet, its System's all the same, its Cable tool and a board placed its node: by its
+  // description until A2a)
+  assert.deepEqual(await read(page), { rows: ['Empty'], devices: true, place: null, kind: 'design' });
   // (two devices placed on its bench: each its folder, the first FPGA's Add Source's)
   await writeWs(env, 'Empty', 'bench.circ.json', bench([{ id: 'F1', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', label: 'uno', x: 60, y: 0 }]));
   await page.openProject('Empty');
