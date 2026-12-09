@@ -24,6 +24,7 @@ import { NO_WEBUSB } from '../../core/webusb-support.js';
 const devEnv = () => { const e = { ...process.env }; delete e.GITHUB_REF; return e; };
 import { VERSION, versionLabel } from '../../core/version.js';
 import zlib from 'node:zlib';
+import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { createZip, readZip } from '../../core/zip.js';
 import { TRACKER_SOURCES, WORKERS_SOURCES } from '../../server/csp.js';
@@ -224,6 +225,18 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
     w.onerror = (e) => resolve(`failed: ${e.message}`);
     w.postMessage({ id: 1, job: { path: 'a.v', sources: [{ path: 'a.v', lang: 'verilog', role: 'design', text: 'module a(output y); assign y = z; endmodule\n' }] } });
   })), ["'z' is not declared"], 'the embedded worker, from file://');
+  // every embedded worker a classic script (#7963: the compilers' drivers' import.meta, a syntax error there, stopped
+  // XC16's, avr-gcc's and msp430-gcc's workers: a PIC24's, an Arduino's, an MSP430's C never built): each parses as one,
+  // and the compilers' workers start from their Blobs, no error
+  const srcs = await page.eval(() => Object.fromEntries(Object.keys(window).filter((k) => /^SILINX_\w+_WORKER_SRC$/.test(k)).map((k) => [k, window[k]])));
+  assert.deepEqual(Object.keys(srcs).sort(), ['SILINX_AVRGCC_WORKER_SRC', 'SILINX_EMU_WORKER_SRC', 'SILINX_FLOW_WORKER_SRC', 'SILINX_HDL_WORKER_SRC', 'SILINX_MSP430GCC_WORKER_SRC', 'SILINX_SYSTEM_WORKER_SRC', 'SILINX_XC16_WORKER_SRC']);
+  for (const [k, src] of Object.entries(srcs)) assert.doesNotThrow(() => new vm.Script(src), k);
+  assert.deepEqual(await page.eval((keys) => Promise.all(keys.map((k) => new Promise((resolve) => {
+    const w = new Worker(URL.createObjectURL(new Blob([window[k]], { type: 'text/javascript' })));
+    w.onerror = (e) => { w.terminate(); resolve(`${k}: ${e.message}`); };
+    setTimeout(() => { w.terminate(); resolve(`${k}: started`); }, 1500);
+  }))), ['SILINX_XC16_WORKER_SRC', 'SILINX_AVRGCC_WORKER_SRC', 'SILINX_MSP430GCC_WORKER_SRC']),
+  ['SILINX_XC16_WORKER_SRC: started', 'SILINX_AVRGCC_WORKER_SRC: started', 'SILINX_MSP430GCC_WORKER_SRC: started'], 'the compilers\' embedded workers, from file://');
   // a System's run in its embedded Web Worker (#4701): an AVR (avr8js, bundled) sending "Hi" to a terminal (its first
   // state's text, what is new since none, #6247)
   assert.equal(await page.eval((system, inputs) => new Promise((resolve) => {
