@@ -1,4 +1,4 @@
-// UI (#5111): the lock example, every kind of source in one project: New Project lists it last of the examples, in
+// UI (#5111): the lock example, every kind of source in one project: New Project lists it last but one of the examples (selftest-fpga last, #7983), in
 // Portuguese too; made from it, the Design pane shows each module once, its drawing first (the schematic, the state
 // diagram, the truth table, the Petri net, the ASM chart, the circuit; the C and the C++), its HDL's badge last; its
 // test bench run (Simulate Behavioral Model, run all): Simulation finished OK. Both interfaces. No warnings.
@@ -21,13 +21,13 @@ uiTest('#5111 New Project from the lock example: every kind of source in the Des
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA)
   await page.waitFor((s) => document.querySelector(s)?.options.length > 1, [SEL], { what: 'Start from' });
-  // (the last one shown: the System examples, after it, hidden for an FPGA project, #4702)
-  const last = () => page.eval((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).pop().textContent, SEL);
+  // (the last one shown but one, selftest-fpga after it, #7983: the System examples, after them, hidden for an FPGA project, #4702)
+  const last = () => page.eval((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).at(-2).textContent, SEL);
   assert.equal(await last(), 'Example: lock-fpga');
   await setLanguage(page, 'pt');
-  await page.waitFor((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).pop().textContent === 'Exemplo: lock-fpga', [SEL], { what: 'Portuguese' });
+  await page.waitFor((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).at(-2).textContent === 'Exemplo: lock-fpga', [SEL], { what: 'Portuguese' });
   await setLanguage(page, 'en');
-  await page.waitFor((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).pop().textContent === 'Example: lock-fpga', [SEL], { what: 'English again' });
+  await page.waitFor((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).at(-2).textContent === 'Example: lock-fpga', [SEL], { what: 'English again' });
   await page.fill(SEL, 'lock-fpga', { index: 0 });
   // (its board and language chosen, the example's own: an example follows those the user set, #7930)
   await page.eval((sets) => { for (const [l, v] of sets) { const s = [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((x) => x.textContent === l).nextElementSibling; s.value = v; s.dispatchEvent(new Event('change')); } },

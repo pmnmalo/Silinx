@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EXAMPLES, exampleProject, silinxFlow } from './examples-lib.mjs';
+import { S6_EXAMPLES, exampleProject, silinxFlow } from './examples-lib.mjs';
 import { parseXdl } from '../packages/silinx-fpga/src/xdl.js';
 import { readYosysJson } from '../packages/silinx-fpga/src/fpga/netlist.js';
 import { compareS6 } from '../packages/silinx-fpga/test/fpga-sim-s6.js';
@@ -18,7 +18,8 @@ export function simTests(target, boardName) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `silinx-s6-sim-${target.board}-`));
   process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
   test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-  for (const name of EXAMPLES) {
+  // (the Spartan-6's examples: selftest not yet, #7985)
+  for (const name of S6_EXAMPLES) {
     test(`${name} on the ${boardName}: its routed design simulated as its netlist (every flip-flop and output)`, { timeout: 300000 }, async () => {
       const { dir, project } = exampleProject(name, target, tmp);
       const job = await silinxFlow(dir, project, ['synth', 'translate', 'map', 'par']);

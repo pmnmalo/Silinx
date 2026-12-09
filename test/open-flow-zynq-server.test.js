@@ -14,10 +14,10 @@ import { zynqTargets, zynqParts, SLOW_ONES, FMAX, SLOW } from './zynq-examples-l
 const QUALITY = {
   'zybo-z7-20': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 250.82], 'traffic-fpga': [74, 60, 145.73], 'blinky-fpga': [79, 96, 181.69],
     'pong-fpga': [245, 270, 132.12], 'stopwatch-fpga': [177, 213, 128.57], 'clock-fpga': [150, 168, 135.81], 'vga-fpga': [116, 59, 149.43],
-    'isqrt-fpga': [68, 87, 202.76], 'uart-fpga': [104, 143, 177.3], 'micro80-fpga': [153, 187, 108.65], 'lock-fpga': [110, 181, 144.53] },
+    'isqrt-fpga': [68, 87, 202.76], 'uart-fpga': [104, 143, 177.3], 'micro80-fpga': [153, 187, 108.65], 'lock-fpga': [110, 181, 144.53], 'selftest-fpga': [85, 63, 154.8] },
   'zybo-z7-10': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 241.25], 'traffic-fpga': [78, 60, 142.59], 'blinky-fpga': [79, 96, 174.03],
     'pong-fpga': [242, 270, 129.55], 'stopwatch-fpga': [176, 213, 151.31], 'clock-fpga': [150, 168, 136.69], 'vga-fpga': [116, 59, 157.55],
-    'isqrt-fpga': [68, 87, 186.88], 'uart-fpga': [104, 143, 175.01], 'micro80-fpga': [151, 187, 106.04], 'lock-fpga': [110, 181, 145.62] },
+    'isqrt-fpga': [68, 87, 186.88], 'uart-fpga': [104, 143, 175.01], 'micro80-fpga': [151, 187, 106.04], 'lock-fpga': [110, 181, 145.62], 'selftest-fpga': [85, 63, 166] },
 };
 // the warnings of the examples below the 125 MHz clock (#4877); no hold violation (the Z7-20's stopwatch's, its clock's tree
 // balanced in nextpnr-himbaechel-xc7 0.5.0, #4878). Since Yosys 0.71 (#5634) pong too (119-124 MHz), and traffic on the Z7-20

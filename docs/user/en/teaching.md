@@ -24,6 +24,10 @@ the same hardware:
 7. **A processor**: **micro80-fpga**, an 8080-compatible microprocessor running its program from a block RAM.
 8. **Everything at once**: **lock-fpga**, a combination lock made of every kind of source.
 
+Before a class, **selftest-fpga** checks the boards themselves: each switch on its LED and in hexadecimal on the display
+(BTN0), every LED and segment lit (BTN1), one LED and one segment at a time (BTN2), the four digits counting 0 to F (BTN3).
+A switch, an LED, a segment or a button that does not do its part shows which board to set aside.
+
 Each example opens as a new project (*New Project…*) or from a link on a slide; [the examples](examples.md) says what
 each holds and teaches. The same design in two forms compares them: the Circuit examples (gates-circuit,
 breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit) are chips on a breadboard and drawings, no HDL.

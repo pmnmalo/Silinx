@@ -20,13 +20,13 @@ const bits = (p, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `$
 const SW = bits('sw', 4, 7), LED = bits('led', 2, 7), BTN = bits('btn', 2, 3);
 // each board's ports with no pin, by example (the ranges exampleUcf reports, and the ports nextpnr warns of)
 const NO_PIN = {
-  ulx3s: { 'isqrt-fpga': [['sw[4..]'], SW], 'micro80-fpga': [['sw[4..]'], SW] },
+  ulx3s: { 'isqrt-fpga': [['sw[4..]'], SW], 'micro80-fpga': [['sw[4..]'], SW], 'selftest-fpga': [['sw[4..]'], SW] },
   orangecrab: {
     'breadboard-fpga': [['led[2..]'], LED], 'traffic-fpga': [['led[2..]'], LED], 'blinky-fpga': [['led[2..]'], LED],
     'pong-fpga': [['btn[2..]', 'led[2..]'], [...BTN, ...LED]], 'stopwatch-fpga': [['btn[2..]', 'led[2..]'], [...BTN, ...LED]],
     'clock-fpga': [['btn[2..]', 'led[2..]'], [...BTN, ...LED]], 'isqrt-fpga': [['sw[4..]'], SW],
     'uart-fpga': [['rx', 'tx', 'led[2..]'], ['rx', 'tx', ...LED]], 'micro80-fpga': [['sw[4..]', 'led[2..]'], [...SW, ...LED]],
-    'lock-fpga': [['btn[2..]', 'led[2..]'], ['btn[2]', ...LED]],
+    'lock-fpga': [['btn[2..]', 'led[2..]'], ['btn[2]', ...LED]], 'selftest-fpga': [['sw[4..]', 'btn[2..]', 'led[2..]'], [...SW, ...BTN, ...LED]],
   },
   'colorlight-i5': {},
 };

@@ -29,9 +29,10 @@ const UNMAPPED = { 'ulx3s isqrt-fpga': SW4, 'ulx3s micro80-fpga': SW4,
   'orangecrab breadboard-fpga': LED2, 'orangecrab traffic-fpga': LED2, 'orangecrab blinky-fpga': LED2, 'orangecrab pong-fpga': BTN_LED,
   'orangecrab stopwatch-fpga': BTN_LED, 'orangecrab clock-fpga': BTN_LED, 'orangecrab isqrt-fpga': SW4,
   'orangecrab uart-fpga': [['rx', 'tx', ...down('led', 7, 2)], ['rx', 'tx', 'led[2..]']], 'orangecrab micro80-fpga': [[...down('sw', 7, 4), ...down('led', 7, 2)], ['sw[4..]', 'led[2..]']],
-  'orangecrab lock-fpga': [['btn<2>', ...down('led', 7, 2)], ['btn[2..]', 'led[2..]']] };
+  'orangecrab lock-fpga': [['btn<2>', ...down('led', 7, 2)], ['btn[2..]', 'led[2..]']], 'ulx3s selftest-fpga': SW4,
+  'orangecrab selftest-fpga': [[...down('sw', 7, 4), ...down('btn', 3, 2), ...down('led', 7, 2)], ['sw[4..]', 'btn[2..]', 'led[2..]']] };
 // and the LPF's check says so (core/constraints-check.js): the line of the last LOCATE
-const LPF_WARNING = { 'isqrt-fpga': [26, 'isqrt_top'], 'micro80-fpga': [32, 'micro80_top'] };
+const LPF_WARNING = { 'isqrt-fpga': [26, 'isqrt_top'], 'micro80-fpga': [32, 'micro80_top'], 'selftest-fpga': [40, 'selftest'] };
 // (the OrangeCrab's, #6639: its warning's line, its top, its bits)
 const up = (p, lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => `${p}[${lo + i}]`);
 const crab = (line, top, bits) => [line, top, `${bits.length} port bit(s) of '${top}' have no pin (LOCATE COMP): ${bits.join(', ')}`];
@@ -41,6 +42,8 @@ Object.assign(LPF_WARNING, {
   'orangecrab pong-fpga': crab(26, 'pong', BTNS), 'orangecrab stopwatch-fpga': crab(24, 'stopwatch', BTNS), 'orangecrab clock-fpga': crab(26, 'digital_clock', BTNS),
   'orangecrab isqrt-fpga': crab(26, 'isqrt_top', up('sw', 4, 7)), 'orangecrab uart-fpga': crab(20, 'uart', ['rx', 'tx', ...LEDS]),
   'orangecrab micro80-fpga': crab(26, 'micro80_top', [...up('sw', 4, 7), ...LEDS]), 'orangecrab lock-fpga': crab(30, 'top', ['btn[2]', ...LEDS]),
+  // (selftest's 12: the first ten named, #7983)
+  'orangecrab selftest-fpga': [30, 'selftest', `12 port bit(s) of 'selftest' have no pin (LOCATE COMP): ${[...up('sw', 4, 7), ...BTNS].slice(0, 10).join(', ')}, …`],
 });
 // what both engines show, alike to 1e-4: the Tang Nano 9K's 27 MHz clock is 37037 ps, its halves 18519 and 18518 ps in the
 // event-driven engine (a rising edge 1 ps off the compiled engine's cycle boundary), the brightness of an LED or a segment up to 2e-5 apart

@@ -185,6 +185,7 @@ const EXPECTED = {
   'uart-fpga': { chains: 3, registers: 3, cells: [588, 445] },
   'micro80-fpga': { chains: 2, registers: 2, cells: [764, 630] },
   'lock-fpga': { chains: 4, registers: 4, cells: [681, 397] },   // (#5654: typed.cpp's 12-bit register; #5841: penalty's table constants, typed's arguments not latched: 735, 451 before; #5698: its comparisons as logic, 679, 395 before)
+  'selftest-fpga': { chains: 2, registers: 2, cells: [318, 180] },
 };
 // (#659, #670: the equalities with a constant; the tables (their inputs at most, their words, their outputs), the
 // cells before and after; the registers wordLevel made again of the flip-flops the tables feed)
@@ -201,12 +202,13 @@ const TABLES = {
   'uart-fpga': [5, { tables: 50, inputs: 11, words: 23536, outputs: 97, cells: [433, 219] }, 6],
   'micro80-fpga': [2, { tables: 119, inputs: 10, words: 50088, outputs: 199, cells: [619, 440] }, 5],
   'lock-fpga': [4, { tables: 65, inputs: 12, words: 18168, outputs: 97, cells: [373, 191] }, 5],   // (#5654: typed.cpp's 12-bit register; #5841: 5, 76 tables, 426 / 231 cells, 9 before; #5698: its comparisons as logic, 64 tables, 21192 words, 371 / 194 cells before)
+  'selftest-fpga': [3, { tables: 13, inputs: 12, words: 14424, outputs: 56, cells: [172, 65] }, 2],
 };
 // (#670: the part of its operations a step evaluates at most, as the profile estimates it: clock's and vga's models,
 // their display's and their pixel clock's logic changing at every other step, unguarded; blinky's display refresh
 // counter at every step, #983; isqrt's machine, called again and again, at every step; micro80's processor too)
 // (traffic: its display's and its timer's counters, of its own generics, at every step, #3710)
-const WORK = { 'gates-fpga': 1, 'breadboard-fpga': 1, 'traffic-fpga': 1, 'blinky-fpga': 0.45, 'pong-fpga': 0.5, 'stopwatch-fpga': 0.2, 'clock-fpga': 1, 'vga-fpga': 1, 'isqrt-fpga': 1, 'uart-fpga': 1, 'micro80-fpga': 1, 'lock-fpga': 1 };
+const WORK = { 'gates-fpga': 1, 'breadboard-fpga': 1, 'traffic-fpga': 1, 'blinky-fpga': 0.45, 'pong-fpga': 0.5, 'stopwatch-fpga': 0.2, 'clock-fpga': 1, 'vga-fpga': 1, 'isqrt-fpga': 1, 'uart-fpga': 1, 'micro80-fpga': 1, 'lock-fpga': 1, 'selftest-fpga': 1 };
 test('#650 #659 every example\'s Post-Synthesis Simulation Model at word level, its irregular logic as tables: the same outputs as bit by bit', { timeout: 600000 }, async () => {
   for (const name of EXAMPLES) {
     const { postsynth } = await models(name, ['postsynth']);

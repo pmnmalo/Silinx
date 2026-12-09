@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EXAMPLES, targetName, exampleProject, BOARD_WARNINGS } from './examples-lib.mjs';
+import { S6_EXAMPLES, targetName, exampleProject, BOARD_WARNINGS } from './examples-lib.mjs';
 
 // the bar of #3139: 5 % on average (the maintainer's, 2026-11-12; the Spartan-3E's about 4 %, #2797. Measured on
 // 2026-11-12: 1.7 % on the Nexys3, 4.1 % on the Atlys, the best of 3 seeds; over 9 seeds the two Maps' mean periods within
@@ -44,7 +44,7 @@ function figures(lines) {
 
 /** The tests of every example on target t (S6_TARGETS'), in a file of its own (each board's within 15 minutes), or of those
  *  named (the Atlys's in two files, #6991: their periods' average checked in each). */
-export function packTests(t, examples = EXAMPLES) {
+export function packTests(t, examples = S6_EXAMPLES) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `silinx-nextpnr-s6-pack-${targetName(t)}-`));
   // the shipped device descriptions, never ones built in the user's ~/.silinx/devices
   process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');

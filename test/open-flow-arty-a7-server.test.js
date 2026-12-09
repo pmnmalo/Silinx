@@ -31,10 +31,10 @@ test('#6635 openStatus: the Arty A7-35\'s xc7a35t in its CSG324 has its bit data
 const QUALITY = {
   'arty-a7-35': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 242.48], 'traffic-fpga': [76, 60, 147.97], 'blinky-fpga': [79, 96, 176.03],
     'pong-fpga': [243, 266, 113.58], 'stopwatch-fpga': [162, 208, 158.5], 'clock-fpga': [145, 164, 135.63], 'vga-fpga': [117, 58, 133.33],
-    'isqrt-fpga': [67, 87, 169.35], 'uart-fpga': [106, 142, 154.23], 'micro80-fpga': [153, 187, 112.61], 'lock-fpga': [105, 161, 143.33] },
+    'isqrt-fpga': [67, 87, 169.35], 'uart-fpga': [106, 142, 154.23], 'micro80-fpga': [153, 187, 112.61], 'lock-fpga': [105, 161, 143.33], 'selftest-fpga': [86, 63, 174.49] },
   'arty-a7-100': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 242.25], 'traffic-fpga': [75, 60, 135.43], 'blinky-fpga': [79, 96, 169],
     'pong-fpga': [243, 266, 114.23], 'stopwatch-fpga': [162, 208, 159.36], 'clock-fpga': [147, 164, 138.26], 'vga-fpga': [118, 58, 134.07],
-    'isqrt-fpga': [67, 87, 188.82], 'uart-fpga': [105, 142, 144.7], 'micro80-fpga': [154, 187, 115.11], 'lock-fpga': [105, 161, 139.2] },
+    'isqrt-fpga': [67, 87, 188.82], 'uart-fpga': [105, 142, 144.7], 'micro80-fpga': [154, 187, 115.11], 'lock-fpga': [105, 161, 139.2], 'selftest-fpga': [86, 63, 169.55] },
 };
 
 xc7ExampleTests(TARGETS, { parts: PARTS, quality: QUALITY });

@@ -45,10 +45,11 @@ const UNTRANSLATABLE = {
   'micro80-fpga/src/light8080_ucode_pkg.vhdl': 'line 6: a file with no entity',
   'micro80-fpga/src/program.vhd': 'line 10: a file with no entity',
   'micro80-fpga/sim/tb_micro80.vhd': 'line 90: this wait statement cannot be translated to Verilog',
+  'selftest-fpga/sim/tb_selftest.vhd': "line 42: the procedure 'press' cannot be translated to Verilog",
 };
 // the examples whose test bench runs with each translation swapped in (the others' translations compiled only: their
 // test benches take long)
-const SIMULATED = ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'clock-fpga', 'stopwatch-fpga', 'uart-fpga'];
+const SIMULATED = ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'clock-fpga', 'stopwatch-fpga', 'uart-fpga', 'selftest-fpga'];
 
 for (const name of EXAMPLES) {
   test(`example ${name}: every HDL source translated to the other language${SIMULATED.includes(name) ? ', swapped in: the test bench passes as before, no warning' : ', compiled: no error, no warning'}`, { timeout: 120000 }, () => {

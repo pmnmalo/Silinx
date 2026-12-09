@@ -52,6 +52,11 @@
       "routed": "5ebced8e71603a39310a025a0b853a0d6acce785f99bbdbe24aeb6597ac3abde",
       "fs": "f2719459a625670575650aae03db112a4ef49eee3998cdc3a1faffd53c8a1f90",
       "fsBytes": 4618782
+    },
+    "selftest-fpga": {
+      "routed": "8e8009985f2e3a91d88763b3effcfb1fcb1cb6be75021168aae4f00e8f6ce17f",
+      "fs": "f05e4d1c4d77c1b2466e0cde491b538b7bcbcbd3236c556ed7ca4f1c14ddbee8",
+      "fsBytes": 4618782
     }
   }
 }

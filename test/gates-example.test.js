@@ -19,7 +19,7 @@ const hdl = fs.readFileSync(path.join(ex.dir, 'src/gates.vhd'), 'utf8');
 const PRIMES = [2, 3, 5, 7, 11, 13];
 
 test('gates: the first example everywhere the examples are listed', () => {
-  assert.deepEqual(EXAMPLE_ORDER, ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga']);
+  assert.deepEqual(EXAMPLE_ORDER, ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga']);
   assert.equal(EXAMPLES[0], 'gates-fpga');
   assert.deepEqual(orderExamples(['stopwatch-fpga', 'clock-fpga', 'zeta', 'blinky-fpga', 'traffic-fpga', 'alpha', 'pong-fpga', 'gates-fpga']), ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'alpha', 'zeta']);
   // (the example folders, as the server's templates: a folder with a silinx.json; not a Finder's .DS_Store)

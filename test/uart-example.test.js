@@ -18,7 +18,7 @@ const src = (p) => ex.sources.find((s) => s.path === p).text;
 const ok = (bytes) => bytes.map((byte) => ({ byte, error: false }));
 
 test('the examples list it after isqrt, before micro80 (#2544)', () => {
-  assert.deepEqual(EXAMPLES.slice(-4, -1), ['isqrt-fpga', 'uart-fpga', 'micro80-fpga']);   // (then lock, #5111)
+  assert.deepEqual(EXAMPLES.slice(-5, -2), ['isqrt-fpga', 'uart-fpga', 'micro80-fpga']);   // (then lock, #5111, and selftest, #7983)
 });
 
 // a mutation of the design makes the testbench fail: it does check what it says
