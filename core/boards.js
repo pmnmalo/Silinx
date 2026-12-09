@@ -477,7 +477,8 @@ export const BOARDS = [
     deviceNotes: 'Shared pins (one resource each here): LEDs D10..D17 (vendor led8..led15) are the 7-segment segment pins (seg a..g = P143 P142 P141 P140 P139 P138 P137, dp = P134); the 2x16 LCD data DB0..DB7 are led7..led0 (P23 P24 P26 P27 P29 P30 P32 P33), LCD E P35 and RS P34 are listed; the SPI TFT on J14 also uses P27 P29 P30 P32 P33. XC6SLX9 in TQG144 (vendor UCF rev 3.2). Speed grade -2, commercial (chip marking XC6SLX9 TQG144 ... 2C, checked on the board). CONFIG VCCAUX = "3.3". The LEDs share pins with the LCD data / SPI TFT (led0..7) and with the 7-segment segments (led8..15): use one function per pin; jumpers J4 / J9 disable the LEDs.',
     speedVerified: true,
     jtagChain: [{ name: 'xc6slx9', role: 'fpga' }],
-    flash: { type: 'spi', part: 'W25Q80DV', sizeMbit: 8, xcf: false, verified: false, note: 'Winbond W25Q80DV 8 Mbit SPI flash (U10), single-bit SPI; mode pins fixed to Master SPI (M1=0, M0=1). With iMPACT: set XIL_IMPACT_SKIPIDCODECHECK=1 and select N25Q64 as the SPI PROM (same SPI commands), per the EDGE User Manual v3.1. PROG button SW1 (P37) reloads from flash.' },
+    // (its flash programmed, verified and booted after a power cycle on a real board, #7148)
+    flash: { type: 'spi', part: 'W25Q80DV', sizeMbit: 8, xcf: false, verified: true, note: 'Winbond W25Q80DV 8 Mbit SPI flash (U10), single-bit SPI; mode pins fixed to Master SPI (M1=0, M0=1). With iMPACT: set XIL_IMPACT_SKIPIDCODECHECK=1 and select N25Q64 as the SPI PROM (same SPI commands), per the EDGE User Manual v3.1. PROG button SW1 (P37) reloads from flash.' },
     programmer: {
       preferred: 'openFPGALoader',
       tools: {

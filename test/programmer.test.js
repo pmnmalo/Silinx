@@ -10,7 +10,7 @@ import { scratchEnv, makeFakes, isolatedPath, startApp, waitJob, writeConfig, ma
 import { ecp5Bit, gowinFs } from './fixtures/open-bitstreams.js';
 
 let tmp, fakes, app, jobs, P, prog, tc, oldPath;
-const FAKE_ENV = ['FAKE_PROG_FAIL', 'FAKE_IMPACT_MODE', 'FAKE_PROG_LOG', 'FAKE_ADEPT_NODONE', 'FAKE_XCF_NOVERIFY', 'FAKE_ADEPT_FAIL', 'XILINX'];
+const FAKE_ENV = ['FAKE_PROG_FAIL', 'FAKE_IMPACT_MODE', 'FAKE_PROG_LOG', 'FAKE_ADEPT_NODONE', 'FAKE_XCF_NOVERIFY', 'FAKE_ADEPT_FAIL', 'FAKE_SOJ_MISSING', 'XILINX'];
 
 before(async () => {
   tmp = await scratchEnv('silinx-prog-test-');
@@ -935,6 +935,8 @@ test('pure helpers: resolveOptions fallbacks, command builders, scan parsing, ex
   assert.deepEqual(prog.adepttoolPaths({ paths: { adepttool: path.join(tmp, 'x'), adepttoolPython: '/usr/bin/false' } }), { root: path.join(tmp, 'x'), src: path.join(tmp, 'x'), py: '/usr/bin/false', ok: false });
 });
 
+const SOJ_MISSING = 'ERROR: openFPGALoader\'s spiOverJtag bitstreams were not found: install openFPGALoader (make install), or set OPENFPGALOADER_SOJ_DIR to its spiOverJtag/ folder before starting Silinx.';
+
 // #7480: the EDGE Spartan 6's SPI flash, behind its FPGA, written by openFPGALoader through its SPI-over-JTAG bridge (-c ft2232
 // --fpga-part xc6slx9tqg144 -f), verified unless verify false; another device's file refused; the other operations refused
 test('#7480 prom: the EDGE Spartan 6\'s SPI flash written with openFPGALoader --fpga-part xc6slx9tqg144 -f [--verify]; the other ops refused', { skip: POSIX_ONLY }, async () => {
@@ -952,7 +954,7 @@ test('#7480 prom: the EDGE Spartan 6\'s SPI flash written with openFPGALoader --
   assert.deepEqual(j.result, { op: 'program', outfile: null, flash: 'W25Q80DV', commands: [{ cmd: 'openFPGALoader', args: [...args, '--verify', prom], code: 0 }] });
   assert.ok(j.lines.includes('SPI flash W25Q80DV: program + verify with openFPGALoader cable=ft2232 (its SPI-over-JTAG bridge for the xc6slx9tqg144)'), j.lines.join('\n'));
   assert.ok(j.lines.includes('SPI flash program finished.'));
-  assert.ok(!j.lines.some(l => /^WARNING|Platform Flash/.test(l)), j.lines.join('\n'));
+  assert.ok(!j.lines.some(l => /^WARNING|^ERROR|Platform Flash|spiOverJtag/.test(l)), j.lines.join('\n'));
   j = await run('/prom', { project: 'Edge', op: 'program', verify: false });
   assert.deepEqual(j.result.commands[0].args, [...args, prom]);
   assert.match(await fs.readFile(process.env.FAKE_PROG_LOG, 'utf8'), /^openFPGALoader -c ft2232 --fpga-part xc6slx9tqg144 -f --verify .*top_prom\.bit\nopenFPGALoader -c ft2232 --fpga-part xc6slx9tqg144 -f .*top_prom\.bit\n$/);
@@ -980,6 +982,19 @@ test('#7480 prom: the EDGE Spartan 6\'s SPI flash written with openFPGALoader --
   await fs.writeFile(prom, makeBit({ part: '6slx9tqg144' }));
   j = await run('/prom', { project: 'Edge', op: 'program' });
   assert.equal(j.error, 'openFPGALoader exited with code 1');
+  assert.ok(!j.lines.some(l => /spiOverJtag/.test(l)), j.lines.join('\n'));
+  delete process.env.FAKE_PROG_FAIL;
+  // #7922: openFPGALoader built and not installed (its spiOverJtag bitstream not found): the job fails as before, one ERROR
+  // line saying how to give it its bitstreams
+  process.env.FAKE_SOJ_MISSING = '1';
+  j = await run('/prom', { project: 'Edge', op: 'program' });
+  assert.equal(j.error, 'openFPGALoader exited with code 1');
+  assert.deepEqual(j.lines.slice(j.lines.findIndex(l => l.startsWith('$ '))), [
+    `$ ${path.join(fakes.prog, 'openFPGALoader')} -c ft2232 --fpga-part xc6slx9tqg144 -f --verify ${prom}`,
+    'Error: fail to open /usr/local/share/openFPGALoader/spiOverJtag_xc6slx9tqg144.bit.gz',
+    SOJ_MISSING, 'ERROR: openFPGALoader exited with code 1']);
+  assert.ok(!j.lines.some(l => /^WARNING/.test(l)), j.lines.join('\n'));
+  delete process.env.FAKE_SOJ_MISSING;
   // no adepttool needed (the Platform Flash's)
   delete process.env.FAKE_PROG_FAIL;
   await writeConfig({ paths: { adepttool: path.join(tmp, 'no-adepttool') } });
