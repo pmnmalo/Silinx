@@ -139,7 +139,8 @@ export async function listProjects() {
     try { pj = parseDescription(text); if (!pj || typeof pj !== 'object' || Array.isArray(pj)) throw new SyntaxError('not an object'); }
     catch (e) { return { name: ent.name, damaged: damagedText(e), modified: await lastChange(dir) }; }
     pj = projectFromBench(pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
-    return { name: ent.name, device: pj.device, top: pj.top, board: pj.board, ...(pj.onBench ? { onBench: pj.onBench } : {}), ...(pj.kind ? { kind: pj.kind } : {}), ...(pj.profile ? { profile: pj.profile } : {}), modified: await lastChange(dir) };
+    // (its constraints file too: whether its lone FPGA's sources sit apart from the devices' folders, #7925, core/project-devices.js devicesApart)
+    return { name: ent.name, device: pj.device, top: pj.top, board: pj.board, ...(pj.constraints ? { constraints: pj.constraints } : {}), ...(pj.onBench ? { onBench: pj.onBench } : {}), ...(pj.kind ? { kind: pj.kind } : {}), ...(pj.profile ? { profile: pj.profile } : {}), modified: await lastChange(dir) };
   });
   return out.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 }

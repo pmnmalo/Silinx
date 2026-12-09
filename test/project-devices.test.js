@@ -70,3 +70,13 @@ test('the bench\'s devices are never written: silinx.json as it was', () => {
   assert.equal(devs.length, 1);
   assert.equal(projectJsonText('f', pj), projectJsonText('f', rest));
 });
+
+test('#7925 devices each in its folder, by the bench: some device and not one FPGA alone whose project holds its constraints file; read without its bench, its profile', async () => {
+  const { devicesApart } = await import('../core/project-devices.js');
+  const on = (pj, ...devs) => ({ ...pj, [ON_BENCH]: devs });
+  const F = { id: 'basys2', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }, U = { id: 'uno', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' };
+  // (whatever the profile: a System's with nothing on its bench has none apart; a Digital Logic one given two, its own)
+  assert.deepEqual([on({ profile: 'system' }), on({ profile: 'logic' }, F, U), on({ profile: 'fpga', constraints: 'constraints/top.ucf' }, F), on({ profile: 'system' }, F), on({ profile: 'embedded' }, U)].map(devicesApart),
+    [false, true, false, true, true]);
+  assert.deepEqual([{ profile: 'system' }, { profile: 'embedded' }, FPGA, { profile: 'logic' }].map(devicesApart), [true, true, false, false]);
+});

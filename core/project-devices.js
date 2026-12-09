@@ -7,7 +7,7 @@
 // description read without its bench (a test's, one made in memory) is asked its profile as it was kept, until the bench
 // is the only truth (#7892's third part). No bench read here (core/bench-shape.js withBenchDevices: this module light,
 // on the start-up's path). Isomorphic module (browser + Node).
-import { profileOf } from './project-profile.js';
+import { profileOf, systemProfile } from './project-profile.js';
 
 /** The field of a project read that holds its bench's devices (never written). */
 export const ON_BENCH = 'onBench';
@@ -27,4 +27,12 @@ export function noDevice(pj) {
 export function oneFpga(pj) {
   const d = devicesOnBench(pj);
   return d ? d.length === 1 && ['fpga', 'chip'].includes(d[0].kind) : profileOf(pj) === 'fpga';
+}
+
+/** Whether the project `pj`'s devices are each in its folder (#7925, as core/bench-devices.js benchLoneOf reads the
+ *  bench's text): its bench holds some device and not one FPGA alone whose sources sit apart from the devices' folders
+ *  (the project holding its constraints file); read without its bench, whether its profile was a System's. */
+export function devicesApart(pj) {
+  const d = devicesOnBench(pj);
+  return d ? d.length > 0 && !(oneFpga(pj) && !!pj?.constraints) : systemProfile(profileOf(pj));
 }
