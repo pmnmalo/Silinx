@@ -29,6 +29,9 @@ uiTest('#5111 New Project from the lock example: every kind of source in the Des
   await setLanguage(page, 'en');
   await page.waitFor((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).pop().textContent === 'Example: lock-fpga', [SEL], { what: 'English again' });
   await page.fill(SEL, 'lock-fpga', { index: 0 });
+  // (its board and language chosen, the example's own: an example follows those the user set, #7930)
+  await page.eval((sets) => { for (const [l, v] of sets) { const s = [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((x) => x.textContent === l).nextElementSibling; s.value = v; s.dispatchEvent(new Event('change')); } },
+    [['Evaluation Development Board:', 'basys2'], ['Preferred Language:', 'vhdl-2008']]);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Lock');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
