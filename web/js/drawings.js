@@ -452,6 +452,9 @@ export async function openCircuit(path) {
   const pj = S.project.name;
   try { const text = await api.readFile(pj, path); tag = textTag(text); model = JSON.parse(text); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
+  // Serialize bench writes: saveSystem (board placed) and editor save share tag and must not race
+  let writeQueue = Promise.resolve();
+  const enqueueWrite = (fn) => { writeQueue = writeQueue.then(fn, fn); return writeQueue; };
   const { mountCircuitEditor } = await import('./circuit-editor.js');
   // (the project's KiCad parts, its parts/ folder, #4281)
   const K = await import('./circuit-kicad-import.js'), KB = await import('./circuit-kicad-browse.js'), KC = await import('./circuit-kicad-catalogue.js'), KX = await import('./circuit-kicad-export.js');
@@ -514,24 +517,28 @@ export async function openCircuit(path) {
       // changed meanwhile by the MCP or another tab, not written and said, still to save; saved again, written); whether written
       // (changed meanwhile, its If-Match's check alone, said: before its renamed nodes' folders are moved, #6683)
       async function benchChanged() {
-        const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
-        if (changed) { tag = textTag(now); logError(changed); }
-        return !!changed;
+        return enqueueWrite(async () => {
+          const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
+          if (changed) { tag = textTag(now); logError(changed); }
+          return !!changed;
+        });
       }
       async function writeBench(text) {
-        const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
-        if (changed) { tag = textTag(now); logError(changed); return false; }
-        try { await api.writeFile(S.project.name, path, text, { ifMatch: tag }); } catch (e) {
-          if (e.status !== 412) throw e;
-          tag = e.tag ?? null; logError(e.message); return false;
-        }
-        tag = textTag(text);
-        // (a Zynq node's PS program named and not in the project: its starter, as the System editor's save wrote it, #6674:
-        // core/zynq-ps.js, loaded when a bench is saved)
-        const sys = readSystem(text, { path, project: S.project.name }).system, starters = sys ? (await import('/core/zynq-ps.js')).psWrites(sys, filesState.fileTree || []) : [];
-        for (const w of starters) { await api.writeFile(S.project.name, w.path, w.text); uiLog(`${path}: ${w.path}: the PS's starter program written`, 'info'); }
-        if (starters.length) await (await import('./project.js')).reloadProject();
-        return true;
+        return enqueueWrite(async () => {
+          const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
+          if (changed) { tag = textTag(now); logError(changed); return false; }
+          try { await api.writeFile(S.project.name, path, text, { ifMatch: tag }); } catch (e) {
+            if (e.status !== 412) throw e;
+            tag = e.tag ?? null; logError(e.message); return false;
+          }
+          tag = textTag(text);
+          // (a Zynq node's PS program named and not in the project: its starter, as the System editor's save wrote it, #6674:
+          // core/zynq-ps.js, loaded when a bench is saved)
+          const sys = readSystem(text, { path, project: S.project.name }).system, starters = sys ? (await import('/core/zynq-ps.js')).psWrites(sys, filesState.fileTree || []) : [];
+          for (const w of starters) { await api.writeFile(S.project.name, w.path, w.text); uiLog(`${path}: ${w.path}: the PS's starter program written`, 'info'); }
+          if (starters.length) await (await import('./project.js')).reloadProject();
+          return true;
+        });
       }
       // the circuit's text written (its model m): whether it was (a System's bench not, changed meanwhile; 'stale': its
       // model changed in its editor since, `stale()`: not written, or written as it was once its folders were moved)
