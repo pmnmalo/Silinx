@@ -20,7 +20,6 @@ const FPGA = ['Boolean Algebra', 'Digital Electronic Circuit', 'Module (HDL)', '
   'Register Map', 'Clock Manager (DCM / PLL)', 'Block Memory', 'Test Bench', 'Memory Initialization File (.mem)', 'Guided Lab', 'C Function (HLS)', 'C++ Function (HLS)'];
 // (the bench's own modules, #7427)
 const BENCH = ['Boolean Algebra', 'Digital Electronic Circuit', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Test Bench', 'Guided Lab'];
-const CIRCUIT = ['Boolean Algebra', 'Digital Electronic Circuit', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Guided Lab'];
 const AVR = ['Arduino Sketch', 'C Source', 'C++ Source', 'Assembly', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Boolean Algebra'];
 
 // each row's tags: [its label, [its tags' texts], [their tips]]
@@ -121,14 +120,14 @@ uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above 
   assert.deepEqual(await lines(page), []);
 });
 
-uiTest('#5873 #6417 #6834 a Circuit project: its project\'s row\'s [Add Source] (no Design row), its drawings and labs only, its drawings\' files', E, async (page) => {
+uiTest('#5873 #6417 #6834 #7892 a Circuit project: its project\'s row\'s [Add Source] (no Design row), the bench\'s sources, HDL among them, and its files', E, async (page) => {
   await makeProject(env, { name: 'TagsCircuit', template: 'traffic-circuit' });
   await page.openProject('TagsCircuit');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
   assert.deepEqual(await tags(page), [['TagsCircuit', ['Add'], ['Add Source…']]]);
-  assert.deepEqual(await newSourceOf(page, 'TagsCircuit'), { list: CIRCUIT });
-  assert.deepEqual((await importOf(page, 'TagsCircuit')).accept, '.json');
+  assert.deepEqual(await newSourceOf(page, 'TagsCircuit'), { list: BENCH });   // (its sources the bench's, HDL among them, #7892)
+  assert.deepEqual((await importOf(page, 'TagsCircuit')).accept, '.v,.sv,.vh,.vhd,.vhdl,.json');
   assert.deepEqual(await lines(page), []);
 });
 
