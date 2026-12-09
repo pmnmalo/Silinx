@@ -98,7 +98,11 @@ uiTest('Undo / Redo: Rename (module and file, the instances), Design Properties,
   // Delete Folder (Files view): the folder and its file come back
   await page.eval(() => window.SilinxApp.showLeftPage('files'));
   const folderRow = (d) => page.waitFor((x) => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((r) => r.dataset.folder === x); return i >= 0 ? i + 1 : 0; }, [d], { what: `folder row ${d}` }).then((i) => i - 1);
-  await page.rightClick('#files-page tr', { index: await folderRow('extra') });
+  // (the row by its folder, once the Files view shows the device's folder back: Design Properties' Undo renames it back,
+  // #7410, the view drawn again meanwhile, a row's index then another's, #7960)
+  await folderRow('extra');
+  await page.waitFor(() => { const ds = [...document.querySelectorAll('#files-page tr')].map((r) => r.dataset.folder); return ds.includes('xc3s250e') && !ds.includes('basys2'); }, [], { what: 'the device\'s folder back' });
+  await page.rightClick('#files-page tr[data-folder="extra"]');
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Delete Folder…' });
   await page.waitDialog('Delete Folder');
