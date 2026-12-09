@@ -28,7 +28,12 @@ test('asmOf: an AVR\'s .asm, a PIC24\'s .s and .asm; an Arduino\'s .S, another p
   assert.equal(asmName('pic24'), 'PIC24 assembly');
 });
 
-test('every example\'s assembly program checked clean (no error, no warning), as Compile Firmware builds it', () => {
+// (the examples' assembly programs: the AVR's; the PIC24 examples' programs are in C since #7898, their assembly kept as
+// the tests' programs, test/fixtures/pic24-asm/, checked here as Compile Firmware builds them, #7972)
+const AVR_EXAMPLES = ['i2c-avr/uno/i2c.asm', 'regs-avr/uno/regs.asm', 'spi-avr/uno/spi.asm', 'uart-avr/uno/hello.asm'];
+const PIC24_PROGRAMS = ['blinky.asm', 'clock.asm', 'lcd_uart.asm', 'lock.asm', 'stopwatch.asm', 'traffic.asm'];
+
+test('every example\'s assembly program checked clean (no error, no warning), as Compile Firmware builds it; the PIC24\'s kept as the tests\' programs too', () => {
   const found = [];
   for (const ex of fs.readdirSync(path.join(ROOT, 'examples'))) {
     for (const dir of ['uno', 'pic']) {
@@ -41,7 +46,10 @@ test('every example\'s assembly program checked clean (no error, no warning), as
       }
     }
   }
-  assert.ok(found.length >= 10, found.join(' '));
+  assert.deepEqual(found.sort(), AVR_EXAMPLES);
+  const fixtures = path.join(ROOT, 'test/fixtures/pic24-asm');
+  assert.deepEqual(fs.readdirSync(fixtures).sort(), PIC24_PROGRAMS);
+  for (const f of PIC24_PROGRAMS) assert.deepEqual(checkAsm(fs.readFileSync(path.join(fixtures, f), 'utf8'), `pic/${f}`, 'pic24'), [], f);
 });
 
 test('an AVR\'s errors and warning: by line, the statement\'s column, Compile Firmware\'s messages; CRLF; an empty file', () => {
