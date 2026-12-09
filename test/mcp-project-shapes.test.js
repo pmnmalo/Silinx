@@ -36,3 +36,24 @@ test('#7631 list_projects and project_info: a processor board\'s project its boa
   assert.equal(await first('PicoOne'), 'PicoOne: a single device project on the Raspberry Pi Pico W (RP2040)');
   assert.equal(await first('FpgaOne'), 'FpgaOne: top (none), test bench (none), basys2 (xc3s250ecp132-4), constraints basys2/constraints/top.ucf');
 });
+
+test('#7925 regression: project_info and list_projects by what the bench holds, whatever the profile: no device, the bench\'s tree alone; two devices on a Digital Logic profile\'s bench, each its node, none of the project\'s own', async () => {
+  await ok('new_project', { name: 'Bare', start: 'multi' });
+  const info = await ok('project_info', { project: 'Bare' });
+  // (its profile a System's; its bench holds nothing: the bench's tree, no device under it, no nodes' line)
+  assert.deepEqual([info.data.devices, info.data.tree?.kind, info.data.tree?.children], [[], 'bench', []]);
+  assert.doesNotMatch(info.text, /^ {2}nodes: /m);
+  const listed = (await ok('list_projects', {})).data.projects.find((p) => p.name === 'Bare');
+  assert.deepEqual([listed.top, listed.board, listed.device], [null, null, null]);
+  // (two devices written on a bench whose project's profile is Digital Logic: each a node of the bench's tree, the project
+  // none of its own; before, its profile said it had no board and its default device)
+  await ok('new_project', { name: 'Drawn', start: 'circuit' });
+  const parts = [{ id: 'F1', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', label: 'uno', x: 60, y: 0 }];
+  await ok('write_file', { project: 'Drawn', path: 'bench.circ.json', text: JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] }) });
+  const two = await ok('project_info', { project: 'Drawn' });
+  assert.deepEqual([two.data.devices.map((d) => d.kind), two.data.device, two.data.board, two.data.tree.kind], [['fpga', 'mcu'], null, null, 'system']);
+  assert.match(two.text, /^Drawn: a multi-device project/);
+  assert.match(two.text, /^ {2}nodes: /m);
+  const drawn = (await ok('list_projects', {})).data.projects.find((p) => p.name === 'Drawn');
+  assert.deepEqual([drawn.top, drawn.board, drawn.device], [null, null, null]);
+});
