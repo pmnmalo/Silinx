@@ -371,7 +371,7 @@ reload (#4754).
 | GET | /projects | list `[{ name, device, top, board, modified }]` |
 | POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … lock-fpga, the Circuit, processor board and, where Systems are on, multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board? }` create |
 | GET | /projects/:p | project json + `fileTree` |
-| PUT | /projects/:p | replace project json |
+| PUT | /projects/:p | replace project json (the page's saves one at a time; its reload reads after the saves asked before it, and again when one was asked while it read, #2281, #7982) |
 | DELETE | /projects/:p | move project to `.trash` inside workspace (Open Project's Delete, one or several selected, asked first; the open one closed first; one whose process runs or shared live refused, #5785; the MCP's `delete_project` `projects`, each checked before any is deleted) |
 | GET | /projects/:p/file?path=... | raw file text |
 | PUT | /projects/:p/file?path=... | write raw text body -> `{ ok, tag }`; with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655; the System editor and `edit_system` that used it are gone, #6678, #6697) |
