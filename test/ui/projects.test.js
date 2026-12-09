@@ -222,6 +222,7 @@ uiTest('Example traffic (New Project…), the third example: the state diagram a
   await newFromExample(page, 'traffic-fpga');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Traffic');
   await wizFill(page, 'Evaluation Development Board:', 'basys2');
+  await wizFill(page, 'Preferred Language:', 'vhdl-2008');   // (the example's own, its HDL as it ships: chosen, #7930)
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   await page.dialogButton('Finish');
