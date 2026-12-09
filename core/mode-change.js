@@ -196,7 +196,7 @@ function toCircuit(pj, generated) {
  * `texts`: its System document's text; `generated`: the paths its drawings generate; `board`, `device`, `ext`: Circuit →
  * Board's board or device (`ext`: its constraints file's extension); `keep`: the node System → Board keeps.
  */
-export function modeChange(pj, to, { files = [], texts = {}, generated = [], board = null, device = null, ext = '.ucf', keep = null, deviceFolders = false } = {}) {
+export function modeChange(pj, to, { files = [], texts = {}, generated = [], board = null, device = null, ext = '.ucf', keep = null } = {}) {
   const from = modeOf(pj), m = modeById(to);
   if (!m) return { error: `no mode '${to}' (the modes: ${MODES.map(x => x.id).join(', ')})` };
   if (from === to) return { error: `the project '${pj.name}' is a ${PROJECT_TERM[to]} already` };
@@ -223,7 +223,9 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
       const b = modeChange(pj, 'board', { files, texts, generated, board, device, ext });   // (its files then into the System's node's folder: none of a device's, #7316)
       if (b.error) return b;
       const r = toSystem(b.project, [...files, b.project.top ? b.project.constraints : null].filter(Boolean), b.write ? { [BENCH_PATH]: b.write.text } : texts);   // (written from its top's ports)
-      return { ...base, ...r, done: [...b.done, ...r.done], relink: r.moves.length > 0, board: b.project };
+      // (its files moved once, into the node's folder, said by the System's step: the Board step's same move not said twice,
+      // #7925)
+      return { ...base, ...r, done: [...b.done.filter(d => !d.startsWith('its files moved into its device\'s folder')), ...r.done], relink: r.moves.length > 0, board: b.project };
     }
     const r = toSystem(pj, files, texts);
     return { ...base, ...r, relink: r.moves.length > 0 };
@@ -253,13 +255,13 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
     // there, its bench's part named by it, its constraints file to be written there)
     // (the bench as it will be: its board placed above, or placed by the user already, the bench's change, #6906, #7342)
     const benchNow = text ?? texts[BENCH_PATH] ?? null;
-    const lay = deviceFolders && benchNow ? singleDeviceLayout(project, files, { ...texts, [BENCH_PATH]: benchNow }) : null;
+    const lay = benchNow ? singleDeviceLayout(project, files, { ...texts, [BENCH_PATH]: benchNow }) : null;
     if (lay) {
       ({ project, moves } = lay);
       write = lay.writes.find(w => w.path === BENCH_PATH) ?? write;
       into = lay.folder;
       if (/^constraints\/[^/]+$/.test(project.constraints ?? '')) project = { ...project, constraints: `${into}/${project.constraints}` };
-    } else if (deviceFolders && benchNow) {
+    } else if (benchNow) {
       // (no file to move yet, an empty circuit's, #7342: its device's folder named all the same, its bench's part named by
       // it, its constraints file to be written there)
       const named = emptyDeviceFolder(benchNow, files);

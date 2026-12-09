@@ -117,7 +117,7 @@ async function openProjectNow(name, { startup = false } = {}) {
     : noDevice(S.project) ? `Project "${name}" opened (no device on its bench).` : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
   // (a project that synthesized with XST, which Silinx no longer runs, #6940: the Silinx toolchain's now, or none for its device)
   // (its lines: a device of a reserved name renamed, warned, #7426)
-  if (moved) for (const l of String(moved).split('\n')) appLog(l, /^WARNING: /.test(l) ? 'warn' : 'info');
+  if (moved) for (const l of String(moved).split('\n')) appLog(l, /^WARNING: /.test(l) ? 'warn' : /^ERROR: /.test(l) ? 'err' : 'info');
   const retired = retiredToolchainNote(S.project);
   if (retired) appLog(retired, 'info');
   // a project from outside (#2830): what waits for the user's trust, and the button that gives it

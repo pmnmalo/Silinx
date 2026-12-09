@@ -29,7 +29,6 @@ async function migrate(P, name) {
   const versionBefore = async () => (await import('./versions.js')).versionBefore(P, name, 'before-migrate');
   return openMigration({
     name, project: pj, files: await P.fileTree(name),
-    deviceFolders: process.env.SILINX_DEVICE_FOLDERS === '1',   // (bin/silinx.js's: the tests of before run with it off)
     read: (f) => P.readFile(name, f), older: () => olderDescription(P, name), version: () => storedVersion(P, name), keepVersion: versionBefore,
     writeProject: (j) => P.writeProject(name, j), writeFile: (f, t) => P.writeFile(name, f, t),
     // (a folder moved onto its empty place, the device's folder's src/ a new project made, never in its file tree: that

@@ -62,18 +62,22 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   made in it (its constraints, its `src/`, `sim/` and `constraints/`, its bench's part named by it); one made from an FPGA
   example too, its files copied into it (#7063: no version kept, the project being new). A single device's
   project of before, its files at its root, moves into it when it opens (`server/bench-migrate.js`, the browser
-  edition's store: `core/device-folder.js` singleDeviceLayout; its list, constraints and drawings' links following, its
-  bench's part named by the folder), one version of it as it was kept first (`before-migrate`), the console saying it
-  once; a project not trusted is left as it is. Its board changed (Design Properties, the MCP's `set_design_properties`), its folder
+  edition's store, the MCP's first tool on it: `core/project-open.js`, `core/device-folder.js` singleDeviceLayout; its
+  list, constraints and drawings' links following, its bench's part named by the folder), one version of it as it was
+  kept first (`before-migrate`), the console saying it once; a project not trusted is left as it is. That is a project
+  of before format 4, or one of any format whose one FPGA's constraints file is at its root, outside its folder (made
+  where the device folders were off, before #7925); a root `src/` alone, with the FPGA's files in its folder, stays the
+  bench's (#7426). A move that fails (the disk's refusal) is undone, every file put back as it was, the project left as
+  it was with its version kept, and the console says why in an ERROR line; it moves the next time it opens. Its board changed (Design Properties, the MCP's `set_design_properties`), its folder
   follows it (#7410: `basys2/` renamed `nexys2/`, its list, constraints, drawings' links and bench's part with it, one
   Undo, the console saying it: `core/device-folder.js` folderForTarget); a folder the user renamed keeps its name. The device renamed (its Properties…' name, #7522; the MCP's `edit_circuit` `set` `label`) renames its folder with it (#7529, as a multi-device project's node, #6683): its files, constraints, drawings' links and bench part's paths follow, a reserved or taken name refused. A circuit (no device), a multi-device project and a processor board's
-  (its folder already) keep their layout. Both layouts are kept (Pedro, #7013): the product's is the device's folder,
-  `bin/silinx.js` setting `SILINX_DEVICE_FOLDERS` to 1 (0 turns it off) and the browser edition's on but on a test's
-  page (`window.SILINX_DEVICE_FOLDERS` false); the tests of before run on the root's, the examples are kept in it (a
-  project made from one copied into its device's folder, #7063), and a battery of their own runs on the device's
-  folder: every FPGA example built there as at its root, the same warnings, its `.bit` byte for byte
-  (`test/device-folder-examples.test.js`), the MCP's tools (`test/mcp-device-folder.test.js`), the interface
-  (`test/ui/device-folder*.test.js`).
+  (its folder already) keep their layout. One layout (#7925, the maintainer's decision, replacing #7013's two): a single
+  device's files are always in its device's folder, in the local server, the browser edition, the MCP and the tests
+  alike (no `SILINX_DEVICE_FOLDERS`, no test page on the root's). The examples are kept at their root in the repository (a
+  project made from one copied into its device's folder, #7063); a battery runs on the device's folder: every FPGA
+  example built there as its files at the root (copied from outside, not trusted: left as they are), the same warnings,
+  its `.bit` byte for byte (`test/device-folder-examples.test.js`), the MCP's tools (`test/mcp-device-folder.test.js`),
+  the interface (`test/ui/device-folder*.test.js`).
 * **The kinds of source each device takes** (#7863, the maintainer's): one table, `core/source-types.js` (`DEVICE_SOURCES`,
   the types New Source makes; `DEVICE_IMPORTS`, the files' ends Import Source copies), by kind of device and refined by
   board where one differs (an FPGA's constraints its family's alone; a Zynq's PS's `ps/` its `.c`, `.h`, `.s`, `.S`,
