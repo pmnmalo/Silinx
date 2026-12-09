@@ -14,7 +14,7 @@ import { newerProject } from '/core/doc-format.js';
 import { setNewerProject, newerProjectOpen } from './newer-project.js';
 import { drawingsAsBase, adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
 import { renderProcesses, restoreImplStatus, reservedNameDiags } from './processes.js';
-import { projectSaved, renderHierarchy } from './design.js';
+import { projectSaved, projectSavesCount, renderHierarchy } from './design.js';
 import { prefKey } from './prefs.js';
 import { watchProject, stopWatching } from './project-watch.js';
 import { gitAvailable } from './git.js';
@@ -194,9 +194,11 @@ export async function currentProject() {
 
 async function reloadProjectNow(render = true, depth = 0) {
   if (!S.project) return null;
-  // (the saves asked before it on the server first: read before, an older project would replace S.project, #2281)
-  await projectSaved();
-  const name = S.project?.name, pj = name ? await api.project(name) : null;
+  // (the saves asked before it on the server first: read before, an older project would replace S.project, #2281; one
+  // asked while it reads, read again, #7982: the Board Emulator's scope set back to what it was a moment before)
+  const name = S.project?.name;
+  let pj, asked;
+  do { asked = projectSavesCount(); await projectSaved(); pj = name ? await api.project(name) : null; } while (pj && projectSavesCount() !== asked);
   // (another project opened meanwhile, #7677: this reload of the one left changes nothing)
   if (!pj || S.project?.name !== name) return null;
   // the files on disk; the project ignores the ones removed from it (project.excluded, unregistered HDL)

@@ -555,9 +555,9 @@ export async function setTop(mod, sim = designState.view === 'sim') {
 // save at each click) could reach the server in the other order, an older project written last. A save's answer
 // replaces S.project only when no later save waits and S.project is still the one sent: the later save sends
 // S.project as it is then, and the answer of an earlier one would lose the changes made meanwhile.
-let projectSaves = Promise.resolve(), projectSavesWaiting = 0;
+let projectSaves = Promise.resolve(), projectSavesWaiting = 0, projectSavesAsked = 0;
 export function saveProjectJson() {
-  projectSavesWaiting++;
+  projectSavesWaiting++; projectSavesAsked++;
   const run = async () => {
     projectSavesWaiting--;
     const pj = S.project;
@@ -568,6 +568,8 @@ export function saveProjectJson() {
 }
 /** The saves asked so far done (a reload reads the project after them, #2281). */
 export const projectSaved = () => projectSaves;
+/** How many saves were asked so far: a reload reads the project again when one was asked while it read (#7982). */
+export const projectSavesCount = () => projectSavesAsked;
 
 // Remove from Project (design-remove.js): the file stays in the project folder (as in ISE), or is deleted too (#5720);
 // Undo / Add to Project bring it back. HDL files leave the file list; other files (diagrams, tables, UCF) are listed in
