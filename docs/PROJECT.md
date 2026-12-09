@@ -266,6 +266,12 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   and the MCP's `run_process` follow what the bench holds (`devicesApart`), never the profile; with no device chosen on a
   bench of devices each in its folder, Build builds every device (the maintainer's decision: `run_process` synthesize,
   implement or bitstream with no `node` runs every FPGA, as `node` `*`, where it was refused).
+* **Program asks which device** (#7925, the maintainer's decisions): on a bench of devices each in its folder, Program with
+  no device chosen (the toolbar's and the menu's Configure Target Device, the MCP's `program_board` with no `node`)
+  programs the device alone on the bench; with several it asks which (a dialog: each device, or every one, Program All;
+  the MCP refuses with `node: which device to program: …` and lists them), and never takes one of them on its own; with
+  none it says so. Program All (`node` `*`) stays the explicit choice of every device. A lone FPGA whose project holds its
+  constraints file is programmed as before (iMPACT's page).
 * **What the project is** (#6906: no project modes; roadmap #5753, `core/project-mode.js`): what its bench holds, a
   circuit, a single device or a multi-device project, New Project's Start with and the MCP's `start` (`circuit`, `single`,
   `multi`: `project_info`'s and `list_projects'`, `list_examples'` `starts`; their `mode` and `modes`, `circuit`, `board`
