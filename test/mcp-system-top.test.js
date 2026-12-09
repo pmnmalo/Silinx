@@ -111,9 +111,12 @@ test('#5402 #5786 new_project mode system: a multi-device project, its System it
   } finally { setBuildChannel('dev'); }
 });
 
-test('#5443 run_process in a multi-device project whose top is its System: refused, its FPGA nodes not implemented yet', async () => {
+test('#7925 run_process with no device chosen on a bench of several devices: every FPGA built (the maintainer\'s decision: Build builds every device), as node *; another process refused', async () => {
   await ok('new_project_from_example', { name: 'rp1', example: 'uart-avr' });
-  await fails('run_process', { project: 'rp1', process: 'synthesize' }, 'the project \'rp1\' has its System as its top: its FPGA nodes are not implemented yet, each on its own board (Check Syntax and the simulation work on their modules)');
+  const r = await ok('run_process', { project: 'rp1', process: 'synthesize', toolchain: 'silinx' });
+  assert.match(r.text, /^Process "synthesize" of <System> completed successfully(?! with)/m);
+  assert.ok(fs.existsSync(path.join(P.projectDir('rp1'), 'build/nodes/fpga/build/open/uart.json')), 'its FPGA synthesized in its own folder');
+  await fails('run_process', { project: 'rp1', process: 'timing' }, 'the project \'rp1\' has no top module');
 });
 
 test('#5446 run_process node: a System\'s FPGA node synthesized on its own board; another process, or no such node, refused', async () => {

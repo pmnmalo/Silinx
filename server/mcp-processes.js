@@ -10,8 +10,7 @@ import { lineMessage, messageData } from '../core/message.js';
 import { messageLocation, messagePaths, projectPath as sourcePath } from '../core/message-location.js';
 import { MODEL_PROCESS, hasSimModels, noSimModelMessage, silinxFlowOf } from './mcp-hdl.js';
 import { SILINX, processSteps } from '../core/tool-descriptors.js';
-import { isSystemProject } from '../core/project-kind.js';
-import { systemFlowRefusal } from '../core/system-top.js';
+import { devicesApart } from '../core/project-devices.js';
 
 // run_process's processes: those of the interface's tree (core/tool-descriptors.js, the Xilinx flow's names, #4751), each
 // the steps its process runs (processSteps): the flow up to its stage, then its own step (the simulation models: Generate
@@ -119,7 +118,10 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   const steps = PROCESSES[proc];
   if (!steps) throw toolError(`process: one of ${[...Object.keys(PROCESSES), 'firmware', 'ps', 'build'].join(', ')}`);
   // (a System's FPGA node, or every one, on its own board, #5446: server/system-implement.js; else its top's)
-  if (node === undefined && !pj.top) throw toolError(isSystemProject(pj) ? systemFlowRefusal(name) : `the project '${name}' has no top module`);   // (a System its top, #5443)
+  // (no device chosen, its devices each in its folder: every one built, the maintainer's decision on #7925, as Build does;
+  // by what its bench holds, core/project-devices.js devicesApart)
+  if (node === undefined && !pj.top && devicesApart(pj) && ['synthesize', 'implement', 'bitstream'].includes(proc)) node = '*';
+  if (node === undefined && !pj.top) throw toolError(`the project '${name}' has no top module`);
   // (a node's simulation models too, its emulation's, #5612)
   if (node !== undefined && ![...['synthesize', 'implement', 'bitstream'], ...Object.values(MODEL_PROCESS)].includes(proc)) throw toolError(`node: a System node runs synthesize, implement, bitstream or a simulation model (not ${proc})`);
   // (a model the flow does not make: refused, as simulate refuses it, #3707)
@@ -242,7 +244,7 @@ async function addBench(name, { toolchain, node }) {
   const pj = await readProject(name);
   const { systemFileOf } = await import('../core/system-doc.js');
   // (a Circuit or an FPGA project's bench is no System's, #6834)
-  const file = (await import('../core/project-kind.js')).isSystemProject(pj) ? systemFileOf(await P.fileTree(name)) : null;
+  const file = devicesApart(pj) ? systemFileOf(await P.fileTree(name)) : null;
   if (!file) throw toolError(`add_bench: the project '${name}' is not a processor board's single device project`);
   const said = await (await import('./mcp-processor.js')).addShieldTo(name, file);
   const { lines, errors, warnings } = await (await import('./mcp-system.js')).systemCheck(name, systemFileOf(await P.fileTree(name)));

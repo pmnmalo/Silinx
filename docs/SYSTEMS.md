@@ -1491,7 +1491,7 @@ answer; their Properties dialogs and the MCP's texts too).
 | Check | **Check Bench**: the bench as a circuit and the System made from it (#4697) | its module's Check Syntax; its firmware read |
 | Simulate | **Simulate Bench**: every node simulated together (#4701) | **Simulate Node**; an FPGA node's test bench |
 | Try it (the emulation, #7927) | **Try it** on the bench: everything on it emulated, every board drawn (today Emulate Bench) | the device's **Try it** on its board (today Emulate Node) |
-| Implement | **Implement Bench** (every FPGA node implemented), **Build All** (every node not up to date built) | Implement Design for its board; a processor's **Build** |
+| Implement | **Implement Bench** (every FPGA node implemented), **Build All** (every node not up to date built); with no device chosen, Build builds every device (#7925, the maintainer's decision: the MCP's `run_process` synthesize, implement or bitstream with no `node` on a bench of devices each in its folder runs them on every FPGA, as `node` `*`) | Implement Design for its board; a processor's **Build** |
 | Program | **Program All**: every board programmed, one after another | **Program Node**; the AVR over Web Serial |
 
 Each action says its nodes' results in the console, one line a node; the MCP server does the same (#2674).

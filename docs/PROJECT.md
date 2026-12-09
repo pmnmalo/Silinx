@@ -262,6 +262,10 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   device of the project's own) when its bench holds some device and not one FPGA alone whose project holds its
   constraints file; with no device on the bench, its tree is the bench's alone; never by its profile. Their `system`,
   `nodes`, `mode` and `start` fields, and the text's "a multi-device project", are kept as they are until #7925's B.
+* **The flows read the bench** (#7925): Simulate's tree (the devices' or the test benches', `web/js/tasks-sim-panel.js`)
+  and the MCP's `run_process` follow what the bench holds (`devicesApart`), never the profile; with no device chosen on a
+  bench of devices each in its folder, Build builds every device (the maintainer's decision: `run_process` synthesize,
+  implement or bitstream with no `node` runs every FPGA, as `node` `*`, where it was refused).
 * **What the project is** (#6906: no project modes; roadmap #5753, `core/project-mode.js`): what its bench holds, a
   circuit, a single device or a multi-device project, New Project's Start with and the MCP's `start` (`circuit`, `single`,
   `multi`: `project_info`'s and `list_projects'`, `list_examples'` `starts`; their `mode` and `modes`, `circuit`, `board`
