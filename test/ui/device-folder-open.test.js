@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest } from './harness.js';
+import { projectFromBench } from '../../core/device-settings.js';
 
 let env;
 before(async () => { process.env.SILINX_DEVICE_FOLDERS = '1'; env = await setupUi(); });
@@ -26,11 +27,14 @@ const lang = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).s
 async function before0(name) {
   await env.server.api('POST', '/api/projects', { name, template: 'empty', board: 'basys2' });
   const dir = path.join(env.server.workspace, name);
+  // (its board and device as a project of before held them, in its silinx.json: read from its bench's part, format 5's,
+  // before the bench goes with its other files, #7935)
+  const { board, device } = projectFromBench(JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), fs.readFileSync(path.join(dir, 'bench.circ.json'), 'utf8'));
   for (const f of fs.readdirSync(dir)) if (f !== 'silinx.json' && !f.startsWith('.')) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
   const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
   for (const [f, text] of Object.entries({ 'src/top.vhd': TOP, 'constraints/top.ucf': UCF })) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), text); }
   // (format 3's: in format 4 a root src/ is the bench's and stays, #7426)
-  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ ...pj, version: 3, top: 'top', constraints: 'constraints/top.ucf', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] }, null, 2));
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ ...pj, version: 3, board, device, top: 'top', constraints: 'constraints/top.ucf', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] }, null, 2));
 }
 
 uiTest('A project of before opened: its files moved into basys2/, said once in the console, in English and in Portuguese (#7013)', E, async (page) => {
