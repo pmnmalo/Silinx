@@ -1518,7 +1518,10 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
 - **Built first** (#7787): Emulate Bench, Emulate Node, Simulate Bench and the MCP's `simulate` build a microcontroller
   node's firmware before they run it when it is not built yet, or out of date by the record of its last build
   (`build/nodes/<id>/firmware/built-from.json`, kept by the browser edition too), saying so first: `Building uno's
-  firmware first (uno/blink.ino changed since its last build)`. A build that fails stops the run. A `.hex` with no record
+  firmware first (uno/blink.ino changed since its last build)`. A build that fails stops the run, its last line
+  `ERROR: uno: its firmware uno/build/blink.hex did not build: the run does not start`; before it, whatever task ran it,
+  the console shows the build's lines (its filter turned to them, #7946) and the Errors tab lists why: the compiler's
+  errors by file and line, or a build that could not start (`ERROR: System node uno: <why>`). A `.hex` with no record
   (written by hand, or made outside Silinx) runs as it is, never overwritten. Every microcontroller Silinx builds is
   built so: an Arduino's, an MSP430's, an STM32's (on the local server by clang-arm in WebAssembly when the computer has
   no arm-none-eabi-gcc or the project is not trusted), a PIC24's assembly, and a PIC24's C where XC16 is (by Silinx's XC16,
@@ -1533,7 +1536,12 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
   arm-none-eabi-gcc, downloaded by the local server on its first use, #7817, in both editions). A PIC24's C is built by Silinx's XC16
   (#7813), on the local server and in the browser edition alike, its package downloaded by its first build.
 - The MCP's `run_process` does the same, with process `firmware` and the node's id (`*`: every Arduino node).
-- A project imported from elsewhere compiles once it is trusted, as with ISE.
+- A project not trusted (imported, cloned, made by an assistant through the MCP server) is built by Silinx's own tools,
+  which run in their sandbox: its assemblers and its compilers in WebAssembly (avr-gcc, XC16, clang-arm, msp430-elf-gcc).
+  A compiler of the computer (arduino-cli named in config.json, Microchip's XC16, arm-none-eabi-gcc) runs on the
+  project's text once it is trusted, as ISE does: before, the Build is refused, saying so (`ERROR: System node uno:
+  project 'x' was made through the MCP server (by an assistant): arduino-cli runs only once you trust it …`, its Trust
+  Project button). The node's Build, Build All and the MCP's `run_process` (`firmware`, `build`) alike (#7946).
 - An **assembly program** (#5933: the node's folder has an `.asm` and no `.ino`) is assembled by Silinx's own AVR
   assembler (`core/avr-asm.js`), with no arduino-cli, on the server and in the browser edition alike. Its syntax is
   avrasm2's (avra's): the ATmega328P's names built in (`PORTB`, `UDRE0`, `INT0addr`, `RAMEND`, `XL`…`ZH`, as

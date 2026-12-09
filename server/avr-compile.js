@@ -86,16 +86,27 @@ async function buildWithAvrGcc(job, name, node, sketch) {
 // the project's System, its document's path and text
 async function systemOf(name) {
   const pj = await P.readProject(name);
-  // (a compiler run on the project's own text, its includes read from this computer: a trusted project's only, as ISE's, #2830;
-  // a PIC24's by XC16 too, #5482)
-  if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(name, 'arduino-cli', pj));
+  // (its trust asked by the tools that need it, startFirmwareCompile's nativeRefusal: a compiler of this computer only, #7946)
   const files = await P.fileTree(name);
   const file = systemFileOf(files);
   const texts = await systemTexts(name, files, file), text = file ? texts[file] : '';
   const r = projectSystem(pj, { files, texts });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
   if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no System as its top: a firmware is compiled for a System's microcontroller node`);
-  return { files, file, text, nodes: r.model.nodes, preferred: pj.preferredLanguage ?? null };
+  return { pj, files, file, text, nodes: r.model.nodes, preferred: pj.preferredLanguage ?? null };
+}
+
+/**
+ * The refusal of a Build of the untrusted project `name` (`pj` its project) by a compiler of this computer, which runs on
+ * the project's own text and reads its includes from this computer (#2830): arduino-cli (`sketch` sketchCompiler's) and
+ * Microchip's XC16 (`xc16` detectXc16's, via local, ssh or docker); or null. Silinx's own compilers in WebAssembly (avr-gcc,
+ * XC16, clang-arm, msp430-elf-gcc) and assemblers run in their sandbox: no trust asked (#7946).
+ */
+export function nativeRefusal(name, pj, { sketch = null, xc16 = null } = {}) {
+  if (isTrusted(pj)) return null;
+  if (sketch?.kind === 'arduino-cli') return untrustedMessage(name, 'arduino-cli', pj);
+  if (xc16 && xc16.via !== 'silinx') return untrustedMessage(name, 'XC16', pj);
+  return null;
 }
 
 // the node's folder made a sketch in build/nodes/<id>/firmware/<name>/ (arduino-cli's: its folder named as its main .ino)
@@ -243,15 +254,17 @@ export async function startFirmwareCompile(name, { node } = {}) {
   // (an STM32's C by this computer's arm-none-eabi-gcc, #6647: server/stm32-node-build.js; with none, by clang-arm in
   // WebAssembly, installed or downloaded by its first use, #7817)
   const S = stms.length ? await import('./stm32-node-build.js') : null;
-  const gcc = S ? await S.stm32Gcc().catch(() => null) : null;
+  const gcc = S && isTrusted(sys.pj) ? await S.stm32Gcc().catch(() => null) : null;   // (a trusted project's only, #7946)
   // (a sketch's compiler: Silinx's avr-gcc, or the arduino-cli config.json names, #5934; an assembly program Silinx's assembler, #5933)
   const tool = avrs.some(n => !nodeAssembly(n, sys.files)) ? await sketchCompiler() : null;
-  if (tool && !tool.available) throw new P.HttpError(400, `Build needs arduino-cli on the local server: ${tool.reason}`);
   const X = pics.length ? await import('./xc16-compile.js') : null;
   // (XC16 for the PIC24s' C only: an assembly program is silinx-pic24's assembler's, #5932)
   const { nodePic24Assembly } = await import('../core/pic24-asm-node.js');
   const needXc16 = pics.some(n => !nodePic24Assembly(n, sys.files));
   const xc16 = needXc16 ? await X.detectXc16() : null;
+  const refused = nativeRefusal(name, sys.pj, { sketch: tool, xc16 });
+  if (refused) throw new P.HttpError(403, refused);
+  if (tool && !tool.available) throw new P.HttpError(400, `Build needs arduino-cli on the local server: ${tool.reason}`);
   if (xc16 && !xc16.available) throw new P.HttpError(400, `Build needs XC16 on the local server or the ISE machine: ${xc16.reason}`);
   const key = name.toLowerCase();
   const was = running.get(key);

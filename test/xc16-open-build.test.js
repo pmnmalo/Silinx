@@ -146,7 +146,9 @@ test('#7813 the browser edition\'s worker, its package not kept and not download
     globalThis.self = was.self; globalThis.fetch = was.fetch;
     fs.rmSync(tmp, { recursive: true, force: true });
   }
-  // (the page's side: the worker's error rejects the build, whose process says it in the console, web/js/system-firmware-ui.js)
+  // (the page's side: the worker's error rejects the build, whose process says it in the console, an ERROR line and an
+  // entry of the Errors tab, web/js/system-firmware-ui.js failedRun, #7946)
   assert.ok(fs.readFileSync(path.join(ROOT, 'web/js/xc16-browser.js'), 'utf8').includes('if (error) job.reject(new Error(error))'));
-  assert.ok(fs.readFileSync(path.join(ROOT, 'web/js/system-firmware-ui.js'), 'utf8').includes('R.log(`Process "${what}" failed: ${e.message}`, \'err\')'));
+  const ui = fs.readFileSync(path.join(ROOT, 'web/js/system-firmware-ui.js'), 'utf8');
+  assert.ok(ui.includes('R.log(`ERROR: System node ${id}: ${e.message}`, \'err\')') && ui.includes('failedRun(R, what, node.id, e)'));
 });

@@ -2,12 +2,13 @@
 // Bench run a node's .hex, a build's output, not a file of the project's (the examples ship none): each node that runs
 // whose firmware is not built or out of date (core/system-plan.js firmwareFirst, by the record of its last build) is built
 // first by its Build (web/js/system-firmware-ui.js runNodeFirmware: the local server's job, or the page's own build in
-// the browser edition), a console line saying so; a build that fails stops the run. The browser edition keeps the
-// record of each build as the local server does (build/nodes/<id>/firmware/built-from.json), so it knows a source edited
-// since.
+// the browser edition), a console line saying so; a build that fails stops the run, its lines shown (#7946). The browser
+// edition keeps the record of each build as the local server does (build/nodes/<id>/firmware/built-from.json), so it
+// knows a source edited since.
 import { S } from './app.js';
 import { api } from './api.js';
 import { uiLog, logError } from './console.js';
+import { showCommandLines } from './messages.js';
 import { filesState } from './state-files.js';
 import { readSystem } from '/core/system-doc.js';
 import { systemBuildPlan, buildRecord, buildRecordPath, firmwareFirst, firmwareFirstLine } from '/core/system-plan.js';
@@ -64,7 +65,13 @@ export async function buildFirmwareFirst(file, ids = null, { reopen = true } = {
   const { runNodeFirmware } = await import('./system-firmware-ui.js');
   for (const e of firmwareFirst(plan, ids)) {
     uiLog(firmwareFirstLine(e));   // (in the interface's language)
-    if (!await runNodeFirmware(e.id, file, e.board, { reopen })) { logError(`${e.id}: its firmware ${e.image} did not build: the run does not start`); return false; }
+    if (!await runNodeFirmware(e.id, file, e.board, { reopen })) {
+      // (its Build's lines shown, the console's filter turned to them: its errors by file and line listed before this one,
+      // whatever task ran it, #7946)
+      showCommandLines('impl');
+      logError(`${e.id}: its firmware ${e.image} did not build: the run does not start`);
+      return false;
+    }
   }
   return true;
 }
