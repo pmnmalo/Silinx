@@ -374,7 +374,7 @@ reload (#4754).
 | PUT | /projects/:p | replace project json (the page's saves one at a time; its reload reads after the saves asked before it, and again when one was asked while it read, #2281, #7982) |
 | DELETE | /projects/:p | move project to `.trash` inside workspace (Open Project's Delete, one or several selected, asked first; the open one closed first; one whose process runs or shared live refused, #5785; the MCP's `delete_project` `projects`, each checked before any is deleted) |
 | GET | /projects/:p/file?path=... | raw file text |
-| PUT | /projects/:p/file?path=... | write raw text body -> `{ ok, tag }`; with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655; the System editor and `edit_system` that used it are gone, #6678, #6697) |
+| PUT | /projects/:p/file?path=... | write raw text body -> `{ ok, tag }`; with `If-Match: <tag>` (`core/text-tag.js`, #5915) written over the text read only, else a 412 `{ error, tag }` (the bench's save in the Circuit editor uses it, #6655, its two writers, a board's node saved as it is placed and the editor's Save, one at a time, so neither takes the other's write for a change by another window, #7961; the System editor and `edit_system` that used it are gone, #6678, #6697) |
 | DELETE | /projects/:p/file?path=... | delete file (and remove from files list) |
 | GET | /projects/:p/sources | `[{ path, lang, role, text }]` all HDL sources (for the in-browser compiler) |
 | GET | /devices | the parts of every ISE 14.7 WebPACK family, the 7-series families AMD Vivado builds (Artix-7, Spartan-7, Kintex-7, Zynq-7000), the iCE40, ECP5 and Gowin families + boards database (server/devices.js) |

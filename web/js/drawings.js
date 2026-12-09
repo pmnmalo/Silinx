@@ -513,12 +513,17 @@ export async function openCircuit(path) {
       // (a System's bench, its storage, #6655: written over the bench it read only, as the System editor's save was, #5915:
       // changed meanwhile by the MCP or another tab, not written and said, still to save; saved again, written); whether written
       // (changed meanwhile, its If-Match's check alone, said: before its renamed nodes' folders are moved, #6683)
-      async function benchChanged() {
+      // (one at a time, #7961: a node's save, saveSystem's, and the editor's own, each reading the bench then writing it with
+      // its If-Match, overlapped: the one that read while the other's write was under way took it for a change by another
+      // window, refused and said in an ERROR; a change by another writer still found, each reading the bench in its turn)
+      let benchTurn = Promise.resolve();
+      const inTurn = (f) => (...a) => { const r = benchTurn.then(() => f(...a)); benchTurn = r.catch(() => {}); return r; };
+      const benchChanged = inTurn(async () => {
         const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
         if (changed) { tag = textTag(now); logError(changed); }
         return !!changed;
-      }
-      async function writeBench(text) {
+      });
+      const writeBench = inTurn(async (text) => {
         const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
         if (changed) { tag = textTag(now); logError(changed); return false; }
         try { await api.writeFile(S.project.name, path, text, { ifMatch: tag }); } catch (e) {
@@ -532,7 +537,7 @@ export async function openCircuit(path) {
         for (const w of starters) { await api.writeFile(S.project.name, w.path, w.text); uiLog(`${path}: ${w.path}: the PS's starter program written`, 'info'); }
         if (starters.length) await (await import('./project.js')).reloadProject();
         return true;
-      }
+      });
       // the circuit's text written (its model m): whether it was (a System's bench not, changed meanwhile; 'stale': its
       // model changed in its editor since, `stale()`: not written, or written as it was once its folders were moved)
       async function write(m, text, stale) {
