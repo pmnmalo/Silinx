@@ -69,8 +69,8 @@ test('a project read without its bench, a bench that does not read, a System doc
   assert.equal(benchCircuitsOf(FPGA, {}), null);
 });
 
-test('the lone device, laid out as a single device\'s: a design\'s with no device, an FPGA alone with the project\'s constraints file; else none', () => {
-  assert.deepEqual(benchLoneOf(CIRCUIT, none), { id: 'design', kind: 'design', device: null });
+test('the lone device laid out apart from the devices\' folders: a design\'s with no device, an FPGA alone with the project\'s constraints file; else none', () => {
+  assert.deepEqual(benchLoneOf({ ...CIRCUIT, top: 'top', preferredLanguage: 'verilog' }, none), { id: 'design', kind: 'design', module: 'top', board: null, device: null, lang: 'verilog' });
   assert.deepEqual(brief(benchLoneOf({ ...FPGA, constraints: 'constraints/top.ucf' }, lone)), { id: benchDevicesOf(FPGA, lone)[0].id, kind: 'fpga' });
   assert.equal(benchLoneOf({ ...FPGA, constraints: 'constraints/top.ucf' }, lone).device.part, 'xc3s250e');
   // (an FPGA alone on a bench whose devices hold their constraints on their parts: a device as the others, in its folder)

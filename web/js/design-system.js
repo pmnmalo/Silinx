@@ -53,8 +53,14 @@ const loadAssemblies = () => (assembliesLoading ??= import('/core/project-assemb
 // (its rows named by the tree, the bench's and the Library's, #7429: drawn again in the new language)
 onLanguageChange(() => { if (systemProject() || document.querySelector('#hier .row[data-key="library"]')) import('./design.js').then(m => m.renderHierarchy()); });
 
-/** Whether the project open is a multi-device project (and Systems are on in this build, #5202). */
-export const systemProject = () => isSystemProject(S.project) && systemsOn();
+/** Whether the open project's bench holds its devices each in its folder (and Systems are on in this build, #5202): by
+ *  what its bench holds (#7925, core/bench-devices.js benchLoneOf: not one FPGA whose sources sit in its folder's src/, nor no
+ *  device); a project read without its bench, or with a System document of before, by its description. */
+export const systemProject = () => {
+  if (!systemsOn()) return false;
+  const lone = benchLoneOf(S.project, viewed());
+  return lone === undefined ? isSystemProject(S.project) : lone === null;
+};
 
 /** The open project's nodes (core/project-nodes.js), its System document's text the view's. */
 const shownNodes = () => projectNodes(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
@@ -116,7 +122,7 @@ export function newSourcePlace(dir, node = null) {
   if (node === 'bench') return devicePlace(BENCH_NODE, { id: 'bench', dir, preferred: S.project?.preferredLanguage });
   // (the Library's modules, any project's: lib/, a test bench lib/sim/, #7428)
   if (node === LIBRARY_NODE.id) return devicePlace({ nodes: [LIBRARY_NODE] }, { id: LIBRARY_NODE.id, dir, preferred: S.project?.preferredLanguage });
-  // (by what its bench holds, #7925: its lone device's layout, a single device's, else its devices', each in its folder)
+  // (by what its bench holds, #7925: a lone FPGA's sources in its folder's src/, else its devices', each in its folder)
   const lone = benchLoneOf(S.project, viewed());
   if (lone === undefined ? !systemProject() : lone || !systemsOn()) return null;
   const sel = panes.sel;
@@ -184,7 +190,8 @@ function langBadge(n, std, menu) {
 export function topRow(treeItem, select, { dev, menu, project = null }) {
   const sys = systemProject() ? systemRow(treeItem, select, project) : null;
   if (sys) return sys;
-  const [n] = shownNodes().nodes;
+  // (a bench holding no device, a design's, whatever the project's profile, #7925)
+  const lone = benchLoneOf(S.project, viewed()), [n] = lone && deviceKind(lone) === 'design' ? [lone] : shownNodes().nodes;
   // (its bench, bench.circ.json, the top row, #6834: a Circuit project's in place of a Design device, its modules
   // under it, its menu and Add Source the device's were; an FPGA single device project's board's device row under it)
   const design = n?.kind === 'design', b = (filesState.fileTree || []).includes(BENCH_PATH) ? BENCH_PATH : null;

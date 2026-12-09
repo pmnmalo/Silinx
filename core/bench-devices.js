@@ -100,14 +100,15 @@ export function benchKindOf(pj, path, { files = [], texts = {} } = {}) {
  *  null as benchDevicesOf. */
 export const benchNodesOf = (pj, { files = [], texts = {} } = {}) => benchNodes(pj, files, texts);
 
-/** The lone device of the project `pj`'s bench, whose files are laid out as a single device's (#7013: its sources in its
+/** The lone device of the project `pj`'s bench whose files are laid out apart from the devices' folders (#7013: its sources in its
  *  folder's src/, or at the root for a project of before; A2 of #7925 lays them out as any device's): a design's, `{ id:
- *  'design', kind: 'design' }`, when its bench holds no device; its FPGA when it holds one alone and the project holds its
- *  constraints file (a single device's: a bench's devices hold theirs on their parts); else null (its devices each in its
+ *  'design', kind: 'design', module, lang }`, when its bench holds no device; its FPGA when it holds one alone and the project holds its
+ *  constraints file (a bench's devices otherwise hold theirs on their parts); else null (its devices each in its
  *  folder), or undefined as benchDevicesOf. */
 export function benchLoneOf(pj, { files = [], texts = {} } = {}) {
   const devs = benchDevicesOf(pj, { files, texts });
   if (devs == null) return undefined;
-  if (!devs.length) return { id: 'design', kind: 'design', device: null };
+  // (the bench's own modules' node, its top the project's, its language its preferred HDL)
+  if (!devs.length) return { id: 'design', kind: 'design', module: pj?.top || null, board: null, device: null, lang: baseLang({ kind: 'design' }, pj?.preferredLanguage) };
   return devs.length === 1 && deviceKind(devs[0]) === 'fpga' && pj?.constraints ? devs[0] : null;
 }
