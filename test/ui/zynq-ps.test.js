@@ -40,7 +40,9 @@ uiTest('#4686 a single device project on the Zybo Z7: Add Source\'s PS Program, 
   await page.waitConsole(/^Created PS Program \(Zynq\) 'zybo_z7\/ps\/main\.c'\.$/m);
   await page.waitFor(() => window.SilinxApp.S.fileTree.includes('zybo_z7/ps/main.c') && window.SilinxApp.S.project.ps === 'zybo_z7/ps/main.c', [], { what: 'ps/main.c, the project\'s PS program' });
   assert.match(await readWs(env, 'ZyboPs2', 'zybo_z7/ps/main.c'), /Hello from the Cortex-A9 of Digilent Zybo Z7/);
-  assert.equal(JSON.parse(await readWs(env, 'ZyboPs2', 'silinx.json')).ps, 'zybo_z7/ps/main.c');
+  // (on its device's bench part since format 5, #7892, not in silinx.json, #7951)
+  assert.equal('ps' in JSON.parse(await readWs(env, 'ZyboPs2', 'silinx.json')), false);
+  assert.deepEqual(JSON.parse(await readWs(env, 'ZyboPs2', 'bench.circ.json')).parts.filter((p) => p.ps).map((p) => [p.type, p.ps]), [['fpga-zybo-z7', 'zybo_z7/ps/main.c']]);
   // (the Design pane: the PS, its program under it; no HLS module of it)
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the PS\'s row' });
   const r = await rows(page);
