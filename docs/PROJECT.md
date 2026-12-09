@@ -259,6 +259,17 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   (said first); nothing is deleted from the disk. **Project Properties** (#6808, `web/js/project-properties.js`) holds
   the project's own Name (renamed as Rename Project… does), Design Properties the device's fields alone, shown on an
   FPGA's device row; the MCP's `set_project_properties` (`name`).
+* **An FPGA example's project follows the device and the design flow chosen** (#7930, replacing #6270's and #6898's
+  example's own): in New Project, choosing an example (before or after the board, the device or the Preferred Language)
+  changes none of them; the project is made for the board and device the user set (None Specified: no board, its chip
+  on its bench), its pins the board's and its top's generics the board's clock and levels (#36, #3710), and in the
+  Preferred Language the user set (by default Settings ▸ Device Languages' FPGA one, #7192): its drawings follow it, their
+  HDL made again in it, its HDL written by hand stays as the example has it, a VHDL file in the example's own standard
+  (its files entry's `vhdlStandard`, #6801), and the console says it (`core/example-language.js` exampleInLanguage:
+  "<project>: made from the example <example> in <language>, the project's Preferred Language (the example's own:
+  <language>); N drawing(s) made again in it." and "<project>: its HDL written by hand stays as the example has it: <files>
+  in <language>; …; new sources are <language>."; nothing said when the language is the example's own). The MCP's
+  `new_project_from_example` takes `board` and `language` (default: the example's own), through the same function.
 * The project's **bench** (#6834, `core/project-bench.js`): every project has one, `bench.circ.json`, the circuit
   that stands for the bench where the circuit is assembled, tested and experimented with. The project is its bench: the Design
   pane's top row is the project's, named after it, its bench's `[Circuit]` badge opening it. A Circuit project's (a full

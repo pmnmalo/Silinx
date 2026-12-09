@@ -27,7 +27,8 @@ no menu to change it.
 - **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico, ESP32, micro:bit, STM32 or MSP430
   LaunchPad, and the settings page
   lists that type's boards (the ESP32's: the ESP32 DevKitC, the ESP32-C3-DevKitM-1 and the ESP32-S3-DevKitC-1). An FPGA board makes the FPGA project of every release before (start it empty or from any
-  FPGA example, blinky, pong, uart…). A processor board needs no FPGA field, its language is your **Device Languages**
+  FPGA example, blinky, pong, uart…: the example is made for the board, the device and the preferred language you chose,
+  its drawings in that language, its HDL written by hand as the example has it). A processor board needs no FPGA field, its language is your **Device Languages**
   default (an Arduino's C or C++, a Pico's MicroPython or CircuitPython), and the project starts with its board alone on
   its bench and a firmware that blinks the board's LED, a template that is yours to
   change or delete

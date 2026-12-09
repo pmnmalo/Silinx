@@ -208,19 +208,8 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   // (VHDL-93, VHDL-2008 or Verilog: the VHDL standard the project's, #6147; by default the FPGA's of Settings ▸ Device
   // Languages, #7192)
   const langSel = select(LANGUAGES, await (await import('./device-languages.js')).deviceLanguages().then((l) => l.fpga, () => DEFAULT_LANGUAGE));
-  // (an example's own, #6270: clock's and pong's Verilog, the field showing it; OK waits for it; a language the user
-  // chose while it was looked up kept, #6404)
-  let langLookup = Promise.resolve();
-  // (and its board, #6898: an FPGA example's shown chosen, None Specified then no board, its chip on its bench; a board the
-  // user chose meanwhile kept)
-  const langFromTemplate = () => {
-    const v = tplSel.value, was = langSel.value, board = boardSel.value;
-    if (v !== 'empty') langLookup = api.exampleFiles(v).then(ex => {
-      if (tplSel.value !== v || !ex?.project) return;
-      if (langSel.value === was) langSel.value = languageOf(ex.project);
-      if (boardSel.value === board && db.boards.some(b => b.id === ex.project.board)) { boardSel.value = ex.project.board; boardSel.dispatchEvent(new Event('change')); }
-    }).catch(() => {});
-  };
+  // (an example chosen leaves the board, the device and the language as the user set them, in either order, #7930: the
+  // example made for them; before, its own board and language were written over them, #6270, #6898)
   const isDesign = () => kinds.design();   // (from a Circuit example too, #5757)
   const fpgaList = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
   const fpgaFields = kindFields(() => isDesign() || kinds.system(), fpgaList);
@@ -245,8 +234,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (!name.value.trim() || name.value.trim() === fromTemplate) name.value = now;
     fromTemplate = now;
   };
-  tplSel.addEventListener('change', () => { nameFromTemplate(); syncKind(); langFromTemplate(); });
-  langFromTemplate();   // (an example's Python is its own, on the same page now)
+  tplSel.addEventListener('change', () => { nameFromTemplate(); syncKind(); });
   // the project's name and location, then its device and design flow: one page (ISE's Create New Project and Project
   // Settings, #6143)
   const p1 = {
@@ -321,18 +309,21 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (proc.chosen()) { await createProcessorProject(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value); countEvent('new-project'); app.showLeftPage('design'); toast(`Project ${name.value.trim()} created`, 'ok'); return; }
     // (an empty project of its mode, #5786: its top added with New Source, as any module)
     const design = isDesign(), asSystem = kinds.system();
-    await langLookup;
     const pj = await api.createProject(asSystem ? { name: name.value.trim(), template: tplSel.value, kind: kinds.kind() } : design ? { name: name.value.trim(), template: tplSel.value, kind: DESIGN_KIND } : {
       name: name.value.trim(), template: tplSel.value,
       device: dp.value(),
       board: boardSel.value || null,   // (None Specified: no board, an example's too, #6898)
     });
     countEvent('new-project');
-    if (!asSystem) setLanguage(pj, design ? DEFAULT_LANGUAGE : langSel.value);   // (a System's nodes have their own, #6270)
+    // (an example's in the language chosen, #7930: core/example-language.js, as the MCP's new_project_from_example)
+    const example = tplSel.value !== 'empty' && !design && !asSystem;
+    if (!asSystem && !example) setLanguage(pj, design ? DEFAULT_LANGUAGE : langSel.value);   // (a System's nodes have their own, #6270)
     if (!design && !asSystem) pj.synthTool = synthSel.value;
     await api.saveProject(pj.name, pj);
+    const inLanguage = example ? await (await import('/core/example-language.js')).exampleInLanguage((await import('./page-store.js')).pageStore(), pj.name, langSel.value, { example: tplSel.value }) : { lines: [] };
     await app.openProject(pj.name);
     if (noFlowWarning(pj.device)) appLog(noFlowWarning(pj.device), 'warn');
+    for (const l of inLanguage.lines) appLog(l, /^WARNING/.test(l) ? 'warn' : 'info');
     if (api.standalone && tplSel.value !== 'empty' && !asSystem) await app.boardUcf();   // (the chosen board's pins, as the server's, #2430)
     // (an example with no board: its bench the chip and the parts around it, said, #6898)
     if (tplSel.value !== 'empty' && !design && !asSystem && !pj.board) {
