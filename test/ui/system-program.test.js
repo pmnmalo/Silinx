@@ -4,7 +4,7 @@
 // uart-avr example with its FPGA node's bitstream: the System's row has Program All, the FPGA's and the Uno's rows Program
 // Node; two Unos connected: Program All asks which board the Uno is (Choose the Board), the FPGA programmed by djtgcfg on
 // its board by its serial number, then the Uno on the board picked; Program Node of the Uno, Skip: not programmed, said;
-// in Portuguese; the browser edition: the FPGA node the local server's, the Uno over Web Serial (#5448, a simulated Optiboot);
+// in Portuguese; the browser edition: the Uno over Web Serial (#5448, a simulated Optiboot), the FPGA over WebUSB, none here: why said (#7984);
 // an Uno the local server does not see: Web Serial… in Choose the Board, a board that answers nothing. Each board's
 // programmer's lines (arduino-cli's too), then the summary, a line a board (#6651). Both interfaces.
 import { before, after } from 'node:test';
@@ -15,6 +15,7 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { browserEdition } from './browser-edition.mjs';
 import { ROOT, makeBit } from '../server-helpers.js';
 import { avrAssemble } from '../../core/avr-asm.js';
+import { NO_WEBUSB } from '../../core/webusb-support.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
 const CLI = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
@@ -110,13 +111,15 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Programar Tudo'), [], { what: 'Portuguese' });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  // the browser edition (#5448): the FPGA node the local server's, said; the Uno over Web Serial, a simulated Optiboot
+  // the browser edition (#5448): the Uno over Web Serial, a simulated Optiboot; the FPGA device over WebUSB (#7984,
+  // test/ui/bench-fpga-browser), here in a browser with none: refused, why said
   await page.eval(FAKE_SERIAL);
+  await page.eval(() => Object.defineProperty(navigator, 'usb', { value: undefined, configurable: true }));
   await page.eval(browserEdition, true);   // (its GitHub sign-in stubbed: the Git menu, #7174)
   await page.treeRow('#procs', 'Program All', { exact: true, dbl: true });
   await page.waitConsole(/^Process failed: the System node\(s\) fpga not programmed$/m, { timeout: 30000 });
   all = await lines(page);
-  const web = ['ERROR: System node fpga: not programmed: an FPGA node of a System is programmed by the local server for now (the browser edition programs an FPGA project\'s board)',
+  const web = [`ERROR: System node fpga: not programmed: ${NO_WEBUSB}`,
     'System node uno: loading uno/build/hello.hex (HEX bytes) on USB 2341:0043 through its bootloader (STK500, 115200 baud, Web Serial).'];
   const n = await page.eval(() => window.__fw.size);
   assert.deepEqual(all.filter((l) => /^(ERROR: System node|System node uno: |Program: )/.test(l)).slice(-6), [web[0], web[1].replace('HEX', n),

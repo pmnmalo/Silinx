@@ -1779,6 +1779,20 @@ sit under them: **View Synthesis Report** under Synthesize, **View Static Timing
 report not made yet is said in the console. An open node summary is read again after the node's run. The MCP's
 `get_report` takes `node`, reading the same summary and reports (`GET /projects/:p/reports?node=<id>`).
 
+**In the browser edition** (#7984, `web/js/api-local-node.js`, `web/js/bench-fpga-program.js`) an FPGA device of the bench
+is implemented in the page and programmed over WebUSB, a lone FPGA device as any other (a single-device project's
+included). Its Implement runs the Silinx toolchain in the page on the same model as the local server's
+(`core/bench-fpga-build.js`: its folder's sources, the Library's, its constraints file's pins), with the same lines
+(`System node basys2: its module top on basys2 (250), its constraints basys2/constraints/top.ucf, built in
+build/nodes/basys2/.`, `System node basys2: done.`), its
+outputs and its `built-from.json` in `build/nodes/<id>/` and its reports in Implement's tree. Program and Program All build
+first a device not built or out of date (`Building basys2's bitstream first (no build/nodes/basys2/build/top.bit yet)`), then ask, in the click: **Program
+the FPGA**, `basys2: program its build/nodes/basys2/build/top.bit on the Digilent Basys2 over its USB?` (**Program** chooses the board in the browser's
+WebUSB dialog; **Skip**: `ERROR: System node basys2: not programmed: skipped`, counted as failed), then `System node basys2:
+programming build/nodes/basys2/build/top.bit.`, the programmer's lines and `System node basys2: programmed.`; the summary says `by the board's USB
+(WebUSB)`. A browser with no WebUSB (Safari, Firefox) programs none, saying why. Build All and the build plan's marks in
+Implement's tree stay the local server's. The MCP's `program_board` is the local server's, unchanged.
+
 - The Bench row's **Build Plan** says the plan in the console, one line a node:
   `fpga: out of date (fpga/uart.vhd changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG`.
 - **Build All** builds the nodes that are not up to date, in the plan's order, each said (`System node fpga: built,
@@ -1799,8 +1813,8 @@ report not made yet is said in the console. An open node summary is read again a
   `uno: failed, …: <why>`, `pic: not programmed: <why>`) and `Program: 2 node(s) programmed (fpga, uno), 0 failed, 0 not
   programmed.`; a node that fails, the next goes on. The job's result has each node's outcome (`nodes`: its status, image,
   programmer, board, what its programmer said, its error), kept when the job fails. The MCP's `program_board` with `node`
-  (`*` Program All; its `data.nodes` those outcomes) and `connected` (its board by hand: a serial number or a port). The browser edition says a System's boards are programmed by the local server (its nodes are built
-  there). Not done: the microcontrollers leaving reset together (each upload resets its own board).
+  (`*` Program All; its `data.nodes` those outcomes) and `connected` (its board by hand: a serial number or a port). The browser edition programs an FPGA
+  device over WebUSB and a microcontroller over Web Serial, as below (#7984). Not done: the microcontrollers leaving reset together (each upload resets its own board).
 
 
 **A processor node's memory report** (#6542, `core/mcu-memory.js`): every Build says, after its firmware's line, what the

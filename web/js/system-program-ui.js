@@ -7,7 +7,7 @@
 // in the browser (#5448, web/js/system-serial-program.js): in the browser edition, and in the local server's Program
 // Node when the user chooses Web Serial for its board; an STM32 board's through its ST-Link over WebUSB, or the Blue Pill's
 // serial bootloader over Web Serial (#6647, web/js/system-stm32-program.js), the way chosen in a dialog before its node
-// (its click the browser's chooser's); the browser edition's FPGA nodes are programmed by the local server for now, said. An
+// (its click the browser's chooser's); an FPGA device over the board's USB (WebUSB), built first when it is not (#7984, web/js/bench-fpga-program.js). An
 // MSP430 LaunchPad's eZ-FET is not reached from a browser (#6648): its .hex offered for UniFlash, in the browser edition
 // and when the local server has neither mspdebug nor MSP430Flasher.
 import { S } from './app.js';
@@ -65,7 +65,7 @@ async function pickBoard(s, devices, webSerial = false) {
 // the nodes `ids` programmed from this browser, one after another, as a run of its own named `name` (`images`: each one's
 // firmware; `refused`: { id: why } the others of the run, said first): an Arduino's over Web Serial, an STM32 board's the
 // way the user chooses before it (#6647); whether all ended well
-async function overWebSerial(name, ids, images, refused = {}) {
+async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
   const sys = shownSystem()?.system;
   procState.busy = true;
   const R = startRun({ process: name, source: 'impl' });
@@ -79,6 +79,14 @@ async function overWebSerial(name, ids, images, refused = {}) {
       nodes.push(r);
       // (its error, as it said it)
       const said = (l, c) => { const m = new RegExp(`^ERROR: System node ${id}: (.*)$`).exec(l); if (m) r.error = m[1]; log(l, c); };
+      // (an FPGA device over its board's USB, #7984)
+      if (entries[id]) {
+        const { programFpgaHere, WEBUSB_PROGRAMMER } = await import('./bench-fpga-program.js');
+        Object.assign(r, { programmer: WEBUSB_PROGRAMMER, error: null });
+        const f = await programFpgaHere({ project: S.project.name, node, e: entries[id], log: said });
+        if (f.ok) { done.push(id); r.status = 'programmed'; } else { failed.push(id); r.error ??= f.error; if (f.skipped) Object.assign(r, { status: 'refused', programmer: null, error: 'skipped' }); }
+        continue;
+      }
       const stm32 = node && mcuBoard(node.board)?.programmer === 'stlink';
       const way = stm32 ? await chooseWay({ id, board: node.board }) : null;
       if (stm32 && !way) { Object.assign(r, { status: 'refused', error: 'skipped', programmer: null }); log(`ERROR: System node ${id}: not programmed: skipped`); failed.push(id); continue; }
@@ -96,9 +104,9 @@ async function overWebSerial(name, ids, images, refused = {}) {
   } finally { procState.busy = false; }
 }
 
-// the browser edition's Program All / Program Node: the Arduino nodes over Web Serial, the STM32 boards' over WebUSB or
-// Web Serial (#6647), the others refused (an FPGA's by the local server for now; a PIC24's and a MicroPython node's not by
-// Silinx yet; a CircuitPython node's copied by hand, #5697)
+// the browser edition's Program All / Program Node: the FPGA devices over their boards' USB (#7984), the Arduino nodes over
+// Web Serial, the STM32 boards' over WebUSB or Web Serial (#6647), the others refused (a PIC24's and a MicroPython node's
+// not by Silinx yet; a CircuitPython node's copied by hand, #5697)
 async function inBrowser(name, node) {
   const sys = shownSystem()?.system;
   if (!sys) { logError(`${name}: the System is not open`); return false; }
@@ -106,15 +114,17 @@ async function inBrowser(name, node) {
   const plan = await (await import('./firmware-first.js')).pagePlan(sys);
   const steps = plan.nodes.filter(e => node === '*' || e.id === node);
   if (!steps.length) { logError(`${name}: no node '${node}' to program in the System`); return false; }
-  const refused = {}, ids = [], images = {};
+  const refused = {}, ids = [], images = {}, entries = {};
+  const { fpgaRefusal } = steps.some(e => e.programmer === 'jtag') ? await import('./bench-fpga-program.js') : {};
   for (const e of steps) {
-    const why = e.kind === 'fpga' ? 'an FPGA node of a System is programmed by the local server for now (the browser edition programs an FPGA project\'s board)'
+    if (e.programmer === 'jtag') entries[e.id] = e;
+    const why = e.programmer === 'jtag' ? fpgaRefusal(e, programRefusal)
       : e.programmer === 'circuitpy' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} as code.py, with its folder's other .py files, to the Pico's CIRCUITPY drive`
         : e.programmer === 'microbit' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} to the micro:bit's MICROBIT drive`
           : e.programmer === 'mspdebug' ? programRefusal(e) || `the browser edition reaches no eZ-FET: load its ${e.image} with UniFlash, or program it from the local server` : programRefusal(e);
     if (why) refused[e.id] = why; else { ids.push(e.id); images[e.id] = e.image; }
   }
-  const ok = await overWebSerial(name, ids, images, refused);
+  const ok = await overWebSerial(name, ids, images, refused, entries);
   for (const e of steps) if (e.programmer === 'mspdebug' && !programRefusal(e)) await offerHex(e);
   return ok;
 }
