@@ -168,7 +168,29 @@ test('#5489 the refusals: an untrusted project, no such node, a node not built; 
   assert.deepEqual(all.data.errors, ['System node fpga: not programmed: not built yet (no build/nodes/fpga/build/uart.bit yet): Build All first', 'the System node(s) fpga not programmed']);
   await assert.rejects(tool.run({ project: 'mc', node: '*', connected: 'A1' }), { message: 'connected: one node\'s board (node its id, not *)' });
   await assert.rejects(tool.run({ project: 'mc', node: 'uno', tool: 'djtgcfg' }), { message: 'node: a System node is programmed with its board\'s own programmer (no tool, position or force)' });
-  await assert.rejects(tool.run({ project: 'mc', connected: 'A1' }), { message: 'connected: the board of a System node (node)' });
+  // (no device chosen on a bench of two: which one asked first, #7925)
+  await assert.rejects(tool.run({ project: 'mc', connected: 'A1' }), { message: 'node: which device to program: uno, fpga (or * every one, Program All)' });
+});
+
+test('#7925 program_board with no device chosen: several on the bench asked for, none programmed on its own; one alone programmed; none refused', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'ask.log');
+  await built('ask');
+  boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
+  const tool = TOOLS.find(t => t.name === 'program_board');
+  const before0 = [uploads().length, progLog()];
+  // (two devices, an FPGA and an Uno: asked which, whatever its top; nothing run)
+  await assert.rejects(tool.run({ project: 'ask' }), { message: 'node: which device to program: uno, fpga (or * every one, Program All)' });
+  assert.deepEqual([uploads().length, progLog()], before0, 'nothing programmed');
+  // (the FPGA taken off its bench: the Uno alone, programmed)
+  const file = path.join(P.projectDir('ask'), 'bench.circ.json'), m = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const fpga = m.parts.find(x => x.label === 'fpga').id;
+  fs.writeFileSync(file, JSON.stringify({ ...m, parts: m.parts.filter(x => x.id !== fpga), cables: [], wires: (m.wires || []).filter(w => !JSON.stringify(w).includes(`"${fpga}.`)) }, null, 2));
+  const r = await tool.run({ project: 'ask' });
+  assert.equal(r.isError, false, r.text);
+  assert.equal(r.text.split('\n')[0], 'Programmed the System node uno: 1 node(s) programmed (uno), 0 failed, 0 not programmed.');
+  // (nothing on its bench: refused)
+  fs.writeFileSync(file, JSON.stringify({ ...m, parts: [], cables: [], wires: [] }, null, 2));
+  await assert.rejects(tool.run({ project: 'ask' }), { message: 'the project \'ask\' has no device on its bench: place a board or a device on it, then program it' });
 });
 
 test('#6236 programPlan refuses an untrusted project (the plan the browser\'s Web Serial upload asks for first, its Trust Project button\'s text); a trusted one\'s plan as before', { skip: POSIX_ONLY }, async () => {

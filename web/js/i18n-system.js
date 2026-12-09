@@ -20,6 +20,7 @@ export const SYSTEM_PT = {
   'View/Edit Drawing': 'Ver/Editar Desenho',   // (a System's FPGA module's, #5443)
   'Implement Bench': 'Implementar a Bancada', 'Synthesize': 'Sintetizar',   // (every FPGA node on its own board; a node's, #5446)
   'Build Plan': 'Plano de Construção', 'Build All': 'Construir Tudo',   // (the System's build plan and its nodes built, #5489)
+  'Every device (Program All)': 'Todos os dispositivos (Programar Tudo)',   // (Program's choice of a device, #7925: web/js/program-choose.js)
   'Program All': 'Programar Tudo', 'Program Node': 'Programar Nó', 'Choose the Board': 'Escolher a Placa', 'Skip': 'Saltar',   // (its nodes on their boards, #5489)
   // (an STM32 board programmed from the browser, #6647: web/js/system-program-ui.js, web/js/system-stm32-program.js)
   'Program the STM32 Board': 'Programar a Placa STM32', 'Program the MSP430 LaunchPad': 'Programar a LaunchPad MSP430', 'Download .hex': 'Descarregar .hex', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
@@ -274,6 +275,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^not migrated when the project opened$/, 'não migrado quando o projeto abriu'],
   [/^(\S+): a stimulus file is a \.stim\.json$/, '$1: um ficheiro de estímulos é um .stim.json'], [/^(\S+): no such file in the project$/, '$1: não existe esse ficheiro no projeto'],
   [/^Simulation Properties: ([\s\S]+)$/, (m, e) => `Propriedades da Simulação: ${t(e)}`],
+  [/^the project '([^']+)' has no device to program on its bench$/, (m, p) => `o projeto '${p}' não tem nenhum dispositivo para programar na sua bancada`],   // (Program's, #7925)
   // (Program All / Program Node refused, web/js/system-program-ui.js)
   [/^(Program All|Program Node): the System is not open$/, (m, n) => `${t(n)}: o Sistema não está aberto`],
   [/^(Program All|Program Node): no node '([^']+)' to program in the System$/, (m, n, id) => `${t(n)}: nenhum nó '${id}' para programar no Sistema`],

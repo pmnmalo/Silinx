@@ -8,10 +8,19 @@
 // interface: core/mcp-parity.js).
 import { toolError, readProject, redactor, PROJECT, STR } from './mcp-util.js';
 import { TOOLS } from './programmer-values.js';
+import * as P from './projects.js';
+import { devicesApart, noDevice } from '../core/project-devices.js';
 
 // (the most a programming waits: openFPGALoader writing a flash of 16 MB, iMPACT's Identify)
 const TIMEOUT_MS = 600000;
 // a System's nodes programmed (node: its id, or * every one; connected: its board picked by hand), program_board's result
+// the ids of the devices the project `name`'s bench holds that Program programs (core/bench-devices.js benchProgrammable)
+async function programmable(name, pj) {
+  const [{ benchProgrammable }, { BENCH_PATH }] = await Promise.all([import('../core/bench-devices.js'), import('../core/system-doc.js')]);
+  const files = await P.fileTree(name), text = await P.readFile(name, BENCH_PATH).catch(() => null);
+  return benchProgrammable(pj, { files, texts: text == null ? {} : { [BENCH_PATH]: text } }) ?? [];
+}
+
 async function programNodes(name, { node, connected, tool, position, force }, signal) {
   if (tool !== undefined || position !== undefined || force) throw toolError('node: a System node is programmed with its board\'s own programmer (no tool, position or force)');
   if (connected !== undefined && node === '*') throw toolError('connected: one node\'s board (node its id, not *)');
@@ -92,7 +101,7 @@ export const BOARD_TOOLS = [
       tool: { type: 'string', enum: TOOLS, description: 'The programmer (default: the board\'s, else Toolchain Settings\').' },
       position: { type: 'integer', minimum: 1, maximum: 32, description: 'The FPGA\'s position in the JTAG chain, iMPACT\'s numbering from 1 (the Program view\'s "position N"), whatever the programmer (default: the board\'s FPGA). A Spartan-3E / 6 or 7-series .bit only.' },
       force: { type: 'boolean', description: 'Program a bitstream built for another device than the project\'s anyway (default false), warned.' },
-      node: STR('A System node (* all).'),
+      node: STR('A device of the bench (* every one, Program All). With none and several on the bench, which one is asked; the one alone is programmed.'),
       connected: STR('Its board by hand: a serial number or port.'),
       ps: { type: 'boolean', description: 'A Zynq\'s PS program (run_process ps\'s ELF) loaded over JTAG and started by OpenOCD (node: in a System).' },
     }, required: ['project'], additionalProperties: false },
@@ -102,8 +111,14 @@ export const BOARD_TOOLS = [
       if (ps) return runPsProgram(name, { node, tool, position, connected }, signal);
       // (a System's node, or every one, on its board, #5489, #5447: server/system-program.js, Program All / Program Node)
       if (node !== undefined) return programNodes(name, { node, connected, tool, position, force }, signal);
-      if (connected !== undefined) throw toolError('connected: the board of a System node (node)');
       const pj = await readProject(name);
+      // (no device chosen, its devices each in its folder (#7925, the maintainer's decision): the one alone programmed, several
+      // asked for (node), never one of them taken on its own; * every one, Program All, the explicit choice)
+      const ids = devicesApart(pj) ? await programmable(name, pj) : null;
+      if (ids && ids.length === 1) return programNodes(name, { node: ids[0], connected, tool, position, force }, signal);
+      if (ids) throw toolError(ids.length ? `node: which device to program: ${ids.join(', ')} (or * every one, Program All)` : `the project '${name}' has no device to program on its bench`);
+      if (noDevice(pj)) throw toolError(`the project '${name}' has no device on its bench: place a board or a device on it, then program it`);
+      if (connected !== undefined) throw toolError('connected: the board of a System node (node)');
       if (!pj.top) throw toolError(`'${name}' has no top module: set_top first`);
       const { startProgramming } = await import('./impl-routes.js');
       const job = await waited(() => startProgramming({ project: name, ...(tool && { tool }), ...(position != null && { position }), force }), signal, 'programming');

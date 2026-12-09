@@ -210,3 +210,45 @@ uiTest('#6236 an untrusted project\'s Program Node and Program All refused befor
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
+
+uiTest('#7925 Program with no device chosen on a bench of two: asked which (each device, or every one), none programmed on its own; Cancel programs nothing; the Uno picked programmed alone', E, async (page) => {
+  if (process.platform === 'win32') return;
+  // (two Unos connected again: the tests before take them away)
+  const port = (s, a) => ({ port: { address: a, properties: { vid: '0x2341', pid: '0x0043', serialNumber: s } } });
+  fs.writeFileSync(path.join(dir, 'arduino-ports.json'), JSON.stringify([port('A1', '/dev/cu.usbmodem101'), port('B2', '/dev/cu.usbmodem102')]));
+  fs.writeFileSync(path.join(dir, 'usb-devices.json'), JSON.stringify([{ vendor: '1443', product: '0007', serial: 'D1', name: 'Digilent USB Device' }]));
+  await makeProject(env, { name: 'AskProg', template: 'uart-avr' });
+  built('AskProg');
+  await env.server.api('DELETE', `/api/projects/AskProg/file?path=${encodeURIComponent('uno/hello.asm')}`);
+  await page.openProject('AskProg');
+  await page.leftTab('design');
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the bench, its top row' });
+  const uploaded = () => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'uploads.json'), 'utf8')).length; } catch { return 0; } };
+  const before0 = uploaded();
+  const ask = async () => {
+    await page.eval(() => document.querySelector('#toolbar [data-cmd=impact]').click());
+    await page.waitFor(() => document.querySelector('.dlg .dlg-title span')?.textContent === 'Program', [], { what: 'Program\'s choice of a device' });
+    return page.eval(() => [...document.querySelectorAll('.dlg select[data-program=device] option')].map((o) => [o.value, o.textContent]));
+  };
+  assert.deepEqual(await ask(), [['uno', 'uno'], ['fpga', 'fpga'], ['*', 'Every device (Program All)']]);
+  assert.equal(await page.eval(() => !!document.querySelector('.doc-tab[data-id=impact], [data-doc=impact]')), false, 'no iMPACT page opened');
+  await press(page, 'Cancel');
+  assert.equal(uploaded(), before0, 'nothing programmed');
+  await ask();
+  await page.eval(() => { document.querySelector('.dlg select[data-program=device]').value = 'uno'; });
+  await press(page, 'Program');
+  await page.waitFor(() => document.querySelector('.dlg .dlg-title span')?.textContent === 'Choose the Board', [], { what: 'Choose the Board' });
+  await page.eval(() => { document.querySelector('.dlg .sys-pick-board').value = 'A1'; });
+  await press(page, 'Program');
+  await page.waitConsole(/^Process "Program Node \(System node uno\)" completed successfully$/m, { timeout: 60000 });
+  assert.equal(uploaded(), before0 + 1, 'the Uno programmed');
+  assert.equal((await lines(page)).some((l) => /System node fpga: programm/.test(l)), false, 'the FPGA not programmed');
+  // (in Portuguese)
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.eval(() => document.querySelector('#toolbar [data-cmd=impact]').click());
+  await page.waitFor(() => document.querySelector('.dlg .dlg-title span')?.textContent === 'Programar', [], { what: 'Programar' });
+  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg .form-grid label').textContent, document.querySelector('.dlg select[data-program=device] option[value="*"]').textContent, [...document.querySelectorAll('.dlg .dlg-buttons button')].map((b) => b.textContent)]),
+    ['Dispositivo:', 'Todos os dispositivos (Programar Tudo)', ['Programar', 'Cancelar']]);
+  await press(page, 'Cancelar');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+});

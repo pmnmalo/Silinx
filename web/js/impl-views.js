@@ -111,6 +111,8 @@ export async function openPinPlanner(mod, { task, view } = {}) {
 }
 
 export async function openImpact() {
+  // (a bench of devices each in its folder: its device alone, or the one the user picks, never one taken on its own, #7925)
+  if ((await import('./design-system.js')).systemProject()) return (await import('./program-choose.js')).programOnBench();
   const { mountImpact } = await import('./impact.js');
   // (an open family's: its page, titled by its flow's programming (the iCE40's Program Flash, the ECP5's Program FPGA), no
   // iMPACT, #2298)

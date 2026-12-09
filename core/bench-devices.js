@@ -112,3 +112,11 @@ export function benchLoneOf(pj, { files = [], texts = {} } = {}) {
   if (!devs.length) return { id: 'design', kind: 'design', module: pj?.top || null, board: null, device: null, lang: baseLang({ kind: 'design' }, pj?.preferredLanguage) };
   return devs.length === 1 && deviceKind(devs[0]) === 'fpga' && pj?.constraints ? devs[0] : null;
 }
+
+/** The devices of the project `pj`'s bench that Program programs (its boards and chips, no instrument: a Terminal, an
+ *  MQTT broker), their ids in the bench's order, or null as benchDevicesOf. Program with no device chosen programs the
+ *  one alone, asks which when there are several (the maintainer's decision on #7925), never one of them on its own. */
+export function benchProgrammable(pj, { files = [], texts = {} } = {}) {
+  const devs = benchDevicesOf(pj, { files, texts });
+  return devs && devs.filter((d) => deviceKind(d)).map((d) => d.id);
+}
