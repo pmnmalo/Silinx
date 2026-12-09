@@ -7,7 +7,7 @@
 import * as P from './projects.js';
 import { createJob, getJob } from './jobs.js';
 import { needsBuild, planLine, planLines } from '../core/system-plan.js';
-import { isTrusted, untrustedMessage } from '../core/trust.js';
+import { isTrusted } from '../core/trust.js';
 import { planOf, projectSystemOf } from './system-plan.js';
 
 const running = new Map();   // project -> job id
@@ -85,20 +85,24 @@ async function compileFirmware(j, name, sys, n) {
     return;
   }
   const pic = isPic24(n);
-  if (!isTrusted(sys.pj)) throw new Error(untrustedMessage(name, pic ? 'XC16' : 'arduino-cli', sys.pj));
-  const { sketchCompiler, compileOne, setMadeFirmwares } = await import('./avr-compile.js');
+  // (a compiler of this computer for a trusted project only; Silinx's in WebAssembly in their sandbox, #7946)
+  const { sketchCompiler, compileOne, setMadeFirmwares, nativeRefusal } = await import('./avr-compile.js');
   let made;
   if (pic) {
     const { detectXc16, compilePic24 } = await import('./xc16-compile.js');
     // (an assembly program needs no XC16: silinx-pic24's assembler, #5932)
     const { nodePic24Assembly } = await import('../core/pic24-asm-node.js');
     const tool = nodePic24Assembly(n, sys.files) ? null : await detectXc16();
+    const refused = nativeRefusal(name, sys.pj, { xc16: tool });
+    if (refused) throw new Error(refused);
     if (tool && !tool.available) throw new Error(`its firmware needs XC16 on the local server or the ISE machine: ${tool.reason}`);
     made = await compilePic24(j, name, sys, n, tool);
   } else {
     // (an assembly program needs no arduino-cli: Silinx's AVR assembler, #5933)
     const { nodeAssembly } = await import('../core/avr-compile.js');
     const tool = nodeAssembly(n, sys.files) ? null : await sketchCompiler();
+    const refused = nativeRefusal(name, sys.pj, { sketch: tool });
+    if (refused) throw new Error(refused);
     if (tool && !tool.available) throw new Error(`its firmware needs arduino-cli on the local server: ${tool.reason}`);
     made = await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null);
   }

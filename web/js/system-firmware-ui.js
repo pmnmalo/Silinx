@@ -62,13 +62,21 @@ export async function runNodeFirmware(node, file, board = null, { reopen = true 
     else R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error });
     return ok;
   } catch (e) {
-    R.log(`Process "${what}" failed: ${e.message}`, 'err');
+    failedRun(R, what, node, e);
     return false;
   } finally {
     procState.busy = false; runState.currentJob = null;
     // (its .hex a file of the project now, and the System's firmware set when it had none: the open System read again)
     if (ok) await refreshSystem(file, { reopen });
   }
+}
+
+// a Build that could not run (its request refused, its tools not found): why, an ERROR line of the run and an entry of its
+// Errors tab (#7946: a run's result, "Process … failed: …", is none, and a run before Try it or Emulate said only that
+// the firmware did not build), then its result
+function failedRun(R, what, id, e) {
+  R.log(`ERROR: System node ${id}: ${e.message}`, 'err');
+  R.log(`\nProcess "${what}" failed`, 'err');
 }
 
 // the node `id` of the System `file` and its program in the browser edition: { node, sys, asm } (its .asm, #5933) or
@@ -156,7 +164,7 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
     await refreshSystem(file, { reopen });
     return true;
   } catch (e) {
-    R.log(`Process "${what}" failed: ${e.message}`, 'err');
+    failedRun(R, what, node.id, e);
     return false;
   } finally { procState.busy = false; }
 }
@@ -193,7 +201,7 @@ async function checkHere(node, files, what) {
     R.log(`\nProcess "${what}" completed successfully`, 'ok');
     return true;
   } catch (e) {
-    R.log(`Process "${what}" failed: ${e.message}`, 'err');
+    failedRun(R, what, node.id, e);
     return false;
   } finally { procState.busy = false; }
 }
