@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A single device's files in its own folder (#7013, roadmap #6906's phase 3): blinky-fpga moved into basys2/
-// (core/device-folder.js singleDeviceLayout) checks, simulates and builds as before, with no warnings, its bitstream byte
-// for byte the one of its files at the root; the MCP's new sources, test benches, constraints, imported files and
-// Verify's counterexample bench go into the device's folder, a project of before's at its root as before.
+// (core/device-folder.js singleDeviceLayout) checks, simulates and builds with no warnings; the MCP's new sources, test
+// benches, constraints, imported files and Verify's counterexample bench go into the device's folder; a project of before
+// laid out at its root moved into it by the MCP's first tool, its new files there too (#7925: one layout).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -39,29 +39,29 @@ async function movedExample(example, name) {
   assert.equal(r, null, 'already in its folder: nothing to move');
   return { folder: pj.constraints.split('/')[0] };
 }
-// a project of before (its files at its root): made with the device folders off
+// a project of before laid out at its root (made where the device folders were off before #7925): the example's files copied
+// as they are, its bench made as its opening made it, format 5
 async function flatExample(example, name) {
-  process.env.SILINX_DEVICE_FOLDERS = '0';
-  try { await ok('new_project_from_example', { example, name }); } finally { process.env.SILINX_DEVICE_FOLDERS = '1'; }
+  const dir = P.projectDir(name), { missingBench } = await import('../core/project-bench.js');
+  fs.cpSync(path.join(import.meta.dirname, '..', 'examples', example), dir, { recursive: true });
+  const json = { ...JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), name, version: 5 };
+  fs.writeFileSync(path.join(dir, 'bench.circ.json'), missingBench(json, await P.fileTree(name)).text);
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify(json, null, 2));
+  await P.trustProject(name);
 }
-// a result's text with the project's name and its device's folder out of it (the same text as its files at the root's)
-const same = (t, name) => t.replaceAll('basys2/', '').replaceAll(`<workspace>/${name}/`, '<workspace>/X/').replace(/ \d+(\.\d+)? s\b/g, ' T s').replace(/\b(A|B)\b top=/, 'X top=');
 
-test('#7013 blinky-fpga in basys2/: Check Syntax, simulation, implementation and its bitstream as with its files at the root, no warnings', async () => {
-  await flatExample('blinky-fpga', 'A');
+test('#7013 blinky-fpga in basys2/: Check Syntax, simulation, implementation and its bitstream, no warnings', async () => {
   const r = await movedExample('blinky-fpga', 'B');
   assert.equal(r.folder, 'basys2');
   const pj = await P.readProject('B');
   assert.equal(pj.constraints, 'basys2/constraints/top.ucf');
   assert.ok(pj.files.every((f) => /^basys2\/(src|sim)\//.test(f.path)), pj.files.map((f) => f.path).join(', '));
   for (const [tool, args] of [['check_syntax', {}], ['simulate', {}], ['run_process', { process: 'implement' }], ['run_process', { process: 'bitstream' }]]) {
-    const a = await ok(tool, { project: 'A', ...args }), b = await ok(tool, { project: 'B', ...args });
+    const b = await ok(tool, { project: 'B', ...args });
     assert.deepEqual(b.data.warnings ?? [], [], `${tool} ${args.process ?? ''}: no warnings`);
     assert.deepEqual(b.data.errors ?? [], [], `${tool} ${args.process ?? ''}: no errors`);
-    assert.equal(same(b.text, 'B'), same(a.text, 'A'), `${tool} ${args.process ?? ''}`);
   }
-  const bit = (n) => fs.readFileSync(path.join(P.projectDir(n), 'build', 'top.bit'));
-  assert.ok(bit('A').equals(bit('B')), 'its bitstream byte for byte');
+  assert.ok(fs.existsSync(path.join(P.projectDir('B'), 'build', 'top.bit')), 'its bitstream');
   assert.match((await ok('run_process', { project: 'B', process: 'implement' })).text, /Parsing VHDL file "basys2\/src\/top\.vhd"/);
 });
 
@@ -98,13 +98,15 @@ test('#7013 the MCP\'s new files in the device\'s folder: New Source, the wizard
   assert.ok(!(await P.fileTree('C')).some((f) => /^(src|sim|constraints)\//.test(f)), 'nothing at the root\'s src/, sim/, constraints/');
 });
 
-test('#7013 a project of before: its new files at its root as before', async () => {
+test('#7925 a project of before laid out at its root: moved into basys2/ by the MCP\'s first tool, its version kept; its new files there', async () => {
   await flatExample('blinky-fpga', 'D');
   await ok('new_source', { project: 'D', type: 'module', name: 'blink2', language: 'vhdl' });
   await ok('test_bench_wizard', { project: 'D', module: 'knight' });
   const tree = await P.fileTree('D');
-  assert.ok(tree.includes('src/blink2.vhd') && tree.includes('sim/tb_knight.vhd'), tree.join(', '));
-  assert.ok(!tree.some((f) => f.startsWith('basys2/')));
+  assert.ok(tree.includes('basys2/src/blink2.vhd') && tree.includes('basys2/sim/tb_knight.vhd') && tree.includes('basys2/src/top.vhd'), tree.join(', '));
+  assert.ok(!tree.some((f) => /^(src|sim|constraints)\//.test(f)), tree.join(', '));
+  const V = await import('../server/versions.js');
+  assert.deepEqual((await V.serverVersions(P).list('D')).map((v) => v.reason), ['before-migrate']);
 });
 
 const CNT = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;

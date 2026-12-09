@@ -13,6 +13,7 @@ import { openMigration } from '../core/project-open.js';
 import { benchFromProject, projectFromBench } from '../core/device-settings.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH } from '../core/system-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
+import { missingBench } from '../core/project-bench.js';
 import { asSystemProject } from '../core/project-kind.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
@@ -21,10 +22,10 @@ import { scratchEnv } from './server-helpers.js';
 const EX = path.join(import.meta.dirname, '..', 'examples');
 
 // an in-memory project's io: its files' texts by path, what was done in order (`log`)
-function memIo(name, project, texts, { deviceFolders = true, older = false, version } = {}) {
+function memIo(name, project, texts, { older = false, version, failRename = null } = {}) {
   const log = [], files = { ...texts };
   const io = {
-    name, project, files: Object.keys(files), deviceFolders,
+    name, project, files: Object.keys(files),
     read: async (f) => { if (!(f in files)) throw new Error('none'); return files[f]; },
     older: async () => older,
     // (its format as stored, #7426: none said, a project of before)
@@ -34,6 +35,8 @@ function memIo(name, project, texts, { deviceFolders = true, older = false, vers
     writeProject: async (j) => { log.push('silinx.json'); io.saved = j; const sp = benchFromProject(j, files[BENCH_PATH] ?? null); if (sp?.bench) files[BENCH_PATH] = sp.bench; },
     writeFile: async (f, t) => { log.push(`write ${f}`); files[f] = t; },
     renameFile: async (from, to) => {
+      // (a move that fails, #7925: the disk's refusal)
+      if (from === failRename) throw new Error(`${from}: permission denied`);
       log.push(`rename ${from}`);
       for (const f of Object.keys(files)) if (f === from || f.startsWith(`${from}/`)) { files[to + f.slice(from.length)] = files[f]; delete files[f]; }
     },
@@ -89,10 +92,24 @@ test('#7201 a single device project of before: its bench made, its files moved i
   const older = memIo('T', old.json, old.texts, { older: true });
   await openMigration(older.io);
   assert.ok(!older.log.includes('version'), older.log.join(', '));
-  // (the device folders off: its bench made, its files where they are)
-  const off = memIo('T', old.json, old.texts, { deviceFolders: false });
-  assert.deepEqual(await openMigration(off.io), { migrated: [BENCH_PATH], removed: [], refused: null });
-  assert.deepEqual(off.log, ['version', `write ${BENCH_PATH}`]);
+});
+
+test('#7925 a move that fails: every move undone, every file rewritten put back, its version kept, an ERROR line that says why; opened again, moved', async () => {
+  const old = ofBefore(example('traffic-fpga'));
+  const run = memIo('T', old.json, old.texts, { failRename: 'src' });
+  const r = await openMigration(run.io);
+  assert.deepEqual(r, { migrated: [BENCH_PATH], removed: [], refused: null,
+    moved: 'ERROR: Project "T": its files not moved into its device\'s folder, basys2/ (src: permission denied): left as they were, its version before kept.' });
+  // (constraints and sim moved, then put back; no description written)
+  assert.deepEqual(run.log.filter((l) => l.startsWith('rename') || l === 'silinx.json'), ['rename constraints', 'rename sim', 'rename basys2/sim', 'rename basys2/constraints']);
+  assert.equal(run.log[0], 'version');
+  assert.deepEqual(Object.keys(run.files).filter((f) => f !== BENCH_PATH).sort(), Object.keys(old.texts).sort());
+  for (const f of Object.keys(old.texts)) assert.equal(run.files[f], old.texts[f], f);
+  // (its bench made, its device's part as it was: its label not the folder's)
+  assert.deepEqual(JSON.parse(run.files[BENCH_PATH]).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['fpga']);
+  // (opened again with the disk writable: moved)
+  const again = memIo('T', old.json, run.files);
+  assert.match((await openMigration(again.io)).moved, /^Project "T": its files moved into its device's folder, basys2\/ /);
 });
 
 test('#7201 a processor board project\'s bench of before renamed, recorded; a System document that does not read refused, nothing written', async () => {
@@ -112,11 +129,11 @@ test('#7201 a processor board project\'s bench of before renamed, recorded; a Sy
   assert.equal(await openMigration(memIo('S', pj, { 'uno/main.c': '' }).io), null);
 });
 
-// an example as a single device's project of before with its bench at `at` (made by the opening, the device folders off)
+// an example as a single device's project of before with its bench at `at` (made as the opening makes it), its files at its
+// root
 async function withBench(name, at) {
-  const old = ofBefore(example(name)), made = memIo(name, old.json, old.texts, { deviceFolders: false });
-  await openMigration(made.io);
-  return { json: old.json, texts: { ...old.texts, [at]: made.files[BENCH_PATH] } };
+  const old = ofBefore(example(name)), b = missingBench(old.json, Object.keys(old.texts));
+  return { json: old.json, texts: { ...old.texts, [at]: b.text } };
 }
 
 test('#7426 a project of format 3: its bench, bench/bench.circ.json, moved to its root, said; its version kept once with its files moved into its device\'s folder', async () => {
@@ -146,18 +163,37 @@ test('#7426 a project of format 3: its bench, bench/bench.circ.json, moved to it
   assert.ok(!Object.keys(one.files).some((f) => /^(src|sim|constraints)\//.test(f)), Object.keys(one.files).join(', '));
 });
 
-test('#7426 #7892 a project of format 4 with one device: its root src/ the bench\'s, nothing moved; its board and device onto its bench\'s part (format 5), its description first; of format 5, nothing done', async () => {
+test('#7925 a project of format 4 or 5 whose one FPGA\'s files sit at its root (made where the device folders were off): moved into basys2/, said, its version kept; opened again, nothing', async () => {
   const { json, texts } = await withBench('traffic-fpga', BENCH_PATH);
-  const run = memIo('F', { ...json, version: 4 }, texts, { version: 4, older: true });
+  for (const v of [4, 5]) {
+    const run = memIo('F', { ...json, version: v }, texts, { version: v, older: v < 5 });
+    const r = await openMigration(run.io);
+    assert.equal(r.moved.split('\n')[0], 'Project "F": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.', v);
+    assert.ok(!Object.keys(run.files).some((f) => /^(src|sim|constraints)\//.test(f)), Object.keys(run.files).join(', '));
+    assert.equal(run.io.saved.constraints ?? JSON.parse(run.files[BENCH_PATH]).parts.find((p) => p.type === 'fpga-basys2').constraints, 'basys2/constraints/traffic.ucf');
+    // (opened again: nothing to move)
+    const again = memIo('F', { ...run.io.saved, version: 5 }, run.files, { version: 5 });
+    assert.equal(await openMigration(again.io), null, v);
+  }
+});
+
+test('#7426 #7892 a project of format 4 whose one device is in its folder: its root src/ the bench\'s, nothing moved; its board and device onto its bench\'s part (format 5), its description first; of format 5, nothing done', async () => {
+  // (its device's files in basys2/, as the opening of before laid it out; a module of the bench's own at the root)
+  const { json, texts } = await withBench('traffic-fpga', BENCH_PATH);
+  const laid = memIo('F', json, texts);
+  await openMigration(laid.io);
+  const pj = { ...laid.io.saved, board: json.board, device: json.device, version: 4 };
+  const files = { ...laid.files, 'src/bench_top.vhd': 'entity bench_top is end;\n' };
+  const run = memIo('F', pj, files, { version: 4, older: true });
   assert.deepEqual(await openMigration(run.io), { migrated: [], removed: [], refused: null, moved: `Project "F": its device's settings (board, device) on its bench's part, ${BENCH_PATH}, its version before kept.` });
-  // (its description first: the store's write keeps its version as it was; its part then: its settings, no speed grade of its own)
-  assert.deepEqual(run.log, ['silinx.json', `write ${BENCH_PATH}`]);
+  // (its description alone: its part holds its settings already, its folder's layout's)
+  assert.deepEqual(run.log, ['silinx.json']);
   assert.deepEqual([('board' in run.io.saved), ('device' in run.io.saved)], [false, false]);
   assert.deepEqual(projectFromBench(run.io.saved, run.files[BENCH_PATH]).device, json.device);
-  assert.deepEqual(Object.keys(run.files).sort(), Object.keys(texts).sort());
-  assert.ok(Object.keys(run.files).some((f) => f.startsWith('src/')));
+  assert.deepEqual(Object.keys(run.files).sort(), Object.keys(files).sort());
+  assert.equal(run.files['src/bench_top.vhd'], files['src/bench_top.vhd']);
   // (of format 5: nothing to do)
-  const five = memIo('F', { ...json, version: 5 }, texts, { version: 5 });
+  const five = memIo('F', { ...run.io.saved, version: 5 }, run.files, { version: 5 });
   assert.equal(await openMigration(five.io), null);
   assert.deepEqual(five.log, []);
 });
@@ -167,36 +203,30 @@ before(async () => { tmp = await scratchEnv('silinx-project-open-'); P = await i
 after(() => tmp && fsp.rm(tmp, { recursive: true, force: true }));
 
 test('#7201 every example as a project of before: the local server, the browser edition\'s store and the module alone open it the same', async () => {
-  const was = process.env.SILINX_DEVICE_FOLDERS;
-  process.env.SILINX_DEVICE_FOLDERS = '1';
   const { migrateOnOpen } = await import('../server/bench-migrate.js');
   let n = 0;
-  try {
-    for (const name of fs.readdirSync(EX).sort()) {
-      const old = ofBefore(example(name));
-      const pname = `Ex${++n}`;
-      // the module alone
-      const mem = memIo(pname, { ...old.json, name: pname }, old.texts);
-      const r = await openMigration(mem.io);
-      // the browser edition's store
-      const store = browserStore(memStorage()), ops = projectOps(() => store, {}, { beforeMigrate: async () => {}, deviceFolders: () => true });
-      await store.create(pname, { ...old.json, name: pname }, old.texts);
-      const b = await ops.project(pname), bf = (await store.load(pname, { fresh: true })).files;
-      assert.equal(b.moved, r?.moved, name);
-      assert.deepEqual(Object.keys(bf).sort(), Object.keys(mem.files).sort(), name);
-      for (const f of Object.keys(bf)) assert.equal(bf[f], mem.files[f], `${name}: ${f}`);
-      // the local server
-      const dir = P.projectDir(pname);
-      for (const [f, t] of Object.entries(old.texts)) { await fsp.mkdir(path.dirname(path.join(dir, f)), { recursive: true }); await fsp.writeFile(path.join(dir, f), t); }
-      await fsp.mkdir(dir, { recursive: true });
-      await fsp.writeFile(path.join(dir, 'silinx.json'), JSON.stringify({ ...old.json, name: pname }, null, 2));
-      await P.trustProject(pname);
-      assert.deepEqual(await migrateOnOpen(P, pname), r, name);
-      assert.deepEqual((await P.fileTree(pname)).sort(), Object.keys(mem.files).sort(), name);
-      for (const f of Object.keys(mem.files)) assert.equal(await P.readFile(pname, f), mem.files[f], `${name}: ${f}`);
-    }
-  } finally {
-    if (was === undefined) delete process.env.SILINX_DEVICE_FOLDERS; else process.env.SILINX_DEVICE_FOLDERS = was;
+  for (const name of fs.readdirSync(EX).sort()) {
+    const old = ofBefore(example(name));
+    const pname = `Ex${++n}`;
+    // the module alone
+    const mem = memIo(pname, { ...old.json, name: pname }, old.texts);
+    const r = await openMigration(mem.io);
+    // the browser edition's store
+    const store = browserStore(memStorage()), ops = projectOps(() => store, {}, { beforeMigrate: async () => {} });
+    await store.create(pname, { ...old.json, name: pname }, old.texts);
+    const b = await ops.project(pname), bf = (await store.load(pname, { fresh: true })).files;
+    assert.equal(b.moved, r?.moved, name);
+    assert.deepEqual(Object.keys(bf).sort(), Object.keys(mem.files).sort(), name);
+    for (const f of Object.keys(bf)) assert.equal(bf[f], mem.files[f], `${name}: ${f}`);
+    // the local server
+    const dir = P.projectDir(pname);
+    for (const [f, t] of Object.entries(old.texts)) { await fsp.mkdir(path.dirname(path.join(dir, f)), { recursive: true }); await fsp.writeFile(path.join(dir, f), t); }
+    await fsp.mkdir(dir, { recursive: true });
+    await fsp.writeFile(path.join(dir, 'silinx.json'), JSON.stringify({ ...old.json, name: pname }, null, 2));
+    await P.trustProject(pname);
+    assert.deepEqual(await migrateOnOpen(P, pname), r, name);
+    assert.deepEqual((await P.fileTree(pname)).sort(), Object.keys(mem.files).sort(), name);
+    for (const f of Object.keys(mem.files)) assert.equal(await P.readFile(pname, f), mem.files[f], `${name}: ${f}`);
   }
   assert.ok(n >= 70, `${n} examples`);
 });

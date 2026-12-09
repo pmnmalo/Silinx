@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The browser edition's store (web/js/project-store.js, #7013): a single device's project of before moved into its
 // device's folder as it opens, its version kept first (beforeMigrate), the line that says it returned once; a new
-// FPGA project made in its device's folder; neither with deviceFolders off (a test's page: the tests of before).
+// FPGA project made in its device's folder; a project laid out at its root moved as it opens (#7925: one layout).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ function example(name) {
 
 test('#7013 the browser edition: a project of before moved into basys2/ as it opens, its version first, said once', async () => {
   const store = browserStore(memStorage()), calls = [];
-  const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { calls.push([name, Object.keys((await store.load(name)).files).some((f) => f.startsWith('src/'))]); }, deviceFolders: () => true });
+  const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { calls.push([name, Object.keys((await store.load(name)).files).some((f) => f.startsWith('src/'))]); } });
   const { json, files } = example('traffic-fpga');
   await store.create('Tr', { ...json, name: 'Tr' }, files);
   const p = await ops.project('Tr');
@@ -43,22 +43,25 @@ test('#7013 the browser edition: a project of before moved into basys2/ as it op
   assert.deepEqual(JSON.parse(nw.files[BENCH_PATH]).parts.map((x) => [x.type, x.label]), [['fpga-basys2', 'basys2']]);
 });
 
-test('#7013 the browser edition with deviceFolders off (a test\'s page): as before', async () => {
+test('#7925 the browser edition: a project of format 5 laid out at its root (made where the device folders were off): moved into basys2/ as it opens, its version kept, said; a new project in its folder', async () => {
   const store = browserStore(memStorage()), calls = [];
   const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { calls.push(name); } });
   const { json, files } = example('pong-fpga');
-  await store.create('Po', { ...json, name: 'Po' }, files);
+  const { missingBench } = await import('../core/project-bench.js');
+  await store.create('Po', { ...json, name: 'Po', version: 5 }, { ...files, [BENCH_PATH]: missingBench(json, Object.keys(files)).text });
   const p = await ops.project('Po');
-  assert.equal(p.moved, undefined);
-  assert.equal(p.constraints, 'constraints/top.ucf');
+  assert.match(p.moved, /^Project "Po": its files moved into its device's folder, basys2\/ /);
+  assert.equal(p.constraints, 'basys2/constraints/top.ucf');
+  assert.ok(!p.fileTree.some((f) => /^(src|sim|constraints)\//.test(f)), p.fileTree.join(', '));
+  assert.deepEqual(calls, ['Po']);
   await ops.create({ name: 'Nw', template: 'empty', board: 'basys2' });
-  assert.equal((await ops.load('Nw')).json.constraints, 'constraints/top.ucf');
+  assert.equal((await ops.load('Nw')).json.constraints, 'basys2/constraints/top.ucf');
 });
 
 test('#7013 the browser edition: a project made from an FPGA example in its device\'s folder at once, no version kept', async () => {
   const store = browserStore(memStorage()), calls = [];
   const ex = example('traffic-fpga');
-  const ops = projectOps(() => store, { 'traffic-fpga': ex }, { beforeMigrate: async (name) => { calls.push(name); }, deviceFolders: () => true });
+  const ops = projectOps(() => store, { 'traffic-fpga': ex }, { beforeMigrate: async (name) => { calls.push(name); } });
   await ops.create({ name: 'ExT', template: 'traffic-fpga' });
   const p = await store.load('ExT');
   assert.equal((await ops.load('ExT')).json.constraints, 'basys2/constraints/traffic.ucf');   // (on its bench's part, #7191)
@@ -67,15 +70,11 @@ test('#7013 the browser edition: a project made from an FPGA example in its devi
   assert.deepEqual(JSON.parse(p.files['bench.circ.json']).parts.map((x) => [x.type, x.label]), [['fpga-basys2', 'basys2']]);
   assert.equal((await ops.project('ExT')).moved, undefined);
   assert.deepEqual(calls, []);
-  // (with deviceFolders off, a test's page: at its root as before)
-  const old = projectOps(() => store, { 'traffic-fpga': ex });
-  await old.create({ name: 'ExO', template: 'traffic-fpga' });
-  assert.equal((await ops.load('ExO')).json.constraints, 'constraints/traffic.ucf');
 });
 
 test('#7297 the browser edition: a new project with no board in its default chip\'s folder, xc3s250e/, not device/; opened again, not moved', async () => {
   const store = browserStore(memStorage()), calls = [];
-  const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { calls.push(name); }, deviceFolders: () => true });
+  const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { calls.push(name); } });
   await ops.create({ name: 'Nb', template: 'empty' });
   const p = await ops.project('Nb');
   assert.equal((await ops.load('Nb')).json.constraints, 'xc3s250e/constraints/top.ucf');

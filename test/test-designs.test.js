@@ -74,8 +74,9 @@ for (const d of TEST_DESIGNS) {
     assert.deepEqual(cs.text.split('\n').slice(0, -1), []);
     assert.equal(cs.text.split('\n').at(-1).includes('warning'), false);
     if (d.kind === 'c') {
-      const src = fs.readFileSync(path.join(P.projectDir(d.name), 'src', cFile(d.name)), 'utf8');
-      const file = `src/${cFile(d.name)}`;
+      // (in its device's folder, the default chip's with no board: one layout, #7925)
+      const file = `xc3s250e/src/${cFile(d.name)}`;
+      const src = fs.readFileSync(path.join(P.projectDir(d.name), file), 'utf8');
       const sim = simulateC(src, { file });
       assert.deepEqual([sim.ok, sim.exitCode, sim.diagnostics], [true, 0, []]);
       assert.match(sim.output, /\nPASS\n$/);
@@ -103,7 +104,7 @@ for (const d of TEST_DESIGNS) {
 test('#1746 a test design made wrong fails its test: a state diagram\'s output, a C function', async () => {
   // det1011: its detection's output (S101, x -> y = 1) made 0
   await P.createProject({ name: 'Det', template: 'det1011' });
-  const f = path.join(P.projectDir('Det'), 'src', 'det1011.fsm.json');
+  const f = path.join(P.projectDir('Det'), 'xc3s250e', 'src', 'det1011.fsm.json');   // (its device's folder, #7925)
   const m = JSON.parse(fs.readFileSync(f, 'utf8'));
   const t = m.transitions.find((x) => x.outputs.y === "1'b1");
   t.outputs.y = "1'b0";
@@ -123,8 +124,8 @@ test('#1746 a test design for a board: its UCF written (its constraints folder m
   const b = db.boards.find((x) => x.id === 'basys2');
   await P.createProject({ name: 'Adder', template: 'full_adder', board: 'basys2', device: b.device });
   const pj = await P.readProject('Adder');
-  assert.deepEqual([pj.top, pj.board, pj.constraints], ['full_adder', 'basys2', 'constraints/top.ucf']);
-  assert.match(fs.readFileSync(path.join(P.projectDir('Adder'), 'constraints', 'top.ucf'), 'utf8'), /^# UCF for top 'full_adder' on Digilent Basys2/m);
+  assert.deepEqual([pj.top, pj.board, pj.constraints], ['full_adder', 'basys2', 'basys2/constraints/top.ucf']);   // (its device's folder, #7925)
+  assert.match(fs.readFileSync(path.join(P.projectDir('Adder'), 'basys2', 'constraints', 'top.ucf'), 'utf8'), /^# UCF for top 'full_adder' on Digilent Basys2/m);
 });
 
 test('#5108 the MCP server as New Project: list_examples lists the examples only; new_project_from_example refuses a test design', async () => {

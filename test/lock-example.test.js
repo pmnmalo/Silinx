@@ -106,7 +106,7 @@ test('#5111 lock: Check Syntax and the simulation with no warning, the drawings\
   await run('vhdl');
   const v = await tool('set_design_properties', { project: 'Lock', preferred_language: 'verilog' });
   assert.match(v.text, /^Preferred Language: Verilog \(6 drawing\(s\) now in it, their HDL made again in it\)\./);
-  assert.deepEqual(fs.readdirSync(path.join(P.projectDir('Lock'), 'src')).filter((f) => /\.(v|vhd)$/.test(f)).sort(),
+  assert.deepEqual(fs.readdirSync(path.join(P.projectDir('Lock'), 'basys2', 'src')).filter((f) => /\.(v|vhd)$/.test(f)).sort(),
     ['alarm.v', 'control.v', 'debounce.vhd', 'digit_ok.v', 'lock.v', 'sevenseg.v', 'sync.v', 'timer.v', 'top.vhd']);
   await run('verilog');
 });

@@ -2,8 +2,8 @@
 // A single device's project of before moved into its device's folder as it opens (#7013, roadmap #6906's phase 3,
 // server/bench-migrate.js): its version kept first, once; its files, constraints and drawings' links in basys2/, its
 // bench's part named basys2; the opening's line (GET /projects/:p's `moved`) once; the MCP's tools on it as before, no
-// warnings; a multi-device project, a processor board's and a circuit left as they are; nothing moved with
-// SILINX_DEVICE_FOLDERS off (the tests of before's: bin/silinx.js turns it on).
+// warnings; a multi-device project, a processor board's and a circuit left as they are; a project of format 5 laid out at
+// its root (made where the device folders were off before #7925) moved too.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,10 +13,9 @@ import { scratchEnv, startApp } from './server-helpers.js';
 let tmp, srv;
 before(async () => {
   tmp = await scratchEnv('silinx-device-folder-open-');
-  process.env.SILINX_DEVICE_FOLDERS = '1';
   srv = await startApp();
 });
-after(async () => { delete process.env.SILINX_DEVICE_FOLDERS; await srv?.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+after(async () => { await srv?.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
@@ -67,20 +66,21 @@ test('#7013 the MCP\'s first tool on a project of before moves it too; a project
   await ok('project_info', { project: 'Bl' });
   assert.equal((await P.readProject('Bl')).constraints, 'basys2/constraints/top.ucf');
   assert.deepEqual(await reasons('Bl'), ['before-migrate']);
-  // (a project with its bench already, its files at its root, as one opened before this Silinx: its own version kept for
-  // its folder)
+  // (a project with its bench already, its files at its root, of format 5, as one made where the device folders were off
+  // before #7925: moved too, its version kept)
   await copyExample('gates-fpga', 'Ga');
-  process.env.SILINX_DEVICE_FOLDERS = '0';
-  try { await srv.call('GET', '/projects/Ga'); } finally { process.env.SILINX_DEVICE_FOLDERS = '1'; }
-  assert.equal((await P.readProject('Ga')).constraints, 'constraints/gates.ucf');
-  assert.deepEqual(await reasons('Ga'), ['before-migrate'], 'its bench\'s');
+  const { missingBench } = await import('../core/project-bench.js');
+  const json = JSON.parse(fs.readFileSync(path.join(P.projectDir('Ga'), 'silinx.json'), 'utf8'));
+  fs.writeFileSync(path.join(P.projectDir('Ga'), 'bench.circ.json'), missingBench(json, await P.fileTree('Ga')).text);
+  fs.writeFileSync(path.join(P.projectDir('Ga'), 'silinx.json'), JSON.stringify({ ...json, version: 5 }, null, 2));
   const r = await srv.call('GET', '/projects/Ga');
   assert.equal(r.body.constraints, 'basys2/constraints/gates.ucf');
   assert.match(r.body.moved, /^Project "Ga": its files moved into its device's folder, basys2\/ \(constraints, sim, src\)/);
-  assert.deepEqual(await reasons('Ga'), ['before-migrate', 'before-migrate'], 'its folder\'s too');
+  assert.deepEqual(await reasons('Ga'), ['before-migrate'], 'its version kept');
+  assert.equal((await srv.call('GET', '/projects/Ga')).body.moved, undefined, 'said once');
 });
 
-test('#7013 left as they are: a multi-device project, a processor board\'s, a circuit, one not trusted; any project with SILINX_DEVICE_FOLDERS off', async () => {
+test('#7013 left as they are: a multi-device project, a processor board\'s, a circuit, one not trusted', async () => {
   for (const [example, name] of [['uart-fpga-esp32', 'Mu'], ['blinky-arduino', 'Ar'], ['blinky-circuit', 'Ci']]) {
     await copyExample(example, name);
     // (an example's bench in bench/, format 3's: moved to the root alone, said, #7426)
@@ -96,14 +96,6 @@ test('#7013 left as they are: a multi-device project, a processor board\'s, a ci
   assert.equal(cl.body.trusted, false);
   assert.equal(cl.body.moved, undefined);
   assert.equal(cl.body.constraints, 'constraints/top.ucf');
-  process.env.SILINX_DEVICE_FOLDERS = '0';
-  try {
-    await copyExample('pong-fpga', 'Po');
-    const r = await srv.call('GET', '/projects/Po');
-    assert.equal(r.body.moved, undefined);
-    assert.equal(r.body.constraints, 'constraints/top.ucf');
-    assert.ok(r.body.fileTree.includes('src/pong.vhd') || r.body.files.some((f) => f.path.startsWith('src/')));
-  } finally { process.env.SILINX_DEVICE_FOLDERS = '1'; }
 });
 
 test('#7013 a new single device\'s project: its constraints, folders and bench\'s part in its device\'s folder; its new sources there', async () => {

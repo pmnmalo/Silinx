@@ -88,9 +88,10 @@ test('Change Mode carries the bench: Circuit → Board its board placed below th
   const cb = missingBench(CIRCUIT, []).text;
   const up = modeChange(CIRCUIT, 'board', { files: [BENCH_PATH], texts: { [BENCH_PATH]: cb }, board: 'basys2', device: S3E });
   assert.equal(up.write.path, BENCH_PATH);
-  assert.deepEqual(parts(up.write.text), ['P1 supply', 'BB1 breadboard-full', 'F1 fpga-basys2 fpga']);
+  // (its device's folder named, its part named by it: one layout, #7925)
+  assert.deepEqual(parts(up.write.text), ['P1 supply', 'BB1 breadboard-full', 'F1 fpga-basys2 basys2']);
   assert.equal(JSON.parse(up.write.text).parts[2].y, 20);
-  assert.deepEqual(up.done, ['its board basys2', `its board placed on its bench ${BENCH_PATH}`, 'its constraints file constraints/top.ucf, to be written']);
+  assert.deepEqual(up.done, ['its board basys2', `its board placed on its bench ${BENCH_PATH}`, 'its constraints file basys2/constraints/top.ucf, to be written']);
   // (a bench with a board already, or none: nothing written)
   assert.equal(benchWithBoard(up.write.text, 'nexys2'), null);
   assert.equal(modeChange(CIRCUIT, 'board', { files: [], board: 'basys2', device: S3E }).write, null);
@@ -183,7 +184,7 @@ test('the browser edition: a new project made with its bench; one of before give
   await ops.create({ name: 'BF', template: 'empty', board: 'basys2' });
   await ops.create({ name: 'BS', template: 'empty', kind: 'system' });
   assert.ok(Object.keys((await store.load('BC')).files).includes(BENCH_PATH));
-  assert.deepEqual(parts((await store.load('BF')).files[BENCH_PATH]), ['F1 fpga-basys2 fpga']);
+  assert.deepEqual(parts((await store.load('BF')).files[BENCH_PATH]), ['F1 fpga-basys2 basys2']);
   // (one of before the bench, format 3: its settings all its silinx.json's)
   const bf = await store.load('BF');
   await store.saveJson('BF', { ...projectFromBench(bf.json, bf.files[BENCH_PATH]), version: 3 });
@@ -191,7 +192,7 @@ test('the browser edition: a new project made with its bench; one of before give
   const p = await ops.project('BF');
   assert.ok(p.fileTree.includes(BENCH_PATH), p.fileTree.join(', '));
   assert.deepEqual(calls, [['BF', false]]);   // (its version kept before, holding no bench)
-  assert.deepEqual(parts((await store.load('BF', { fresh: true })).files[BENCH_PATH]), ['F1 fpga-basys2 fpga']);
+  assert.deepEqual(parts((await store.load('BF', { fresh: true })).files[BENCH_PATH]), ['F1 fpga-basys2 basys2']);
   // (opened again: its device's settings then on its bench's part, format 5, #7892, that version kept too; then nothing more)
   await ops.project('BF');
   assert.equal(calls.length, 2);

@@ -46,9 +46,9 @@ test('#6906 a circuit\'s first device: a board makes it a single device of that 
   const c = { ...newProjectJson('C', { kind: 'design' }), name: 'C' }, b0 = JSON.parse(missingBench(c).text);
   const r = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('F1', 'fpga-basys2', 'fpga')] }, { files: ['bench.circ.json'] });
   assert.deepEqual([r.from, r.to, r.added.map((d) => d.id)], ['circuit', 'single', ['F1']]);
-  assert.deepEqual([modeOf(r.plan.project), r.plan.project.board, r.plan.done], ['board', 'basys2', ['its board basys2', 'its constraints file constraints/top.ucf, to be written']]);
+  assert.deepEqual([modeOf(r.plan.project), r.plan.project.board, r.plan.done], ['board', 'basys2', ['its board basys2', 'its constraints file basys2/constraints/top.ucf, to be written']]);
   const u = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('U1', 'chip:xc3s250e-pq208', 'fpga')] }, { files: [] });
-  assert.deepEqual([u.plan.project.board, u.plan.project.device, u.plan.project.constraints], [null, { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' }, 'constraints/top.ucf']);
+  assert.deepEqual([u.plan.project.board, u.plan.project.device, u.plan.project.constraints], [null, { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' }, 'xc3s250e/constraints/top.ucf']);
   const m = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('M1', 'pico')] });
   assert.equal(m.plan.error, 'Raspberry Pi Pico is a processor board: a circuit\'s drawings go to an FPGA (a processor board\'s project: New Project ▸ Single device)');
 });
@@ -80,14 +80,12 @@ test('#6906 a device taken off the bench changes nothing: it stays in the projec
 });
 
 // #7342: a board the user placed on an empty circuit's bench (the bench's change, the board on it already): its device's
-// folder named, its part named by it, its constraints file there, with device folders on; at the root with them off
-test('#7342 a board placed on an empty circuit\'s bench with device folders: its constraints in its folder, its part named by it', () => {
+// folder named, its part named by it, its constraints file there (one layout, #7925)
+test('#7342 a board placed on an empty circuit\'s bench: its constraints in its folder, its part named by it', () => {
   const pj = { name: 'C', version: 3, profile: 'logic', kind: 'design', board: null, top: '', files: [], device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' } };
   const before = { format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'B1', type: 'breadboard-half', x: 0, y: 0 }], wires: [] };
   const after = { ...before, parts: [...before.parts, { id: 'F1', type: 'fpga-basys2', x: 0, y: 40, label: 'fpga' }] };
-  const on = benchChange(pj, JSON.stringify(before), after, { files: ['bench.circ.json'], generated: [], deviceFolders: true });
+  const on = benchChange(pj, JSON.stringify(before), after, { files: ['bench.circ.json'], generated: [] });
   assert.equal(on.plan.project.constraints, 'basys2/constraints/top.ucf');
   assert.equal(JSON.parse(on.plan.write.text).parts.find((p) => p.id === 'F1').label, 'basys2');
-  const off = benchChange(pj, JSON.stringify(before), after, { files: ['bench.circ.json'], generated: [] });
-  assert.equal(off.plan.project.constraints, 'constraints/top.ucf');
 });
