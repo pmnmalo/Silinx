@@ -20,7 +20,8 @@ network), any node to any node:
 `bench.circ.json`, edited in the Circuit editor. Its board and instrument parts are the nodes (a part's label its
 node's id), its **cables** the links, drawn with the Cable tool; a part's Properties hold its node's settings and
 interfaces, a cable's its wiring pin by pin; the editor's **component view** draws the bench as blocks and links. Its
-processes are Check Bench, Simulate Bench, Emulate Bench, Implement Bench, Build All and Program All. The circuits the
+processes are Check Bench, Simulate Bench, Emulate Bench, Implement Bench, Build All and Program All (Emulate Bench
+becomes the bench's Try it, #7927: Emulate is no task). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are nodes of the System as the bench's own are,
 their cables its links; a Library circuit placed several times gives each placement its own devices, named after it
@@ -1489,7 +1490,7 @@ answer; their Properties dialogs and the MCP's texts too).
 | --- | --- | --- |
 | Check | **Check Bench**: the bench as a circuit and the System made from it (#4697) | its module's Check Syntax; its firmware read |
 | Simulate | **Simulate Bench**: every node simulated together (#4701) | **Simulate Node**; an FPGA node's test bench |
-| Emulate | **Emulate Bench**: the System Emulator, every board drawn | **Emulate Node** |
+| Try it (the emulation, #7927) | **Try it** on the bench: everything on it emulated, every board drawn (today Emulate Bench) | the device's **Try it** on its board (today Emulate Node) |
 | Implement | **Implement Bench** (every FPGA node implemented), **Build All** (every node not up to date built) | Implement Design for its board; a processor's **Build** |
 | Program | **Program All**: every board programmed, one after another | **Program Node**; the AVR over Web Serial |
 
@@ -1849,7 +1850,15 @@ browser edition sees only a board it was given, when it programs it.
 
 ## Emulation
 
-The Board Emulator gets a **system** mode.
+**Emulation is the bench's Try it** (#7927, the maintainer's decision): Emulate is no task. Try it on a circuit (the
+bench) emulates everything on it, its boards drawn and run in real time with their programs, instruments and cables; a
+device's Try it runs that device alone on its board (#7785). What this section calls Emulate Bench is the bench's Try it,
+Emulate Node a device's Try it, the Emulation Properties the bench's Try it's. **Not yet implemented:** the Emulate task
+(its tree, Emulate Bench, Emulate Node, its menu items), a design link's `emulate` view, the labs' `emulate` step and
+the MCP's `simulate` "as Emulate Bench" are still there until #7927 retires them; Try it on the bench already runs the
+same run (#7785, above).
+
+The Board Emulator has a mode for the bench:
 
 - **Each node's board is drawn**, side by side: the FPGA boards' existing drawings, and new drawings of the Arduino
   Uno / Nano, the Pico and the ESP32 DevKit, Silinx's own, made from the KiCad footprints of the catalogue. The
@@ -2029,7 +2038,8 @@ change is said in the console. The Explorer's are its buttons, and its port pins
 - Each replaced end is a warning in the console:
   `WARNING: Emulate Node fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)`.
 
-**The Emulate task** of a multi-device project shows the System's tree in its panel
+**The Emulate task** (goes with #7927: its rows' commands become the bench's and the devices' Try it) of a multi-device
+project shows the System's tree in its panel
 (`web/js/system-emulate-ui.js`), its rows the Design pane's (#6537, #7660: the top row the bench's, named after the
 project, its `[Circuit]` badge; each node's row its name, its board or part as meta), its emulation's options and runs
 alone (#5597: no firmware file, no Build or Compile Firmware):

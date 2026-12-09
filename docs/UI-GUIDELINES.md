@@ -73,23 +73,25 @@ answer here.
 
 ## The four steps of the development flow
 
-Every device goes through the same four steps, each answering one question, so that the process reads the same on an
+Every device goes through the same steps, each answering one question, so that the process reads the same on an
 FPGA, a processor and a System's bench (#6541). A step's name means the same everywhere; a new tool goes under the step
 whose question it answers, never under a name of its own.
 
 | Step | The question | FPGA | Processor (Arduino, PIC24, Pico, ESP32) |
 |---|---|---|---|
-| **Try it** | Does this piece do what I think? (instant, nothing to set up) | a component: its inputs set by hand, its outputs shown | a function or routine called with its arguments: its result, the registers and the pins it changed |
+| **Try it** | Does this piece do what I think, and what does it look like on the real board? (instant, interactive, real time) | a component: its inputs set by hand, its outputs shown; on a circuit (the bench), everything on it emulated: the boards drawn, their LEDs, buttons, displays and terminals | a function or routine called with its arguments: its result, the registers and the pins it changed; on the bench, its board run with its program |
 | **Simulate** | How does it behave over time, reproducibly, under a stimulus I wrote? | a test bench, its waves | the whole program on the emulated CPU under a written stimulus, the pins' waves; breakpoints |
-| **Emulate** | What does it look like on the real board? (interactive, real time) | the virtual board | the board drawn, its LEDs, buttons, display and serial terminal |
 | **Implement** | Put it on the hardware | Synthesize, Implement Design, Generate Programming File, then program; its reports | **Build** (compile or assemble to its .hex; a Python program checked), then **Program** (flash, upload); its reports: the **Memory Report** (flash and RAM, as the FPGA's utilisation) |
 
 - A processor's Implement has the FPGA's shape (#6542): its **Build** and its **Program** rows, its reports under the step
   that makes them (**View Memory Report** under Build, as View Synthesis Report under Synthesize), the build's messages
   in the console, its warnings by file and line. A step a device does not have is not shown; one Silinx cannot do there
   yet is disabled, its tip why.
-- On a System's bench the four are the bench's: Try it a node alone, Simulate every node and cable on one time scale,
-  Emulate the bench, Implement Build All and Program All.
+- **Emulate is no task** (#7927, the maintainer's decision): Try it on a circuit (the bench) is the emulation of
+  everything on it, its boards drawn and run in real time; a device's Try it runs that device alone on its board. Not
+  yet implemented: the Emulate task, its tree, Emulate Bench and Emulate Node are still there until #7927 removes them.
+- On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
+  device and cable on one time scale, Implement building every device (Build), and Program asking which device (#7925).
 
 ## The status line
 
@@ -176,16 +178,16 @@ viewer of its own:
 - A row's **tags** are commands, set apart from the modules' badges (#6155): in capitals and bold, the theme's text colour
   their background (`web/css/theme.css` `.tree .row-tag`), where badges are outlined. The project's row, each device's
   and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place); Emulate's device row
-  `[I/O Pins]` (#5939).
+  `[I/O Pins]` (#5939; Emulate's tree goes with its task, #7927).
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
   project's and the device's rows; New Project… and Open Project… heading Project Commands). A device's row has one menu
-  in the Design pane and in Implement, Emulate and Simulate (#5878), each task's own items first.
+  in the Design pane and in Implement, Emulate and Simulate (#5878; Emulate's until #7927), each task's own items first.
 - A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a System's bench) is never
   Assembly (#6466, which is assembly language's). The tree shows what is built, not the folders it is kept in. Every
   project is its bench (#6834, #7642): the top row is the project's, named after it, its bench's `[Circuit]` badge opening
   the bench (no file named, #7593: `bench.circ.json` its tip) and its menu the project's; a Circuit project's modules
   under it (no Design device), an FPGA single device project's device row under it, a multi-device project's boards
-  under it. The Simulate, Emulate and Implement trees' top row is the bench too (#7660), a device's or node's row its
+  under it. The Simulate, Emulate (until #7927) and Implement trees' top row is the bench too (#7660), a device's or node's row its
   name then its board or part as meta, their rows drawn by the Design pane's badge and meta function
   (`web/js/tree-badges.js`), one row height and indent.
 - A project with no device on its bench (its bench's devices asked, #7892: `core/project-devices.js`, not its profile;
