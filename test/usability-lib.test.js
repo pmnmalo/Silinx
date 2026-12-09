@@ -257,19 +257,19 @@ test('usability: the project\'s model: a source of each kind: the Design pane\'s
   const m = everyKind();
   assert.deepEqual(KIND_NAMES.length, 16);
   // (one row per module by name, the drawing's badge first, [VHDL] last; the wizards' instances under theirs; the empty
-  // ASM chart and state diagram rows of their files)
+  // ASM chart and state diagram modules too, their HDL made from the start, #7839, #7944)
   assert.deepEqual(m.rows(), ['add [C*] [VHDL-93]', 'alu [VHDL-93*]', 'board [Circuit*] [Schematic] [VHDL-93]',
     'clkgen [Clocking Wizard*] [VHDL-93]', '  u_bufg_clk0 : BUFG (primitive)', '  u_dcm : DCM_SP (primitive)', '  u_ibufg : IBUFG (primitive)',
-    'cnt [Verilog*] [VHDL-93]', 'dec [Algebra*] [Schematic] [VHDL-93]', 'mul [C++*] [VHDL-93]', 'net [Petri*] [FSM] [VHDL-93]',
-    'ram [Block Memory*] [VHDL-93]', '  u_ram_0_0 : RAMB16_S9 (primitive)', 'sheet [Schematic*] [VHDL-93]', 'seq.asm.json', 'ctl.fsm.json']);
+    'cnt [Verilog*] [VHDL-93]', 'ctl [FSM*] [Schematic] [VHDL-93]', 'dec [Algebra*] [Schematic] [VHDL-93]', 'mul [C++*] [VHDL-93]', 'net [Petri*] [FSM] [VHDL-93]',
+    'ram [Block Memory*] [VHDL-93]', '  u_ram_0_0 : RAMB16_S9 (primitive)', 'seq [ASM*] [VHDL-93]', 'sheet [Schematic*] [VHDL-93]']);
   // (a single device's files in its folder, basys2/, #7200; the bench's file and a guided lab's at the root, #7426, #7299)
   assert.deepEqual(m.tree(), ['basys2/constraints/pins.ucf', 'basys2/sim/tb_alu.vhd', 'basys2/src/add.c', 'basys2/src/alu.vhd', 'basys2/src/board.circ.json',
-    'basys2/src/board.vhd', 'basys2/src/clkgen.vhd', 'basys2/src/cnt.v', 'basys2/src/ctl.fsm.json', 'basys2/src/dec.bool.json', 'basys2/src/dec.vhd', 'basys2/src/mul.cpp',
-    'basys2/src/net.pn.json', 'basys2/src/net.vhd', 'basys2/src/ram.vhd', 'basys2/src/rom.mem', 'basys2/src/seq.asm.json', 'basys2/src/sheet.sch.json', 'basys2/src/sheet.vhd',
+    'basys2/src/board.vhd', 'basys2/src/clkgen.vhd', 'basys2/src/cnt.v', 'basys2/src/ctl.fsm.json', 'basys2/src/ctl.vhd', 'basys2/src/dec.bool.json', 'basys2/src/dec.vhd', 'basys2/src/mul.cpp',
+    'basys2/src/net.pn.json', 'basys2/src/net.vhd', 'basys2/src/ram.vhd', 'basys2/src/rom.mem', 'basys2/src/seq.asm.json', 'basys2/src/seq.vhd', 'basys2/src/sheet.sch.json', 'basys2/src/sheet.vhd',
     'bench.circ.json', 'labs/lab1.lab.json']);
-  assert.deepEqual(m.files(), ['basys2/sim/tb_alu.vhd:sim', 'basys2/src/alu.vhd:design', 'basys2/src/board.vhd:design', 'basys2/src/clkgen.vhd:design', 'basys2/src/cnt.v:design', 'basys2/src/dec.vhd:design',
-    'basys2/src/net.vhd:design', 'basys2/src/ram.vhd:design', 'basys2/src/sheet.vhd:design']);
-  assert.deepEqual(m.modules(), ['alu', 'board', 'clkgen', 'cnt', 'dec', 'net', 'ram', 'sheet', 'tb_alu']);
+  assert.deepEqual(m.files(), ['basys2/sim/tb_alu.vhd:sim', 'basys2/src/alu.vhd:design', 'basys2/src/board.vhd:design', 'basys2/src/clkgen.vhd:design', 'basys2/src/cnt.v:design', 'basys2/src/ctl.vhd:design',
+    'basys2/src/dec.vhd:design', 'basys2/src/net.vhd:design', 'basys2/src/ram.vhd:design', 'basys2/src/seq.vhd:design', 'basys2/src/sheet.vhd:design']);
+  assert.deepEqual(m.modules(), ['alu', 'board', 'clkgen', 'cnt', 'ctl', 'dec', 'net', 'ram', 'seq', 'sheet', 'tb_alu']);
   assert.deepEqual([m.top, m.simTop, m.constraints, m.excluded()], ['', 'tb_alu', 'basys2/constraints/pins.ucf', []]);
   // (the wizards' modules open no editor: the guided lab's still in front)
   assert.deepEqual([m.docs.length, m.active], [14, 'file:labs/lab1.lab.json']);

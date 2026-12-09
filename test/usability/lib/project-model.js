@@ -21,10 +21,10 @@ const KINDS = {
   tt: { file: (n) => `${D}src/${n}.bool.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Algebra*', 'Schematic', 'VHDL-93'], doc: 'tt' },
   pn: { file: (n) => `${D}src/${n}.pn.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Petri*', 'FSM', 'VHDL-93'], doc: 'pn' },
   circ: { file: (n) => `${D}src/${n}.circ.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Circuit*', 'Schematic', 'VHDL-93'], doc: 'circ' },
-  // (an empty state diagram or ASM chart: no module until a state is drawn)
+  // (an empty state diagram or ASM chart: its module from the start, its HDL made from it, #7839, #7944)
   // (their emptiness not an error while they open, #7540: listed once checked, which these scenarios do not)
-  fsm: { file: (n) => `${D}src/${n}.fsm.json`, lone: 3, doc: 'fsm' },
-  asm: { file: (n) => `${D}src/${n}.asm.json`, lone: 1, doc: 'asm' },
+  fsm: { file: (n) => `${D}src/${n}.fsm.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['FSM*', 'Schematic', 'VHDL-93'], doc: 'fsm' },
+  asm: { file: (n) => `${D}src/${n}.asm.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['ASM*', 'VHDL-93'], doc: 'asm' },
   c: { file: (n) => `${D}src/${n}.c`, badges: ['C*', 'VHDL-93'], doc: 'file' },
   cpp: { file: (n) => `${D}src/${n}.cpp`, badges: ['C++*', 'VHDL-93'], doc: 'file' },
   clock: { file: (n) => `${D}src/${n}.vhd`, hdl: true, badges: ['Clocking Wizard*', 'VHDL-93'], kids: ['u_bufg_clk0 : BUFG (primitive)', 'u_dcm : DCM_SP (primitive)', 'u_ibufg : IBUFG (primitive)'] },
