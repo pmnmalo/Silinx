@@ -468,6 +468,8 @@ const newProject = async (page, name, template) => {
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill('.dlg-overlay .wiz-main select', template, { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
+  // (the examples' own language, VHDL-2008, chosen: the example made as it ships, #7930)
+  await page.eval(() => { const s = [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Preferred Language:').nextElementSibling; s.value = 'vhdl-2008'; s.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
