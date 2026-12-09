@@ -198,7 +198,8 @@ mkdir -p "$FAKE_SSH_HOME" && cd "$FAKE_SSH_HOME" || exit 255
 exec sh -c "$1"
 `;
 
-// JTAG programmers. FAKE_PROG_FAIL=<tool> -> exit 1 ; FAKE_IMPACT_MODE=silent|error ; FAKE_PROG_LOG.
+// JTAG programmers. FAKE_PROG_FAIL=<tool> -> exit 1 ; FAKE_IMPACT_MODE=silent|error ; FAKE_PROG_LOG ;
+// FAKE_SOJ_MISSING: openFPGALoader's --fpga-part cannot open its spiOverJtag bitstream (built, not installed), exit 1.
 const FAKE_PROG = `#!/bin/sh
 tool=$(basename "$0")
 [ -n "$FAKE_PROG_LOG" ] && echo "$tool $*" >> "$FAKE_PROG_LOG"
@@ -208,6 +209,7 @@ case "$tool" in
   openFPGALoader)
     case "$*" in
       *--Version*) echo "openFPGALoader v0.12.1"; exit 0 ;;
+      *--fpga-part*) if [ -n "$FAKE_SOJ_MISSING" ]; then part=$(echo "$*" | sed 's/.*--fpga-part \\([^ ]*\\).*/\\1/'); echo "Error: fail to open /usr/local/share/openFPGALoader/spiOverJtag_$part.bit.gz" >&2; exit 1; fi ;;
       *--detect*) echo "index 0:"; echo "	idcode 0x41c22093"; echo "	manufacturer xilinx"; echo "	family spartan3e"; echo "	model  xc3s500e"; exit 0 ;;
     esac
     echo "Load SRAM: [==================================================] 100.00%"; echo "Done" ;;

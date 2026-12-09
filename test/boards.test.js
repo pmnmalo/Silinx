@@ -117,6 +117,8 @@ test('#3873 the EDGE Spartan 6: its part, its pins and their levels, the example
   assert.equal(new Set(pins).size, pins.length, 'each pin in one resource');
   assert.equal(edge.programmer.preferred, 'openFPGALoader');
   assert.deepEqual([edge.programmer.tools.openFPGALoader.cable, edge.programmer.tools.openFPGALoader.verified], ['ft2232', true]);
+  // (its SPI flash programmed, verified and booted on a real board, #7148)
+  assert.deepEqual([edge.flash.part, edge.flash.verified], ['W25Q80DV', true]);
   const { EXAMPLES, exampleUcf } = await import('./examples-lib.mjs');
   for (const name of EXAMPLES) {
     const { text, unmatched } = exampleUcf(name, { board: 'edge-spartan6' });

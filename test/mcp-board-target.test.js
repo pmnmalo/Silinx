@@ -39,7 +39,7 @@ before(async () => {
   ({ handle, TOOLS } = await import('../server/mcp.js'));
   P = await import('../server/projects.js');
 });
-afterEach(() => { for (const k of ['FAKE_PROG_LOG', 'FAKE_XCF_NOVERIFY', 'FAKE_ADEPT_FAIL', 'FAKE_ADEPT_NODONE']) delete process.env[k]; });
+afterEach(() => { for (const k of ['FAKE_PROG_LOG', 'FAKE_XCF_NOVERIFY', 'FAKE_ADEPT_FAIL', 'FAKE_ADEPT_NODONE', 'FAKE_SOJ_MISSING']) delete process.env[k]; });
 after(async () => { process.env.PATH = oldPath; await fs.rm(tmp, { recursive: true, force: true }); });
 
 test('#4751 the new tools: program_prom destructive, the others read only; their arguments', () => {
@@ -81,9 +81,15 @@ test('#7480 program_prom: the EDGE Spartan 6\'s SPI flash written by openFPGALoa
   assert.equal(p.isError, false, p.text);
   assert.equal(p.text.split('\n')[0], 'The SPI flash (W25Q80DV) programmed and verified.');
   assert.ok(p.data.log.includes('SPI flash W25Q80DV: program + verify with openFPGALoader cable=ft2232 (its SPI-over-JTAG bridge for the xc6slx9tqg144)'), p.text);
-  assert.ok(!p.data.log.some(l => /^WARNING/.test(l)), p.text);
+  assert.ok(!p.data.log.some(l => /^WARNING|^ERROR|spiOverJtag/.test(l)), p.text);
   assert.equal((await call('program_prom', { project: 'PromEdge', op: 'program', verify: false })).text.split('\n')[0], 'The SPI flash (W25Q80DV) programmed.');
   assert.match(await progLog(), /^openFPGALoader -c ft2232 --fpga-part xc6slx9tqg144 -f --verify .*top_prom\.bit\nopenFPGALoader -c ft2232 --fpga-part xc6slx9tqg144 -f .*top_prom\.bit\n$/);
+  // #7922: openFPGALoader's spiOverJtag bitstream not found (built, not installed): failed, the line saying how to fix it
+  process.env.FAKE_SOJ_MISSING = '1';
+  const m = await call('program_prom', { project: 'PromEdge', op: 'program' });
+  assert.equal(m.isError, true, m.text);
+  assert.ok(m.text.includes('ERROR: openFPGALoader\'s spiOverJtag bitstreams were not found: install openFPGALoader (make install), or set OPENFPGALOADER_SOJ_DIR to its spiOverJtag/ folder before starting Silinx.'), m.text);
+  delete process.env.FAKE_SOJ_MISSING;
   const e = await call('program_prom', { project: 'PromEdge', op: 'erase' });
   assert.deepEqual([e.isError, own(e.text).split('\n')[0]], [true, 'The PROM\'s erase failed: the board\'s W25Q80DV SPI flash is written by openFPGALoader: program only (verified unless verify false), not erase']);
   assert.ok(!JSON.stringify(p).includes(tmp), JSON.stringify(p));

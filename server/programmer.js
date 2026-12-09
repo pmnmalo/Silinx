@@ -270,6 +270,8 @@ export function spiFlashOf(board) {
   return sf ? { fpgaPart: sf.fpgaPart, part: board.flash?.part || 'SPI flash' } : null;
 }
 
+const SOJ_MISSING = 'ERROR: openFPGALoader\'s spiOverJtag bitstreams were not found: install openFPGALoader (make install), or set OPENFPGALOADER_SOJ_DIR to its spiOverJtag/ folder before starting Silinx.';
+
 // The SPI flash written (op program, verified unless verify false): openFPGALoader -c <cable> --fpga-part <part> -f
 // [--verify] <top>_prom.bit; the other operations are not openFPGALoader's here, refused with what it does
 async function spiFlashJob(job, req, sf, cfg) {
@@ -279,8 +281,11 @@ async function spiFlashJob(job, req, sf, cfg) {
   const o = resolveOptions({ tool: 'openFPGALoader' }, cfg, req.board);
   const c = { cmd: 'openFPGALoader', args: [...(o.cable ? ['-c', o.cable] : []), '--fpga-part', sf.fpgaPart, '-f', ...(verify ? ['--verify'] : []), req.bitfile] };
   job.log(`SPI flash ${sf.part}: program${verify ? ' + verify' : ''} with openFPGALoader${o.cable ? ` cable=${o.cable}` : ''} (its SPI-over-JTAG bridge for the ${sf.fpgaPart})`);
+  const start = job.lines.length;
   const code = await execTool(job, c, cfg);
   const commands = [{ cmd: c.cmd, args: c.args, code }];
+  // (its bridge's bitstreams not found: openFPGALoader built and not installed, #7922)
+  if (job.lines.slice(start).some(l => /fail to open .*spiOverJtag_[^/\\]*\.bit\.gz/i.test(l))) job.log(SOJ_MISSING);
   if (code !== 0) throw Object.assign(new Error(`openFPGALoader exited with code ${code}`), { result: { op, commands } });
   job.log(`SPI flash ${op} finished.`);
   return { op, outfile: null, flash: sf.part, commands };

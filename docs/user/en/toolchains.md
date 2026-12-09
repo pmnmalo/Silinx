@@ -302,5 +302,13 @@ The EDGE Spartan 6's W25Q80DV SPI flash is not a JTAG device of its own: the iMP
 after programming* is unticked, with openFPGALoader through the FPGA's SPI-over-JTAG bridge over the board's USB
 (`openFPGALoader -c ft2232 --fpga-part xc6slx9tqg144 -f --verify`, #7480). The FPGA loads it at every power-up (its mode
 pins are fixed to Master SPI). Running Silinx locally only; writing is all openFPGALoader does there (no verify, erase,
-back-up or reload of its own).
+back-up or reload of its own). Checked on a real board: programmed, verified and booted after a power cycle (#7148).
+
+openFPGALoader writes the flash through a small bitstream of its own, `spiOverJtag_xc6slx9tqg144.bit.gz`, which
+`make install` puts in its share folder (`/usr/local/share/openFPGALoader/`). An openFPGALoader built from source and
+not installed cannot open it (`Error: fail to open …/spiOverJtag_xc6slx9tqg144.bit.gz`): *Program Flash* then fails
+with the console line *ERROR: openFPGALoader's spiOverJtag bitstreams were not found: install openFPGALoader (make
+install), or set OPENFPGALOADER_SOJ_DIR to its spiOverJtag/ folder before starting Silinx* (#7922). Either fixes it:
+`sudo make install` in its build folder, or `OPENFPGALOADER_SOJ_DIR=<openFPGALoader's source>/spiOverJtag` set in the
+environment Silinx starts from.
 
