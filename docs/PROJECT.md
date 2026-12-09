@@ -244,9 +244,12 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   whose System document of before (`.sys.json`) is still there, or read without its bench, keeps the old reading till it
   is gone. Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
   bench's too (`benchLoneOf`): with no device on the bench, the bench's; with one FPGA alone and the project holding its
-  constraints file (a single device's), that FPGA's, laid out as a single device's (its folder's `src/`, or the root for
-  a project of before); else the chosen or selected device's folder (the first FPGA's by default). Until #7925's A2 lays
-  out every device alike, the lone FPGA's layout is told by its constraints file, not by the project's profile.
+  constraints file, that FPGA's, its sources in its folder's `src/` (or at the root for a project of before); else the chosen or selected device's folder (the first FPGA's by default). Until #7925's A2 lays
+  out every device alike, the lone FPGA's layout is told by its constraints file, not by the project's profile. The
+  Design pane reads the same (`web/js/design-system.js` `systemProject`): its top row is the bench's; a bench holding no
+  device has the bench's own modules under it, no device row, whatever the project's profile; a lone
+  FPGA whose sources sit in its folder's `src/` (or at the root) as its row under the bench's; else each device its row,
+  its folder's. No kind of project is named or told apart: the rows follow what the bench holds.
 * **What the project is** (#6906: no project modes; roadmap #5753, `core/project-mode.js`): what its bench holds, a
   circuit, a single device or a multi-device project, New Project's Start with and the MCP's `start` (`circuit`, `single`,
   `multi`: `project_info`'s and `list_projects'`, `list_examples'` `starts`; their `mode` and `modes`, `circuit`, `board`

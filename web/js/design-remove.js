@@ -17,7 +17,7 @@ import { saveAll } from './processes.js';
 import { saveProjectJson, serialOp } from './design.js';
 import { deleteEntries, removeFromProject, removedMessage } from '/core/project-entries.js';
 import { inLibrary } from '/core/system-layout.js';
-import { isSystemProject } from '/core/project-kind.js';
+import { systemProject } from './design-system.js';
 import { deviceDir } from '/core/import-source.js';
 import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
@@ -53,7 +53,8 @@ function ask(list, warnings = []) {
 export { removeItems } from './ui.js';
 
 // the project's single device ({ id, top }; null: a multi-device project's), its top the project's (#7625)
-const singleDevice = () => (isSystemProject(S.project) ? null : { id: deviceDir(S.project), top: S.project.top || null });
+// (by what its bench holds, #7925: design-system.js systemProject)
+const singleDevice = () => (systemProject() ? null : { id: deviceDir(S.project), top: S.project.top || null });
 // the bench's model (null: none)
 async function benchModel() {
   const [{ BENCH_PATH }, { normalizeCircuit }] = await Promise.all([import('/core/system-doc.js'), import('/core/circuit.js')]);
