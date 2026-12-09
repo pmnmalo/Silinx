@@ -36,8 +36,8 @@ const SOURCES = [
   // (in the project's language, VHDL: none asked, #7592, #7615)
   { type: 'Module (HDL)', kind: 'vhdl', name: 'cnt', lang: 'vhdl', ports: [['q', 'out']], lines: ["Created Module (HDL) (VHDL-93) 'basys2/src/cnt.vhd'."] },
   { type: 'Schematic', kind: 'sch', name: 'sheet', lines: [made('basys2/src/sheet.vhd', 'basys2/src/sheet.sch.json'), "Created Schematic 'basys2/src/sheet.sch.json'."] },
-  { type: 'Finite State Machine (FSM)', kind: 'fsm', name: 'ctl', lines: ["Created Finite State Machine (FSM) 'basys2/src/ctl.fsm.json'."] },
-  { type: 'Algorithmic State Machine (ASM)', kind: 'asm', name: 'seq', lines: ["Created Algorithmic State Machine (ASM) 'basys2/src/seq.asm.json'."] },
+  { type: 'Finite State Machine (FSM)', kind: 'fsm', name: 'ctl', lines: [made('basys2/src/ctl.vhd', 'basys2/src/ctl.fsm.json'), "Created Finite State Machine (FSM) 'basys2/src/ctl.fsm.json'."] },
+  { type: 'Algorithmic State Machine (ASM)', kind: 'asm', name: 'seq', lines: [made('basys2/src/seq.vhd', 'basys2/src/seq.asm.json'), "Created Algorithmic State Machine (ASM) 'basys2/src/seq.asm.json'."] },
   { type: 'Boolean Algebra', kind: 'tt', name: 'dec', lines: [made('basys2/src/dec.vhd', 'basys2/src/dec.bool.json'), "Created Boolean Algebra 'basys2/src/dec.bool.json'."] },
   { type: 'Petri Net', kind: 'pn', name: 'net', lines: [made('basys2/src/net.vhd', 'basys2/src/net.pn.json'), "Created Petri Net 'basys2/src/net.pn.json'."] },
   { type: 'Digital Electronic Circuit', kind: 'circ', name: 'board', lines: [made('basys2/src/board.vhd', 'basys2/src/board.circ.json'), "Created Digital Electronic Circuit 'basys2/src/board.circ.json'."] },
@@ -123,7 +123,7 @@ uiTest('usability: project: New Project, a source of each kind, the top set, one
   await s.act('Import Project…', { zip: path.basename(zip), name: 'UsabLife2' }, () => s.a.importZip(zip, 'UsabLife2'), {
     // (the trust's line and its button; the other files: neither a source nor the constraints, #5253)
     lines: async () => [opened('UsabLife2'), `${(await s.trs([TRUST('UsabLife2')]))[0]} ${(await s.trs(['Trust Project']))[0]}`,
-      ...await s.trs([`Imported Silinx project 'UsabLife2' (8 source file(s), ${others(model)} other file(s)).`])],
+      ...await s.trs([`Imported Silinx project 'UsabLife2' (10 source file(s), ${others(model)} other file(s)).`])],
     expect: async () => { const a = await texts('UsabLife2'), b = await texts('UsabLife'); same(Object.keys(a).filter((f) => a[f] !== b[f]), [], 'the files not as the first project\'s'); },
   });
   // closed: the Start page, no project, no editor
