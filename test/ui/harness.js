@@ -142,16 +142,12 @@ async function launchChromeOnce(exe, tmp, profile, extraArgs, { fileAccess = tru
 
 // ------------------------------------------------------------------------------------- server
 export async function startSilinxServer(tmp) {
-  // (this process's too: a test's server modules imported in it, the MCP's handle, lay its projects out as its server does)
-  process.env.SILINX_DEVICE_FOLDERS ??= '1';
   const env = {
     ...process.env,
     SILINX_WORKSPACE: path.join(tmp, 'workspace'),
     SILINX_CONFIG_DIR: path.join(tmp, 'config'),
     HOME: path.join(tmp, 'home'),
     USERPROFILE: path.join(tmp, 'home'),
-    // (a single device's files in its device's folder, as the product's, #7013, #7200: a test file of the old layout sets it '0')
-    SILINX_DEVICE_FOLDERS: process.env.SILINX_DEVICE_FOLDERS,
   };
   for (const d of [env.SILINX_WORKSPACE, env.SILINX_CONFIG_DIR, env.HOME]) await fsp.mkdir(d, { recursive: true });
   // an ISE mode (no ISE here: not available), what most tests' Processes expect; a new installation
@@ -871,7 +867,7 @@ const TABLET_UA = {
 export const chromeOnly = BROWSER === 'chrome' ? undefined : `needs the Chrome DevTools Protocol (not in ${BROWSER})`;
 
 // the scripts every page starts with
-function initScripts({ updateCheck, build, ui, deviceFolders = false }) {
+function initScripts({ updateCheck, build, ui }) {
   return [
     // a Content-Security-Policy violation (the server's header, the static editions' <meta>, #487) is a
     // console error, which fails the test, in every browser; a report-only policy's (the local server's Trusted Types,
@@ -883,9 +879,6 @@ function initScripts({ updateCheck, build, ui, deviceFolders = false }) {
     // menu (#707) on the local server
     ...(build ? [`window.__SILINX_BUILD__ = ${JSON.stringify(build)};`] : []),
     // the Console's lines, every one: the Silinx interface's message centre hides those of the other tasks (#1149)
-    // (a page's projects moved into their device's folder as they open, as the product's, #7013, #7200; a test file of the
-    // old layout sets SILINX_DEVICE_FOLDERS=0 before setupUi, its server and its pages off)
-    ...(deviceFolders ? [] : ['window.SILINX_DEVICE_FOLDERS = false;']),
     "window.__console = () => [...(document.getElementById('console-log')?.children || [])].map((l) => l.textContent).join('\\n');",
     // SILINX_UI_INTERFACE, `ui`: the interface the tests run in (the Silinx one, the only one since #6331: test/ui/interface.js)
     // (the site's development edition, dev/: its own key, web/js/prefs.js, #1243)
@@ -930,7 +923,7 @@ export async function setupUi({ server = true, offline = false, root = ROOT, fil
   env.chromeProc = proc;
   env.cdp = cdp;
   env.pageSeq = 0;
-  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null, deviceFolders = process.env.SILINX_DEVICE_FOLDERS !== '0' } = {}) => {
+  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null } = {}) => {
     // (sibling: a page whose browser context the new one shares: its storage, its BroadcastChannels)
     const { browserContextId } = sibling ? { browserContextId: sibling.contextId } : await cdp.send('Target.createBrowserContext', { disposeOnDetach: true });
     const downloadDir = sibling ? sibling.downloadDir : path.join(tmp, `downloads-${++env.pageSeq}`);
@@ -943,7 +936,7 @@ export async function setupUi({ server = true, offline = false, root = ROOT, fil
     if (proxy) await page.recordExternal(env.external);
     await page.send('Runtime.enable');
     await page.send('Page.enable');
-    for (const source of initScripts({ updateCheck, build, ui, deviceFolders })) await page.send('Page.addScriptToEvaluateOnNewDocument', { source });
+    for (const source of initScripts({ updateCheck, build, ui })) await page.send('Page.addScriptToEvaluateOnNewDocument', { source });
     await page.send('DOM.enable');
     await page.send('Emulation.setDeviceMetricsOverride', { ...(tablet ? TABLET[tablet] : { width: 1400, height: 900 }), deviceScaleFactor: 1, mobile: false });
     // (a tablet: a touch screen, its pointer coarse and no hover, an Android tablet's Chrome, #1130)
@@ -991,14 +984,14 @@ async function setupPlaywright({ server, offline }) {
   const browser = await type.launch({ executablePath, ...(proxy ? { proxy: { server: proxy.url } } : {}) });
   env.pw = browser;
   env.pageSeq = 0;
-  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null, deviceFolders = process.env.SILINX_DEVICE_FOLDERS !== '0' } = {}) => {
+  env.newPage = async (url = env.server?.url, { updateCheck = false, build = null, tablet = null, ui = null, sibling = null } = {}) => {
     const downloadDir = sibling ? sibling.downloadDir : path.join(tmp, `downloads-${++env.pageSeq}`);
     await fsp.mkdir(downloadDir, { recursive: true });
     // (a tablet, #1130: its screen with touch; WebKit as an iPad's Safari, Firefox as an Android tablet's)
     const device = tablet ? { viewport: TABLET[tablet], hasTouch: true, userAgent: BROWSER === 'webkit' ? TABLET_UA.ipad : TABLET_UA.android } : { viewport: { width: 1400, height: 900 } };
     // (sibling: a page whose browser context the new one shares, its init scripts already in it)
     const context = sibling ? sibling.context : await browser.newContext({ ...device, acceptDownloads: true });
-    if (!sibling) for (const content of initScripts({ updateCheck, build, ui, deviceFolders })) await context.addInitScript({ content });
+    if (!sibling) for (const content of initScripts({ updateCheck, build, ui })) await context.addInitScript({ content });
     const page = new PwPage(env, context, await context.newPage(), downloadDir);
     page.sibling = !!sibling;
     if (url) await page.goto(url);

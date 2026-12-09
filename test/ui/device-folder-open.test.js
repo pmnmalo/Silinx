@@ -1,7 +1,6 @@
 // UI: a single device's project of before moved into its device's folder as it opens (#7013, roadmap #6906's phase 3):
 // the console says it once (in English and in Portuguese), its files in basys2/, its modules in the Design pane as
-// before, no warnings; opened again, nothing said. The server's SILINX_DEVICE_FOLDERS on, as the
-// product's (bin/silinx.js).
+// before, no warnings; opened again, nothing said.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,8 +9,8 @@ import { setupUi, uiTest } from './harness.js';
 import { projectFromBench } from '../../core/device-settings.js';
 
 let env;
-before(async () => { process.env.SILINX_DEVICE_FOLDERS = '1'; env = await setupUi(); });
-after(async () => { delete process.env.SILINX_DEVICE_FOLDERS; await env?.teardown?.(); });
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const TOP = `library ieee; use ieee.std_logic_1164.all;

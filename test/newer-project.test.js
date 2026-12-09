@@ -67,7 +67,7 @@ test('#7190 the local server: a newer project read, its description and files ne
 test('#7190 not migrated when it opens: no bench made, no version kept', async () => {
   const pj = { name: 'M', version: NEWER, profile: 'logic', files: [] };
   const log = [];
-  const io = { name: 'M', project: pj, files: [], deviceFolders: true, read: async () => '', older: async () => false,
+  const io = { name: 'M', project: pj, files: [], read: async () => '', older: async () => false,
     keepVersion: async () => log.push('version'), writeProject: async () => log.push('json'), writeFile: async () => log.push('write'),
     renameFile: async () => log.push('rename'), deleteFile: async () => log.push('delete') };
   assert.equal(await openMigration(io), null);
@@ -77,7 +77,7 @@ test('#7190 not migrated when it opens: no bench made, no version kept', async (
 });
 
 test('#7190 the browser edition\'s store: a newer project read, never written; build/ written', async () => {
-  const store = browserStore(memStorage()), ops = projectOps(() => store, {}, { deviceFolders: () => true });
+  const store = browserStore(memStorage()), ops = projectOps(() => store, {});
   await store.create('Br', { name: 'Br', version: NEWER, profile: 'logic', files: [{ path: 'a.vhd', lang: 'vhdl' }], future: 1 }, { 'a.vhd': 'x\n' });
   const p = await ops.project('Br');
   assert.equal(p.future, 1);

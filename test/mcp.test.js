@@ -108,7 +108,7 @@ test('the examples, a new project from one (for another board too), the projects
   // for the Nexys2-500: its device and its pins
   const nx = await srv.call('new_project_from_example', { name: 'TrafficN', example: 'traffic-fpga', board: 'nexys2', variant: '500' });
   assert.deepEqual(nx.structuredContent.device, { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' });
-  assert.match(fs.readFileSync(path.join(ws, 'TrafficN', 'constraints', 'traffic.ucf'), 'utf8'), /on Digilent Nexys2/);
+  assert.match(fs.readFileSync(path.join(ws, 'TrafficN', 'nexys2', 'constraints', 'traffic.ucf')   /* (its device's folder, #7925) */, 'utf8'), /on Digilent Nexys2/);
   // refused: a name taken, an unknown example or board variant
   assert.deepEqual(await srv.call('new_project_from_example', { name: 'Blinky', example: 'gates-fpga' }), toolFailure('new_project_from_example: project \'Blinky\' already exists'));
   assert.equal((await srv.call('new_project_from_example', { name: 'X', example: 'nope' })).content[0].text, 'new_project_from_example: unknown example \'nope\' (list_examples)');
@@ -120,12 +120,12 @@ test('the examples, a new project from one (for another board too), the projects
   assert.equal((await srv.call('list_projects')).content[0].text, 'Blinky: top top, basys2 (xc3s250ecp132-4); Kept in the workspace folder.\nTrafficN: top top, nexys2 (xc3s500efg320-4); Kept in the workspace folder.');
   const info = await srv.call('project_info', { project: 'Blinky' });
   assert.equal(info.structuredContent.simTop, 'tb_top');
-  assert.deepEqual(info.structuredContent.files.map(f => `${f.path} ${f.lang} ${f.role}`), ['src/counter.v verilog design', 'src/knight.vhd vhdl design', 'src/speed_ctrl.vhd vhdl design', 'src/bcd_counter.vhd vhdl design', 'src/sevenseg.v verilog design', 'src/top.vhd vhdl design', 'sim/tb_top.vhd vhdl sim'].filter(l => info.structuredContent.files.some(f => l.startsWith(f.path))));
+  assert.deepEqual(info.structuredContent.files.map(f => `${f.path} ${f.lang} ${f.role}`), ['src/counter.v verilog design', 'src/knight.vhd vhdl design', 'src/speed_ctrl.vhd vhdl design', 'src/bcd_counter.vhd vhdl design', 'src/sevenseg.v verilog design', 'src/top.vhd vhdl design', 'sim/tb_top.vhd vhdl sim'].map(l => `basys2/${l}`).filter(l => info.structuredContent.files.some(f => l.startsWith(f.path))));
   assert.equal((await srv.call('project_info', { project: 'Nope' })).content[0].text, 'project_info: no project \'Nope\' in the workspace');
 });
 
 test('read_file / write_file: a source read and written, a new HDL file added to the project; Silinx\'s own files and paths out of the project refused (a symbolic link too)', async () => {
-  const top = (await srv.call('read_file', { project: 'Blinky', path: 'src/top.vhd' })).content[0].text;
+  const top = (await srv.call('read_file', { project: 'Blinky', path: 'basys2/src/top.vhd' })).content[0].text;   // (its device's folder, #7925)
   assert.equal(top, fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/src/top.vhd'), 'utf8'));
   const w = await srv.call('write_file', { project: 'Blinky', path: 'src/inv.vhd', text: 'library ieee; use ieee.std_logic_1164.all;\nentity inv is port (a : in std_logic; y : out std_logic); end inv;\narchitecture rtl of inv is begin y <= not a; end rtl;\n' });
   assert.equal(w.content[0].text, 'Created src/inv.vhd (164 characters), added to the project.');
@@ -220,7 +220,7 @@ test('simulate: the test bench\'s signals, their last changes, its messages; a d
   assert.ok(sw.structuredContent.log.length > 0, sw.content[0].text);
   assert.equal(sw.structuredContent.failed, false, sw.content[0].text);
   // does not compile: no simulation, the errors
-  await srv.call('write_file', { project: 'Stopwatch', path: 'src/stopwatch.vhd', text: 'entity broken is end' });
+  await srv.call('write_file', { project: 'Stopwatch', path: 'basys2/src/stopwatch.vhd', text: 'entity broken is end' });   // (its device's folder, #7925)
   const no = await srv.call('simulate', { project: 'Stopwatch' });
   assert.equal(no.isError, true);
   assert.equal(no.structuredContent.started, false);
@@ -279,30 +279,30 @@ test('new_project and set_top: an empty project for a board, its source written,
   assert.equal((await srv.call('new_project', { name: 'X', board: 'nexys2', variant: '250' })).content[0].text, 'new_project: the Digilent Nexys2 has no variant \'250\'');
   const bare = await srv.call('new_project', { name: 'Bare' });
   assert.equal(bare.content[0].text, 'Empty project \'Bare\' made: no board (xc3s250ecp132-4). Write its sources with write_file, then set_top. It is untrusted, as every project an assistant makes: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
-  await srv.call('write_file', { project: 'Counter4', path: 'src/counter.vhd', text: 'library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\nentity counter is\n  port (clk, btn : in std_logic; led : out std_logic_vector(3 downto 0));\nend counter;\narchitecture rtl of counter is\n  signal c : unsigned(3 downto 0) := (others => \'0\');\nbegin\n  process (clk) begin\n    if rising_edge(clk) then\n      if btn = \'1\' then c <= (others => \'0\'); else c <= c + 1; end if;\n    end if;\n  end process;\n  led <= std_logic_vector(c);\nend rtl;\n' });
-  await srv.call('write_file', { project: 'Counter4', path: 'sim/tb_counter.vhd', text: 'library ieee;\nuse ieee.std_logic_1164.all;\nentity tb_counter is end;\narchitecture t of tb_counter is\n  signal clk, btn : std_logic := \'0\';\n  signal led : std_logic_vector(3 downto 0);\nbegin\n  uut: entity work.counter port map (clk, btn, led);\n  clk <= not clk after 10 ns;\n  process begin wait for 105 ns; assert led = "0101" report "led wrong" severity error; report "done"; wait; end process;\nend;\n' });
+  await srv.call('write_file', { project: 'Counter4', path: 'basys2/src/counter.vhd', text: 'library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\nentity counter is\n  port (clk, btn : in std_logic; led : out std_logic_vector(3 downto 0));\nend counter;\narchitecture rtl of counter is\n  signal c : unsigned(3 downto 0) := (others => \'0\');\nbegin\n  process (clk) begin\n    if rising_edge(clk) then\n      if btn = \'1\' then c <= (others => \'0\'); else c <= c + 1; end if;\n    end if;\n  end process;\n  led <= std_logic_vector(c);\nend rtl;\n' });
+  await srv.call('write_file', { project: 'Counter4', path: 'basys2/sim/tb_counter.vhd', text: 'library ieee;\nuse ieee.std_logic_1164.all;\nentity tb_counter is end;\narchitecture t of tb_counter is\n  signal clk, btn : std_logic := \'0\';\n  signal led : std_logic_vector(3 downto 0);\nbegin\n  uut: entity work.counter port map (clk, btn, led);\n  clk <= not clk after 10 ns;\n  process begin wait for 105 ns; assert led = "0101" report "led wrong" severity error; report "done"; wait; end process;\nend;\n' });
   // refused: nothing to set, a module that is not there, a test bench as the top, constraints without a board
   assert.equal((await srv.call('set_top', { project: 'Counter4' })).content[0].text, 'set_top: give top, sim_top or both');
   assert.equal((await srv.call('set_top', { project: 'Counter4', top: 'nothere' })).content[0].text, 'set_top: no entity or module \'nothere\' in the project\'s design sources');
   assert.equal((await srv.call('set_top', { project: 'Counter4', top: 'tb_counter' })).content[0].text, 'set_top: no entity or module \'tb_counter\' in the project\'s design sources');
   assert.equal((await srv.call('set_top', { project: 'Nope', top: 'counter' })).content[0].text, 'set_top: no project \'Nope\' in the workspace');
-  await srv.call('write_file', { project: 'Bare', path: 'src/inv.v', text: 'module inv(input a, output y); assign y = ~a; endmodule\n' });
+  await srv.call('write_file', { project: 'Bare', path: 'xc3s250e/src/inv.v', text: 'module inv(input a, output y); assign y = ~a; endmodule\n' });
   assert.equal((await srv.call('set_top', { project: 'Bare', top: 'inv', update_constraints: true })).content[0].text, 'set_top: the project \'Bare\' has no board: its constraints cannot come from a board\'s pins');
   // (its top on its bench's part, #7191: read as the project is)
   const bare0 = JSON.parse(fs.readFileSync(path.join(ws, 'Bare', 'silinx.json'), 'utf8')), bareBench = fs.existsSync(path.join(ws, 'Bare', 'bench.circ.json')) ? fs.readFileSync(path.join(ws, 'Bare', 'bench.circ.json'), 'utf8') : null;
   assert.equal((await import('../core/device-settings.js')).projectFromBench(bare0, bareBench).top, '', 'nothing changed');
   // the top and the test bench, the constraints from the Basys2's pins
   const set = await srv.call('set_top', { project: 'Counter4', top: 'counter', sim_top: 'tb_counter', update_constraints: true });
-  assert.equal(set.content[0].text, 'Counter4: top counter, test bench tb_counter; constraints/top.ucf written from the basys2\'s pins.');
+  assert.equal(set.content[0].text, 'Counter4: top counter, test bench tb_counter; basys2/constraints/top.ucf written from the basys2\'s pins.');
   assert.deepEqual(set.structuredContent, { project: 'Counter4', top: 'counter', simTop: 'tb_counter', constraintsUpdated: true });
-  const ucf = fs.readFileSync(path.join(ws, 'Counter4', 'constraints', 'top.ucf'), 'utf8');
+  const ucf = fs.readFileSync(path.join(ws, 'Counter4', 'basys2', 'constraints', 'top.ucf'), 'utf8');
   assert.match(ucf, /^# UCF for top 'counter' on Digilent Basys2 \(xc3s100e-4-cp132\), generated by Silinx\n/);
   const locs = ucf.split('\n').filter(l => / LOC = "\w+" ;$/.test(l)).map(l => /^NET "([^"]+)"/.exec(l)[1]);
   assert.deepEqual(locs, ['clk', 'btn', 'led<0>', 'led<1>', 'led<2>', 'led<3>']);
   assert.match(ucf, /TIMESPEC "TS_clk" = PERIOD "clk" 20 ns HIGH 50% ;/);
   // its test bench simulated, the counter implemented with no warning
   const sim = await srv.call('simulate', { project: 'Counter4', time_ns: 200 });
-  assert.deepEqual(sim.structuredContent.log, [{ timeNs: 105, kind: 'note', text: 'done', file: 'sim/tb_counter.vhd', line: 10 }]);   // (its file and line: the Errors tab's, #4746)
+  assert.deepEqual(sim.structuredContent.log, [{ timeNs: 105, kind: 'note', text: 'done', file: 'basys2/sim/tb_counter.vhd', line: 10 }]);   // (its file and line: the Errors tab's, #4746)
   assert.equal(sim.structuredContent.failed, false);
   const impl = await srv.call('run_process', { project: 'Counter4', process: 'implement', log_lines: 3 });
   assert.equal(impl.isError, false, impl.content[0].text);

@@ -39,8 +39,9 @@ const call = async (method, url, body, headers = {}) => {
 
 test('Silinx zip export/import restores every file, including the default UCF and ISE-like extensions', async () => {
   assert.equal((await call('POST', '/projects', { name: 'Exp1' })).status, 200);
-  await P.writeFile('Exp1', 'src/top.v', 'module top(input a, output y); assign y = a; endmodule\n');
-  await P.writeFile('Exp1', 'constraints/top.ucf', 'NET "a" LOC = "P11" ;\n');
+  // (its device's files in its folder, the default chip's with no board: one layout, #7925)
+  await P.writeFile('Exp1', 'xc3s250e/src/top.v', 'module top(input a, output y); assign y = a; endmodule\n');
+  await P.writeFile('Exp1', 'xc3s250e/constraints/top.ucf', 'NET "a" LOC = "P11" ;\n');
   await P.writeFile('Exp1', 'mem/init.bin', '0101\n');
   await P.writeFile('Exp1', 'docs/notes.log', 'notes\n');
   await P.writeFile('Exp1', 'docs/report.html', '<p>x</p>\n');
@@ -50,12 +51,12 @@ test('Silinx zip export/import restores every file, including the default UCF an
   const imp = await call('POST', '/projects/import-zip?name=Imp1', zip.body);
   assert.equal(imp.status, 200, JSON.stringify(imp.body));
   assert.deepEqual(imp.body.missing, []);
-  assert.deepEqual(await P.fileTree('Imp1'), ['bench.circ.json', 'constraints/top.ucf', 'docs/notes.log', 'docs/report.html', 'mem/init.bin', 'src/top.v']);
-  assert.equal(await P.readFile('Imp1', 'constraints/top.ucf'), 'NET "a" LOC = "P11" ;\n');
+  assert.deepEqual(await P.fileTree('Imp1'), ['bench.circ.json', 'docs/notes.log', 'docs/report.html', 'mem/init.bin', 'xc3s250e/constraints/top.ucf', 'xc3s250e/src/top.v']);
+  assert.equal(await P.readFile('Imp1', 'xc3s250e/constraints/top.ucf'), 'NET "a" LOC = "P11" ;\n');
   const pj = await P.readProject('Imp1');
-  assert.equal(pj.constraints, 'constraints/top.ucf');
+  assert.equal(pj.constraints, 'xc3s250e/constraints/top.ucf');
   assert.equal(pj.top, 'top');
-  assert.deepEqual(pj.files.map(f => f.path), ['src/top.v']);
+  assert.deepEqual(pj.files.map(f => f.path), ['xc3s250e/src/top.v']);
 });
 
 test('Silinx zip import reports a constraints file the zip does not contain', async () => {

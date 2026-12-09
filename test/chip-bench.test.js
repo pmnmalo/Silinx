@@ -124,9 +124,11 @@ test('#6898 the browser edition\'s New Project: the same bench and top as the se
   const made = (await store.load('WebChip')).files, want = await exampleChipBench(pj, files);
   // (its device's settings on its chip's part, #7191: else the server's bench)
   const { module, constraints, lang, vhdlStandard, ...chip } = JSON.parse(made['bench.circ.json']).parts[0];
-  assert.deepEqual([module, constraints, lang, vhdlStandard], ['top', 'constraints/top.ucf', 'vhdl', '2008']);
-  assert.deepEqual({ ...JSON.parse(made['bench.circ.json']), parts: [chip, ...JSON.parse(made['bench.circ.json']).parts.slice(1)] }, JSON.parse(want.text));
-  assert.equal(made['src/top.vhd'], want.top.text);
+  // (its files in its device's folder, xc3s250e/, its part named by it: one layout, #7925)
+  assert.deepEqual([module, constraints, lang, vhdlStandard], ['top', 'xc3s250e/constraints/top.ucf', 'vhdl', '2008']);
+  const w = JSON.parse(want.text);
+  assert.deepEqual({ ...JSON.parse(made['bench.circ.json']), parts: [chip, ...JSON.parse(made['bench.circ.json']).parts.slice(1)] }, { ...w, parts: [{ ...w.parts[0], label: 'xc3s250e' }, ...w.parts.slice(1)] });
+  assert.equal(made['xc3s250e/src/top.vhd'], want.top.text);
   await ops.create({ name: 'WebChipPq', template: 'blinky-fpga', board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' } });
   const pq = JSON.parse((await store.load('WebChipPq')).files['bench.circ.json']);
   assert.equal(pq.parts[0].type, 'chip:xc3s250e-pq208');

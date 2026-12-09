@@ -1,6 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The device folder's battery (#7013): an FPGA example made in basys2/ against the same example made at its root, as
-// test/device-folder-examples.test.js says; its tests in two files (#7158).
+// The device folder's battery (#7013): an FPGA example made in basys2/ against the same example's files at its root, as
+// test/device-folder-examples.test.js says; its tests in two files (#7158). Since one layout (#7925) the root's reference is
+// the example copied as it is, from outside (not trusted: no opening moves it, the user's to open as it is).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,10 +16,14 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-// an example made with the device folders on (`on`) or off
+// an example made in its device's folder (`on`), or its files copied at its root as they are, from outside (no opening moves
+// a project not trusted)
 async function made(example, name, on) {
-  process.env.SILINX_DEVICE_FOLDERS = on ? '1' : '0';
-  try { await ok('new_project_from_example', { example, name }); } finally { process.env.SILINX_DEVICE_FOLDERS = '0'; }
+  if (on) return void await ok('new_project_from_example', { example, name });
+  const dir = P.projectDir(name);
+  fs.cpSync(path.join(import.meta.dirname, '..', 'examples', example), dir, { recursive: true });
+  const json = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ ...json, name, trusted: false }, null, 2));
 }
 // a result's text with its project's name and its device's folder out of it, its times out
 const same = (t, name) => t.replaceAll('basys2/', '').replaceAll(name, 'X').replace(/\d+(\.\d+)? ?(ms|s)\b/g, 'T').replace(/\(its estimate: [\d.]+ MHz\)/, '(its estimate)');
@@ -28,7 +33,7 @@ const same = (t, name) => t.replaceAll('basys2/', '').replaceAll(name, 'X').repl
 export function deviceFolderTests(examples) {
   let tmp;
   before(async () => { tmp = await scratchEnv('silinx-device-folder-examples-'); });
-  after(() => { delete process.env.SILINX_DEVICE_FOLDERS; fs.rmSync(tmp, { recursive: true, force: true }); });
+  after(() => { fs.rmSync(tmp, { recursive: true, force: true }); });
   for (const example of examples) {
     test(`#7013 ${example} in basys2/: Check Syntax, its simulation and its bitstream as at its root, the same warnings`, { timeout: 600000 }, async () => {
       const root = `${example}_r`.replace(/-/g, '_'), dev = `${example}_d`.replace(/-/g, '_');

@@ -19,7 +19,7 @@ before(async () => { tmp = await scratchEnv('silinx-store-test-'); });
 after(async () => { await fsp.rm(tmp, { recursive: true, force: true }); });
 const P = await import('../server/projects.js');
 // (the browser edition's operations with device folders on, as web/js/api-local.js makes them, #7200)
-const projectOps = (getStore, examples, options = {}) => storeOps(getStore, examples, { deviceFolders: () => true, ...options });
+const projectOps = (getStore, examples, options = {}) => storeOps(getStore, examples, options);
 
 // the examples as the single-file build embeds them (scripts/build-standalone.mjs)
 function readTree(dir, base = '') {
