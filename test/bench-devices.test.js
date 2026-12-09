@@ -3,7 +3,7 @@
 // bench, never from what the project was said to be.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { benchDevicesOf, benchPlaceOf, benchKindOf, benchCircuitsOf } from '../core/bench-devices.js';
+import { benchDevicesOf, benchPlaceOf, benchKindOf, benchCircuitsOf, benchLoneOf, benchNodesOf } from '../core/bench-devices.js';
 import { missingBench } from '../core/project-bench.js';
 import { BENCH_PATH } from '../core/system-doc.js';
 
@@ -67,4 +67,19 @@ test('a project read without its bench, a bench that does not read, a System doc
   assert.equal(benchPlaceOf(FPGA, 'top.vhd', {}), undefined);
   assert.equal(benchKindOf(FPGA, 'top.vhd', {}), undefined);
   assert.equal(benchCircuitsOf(FPGA, {}), null);
+});
+
+test('the lone device, laid out as a single device\'s: a design\'s with no device, an FPGA alone with the project\'s constraints file; else none', () => {
+  assert.deepEqual(benchLoneOf(CIRCUIT, none), { id: 'design', kind: 'design', device: null });
+  assert.deepEqual(brief(benchLoneOf({ ...FPGA, constraints: 'constraints/top.ucf' }, lone)), { id: benchDevicesOf(FPGA, lone)[0].id, kind: 'fpga' });
+  assert.equal(benchLoneOf({ ...FPGA, constraints: 'constraints/top.ucf' }, lone).device.part, 'xc3s250e');
+  // (an FPGA alone on a bench whose devices hold their constraints on their parts: a device as the others, in its folder)
+  assert.equal(benchLoneOf({ ...FPGA, constraints: null }, lone), null);
+  assert.equal(benchLoneOf({ name: 's', constraints: 'constraints/top.ucf' }, two), null);
+  assert.equal(benchLoneOf(FPGA, {}), undefined);
+});
+
+test('the bench\'s nodes: its devices and its circuits, the bench\'s own among them', () => {
+  assert.deepEqual(benchNodesOf({ name: 's' }, two).map((n) => n.id).sort(), ['basys2', 'bench', 'uno']);
+  assert.equal(benchNodesOf(FPGA, {}), null);
 });

@@ -21,6 +21,7 @@ import { isSystemProject } from '../core/project-kind.js';
 
 import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
+import { benchLoneOf, benchNodesOf } from '../core/bench-devices.js';
 import { takenMessage, LIBRARY_NODE } from '../core/system-layout.js';
 import { systemTexts } from './system-texts.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
@@ -32,11 +33,14 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
   // (a location that names the Library's or the bench's place, as New Source's list of places does, #7592: lib/…, the
   // root's src/ and sim/ in a project of device folders)
   const at0 = location == null ? '' : String(location).trim().replace(/^\.\//, '');
-  if (node == null && at0 && inLibrary(`${at0}/`)) node = LIBRARY_NODE.id;
-  else if (node == null && /^(src|sim)(\/|$)/i.test(at0) && (deviceDir(pj) || isSystemProject(pj))) node = 'bench';
   const files = await P.fileTree(name), doc = systemFileOf(files);
   const texts = await systemTexts(name, files, doc);
-  const { model, implicit } = projectSystem(pj, { files, texts });
+  // (by what its bench holds, #7925: its lone device's layout, else its devices', each in its folder)
+  const lone = benchLoneOf(pj, { files, texts });
+  if (node == null && at0 && inLibrary(`${at0}/`)) node = LIBRARY_NODE.id;
+  else if (node == null && /^(src|sim)(\/|$)/i.test(at0) && (deviceDir(pj) || (lone === undefined ? isSystemProject(pj) : !lone))) node = 'bench';
+  const { model, implicit } = lone === undefined ? projectSystem(pj, { files, texts })
+    : lone ? { model: { nodes: [lone] }, implicit: true } : { model: { nodes: benchNodesOf(pj, { files, texts }) }, implicit: false };
   // (the bench's own modules, any project's: at the root, its src/ and sim/, #7427)
   if (node === 'bench') {
     const place = devicePlace({ nodes: [{ id: 'bench', kind: 'circuit', circuit: BENCH_PATH, bench: true }] }, { id: 'bench', dir, preferred: pj.preferredLanguage });
@@ -51,7 +55,7 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
     if (node != null) throw toolError('node: a multi-device project\'s node');
     // (its node's kind: design when its bench holds no device, #7892)
     const design = deviceKind(model?.nodes[0]) === 'design';
-    return { place: null, kind: design ? 'design' : 'fpga', device: design ? null : pj.device ?? null };
+    return { place: null, kind: design ? 'design' : 'fpga', device: design ? null : model?.nodes[0]?.device ?? pj.device ?? null };
   }
   const ids = model.nodes.map(n => n.id), at = location != null ? nodeOfPath(`${String(location).replace(/\/+$/, '')}/x`, ids) : null;
   if (node != null) {

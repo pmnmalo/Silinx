@@ -95,3 +95,19 @@ export function benchKindOf(pj, path, { files = [], texts = {} } = {}) {
   const at = benchPlaceOf(pj, path, { files, texts });
   return at == null ? 'fpga' : at.kind === 'bench' ? 'design' : at.kind;
 }
+
+/** The bench's parts that are nodes of the project `pj` (its devices and its circuits, the bench's own among them), or
+ *  null as benchDevicesOf. */
+export const benchNodesOf = (pj, { files = [], texts = {} } = {}) => benchNodes(pj, files, texts);
+
+/** The lone device of the project `pj`'s bench, whose files are laid out as a single device's (#7013: its sources in its
+ *  folder's src/, or at the root for a project of before; A2 of #7925 lays them out as any device's): a design's, `{ id:
+ *  'design', kind: 'design' }`, when its bench holds no device; its FPGA when it holds one alone and the project holds its
+ *  constraints file (a single device's: a bench's devices hold theirs on their parts); else null (its devices each in its
+ *  folder), or undefined as benchDevicesOf. */
+export function benchLoneOf(pj, { files = [], texts = {} } = {}) {
+  const devs = benchDevicesOf(pj, { files, texts });
+  if (devs == null) return undefined;
+  if (!devs.length) return { id: 'design', kind: 'design', device: null };
+  return devs.length === 1 && deviceKind(devs[0]) === 'fpga' && pj?.constraints ? devs[0] : null;
+}
