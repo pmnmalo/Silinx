@@ -1,0 +1,70 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// What a project's bench holds (#7925, core/bench-devices.js): its devices and the place of each file, read from its
+// bench, never from what the project was said to be.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { benchDevicesOf, benchPlaceOf, benchKindOf, benchCircuitsOf } from '../core/bench-devices.js';
+import { missingBench } from '../core/project-bench.js';
+import { BENCH_PATH } from '../core/system-doc.js';
+
+const FPGA = { name: 'f', profile: 'fpga', board: 'basys2', device: { part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: 'top', files: [] };
+const CIRCUIT = { name: 'c', profile: 'logic', files: [] };
+const bench = (parts) => JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] });
+const TWO = bench([{ id: 'F1', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', label: 'uno', x: 60, y: 0 }]);
+const at = (text, files = []) => ({ files, texts: { [BENCH_PATH]: text } });
+const lone = at(missingBench(FPGA, []).text), none = at(missingBench(CIRCUIT, []).text), two = at(TWO, ['uno/a.ino']);
+const brief = (p) => p && { id: p.id, kind: p.kind };
+
+test('a lone FPGA: its part, its settings the project\'s as read (format 5); its folder only when its files are in it', () => {
+  const [d, ...rest] = benchDevicesOf(FPGA, lone);
+  assert.deepEqual(rest, []);
+  assert.deepEqual([d.kind, d.module, d.device.part, d.folder], ['fpga', 'top', 'xc3s250e', null]);
+  // (a change not yet on its part, the project's read first)
+  assert.equal(benchDevicesOf({ ...FPGA, top: 'blink' }, lone)[0].module, 'blink');
+  assert.equal(benchDevicesOf(FPGA, { ...lone, files: [`${d.id}/top.vhd`] })[0].folder, d.id);
+});
+
+test('a bench of no device: no device, whatever the project was said to be; a circuit no device', () => {
+  assert.deepEqual(benchDevicesOf(CIRCUIT, none), []);
+  assert.deepEqual(benchDevicesOf(FPGA, none), []);
+  assert.deepEqual(benchCircuitsOf(CIRCUIT, none), [BENCH_PATH]);
+});
+
+test('two devices: each its kind and folder (an FPGA\'s none till its first file)', () => {
+  assert.deepEqual(benchDevicesOf({ name: 's' }, two).map((d) => [d.id, d.kind, d.folder]), [['basys2', 'fpga', null], ['uno', 'mcu', 'uno']]);
+});
+
+test('places by the bench: a device\'s folder, the bench\'s src/ and sim/, the Library, a folder of no device\'s', () => {
+  const place = (p) => brief(benchPlaceOf({ name: 's' }, p, two));
+  assert.deepEqual(['basys2/a.vhd', 'uno/a.ino', 'src/a.vhd', 'sim/tb.vhd', 'lib/x.vhd', 'top.vhd', 'other/x.vhd'].map(place), [
+    { id: 'basys2', kind: 'fpga' }, { id: 'uno', kind: 'avr' }, { id: 'bench', kind: 'bench' }, { id: 'bench', kind: 'bench' },
+    { id: 'lib', kind: 'library' }, null, null]);
+  assert.equal(benchPlaceOf({ name: 's' }, 'basys2/a.vhd', two).device.part, 'xc3s250e');
+});
+
+test('a lone FPGA of before (its files at the root): every file its, the Library\'s apart', () => {
+  for (const p of ['top.vhd', 'src/a.vhd', 'constraints/top.ucf']) assert.deepEqual(brief(benchPlaceOf(FPGA, p, lone)), { id: benchDevicesOf(FPGA, lone)[0].id, kind: 'fpga' }, p);
+  assert.deepEqual(brief(benchPlaceOf(FPGA, 'lib/x.vhd', lone)), { id: 'lib', kind: 'library' });
+});
+
+test('no device: the root\'s files and its constraints/ the bench\'s; a folder of no device\'s not judged (a device\'s to be placed)', () => {
+  for (const p of ['top.vhd', 'src/a.vhd', 'sim/tb.vhd', 'constraints/top.ucf']) assert.deepEqual(brief(benchPlaceOf(FPGA, p, none)), { id: 'bench', kind: 'bench' }, p);
+  assert.equal(benchPlaceOf(CIRCUIT, 'pico/main.py', none), null);
+});
+
+test('the kind of device of a file: the bench\'s circuit none, the bench\'s modules a design\'s, a device\'s folder its kind', () => {
+  const kind = (pj, p, a) => benchKindOf(pj, p, a);
+  assert.deepEqual([BENCH_PATH, 'src/a.vhd', 'basys2/a.vhd', 'uno/a.ino', 'lib/x.vhd', 'other/x.vhd'].map((p) => kind({ name: 's' }, p, two)),
+    [null, 'design', 'fpga', 'avr', 'library', 'fpga']);
+  assert.deepEqual([BENCH_PATH, 'top.vhd'].map((p) => kind(CIRCUIT, p, none)), [null, 'design']);
+  assert.deepEqual([BENCH_PATH, 'top.vhd'].map((p) => kind(FPGA, p, lone)), [null, 'fpga']);
+});
+
+test('a project read without its bench, a bench that does not read, a System document of before: undefined / null, the caller\'s old path', () => {
+  assert.equal(benchDevicesOf(FPGA, {}), null);
+  assert.equal(benchDevicesOf(FPGA, at('not json')), null);
+  assert.equal(benchDevicesOf(FPGA, { ...lone, files: ['s.sys.json'] }), null);
+  assert.equal(benchPlaceOf(FPGA, 'top.vhd', {}), undefined);
+  assert.equal(benchKindOf(FPGA, 'top.vhd', {}), undefined);
+  assert.equal(benchCircuitsOf(FPGA, {}), null);
+});

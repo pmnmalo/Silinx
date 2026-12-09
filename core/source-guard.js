@@ -10,6 +10,7 @@
 // they are. Isomorphic module (browser + Node).
 import { DEVICE_IMPORTS, deviceKind, deviceOf, deviceText, importsOf, sourceTypesOf } from './source-types.js';
 import { projectSystem } from './project-system.js';
+import { benchPlaceOf } from './bench-devices.js';
 import { nodeOfPath, relInNode, inLibrary, baseLang } from './system-layout.js';
 import { deviceDir } from './import-source.js';
 import { mcuBoard, systemFileOf } from './system-doc.js';
@@ -81,6 +82,9 @@ const implicitKind = (pj, node) => (deviceKind(node) === 'design' ? 'design' : m
  */
 export function placeOfPath(pj, path, { files = [], texts = {} } = {}) {
   const p = String(path ?? '');
+  // (by what its bench holds, #7925; a project read without its bench, as it was said to be)
+  const at = benchPlaceOf(pj, p, { files, texts });
+  if (at !== undefined) return at;
   if (inLibrary(p)) return { id: 'lib', kind: 'library', device: null, ps: false };
   const bench = /^(src|sim)\//i.test(p);
   const { model, implicit } = projectSystem(pj, { files, texts });
