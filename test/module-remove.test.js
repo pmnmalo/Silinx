@@ -106,3 +106,10 @@ test('#7941 renameModuleInCircuit: its chips, its devices\' tops and listings re
   assert.deepEqual(kinds(benchUses(m, 'uart2')), ['top:fpga']);
   assert.equal(renameModuleInCircuit(m, 'nothere', 'x'), false);
 });
+
+// #7958 regression: a single device with no folder of its own (a bench holding no device's, its id null) names no top use
+test('#7958 benchUses: a single device of no id gives no top use ("as null\'s top" before); one of an id still does', () => {
+  assert.deepEqual(benchUses({ parts: [] }, 'lights', { single: { id: null, top: 'lights' } }), []);
+  assert.deepEqual(benchUses({ parts: [] }, 'lights', { single: { id: 'basys2', top: 'lights' } }), [{ kind: 'top', place: 'basys2', part: null }]);
+  assert.deepEqual(moduleRemovalUses('lights', [], { parts: [] }, { single: { id: null, top: 'lights' } }), []);
+});

@@ -5,6 +5,7 @@
 // each its top's instances to any depth (a module that comes back to itself a leaf there), and the bench's chips.
 // Isomorphic module.
 import { instancesOf, instanceOrder, naturalCompare } from './hier-order.js';
+import { deviceKind } from './source-types.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 const CHIP = /^module:(.+)$/;
@@ -56,8 +57,10 @@ export const useText = (x) => (x.top ? `top of ${x.in}` : `${x.instance} in ${x.
 export const usesLine = (u) => `${u.name} ×${u.uses.length}${u.uses.length ? ` (${u.uses.map(useText).join(', ')})` : ''}`;
 
 /** The project's devices and their tops (moduleUses's `tops`, #7531): `nodes` ([{ id, module }]: its nodes, a System's or a
- *  single device's), a single device's top `own` (its silinx.json's) when its node names none. */
-export const deviceTops = (nodes = [], own = null) => nodes.map((n) => ({ node: n.id, module: n.module || (nodes.length === 1 ? own : null) })).filter((t) => t.node && t.module);
+ *  single device's), a single device's top `own` (its silinx.json's) when its node names none. A bench holding no device's
+ *  own node (kind design, #7892) is no device: its top no device's (#7958). */
+export const deviceTops = (nodes = [], own = null) => nodes.filter((n) => deviceKind(n) !== 'design')
+  .map((n, _, ds) => ({ node: n.id, module: n.module || (ds.length === 1 ? own : null) })).filter((t) => t.node && t.module);
 
 /**
  * The Design pane's tree `tree` (core/project-nodes.js systemTree's rows) with its instances (the Hierarchy view): under each

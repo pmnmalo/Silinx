@@ -250,3 +250,11 @@ test('#7492 project_info\'s instances: a Library module under the device and the
     assert.ok(at >= 0 && v[at + 1] === '        traffic [Library]', v.join('\n'));
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });
+
+// #7958 regression: a project with no device, its bench's own node (kind design) no device: its top no device's, nothing
+// counted (Remove said "lights is used 2 times: as design's top, as null's top"); its devices' tops still counted beside it
+test('#7958 deviceTops: a bench holding no device\'s own node is no device; a device beside it still one', () => {
+  assert.deepEqual(deviceTops([{ id: 'design', kind: 'design', module: 'lights' }], 'lights'), []);
+  assert.deepEqual(deviceTops([{ id: 'design', kind: 'design' }], 'lights'), []);
+  assert.deepEqual(deviceTops([{ id: 'design', kind: 'design', module: 'x' }, { id: 'basys2', board: 'basys2' }], 'top'), [{ node: 'basys2', module: 'top' }]);
+});
