@@ -496,7 +496,7 @@ export async function createProject({ name, template: given = 'empty', device, b
     // (no board: its bench the chip and the circuit the example needs around it, the top's levels its parts', #6898)
     if (!pj.board && !fromOutside) await writeChipBench(dir, pj, fromDevice);
     // (in its device's folder, #7063, as a project of before is moved when it opens; no version kept: it is new)
-    if (!fromOutside && process.env.SILINX_DEVICE_FOLDERS === '1') await intoDeviceFolder(dir, pj);
+    if (!fromOutside) await intoDeviceFolder(dir, pj);
     await writeBench(dir, pj, fromOutside);
     const out = await writeProject(name, pj);
     // another board or device than the example's: its pins are the chosen board's (#36)
@@ -505,8 +505,8 @@ export async function createProject({ name, template: given = 'empty', device, b
   }
   // (its folders, as the browser edition's: none but its own for a multi-device project, #6111)
   await fs.mkdir(dir, { recursive: true });
-  // (an FPGA project's files in its device's folder, #7013: bin/silinx.js's SILINX_DEVICE_FOLDERS, the tests of before off)
-  const folder = process.env.SILINX_DEVICE_FOLDERS === '1' ? newDeviceFolder(board, device || DEFAULT_DEVICE) : null;   // (an FPGA project's: core/project-defaults.js; no device: its default chip's, xc3s250e, #7297)
+  // (an FPGA project's files in its device's folder, #7013, always: one layout, #7925)
+  const folder = newDeviceFolder(board, device || DEFAULT_DEVICE);   // (an FPGA project's: core/project-defaults.js; no device: its default chip's, xc3s250e, #7297)
   for (const d of newProjectDirs(kind, folder)) await fs.mkdir(path.join(dir, d), { recursive: true });
   // (core/project-defaults.js, as the browser edition's, #4766; Optimization Fast, #4828)
   const json = { ...newProjectJson(name, { device, board, kind, folder }), ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };

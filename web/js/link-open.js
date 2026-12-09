@@ -95,10 +95,9 @@ async function designOf(source) {
 }
 
 // an example's files as its project is made (#7013, #7350, as the local server's link, #7300): in its device's folder (its
-// store's, web/js/project-store.js, unless a test's page keeps them at the root), its bench read for the layout then left
+// store's, web/js/project-store.js), its bench read for the layout then left
 // out of the comparison (core/design-link.js sameFiles' rule: a project's bench carries its device's settings)
 async function asMade(project, files) {
-  if (globalThis.SILINX_DEVICE_FOLDERS === false) return { project, files };
   const [{ missingBench }, { inDeviceFolder }] = await Promise.all([import('/core/project-bench.js'), import('/core/device-folder.js')]);
   const b = missingBench(project, Object.keys(files));
   const r = inDeviceFolder(project, b ? { ...files, [b.path]: b.text } : files);

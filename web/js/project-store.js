@@ -4,7 +4,7 @@
 //   Chrome / Edge: a FileSystemDirectoryHandle), each one a normal project folder in the full
 //   application's format (silinx.json, src/, sim/, constraints/, build/… as server/projects.js
 //   writes them), so the same folder opens in the full application and zips for a submission.
-// projectOps(getStore, examples, { beforeMigrate, deviceFolders }): the project operations of the API (list, create, open, save,
+// projectOps(getStore, examples, { beforeMigrate }): the project operations of the API (list, create, open, save,
 // read / write / rename / delete files, delete a project) on the store in use.
 // No browser global is touched at import time: the unit tests run this in Node with an in-memory
 // FileSystemDirectoryHandle (test/fixtures/fs-access-fake.js).
@@ -644,7 +644,7 @@ export async function readBuildResults(store, name, { modelVersion }) {
 
 // ------------------------------------------------------------------ the project operations
 /** The API's project calls on the store `getStore()` returns (the one in use). */
-export function projectOps(getStore, examples = {}, { beforeMigrate = null, deviceFolders = () => false } = {}) {
+export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {}) {
   const S = () => getStore();
   // silinx.json read through its migrations (#5907: in memory) and written in this Silinx's version, a version of the
   // project kept before its first save in it (beforeMigrate, as a document's, #5906)
@@ -742,13 +742,13 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
         }
         // (in its device's folder, #7063, as the server's: its files moved, its bench's part named by the folder)
         let made = { json, files: await withBench(json, files) };
-        if (deviceFolders()) made = await intoDeviceFolder(made.json, made.files);
+        made = await intoDeviceFolder(made.json, made.files);
         await recordOwn(name);
         await create(name, migrateProject(made.json), made.files);
         return clone(made.json);
       }
       // (an FPGA project's files in its device's folder, #7013, as the server's)
-      const folder = deviceFolders() ? newDeviceFolder(board, device || DEFAULT_DEVICE) : null;   // (an FPGA project's: core/project-defaults.js; no device: its default chip's, xc3s250e, #7297)
+      const folder = newDeviceFolder(board, device || DEFAULT_DEVICE);   // (an FPGA project's: core/project-defaults.js; no device: its default chip's, xc3s250e, #7297)
       const json = newProjectJson(name, { device, board, kind, folder });   // (core/project-defaults.js, as the server's, #4766)
       await recordOwn(name);
       // (a multi-device project: its System document and its bench, its one node, #6328)
@@ -774,7 +774,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null, devi
       let moved = null;
       if (p) {
         const r = await (await import('../../core/project-open.js')).openMigration({
-          name, project: p.json, files: Object.keys(p.files), deviceFolders: !!deviceFolders(),
+          name, project: p.json, files: Object.keys(p.files),
           read: async (f) => p.files[f] ?? '',
           older: async () => olderProject((await S().load(name).catch(() => null))?.json),
           // (its format as stored, #7426: its layout's migration by it)

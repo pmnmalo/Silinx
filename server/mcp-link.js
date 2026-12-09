@@ -143,12 +143,10 @@ const LINK_ACTIONS = [
         ({ project, files } = P.exampleFiles(example));
         // (as its project is made: its files in its device's folder, #7013, #7300, compared with a project of it; the bench
         // the layout reads, then left out: the project's carries its device's settings, sameFiles' bench rule, #6834)
-        if (process.env.SILINX_DEVICE_FOLDERS === '1') {
-          const [{ missingBench }, { inDeviceFolder }] = await Promise.all([import('../core/project-bench.js'), import('../core/device-folder.js')]);
-          const b = missingBench(project, Object.keys(files));
-          ({ json: project, files } = inDeviceFolder(project, b ? { ...files, [b.path]: b.text } : files));
-          if (b) delete files[b.path];
-        }
+        const [{ missingBench }, { inDeviceFolder }] = await Promise.all([import('../core/project-bench.js'), import('../core/device-folder.js')]);
+        const b = missingBench(project, Object.keys(files));
+        ({ json: project, files } = inDeviceFolder(project, b ? { ...files, [b.path]: b.text } : files));
+        if (b) delete files[b.path];
         const { BOARDS } = await import('./devices.js');
         if (board && !BOARDS.some(b => b.id === board)) throw toolError(`the link's board '${board}' is not a board (list_devices)`);
         const other = board && board !== project.board;

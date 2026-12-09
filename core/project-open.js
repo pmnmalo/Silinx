@@ -21,7 +21,7 @@ import { VIEW_RE } from './view-hdl.js';
 import { reservedRenames } from './reserved-names.js';
 import { newerProject } from './doc-format.js';
 import { libraryPlan, libraryLines } from './library-migrate.js';
-import { benchFromProject, DEVICE_FIELDS } from './device-settings.js';
+import { benchFromProject, DEVICE_FIELDS, settingsPart } from './device-settings.js';
 
 // the files a System document's migration reads (its document, circuits, stimuli, constraints)
 const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
@@ -29,8 +29,8 @@ const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|
 /**
  * The project `io.project` (its silinx.json; `io.files` its paths) migrated when it opens: { migrated: [its bench's path],
  * removed: [its System document's], refused (why not, or null), moved (a single device's files moved into its folder: the
- * line that says it, #7013) }, or null (nothing to do). `io`: { name, project, files, deviceFolders (whether a single
- * device's files move into its folder), read(path) → its text, older() → whether its silinx.json is in an older format
+ * line that says it, #7013; an ERROR line when they could not be, the project left as it was) }, or null (nothing to do).
+ * `io`: { name, project, files, read(path) → its text, older() → whether its silinx.json is in an older format
  * (its own version kept by its first write then), keepVersion() (a version of it as it is, 'before-migrate'),
  * writeProject(pj), writeFile(path, text), renameFile(from, to), deleteFile(path), migrated?({ from, to }) (the System
  * documents removed, recorded) }.
@@ -117,13 +117,8 @@ async function layoutSteps(io) {
     // (an older description rewritten by the move: its own version, as it was, before anything moved; else ours)
     if (!(plan && await io.older())) await io.keepVersion();
     if (bench) await io.writeFile(bench.path, bench.text);
-    if (plan) {
-      for (const m of plan.moves) await io.renameFile(m.from, m.to);
-      for (const w of plan.writes) await io.writeFile(w.path, w.text);
-      // (its description last, #7191: a single device's settings then put on its bench's part as written)
-      await io.writeProject(plan.project);
-    }
-    return { migrated: bench ? [bench.path] : [], removed: [], refused: null, ...(plan ? { moved: deviceFolderLine(io.name, plan) } : {}) };
+    const failed = plan ? await moveIntoFolder(io, plan) : null;
+    return { migrated: bench ? [bench.path] : [], removed: [], refused: null, ...(plan ? { moved: failed ?? deviceFolderLine(io.name, plan) } : {}) };
   }
   if (!isSystemProject(pj)) return null;
   if (!files.some(isSystemFile) && !files.includes(OLD_BENCH_PATH)) return null;   // (a single device project's bench of before too, #6788)
@@ -135,6 +130,35 @@ async function layoutSteps(io) {
   for (const f of r.removes) await io.deleteFile(f);
   if (io.migrated) await io.migrated({ from: r.removes, to: r.writes.map((w) => w.path) });
   return { migrated: r.writes.map((w) => w.path), removed: r.removes, refused: null };
+}
+
+// a single device's files moved into its folder (`plan`: singleDeviceLayout's, its `texts` the files' texts before): null when
+// done, else the ERROR line that says why not, every move undone and every file rewritten put back as it was (#7925: a
+// project that cannot move left as it was)
+async function moveIntoFolder(io, plan) {
+  const done = [], back = (f) => plan.moves.reduce((g, m) => (g === m.to || g.startsWith(`${m.to}/`) ? m.from + g.slice(m.to.length) : g), f);
+  try {
+    for (const m of plan.moves) { await io.renameFile(m.from, m.to); done.push(m); }
+    for (const w of plan.writes) await io.writeFile(w.path, w.text);
+    // (its description last, #7191: a single device's settings then put on its bench's part as written)
+    await io.writeProject(plan.project);
+    return null;
+  } catch (e) {
+    for (const m of done.reverse()) await io.renameFile(m.to, m.from).catch(() => {});
+    for (const w of plan.writes) { const f = back(w.path); if (plan.texts[f] != null) await io.writeFile(f, plan.texts[f]).catch(() => {}); }
+    return `ERROR: Project "${io.name}": its files not moved into its device's folder, ${plan.folder}/ (${e?.message || e}): left as they were, its version before kept.`;
+  }
+}
+
+// whether the bench (its text) holds one FPGA whose files are not in its folder: its constraints file (its part's, else the
+// project `pj`'s), among the project's `files`, outside the folder its label names (#7925: a single device's project laid
+// out at its root, of any format, made where the device folders were off; a root src/ alone is the bench's, #7426)
+function rootLayout(benchText, pj, files) {
+  let m = null;
+  try { m = JSON.parse(benchText ?? ''); } catch { return false; }
+  const part = m && Array.isArray(m.parts) ? settingsPart(m) : null;
+  const at = String(part ? part.constraints ?? pj?.constraints ?? '' : ''), label = String(part?.label ?? '');
+  return !!at && !!label && !at.startsWith(`${label}/`) && files.includes(at);
 }
 
 // a single device's board, device and PS put on its bench part (#7892, format 5: core/device-settings.js DEVICE_FIELDS), its
@@ -182,11 +206,14 @@ async function ownPrograms(io) {
 // has none yet), or null (nothing to move, or the device folders off)
 async function folderPlan(io, bench) {
   // (a project of format 4 keeps its root: its src/ and sim/ the bench's, #7426; one stored before, its device's files
-  // there moved into its folder)
-  if (!io.deviceFolders || (io.version ? await io.version() : 1) >= 4) return null;
+  // there moved into its folder; one of any format whose single FPGA's files are at its root too, made where the device
+  // folders were off, #7925: one layout)
+  // (its bench read first: the rest only when it moves)
+  if ((io.version ? await io.version() : 1) >= 4 && !rootLayout(bench ? bench.text : io.files.includes(BENCH_PATH) ? await io.read(BENCH_PATH).catch(() => '') : '', io.project, io.files)) return null;
   const t = await texts(io, io.files.filter((f) => f === BENCH_PATH || VIEW_RE.test(f) || EXERCISE_RE.test(f)));   // (an exercise's: its files with it, #7349)
   if (bench) t[bench.path] = bench.text;
-  return singleDeviceLayout(io.project, bench ? [...io.files, bench.path] : io.files, t);
+  const plan = singleDeviceLayout(io.project, bench ? [...io.files, bench.path] : io.files, t);
+  return plan && { ...plan, texts: t };
 }
 
 // the texts of the files `paths` (an unread one empty)
