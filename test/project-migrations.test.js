@@ -138,7 +138,9 @@ test('#5907 the browser edition\'s stores: read migrated; the next save the curr
     const [store, writeOld] = make();
     const calls = [];
     const ops = projectOps(() => store, {}, { beforeMigrate: async (name, { json }) => { calls.push([name, (await store.load(name)).json.kind, json.kind]); } });
-    await ops.create({ name: 'Old', template: 'empty' });
+    // (made a design and simulation project, as the description of before is: no device on its bench, #7932; an FPGA's
+    // bench under it would be a device of its own, its settings the bench's, read from its part)
+    await ops.create({ name: 'Old', template: 'empty', kind: 'design' });
     await writeOld();
     const p = await ops.project('Old');
     assert.deepEqual([p.version, p.profile, 'kind' in p, modeOf(p)], [PROJECT_VERSION, 'logic', false, 'circuit'], store.kind);
