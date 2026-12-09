@@ -54,12 +54,14 @@ const loadAssemblies = () => (assembliesLoading ??= import('/core/project-assemb
 onLanguageChange(() => { if (systemProject() || document.querySelector('#hier .row[data-key="library"]')) import('./design.js').then(m => m.renderHierarchy()); });
 
 /** Whether the open project's bench holds its devices each in its folder (and Systems are on in this build, #5202): by
- *  what its bench holds (#7925, core/bench-devices.js benchLoneOf: not one FPGA whose sources sit in its folder's src/, nor no
- *  device); a project read without its bench, or with a System document of before, by its description. */
+ *  what its bench holds (#7925, core/bench-devices.js benchLoneOf: not one FPGA whose sources sit in its folder's src/); a
+ *  project read without its bench, with a System document of before, or whose bench holds no device yet, by its
+ *  description (#7956: a new multi-device project's empty bench its System's, its Cable tool and a board placed its node;
+ *  its Design pane the bench's own modules all the same, renderSystem's). */
 export const systemProject = () => {
   if (!systemsOn()) return false;
   const lone = benchLoneOf(S.project, viewed());
-  return lone === undefined ? isSystemProject(S.project) : lone === null;
+  return lone === undefined || (lone && deviceKind(lone) === 'design') ? isSystemProject(S.project) : lone === null;
 };
 
 /** The open project's nodes (core/project-nodes.js), its System document's text the view's. */
