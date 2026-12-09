@@ -194,48 +194,52 @@ const res = await esbuild.build({
   bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', define,
 });
 const appJs = res.outputFiles[0].text;
+// the workers' bundles run as classic scripts (below), where `import.meta` is a syntax error that stops the whole worker
+// (#7963): a compiler package's driver names it on Node only (createRequire(import.meta.url), never run in a page), so
+// it is given the worker's own address
+const workerDefine = { ...define, 'import.meta.url': 'self.location.href' };
 // the Silinx toolchain's Web Worker (web/js/open-flow-worker.js), embedded as text: the page starts
 // it from a Blob (a single file has no other file to load it from) as a classic worker, which a page
 // opened from file:// can start and a module worker is not (#512): the bundle has no imports
 const workerRes = await esbuild.build({
   entryPoints: [path.join(ROOT, 'web/js/open-flow-worker.js')],
-  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define,
+  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const workerJs = workerRes.outputFiles[0].text;
 // the Board Emulator's compiled engine's Web Worker (web/js/emulator-worker.js, #427), embedded the same way
 const emuWorkerRes = await esbuild.build({
   entryPoints: [path.join(ROOT, 'web/js/emulator-worker.js')],
-  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define,
+  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const emuWorkerJs = emuWorkerRes.outputFiles[0].text;
 // the check of an HDL file as one types (web/js/hdl-check-worker.js, #4773), embedded the same way
 const hdlWorkerRes = await esbuild.build({
   entryPoints: [path.join(ROOT, 'web/js/hdl-check-worker.js')],
-  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define,
+  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const hdlWorkerJs = hdlWorkerRes.outputFiles[0].text;
 // a System's run (web/js/system-worker.js, #4701), embedded the same way
 const sysWorkerRes = await esbuild.build({
   entryPoints: [path.join(ROOT, 'web/js/system-worker.js')],
-  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define,
+  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const sysWorkerJs = sysWorkerRes.outputFiles[0].text;
 // an Arduino sketch's build (web/js/avr-gcc-worker.js, #5934: Arduino's avr-gcc in WebAssembly), embedded the same way
 const avrGccWorkerRes = await esbuild.build({
   entryPoints: [path.join(ROOT, 'web/js/avr-gcc-worker.js')],
-  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define,
+  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const avrGccWorkerJs = avrGccWorkerRes.outputFiles[0].text;
 // an MSP430 LaunchPad's build (web/js/msp430-gcc-worker.js, #6648: TI's msp430-elf-gcc in WebAssembly), embedded the same way
 const msp430GccWorkerRes = await esbuild.build({
   entryPoints: [path.join(ROOT, 'web/js/msp430-gcc-worker.js')],
-  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define,
+  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const msp430GccWorkerJs = msp430GccWorkerRes.outputFiles[0].text;
 // a PIC24's C build (web/js/xc16-worker.js, #7813: Silinx's XC16, Microchip's XC16 in WebAssembly), embedded the same way
 const xc16WorkerRes = await esbuild.build({
   entryPoints: [path.join(ROOT, 'web/js/xc16-worker.js')],
-  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define,
+  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const xc16WorkerJs = xc16WorkerRes.outputFiles[0].text;
 
