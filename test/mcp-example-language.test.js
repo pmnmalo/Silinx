@@ -25,7 +25,7 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 const lines = text => text.split('\n').slice(1);
 const syntaxClean = async (project) => {
   const r = await ok('check_syntax', { project });
-  assert.match(r.text, /^Process "Check Syntax" of <\w+> completed successfully/);
+  assert.match(r.text, /^Process "Check Syntax" of <\w+> completed successfully(?! with)/);
   assert.doesNotMatch(r.text, /WARNING|ERROR/);
 };
 

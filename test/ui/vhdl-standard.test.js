@@ -13,8 +13,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const L = {
-  en: { next: 'Next >', finish: 'Finish', ok: 'OK', file: 'File', item: 'New Project…', project: 'Project', props: 'Design Properties…', title: 'Design Properties', lang: 'Preferred Language:' },
-  pt: { next: 'Seguinte >', finish: 'Concluir', ok: 'OK', file: 'Ficheiro', item: 'Novo Projeto…', project: 'Projeto', props: 'Propriedades do Desenho…', title: 'Propriedades do Desenho', lang: 'Linguagem Preferida:' },
+  en: { next: 'Next >', finish: 'Finish', ok: 'OK', file: 'File', item: 'New Project…', project: 'Project', props: 'Design Properties…', title: 'Design Properties', lang: 'Preferred Language:', board: 'Evaluation Development Board:' },
+  pt: { next: 'Seguinte >', finish: 'Concluir', ok: 'OK', file: 'Ficheiro', item: 'Novo Projeto…', project: 'Projeto', props: 'Propriedades do Desenho…', title: 'Propriedades do Desenho', lang: 'Linguagem Preferida:', board: 'Placa de Desenvolvimento:' },
 };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 // the Preferred Language select of the dialog open: its value and its options
@@ -37,9 +37,9 @@ async function newProject(page, l, name) {
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
-  // (the example's own, VHDL-2008 since #6841, once it is looked up; chosen again, as the user does)
-  await page.waitFor(lb => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === lb).nextElementSibling.value === 'vhdl-2008', [l.lang], { what: 'the example\'s VHDL-2008' });
-  assert.deepEqual(await langSelect(page, l.lang), { value: 'vhdl-2008', options: OPTIONS });
+  // (the board and VHDL-2008 chosen, as the user does: the example leaves them as they are set, #7930)
+  await setLang(page, l.board, 'basys2');
+  assert.deepEqual((await langSelect(page, l.lang)).options, OPTIONS);
   await setLang(page, l.lang, 'vhdl-2008');
   await page.dialogButton(l.next);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
