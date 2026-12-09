@@ -26,7 +26,7 @@ import { writeMemoryReport } from './mcu-memory.js';
 import { buildPythonNode, isPythonNode } from '../core/python-build.js';
 import { buildMicrobitHex, isMicrobitNode } from '../core/microbit-build.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
-import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
+import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './system-plan.js';
 import { asmSources, sketchSources, microbitSources } from '../core/system-plan.js';
 import { systemTexts } from './system-texts.js';
 
@@ -112,7 +112,7 @@ export function nativeRefusal(name, pj, { sketch = null, xc16 = null } = {}) {
 // the node's folder made a sketch in build/nodes/<id>/firmware/<name>/ (arduino-cli's: its folder named as its main .ino)
 async function sketchDir(name, node, sketch) {
   const root = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
-  await fs.rm(root, { recursive: true, force: true });
+  await emptyBuildFolder(root);   // (its last build's record kept, #7947)
   const dir = path.join(root, sketch.name);
   for (const f of sketch.sources) {
     const to = P.safeJoin(dir, f.slice(node.id.length + 1));
