@@ -45,7 +45,7 @@ const $ = id => document.getElementById(id);
 let menusLoaded = null;
 const menusModule = () => import('./design-menus.js').then(m => (menusLoaded = m));
 const viaMenus = name => (...a) => (menusLoaded ? menusLoaded[name](...a) : menusModule().then(m => m[name](...a)));
-const moduleContextMenu = viaMenus('moduleContextMenu'), cpuDrawingMenu = viaMenus('cpuDrawingMenu');
+const moduleContextMenu = viaMenus('moduleContextMenu'), cpuDrawingMenu = viaMenus('cpuDrawingMenu'), missingContextMenu = viaMenus('missingContextMenu');
 export const fileContextMenu = viaMenus('fileContextMenu');
 export const projectContextMenu = viaMenus('projectContextMenu');
 export const addFromFolderDialog = viaMenus('addFromFolderDialog');
@@ -128,7 +128,9 @@ export function renderHierarchy() {
     // the row's menu, the same on its name and on every badge (#2872): the module's, or a drawing's own (one with no
     // HDL file)
     // (a drawing on a device with no HDL: its drawing's menu, #6157)
-    const rowMenu = e => (drawn || (sch && !views.hdl) ? viewContextMenu(e, drawn || sch) : moduleContextMenu(e, modName, file));
+    // (a missing module's, #7940: its Remove takes its references away, no file of it)
+    const missing = !info && !prim;
+    const rowMenu = e => (missing ? missingContextMenu(e, modName) : drawn || (sch && !views.hdl) ? viewContextMenu(e, drawn || sch) : moduleContextMenu(e, modName, file));
     const badges = !info ? [] : cSrc ? cBadges(cSrc, info.lang, rowMenu) : [
       sch ? { text: viewBadge(sch), base: true, title: drawn || !views.hdl || cpu ? 'Open' : 'Base: its HDL is generated from it', open: () => openView(sch), context: rowMenu } : null,
       !cpu && views.gates && isTt(sch) ? { text: 'Schematic', title: 'Generated from the Boolean algebra, in its HDL logic form', open: () => openTtSchematic(sch), context: rowMenu } : null,
@@ -149,7 +151,7 @@ export function renderHierarchy() {
     const it = treeItem({
       // (its file in its tip, not on the row: its badges say what it is drawn as, #7576; a primitive's, a missing one's said)
       label, meta: info ? null : prim ? '(primitive)' : '(missing)', title: info ? (sch || file) : null, ico: isTop ? 'moduleTop' : sch ? viewIcon(sch) : cSrc ? 'file' : info ? (info.lang === 'vhdl' ? 'vhdl' : 'verilog') : prim ? 'chip' : 'err',
-      cls: isTop ? 'top-mod' : !instName && depth === 0 && hasTops && !inLibrary(file) ? 'unused' : '', key: `m:${path}`, open: depth < 2, badges, tags: [...(info && inLibrary(sch || file) ? [LIBRARY_TAG] : []), ...tags], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : null,
+      cls: isTop ? 'top-mod' : !instName && depth === 0 && hasTops && !inLibrary(file) ? 'unused' : '', key: `m:${path}`, open: depth < 2, badges, tags: [...(info && inLibrary(sch || file) ? [LIBRARY_TAG] : []), ...tags], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : missing ? { missing: modName } : null,
       onSelect: () => select(drawn ? { type: viewKind(drawn), file: drawn, module: modName, path, instName } : { type: 'module', module: modName, file, path, instName, sch, wizard: wz }),
       // (a design project's test bench, its HDL hidden: simulated, #3780)
       onOpen: () => info && (sch ? openView(sch) : wz ? openWizardModule(file) : openFile(file, info.line)),
@@ -158,7 +160,7 @@ export function renderHierarchy() {
     parentUl.append(it.li);
     // (a Library module's row its use there, #7625: its Remove takes it out of that place alone; its Library row's the module
     // everywhere, an instance in another module's none)
-    if (info && inLibrary(drawn || file)) it.row.dataset.use = libraryUse(path, inLib, it.li);
+    if ((info && inLibrary(drawn || file)) || missing) it.row.dataset.use = libraryUse(path, inLib, it.li);   // (a missing one's too, #7940)
     if (info && !above.includes(String(modName).toLowerCase())) {
       // (by their names in natural order, then their modules', #3819; a circuit's ICs none of its rows, #4216)
       const kids = instanceOrder(instancesOf(info.mod)).filter(k => !designState.partModules?.has(String(k.module).toLowerCase()));
@@ -186,8 +188,9 @@ export function renderHierarchy() {
       tags: [{ id: 'add', text: 'Add', title: 'Add Source…', run: () => wiz.newSourceWizard({ node: 'lib' }) }] });
     for (const m of hierarchyOrder(libMods, null)) addModule(libItem.ul, m, null, 0, m, null, [], true);
     libRow = libItem;
-    libraryUses(new Set(libMods.map(m => m.toLowerCase())), { ulOf: id => (sysRow ? sysRow.ulOf(`${id}/x`) : devItem.ul), add: addModule });
   }
+  // (the devices' listings: of the Library's modules, and of a missing one, #7940)
+  libraryUses(new Set(libMods.map(m => m.toLowerCase())), { ulOf: id => (sysRow ? sysRow.ulOf(`${id}/x`) : devItem.ul), add: addModule });
   // (a row under its file's node in a multi-device project, #5488, else under the top row)
   const under = f => sysRow?.ulOf(f) ?? devItem.ul;
 
@@ -274,11 +277,13 @@ export function renderHierarchy() {
 function libraryUses(lib, { ulOf, add }) {
   let m = null;
   try { m = JSON.parse(designState.viewTexts?.[BENCH_PATH] ?? ''); } catch { return; }
-  const shown = (ul, name) => [...ul.querySelectorAll('.row[data-module]')].some(r => r.dataset.module.toLowerCase() === name.toLowerCase());
+  const shown = (ul, name, at = '') => [...ul.querySelectorAll(`${at}.row[data-module]`)].some(r => r.dataset.module.toLowerCase() === name.toLowerCase());
   for (const p of m?.parts ?? []) {
     const id = String(p.label || p.id);
     const ul = (p.modules ?? []).length ? ulOf(id) : null;
-    for (const name of ul ? p.modules.filter(x => lib.has(String(x).toLowerCase()) && !shown(ul, x)) : []) add(ul, name, null, 1, `${id}:${name}`);
+    // (a listing of a module that is gone shown missing, tagged Library, #7940: its Remove drops it)
+    // (its own row even where its instances are, missing too: theirs have no Remove)
+    for (const name of ul ? p.modules.filter(x => (lib.has(String(x).toLowerCase()) ? !shown(ul, x) : !moduleInfo(x) && !shown(ul, x, ':scope > li > '))) : []) add(ul, name, null, 1, `${id}:${name}`, null, [], false, lib.has(String(name).toLowerCase()) ? [] : [LIBRARY_TAG]);
   }
 }
 

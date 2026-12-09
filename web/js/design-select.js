@@ -67,7 +67,8 @@ const selectedRows = tree => [...tree.querySelectorAll('.row')].filter(r => keys
 /** Whether `row` is in a selection of several rows (its menu: the selection's). */
 export const inSelection = row => inHier(row) && keys.size > 1 && keys.has(row.dataset.key);
 // (a Library module's use its row's place, #7625: an instance in another module none)
-const sourcesOf = rows => rows.filter(r => r.dataset.use !== 'instance').map(r => ({ ...removal(r.source.file, r.source.pair), use: r.dataset.use || null }));
+// (a missing module's row its references, #7940)
+const sourcesOf = rows => rows.filter(r => r.dataset.use !== 'instance').map(r => (r.source.missing ? { missing: r.source.missing, use: r.dataset.use || null } : { ...removal(r.source.file, r.source.pair), use: r.dataset.use || null }));
 
 /** The menu of a selection of several rows: the commands of several sources, the others disabled. */
 export function selectionMenu(e, row) {
@@ -75,7 +76,7 @@ export function selectionMenu(e, row) {
   popupMenu([
     { label: 'Open', action: () => { for (const r of rows) r.openIt?.(); } },
     // (each one under its own name, #5862)
-    { label: 'Duplicate', action: () => import('./design-duplicate.js').then(m => m.duplicateSources(sourcesOf(rows).map(r => r.file))) },
+    { label: 'Duplicate', action: () => import('./design-duplicate.js').then(m => m.duplicateSources(sourcesOf(rows).map(r => r.file).filter(Boolean))) },
     ...removeItems((how) => removeSources(sourcesOf(rows), how)),   // (after Duplicate, #5897; one Remove, #7625)
     '-',
     { label: 'Rename…', disabled: true },

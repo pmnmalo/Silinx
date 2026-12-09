@@ -8,7 +8,7 @@ import { isSystemProject } from '../core/project-kind.js';
 import { deviceDir } from '../core/import-source.js';
 import { BENCH_PATH } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { libraryModuleOf, moduleRemovalUses, removeUses, usesWarning, useRemovedLine } from '../core/module-remove.js';
+import { leavingUses, libraryModuleOf, missingRemovedLine, removeMissing, removeUses, usesWarning, useRemovedLine } from '../core/module-remove.js';
 
 // the project's bench (null: none) and its single device ({ id, top }, null: a multi-device project's)
 async function benchOf(name) {
@@ -40,6 +40,21 @@ export async function removeLibraryUse(name, file, place) {
 export async function removeLibraryUses(name, file) {
   const module = libraryModuleOf(file);
   const { m, single } = await benchOf(name);
-  const uses = moduleRemovalUses(module, await (await import('./mcp-projects.js')).moduleUsesOf(name, module), m, { single });
+  const uses = leavingUses(file, await (await import('./mcp-projects.js')).moduleUsesOf(name, module), m, { single });   // (a bench module's: its chips', #7942)
   return { warning: usesWarning(module, uses), lines: await removeAt(name, module, null) };
+}
+
+/** The references of the missing module `module` (#7940: its source gone) removed, at `place` (a device's id, a chip's
+ *  label) or everywhere: { text, data }. */
+export async function removeMissingModule(name, module, place = null) {
+  const { projectModules } = await import('../core/rename-module.js');
+  const have = (await projectModules(P, name, { parts: true })).find((x) => String(x.name).toLowerCase() === String(module).toLowerCase() && x.kind !== 'package');
+  if (have) throw toolError(`module: ${have.name} is in the project (its file ${have.file}): remove its file (path)`);
+  const { m, single } = await benchOf(name);
+  const r = removeMissing(m, String(module), place == null ? null : String(place), { single });
+  if (r.error) throw toolError(r.error);
+  if (r.model) await P.writeFile(name, BENCH_PATH, JSON.stringify(r.model, null, 2));
+  if (r.projectTop) await P.updateProject(name, (pj) => ({ ...pj, top: '' }));
+  const lines = [...r.removed.map((u) => useRemovedLine(module, u)), missingRemovedLine(module)];
+  return { text: lines.join('\n'), data: { project: name, module: String(module), place: place ?? null, removed: [], deleted: [], uses: lines.slice(0, -1) } };
 }
