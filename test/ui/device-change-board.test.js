@@ -88,6 +88,9 @@ uiTest('#7604 Change… a device: a multi-device FPGA from its row, one Undo; a 
   // alone, format 5, #7892: none in silinx.json)
   await until(() => part('ChgSd', 'nexys2')?.type === 'fpga-nexys2' && !('board' in JSON.parse(read('ChgSd', 'silinx.json'))), 'its part and its board the Nexys2');
   assert.ok((await lines(page)).includes('Its device\'s folder basys2/ renamed nexys2/ with its board.'));
+  // (the command ended before the next: its files are on disk before it reloads the project and opens the bench again on
+  // what it wrote; a Change… chosen meanwhile read the bench of before, its Basys2, on a slow run, #7976)
+  await page.waitFor(() => !window.Silinx.actions, [], { what: 'the Change command done' });
   // in Portuguese: its item, its dialog, its line
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
