@@ -13,6 +13,7 @@ gates on a breadboard to a design on a real board, and the teacher's tools aroun
 **Design and simulate**
 
 - [Designing](designing.md): VHDL and Verilog, schematics, state machines, ASM charts, Boolean algebra, Petri nets.
+- [SystemVerilog](systemverilog.md): the fourth HDL, its `.sv` files, drawings and examples in it, the toolchains that build it.
 - [C and C++ to hardware](hls.md): Silinx HLS, a C function made into a module ([the reference](c-to-hdl.md)).
 - [Simulating](simulating.md): test benches, the waveforms, Try it.
 - [Verifying](verifying.md): a module proved, the logic analyzer on the board, timing and power.

@@ -20,7 +20,7 @@ constraints file is not a new source: I/O Pin Planning makes it.
 
 ![The HDL editor: the stopwatch-fpga example](../../images/hdl.webp)
 
-- Both languages, mixed in one project.
+- Both languages, mixed in one project; and [SystemVerilog](systemverilog.md), a project's or a source's language too.
 - Live errors and warnings, with an **explanation and how to fix it** for the common ones, and quick fixes.
 - Auto-complete, language templates, go to definition, rename a signal everywhere it is used.
 - Design checks as you type: a latch inferred, an incomplete sensitivity list, a signal never used…
