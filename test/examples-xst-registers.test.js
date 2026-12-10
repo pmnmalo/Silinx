@@ -141,3 +141,27 @@ test('#5841 the examples\' C and C++ modules: no register of a constant value, n
     assert.doesNotMatch(text, /\bap_(done|idle|ready)\s*=>\s*open\b|\.ap_(done|idle|ready)\(\s*\)/i, t);
   }
 });
+
+// A register that only takes constants is a state machine to XST, encoded one-hot: a `with … select` that leaves one of
+// its values to `when others` never reads that value's flip-flop (selftest's mode, its count's mode_3 unconnected on every
+// Spartan-3E and Spartan-3A board, #8028). Such a register keeps its own encoding, fsm_encoding "user", as lock's and
+// blinky's state registers.
+test('#8028 the examples\' VHDL: a register of constants whose `with … select` leaves a value to `when others` keeps its encoding (fsm_encoding "user")', () => {
+  const files = execFileSync('git', ['ls-files', 'examples/*.vhd', 'examples/*.vhdl'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) }).trim().split('\n')
+    .filter((f) => !/light8080/.test(f));   // (the light8080 core, kept as it is, #2544)
+  const found = [];
+  for (const f of files) {
+    const text = read(f.slice('examples/'.length)).replace(/--.*$/gm, '');
+    for (const [, sig, body] of text.matchAll(/\bwith\s+(\w+)\s+select\s+\w+\s*<=([^;]*);/gi)) {
+      const width = text.match(new RegExp(`\\bsignal\\s+${sig}\\s*:\\s*\\w+\\s*\\((\\d+)\\s+downto\\s+0\\)`, 'i'));
+      if (!width || !/\bwhen\s+others\b/i.test(body)) continue;
+      const listed = new Set([...body.matchAll(/\bwhen\s+"([01]+)"/gi)].map((m) => m[1]));
+      const writes = [...text.matchAll(new RegExp(`\\b${sig}\\s*<=\\s*([^;]+);`, 'gi'))].map((m) => m[1].trim());
+      // (a register of constants: written only with literals; its values not all listed)
+      if (!writes.length || !writes.every((w) => /^"[01]+"$/.test(w)) || listed.size >= 2 ** (+width[1] + 1)) continue;
+      found.push(f);
+      assert.match(text, new RegExp(`attribute\\s+fsm_encoding\\s+of\\s+${sig}\\s*:\\s*signal\\s+is\\s+"user"`, 'i'), `${f}: ${sig}`);
+    }
+  }
+  assert.ok(found.includes('examples/selftest-fpga/src/selftest.vhd'), found.join(' '));
+});
