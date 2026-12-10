@@ -22,24 +22,24 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 "nexys2", "variant": "500", "module": "top", "constraints": "nexys2/constraints/top.ucf", "lang": "vhdl" }`.
 
 * **Format 6** (#7925, the maintainer's decision: the project is what its bench holds): silinx.json has no `top`,
-  `profile`, `board` nor `device` (nor `kind`, a description of version 1's): what the project is, they are read from its
-  bench when it is read (`core/device-settings.js` projectFromBench) and left out when it is written (benchFromProject,
-  both stores and every writer of the MCP's). With **no device** on its bench it is a circuit (its profile Digital Logic,
-  no board, the default device), its top the bench's own `module` (`bench.circ.json`'s top-level field, which the
-  circuit's normal form keeps); with **one FPGA or chip**, a single device (its profile FPGA), its board, device, top,
-  constraints, language, standard and Zynq PS its part's, as below; with **one processor board**, a single device of that
-  board (its profile System, its mode Board), its board its part's type's, its program its part's `firmware` (#7197), its
-  top none; with **several devices or an instrument**, a multi-device project (its profile System), no board of its own,
-  its top none; a device in a circuit placed on the bench counts as the bench's (#7716: the project's circuits read with
-  its bench when it places one). A circuit's and a multi-device project's language and VHDL standard (`preferredLanguage`,
-  `vhdlStandard`) stay silinx.json's. An Embedded / SoC profile is read as System (one profile of a multi-device project
-  since #6906). In memory the project carries them as before (`pj.top`, `pj.board`, `pj.device`, `pj.profile`), so what
-  reads them reads them as it did. **What the project is follows its bench both ways** (the maintainer's words, #7892:
-  no System, the project is what is on its bench; it replaces the rule of 2026-12-02 that a device taken off changed not
-  what the project is): a second device placed makes it a multi-device project, one taken off a single device again (its
-  part's settings its own, its folder and files as they were: no file moved, every device being in its folder since
-  #7925's one layout), the last one off a circuit (its language and standard silinx.json's again, its top and constraints
-  none). A project of format 5 or before is written so when it opens (`core/project-open.js`: the server's, the browser
+  `profile`, `board` nor `device` (nor `kind`, a description of version 1's): they are read from its bench when it is
+  read (`core/device-settings.js` projectFromBench) and left out when it is written (benchFromProject, both stores and
+  every writer of the MCP's). With **no device** on its bench, its top is the bench's own `module` (`bench.circ.json`'s
+  top-level field, which the circuit's normal form keeps), no board, the default device; with **one FPGA or chip**, its
+  board, device, top, constraints, language, standard and Zynq PS are its part's, as below; with **one processor
+  board**, its board is its part's type's, its program its part's `firmware` (#7197), its top none; with **several
+  devices or an instrument**, no board nor top of its own; a device in a circuit placed on the bench counts as the
+  bench's (#7716: the project's circuits read with its bench when it places one). With no device or several, its
+  language and VHDL standard (`preferredLanguage`, `vhdlStandard`) stay silinx.json's. **A project has no kind** (the
+  maintainer's decision, #7925, after #7892's "no System, the project is what is on its bench"): it is what its bench
+  holds, and nothing stores, shows or says a kind of project (no "a single device now", no "a multi-device project":
+  the console and the MCP say what its bench holds, `core/bench-shape.js` benchChangeText). In memory the code still
+  derives a profile and a mode from the bench (`pj.profile`, `modeOf`: an Embedded / SoC profile read as System), so
+  what reads them reads them as it did, until #7925 A2c removes them. A device placed or taken off changes what the
+  bench holds and nothing else: one taken off leaves its folder and files as they were (no file moved, every device
+  being in its folder since #7925's one layout; it replaces the rule of 2026-12-02 that a device taken off changed
+  nothing), the last one off leaves the project's language and standard silinx.json's again, its top and constraints
+  none. A project of format 5 or before is written so when it opens (`core/project-open.js`: the server's, the browser
   edition's store's, the MCP's first tool on it; not one untrusted, nor one a newer Silinx saved), once no other step of
   its opening changed it: a version of it kept first (`before-migrate`), its bench written first (a circuit's top on it, a
   single device's settings on its part), then its description, the console saying it ("its description in format 6…");
@@ -263,8 +263,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   and the MCP's flow refused: "has no device on its bench: place a board or a device on it…"), its drawings and
   circuits simulated, its HDL shown as any project's; with **exactly one FPGA** (a board's or a chip's) and nothing else,
   that FPGA's Toolchain and programmer are the project's. The last device taken off the bench hides the flow at once,
-  one placed again shows it (the project read again); no file is deleted, and what the project is follows its bench
-  (format 6: a circuit, #7925).
+  one placed again shows it (the project read again); no file is deleted, and the project is what its bench then holds
+  (format 6, #7925).
   `project_info` and `list_projects` say them (`devices`). The System of a project that is not multi-device
   (`core/project-system.js`, one node) is read from its bench too: with no device on it, its node is a design one
   (drawings simulated, no board), the kind of device of its files and of Add Source's `design`; else its FPGA's, the
@@ -304,17 +304,22 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the MCP refuses with `node: which device to program: …` and lists them), and never takes one of them on its own; with
   none it says so. Program All (`node` `*`) stays the explicit choice of every device. A lone FPGA whose project holds its
   constraints file is programmed as before (iMPACT's page).
-* **What the project is** (#6906: no project modes; roadmap #5753, `core/project-mode.js`): what its bench holds, a
-  circuit, a single device or a multi-device project, New Project's Start with and the MCP's `start` (`circuit`, `single`,
-  `multi`: `project_info`'s and `list_projects'`, `list_examples'` `starts`; their `mode` and `modes`, `circuit`, `board`
-  and `system`, the deprecated names, #7734). It is read from its bench, never written (format 6, #7925): no device a
-  circuit (the Digital Logic profile), one FPGA or chip a single device (the FPGA profile), several devices or an
-  instrument a multi-device project (the Embedded / SoC and System profiles), a device in a circuit placed on the bench
-  counted as the bench's (#7716). The start only opens the bench ready: a multi-device start's empty bench, ready for
-  several devices, is a circuit until they are placed, one alone a single device (the maintainer's decision, #7925; a
-  marker for it is an open point of A2c). A **processor board's single device project** (#5756, `core/processor-board.js`)
-  is a System of its one microcontroller node, its board its bench part's (an Arduino, the Explorer 16/32, a Pico, an
-  ESP32: `core/system-doc.js` MCU_BOARDS), which no other multi-device project has (theirs is `null`). A new one is bench
+* **There is no project type** (the maintainer's decision, #7925; #6906: no project modes; roadmap #5753): every
+  project has the same model and holds whatever a project may (its bench's devices, none, one or several, read from its
+  bench and never written, format 6; a device in a circuit placed on the bench counted as the bench's, #7716; their
+  folders, the Library, the bench's own modules). Circuit, Single device and Multi-device are only a way to choose what
+  a new project begins with: New Project's Start with and the MCP's `start` (`circuit`, `single`, `multi`,
+  `list_examples'` `starts`) offer the examples (or a board) that are a circuit, a single device or several devices,
+  nothing more; with none chosen, the project begins with an empty bench. Nothing of the choice is kept, and no method or
+  property of the code, nor the interface nor the MCP, names, stores or tells apart a type of project: what differs is
+  what the bench holds (a device's own flow, a device's folder), asked of the bench. What still does (the derived
+  `pj.profile` and its profiles, `modeOf` / `startOf` and the modes Circuit, Board, System, `isSystemProject`,
+  `benchShape`'s circuit / single / multi, `core/project-kind.js`, `START_PHRASE` / `PROJECT_TERM`, `project_info`'s and
+  `list_projects'` `start`, `mode` and `modes`, `set_design_properties` `profile` and `mode`) is to be removed (#7925
+  A2c). A **processor board's
+  project** (#5756, `core/processor-board.js`) is a System of its one microcontroller node, its board its bench part's
+  (an Arduino, the Explorer 16/32, a Pico, an ESP32: `core/system-doc.js` MCU_BOARDS), which no bench of several devices
+  has (theirs is `null`). A new one is bench
   only (#7735): its bench holds the board's part, its node, with its language the preferences' default (#7192), and no
   `<name>.sys.json` is written; it starts with a starter program (a blinking LED), a template that is the user's from
   then on, not a top a wizard keeps making (#7189 §5 as amended, #7735). Since #6906 its bench

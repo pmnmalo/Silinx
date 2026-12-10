@@ -54,9 +54,9 @@ test('#4701 the plan: the FPGA node\'s module, clock and pins; a UART link\'s tw
 
 test('#4701 what cannot be simulated: a node with no module, no firmware; #7808 a module with no clock simulated, at its board\'s clock\'s steps', () => {
   const p = systemPlan(system([fpgaNode({ module: null }), fpgaNode({ id: 'f2', module: 'noclk' }), { ...uno, firmware: null }], []), { ports: { noclk: [{ name: 'a', dir: 'in' }] } });
-  assert.deepEqual(p.errors, ['fpga: no module', 'uno: no firmware: a .hex or an .elf of the project']);
+  assert.deepEqual(p.errors, ['fpga: no top module (Set as Top Module on one of its modules)', 'uno: no firmware: a .hex or an .elf of the project']);
   assert.deepEqual(p.fpga, [{ id: 'f2', module: 'noclk', clock: { port: null, period: 20000, hz: 50e6 }, pins: [] }]);
-  assert.throws(() => buildSystem(system([], []), p), /^Error: fpga: no module$/);
+  assert.throws(() => buildSystem(system([], []), p), /^Error: fpga: no top module \(Set as Top Module on one of its modules\)$/);
 });
 
 test('#4701 an AVR and the uart example\'s FPGA, built from a System: each byte echoed and answered plus one, no warnings', async () => {

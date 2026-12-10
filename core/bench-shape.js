@@ -66,11 +66,17 @@ export function chipDevice(type) {
 /**
  * What the bench `after` (its text or model) makes of the project `pj` (its silinx.json), its bench having been `before`:
  * null (no device placed, or its shape the project's already or below it), or { from, to (shapes), added ([device]), plan
- * (core/mode-change.js modeChange's: its project after, its moves, its write, what is done; or { error }) }. A device
+ * (core/mode-change.js modeChange's: its project after, its moves, its write, what is done; or { error }), devices (the
+ * bench's after, [device]) }. A device
  * placed raises the project, its files moved by its plan; one taken off the bench moves nothing (no file nor device deleted:
  * what the project is follows its bench, format 6, #7925). `ctx`: modeChange's (files, texts, generated, ext), the bench's text in `texts` the one after.
  */
 export function benchChange(pj, before, after, ctx = {}) {
+  const r = shapeChange(pj, before, after, ctx);
+  return r && { ...r, devices: benchDevices(after) };
+}
+
+function shapeChange(pj, before, after, ctx) {
   const from = shapeOfMode(modeOf(pj)), to = benchShape(after);
   const was = benchDevices(before), now = benchDevices(after);
   const added = now.filter((d) => !was.some((w) => w.id === d.id));
@@ -96,8 +102,10 @@ export function benchChange(pj, before, after, ctx = {}) {
   return { from, to, added, plan: modeChange(pj, SHAPES[to], opts) };
 }
 
-const SHAPE_TEXT = { circuit: 'a circuit (no device on its bench)', single: 'a single device', multi: 'a multi-device project' };
-/** What a bench's change did, said (the console's and the MCP's lines): its first line, then what is done. */
+// a device of the bench, said: its part's title and its label (its id when it has none)
+const deviceText = (d) => `${partDefOf(d)?.title ?? d.type} (${d.label ?? d.id})`;
+/** What a bench's change did, said (the console's and the MCP's lines): its first line, what its bench holds now (the
+ *  project is what its bench holds, no kind of its own: the maintainer's decision, #7925), then what is done. */
 export function benchChangeText(name, r) {
-  return [`${name}: ${SHAPE_TEXT[r.to]} now.`, ...(r.plan?.done ?? []).map((d) => `  ${d}`)].join('\n');
+  return [`${name}: on its bench now: ${(r.devices ?? []).map(deviceText).join(', ') || 'no device'}.`, ...(r.plan?.done ?? []).map((d) => `  ${d}`)].join('\n');
 }

@@ -157,7 +157,7 @@ uiTest('#6638 Circuit editor: the UPduino v3 across a breadboard\'s channel, dra
   // Try it: the circuit's first device its project's single device (format 6, #7925), its FPGA with no top module yet: not
   // tried, said (core/system-build.js, as any FPGA node's); its power pins on the rails Check's above
   await page.click(`${ED} .circ-sim-btn`);
-  await page.waitFor((t) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === t), ['ERROR: Try it: bench: upduino: no module'], { what: 'its refusal' });
+  await page.waitFor((t) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === t), ['ERROR: Try it: bench: upduino: no top module (Set as Top Module on one of its modules)'], { what: 'its refusal' });
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => !document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'not trying it' });
   // its Part info, in English and in Portuguese

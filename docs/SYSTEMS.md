@@ -1065,7 +1065,9 @@ console when a run stops. The **regs-avr** example (step 3) shows it: the Arduin
 the System editor before #6678): the page compiles each FPGA node's module (Yosys) and reads the firmware (`core/system-run.js` systemInputs), a Web Worker builds and runs the System (`core/system-host.js`,
 `core/system-build.js`: an FPGA node at its board's clock (a combinational top, no clock input, run by its board's
 clock's steps as the Board Emulator runs it, #7808: systemPlan, `fpgaClock`'s virtual clock; Emulate Bench, a device's
-Try it and the MCP's `try_it` alike), its UART's RX idle at 1 when no link drives it (a UART link takes 1 when its source
+Try it and the MCP's `try_it` alike; an FPGA with no top module is not run, its error saying what to do,
+"<device>: no top module (Set as Top Module on one of its modules)": the user sets one, a board placed on an empty bench
+too (the maintainer's decision, #7925)), its UART's RX idle at 1 when no link drives it (a UART link takes 1 when its source
 floats, #5561: an AVR's TX until its USART is enabled, a sketch's core starting before `Serial.begin`); each wire with
 a fixed latency, a sixteenth of its bit), and the view shows the run: its time, a terminal for each terminal node, the
 link inspector (each wire's decoded bytes) and the waves in the waveform viewer. The worker sends each slice of the
@@ -2383,8 +2385,8 @@ changelog fragment.
 
 - The System is a multi-device project's top (#5041), its bench since #6590 (no System document, no System editor: Pedro,
   2026-11-30); its FPGA nodes are modules of that project. A new multi-device project: New Project's Start with Multi-device,
-  `new_project start multi`, its empty bench ready for several devices: a circuit until they are placed, what the
-  project is following its bench (format 6, #7925, the maintainer's decision). Set as Top Module on a System document of before (the MCP's `set_top`) still makes an FPGA
+  `new_project start multi`: a project of the multi-device examples, or with none chosen an empty bench; the start is
+  only how it begins, the project what its bench holds, no kind of its own (format 6, #7925, the maintainer's decision). Set as Top Module on a System document of before (the MCP's `set_top`) still makes an FPGA
   project a multi-device project, its board kept in `fpga` (`core/system-top.js`, #5402). A top module is a device's, not the System's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
   module of an FPGA node's folder makes it that node's top module (its `module`, which Build Node, Implement and
   Program Node use), and the System stays the project's top. A module in no node's folder, or in a microcontroller's, is
