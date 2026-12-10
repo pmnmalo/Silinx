@@ -21,6 +21,7 @@ import { Pic24Node } from '../packages/silinx-pic24/src/index.js';
 import { EDGES, EXAMPLE_DRAWINGS, randomVectors, readJson, runModel, timerModel } from './reactive-lib.mjs';
 import { scratchEnv, waitJob, writeConfig } from './server-helpers.js';
 import { assertThere, compilersConfig, skipWithout } from './compilers-lib.mjs';
+import { withoutProgram } from './xc16-example-build.mjs';
 
 const modelOf = (kind, doc) => { const r = drawingToReactive(kind, doc); assert.equal(r.errors, undefined); return r.model; };
 const MODELS = () => [...EXAMPLE_DRAWINGS.map(([kind, file]) => modelOf(kind, readJson(file))), ...EDGES.map(([kind, make]) => modelOf(kind, make())), timerModel()];
@@ -140,19 +141,40 @@ const real = await xc();
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 const NO_XC16 = skipWithout(real, 'XC16');
 
+// the node's project: the uart-fpga-pic24 example's, its pic node's program the unit and the test's main.c only (#7981: the
+// example's own C, since #7898, is the node's program too, its main and its configuration words twice in XC16's link)
+async function nodeProject(name, m) {
+  P ??= await import('../server/projects.js');
+  const g = generatePic24Unit(m);
+  await P.createProject({ name, template: 'uart-fpga-pic24' });
+  await withoutProgram(P, name, 'uart-fpga-pic24');
+  // (the node's main.c the test's: not one made from drawings, which the compile would make again)
+  await P.writeFile(name, `pic/${g.filename}`, g.code);
+  await P.writeFile(name, 'pic/main.c', pic24Main('pic', [{ module: m.name, file: g.filename }], { mark: 'its test\'s harness' }));
+  return g;
+}
+
+test('#7981 regression: the node\'s program XC16 builds is the unit and the test\'s main.c, one main(), one configuration', async () => {
+  const { nodeProgram } = await import('../core/xc16-compile.js');
+  const m = timerModel();
+  const g = await nodeProject('rpfiles', m);
+  const dir = path.join(P.projectDir('rpfiles'), 'pic');
+  const files = fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).isFile()).map((f) => `pic/${f}`);
+  const prog = nodeProgram({ id: 'pic', board: 'explorer-1632' }, files);
+  assert.deepEqual(prog.units, ['pic/main.c', `pic/${g.filename}`].sort());
+  const texts = prog.units.map((f) => fs.readFileSync(path.join(P.projectDir('rpfiles'), f), 'utf8'));
+  assert.equal(texts.flatMap((t) => t.match(/^int main\(/gm) || []).length, 1, 'one main()');
+  assert.deepEqual(texts.flatMap((t) => t.match(/^#pragma config \w+/gm) || []), ['#pragma config JTAGEN'], 'each configuration word set once');
+});
+
 test('#5552 XC16: each drawing with the node\'s main.c compiled with no warning, its .hex run on silinx-pic24: each tick of Timer1 its outputs the model\'s', { skip: NO_XC16, timeout: 600000 }, async () => {
   assertThere(real, 'XC16');
-  P = await import('../server/projects.js');
   jobs = await import('../server/jobs.js');
   const { startFirmwareCompile } = await import('../server/avr-compile.js');
   const tick = TICK_MS * 1e9;   // (ps)
   for (const [k, m] of MODELS().entries()) {
-    const g = generatePic24Unit(m);
     const name = `rp${k}`;
-    await P.createProject({ name, template: 'uart-fpga-pic24' });
-    // (the node's main.c the test's: not one made from drawings, which the compile would make again)
-    await P.writeFile(name, `pic/${g.filename}`, g.code);
-    await P.writeFile(name, 'pic/main.c', pic24Main('pic', [{ module: m.name, file: g.filename }], { mark: 'its test\'s harness' }));
+    const g = await nodeProject(name, m);
     const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', j.lines.join('\n'));
     assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), [], `${m.name}: no warning`);
