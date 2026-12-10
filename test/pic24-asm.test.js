@@ -389,6 +389,17 @@ test('#5931 a program linked as XC16 links it: the reset vector, the vector tabl
   assert.deepEqual([...assembleProgram(['goto main', '.org 0x4', 'main: bra main']).words], [0x040004, 0x000000, 0x37ffff]);
 });
 
+test('#5937 regression: the trap vectors\' names at XC16\'s addresses (its p24FJ1024GB610.gld, the ISE runner\'s run 48241696604): __NVMError the hardware trap\'s, __GeneralError the software one\'s', async () => {
+  const { VECTORS } = await import('../packages/silinx-pic24/src/gb610-names.js');
+  const { assembleProgram } = await import('../packages/silinx-pic24/src/index.js');
+  const traps = Object.fromEntries(Object.entries(VECTORS).filter(([n]) => !/Interrupt$/.test(n)));
+  assert.deepEqual(traps, { __OscillatorFail: 0x004, __AddressError: 0x006, __NVMError: 0x008, __StackError: 0x00a, __MathError: 0x00c, __GeneralError: 0x010 });
+  // a handler of each: its vector the handler's address (the code from 0x104: the loop, then __NVMError, __GeneralError)
+  const r = assembleProgram(XC16(['loop: bra loop', '    .global __NVMError', '__NVMError: reset', '    .global __GeneralError', '__GeneralError: retfie']), { file: 'v.s' });
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+  assert.deepEqual([r.words[0x08 / 2], r.words[0x10 / 2]], [0x000106, 0x000108]);
+});
+
 test('#6031 #6030 regression: a long line\'s operand ([ then spaces, no ]) and .globl then spaces parsed in linear time, as before', async () => {
   const { assemble, asmMessage, assembleProgram } = await import('../packages/silinx-pic24/src/index.js');
   // (main's regular expressions took about 10 s on each of these lines: cubic time on the first, quadratic on the second)
