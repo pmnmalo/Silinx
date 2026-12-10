@@ -34,6 +34,16 @@ export function deviceFolderName(dev, taken = []) {
   return `${base}_${i}`;
 }
 
+/** The model `m` with its part `id`, the first device placed on a bench that held none, labelled by the folder its
+ *  plan gives it (deviceFolderName: its board's, basys2; #7925: one way to place a device, whatever the project began
+ *  as), `taken` the root's folders; `m` as it is when the part is no FPGA nor chip (a processor board's node named by its
+ *  board, its folder its label: uno, pic), is labelled already, or the bench held a device. */
+export function firstDeviceLabelled(m, id, taken = []) {
+  const p = (m?.parts ?? []).find((x) => x.id === id), dev = p && !p.label ? benchDevices({ ...m, parts: [p] })[0] : null;
+  if (!dev || !['fpga', 'chip'].includes(dev.kind) || benchDevices({ ...m, parts: m.parts.filter((x) => x !== p) }).length) return m;
+  return { ...m, parts: m.parts.map((x) => (x === p ? { ...x, label: deviceFolderName(dev, taken) } : x)) };
+}
+
 /** An exercise's file (Grade, core/grade-format.js): its reference, its test benches, its vectors, named relative to it. */
 export const EXERCISE_RE = /\.exercise\.json$/i;
 

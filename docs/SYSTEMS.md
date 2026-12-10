@@ -1436,7 +1436,8 @@ lamps are lit. Its SPI parts' clock (`spiHz`, #5384) is the bench's own setting,
 
 **A multi-device project starts on a bench** (#6328's third step): a new multi-device project's one node is its bench (its circuit
 `bench.circ.json`, empty: `core/system-doc.js` `newSystemFiles`, both stores and the MCP's `new_project`). A board
-placed on the bench (the Circuit editor's Parts panel, the MCP's `edit_circuit` `add`) is a node of the System
+placed on any project's bench (no type of project, #7925: one way to place a device; the first FPGA of a bench that held
+none named by its board's folder, `basys2`: PROJECT.md) (the Circuit editor's Parts panel, the MCP's `edit_circuit` `add`) is a node of the System
 (`core/circuit-cables.js` `placeBoard`: a microcontroller's, its UARTs its interfaces, or an FPGA's; its id the part's
 label when free, else its board's: `uno`, `esp32`, `fpga`…), the part labelled with it, said in the console (`uno: a
 node of the System, its Arduino Uno (A1, labelled uno)`); a part already labelled with its node, nothing. A node renamed

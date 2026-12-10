@@ -97,15 +97,16 @@ async function boardNode(m, sys, partId, bench = null) {
   return { ...r, line: boardNodeText(r.id, partDefOf(p).title, partId) };
 }
 
-// a new project's empty bench (no file, no device on it) that the operations give several devices (#7925, format 6: its
-// start none of it): its System, the bench's, from the first, its devices named as its nodes as on one; else null
-async function freshSystem(pj, m, operations) {
-  const [D, { benchShape, benchDevices }, { partDef }] = await Promise.all([import('../core/system-doc.js'), import('../core/bench-shape.js'), import('../core/circuit-parts.js')]);
-  if ((pj.files ?? []).length || benchDevices(m).length) return null;
+// a bench with no System yet that the operations give a device, whatever its project began as (#7925: no type of
+// project, one way to place a device, as the interface's): its System, the bench's, its devices named as its nodes, their
+// labels their folders'; else null
+async function freshSystem(m, operations) {
+  const [D, { benchDevices }, { partDef }] = await Promise.all([import('../core/system-doc.js'), import('../core/bench-shape.js'), import('../core/circuit-parts.js')]);
   const types = [];
   for (const op of operations) types.push(...(op?.op === 'add' ? [op.type] : op?.op === 'template' ? await templateTypes(op) : []));
-  if (benchShape({ parts: types.map((type, k) => ({ id: `P${k}`, type })) }) !== 'multi') return null;
-  return { file: D.BENCH_PATH, system: D.benchSystem(m, { defOf: partDef }), texts: {} };
+  const added = benchDevices({ parts: types.map((type, k) => ({ id: `P${k}`, type })) }).length;
+  if (!added) return null;
+  return { file: D.BENCH_PATH, system: D.benchSystem(m, { defOf: partDef }), texts: {}, added };
 }
 
 const POINT = { description: 'A place: a grid point [x, y] (0.1 inch steps), a breadboard\'s hole (BB1.f10, BB1.tp3) or a part\'s pin (U1.3, S1.out, D1.A).' };
@@ -359,7 +360,7 @@ export const CIRCUIT_TOOLS = [
       // (the project's System, a cable's ends its nodes' interfaces, #6328; a bench's board added its node, its System
       // written with the circuit)
       let S = operations.some((op) => ['cable', 'add', 'set', 'delete'].includes(op?.op)) ? await projectSystemOf(name) : null;
-      if (!S && rel === 'bench.circ.json') S = await freshSystem(await P.readProject(name), m, operations);
+      const fresh = !S && rel === 'bench.circ.json' ? (S = await freshSystem(m, operations)) : null;
       let sys = S?.system ?? null;
       const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
       const D = await import('../core/system-doc.js');
@@ -440,6 +441,9 @@ export const CIRCUIT_TOOLS = [
         m = r.model;
         lines.push(r.line);
         for (const p of bench && op.op === 'add' ? m.parts.filter((x) => !had.has(x.id)) : []) {
+          // (the one device placed on a bench that had no System: labelled by its folder, as the interface's, #7925; several
+          // at once named as a System's nodes, fpga, fpga2)
+          if (fresh?.added === 1) m = (await import('../core/device-folder.js')).firstDeviceLabelled(m, p.id, [...new Set(((await P.readProject(name)).files ?? []).map((f) => String(f.path)).filter((f) => f.includes('/')).map((f) => f.split('/')[0]))]);   // (the folders the project holds: one of a device taken off, its sources out, its again, #7570)
           const b = await boardNode(m, sys, p.id, sys.nodes.find((n) => n.circuit === rel)?.id ?? null);
           if (b?.error) throw toolError(`operation ${k} (add): ${b.error} (nothing written)`);
           if (b) { m = C.normalizeCircuit(b.model); sys = b.system; lines.push(b.line); }
@@ -457,7 +461,7 @@ export const CIRCUIT_TOOLS = [
       // multi-device project; one taken off stays what it is, nothing deleted, its sources out of the project, #7570)
       const shape = rel === D.BENCH_PATH ? await benchShapeChange(name, text, m) : null;
       if (shape?.plan?.error) throw toolError(`${shape.plan.error} (nothing written)`);
-      // (what the project is changed: a version of it kept first, as the interface's Make Single Device, #7536: `versions`
+      // (what the project is changed: a version of it kept first, as the interface's Place Device, #7536: `versions`
       // restores it; a warning line when none could be)
       if (shape) {
         const v = await (await import('./versions.js')).versionBefore(P, name, 'before-mode', { author: 'MCP' });

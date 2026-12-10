@@ -102,8 +102,8 @@ test('#6074 edit_circuit gives the PIC24 its buses, its board\'s next one (mikro
   const e = await ok('edit_circuit', { project: 'pi', path: BENCH, operations: [
     { op: 'add', type: 'explorer-1632', at: [0, 0], label: 'pic' },
     { op: 'interface', id: 'X1', add: { kind: 'spi' } }, { op: 'interface', id: 'X1', add: { kind: 'spi', hz: 1e6 } }, { op: 'interface', id: 'X1', add: { kind: 'i2c' } }] });
-  // (its board alone on its bench: a single device, its node its part, #7925)
-  assert.deepEqual(e.text.split('\n').slice(0, 4), ['X1 (explorer-1632) added', 'X1 (node pic): pic.mikroBUS_A added', 'X1 (node pic): pic.mikroBUS_B added', 'X1 (node pic): pic.I2C1 added']);
+  // (its board alone on its bench, named as every device placed is, its label its node's, #7925)
+  assert.deepEqual(e.text.split('\n').slice(0, 5), ['X1 (explorer-1632) added', 'pic: on the bench, its Explorer 16/32 (X1, labelled pic)', 'X1 (node pic): pic.mikroBUS_A added', 'X1 (node pic): pic.mikroBUS_B added', 'X1 (node pic): pic.I2C1 added']);
   const c = await call('check_drawing', { project: 'pi', file: BENCH });
   assert.deepEqual(c.text.split('\n').slice(1, 6), ['node pic: Explorer 16/32, firmware (none), in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     '  mikroBUS_A: SPI 125000 Hz mode 0, SCK RG6, MOSI RG8, MISO RG7, SS RG9', '  mikroBUS_B: SPI 1000000 Hz mode 0, SCK RB0, MOSI RF8, MISO RD2, SS RB2', '  I2C1: I²C 100000 Hz, SCL RA14, SDA RA15']);

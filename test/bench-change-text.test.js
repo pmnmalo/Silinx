@@ -19,7 +19,7 @@ test('#7925 a bench\'s change says what its bench holds, never a kind: one board
   setBuildChannel('dev');
   const c = { ...newProjectJson('C', { kind: 'design' }), name: 'C' }, b0 = JSON.parse(missingBench(c).text);
   const one = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('F1', 'fpga-basys2', 'fpga')] }, { files: ['bench.circ.json'] });
-  assert.deepEqual(benchChangeText('C', one).split('\n'), ['C: on its bench now: Digilent Basys2 (fpga).', '  its board basys2', '  its constraints file basys2/constraints/top.ucf, to be written']);
+  assert.deepEqual(benchChangeText('C', one).split('\n'), ['C: on its bench now: Digilent Basys2 (basys2).', '  its board basys2', '  its constraints file basys2/constraints/top.ucf, to be written']);
   // (several at once; a device with no label named by its id)
   const two = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('F1', 'fpga-basys2'), part('A1', 'arduino-uno', 'uno', 40)] }, { files: ['bench.circ.json'] });
   assert.equal(benchChangeText('C', two), 'C: on its bench now: Digilent Basys2 (F1), Arduino Uno (uno).');

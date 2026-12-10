@@ -126,6 +126,11 @@ uiTest('#7867 a bench whose model changes at every attempt of its save: saved ag
 for (const [read, when] of [[3, 'just before its folder is moved'], [4, 'just after its folder is moved']]) {
   uiTest(`#7867 a node renamed, its bench's model changed ${when}: its folder moved once, the bench saved with the new name and the change, clean`, E, async (page) => {
     await bench(page, `SaveRename${read}`);
+    // (a second Uno: a bench of several devices, its nodes named in their Properties; a lone device's rename is its folder's,
+    // #7529)
+    await page.click(`${ED} .circ-lib-part[data-part="arduino-uno"]`);
+    await page.click(await at(page, 0.75, 0.4));
+    await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^bench\.circ\.json: uno2: on the bench/.test(l.textContent)), [], { what: 'uno2 placed' });
     await page.eval(() => window.SilinxApp.saveAll());
     await page.waitFor((f) => !window.SilinxApp.findDoc(`circ:${f}`)?.dirty, [BENCH], { what: 'the move saved', timeout: 15000 });
     await page.eval(async () => { await (await import('/js/project.js')).currentProject(); });
