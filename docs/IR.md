@@ -131,10 +131,14 @@ VHDL `component` declarations, `attribute` declarations/specs and `alias` may be
     // VHDL signal `<=` -> nonblocking true; variable `:=` -> nonblocking false.
     // VHDL sequential `y <= a when c else b;` (2008) -> value cond(...).
     // `after 10 ns` / Verilog intra-assignment `a <= #2 b` -> delay.
-{ kind: 'if', cond, then: Stmt, else: Stmt|null }               // elsif -> nested if in else
+{ kind: 'if', cond, then: Stmt, else: Stmt|null, unique?, inside? }   // elsif -> nested if in else
 { kind: 'case', expr, variant: 'case'|'casez'|'casex',
-  items: [{ choices: (Expr | { range: Range })[], body: Stmt }], default: Stmt|null }
+  items: [{ choices: (Expr | { range: Range })[], body: Stmt }], default: Stmt|null, unique? }
     // VHDL `when "00" | "01" =>`, `when 0 to 3 =>`, `when others =>` -> default
+    // SystemVerilog `unique` / `unique0` / `priority` if and case -> unique: 'unique'|'unique0'|'priority' (on an if
+    // chain's head; the IR's q, its violations the simulator's deferred warnings, its case's full_case /
+    // parallel_case in synthesis). `case (e) inside` -> an if chain of `inside` sets, its head's inside: true.
+    // `foreach (a[i, j]) s` -> nested for loops, an integer i from $left(a, 1) to $right(a, 1) by $increment
 { kind: 'for', init: Stmt, cond: Expr, step: Stmt, body: Stmt }  // Verilog C-style
 { kind: 'forrange', var, range: Range, body: Stmt }              // VHDL `for i in 0 to 7 loop`
 { kind: 'while', cond, body }  { kind: 'repeat', count, body }  { kind: 'forever', body }
@@ -179,7 +183,7 @@ VHDL `component` declarations, `attribute` declarations/specs and `alias` may be
 { op: 'repl', count: Expr, value: Expr }               // Verilog {4{a}}
 { op: 'unary', o, a }
     // o: '~' (VHDL not), '!', '-', '+', 'abs', reductions '&' '|' '^' '~&' '~|' '~^'
-{ op: 'binary', o, a, b }
+{ op: 'binary', o, a, b }   // SystemVerilog `e inside {v, [lo:hi]}` -> (e == v) || (e >= lo && e <= hi) (a literal v's x / z / ? bits masked)
     // o: '+','-','*','/','%','mod','rem','**','&','|','^','~^','nand','nor',
     //    '<<','>>','<<<','>>>','==','!=','===','!==','<','<=','>','>=','&&','||'
     // VHDL: and/or/xor/xnor/nand/nor -> '&','|','^','~^','nand','nor'; '=' -> '=='; '/=' -> '!=';

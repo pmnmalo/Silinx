@@ -2,6 +2,10 @@
 // loops, event and delay controls, task calls (hierarchical too), the lvalues and hierarchical names.
 import { ASSERTIONS, SYS_NOARG, Sync } from './parser-defs.js';
 import { assertStmt } from './parser-assert.js';
+import { insideExpr } from './parser-exprs.js';
+
+// the qualifiers of an if or a case (#8034)
+const QUALIFIERS = new Set(['unique', 'unique0', 'priority']);
 
 /** Parser's methods of this part, assigned to its prototype by parser.js. */
 export const stmtMethods = {
@@ -81,11 +85,20 @@ export const stmtMethods = {
         if (this.accept(':')) this.ident();
         return { kind: 'fork', label, decls, stmts, join };
       }
+      // SystemVerilog's unique, unique0 and priority if and case (IEEE 1800-2017 12.4.2, 12.5.3, #8034): the qualifier
+      // on the statement, its violations the simulator's warnings, its case synthesized as a full and / or parallel one
+      if (t.t === 'id' && QUALIFIERS.has(t.v) && ['if', 'case', 'casez', 'casex'].some(v => this.is(v, this.peek()))) {
+        this.next();
+        const s = this.stmtInner();
+        if (s.kind === 'if' || s.kind === 'case') s.unique = t.v;
+        return s;
+      }
       if (this.is('if')) return this.ifChain();
       if (this.isAny('case', 'casez', 'casex')) {
         const variant = this.next().v;
         this.expect('(');
         const expr = this.expr(); this.expect(')');
+        if (variant === 'case' && this.isWord('inside')) { this.next(); return this.caseInside(expr); }
         const items = []; let def = null;
         while (!this.is('endcase') && this.tok.t !== 'eof') {
           if (this.accept('default')) { this.accept(':'); def = this.stmt(); continue; }
@@ -112,6 +125,7 @@ export const stmtMethods = {
         if (!local) return loop;
         return { kind: 'block', label: null, decls: [{ kind: 'signal', name: iv, type: { kind: 'integer', range: null }, init: null, net: 'variable' }], stmts: [loop] };
       }
+      if (this.isWord('foreach') && this.is('(', this.peek())) return this.foreach();
       if (this.is('while')) { this.next(); this.expect('('); const cond = this.expr(); this.expect(')'); return { kind: 'while', cond, body: this.stmt() }; }
       if (this.is('repeat')) { this.next(); this.expect('('); const count = this.expr(); this.expect(')'); return { kind: 'repeat', count, body: this.stmt() }; }
       if (this.is('forever')) { this.next(); return { kind: 'forever', body: this.stmt() }; }
@@ -215,6 +229,52 @@ export const stmtMethods = {
     }
     for (let k = ifs.length - 1; k >= 0; k--) { ifs[k].else = els; els = ifs[k]; }
     return els;
+  },
+
+  // case (e) inside v, [lo:hi]: … endcase (IEEE 1800-2017 12.5.4, #8034), read after its 'inside': an if … else if chain
+  // of its items' sets (insideExpr), its default the last else, the first item matching taken as a case's; `inside` on
+  // the chain's head (a unique one's messages say case)
+  caseInside(sel) {
+    const items = [];
+    let def = null;
+    while (!this.is('endcase') && this.tok.t !== 'eof') {
+      const loc = this.loc();
+      if (this.accept('default')) { this.accept(':'); def = this.stmt(); continue; }
+      const choices = [];
+      do { choices.push(this.insideItem()); } while (this.accept(','));
+      this.expect(':');
+      items.push({ kind: 'if', cond: insideExpr(sel, choices), then: this.stmt(), else: null, loc });
+    }
+    this.expect('endcase');
+    if (!items.length) return def || { kind: 'null' };
+    for (let k = items.length - 1; k >= 0; k--) { items[k].else = def; def = items[k]; }
+    def.inside = true;
+    return def;
+  },
+
+  // foreach (a[i, j]) s (IEEE 1800-2017 12.7.3, #8034): a loop per variable named, over its dimension of a (the first
+  // the first unpacked one), from its $left to its $right; each variable an int of the loop's own
+  foreach() {
+    this.next(); this.expect('(');
+    const name = this.hierName(), path = this.hierPath;
+    const arr = path ? { op: 'ref', name, path } : { op: 'ref', name };
+    this.expect('[');
+    const vars = [];
+    do { vars.push(this.tok.t === 'id' ? this.ident() : null); } while (this.accept(','));
+    this.expect(']'); this.expect(')');
+    let body = this.stmt();
+    const q = (f, d) => ({ op: 'call', name: f, args: [structuredClone(arr), { op: 'int', value: String(d) }] });
+    const asg = (v, value) => ({ kind: 'assign', target: { op: 'ref', name: v }, value, nonblocking: false, delay: null });
+    for (let d = vars.length; d >= 1; d--) {
+      const v = vars[d - 1];
+      if (!v) continue;
+      const ref = { op: 'ref', name: v };
+      const cond = { op: 'cond', cond: { op: 'binary', o: '>', a: q('$increment', d), b: { op: 'int', value: '0' } },
+        then: { op: 'binary', o: '>=', a: ref, b: q('$right', d) }, else: { op: 'binary', o: '<=', a: ref, b: q('$right', d) } };
+      const loop = { kind: 'for', init: asg(v, q('$left', d)), cond, step: asg(v, { op: 'binary', o: '-', a: ref, b: q('$increment', d) }), body };
+      body = { kind: 'block', label: null, decls: [{ kind: 'signal', name: v, type: { kind: 'integer', range: null }, init: null, net: 'variable' }], stmts: [loop] };
+    }
+    return body;
   },
 
   // id '(' ... ')' ';' at statement level is a task call (not an assignment target)

@@ -4,6 +4,21 @@ import { BIN_PREC, SYS_NOARG, Sync, UNARY } from './parser-defs.js';
 import { basedToBits } from './lexer.js';
 import { MAX_NESTING, NESTING_MESSAGE } from '../util.js';
 
+const bin = (o, a, b) => ({ op: 'binary', o, a, b });
+const copy = e => structuredClone(e);
+/** `a` inside the set `items` (Parser's insideItem's) as an expression: its items' matches or'ed. */
+export function insideExpr(a, items) {
+  return items.map(it => {
+    if (it.range) return bin('&&', bin('>=', copy(a), it.range[0]), bin('<=', copy(a), it.range[1]));
+    if (it.op !== 'lit' || !/[xz?]/i.test(it.bits)) return bin('==', copy(a), it);
+    // (==?: the literal's x / z / ? bits masked out of both sides; ~ of the mask at the comparison's width, its bits
+    // above the literal's compared)
+    const mask = { ...it, bits: it.bits.replace(/[01]/g, '0').replace(/[xz?]/gi, '1'), signed: false };
+    const value = { ...it, bits: it.bits.replace(/[xz?]/gi, '0') };
+    return bin('==', bin('&', copy(a), { op: 'unary', o: '~', a: mask }), value);
+  }).reduce((x, y) => bin('||', x, y));
+}
+
 /** Parser's methods of this part, assigned to its prototype by parser.js. */
 export const exprMethods = {
   // ---------------- expressions ----------------
@@ -34,7 +49,10 @@ export const exprMethods = {
     if (level >= BIN_PREC.length) return this.unary();
     let left = this.binary(level + 1);
     const ops = BIN_PREC[level];
-    while (this.tok.t === 'op' && ops.includes(this.tok.v)) {
+    // (SystemVerilog's e inside {…}, #8034: a relational operator's precedence)
+    const inside = ops.includes('<');
+    while ((this.tok.t === 'op' && ops.includes(this.tok.v)) || (inside && this.isWord('inside') && this.is('{', this.peek()))) {
+      if (this.tok.t === 'id') { this.next(); left = this.insideOf(left); continue; }
       const o = this.next().v;
       let right;
       if (o === '**') try { this.deeper(1); right = this.binary(level); } finally { this.nesting--; }
@@ -120,6 +138,24 @@ export const exprMethods = {
     }
     this.error(`unexpected '${t.v || t.t}' in expression`);
     throw new Sync();
+  },
+
+  // SystemVerilog's set membership (IEEE 1800-2017 11.4.13, #8034): e inside {v, [lo:hi], …}, read after its '{', is
+  // one item matching: a value by ==, a literal's x, z and ? bits not compared (==?), a range lo <= e <= hi; the items
+  // or'ed (||: 1 if one matches, x if none does and one is x, else 0)
+  insideOf(a) {
+    this.expect('{');
+    const items = [];
+    do { items.push(this.insideItem()); } while (this.accept(','));
+    this.expect('}');
+    return insideExpr(a, items);
+  },
+  // an item of a set: [lo:hi] (a range) or an expression
+  insideItem() {
+    if (!this.accept('[')) return this.expr();
+    const lo = this.expr(); this.expect(':');
+    const hi = this.expr(); this.expect(']');
+    return { range: [lo, hi] };
   },
 
   postfix(base) {
