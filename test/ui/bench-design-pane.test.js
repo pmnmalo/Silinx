@@ -18,16 +18,14 @@ const read = (page) => page.eval(async () => {
   return { rows: [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent), devices: D.systemProject(), place: D.newSourcePlace('src')?.node ?? null, kind: D.singleKind() };
 });
 
-uiTest('#7925 a bench holding no device: the Design pane the bench\'s row alone, whatever the profile; its devices placed, each its row', E, async (page) => {
+uiTest('#7925 a bench holding no device: the Design pane the bench\'s row alone; its devices placed, each its row', E, async (page) => {
   await makeProject(env, { name: 'Empty', kind: 'system' });
   await page.openProject('Empty');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]'), [], { what: 'the project\'s row' });
-  // (its profile a System's: the bench says it has no device, its sources the bench's)
-  assert.equal(await page.eval(() => window.Silinx.project.profile), 'system');
-  // (#7956: its bench, holding no device yet, its System's all the same, its Cable tool and a board placed its node: by its
-  // description until A2a)
-  assert.deepEqual(await read(page), { rows: ['Empty'], devices: true, place: null, kind: 'design' });
+  // (begun with kind system, read from its bench as format 6 reads it, #7925: no device, its sources the bench's)
+  // (its bench holding no device: no System, format 6 since A2a, #7925)
+  assert.deepEqual(await read(page), { rows: ['Empty'], devices: false, place: null, kind: 'design' });
   // (two devices placed on its bench: each its folder, the first FPGA's Add Source's)
   await writeWs(env, 'Empty', 'bench.circ.json', bench([{ id: 'F1', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', label: 'uno', x: 60, y: 0 }]));
   await page.openProject('Empty');
@@ -38,13 +36,13 @@ uiTest('#7925 a bench holding no device: the Design pane the bench\'s row alone,
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
 });
 
-uiTest('#7925 Simulate\'s tree by the bench: a bench of two devices its devices\' tree whatever the profile (Digital Logic here); a bench of none the test benches\'', E, async (page) => {
+uiTest('#7925 Simulate\'s tree by the bench: a bench of two devices its devices\' tree; a bench of none the test benches\'', E, async (page) => {
   await makeProject(env, { name: 'Wired', kind: 'design' });
   await writeWs(env, 'Wired', 'bench.circ.json', bench([{ id: 'F1', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', label: 'uno', x: 60, y: 0 }]));
   await page.openProject('Wired');
-  const tree = () => page.eval(async () => [window.Silinx.project.profile, (await import('/js/tasks-sim-panel.js')).systemTree(window.Silinx.project)]);
-  assert.deepEqual(await tree(), ['logic', true]);
+  const tree = () => page.eval(async () => (await import('/js/tasks-sim-panel.js')).systemTree(window.Silinx.project));
+  assert.equal(await tree(), true);
   await makeProject(env, { name: 'Bare', kind: 'system' });
   await page.openProject('Bare');
-  assert.deepEqual(await tree(), ['system', false]);
+  assert.equal(await tree(), false);
 });

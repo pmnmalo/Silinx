@@ -72,7 +72,7 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'PicoB' && document.querySelector('#hier .row'), [], { what: 'PicoB open' });
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.board, pj.profile, pj.top], ['pico', 'embedded', '']);
+  assert.deepEqual([pj.board, pj.top], ['pico', '']);   // (no type: its board alone on its bench, #7925)
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicoB,pico,main.py', [], { what: 'its rows' });   // (its bench holding its board alone: no row of its own, #6569)
   // (its firmware open; its board's row: its processes)
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });

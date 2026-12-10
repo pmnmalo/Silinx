@@ -82,7 +82,8 @@ uiTest('#7604 Change… a processor board: a Pico an ESP32 from its row, its nam
   await page.click('body > .menu-popup .mi', { text: 'Change…' });
   assert.deepEqual((await choose(page, { board: 'arduino-nano' })).types, ['Arduino']);
   await page.click('.dlg-overlay button', { text: 'Change' });
-  await until(() => JSON.parse(read('ChgUno', 'silinx.json')).board === 'arduino-nano' && !!read('ChgUno', 'nano/blinky.ino'), 'its board a Nano, its folder nano/');
+  // (its board its bench's part, format 6, #7925: silinx.json names none)
+  await until(() => bench('ChgUno').parts.some((p) => p.type === 'arduino-nano') && !!read('ChgUno', 'nano/blinky.ino'), 'its board a Nano, its folder nano/');
   // in Portuguese: its fields
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

@@ -67,10 +67,12 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
   await page.click(await at(page, 0, 8));
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'arduino-nano'), [], { what: 'the Nano placed' });
   await page.key('Escape');
-  assert.deepEqual((await model(page)).parts.find((p) => p.type === 'arduino-nano'), { id: 'A1', type: 'arduino-nano', x: 0, y: 8 });
+  // (named at once by its node, #7998)
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.type === 'arduino-nano')?.label, [], { what: 'its label' });
+  assert.deepEqual((await model(page)).parts.find((p) => p.type === 'arduino-nano'), { id: 'A1', type: 'arduino-nano', x: 0, y: 8, label: 'nano' });
   const texts = await page.eval((ed) => [...document.querySelectorAll(`${ed} [data-kind=part][data-id=A1] text`)].map((t) => t.textContent), ED);
-  // (drawn as the System Emulator draws it, #5366: its pins' names on it, its id under it)
-  assert.deepEqual([texts.slice(0, 3), texts.at(-1)], [['ATmega328P', '16 MHz', 'NANO'], 'A1']);
+  // (drawn as the System Emulator draws it, #5366: its pins' names on it, its label under it, #7998)
+  assert.deepEqual([texts.slice(0, 3), texts.at(-1)], [['ATmega328P', '16 MHz', 'NANO'], 'nano']);
   assert.deepEqual(['D1', 'D0', 'A7', '5V', 'VIN'].filter((t) => !texts.includes(t)), []);
   // drawn under the wires: the breadboard, the Nano, then the wires
   assert.equal(await page.eval((ed) => { const g = [...document.querySelector(`${ed} .circ-canvas .circ-drawing`).children]; return g.findIndex((e) => e.dataset.id === 'A1') < g.findIndex((e) => e.dataset.kind === 'wire'); }, ED), true);
