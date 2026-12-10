@@ -59,9 +59,10 @@ const VECTOR_NAME = { AD1:'ADC1', U1ER: 'U1Err', U2ER: 'U2Err', U3ER: 'U3Err', U
 /** The vectors a program names (its handlers' labels, XC16's): __<name>Interrupt (and the traps') -> program address. */
 export const VECTORS = {
   ...Object.fromEntries(IRQ.map(([n, name]) => [`__${VECTOR_NAME[name] || name}Interrupt`, irqVector(n)])),
-  // (the traps' as XC16's .gld names them, #7895: the general hardware trap __GeneralError, the software one __NVMError)
-  __OscillatorFail: TRAPS[0].vector, __AddressError: TRAPS[1].vector, __GeneralError: TRAPS[2].vector,
-  __StackError: TRAPS[3].vector, __MathError: TRAPS[4].vector, __NVMError: TRAPS[6].vector,
+  // (the traps' as XC16's .gld names them, #7895, #5937: the general hardware trap, 0x008, __NVMError; the software one,
+  // 0x010, __GeneralError)
+  __OscillatorFail: TRAPS[0].vector, __AddressError: TRAPS[1].vector, __NVMError: TRAPS[2].vector,
+  __StackError: TRAPS[3].vector, __MathError: TRAPS[4].vector, __GeneralError: TRAPS[6].vector,
 };
 
 // the bits (a bit's number in its register, as bset / bclr / btss take it)

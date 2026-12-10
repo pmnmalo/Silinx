@@ -10,7 +10,7 @@ In detail:
   and the code from 0x104 (from 0x100 when the source has its own `.global __DefaultInterrupt`; one not `.global` is
   warned of, the linker's used). It was 0x200 and a RESET after the program, so every word of every example differed
   from XC16's.
-- **The names as XC16's (#7895):** the trap vectors `__GeneralError` (0x008) and `__NVMError` (0x010) (were
+- **The names as XC16's (#7895):** the trap vectors `__NVMError` (0x008) and `__GeneralError` (0x010) (were
   `__HardTrapError`, `__SoftTrapError`); the port bits of the 100-pin device's pins only (`device.js`'s `PORT_PINS`, the
   ports' masks); `RPINR0` to `RPINR29` the device has (no `RPINR5`…, no `RPINR30` to `RPINR37` over the RPORs); no `PSV`
   bit; `T32_T2CON`, `T32_T4CON` for `T32`; `FNOSC_OSCFDIV` for `FNOSC_FRCDIV`; no `FWDTEN_ON_ACTIVE`, `FWDTEN_SWON`.
