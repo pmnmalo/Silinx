@@ -131,13 +131,16 @@ const targetBase = (pj) => folderBase(pj?.board || pj?.device?.part || 'device')
 /** Its device's folder renamed with its board (#7410, the maintainer's decision, 2026-12-05): a single device's project
  *  `before` given another board or device (`after`; `files` its paths): { from, to }, its folder's old and new names
  *  (basys2 → nexys2; a name taken at the project's root: nexys2_2), else null. Only a folder that has its target's default
- *  name follows it: one the user renamed keeps its name; a project of before (its files at its root) has none. */
+ *  name follows it: one the user renamed keeps its name; a project of before (its files at its root) has none. `empty`:
+ *  a folder only named, no file in it (its part's paths renamed, nothing moved: renamedBenchPaths). */
 export function folderForTarget(before, after, files = []) {
   const from = deviceDir(before);
   if (!from || lc(from) !== lc(targetBase(before)) || lc(targetBase(after)) === lc(targetBase(before))) return null;
   const roots = new Set(files.map((f) => String(f).split('/')[0]).filter((r) => lc(r) !== lc(from)));
   const to = deviceFolderName({ board: targetBase(after) }, roots);
-  return lc(to) === lc(from) ? null : { from, to };
+  if (lc(to) === lc(from)) return null;
+  // (a folder only named, nothing in it yet: a board placed on a circuit, #7925 A3: its part's paths renamed, nothing moved)
+  return files.some((f) => lc(String(f).split('/')[0]) === lc(from) && String(f).includes('/')) ? { from, to } : { from, to, empty: true };
 }
 
 /** A single device's renamed (#7529, the maintainer's decision: its name its folder's, as a multi-device project's node's,
@@ -162,6 +165,14 @@ export function renamedBenchDevice(text, from, to) {
   const m = read(text);
   if (!m?.parts?.some((p) => p.label === from)) return null;
   return `${JSON.stringify({ ...m, parts: m.parts.map((p) => (p.label === from ? { ...p, label: to } : p)) }, null, 2)}\n`;
+}
+
+/** The bench `text` with its device's part named `from` named `to`, its paths with it (renamedDevicePart: a folder only
+ *  named, folderForTarget's `empty`, which no move follows); null when none is. */
+export function renamedBenchPaths(text, from, to) {
+  const m = read(text);
+  if (!m?.parts?.some((p) => p.label === from)) return null;
+  return `${JSON.stringify({ ...m, parts: m.parts.map((p) => (p.label === from ? renamedDevicePart(p, from, to) : p)) }, null, 2)}\n`;
 }
 
 /** What folderForTarget's `move` did, said (the console's line, the MCP's set_design_properties'): with its board, or its

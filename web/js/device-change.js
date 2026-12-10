@@ -63,14 +63,15 @@ export async function confirmDeviceChange(pj, next, db) {
  *  silinx.json before Design Properties) and as it is now; the folder moved (app.js moveFolder: its documents reopened, its
  *  drawings' links following), its bench's device named as it, said; part of Design Properties' one Undo. */
 export async function folderWithBoard(before) {
-  const { folderForTarget, folderMovedLine, renamedBenchDevice } = await import('/core/device-folder.js');
+  const { folderForTarget, folderMovedLine, renamedBenchDevice, renamedBenchPaths } = await import('/core/device-folder.js');
   const move = folderForTarget(before, S.project, filesState.fileTree || []);
   if (!move) return false;
   // (its bench's device named as its folder first: the project read again as the folder moves finds them together)
   const had = (filesState.fileTree || []).includes('bench.circ.json') ? await api.readFile(S.project.name, 'bench.circ.json') : null;
-  const bench = had == null ? null : renamedBenchDevice(had, move.from, move.to);
+  // (a folder only named, nothing in it: its part's paths renamed, nothing moved, #7925 A3)
+  const bench = had == null ? null : (move.empty ? renamedBenchPaths : renamedBenchDevice)(had, move.from, move.to);
   if (bench) await api.writeFile(S.project.name, 'bench.circ.json', bench);
-  if (!await moveFolder(move.from, move.to)) { if (bench) await api.writeFile(S.project.name, 'bench.circ.json', had); return false; }
+  if (!move.empty && !await moveFolder(move.from, move.to)) { if (bench) await api.writeFile(S.project.name, 'bench.circ.json', had); return false; }
   appLog(folderMovedLine(move, !!S.project.board), 'info');
   return true;
 }

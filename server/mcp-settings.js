@@ -20,7 +20,7 @@ import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-
 import { emulatorProperties } from './mcp-emulator-view.js';
 import { boardOnBench } from './mcp-board-bench.js';
 import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
-import { folderForTarget, folderMovedLine, renamedBenchDevice } from '../core/device-folder.js';
+import { folderForTarget, folderMovedLine, renamedBenchDevice, renamedBenchPaths } from '../core/device-folder.js';
 import { followLinks } from './system-folders.js';
 
 // a project with its Preferred Language, if one is given (#6147)
@@ -284,9 +284,9 @@ export const SETTINGS_TOOLS = [
       // name with it; one the user renamed kept)
       const move = changed ? folderForTarget(pj, { board: nextBoard, device: next }, await P.fileTree(name)) : null;
       if (move) {
-        await P.renameFile(name, move.from, move.to);
-        await followLinks(name, move.from, move.to);
-        const bench = (await P.fileTree(name)).includes('bench.circ.json') ? renamedBenchDevice(await P.readFile(name, 'bench.circ.json'), move.from, move.to) : null;
+        if (!move.empty) { await P.renameFile(name, move.from, move.to); await followLinks(name, move.from, move.to); }
+        const rename = move.empty ? renamedBenchPaths : renamedBenchDevice;
+        const bench = (await P.fileTree(name)).includes('bench.circ.json') ? rename(await P.readFile(name, 'bench.circ.json'), move.from, move.to) : null;
         if (bench) await P.writeFile(name, 'bench.circ.json', bench);
         languageLines.push(folderMovedLine(move, !!nextBoard));
         // (the lines said before it, a constraints file's, at their new place)

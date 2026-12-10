@@ -129,6 +129,18 @@ test('set_design_properties: a board placed on a circuit\'s bench (#7925 A3: its
   assert.deepEqual([d.onBench.map((x) => x.kind), d.device.part, d.device.package], [['chip'], 'xc3s500e', 'fg320']);
 });
 
+// #7925 A3 regression: the folder a board placed on a circuit names holds nothing yet: its board taken off (board none)
+// renamed its folder on the disk, which failed (file 'basys2' not found)
+test('#7925 A3 set_design_properties board none after a board placed on a circuit: its device the board\'s chip, its folder only named renamed with it', async () => {
+  await designProject('dn');
+  await ok('set_design_properties', { project: 'dn', board: 'basys2' });
+  const r = await ok('set_design_properties', { project: 'dn', board: 'none' });
+  assert.equal(r.text, 'Its device\'s folder basys2/ renamed xc3s250e/ with its device.\nits bench bench.circ.json: its Digilent Basys2 the XC3S250E CP132 now, where it was\nDevice set to xc3s250e-4-cp132; synthesis tool of Toolchain Settings.');
+  const pj = await P.readProject('dn');
+  assert.deepEqual([pj.board, pj.device.part, pj.constraints, pj.onBench.map((d) => d.type)], [null, 'xc3s250e', 'xc3s250e/constraints/top.ucf', ['chip:xc3s250e-cp132']]);
+  assert.deepEqual(await P.fileTree('dn'), ['bench.circ.json', 'src/traffic.fsm.json', 'src/traffic.vhd'], 'nothing moved');
+});
+
 test('the local server\'s implementation refuses a design project with the same message (POST /projects/:p/implement)', async () => {
   await designProject('d5');
   const { startImplementation } = await import('../server/impl-routes.js');
