@@ -119,7 +119,7 @@ export function chipBench(pj, chip, ports, constraints, sources = []) {
 }
 
 /** What a bench made around a chip holds, said (the console's line, the MCP's): its chip, its parts on the top's ports,
- *  those not wired to it (their pins not its); null for a bench with no chip. */
+ *  those not wired to it (their pins not its: why, and what to do, #8049); null for a bench with no chip. */
 export function chipBenchLine(m) {
   const chip = m?.parts?.find((p) => partDefOf(p)?.kind === 'chip');
   if (!chip) return null;
@@ -128,7 +128,9 @@ export function chipBenchLine(m) {
   const placed = m.parts.filter((p) => p !== chip && p.label);
   const unwired = placed.filter((p) => ![...pinNet].some(([k, i]) => k.startsWith(`${p.id}.`) && onChip.has(i))).map((p) => p.label);
   return `its bench bench.circ.json: the ${title} and around it ${placed.length} part(s) on its ports, as a board would give them`
-    + (unwired.length ? `; not wired, their pins not the ${title}'s: ${unwired.join(', ')}` : '');
+    // (why, and what to do, #8049: its constraints' pins another package's, an example's its own board's device's; Silinx
+    // knows no package's free I/O pins to choose others)
+    + (unwired.length ? `; not wired, its constraints placing them on no pin of the ${title} (an example's pins are its own board's device's): ${unwired.join(', ')}; place them in I/O Pin Planning, then wire them to the chip's pins` : '');
 }
 
 /**

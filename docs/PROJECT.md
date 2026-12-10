@@ -445,7 +445,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   has one, #6901: `core/circuit-parts.js` packageForm; an FPGA example made with no board, None
   Specified in New Project, the MCP's `new_project_from_example` board `none`, gets around its chip the parts its top needs,
   a clock, switches, buttons, LEDs, 7-segment displays, each wired to the pin the example's constraints give it when its
-  package is the example's, its top's levels active high, #6898: `core/chip-bench.js`);
+  package is the example's, its top's levels active high, #6898: `core/chip-bench.js`; on another package, another
+  family's too, the example's pins (its board's device's) are not its own and Silinx knows no package's free I/O pins to
+  choose others: its parts are placed, the LEDs' cathodes on GND, none wired to the chip, and the console's warning says
+  why and what to do, its pins placed in I/O Pin Planning, then wired, #8049);
   a multi-device project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
   too: New Project from an example opens its bench first, a processor board's over its program, else its top's circuit,
   else a Circuit project's first, else its Design Summary, #6786, `core/first-document.js`; the MCP's

@@ -118,7 +118,7 @@ test('#6898 an example with no board on another package: its parts placed, not w
   const bench = JSON.parse(await P.readFile('ChipGatesPq', 'bench.circ.json'));
   assert.equal(bench.parts[0].type, 'chip:xc3s250e-pq208');
   assert.deepEqual(bench.wires.map((w) => w.color), ['black', 'black']);
-  assert.equal((await import('../core/chip-bench.js')).chipBenchLine(bench), 'its bench bench.circ.json: the XC3S250E PQ208 and around it 6 part(s) on its ports, as a board would give them; not wired, their pins not the XC3S250E PQ208\'s: sw[0], sw[1], sw[2], sw[3], led[0], led[1]');
+  assert.equal((await import('../core/chip-bench.js')).chipBenchLine(bench), 'its bench bench.circ.json: the XC3S250E PQ208 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC3S250E PQ208 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins');
   // (Check Circuit: the switches joining nothing; the LEDs on GND)
   const c = await call('check_drawing', { project: 'ChipGatesPq', file: 'bench.circ.json' });
   assert.deepEqual([c.data.errors, c.data.warnings.map((w) => w.message)], [[], [1, 2, 3, 4].map((i) => `S${i} (Logic switch) joins nothing`)]);
