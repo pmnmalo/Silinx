@@ -61,11 +61,11 @@ export async function measure(schedules, solver) {
 }
 
 // (the sources: the kernels, the examples' and test designs' C, the corpus's designs)
-function kernels() {
+export function kernels() {
   const dir = path.join(ROOT, 'test', 'hls-ilp');
   return fs.readdirSync(dir).filter((f) => f.endsWith('.c')).sort().map((f) => ({ name: `kernel:${f.replace(/\.c$/, '')}`, source: fs.readFileSync(path.join(dir, f), 'utf8'), opts: { file: f, top: f.replace(/\.c$/, '') } }));
 }
-function designs() {
+export function designs() {
   const out = [];
   for (const base of ['examples', 'test-designs']) {
     for (const d of fs.readdirSync(path.join(ROOT, base)).sort()) {
@@ -78,7 +78,7 @@ function designs() {
   }
   return out;
 }
-async function corpus() {
+export async function corpus() {
   const { optionsOf } = await import('../test/hls-corpus/lib.mjs');
   const { sourceDir } = await import('./fetch-design-corpus.mjs');
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'hls-corpus', 'manifest.json'), 'utf8'));

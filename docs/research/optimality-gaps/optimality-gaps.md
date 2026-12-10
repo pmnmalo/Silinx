@@ -1488,12 +1488,15 @@ or bitgen for a commercial FPGA. The closest correct-by-construction work stops 
 3. **Which optimisations cost most to verify in HLS.** Vericert's gap breaks down by optimisation: LLVM
    optimisations, operation chaining, scheduling, resource sharing [@herklotz2021formal, p. 21;
    @herklotz2024hyperblock, p. 21]. No study in the corpus searched (Appendix A) compares the cost of verifying a tool once against validating
-   each run, for pipelining or memory partitioning.
+   each run, for pipelining or memory partitioning. Silinx's translation validation of its scheduling (§8.6) proves the designs it can drive in seconds to
+   minutes, but its cost grows with what the scheduler rewrites: a multiplication cut into 18 × 18 ones leaves nothing to
+   merge.
 4. **P&R and bitstream generation.** Fuzzing found bugs in Vivado's P&R, but Quartus and nextpnr were hard to
    check because of implicit connections [@cosgrove2026finding, pp. 5–6]. There is neither a verified P&R
    nor a routine post-bitstream EC.
 5. **Arithmetic after FPGA mapping.** Algebraic methods handle gate-level multipliers, but not LUT, carry-chain
-   and DSP mappings, where the polynomial structure is hidden.
+   and DSP mappings, where the polynomial structure is hidden. The same holds earlier, in HLS: the 18 × 18 decomposition of a 32-bit
+   multiplication resists the SAT-based validation of §8.6, which algebraic methods might discharge.
 6. **The bug rate that remains.** Fuzzing gives lower bounds only: bugs found, not bugs remaining.
 
 ### 8.6 Where Silinx fits
@@ -1510,6 +1513,38 @@ module equivalent to a reference module. Within this review's framework, three a
    database, followed by a CEC against the packed netlist. This would turn the ISE comparison into a check
    that also covers devices where ISE is not available. Following FuzNet [@cosgrove2026finding], random
    netlists could exercise it.
+
+**Measured: the HLS's scheduling validated per run (2026, this study, #8002).** Phase 7 of the research line checks
+Silinx's HLS by translation validation (§8.2), on each design rather than once for the tool. The HDL the HLS makes at a
+clock, its states chained and split against the period and its wide multiplications cut into 18 × 18 ones, is compared
+with the HDL of the same C made at a clock no path exceeds (1 µs): each block one state, often no state at all, the C as
+logic. A miter holds the same arguments for both, starts both once, and compares their results when both are done,
+whatever their latencies (`scripts/hls-equiv.mjs`). Since each machine runs once and then holds its results, an
+unrolling as deep as both latencies plus the start is a proof for every argument, not a bounded check; a first query
+shows that both machines are done within it, so that no proof is empty. Yosys writes the miter as an AIG and ABC, linked
+into Yosys WASM as for `verify`, unrolls it, merges the equal nodes of the two machines (fraiging: the same operation on
+the same held arguments, whatever the cycle each makes it in) and solves the difference. Fraiging is what makes it work:
+on a small kernel with three multiplications, Yosys's `sat -tempinduct` (the `verify` engine) and a plain bounded SAT
+did not finish in 300 s at 8 bits, while unrolling and merging proves it in 1 s at 4 to 12 bits and 2 s at 16 bits; a
+wrong reference (one operator changed) gives a counterexample in 1 s.
+
+On the six classic kernels, the C of the examples and test designs and the 73 designs of the HLS corpus (§8.7 of the HLS
+section), at 10 ns and 5 ns, 120 s a design:
+
+| clock | proved | undecided | not done within the reported latency | no result or protocol to compare | memories, streams, AXI (not driven) |
+|---|---|---|---|---|---|
+| 10 ns | 9 | 5 | 0 | 23 | 50 |
+| 5 ns | 8 | 5 | 1 | 23 | 50 |
+
+No design failed: where the check decides, the scheduled HDL computes what the C does. The proved designs include
+diffeq's pipelined loop (51 and 67 cycles unrolled, 110 s), gcd (66 cycles on both sides), a fixed-point square root (65
+cycles against its combinational reference) and float and fixed-point arithmetic. The undecided ones are those whose
+32-bit multiplications the HLS cuts into 18 × 18 ones while the reference keeps them whole (Horner's rule, the 8-tap FIR,
+diffeq's state machine): the two sides then share no node to merge, and proving that the sum of partial products equals
+the product is the multiplier-verification problem, hard for SAT. The check found one bug: at 5 ns the fixed-point
+square root's reported latency is 125 cycles, but the machine needs 126 for every argument, which co-simulation confirms
+(#8007). Two limits remain: designs with memories, streams or AXI ports, which need the miter to model the memory and
+the protocol, and the wide multiplications.
 
 
 ## 9. Cross-cutting synthesis
