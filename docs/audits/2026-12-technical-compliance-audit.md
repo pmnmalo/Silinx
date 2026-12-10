@@ -94,8 +94,8 @@ Line numbers are at `28a129d38`.
 
 | Decision | Source | Status | Where |
 |---|---|---|---|
-| A project is what its bench holds: circuit, single device, multi-device | #6906 (phase 1), PROJECT.md | compliant | `core/bench-shape.js:27` benchShape; `profile` derived from it (`core/project-profile.js:23`, allowed by #6906's phase-4 comment) |
-| The modes' words and Change Mode gone | #6906 (phases 1, 5) | partly | `server/mcp-projects.js:346,361` (`mode`), `:164` (`list_examples` `modes`), `server/mcp-mode.js` header, `web/js/menus.js:180` |
+| A project is what its bench holds: circuit, single device, multi-device | #6906 (phase 1), PROJECT.md | compliant | `core/bench-shape.js:27` benchShape; `profile` derived from it (core/project-profile.js:23 (removed by #7925 A3), allowed by #6906's phase-4 comment) |
+| The modes' words and Change Mode gone | #6906 (phases 1, 5) | partly | `server/mcp-projects.js:346,361` (`mode`), `:164` (`list_examples` `modes`), server/mcp-mode.js (removed by #7925 A3) header, `web/js/menus.js:180` |
 | Any part on any bench; only a second device refused in a release | #6906 (phase 1) | diverges | `core/mode-parts.js:27` vs `web/js/circuit-parts-panel.js:348` |
 | Boards, shields, instruments on the bench only | #6809 | compliant | `core/mode-parts.js:16,51` |
 | Multi-device in the development build only | #6906 (decision 4) | compliant | `core/mode-parts.js` |
@@ -268,7 +268,7 @@ owns, never regenerated, which may be the intent; the `.sys.json` of a new proje
 ### 2.8 The modes' vocabulary — partly (#6906)
 
 `project_info` and `list_projects` still return `mode: circuit | board | system`; `list_examples` returns `modes` in
-the same words, while `new_project`'s `start` takes `circuit | single | multi`. `server/mcp-mode.js`'s header names
+the same words, while `new_project`'s `start` takes `circuit | single | multi`. server/mcp-mode.js (removed by #7925 A3)'s header names
 the Project menu's Change Mode…, gone; `web/js/menus.js:180` keeps two comments with no item after them; `new_project`'s text
 says "Digital Logic". The docs too (section 3).
 
@@ -331,7 +331,7 @@ Docs:
 - Code comments: `core/listed-code.js:3` (a listed drawing in `src/`: `lib/` now), `core/module-moves.js:10`
   (names a `module-moves-ui.js` that does not exist: it is `web/js/library-moves-ui.js`), `core/implement-in-apply.js:4`, `core/import-source.js`
   deviceDir, `core/drawing-sync.js:5` (the project's language first), `core/processor-board.js:1` and
-  `core/zynq-ps.js` (Board mode), `server/mcp-mode.js`, `web/js/menus.js:180`, `web/js/wizards.js:187`,
+  `core/zynq-ps.js` (Board mode), server/mcp-mode.js (removed by #7925 A3), `web/js/menus.js:180`, `web/js/wizards.js:187`,
   `web/js/design-modules.js:3` (`common ×2`).
 
 Issues (their text, or their state):

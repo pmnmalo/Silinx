@@ -1,11 +1,20 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // silinx.json's migrations (#5907, core/doc-envelope.js's chain for the project description): each takes a description
 // of version n to n + 1, small and pure (a new object), with no imports (the registry's). Version 2: what a project is
-// written once, as its profile (core/project-profile.js: logic, fpga, embedded, system; its mode, core/project-mode.js,
-// derived from it as before), never as the old `kind` ('design': Digital Logic; 'system': System; none: FPGA) beside it;
+// written once, as its profile (logic, fpga, embedded, system; out of silinx.json since format 6,
+// #7925: its bench says what it is), never as the old `kind` ('design': Digital Logic; 'system': System; none: FPGA) beside it;
 // `files` a list.
 
 const PROFILES = ['logic', 'fpga', 'embedded', 'system'];
+
+/** What a description of before says its project is (its `profile`, versions 2 to 5; its `kind`, version 1), read only when
+ *  its bench is not (a project of before opened before its bench is read, one made in memory before its bench is written,
+ *  #7925 A3: no profile in memory since): circuit (Digital Logic), single (FPGA, the default), mcu (a System's profile with
+ *  its board named: a processor board's) or multi. */
+export function describedShape(pj) {
+  const p = PROFILES.includes(pj?.profile) ? pj.profile : pj?.kind === 'design' ? 'logic' : pj?.kind === 'system' ? 'system' : 'fpga';
+  return p === 'logic' ? 'circuit' : p === 'fpga' ? 'single' : pj?.board ? 'mcu' : 'multi';
+}
 
 /** A description of version 1 as version 2: its profile written (its own, else its kind's), its kind gone, its files a
  *  list. */

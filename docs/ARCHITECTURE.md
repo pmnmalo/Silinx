@@ -70,9 +70,8 @@ a module's symbol records its interface's hash, `core/symbol-sync.js`). ISE's pr
 Every project is a System (roadmap #5416, done; the general model: roadmap #5479,
 [SYSTEMS.md](SYSTEMS.md#the-general-model)): a graph of typed nodes (an FPGA, a CPU board, a microcontroller, a SoC, a
 digital or an analog circuit, a terminal, an instrument, a network) joined by typed links (a digital pin, a transaction
-bus, a memory-mapped bus, an analog signal, a network). The project kinds are its special cases, its **profiles**
-(`core/project-profile.js`, #5440): Digital Logic ⊂ FPGA ⊂ Embedded / SoC ⊂ System, each only limiting the node kinds its
-System may hold. A multi-device project's System is its bench (`bench.circ.json`, `core/bench-system.js`, the model of
+bus, a memory-mapped bus, an analog signal, a network). A project has no kind (#7925): it is what its bench holds, no
+device, one, or several (`core/project-devices.js`; the profiles of #5440 removed, #7925 A3). A multi-device project's System is its bench (`bench.circ.json`, `core/bench-system.js`, the model of
 `core/system-doc.js`, #6590; a `<name>.sys.json` of before migrated onto it, #6477); a single device project's or a design
 project's is derived from its `silinx.json`, one node, a System's like any other (#7200): a single device's node named by its
 device's folder (`basys2`), where its files are, a design project's `design` (`core/project-system.js`, `core/project-nodes.js`).
@@ -81,7 +80,7 @@ Where each part sits, what exists today and what is planned (its phase and issue
 
 | Part | `core/` | `server/` | `web/js/` | Status |
 |---|---|---|---|---|
-| The model: the document, its edits and check, the profiles | `system-doc.js`, `system-edit.js`, `system-check*.js`, `project-profile.js`, `project-system.js`, `project-nodes.js` | `mcp-system.js` (`check_drawing` on the bench, `edit_circuit`; `check_system` and `edit_system` removed, #7925) | the bench in `circuit-editor.js` (`circuit-node-props.js`, `circuit-node-ifaces.js`), `system-open.js` (Check Bench); the System editor removed, #6678 | exists |
+| The model: the document, its edits and check, the profiles | `system-doc.js`, `system-edit.js`, `system-check*.js`, `project-devices.js`, `project-system.js`, `project-nodes.js` | `mcp-system.js` (`check_drawing` on the bench, `edit_circuit`; `check_system` and `edit_system` removed, #7925) | the bench in `circuit-editor.js` (`circuit-node-props.js`, `circuit-node-ifaces.js`), `system-open.js` (Check Bench); the System editor removed, #6678 | exists |
 | The scheduler: ps time, windows bounded by the links' lookahead | `system-sim.js`, `system-build.js`, `system-run.js`, `system-host.js` | `mcp-system-sim.js` (`simulate`) | `system-worker.js`, `system-sim-view.js`, `system-waves-view.js` | exists |
 | **The node contract** (`run(t1, inputEvents)`) | `system-contract.js` (the contract, `ContractNode`, `StimulusNode`), `system-ports.js` (the typed ports); each engine's adapter: `system-sim-compiled.js`, `system-sim-event.js`, `system-sim-avr*.js`, `system-sim-circuit.js`, `system-sim-terminal.js` | — | — | exists as the scheduler's interface; formalised (typed ports and levels, lookahead, save / restore): phase 2, #5485 |
 | **The link kinds** | `system-links.js` (the kinds as types, their protocols and lookahead); pins and transaction buses: the adapters above, the decoders `system-decode.js`, `uart.js`; the register map `regmap*.js` (a memory-mapped bus's both sides) | — | `regmap-editor.js` | GPIO, UART, SPI, I²C exist; the kinds formalised: #5485; AXI on the Zynq: #5412; analog: #5387; networks: #4695's phase 4 |

@@ -41,12 +41,12 @@ test('new_project start circuit: no board, no device, no constraints; refused wi
   assert.equal(r.text, 'Empty project \'d0\' made: no device on its bench. Add its drawings with new_source, then set_top.');
   assert.deepEqual(r.data, { project: 'd0', board: null, device: null, bench: 'bench.circ.json', devices: [], trusted: false });
   const pj = await P.readProject('d0');
-  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
+  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.onBench], [undefined, undefined, null, null, []]);
   assert.equal(fs.existsSync(path.join(P.projectDir('d0'), 'constraints')), false, 'no constraints folder');
   await fails('new_project', { name: 'd00', start: 'circuit', board: 'basys2' }, 'start circuit: a new project begins with no device; give start circuit or a board, not both');
   // (an FPGA project as before)
   const f = await ok('new_project', { name: 'f0' });
-  assert.equal((await P.readProject('f0')).profile, 'fpga');
+  assert.deepEqual((await P.readProject('f0')).onBench.map((d) => d.kind), ['chip']);
   assert.equal(f.data.board, null);
 });
 
@@ -104,30 +104,29 @@ test('#7892 a project with no device: its HDL taken, read, written and translate
   await ok('import_source', { project: 'd3', files: ['extra.vhd'] });
 });
 
-test('set_design_properties: a board makes a design project an FPGA project, its board taken off the reverse', async () => {
+test('set_design_properties: a board placed on a circuit\'s bench (#7925 A3: its folder, its constraints file named, no top, its drawings the bench\'s); its board taken off the reverse', async () => {
   await designProject('d4');
   const r = await ok('set_design_properties', { project: 'd4', board: 'basys2', update_constraints: true });
-  // (Change Mode's plan, as mode board, #6268: its constraints written from the board's pins)
-  assert.equal(r.text, 'd4: a single device now (nothing lost).\n  its board basys2\n  its board placed on its bench bench.circ.json\n  its files moved into its device\'s folder, basys2/ (src)\n  its constraints file basys2/constraints/top.ucf, to be written');   // (its device's folder, #7316)
+  // (the bench's change, as edit_circuit's: nothing moved, its drawing the bench's own module, its top the bench's)
+  assert.equal(r.text, 'd4: on its bench now: Digilent Basys2 (basys2).\n  its folder basys2/, its constraints file basys2/constraints/top.ucf; no top module yet: the bench\'s own modules stay where they are (a module\'s Move to moves one into it)');
+  assert.deepEqual([r.data.project, r.data.board, r.data.device], ['d4', 'basys2', 'basys2']);
   let pj = await P.readProject('d4');
-  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'fpga', 'basys2', 'basys2/constraints/top.ucf']);
-  assert.ok(fs.existsSync(path.join(P.projectDir('d4'), 'basys2/constraints/top.ucf')));
-  assert.match((await ok('project_info', { project: 'd4' })).text, /^d4: top traffic, test bench \(none\), basys2 \(xc3s250ecp132-4\), constraints basys2\/constraints\/top\.ucf/);
-  // (and back: its board taken off its bench, edit_circuit delete, as the interface does; the constraints left on the disk)
-  const placed = (await ok('project_info', { project: 'd4' })).data.devices[0].id;
-  await ok('edit_circuit', { project: 'd4', path: 'bench.circ.json', operations: [{ op: 'delete', id: placed }] });
+  assert.deepEqual([pj.board, pj.constraints, pj.top, pj.onBench.map((d) => d.kind)], ['basys2', 'basys2/constraints/top.ucf', '', ['fpga']]);
+  assert.ok(fs.existsSync(path.join(P.projectDir('d4'), 'src/traffic.fsm.json')), 'its drawing where it was');
+  assert.equal(JSON.parse(await P.readFile('d4', 'bench.circ.json')).module, 'traffic', 'the bench\'s own top');
+  // (and back: its board taken off its bench, edit_circuit delete, as the interface does; nothing deleted)
+  await ok('edit_circuit', { project: 'd4', path: 'bench.circ.json', operations: [{ op: 'delete', id: pj.onBench[0].id }] });
   pj = await P.readProject('d4');
-  assert.deepEqual([pj.board ?? null, pj.constraints ?? null], [null, null]);
-  // (#7892: its board taken off its bench too, as Change Mode's Circuit does: no device there, no flow)
-  assert.deepEqual([pj.onBench, (await ok('project_info', { project: 'd4' })).data.devices], [[], []]);
+  assert.deepEqual([pj.board ?? null, pj.constraints ?? null, pj.onBench], [null, null, []]);
+  assert.deepEqual((await ok('project_info', { project: 'd4' })).data.devices, []);
   await fails('run_process', { project: 'd4', process: 'synthesize' }, 'the project \'d4\' has no device on its bench: place a board or a device on it to implement, emulate or program it');
-  // a device with no board makes it an FPGA project too
-  // (a device: refused on a Circuit project, #6268: mode board first, then the device, as the interface does)
+  // (a device with no board: refused with no device on the bench, its board first, as the interface does)
   await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' is a circuit: give its board first (or place it on its bench, edit_circuit), then these');
-  // (profile fpga makes no FPGA project of it with no device on its bench, format 6, #7925: its device's chip placed there does)
+  await fails('set_design_properties', { project: 'd4', board: 'none' }, FLOW('d4'));
+  // (its device's chip placed on its bench makes it one)
   await ok('edit_circuit', { project: 'd4', path: 'bench.circ.json', operations: [{ op: 'add', type: 'chip:xc3s500e-fg320', at: [0, 0] }] });
   const d = await P.readProject('d4');
-  assert.deepEqual([d.profile, d.device.part, d.device.package], ['fpga', 'xc3s500e', 'fg320']);
+  assert.deepEqual([d.onBench.map((x) => x.kind), d.device.part, d.device.package], [['chip'], 'xc3s500e', 'fg320']);
 });
 
 test('the local server\'s implementation refuses a design project with the same message (POST /projects/:p/implement)', async () => {
@@ -138,7 +137,7 @@ test('the local server\'s implementation refuses a design project with the same 
 
 test('#7536 edit_circuit placing a board on a circuit\'s bench: a version of the project kept first (before Change Mode), versions restore puts the circuit back', async () => {
   await designProject('d7536');
-  const before = (await P.readProject('d7536')).profile;
+  const before = (await P.readProject('d7536')).onBench;
   const r = await ok('edit_circuit', { project: 'd7536', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 40] }] });
   assert.match(r.text, /^basys2: on the bench, its Digilent Basys2 \(F1, labelled basys2\)\nd7536: on its bench now: Digilent Basys2 \(basys2\)\.$/m);
   assert.ok(!/WARNING: no version/.test(r.text), r.text);
@@ -148,7 +147,7 @@ test('#7536 edit_circuit placing a board on a circuit\'s bench: a version of the
   assert.ok(v, list.text);
   await ok('versions', { action: 'restore', project: 'd7536', version: String(v.id) });
   const pj = await P.readProject('d7536');
-  assert.deepEqual([pj.profile, pj.board ?? null], [before, null]);
+  assert.deepEqual([pj.onBench, pj.board ?? null], [before, null]);
   assert.ok(fs.existsSync(path.join(P.projectDir('d7536'), 'src/traffic.fsm.json')), 'its drawing back in src/');
 });
 
@@ -160,7 +159,7 @@ test('#7892 regression: a single device whose board is taken off its bench has n
   assert.deepEqual((await ok('project_info', { project: 'b7892' })).data.devices, [{ id: board.id, kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }]);
   await ok('edit_circuit', { project: 'b7892', path: 'bench.circ.json', operations: [{ op: 'delete', id: board.id }] });
   // (no device on its bench: a circuit, what it is its bench's, format 6, #7925)
-  assert.equal((await P.readProject('b7892')).profile, 'logic');
+  assert.deepEqual((await P.readProject('b7892')).onBench, []);
   assert.deepEqual((await ok('project_info', { project: 'b7892' })).data.devices, []);
   assert.deepEqual((await ok('list_projects', {})).data.projects.find(p => p.name === 'b7892').devices, []);
   await fails('run_process', { project: 'b7892', process: 'synthesize' }, FLOW('b7892'));

@@ -24,7 +24,6 @@ import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js'
 import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, isSystemProject, newSystemKind } from '../../core/project-kind.js';
 import { ON_BENCH, noDevice } from '../../core/project-devices.js';
 import { exampleName } from '../../core/examples.js';
-import { profileOf } from '../../core/project-profile.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../../core/system-doc.js';
 // (a single device's settings on its bench's part, #7191: loaded on first use, not at start-up, #5093)
 const deviceSettings = () => import('../../core/device-settings.js');
@@ -147,9 +146,13 @@ export function normalizeProjectJson(saved, name) {
   if (typeof saved.synthTool === 'string') json.synthTool = saved.synthTool;
   // (its profile, #5440, written whichever it is, #5907; a design and simulation project has no board, #3780; a System
   // project of before #5440, kind system, none; one since, none unless it has a top, or is a processor board's: #5756, #5883)
-  // (format 6, #7925: what it is, its profile, read from its bench: kept absent the same way)
+  // (format 6, #7925: what it is read from its bench; a description of before's profile or kind kept as it says it, read
+  // till its bench is, core/project-migrations.js describedShape, #7925 A3)
   const fromBench = (versionField(saved) ?? 0) >= 6;
-  if (!fromBench || 'profile' in saved) json.profile = profileOf(saved); else delete json.profile;
+  delete json.profile;
+  // (as its migration reads it: version 1's kind as its profile, none an FPGA's)
+  const said = fromBench ? {} : migrateProject(saved);
+  for (const k of ['profile', 'kind']) if (typeof said[k] === 'string') json[k] = said[k];
   if ((!fromBench || 'board' in saved) && (noDevice(saved) || (isSystemProject(saved) && (saved.kind === SYSTEM_KIND || (!saved.top && !processorBoardOf(saved)))))) json.board = null;
   if (saved.trusted === false) json.trusted = false;   // (a project from outside, #2830: never made trusted by its description)
   // (its id and the origin of a copy, #4205)

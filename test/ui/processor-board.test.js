@@ -48,9 +48,9 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
   assert.deepEqual(await typeRow(page), { shown: true, label: 'Device Type:', types: TYPES });
-  await page.click('.dlg-overlay .kind-card[data-mode=circuit] input');
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   assert.equal((await typeRow(page)).shown, false);
-  await page.click('.dlg-overlay .kind-card[data-mode=board] input');
+  await page.click('.dlg-overlay .kind-card[data-start=single] input');
   assert.equal((await typeRow(page)).shown, true);
   // (FPGA: the FPGA boards, no processor's)
   await page.dialogButton('Next >');
@@ -72,7 +72,7 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'PicoB' && document.querySelector('#hier .row'), [], { what: 'PicoB open' });
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.board, pj.top], ['pico', '']);   // (no type: its board alone on its bench, #7925)
+  assert.deepEqual([pj.board, pj.onBench.map((d) => d.kind).join(), pj.top], ['pico', 'mcu', '']);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicoB,pico,main.py', [], { what: 'its rows' });   // (its bench holding its board alone: no row of its own, #6569)
   // (its firmware open; its board's row: its processes)
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });

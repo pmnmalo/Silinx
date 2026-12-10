@@ -43,7 +43,7 @@ uiTest('#6646 New Project: the micro:bit\'s Board Type, its board, its summary; 
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'MbB' && [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'MbB,microbit,main.py', [], { what: 'MbB open, its rows' });
-  assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['microbit-v2', 'system']);   // (format 6, #7925: a processor board's single device read from its bench, its profile System's)
+  assert.deepEqual(await page.eval(() => [window.Silinx.project.board, (window.Silinx.project.onBench ?? []).map((d) => d.kind).join()]), ['microbit-v2', 'mcu']);   // (format 6, #7925: a processor board's single device read from its bench, its profile System's)
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
   assert.ok((await page.consoleText()).includes('Single device project \'MbB\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.'));
   assert.deepEqual(await warnings(page), []);

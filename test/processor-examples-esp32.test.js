@@ -10,7 +10,7 @@ import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { PROCESSOR_EXAMPLES } from '../core/examples.js';
-import { modeOf } from '../core/project-mode.js';
+import { oneDevice } from '../core/project-devices.js';
 import { readSystem } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { exampleSystem } from './example-system.mjs';
@@ -52,7 +52,7 @@ test('#5874 the ESP32\'s examples: single device projects of the ESP32 with its 
   assert.deepEqual(ESP, ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32']);
   for (const n of ESP) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
-    assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'esp32-devkitc', ''], n);
+    assert.deepEqual([pj.name, oneDevice(pj), pj.board, pj.top], [n, true, 'esp32-devkitc', ''], n);
     const sys = readSystem(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8'), { path: sysName(n) }).system;   // (the example's, format 3's, read as its copy's at the root, #7426)
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['esp32', 'mcu', 'esp32-devkitc', 'esp32/main.py'], ['bench', 'circuit', 'bench.circ.json', null]], n);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8')));

@@ -12,8 +12,10 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { projectFromBench, benchFromProject, settingsPart, leftSettings, DEVICE_SETTINGS, DEVICE_FIELDS, BENCH_FIELDS, benchProfile, formatSix } from '../core/device-settings.js';
-import { profileOf, systemProfile } from '../core/project-profile.js';
+import { projectFromBench, benchFromProject, settingsPart, leftSettings, DEVICE_SETTINGS, DEVICE_FIELDS, BENCH_FIELDS } from '../core/device-settings.js';
+import { describedShape } from '../core/project-migrations.js';
+import { benchDevices, benchShape } from '../core/bench-shape.js';
+import { mcuBoard } from '../core/system-doc.js';
 import { migrateProject, parseDescription } from '../core/project-json.js';
 import { BENCH_PATH } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
@@ -25,6 +27,17 @@ import { scratchEnv } from './server-helpers.js';
 const ROOT = path.join(import.meta.dirname, '..');
 const KEYS = Object.keys(DEVICE_SETTINGS);
 const read = (dir, f) => { try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch { return null; } };
+// what a bench (its text or model) makes of a project (#7925): circuit, single (one FPGA or chip), mcu (one processor
+// board), multi (several, or an instrument); null when it does not read
+function shapeOfBench(b) {
+  let m = b;
+  if (typeof b === 'string') try { m = JSON.parse(b); } catch { return null; }
+  if (!m || !Array.isArray(m.parts)) return null;
+  const shape = benchShape(m), devs = benchDevices(m);
+  return shape === 'single' && mcuBoard(devs[0].board) ? 'mcu' : shape;
+}
+// a processor board's and several devices' the same: a System's machinery (one class of project since #6906)
+const sameClass = (s) => (s === 'mcu' ? 'multi' : s);
 
 test('#7191 #7925 every project of the repository: its settings moved onto its single device\'s part, what it is out of its silinx.json (format 6), read back the same project; one whose bench holds otherwise, the bench\'s', () => {
   const files = execFileSync('git', ['ls-files', '*silinx.json'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
@@ -44,25 +57,26 @@ test('#7191 #7925 every project of the repository: its settings moved onto its s
     // (what it is, its bench's: format 6, #7925)
     for (const k of BENCH_FIELDS) assert.ok(!(k in sp.json), `${f}: ${k} out of its silinx.json`);
     const back = projectFromBench(sp.json, sp.bench ?? bench);
-    // (an Embedded / SoC project a System's: one profile of a multi-device project since #6906)
-    const profile = (p) => (systemProfile(p) ? 'system' : p);
-    if (profile(profileOf(pj)) !== benchProfile(bench)) { differ.push(`${f.split('/').at(-2)} ${profileOf(pj)}→${benchProfile(bench)}`); continue; }
+    // (what its description says it is against its bench: a processor board's a System's, one class since #6906)
+    const was = describedShape(pj), is = shapeOfBench(bench);
+    if (sameClass(was) !== sameClass(is)) { differ.push(`${f.split('/').at(-2)} ${was}→${is}`); continue; }
     const single = settingsPart(JSON.parse(sp.bench ?? bench));
     if (single) { moved++; for (const k of KEYS) assert.ok(!(k in sp.json), `${f}: ${k} out of its silinx.json`); } else others++;
     // (its language and standard as read: absent, VHDL and VHDL-93)
     // (a multi-device project's or a processor board's device none of its own: the default, #7925)
-    const norm = ({ onBench, ...p }) => ({ ...p, ...(systemProfile(p.profile) ? { device: null } : {}), profile: profile(p.profile), preferredLanguage: p.preferredLanguage ?? 'vhdl', vhdlStandard: p.vhdlStandard ?? null, constraints: p.constraints ?? null, board: p.board ?? null });   // (no board: none, #7892)
+    // (no profile read back: its bench says it, compared above)
+    const norm = ({ onBench, profile, ...p }) => ({ ...p, ...(sameClass(was) === 'multi' ? { device: null } : {}), preferredLanguage: p.preferredLanguage ?? 'vhdl', vhdlStandard: p.vhdlStandard ?? null, constraints: p.constraints ?? null, board: p.board ?? null });   // (no board: none, #7892)
     assert.deepEqual(norm(back), norm(pj), f);
     // (the bench's part through the circuit's normal form: its settings kept; a circuit's top its bench's)
     const m = normalizeCircuit(JSON.parse(sp.bench ?? bench));
     if (single) assert.equal(settingsPart(m).module ?? '', pj.top ?? '', f);
-    else if (benchProfile(m) === 'logic') assert.equal(m.module ?? '', pj.top ?? '', f);
+    else if (shapeOfBench(m) === 'circuit') assert.equal(m.module ?? '', pj.top ?? '', f);
   }
   assert.ok(moved >= 12, `${moved} single devices`);
   assert.ok(others >= 60, `${others} others`);
   assert.equal(kept, 0, 'every one has a bench, or gets one as it opens');
   // (a System example whose bench holds one FPGA: a single device, its bench's)
-  assert.deepEqual(differ, ['adc-pmod system→fpga']);
+  assert.deepEqual(differ, ['adc-pmod multi→single']);
 });
 
 test('#7191 benchFromProject: a description with no top leaves its part\'s; the same settings, no bench written; a change, its part\'s only', () => {
@@ -101,7 +115,10 @@ test('#7892 format 5: a single device\'s board and device on its part (its speed
   const part = JSON.parse(r.bench).parts[0];
   assert.equal('speed' in part, false, 'its first speed grade: none written');
   const { onBench, ...back } = projectFromBench(r.json, r.bench);
-  assert.deepEqual([back, onBench], [{ ...pj, preferredLanguage: 'vhdl' }, [{ id: 'F1', kind: 'fpga', board: 'nexys2', type: 'fpga-nexys2' }]]);
+  // (its profile out of its silinx.json, format 6: none read back, its bench says it, #7925 A3)
+  const { profile, ...described } = pj;
+  assert.equal(profile, 'fpga');
+  assert.deepEqual([back, onBench], [{ ...described, preferredLanguage: 'vhdl' }, [{ id: 'F1', kind: 'fpga', board: 'nexys2', type: 'fpga-nexys2' }]]);
   // (another speed grade: its part's `speed`)
   const fast = benchFromProject({ ...pj, device: { ...N2, speed: '-5' } }, bench);
   assert.equal(JSON.parse(fast.bench).parts[0].speed, '-5');

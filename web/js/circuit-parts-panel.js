@@ -344,7 +344,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     for (const [title, types] of [...(mods.length ? [[MODULES, mods]] : []), ...GROUPS, ...(mine.length ? [['KiCad parts (project)', mine]] : []), ...(pkgs.length || pkgTools ? [[MINE, pkgs]] : [])]) {
       // (a System's instruments those its profile allows, #5910, #6477: an Embedded / SoC project's none; the boards, chips,
       // shields and instruments the bench allows, #6906: in a release a Circuit project's first device, a second refused,
-      // #5202, #7726, core/mode-parts.js partModeRefusal)
+      // #5202, #7726, core/mode-parts.js partRefusal)
       const its = types.filter((t) => partDef(t).kind !== 'node' || nodeAllowed(partDef(t).node))
         .filter((t) => (!MODAL.includes(t) && partDef(t).kind !== 'chip' && !partDef(t).fromModule) || partAllowed(t))   // (the chips the bench's alone, as the boards, #7680; a circuit holding devices where it may go, #7716)
         .filter((t) => !q || foldText(`${t} ${partDef(t).title} ${tr(partDef(t).title)} ${partDef(t).chip || ''} ${partDef(t).kicad?.value || ''} ${partDef(t).kicad?.description || ''} ${partDef(t).kicad ? functionTextOf(kicadFunction(partDef(t))) : ''}`).includes(q));

@@ -41,7 +41,7 @@ uiTest('#6636 New Project: the Cmod A7 in the board list (experimental), its -15
     await setLang(page, lang);
     await page.menu(file, item);
     await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
-    await page.click('.dlg-overlay .kind-card[data-mode=board] input');
+    await page.click('.dlg-overlay .kind-card[data-start=single] input');
     await page.dialogButton(next);
     await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
     const opts = await boardOptions(page, board);

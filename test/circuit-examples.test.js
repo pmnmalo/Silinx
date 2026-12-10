@@ -1,14 +1,13 @@
 // The Circuit examples (#5757's 4a, roadmap #5753: core/examples.js CIRCUIT_EXAMPLES): each made a Circuit project by the
 // MCP (new_project_from_example, Circuit mode its default for a Circuit version), with no board nor constraints and no HDL
 // file of its own (its drawings its sources); its design checked with no warning; its test bench simulated, every check
-// passed (its own report) with no warning nor error. The listing (list_examples) says each one's modes; an FPGA project
+// passed (its own report) with no warning nor error. The listing (list_examples) says each one's start; an FPGA project
 // cannot start from a Circuit version.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
-import { CIRCUIT_EXAMPLES, CIRCUIT_ORDER, exampleModes } from '../core/examples.js';
-import { ownSources } from '../core/project-kind.js';
+import { CIRCUIT_EXAMPLES, CIRCUIT_ORDER, exampleStarts } from '../core/examples.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-circuit-examples-'); });
@@ -31,16 +30,19 @@ const VERSIONS = {
   'lock-circuit': ['safe', 'tb_safe', '70 signals, 56 processes', '[970.000 ns] NOTE: tb_safe: all checks passed'],
 };
 const ALONE = ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit'];
+// a project's design sources that no drawing makes (`drawn`: the paths its drawings generate): its HDL and C files, its
+// test benches and constraints aside
+const ownSources = (pj, drawn) => (pj.files || []).filter((f) => f.role !== 'sim' && /\.(vhdl?|v|sv|c|cc|cpp|h|hpp)$/i.test(f.path) && !drawn.includes(f.path)).map((f) => f.path);
 
-test('#5757 #7044 the Circuit examples: four circuits alone, the crossing and the lock; their modes', () => {
+test('#5757 #7044 the Circuit examples: four circuits alone, the crossing and the lock; their start', () => {
   assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
   assert.deepEqual(CIRCUIT_ORDER.filter((n) => !ALONE.includes(n)), Object.keys(VERSIONS));
-  assert.deepEqual(CIRCUIT_EXAMPLES.map(exampleModes), CIRCUIT_EXAMPLES.map(() => ['circuit']));
+  assert.deepEqual(CIRCUIT_EXAMPLES.map(exampleStarts), CIRCUIT_EXAMPLES.map(() => ['circuit']));
   // (each a Circuit project's as it is shipped: no board, no constraints, no HDL or C of its own; a circuit alone no source
   // at all)
   for (const n of CIRCUIT_ORDER) {
     const pj = JSON.parse(fs.readFileSync(new URL(`../examples/${n}/silinx.json`, import.meta.url), 'utf8'));
-    assert.deepEqual([pj.kind, pj.board, pj.constraints, pj.trusted, pj.madeBy], ['design', null, null, undefined, undefined], n);   // (as shipped, version 1: read as its profile, #5907)
+    assert.deepEqual([pj.kind, pj.board, pj.constraints, pj.trusted, pj.madeBy], ['design', null, null, undefined, undefined], n);   // (as shipped, version 1: its bench says what it is, #7925)
     if (ALONE.includes(n)) { assert.deepEqual([pj.top, pj.files], ['', []], n); continue; }
     const drawn = fs.readdirSync(new URL(`../examples/${n}/src`, import.meta.url)).filter(f => /\.json$/.test(f)).map(f => JSON.parse(fs.readFileSync(new URL(`../examples/${n}/src/${f}`, import.meta.url), 'utf8')).generatedFile);
     assert.deepEqual(ownSources(pj, drawn), [], `${n}: an HDL file no drawing makes`);
@@ -52,7 +54,7 @@ for (const [n, [top, simTop, counts, passed]] of Object.entries(VERSIONS)) {
     const r = await ok('new_project_from_example', { name: n, example: n });
     assert.deepEqual([r.data.top, r.data.simTop, r.data.board], [top, simTop, null]);
     const pj = await P.readProject(n);
-    assert.deepEqual([pj.profile, pj.board, pj.constraints, (await ok('project_info', { project: n })).data.devices.length], ['logic', null, null, 0]);
+    assert.deepEqual([pj.onBench, pj.board, pj.constraints, (await ok('project_info', { project: n })).data.devices.length], [[], null, null, 0]);
     const c = await ok('check_syntax', { project: n });
     assert.equal(c.text, `Process "Check Syntax" of <${top}> completed successfully (${counts}).`);
     const s = await ok('simulate', { project: n, time_ns: 5000 });

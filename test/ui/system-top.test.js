@@ -15,8 +15,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const BLINK = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity blink is port (sw : in std_logic; led : out std_logic); end blink;\narchitecture r of blink is begin led <= sw; end r;\n';
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
-// (its profile, #5440: a multi-device project's written as profile)
-const project = (page) => page.eval(() => { const p = window.Silinx.project; return [p.profile ?? p.kind ?? null, p.board, p.top]; });
+// (what its bench holds, #7925 A3: no profile)
+const project = (page) => page.eval(() => { const p = window.Silinx.project; return [(p.onBench ?? []).map((d) => d.kind).join(), p.board, p.top]; });
 
 const REFUSED = 'the project \'SysTop\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)';
 const REFUSED_PT = 'o projeto \'SysTop\' não é um projeto multidispositivo: o topo de um projeto multidispositivo é a sua bancada (bench.circ.json), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)';

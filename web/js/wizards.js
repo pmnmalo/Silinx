@@ -22,9 +22,8 @@ import { addProcessorBoards, processorFields, processorSummary, createProcessorP
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { projectToolchain } from '/core/family-profile.js';
 import { DESIGN_KIND, DESIGN_ONLY_LABEL, isSystemProject } from '/core/project-kind.js';
-import { noDevice } from '/core/project-devices.js';
+import { noDevice, oneDevice } from '/core/project-devices.js';
 import { isMultiDevice, processorBoardOf } from '/core/processor-board.js';
-import { modeOf } from '/core/project-mode.js';
 import { placeLines, placeText } from '/core/project-place.js';
 import { byLastUsed } from './project-store.js';
 import { currentProject, opened } from './project.js';
@@ -214,9 +213,9 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const fpgaList = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
   const fpgaFields = kindFields(() => isDesign() || kinds.system(), fpgaList);
   const syncKind = () => {
-    // (each mode its examples, #4702, #5757: a Circuit project's the drawings-only ones; a single device project's its Board Type's, #5874)
-    syncTemplates(tplSel, kinds.design() ? 'circuit' : kinds.system() ? 'system' : 'board', kinds.boardType(), boardSel.value);
-    nameFromTemplate();   // (another mode's examples: Empty project chosen again, the example's name gone)
+    // (each start its examples, #4702, #5757: a Circuit project's the drawings-only ones; a single device project's its Board Type's, #5874)
+    syncTemplates(tplSel, kinds.design() ? 'circuit' : kinds.system() ? 'multi' : 'single', kinds.boardType(), boardSel.value);
+    nameFromTemplate();   // (another start's examples: Empty project chosen again, the example's name gone)
     fpgaFields();
     systemNote.style.display = kinds.system() ? '' : 'none';
     syncHint();
@@ -528,9 +527,9 @@ export async function projectProperties() {
   if (!db) return commandError("Design Properties", "The device database could not be loaded (is the Silinx server running?).");
   const pj0 = S.project;
   let pj = pj0;
-  // (the device's properties, #6808: the project's name and mode are Project Properties'; a project with no FPGA of its own,
-  // a Circuit project or a System, has none)
-  if (modeOf(pj) !== 'board' || (isSystemProject(pj) && !pj.top)) return commandInfo('Design Properties', 'This project has no FPGA of its own: its name and its mode are in Project Properties (the project\'s menu in the Design pane, or the Project menu).');
+  // (the device's properties, #6808: the project's name is Project Properties'; a project with no FPGA of its own, no
+  // device or several on its bench, has none, #7925 A3)
+  if (!oneDevice(pj) || (isSystemProject(pj) && !pj.top)) return commandInfo('Design Properties', 'This project has no FPGA of its own: its name is in Project Properties (the project\'s menu in the Design pane, or the Project menu).');
   const boardSel = select(boardOptions(db), pj.board || '');
   const buttons = [{ label: 'OK', value: true, primary: true }, { label: 'Cancel', value: null }];
   const dp = devicePicker(db, pj.device);

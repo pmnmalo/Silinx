@@ -45,7 +45,7 @@ with them. How the documents treat what only the development build has is the fi
    README's "or Xilinx ISE and AMD Vivado, if installed"; "Project Navigator" as the interface's name; the MCP server's
    own instructions, "FPGA design on its boards (the Spartan-3E's Basys2 and Nexys2 first…)" (`server/mcp.js:76`).
 3. **Project modes and profiles** survive in the specification: `ARCHITECTURE.md` and `SYSTEMS.md` say a profile
-   "only limits the node kinds its System may hold" (it limits none since #6906's phase 4, `core/project-profile.js`);
+   "only limits the node kinds its System may hold" (it limits none since #6906's phase 4, core/project-profile.js (removed by #7925 A3));
    `SYSTEMS.md` §"What a project's circuits may hold" still has a Circuit project holding no board; "design and
    simulation project", "System document", "System editor", "Board mode" recur.
 4. **Facts gone stale:** `ARCHITECTURE.md` has msp430-gcc and the MSP430 emulator "not used yet" (both used,
@@ -163,7 +163,7 @@ Mostly **current** against the code; its problems are of structure.
 ### 2.6 docs/SYSTEMS.md (the specification: the bench, cables, devices' interfaces)
 
 - **Contradicts (l. 72–74, 2340):** a profile "only limits which node kinds its System may hold": none since #6906
-  (`core/project-profile.js:36-37`).
+  (core/project-profile.js:36-37 (removed by #7925 A3)).
 - **Contradicts (l. 1468–1475):** "What a project's circuits may hold" has a Circuit project's circuits holding no
   board, a single device one board and no instrument; `core/mode-parts.js:2-7` says no start refuses a part since
   #6906. l. 1463, "the mode changes keep it (up…, down…)": there is no Change Mode.
@@ -434,7 +434,7 @@ requests); the fourth is decided and filed (#7892), the first and the fifth file
    is a cache of the bench: the devices are counted (`benchShape`, `core/bench-shape.js:38`) only when the bench
    changes, the profile rewritten then, and `modeOf`, `isSystemProject` (43 files) and `isDesignOnly` (33 files) read
    the profile. They disagree when a processor board alone is kept as the System profile with `board` set
-   (`core/project-mode.js:43` special-casing it back), when an instrument makes a one-device project multi-device, and
+   (core/project-mode.js:43 (removed by #7925 A3) special-casing it back), when an instrument makes a one-device project multi-device, and
    when a bench changed outside Silinx (by hand, a git pull) keeps its old profile.
    Decided with it: `isSystemProject`, `isDesignOnly` and `modeOf` disappear, not re-derived from the bench; nothing
    needs to know whether a project is a System, a design project or of a mode: each caller asks the bench and its

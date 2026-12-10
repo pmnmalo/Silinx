@@ -40,7 +40,7 @@ const nameIs = page => page.eval(() => document.querySelector('.dlg-overlay .wiz
 async function toPage(page, l, mode, type = 'fpga') {
   await page.menu(l.file, l.item).catch(() => page.menu(l.file, L.en.item));
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
-  await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`);
+  await page.click(`.dlg-overlay .kind-card[data-start=${{ board: 'single', system: 'multi' }[mode] ?? mode}] input`);
   if (type !== 'fpga') await page.fill('.dlg-overlay .board-type', type);
   await page.dialogButton(l.next);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
@@ -193,13 +193,13 @@ uiTest('#6143 New Project\'s window keeps one size: each card chosen (the Board 
   const first = await size();
   const sizes = [];
   for (const mode of ['circuit', 'system', 'board']) {
-    await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`);
+    await page.click(`.dlg-overlay .kind-card[data-start=${{ board: 'single', system: 'multi' }[mode] ?? mode}] input`);
     sizes.push(await size());
     assert.equal(await typeShown(), mode === 'board' ? 'visible' : 'hidden');
   }
   // (each mode's page, and the summary)
   for (const [mode, type] of [['circuit'], ['system'], ['board', 'rp2040'], ['board', 'fpga']]) {
-    await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`);
+    await page.click(`.dlg-overlay .kind-card[data-start=${{ board: 'single', system: 'multi' }[mode] ?? mode}] input`);
     if (type) await page.fill('.dlg-overlay .board-type', type);
     await page.dialogButton('Next >');
     await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
@@ -243,7 +243,7 @@ uiTest('#6175 New Project: the name from Start from: an empty one filled, the pr
   assert.equal(await nameNow(page), 'stopwatch-fpga');
   // (another mode: Start from back to Empty project, the example's name gone)
   await page.dialogButton('< Back');
-  await page.click('.dlg-overlay .kind-card[data-mode=circuit] input');
+  await page.click('.dlg-overlay .kind-card[data-start=circuit] input');
   await page.dialogButton('Next >');
   assert.deepEqual([await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), await nameNow(page)], ['empty', '']);
   // (made with it: the example's project, its name)

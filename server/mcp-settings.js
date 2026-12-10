@@ -12,14 +12,13 @@ import { topForBoardText } from '../core/board-generics.js';
 import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
 import { DESIGN_ONLY_MESSAGES, isSystemProject } from '../core/project-kind.js';
-import { oneFpga } from '../core/project-devices.js';
-import { profileOf } from '../core/project-profile.js';
+import { oneFpga, noDevice } from '../core/project-devices.js';
 import { systemFileOf, readSystem, mcuBoard, mcuType } from '../core/system-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-models.js';
 import { emulatorProperties } from './mcp-emulator-view.js';
-import { setMode } from './mcp-mode.js';
+import { boardOnBench } from './mcp-board-bench.js';
 import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
 import { folderForTarget, folderMovedLine, renamedBenchDevice } from '../core/device-folder.js';
 import { followLinks } from './system-folders.js';
@@ -192,15 +191,14 @@ export const SETTINGS_TOOLS = [
         throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, its part's on its bench (edit_circuit)`
           : `the project '${name}' is a multi-device project: its nodes name their boards and languages, their parts on its bench (edit_circuit)`);
       }
-      const fromDesign = profileOf(pj) === 'logic';   // (a circuit given a board: Change Mode's plan, until #7925 A3)
-      // (a Circuit project given a board, or made an FPGA project: Change Mode's plan, the interface's one way, #6268: its
-      // constraints written from the board's pins, the same result as mode board; its device, synthesis tool and
-      // language then given as a single device project's)
-      if (fromDesign) {
+      // (a project with no device on its bench given a board: its board placed on its bench, as edit_circuit places it, #7925
+      // A3: its folder and its constraints file named, no file moved, no top; its device, synthesis tool and language then
+      // given as a single device's)
+      if (noDevice(pj)) {
         const later = ['part', 'package', 'speed', 'synth_tool', 'toolchain', 'preferred_language'].filter(k => args[k] !== undefined);
         if (!(board && board !== 'none') && !part) throw toolError(DESIGN_ONLY_MESSAGES.flow(name));
         if (later.length) throw toolError(`${later.join(', ')}: the project '${name}' is a circuit: give its board first (or place it on its bench, edit_circuit), then ${later.length > 1 ? 'these' : 'it'}`);
-        return setMode({ project: name, mode: 'board', ...(board && board !== 'none' ? { board } : {}), ...(variant !== undefined ? { variant } : {}) });
+        return boardOnBench(name, board, variant);
       }
       const D = await devices(), R = await parts();
       if (board === undefined && variant === undefined && part === undefined && pkg === undefined && speed === undefined && synthTool === undefined && language === undefined) throw toolError('give board, part, package, speed, toolchain (synth_tool) or preferred_language');

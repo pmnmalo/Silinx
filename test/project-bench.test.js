@@ -1,13 +1,14 @@
 // Every project mode has a bench (#6834, core/project-bench.js): a Circuit project's, bench.circ.json, its top (a
 // breadboard and its supply), an FPGA single device project's holding its board's part; a multi-device project's and a processor
 // board's as before. Made with the project (the local server, the browser edition, the MCP's new_project), written when
-// a project of before opens (not an untrusted one), carried through Change Mode; never a module nor made into HDL; its
+// a project of before opens (not an untrusted one), given a board as the device placed (no Change Mode since #7925 A3);
+// never a module nor made into HDL; its
 // Check says nothing of a board alone on it.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { missingBench, benchedProject, fpgaBoardPart, benchText, benchWithBoard, benchWithoutBoards, benchIntoSystem } from '../core/project-bench.js';
+import { missingBench, benchedProject, fpgaBoardPart, benchText, benchWithBoard } from '../core/project-bench.js';
 import { ownBench } from '../core/project-kind.js';
 import { BENCH_PATH } from '../core/system-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
@@ -16,7 +17,6 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { checkCircuit } from '../core/circuit-check.js';
 import { addWire } from '../core/circuit-edit.js';
 import { circuitNets, netSupply } from '../core/circuit-net.js';
-import { modeChange } from '../core/mode-change.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
 import { scratchEnv } from './server-helpers.js';
@@ -35,6 +35,8 @@ const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', i
 const S3E = { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' };
 const CIRCUIT = newProjectJson('c', { kind: 'design' });
 const FPGA = { ...newProjectJson('f', { board: 'basys2', device: S3E }), top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }], constraints: 'top.ucf' };
+// a multi-device project as it is read: its bench's devices (#7925 A3: what it is, no profile)
+const SYSTEM = { ...newProjectJson('s', { kind: 'system' }), onBench: [{ id: 'basys2', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }, { id: 'uno', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }] };
 const parts = (text) => JSON.parse(text).parts.map((p) => `${p.id} ${p.type}${p.label ? ` ${p.label}` : ''}`);
 const warnings = (text) => checkCircuit(normalizeCircuit(JSON.parse(text)), undefined, { path: BENCH_PATH }).map((d) => `${d.severity}: ${d.message}`);
 
@@ -50,7 +52,9 @@ test('a Circuit project\'s bench: a breadboard and its supply; an FPGA single de
   assert.equal(JSON.parse(missingBench({ ...FPGA, preferredLanguage: 'verilog' }, []).text).lang, 'verilog');
   // (none: a bench there already, a multi-device project, a processor board's single device project, a board with no bench part)
   assert.equal(missingBench(FPGA, [BENCH_PATH]), null);
-  assert.equal(missingBench(newProjectJson('s', { kind: 'system' }), []), null);
+  assert.equal(missingBench(SYSTEM, []), null);
+  // (a new multi-device project's bench made with it, empty, core/system-doc.js newSystemFiles: none other)
+  assert.equal(missingBench(newProjectJson('s', { kind: 'system' }), [BENCH_PATH]), null);
   assert.equal(missingBench({ ...newProjectJson('u', { kind: 'embedded' }), board: 'arduino-uno' }, []), null);
   assert.equal(fpgaBoardPart('no-such-board'), null);
   assert.deepEqual([benchedProject(CIRCUIT), benchedProject(FPGA), benchedProject(null)], [true, true, false]);
@@ -80,39 +84,20 @@ test('the bench is no module of a Circuit or an FPGA project (a multi-device pro
   assert.equal(ownBench(CIRCUIT, BENCH_PATH), true);
   assert.equal(ownBench(FPGA, BENCH_PATH), true);
   assert.equal(ownBench(FPGA, 'src/bench.circ.json'), false);
-  assert.equal(ownBench(newProjectJson('s', { kind: 'system' }), BENCH_PATH), false);
+  assert.equal(ownBench(SYSTEM, BENCH_PATH), false);
   assert.equal(ownBench(null, BENCH_PATH), false);
 });
 
-test('Change Mode carries the bench: Circuit → Board its board placed below the breadboard, Board → Circuit its board off it (said), Board → System its board the node\'s, where it was, its parts kept', () => {
+test('#7925 A3 a board given to a circuit\'s bench: placed below the breadboard, its variant the device\'s; none with a board on it already; the old Change Mode\'s helpers gone', async () => {
   const cb = missingBench(CIRCUIT, []).text;
-  const up = modeChange(CIRCUIT, 'board', { files: [BENCH_PATH], texts: { [BENCH_PATH]: cb }, board: 'basys2', device: S3E });
-  assert.equal(up.write.path, BENCH_PATH);
-  // (its device's folder named, its part named by it: one layout, #7925)
-  assert.deepEqual(parts(up.write.text), ['P1 supply', 'BB1 breadboard-full', 'F1 fpga-basys2 basys2']);
-  assert.equal(JSON.parse(up.write.text).parts[2].y, 20);
-  assert.deepEqual(up.done, ['its board basys2', `its board placed on its bench ${BENCH_PATH}`, 'its constraints file basys2/constraints/top.ucf, to be written']);
-  // (a bench with a board already, or none: nothing written)
-  assert.equal(benchWithBoard(up.write.text, 'nexys2'), null);
-  assert.equal(modeChange(CIRCUIT, 'board', { files: [], board: 'basys2', device: S3E }).write, null);
-
-  const fb = missingBench(FPGA, []).text, withLed = JSON.stringify({ ...JSON.parse(fb), parts: [...JSON.parse(fb).parts, { id: 'D1', type: 'led', x: 50, y: 5 }] });
-  const down = modeChange(FPGA, 'circuit', { files: ['src/top.vhd', BENCH_PATH], texts: { [BENCH_PATH]: withLed } });
-  assert.deepEqual(parts(down.write.text), ['D1 led']);
-  assert.equal(down.lost.at(-1), `its board's part on its bench ${BENCH_PATH} (F1), and its wires' ends there`);
-  assert.equal(benchWithoutBoards(down.write.text), null);
-  assert.equal(benchWithoutBoards('x'), null);
-
-  const sys = modeChange(FPGA, 'system', { files: ['src/top.vhd', 'top.ucf', BENCH_PATH], texts: { [BENCH_PATH]: withLed } });
-  assert.equal(sys.error, undefined);
-  assert.deepEqual(sys.moves, [{ from: 'src', to: 'fpga/src' }, { from: 'top.ucf', to: 'fpga/top.ucf' }]);   // (bench/ stays)
-  assert.equal(sys.write.path, BENCH_PATH);
-  const m = JSON.parse(sys.write.text), f1 = m.parts.find((p) => p.id === 'F1');
-  assert.deepEqual(m.parts.map((p) => p.id), ['F1', 'D1']);
-  assert.deepEqual([f1.label, f1.module, f1.constraints, f1.x, f1.y], ['fpga', 'top', 'fpga/top.ucf', 0, 0]);
-  assert.ok(sys.done.includes(`its bench ${BENCH_PATH} the System's, its board on it the node fpga`), sys.done.join('; '));
-  // (a bench that does not read: the System's made)
-  assert.equal(benchIntoSystem('x', fb), fb);
+  const up = benchWithBoard(cb, 'basys2', S3E);
+  assert.deepEqual(parts(up), ['P1 supply', 'BB1 breadboard-full', 'F1 fpga-basys2 fpga']);
+  const f1 = JSON.parse(up).parts[2];
+  assert.deepEqual([f1.y, f1.variant], [20, '250']);
+  // (a bench with a board already: nothing written)
+  assert.equal(benchWithBoard(up, 'nexys2'), null);
+  const B = await import('../core/project-bench.js');
+  for (const n of ['benchWithoutBoards', 'benchIntoSystem']) assert.equal(n in B, false, n);
 });
 
 test('the local server: a new Circuit and FPGA project made with their bench, an example\'s copy too; a project of before given it when it opens (its version kept first), an untrusted one not; the MCP opening one', async () => {

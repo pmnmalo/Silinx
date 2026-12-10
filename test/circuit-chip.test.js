@@ -7,8 +7,8 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chipPart, chipType, packageForm, bgaRow, partDef, partEntry } from '../core/circuit-parts.js';
-import { missingBench, benchWithBoard, benchWithoutBoards, fpgaBenchPart } from '../core/project-bench.js';
-import { partModeRefusal } from '../core/mode-parts.js';
+import { missingBench, benchWithBoard, fpgaBenchPart } from '../core/project-bench.js';
+import { partRefusal } from '../core/mode-parts.js';
 import { checkCircuit } from '../core/circuit-check.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { newProjectJson } from '../core/project-defaults.js';
@@ -70,11 +70,10 @@ test('a single device project with a device and no board: its bench its chip, ch
   assert.equal(fpgaBenchPart('basys2', PQ208).type, 'fpga-basys2');
   assert.equal(fpgaBenchPart(null, { ...PQ208, package: 'zz9' }), null);   // (a package not known: none)
   // (as a board: on the bench alone; no mode refuses it there, #6906, the bench deciding what the project is)
-  assert.equal(partModeRefusal('circuit', 'chip:xc3s250e-pq208'), null);
-  assert.equal(partModeRefusal('board', 'fpga-basys2', JSON.parse(b.text), 'bench.circ.json'), null);
-  assert.match(partModeRefusal('board', 'chip:xc3s250e-pq208', null, 'fpga/src/x.circ.json'), /^XC3S250E PQ208: only the project's bench/);
+  assert.equal(partRefusal('chip:xc3s250e-pq208'), null);
+  assert.equal(partRefusal('fpga-basys2', JSON.parse(b.text), 'bench.circ.json'), null);
+  assert.match(partRefusal('chip:xc3s250e-pq208', null, 'fpga/src/x.circ.json'), /^XC3S250E PQ208: only the project's bench/);
   // (Change Mode: off the bench going down to Circuit; placed on it going up with a device and no board)
-  assert.deepEqual(benchWithoutBoards(b.text).gone, ['U1']);
   const up = JSON.parse(benchWithBoard(missingBench(newProjectJson('c', { kind: 'design' }), []).text, null, PQ208)).parts.map((p) => [p.id, p.type]);
   assert.deepEqual(up.at(-1), ['U1', 'chip:xc3s250e-pq208']);
 });

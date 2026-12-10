@@ -3,11 +3,11 @@
 // folder named by the device's name on the bench (its part's label, unique in the project), by default its board's id
 // (basys2; a second Basys2 basys2_2), a device with no board its chip's part (xc3s250e); its sub-folders those of before
 // (src/, constraints/, sim/: basys2/src/top.vhd). A single device's project of before, its files at its root, moved into
-// it (singleDeviceLayout: the moves Change Mode's Board → System made, core/mode-change.js nodeMoves, the project staying
+// it (singleDeviceLayout: the moves Change Mode's Board → System made, core/file-moves.js nodeMoves, the project staying
 // a single device). A circuit (no device) keeps its files at its root. Isomorphic module (browser + Node).
 import { benchDevices, chipDevice } from './bench-shape.js';
 import { folderBase, deviceDir } from './import-source.js';
-import { nodeMoves, ownedOf, moved, relinked } from './mode-change.js';
+import { nodeMoves, ownedOf, moved, relinked } from './file-moves.js';
 import { renameEntries } from './project-entries.js';
 import { relInNode, RESERVED_NAMES, reservedNameError } from './system-layout.js';
 import { isName } from './ident.js';
@@ -123,18 +123,6 @@ export function inDeviceFolder(json, files) {
   const out = Object.fromEntries(Object.entries(files).map(([f, t]) => [at(f), t]));
   for (const w of plan.writes) out[w.path] = w.text;
   return { json: plan.project, files: out };
-}
-
-/** A single device's folder for a project with no file of its own yet (an empty circuit given its board, #7342): { folder,
- *  text (its bench `bench`'s text with its device's part named by the folder) }, or null (no single device on it). `files`:
- *  the project's paths, their roots not the folder's name. */
-export function emptyDeviceFolder(bench, files = []) {
-  const m = read(bench);
-  const devs = m ? benchDevices(m) : [];
-  if (devs.length !== 1 || devs[0].kind === 'instrument') return null;
-  const folder = deviceFolderName(devs[0], [...new Set(files.map((f) => String(f).split('/')[0]))]);
-  const model = { ...m, parts: m.parts.map((p) => (p.id === devs[0].id ? { ...p, label: folder } : p)) };
-  return { folder, text: `${JSON.stringify(model, null, 2)}\n` };
 }
 
 // a project's target's default folder name: its board's id, else its device's part (deviceFolderName's base)

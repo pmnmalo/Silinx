@@ -31,7 +31,7 @@ uiTest('#7533 Unset as Top Module on a device\'s top: that board none, the other
   await page.openProject('UnsetDevTop');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'other'), [], { what: 'its modules' });
-  const project = await page.eval(() => [window.Silinx.project.profile, window.Silinx.project.top]);
+  const project = await page.eval(() => [window.Silinx.project.onBench.length, window.Silinx.project.top]);
   assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', 'uart']]);
   assert.equal(await marked(page), 'uart');
   // the device's top: Unset; another module of its folder: Set
@@ -42,7 +42,7 @@ uiTest('#7533 Unset as Top Module on a device\'s top: that board none, the other
   await page.waitConsole(/^Unset as Top Module: 'uart' is no longer fpga's top module: fpga has none \(Set as Top Module makes one; the System uart_avr stays the project's top\)\.$/m);
   assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', null]]);
   await page.waitFor(() => !document.querySelector('#hier .row.top-mod[data-module]'), [], { what: 'no top marked' });
-  assert.deepEqual(await page.eval(() => [window.Silinx.project.profile, window.Silinx.project.top]), project, 'the System still the project\'s top');
+  assert.deepEqual(await page.eval(() => [window.Silinx.project.onBench.length, window.Silinx.project.top]), project, 'the System still the project\'s top');
   assert.deepEqual(await rowMenu(page, 'uart'), ['Set as Top Module']);
   await page.closeMenus();
   // one Undo: its top back

@@ -61,7 +61,7 @@ uiTest('#6644 New Project: the Raspberry Pi Pico 2 among the Picos; its summary;
       await page.dialogButton(l.finish);
       await page.waitNoDialog();
       await page.waitFor((n) => window.Silinx.project?.name === n && document.querySelector('#hier .row'), [name], { what: `${name} open` });
-      assert.equal(await page.eval(() => window.Silinx.project.board), 'pico2');   // (no type, what its bench holds: its board, #7925)
+      assert.deepEqual(await page.eval(() => [window.Silinx.project.board, (window.Silinx.project.onBench ?? []).map((d) => d.kind).join()]), ['pico2', 'mcu']);
       await page.waitFor((n) => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === `${n},pico2,main.py`, [name], { what: 'its rows' });
       await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
       const said = l === L.en ? `Single device project '${name}' made for the Raspberry Pi Pico 2: its firmware pico2/main.py, which blinks its LED.`

@@ -53,7 +53,7 @@ end rtl;
 uiTest('#6639 New Project: the OrangeCrab in the board list, its device the LFE5U-25F (csfBGA285, -8), made with no warning', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
-  await page.click('.dlg-overlay .kind-card[data-mode=board] input');
+  await page.click('.dlg-overlay .kind-card[data-start=single] input');
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
   const listed = await page.eval(new Function(`${boardSelect} return [...s.options].map((o) => [o.value, o.textContent]).filter(([v]) => /^(ulx3s|orangecrab)/.test(v));`));

@@ -6,7 +6,7 @@
 // build/nodes/<id>/). Isomorphic module (browser + Node).
 import { boardConstraintsText, bitName, constraintsExtOf, deviceLabel, periodNs } from '../packages/silinx-fpga/src/parts.js';
 import { resolveBoard } from './devices.js';
-import { withProfile } from './project-profile.js';
+import { ON_BENCH } from './project-devices.js';
 import { isName } from './ident.js';
 import { nodeIdError } from './system-doc.js';
 import { relInNode } from './system-layout.js';
@@ -85,6 +85,6 @@ export function nodeProject(pj, node, constraints, listed = []) {
   // (its PS's program not the PL's, #4686)
   const files = (pj.files || []).filter(f => (relInNode(f.path, node.id) != null && !isPsPath(relInNode(f.path, node.id))) || listed.includes(f.path));
   // (psDir: its PS's folder, whose C its build leaves to the Cortex-A9, not Silinx HLS: core/drawing-code.js inCpuNode, #4687)
-  return { ...withLanguage(withProfile(pj, 'fpga'), deviceLanguage(node, pj)), top: node.module, board: node.board, device: { ...board.device }, constraints, files,
+  return { ...withLanguage({ ...pj, [ON_BENCH]: [{ id: node.id, kind: 'fpga', board: node.board ?? null, type: null }] }, deviceLanguage(node, pj)), top: node.module, board: node.board, device: { ...board.device }, constraints, files,
     ...(psOfBoard(node.board, node.variant) ? { psDir: `${node.id}/ps` } : {}) };
 }

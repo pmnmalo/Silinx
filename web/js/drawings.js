@@ -9,9 +9,9 @@ import { drawingChoice, withProjectStandard } from '/core/preferred-language.js'
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { fileDevices, shownSystem } from './design-system.js';
-import { modeOf } from '/core/project-mode.js';
+import { oneDevice, severalDevices } from '/core/project-devices.js';
 import { ownBench as isOwnBench } from '/core/project-kind.js';
-import { partModeRefusal, benchPlace } from '/core/mode-parts.js';
+import { partRefusal, benchPlace } from '/core/mode-parts.js';
 import { subCircuitRefusal, benchDeviceCount, benchModule } from '/core/bench-flatten.js';
 import { systemsOn } from '/core/build-channel.js';
 import { writeSystem, isSystemFile, readSystem, BENCH_PATH } from '/core/system-doc.js';
@@ -458,7 +458,7 @@ export async function openCircuit(path) {
   await K.loadCircuitParts();
   if (S.project?.name !== pj) return;   // another project opened meanwhile: not its drawing (#1231)
   // (a bench-only project's bench: its System itself, #6477)
-  const ownBench = () => { const s = shownSystem(); return modeOf(S.project) === 'system' && s?.file === path && !isSystemFile(s.file); };
+  const ownBench = () => { const s = shownSystem(); return severalDevices(S.project) && s?.file === path && !isSystemFile(s.file); };
   openDoc({
     id, path, title: path.split('/').pop(), icon: 'circuit',
     create(el, d) {
@@ -481,7 +481,7 @@ export async function openCircuit(path) {
           const here = benchPlace(path, S.project), texts = designState.viewTexts || {};
           // (a release's single device counted on the flattened bench, #5202, #7716)
           const devices = systemsOn() ? null : benchDeviceCount(type, m, path, texts);
-          return partModeRefusal(modeOf(S.project), type, m, path, { inBench: here, devices }) ?? subCircuitRefusal(type, m, path, texts, { inBench: here });
+          return partRefusal(type, m, path, { inBench: here, devices }) ?? subCircuitRefusal(type, m, path, texts, { inBench: here });
         },
         // (a device deleted from the bench: its sources asked about, one command, #7570)
         deleteDevices: path === BENCH_PATH ? (ids) => import('./device-remove-ui.js').then((r) => r.deleteDevices(ed, ids)) : null,
@@ -490,12 +490,12 @@ export async function openCircuit(path) {
         changeDevice: path === BENCH_PATH ? { can: (p) => (p && ['chip', 'board'].includes(partDefOf(p)?.kind) ? `Change Device ${p.label || p.id}` : null), run: (id) => import('./device-change-ui.js').then((r) => r.changeDevicePart(ed, id)) } : null,
         // (a single device's bench holding its device: its Boards folded at first, #6906, a second one a click away; their
         // drawings not made while the project opens)
-        foldedParts: path === BENCH_PATH && modeOf(S.project) === 'board' && model.parts?.some((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)) ? ['Boards'] : [],
+        foldedParts: path === BENCH_PATH && oneDevice(S.project) && model.parts?.some((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)) ? ['Boards'] : [],
         // (a multi-device project's bench: drawn as its components at first, #6590)
-        componentView: modeOf(S.project) === 'system' && shownSystem()?.file === path,
+        componentView: severalDevices(S.project) && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, project: S.project, texts: designState.viewTexts, own: ownBench(),   // (its nodes renamed, #6683)
           // (a single device's part renamed, its folder with it, #7529: its label its folder's)
-          deviceRename: modeOf(S.project) === 'board' && path === BENCH_PATH ? (p) => (deviceDir(S.project) && String(p.label) === deviceDir(S.project) ? (to) => import('./device-rename.js').then((m) => m.renameSingleDevice(p, to)) : null) : null,
+          deviceRename: oneDevice(S.project) && path === BENCH_PATH ? (p) => (deviceDir(S.project) && String(p.label) === deviceDir(S.project) ? (to) => import('./device-rename.js').then((m) => m.renameSingleDevice(p, to)) : null) : null,
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;
             // (a bench-only project's System its bench's, #6433: the board placed is its node, the bench saved now, as a
             // System document was written, so the Design pane has it, #6477)

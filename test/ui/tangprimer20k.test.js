@@ -149,7 +149,7 @@ uiTest('#6642 New Project offers the Tang Primer 20K: its GW2A-18C in PG256, the
     await page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, lang);
     await page.menu(l.file, l.item);
     await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
-    await page.click('.dlg-overlay .kind-card[data-mode=board] input');
+    await page.click('.dlg-overlay .kind-card[data-start=single] input');
     await page.dialogButton(l.next);
     await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
     await page.fill('.dlg-overlay .wiz-main input[type=text]', `Primer_${lang}`);

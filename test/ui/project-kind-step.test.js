@@ -1,4 +1,4 @@
-// UI: New Project asks the project's mode first (#5041, #5754: web/js/project-kind-step.js, core/project-mode.js), three cards
+// UI: New Project asks the project's mode first (#5041, #5754: web/js/project-kind-step.js, core/project-start.js), three cards
 // with a drawing each: Circuit (the design and simulation project, #3780, #3891; no FPGA or HDL in its card, #5133), Board (the
 // default: an FPGA project) or System (#4702:
 // test/ui/system-new-project.test.js); with no FPGA, no example to start from. A project with no
@@ -29,7 +29,7 @@ const shownLabels = page => page.eval(() => [...document.querySelector('.dlg-ove
 const kindPage = page => page.eval(() => ({
   title: document.querySelector('.dlg-overlay .wiz-main h3').textContent,
   hint: document.querySelector('.dlg-overlay .wiz-main .hint').textContent,
-  cards: [...document.querySelectorAll('.dlg-overlay .kind-card')].map(c => [c.dataset.kind, c.dataset.mode, !!c.querySelector('.kind-art svg path, .kind-art svg rect'), c.querySelector('.kind-name').textContent,
+  cards: [...document.querySelectorAll('.dlg-overlay .kind-card')].map(c => [c.dataset.kind, c.dataset.start, !!c.querySelector('.kind-art svg path, .kind-art svg rect'), c.querySelector('.kind-name').textContent,
     c.querySelector('.kind-about').textContent, c.querySelector('.kind-not-yet')?.textContent ?? null, c.querySelector('input').checked, c.querySelector('input').disabled]),
   steps: [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map(s => s.textContent),
 }));
@@ -42,16 +42,16 @@ const openWizard = async (page, l) => {
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project\'s kind' });
 };
 
-// (the three modes, #5754: Circuit, Board, System, each the kind it makes, its mode, its drawing)
+// (the three starts, #5754, #7925 A3: Circuit, Single device, Multi-device, each the kind it makes, its start, its drawing)
 const EN_CARDS = [
   ['design', 'circuit', true, 'Circuit', 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.', null, false, false],
-  ['fpga', 'board', true, 'Single device', 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its emulator and its programming.', null, true, false],
-  ['system', 'system', true, 'Multi-device', 'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.', null, false, false],
+  ['fpga', 'single', true, 'Single device', 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its emulator and its programming.', null, true, false],
+  ['system', 'multi', true, 'Multi-device', 'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.', null, false, false],
 ];
 const PT_CARDS = [
   ['design', 'circuit', true, 'Circuito', 'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada, onde se ligam portas, flip-flops e circuitos integrados; esquemáticos, tabelas de verdade e máquinas de estados, desenhados e simulados.', null, false, false],
-  ['fpga', 'board', true, 'Dispositivo único', 'Um dispositivo ao início: uma FPGA, uma placa de avaliação, um processador ou uma placa de processador, com o seu fluxo, o seu emulador e a sua programação.', null, true, false],
-  ['system', 'system', true, 'Multidispositivo', 'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.', null, false, false],
+  ['fpga', 'single', true, 'Dispositivo único', 'Um dispositivo ao início: uma FPGA, uma placa de avaliação, um processador ou uma placa de processador, com o seu fluxo, o seu emulador e a sua programação.', null, true, false],
+  ['system', 'multi', true, 'Multidispositivo', 'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.', null, false, false],
 ];
 
 // what of an FPGA the interface shows of the open project (none in a project with no FPGA; its HDL shown, #7892): the
@@ -94,7 +94,7 @@ async function makeNoFpga(page, name, l) {
   await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.hdlToSch?.['src/top.vhd'] === 'src/top.fsm.json' && document.querySelector('#hier .row.top-mod'),
     [name], { what: `${name} open, its state diagram's HDL made` });
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top], ['logic', null, null, 'top']);   // (its profile, #5907)
+  assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top], [[], null, null, 'top']);   // (no device on its bench, #7925 A3)
 }
 
 uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards with a drawing each (Circuit, Board, System); Circuit: its examples alone; Back keeps it', E, async (page) => {
@@ -171,7 +171,7 @@ uiTest('#5757 New Project: a Circuit project from the gates example, no board, n
   // (its tasks drawn again once its design is read: a bench alone has no top module's row to wait for)
   await page.waitFor(() => !document.querySelector('.task-btn[data-task=impl]')?.getClientRects().length, [], { what: 'its tasks, no Implement' });
   // (a circuit of chips alone, #7044: its bench its top, no module)
-  assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top, pj.topSourceType], ['logic', null, null, '', undefined]);
+  assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top, pj.topSourceType], [[], null, null, '', undefined]);
   assert.deepEqual(await fpgaShown(page), NOTHING);
   assert.deepEqual(await warnings(page), []);
 });
@@ -192,7 +192,7 @@ async function circuitExample(page, name, l, example) {
 uiTest('#5779 New Project ▸ Circuit ▸ traffic-circuit: a Circuit project, its drawings its rows, nothing of an FPGA shown, no warning', E, async (page) => {
   await circuitExample(page, 'CrossingC', L.en, 'traffic-circuit');
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top, pj.simTop], ['logic', null, null, 'crossing', 'tb_crossing']);
+  assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top, pj.simTop], [[], null, null, 'crossing', 'tb_crossing']);
   // (its top a schematic, its controller a state diagram, its lamps a truth table, its timer the palette's counter)
   await page.waitFor(() => ['crossing', 'fsm : traffic', 'lights : lamps'].every(t => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === t)), [], { what: 'its rows' });
   assert.deepEqual(await fpgaShown(page), NOTHING);

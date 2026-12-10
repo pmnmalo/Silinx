@@ -25,7 +25,7 @@ uiTest('#5907 a Circuit project of version 1 (kind design): opened in Circuit mo
   delete v1.profile;
   fs.writeFileSync(file, `${JSON.stringify(v1, null, 2)}\n`);
   await page.openProject('OldCircuit');
-  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.projectKind, window.Silinx.project.profile, 'kind' in window.Silinx.project, window.Silinx.project.version]), ['design', 'logic', false, V]);
+  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.projectKind, window.Silinx.project.onBench, 'kind' in window.Silinx.project, window.Silinx.project.version]), ['design', [], false, V]);
   // (written: in version 2, the project as it was kept first)
   // (a save that changes nothing keeps it as it was; one that changes it writes today's version, 3 since #7191)
   await page.eval(() => { window.Silinx.project.excluded = ['src/x.vhd']; return window.SilinxApp.saveProjectJson(); });

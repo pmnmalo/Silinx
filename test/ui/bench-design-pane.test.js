@@ -23,8 +23,9 @@ uiTest('#7925 a bench holding no device: the Design pane the bench\'s row alone;
   await page.openProject('Empty');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]'), [], { what: 'the project\'s row' });
-  // (begun with kind system, read from its bench as format 6 reads it, #7925: no device, its sources the bench's)
-  // (its bench holding no device: no System, format 6 since A2a, #7925)
+  // (made a multi-device project, its bench empty: no device, its sources the bench's, #7925 A3)
+  assert.deepEqual(await page.eval(() => window.Silinx.project.onBench), []);
+  // (its bench holding no device yet: no System of devices, whatever it started as, #7925 A3)
   assert.deepEqual(await read(page), { rows: ['Empty'], devices: false, place: null, kind: 'design' });
   // (two devices placed on its bench: each its folder, the first FPGA's Add Source's)
   await writeWs(env, 'Empty', 'bench.circ.json', bench([{ id: 'F1', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', label: 'uno', x: 60, y: 0 }]));
@@ -40,9 +41,9 @@ uiTest('#7925 Simulate\'s tree by the bench: a bench of two devices its devices\
   await makeProject(env, { name: 'Wired', kind: 'design' });
   await writeWs(env, 'Wired', 'bench.circ.json', bench([{ id: 'F1', type: 'fpga-basys2', label: 'basys2', x: 0, y: 0 }, { id: 'A1', type: 'arduino-uno', label: 'uno', x: 60, y: 0 }]));
   await page.openProject('Wired');
-  const tree = () => page.eval(async () => (await import('/js/tasks-sim-panel.js')).systemTree(window.Silinx.project));
-  assert.equal(await tree(), true);
+  const tree = () => page.eval(async () => [window.Silinx.project.onBench.length, (await import('/js/tasks-sim-panel.js')).systemTree(window.Silinx.project)]);
+  assert.deepEqual(await tree(), [2, true]);
   await makeProject(env, { name: 'Bare', kind: 'system' });
   await page.openProject('Bare');
-  assert.equal(await tree(), false);
+  assert.deepEqual(await tree(), [0, false]);
 });

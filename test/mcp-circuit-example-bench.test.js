@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { scratchEnv } from './server-helpers.js';
-import { CIRCUIT_EXAMPLES, exampleModes } from '../core/examples.js';
+import { CIRCUIT_EXAMPLES, exampleStarts } from '../core/examples.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
 
@@ -42,7 +42,7 @@ const leds = (text) => text.split('\n').filter((l) => /^step /.test(l)).map((l) 
 
 test('#7044 the Circuit examples: gates and breadboard, the crossing, the knight rider, the stopwatch, the lock; their bench files the script\'s', () => {
   assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
-  assert.deepEqual(['gates-fpga', 'breadboard-fpga', 'gates-circuit'].map(exampleModes), [['board'], ['board'], ['circuit']]);
+  assert.deepEqual(['gates-fpga', 'breadboard-fpga', 'gates-circuit'].map(exampleStarts), [['single'], ['single'], ['circuit']]);
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/circuit-example-benches.mjs')], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   // (a circuit alone: no source but its bench)

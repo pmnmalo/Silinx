@@ -41,7 +41,7 @@ test('#7984 a System example: its FPGA node, its pins its constraints file\'s, i
 test('#7984 a Basys2 alone on the bench of a project that says it is a System: its FPGA node', async () => {
   await loneBasys2System(P, 'lone');
   const { pj, files, texts } = await read('lone');
-  assert.equal(pj.profile, 'system');
+  assert.deepEqual(pj.onBench.map((d) => d.kind), ['fpga', 'instrument']);   // (several devices: its bench's, #7925 A3)
   const m = benchFpgaModel(pj, 'lone', { files, texts });
   assert.equal(m.error, undefined);
   const nodes = benchFpgaNodes(pj, m.model, { files, texts, constraints: { 'basys2/constraints/top.ucf': await P.readFile('lone', 'basys2/constraints/top.ucf') } });
@@ -53,6 +53,6 @@ test('#7984 refused: a single FPGA project (its own flow), a bench that does not
   await P.createProject({ name: 'solo', template: 'blinky-fpga', board: 'basys2' });
   const { pj, files, texts } = await read('solo');
   assert.deepEqual(benchFpgaModel(pj, 'solo', { files, texts }), { error: 'the project \'solo\' has no System as its top: implement it as an FPGA project' });
-  const sys = { ...pj, profile: 'system', top: '' };
+  const sys = { ...pj, onBench: [...pj.onBench, { id: 'T1', kind: 'instrument', board: null, type: 'terminal' }], top: '' };   // (several devices, #7925 A3)
   assert.match(benchFpgaModel(sys, 'solo', { files, texts: { 'bench.circ.json': '{ not json' } }).error, /^bench\.circ\.json: /);
 });

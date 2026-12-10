@@ -2,24 +2,21 @@
 // A project is what its bench holds (roadmap #6906, its phase 1; Pedro: no project modes, all of Silinx always; a project
 // starts as a circuit, a single device or several): its shape read from its bench (bench.circ.json), no device a
 // circuit, one a single device, two or more (or an instrument: a Terminal, an MQTT broker, a System's node) a multi-device
-// project. A device placed on the bench changes the project at once, by the plans Change Mode made
-// (core/mode-change.js): a circuit's first board its single device's (Circuit → Board), a second device its multi-device
-// (Board → System, the first device's files into its folder). A device taken off the bench moves and deletes no file (its
-// sources out of the project, its folder kept, #7570: core/device-remove.js); what the project is follows its bench both
-// ways (format 6, #7925, the maintainer's decision replacing 2026-12-02's: core/device-settings.js). Isomorphic module.
+// project. A device placed on the bench moves no file (#7925 A3, the maintainer's decision: Change Mode's plans gone): a
+// first FPGA or chip placed on a bench that held none gets its folder (its board's name, basys2), its constraints file
+// named there and no top module, the bench's own modules staying where they are (a module's Move to, the MCP's
+// move_module, moves one into it); one placed
+// again whose folder holds its sources takes that folder's name, its sources back (#7570). A device taken off the bench
+// moves and deletes no file (its sources out of the project, its folder kept: core/device-remove.js); what the project is
+// follows its bench both ways (format 6, #7925: core/device-settings.js). Isomorphic module.
 import { partDefOf } from './circuit-parts.js';
 import { ON_BENCH } from './project-devices.js';
 import { mcuBoard } from './system-doc.js';
-import { modeOf } from './project-mode.js';
-import { modeChange } from './mode-change.js';
 import { placedFolder } from './device-remove.js';
+import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
+import { deviceFolderName } from './device-folder.js';
 import { PARTS, familyOf, resolveBoard } from './devices.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
-
-/** The shapes, each with the mode whose plans make it (core/project-mode.js). */
-const SHAPES = Object.freeze({ circuit: 'circuit', single: 'board', multi: 'system' });
-/** A mode's shape. */
-export const shapeOfMode = (mode) => Object.keys(SHAPES).find((s) => SHAPES[s] === mode) ?? 'single';
 
 // a bench's model from its text (or the model itself), or null
 const modelOf = (m) => { if (m && typeof m === 'object') return m; try { return JSON.parse(m); } catch { return null; } };
@@ -65,11 +62,10 @@ export function chipDevice(type) {
 
 /**
  * What the bench `after` (its text or model) makes of the project `pj` (its silinx.json), its bench having been `before`:
- * null (no device placed, or its shape the project's already or below it), or { from, to (shapes), added ([device]), plan
- * (core/mode-change.js modeChange's: its project after, its moves, its write, what is done; or { error }), devices (the
- * bench's after, [device]) }. A device
- * placed raises the project, its files moved by its plan; one taken off the bench moves nothing (no file nor device deleted:
- * what the project is follows its bench, format 6, #7925). `ctx`: modeChange's (files, texts, generated, ext), the bench's text in `texts` the one after.
+ * null (no device placed, or its shape the bench's before or below it), or { from, to (shapes), added ([device]), plan
+ * ({ project (its silinx.json, as it is), moves (none), write (the bench with its first FPGA's or chip's folder named: its
+ * label, its constraints file; or null), done (what is done, each said); or { error }), devices (the bench's after,
+ * [device]) }. No file is moved (#7925 A3). `ctx`: { files (the project's paths) }.
  */
 export function benchChange(pj, before, after, ctx = {}) {
   const r = shapeChange(pj, before, after, ctx);
@@ -79,45 +75,42 @@ export function benchChange(pj, before, after, ctx = {}) {
 }
 
 function shapeChange(pj, before, after, ctx) {
-  const from = shapeOfMode(modeOf(pj)), to = benchShape(after);
+  const from = benchShape(before), to = benchShape(after);
   const was = benchDevices(before), now = benchDevices(after);
   const added = now.filter((d) => !was.some((w) => w.id === d.id));
   const RANK = { circuit: 0, single: 1, multi: 2 };
   if (!added.length || RANK[to] <= RANK[from]) return null;
-  const texts = { ...(ctx.texts ?? {}), 'bench.circ.json': typeof after === 'string' ? after : JSON.stringify(after) };
-  let opts = { ...ctx, texts };
-  // (a circuit that holds no file, a new project's empty bench whatever its start: nothing to move, its devices as placed,
-  // a processor board or several at once too; what it is read from its bench, format 6, #7925)
-  // (or a device placed again whose folder holds its sources, out of the project since it was taken off: they come back, #7570)
-  // (the Library's modules, lib/, shared by the devices, and the files already in a device's folder, basys2/src/…: never
-  // moved, nothing to move, #7925)
-  const none = !(pj.files ?? []).some((f) => !SETTLED.test(String(f.path ?? f)));
-  const again = from === 'circuit' && to === 'single' && none && placedFolder(pj, ctx.files ?? [], now[0]);
-  // (its sources back from a folder of another name than its label, its board's: that folder its own, its label its name,
-  // the bench written with it, #7925: each device's folder its label)
-  const write = again && again !== now[0].label ? relabelled(texts['bench.circ.json'], now[0].id, again) : null;
-  if (from === 'circuit' && none && (to === 'multi' || mcuBoard(now[0].board) || again)) return { from, to, added, plan: { project: pj, moves: [], write, relink: false, down: false, lost: [], done: [], kept: null } };
-  // (a circuit's first device: its board, or its chip's device)
-  if (from === 'circuit' && to === 'single') {
-    const d = now[0];
-    if (d.kind === 'mcu') return { from, to, added, plan: { error: `${partDefOf(d)?.title ?? d.type} is a processor board: a circuit's drawings go to an FPGA (a processor board's project: New Project ▸ Single device)` } };
-    opts = { ...opts, board: d.kind === 'fpga' ? d.board : null, device: d.kind === 'chip' ? chipDevice(d.type) : null };
-    // (its constraints file's format the device's: a 7-series' XDC, an iCE40's PCF…)
-    const dev = opts.device ?? (opts.board ? resolveBoard(opts.board)?.device : null);
-    if (dev && !ctx.ext) opts.ext = constraintsExtOf(dev);
-    if (d.kind === 'chip' && !opts.device) return { from, to, added, plan: { error: `${d.type}: no device of the database in that package` } };
+  // (several devices: not in a release, #5202)
+  if (to === 'multi' && !systemsOn()) return { from, to, added, plan: { error: SYSTEMS_OFF } };
+  const plan = { project: pj, moves: [], write: null, done: [] };
+  const d = now[0];
+  // (a processor board, or several devices: placed as they are, their nodes' folders a multi-device bench's, #6477)
+  if (from !== 'circuit' || to !== 'single' || !['fpga', 'chip'].includes(d.kind)) return { from, to, added, plan };
+  const dev = d.kind === 'chip' ? chipDevice(d.type) : resolveBoard(d.board)?.device ?? null;
+  if (d.kind === 'chip' && !dev) return { from, to, added, plan: { error: `${d.type}: no device of the database in that package` } };
+  const text = typeof after === 'string' ? after : JSON.stringify(after), files = ctx.files ?? [];
+  // (placed again whose folder holds its sources, out of the project since it was taken off: they come back, #7570; its
+  // folder another name than its label, its board's: that folder its own, its label its name)
+  const again = placedFolder(pj, files, d), ext = constraintsExtOf(dev);
+  if (again) {
+    // (its constraints file named again when its folder holds it)
+    const kept = files.find((f) => f.toLowerCase() === `${again}/constraints/top${ext}`.toLowerCase());
+    const set = { ...(again !== d.label ? { label: again } : {}), ...(kept ? { constraints: kept } : {}) };
+    return { from, to, added, plan: { ...plan, write: Object.keys(set).length ? relabelled(text, d.id, set) : null } };
   }
-  return { from, to, added, plan: modeChange(pj, SHAPES[to], opts) };
+  // (its folder, the bench's own modules where they are: its board's name, a free one at the root, its constraints file
+  // named there, no top module, #7925 A3)
+  const roots = [...new Set(files.map((f) => String(f).split('/')[0]))];
+  const folder = deviceFolderName(d, roots);
+  const constraints = `${folder}/constraints/top${ext}`;
+  return { from, to, added, plan: { ...plan, write: relabelled(text, d.id, { label: folder, constraints }),
+    done: [`its folder ${folder}/, its constraints file ${constraints}; no top module yet: the bench's own modules stay where they are (a module's Move to moves one into it)`] } };
 }
 
-// a file that stays where it is when a device is placed: the Library's (lib/), or in a device's folder (its src/, sim/,
-// constraints/, a Zynq's ps/: basys2/src/top.vhd; the bench's own src/ and sim/ no device's)
-const SETTLED = /^(lib\/|(?!(src|sim|lib)\/)[A-Za-z][\w]*\/(src|sim|constraints|ps)\/)/;
-
-// the bench `text` with its part `id` labelled `label`: { path, text } (plan.write's)
-function relabelled(text, id, label) {
+// the bench `text` with its part `id` given `set` (its label, its constraints file): { path, text } (plan.write's)
+function relabelled(text, id, set) {
   const m = JSON.parse(text);
-  return { path: 'bench.circ.json', text: `${JSON.stringify({ ...m, parts: m.parts.map((p) => (p.id === id ? { ...p, label } : p)) }, null, 2)}\n` };
+  return { path: 'bench.circ.json', text: `${JSON.stringify({ ...m, parts: m.parts.map((p) => (p.id === id ? { ...p, ...set } : p)) }, null, 2)}\n` };
 }
 
 // a device of the bench, said: its part's title and its label (its id when it has none)

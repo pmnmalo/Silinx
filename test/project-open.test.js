@@ -113,7 +113,7 @@ test('#7925 a move that fails: every move undone, every file rewritten put back,
 });
 
 test('#7201 a processor board project\'s bench of before renamed, recorded; a System document that does not read refused, nothing written', async () => {
-  const pj = asSystemProject({ name: 'S' });
+  const pj = { ...asSystemProject({ name: 'S' }), profile: 'system' };
   const bench = { format: 'silinx-circuit', version: 1, name: 'shield', parts: [], wires: [] };
   const run = memIo('S', pj, { [OLD_BENCH_PATH]: JSON.stringify(bench), 's.stim.json': '{"controls":[{"node":"shield"}]}', 'uno/main.c': '' });
   assert.deepEqual(await openMigration(run.io), { migrated: [BENCH_PATH, 's.stim.json'], removed: [OLD_BENCH_PATH], refused: null });
@@ -137,7 +137,7 @@ async function withBench(name, at) {
 }
 
 test('#7426 a project of format 3: its bench, bench/bench.circ.json, moved to its root, said; its version kept once with its files moved into its device\'s folder', async () => {
-  const pj = asSystemProject({ name: 'B', version: 3 });
+  const pj = { ...asSystemProject({ name: 'B', version: 3 }), profile: 'system' };
   const bench = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [], wires: [] });
   const line = 'Project "B": its bench moved to its root, bench.circ.json (bench/bench.circ.json before), its version before kept.';
   const run = memIo('B', pj, { [FOLDER_BENCH_PATH]: bench, 'uno/main.c': '' }, { version: 3 });
@@ -241,7 +241,7 @@ test('#7201 every example as a project of before: the local server, the browser 
 test('#7426 a device named lib: renamed lib_2 as it opens, its folder and links with it, warned', async () => {
   const bench = { format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'lib', module: 'top' }, { id: 'F2', type: 'fpga-nexys2', x: 80, y: 0, label: 'nexys2', module: 'top' }], wires: [] };
   const fsm = JSON.stringify({ format: 'silinx-fsm', generatedFile: 'lib/src/ctl.vhd' });
-  const pj = asSystemProject({ ...newProjectJson('libdev'), files: [{ path: 'lib/src/top.vhd', lang: 'vhdl', role: 'design' }] });
+  const pj = { ...asSystemProject({ ...newProjectJson('libdev'), files: [{ path: 'lib/src/top.vhd', lang: 'vhdl', role: 'design' }] }), profile: 'system' };
   const { io, log, files } = memIo('libdev', pj, { [BENCH_PATH]: JSON.stringify(bench), 'lib/src/top.vhd': '-- top\n', 'lib/src/ctl.fsm.json': fsm, 'lib/src/ctl.vhd': '-- ctl\n', 'nexys2/src/top.vhd': '-- top\n' });
   const r = await openMigration(io);
   assert.deepEqual(r, { migrated: [], removed: [], refused: null, moved: 'WARNING: the device lib renamed lib_2: lib is a reserved name of the project (its root\'s src, sim, lib, constraints); its folder lib/ is lib_2/ now' });
@@ -263,7 +263,7 @@ test('#7428 a project of format 3: the modules its devices list from outside lib
     { id: 'U1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', modules: ['traffic'] }, { id: 'F1', type: 'fpga-basys2', x: 80, y: 0, label: 'fpga', module: 'top', modules: ['debounce'] }], wires: [] });
   const fsm = JSON.stringify({ name: 'traffic', generatedFile: 'src/traffic.vhd' }, null, 2);
   const texts = { [FOLDER_BENCH_PATH]: bench, 'src/traffic.fsm.json': fsm, 'src/traffic.vhd': '-- traffic\n', 'other/debounce.vhd': '-- debounce\n', 'fpga/top.vhd': '-- top\n', 'uno/uno.ino': '' };
-  const pj = asSystemProject({ name: 'L', version: 3 });
+  const pj = { ...asSystemProject({ name: 'L', version: 3 }), profile: 'system' };
   const run = memIo('L', pj, texts, { version: 3 });
   const r = await openMigration(run.io);
   assert.deepEqual(r.moved.split('\n'), ['Project "L": its bench moved to its root, bench.circ.json (bench/bench.circ.json before), its version before kept.',

@@ -17,10 +17,6 @@ const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
 let id = 0;
 async function call(name, args = {}) {
-  // (a mode change: Change Mode's plans, server/mcp-mode.js setMode, as test/mcp-processor.test.js calls it)
-  if (args.mode !== undefined && name === 'set_design_properties') {
-    try { const r = await (await import('../server/mcp-mode.js')).setMode(args); return { text: r.text, data: r.data, isError: false }; } catch (e) { return { text: `${name}: ${e.message}`, data: null, isError: true }; }
-  }
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }

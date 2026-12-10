@@ -35,7 +35,7 @@ end rtl;
 uiTest('#6638 New Project: the UPduino v3 in the board list, its device the iCE40UP5K-SG48, made with no warning', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
-  await page.click('.dlg-overlay .kind-card[data-mode=board] input');
+  await page.click('.dlg-overlay .kind-card[data-start=single] input');
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
   const board = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((l) => l.textContent === 'Evaluation Development Board:').nextElementSibling);

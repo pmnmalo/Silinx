@@ -59,16 +59,16 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
   assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json', 'sim/', 'src/']);
   // (its description as its writer writes it: what it is its bench's, format 6, #7925)
   assert.equal(server['silinx.json'], projectJsonText('Drawn', benchFromProject(migrateProject(pj), server[BENCH_PATH]).json));
-  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
+  assert.deepEqual([pj.kind, pj.profile, pj.onBench, pj.board, pj.constraints], [undefined, undefined, [], null, null]);
   // (the same refusals, the same messages)
   for (const [args, message] of [[{ name: 'D2', kind: 'other' }, 'unknown project kind \'other\''], [{ name: 'D3', kind: 'design', template: 'blinky-fpga' }, 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
     await assert.rejects(ops.create(args), { message });
     await assert.rejects(P.createProject(args), { message });
   }
   const { normalizeProjectJson } = await import('../web/js/project-store.js');
-  assert.deepEqual(['profile', 'board', 'kind'].map(k => normalizeProjectJson({ ...pj, board: 'basys2' }, 'Drawn').json[k]), ['logic', null, undefined]);
+  assert.deepEqual(['profile', 'board', 'kind'].map(k => normalizeProjectJson({ ...pj, board: 'basys2' }, 'Drawn').json[k]), [undefined, null, undefined]);   // (format 6: what it is its bench's, #7925 A3)
   assert.deepEqual(['profile', 'board'].map(k => normalizeProjectJson({ kind: 'design', board: 'basys2' }, 'Old').json[k]), ['logic', null], 'a description of before: its kind as its profile');
-  assert.equal(normalizeProjectJson({ ...pj, profile: undefined, kind: 'other' }, 'Drawn').json.profile, 'fpga');
+  assert.equal(normalizeProjectJson({ ...pj, profile: undefined, kind: 'other' }, 'Drawn').json.profile, undefined);
 });
 
 test('#5757 a Circuit project from a Circuit example: the server\'s (no board, no constraints, its constraints file not copied)', async () => {
@@ -79,7 +79,7 @@ test('#5757 a Circuit project from a Circuit example: the server\'s (no board, n
   assert.deepEqual(under(await dump(root), 'GatesC'), sorted(server));
   // (its description as its writer writes it: what it is its bench's, format 6, #7925)
   assert.equal(server['silinx.json'], projectJsonText('GatesC', benchFromProject(migrateProject(pj), server[BENCH_PATH]).json));
-  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'logic', null, null, 'crossing']);
+  assert.deepEqual([pj.kind, pj.profile, pj.onBench, pj.board, pj.constraints, pj.top], [undefined, undefined, [], null, null, 'crossing']);
   assert.ok(!Object.keys(server).some(k => /\.ucf$/.test(k)), Object.keys(server).join(' '));
 });
 
@@ -495,7 +495,7 @@ test('#483 projectFromZip: entries leaving the project skipped with a warning, s
   assert.deepEqual(Object.keys(r.files).sort(), ['a/b.txt', 'src/top.vhd']);
   assert.deepEqual(r.missing, ['src/gone.vhd']);   // (the constraints path not a listed file: not missing, #4288)
   // (a project read with no Optimization: Fast, #2470)
-  assert.deepEqual(r.json, { ...emptyProjectJson('Hostile'), impl: { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' }, top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }, { path: 'src/gone.vhd', lang: 'vhdl', role: 'design' }], constraints: 'constraints/top.ucf', trusted: false });   // (from outside, #2830)
+  assert.deepEqual(r.json, { ...emptyProjectJson('Hostile'), profile: 'fpga', impl: { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' }, top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }, { path: 'src/gone.vhd', lang: 'vhdl', role: 'design' }], constraints: 'constraints/top.ucf', trusted: false });   // (from outside, #2830)
   // the project in a folder of the zip, silinx.json not JSON: an empty project with the files
   const r2 = projectFromZip('Sub', gateEntries([E('MyProj/silinx.json', '{ not json'), E('MyProj/src/a.v', 'a'), E('MyProj/../outside.v', 'o'), E('other/x.v', 'x')]), { textOf, xiseProject: null });
   assert.deepEqual(r2.warnings, ["MyProj/../outside.v: not imported: path leaves the project ('..')", 'silinx.json is not valid JSON: ignored']);
