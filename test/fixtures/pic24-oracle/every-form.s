@@ -14,7 +14,7 @@
     .bss
 var:    .space 2
 pair:   .space 4
-    .section .nbss, bss
+    .section .nbss, bss, near
 buf:    .skip 8
 
     .text

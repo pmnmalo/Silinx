@@ -50,6 +50,10 @@ test('#5936 the oracle\'s sources: every PIC24 example\'s program, and every ins
   const DIRECTIVES = ['.include', 'config', '.equ', '.set', '.global', '.globl', '.bss', '.section', '.space', '.skip', '.text', '.word', '.pword', '.align', '.org', '.end'];
   assert.deepEqual(DIRECTIVES.filter((d) => !heads.has(d)), [], 'every directive');
   for (const s of SOURCES) {
+    // #7981: a near section's attributes said (xc16-as warns "Implied attributes for section '.nbss' are deprecated" of a
+    // .section .nbss or .ndata without near: the ISE runner's run 48241696604), so that XC16's warnings are config's only
+    const implied = s.text.split('\n').flatMap((l, i) => (/^\s*\.section\s+\.n(bss|data)\b/.test(l.replace(/;.*/, '')) && !/,\s*near\b/.test(l.replace(/;.*/, '')) ? [`${s.file}:${i + 1}`] : []));
+    assert.deepEqual(implied, [], `${s.file}: a near section's attributes said`);
     const r = assembleProgram(s.text, { file: s.file });
     assert.deepEqual([r.errors, r.warnings], [[], []], `${s.file}: no error, no warning`);
     assert.ok(r.linked, `${s.file}: a linked program (its .global __reset)`);
