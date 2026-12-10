@@ -182,7 +182,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     row**, its virtual chip placed on the bench at once, no menu, its files where they were (#7801, the maintainer's:
     moving it to the bench is Move to ▸'s; `core/module-drop.js`); **the Library's row**, Move to Library; **a device's
     row**, moved there when it is another place's, a Library module dropped on a System's device asked in a menu (Move
-    to the device, or List in Its Modules), its own place's listed (a single device's said). **A microcontroller's
+    to the device, or List in Its Modules), its own place's listed (a single device's said). **Dragged with Option**
+    (macOS) **or Ctrl** (Windows, Linux) onto a device's or the bench's row (#8047, the maintainer's; the copy's `+`
+    cursor; `core/module-moves.js` copyModule, the MCP's `copy_module`): asked, **Duplicate** (a copy of its own there,
+    `<module>_<place>`, as Move to ▸'s copy left), **Make Library Module** (into `lib/`, its device listing it, and the
+    place given it by reference: a device listing it in its Modules, the bench a virtual chip of it) or Cancel (nothing
+    done); a Library module is not asked about, the place only given it by reference; on its own place's row, a plain
+    drop's. One command, one Undo. **A microcontroller's
     drawing** (#7803: a state diagram, an ASM chart, a Petri net, a truth table of an AVR, a PIC24, a Pico…, a module
     with no HDL) is moved as an FPGA's module, by a drag (on the bench's row moved to the bench, no chip of it being
     possible), Move to ▸, Move to Library and `move_module`: its code (the C, C++ or MicroPython made from it in its

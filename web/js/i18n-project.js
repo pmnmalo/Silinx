@@ -28,6 +28,7 @@ export const PROJECT_PT = {
   // (Move to ▸, #7603: core/module-moves.js)
   'Move to': 'Mover para', 'Bench': 'Bancada', 'Leave a Copy': 'Deixar uma Cópia',
   'List in Its Modules': 'Listar nos Seus Módulos',
+  'Make Library Module': 'Fazer Módulo da Biblioteca',   // (a row dragged with Option / Ctrl, #8047)
   'Duplicate…': 'Duplicar…', 'The copy is a module of its own, with this name, added to the project.': 'A cópia é um módulo próprio, com este nome, acrescentado ao projeto.',
   'The copy is added to the project.': 'A cópia é acrescentada ao projeto.', 'Choose a file to duplicate.': 'Escolha um ficheiro a duplicar.',
   'build/ is written by Silinx itself.': 'build/ é escrita pelo próprio Silinx.',
@@ -41,7 +42,9 @@ const placePt = (p, start = false) => (p === 'the bench' ? `${start ? 'A' : 'a'}
 const userPt = (u) => u.replace(/^(\S+)'s top$/, 'o topo de $1').replace(/^(\S+)'s modules$/, 'os módulos de $1').replace(/^(\S+) on the bench$/, '$1 na bancada');   // (another chip of it, Implement in's, #7724)
 // a use's words in a Remove's warning (#7625, core/module-remove.js useWords)
 const usePt = (u) => u.replace(/^as (\S+)'s top$/, 'como topo de $1').replace(/^listed in (\S+)$/, 'listado em $1').replace(/^as (\S+) on the bench$/, 'como $1 na bancada').replace(/^as (\S+) in (\S+)$/, 'como $1 em $2');
-const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1 deixa de o listar nos seus Módulos').replace(/^its HDL now in (VHDL|Verilog), (\S+)'s language$/, 'o seu HDL agora em $1, a linguagem de $2')
+const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1 deixa de o listar nos seus Módulos')
+  // (a module made a Library module both places use, #8047: the target listing it, or a chip of it on the bench)
+  .replace(/^(\S+) lists it in its Modules$/, '$1 lista-o nos seus Módulos').replace(/^(\w+): its virtual chip (\S+) placed on the bench$/, '$1: o seu chip virtual $2 colocado na bancada').replace(/^its HDL now in (VHDL|Verilog), (\S+)'s language$/, 'o seu HDL agora em $1, a linguagem de $2')
   // (a microcontroller's drawing moved, #7803: its code removed, its HDL or code made where it goes)
   .replace(/^(\S+) removed$/, '$1 removido').replace(/^(\S+) generated from (\S+)$/, '$1 gerado a partir de $2')
   .replace(/^(\S+): its node's language is (C\+\+|C|MicroPython): its file is now (\S+) \((\S+) removed\)$/, '$1: a linguagem do seu nó é $2: o seu ficheiro é agora $3 ($4 removido)');
@@ -79,6 +82,11 @@ export const PROJECT_PT_PATTERNS = [
   [/^no device '(.*)' with a folder in the project$/, "nenhum dispositivo '$1' com uma pasta no projeto"],
   // (Move to ▸, #7603: core/module-moves.js; a place said: a device's id, the bench, the Library)
   [/^Move to (the bench|the Library|\S+)$/, (m, p) => `Mover para ${placePt(p)}`],
+  // (a row dragged with Option / Ctrl, #8047: its question, its commands)
+  [/^Copy (\w+) to (the bench|\S+)$/, (m, mod, p) => `Copiar ${mod} para ${placePt(p)}`],
+  [/^Duplicate (\w+) in (the bench|\S+), or make it a Library module that (the bench|\S+) and (the bench|\S+) both use\?$/, (m, mod, to, a, b) => `Duplicar ${mod} ${to === 'the bench' ? 'na bancada' : `em ${to}`}, ou fazê-lo um módulo da Biblioteca que ${placePt(a)} e ${placePt(b)} usam ambos?`],
+  [/^Duplicate in (the bench|\S+)$/, (m, p) => `Duplicar ${p === 'the bench' ? 'na bancada' : `em ${p}`}`],
+  [/^Add to (the bench|\S+)$/, (m, p) => `Acrescentar ${p === 'the bench' ? 'à bancada' : `a ${p}`}`],
   [/^Move to (the bench|\S+): (\w+) \((.+?)\)((?:; .+)?)\.$/, (m, p, mod, files, tail) => `Mover para ${placePt(p)}: ${mod} (${files})${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
   [/^Move to (the bench|\S+): (\w+) copied into (?:the bench|\S+) as (\w+) \((\S+)\); (the bench|\S+) keeps \w+\.$/, (m, p, mod, copy, path, from) => `Mover para ${placePt(p)}: ${mod} copiado para ${placePt(p)} como ${copy} (${path}); ${placePt(from, true)} mantém ${mod}.`],
   [/^(\w+) is still used in (the bench|the Library|\S+) \((.+)\): leave a copy there, or move it to the Library(\.?)$/, (m, mod, p, users, dot) => `${mod} ainda é usado ${p === 'the bench' ? 'na bancada' : p === 'the Library' ? 'na Biblioteca' : `em ${p}`} (${users.split(', ').map(userPt).join(', ')}): deixe lá uma cópia, ou mova-o para a Biblioteca${dot}`],

@@ -91,7 +91,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(SYMBOL_INFO_TOOLS), ['symbol_info', 'symbol_composition']);   // (a symbol's datasheet, Symbol Info; its composition, #4807)
   assert.deepEqual(names(TRY_IT_TOOLS), ['try_it']);   // (Try it: a drawing, a routine, a device, the bench, #7785)
   assert.deepEqual(names(SOURCE_TOOLS), ['unset_top', 'remove_from_project', 'add_to_project', 'rename_file', 'rename_module', 'delete_file', 'delete_project', 'rename_project']);
-  assert.deepEqual(names(LIBRARY_MOVE_TOOLS), ['move_to_library', 'make_local_copy', 'move_module']);   // (the moves between the two scopes, #7430; Move to ▸, #7603)
+  assert.deepEqual(names(LIBRARY_MOVE_TOOLS), ['move_to_library', 'make_local_copy', 'move_module', 'copy_module']);   // (the moves between the two scopes, #7430; Move to ▸, #7603)
   assert.deepEqual(names(FORMAT_TOOLS), ['format_file']);
   assert.deepEqual(names(FIND_TOOLS), ['find_in_project']);   // (Find in Project, #3546)
   assert.deepEqual(names(EDITOR_TOOLS), ['open_in_editor']);   // (Open in VS Code, #4017)
