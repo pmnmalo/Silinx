@@ -385,11 +385,13 @@ const DIRECTIVES = {
     const [word, ...settings] = r.split(',');
     const w = word.trim().toUpperCase(), table = CONFIG_SETTINGS[w.replace(/^__/, '')], addr = CONFIG_ADDRESSES[w];
     if (addr == null) fail(`config ${word.trim()}: no such configuration word (${Object.keys(CONFIG_ADDRESSES).join(', ')})`);
-    let v = env.config.get(addr) ?? 0xffffff;
+    // (#8028: xc16-as writes a configuration word as a .word, its upper byte 0x00: __FWDT FWDTEN_OFF 0x00ff9f, not
+    // the erased 0xffffff's 0xffff9f; every word the directive sets, a setting's 16 bits ANDed into 0xffff)
+    let v = env.config.get(addr) ?? 0x00ffff;
     for (const set of settings.join(',').split('&').map((x) => x.trim()).filter(Boolean)) {
       const k = set.toUpperCase();
       if (!table || !(k in table)) fail(`config ${word.trim()}: no setting ${set}${table ? ` (${Object.keys(table).join(', ')})` : ''}`);
-      v &= 0xff0000 | table[k];
+      v &= table[k] & 0xffff;
     }
     if (env.pass === 2 && env.configLine.has(addr) && env.configLine.get(addr) !== env.line) env.warn(`config ${word.trim()} set again (first at line ${env.configLine.get(addr)})`);
     env.configLine.set(addr, env.configLine.get(addr) ?? env.line);

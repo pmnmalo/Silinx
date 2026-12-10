@@ -26,14 +26,14 @@ const tool = (n) => TOOLS.find((t) => t.name === n);
 const NODE = { id: 'pic', board: 'explorer-1632', firmware: 'pic/blink.hex' };
 const XC16 = (body) => ['    .include "p24FJ1024GB610.inc"', '    config __FWDT, FWDTEN_OFF', '    .global __reset', '    .text', '__reset:', ...body].join('\n') + '\n';
 const hexOf = (name, f) => fs.readFileSync(path.join(P.projectDir(name), f), 'utf8');
-// (the SHA-256 of each example's .hex, built from its .asm (none shipped since #7787): XC16's words since #7895)
+// (the SHA-256 of each example's .hex, built from its .asm (none shipped since #7787): XC16's words since #7895, its configuration words' upper byte 0x00 since #8028)
 const SHIPPED = {
-  blinky: '4c5f62796024ce8feefcc799ee1a660d883da5d1aac64213f6b4eaf99aa6465a',
-  traffic: '78ef2c89a3ac3fc4d814c98dfca9de1601d9ec9d4b1efa1ecd1938571ea99314',
-  stopwatch: '0ab020cfc4af226d87a45227212fbbbf95b7e7293752a1942076d698b5072fa2',
-  clock: '36debe62c3ac16b83caa37d319791effa4a96478b71cd240fa449fac11accefe',
-  lock: '403d928bbffbe7ea3d2e7cd0c9d3cde7dcdc5b9e403bfd043ab4b1d4c3607feb',
-  lcd_uart: 'f8ea220a3620c42958cfb2580f63f3d577b6fb2fd8feb6919f4e31ac72791811',
+  blinky: '3dcaab916c97bf7a958e24e18a13e13dca97947f5268b055aa361580e4d6ba5b',
+  traffic: '3c4e4bc508ea8cebb267602c29dd7b52dbae7aa47d61d2afd47721b47b8a6be1',
+  stopwatch: 'f474756290331afafe7cb11e71c443602df9f80572f43d8fb07e182bd7d7d8cf',
+  clock: '4b4d504f5f0ddd9ecf07d08254636325ad03ed52b90b6bee816ef8ea73f169be',
+  lock: '0e383191942fd60bddf0cf70ff7e62c3fd01d618a1ce9f00d4d628f299c0e837',
+  lcd_uart: '55f6f2566eecc9866acf4ae81c11f46c2ee06de9f1fb996d3fe8384c475374ed',
 };
 const sha = text => crypto.createHash('sha256').update(text).digest('hex');
 
