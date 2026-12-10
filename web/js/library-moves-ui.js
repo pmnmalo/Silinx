@@ -5,7 +5,8 @@
 // those of its files closed and opened again where they are then (#7539: a module moved, its tabs following it, as
 // Rename's), the console saying what was done. Move to ▸ (#7603, core/module-moves.js, the MCP's move_module): a module
 // moved to another device, the bench or the Library; one its place still uses asked about first (a copy left there, the
-// Library instead, or nothing done). Loaded when one is chosen.
+// Library instead, or nothing done). A row dragged with Option / Ctrl (#8047, core/module-moves.js copyModule, the MCP's
+// copy_module): asked, Duplicate or Make Library Module. Loaded when one is chosen.
 import { S } from './app.js';
 import { appLog, commandError } from './console.js';
 import { reloadProject } from './project.js';
@@ -76,3 +77,30 @@ export const inUseQuestion = (what) => async (e) => {
   const { dialog, h } = await import('./ui.js');
   return dialog({ title: what, width: 460, body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'), h('div', { class: 'msg-text' }, e.message)), buttons: [{ label: 'Leave a Copy', value: 'copy', primary: true }, { label: 'Move to Library', value: 'library' }, { label: 'Cancel', value: null }] });
 };
+
+/** A module's row dropped with Option / Ctrl on another place's row (#8047, the maintainer's): the module `mod`, in the
+ *  place `from`, given to the place `to` (a device's id, 'bench'), asked first: Duplicate (a copy of its own there) or Make
+ *  Library Module (into lib/, both places using it), Cancel nothing done; a Library module's only referenced, not asked
+ *  (a device listing it, the bench a chip of it). One command, one Undo. */
+export async function copyDropCmd(mod, from, to) {
+  const { copyModule } = await import('/core/module-moves.js');
+  const { placeText, LIBRARY } = await import('/core/module-places.js');
+  const { runAction } = await import('./ui.js');
+  const as = from === LIBRARY ? null : await copyQuestion(mod, placeText(from), placeText(to));
+  if (from !== LIBRARY && !as) return;
+  const what = as === 'duplicate' ? `Duplicate in ${placeText(to)}` : as === 'library' ? 'Make Library Module' : `Add to ${placeText(to)}`;
+  await runAction(what, async () => {
+    const keep = await closeOf(mod);
+    await run(what, () => copyModule(pageStore(), S.project.name, mod, to, { as }), keep);
+    // (the bench written, its chip or its device's listing: its open document read again)
+    const [{ BENCH_PATH }, { reopenSystemDoc }] = await Promise.all([import('/core/system-doc.js'), import('./system-doc-open.js')]);
+    await reopenSystemDoc(BENCH_PATH);
+  });
+}
+
+// the copy drop's question: 'duplicate', 'library', or null (Cancel)
+async function copyQuestion(mod, from, to) {
+  const { dialog, h } = await import('./ui.js');
+  const text = `Duplicate ${mod} in ${to}, or make it a Library module that ${from} and ${to} both use?`;
+  return dialog({ title: `Copy ${mod} to ${to}`, width: 460, body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'), h('div', { class: 'msg-text' }, text)), buttons: [{ label: 'Duplicate', value: 'duplicate', primary: true }, { label: 'Make Library Module', value: 'library' }, { label: 'Cancel', value: null }] });
+}

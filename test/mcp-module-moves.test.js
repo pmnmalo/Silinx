@@ -2,6 +2,8 @@
 // FPGA's modules, the bench, the Library, both ways) and a single device's (traffic-fpga: its drawn modules); a module its
 // place still uses refused, its users named, then copied (<module>_<target>) or moved to the Library instead; a Library
 // module back into its device, its listing dropped; a hand-written module refused by a microcontroller; the refusals.
+// copy_module (#8047, a row dragged with Option / Ctrl): duplicated, or made a Library module both places use (a device
+// listing it, the bench a chip of it); a Library module's only referenced.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -74,4 +76,54 @@ test('#7603 a single device\'s drawn module: its top\'s instance refuses it; cop
   assert.equal(JSON.parse(await P.readFile('tr', 'src/traffic_bench.fsm.json')).generatedFile, 'src/traffic_bench.vhd');
   const syn = await ok('check_syntax', { project: 'tr' });
   assert.doesNotMatch(syn.text, /ERROR|WARNING/, syn.text);
+});
+
+const parts = async (p) => JSON.parse(await P.readFile(p, 'bench.circ.json')).parts;
+const node = async (p, id) => (await parts(p)).find((x) => x.label === id);
+
+test('#8047 copy_module: duplicated, or made a Library module both places use; a Library module referenced; the refusals', async () => {
+  await ok('new_project_from_example', { name: 'cm', example: 'uart-avr' });
+  const copy = (args) => ok('copy_module', { project: 'cm', ...args });
+  // duplicate: the bench gets debounce_bench, fpga keeps debounce (not asked whether its place uses it)
+  assert.equal((await copy({ module: 'debounce', to: 'bench', as: 'duplicate' })).text, 'Move to the bench: debounce copied into the bench as debounce_bench (src/debounce_bench.vhd); fpga keeps debounce.');
+  assert.ok((await tree('cm')).includes('fpga/debounce.vhd') && (await tree('cm')).includes('src/debounce_bench.vhd'));
+  // library, onto the bench: into lib/, fpga listing it, the bench a chip of it
+  const chips = (await parts('cm')).length;
+  const lib = await copy({ module: 'sevenseg', to: 'bench', as: 'library' });
+  assert.equal(lib.text, 'Move to Library: sevenseg (fpga/sevenseg.vhd → lib/sevenseg.vhd); fpga lists it in its Modules; sevenseg: its virtual chip U1 placed on the bench.');
+  assert.deepEqual(lib.data.moved, [{ from: 'fpga/sevenseg.vhd', to: 'lib/sevenseg.vhd' }]);
+  assert.deepEqual((await node('cm', 'fpga')).modules, ['sevenseg']);
+  assert.equal((await parts('cm')).length, chips + 1);
+  assert.equal((await parts('cm')).find((x) => x.id === 'U1').type, 'module:sevenseg');
+  // library, onto a microcontroller: a drawing, listed by both
+  await ok('new_source', { project: 'cm', type: 'fsm', name: 'seq', node: 'fpga' });
+  assert.equal((await copy({ module: 'seq', to: 'uno', as: 'library' })).text, 'Move to Library: seq (fpga/seq.fsm.json → lib/seq.fsm.json, fpga/seq.vhd → lib/seq.vhd); fpga lists it in its Modules; uno lists it in its Modules.');
+  assert.deepEqual((await node('cm', 'fpga')).modules, ['sevenseg', 'seq']);
+  assert.deepEqual((await node('cm', 'uno')).modules, ['seq']);
+  // a Library module: as moot, referenced (a device listing it, the bench a chip; listed already said)
+  await ok('new_source', { project: 'cm', type: 'fsm', name: 'seq2', node: 'lib' });
+  assert.equal((await copy({ module: 'seq2', to: 'uno' })).text, 'seq2 placed in uno: its Modules now seq, seq2');
+  assert.equal((await copy({ module: 'seq2', to: 'fpga', as: 'duplicate' })).text, 'seq2 placed in fpga: its Modules now sevenseg, seq, seq2');
+  assert.equal((await copy({ module: 'seq2', to: 'fpga' })).text, "seq2 is in fpga's Modules already");
+  assert.equal((await copy({ module: 'sevenseg', to: 'bench' })).text, 'sevenseg: its virtual chip U2 placed on the bench');
+  assert.ok(!(await tree('cm')).some((f) => /seq2_|sevenseg_/.test(f)));
+  // refusals, nothing changed
+  const before = (await tree('cm')).join();
+  await fails('copy_module', { project: 'cm', module: 'uart_tx', to: 'bench' }, "copy_module: as: duplicate or library, not ''");
+  await fails('copy_module', { project: 'cm', module: 'uart_tx', to: 'bench', as: 'maybe' }, 'copy_module: as: one of duplicate, library');
+  await fails('copy_module', { project: 'cm', module: 'uart_tx', to: 'lib', as: 'library' }, "copy_module: no place 'lib' in the project: a device's name or bench");
+  await fails('copy_module', { project: 'cm', module: 'uart_tx', to: 'fpga', as: 'library' }, 'copy_module: uart_tx is in fpga already');
+  await fails('copy_module', { project: 'cm', module: 'uart_tx', to: 'uno', as: 'library' }, 'copy_module: uart_tx is a hand-written HDL module: it goes in an FPGA, not in uno (a microcontroller takes a drawing, its code made in its language)');
+  await fails('copy_module', { project: 'cm', module: 'nothing', to: 'bench', as: 'duplicate' }, "copy_module: no module 'nothing' in the project");
+  assert.equal((await tree('cm')).join(), before);
+  const syn = await ok('check_syntax', { project: 'cm', top: 'uart' });
+  assert.doesNotMatch(syn.text, /ERROR|WARNING/, syn.text);
+});
+
+test('#8047 move_module keep library onto a microcontroller: a drawing with its HDL listed by it (a regression: drawn by its HDL)', async () => {
+  await ok('new_project_from_example', { name: 'kl', example: 'uart-avr' });
+  await ok('new_source', { project: 'kl', type: 'fsm', name: 'seq', node: 'fpga' });
+  const r = await ok('move_module', { project: 'kl', module: 'seq', to: 'uno', keep: 'library' });
+  assert.equal(r.text, 'Move to Library: seq (fpga/seq.fsm.json → lib/seq.fsm.json, fpga/seq.vhd → lib/seq.vhd); fpga lists it in its Modules; uno lists it in its Modules.');
+  assert.deepEqual((await node('kl', 'uno')).modules, ['seq']);
 });

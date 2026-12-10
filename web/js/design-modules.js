@@ -5,7 +5,8 @@
 // instances its change affects. A module's row dragged onto the bench's row: a virtual chip of it placed on the bench
 // (core/module-drop.js); onto a device's: the Library module in its Modules (#7197, #7428). Onto another place's row (a
 // device's, the bench's, the Library's): Move to ▸ there (#7603, web/js/library-moves-ui.js), asked in a menu when the
-// drop has another meaning there too. Loaded after the tree is drawn, not at the page's start-up.
+// drop has another meaning there too; with Option / Ctrl held, a copy, asked (#8047). Loaded after the tree is drawn, not at
+// the page's start-up.
 import { h, popupMenu, runAction } from './ui.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
@@ -92,6 +93,8 @@ function hierarchySide(hier) {
     hier.querySelectorAll('.row.drop-target').forEach((r) => r !== t && r.classList.remove('drop-target'));
     if (!t) return;
     e.preventDefault();
+    // (Option / Ctrl held over a device's or the bench's row: a copy, its cursor's +, #8047)
+    e.dataTransfer.dropEffect = copyKey(e) && t.dataset.key !== 'library' ? 'copy' : 'move';
     t.classList.add('drop-target');
   });
   hier.addEventListener('dragleave', (e) => { if (!hier.contains(e.relatedTarget)) hier.querySelectorAll('.row.drop-target').forEach((r) => r.classList.remove('drop-target')); });
@@ -100,7 +103,8 @@ function hierarchySide(hier) {
     hier.querySelectorAll('.row.drop-target').forEach((r) => r.classList.remove('drop-target'));
     if (!t || !name) return;
     e.preventDefault();
-    dropped(name, t.dataset.key, e);
+    if (copyKey(e) && t.dataset.key !== 'library') copied(name, t.dataset.key, e);
+    else dropped(name, t.dataset.key, e);
   });
 }
 
@@ -124,6 +128,21 @@ async function dropped(name, key, e) {
   if (!move) return dropModule(name, key);
   if (!own || key === 'device') return runAction(move.label, move.action);
   popupMenu([move, own], e.clientX, e.clientY);
+}
+// Option (macOS) or Ctrl (Windows, Linux) held: a copy's drop
+const copyKey = (e) => !!(e.altKey || e.ctrlKey);
+
+// the module `name` dropped with Option / Ctrl on the row `key` (a device's, the bench's; #8047, the maintainer's): asked,
+// Duplicate or Make Library Module (web/js/library-moves-ui.js copyDropCmd); a Library module's only referenced; on its
+// own place's row a plain drop's
+async function copied(name, key, e) {
+  const [{ placeOfFile, LIBRARY }, { deviceDir }, { VIEW_RE }] = await Promise.all([import('/core/module-places.js'), import('/core/import-source.js'), import('/core/view-hdl.js')]);
+  const m = (designState.modules || []).find((x) => lc(x.name) === lc(name));
+  const drawn = m ? null : (filesState.fileTree || []).find((f) => VIEW_RE.test(f) && lc(f.split('/').pop().replace(VIEW_RE, '')) === lc(name));
+  const from = m ? placeOfFile(designState.hdlToSch?.[m.file] || m.file) : drawn ? placeOfFile(drawn) : null;
+  const to = key === 'project' ? 'bench' : key === 'device' ? deviceDir(S.project) : key.split(':').pop();
+  if (!from || !to || (from === to && from !== LIBRARY)) return dropped(name, key, e);
+  (await import('./library-moves-ui.js')).copyDropCmd(m?.name ?? name, from, to);
 }
 const moveTo = (name, to) => import('./library-moves-ui.js').then((m) => (to === 'lib' ? m.moveToLibraryCmd(name) : m.moveModuleCmd(name, to)));
 

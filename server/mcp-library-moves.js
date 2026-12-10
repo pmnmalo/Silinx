@@ -2,7 +2,8 @@
 // The MCP's moves between the two scopes of modules (#7430, core/library-moves.js, as the Design pane's Move to Library and
 // Make Local Copy): move_to_library, a device's or the bench's module into the project's Library (lib/); make_local_copy, a
 // device's use of a Library module turned into a copy of its own; move_module (#7603, core/module-moves.js, the Design pane's
-// Move to ▸), a module moved between the devices, the bench and the Library, both ways.
+// Move to ▸), a module moved between the devices, the bench and the Library, both ways; copy_module (#8047, core/module-moves.js
+// copyModule, a module's row dragged with Option / Ctrl), a module given to another place, duplicated or made a Library module.
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 
@@ -45,6 +46,19 @@ export const LIBRARY_MOVE_TOOLS = [
       const { moveModule } = await import('../core/module-moves.js');
       let r;
       try { r = await moveModule(P, name, String(module ?? ''), String(to ?? ''), { keep: keep ?? null }); } catch (e) { throw toolError(e.message); }
+      return { text: r.message, data: { project: name, module: r.module, to: r.to, moved: (r.moved ?? []).map(([from, t]) => ({ from, to: t })) } };
+    },
+  },
+  {
+    name: 'copy_module', title: 'Give a module to another place',
+    description: 'A module\'s row dragged with Option / Ctrl in the Design pane: the module given to another place, a device (its name: its folder) or the bench (bench), as asked: duplicate (a copy of its own there, named <module>_<place>, as move_module\'s keep copy; a Library module\'s, make_local_copy) or library (the module moved into the Library, lib/, its device listing it, as move_to_library, and the place given it by reference: a device listing it in its Modules, the bench a virtual chip of it). A Library module already: as is moot, the place given it by reference.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, module: MODULE, to: STR('The place: a device\'s name, or bench.'), as: { type: 'string', enum: ['duplicate', 'library'], description: 'duplicate, or library (not needed for a Library module).' } }, required: ['project', 'module', 'to'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false },
+    async run({ project: name, module, to, as }) {
+      await readProject(name);
+      const { copyModule } = await import('../core/module-moves.js');
+      let r;
+      try { r = await copyModule(P, name, String(module ?? ''), String(to ?? ''), { as: as ?? null }); } catch (e) { throw toolError(e.message); }
       return { text: r.message, data: { project: name, module: r.module, to: r.to, moved: (r.moved ?? []).map(([from, t]) => ({ from, to: t })) } };
     },
   },
