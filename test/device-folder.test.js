@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { folderBase, deviceFolderName, singleDeviceLayout, folderForTarget, renamedBenchDevice, folderMovedLine, firstDeviceLabelled } from '../core/device-folder.js';
+import { folderBase, deviceFolderName, singleDeviceLayout, folderForTarget, renamedBenchDevice, renamedBenchPaths, folderMovedLine, firstDeviceLabelled } from '../core/device-folder.js';
 import { missingBench } from '../core/project-bench.js';
 import { benchDevices } from '../core/bench-shape.js';
 import { VIEW_RE } from '../core/view-hdl.js';
@@ -207,4 +207,14 @@ test('#7925 the one device placed on a bench that held none labelled by its fold
   assert.deepEqual(lab(m({ id: 'F1', type: 'fpga-basys2', label: 'mine' }), 'F1'), ['mine']);
   assert.deepEqual(lab(m({ id: 'A1', type: 'arduino-uno', label: 'uno' }, { id: 'F1', type: 'fpga-basys2' }), 'F1'), ['uno', null], 'a second device');
   assert.deepEqual(lab(m({ id: 'T1', type: 'terminal' }), 'T1'), [null], 'an instrument');
+});
+
+// #7925 A3 regression: a board placed on a circuit names its folder, nothing in it yet; another board or a device then
+// renames its part's paths, no folder moved (set_design_properties board none failed: file 'basys2' not found)
+test('#7925 A3 a folder only named (nothing in it): its target changed, its part\'s label and paths renamed, nothing moved', () => {
+  const pj = { board: 'basys2', device: { part: 'xc3s250e' }, constraints: 'basys2/constraints/top.ucf', files: [] };
+  assert.deepEqual(folderForTarget(pj, { board: null, device: { part: 'xc3s250e' } }, [BENCH, 'src/traffic.fsm.json']), { from: 'basys2', to: 'xc3s250e', empty: true });
+  const b = bench({ ...part('F1', 'fpga-basys2', 'basys2'), constraints: 'basys2/constraints/top.ucf', module: '' }, part('R1', 'resistor'));
+  assert.deepEqual(JSON.parse(renamedBenchPaths(b, 'basys2', 'xc3s250e')).parts.map((p) => [p.label ?? null, p.constraints ?? null]), [['xc3s250e', 'xc3s250e/constraints/top.ucf'], [null, null]]);
+  assert.equal(renamedBenchPaths(b, 'lab3', 'nexys2'), null);
 });

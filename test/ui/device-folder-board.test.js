@@ -1,6 +1,7 @@
 // UI (#7410, the maintainer's decision, 2026-12-05): a single device's folder renamed with its board. traffic-fpga in its
 // basys2/ given the Nexys2 in Design Properties: its folder nexys2/, said in the console, its drawings' links and its bench's
 // device following, the project checking as before; one Undo brings basys2/ and the Basys2 back, no empty nexys2/ left on disk (#7411). In Portuguese, its line.
+// #7925 A3: a board placed on a circuit, its folder only named (nothing in it yet): its part's label and paths renamed, nothing moved.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,8 +15,8 @@ const E = () => env;
 
 const roots = (name) => fs.readdirSync(path.join(env.server.workspace, name)).filter((f) => !f.startsWith('.')).sort();
 const read = (name, f) => fs.readFileSync(path.join(env.server.workspace, name, f), 'utf8');
-// the board chosen in Design Properties, its OK, Update Constraints declined
-async function chooseBoard(page, board, { pt = false } = {}) {
+// the board chosen in Design Properties, its OK, Update Constraints declined (`asked`: when it is asked)
+async function chooseBoard(page, board, { pt = false, asked = true } = {}) {
   await page.menu(pt ? 'Projeto' : 'Project', pt ? 'Propriedades do Desenho…' : 'Design Properties…');
   await page.waitDialog(pt ? 'Propriedades do Desenho' : 'Design Properties');
   await page.eval((b) => {
@@ -23,6 +24,7 @@ async function chooseBoard(page, board, { pt = false } = {}) {
     sel.value = b; sel.dispatchEvent(new Event('change'));
   }, board);
   await page.dialogButton('OK');
+  if (!asked) return;   // (no constraints file yet: none to update)
   await page.waitDialog(pt ? 'Atualizar Restrições' : 'Update Constraints');
   await page.dialogButton(pt ? 'Não' : 'No');
   await page.waitNoDialog();
@@ -59,3 +61,22 @@ uiTest('#7410 Design Properties: basys2/ renamed nexys2/ with its board, its lin
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
+
+uiTest('#7925 A3 Design Properties: a board placed on a circuit, its folder basys2/ only named: its part\'s label and constraints renamed nexys2, nothing moved, no error', E, async (page) => {
+  const bench = { format: 'silinx-circuit', version: 1, name: 'bench', module: '', wires: [],
+    parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2', constraints: 'basys2/constraints/top.ucf', lang: 'vhdl' }] };
+  await makeProject(env, { name: 'Named7925', kind: 'design', files: { 'bench.circ.json': `${JSON.stringify(bench, null, 2)}\n` } });
+  await page.openProject('Named7925');
+  await page.waitFor(() => window.Silinx.project.constraints === 'basys2/constraints/top.ucf', [], { what: 'its board on its bench' });
+  assert.ok(!roots('Named7925').includes('basys2'), 'its folder only named');
+  await chooseBoard(page, 'nexys2', { asked: false });
+  await page.waitConsole(/^Its device's folder basys2\/ renamed nexys2\/ with its board\.$/m);
+  await page.waitFor(() => window.Silinx.project.board === 'nexys2' && window.Silinx.project.constraints === 'nexys2/constraints/top.ucf', [], { what: 'its board and constraints' });
+  // (its bench saved with its board after the folder's line: read once it is)
+  const dev = () => JSON.parse(read('Named7925', 'bench.circ.json')).parts.find((p) => /^fpga-/.test(p.type));
+  for (let i = 0; i < 100 && dev().type !== 'fpga-nexys2'; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual([dev().type, dev().label, dev().constraints], ['fpga-nexys2', 'nexys2', 'nexys2/constraints/top.ucf']);
+  assert.deepEqual(roots('Named7925').filter((f) => /^(basys2|nexys2)$/.test(f)), []);
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+});
