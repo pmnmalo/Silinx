@@ -1,6 +1,6 @@
 // UI: SystemVerilog, a Preferred Language (#8034, phase 2): chosen in Design Properties, the device's badge
-// [SystemVerilog]; New Source's module and test bench .sv, their badges [SystemVerilog]; a drawing's HDL Verilog (New
-// Source's SystemVerilog disabled for a drawing, the drawing wizards' four choices); Check Syntax's warning on
+// [SystemVerilog]; New Source's module and test bench .sv, their badges [SystemVerilog]; a drawing's HDL SystemVerilog
+// (phase 4: the drawing wizards' five choices, a new state diagram's HDL .sv, its badge); Check Syntax's warning on
 // SystemVerilog in a .v file; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +24,7 @@ const langField = (page) => page.eval(() => {
 });
 const settle = (page) => page.eval(async () => { let c; do { c = window.Silinx.reloadChain; await c; } while (c !== window.Silinx.reloadChain); });
 
-uiTest('#8034 SystemVerilog: Design Properties\' Preferred Language, the device\'s badge; New Source\'s .sv files and badges; a drawing\'s Verilog; a .v file\'s SystemVerilog said', E, async (page) => {
+uiTest('#8034 SystemVerilog: Design Properties\' Preferred Language, the device\'s badge; New Source\'s .sv files and badges; a drawing\'s SystemVerilog; a .v file\'s SystemVerilog said', E, async (page) => {
   await makeProject(env, { name: 'Sv', board: 'basys2' });
   await page.openProject('Sv');
   // Design Properties: SystemVerilog, the fourth choice
@@ -54,8 +54,8 @@ uiTest('#8034 SystemVerilog: Design Properties\' Preferred Language, the device\
   await page.waitConsole(/Created Module \(HDL\) \(SystemVerilog\) 'basys2\/src\/msv\.sv'\./);
   await waitBadges(page, 'msv', ['SystemVerilog']);
   await settle(page);
-  // a drawing's wizard: the four choices, SystemVerilog not one; the Module Wizard's five
-  for (const [mod, fn, title, values] of [['modwizard', 'schematicWizard', 'Schematic Wizard', ['', 'vhdl-93', 'vhdl-2008', 'verilog']],
+  // a drawing's wizard: the five choices, SystemVerilog one (#8034's phase 4); the Module Wizard's five
+  for (const [mod, fn, title, values] of [['modwizard', 'schematicWizard', 'Schematic Wizard', ['', 'vhdl-93', 'vhdl-2008', 'verilog', 'systemverilog']],
     ['modwizard', 'moduleWizard', 'Module Wizard', ['', 'vhdl-93', 'vhdl-2008', 'verilog', 'systemverilog']]]) {
     await page.eval((m, f) => { import(`/js/${m}.js`).then((x) => x[f]()); }, mod, fn);
     await page.waitDialog(title);
@@ -63,16 +63,16 @@ uiTest('#8034 SystemVerilog: Design Properties\' Preferred Language, the device\
     await page.dialogButton('Cancel');
     await page.waitNoDialog();
   }
-  // a state diagram: its HDL Verilog (.v), its badge Verilog (its schematic's too, #7839)
+  // a state diagram: its HDL SystemVerilog (.sv), its badge SystemVerilog (its schematic's too, #7839)
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Finite State Machine (FSM)');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'ctl');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.fileTree.includes('basys2/src/ctl.v'), [], { what: 'its HDL in Verilog' });
+  await page.waitFor(() => window.Silinx.fileTree.includes('basys2/src/ctl.sv'), [], { what: 'its HDL in SystemVerilog' });
   await settle(page);
-  await waitBadges(page, 'ctl', ['FSM', 'Schematic', 'Verilog']);
+  await waitBadges(page, 'ctl', ['FSM', 'Schematic', 'SystemVerilog']);
   // SystemVerilog in a .v file: Check Syntax says it, its file to be renamed .sv
   await env.server.api('PUT', `/api/projects/Sv/file?path=${encodeURIComponent('basys2/src/mv.v')}`, 'module mv(input logic a, output logic y);\n  always_comb y = a;\nendmodule\n');   // (registered)
   await page.eval(() => window.SilinxApp.reloadProject());

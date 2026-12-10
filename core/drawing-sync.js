@@ -20,7 +20,7 @@ import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
 import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
 
-import { drawingLanguageIn, hdlOf, pathDeviceLanguage, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
+import { drawingLanguageIn, hdlOf, isSvModel, modelLanguageId, pathDeviceLanguage, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
 import { projectNodes } from './project-nodes.js';
 import { circuitChipsOf } from './circuit-check.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
@@ -109,9 +109,10 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
   const { m, target, tree } = link;
   const modsOf = async () => modules || (kindOf(path) === 'sch' ? await projectModules(P, name) : {});
   // in another language than its file's: its HDL file in that language, the other one removed
-  if (m.lang && isVerilog(target) !== (m.lang === 'verilog')) {
-    const r = drawingInLanguage(path, JSON.stringify(m), m.lang, { modules: await modsOf() });
-    const L = m.lang === 'verilog' ? 'Verilog' : 'VHDL';
+  // (SystemVerilog's .sv, Verilog's .v, #8034)
+  if (m.lang && (isVerilog(target) !== (m.lang === 'verilog') || (m.lang === 'verilog' && /\.sv$/i.test(target) !== isSvModel(m)))) {
+    const r = drawingInLanguage(path, JSON.stringify(m), modelLanguageId(m, m.lang), { modules: await modsOf() });
+    const L = m.lang === 'verilog' ? (isSvModel(m) ? 'SystemVerilog' : 'Verilog') : 'VHDL';
     if (!r.hdl || r.errors.length) return { target, written: null, removed: null, stale: r.errors.map(e => e.replace(`${path}: `, '')).join('; '), messages: [`WARNING: ${target} not made in ${L} yet: ${path} has errors: ${r.errors.map(e => e.replace(`${path}: `, '')).join('; ')}`] };
     if (tree.includes(r.target)) return { target, written: null, removed: null, stale: null, messages: [`WARNING: the HDL of ${path} is not made in ${L}: ${r.target} exists already`] };
     await P.deleteFile(name, target);
@@ -378,11 +379,11 @@ export async function adoptDrawing(P, name, path, { deleted = false } = {}) {
     return { target: null, written: null, removed: null, stale: why, messages: [`WARNING: ${path} has no HDL file yet: it has errors: ${why}`] };
   }
   if (!r || !r.module || !r.text) return null;
-  const target = drawnHdlPath(path, r.module, r.lang);
+  const target = drawnHdlPath(path, r.module, r.language);
   const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   const elsewhere = hdl.find(s => s.path !== target && definesModule(s.text, r.module, s.path));
   const text = tree.includes(target) ? (hdl.find(s => s.path === target)?.text ?? await P.readFile(name, target).catch(() => null)) : null;
-  const c = drawnHdlClash({ path, module: r.module, lang: r.lang, exists: p => tree.includes(p), read: p => (p === target ? text : null), definedIn: elsewhere?.path || null });
+  const c = drawnHdlClash({ path, module: r.module, lang: r.language, exists: p => tree.includes(p), read: p => (p === target ? text : null), definedIn: elsewhere?.path || null });
   if (c) {
     // (its module is another drawing's, that file the other drawing's HDL: not replaced, one is renamed)
     const other = c.kind === 'same' ? await drawingOfHdl(P, name, tree, c.file, path) : null;
@@ -484,16 +485,19 @@ export async function setSourceLanguage(P, name, drawing, choice, hooks = {}) {
 }
 
 /** A new source's Language kept (New Source's and the wizards', #6801): a drawing's own language, a VHDL file's own
- *  standard; nothing for its device's or the project's (''); a VHDL-2008 drawing's model its standard. */
+ *  standard; nothing for its device's or the project's (''); a VHDL-2008 or SystemVerilog drawing's model its standard. */
 export async function keepSourceLanguage(P, name, path, choice) {
   if (choice) await P.updateProject(name, pj => (kindOf(path) ? { ...pj, sourceLanguage: { ...pj.sourceLanguage, [path]: choice } } : withFileChoice(pj, path, choice)));
   // (a new drawing in VHDL-2008, its own, its device's (#7727) or the project's: its model says so before its HDL is made,
   // process(all))
   const pj = await P.readProject(name);
-  if (!kindOf(path) || drawingLanguageIn(pj, await devicesOf(P, name, pj), path) !== 'vhdl-2008') return;
+  // (in SystemVerilog, #8034: its model's verilogStandard, its HDL SystemVerilog, .sv)
+  const id = kindOf(path) ? drawingLanguageIn(pj, await devicesOf(P, name, pj), path) : null;
+  if (id !== 'vhdl-2008' && id !== 'systemverilog') return;
   try {
     const m = JSON.parse(await P.readFile(name, path));
-    if (m.lang !== 'verilog') await P.writeFile(name, path, JSON.stringify({ ...m, vhdlStandard: '2008' }, null, indent(path)));
+    if (id === 'vhdl-2008' && m.lang !== 'verilog') await P.writeFile(name, path, JSON.stringify({ ...m, vhdlStandard: '2008' }, null, indent(path)));
+    if (id === 'systemverilog' && m.lang === 'verilog') await P.writeFile(name, path, JSON.stringify({ ...m, verilogStandard: 'sv' }, null, indent(path)));
   } catch { /* not a drawing's JSON */ }
 }
 

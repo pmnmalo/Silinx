@@ -5,7 +5,7 @@ import { api } from './api.js';
 import { h, confirmDlg, popupMenu } from './ui.js';
 import { elaborate } from '/core/compile.js';
 import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage } from '/core/view-hdl.js';
-import { drawingChoice, withProjectStandard } from '/core/preferred-language.js';
+import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/preferred-language.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { fileDevices, shownSystem } from './design-system.js';
@@ -646,7 +646,7 @@ export async function openSch(path) {
         onOpenComposition: s => import('./sch-composition.js').then(m => m.openComposition(s, s.symId ? { editor: ed, symId: s.symId, instance: s.instance, docName: path.split('/').pop().replace(/\.sch\.json$/i, '') } : null)),
         onLiveUpdate: () => import('./sch-composition.js').then(m => m.liveUpdated(ed)),
         // (its Language, Source Properties' four choices, #6801)
-        sourceLanguage: { value: m => drawingChoice(S.project, path, modelLanguage(m)),
+        sourceLanguage: { value: m => drawingChoice(S.project, path, modelLanguage(m) === 'verilog' ? modelLanguageId(m, 'verilog') : 'vhdl'),
           set: v => import('./drawings-lang.js').then(x => x.setSourceLanguage(path, v)).then(() => reloadProject(false)) },
         // (its tools' messages: the markers a rectangle added, #4000)
         onMessage: text => { const w = /^WARNING: (.*)$/s.exec(text); log(w ? `WARNING: ${path.split('/').pop()}: ${t(w[1])}` : `${path.split('/').pop()}: ${t(text)}`, w ? 'warn' : 'info'); },
@@ -706,7 +706,7 @@ export async function adoptDrawnHdl() {
   for (const v of designState.viewSources || []) {
     if (v.errors || !v.module || !S.project) continue;
     if (!deviceViews(deviceOf(v.path)).gates || isOwnBench(S.project, v.path)) continue;   // (a project's bench: no HDL file, #6834)
-    const target = drawnHdlPath(v.path, v.module, v.lang);
+    const target = drawnHdlPath(v.path, v.module, v.language || v.lang);   // (SystemVerilog's .sv, #8034)
     if ((filesState.diskTree || filesState.fileTree || []).includes(target)) continue;
     if (!await writeDrawnHdl(v.path, target, v.text)) continue;
     // (#231: its HDL file was deleted, or removed from the project and another name is free)
@@ -766,7 +766,7 @@ export async function drawnHdlClashes() {
   const disk = new Set(filesState.diskTree || filesState.fileTree || []);
   const texts = {};
   const cands = [
-    ...(designState.viewSources || []).filter(v => !v.errors && v.module).map(v => ({ path: v.path, module: v.module, lang: v.lang, definedIn: null, lost: v.lost })),
+    ...(designState.viewSources || []).filter(v => !v.errors && v.module).map(v => ({ path: v.path, module: v.module, lang: v.language || v.lang, definedIn: null, lost: v.lost })),
     ...Object.entries(designState.viewElsewhere || {}).map(([path, v]) => ({ path, module: v.module, lang: v.lang, definedIn: v.file, lost: v.lost })),
   ];
   for (const v of cands) {

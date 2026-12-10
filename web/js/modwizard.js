@@ -21,7 +21,7 @@ import { S, app } from './app.js';
 import { appLog } from './console.js';
 import { cleanLoc, portText, namedPages } from './wizard-util.js';
 
-import { hdlLanguageOf } from '/core/preferred-language.js';
+import { asSourceChoice, hdlLanguageOf, sourceLanguageIn } from '/core/preferred-language.js';
 import { takenMessage } from '/core/system-layout.js';
 
 // ---------------------------------------------------------------- page 1: name, language, description
@@ -29,7 +29,7 @@ import { takenMessage } from '/core/system-layout.js';
 export function namePage({ title, name, lang, choice = null, loc, sch, withArch, guard, ext = null, hint = null, nameLabel = null }) {
   const nameIn = h('input', { type: 'text', class: 'mw-name', value: name || '' });
   // (the five choices, #6801, #8034: the HDL written the choice's; a drawing's four, SystemVerilog not yet one)
-  const langSel = languageSelect(choice ?? lang, { drawing: !!(sch || ext) }), hdl = () => hdlOfChoice(langSel.value);
+  const langSel = languageSelect(choice ?? lang), hdl = () => hdlOfChoice(langSel.value);
   const archIn = h('input', { type: 'text', class: 'mw-arch', value: 'rtl' });
   const archLbl = h('label', {}, 'Architecture name:');
   const desc = h('textarea', { class: 'mw-desc', rows: 3, style: { width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' }, placeholder: 'What the module does (it goes into the header comment)' });
@@ -63,7 +63,7 @@ export function namePage({ title, name, lang, choice = null, loc, sch, withArch,
       if (withArch && hdl() === 'vhdl') { const a = identError(archIn.value.trim(), 'vhdl'); if (a) return `Architecture name: ${a}.`; }
       const other = moduleElsewhere(n, path());
       if (other) return takenMessage(n, other);
-      const taken = drawnHdlTaken(path(), n, hdl());   // (a drawing: its HDL file free, #230)
+      const taken = drawnHdlTaken(path(), n, sourceLanguageIn(S.project, asSourceChoice(S.project, langSel.value)));   // (a drawing: its HDL file free, #230)
       if (taken) return taken;
       return guard(path());
     },

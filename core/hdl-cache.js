@@ -49,7 +49,7 @@ export function readStamp(text) {
  *  comment: vhdl's --, verilog's, c's and cpp's //, micropython's # (a CPU node's drawing's code, #7647). */
 export async function stampHdl(body, drawing, lang) {
   const b = readStamp(body).body;
-  const c = lang === 'micropython' ? '#' : ['verilog', 'c', 'cpp'].includes(lang) ? '//' : '--';
+  const c = lang === 'micropython' ? '#' : ['verilog', 'systemverilog', 'c', 'cpp'].includes(lang) ? '//' : '--';
   return `${b}${c} silinx-sync drawing:${drawing} hdl:${await hashText(b)} (generated from the drawing: edit it, not this file)\n`;
 }
 

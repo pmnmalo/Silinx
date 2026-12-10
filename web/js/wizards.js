@@ -31,7 +31,7 @@ import { prefKey } from './prefs.js';
 import { safeReleaseUrl } from './release-url.js';
 import { NAME_RE } from '/core/ident.js';
 import { projectNameError, projectNameFrom, sameProject } from '/core/project-name.js';
-import { DEFAULT_LANGUAGE, DRAWING_SOURCE_LANGUAGES, LANGUAGES, SOURCE_LANGUAGES, asSourceChoice, fileStandard, hdlExtOf, hdlOf, sourceLanguageIn, languageName, languageOf, setLanguage } from '/core/preferred-language.js';
+import { DEFAULT_LANGUAGE, LANGUAGES, SOURCE_LANGUAGES, asSourceChoice, fileStandard, hdlExtOf, hdlOf, sourceLanguageIn, languageName, languageOf, setLanguage } from '/core/preferred-language.js';
 import { silinxFolderError, silinxFolderSkips } from '/core/project-folder.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
@@ -52,11 +52,7 @@ export function select(options, value) {
 // a new source's Language (#6801): the five choices (core SOURCE_LANGUAGES, #8034), at `choice` (or a language given as
 // before: asSourceChoice); the HDL a choice writes, its file's end (SystemVerilog's .sv); what an HDL file (`path`, its HDL
 // `lang`) is in (a wizard's module again)
-export const languageSelect = (choice, { drawing = false } = {}) => {
-  // (a drawing's: VHDL or Verilog, SystemVerilog not yet one, #8034; a SystemVerilog project's drawing following it, Verilog)
-  const c = asSourceChoice(S.project, choice ?? '');
-  return drawing ? select(DRAWING_SOURCE_LANGUAGES, c === 'systemverilog' ? 'verilog' : c) : select(SOURCE_LANGUAGES, c);
-};
+export const languageSelect = (choice) => select(SOURCE_LANGUAGES, asSourceChoice(S.project, choice ?? ''));   // (a drawing's too, #8034's phase 4)
 export const hdlOfChoice = choice => hdlOf(sourceLanguageIn(S.project, asSourceChoice(S.project, choice ?? '')));
 export const extOfChoice = choice => hdlExtOf(sourceLanguageIn(S.project, asSourceChoice(S.project, choice ?? '')));
 export const languageNow = (path, lang) => (lang === 'verilog' ? (/\.sv$/i.test(path) ? 'systemverilog' : 'verilog') : `vhdl-${fileStandard(S.project, path)}`);
@@ -516,8 +512,8 @@ export async function sourceProperties(path) {
   const own = await sourceLanguageChoice(path);
   if (!f && !own) return;
   // (the five choices, #6801: a VHDL file written by hand its standard alone, Verilog and SystemVerilog shown, not chosen;
-  // a drawing's HDL VHDL or Verilog, SystemVerilog not yet one, #8034)
-  const lang = own && select(own.drawing ? DRAWING_SOURCE_LANGUAGES : SOURCE_LANGUAGES, own.choice);
+  // a drawing's every one, #8034)
+  const lang = own && select(SOURCE_LANGUAGES, own.choice);
   if (lang && own.vhdlOnly) for (const v of ['verilog', 'systemverilog']) Object.assign(lang.querySelector(`option[value="${v}"]`), { disabled: true, title: 'A VHDL file written by hand: its VHDL standard only' });
   const shown = path;
   const r = await dialog({

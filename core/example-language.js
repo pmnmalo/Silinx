@@ -7,7 +7,7 @@
 // in VHDL-2008 in a VHDL-93 project). The console says what was made again and what stays.
 import { drawingsInLanguage } from './drawing-sync.js';
 import { VIEW_RE, drawnHdlPath, modelLanguage } from './view-hdl.js';
-import { hdlOf, languageName, languageOf, vhdlStandard, withLanguage } from './preferred-language.js';
+import { hdlOf, languageName, modelLanguageId, languageOf, vhdlStandard, withLanguage } from './preferred-language.js';
 
 const HDL = /^(vhdl|verilog)$/;
 
@@ -21,7 +21,7 @@ async function drawnFiles(P, name) {
     try {
       const m = JSON.parse(await P.readFile(name, f));
       if (m.generatedFile) out.add(m.generatedFile);
-      if (m.name) out.add(drawnHdlPath(f, m.name, modelLanguage(m)));
+      if (m.name) out.add(drawnHdlPath(f, m.name, modelLanguage(m) === 'verilog' ? modelLanguageId(m, 'verilog') : 'vhdl'));
     } catch { /* not a drawing's JSON */ }
   }
   return out;

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { DEFAULT_LANGUAGE, LANGUAGES, LANGUAGE_IDS, hdlLanguageOf, languageName, languageOf, parseLanguage, setLanguage, vhdlBadge, vhdlStandard, withLanguage,
   PROJECT_LANGUAGE, SOURCE_LANGUAGES, SOURCE_LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, asSourceChoice, drawingChoice, fileLanguage, fileStandard, hdlOf, ownLanguage,
   parseSourceLanguage, sourceLanguageIn, usesVhdl2008, withFileChoice, withFileLanguage,
-  DRAWING_SOURCE_LANGUAGES, LANGUAGE_FIELDS, deviceLanguage, fieldsLanguage, hdlExtOf, languageFields, verilogStandard } from '../core/preferred-language.js';
+  LANGUAGE_FIELDS, deviceLanguage, fieldsLanguage, hdlExtOf, languageFields, verilogStandard } from '../core/preferred-language.js';
 
 test('#6147 #8034 the four choices, in New Project\'s and Design Properties\' order', () => {
   assert.deepEqual(LANGUAGES, [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog'], ['systemverilog', 'SystemVerilog']]);
@@ -61,12 +61,11 @@ test('#6416 the default Preferred Language VHDL-93: a project with none, or with
 
 // #6801: a source's language, the same four choices everywhere (Source Properties, a drawing's Properties, New Source,
 // the wizards, the MCP's tools), from one list; a drawing's own language and a VHDL file's own standard
-test('#6801 #8034 the five choices of a source, in their order: the project\'s first, then New Project\'s four; a drawing\'s without SystemVerilog', () => {
+test('#6801 #8034 the five choices of a source, in their order: the project\'s first, then New Project\'s four (a drawing\'s too, #8034)', () => {
   assert.deepEqual(SOURCE_LANGUAGES, [['', 'Project Preferred Language'], ['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog'], ['systemverilog', 'SystemVerilog']]);
   assert.deepEqual(SOURCE_LANGUAGES.slice(1), LANGUAGES);
   assert.deepEqual(SOURCE_LANGUAGE_IDS, [PROJECT_LANGUAGE, ...LANGUAGE_IDS]);
   assert.deepEqual(SOURCE_LANGUAGE_VALUES, ['project', 'vhdl-93', 'vhdl-2008', 'verilog', 'systemverilog', 'vhdl']);
-  assert.deepEqual(DRAWING_SOURCE_LANGUAGES, SOURCE_LANGUAGES.slice(0, 4));
 });
 
 test('#6801 a source\'s language read: project or nothing the project\'s, the three, the old vhdl as VHDL-93; none else', () => {
@@ -175,4 +174,27 @@ test('#8034 a device\'s language fields: one choice as its lang and standards, r
   assert.equal(deviceLanguage({}, sv), 'systemverilog');
   assert.equal(deviceLanguage({ lang: 'verilog' }, sv), 'verilog');
   assert.equal(deviceLanguage({ lang: 'verilog', verilogStandard: 'sv' }, {}), 'systemverilog');
+});
+
+// #8034 (phase 4): a drawing's SystemVerilog kept in its model (verilogStandard: 'sv', the normalizers' modelStandard), made
+// by a conversion in a SystemVerilog project, read back from its HDL; its choice
+test('#8034 a SystemVerilog drawing\'s model: its standard kept, its language, a conversion\'s, read back; its choice', async () => {
+  const { modelStandard, isSvModel, modelLanguageId, withProjectStandard, sourceStandard, drawingChoice } = await import('../core/preferred-language.js');
+  assert.deepEqual(modelStandard({ lang: 'verilog', verilogStandard: 'sv' }), { verilogStandard: 'sv' });
+  assert.deepEqual(modelStandard({ lang: 'vhdl', verilogStandard: 'sv' }), {});
+  assert.deepEqual(modelStandard({ lang: 'verilog', vhdlStandard: '2008' }), {});
+  assert.deepEqual([isSvModel({ lang: 'verilog', verilogStandard: 'sv' }), isSvModel({ lang: 'verilog' })], [true, false]);
+  assert.deepEqual([[{ verilogStandard: 'sv' }, 'verilog'], [{}, 'verilog'], [{ vhdlStandard: '2008' }, 'vhdl'], [{}, 'vhdl']].map(([m, h]) => modelLanguageId(m, h)),
+    ['systemverilog', 'verilog', 'vhdl-2008', 'vhdl-93']);
+  const sv = { preferredLanguage: 'verilog', verilogStandard: 'sv' };
+  assert.deepEqual(withProjectStandard(sv, { lang: 'verilog' }), { lang: 'verilog', verilogStandard: 'sv' });
+  assert.deepEqual(withProjectStandard({ preferredLanguage: 'verilog' }, { lang: 'verilog' }), { lang: 'verilog' });
+  assert.deepEqual(sourceStandard('verilog', 'module m; always_ff @(posedge c) q <= d; endmodule'), { verilogStandard: 'sv' });
+  assert.deepEqual(sourceStandard('verilog', 'module m; always @(posedge c) q <= d; endmodule'), {});
+  assert.deepEqual(sourceStandard('verilog', 'module m; endmodule', { lang: 'verilog', verilogStandard: 'sv' }), { verilogStandard: 'sv' });
+  // (a SystemVerilog drawing: the project's in a SystemVerilog project, its own in another; a Verilog one its own there)
+  assert.deepEqual([drawingChoice(sv, 'a.fsm.json', 'systemverilog'), drawingChoice(sv, 'a.fsm.json', 'verilog'),
+    drawingChoice({ preferredLanguage: 'verilog' }, 'a.fsm.json', 'systemverilog'), drawingChoice({ preferredLanguage: 'vhdl' }, 'a.fsm.json', 'systemverilog')],
+  ['', 'verilog', 'systemverilog', 'systemverilog']);
+  assert.equal(drawingChoice({ ...sv, sourceLanguage: { 'a.fsm.json': 'systemverilog' } }, 'a.fsm.json', 'systemverilog'), 'systemverilog');
 });

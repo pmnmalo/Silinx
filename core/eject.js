@@ -18,7 +18,7 @@ export function ejectName(module, taken = []) {
 }
 
 /**
- * The generated HDL `text` of the module `module` (its file `path`, `lang` 'vhdl' or 'verilog', made from `drawing`)
+ * The generated HDL `text` of the module `module` (its file `path`, `lang` 'vhdl' or 'verilog': a .sv file's SystemVerilog, made from `drawing`)
  * ejected: { path (its new file, beside `path`, named after its module), module (its name), text }, or { error } (a file
  * that is no drawing's HDL: none to eject). `taken`: the project's module names; `files`: its paths (a file of that name
  * already there: the next name).
@@ -29,7 +29,8 @@ export function ejectHdl({ path, text, lang, module, drawing, taken = [], files 
   // (a CPU node's drawing's code, #7725: in its own language, its extension and its comments kept)
   const code = /\.(c|cpp|py)$/i.exec(String(path))?.[1].toLowerCase();
   if (code) return ejectCode({ path, text, code, module, drawing, dir, taken, files });
-  const ext = lang === 'verilog' ? '.v' : '.vhd';
+  // (a SystemVerilog drawing's .sv kept, #8034)
+  const ext = lang === 'verilog' ? (/\.sv$/i.test(String(path)) ? '.sv' : '.v') : '.vhd';
   const lc = new Set(files.map((f) => String(f).toLowerCase()));
   let name = ejectName(module, taken);
   while (lc.has(`${dir}${name}${ext}`.toLowerCase())) name = ejectName(module, [...taken, name]);

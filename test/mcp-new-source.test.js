@@ -347,9 +347,9 @@ const EXTS = { schematic: 'sch.json', fsm: 'fsm.json', asm: 'asm.json', petri: '
 const LABELS = { fsm: 'Finite State Machine (FSM)', asm: 'Algorithmic State Machine (ASM)', petri: 'Petri Net', boolean: 'Boolean Algebra' };
 
 // #8034: SystemVerilog, a Preferred Language and a source's: its modules, test benches and wizards' files .sv, compiled
-// and simulated; a drawing's HDL VHDL or Verilog (SystemVerilog refused as its own, Verilog in a SystemVerilog project);
+// and simulated; a drawing's HDL SystemVerilog too (#8034's phase 4: from its creation, its own or the project's);
 // Check Syntax's warning on SystemVerilog in a .v file
-test('#8034 new_source in SystemVerilog: .sv files, checked and simulated; a drawing\'s HDL Verilog; SystemVerilog in a .v file said', async () => {
+test('#8034 new_source in SystemVerilog: .sv files, checked and simulated; a drawing\'s HDL SystemVerilog; SystemVerilog in a .v file said', async () => {
   const np = await ok('new_project', { name: 'psv', board: 'basys2', language: 'systemverilog' });
   assert.equal(np.isError, false);
   const pj = await P.readProject('psv');
@@ -367,14 +367,23 @@ test('#8034 new_source in SystemVerilog: .sv files, checked and simulated; a dra
   assert.match((await ok('check_syntax', { project: 'psv', top: 'm_sv' })).text, /^Process "Check Syntax" of <m_sv> completed successfully(?! with)/);
   const sim = await ok('simulate', { project: 'psv', top: 'tb_m_sv', time_ns: 100, signals: [] });
   assert.deepEqual([sim.data.failed, sim.data.warnings], [false, []]);
-  // a drawing: its HDL Verilog (.v), SystemVerilog refused as its own language
+  // a drawing (#8034's phase 4): its HDL SystemVerilog (.sv) from its creation, the project's; Verilog its own (.v), then
+  // SystemVerilog again (.sv, the .v removed); SystemVerilog its own in a Verilog project's too
   const d = await ok('new_source', { project: 'psv', type: 'boolean', name: 'd_p' });
-  assert.equal(d.data.hdl, 'basys2/src/d_p.v');
-  const DRAWING_NOT_SV = "a drawing's HDL is VHDL or Verilog, not SystemVerilog yet: choose verilog, or project (its HDL Verilog in a SystemVerilog project)";
-  const r = await call('new_source', { project: 'psv', type: 'fsm', name: 'd_sv', language: 'systemverilog' });
-  assert.deepEqual([r.isError, r.text], [true, `new_source: ${DRAWING_NOT_SV}`]);
-  const s = await call('set_source_properties', { project: 'psv', path: 'basys2/src/d_p.bool.json', language: 'systemverilog' });
-  assert.deepEqual([s.isError, s.text], [true, `set_source_properties: ${DRAWING_NOT_SV}`]);
+  assert.equal(d.data.hdl, 'basys2/src/d_p.sv');
+  assert.equal(JSON.parse(read2('psv', 'basys2/src/d_p.bool.json')).verilogStandard, 'sv');
+  assert.match(read2('psv', 'basys2/src/d_p.sv'), /^ {4}input {2}logic a, b, c,\n {4}output logic f\n/m);
+  const v = await ok('set_source_properties', { project: 'psv', path: 'basys2/src/d_p.bool.json', language: 'verilog' });
+  assert.deepEqual([v.data.id, v.data.messages], ['verilog', ['basys2/src/d_p.bool.json: its HDL is now in Verilog, basys2/src/d_p.v (basys2/src/d_p.sv removed)']]);
+  assert.doesNotMatch(read2('psv', 'basys2/src/d_p.v'), /\blogic\b/);
+  const s = await ok('set_source_properties', { project: 'psv', path: 'basys2/src/d_p.bool.json', language: 'project' });
+  assert.deepEqual([s.data.id, s.data.messages], ['systemverilog', ['basys2/src/d_p.bool.json: its HDL is now in SystemVerilog, basys2/src/d_p.sv (basys2/src/d_p.v removed)']]);
+  const r = await ok('new_source', { project: 'psv', type: 'fsm', name: 'd_sv', language: 'systemverilog' });
+  assert.equal(r.text, 'Created Finite State Machine (FSM) \'basys2/src/d_sv.fsm.json\'.\nbasys2/src/d_sv.sv generated from basys2/src/d_sv.fsm.json');
+  assert.equal(JSON.parse(read2('psv', 'basys2/src/d_sv.fsm.json')).verilogStandard, 'sv');
+  // (its empty table's warnings, as in Verilog)
+  assert.equal((await ok('check_syntax', { project: 'psv', top: 'd_p' })).text, ['a', 'b', 'c'].map(x => `WARNING:Silinx:647 - "basys2/src/d_p.sv" Line 9: Input <${x}> is never used.`)
+    .concat('Process "Check Syntax" of <d_p> completed successfully with 3 warning(s) (4 signals, 1 process).').join('\n'));
   // SystemVerilog in a .v file: Check Syntax's warning at the first of each construct, its hint the .sv; none in the .sv
   fs.writeFileSync(path.join(P.projectDir('psv'), 'basys2/src/m_v.v'), 'module m_v(input logic [3:0] a, output logic y);\n  always_comb y = a inside {1, 2};\nendmodule\n');
   const c = await ok('check_syntax', { project: 'psv', top: 'm_v' });
