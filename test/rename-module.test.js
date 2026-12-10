@@ -51,20 +51,27 @@ test('renameModule: refused before anything moves when a drawing\'s new path is 
 test('#4731 renameModule: before() with the plan, not on a refusal; a circuit renamed with its drawing', async () => {
   const C = await import('../core/rename-module.js');
   assert.equal(C.renameModule, R.renameModule);
-  await P.createProject({ name: 'c', template: 'breadboard-fpga' });
+  // (the breadboard example's circuit, breadboard-circuit's bench, a circuit of a Circuit project's src/ and its top, #8041)
+  await P.createProject({ name: 'c', template: 'breadboard-circuit' });
+  const { handle } = await import('../server/mcp.js');
+  const call = async (name, args) => (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result;
+  const bench = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'breadboard-circuit', 'bench', 'bench.circ.json'), 'utf8'));
+  assert.equal((await call('write_file', { project: 'c', path: 'src/breadboard.circ.json', text: JSON.stringify({ ...bench, name: 'breadboard' }, null, 2) })).content[0].text,
+    'Created src/breadboard.circ.json (15040 characters).\nsrc/breadboard.vhd generated from src/breadboard.circ.json');
+  assert.equal((await call('set_top', { project: 'c', top: 'breadboard' })).content[0].text, 'c: top breadboard, test bench (none).');
   const calls = [];
   await assert.rejects(C.renameModule(P, 'c', 'breadboard', 'entity', { before: p => calls.push(p) }), { rename: true });
   assert.deepEqual(calls, []);
   const hdl = (await R.projectModules(P, 'c')).find(m => m.name === 'breadboard').file;
   const r = await C.renameModule(P, 'c', 'breadboard', 'board1', { to: R.followingFile(hdl, 'breadboard', 'board1'), before: p => calls.push(p) });
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].moved, [['basys2/src/breadboard.circ.json', 'basys2/src/board1.circ.json'], [hdl, hdl.replace('breadboard', 'board1')]]);
-  assert.ok(calls[0].changed.includes('basys2/src/breadboard.circ.json'), JSON.stringify(calls[0].changed));
+  assert.deepEqual(calls[0].moved, [['src/breadboard.circ.json', 'src/board1.circ.json'], [hdl, hdl.replace('breadboard', 'board1')]]);
+  assert.ok(calls[0].changed.includes('src/breadboard.circ.json'), JSON.stringify(calls[0].changed));
   assert.equal(r.file, hdl.replace('breadboard', 'board1'));
   const text = await P.readFile('c', r.file);
   assert.match(text, /\b(entity|module) board1\b/);
   assert.ok(!/\bbreadboard\b/.test(text), 'no old name left in its HDL');
-  assert.equal(JSON.parse(await P.readFile('c', 'basys2/src/board1.circ.json')).generatedFile, r.file);
+  assert.equal(JSON.parse(await P.readFile('c', 'src/board1.circ.json')).generatedFile, r.file);
   assert.equal((await P.readProject('c')).top, 'board1');
 });
 

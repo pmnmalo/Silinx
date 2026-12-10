@@ -14,7 +14,7 @@ import { beautifySheet, sheetMeaning } from '../core/schbeautify-sheet.js';
 import { routePath, wireGrid } from '../core/schpath.js';
 import { schematicFromTable } from '../core/logic.js';
 import { importIseSch } from '../core/isesch.js';
-import { example, HDL_EXAMPLES as EXAMPLES } from './examples-lib.mjs';   // (not a circuit's, #3901)
+import { example, EXAMPLES } from './examples-lib.mjs';
 import { layout, P, port, meaning, inputsLeft, check, exampleModules, moduleLaidOut } from './schbeautify-sheet-lib.mjs';
 
 function untidy() {

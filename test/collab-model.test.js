@@ -523,7 +523,7 @@ test('#3939 a truth table of more than 8 inputs and its own notation, edited liv
 
 // the breadboard circuit edited live (#4203): its parts' ids are names (the HDL's ports and labels), so a new one another
 // participant took already becomes the next free one of its sequence
-const C = 'src/breadboard.circ.json';
+const C = 'bench.circ.json';
 const cmodel = (doc) => drawingModel(doc, C).model;
 const cmut = (doc, fn) => { const m = structuredClone(cmodel(doc)); fn(m); return m; };
 
@@ -531,7 +531,7 @@ test('#4203 a circuit, two participants: a part moved and a wire\'s colour chang
   const { normalizeCircuit } = await import('../core/circuit.js');
   const { checkCircuit } = await import('../core/circuit-check.js');
   const { generateCircuit } = await import('../core/circuit-hdl.js');
-  const src = JSON.parse(fs.readFileSync(new URL('../examples/breadboard-fpga/src/breadboard.circ.json', import.meta.url), 'utf8'));
+  const src = JSON.parse(fs.readFileSync(new URL('../examples/breadboard-circuit/bench/bench.circ.json', import.meta.url), 'utf8'));
   const { a, b, hold, release } = pair();
   putDrawing(a, C, src);
   assert.deepEqual(cmodel(b), normalizeCircuit(src));
@@ -552,7 +552,7 @@ test('#4203 a circuit, two participants: a part moved and a wire\'s colour chang
   assert.deepEqual(m.parts.filter((x) => /^D(9|10)$/.test(x.id)).map((x) => [x.id, x.x]).sort(), [['D10', 83], ['D9', 80]]);
   assert.deepEqual(checkCircuit(m).filter((d) => d.severity === 'error'), []);
   for (const lang of ['vhdl', 'verilog']) {
-    const ga = generateCircuit(m, lang, { source: 'breadboard.circ.json' }), gb = generateCircuit(cmodel(b), lang, { source: 'breadboard.circ.json' });
+    const ga = generateCircuit(m, lang, { source: 'bench.circ.json' }), gb = generateCircuit(cmodel(b), lang, { source: 'bench.circ.json' });
     assert.equal(ga.code, gb.code, lang);
     const lib = compile([{ path: ga.filename, text: ga.code }]);
     assert.deepEqual([...lib.errors, ...elaborate(lib, m.name).diags].map((x) => `${x.severity}: ${x.message}`), [], lang);

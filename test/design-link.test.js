@@ -11,6 +11,7 @@ import zlib from 'node:zlib';
 import { EXAMPLE_ORDER } from '../core/examples.js';
 import { UI_LIMITS, benchNames, decodeUi, encodeUi, freeName, LINK_LIMITS, LINK_TESTING, TRY_DRAWING, tryDrawing, viewProblem, decodeDesign, designZip, encodeDesign, makeLink, parseLink, privateHost, sameFiles } from '../core/design-link.js';
 import { readZip, textOf } from '../core/zip.js';
+import { generateCircuit } from '../core/circuit-hdl.js';
 
 const ROOT = path.join(import.meta.dirname, '..', 'examples');
 function exampleEntries(name) {
@@ -32,7 +33,7 @@ const rejects = (p, message) => assert.rejects(p, e => { assert.equal(e.linkErro
 const throws = (f, message) => assert.throws(f, e => { assert.equal(e.linkError, true); assert.equal(e.message, message); return true; });
 
 // the HDL each example's drawings make again (left out of the link), and the link's length
-const LEFT = { 'gates-fpga': ['src/gates.vhd'], 'breadboard-fpga': ['src/breadboard.vhd'], 'traffic-fpga': ['src/lamps.vhd', 'src/traffic.vhd'], 'blinky-fpga': ['src/speed_ctrl.vhd'],
+const LEFT = { 'gates-fpga': ['src/gates.vhd'], 'traffic-fpga': ['src/lamps.vhd', 'src/traffic.vhd'], 'blinky-fpga': ['src/speed_ctrl.vhd'],
   'lock-fpga': ['src/alarm.vhd', 'src/control.vhd', 'src/digit_ok.vhd', 'src/lock.vhd', 'src/sync.vhd', 'src/timer.vhd'] };
 
 for (const name of EXAMPLE_ORDER) {
@@ -281,20 +282,24 @@ test('freeName: the first free <name>_N (#2875), the case ignored, within 64 cha
   assert.equal(freeName(long, [long, `${'a'.repeat(62)}_2`]).length, 64);
 });
 
-test('#4119 regression: Try it is a circuit\'s too (the breadboard example\'s, by its name or its HDL\'s module, whatever the case)', () => {
-  const dir = path.join(ROOT, 'breadboard-fpga');
+test('#4119 regression: Try it is a circuit\'s too (the breadboard example\'s, breadboard-circuit\'s bench, #8041: by its name or its HDL\'s module, whatever the case)', () => {
+  const dir = path.join(ROOT, 'breadboard-circuit');
   const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
-  const project = JSON.parse(read('silinx.json'));
-  const files = { 'src/breadboard.circ.json': read('src/breadboard.circ.json'), 'src/breadboard.vhd': read('src/breadboard.vhd'), 'sim/tb_breadboard.vhd': read('sim/tb_breadboard.vhd') };
-  assert.ok(TRY_DRAWING.test('src/breadboard.circ.json') && TRY_DRAWING.test('x.CIRC.JSON'));
-  assert.equal(tryDrawing(files, 'breadboard'), 'src/breadboard.circ.json');
-  assert.equal(tryDrawing(files, 'BREADBOARD'), 'src/breadboard.circ.json');
-  const { name, ...unnamed } = JSON.parse(files['src/breadboard.circ.json']);
-  assert.equal(name, 'breadboard');
-  assert.equal(tryDrawing({ ...files, 'src/breadboard.circ.json': JSON.stringify(unnamed) }, 'breadboard'), 'src/breadboard.circ.json');   // (by its HDL's module)
-  assert.equal(viewProblem(project, files, { view: 'try' }), null);
-  assert.equal(viewProblem(project, files, { view: 'try', top: 'breadboard' }), null);
-  assert.equal(viewProblem(project, files, { view: 'try', top: 'tb_breadboard' }), '\'tb_breadboard\' is a test bench: a link opens it in the simulation');
+  const bench = read('bench/bench.circ.json');
+  // (its HDL, and a test bench of the design, given: a link's files as a design with them would have them)
+  const project = { ...JSON.parse(read('silinx.json')), simTop: 'tb_bench', files: [{ path: 'sim/tb_bench.vhd', lang: 'vhdl', role: 'sim' }] };
+  const files = { 'bench.circ.json': bench, 'bench.vhd': generateCircuit(JSON.parse(bench), 'vhdl', { source: 'bench.circ.json' }).code, 'sim/tb_bench.vhd': 'entity tb_bench is end;\n' };
+  assert.ok(TRY_DRAWING.test('bench.circ.json') && TRY_DRAWING.test('x.CIRC.JSON'));
+  assert.equal(tryDrawing(files, 'bench'), 'bench.circ.json');
+  assert.equal(tryDrawing(files, 'BENCH'), 'bench.circ.json');
+  const { name, ...unnamed } = JSON.parse(bench);
+  assert.equal(name, 'bench');
+  assert.equal(tryDrawing({ ...files, 'bench.circ.json': JSON.stringify({ ...unnamed, generatedFile: 'bench.vhd' }) }, 'bench'), 'bench.circ.json');   // (by its HDL's module)
+  assert.equal(tryDrawing({ ...files, 'bench.circ.json': JSON.stringify(unnamed) }, 'bench'), null);   // (no name, no HDL of its own)
+  assert.equal(viewProblem(project, files, { view: 'try' }), 'Try it: the design has no top module (give top)');   // (a Circuit project: no top)
+  assert.equal(viewProblem(project, files, { view: 'try', top: 'bench' }), null);
+  assert.equal(viewProblem({ ...project, top: 'bench' }, files, { view: 'try' }), null);
+  assert.equal(viewProblem(project, files, { view: 'try', top: 'tb_bench' }), '\'tb_bench\' is a test bench: a link opens it in the simulation');
 });
 
 test('#2876 regression: Try it finds a drawing whose name differs in case from its module\'s (VHDL\'s lower case), or by its generated HDL\'s module', () => {

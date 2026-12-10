@@ -6,7 +6,7 @@
 // its switches, buttons and clocks its inputs, its LEDs and 7-segment displays its outputs, each labelled:
 //   - gates-circuit: a 4-bit number's primality, the gates example's NAND form: 7404 (a̅, b̅, c̅), two 7410 (four 3-input
 //     NANDs), a 7420 (their 4-input NAND) on the LED prime; the switches sw[0]…sw[3] (d, c, b, a);
-//   - breadboard-circuit: breadboard-fpga's circuit (a 74161 counting the presses of a button synchronised by a 74194);
+//   - breadboard-circuit: its own bench, drawn by hand (a 74161 counting the presses of a button synchronised by a 74194);
 //   - blinky-circuit: a knight rider: a clock into a 74161 (counting while the switch run is on; off, cleared), its QA…QC
 //     each XORed with QD (7486: 0…7 then 7…0) into a 74138, its outputs (active low) on 8 LEDs from +: one lit, sweeping
 //     back and forth;
@@ -103,11 +103,8 @@ function stopwatch() {
   return b.model;
 }
 
-function breadboardCircuit() {
-  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/breadboard-fpga/src/breadboard.circ.json'), 'utf8'));
-  const { generatedFile, ...rest } = m;   // eslint-disable-line no-unused-vars
-  return { ...rest, name: 'bench' };
-}
+// (breadboard-fpga's circuit before that example was removed, #8041: the bench keeps it as it is)
+const breadboardCircuit = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/breadboard-circuit/bench/bench.circ.json'), 'utf8'));
 
 /** The benches, by example. */
 const BENCHES = { 'gates-circuit': gates, 'breadboard-circuit': breadboardCircuit, 'blinky-circuit': blinky, 'stopwatch-circuit': stopwatch };

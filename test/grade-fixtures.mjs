@@ -1,9 +1,10 @@
 // The grading tests' exercise and hand-written submissions (#3192): a 4-bit counter with a synchronous reset and an
-// enable, right and wrong in Verilog and VHDL; the traffic example's state machine as a drawing; the breadboard
-// example's circuit.
+// enable, right and wrong in Verilog and VHDL; the traffic example's state machine as a drawing; the breadboard-circuit
+// example's circuit as a student's drawing.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateCircuit } from '../core/circuit-hdl.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -106,9 +107,12 @@ export function drawing(edit = m => m) {
 }
 
 // ---------------------------------------------------------------- the breadboard example's circuit (#4118)
-const BREADBOARD = path.join(ROOT, 'examples/breadboard-fpga');
-export const BREADBOARD_CIRC = fs.readFileSync(path.join(BREADBOARD, 'src/breadboard.circ.json'), 'utf8');
-export const BREADBOARD_VHD = fs.readFileSync(path.join(BREADBOARD, 'src/breadboard.vhd'), 'utf8');
+// (the breadboard-circuit example's bench made a student's drawing, src/breadboard.circ.json, as the breadboard-fpga
+// example had it before #8041; the reference its VHDL, generated once here)
+const BENCH = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/breadboard-circuit/bench/bench.circ.json'), 'utf8'));
+const BREADBOARD_MODEL = { ...BENCH, name: 'breadboard', generatedFile: 'src/breadboard.vhd' };
+export const BREADBOARD_CIRC = JSON.stringify(BREADBOARD_MODEL, null, 2);
+export const BREADBOARD_VHD = generateCircuit(BREADBOARD_MODEL, 'vhdl', { source: 'breadboard.circ.json' }).code;
 
 export function breadboardExercise(extra = {}) {
   return {

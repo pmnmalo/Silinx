@@ -144,7 +144,7 @@ test('usability: the junction dots: where three branches meet, wires\' and a pin
 
 test('usability: the circuit\'s invariants: the breadboard example holds them; a wire come off, a loose end, a short said', async () => {
   const { circInvariants, circDangling, circDetached, circNets, circHdlErrors, circDiagnostics } = await import('./usability/lib/circ-invariants.js');
-  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/breadboard-fpga/src/breadboard.circ.json'), 'utf8'));
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/breadboard-circuit/bench/bench.circ.json'), 'utf8'));
   assert.deepEqual(circInvariants(m), {});
   assert.deepEqual(circDangling(m), []);
   assert.deepEqual(circDiagnostics(m), []);

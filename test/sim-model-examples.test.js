@@ -5,4 +5,4 @@
 // isqrt, uart and lock in sim-model-examples-isqrt.test.js, micro80 in sim-model-examples-micro80.test.js.
 import { exampleModelTests } from './sim-model-lib.mjs';
 
-exampleModelTests(['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga']);
+exampleModelTests(['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga']);

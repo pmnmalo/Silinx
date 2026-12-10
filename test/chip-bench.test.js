@@ -14,7 +14,7 @@ import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
-const FPGA = ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga'];
+const FPGA = ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga'];
 // an example: its silinx.json and its files (its sources', its constraints')
 function example(name) {
   const dir = path.join(ROOT, 'examples', name), pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));

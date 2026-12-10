@@ -9,7 +9,7 @@ import { convertModuleToSchematic, designUnits, moduleUnitRanges } from '../core
 import { schematicFromHdl, generateHdl, normalizeDoc, netlist, modulesFromLibrary, symbolBox, tokenize } from '../core/schdoc.js';
 import { exportIseSch } from '../core/isesch-export.js';
 import fs from 'node:fs';
-import { example, HDL_EXAMPLES as EXAMPLES } from './examples-lib.mjs';   // (not a circuit's, #3901)
+import { example, EXAMPLES } from './examples-lib.mjs';
 import { CASES } from './fixtures/hdl-to-sch-cases.js';
 import { elk, layout, srcList, applied, waves, kinds, messages, exampleConversionTests } from './hdl-to-sch-lib.mjs';
 

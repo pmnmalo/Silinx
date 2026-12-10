@@ -7,7 +7,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { compile, elaborate, simulate } from '../core/compile.js';
-import { readStamp } from '../core/hdl-cache.js';
 import { designChecks } from '../core/lint.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { createCircuitSim } from '../core/circuit-sim.js';
@@ -143,26 +142,25 @@ test('the open flow\'s front end on a circuit\'s HDL: the digital model elaborat
   }
 });
 
-test('the breadboard example: its HDL the circuit\'s, as the editor generates it; synthesis reads its digital model', () => {
-  const dir = new URL('../examples/breadboard-fpga/', import.meta.url);
-  const m = JSON.parse(fs.readFileSync(new URL('src/breadboard.circ.json', dir), 'utf8'));
-  const shipped = readStamp(fs.readFileSync(new URL('src/breadboard.vhd', dir), 'utf8')).body;   // (its silinx-sync line aside, #5872)
-  assert.equal(m.generatedFile, 'src/breadboard.vhd');
+test('the breadboard example\'s circuit (breadboard-circuit\'s bench, #8041): its HDL\'s two models; synthesis reads its digital one', () => {
+  const m = JSON.parse(fs.readFileSync(new URL('../examples/breadboard-circuit/bench/bench.circ.json', import.meta.url), 'utf8'));
   assert.deepEqual(checkCircuit(m), []);
-  assert.equal(generateCircuit(m, 'vhdl', { source: 'breadboard.circ.json' }).code, shipped);
   assert.deepEqual(circuitPorts(m).inputs.map((i) => i.name), ['clk', 'btn[0]', 'sw[0]']);
   assert.deepEqual(circuitPorts(m).outputs.map((o) => o.name), ['led[0]', 'led[1]', 'led[2]', 'led[3]', 'led[4]', 'led[5]', 'led[6]', 'led[7]']);
-  const synth = synthesisText(shipped);
+  const code = generateCircuit(m, 'vhdl', { source: 'bench.circ.json' }).code;
+  const synth = synthesisText(code);
   assert.doesNotMatch(synth, /architecture circuit|'Z'|\bafter\b/);
   assert.equal((synth.match(/^architecture digital of /gm) || []).length, 3, 'the top, the 74194 and the 74161 (the gates inlined)');
   // every output of its ICs read: XST warns on an instance's open output and on the flip-flops behind it (Xst:753,
-  // Xst:2677), and an example builds with ISE with no warnings
-  assert.doesNotMatch(synth.slice(synth.indexOf('architecture digital of breadboard')), /=> open\b/);
-  assert.equal(synth.split('\n').length, shipped.split('\n').length);
-  // (#4048) Check Syntax's view, the simulation's model too: no design-check message (its 7408's first gate feeds its second:
-  // an instance's output and input on one net)
-  const full = compile([{ path: 'src/breadboard.vhd', lang: 'vhdl', text: shipped }]);
-  assert.deepEqual(designChecks(full, elaborate(full, 'breadboard')).map((d) => `${d.line} ${d.message}`), []);
+  // Xst:2677), and a design builds with ISE with no warnings
+  assert.doesNotMatch(synth.slice(synth.indexOf('architecture digital of bench')), /=> open\b/);
+  assert.equal(synth.split('\n').length, code.split('\n').length);
+  // (#4048) Check Syntax's view, the simulation's model too, in VHDL and in Verilog: no design-check message (its 7408's
+  // first gate feeds its second: an instance's output and input on one net)
+  for (const lang of LANGS) {
+    const full = compile([{ path: file(lang), text: generateCircuit(m, lang, { source: 'bench.circ.json' }).code }]), d = elaborate(full, 'bench');
+    assert.deepEqual([...full.errors, ...d.diags, ...designChecks(full, d)].map((e) => `${e.line} ${e.message}`), [], lang);
+  }
 });
 
 // #4380: XST (HDLCompiler:803) wants a locally static subtype of a case's expression, which std_logic_vector'(a & b)
@@ -185,8 +183,10 @@ test('#4380 a case on a concatenation: its subtype of its width (slv2\'(…)), d
       if (CASED[t] && !name.endsWith(` of c${t}`)) assert.match(arch, /\bcase slv\d'\(/, `${t}: ${name}`);
     }
   }
-  // the breadboard example's 74194 (the ISE nightly's HDLCompiler:803, its line 53 then), its digital model and its simulation's
-  const shipped = fs.readFileSync(new URL('../examples/breadboard-fpga/src/breadboard.vhd', import.meta.url), 'utf8').split('\n');
+  // the breadboard example's 74194 (the ISE nightly's HDLCompiler:803, its line 53 then; its circuit now breadboard-circuit's
+  // bench, #8041), its digital model and its simulation's
+  const bench = JSON.parse(fs.readFileSync(new URL('../examples/breadboard-circuit/bench/bench.circ.json', import.meta.url), 'utf8'));
+  const shipped = generateCircuit(bench, 'vhdl', { source: 'bench.circ.json' }).code.split('\n');
   assert.deepEqual(shipped.filter((l) => /^ {6}case \S+\(\S*s1 & \S*s0\) is when "00" => null;/.test(l)).map((l) => /case .*? is/.exec(l)[0]), ['case slv2\'(s1 & s0) is', 'case slv2\'(i_s1 & i_s0) is']);
   assert.equal(shipped.filter((l) => l === '  subtype slv2 is std_logic_vector(1 downto 0);').length, 2);
   // the chips' circuits whole (the simulation's model and the digital one), compiled, elaborated, simulated: no message

@@ -36,7 +36,6 @@ test('vhdl indent: the examples\' VHDL files, each line as indented by hand (but
     'examples/adc-pmod/fpga/adc_display.vhd:76: 4 11',
     'examples/adc-pmod/fpga/adc_display.vhd:77: 4 11',
     'examples/adc-pmod/fpga/adc_display.vhd:78: 4 11',
-    'examples/breadboard-fpga/sim/tb_breadboard.vhd:46: 15 17',
     'examples/gates-fpga/sim/tb_gates.vhd:39: 15 17',
     'examples/gates-fpga/sim/tb_gates.vhd:44: 15 17',
     // (a report's message continued, its '&' aligned by hand under its first part: the Circuit examples', #5817's run)

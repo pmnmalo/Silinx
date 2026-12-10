@@ -2,10 +2,11 @@
 // circuit's module renamed with its file (the drawing, named after it, following it), its HDL made again by the drawing's
 // kind (the interface sent anything not an ASM chart, a truth table or a state diagram to the schematic's generator, its
 // error swallowed); the same files as the MCP's rename_module on a twin project; a rename refused (a reserved word) changes
-// nothing. The console's line, no warnings.
+// nothing. The console's line, no warnings. The circuit: breadboard-circuit's, a module in a Circuit project's src/ (no
+// top: none set by its rename), since the FPGA example whose top was a circuit, breadboard-fpga, went (#8041).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { setupUi, uiTest, makeProject, readWs, ROOT } from './harness.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { newPetri } from '../../core/petri.js';
@@ -41,9 +42,11 @@ async function rename(page, file, mod, to) {
 
 const KINDS = [
   { kind: 'Petri net', make: async (name) => makeProject(env, { name, top: 'ctl', files: { 'xc3s250e/src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } }),
-    drawing: 'xc3s250e/src/ctl.pn.json', mod: 'ctl', to: 'ctrl', after: 'xc3s250e/src/ctrl.pn.json' },
-  { kind: 'circuit', make: async (name) => mcp('new_project_from_example', { name, example: 'breadboard-fpga' }),
-    drawing: 'basys2/src/breadboard.circ.json', mod: 'breadboard', to: 'board1', after: 'basys2/src/board1.circ.json' },
+    drawing: 'xc3s250e/src/ctl.pn.json', mod: 'ctl', to: 'ctrl', after: 'xc3s250e/src/ctrl.pn.json', top: 'ctrl' },
+  { kind: 'circuit', make: async (name) => {
+    const circ = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/breadboard-circuit/bench/bench.circ.json'), 'utf8'));
+    return makeProject(env, { name, template: 'breadboard-circuit', files: { 'src/breadboard.circ.json': JSON.stringify({ ...circ, name: 'breadboard' }, null, 2) } });
+  }, drawing: 'src/breadboard.circ.json', mod: 'breadboard', to: 'board1', after: 'src/board1.circ.json', top: '' },
 ];
 
 for (const k of KINDS) {
@@ -76,7 +79,7 @@ for (const k of KINDS) {
     const line = (await page.consoleText()).split('\n').find((l) => /^Rename: /.test(l));
     assert.match(line, new RegExp(`^Rename: module '${k.mod}' renamed to '${k.to}' \\(\\d+ file\\(s\\) updated\\); ${k.drawing.replace('.', '\\.')} → ${k.after.replace('.', '\\.')}; ${hdl.replace('.', '\\.')} → ${newHdl.replace('.', '\\.')}\\.$`));
     const project = await pj(name);
-    assert.equal(project.top, k.to);
+    assert.equal(project.top, k.top);
     assert.ok(project.files.some((f) => f.path === newHdl) && !project.files.some((f) => f.path === hdl), JSON.stringify(project.files));
     // the MCP's rename_module on a twin: the same drawing and HDL text (its project's name aside)
     await mcp('rename_module', { project: twin, module: k.mod, to: k.to });

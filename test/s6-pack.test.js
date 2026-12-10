@@ -344,7 +344,6 @@ test('a cell the packer has no place for: a PackError naming it', () => {
 // such adders, uart's none)
 const EXAMPLE_PACK = {
   'gates-fpga': { slices: 1, X: 1, L: 0, M: 0, luts: 1, ffs: 0, warnings: 0 },
-  'breadboard-fpga': { slices: 2, X: 1, L: 1, M: 0, luts: 3, ffs: 8, warnings: 0 },   // (#3901: a digital circuit's, its 74LS chips)
   'traffic-fpga': { slices: 31, X: 14, L: 17, M: 0, luts: 98, ffs: 58, warnings: 0 },
   'blinky-fpga': { slices: 41, X: 22, L: 19, M: 0, luts: 92, ffs: 94, warnings: 0 },   // (#3710: 53, 29, 130 with 20-bit debouncers; #3922: 102, 132 with 21-bit, 55, 31, 103, 134 with 22-bit; #4377: 2-bit, in ticks)
   'pong-fpga': { slices: 110, X: 57, L: 53, M: 0, luts: 261, ffs: 256, warnings: 0 },
@@ -363,7 +362,7 @@ const EXAMPLE_PACK = {
 // (#5654: stopwatch 82 with one register of to_decimal's value, lock 57 with typed.cpp's 16-bit register)
 // (#5634, Yosys 0.71: traffic 31, blinky 40, pong 102, stopwatch 83, uart 49, micro80 63, lock 55 with 0.70's netlists)
 // (#5841: lock 56 with penalty's table in registers and typed's arguments latched)
-const EXAMPLE_AREA = { 'gates-fpga': 1, 'breadboard-fpga': 2, 'traffic-fpga': 28, 'blinky-fpga': 41, 'pong-fpga': 104, 'stopwatch-fpga': 82, 'clock-fpga': 76, 'vga-fpga': 49, 'isqrt-fpga': 28, 'uart-fpga': 48, 'micro80-fpga': 60, 'lock-fpga': 54, 'selftest-fpga': 35 };
+const EXAMPLE_AREA = { 'gates-fpga': 1, 'traffic-fpga': 28, 'blinky-fpga': 41, 'pong-fpga': 104, 'stopwatch-fpga': 82, 'clock-fpga': 76, 'vga-fpga': 49, 'isqrt-fpga': 28, 'uart-fpga': 48, 'micro80-fpga': 60, 'lock-fpga': 54, 'selftest-fpga': 35 };
 // the SLICELs and SLICEMs of night 1's netlists where an example changed since (blinky's 21-bit debouncers, #3710: 31
 // now; pong's and stopwatch's registers for the Zynq's 125 MHz, #4877; traffic's and clock's of Yosys 0.71, #5634)
 const NIGHT1 = { 'traffic-fpga': { L: 20 }, 'blinky-fpga': { L: 29 }, 'pong-fpga': { L: 53 }, 'stopwatch-fpga': { M: 0 }, 'clock-fpga': { L: 46 } };

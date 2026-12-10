@@ -179,7 +179,7 @@ test('#7785 a single FPGA project\'s bench as a System (its bench\'s Try it): it
   const { singleBenchSystem } = await import('../core/project-system.js');
   const { missingBench } = await import('../core/project-bench.js');
   const ROOT_EX = path.join(ROOT, 'examples'), read = (ex) => JSON.parse(fs.readFileSync(path.join(ROOT_EX, ex, 'silinx.json'), 'utf8'));
-  for (const ex of ['gates-fpga', 'blinky-fpga', 'breadboard-fpga']) {
+  for (const ex of ['gates-fpga', 'blinky-fpga']) {
     const pj = read(ex), m = JSON.parse(missingBench(pj, []).text);
     const s = singleBenchSystem(pj, m, 'bench.circ.json');
     const own = projectSystem(pj).model.nodes[0];

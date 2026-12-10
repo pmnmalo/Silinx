@@ -18,7 +18,7 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const T25K = GOWIN_TARGETS.find(t => t.board === 'tangprimer25k');
 const BUILT = EXAMPLES.filter(n => targetsFor(n, GOWIN_TARGETS).includes(T25K));
 // nextpnr's warnings of each example (seed 1): "Failed to route net … using dedicated routing."
-const DEDICATED = { 'gates-fpga': 2, 'breadboard-fpga': 0, 'traffic-fpga': 1, 'blinky-fpga': 16, 'pong-fpga': 20, 'stopwatch-fpga': 1, 'clock-fpga': 14, 'vga-fpga': 1, 'isqrt-fpga': 2, 'uart-fpga': 0, 'lock-fpga': 2, 'selftest-fpga': 3 };
+const DEDICATED = { 'gates-fpga': 2, 'traffic-fpga': 1, 'blinky-fpga': 16, 'pong-fpga': 20, 'stopwatch-fpga': 1, 'clock-fpga': 14, 'vga-fpga': 1, 'isqrt-fpga': 2, 'uart-fpga': 0, 'lock-fpga': 2, 'selftest-fpga': 3 };
 const FALLBACK = /^WARNING:Place - Failed to route net '[^']+' from \S+ to \S+ using dedicated routing\.$/;
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-gowin-25k-'));

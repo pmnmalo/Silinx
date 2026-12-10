@@ -4,4 +4,4 @@
 import { S6_TARGETS } from './examples-lib.mjs';
 import { packTests } from './examples-nextpnr-s6-pack-lib.mjs';
 
-packTests(S6_TARGETS.find(t => t.board === 'atlys'), ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga']);
+packTests(S6_TARGETS.find(t => t.board === 'atlys'), ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga']);

@@ -8,7 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { setupUi, uiTest, readWs, writeWs, makeProject } from './harness.js';
+import { setupUi, uiTest, readWs, writeWs, makeProject, ROOT } from './harness.js';
 import { newPetri } from '../../core/petri.js';
 
 let env;
@@ -76,25 +76,33 @@ uiTest('#2881 view=try on an ASM chart: blinky\'s speed_ctrl opened, its simulat
   assert.deepEqual(await consoleWarnings(page), []);
 });
 
-uiTest('#4119 regression, view=try on a circuit: the breadboard example opened in its Try it (its bar, the simulation running); Share Module… chooses Try it', E, async (page) => {
+// (the circuit: breadboard-circuit's, a module in a Circuit project's src/, since the FPGA example whose top was a
+// circuit, breadboard-fpga, went, #8041; a bench is no module, a link's Try it needs one)
+uiTest('#4119 regression, view=try on a circuit: Share Module… chooses Try it; the link opens the circuit in its Try it (its bar, the simulation running)', E, async (page) => {
   const ED = '.doc:not([hidden]) .circuit-editor';
-  await openLink(page, 'open=example:breadboard-fpga&view=try', 'circ=1');
-  await linkOpened(page);
-  await page.waitFor(() => window.SilinxApp.findDoc('circ:basys2/src/breadboard.circ.json')?.circuitEditor?.simulating(), [], { what: 'the circuit\'s Try it running', timeout: 60000 });
-  assert.equal(await page.eval(() => window.Silinx.active?.id), 'circ:basys2/src/breadboard.circ.json');
-  assert.equal(await page.eval((ed) => document.querySelector(ed).classList.contains('circ-simulating'), ED), true);
-  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-simbar > :not([hidden])`)].map((e) => e.textContent.trim()).filter(Boolean), ED), ['Try it', 'Reset', 'Stop']);
-  await page.waitConsole(/Opened 'breadboard-fpga' from a link \(a new project\): Try it\./);
-  assert.doesNotMatch(await page.consoleText(), /ERROR/);
+  const circ = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/breadboard-circuit/bench/bench.circ.json'), 'utf8'));
+  await makeProject(env, { name: 'CircLink', template: 'breadboard-circuit', files: { 'src/breadboard.circ.json': JSON.stringify({ ...circ, name: 'breadboard' }, null, 2) } });
+  await page.openProject('CircLink');
   // its module's Share Module…: Try it chosen, the link made with no error
   const row = await page.waitFor(() => { const i = [...document.querySelectorAll('#hier .row')].findIndex((r) => r.dataset.module === 'breadboard'); return i > 0 ? i : null; }, [], { what: 'the circuit\'s row' });
   await shareModule(page, row);
   await page.waitDialog('Share Module');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay select[data-field=view]').value), 'try');
-  assert.match(await genLink(page), /&view=try(&ui=[A-Za-z0-9_-]+)?$/);
+  const link = await genLink(page);
+  assert.match(link, /&view=try(&ui=[A-Za-z0-9_-]+)?$/);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .link-error')?.textContent || ''), '');
   await page.dialogButton('Close');
   await page.waitNoDialog();
+  // the link opened: the circuit in its Try it
+  await openLink(page, new URL(link).hash.slice(1), 'circ=1');
+  await linkOpened(page);
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:src/breadboard.circ.json')?.circuitEditor?.simulating(), [], { what: 'the circuit\'s Try it running', timeout: 60000 });
+  assert.equal(await page.eval(() => window.Silinx.active?.id), 'circ:src/breadboard.circ.json');
+  assert.equal(await page.eval((ed) => document.querySelector(ed).classList.contains('circ-simulating'), ED), true);
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-simbar > :not([hidden])`)].map((e) => e.textContent.trim()).filter(Boolean), ED), ['Try it', 'Reset', 'Stop']);
+  await page.waitConsole(/Opened 'CircLink' from a link: Try it\./);
+  assert.equal(await page.dialogCount(), 0, 'the same project: no question');
+  assert.doesNotMatch(await page.consoleText(), /ERROR/);
   assert.deepEqual(await consoleWarnings(page), []);
   assert.deepEqual(warnings(page), []);
 });

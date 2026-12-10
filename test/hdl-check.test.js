@@ -40,7 +40,7 @@ function exampleSources(name) {
   return (pj.files || []).filter(f => /\.(vhdl?|v)$/i.test(f.path) && fs.existsSync(path.join(dir, f.path)))
     .map(f => ({ path: f.path, lang: /\.v$/i.test(f.path) ? 'verilog' : 'vhdl', role: f.role || 'design', text: fs.readFileSync(path.join(dir, f.path), 'utf8') }));
 }
-const EXAMPLES = ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga'];
+const EXAMPLES = ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga'];
 
 test('#4773 hdlCheck: the diagnostics and the elaboration lines of the page\'s former check, every HDL file of the examples, lint on and off', () => {
   let files = 0;

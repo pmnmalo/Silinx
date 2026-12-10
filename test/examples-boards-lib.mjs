@@ -46,14 +46,14 @@ export function boardTests(boards) {
 // board has no pin for (5 LEDs, 3 buttons, the PmodSWT's 4 switches), each warned, by Silinx and by nextpnr; on the iCEstick
 // (#6637) too. (#6638) the UPduino v3's: every port of the two it builds on a pin of its headers, no warning
 const LEDS = ['led[5]', 'led[6]', 'led[7]'];
-const ICEBREAKER_NO_PIN = { 'gates-fpga': [], 'breadboard-fpga': LEDS, 'traffic-fpga': LEDS, 'blinky-fpga': LEDS, 'pong-fpga': ['btn[3]', ...LEDS], 'stopwatch-fpga': ['btn[3]', ...LEDS], 'clock-fpga': ['btn[3]', ...LEDS],
+const ICEBREAKER_NO_PIN = { 'gates-fpga': [], 'traffic-fpga': LEDS, 'blinky-fpga': LEDS, 'pong-fpga': ['btn[3]', ...LEDS], 'stopwatch-fpga': ['btn[3]', ...LEDS], 'clock-fpga': ['btn[3]', ...LEDS],
   'vga-fpga': ['sw', 'btn[3]'], 'isqrt-fpga': ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]'], 'uart-fpga': LEDS, 'micro80-fpga': ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]', ...LEDS], 'lock-fpga': LEDS,
   'selftest-fpga': ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]', 'btn[3]', ...LEDS] };
 // (#6637) the iCEstick: its 8 switches and 4 buttons on its headers, its 5 LEDs: led[5..7] alone warned (none on gates, vga
 // and isqrt, which light no more than 5); its HX1K's .bin
 const ICESTICK_NO_PIN = Object.fromEntries(EXAMPLES.map(n => [n, ['gates-fpga', 'vga-fpga', 'isqrt-fpga'].includes(n) ? [] : LEDS]));
 const ICE40_NO_PIN = { icebreaker: ICEBREAKER_NO_PIN, 'icebreaker-vga': ICEBREAKER_NO_PIN, icestick: ICESTICK_NO_PIN, 'icestick-vga': ICESTICK_NO_PIN,
-  upduino: { 'gates-fpga': [], 'breadboard-fpga': [] } };
+  upduino: { 'gates-fpga': [] } };
 const ICE40_BIN = { icebreaker: 104090, 'icebreaker-vga': 104090, icestick: 32220, 'icestick-vga': 32220, upduino: 104090 };
 /** The examples on the iCE40's boards. */
 export function ice40BoardTests() {

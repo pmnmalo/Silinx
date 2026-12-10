@@ -9,7 +9,7 @@ import { exampleTimesim } from './timesim-lib.mjs';
 // every example's test bench, on the post-place & route model of the example (its generics the test bench's: the
 // the longest, in test/sim-model-par-vga.test.js and test/sim-model-par-vga-verilog.test.js: run beside these)
 // the longest, in test/sim-model-par-vga.test.js: run beside these)
-for (const name of ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga']) {
+for (const name of ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga']) {
   test(`example ${name}: its test bench passes on the post-place & route model with its timing (SDF), VHDL and Verilog (#122)`, { timeout: 1800000 }, () => exampleTimesim(name));
 }
 

@@ -1,10 +1,13 @@
 // UI (#6809): a board, a shield or an instrument goes on the project's bench alone (core/mode-parts.js): an FPGA design's
-// circuit (breadboard-fpga's src/breadboard.circ.json, a module inside the FPGA) offers no Boards, Shields nor
-// Instruments in its Parts panel, a board pasted there is refused with its words in the console, and one there anyway
-// is the Check's warning; a bench still offers them (a System's; an Arduino's its shields). In English and in Portuguese.
+// circuit (a module inside the FPGA: breadboard-circuit's circuit written into gates-fpga's device folder as
+// basys2/src/breadboard.circ.json, as a project of before held one, #8041) offers no Boards, Shields nor Instruments in
+// its Parts panel, a board pasted there is refused with its words in the console, and one there anyway is the Check's
+// warning; a bench still offers them (a System's; an Arduino's its shields). In English and in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject } from './harness.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -12,6 +15,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])';
 const F = 'basys2/src/breadboard.circ.json';
+// (breadboard-circuit's circuit, named breadboard, the device's own)
+const CIRC = JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/breadboard-circuit/bench/bench.circ.json'), 'utf8')), name: 'breadboard' }, null, 2);
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));
 const groups = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-parts-side .asm-cap, ${ed} .circ-lib-title > span:first-child`)].map((e) => e.textContent.replace(/\s*\(\d+\)$/, '')), ED);
 const ONLY = "only the project's bench (bench.circ.json) and its circuits hold boards, shields and instruments, not a device's circuit (breadboard.circ.json)";
@@ -26,7 +31,7 @@ const parts = (page) => page.eval(() => window.Silinx.active.circuitEditor.getMo
 for (const lang of ['en', 'pt']) {
   uiTest(`#6809 an FPGA design's circuit offers no board, shield nor instrument; a board pasted there refused; one there anyway the Check's warning (${lang})`, E, async (page) => {
     const name = `BenchOnly${lang}`;
-    await makeProject(env, { name, template: 'breadboard-fpga', board: 'basys2' });
+    await makeProject(env, { name, template: 'gates-fpga', board: 'basys2', files: { [F]: CIRC } });
     await page.openProject(name);
     if (lang === 'pt') await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
     try {

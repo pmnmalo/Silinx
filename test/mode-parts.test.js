@@ -57,7 +57,7 @@ test('#6590 #6906 #7716 the MCP\'s edit_circuit in a Circuit project: a board in
 });
 
 // #6809: in any mode, a board, a shield or an instrument on the project's bench alone, never in another circuit (an FPGA
-// design's module: breadboard-fpga's src/breadboard.circ.json)
+// device's folder: basys2/src/breadboard.circ.json, as the example breadboard-fpga had it before #8041)
 const ONLY = (title, base) => `${title}: only the project's bench (bench.circ.json) and its circuits hold boards, shields and instruments, not a device's circuit (${base})`;
 test('#6809 a board, a shield or an instrument on the bench alone: refused in another circuit in every mode; the Check\'s warning of one there', () => {
   for (const mode of ['board', 'system']) {
@@ -78,8 +78,12 @@ test('#6809 a board, a shield or an instrument on the bench alone: refused in an
 });
 
 test('#6809 the MCP: edit_circuit refuses a board added or copied in an FPGA design\'s circuit, nothing written; check_drawing warns of one there; circuit_parts says it', async () => {
-  await P.createProject({ name: 'bbo', template: 'breadboard-fpga' });
-  const file = path.join(P.projectDir('bbo'), 'basys2/src', 'breadboard.circ.json'), before = fs.readFileSync(file, 'utf8');
+  // (an FPGA project with a circuit in its device's folder, as an old project has it: breadboard-circuit's bench there, #8041)
+  await P.createProject({ name: 'bbo', template: 'gates-fpga' });
+  const bench = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'breadboard-circuit', 'bench', 'bench.circ.json'), 'utf8'));
+  const file = path.join(P.projectDir('bbo'), 'basys2/src', 'breadboard.circ.json');
+  fs.writeFileSync(file, JSON.stringify({ ...bench, name: 'breadboard' }, null, 2));
+  const before = fs.readFileSync(file, 'utf8');
   const add = await call('edit_circuit', { project: 'bbo', path: 'basys2/src/breadboard.circ.json', operations: [{ op: 'add', type: 'led', at: [60, 60] }, { op: 'add', type: 'arduino-uno', at: [80, 80] }] });
   assert.equal(add.error, true);
   assert.equal(add.text.split('\n')[0], `edit_circuit: operation 1 (add): ${ONLY('Arduino Uno', 'breadboard.circ.json')} (nothing written)`);

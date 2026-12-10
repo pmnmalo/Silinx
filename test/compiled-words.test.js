@@ -174,7 +174,6 @@ async function same(design, label) {
 // (Yosys 0.71's netlists, #5634)
 const EXPECTED = {
   'gates-fpga': { chains: 0, registers: 0, cells: [1, 1] },
-  'breadboard-fpga': { chains: 0, registers: 0, cells: [20, 20] },
   'traffic-fpga': { chains: 2, registers: 2, cells: [312, 156] },   // (#6682: its critical LUTs made shallower otherwise, 313, 157 before)
   'blinky-fpga': { chains: 3, registers: 3, cells: [473, 325] },
   'pong-fpga': { chains: 7, registers: 7, cells: [1218, 669] },
@@ -191,7 +190,6 @@ const EXPECTED = {
 // cells before and after; the registers wordLevel made again of the flip-flops the tables feed)
 const TABLES = {
   'gates-fpga': [0, { tables: 0, inputs: 12, words: 0, outputs: 0, cells: [1, 1] }, 0],
-  'breadboard-fpga': [0, { tables: 1, inputs: 12, words: 64, outputs: 5, cells: [20, 9] }, 1],
   'traffic-fpga': [5, { tables: 13, inputs: 12, words: 12752, outputs: 42, cells: [146, 58] }, 5],   // (#6682: 4 equalities, 12 tables, 13144 words, 43 outputs, 145 / 54 cells before)
   'blinky-fpga': [3, { tables: 24, inputs: 12, words: 11752, outputs: 62, cells: [321, 128] }, 10],
   'pong-fpga': [9, { tables: 84, inputs: 11, words: 43844, outputs: 164, cells: [634, 314] }, 9],
@@ -208,7 +206,7 @@ const TABLES = {
 // their display's and their pixel clock's logic changing at every other step, unguarded; blinky's display refresh
 // counter at every step, #983; isqrt's machine, called again and again, at every step; micro80's processor too)
 // (traffic: its display's and its timer's counters, of its own generics, at every step, #3710)
-const WORK = { 'gates-fpga': 1, 'breadboard-fpga': 1, 'traffic-fpga': 1, 'blinky-fpga': 0.45, 'pong-fpga': 0.5, 'stopwatch-fpga': 0.2, 'clock-fpga': 1, 'vga-fpga': 1, 'isqrt-fpga': 1, 'uart-fpga': 1, 'micro80-fpga': 1, 'lock-fpga': 1, 'selftest-fpga': 1 };
+const WORK = { 'gates-fpga': 1, 'traffic-fpga': 1, 'blinky-fpga': 0.45, 'pong-fpga': 0.5, 'stopwatch-fpga': 0.2, 'clock-fpga': 1, 'vga-fpga': 1, 'isqrt-fpga': 1, 'uart-fpga': 1, 'micro80-fpga': 1, 'lock-fpga': 1, 'selftest-fpga': 1 };
 test('#650 #659 every example\'s Post-Synthesis Simulation Model at word level, its irregular logic as tables: the same outputs as bit by bit', { timeout: 600000 }, async () => {
   for (const name of EXAMPLES) {
     const { postsynth } = await models(name, ['postsynth']);

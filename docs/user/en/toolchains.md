@@ -78,7 +78,7 @@ anodes on J3, the display's segments on its Pmod; vga on the **Lattice iCEstick 
 on J3). Its `.bin` goes into its SPI flash through its FT2232H, as the iCEBreaker's. It takes **the tinyVision.ai UPduino v3** too (v3.0 and
 v3.1, the same iCE40UP5K-SG48 on a DIP-48 module for a breadboard, #6638): its RGB LED, its 12 MHz oscillator (on pin 20 once
 its OSC jumper is shorted) and its FT232H's UART; the examples' LEDs, switches and buttons on its headers, a breadboard. It has
-no room for the four-digit display beside them: gates-fpga and breadboard-fpga run on it, the examples with a display (or
+no room for the four-digit display beside them: gates-fpga runs on it, the examples with a display (or
 vga) do not. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
 On the 7-series, an experimental family (#3146), it takes **the Digilent Basys 3** (XC7A35T-CPG236), **the Digilent
 Nexys A7** (XC7A100T-CSG324, #3145), **the Digilent Arty A7-35 / 100** (XC7A35T / XC7A100T-CSG324, #6635) and **the Digilent Cmod A7-35** (its -35T, XC7A35T-CPG236,

@@ -8,11 +8,6 @@
       "fs": "9ef483888a77468cd2f7a515d92def6252eb209e7fd8fac301bb24b77ba61055",
       "fsBytes": 351954
     },
-    "breadboard-fpga": {
-      "routed": "889e3c2a17422ceb96bc55228fb66b07860004cf83956633ad840e3af3866a48",
-      "fs": "43619c38c61f50168b735f8f262257dfd1218c70cb80f97a1e0dad35bd4a4d43",
-      "fsBytes": 351954
-    },
     "traffic-fpga": {
       "routed": "8b7c7f3320d99aae50e6c0f1fc8959361cb9cc543ef2c06e53b9151b23bbd64c",
       "fs": "b1330b256c3ceffd9e7724ae05604079a01c1ac6d73296db2f6f64a3af6534cb",
