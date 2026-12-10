@@ -216,7 +216,7 @@ test('#6416 the default Preferred Language VHDL-93: new_project with none, a pro
   await ok('new_project_from_example', { name: 'c6416', example: 'clock-fpga' });
   assert.equal((await P.readProject('c6416')).preferredLanguage, 'verilog');
   // (a Digital Logic project: the default too)
-  await ok('new_project', { name: 'l6416', profile: 'logic' });
+  await ok('new_project', { name: 'l6416', start: 'circuit' });
   assert.equal((await P.readProject('l6416')).preferredLanguage, 'vhdl');
 });
 
@@ -229,7 +229,7 @@ test('#6267 regression: a processor board\'s project and a multi-device project 
   await fails('set_design_properties', { project: 'uno6267', preferred_language: 'verilog' }, UNO);
   assert.deepEqual(await P.readProject('uno6267'), before);
   // (two devices on its bench: a multi-device project, #7925; its empty bench alone a circuit)
-  await ok('new_project', { name: 'sys6267', profile: 'system' });
+  await ok('new_project', { name: 'sys6267', start: 'multi' });
   await ok('edit_circuit', { project: 'sys6267', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0] }, { op: 'add', type: 'arduino-uno', at: [0, 120] }] });
   const sys = await P.readProject('sys6267');
   await fails('set_design_properties', { project: 'sys6267', board: 'basys2' }, SYS);

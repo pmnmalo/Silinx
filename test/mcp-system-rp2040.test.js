@@ -30,7 +30,7 @@ const BENCH = 'bench.circ.json';
 const PY = 'from machine import UART, Pin\nu = UART(0, 9600, tx=Pin(0), rx=Pin(1))\nu.write(b"HI")\nprint("ready")\n';
 
 test('#5494 edit_circuit places a Pico cabled to a terminal; check_drawing describes it, its ports at 3.3 V; simulate runs its .py', async () => {
-  await ok('new_project', { name: 'p', profile: 'system' });
+  await ok('new_project', { name: 'p', start: 'multi' });
   await ok('write_file', { project: 'p', path: 'pico/main.py', text: PY });
   const e = await ok('edit_circuit', { project: 'p', path: BENCH, operations: [
     { op: 'add', type: 'pico', at: [0, 0] }, { op: 'set', id: 'RP1', firmware: 'pico/main.py' },

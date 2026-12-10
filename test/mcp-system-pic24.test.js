@@ -25,7 +25,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const SYS = 'uart_avr.sys.json', BENCH = 'bench.circ.json';
 
 test('#5484 edit_circuit places an Explorer 16/32 cabled to a terminal; check_drawing describes it, its ports at 3.3 V; simulate runs its .hex', async () => {
-  await ok('new_project', { name: 'pb', profile: 'system' });
+  await ok('new_project', { name: 'pb', start: 'multi' });
   await ok('write_file', { project: 'pb', path: 'pic/echo.hex', text: echoHex() });
   const e = await ok('edit_circuit', { project: 'pb', path: BENCH, operations: [
     { op: 'add', type: 'explorer-1632', at: [0, 0], label: 'pic' }, { op: 'set', id: 'X1', firmware: 'pic/echo.hex' },
@@ -98,7 +98,7 @@ test('#5880 regression: simulate with S5 held on an Explorer 16/32 whose program
 });
 
 test('#6074 edit_circuit gives the PIC24 its buses, its board\'s next one (mikroBUS_A, mikroBUS_B, I2C1) as its Properties\' + SPI and + I²C; check_drawing describes them; a third SPI refused', async () => {
-  await ok('new_project', { name: 'pi', profile: 'system' });
+  await ok('new_project', { name: 'pi', start: 'multi' });
   const e = await ok('edit_circuit', { project: 'pi', path: BENCH, operations: [
     { op: 'add', type: 'explorer-1632', at: [0, 0], label: 'pic' },
     { op: 'interface', id: 'X1', add: { kind: 'spi' } }, { op: 'interface', id: 'X1', add: { kind: 'spi', hz: 1e6 } }, { op: 'interface', id: 'X1', add: { kind: 'i2c' } }] });

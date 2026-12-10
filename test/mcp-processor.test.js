@@ -28,17 +28,16 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
 // (up to a System with one device, or down from one: format 6 reads a lone device as a single device, #7925)
-const MODE_GONE = { skip: '#7925 format 6: a lone device is a single device, whatever its description said; set_design_properties mode, reached by no tool since #6906, goes in A2c' };
 
 test('#5756 new_project with an Arduino Uno: a single device project of it alone, its blink program, checked and simulated, its .hex built first (#7787)', async () => {
   const r = await ok('new_project', { name: 'u1', board: 'arduino-uno' });
   assert.deepEqual(lines(r.text), ['Single device project \'u1\' made for the Arduino Uno: its program uno/blink.asm, which blinks its LED: Implement\'s Build makes its firmware uno/build/blink.hex.']);
-  assert.deepEqual(r.data, { project: 'u1', start: 'single', mode: 'board', board: 'arduino-uno', node: 'uno', firmware: 'uno/build/blink.hex', system: 'bench.circ.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'u1', board: 'arduino-uno', node: 'uno', firmware: 'uno/build/blink.hex', system: 'bench.circ.json', trusted: false });
   assert.ok(['uno/blink.asm', 'bench.circ.json'].every(f => fs.existsSync(path.join(P.projectDir('u1'), f))));
   assert.ok(!fs.existsSync(path.join(P.projectDir('u1'), 'uno/build/blink.hex')), 'no .hex shipped');
   const info = (await ok('project_info', { project: 'u1' })).data;
-  assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.kind, n.board, n.files])], ['board', 'arduino-uno', [['uno', 'mcu', 'arduino-uno', ['uno/build/blink.hex']], ['bench', 'circuit', null, ['bench.circ.json']]]]);   // (its bench's node too, #7735)
-  assert.equal((await ok('list_projects', {})).data.projects.find(p => p.name === 'u1').mode, 'board');
+  assert.deepEqual([info.devices.length, info.board, info.nodes.map(n => [n.id, n.kind, n.board, n.files])], [1, 'arduino-uno', [['uno', 'mcu', 'arduino-uno', ['uno/build/blink.hex']], ['bench', 'circuit', null, ['bench.circ.json']]]]);   // (its bench's node too, #7735)
+  assert.equal((await ok('list_projects', {})).data.projects.find(p => p.name === 'u1').devices.length, 1);
   const c = await ok('check_drawing', { project: 'u1', file: 'bench.circ.json' });
   assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['System u1: 2 nodes, 0 links', [], []]);
   const s = await ok('simulate', { project: 'u1', top: 'bench.circ.json', time_ns: 1e6 });
@@ -64,21 +63,9 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
   await fails('new_project', { name: 'r1', board: 'arduino-uno', runtime: 'circuitpython' }, 'the Arduino Uno has no Python firmware to choose');
   await fails('new_project', { name: 'r2', board: 'pico', language: 'vhdl' }, 'language: a processor board\'s project has none (its firmware is its program)');
   await fails('new_project', { name: 'r3', runtime: 'micropython' }, 'runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico, pico-w, pico2 or pico2-w)');
-  await fails('new_project', { name: 'r4', board: 'pico', start: 'circuit' }, 'a Circuit project (start circuit) has no board: give start circuit or a board, not both');
+  await fails('new_project', { name: 'r4', board: 'pico', start: 'circuit' }, 'start circuit: a new project begins with no device; give start circuit or a board, not both');
   const names = (await P.listProjects()).map(x => x.name);
   for (const n of ['r1', 'r2', 'r3', 'r4']) assert.ok(!names.includes(n), `${n} not made`);
-});
-
-test('#5756 set_design_properties mode: a processor board\'s project up to System (its board\'s name dropped) and down again keeping it', MODE_GONE, async () => {
-  await ok('new_project', { name: 'e1', board: 'esp32-devkitc' });
-  const up = await ok('set_design_properties', { project: 'e1', mode: 'system' });
-  assert.deepEqual(lines(up.text), ['e1: a multi-device project now (nothing lost).', '  its board the System\'s first node, esp32 (esp32-devkitc), its files in its folder already']);
-  assert.deepEqual([(await P.readProject('e1')).board, (await ok('project_info', { project: 'e1' })).data.mode], [null, 'system']);
-  await fails('set_design_properties', { project: 'e1', mode: 'board', confirm: true }, 'the System of \'e1\' has no FPGA nor design node to keep: its nodes are esp32 (mcu), bench (circuit)');
-  const down = await ok('set_design_properties', { project: 'e1', mode: 'board', keep: 'esp32', confirm: true });
-  assert.deepEqual(lines(down.text), ['e1: a single device now (nothing deleted: what left the project stays on the disk).', '  the node esp32 the project\'s (esp32-devkitc)', 'WARNING: lost: its bench bench.circ.json rewritten with the node alone']);
-  assert.deepEqual([(await P.readProject('e1')).board, (await ok('project_info', { project: 'e1' })).data.mode], ['esp32-devkitc', 'board']);
-  await fails('set_design_properties', { project: 'e1', mode: 'circuit', confirm: true }, 'the project \'e1\' is a processor board\'s (ESP32 DevKitC): its firmware is no drawing, so it cannot be a Circuit project');
 });
 
 test('#5875 the ESP32\'s starter: no Pin.toggle (the ESP32\'s MicroPython has none), its level kept by the program: GPIO2 on, then off, no error', async () => {
@@ -97,7 +84,7 @@ test('#6110 regression: project_info on a processor board\'s single device proje
     const r = await ok('project_info', { project: name });
     assert.equal(lines(r.text)[0], `${name}: a single device project on the ${said}`);
     assert.ok(!/xc3s|top \(none\)|constraints \(none\)/.test(r.text), r.text);
-    assert.deepEqual([r.data.mode, r.data.board, r.data.device, r.data.constraints], ['board', board, null, null]);
+    assert.deepEqual([r.data.devices.length, r.data.board, r.data.device, r.data.constraints], [1, board, null, null]);
   }
   // (an FPGA's single device project as before)
   await ok('new_project', { name: 'i6110_basys2', board: 'basys2' });

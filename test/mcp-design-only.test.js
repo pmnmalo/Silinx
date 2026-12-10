@@ -1,7 +1,7 @@
 // The MCP server in a design and simulation project (#3780, server/mcp-design-only.js, core/project-kind.js): new_project
-// with design_only (no board, no device, no constraints), project_info without HDL, the flow's and the HDL's tools refused
+// start circuit (no board, no device, no constraints), project_info without HDL, the flow's and the HDL's tools refused
 // with the interface's messages, the drawings, the Test Bench Wizard and the simulation as in any project, and
-// set_design_properties both ways (a board makes it an FPGA project; design_only, refused when it has HDL of its own).
+// set_design_properties' board makes it an FPGA project, its board taken off the bench a circuit again (no type, #7925).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,20 +30,20 @@ const FLOW = name => `the project '${name}' has no device on its bench: place a 
 
 /** A design project with the traffic example's state diagram as its top. */
 async function designProject(name) {
-  await ok('new_project', { name, design_only: true });
+  await ok('new_project', { name, start: 'circuit' });
   await ok('write_file', { project: name, path: 'src/traffic.fsm.json', text: FSM });
   await ok('set_top', { project: name, top: 'traffic' });
 }
 
-test('new_project design_only: no board, no device, no constraints; refused with a board', async () => {
-  const r = await ok('new_project', { name: 'd0', design_only: true });
-  // (design_only, kind's deprecated name: kind design, said, #4752)
-  assert.equal(r.text, 'WARNING: design_only is deprecated (#4103): give start (true is start circuit, false start single).\nEmpty Circuit project \'d0\' made (a design and simulation project). Add its drawings with new_source, then set_top.');
-  assert.deepEqual(r.data, { project: 'd0', kind: 'design', start: 'circuit', mode: 'circuit', board: null, device: null, bench: 'bench.circ.json', trusted: false });
+test('new_project start circuit: no board, no device, no constraints; refused with a board', async () => {
+  const r = await ok('new_project', { name: 'd0', start: 'circuit' });
+  // (no type in its text nor its data, #7925 A2c: what its bench holds)
+  assert.equal(r.text, 'Empty project \'d0\' made: no device on its bench. Add its drawings with new_source, then set_top.');
+  assert.deepEqual(r.data, { project: 'd0', board: null, device: null, bench: 'bench.circ.json', devices: [], trusted: false });
   const pj = await P.readProject('d0');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   assert.equal(fs.existsSync(path.join(P.projectDir('d0'), 'constraints')), false, 'no constraints folder');
-  await fails('new_project', { name: 'd00', design_only: true, board: 'basys2' }, 'a Circuit project (start circuit) has no board: give start circuit or a board, not both');
+  await fails('new_project', { name: 'd00', start: 'circuit', board: 'basys2' }, 'start circuit: a new project begins with no device; give start circuit or a board, not both');
   // (an FPGA project as before)
   const f = await ok('new_project', { name: 'f0' });
   assert.equal((await P.readProject('f0')).profile, 'fpga');
@@ -64,7 +64,7 @@ test('a design project: its drawings, Check Syntax, the Test Bench Wizard and th
   const info = await ok('project_info', { project: 'd1' });
   // (where it is stored and its last back-up, #4971)
   assert.equal(info.text, 'd1: no device on its bench, top traffic, test bench tb_traffic\n  bench.circ.json\n  sim/tb_traffic.vhd\n  src/traffic.fsm.json\n  src/traffic.vhd\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
-  assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench.circ.json', 'sim/tb_traffic.vhd', 'src/traffic.fsm.json', 'src/traffic.vhd'], untrusted: info.data.untrusted, start: 'circuit', mode: 'circuit', devices: [],   // (its mode, #5754; the devices on its bench, #7892)
+  assert.deepEqual(info.data, { project: 'd1', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench.circ.json', 'sim/tb_traffic.vhd', 'src/traffic.fsm.json', 'src/traffic.vhd'], untrusted: info.data.untrusted, devices: [],   // (its mode, #5754; the devices on its bench, #7892)
     nodes: [{ id: 'design', kind: 'design', board: null, module: 'traffic', lang: 'vhdl', files: [] }],   // (its one node, #5414: no implicit one, its files at its root no folder, #7200's step 3)
     system: { format: 'silinx-system', version: 2, name: 'd1', links: [], nodes: [{ id: 'design', kind: 'design', module: 'traffic', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] },   // (its System, derived, #5416)
     benches: [],   // (none: no circuit holding boards, #6314, #6466)
@@ -104,7 +104,7 @@ test('#7892 a project with no device: its HDL taken, read, written and translate
   await ok('import_source', { project: 'd3', files: ['extra.vhd'] });
 });
 
-test('set_design_properties: a board makes a design project an FPGA project, design_only the reverse', async () => {
+test('set_design_properties: a board makes a design project an FPGA project, its board taken off the reverse', async () => {
   await designProject('d4');
   const r = await ok('set_design_properties', { project: 'd4', board: 'basys2', update_constraints: true });
   // (Change Mode's plan, as mode board, #6268: its constraints written from the board's pins)
@@ -113,15 +113,14 @@ test('set_design_properties: a board makes a design project an FPGA project, des
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'fpga', 'basys2', 'basys2/constraints/top.ucf']);
   assert.ok(fs.existsSync(path.join(P.projectDir('d4'), 'basys2/constraints/top.ucf')));
   assert.match((await ok('project_info', { project: 'd4' })).text, /^d4: top traffic, test bench \(none\), basys2 \(xc3s250ecp132-4\), constraints basys2\/constraints\/top\.ucf/);
-  // (and back: its sources all drawings; the constraints left on the disk)
-  const b = await ok('set_design_properties', { project: 'd4', design_only: true });
-  assert.equal(b.text, 'WARNING: design_only is deprecated (#4103): give profile (true is profile logic, false profile fpga).\nd4: a design and simulation project now (no FPGA): no board, no constraints (basys2/constraints/top.ucf left on the disk, out of the project).');
+  // (and back: its board taken off its bench, edit_circuit delete, as the interface does; the constraints left on the disk)
+  const placed = (await ok('project_info', { project: 'd4' })).data.devices[0].id;
+  await ok('edit_circuit', { project: 'd4', path: 'bench.circ.json', operations: [{ op: 'delete', id: placed }] });
   pj = await P.readProject('d4');
-  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
+  assert.deepEqual([pj.board ?? null, pj.constraints ?? null], [null, null]);
   // (#7892: its board taken off its bench too, as Change Mode's Circuit does: no device there, no flow)
   assert.deepEqual([pj.onBench, (await ok('project_info', { project: 'd4' })).data.devices], [[], []]);
   await fails('run_process', { project: 'd4', process: 'synthesize' }, 'the project \'d4\' has no device on its bench: place a board or a device on it to implement, emulate or program it');
-  await fails('set_design_properties', { project: 'd4', design_only: true }, 'the project \'d4\' is a design and simulation project already');
   // a device with no board makes it an FPGA project too
   // (a device: refused on a Circuit project, #6268: mode board first, then the device, as the interface does)
   await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' is a circuit: give its board first (or place it on its bench, edit_circuit), then these');
@@ -129,14 +128,6 @@ test('set_design_properties: a board makes a design project an FPGA project, des
   await ok('edit_circuit', { project: 'd4', path: 'bench.circ.json', operations: [{ op: 'add', type: 'chip:xc3s500e-fg320', at: [0, 0] }] });
   const d = await P.readProject('d4');
   assert.deepEqual([d.profile, d.device.part, d.device.package], ['fpga', 'xc3s500e', 'fg320']);
-});
-
-test('set_design_properties design_only: refused with HDL sources of the user\'s own, or with a board', async () => {
-  await ok('new_project_from_example', { name: 'e1', example: 'traffic-fpga' });
-  await fails('set_design_properties', { project: 'e1', design_only: true },
-    'the project \'e1\' cannot become a design and simulation project: its HDL and C sources are not drawings (basys2/src/timer.vhd, basys2/src/sevenseg.v, basys2/src/top.vhd)');
-  await fails('set_design_properties', { project: 'e1', design_only: true, board: 'basys2' }, 'kind: a design and simulation project has no board');
-  assert.equal((await P.readProject('e1')).profile, 'fpga', 'unchanged');
 });
 
 test('the local server\'s implementation refuses a design project with the same message (POST /projects/:p/implement)', async () => {

@@ -35,7 +35,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   holds, and nothing stores, shows or says a kind of project (no "a single device now", no "a multi-device project":
   the console and the MCP say what its bench holds, `core/bench-shape.js` benchChangeText). In memory the code still
   derives a profile and a mode from the bench (`pj.profile`, `modeOf`: an Embedded / SoC profile read as System), so
-  what reads them reads them as it did, until #7925 A2c removes them. A device placed or taken off changes what the
+  what reads them reads them as it did, until #7925 A3 removes them (the MCP neither takes nor says them since A2c). A device placed or taken off changes what the
   bench holds and nothing else: one taken off leaves its folder and files as they were (no file moved, every device
   being in its folder since #7925's one layout; it replaces the rule of 2026-12-02 that a device taken off changed
   nothing), the last one off leaves the project's language and standard silinx.json's again, its top and constraints
@@ -242,9 +242,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `bench.circ.json` (#6590: its board and instrument parts the nodes, its cables the links, `core/bench-system.js`;
   checked by `core/system-check.js`, #4697; a `<name>.sys.json` of before migrated onto it when it opens, #6477); it has
   no `board`: each FPGA node is a module of the project on a board of its own (`board`, `variant`, its ports' `pins`).
-  The profile changes only as its bench changes (format 6, #7925: both ways, above); `new_project`'s `profile` is a
-  deprecated name of `start`, and the MCP's `set_design_properties` `mode` / `profile` a change of the bench's (#7925's
-  A2c to remove them).
+  The profile changes only as its bench changes (format 6, #7925: both ways, above), read in memory alone: no tool of
+  the MCP takes it nor says it (#7925 A2c: `new_project`'s and `set_design_properties`' `profile`, `kind`, `design_only`
+  and `mode` removed with no alias, the maintainer's decision, an unknown argument's error), and it goes in A3.
 * `ps` (#4686): a single device project on a Zynq board's (the Zybo Z7, the Arty Z7) processing system's program, a C file of
   its device's folder's `ps/` (`zybo_z7/ps/main.c`, #7200), as a System's FPGA node's `ps` is (`<id>/ps/main.c`,
   `core/zynq-ps.js`; a project of before not moved into its folder yet, its `ps/` at its root); the PL's build leaves
@@ -292,8 +292,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **The MCP's reports read the bench** (#7925, `core/project-devices.js` `devicesApart`): `project_info` and
   `list_projects` say a project's devices each in its folder (its tree the bench's devices', its `nodes` line, no board or
   device of the project's own) when its bench holds some device and not one FPGA alone whose project holds its
-  constraints file; with no device on the bench, its tree is the bench's alone; never by its profile. Their `system`,
-  `nodes`, `mode` and `start` fields, and the text's "a multi-device project", are kept as they are until #7925's B.
+  constraints file; with no device on the bench, its tree is the bench's alone; never by its profile. They say no start,
+  mode, kind nor profile (#7925 A2c), each project its `devices` (`list_projects`' line: `on its bench uno, fpga` or `no
+  device on its bench`); their `system` and `nodes` fields are kept as they are until #7925's B.
 * **The flows read the bench** (#7925): Simulate's tree (the devices' or the test benches', `web/js/tasks-sim-panel.js`)
   and the MCP's `run_process` follow what the bench holds (`devicesApart`), never the profile; with no device chosen on a
   bench of devices each in its folder, Build builds every device (the maintainer's decision: `run_process` synthesize,
@@ -312,11 +313,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `list_examples'` `starts`) offer the examples (or a board) that are a circuit, a single device or several devices,
   nothing more; with none chosen, the project begins with an empty bench. Nothing of the choice is kept, and no method or
   property of the code, nor the interface nor the MCP, names, stores or tells apart a type of project: what differs is
-  what the bench holds (a device's own flow, a device's folder), asked of the bench. What still does (the derived
-  `pj.profile` and its profiles, `modeOf` / `startOf` and the modes Circuit, Board, System, `isSystemProject`,
-  `benchShape`'s circuit / single / multi, `core/project-kind.js`, `START_PHRASE` / `PROJECT_TERM`, `project_info`'s and
-  `list_projects'` `start`, `mode` and `modes`, `set_design_properties` `profile` and `mode`) is to be removed (#7925
-  A2c). **A device is placed one way on every bench** (the maintainer's decision, #7925), whatever the project began
+  what the bench holds (a device's own flow, a device's folder), asked of the bench. The MCP takes and says none
+  since #7925 A2c: `start` is `new_project`'s and `new_project_from_example`'s choice alone, `list_examples` says each
+  example's `starts`; no tool takes `profile`, `kind`, `design_only` or `mode` (no alias: an unknown argument), and no
+  tool's data says a start, mode, kind or profile (`new_project`: `Empty project 'p' made: no device on its bench`; a
+  refusal names the start: `start circuit: a new project begins with no device; give start circuit or a board, not
+  both`). What the code still derives in memory (`pj.profile` and its profiles, `modeOf` / `startOf` and the modes
+  Circuit, Board, System, `isSystemProject`, `benchShape`'s circuit / single / multi, `core/project-kind.js`,
+  `START_PHRASE` / `PROJECT_TERM`) is to be removed (#7925 A3). **A device is placed one way on every bench** (the maintainer's decision, #7925), whatever the project began
   as: it is named as it is placed (its label its node's and its folder's, said in the console: `fpga: on the bench, its
   Digilent Basys2 (F1, labelled fpga)`), the bench stays open and the project is read again, never opened again (only
   the documents of the files a change moved follow them); the one device placed on a bench that held none, an FPGA or a
@@ -335,7 +339,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   device's folder (`basys2/src/…`: a device taken off, a System of before's), which stay where they are (#8003): a processor board,
   or several devices at once, are placed on it as they are (the MCP's `edit_circuit` names them as a System's nodes from
   the first operation), and a device placed again whose folder holds its sources brings them back (#7570). A device
-  with no board (the MCP's `set_design_properties` `profile` `fpga`) is placed on the bench as its chip, its folder the
+  with no board (a circuit given a device by `set_design_properties` `part`) is placed on the bench as its chip, its folder the
   chip's (#7925). **Project Properties** (#6808, `web/js/project-properties.js`) holds
   the project's own Name (renamed as Rename Project… does), Design Properties the device's fields alone, shown on an
   FPGA's device row; the MCP's `set_project_properties` (`name`).

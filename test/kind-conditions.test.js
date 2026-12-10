@@ -45,7 +45,7 @@ const KIND_ALLOWED = new Map([
   ['core/system-plan.js', 2], ['core/system-run.js', 3],
   ['core/system-usb.js', 5], ['core/xcf.js', 1], ['core/zynq-ps.js', 1], ['core/zynq-ps-compile.js', 1], ['server/avr-compile.js', 1],
   ['server/mcp-link.js', 2],
-  ['server/mcp-settings.js', 3], ['server/mcp-system-sim.js', 2], ['server/mcp-system.js', 3],
+  ['server/mcp-settings.js', 1], ['server/mcp-system-sim.js', 2], ['server/mcp-system.js', 3],
   ['server/serial-monitor.js', 2],
   ['server/system-program.js', 1],
 ]);

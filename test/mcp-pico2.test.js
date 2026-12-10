@@ -41,7 +41,7 @@ test('#6644 new_project for the Pico 2: its node and main.py blinking its LED; s
   const main = await ok('read_file', { project: 'p2', path: 'pico2/main.py' });
   assert.match(main.text, /led = Pin\("LED", Pin\.OUT\)\nwhile True:\n {4}led\.toggle\(\)\n {4}time\.sleep\(0\.5\)\n/);
   const info = await ok('project_info', { project: 'p2' });
-  assert.deepEqual([info.data.mode, info.data.nodes.map(x => [x.id, x.kind, x.board])], ['board', [['pico2', 'mcu', 'pico2'], ['bench', 'circuit', null]]]);   // (its bench's node too, #7735)
+  assert.deepEqual([info.data.devices.length, info.data.nodes.map(x => [x.id, x.kind, x.board])], [1, [['pico2', 'mcu', 'pico2'], ['bench', 'circuit', null]]]);   // (its bench's node too, #7735)
   const s = await ok('simulate', { project: 'p2', top: 'bench.circ.json', time_ns: 1.2e9 });
   assert.deepEqual([s.data.time, s.data.warnings, s.data.errors, s.data.terminals], ['1.2 s', [], [], { 'pico2.repl': '' }], s.text);
   // (emulated, #7038: not the behavioural engine's)

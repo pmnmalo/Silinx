@@ -29,7 +29,7 @@ const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.f
 
 /** A design project with the traffic example's state diagram as its top. */
 async function designProject(name) {
-  await ok('new_project', { name, design_only: true });
+  await ok('new_project', { name, start: 'circuit' });
   await ok('write_file', { project: name, path: 'src/traffic.fsm.json', text: FSM });
   await ok('set_top', { project: name, top: 'traffic' });
 }
@@ -57,12 +57,12 @@ test('#7892 remove_from_project and rename_module in a project with no device: t
   await fails('rename_module', { project: 'm1', module: 'nothing', to: 'x' }, 'no module \'nothing\' in the project\'s HDL files (a drawing with no HDL file: write_file its name)');
 });
 
-test('list_projects: a design project with no device nor board, its kind', async () => {
+test('list_projects: a design project with no device nor board, no type (#7925)', async () => {
   await designProject('l1');
   await ok('new_project', { name: 'l2' });
   const r = await ok('list_projects', {});
   assert.ok(r.text.split('\n').includes('l1: top traffic, no device on its bench; Kept in the workspace folder.'), r.text);
-  assert.deepEqual(r.data.projects.find(p => p.name === 'l1'), { name: 'l1', top: 'traffic', kind: 'design', board: null, device: null, start: 'circuit', mode: 'circuit', devices: [], stored: 'folder', github: null });   // (its mode, #5754)
+  assert.deepEqual(r.data.projects.find(p => p.name === 'l1'), { name: 'l1', top: 'traffic', board: null, device: null, devices: [], stored: 'folder', github: null });   // (its mode, #5754)
   assert.match(r.text.split('\n').find(l => l.startsWith('l2:')), /^l2: top \(none\), no board \(xc3s/);
 });
 

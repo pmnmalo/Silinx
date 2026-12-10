@@ -4,27 +4,16 @@
 // the new name. One table for every tool, checked before the arguments are (server/mcp-args.js).
 import { schemaErrors } from './mcp-args.js';
 
-// (design_only, #4103, and kind, #5440: the profile's names of before; new_project's profile, #6906: its start's)
-const designOnly = v => (v ? 'logic' : 'fpga');
-const fromKind = v => (v === 'design' ? 'logic' : v);
-const startOf = profile => ({ logic: 'circuit', fpga: 'single', embedded: 'multi', system: 'multi' }[profile]);
-const fromMode = v => ({ board: 'single', system: 'multi' }[v] ?? v);
 /** The deprecated arguments: { tool, from (the old name), to (the new), schema (the old value's), value(old) (the new
- *  value), since (the issue), how (the old value's meaning) }. */
-export const ALIASES = [
-  { tool: 'new_project', from: 'design_only', to: 'start', schema: { type: 'boolean' }, value: v => startOf(designOnly(v)), since: '#4103', how: 'true is start circuit, false start single' },
-  { tool: 'set_design_properties', from: 'design_only', to: 'profile', schema: { type: 'boolean' }, value: designOnly, since: '#4103', how: 'true is profile logic, false profile fpga' },
-  { tool: 'new_project', from: 'kind', to: 'start', schema: { type: 'string', enum: ['fpga', 'design', 'system'] }, value: v => startOf(fromKind(v)), since: '#5440', how: 'design is start circuit, fpga start single, system start multi' },
-  { tool: 'new_project', from: 'profile', to: 'start', schema: { type: 'string', enum: ['logic', 'fpga', 'embedded', 'system'] }, value: startOf, since: '#6906', how: 'logic is start circuit, fpga start single, embedded and system start multi' },
-  { tool: 'set_design_properties', from: 'kind', to: 'profile', schema: { type: 'string', enum: ['fpga', 'design'] }, value: fromKind, since: '#5440', how: 'design is profile logic, fpga the same' },
-  // (no project modes, #6906: what a new project starts with)
-  ...['new_project', 'new_project_from_example', 'list_examples'].map(tool => ({ tool, from: 'mode', to: 'start', schema: { type: 'string', enum: ['circuit', 'board', 'system'] }, value: fromMode, since: '#6906', how: 'board is start single, system start multi' })),
-];
+ *  value), since (the issue), how (the old value's meaning) }. None now: the last ones, a project's type's (design_only,
+ *  #4103; kind, #5440; profile and mode, #6906), removed with no alias (the maintainer's decision, #7925 A2c: there is no
+ *  project type), an unknown argument's error since. */
+export const ALIASES = [];
 
 /** A call's arguments with its tool's deprecated ones renamed: { args, warnings } (each alias used, said), or { error }
- *  (both names given, or the old one's value wrong). */
-export function withAliases(tool, args) {
-  const used = ALIASES.filter(a => a.tool === tool.name && args && typeof args === 'object' && args[a.from] !== undefined);
+ *  (both names given, or the old one's value wrong); `table` the aliases (ALIASES'). */
+export function withAliases(tool, args, table = ALIASES) {
+  const used = table.filter(a => a.tool === tool.name && args && typeof args === 'object' && args[a.from] !== undefined);
   if (!used.length) return { args, warnings: [] };
   const out = { ...args }, warnings = [];
   for (const a of used) {

@@ -100,7 +100,7 @@ test('the protocol\'s errors: a line that is not JSON, an unknown method, an unk
 test('the examples, a new project from one (for another board too), the projects, a project\'s settings', async () => {
   const ex = await srv.call('list_examples');
   assert.deepEqual(ex.structuredContent.examples.map(e => e.name), [...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);   // (the Circuit versions, #5779; the processor boards', #5874; the System ones last, #4702)
-  assert.deepEqual(ex.structuredContent.examples.find(e => e.name === 'blinky-fpga'), { name: 'blinky-fpga', top: 'top', simTop: 'tb_top', board: 'basys2', device: 'xc3s250ecp132-4', files: 7, starts: ['single'], modes: ['board'], boardType: 'fpga' });
+  assert.deepEqual(ex.structuredContent.examples.find(e => e.name === 'blinky-fpga'), { name: 'blinky-fpga', top: 'top', simTop: 'tb_top', board: 'basys2', device: 'xc3s250ecp132-4', files: 7, starts: ['single'], boardType: 'fpga' });
   assert.equal((await srv.call('list_projects')).content[0].text, 'No project in the workspace (new_project_from_example makes one).');
   const made = await srv.call('new_project_from_example', { name: 'Blinky', example: 'blinky-fpga' });
   assert.equal(made.content[0].text, 'Project \'Blinky\' made from the example blinky-fpga: top top, basys2 (xc3s250ecp132-4). New Project opens it on bench.circ.json. It is untrusted, as every project an assistant makes: AMD Vivado, Intel Quartus Prime and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
@@ -114,8 +114,8 @@ test('the examples, a new project from one (for another board too), the projects
   assert.equal((await srv.call('new_project_from_example', { name: 'X', example: 'nope' })).content[0].text, 'new_project_from_example: unknown example \'nope\' (list_examples)');
   assert.equal((await srv.call('new_project_from_example', { name: 'X', example: 'gates-fpga', board: 'basys2', variant: '500' })).content[0].text, 'new_project_from_example: the Digilent Basys2 has no variant \'500\'');
   assert.deepEqual((await srv.call('list_projects')).structuredContent.projects, [
-    { name: 'Blinky', top: 'top', board: 'basys2', device: 'xc3s250ecp132-4', start: 'single', mode: 'board', devices: [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }], stored: 'folder', github: null },
-    { name: 'TrafficN', top: 'top', board: 'nexys2', device: 'xc3s500efg320-4', start: 'single', mode: 'board', devices: [{ id: 'F1', kind: 'fpga', board: 'nexys2', type: 'fpga-nexys2' }], stored: 'folder', github: null }]);   // (each mode, #5754; the devices on its bench, #7892)
+    { name: 'Blinky', top: 'top', board: 'basys2', device: 'xc3s250ecp132-4', devices: [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }], stored: 'folder', github: null },
+    { name: 'TrafficN', top: 'top', board: 'nexys2', device: 'xc3s500efg320-4', devices: [{ id: 'F1', kind: 'fpga', board: 'nexys2', type: 'fpga-nexys2' }], stored: 'folder', github: null }]);   // (each mode, #5754; the devices on its bench, #7892)
   // (where each is kept, as Open Project's Stored In, #4314)
   assert.equal((await srv.call('list_projects')).content[0].text, 'Blinky: top top, basys2 (xc3s250ecp132-4); Kept in the workspace folder.\nTrafficN: top top, nexys2 (xc3s500efg320-4); Kept in the workspace folder.');
   const info = await srv.call('project_info', { project: 'Blinky' });

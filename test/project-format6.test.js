@@ -196,7 +196,7 @@ test('#7925 what the project is follows its bench both ways: a second device mak
   const one = await P.readProject('Both');
   assert.deepEqual([one.profile, one.board, one.top, modeOf(one)], ['fpga', 'basys2', 'top', 'board']);
   const info = await call('project_info', { project: 'Both' });
-  assert.deepEqual([info.data.mode, info.data.board, info.data.top], ['board', 'basys2', 'top']);
+  assert.deepEqual([info.data.devices.length, info.data.board, info.data.top], [1, 'basys2', 'top']);
   const kept = await folder('Both', 'basys2');
   const bench = JSON.parse(await P.readFile('Both', BENCH_PATH));
   const f1 = bench.parts.find((p) => p.type === 'fpga-basys2');
@@ -219,7 +219,7 @@ test('#7925 what the project is follows its bench both ways: a second device mak
   assert.deepEqual(await folder('Both', 'basys2'), kept, 'its folder kept');
   const d = await disk();
   assert.deepEqual(KEYS.map((k) => k in d), [false, false, false, false]);
-  assert.equal((await call('project_info', { project: 'Both' })).data.mode, 'circuit');
+  assert.equal((await call('project_info', { project: 'Both' })).data.devices.length, 0);
 });
 
 test('#7925 regression: a description of before that differs from format 6\'s only by its version\'s form written in format 6 when it opens, its version as stored kept once; opened again, nothing', async () => {

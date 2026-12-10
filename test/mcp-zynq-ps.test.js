@@ -24,7 +24,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const BENCH = 'bench.circ.json';
 // a multi-device project, its bench holding a Zybo Z7 (F1, node zybo) and a Basys2 (F2, node b2), both of the module uart
 const zynqBench = async (name) => {
-  await ok('new_project', { name, profile: 'system' });
+  await ok('new_project', { name, start: 'multi' });
   await ok('edit_circuit', { project: name, path: BENCH, operations: [{ op: 'add', type: 'fpga-zybo-z7', at: [0, 0], label: 'zybo' }, { op: 'add', type: 'fpga-basys2', at: [0, 80], label: 'b2' },
     { op: 'set', id: 'F1', module: 'uart', variant: '20' }, { op: 'set', id: 'F2', module: 'uart', variant: '250' }] });
 };

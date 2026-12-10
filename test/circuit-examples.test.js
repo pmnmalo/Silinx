@@ -50,9 +50,9 @@ test('#5757 #7044 the Circuit examples: four circuits alone, the crossing and th
 for (const [n, [top, simTop, counts, passed]] of Object.entries(VERSIONS)) {
   test(`#5757 ${n}: a Circuit project by default; its design checked, no warning; its test bench passed`, async () => {
     const r = await ok('new_project_from_example', { name: n, example: n });
-    assert.deepEqual([r.data.mode, r.data.top, r.data.simTop, r.data.board], ['circuit', top, simTop, null]);
+    assert.deepEqual([r.data.top, r.data.simTop, r.data.board], [top, simTop, null]);
     const pj = await P.readProject(n);
-    assert.deepEqual([pj.profile, pj.board, pj.constraints, (await ok('project_info', { project: n })).data.mode], ['logic', null, null, 'circuit']);
+    assert.deepEqual([pj.profile, pj.board, pj.constraints, (await ok('project_info', { project: n })).data.devices.length], ['logic', null, null, 0]);
     const c = await ok('check_syntax', { project: n });
     assert.equal(c.text, `Process "Check Syntax" of <${top}> completed successfully (${counts}).`);
     const s = await ok('simulate', { project: n, time_ns: 5000 });
@@ -68,7 +68,7 @@ test('#5757 list_examples: the Circuit versions said, after the FPGA examples; a
   assert.deepEqual(names.filter(x => CIRCUIT_ORDER.includes(x)), CIRCUIT_ORDER);
   assert.ok(names.indexOf('lock') < names.indexOf('traffic-circuit') && names.indexOf('lock-circuit') < names.indexOf('uart-avr'), names.join());
   assert.equal(l.text.split('\n').find(x => x.startsWith('traffic-circuit:')), 'traffic-circuit: a Circuit example (drawings, no board), top crossing, test bench tb_crossing, 4 file(s)');
-  assert.deepEqual(l.data.examples.find(e => e.name === 'lock-circuit'), { name: 'lock-circuit', starts: ['circuit'], modes: ['circuit'], boardType: null, top: 'safe', simTop: 'tb_safe', board: null, device: null, files: 8 });
+  assert.deepEqual(l.data.examples.find(e => e.name === 'lock-circuit'), { name: 'lock-circuit', starts: ['circuit'], boardType: null, top: 'safe', simTop: 'tb_safe', board: null, device: null, files: 8 });
   const f = await call('new_project_from_example', { name: 'tf', example: 'traffic-circuit', start: 'single' });
   assert.deepEqual([f.isError, f.text], [true, 'new_project_from_example: traffic-circuit is not a single example (it starts with circuit)']);
 });

@@ -47,7 +47,7 @@ test('#5786 a project of before opens: an FPGA project with a schematic\'s type,
   assert.deepEqual([b.profile, 'topSourceType' in b, modeOf(b)], ['system', false, 'system']);   // (its kind as its profile, #5907)
   // (the MCP: as it was)
   const info = await call('project_info', { project: 'oldsys' });
-  assert.deepEqual([info.isError, info.data.mode], [false, 'system']);
+  assert.deepEqual([info.isError, 'mode' in info.data], [false, false]);
   // (saved: the field gone from the file)
   await P.updateProject('oldfpga', pj => ({ ...pj, simTop: '' }));
   await P.updateProject('oldsys', pj => pj);

@@ -81,7 +81,7 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   assert.deepEqual([pj.profile, pj.top || '', sysText().nodes[1].module], ['system', '', 'uart']);
   // (its System its top: as it is; its System its bench's, #6477)
   const b = await ok('set_top', { project: 's2', top: 'bench.circ.json' });
-  assert.deepEqual([b.text.split('\n')[0], b.data.kind, b.data.system], ['s2: its System bench.circ.json its top.', 'system', 'bench.circ.json']);
+  assert.deepEqual([b.text.split('\n')[0], 'kind' in b.data, b.data.system], ['s2: its System bench.circ.json its top.', false, 'bench.circ.json']);
   await fails('set_top', { project: 's2', top: 'x/other.circ.json' }, 'no entity or module \'x/other.circ.json\' in the project\'s design sources');
   await fails('set_top', { project: 's2', top: 'none.sys.json' }, 'none.sys.json: no such file in the project \'s2\'');
 });
@@ -101,7 +101,7 @@ test('#6477 set_top in a bench-only multi-device project: its FPGA board part\'s
 
 test('#5402 #5786 new_project mode system: a multi-device project, its System its top; refused in a release', async () => {
   const r = await ok('new_project', { name: 's3', start: 'multi' });
-  assert.deepEqual([r.data.kind, r.data.system], ['system', 'bench.circ.json']);   // (its System its bench's, #6477)
+  assert.deepEqual(['kind' in r.data, r.data.system], [false, 'bench.circ.json']);   // (its System its bench's, #6477)
   assert.equal('topSourceType' in await P.readProject('s3'), false);
   setBuildChannel('release');
   try {
