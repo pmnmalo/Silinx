@@ -280,7 +280,7 @@ text a terminal has received by then. One that holds is a line in the console (`
 and Simulate Bench run them, and so does the AI assistant's `simulate`, the same way: a program is checked as a test
 bench checks a design.
 
-## Emulate
+## Try it on the bench
 
 **Try it** on the bench (its toolbar's Try it, or Try it in the Bench's menu and in its Processes) runs the whole bench
 on the bench's own drawing: its boards, their devices and the chips on it together, as Emulate Bench runs them. The
@@ -293,7 +293,8 @@ it, each of its pins the port its constraints place there.
 A Terminal on the bench shows its last lines on its screen; click the screen to type a line, which Enter sends (Escape
 closes it). A circuit that is not the bench runs its own parts only: its boards run on the bench's Try it.
 
-**Emulate Bench** (in the Emulate task, or in the Bench's menu in the Design pane) opens the System Emulator in a tab of
+Try it is the only way to run the bench: Emulate is being retired. Until it is, **Emulate Bench** (in the Emulate
+task, or in the Bench's menu in the Design pane) opens the System Emulator in a tab of
 its own (a board's **Emulate Node** that board alone):
 
 ![The System Emulator: the uart-avr example's Arduino Uno and Basys2 side by side, running](../../images/system-emulator.webp)

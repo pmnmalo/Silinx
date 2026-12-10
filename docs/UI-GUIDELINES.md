@@ -72,7 +72,7 @@ answer here.
   runs (`.try-it-body`, `--try-it-body`; `test/ui/try-it-body.test.js`). The console's messages and the MCP tool keep the
   process's name (the System's: Simulate Bench, `simulate`).
 
-## The four steps of the development flow
+## The steps of the development flow
 
 Every device goes through the same steps, each answering one question, so that the process reads the same on an
 FPGA, a processor and a System's bench (#6541). A step's name means the same everywhere; a new tool goes under the step
@@ -88,9 +88,14 @@ whose question it answers, never under a name of its own.
   that makes them (**View Memory Report** under Build, as View Synthesis Report under Synthesize), the build's messages
   in the console, its warnings by file and line. A step a device does not have is not shown; one Silinx cannot do there
   yet is disabled, its tip why.
-- **Emulate is no task** (#7927, the maintainer's decision): Try it on a circuit (the bench) is the emulation of
-  everything on it, its boards drawn and run in real time; a device's Try it runs that device alone on its board. Not
-  yet implemented: the Emulate task, its tree, Emulate Bench and Emulate Node are still there until #7927 removes them.
+- **Try it is the only way to run a design on its board or its bench; there is no Emulate** (#7927, #8051, the
+  maintainer's decisions): Try it on the bench runs everything on it, its boards drawn and run in real time; a device's
+  Try it runs that device alone on its board. Every Try it of an FPGA is the same, from the Design pane, the bench, its
+  toolbar and the MCP's `try_it`, on one engine (docs/SYSTEMS.md, Emulation): a device alone is a bench of one.
+  Its properties are **Try it Properties…** (which devices run, each FPGA's model, engine and rate). It has no keyboard
+  shortcut of its own. *Not yet implemented* (#8051's phases): the Emulate task and its tree, Emulate, Emulate Node,
+  Emulate Bench, Tools ▸ Board Emulator, the flow step and toolbar button Emulate and the Emulation Properties are still
+  there, and a single device's Try it still runs on the Board Emulator's engine of before.
 - On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
   device and cable on one time scale, Implement building every device (Build), and Program asking which device (#7925).
 
@@ -103,7 +108,7 @@ Every editor and viewer has one status line, its last line, the Schematic editor
   transition(s)", "2 places · 2 transitions · 4 arcs", "3 states"), its kind and encoding ("Moore", "Encoding:
   Binary"), its tokens (a Petri net), a table's inputs, outputs and rows, the schematic's cursor and zoom; a text
   editor's line and column and its language; a viewer's selection or what is under the mouse (I/O Pin Planning's I/Os
-  assigned, top, device and board; the FPGA view's selection and the slices used; the Board Emulator's time,
+  assigned, top, device and board; the FPGA view's selection and the slices used; Try it's time,
   cycles and rate, #3920; the waveform viewer's simulated time, cursor and marker, #2785).
 - **What it never says:** errors, warnings or information (the console's, #2718: the Schematic's check, I/O Pin
   Planning's pins assigned more than once, #2784), that the document was saved (the tab's mark), the read-only notice
@@ -112,8 +117,8 @@ Every editor and viewer has one status line, its last line, the Schematic editor
 
 ## A side panel
 
-Every document's side panel (the editors' Properties, the schematic's Symbols, I/O Pin Planning's Board Resources, the
-Board Emulator's, the implemented design's) behaves as the Schematic editor's Properties, with the same code; a new
+Every document's side panel (the editors' Properties, the schematic's Symbols, I/O Pin Planning's Board Resources, a
+board's in Try it, the implemented design's) behaves as the Schematic editor's Properties, with the same code; a new
 panel uses it rather than its own:
 
 - **Where:** on the right of the canvas (the schematic's Symbols and the circuit editor's Parts on the left, #4062),
@@ -179,16 +184,16 @@ viewer of its own:
 - A row's **tags** are commands, set apart from the modules' badges (#6155): in capitals and bold, the theme's text colour
   their background (`web/css/theme.css` `.tree .row-tag`), where badges are outlined. The project's row, each device's
   and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place); Emulate's device row
-  `[I/O Pins]` (#5939; Emulate's tree goes with its task, #7927).
+  `[I/O Pins]` (#5939; *not yet implemented*: Emulate's tree goes with its task, #7927, #8051).
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
   project's and the device's rows; New Project… and Open Project… heading Project Commands). A device's row has one menu
-  in the Design pane and in Implement, Emulate and Simulate (#5878; Emulate's until #7927), each task's own items first.
+  in the Design pane and in Implement and Simulate (#5878; *not yet implemented*: Emulate's too until #8051 retires it), each task's own items first.
 - A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a System's bench) is never
   Assembly (#6466, which is assembly language's). The tree shows what is built, not the folders it is kept in. Every
   project is its bench (#6834, #7642): the top row is the project's, named after it, its bench's `[Circuit]` badge opening
   the bench (no file named, #7593: `bench.circ.json` its tip) and its menu the project's; a Circuit project's modules
   under it (no Design device), an FPGA single device project's device row under it, a multi-device project's boards
-  under it. The Simulate, Emulate (until #7927) and Implement trees' top row is the bench too (#7660), a device's or node's row its
+  under it. The Simulate and Implement trees' (and Emulate's until #8051 retires it) top row is the bench too (#7660), a device's or node's row its
   name then its board or part as meta, their rows drawn by the Design pane's badge and meta function
   (`web/js/tree-badges.js`), one row height and indent.
 - A project with no device on its bench (its bench's devices asked, #7892: `core/project-devices.js`, not its profile;

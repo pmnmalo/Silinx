@@ -20,8 +20,8 @@ network), any node to any node:
 `bench.circ.json`, edited in the Circuit editor. Its board and instrument parts are the nodes (a part's label its
 node's id), its **cables** the links, drawn with the Cable tool; a part's Properties hold its node's settings and
 interfaces, a cable's its wiring pin by pin; the editor's **component view** draws the bench as blocks and links. Its
-processes are Check Bench, Simulate Bench, Emulate Bench, Implement Bench, Build All and Program All (Emulate Bench
-becomes the bench's Try it, #7927: Emulate is no task). The circuits the
+processes are Check Bench, Simulate Bench, Try it, Implement Bench, Build All and Program All (#7927, #8051: there is no
+Emulate; *not yet implemented*: Emulate Bench is still there, below, Emulation). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are nodes of the System as the bench's own are,
 their cables its links; a Library circuit placed several times gives each placement its own devices, named after it
@@ -1091,9 +1091,10 @@ memory it changed (its stack's left out; by its `.dseg` / `.bss` label), the boa
 `try_it` (the core set, #7785; `try_routine` before, in the `verify` set) does the same.
 
 **A device's Try it** (#7785, `web/js/device-try.js`): a device's row's Try it (its menu, and the Processes of a bench's
-device, an FPGA's models under it) runs the device on its board, as Emulate Node did: the bench's emulator with the node
-alone (a processor board's with its bench, `withShield`), titled Try it; a single device project's device, its top on
-the Board Emulator's view. The MCP's `try_it` with `device` runs it the same (`server/mcp-try-it.js`: the bench's
+device, an FPGA's models under it) runs the device on its board: the bench's run with the node alone (a processor
+board's with its bench, `withShield`), titled Try it, on the one engine of every Try it (below, Emulation, #8051); a
+single device project's device the same, a bench of one. *Not yet implemented* (#8051's phases 3–4): a single device
+project's device still runs on the Board Emulator's view of before (`openEmulator`). The MCP's `try_it` with `device` runs it the same (`server/mcp-try-it.js`: the bench's
 emulation with that device alone, `controls` set at their times; a single device project's own System), `bench` the
 whole bench. A device with no board, its own chip on the bench (#8049), is tried as its chip there: its Try it, from
 its row, the bench's toolbar or the MCP's `try_it` (`device`, `bench` or the bench's file) alike, is the bench's Try it
@@ -1300,7 +1301,8 @@ confirmed by #4696's benchmark in a Worker:
   in its batches, almost for free.
 - **The event-driven engine is for short windows only.** It gives a design's internal signals; a UART byte at 9600
   baud takes about 0.3 s with it.
-- **The FPGA nodes' UART and clock generics** are scaled as the Board Emulator does (`autoTimeScale`).
+- **The FPGA nodes' UART and clock generics** are scaled as a lone board's Try it scales them (`autoTimeScale`), per
+  FPGA, in its RTL (#8051; *not yet implemented*: a bench's FPGA nodes are not scaled yet, its phase 1).
 
 ## The bench: one model, two views
 
@@ -1507,7 +1509,7 @@ answer; their Properties dialogs and the MCP's texts too).
 | --- | --- | --- |
 | Check | **Check Bench**: the bench as a circuit and the System made from it (#4697) | its module's Check Syntax; its firmware read |
 | Simulate | **Simulate Bench**: every node simulated together (#4701) | **Simulate Node**; an FPGA node's test bench |
-| Try it (the emulation, #7927) | **Try it** on the bench: everything on it emulated, every board drawn (today Emulate Bench) | the device's **Try it** on its board (today Emulate Node) |
+| Try it (the emulation, #7927, #8051) | **Try it** on the bench: everything on it emulated, every board drawn (*not yet implemented*: Emulate Bench still there) | the device's **Try it** on its board (*not yet implemented*: Emulate Node still there) |
 | Implement | **Implement Bench** (every FPGA node implemented), **Build All** (every node not up to date built); with no device chosen, Build builds every device (#7925, the maintainer's decision: the MCP's `run_process` synthesize, implement or bitstream with no `node` on a bench of devices each in its folder runs them on every FPGA, as `node` `*`) | Implement Design for its board; a processor's **Build** |
 | Program | **Program All**: every board programmed, one after another, the explicit choice of every device; Program with no device chosen programs the one alone on the bench and asks which when there are several, never taking one on its own (#7925: the MCP's `program_board` with no `node` refuses and lists them) | **Program Node**; the AVR over Web Serial |
 
@@ -1891,13 +1893,48 @@ browser edition sees only a board it was given, when it programs it.
 
 ## Emulation
 
-**Emulation is the bench's Try it** (#7927, the maintainer's decision): Emulate is no task. Try it on a circuit (the
-bench) emulates everything on it, its boards drawn and run in real time with their programs, instruments and cables; a
-device's Try it runs that device alone on its board (#7785). What this section calls Emulate Bench is the bench's Try it,
-Emulate Node a device's Try it, the Emulation Properties the bench's Try it's. **Not yet implemented:** the Emulate task
-(its tree, Emulate Bench, Emulate Node, its menu items), a design link's `emulate` view, the labs' `emulate` step and
-the MCP's `simulate` "as Emulate Bench" are still there until #7927 retires them; Try it on the bench already runs the
-same run (#7785, above).
+**Try it is the only way to run a design on its board or its bench** (#7927, #8051, the maintainer's decisions): there
+is no Emulate. Try it on the bench runs everything on it, its boards drawn and run in real time with their programs,
+instruments and cables; a device's Try it runs that device alone on its board (#7785). Every Try it of an FPGA is the
+same, from the Design pane's rows, the bench, its toolbar, the Processes and the MCP's `try_it`: one engine, the bench's
+co-simulation scheduler (`core/system-sim.js`), a device alone a bench of one. This section's Emulate Bench is the
+bench's Try it, Emulate Node a device's Try it.
+
+**An FPGA in Try it** has the board a lone board's Try it had (the Board Emulator, #8051):
+
+- **Its board's peripherals**, a board model beside its node in the System's worker: its LEDs and digits, switches and
+  buttons, the VGA monitor (`core/vga.js`), the LCD, the board's own USB-UART as a terminal, the rotary encoder, the
+  power switch, the XADC, the header modules and Pmods, the presses held; under the compiled engine and the
+  event-driven one alike.
+- **Its design** as a lone board's was built: its clock's period from its constraints (not a fixed 50 MHz), its timing
+  generics scaled in its RTL (`autoTimeScale`), its model (its RTL, or one its toolchain makes) and its **engine**:
+  compiled by default, **event-driven** chosen per FPGA in its side panel (X values, the design's messages; a bench runs
+  at its slowest node's pace), or when its design cannot be compiled.
+- **Its side panel** per FPGA: Watch and the oscilloscope (on any bench, kept per device under its top module's key,
+  silinx.json's `emulator`), its model, its engine, its timing scale.
+- **One list of rates** for every Try it: Real time, Max speed (the scheduler's windows run unpaced), ½, 1/10, 1/100 and
+  1/1000 of real time; a bench holding one FPGA and no processor has its clock's rates too (100 kHz … 1 Hz: the FPGA's
+  clock slowed).
+- **The checks before it runs**, every Try it the same: every file saved, the drawings' code made, each FPGA's Check
+  Syntax, its pins (I/O Pin Planning offered when none are set), constraints made for another board regenerated, its
+  model made, the processors' firmware built; then it runs, and runs again when a design or its pins change, its
+  settings kept (a netlist model's run says it is the one before instead).
+- **Try it Properties…** (the bench's row's menu and the Processes): which devices run, each FPGA's model, engine and
+  rate. They are kept under silinx.json's `system.emulate.nodes` and `system.emulate.models` (the keys keep their names:
+  no format change, a project of before read as it is); the MCP's `set_process_properties` sets them by `try_nodes` (no
+  `emulate_nodes`). No keyboard shortcut runs Try it.
+- **The MCP's `try_it`** with a device or the bench says every peripheral after its run: the LEDs, the digits, the LCD's
+  text, the board's terminal's output, a VGA frame (its size and checksum, the image to the exchange folder), the XADC,
+  the modules; its `controls` set the encoder, the terminal's input and the power switch as well as the switches and
+  buttons.
+
+**Not yet implemented** (#8051's phases): an FPGA on a bench has only its switches, buttons, LEDs and digits, runs only
+compiled at 50 MHz unless its pins say otherwise, its rates 1 to 1/1000 of real time, with no checks or run again on a
+change, and the MCP says only its LEDs and digits; a single device's Try it runs on the Board Emulator's view of before
+(`openEmulator`, `web/js/viewers.js`); the Emulate task (its tree, Emulate, Emulate Node, Emulate Bench, its menu items),
+Tools ▸ Board Emulator, the flow step and the toolbar's Emulate, the Emulation Properties (Try it Properties' name), a
+design link's `emulate` view, the labs' `emulate` step, the MCP's `emulate_nodes` and `simulate` "as Emulate Bench" are
+still there until its phase 5 retires them.
 
 The Board Emulator has a mode for the bench:
 
@@ -2435,3 +2472,9 @@ changelog fragment.
 - Analog is behavioural first, SPICE later (#5387).
 - Hardware in the loop in real time comes later; for now the simulation is behavioural.
 - OS-based nodes are real boards or QEMU only.
+- One Try it, no Emulate (#8051, the maintainer, 2026-12-10): every Try it of an FPGA runs on one engine, the bench's
+  scheduler, its FPGA nodes with a lone board's peripherals, checks and settings (above, Emulation); the event-driven
+  engine chosen per FPGA, compiled by default; one list of rates (Real time, Max speed, ½ … 1/1000 of real time), the
+  clock's rates only for a lone FPGA; **Try it Properties…** the properties' name; no keyboard shortcut; silinx.json's
+  `system.emulate.*` and `emulator` keys kept as they are, the MCP's `emulate_nodes` renamed `try_nodes` with no alias;
+  Watch and the oscilloscope on every FPGA of any bench.
