@@ -4,7 +4,7 @@
 // the way a System wires a board into a circuit (core/system-circuit.js, #5215): a circuit node of the project's System,
 // `bench`, its circuit `bench.circ.json` as a multi-device project's (#6788: `shield/shield.circ.json` before, renamed when
 // the project opens, core/bench-migrate.js), whose board part is the project's board, labelled with its node's id.
-// The project stays a single device project (core/project-mode.js modeOf: its board named in silinx.json); its Emulate Node and
+// The project stays a single device project (its bench holding its board alone, core/project-devices.js oneDevice); its Emulate Node and
 // Simulate Node run the board with its shield. The Explorer 16/32 has its own buttons and display: no shield (its part
 // is a System's circuit's, #5484). Isomorphic module.
 import { mcuBoard, readSystem, writeSystem, BENCH_PATH } from './system-doc.js';

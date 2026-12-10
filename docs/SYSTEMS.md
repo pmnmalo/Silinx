@@ -70,9 +70,8 @@ What the others teach us:
 The System is the general case of Silinx (roadmap #5479): every project is a System, and the other starts only
 narrow it. This section is the frame; the sections after it describe what is built of it.
 
-**A graph of typed nodes and typed links.** Every other project start is a profile (#5440, `core/project-profile.js`):
-it only limits which node kinds its System may hold, Digital Logic ⊂ FPGA ⊂ Embedded / SoC ⊂ System. A profile
-converts nothing; widening it allows more kinds.
+**A graph of typed nodes and typed links.** A project has no kind nor profile (#7925 A3, the profiles of #5440 removed):
+its System is what its bench holds, any node kind on any bench.
 
 **The node kinds:**
 

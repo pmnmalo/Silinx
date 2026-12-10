@@ -1,5 +1,5 @@
-// A project's kind (#3780), read as its profile since #5440 (core/project-profile.js: Digital Logic ⊂ FPGA ⊂ Embedded / SoC
-// ⊂ System): an FPGA project (every project before, `kind` absent), or a design and simulation project (`kind: 'design'`,
+// A project's kind (#3780), what New Project makes (#7925 A3: no kind nor profile kept, a project what its bench holds,
+// core/project-devices.js): an FPGA project (every project before, `kind` absent), or a design and simulation project (`kind: 'design'`,
 // the Digital Logic profile) for the classes that never touch an FPGA: drawings and simulation only, no board, no constraints, no
 // implementation, emulation or programming, and no HDL shown. The core stays HDL-based: every drawing still makes its HDL
 // file, checked and simulated as in any project; the project keeps an internal device (the default) for the core's
@@ -8,8 +8,7 @@
 
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { SYSTEM_ORDER, CIRCUIT_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER } from './examples.js';
-import { profileOf, systemProfile, withProfile } from './project-profile.js';
-import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
+import { ON_BENCH, systemOnBench } from './project-devices.js';
 import { BENCH_PATH } from './system-doc.js';
 
 export const DESIGN_KIND = 'design';
@@ -18,20 +17,20 @@ export const DESIGN_KIND = 'design';
 export const DESIGN_ONLY_LABEL = 'Digital Logic';
 
 /** A multi-device project's kind (roadmap #4695, #4702): FPGA and microcontroller nodes linked in its one System document
- *  (`<name>.sys.json`, core/system-doc.js), its top; no board of its own (each FPGA node names its own). Its profile
- *  (System, or Embedded / SoC) is written as `profile` (#5440; the old ids of before, 'codesign', not read: #5411's
- *  projects were the developers' tests only). */
+ *  (`<name>.sys.json`, core/system-doc.js; its bench since), its top; no board of its own (each FPGA node names its own):
+ *  New Project's kind for a multi-device start (core/project-start.js), none kept (#7925 A3). */
 export const SYSTEM_KIND = 'system';
 /** The System examples (New Project's Start from for a multi-device project; the others are FPGA projects'). */
 export const SYSTEM_EXAMPLES = SYSTEM_ORDER;
 /** The examples offered in this build (New Project, the MCP's list_examples): the System ones only where Systems are
  *  on (#5202), the processor boards' too (#5874: their machinery is a System's). */
 export const offeredExamples = names => names.filter(n => systemsOn() || !(SYSTEM_EXAMPLES.includes(n) || PROCESSOR_ORDER.includes(n)));
-/** Whether a new project of the kind or profile `k` is a multi-device project (its System document made): System, or
- *  Embedded / SoC (#5440). */
+/** Whether a new project of the kind `k` is a multi-device project (its bench made empty): system ('embedded' too, a
+ *  description of before's). */
 export const newSystemKind = k => k === SYSTEM_KIND || k === 'embedded';
-/** Whether a project (its silinx.json) is a multi-device project: its profile Embedded / SoC or System (#5440). */
-export const isSystemProject = pj => systemProfile(profileOf(pj));
+/** Whether a project (its silinx.json, read) is a multi-device project: its bench holding several devices, an instrument or
+ *  a processor board, whose machinery is a System's (#7925 A3: core/project-devices.js systemOnBench). */
+export const isSystemProject = pj => systemOnBench(pj);
 /** Whether `path` is the bench of the project `pj` when it is no multi-device project (#6834: a Circuit project's, an FPGA Board
  *  project's, core/project-bench.js): a drawing alone, neither a module of its design nor made into HDL (a System
  *  project's is its System's). */
@@ -62,55 +61,20 @@ export function boardRefusal(json, { board, device } = {}) {
   return isSystemProject(json) && (board || device) ? `${json.name}: a multi-device project has no board: its System names each FPGA node's` : null;
 }
 
-/** A new multi-device project's silinx.json: no board, no constraints, no top module (its System is its top); its profile
- *  System, or Embedded / SoC if it had that one (#5440). */
-export const asSystemProject = json => ({ ...withProfile(json, isSystemProject(json) ? profileOf(json) : 'system'), board: null, constraints: null, top: '' });
-
-// the files that belong to the HDL side of a project: HDL, C / C++ (Silinx HLS), constraints, memory images
-const CONSTRAINTS = new RegExp(`\\.(${CONSTRAINTS_ALT})$`, 'i');
-const HDL_SIDE = new RegExp(`\\.(vhdl?|v|sv|vh|svh|c|cc|cpp|cxx|h|hh|hpp|${CONSTRAINTS_ALT}|mem|hex|coe)$`, 'i');   // (the constraints: the formats' registry's, #6071)
-/** Whether `path` is a file of the HDL side (an HDL, C, constraints or memory file). */
-export const hdlSideFile = path => HDL_SIDE.test(String(path || ''));
+/** A multi-device project's silinx.json: no board, no constraints, no top module (its System is its top). */
+export const asSystemProject = json => ({ ...json, board: null, constraints: null, top: '' });
 
 /** The messages (the interface's console and dialogs and the MCP server's results say the same). */
 export const DESIGN_ONLY_MESSAGES = {
   ise: name => `the project '${name}' has no device on its bench: it is exported as a Silinx project, not as an ISE project`,
   flow: name => `the project '${name}' has no device on its bench: place a board or a device on it to implement, emulate or program it`,
-  toDesign: (name, files) => `the project '${name}' cannot become a design and simulation project: its HDL and C sources are not drawings (${files.join(', ')})`,
-  // what a change of kind does, said in Design Properties as the kind is chosen (#5041): nothing is deleted
-  toDesignNote: 'Its board and its constraints file leave the project (the file stays on the disk); its drawings stay, their HDL and the test benches hidden, none deleted.',
-  toFpgaNote: 'Its HDL and the FPGA flow are shown, nothing lost: choose its board or its device.',
 };
 
 /** A Circuit example made a design project (#5757): its silinx.json with no board nor constraints, and the files to leave
  *  out of the copy (its constraints file: a new project's, nothing lost). */
 export const circuitExample = json => ({ project: asDesignProject(json), drop: json.constraints ? [json.constraints] : [] });
 
-/** A new project's silinx.json made a design project: no board, no constraints (the device kept, internal). */
-export const asDesignProject = json => ({ ...withProfile(json, 'logic'), board: null, constraints: null });
-
-/**
- * The project made an FPGA project for `board` and `device` (Design Properties' board, #3780): the kind dropped, the
- * board's device, its constraints file to be written (`constraints` the path, by the device's format: `ext`).
- */
-export function asFpgaProject(pj, { board, device, ext = '.ucf' }) {
-  return { ...withProfile(pj, 'fpga'), board: board ?? null, device: device || pj.device, constraints: pj.constraints || `constraints/top${ext}` };
-}
-
-/**
- * The design sources that keep an FPGA project from becoming a design project: its HDL and C sources that no drawing
- * makes (`generated`: the paths the project's drawings generate). Its test benches (simulation sources) are kept, as
- * the Test Bench Wizard's are: hidden.
- */
-export function ownSources(pj, generated = []) {
-  const gen = new Set(generated);
-  return (pj.files || []).filter(f => f.role !== 'sim' && hdlSideFile(f.path) && !CONSTRAINTS.test(f.path) && !gen.has(f.path)).map(f => f.path);
-}
-
-/** The project made a design project, or { error } (its own HDL or C sources, `ownSources`): no board, no constraints
- *  (the file left on the disk, out of the project). */
-export function toDesignProject(pj, generated = []) {
-  const own = ownSources(pj, generated);
-  if (own.length) return { error: DESIGN_ONLY_MESSAGES.toDesign(pj.name, own) };
-  return { project: asDesignProject(pj) };
-}
+/** A new project's silinx.json made a design project: no board, no constraints (the device kept, internal); its bench to
+ *  be made holding no device (#7925 A3). */
+export const asDesignProject = ({ kind, profile, ...json }) => ({ ...json, board: null, constraints: null, [ON_BENCH]: [] });   // eslint-disable-line no-unused-vars
+// (what a description of before said it was dropped: its bench holds no device, #7925 A3)

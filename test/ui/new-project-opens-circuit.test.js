@@ -23,7 +23,7 @@ const front = page => page.eval(() => [window.Silinx.active?.id ?? null, documen
 async function make(page, l, { mode, type = 'fpga', example, name }) {
   await page.menu(l.file, l.item);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
-  await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`);
+  await page.click(`.dlg-overlay .kind-card[data-start=${{ board: 'single', system: 'multi' }[mode] ?? mode}] input`);
   if (type !== 'fpga') await page.fill('.dlg-overlay .board-type', type);
   await page.eval(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
   await page.dialogButton(l.next);

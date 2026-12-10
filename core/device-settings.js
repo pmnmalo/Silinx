@@ -15,7 +15,8 @@
 // its board its part's, its program its part's firmware (#7197); several, or an instrument, a multi-device project.
 import { partNodeKind, mcuBoard } from './system-doc.js';
 import { isSystemProject } from './project-kind.js';
-import { profileOf, systemProfile } from './project-profile.js';
+import { describedShape } from './project-migrations.js';
+import { ON_BENCH } from './project-devices.js';
 import { benchDevices, benchShape, chipDevice, withBenchDevices } from './bench-shape.js';
 import { resolveBoard } from './devices.js';
 import { partDefOf } from './circuit-parts.js';
@@ -39,23 +40,14 @@ function benchKind(m) {
   const shape = benchShape(m), dev = shape === 'single' ? benchDevices(m)[0] : null;
   return { shape: dev && mcuBoard(dev.board) ? 'mcu' : shape, dev };
 }
-/** The profile (core/project-profile.js) the bench `m` (its text or model) makes of a project (#7925, format 6): logic with no
- *  device, fpga with one FPGA or chip, system with a processor board (its mode Board, core/project-mode.js modeOf) or
- *  several; null when it does not read. */
-export function benchProfile(m) {
-  const model = typeof m === 'string' ? read(m) : m && Array.isArray(m.parts) ? m : null;
-  return model ? PROFILE[benchKind(model).shape] : null;
-}
-const PROFILE = Object.freeze({ circuit: 'logic', single: 'fpga', mcu: 'system', multi: 'system' });
 // the bench `m` (its model) with its sub-circuits' devices (#7716: `circuits`, the project's, { path: text }), as what the
 // project is counts them: a device in a circuit placed on the bench is on it
 const withCircuits = (m, circuits) => (circuits && m.parts.some((p) => /^module:/.test(String(p.type ?? ''))) ? flattenBench(m, circuits).model : m);
 
-// the project `pj` with what its silinx.json has not (format 6) read from its bench `m`: its profile, and but a single
-// device's (its part's: settingsFromBench) its board, device and top
+// the project `pj` with what its silinx.json has not (format 6) read from its bench `m`: but a single device's (its part's:
+// settingsFromBench) its board, device and top
 function fromBench(pj, m) {
   const { shape, dev } = benchKind(m), out = { ...pj };
-  if (!('profile' in pj) && !('kind' in pj)) out.profile = PROFILE[shape];
   if (shape === 'single') return out;
   if (!('board' in pj)) out.board = shape === 'mcu' ? dev.board ?? null : null;
   if (!('device' in pj)) out.device = { ...DEFAULT_DEVICE };
@@ -103,12 +95,15 @@ export function projectFromBench(pj, benchText, circuits = null) {
   if (!m) return withBenchDevices(settingsFromBench(pj, benchText), benchText);
   const out = settingsFromBench(fromBench(pj, m), benchText);
   // (a single device whose part says not its board, device or top: none, the default, as a project of before read with none)
-  return withBenchDevices({ ...out, ...('board' in out ? {} : { board: null }), ...('device' in out ? {} : { device: { ...DEFAULT_DEVICE } }), ...('top' in out ? {} : { top: '' }) }, benchText);
+  return withBenchDevices({ ...out, ...('board' in out ? {} : { board: null }), ...('device' in out ? {} : { device: { ...DEFAULT_DEVICE } }), ...('top' in out ? {} : { top: '' }) }, m);   // (its devices the flattened bench's: a
+  // circuit's placed device counts, #7716)
 }
 
 function settingsFromBench(pj, benchText) {
   if (!pj || typeof pj !== 'object' || !ownsDevice(pj)) return pj;
-  const missing = Object.keys(DEVICE_SETTINGS).filter((k) => !(k in pj)), fields = DEVICE_FIELDS.filter((k) => !(k in pj));
+  // (a setting silinx.json holds empty, a circuit's none or one its device taken off left, #7925 A3: its part's when one is
+  // placed)
+  const missing = Object.keys(DEVICE_SETTINGS).filter((k) => !(k in pj) || pj[k] == null || pj[k] === ''), fields = DEVICE_FIELDS.filter((k) => !(k in pj));
   if (!missing.length && !fields.length) return pj;
   const part = settingsPart(read(benchText));
   if (!part) return pj;
@@ -141,7 +136,9 @@ export function benchFromProject(pj, benchText) {
   const m = read(benchText);
   if (!m) return null;
   const json = { ...pj }, { shape } = benchKind(m), part = shape === 'single' ? settingsPart(m) : null;
-  delete json.profile; delete json.kind;
+  // (its bench's devices, when the project read carries them, its circuits' among them (#7716): what it is asked of them,
+  // never written)
+  delete json.profile; delete json.kind; delete json[ON_BENCH];
   if (part && ownsDevice(pj)) return deviceOnPart(pj, json, m, part);
   // (no device, a processor board, several: its board, device and top none of its own, a circuit's top its bench's; a
   // project read as a multi-device one whose bench holds one device itself, the others in its circuits (#7716), as several)
@@ -219,10 +216,12 @@ export function formatSix(pj, benchText, circuits = null) {
   const strip = { ...pj };
   for (const k of [...BENCH_FIELDS, 'kind']) delete strip[k];
   const { shape, dev } = benchKind(m), part = shape === 'single' ? settingsPart(m) : null, pd = part ? partDevice(part) : null;
-  const bench = projectFromBench(strip, benchText, circuits), next = { ...pj, profile: bench.profile }, dropped = [];
-  delete next.kind;
-  const was = profileOf(pj), same = was === bench.profile || (systemProfile(was) && systemProfile(bench.profile));
-  if (!same) dropped.push(`profile ${was}`);
+  const bench = projectFromBench(strip, benchText, circuits), next = { ...pj }, dropped = [];
+  delete next.kind; delete next.profile;
+  // (what its description said it is, its profile or its kind, against its bench: a processor board's and several devices'
+  // the same, a System's machinery)
+  const was = describedShape(pj), system = (s) => s === 'mcu' || s === 'multi', same = was === shape || (system(was) && system(shape));
+  if (!same) dropped.push(`profile ${pj.profile ?? ({ design: 'logic', system: 'system' }[pj.kind] ?? 'fpga')}`);
   // (a single device whose part the database has not: its board and device the description's)
   if (shape !== 'single' || pd) {
     if ((pj.board ?? null) !== (bench.board ?? null)) dropped.push(`board ${pj.board ?? 'none'}`);
@@ -231,12 +230,12 @@ export function formatSix(pj, benchText, circuits = null) {
     next.device = pj.device && samePart(pj.device, bench.device) && shape === 'single' ? { ...bench.device, speed: pj.device.speed ?? bench.device.speed } : bench.device;
   }
   // (a description of another kind: its top and constraints not the bench's, a single device's its part's)
-  if (!same && was === 'fpga') {
+  if (!same && was === 'single') {
     if (pj.top) dropped.push(`top ${pj.top}`);
     if (pj.constraints) dropped.push(`constraints ${pj.constraints}`);
     Object.assign(next, { top: '', constraints: null });
   } else if (!same && part) for (const k of Object.keys(DEVICE_SETTINGS)) delete next[k];
   const split = benchFromProject(next, benchText) ?? { json: next, bench: null };
-  // (its profile kept for its writer, which leaves it out: what it is when its bench alone says otherwise, its circuits read)
-  return { json: { ...split.json, profile: next.profile }, bench: split.bench, dropped, holds: SHAPE_TEXT[shape](dev, pd) };
+  // (its bench's devices kept for its writer, which leaves them out: what it is, its circuits read)
+  return { json: { ...split.json, [ON_BENCH]: bench[ON_BENCH] }, bench: split.bench, dropped, holds: SHAPE_TEXT[shape](dev, pd) };
 }

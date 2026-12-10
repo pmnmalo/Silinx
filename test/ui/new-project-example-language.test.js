@@ -31,7 +31,7 @@ const settle = page => page.eval(() => new Promise(r => setTimeout(r, 400)));
 async function newProject(page, l, name, steps) {
   await page.menu(l.file, l.item);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
-  await page.click('.dlg-overlay .kind-card[data-mode=board] input');
+  await page.click('.dlg-overlay .kind-card[data-start=single] input');
   await page.dialogButton(l.next);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
   for (const [label, value] of steps) await choose(page, l[label], value);

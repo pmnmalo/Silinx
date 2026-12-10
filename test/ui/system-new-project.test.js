@@ -47,7 +47,7 @@ async function newSystemProject(page, name, template) {
 
 uiTest('#4702 New Project ▸ System from uart-avr: its bench open, its Design rows (the project row its bench, #6633, #6834), Simulate Bench: the Arduino\'s hello echoed', E, async (page) => {
   await newSystemProject(page, 'CoNew', 'uart-avr');
-  assert.equal(await page.eval(() => window.SilinxApp.S.project.profile), 'system');   // (its profile, #5907)
+  assert.ok(await page.eval(() => window.SilinxApp.S.project.onBench.length > 1), 'its bench\'s devices');   // (#7925 A3: what its bench holds)
   await page.waitFor(() => ['CoNew', 'uart'].every(n => [...document.querySelectorAll('#hier .row .lbl')].some(l => l.textContent.trim() === n)), [], { what: 'its Design rows' });
   // (its bench's file its tip, not on its row, #7593)
   assert.deepEqual(await page.eval(() => { const r = document.querySelector('#hier .row[data-key="project"]'); return [r.querySelector('.meta')?.textContent ?? null, r.title]; }), [null, 'bench.circ.json']);

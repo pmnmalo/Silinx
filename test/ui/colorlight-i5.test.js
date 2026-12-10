@@ -132,7 +132,7 @@ uiTest('#6640 New Project offers the Colorlight i5: its LFE5U-25F in CABGA381, t
     await page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, lang);
     await page.menu(l.file, l.item);
     await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
-    await page.click('.dlg-overlay .kind-card[data-mode=board] input');
+    await page.click('.dlg-overlay .kind-card[data-start=single] input');
     await page.dialogButton(l.next);
     await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
     await page.fill('.dlg-overlay .wiz-main input[type=text]', `I5_${lang}`);

@@ -1,17 +1,17 @@
 // A single device project for a processor board alone (#5756, roadmap #5753: core/processor-board.js): for each processor board its
-// silinx.json (a System of its one node with its board named: Board mode), its bench holding its board alone (no System
-// document, #7735) and its starter files, its language the preferences' default (#7192); the
-// AVR starter's .hex its .asm assembled, run on the AVR node: its LED L (D13) toggled every ~4 million cycles; its mode
-// changes: up to System (its board's name dropped, nothing moved), a System down to its Arduino node (its System rewritten
-// with it alone), down to Circuit refused, a processor board refused to a Circuit project.
+// silinx.json (a System of its one node with its board named), its bench holding its board alone (no System document,
+// #7735: a single device, its bench's, #7925 A3) and its starter files, its language the preferences' default (#7192); the
+// AVR starter's .hex its .asm assembled, run on the AVR node: its LED L (D13) toggled every ~4 million cycles; a System's
+// bench holding its Arduino alone a single device of that board (no Change Mode since #7925 A3).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, isMultiDevice, AVR_BLINK_HEX, PROCESSOR_BOARDS } from '../core/processor-board.js';
-import { modeOf } from '../core/project-mode.js';
-import { modeChange } from '../core/mode-change.js';
+import { ON_BENCH, oneDevice } from '../core/project-devices.js';
+import { isSystemProject } from '../core/project-kind.js';
+import { withBenchDevices } from '../core/bench-shape.js';
 import { readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
 import { migrateToBench } from '../core/bench-migrate.js';
 import { projectNodes } from '../core/project-nodes.js';
@@ -25,29 +25,29 @@ after(() => setBuildChannel('dev'));
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fresh = name => newProjectJson(name);
 
-test('#5756 each processor board\'s project: a System of its one node (its bench\'s, #7735), its board named, Board mode; its starter', () => {
+test('#5756 each processor board\'s project: a System of its one node (its bench\'s, #7735), its board named, a single device; its starter', () => {
   const made = PROCESSOR_BOARDS.map(b => {
     const r = processorProject(fresh('p'), b.id);
     assert.equal(r.error, undefined, b.id);
     const sys = readSystem(r.writes[0].text, { path: BENCH_PATH }).system;
-    return [b.id, modeOf(r.project), processorBoardOf(r.project), r.node, r.firmware, r.writes.map(w => w.path), sys.nodes.filter(n => n.kind === 'mcu').map(n => [n.id, n.kind, n.board, n.firmware]), sys.links.length];
+    return [b.id, oneDevice(r.project), processorBoardOf(r.project), r.node, r.firmware, r.writes.map(w => w.path), sys.nodes.filter(n => n.kind === 'mcu').map(n => [n.id, n.kind, n.board, n.firmware]), sys.links.length];
   });
   assert.deepEqual(made, [
-    ['arduino-uno', 'board', 'arduino-uno', 'uno', 'uno/build/blink.hex', ['bench.circ.json', 'uno/blink.asm'], [['uno', 'mcu', 'arduino-uno', 'uno/build/blink.hex']], 0],
-    ['arduino-nano', 'board', 'arduino-nano', 'nano', 'nano/build/blink.hex', ['bench.circ.json', 'nano/blink.asm'], [['nano', 'mcu', 'arduino-nano', 'nano/build/blink.hex']], 0],
-    ['explorer-1632', 'board', 'explorer-1632', 'pic', 'pic/build/pic.hex', ['bench.circ.json', 'pic/main.c'], [['pic', 'mcu', 'explorer-1632', 'pic/build/pic.hex']], 0],
-    ['pico', 'board', 'pico', 'pico', 'pico/main.py', ['bench.circ.json', 'pico/main.py'], [['pico', 'mcu', 'pico', 'pico/main.py']], 0],
-    ['pico-w', 'board', 'pico-w', 'picow', 'picow/main.py', ['bench.circ.json', 'picow/main.py'], [['picow', 'mcu', 'pico-w', 'picow/main.py']], 0],
-    ['pico2', 'board', 'pico2', 'pico2', 'pico2/main.py', ['bench.circ.json', 'pico2/main.py'], [['pico2', 'mcu', 'pico2', 'pico2/main.py']], 0],
-    ['pico2-w', 'board', 'pico2-w', 'pico2w', 'pico2w/main.py', ['bench.circ.json', 'pico2w/main.py'], [['pico2w', 'mcu', 'pico2-w', 'pico2w/main.py']], 0],
-    ['esp32-devkitc', 'board', 'esp32-devkitc', 'esp32', 'esp32/main.py', ['bench.circ.json', 'esp32/main.py'], [['esp32', 'mcu', 'esp32-devkitc', 'esp32/main.py']], 0],
-    ['esp32-c3-devkitm', 'board', 'esp32-c3-devkitm', 'esp32c3', 'esp32c3/main.py', ['bench.circ.json', 'esp32c3/main.py'], [['esp32c3', 'mcu', 'esp32-c3-devkitm', 'esp32c3/main.py']], 0],
-    ['esp32-s3-devkitc', 'board', 'esp32-s3-devkitc', 'esp32s3', 'esp32s3/main.py', ['bench.circ.json', 'esp32s3/main.py'], [['esp32s3', 'mcu', 'esp32-s3-devkitc', 'esp32s3/main.py']], 0],
-    ['microbit-v2', 'board', 'microbit-v2', 'microbit', 'microbit/main.py', ['bench.circ.json', 'microbit/main.py'], [['microbit', 'mcu', 'microbit-v2', 'microbit/main.py']], 0],
-    ['nucleo-f401re', 'board', 'nucleo-f401re', 'nucleo', 'nucleo/build/nucleo.hex', ['bench.circ.json', 'nucleo/main.c'], [['nucleo', 'mcu', 'nucleo-f401re', 'nucleo/build/nucleo.hex']], 0],
-    ['bluepill', 'board', 'bluepill', 'bluepill', 'bluepill/build/bluepill.hex', ['bench.circ.json', 'bluepill/main.c'], [['bluepill', 'mcu', 'bluepill', 'bluepill/build/bluepill.hex']], 0],
-    ['msp-exp430g2et', 'board', 'msp-exp430g2et', 'g2et', 'g2et/build/g2et.hex', ['bench.circ.json', 'g2et/main.c'], [['g2et', 'mcu', 'msp-exp430g2et', 'g2et/build/g2et.hex']], 0],
-    ['msp-exp430fr2433', 'board', 'msp-exp430fr2433', 'fr2433', 'fr2433/build/fr2433.hex', ['bench.circ.json', 'fr2433/main.c'], [['fr2433', 'mcu', 'msp-exp430fr2433', 'fr2433/build/fr2433.hex']], 0],
+    ['arduino-uno', true, 'arduino-uno', 'uno', 'uno/build/blink.hex', ['bench.circ.json', 'uno/blink.asm'], [['uno', 'mcu', 'arduino-uno', 'uno/build/blink.hex']], 0],
+    ['arduino-nano', true, 'arduino-nano', 'nano', 'nano/build/blink.hex', ['bench.circ.json', 'nano/blink.asm'], [['nano', 'mcu', 'arduino-nano', 'nano/build/blink.hex']], 0],
+    ['explorer-1632', true, 'explorer-1632', 'pic', 'pic/build/pic.hex', ['bench.circ.json', 'pic/main.c'], [['pic', 'mcu', 'explorer-1632', 'pic/build/pic.hex']], 0],
+    ['pico', true, 'pico', 'pico', 'pico/main.py', ['bench.circ.json', 'pico/main.py'], [['pico', 'mcu', 'pico', 'pico/main.py']], 0],
+    ['pico-w', true, 'pico-w', 'picow', 'picow/main.py', ['bench.circ.json', 'picow/main.py'], [['picow', 'mcu', 'pico-w', 'picow/main.py']], 0],
+    ['pico2', true, 'pico2', 'pico2', 'pico2/main.py', ['bench.circ.json', 'pico2/main.py'], [['pico2', 'mcu', 'pico2', 'pico2/main.py']], 0],
+    ['pico2-w', true, 'pico2-w', 'pico2w', 'pico2w/main.py', ['bench.circ.json', 'pico2w/main.py'], [['pico2w', 'mcu', 'pico2-w', 'pico2w/main.py']], 0],
+    ['esp32-devkitc', true, 'esp32-devkitc', 'esp32', 'esp32/main.py', ['bench.circ.json', 'esp32/main.py'], [['esp32', 'mcu', 'esp32-devkitc', 'esp32/main.py']], 0],
+    ['esp32-c3-devkitm', true, 'esp32-c3-devkitm', 'esp32c3', 'esp32c3/main.py', ['bench.circ.json', 'esp32c3/main.py'], [['esp32c3', 'mcu', 'esp32-c3-devkitm', 'esp32c3/main.py']], 0],
+    ['esp32-s3-devkitc', true, 'esp32-s3-devkitc', 'esp32s3', 'esp32s3/main.py', ['bench.circ.json', 'esp32s3/main.py'], [['esp32s3', 'mcu', 'esp32-s3-devkitc', 'esp32s3/main.py']], 0],
+    ['microbit-v2', true, 'microbit-v2', 'microbit', 'microbit/main.py', ['bench.circ.json', 'microbit/main.py'], [['microbit', 'mcu', 'microbit-v2', 'microbit/main.py']], 0],
+    ['nucleo-f401re', true, 'nucleo-f401re', 'nucleo', 'nucleo/build/nucleo.hex', ['bench.circ.json', 'nucleo/main.c'], [['nucleo', 'mcu', 'nucleo-f401re', 'nucleo/build/nucleo.hex']], 0],
+    ['bluepill', true, 'bluepill', 'bluepill', 'bluepill/build/bluepill.hex', ['bench.circ.json', 'bluepill/main.c'], [['bluepill', 'mcu', 'bluepill', 'bluepill/build/bluepill.hex']], 0],
+    ['msp-exp430g2et', true, 'msp-exp430g2et', 'g2et', 'g2et/build/g2et.hex', ['bench.circ.json', 'g2et/main.c'], [['g2et', 'mcu', 'msp-exp430g2et', 'g2et/build/g2et.hex']], 0],
+    ['msp-exp430fr2433', true, 'msp-exp430fr2433', 'fr2433', 'fr2433/build/fr2433.hex', ['bench.circ.json', 'fr2433/main.c'], [['fr2433', 'mcu', 'msp-exp430fr2433', 'fr2433/build/fr2433.hex']], 0],
   ]);
   // (an STM32 board's starter, #6647: its main.c blinking its LED by SysTick; its .hex its Build's, not there yet)
   const nu = processorProject(fresh('p'), 'nucleo-f401re'), bp = processorProject(fresh('p'), 'bluepill');
@@ -64,9 +64,10 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   const cp = processorProject(fresh('p'), 'pico', { runtime: 'circuitpython' });
   assert.deepEqual([cp.firmware, readSystem(cp.writes[0].text, { path: BENCH_PATH }).system.nodes[0].runtime], ['pico/code.py', 'circuitpython']);
   assert.match(cp.writes[1].text, /digitalio\.DigitalInOut\(board\.LED\)/);
-  // (its silinx.json: Embedded / SoC's profile, its System its top, no constraints)
+  // (its silinx.json: no profile, its bench's devices with it (#7925 A3), a System's machinery; its System its top, no constraints)
   const r = processorProject(fresh('p'), 'pico');
-  assert.deepEqual([r.project.profile, r.project.top, 'topSourceType' in r.project, r.project.constraints, r.project.kind], ['embedded', '', false, null, undefined]);
+  assert.deepEqual([r.project[ON_BENCH], isSystemProject(r.project), 'profile' in r.project, r.project.top, 'topSourceType' in r.project, r.project.constraints, r.project.kind],
+    [[{ id: 'RP1', kind: 'mcu', board: 'pico', type: 'pico' }], true, false, '', false, null, undefined]);
   // (its nodes, as the Design pane and project_info read them)
   assert.deepEqual(projectNodes(r.project, { files: [BENCH_PATH, 'pico/main.py'], texts: { [BENCH_PATH]: r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']], ['bench', 'circuit', [BENCH_PATH]]]);
   // (refused: no such board, an FPGA board, another board's runtime)
@@ -136,30 +137,7 @@ test('#5756 the AVR starter: its .hex its .asm assembled; run, its LED L (D13) t
   assert.ok(half > 4.0e6 && half < 4.3e6, String(half));
 });
 
-test('#5756 a processor board\'s mode changes: up to System, a System down to its Arduino, down to Circuit refused', () => {
-  const r = processorProject(fresh('p'), 'pico');
-  const files = r.writes.map(w => w.path), texts = { [BENCH_PATH]: r.writes[0].text };
-  const up = modeChange(r.project, 'system', { files, texts });
-  assert.deepEqual([modeOf(up.project), up.project.board, up.moves, up.write, up.lost, up.done], ['system', null, [], null, [], ['its board the System\'s first node, pico (pico), its files in its folder already']]);
-  assert.deepEqual(modeChange(r.project, 'circuit', { files, texts }), { error: 'the project \'p\' is a processor board\'s (Raspberry Pi Pico): its firmware is no drawing, so it cannot be a Circuit project' });
-  // (a Circuit project given a processor board: refused)
-  assert.deepEqual(modeChange({ name: 'c', kind: 'design' }, 'board', { board: 'pico' }), { error: 'pico is a processor board: a Circuit project\'s drawings go to an FPGA board (a processor board\'s project: New Project ▸ Board)' });
-  // (the uart-avr System kept to its Arduino: its System its node alone, rewritten; the FPGA node said lost)
-  const dir = path.join(ROOT, 'examples', 'uart-avr');
-  const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
-  // (its System its bench's, #6477; the example's in bench/, format 3's, its copy's at the root, #7426)
-  const benchText = fs.readFileSync(path.join(dir, FOLDER_BENCH_PATH), 'utf8');
-  // (refused while its bench holds the FPGA too, and the cable, #6590; the Uno alone on it: kept)
-  assert.match(modeChange(pj, 'board', { files: [BENCH_PATH], texts: { [BENCH_PATH]: benchText }, keep: 'uno' }).error, /^the project 'uart-avr' cannot go down to a single device: it holds 2 boards \(uno, fpga\)/);
-  const m = JSON.parse(benchText), unoAlone = JSON.stringify({ ...m, parts: m.parts.filter(p => p.label !== 'fpga'), cables: [] });
-  const down = modeChange(pj, 'board', { files: [BENCH_PATH, 'uno/hello.hex'], texts: { [BENCH_PATH]: unoAlone }, keep: 'uno' });
-  const one = readSystem(down.write.text, { path: BENCH_PATH }).system;
-  assert.deepEqual([modeOf(down.project), down.project.board, down.write.path, one.nodes.map(n => n.id), one.links], ['board', 'arduino-uno', BENCH_PATH, ['uno', 'bench'], []]);
-  assert.deepEqual(down.lost, [`its bench ${BENCH_PATH} rewritten with the node alone`]);
-  assert.match(modeChange(pj, 'circuit', { files: [BENCH_PATH], texts: { [BENCH_PATH]: unoAlone }, keep: 'uno' }).error, /^the project 'uart-avr' cannot go down to a circuit: it holds 1 board \(uno\)/);
-});
-
-test('#6477 a bench-only System kept to its Arduino: its bench rewritten with the Uno alone (no System document written into it), said', () => {
+test('#6477 a bench-only System: nothing to migrate; its bench holding its Arduino alone (the FPGA and the cable taken off) a single device of that board', () => {
   const dir = path.join(ROOT, 'examples', 'uart-avr');
   const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
   // (as its copy has them: its bench at the root, #7426)
@@ -168,15 +146,14 @@ test('#6477 a bench-only System kept to its Arduino: its bench rewritten with th
   const files = raw.map(at), texts = Object.fromEntries(raw.filter(f => /\.(json|ucf)$/.test(f)).map(f => [at(f), fs.readFileSync(path.join(dir, f), 'utf8')]));
   // (the example bench-only, #6477: nothing to migrate)
   assert.equal(migrateToBench(files, texts), null);
-  // (its Uno alone on its bench, #6590: the FPGA and the cable taken off)
   const m = JSON.parse(texts[BENCH_PATH]);
-  const down = modeChange(pj, 'board', { files, texts: { ...texts, [BENCH_PATH]: JSON.stringify({ ...m, parts: m.parts.filter(p => p.label !== 'fpga'), cables: [] }) }, keep: 'uno' });
-  assert.equal(down.write.path, BENCH_PATH);
-  const bench = JSON.parse(down.write.text);
-  assert.equal(bench.format, 'silinx-circuit');
-  assert.deepEqual([bench.parts.filter(p => p.label).map(p => [p.label, p.type]), readSystem(down.write.text, { path: BENCH_PATH }).system.nodes.map(n => n.id)], [[['uno', 'arduino-uno']], ['uno', 'bench']]);
-  assert.ok(down.lost.includes(`its bench ${BENCH_PATH} rewritten with the node alone`), down.lost.join('\n'));
-  assert.equal(modeOf(down.project), 'board');
+  const both = withBenchDevices(pj, texts[BENCH_PATH]);
+  assert.deepEqual([both[ON_BENCH].map(d => [d.id, d.kind]), oneDevice(both), isSystemProject(both)], [[['M1', 'mcu'], ['F1', 'fpga']], false, true]);
+  // (its Uno alone on its bench, #6590: the FPGA and the cable taken off)
+  const unoAlone = JSON.stringify({ ...m, parts: m.parts.filter(p => p.label !== 'fpga'), cables: [] });
+  const one = withBenchDevices(pj, unoAlone);
+  assert.deepEqual([one[ON_BENCH].map(d => [d.id, d.kind, d.board]), oneDevice(one), isSystemProject(one)], [[['M1', 'mcu', 'arduino-uno']], true, true]);
+  assert.deepEqual(readSystem(unoAlone, { path: BENCH_PATH }).system.nodes.map(n => n.id), ['uno', 'bench']);
 });
 
 // #7631: a processor board's single device project (its embedded profile a System's too) is no multi-device project; one of a

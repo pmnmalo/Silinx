@@ -27,11 +27,6 @@ const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
 let id = 0;
 async function call(name, args = {}) {
-  // (no mode argument since #6906, the bench deciding what a project is: Change Mode's plans, the bench's, tested through
-  // server/mcp-mode.js setMode, the same text and refusals)
-  if (args.mode !== undefined && name === 'set_design_properties') {
-    try { const r = await (await import('../server/mcp-mode.js')).setMode(args); return { text: r.text, data: r.data, isError: false }; } catch (e) { return { text: `${name}: ${e.message}`, data: null, isError: true }; }
-  }
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }
@@ -64,7 +59,7 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   const r = await ok('set_top', { project: 's2', top: 'other' });
   assert.deepEqual([r.text.split('\n')[0], unlabelled(r.data)], ['s2: \'other\' is now fpga\'s top module (the System uart_avr stays the project\'s top).', { project: 's2', top: BENCH, node: 'fpga', nodeTop: 'other', changed: true }]);
   let pj = await P.readProject('s2');
-  assert.deepEqual([pj.profile, pj.board, pj.top || ''], ['system', null, '']);   // (the example's: a multi-device project, as it was)
+  assert.deepEqual([pj.onBench.length > 1, pj.board, pj.top || ''], [true, null, '']);   // (the example's: a multi-device project, as it was)
   assert.deepEqual(sysText().nodes.map(n => [n.id, n.module ?? null]), [['uno', null], ['fpga', 'other'], ['bench', null]]);
   // (its top already: nothing written)
   const again = await ok('set_top', { project: 's2', top: 'OTHER' });
@@ -78,7 +73,7 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   const u = await ok('unset_top', { project: 's2', simulation: true });
   assert.equal(u.text, 'The project \'s2\' has no test bench: nothing to unset.');
   pj = await P.readProject('s2');
-  assert.deepEqual([pj.profile, pj.top || '', sysText().nodes[1].module], ['system', '', 'uart']);
+  assert.deepEqual([pj.onBench.length > 1, pj.top || '', sysText().nodes[1].module], [true, '', 'uart']);
   // (its System its top: as it is; its System its bench's, #6477)
   const b = await ok('set_top', { project: 's2', top: 'bench.circ.json' });
   assert.deepEqual([b.text.split('\n')[0], 'kind' in b.data, b.data.system], ['s2: its System bench.circ.json its top.', false, 'bench.circ.json']);
@@ -146,7 +141,7 @@ test('#7533 unset_top of an FPGA board\'s top module in a multi-device project: 
   assert.deepEqual([r.text, unlabelled(r.data)], ['u7533: \'UART\' is no longer fpga\'s top module: fpga has none (Set as Top Module makes one; the System uart_avr stays the project\'s top).', { project: 'u7533', top: BENCH, node: 'fpga', unset: 'UART' }]);
   assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', null], ['bench', null]]);
   const pj = await P.readProject('u7533');
-  assert.deepEqual([pj.profile, pj.top || ''], ['system', '']);
+  assert.deepEqual([pj.onBench.length > 1, pj.top || ''], [true, '']);
   // refused, nothing written: no board's top now; another folder's file; a project with one top given another module
   const before = fs.readFileSync(path.join(P.projectDir('u7533'), BENCH), 'utf8');
   await fails('unset_top', { project: 'u7533', top: 'uart' }, '\'uart\' is the top module of no FPGA board of the bench: a multi-device project\'s top is its bench: Unset as Top Module unsets an FPGA board\'s top module');

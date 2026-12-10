@@ -75,7 +75,7 @@ uiTest('#5874 New Project from clock-pic24: its summary, the project on the Expl
   assert.deepEqual(r.labels, ['Evaluation Development Board:']);
   assert.equal(r.summary, 'Project Navigator will create a new project with the following specifications.\n\n'
     + 'Project:\n  Project Name: ClockEx\n  Template:     clock-pic24\n  Start with:   Single device\n\nBoard:\n  Board:        Explorer 16/32\n  Processor:    PIC24FJ1024GB610');
-  assert.equal(r.project.board, 'explorer-1632');   // (no type, what its bench holds: its board, #7925)
+  assert.deepEqual([r.project.board, (r.project.onBench ?? []).map((d) => d.kind).join()], ['explorer-1632', 'mcu']);
   // (its source before the firmware made from it, #6314)
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'ClockEx,pic,clock.c,explorer.c,explorer.h,clock.hex', [], { what: 'its rows' });   // (its board on its bench, #6477, holding it alone: no row of its own, #6569)
   assert.ok((await page.consoleText()).includes('Single device project \'ClockEx\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/build/clock.hex.'));

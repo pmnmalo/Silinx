@@ -57,7 +57,7 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, its 
   await page.openProject('Drawn');
   await page.waitFor(() => window.Silinx.project?.name === 'Drawn' && window.Silinx.project.top === 'top' && document.querySelector('#hier .row.top-mod'), [], { what: 'project Drawn open, its top' });
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top], ['logic', null, null, 'top']);   // (its profile, #5907)
+  assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top], [[], null, null, 'top']);   // (no device on its bench, #7925 A3)
   const s = await shown(page);
   // (the project's row its bench, its modules under it, no Design row, #6834)
   assert.deepEqual(s.rows.slice(0, 2), [['Drawn', ['Circuit']], ['top', ['Schematic', 'VHDL-93']]]);   // (its HDL's badge, #7892)
@@ -128,7 +128,7 @@ uiTest('#7892 regression: a single device\'s board deleted from its bench: the f
   await page.click('.dlg-overlay button', { text: 'Delete' });
   await page.waitFor(() => document.documentElement.dataset.projectKind === 'design', [], { what: 'no device on its bench' });
   s = await shown(page);
-  // (no device on its bench: no flow, whatever it was before, #7892, #7925)
+  // (no device on its bench: no flow, whatever it was, #7925 A3)
   assert.deepEqual([s.steps.includes('implement'), s.buttons, await page.eval(() => window.Silinx.project.onBench)], [false, [], []]);
   assert.ok(!s.process.includes('Implement Top Module'), JSON.stringify(s.process));
   // placed again in the Circuit editor: the flow back

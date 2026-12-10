@@ -449,10 +449,10 @@ edits ~15 tests: Intel's follow-up commit `4b17f4ea5` changed 17 test files.
 - **The version is decorative.** `PROJECT_VERSION = 1` (`core/doc-format.js:9`) is written, and `newerProject()`
   warns on a greater one, but no reader branches on it. Legacy shapes are handled at their use sites:
   `topSourceType` dropped (`core/project-json.js:10`), `kind` → profile on every read
-  (`core/project-profile.js:29-32`), the `impl` default (`core/project-defaults.js:9-10`), `files ||= []`
+  (core/project-profile.js:29-32 (removed by #7925 A3)), the `impl` default (`core/project-defaults.js:9-10`), `files ||= []`
   (`server/projects.js:217`).
 - **What a project is, in three encodings.** `kind: 'design'` (Circuit), `profile: 'embedded' | 'system'`
-  (#5440), and, for a processor Board project, a System profile plus an MCU board id (`core/project-mode.js:32`,
+  (#5440), and, for a processor Board project, a System profile plus an MCU board id (core/project-mode.js:32 (removed by #7925 A3),
   `core/processor-board.js:4-7`). The mode (#5753) is never written; it is derived.
 - **Writers.** The server path is sound: one serialiser, `writeProjectUnlocked` (`server/projects.js:291`), atomic,
   with ETag/If-Match and a three-way merge on conflict (#4726). But `renameProject` (`server/projects.js:582`) and six
@@ -473,7 +473,7 @@ mode. One serialiser for every serialisation; a `validateProject` used by both e
 `format: 'silinx-system', version: 2`, version 1 refused on purpose (#5488), one serialiser `writeSystem`
 (`core/system-doc.js:153-171`) used by all eight writing modules. Gaps:
 
-- `PROFILES[].nodes` (`core/project-profile.js:13-16`) has no `broker`, yet `core/system-edit.js:51,70` can add one;
+- `PROFILES[].nodes` (core/project-profile.js:13-16 (removed by #7925 A3)) has no `broker`, yet `core/system-edit.js:51,70` can add one;
   `profileRefusal` is called only when the profile changes (core/profile-change.js:21, removed by #6906), never when a node is added.
 - `.sys.json` writes have no precondition: the System editor and the MCP's `edit_system` overwrite each other
   (`server/projects.js:672-714`).
@@ -657,7 +657,7 @@ subsets, e.g. Find in Project skips circuits and register maps (`core/find.js:64
 
 ### 7.3 Per-mode behaviour — needs work
 
-`MODES` (`core/project-mode.js:15-25`) and `PROFILES` carry no capabilities, so the page branches by predicate:
+`MODES` (core/project-mode.js:15-25 (removed by #7925 A3)) and `PROFILES` carry no capabilities, so the page branches by predicate:
 `designOnly()` 84 calls, `systemsOn()` 12, `systemProject()` 9. System mode bypasses the tool descriptors
 (`web/js/processes.js:87`). The Circuit project's source rule is written twice in opposite shapes: a whitelist in the
 page (`web/js/new-source.js:60`) and a blacklist in the MCP (`server/mcp-design-only.js:15`) — section 10 has the
@@ -828,7 +828,7 @@ Each needs checking in the app and, if confirmed, an issue with a regression tes
 | 4 | The page's New Source may let a drawing into a CPU node that the MCP refuses | `cpuDrawingRefusal` (`core/drawing-code.js`) is called by the MCP (`server/mcp-util.js:129`), not from `web/js` |
 | 5 | A damaged versions index loses the whole history silently | `core/versions.js:86` |
 | 6 | A `silinx.json` with a BOM opens in the server edition and fails in the browser folder edition | `web/js/project-store.js:368` |
-| 7 | A System with a broker node cannot change profile; adding a node never checks the profile | `core/project-profile.js:13-16`, core/profile-change.js:21 (removed by #6906) |
+| 7 | A System with a broker node cannot change profile; adding a node never checks the profile | core/project-profile.js:13-16 (removed by #7925 A3), core/profile-change.js:21 (removed by #6906) |
 | 8 | The System editor and `edit_system` overwrite each other's `.sys.json` | no If-Match on file writes, `server/projects.js:672-714` |
 | 9 | Find in Project never searches circuits or register maps (perhaps on purpose) | `core/find.js:64` |
 | 10 | The co-simulation benchmark has no MCU node | `scripts/bench-system-sim.mjs` (`--b avr`) |

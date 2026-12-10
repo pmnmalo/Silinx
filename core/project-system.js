@@ -1,14 +1,13 @@
 // Any project's System (roadmap #5416's phase 3: every project a System), read only: the model of a System document
 // (core/system-doc.js: format, version, name, nodes, links) for every project. A multi-device project's is its System document
-// as it reads (its top: one of the Embedded / SoC or System profile with no module as its top, #5440); any other's is derived here from its silinx.json (its node a System's, #7200) and
+// as it reads (its top: one whose bench holds several devices, with no module as its top); any other's is derived here from its silinx.json (its node a System's, #7200) and
 // nothing written (no .sys.json; silinx.json as it is): one node, no link. The FPGA node carries its project's board (its
 // variant the board's for the device), device, top module and constraints as silinx.json says them; a design project's node
 // (kind design: drawings simulated, no board) its top module. core/project-nodes.js reads its nodes from here.
 // Isomorphic module (browser + Node).
 import { isSystemProject } from './project-kind.js';
-import { profileOf } from './project-profile.js';
 import { SYSTEM_FORMAT, SYSTEM_VERSION, systemFileOf, readSystem, BENCH_PATH } from './system-doc.js';
-import { devicesOnBench } from './project-devices.js';
+import { noDevice } from './project-devices.js';
 import { resolveBoard } from './devices.js';
 import { baseLang } from './system-layout.js';
 import { deviceDir } from './import-source.js';
@@ -27,8 +26,7 @@ function benchHoldsNone(pj, texts) {
     const r = readSystem(texts[BENCH_PATH], { path: BENCH_PATH, project: pj.name });
     if (!r.error) return r.system.nodes.every((n) => n.circuit != null);   // (its circuits' nodes alone)
   }
-  const d = devicesOnBench(pj);
-  return d ? !d.length : profileOf(pj) === 'logic';
+  return noDevice(pj);
 }
 
 /** The one node of a project that is no multi-device System (#5416, #7200's step 3: a node as a System's, no `implicit` of its

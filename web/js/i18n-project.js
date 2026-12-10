@@ -55,6 +55,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^\((.+, )?in (?!conflict\)$)([A-Za-z]\w*(?:\/[A-Za-z]\w*)*)\)$/, '($1em $2)'],
   [/^Project "(.+)" opened \(on its bench: (.+)\)\.$/, 'Projeto "$1" aberto (na sua bancada: $2).'],   // (#7547, #7925)
   // (a bench's change: what it holds now, #7925)
+  // (a first FPGA placed on a bench that held none, #7925 A3: its folder, no file moved)
+  [/^its folder (\S+), its constraints file (\S+); no top module yet: the bench's own modules stay where they are \(a module's Move to moves one into it\)$/,
+    'a sua pasta $1, o seu ficheiro de restrições $2; ainda sem módulo de topo: os módulos da própria bancada ficam onde estão (o Mover para de um módulo move um para ela)'],
   [/^(\S+): on its bench now: (.+)\.$/, (_, n, d) => `${n}: na sua bancada agora: ${d === 'no device' ? 'nenhum dispositivo' : d}.`],
   // (its files moved into its device's folder as it opened, #7013: core/device-folder.js deviceFolderLine)
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],

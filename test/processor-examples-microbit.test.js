@@ -11,7 +11,7 @@ import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { PROCESSOR_EXAMPLES } from '../core/examples.js';
-import { modeOf } from '../core/project-mode.js';
+import { oneDevice } from '../core/project-devices.js';
 import { readSystem } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { microbitExamples, LED_PINS, SW_PINS } from '../scripts/microbit-examples.mjs';
@@ -57,7 +57,7 @@ test('#6646 the micro:bit\'s examples: Board projects of the micro:bit with its 
   for (const [file, text] of Object.entries(microbitExamples())) assert.equal(fs.readFileSync(path.join(ROOT, file), 'utf8'), text, file);
   for (const n of MB) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
-    assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'microbit-v2', ''], n);
+    assert.deepEqual([pj.name, oneDevice(pj), pj.board, pj.top], [n, true, 'microbit-v2', ''], n);
     const sys = readSystem(fs.readFileSync(path.join(EX(n), EX_SYS), 'utf8'), { path: SYS }).system;
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['microbit', 'mcu', 'microbit-v2', 'microbit/main.py'], ['bench', 'circuit', SYS, null]], n);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), EX_SYS), 'utf8')));

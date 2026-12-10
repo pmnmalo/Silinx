@@ -15,7 +15,7 @@ import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { PROCESSOR_EXAMPLES, exampleBoardOf } from '../core/examples.js';
-import { modeOf } from '../core/project-mode.js';
+import { oneDevice } from '../core/project-devices.js';
 import { readSystem } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { MSP430_GCC } from '../core/msp430-gcc-pin.js';
@@ -62,7 +62,7 @@ test('#6648 the MSP430 examples: single device projects of the LaunchPad with it
     const k = ex.slice(ex.lastIndexOf('-') + 1), dir = path.join(ROOT, 'examples', ex);
     assert.equal(exampleBoardOf(ex), BOARDS[k].board, ex);
     const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
-    assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [ex, 'board', BOARDS[k].board, ''], ex);
+    assert.deepEqual([pj.name, oneDevice(pj), pj.board, pj.top], [ex, true, BOARDS[k].board, ''], ex);
     const sys = readSystem(fs.readFileSync(path.join(dir, EX_SYS), 'utf8'), { path: SYS }).system;
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [[k, 'mcu', BOARDS[k].board, `${k}/build/${k}.hex`], ['bench', 'circuit', SYS, null]], ex);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, EX_SYS), 'utf8')));

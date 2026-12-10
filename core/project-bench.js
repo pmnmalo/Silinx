@@ -7,7 +7,7 @@
 // too (it opens). Isomorphic module (browser + Node).
 import { BENCH_PATH, mcuBoard } from './system-doc.js';
 import { isSystemProject } from './project-kind.js';
-import { modeOf } from './project-mode.js';
+import { noDevice } from './project-devices.js';
 import { normalizeCircuit } from './circuit.js';
 import { circuitTemplate } from './circuit-templates.js';
 import { BOARD_PARTS } from './circuit-boards.js';
@@ -38,14 +38,14 @@ export function fpgaBenchPart(board, device = null) {
 
 /** Whether the project `pj` (its silinx.json) has a bench of this kind (#6834): a Circuit project, or a single device project on an
  *  FPGA board (a processor board's is its own, made by Add Bench: #6322). */
-export const benchedProject = (pj) => !!pj && !isSystemProject(pj) && !mcuBoard(pj.board) && ['circuit', 'board'].includes(modeOf(pj));
+export const benchedProject = (pj) => !!pj && !isSystemProject(pj) && !mcuBoard(pj.board);
 
 /** The bench a project `pj` (its silinx.json; `files` its paths) is missing (#6834): { path, text }, or null (one there
  *  already, or a project whose bench is made otherwise: a System's, a processor board's). */
 export function missingBench(pj, files = []) {
   if (!benchedProject(pj) || files.includes(BENCH_PATH)) return null;
   const lang = hdlLanguageOf(pj);
-  const part = modeOf(pj) === 'board' ? fpgaBenchPart(pj.board, pj.device) : null;
+  const part = !noDevice(pj) ? fpgaBenchPart(pj.board, pj.device) : null;
   // (named by its device's folder when the project has one, #7013: renaming it renames its folder)
   const dir = deviceDir(pj), board = part && dir ? { ...part, label: dir } : part;
   // (a Circuit project's: a full breadboard and its supply wired to its rails, #7745, the Parts panel's standard board, as
@@ -56,7 +56,7 @@ export function missingBench(pj, files = []) {
 
 /** What the bench made is, said (the console's line when a project opens with it, the MCP's new_project's text). */
 export function benchText(pj) {
-  const board = modeOf(pj) === 'board' ? partDef(fpgaBenchPart(pj.board, pj.device)?.type)?.title : null;
+  const board = !noDevice(pj) ? partDef(fpgaBenchPart(pj.board, pj.device)?.type)?.title : null;
   return board ? `its bench ${BENCH_PATH}: its ${board} on it, the parts around it placed and wired there`
     : `its bench ${BENCH_PATH}, its top: a breadboard and its supply, where its circuit is assembled and tested`;
 }
@@ -82,23 +82,6 @@ export function benchWithBoard(text, board, device = null) {
   return write({ ...m, parts: [...m.parts, { ...part, id: `${pre}${n}`, y }] });
 }
 
-/** The bench `text` without its boards' parts (Board → Circuit, #6834: a Circuit project's bench holds none): { text,
- *  gone: their ids }, or null (none on it, or it cannot be read). */
-export function benchWithoutBoards(text) {
-  const m = read(text), gone = m ? m.parts.filter(isBoard).map((p) => p.id) : [];
-  return gone.length ? { text: write({ ...m, parts: m.parts.filter((p) => !isBoard(p)) }), gone } : null;
-}
-
-/** A single device project's bench `text` going up to a multi-device project (#6834): its board's part the System's bench's (`made`'s: its node's
- *  label and settings), where it was on the bench, its other parts and wires kept: its text (`made` when it cannot be read). */
-export function benchIntoSystem(text, made) {
-  const m = read(text), sys = read(made);
-  if (!m || !sys) return made;
-  const node = sys.parts.find(isBoard);
-  const at = node ? m.parts.find((p) => isBoard(p) && p.type === node.type) : null;
-  const parts = at ? m.parts.map((p) => (p === at ? { ...node, id: p.id, x: p.x, y: p.y } : p)) : [...m.parts, ...sys.parts];
-  return write({ ...m, ...(sys.system ? { system: sys.system } : {}), parts });
-}
 
 /**
  * The bench `text` once the project `pj` (its silinx.json as it is now) has another board or device (#6838: Design

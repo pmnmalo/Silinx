@@ -11,11 +11,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { openMigration } from '../core/project-open.js';
-import { benchFromProject, projectFromBench, benchProfile } from '../core/device-settings.js';
+import { benchFromProject, projectFromBench } from '../core/device-settings.js';
 import { migrateProject } from '../core/project-json.js';
 import { BENCH_PATH } from '../core/system-doc.js';
 import { DEFAULT_DEVICE } from '../core/project-defaults.js';
-import { modeOf } from '../core/project-mode.js';
+import { devicesOnBench, noDevice, oneDevice, systemOnBench } from '../core/project-devices.js';
+import { withBenchDevices } from '../core/bench-shape.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { scratchEnv } from './server-helpers.js';
 
@@ -30,8 +31,9 @@ function memIo(name, stored, bench, { failProject = false } = {}) {
     writeProject: async (j, o) => {
       if (failProject) throw new Error('silinx.json: no space left on the device');
       log.push(`silinx.json${o?.kept ? ' (kept)' : ''}`);
-      const { onBench, ...d } = j;   // eslint-disable-line no-unused-vars (read, never written: core/project-defaults.js projectJsonText)
-      const sp = benchFromProject(d, files[BENCH_PATH]);
+      const { onBench, ...d } = j;   // eslint-disable-line no-unused-vars (read, never written: core/project-defaults.js
+      // projectJsonText; asked by its writer, as the stores')
+      const sp = benchFromProject(j, files[BENCH_PATH]);
       if (sp?.bench) files[BENCH_PATH] = sp.bench;
       io.saved = JSON.parse(JSON.stringify(sp ? sp.json : d));
     },
@@ -44,7 +46,14 @@ const benchOf = (...parts) => ({ format: 'silinx-circuit', version: 1, name: 'be
 const SIX = 'Project "P": its description in format 6, what it is (its top, profile, board and device) read from its bench, bench.circ.json, its version before kept.';
 const N2 = { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' };
 // (the project as it is read, without its bench's devices)
+// what a project read is, its bench asked (#7925 A3, no mode): a circuit, a single device (a processor board's too) or
+// several devices
+const startOf = (pj) => (noDevice(pj) ? 'circuit' : oneDevice(pj) ? 'single' : 'multi');
 const readBack = (json, bench) => { const { onBench, ...p } = projectFromBench(json, bench); return p; };
+// a description of format 5 as format 6 reads it back: no profile (its bench says what it is)
+const described = (stored) => { const { profile, ...p } = migrateProject(stored); return p; };   // eslint-disable-line no-unused-vars
+// what it is, read with its bench's devices
+const readStart = (json, bench) => startOf(projectFromBench(json, bench));
 
 test('#7925 format 5 with no device on its bench: its top on its bench, its description without what it is; read back the same', async () => {
   const stored = V5({ profile: 'logic', device: { ...DEFAULT_DEVICE }, board: null, top: 'gates', constraints: null, preferredLanguage: 'verilog' });
@@ -57,8 +66,8 @@ test('#7925 format 5 with no device on its bench: its top on its bench, its desc
   assert.equal(m.module, 'gates');
   assert.equal(normalizeCircuit(m).module, 'gates', 'kept by the circuit\'s normal form');
   const back = readBack(io.saved, files[BENCH_PATH]);
-  assert.deepEqual(back, { ...migrateProject(stored) });
-  assert.equal(modeOf(back), 'circuit');
+  assert.deepEqual(back, described(stored));
+  assert.equal(readStart(io.saved, files[BENCH_PATH]), 'circuit');
 });
 
 test('#7925 format 5 with one FPGA: its profile out of its description, its part as it was; read back the same', async () => {
@@ -70,7 +79,7 @@ test('#7925 format 5 with one FPGA: its profile out of its description, its part
   assert.deepEqual(log, ['version', 'silinx.json (kept)']);
   assert.equal(files[BENCH_PATH], was, 'its bench as it was');
   assert.equal('profile' in io.saved, false);
-  assert.deepEqual(readBack(io.saved, files[BENCH_PATH]), { ...migrateProject(stored), board: 'nexys2', device: N2, top: 'top', constraints: 'nexys2/top.ucf', preferredLanguage: 'vhdl' });
+  assert.deepEqual(readBack(io.saved, files[BENCH_PATH]), { ...described(stored), board: 'nexys2', device: N2, top: 'top', constraints: 'nexys2/top.ucf', preferredLanguage: 'vhdl' });
 });
 
 test('#7925 format 5 with one processor board: its board, device, profile and top out of its description; read back a single device of that board', async () => {
@@ -80,9 +89,9 @@ test('#7925 format 5 with one processor board: its board, device, profile and to
   assert.deepEqual(log, ['version', 'silinx.json (kept)']);
   assert.deepEqual(Object.keys(io.saved).sort(), ['constraints', 'files', 'impl', 'name', 'simTop', 'stimuli', 'version', 'vhdlStandard']);
   const back = readBack(io.saved, files[BENCH_PATH]);
-  // (an Embedded / SoC project a System's: one profile of a multi-device project since #6906; its mode Board)
-  assert.deepEqual(back, { ...migrateProject(stored), profile: 'system' });
-  assert.deepEqual([modeOf(back), JSON.parse(files[BENCH_PATH]).parts[1].firmware], ['board', 'uno/build/main.hex']);
+  // (a single device of that board, its machinery a System's, #5874)
+  assert.deepEqual(back, described(stored));
+  assert.deepEqual([readStart(io.saved, files[BENCH_PATH]), systemOnBench(projectFromBench(io.saved, files[BENCH_PATH])), JSON.parse(files[BENCH_PATH]).parts[1].firmware], ['single', true, 'uno/build/main.hex']);
 });
 
 test('#7925 format 5 with a Zynq and its PS: its PS on its part as it was, its profile out; read back the same', async () => {
@@ -91,7 +100,7 @@ test('#7925 format 5 with a Zynq and its PS: its PS on its part as it was, its p
   const { io, files } = memIo('P', stored, benchOf(part));
   assert.deepEqual((await openMigration(io)).moved, SIX);
   const back = readBack(io.saved, files[BENCH_PATH]);
-  assert.deepEqual([back.profile, back.board, back.device.part, back.top, back.ps, back.psClocks], ['fpga', 'zybo-z7', 'xc7z020', 'top', 'zybo_z7/ps/main.c', { cpu: 2, fclk0: 10 }]);
+  assert.deepEqual([back.profile, back.board, back.device.part, back.top, back.ps, back.psClocks], [undefined, 'zybo-z7', 'xc7z020', 'top', 'zybo_z7/ps/main.c', { cpu: 2, fclk0: 10 }]);
   // (its description's language on its part, as format 3 moves it)
   assert.deepEqual(JSON.parse(files[BENCH_PATH]).parts[1], { ...part, lang: 'vhdl' });
 });
@@ -104,8 +113,8 @@ test('#7925 format 5 with several devices: what it is out of its description, it
   assert.deepEqual(log, ['version', 'silinx.json (kept)']);
   assert.deepEqual(Object.keys(io.saved).sort(), ['constraints', 'files', 'impl', 'name', 'preferredLanguage', 'simTop', 'stimuli', 'version']);
   const back = readBack(io.saved, files[BENCH_PATH]);
-  assert.deepEqual(back, migrateProject(stored));
-  assert.equal(modeOf(back), 'system');
+  assert.deepEqual(back, described(stored));
+  assert.equal(readStart(io.saved, files[BENCH_PATH]), 'multi');
 });
 
 test('#7925 a description that says otherwise than its bench: the bench\'s kept, what was dropped said', async () => {
@@ -115,19 +124,19 @@ test('#7925 a description that says otherwise than its bench: the bench\'s kept,
   assert.deepEqual((await openMigration(sys.io)).moved.split('\n'), [SIX,
     'WARNING: Project "P": its silinx.json said profile system, board basys2, device XC3S250E-CP132, which its bench, bench.circ.json, does not hold: what it holds kept (one FPGA, nexys2).']);
   const one = readBack(sys.io.saved, sys.files[BENCH_PATH]);
-  assert.deepEqual([one.profile, one.board, one.device, one.top, one.constraints], ['fpga', 'nexys2', N2, 'top', 'nexys2/top.ucf']);
+  assert.deepEqual([startOf(projectFromBench(sys.io.saved, sys.files[BENCH_PATH])), one.board, one.device, one.top, one.constraints], ['single', 'nexys2', N2, 'top', 'nexys2/top.ucf']);
   assert.deepEqual(JSON.parse(sys.files[BENCH_PATH]).parts[1], nexys, 'its part as it was');
   // (a single device's description whose device was taken off: a circuit, its top and constraints none)
   const off = memIo('P', V5({ profile: 'fpga', device: N2, board: 'nexys2', top: 'top', constraints: 'nexys2/top.ucf' }), benchOf());
   assert.deepEqual((await openMigration(off.io)).moved.split('\n'), [SIX,
     'WARNING: Project "P": its silinx.json said profile fpga, board nexys2, device XC3S500E-FG320, top top, constraints nexys2/top.ucf, which its bench, bench.circ.json, does not hold: what it holds kept (no device).']);
   const c = readBack(off.io.saved, off.files[BENCH_PATH]);
-  assert.deepEqual([c.profile, c.board, c.device, c.top, c.constraints, modeOf(c)], ['logic', null, DEFAULT_DEVICE, '', null, 'circuit']);
+  assert.deepEqual([c.board, c.device, c.top, c.constraints, readStart(off.io.saved, off.files[BENCH_PATH])], [null, DEFAULT_DEVICE, '', null, 'circuit']);
   // (an FPGA's description whose bench holds two devices: a multi-device project)
   const two = memIo('P', V5({ profile: 'fpga', device: N2, board: 'nexys2', top: 'top', constraints: 'nexys2/top.ucf' }), benchOf(nexys, { id: 'A1', type: 'arduino-uno', x: 80, y: 40, label: 'uno' }));
   assert.deepEqual((await openMigration(two.io)).moved.split('\n'), [SIX,
     'WARNING: Project "P": its silinx.json said profile fpga, board nexys2, device XC3S500E-FG320, top top, constraints nexys2/top.ucf, which its bench, bench.circ.json, does not hold: what it holds kept (several devices).']);
-  assert.equal(modeOf(readBack(two.io.saved, two.files[BENCH_PATH])), 'system');
+  assert.equal(readStart(two.io.saved, two.files[BENCH_PATH]), 'multi');
 });
 
 test('#7925 a description that cannot be written: its bench put back as it was, an ERROR line, its version kept; opened again, written', async () => {
@@ -154,8 +163,8 @@ test('#7925 #7716 a device in a circuit placed on the bench counts as the bench\
   const circuits = { 'station.circ.json': JSON.stringify(station) };
   // (its description in format 6, the bench alone: one FPGA; with its circuits: two devices)
   const { profile, board, device, top, ...six } = { ...stored, version: 6 };   // eslint-disable-line no-unused-vars
-  assert.equal(modeOf(projectFromBench(six, JSON.stringify(bench))), 'board');
-  assert.equal(modeOf(projectFromBench(six, JSON.stringify(bench), circuits)), 'system');
+  assert.equal(startOf(projectFromBench(six, JSON.stringify(bench))), 'single');
+  assert.equal(startOf(projectFromBench(six, JSON.stringify(bench), circuits)), 'multi');
   const { io, log, files } = memIo('P', stored, bench);
   io.project = projectFromBench(migrateProject(stored), files[BENCH_PATH], circuits);
   io.files.push('station.circ.json');
@@ -166,12 +175,12 @@ test('#7925 #7716 a device in a circuit placed on the bench counts as the bench\
   assert.deepEqual(Object.keys(io.saved).sort(), ['constraints', 'files', 'impl', 'name', 'preferredLanguage', 'simTop', 'stimuli', 'version']);
 });
 
-test('#7925 benchProfile: no device logic, one FPGA or chip fpga, a processor board or several system; what does not read null', () => {
-  const p = (...parts) => benchProfile(JSON.stringify(benchOf(...parts)));
-  assert.deepEqual([p(), p({ id: 'F1', type: 'fpga-basys2' }), p({ id: 'U1', type: 'chip:xc3s250e-cp132' }), p({ id: 'A1', type: 'arduino-uno' }), p({ id: 'F1', type: 'fpga-basys2' }, { id: 'F2', type: 'fpga-nexys2' }), p({ id: 'T1', type: 'terminal' })],
-    ['logic', 'fpga', 'fpga', 'system', 'system', 'system']);
-  assert.equal(benchProfile('{ not json'), null);
-  assert.equal(benchProfile(null), null);
+test('#7925 what a bench makes of a project: no device a circuit, one FPGA, chip or processor board a single device (a processor board\'s a System\'s machinery), several or an instrument several; what does not read, its description\'s', () => {
+  const on = (...parts) => withBenchDevices({}, JSON.stringify(benchOf(...parts)));
+  const benches = [on(), on({ id: 'F1', type: 'fpga-basys2' }), on({ id: 'U1', type: 'chip:xc3s250e-cp132' }), on({ id: 'A1', type: 'arduino-uno' }), on({ id: 'F1', type: 'fpga-basys2' }, { id: 'F2', type: 'fpga-nexys2' }), on({ id: 'T1', type: 'terminal' })];
+  assert.deepEqual(benches.map(startOf), ['circuit', 'single', 'single', 'single', 'multi', 'multi']);
+  assert.deepEqual(benches.map(systemOnBench), [false, false, false, true, true, true]);
+  for (const t of ['{ not json', null]) assert.equal(devicesOnBench(withBenchDevices({ profile: 'logic' }, t)), null, String(t));
 });
 
 let tmp, P, handle;
@@ -194,7 +203,7 @@ test('#7925 what the project is follows its bench both ways: a second device mak
   const KEYS = ['top', 'profile', 'board', 'device'], d0 = await disk();
   assert.deepEqual([d0.version, ...KEYS.map((k) => k in d0)], [6, false, false, false, false]);
   const one = await P.readProject('Both');
-  assert.deepEqual([one.profile, one.board, one.top, modeOf(one)], ['fpga', 'basys2', 'top', 'board']);
+  assert.deepEqual([one.board, one.top, startOf(one)], ['basys2', 'top', 'single']);
   const info = await call('project_info', { project: 'Both' });
   assert.deepEqual([info.data.devices.length, info.data.board, info.data.top], [1, 'basys2', 'top']);
   const kept = await folder('Both', 'basys2');
@@ -203,19 +212,19 @@ test('#7925 what the project is follows its bench both ways: a second device mak
   // (a second device placed: multi-device)
   await P.writeFile('Both', BENCH_PATH, JSON.stringify({ ...bench, parts: [...bench.parts, { id: 'A1', type: 'arduino-uno', x: 120, y: 0, label: 'uno' }] }, null, 2));
   const multi = await P.readProject('Both');
-  assert.deepEqual([multi.profile, multi.board, multi.top, modeOf(multi)], ['system', null, '', 'system']);
+  assert.deepEqual([multi.board, multi.top, startOf(multi)], [null, '', 'multi']);
   const d1 = await disk();
   assert.deepEqual(KEYS.map((k) => k in d1), [false, false, false, false]);
   // (taken off: a single device again, its part's settings its own, its folder and files exactly as they were; no file moved)
   await P.writeFile('Both', BENCH_PATH, JSON.stringify(bench, null, 2));
   const back = await P.readProject('Both');
-  assert.deepEqual([back.profile, back.board, back.top, back.constraints, modeOf(back)], ['fpga', 'basys2', 'top', f1.constraints, 'board']);
+  assert.deepEqual([back.board, back.top, back.constraints, startOf(back)], ['basys2', 'top', f1.constraints, 'single']);
   assert.deepEqual(await folder('Both', 'basys2'), kept);
   assert.deepEqual(JSON.parse(await P.readFile('Both', BENCH_PATH)).parts.find((p) => p.id === f1.id), f1, 'its part as it was');
   // (the last one off: a circuit)
   await P.writeFile('Both', BENCH_PATH, JSON.stringify({ ...bench, parts: bench.parts.filter((p) => p !== f1 && p.id !== f1.id) }, null, 2));
   const none = await P.readProject('Both');
-  assert.deepEqual([none.profile, none.board, none.top, none.constraints, modeOf(none)], ['logic', null, '', null, 'circuit']);
+  assert.deepEqual([none.board, none.top, none.constraints, startOf(none)], [null, '', null, 'circuit']);
   assert.deepEqual(await folder('Both', 'basys2'), kept, 'its folder kept');
   const d = await disk();
   assert.deepEqual(KEYS.map((k) => k in d), [false, false, false, false]);
@@ -241,5 +250,5 @@ test('#7925 regression: a description of before that differs from format 6\'s on
   assert.equal(await migrateOnOpen(P, 'Old6'), null);
   await P.writeProject('Old6', { ...await P.readProject('Old6'), excluded: ['src/x.vhd'] });
   assert.equal((await migrations()).length, 1);
-  assert.equal((await P.readProject('Old6')).profile, 'logic');
+  assert.equal(startOf(await P.readProject('Old6')), 'circuit');
 });

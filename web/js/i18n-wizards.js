@@ -16,7 +16,7 @@ export const WIZARDS_PT = {
   // a design and simulation project (#3780: New Project's Project Mode, Design Properties' board list)
 
   'Design and simulation only (no FPGA)': 'Só desenho e simulação (sem FPGA)', 'Digital Logic': 'Lógica Digital',
-  // New Project's first page, Start with (#5041, #5754; #6906: web/js/project-kind-step.js, core/project-mode.js)
+  // New Project's first page, Start with (#5041, #5754; #6906: web/js/project-kind-step.js, core/project-start.js)
   'Start with': 'Começar com', 'Choose what the project starts with.': 'Escolha com que começa o projeto.',
   'Single device': 'Dispositivo único', 'Multi-device': 'Multidispositivo', 'Device Type:': 'Tipo de Dispositivo:', 'Example:': 'Exemplo:',
   'FPGA': 'FPGA', 'System': 'Sistema',   // (Digital Logic: above, #5133; Circuit and Board: i18n-circuit.js, i18n.js)
@@ -26,18 +26,10 @@ export const WIZARDS_PT = {
     'Um dispositivo ao início: uma FPGA, uma placa de avaliação, um processador ou uma placa de processador, com o seu fluxo, o seu emulador e a sua programação.',
   'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.':
     'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.',
-  // what a change of kind does (#5041, core/project-kind.js DESIGN_ONLY_MESSAGES)
-  // (the profiles, #5440: core/project-profile.js)
-  'Embedded / SoC': 'Embebido / SoC',
-  // Change Mode (#5755; gone since #6906: what remains of its words)
   // New Project's processor boards (#5756, web/js/processor-new.js)
   'Python Firmware:': 'Firmware Python:',
   // (Systems not in a release yet, #5202: core/build-channel.js)
   "Systems are not in this release yet: it is in the development build (the site's dev/) until it is stable.": 'Os Sistemas ainda não estão nesta versão: está na versão de desenvolvimento (a dev/ do site) até estar estável.',
-  'Its board and its constraints file leave the project (the file stays on the disk); its drawings stay, their HDL and the test benches hidden, none deleted.':
-    'A placa e o ficheiro de restrições saem do projeto (o ficheiro fica no disco); os desenhos ficam, o seu HDL e as bancadas de teste escondidos, nada apagado.',
-  'Its HDL and the FPGA flow are shown, nothing lost: choose its board or its device.':
-    'O HDL e o fluxo da FPGA passam a ver-se, nada se perde: escolha a placa ou o dispositivo.',
   'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.':
     'Um projeto multidispositivo não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.',
   // a System as the top (#5402, core/system-top.js)
@@ -143,68 +135,20 @@ export const WIZARDS_PT = {
   'Silinx no longer synthesizes with Xilinx ISE (XST). ISE builds the description of a Spartan-3E or Spartan-6 device that Silinx does not ship, and runs iMPACT.':
     'O Silinx já não sintetiza com o Xilinx ISE (XST). O ISE constrói a descrição de um dispositivo Spartan-3E ou Spartan-6 que o Silinx não traz, e corre o iMPACT.',
   'Silinx toolchain:': 'Toolchain Silinx:',
-  // Project Properties (#6808): the project's name and mode, out of Design Properties (the device's)
+  // Project Properties (#6808): the project's name, out of Design Properties (the device's)
   'Project Properties…': 'Propriedades do Projeto…', 'Project Properties': 'Propriedades do Projeto',
-  'This project has no FPGA of its own: its name and its mode are in Project Properties (the project\'s menu in the Design pane, or the Project menu).':
-    'Este projeto não tem FPGA própria: o seu nome e o seu modo estão nas Propriedades do Projeto (o menu do projeto no painel Projeto, ou o menu Projeto).',
+  'This project has no FPGA of its own: its name is in Project Properties (the project\'s menu in the Design pane, or the Project menu).':
+    'Este projeto não tem FPGA própria: o seu nome está nas Propriedades do Projeto (o menu do projeto no painel Projeto, ou o menu Projeto).',
 };
 
 // a parameter's label in a message (its field's, without the colon)
 const label = what => (WIZARDS_PT[`${what}:`] || `${what}:`).replace(/:$/, '');
 
-// the profiles' labels in Portuguese (#5440), in the messages that name them
-const PROFILE_PT = { 'Digital Logic': 'Lógica Digital', FPGA: 'FPGA', 'Embedded / SoC': 'Embebido / SoC', System: 'Sistema' };
-// a mode change's lines (#5755, core/mode-change.js): what is done, what is lost (in Change Mode's note and, a WARNING, in
-// the console)
-const MODE_PT = { 'a circuit': 'um circuito', 'a single device': 'um dispositivo único', 'a multi-device project': 'um projeto multidispositivo' };
-const MODE_LINES = [
-  [/^its board (\S+)$/, 'a sua placa $1'], [/^its device, no board yet$/, 'o seu dispositivo, ainda sem placa'],
-  [/^its constraints file (\S+), to be written$/, 'o seu ficheiro de restrições $1, a escrever'],
-  [/^its (board|drawings) the System's first node, (\S+)( \(\S+\))?$/, (_, w, n, b) => `${w === 'board' ? 'a sua placa' : 'os seus desenhos'} o primeiro nó do Sistema, ${n}${b || ''}`],
-  [/^its files moved into the node's folder, (\S+) \((.+)\)$/, 'os seus ficheiros movidos para a pasta do nó, $1 ($2)'],
-  [/^its System document (\S+) written, no bench: its board (\S+) has no bench part yet$/, 'o seu documento de Sistema $1 escrito, sem bancada: a sua placa $2 ainda não tem peça de bancada'],   // (#6714)
-  [/^its System document (\S+) written, no bench: it has no board yet$/, 'o seu documento de Sistema $1 escrito, sem bancada: ainda não tem placa'],
-  [/^its bench (\S+) made, its board on it as the node (\S+)$/, 'a sua bancada $1 feita, a sua placa nela como o nó $2'],
-  // (every project its bench, #6834, #6866: its board placed on it, taken off it, the System's)
-  [/^its bench (\S+) the System's, its board on it the node (\S+)$/, 'a sua bancada $1 a do Sistema, a sua placa nela o nó $2'],
-  [/^its board placed on its bench (\S+)$/, 'a sua placa colocada na sua bancada $1'],
-  [/^its device's chip placed on its bench (\S+)$/, 'o chip do seu dispositivo colocado na sua bancada $1'],   // (#7925)
-  [/^its board's part on its bench (\S+) \(([^)]+)\), and its wires' ends there$/, 'a peça da sua placa na sua bancada $1 ($2), e as pontas dos seus fios aí'],
-  [/^the node (\S+) the project's( \(\S+\))?$/, (_, n, b) => `o nó ${n} o do projeto${b || ''}`],
-  [/^its Preferred Language (\S+), the node's \((\S+)\)$/, 'a sua Linguagem Preferida $1, a do nó ($2)'],   // (#6266)
-  [/^the node (\S+) \((.+)\) leaves the project: its folder (\S+) stays on the disk$/, 'o nó $1 ($2) sai do projeto: a sua pasta $3 fica no disco'],
-  [/^the node (\S+) \((.+)\) leaves the project$/, 'o nó $1 ($2) sai do projeto'],
-  [/^its (\d+) links? \((.+)\)$/, (_, k, l) => `${k === '1' ? 'a sua ligação' : `as suas ${k} ligações`} (${l})`],
-  [/^its System document (\S+) \(it stays in the folder, out of the flow\)$/, 'o seu documento de Sistema $1 (fica na pasta, fora do fluxo)'],
-  [/^the sources of the other nodes leave the project's list: (.+)$/, 'as fontes dos outros nós saem da lista do projeto: $1'],
-  [/^its board, (\S+)$/, 'a sua placa, $1'], [/^its constraints file (\S+) \(it stays on the disk\)$/, 'o seu ficheiro de restrições $1 (fica no disco)'],
-  [/^its HDL and C sources no drawing makes leave the project \(they stay on the disk\): (.+)$/, 'as suas fontes HDL e C que nenhum desenho faz saem do projeto (ficam no disco): $1'],
-  [/^its implementation, emulation and programming$/, 'a sua implementação, emulação e programação'],
-  [/^its board the System's first node, (\S+) \((\S+)\), its files in its folder already$/, 'a sua placa o primeiro nó do Sistema, $1 ($2), os seus ficheiros já na sua pasta'],
-  [/^its System document (\S+) rewritten with the node alone$/, 'o seu documento de Sistema $1 reescrito só com o nó'],
-  [/^its bench (\S+) \(it stays in the folder, out of the flow\)$/, 'a sua bancada $1 (fica na pasta, fora do fluxo)'],   // (#6477)
-  [/^its bench (\S+) rewritten with the node alone$/, 'a sua bancada $1 reescrita só com o nó'],
-  [/^its System document (\S+) rewritten with the node alone and its shield$/, 'o seu documento de Sistema $1 reescrito só com o nó e o seu shield'],   // (#5898)
-];
-const modeLine = l => { const m = MODE_LINES.find(([re]) => re.test(l)); return m ? l.replace(m[0], m[1]) : l; };
 export const WIZARDS_PT_PATTERNS = [
   // (Toolchain Settings, #6800: a toolchain's status, the project's toolchain saved)
   [/^(Xilinx ISE 14\.7|AMD Vivado|Intel Quartus Prime): (available|not available)$/, (m, n, a) => `${n}: ${a === 'available' ? 'disponível' : 'não disponível'}`],
   [/^Toolchain of (.+): (Silinx toolchain|Xilinx ISE 14\.7|AMD Vivado|Intel Quartus Prime)(?:; programmer: (.+?)(?:, cable (.+))?)?\.$/,
     (m, p, n, g, c) => `Cadeia de ferramentas de ${p}: ${n === 'Silinx toolchain' ? 'toolchain Silinx' : n}${g ? `; programador: ${g === 'the board\'s default' ? 'o da placa' : g}${c ? `, cabo ${c}` : ''}` : ''}.`],
-  // (Change Mode down refused while the project holds what the lower mode hides, #6590: core/mode-parts.js downRefusal)
-  [/^the project '(.+)' cannot go down to (a single device|a circuit): it holds (.+), which a (?:single device|Circuit) project has not; take (them|it) off its bench first \(nothing is changed\)$/, (m, p, to, what, them) => {
-    const M = { 'a single device': ['dispositivo único', 'um projeto de dispositivo único'], 'a circuit': ['circuito', 'um projeto de Circuito'] };
-    const w = what.replace(/(\d+) boards? \(([^)]*)\)/g, (x, n, ids) => `${n} placa(s) (${ids})`).replace(/: a single device project holds one/, ': um projeto de dispositivo único tem uma')
-      .replace(/(\d+) instruments? \(([^)]*)\)/g, (x, n, ids) => `${n} instrumento(s) (${ids})`).replace(/(\d+) links? \(([^)]*)\)/g, (x, n, ids) => `${n} ligação(ões) (${ids})`);
-    return `o projeto '${p}' não pode descer para ${M[to][0]}: tem ${w}, que ${M[to][1]} não tem; tire-${them === 'them' ? 'os' : 'o'} da sua bancada primeiro (nada é alterado)`;
-  }],
-  // (Change Mode up to System refused, #6714: core/mode-change.js: a Circuit project's drawings)
-  [/^the project '(.+)' is a Circuit project: going up to a multi-device project, its drawings go to an FPGA board first, the System's first node: give its board$/,
-    "o projeto '$1' é um projeto de Circuito: ao subir para multidispositivo, os seus desenhos passam primeiro para uma placa FPGA, o primeiro nó do Sistema: indique a sua placa"],
-  [/^the project '(.+)' holds a System document, (\S+): a multi-device project's System is its bench, made going up; remove \2 from the project's folder first$/,
-    "o projeto '$1' tem um documento de Sistema, $2: o Sistema de um projeto multidispositivo é a sua bancada, feita ao subir; retire $2 da pasta do projeto primeiro"],
-  [/^a board or a device is given going up from Circuit only$/, 'uma placa ou um dispositivo só se indica ao subir de Circuito'],
   // (the console's lines of the wizards and of New Project, Design Properties, Toolchain Settings, Check for Updates…, #6274)
   [/^XADC Wizard: (wrote again|created) (\S+), the module (\S+): (.+)\.$/, (m, w, p, mod, ch) => `Assistente do XADC: ${w === 'created' ? 'criado' : 'escrito de novo'} ${p}, o módulo ${mod}: ${ch}.`],
   [/^The previous project '(.+)' was restored\.$/, "O projeto anterior '$1' foi reposto."],
@@ -290,19 +234,4 @@ export const WIZARDS_PT_PATTERNS = [
   [/^(set_io|LOCATE COMP|IO_LOC) (\S+): (\S+) is not a pin of the (\S+) package \(1…(\d+)\)\.$/, '$1 $2: $3 não é um pino do encapsulamento $4 (1…$5).'],
   [/^(set_io|LOCATE COMP|IO_LOC) (\S+): (\S+) is not a pin of the (\S+) package \(its balls look like A1, B12, AA3\)\.$/, '$1 $2: $3 não é um pino do encapsulamento $4 (as suas esferas são como A1, B12, AA3).'],
   [/^IO_TYPE=(\S+) of (\S+): the pin (\S+) \((\S+)\) is in a bank at ([\d.]+) V on the (.+) \((\S+)\), not ([\d.]+) V\.$/, 'IO_TYPE=$1 de $2: o pino $3 ($4) está num banco a $5 V na $6 ($7), não a $8 V.'],
-  // (a profile change, #5440: core/project-profile.js profileNote, profileChangedText, and its refusals; the profile's
-  // label translated in them)
-  [/^(\S+): (Digital Logic|FPGA|Embedded \/ SoC|System) now: its System may have (.+) nodes \(nothing converted, nothing deleted\)\.$/,
-    (_, n, p, k) => `${n}: agora ${PROFILE_PT[p]}: o seu Sistema pode ter nós ${k} (nada convertido, nada apagado).`],
-  [/^the project '(.+)' cannot be (Digital Logic|FPGA|Embedded \/ SoC|System): its (nodes?) (.+) (?:are|is) not allowed \(.+ allows (.+)\)$/,
-    (_, n, p, one, list, allows) => `o projeto '${n}' não pode ser ${PROFILE_PT[p]}: ${one === 'node' ? `o seu nó ${list} não é permitido` : `os seus nós ${list} não são permitidos`} (${PROFILE_PT[p]} permite ${allows})`],
-  [/^the project '(.+)' cannot be (Digital Logic|FPGA|Embedded \/ SoC|System): its top is its System \(Set as Top Module on one of its modules first\)$/,
-    (_, n, p) => `o projeto '${n}' não pode ser ${PROFILE_PT[p]}: o seu topo é o seu Sistema (primeiro Definir como Módulo de Topo num dos seus módulos)`],
-  // (a mode change, #5755: core/mode-change.js modeChangeText, its refusals)
-  ...MODE_LINES,
-  [/^(\S+): (a circuit|a single device|a multi-device project) now \(nothing lost\)\.$/, (_, n, m) => `${n}: agora ${MODE_PT[m]} (nada perdido).`],
-  [/^(\S+): (a circuit|a single device|a multi-device project) now \(nothing deleted: what left the project stays on the disk\)\.$/, (_, n, m) => `${n}: agora ${MODE_PT[m]} (nada apagado: o que saiu do projeto fica no disco).`],
-  [/^WARNING: lost: (.+)$/, (_, l) => `AVISO: perdido: ${modeLine(l)}`],
-  [/^lost: (.+)$/, (_, l) => `perdido: ${modeLine(l)}`],
-  [/^the project '(.+)' is a (Circuit project|single device project|multi-device project) already$/, (_, n, m) => `o projeto '${n}' já é ${{ 'Circuit project': 'um projeto de Circuito', 'single device project': 'um projeto de dispositivo único', 'multi-device project': 'um projeto multidispositivo' }[m]}`],
 ];

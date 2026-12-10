@@ -5,7 +5,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { readWithin } from './paths.js';
-import { orderExamples, exampleModes, exampleName, exampleBoardType } from '../core/examples.js';
+import { orderExamples, exampleStarts, exampleName, exampleBoardType } from '../core/examples.js';
 import { nameUnnamed } from '../core/schname.js';
 import { DESIGN_KIND, isSystemProject, newSystemKind, offeredExamples } from '../core/project-kind.js';
 import { noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
@@ -13,7 +13,7 @@ import { noDevice, devicesOnBench, devicesApart } from '../core/project-devices.
 const devicesOf = p => (devicesOnBench(p) ?? []).map(({ id, kind, board, type }) => ({ id, kind, board: board ?? null, type }));
 import { LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
 import { deviceLanguagesOf } from '../core/device-languages.js';
-import { MODES, newProjectProfile, STARTS, startMode, modeStart } from '../core/project-mode.js';
+import { STARTS, START_IDS, startKind } from '../core/project-start.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { placeText } from '../core/project-place.js';
 import { withPlaces } from './project-places.js';
@@ -168,12 +168,11 @@ export const PROJECT_TOOLS = [
   {
     name: 'list_examples', title: 'List the example projects',
     description: 'The examples New Project starts from (new_project_from_example), in its order: starts (circuit, single, multi: what a new project begins with), Board Type (fpga or a processor\'s), top, device, board.',
-    inputSchema: { type: 'object', properties: { start: { type: 'string', enum: STARTS }, board_type: { type: 'string', enum: BOARD_TYPES.map(t => t.id) } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { start: { type: 'string', enum: START_IDS }, board_type: { type: 'string', enum: BOARD_TYPES.map(t => t.id) } }, additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ start, board_type: type } = {}) {
-      const mode = startMode(start);   // (what it starts with, #6906: its mode's examples)
       // (what each starts, #7734: start's words; no mode nor kind, no type of project, #7925)
-      const starts = n => ({ starts: exampleModes(n).map(modeStart) });
+      const starts = n => ({ starts: exampleStarts(n) });
       const about = (dir, n) => {
         const pj = JSON.parse(fs.readFileSync(path.join(dir, n, 'silinx.json'), 'utf8'));
         // (a processor board's, #5874: a single device project of that board alone, its firmware its program)
@@ -182,9 +181,9 @@ export const PROJECT_TOOLS = [
         if (isSystemProject(pj)) return { name: n, ...starts(n), boardType: null, top: null, simTop: null, board: null, device: null, files: (pj.files || []).length };
         return { name: n, ...starts(n), boardType: exampleBoardType(n), top: pj.top, simTop: pj.simTop || null, board: pj.board || null, device: pj.device && !noDevice(pj) ? `${pj.device.part}${pj.device.package}${pj.device.speed}` : null, files: (pj.files || []).length };
       };
-      // (the examples only, as New Project's Start from: not the test designs, #5108; New Project's by its mode and Board
+      // (the examples only, as New Project's Start from: not the test designs, #5108; New Project's by its start and Board
       // Type, #5874)
-      const examples = offeredExamples(orderExamples(P.templateNames(P.EXAMPLES_DIR))).filter(n => (!mode || exampleModes(n).includes(mode)) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n));   // (#5202)
+      const examples = offeredExamples(orderExamples(P.templateNames(P.EXAMPLES_DIR))).filter(n => (!start || exampleStarts(n).includes(start)) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n));   // (#5202)
       const typeLabel = t => BOARD_TYPES.find(x => x.id === t).label;
       // (its modes, #5757: a Circuit example's circuit too)
       const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a System example (FPGA and microcontroller nodes in a System), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}, test bench ${e.simTop}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}`);
@@ -213,19 +212,18 @@ export const PROJECT_TOOLS = [
   {
     name: 'new_project_from_example', title: 'New project from an example',
     description: 'Make a new project in the workspace from an example (list_examples), optionally for another board (list_devices: basys2, nexys2, basys3…): its pins are then the board\'s. A processor board\'s: on a board of its type.',
-    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), example: STR('The example (list_examples).'), start: { type: 'string', enum: STARTS, description: 'Its start (list_examples).' }, board: STR('The board (list_devices; default: the example\'s), or none: its chip, wired to parts for its ports.'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'),
+    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), example: STR('The example (list_examples).'), start: { type: 'string', enum: START_IDS, description: 'Its start (list_examples).' }, board: STR('The board (list_devices; default: the example\'s), or none: its chip, wired to parts for its ports.'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'),
       language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'An FPGA example\'s Preferred Language, as New Project\'s: vhdl-93, vhdl-2008 or verilog (default: the example\'s own); its drawings made again in it, its HDL written by hand kept as it is.' } }, required: ['name', 'example'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ name, example: asked, board, variant, start, language: askedLanguage }) {
-      const given = startMode(start);   // (what it starts with, #6906: its mode)
       // (the language chosen kept, the example made in it, #7930: core/example-language.js, New Project's too)
       const language = askedLanguage === undefined ? null : parseLanguage(askedLanguage);   // (its enum checked first)
       const example = exampleName(asked);   // (an example's old name, #5894)
-      // (a Circuit version, #5757: Circuit mode, its only one, unless another is given)
-      const mode = given ?? (/^[a-z0-9_-]+$/i.test(String(example || '')) && exampleModes(example).length === 1 && exampleModes(example)[0] === 'circuit' ? 'circuit' : undefined);
+      // (a Circuit version, #5757: a circuit, its only start, unless another is given)
+      const begins = start ?? (/^[a-z0-9_-]+$/i.test(String(example || '')) && exampleStarts(example).length === 1 && exampleStarts(example)[0] === 'circuit' ? 'circuit' : undefined);
       // (one of its modes, #5757: a Circuit example made with no board)
-      if (mode !== undefined && /^[a-z0-9_-]+$/i.test(String(example || '')) && !exampleModes(example).includes(mode)) throw toolError(`${example} is not a ${modeStart(mode)} example (it starts with ${exampleModes(example).map(modeStart).join(', ')})`);
-      if (mode === 'circuit') {
+      if (begins !== undefined && /^[a-z0-9_-]+$/i.test(String(example || '')) && !exampleStarts(example).includes(begins)) throw toolError(`${example} is not a ${begins} example (it starts with ${exampleStarts(example).join(', ')})`);
+      if (begins === 'circuit') {
         if (board || variant) throw toolError('start circuit: a circuit has no board');
         if (language) throw toolError('start circuit: language is an FPGA example\'s');
         try { await P.createProject({ name, template: example, kind: DESIGN_KIND, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
@@ -263,23 +261,21 @@ export const PROJECT_TOOLS = [
   {
     name: 'new_project', title: 'New empty project',
     description: 'Make a new empty project in the workspace for a board (list_devices; default: the Basys2-250\'s device, no board); then write_file its sources (a test bench in sim/) and set_top. start circuit: no board, device or constraints; drawings (new_source) simulated with test_bench_wizard and simulate; no implementation, emulation or programming (set_design_properties with a board makes it a board project); start multi: devices linked in a System.',
-    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), board: STR('The board (list_devices).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'), start: { type: 'string', enum: STARTS, description: `Its start: ${MODES.map(m => `${m.start} (${m.short})`).join(', ')}.` },
+    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), board: STR('The board (list_devices).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'), start: { type: 'string', enum: START_IDS, description: `Its start: ${STARTS.map(m => `${m.id} (${m.short})`).join(', ')}.` },
       language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'Its Preferred Language, as New Project\'s: vhdl-93 (vhdl, as before), vhdl-2008 (its VHDL standard, its VHDL sources\' badge) or verilog; by default the FPGA\'s of Settings ▸ Device Languages (set_device_languages, vhdl-93 unless set).' },
       runtime: { type: 'string', enum: ['micropython', 'circuitpython'], description: 'A Pico\'s or a Pico 2\'s Python.' } }, required: ['name'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ name, board, variant, start, language, runtime }) {
-      const mode = startMode(start);   // (what it starts with, #6906: its mode)
       // (a processor board, #5756: a single device project of it alone, core/processor-board.js)
       // (the language its device takes by default, #7192: Settings ▸ Device Languages, config.json's)
       const defaults = deviceLanguagesOf((await loadConfig()).languages);
       // (a Python board's firmware: CircuitPython where the defaults say so and the board runs it)
       const runtime0 = runtime ?? (defaults.python === 'circuitpython' && (mcuBoard(board)?.runtimes ?? []).includes('circuitpython') ? 'circuitpython' : undefined);
-      if (isProcessorBoard(board) && (mode === undefined || mode === 'board')) return newProcessorProject(name, board, { runtime: runtime0, variant, language });
+      if (isProcessorBoard(board) && (start === undefined || start === 'single')) return newProcessorProject(name, board, { runtime: runtime0, variant, language });
       if (runtime !== undefined) throw toolError('runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico, pico-w, pico2 or pico2-w)');
-      // (what it begins with, its start, #6906: core/project-mode.js; nothing of it kept nor said, no type of project, #7925)
-      let profile;
-      if (mode !== undefined) { const r = newProjectProfile(mode); if (r.error) throw toolError(r.error); profile = r.profile; }
-      const given = profile === 'logic' ? DESIGN_KIND : profile;
+      // (what it begins with, its start, #6906: core/project-start.js; nothing of it kept nor said, no type of project, #7925)
+      let given;
+      if (start !== undefined) { const r = startKind(start); if (r.error) throw toolError(r.error); given = r.kind; }
       // (a multi-device project, #4702: no board, its System document, no top document)
       if (newSystemKind(given)) {
         if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (#5202)

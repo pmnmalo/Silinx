@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ON_BENCH, devicesOnBench, noDevice, oneFpga } from '../core/project-devices.js';
+import { ON_BENCH, devicesOnBench, noDevice, oneFpga, oneDevice, severalDevices, systemOnBench } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
-import { missingBench, benchWithBoard, benchWithoutBoards } from '../core/project-bench.js';
+import { missingBench, benchWithBoard } from '../core/project-bench.js';
 import { projectFromBench } from '../core/device-settings.js';
 import { projectJsonText } from '../core/project-defaults.js';
 import { CIRCUIT_ORDER } from '../core/examples.js';
@@ -16,6 +16,8 @@ import { mcuBoard } from '../core/system-doc.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const bench = (parts) => JSON.stringify({ name: 'bench', parts, wires: [] });
+// the bench `text` with its boards' parts taken off (as the user deletes them)
+const withoutBoards = (text) => { const m = JSON.parse(text); return JSON.stringify({ ...m, parts: m.parts.filter((p) => !/^fpga-/.test(p.type)) }); };
 const FPGA = { name: 'f', profile: 'fpga', board: 'basys2', device: { part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: 'top', files: [] };
 
 test('the examples: no device on a Circuit example\'s bench, one FPGA on an FPGA example\'s, as their benches are made', () => {
@@ -34,9 +36,10 @@ test('the examples: no device on a Circuit example\'s bench, one FPGA on an FPGA
 test('#7892 regression: a single device whose board was taken off its bench has no device (its profile FPGA, its flow hidden)', () => {
   const text = missingBench(FPGA, []).text;
   assert.deepEqual([noDevice(projectFromBench(FPGA, text)), oneFpga(projectFromBench(FPGA, text))], [false, true]);
-  const off = benchWithoutBoards(text).text;
+  const off = withoutBoards(text);
+  assert.notEqual(off, text);
   const pj = projectFromBench(FPGA, off);
-  // (its profile says FPGA: the old rule, isDesignOnly, said it had one)
+  // (its description says FPGA: the old rule, isDesignOnly, said it had one)
   assert.equal(pj.profile, 'fpga');
   assert.deepEqual([noDevice(pj), oneFpga(pj), devicesOnBench(pj)], [true, false, []]);
 });
@@ -79,4 +82,28 @@ test('#7925 devices each in its folder, by the bench: some device and not one FP
   assert.deepEqual([on({ profile: 'system' }), on({ profile: 'logic' }, F, U), on({ profile: 'fpga', constraints: 'constraints/top.ucf' }, F), on({ profile: 'system' }, F), on({ profile: 'embedded' }, U)].map(devicesApart),
     [false, true, false, true, true]);
   assert.deepEqual([{ profile: 'system' }, { profile: 'embedded' }, FPGA, { profile: 'logic' }].map(devicesApart), [true, true, false, false]);
+});
+
+test('#7925 A3 oneDevice, severalDevices, systemOnBench: the bench asked (whatever its description says)', () => {
+  const on = (pj, ...devs) => ({ ...pj, [ON_BENCH]: devs });
+  const F = { id: 'basys2', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }, C = { id: 'U1', kind: 'chip', board: null, type: 'chip:xc3s250e-cp132' };
+  const U = { id: 'uno', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }, T = { id: 'T1', kind: 'instrument', board: null, type: 'node:terminal' };
+  const benches = [on({ profile: 'system' }), on({ profile: 'logic' }, F), on({}, C), on({ profile: 'fpga' }, U), on({}, T), on({ profile: 'fpga' }, F, U), on({}, F, C)];
+  assert.deepEqual(benches.map(oneDevice), [false, true, true, true, false, false, false]);
+  assert.deepEqual(benches.map(severalDevices), [false, false, false, false, true, true, true]);
+  // (a processor board alone a System's machinery, #5874; an FPGA or a chip alone not)
+  assert.deepEqual(benches.map(systemOnBench), [false, false, false, true, true, true, true]);
+  assert.deepEqual(benches.map(isSystemProject), benches.map(systemOnBench), 'isSystemProject the bench\'s');
+  // (read from a bench: a processor board's, a board and a chip)
+  const uno = withBenchDevices({ name: 'u' }, bench([{ id: 'U1', type: 'arduino-uno', x: 0, y: 0 }]));
+  assert.deepEqual([uno[ON_BENCH].map((d) => d.kind), oneDevice(uno), severalDevices(uno), systemOnBench(uno)], [['mcu'], true, false, true]);
+  const two = withBenchDevices({ name: 't' }, bench([{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0 }, { id: 'U1', type: 'chip:xc3s250e-cp132', x: 40, y: 0 }]));
+  assert.deepEqual([oneDevice(two), severalDevices(two), systemOnBench(two)], [false, true, true]);
+});
+
+test('#7925 A3 oneDevice, severalDevices, systemOnBench read without the bench: as the description says (describedShape)', () => {
+  const said = [{ profile: 'logic' }, { kind: 'design' }, FPGA, {}, { profile: 'system', board: 'arduino-uno' }, { profile: 'embedded', board: 'pico' }, { profile: 'system', board: null }, { kind: 'system' }, null];
+  assert.deepEqual(said.map(oneDevice), [false, false, true, true, true, true, false, false, true]);
+  assert.deepEqual(said.map(severalDevices), [false, false, false, false, false, false, true, true, false]);
+  assert.deepEqual(said.map(systemOnBench), [false, false, false, false, true, true, true, true, false]);
 });

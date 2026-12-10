@@ -25,6 +25,7 @@ import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind
 import { exampleName } from '../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
 import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings } from '../core/device-settings.js';
+import { ON_BENCH } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
@@ -372,7 +373,8 @@ async function writeProjectUnlocked(name, pj, { kept: versionKept = false } = {}
   if (olderProject(was) && !versionKept) await (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate', { json: was });
   // (a single device's settings onto its bench part, #7191 (format 3): its description without them; the bench written
   // first, only when they changed)
-  const split = benchFromProject(clean, bench);
+  const split = benchFromProject(pj?.[ON_BENCH] ? { ...clean, [ON_BENCH]: pj[ON_BENCH] } : clean, bench);   // (its devices as
+  // read, its circuits' among them, #7716)
   if (split?.bench) await writeAtomic(safeJoin(dir, BENCH_PATH), split.bench, dir);
   const tmp = path.join(dir, `.${PROJECT_FILE}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
   const text = JSON.stringify(split ? split.json : clean, null, 2) + '\n';

@@ -12,15 +12,14 @@ import { systemTexts } from './system-texts.js';
 // the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
 async function benchShapeChange(name, before, after) {
   const pj = await readProject(name), files = (await P.fileTree(name)).filter((f) => !/^build\//.test(f));
-  const { generatedFiles } = await import('./mcp-design-only.js');
-  return (await import('../core/bench-shape.js')).benchChange(pj, before, after, { files, generated: await generatedFiles(name)});   // (#7316)
+  return (await import('../core/bench-shape.js')).benchChange(pj, before, after, { files });
 }
-// the bench's change done (its bench written): its plan's (its files moved, its silinx.json, its constraints); its lines
+// the bench's change done (its bench written): its plan's bench (a first FPGA's folder and constraints file named on its
+// part, no file moved, #7925 A3); its lines
 async function applyShape(name, r) {
-  const { applyPlan } = await import('./mcp-mode.js');
   const { benchChangeText } = await import('../core/bench-shape.js');
-  const tops = await applyPlan(name, await readProject(name), r.plan);
-  return [...benchChangeText(name, r).split('\n').map((l) => l.trim()).filter(Boolean), ...tops];
+  if (r.plan.write) await P.writeFile(name, r.plan.write.path, r.plan.write.text);
+  return benchChangeText(name, r).split('\n').map((l) => l.trim()).filter(Boolean);
 }
 
 // the sources of the folder `id` back in the project, its top module its folder's one root made so by `setTop(top, file)` (none
@@ -364,7 +363,7 @@ export const CIRCUIT_TOOLS = [
       let sys = S?.system ?? null;
       const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
       const D = await import('../core/system-doc.js');
-      const [MP, { modeOf }, { partDef }, { subCircuitRefusal, benchDeviceCount }, { inLibrary }] = await Promise.all([import('../core/mode-parts.js'), import('../core/project-mode.js'),
+      const [MP, { partDef }, { subCircuitRefusal, benchDeviceCount }, { inLibrary }] = await Promise.all([import('../core/mode-parts.js'),
         import('../core/circuit-parts.js'), import('../core/bench-flatten.js'), import('../core/system-layout.js')]);
       const pj = await P.readProject(name), inBench = MP.benchPlace(rel, pj);
       // (a circuit of a multi-device project's bench, #7716: its devices the System's, named, cabled among themselves)
@@ -427,7 +426,7 @@ export const CIRCUIT_TOOLS = [
           if (!(await import('../core/build-channel.js')).systemsOn() && ['board', 'node', 'shield'].includes(partDef(type)?.kind)) continue;
           // (a release's single device counted on the flattened bench, #5202, #7716: its sub-circuits' too)
           const devices = (await import('../core/build-channel.js')).systemsOn() ? null : benchDeviceCount(type, m, rel, await circuitTexts(), { defOf: partDef });
-          const why = MP.partModeRefusal(modeOf(pj), type, m, rel, { inBench, devices });
+          const why = MP.partRefusal(type, m, rel, { inBench, devices });
           if (why) throw toolError(`operation ${k} (${op.op}): ${why} (nothing written)`);
           // (a circuit holding devices, #7716: never in a device's circuit; one out of the Library placed once)
           const once = subCircuitRefusal(type, m, rel, await circuitTexts(), { inBench, defOf: partDef });

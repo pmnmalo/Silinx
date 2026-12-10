@@ -1,23 +1,22 @@
 // silinx.json's version 2 (#5907, core/project-migrations.js, core/project-json.js migrateProject): what a project is
 // written once, as its profile, never as the old kind beside it. Version 1's shapes (no kind, kind design, kind system,
 // a profile, a processor board's System, no files) each migrated, the description given
-// unchanged; every project of the repository (the examples, the test designs, the fixtures) in the same mode, profile
-// and kind of project after its migration as before; the writers never write a kind; read through the migration in
-// memory, written in version 2 on its next save, a version of the project kept before that save (the local server and
-// the browser edition's stores), once; Rename Project leaves it as it was; the MCP's project_info says the same mode.
+// unchanged; every project of the repository (the examples, the test designs, the fixtures) the same project after its
+// migration as before (what its description says it is: describedShape, #7925 A3); the writers never write a kind nor a
+// profile; read through the migration in memory, written in version 2 on its next save, a version of the project kept
+// before that save (the local server and the browser edition's stores), once; Rename Project leaves it as it was; the
+// MCP's project_info says the same.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { projectV1toV2, projectV5toV6 } from '../core/project-migrations.js';
+import { projectV1toV2, projectV5toV6, describedShape } from '../core/project-migrations.js';
 import { migrateProject, olderProject, parseDescription } from '../core/project-json.js';
 import { newProjectJson, projectJsonText } from '../core/project-defaults.js';
 import { PROJECT_VERSION } from '../core/doc-format.js';
-import { profileOf, withProfile } from '../core/project-profile.js';
-import { modeOf } from '../core/project-mode.js';
 import { isSystemProject } from '../core/project-kind.js';
-import { noDevice } from '../core/project-devices.js';
+import { noDevice, oneDevice } from '../core/project-devices.js';
 import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';
@@ -31,18 +30,31 @@ test('version 1 → 2: each shape of before its profile, no kind, its files a li
     [{ version: 1, name: 'e', profile: 'embedded' }, 'embedded'],
     [{ version: 1, name: 'p', profile: 'system', board: 'arduino-uno' }, 'system'],   // (a processor board's single device project, #5756)
     [{ version: 1, name: 'c', profile: 'codesign', kind: 'design' }, 'logic'],   // (an id of before #5440: not read)
-    [{ version: 1, name: 'k', profile: 'fpga', kind: 'design' }, 'fpga'],   // (its profile first, as profileOf reads it)
+    [{ version: 1, name: 'k', profile: 'fpga', kind: 'design' }, 'fpga'],   // (its profile first, as describedShape reads it)
   ];
   for (const [pj, profile] of cases) {
     const before = structuredClone(pj);
     const v2 = projectV1toV2(pj);
     assert.deepEqual(pj, before, `${pj.name}: unchanged`);
     assert.deepEqual([v2.profile, 'kind' in v2, Array.isArray(v2.files)], [profile, false, true], pj.name);
-    assert.equal(profileOf(v2), profileOf(pj), `${pj.name}: the same profile`);
-    assert.equal(modeOf(v2), modeOf(pj), `${pj.name}: the same mode`);
+    assert.equal(describedShape(v2), describedShape(pj), `${pj.name}: the same project`);
   }
-  assert.equal(modeOf(projectV1toV2(cases[4][0])), 'board', 'a processor board\'s: Board still');
+  const pb = projectV1toV2(cases[4][0]);
+  assert.deepEqual([describedShape(pb), oneDevice(pb)], ['mcu', true], 'a processor board\'s: a single device still');
   assert.deepEqual(projectV1toV2({ version: 1, files: [{ path: 'a.vhd' }] }), { version: 1, files: [{ path: 'a.vhd' }], profile: 'fpga' });
+});
+
+test('#7925 A3 describedShape: what a description of before says its project is, its profile first, else its kind', () => {
+  const cases = [
+    [{ profile: 'logic' }, 'circuit'], [{ kind: 'design' }, 'circuit'], [{ profile: 'fpga' }, 'single'], [{}, 'single'], [{ kind: 'fpga' }, 'single'],
+    [null, 'single'], [undefined, 'single'], [{ profile: 'codesign' }, 'single'], [{ profile: 'codesign', kind: 'design' }, 'circuit'],
+    [{ profile: 'fpga', kind: 'system' }, 'single'], [{ profile: 'logic', board: 'basys2' }, 'circuit'], [{ profile: 'fpga', board: 'arduino-uno' }, 'single'],
+    [{ profile: 'system', board: null }, 'multi'], [{ kind: 'system' }, 'multi'], [{ profile: 'embedded' }, 'multi'],
+    [{ profile: 'system', board: 'arduino-uno' }, 'mcu'], [{ profile: 'embedded', board: 'pico' }, 'mcu'], [{ kind: 'system', board: 'pico' }, 'mcu'],
+  ];
+  for (const [pj, shape] of cases) assert.equal(describedShape(pj), shape, JSON.stringify(pj));
+  // (the bench's devices not read: a description's alone)
+  assert.equal(describedShape({ profile: 'logic', onBench: [{ id: 'basys2', kind: 'fpga' }] }), 'circuit');
 });
 
 test('migrateProject: version 1 or none to 6 (#7191: 2 to 3 as it is; #7426: 3 to 4 as it is, its files moved as it opens; #7892: 4 to 5 as it is, its device\'s settings moved as it opens; #7925: 5 to 6 as it is, what it is out of it as it opens); the current, a newer one, what is no description: as they are', () => {
@@ -65,7 +77,7 @@ test('migrateProject: version 1 or none to 6 (#7191: 2 to 3 as it is; #7426: 3 t
   assert.deepEqual(parseDescription(text, { migrate: false }), { version: 1, kind: 'design' });
 });
 
-test('every project of the repository: the same mode, profile and kind of project after its migration; the current version, no kind', () => {
+test('every project of the repository: the same project after its migration; the current version, no kind', () => {
   const files = execFileSync('git', ['ls-files', '*silinx.json'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
   assert.ok(files.length > 80, `${files.length} projects`);
   let kinds = 0;
@@ -75,20 +87,19 @@ test('every project of the repository: the same mode, profile and kind of projec
     if (!pj || typeof pj !== 'object' || Array.isArray(pj)) continue;
     if ('kind' in pj) kinds++;
     const v2 = migrateProject(pj);
-    assert.deepEqual([modeOf(v2), profileOf(v2), noDevice(v2), isSystemProject(v2)], [modeOf(pj), profileOf(pj), noDevice(pj), isSystemProject(pj)], f);
+    assert.deepEqual([describedShape(v2), noDevice(v2), oneDevice(v2), isSystemProject(v2)], [describedShape(pj), noDevice(pj), oneDevice(pj), isSystemProject(pj)], f);
     if ((pj.version ?? 1) <= 2) assert.deepEqual([v2.version, 'kind' in v2, typeof v2.profile], [PROJECT_VERSION, false, 'string'], f);
   }
   assert.ok(kinds >= 12, `${kinds} with a kind`);
 });
 
-test('the writers: never a kind; every profile written; New Project\'s the current version', () => {
+test('the writers: never a kind; New Project\'s no profile (#7925 A3: its bench says what it is), the current version', () => {
   for (const k of [null, 'fpga', 'design', 'logic', 'system', 'embedded']) {
     const j = newProjectJson('n', { kind: k });
-    assert.deepEqual([j.version, 'kind' in j, typeof j.profile], [PROJECT_VERSION, false, 'string'], String(k));
+    assert.deepEqual([j.version, 'kind' in j, 'profile' in j], [PROJECT_VERSION, false, false], String(k));
   }
   const text = projectJsonText('d', { version: 1, name: 'd', kind: 'design', board: null, files: [] });
   assert.deepEqual(JSON.parse(text), { version: PROJECT_VERSION, name: 'd', board: null, files: [], profile: 'logic' });
-  for (const id of ['logic', 'fpga', 'embedded', 'system']) assert.equal('kind' in withProfile({ kind: 'design' }, id), false, id);
 });
 
 let tmp, P, V, handle;
@@ -110,7 +121,7 @@ test('#5907 the local server: read migrated, the file as it was; its next save t
   const file = path.join(P.projectDir('Old'), 'silinx.json');
   await fs.writeFile(file, V1_TEXT);
   const pj = await P.readProject('Old');
-  assert.deepEqual([pj.version, pj.profile, 'kind' in pj, modeOf(pj)], [PROJECT_VERSION, 'logic', false, 'circuit']);
+  assert.deepEqual([pj.version, pj.profile, 'kind' in pj, noDevice(pj)], [PROJECT_VERSION, 'logic', false, true]);
   assert.equal(await fs.readFile(file, 'utf8'), V1_TEXT, 'not written on read');
   // (a save that changes nothing but its version's form: its text kept, no version; a clone's not made modified)
   await P.updateProject('Old', p => ({ ...p, simTop: '' }));
@@ -118,8 +129,9 @@ test('#5907 the local server: read migrated, the file as it was; its next save t
   assert.deepEqual(await V.serverVersions(P).list('Old'), []);
   await P.updateProject('Old', p => ({ ...p, excluded: ['src/x.vhd'] }));
   const now = JSON.parse(await fs.readFile(file, 'utf8'));
-  // (what it is its bench's, format 6, #7925: read so)
-  assert.deepEqual([now.version, 'profile' in now, 'kind' in now, (await P.readProject('Old')).profile], [PROJECT_VERSION, false, false, 'logic']);
+  // (what it is its bench's, format 6, #7925: read so, no device on it, no profile)
+  const read = await P.readProject('Old');
+  assert.deepEqual([now.version, 'profile' in now, 'kind' in now, read.profile, noDevice(read)], [PROJECT_VERSION, false, false, undefined, true]);
   const versions = await V.serverVersions(P).list('Old');
   assert.deepEqual(versions.map(v => v.reason), ['before-migrate']);
   assert.equal((await V.serverVersions(P).read('Old', versions[0].id)).json.kind, 'design', 'the old form kept');
@@ -152,19 +164,20 @@ test('#5907 the browser edition\'s stores: read migrated; the next save the curr
     await writeOld();
     // (read, not opened: the opening writes it in format 6, #7925, below)
     const p = migrateProject((await store.load('Old', { fresh: true })).json);
-    assert.deepEqual([p.version, p.profile, 'kind' in p, modeOf(p)], [PROJECT_VERSION, 'logic', false, 'circuit'], store.kind);
+    assert.deepEqual([p.version, p.profile, 'kind' in p, noDevice(p)], [PROJECT_VERSION, 'logic', false, true], store.kind);
     assert.equal((await store.load('Old', { fresh: true })).json.kind, 'design', `${store.kind}: not written on read`);
     assert.deepEqual(calls, []);
     await ops.saveProject('Old', { ...p, simTop: '' });   // (nothing changed but its version's form: kept)
     assert.equal((await store.load('Old', { fresh: true })).json.kind, 'design', `${store.kind}: a save that changes nothing`);
     await ops.writeFile('Old', 'src/a.vhd', '-- a\n');   // (registered: its description saved)
     const saved = (await store.load('Old')).json;
-    assert.deepEqual([saved.version, 'profile' in saved, 'kind' in saved, (await ops.load('Old')).json.profile], [PROJECT_VERSION, false, false, 'logic'], store.kind);
+    const loaded = (await ops.load('Old')).json;
+    assert.deepEqual([saved.version, 'profile' in saved, 'kind' in saved, loaded.profile, noDevice(loaded)], [PROJECT_VERSION, false, false, undefined, true], store.kind);
     assert.deepEqual(calls, [['Old', 'design', 'design']], `${store.kind}: before, as it was`);
     await ops.writeFile('Old', 'src/b.vhd', '-- b\n');
     assert.equal(calls.length, 1, `${store.kind}: once`);
     // (opened: in format 6 already, nothing more kept, #7925)
-    assert.deepEqual([(await ops.project('Old')).profile, calls.length], ['logic', 1], store.kind);
+    assert.deepEqual([noDevice(await ops.project('Old')), calls.length], [true, 1], store.kind);
   }
 });
 
@@ -176,6 +189,6 @@ test('#5914 the browser edition\'s folder store: a silinx.json with a byte order
   await w.write(`﻿${V1_TEXT.replace('"Old"', '"Bom"')}`);
   await w.close();
   const p = await ops.project('Bom');
-  assert.deepEqual([p.name, p.profile, modeOf(p)], ['Bom', 'logic', 'circuit']);
+  assert.deepEqual([p.name, noDevice(p)], ['Bom', true]);
   assert.ok((await ops.list()).some(x => x.name === 'Bom'), 'listed');
 });

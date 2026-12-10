@@ -47,7 +47,7 @@ export const PROCESSOR_ORDER = Object.values(PROCESSOR_EXAMPLES).flat();
  *  Circuit version). */
 export function exampleBoardType(name) {
   const t = Object.keys(PROCESSOR_EXAMPLES).find(k => PROCESSOR_EXAMPLES[k].includes(name));
-  return t ?? (exampleModes(name).includes('board') ? 'fpga' : null);
+  return t ?? (exampleStarts(name).includes('single') ? 'fpga' : null);
 }
 
 /** The Circuit examples (#5757's 4a, roadmap #5753; #7044, Pedro: most a circuit only), Circuit projects of their own,
@@ -61,10 +61,10 @@ export const CIRCUIT_ORDER = ['gates-circuit', 'breadboard-circuit', 'traffic-ci
  *  breadboard-fpga single device projects' only since): the Circuit ones. */
 export const CIRCUIT_EXAMPLES = [...CIRCUIT_ORDER];
 
-/** The modes an example starts a project in (#5757: core/project-mode.js): a System example System; a Circuit one
- *  Circuit; every other Board (a processor board's too, #5874). New Project's Start from by its card, the MCP's
+/** What an example starts a project with (#5757; core/project-start.js): a System example multi-device; a Circuit one a
+ *  circuit; every other a single device (a processor board's too, #5874). New Project's Start from by its card, the MCP's
  *  list_examples. */
-export const exampleModes = name => (SYSTEM_ORDER.includes(name) ? ['system'] : CIRCUIT_ORDER.includes(name) ? ['circuit'] : ['board']);
+export const exampleStarts = name => (SYSTEM_ORDER.includes(name) ? ['multi'] : CIRCUIT_ORDER.includes(name) ? ['circuit'] : ['single']);
 
 /** Example names in the listing order: the known ones first (EXAMPLE_ORDER, the Circuit versions, the processor boards'
  *  (#5874), then the System ones'), then any other, by name. */

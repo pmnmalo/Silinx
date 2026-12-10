@@ -14,9 +14,9 @@ import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { Pic24Node, Explorer1632 } from '../packages/silinx-pic24/src/index.js';
 import { exampleBuild } from './xc16-example-build.mjs';
-import { PROCESSOR_EXAMPLES, PROCESSOR_ORDER, exampleBoardType, exampleModes, orderExamples } from '../core/examples.js';
+import { PROCESSOR_EXAMPLES, PROCESSOR_ORDER, exampleBoardType, exampleStarts, orderExamples } from '../core/examples.js';
 import { createRefusal } from '../core/project-kind.js';
-import { modeOf } from '../core/project-mode.js';
+import { oneDevice } from '../core/project-devices.js';
 import { BOARD_TYPES, boardType, processorBoardOf, processorExampleText } from '../core/processor-board.js';
 import { exampleOnBoard } from '../core/processor-example.js';
 import { readSystem, isSystemFile, writeSystem } from '../core/system-doc.js';
@@ -81,7 +81,7 @@ test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explo
     msp430: ['g2et', 'fr2433'].flatMap(b => ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-${b}`)) });
   assert.deepEqual(Object.keys(PROCESSOR_EXAMPLES), BOARD_TYPES.slice(1).map(t => t.id), 'every processor Board Type has its list');
   for (const [type, names] of Object.entries(PROCESSOR_EXAMPLES)) for (const n of names) {
-    assert.deepEqual([exampleBoardType(n), exampleModes(n)], [type, ['board']], n);
+    assert.deepEqual([exampleBoardType(n), exampleStarts(n)], [type, ['single']], n);
     const design = n.replace(/-(pic24|pico|esp32|arduino|microbit)$/, '-fpga');
     assert.ok(fs.existsSync(EX(design)), `${n}: the FPGA example ${design}'s design`);
   }
@@ -95,7 +95,7 @@ test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explo
 test('#5874 #7898 each example: a single device project of its board alone (its System of one node, its firmware in the node\'s folder, as New Project\'s starter); its C built by Silinx\'s XC16, no error nor warning', { timeout: 300000 }, async () => {
   for (const n of PIC) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
-    assert.deepEqual([pj.name, modeOf(pj), processorBoardOf(pj), boardType(pj.board), pj.top, pj.constraints], [n, 'board', 'explorer-1632', 'pic24', '', null], n);
+    assert.deepEqual([pj.name, oneDevice(pj), processorBoardOf(pj), boardType(pj.board), pj.top, pj.constraints], [n, true, 'explorer-1632', 'pic24', '', null], n);
     const r = readSystem(fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'), { path: sysOf(n) });
     assert.deepEqual([fs.readdirSync(EX(n)).filter(isSystemFile), r.system.name, r.system.links, r.system.nodes.map(x => [x.id, x.kind, x.board, x.firmware])], [[], n.replace(/-/g, '_'), [], [['pic', 'mcu', 'explorer-1632', `pic/build/${n.replace(/-pic24$/, '')}.hex`], ['bench', 'circuit', undefined, undefined]]], n);
     const name = n.replace(/-pic24$/, '');

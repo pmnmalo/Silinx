@@ -4,14 +4,14 @@
 // (core/system-*.js), with nothing else in the project. Its System that one microcontroller node, read from its bench
 // (bench.circ.json, holding the board's part alone till Add Bench, #6539; no System document since #7735: the machinery's,
 // Implement's Build and Program, Emulate Node, the MCP's simulate, read it there) with its board named in silinx.json's
-// `board`, which no other multi-device project has (theirs is null): that makes it a single device project (core/project-mode.js
-// modeOf, its start single), its Design pane's top row the board (web/js/design-system.js), no System row.
+// `board`, which no other multi-device project has (theirs is null): that makes it a single device project (its bench
+// holding it alone, core/project-devices.js oneDevice), its Design pane's top row the board (web/js/design-system.js), no System row.
 // It starts with a starter program, a template that is the user's from then on (#7735, #7189 §5 as amended), that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24's a C program, built by Silinx's XC16, #7896;
 // an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).
-import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem } from './system-doc.js';
+import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem, BENCH_PATH } from './system-doc.js';
 import { addNode } from './system-edit.js';
-import { withProfile } from './project-profile.js';
+import { withBenchDevices } from './bench-shape.js';
 import { isSystemProject } from './project-kind.js';
 import { BOARD_SUFFIX } from './examples.js';
 import { migrateToBench } from './bench-migrate.js';
@@ -256,7 +256,8 @@ export function processorProject(pj, board, { runtime = null, languages = null }
   // (its System written as its bench at once, #7735, as a project of before is when it opens: no .sys.json)
   const doc = `${pj.name}.sys.json`, made = migrateToBench([doc], { [doc]: writeSystem(system) });
   if (made?.error || !made?.writes?.length) return { error: `the ${b.name}: ${made?.error ?? 'no bench made'}` };
-  const project = { ...withProfile(pj, 'embedded'), board, constraints: null, top: '' };
+  // (its bench's devices with it, as a project read: a processor board's, #7925 A3)
+  const project = withBenchDevices({ ...pj, board, constraints: null, top: '' }, made.writes.find((w) => w.path === BENCH_PATH)?.text);
   return { project, node: id, firmware: start.firmware, writes: [...made.writes, ...start.files] };
 }
 

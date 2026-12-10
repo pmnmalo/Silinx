@@ -2,8 +2,6 @@
 // refuse, with the interface's messages: the flow (implementation, its reports, the board, the logic analyzer, the
 // constraints, the device's wizards, Silinx HLS) and ISE's export; its HDL is the bench's, as any project's (#7892).
 // server/mcp.js asks before every call.
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import * as P from './projects.js';
 import { DESIGN_ONLY_MESSAGES as M } from '../core/project-kind.js';
 import { noDevice } from '../core/project-devices.js';
@@ -28,20 +26,6 @@ export async function checkDesignOnly(tool, args) {
   const why = designOnlyRefusal(tool, args, pj);
   if (why) throw toolError(why);
 }
-
-/** The HDL files a project's drawings generate (their `generatedFile`), each its drawing's: { hdl: drawing }. */
-async function drawingsOfHdl(name) {
-  const out = {};
-  for (const f of (await P.fileTree(name)).filter(f => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(f))) {
-    try {
-      const d = JSON.parse(await fs.readFile(path.join(P.projectDir(name), f), 'utf8'));
-      if (typeof d.generatedFile === 'string') out[d.generatedFile] = f;
-    } catch { /* unreadable: none */ }
-  }
-  return out;
-}
-/** The HDL files a project's drawings generate: the HDL that is no source of the user's own. */
-export const generatedFiles = async name => Object.keys(await drawingsOfHdl(name));
 
 /** project_info of a project with no device: its top and test bench, its files (its HDL too, #7892), no device, board
  *  or constraints (what its Design pane and Files tab show). */
