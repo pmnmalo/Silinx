@@ -20,6 +20,7 @@ import { compile, elaborate } from '../core/compile.js';
 import { clocksOf, latchGates } from '../core/schematic.js';
 import { primitiveSources } from '../core/unisim.js';
 import { hierarchySources, leftOutWarning, notBuiltLine } from '../core/top-hierarchy.js';
+import { isSystemVerilog, iseSvMessage } from '../core/xise.js';
 import { loadPrimitives } from '../core/unisim-lazy.js';
 import { spawn } from 'node:child_process';
 import { runCommand, JobCancelled } from './jobs.js';
@@ -595,6 +596,9 @@ async function walkFiles(dir, base = '') {
 export async function runImplementation(job, { project, projectDir, steps, generateOnly = false }) {
   const st = normalizeSteps(steps);
   job.log(`Silinx implementation: ${project.name} top=${project.top} device=${partStrings(project.device || {}).xst}`);
+  // (a design's SystemVerilog source: refused before anything is made or runs, #8034; a test bench's not synthesized)
+  const sv = (project.files || []).filter(f => ['design', 'impl'].includes(f.role || 'design') && isSystemVerilog(f.path)).map(f => f.path);
+  if (sv.length) throw Object.assign(new Error(iseSvMessage(sv)), { status: 400 });
   const gen = await generateBuild(project, projectDir, { steps: st });
   for (const w of gen.warnings) job.log(`WARNING: ${w}`);
   for (const n of gen.notes ?? []) job.log(n);

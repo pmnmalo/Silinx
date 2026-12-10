@@ -21,6 +21,7 @@ import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '.
 import { readSnapshot, saveSnapshot } from './project-snapshots.js';
 import { hiddenName, readWithin } from './paths.js';
 import { exportCSources, exportIseSchematics, exportXise } from './xise.js';
+import { iseSvWarnings } from '../core/xise.js';
 import { isCSource } from '../core/view-hdl.js';
 import { ISE_OUTPUT, NODE_CODEC, SILINX_ONLY, importXiseProject } from './impl-routes.js';
 import { parseDescription } from '../core/project-json.js';
@@ -56,7 +57,8 @@ export async function exportProjectZip(P, name, kind = 'xilinx', { copy = false 
     if (copy) await asCopy(P, name, entries);
     return { zip: await createZip(entries, NODE_CODEC), file: `${name}-silinx.zip`, warnings: [] };
   }
-  const unread = [];
+  // (a SystemVerilog source: ISE reads none, said, #8034; the file kept and listed, as the user's)
+  const unread = [...iseSvWarnings(project)];
   const sources = await sourcesOf(P, name, project, unread);
   // Silinx schematics go out as ISE schematics (.sch), listed in the .xise in place of their HDL
   const docs = {};

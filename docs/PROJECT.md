@@ -247,6 +247,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Zynq-7000's XC7Z010 / XC7Z020's and the Spartan-7's XC7S50's default, #4680, #6842, the Kintex-7's and the other Spartan-7 and Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read
   as the Silinx toolchain's (core/family-profile.js projectToolchain), its console saying so when it opens. Design
   Properties' Toolchain offers its device's (`core/family-profile.js` toolchainsFor).
+  **SystemVerilog by toolchain** (#8034, phase 3, the maintainer's D4: SystemVerilog on every board): a `.sv` source
+  goes to the Silinx toolchain through Silinx's front end, which reads it and gives Yosys its flat SystemVerilog
+  (`core/synth-front.js`), on every family of its lists; to AMD Vivado as `read_verilog -sv`; to Intel Quartus Prime as
+  `SYSTEMVERILOG_FILE`. Xilinx ISE reads none (XST, ISim): its run refuses a design's `.sv` source before anything is
+  made, "<files>: SystemVerilog, which Xilinx ISE does not read (XST, ISim); the Silinx toolchain and AMD Vivado do"
+  (`server/ise.js` runImplementation; a test bench's `.sv` not refused, nothing synthesizing it), and an ISE project's
+  export (Export Project's xilinx kind, the MCP's `export_project`, the browser's as the server's) says it in its
+  warnings, the files kept and listed in the `.xise` as Verilog (`core/xise.js` iseSvWarnings).
 * `programmer` (#6800): `{ tool, cable }`, the project's own, after a request's and before its board's
   (`server/programmer.js` resolveOptions). The toolchain and the programmer are the project's device's:
   `~/.silinx/config.json`'s `mode` says only how ISE runs (local, docker, ssh), the old global toolchain and programmer

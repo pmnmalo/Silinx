@@ -16,7 +16,7 @@ import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
 import { DESIGN_ONLY_MESSAGES, offeredExamples } from '../../core/project-kind.js';
 import { noDevice } from '../../core/project-devices.js';
 import { resourcesOf, openOnlyDevice, experimentalDevice, vivadoDevice, openFlowDevice, noFlowMessage, noOpenFlowMessage, MODEL_VERSION } from '../../packages/silinx-fpga/src/parts.js';
-import { exportCSources, exportXise, importXise, importIseSchematics, iseModuleSymbols, exportIseSchematics } from '../../core/xise.js';
+import { exportCSources, exportXise, importXise, importIseSchematics, iseModuleSymbols, exportIseSchematics, iseSvWarnings } from '../../core/xise.js';
 import EXAMPLES from 'silinx-examples';
 import { isCSource } from '../../core/view-hdl.js';
 import { orderExamples, exampleName } from '../../core/examples.js';
@@ -631,7 +631,7 @@ export const api = {
     const entries = [{ path: `${name}.xise`, data: xml },
       ...generated.map(f => xst(f.path, f.text)),
       ...Object.entries(p.files).filter(([k]) => k !== `${name}.xise` && !added.has(k) && !isCSource(k) && !/(^|\/)[^/]+\.(asm|sch|tt|bool|fsm|sym|regs)\.json$/i.test(k)).map(([path, data]) => xst(path, data))];
-    return { blob: new Blob([await createZip(entries, browserCodec())], { type: 'application/zip' }), filename: `${name}.zip`, warnings: [...sch.warnings, ...c.warnings] };
+    return { blob: new Blob([await createZip(entries, browserCodec())], { type: 'application/zip' }), filename: `${name}.zip`, warnings: [...iseSvWarnings(p.json), ...sch.warnings, ...c.warnings] };   // (#8034)
   },
   // the zip's entries as a project (project-store.js projectFromZip: every path inside the project,
   // silinx.json normalised, what was dropped in the warnings), then stored
