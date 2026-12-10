@@ -128,7 +128,7 @@ uiTest('#6638 Circuit editor: the UPduino v3 across a breadboard\'s channel, dra
   await reopened(page, async () => page.click(await at(page, 0, 9)));
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'fpga-upduino'), [], { what: 'the UPduino placed' });
   await page.key('Escape');
-  assert.deepEqual(upduinos(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)), [{ id: 'F1', type: 'fpga-upduino', x: 0, y: 9, label: 'upduino', module: '', constraints: 'upduino/constraints/top.pcf', lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
+  assert.deepEqual(upduinos(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)), [{ id: 'F1', type: 'fpga-upduino', x: 0, y: 9, label: 'upduino', constraints: 'upduino/constraints/top.pcf', lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
   // (the circuit's first device: a single device, its settings on its part, its folder its label's, format 6, #7925)
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
   // its drawing: the board's name, its RGB LED's three, the emulator's power switch; every pin of the part on a pad
