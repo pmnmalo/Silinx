@@ -14,11 +14,17 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const F = 'basys2/src/lock.fsm.json', SCH = 'basys2/src/control.sch.json';
 
+// (the last rename's command done: its line is said before it ends, its drawing opened again and its field free after it,
+// a name given meanwhile ignored, a drawing opened meanwhile hidden by it, on a loaded runner, #7977)
+const settled = (page) => page.waitFor(() => !window.Silinx.actions, [], { what: 'the rename done' });
 // the field of key `key` in the open drawing's Properties: given `value`, then left (its change)
-const rename = (page, key, value) => page.eval((k, v) => {
-  const el = document.querySelector(`.doc:not([hidden]) input[data-key="${k}"]`);
-  el.value = v; el.dispatchEvent(new Event('change', { bubbles: true }));
-}, key, value);
+const rename = async (page, key, value) => {
+  await settled(page);
+  await page.eval((k, v) => {
+    const el = document.querySelector(`.doc:not([hidden]) input[data-key="${k}"]`);
+    el.value = v; el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, key, value);
+};
 const fieldValue = (page, key) => page.eval((k) => document.querySelector(`.doc:not([hidden]) input[data-key="${k}"]`)?.value ?? null, key);
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /renamed|renomead|Rename|Renomear/.test(l)));
 const lockInputs = async () => JSON.parse(await readWs(env, 'SigFsm', F)).inputs.map((p) => p.name);
@@ -62,6 +68,7 @@ uiTest('#7644 an ASM chart\'s register renamed in its actions; a Petri net\'s po
   await page.waitFor(() => window.Silinx.active?.asmEditor?.getModel().registers[0].name === 'elapsed', [], { what: 'the chart shows it' });
   assert.ok(!/\bcnt\b/.test(JSON.stringify(JSON.parse(await readWs(env, 'SigAsm', 'basys2/src/timer.asm.json')).nodes)));
   // the Petri net: its inputs and outputs in tables, + Input; its input fail renamed failed
+  await settled(page);
   await page.eval(() => window.SilinxApp.openFile('basys2/src/alarm.pn.json'));
   await page.waitFor(() => !!window.Silinx.active?.petriEditor && !!document.querySelector('.doc:not([hidden]) input[data-key="pn-in0"]'), [], { what: 'the Petri net' });
   const table = () => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .pn-inputs input[data-key], .doc:not([hidden]) .pn-outputs input[data-key]')].map((i) => i.value));
