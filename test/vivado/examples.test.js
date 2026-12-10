@@ -18,7 +18,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EXAMPLES, exampleProject } from '../examples-lib.mjs';
+import { EXAMPLES, VIVADO_TARGETS, exampleProject } from '../examples-lib.mjs';
+import { DRAWN_EXAMPLES, exampleProjectIn } from '../examples-sv-lib.mjs';
 import { vivadoExamplesConfig, vivadoWarnings, vivadoDrc, VIVADO_WARNINGS, VIVADO_TEST_BOARDS } from '../vivado-examples-config.mjs';
 
 const IMAGE = process.env.SILINX_VIVADO_IMAGE || 'xilinx/vitis-hls:2025.2';
@@ -44,30 +45,43 @@ const ONLY = process.env.SILINX_VIVADO_BOARDS ? process.env.SILINX_VIVADO_BOARDS
 // (the Arty A7's, #6635: the Silinx toolchain's alone yet; Vivado's builds of it not measured, #6661: VIVADO_TEST_BOARDS)
 for (const b of VIVADO_TEST_BOARDS.filter(b => !ONLY || ONLY.includes(b))) for (const name of EXAMPLES) {
   test(`Vivado builds example ${name} for the ${b} with no warnings, routed, timed, DRC clean`, { skip, timeout: 60 * 60000 }, async () => {
-    const { createJob } = await import('../../server/jobs.js');
-    const { runVivado } = await import('../../server/vivado.js');
-    const { resolveBoard } = await import('../../server/devices.js');
     const { dir, project } = exampleProject(name, { board: b }, tmp);
-    assert.match(project.constraints, /\.xdc$/);
-    const board = resolveBoard(project.board).board;
-    const job = createJob('example', j => runVivado(j, { project, projectDir: dir, steps: ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'], board }));
-    while (job.status === 'running') await new Promise(r => setTimeout(r, 1000));
-    assert.equal(job.status, 'ok', job.lines.filter(l => /ERROR/.test(l)).join('\n'));
-    assert.deepEqual(vivadoWarnings(job.lines), VIVADO_WARNINGS[b][name]);
-    const r = JSON.parse(fs.readFileSync(path.join(dir, 'build', 'reports.json'), 'utf8'));
-    assert.equal(r.source, 'vivado');
-    assert.equal(r.par.routed, true, JSON.stringify(r.par));
-    assert.deepEqual(r.drc.rules.map(x => [x.rule, x.severity, x.description, x.checks]), vivadoDrc(b, name));
-    assert.equal(r.drc.errors + r.drc.criticalWarnings, 0);
-    // the board clock's period met (gates has no clock: no constraint to time)
-    if (name === 'gates-fpga') assert.equal(r.timing.noConstraints, true);
-    else {
-      assert.equal(r.timing.met, true, JSON.stringify(r.timing));
-      assert.ok(r.timing.maxFreqMHz > 100, `${r.timing.maxFreqMHz} MHz`);
-    }
-    assert.deepEqual(r.messages, { errors: 0, criticalWarnings: 0, warnings: VIVADO_WARNINGS[b][name].length });
-    // (compressed: the board's XDC sets BITSTREAM.GENERAL.COMPRESS)
-    assert.ok(r.bit?.size > 1e5, `a .bit for the ${PARTS[b][0]}`);
-    assert.equal(r.bit.header.part, PARTS[b][1]);
+    await vivadoBuild(name, b, dir, project);
   });
+}
+// (#8034, phase 5) the examples with drawings in SystemVerilog (their drawings' HDL a .sv each, core/sv-writer.js) on
+// Vivado's own boards: Vivado reads the .sv as SystemVerilog, the same warnings, DRC and timing as the example's
+for (const b of VIVADO_TARGETS.map(t => t.board).filter(b => VIVADO_TEST_BOARDS.includes(b) && (!ONLY || ONLY.includes(b)))) for (const name of DRAWN_EXAMPLES) {
+  test(`Vivado builds example ${name} in SystemVerilog for the ${b} with no warnings, routed, timed, DRC clean`, { skip, timeout: 60 * 60000 }, async () => {
+    const { dir, project } = await exampleProjectIn(name, { board: b }, tmp, 'systemverilog');
+    assert.ok(project.files.some(f => f.path.endsWith('.sv')));
+    await vivadoBuild(name, b, dir, project);
+  });
+}
+
+async function vivadoBuild(name, b, dir, project) {
+  const { createJob } = await import('../../server/jobs.js');
+  const { runVivado } = await import('../../server/vivado.js');
+  const { resolveBoard } = await import('../../server/devices.js');
+  assert.match(project.constraints, /\.xdc$/);
+  const board = resolveBoard(project.board).board;
+  const job = createJob('example', j => runVivado(j, { project, projectDir: dir, steps: ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'], board }));
+  while (job.status === 'running') await new Promise(r => setTimeout(r, 1000));
+  assert.equal(job.status, 'ok', job.lines.filter(l => /ERROR/.test(l)).join('\n'));
+  assert.deepEqual(vivadoWarnings(job.lines), VIVADO_WARNINGS[b][name]);
+  const r = JSON.parse(fs.readFileSync(path.join(dir, 'build', 'reports.json'), 'utf8'));
+  assert.equal(r.source, 'vivado');
+  assert.equal(r.par.routed, true, JSON.stringify(r.par));
+  assert.deepEqual(r.drc.rules.map(x => [x.rule, x.severity, x.description, x.checks]), vivadoDrc(b, name));
+  assert.equal(r.drc.errors + r.drc.criticalWarnings, 0);
+  // the board clock's period met (gates has no clock: no constraint to time)
+  if (name === 'gates-fpga') assert.equal(r.timing.noConstraints, true);
+  else {
+    assert.equal(r.timing.met, true, JSON.stringify(r.timing));
+    assert.ok(r.timing.maxFreqMHz > 100, `${r.timing.maxFreqMHz} MHz`);
+  }
+  assert.deepEqual(r.messages, { errors: 0, criticalWarnings: 0, warnings: VIVADO_WARNINGS[b][name].length });
+  // (compressed: the board's XDC sets BITSTREAM.GENERAL.COMPRESS)
+  assert.ok(r.bit?.size > 1e5, `a .bit for the ${PARTS[b][0]}`);
+  assert.equal(r.bit.header.part, PARTS[b][1]);
 }

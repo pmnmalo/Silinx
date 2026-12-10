@@ -222,7 +222,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     Every source is its module from the start, an empty one included (#7839): a new drawing (a schematic, a state
     diagram or an ASM chart with no states yet, a truth table, a Petri net, a circuit, a register map) makes its file in
     its place's target language as New Source or the MCP's `new_source` creates it, its row's language badge shown at
-    once: an FPGA's HDL (VHDL-93, VHDL-2008 or Verilog; an empty state machine its entity or module of its ports, its
+    once: an FPGA's HDL (VHDL-93, VHDL-2008, Verilog or SystemVerilog; an empty state machine its entity or module of its ports, its
     outputs at their defaults), a microcontroller's C (an Arduino's, a PIC24's, an STM32's, an MSP430's, #7842) or
     MicroPython (an ESP32's, a Pico's); a C or C++ function of Silinx HLS its HDL.
 * **SystemVerilog** (#8034, the maintainer's decisions D1, D2, D5; phase 2): a fourth Preferred Language and a fifth
@@ -429,6 +429,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   <language>); N drawing(s) made again in it." and "<project>: its HDL written by hand stays as the example has it: <files>
   in <language>; …; new sources are <language>."; nothing said when the language is the example's own). The MCP's
   `new_project_from_example` takes `board` and `language` (default: the example's own), through the same function.
+  **SystemVerilog is one of them** (#8034's phase 5, the maintainer's D7): no example of its own, every FPGA example
+  opens in it as in any of the other three, its drawings' HDL a `.sv` each (SystemVerilog's idiom, `core/sv-writer.js`),
+  its HDL written by hand the example's. The examples' tests run in it too (`test/examples-sv*.test.js`): each example in
+  SystemVerilog reads with no warning and its testbench passes; built by the Silinx toolchain on every board of its lists,
+  its bitstream is the same example's in Verilog byte for byte, with the same warnings; and Vivado builds the examples
+  with drawings in SystemVerilog on its boards (`VIVADO_TARGETS`, `test/vivado/examples.test.js`). Xilinx ISE reads no
+  SystemVerilog: an example in it is not built by ISE (phase 3's refusal), the exception to the examples' rule that each
+  builds with ISE.
 * The project's **bench** (#6834, `core/project-bench.js`): every project has one, `bench.circ.json`, the circuit
   that stands for the bench where the circuit is assembled, tested and experimented with. The project is its bench: the Design
   pane's top row is the project's, named after it, its bench's `[Circuit]` badge opening it. A Circuit project's (a full

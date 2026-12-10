@@ -77,12 +77,12 @@ its System is what its bench holds, any node kind on any bench.
 
 | Node | Base language | Engine | Implementation |
 |---|---|---|---|
-| FPGA | VHDL or Verilog (its drawings generate it) | the compiled engine, the event-driven simulator | a bitstream |
+| FPGA | VHDL, Verilog or SystemVerilog (its drawings generate it) | the compiled engine, the event-driven simulator | a bitstream |
 | CPU board: Arduino / AVR | C / C++ (an Arduino sketch) | avr8js | a `.hex` |
 | CPU board: ESP32 | MicroPython | MicroPython in WebAssembly, Silinx's `machine` | `.py` files |
 | CPU board: Pico (RP2040) | MicroPython or CircuitPython | rp2040js with MicroPython's or CircuitPython's firmware | a `.uf2`, `.py` files |
 | Microcontroller: PIC24 (the Explorer 16/32, PIC24FJ1024GB610) | C with assembly (XC16) | a PIC24 emulator (LabWired's or Silinx's own: being evaluated, #5480) | a `.hex` |
-| SoC: Zynq (FPGA + ARM joined by AXI, #5412) | VHDL / Verilog for the PL, C for the PS | the FPGA's engines, the PS's processor engine | a bitstream and an `.elf` |
+| SoC: Zynq (FPGA + ARM joined by AXI, #5412) | VHDL / Verilog / SystemVerilog for the PL, C for the PS | the FPGA's engines, the PS's processor engine | a bitstream and an `.elf` |
 | Digital circuit | the breadboard's drawing | the circuit's Try it | the parts, wired by hand |
 | Analog circuit | the circuit's drawing | behavioural, later ngspice (#5387) | the parts, wired by hand |
 | Terminal, instrument, network | — | JS models (a serial terminal, an oscilloscope, an MQTT broker) | — |
@@ -868,8 +868,9 @@ device's folder (`basys2`), where its files are. The MCP's `project_info` gives 
   tool joins their interfaces, and a part's Properties edit its node's settings and interfaces; each edit is one of
   `core/system-edit.js` (`core/bench-node.js`), with the same checks and words as the MCP's `edit_circuit`'s.
 - **Each node of a kind with sources** (an FPGA, a design, a microcontroller) has its **base language** (`lang`,
-  #5488): VHDL or Verilog for an FPGA or a design node, C, C++ or MicroPython for a microcontroller. An FPGA with none of
-  its own follows the project's Preferred Language and VHDL standard (#7629: its language list's (default), first;
+  #5488): VHDL or Verilog for an FPGA or a design node (Verilog in SystemVerilog with its `verilogStandard: 'sv'`, #8034),
+  C, C++ or MicroPython for a microcontroller. An FPGA with none of its own follows the project's Preferred Language and
+  VHDL standard (#7629: its language list's (default), first;
   `core/preferred-language.js` deviceLanguage, its badge and `project_info`'s `langDefault` saying which, `edit_circuit`
   `set` `lang: ''` clearing it); a drawing's or a new source's HDL in an FPGA's folder follows its device's language and
   VHDL standard, VHDL-93 too (#7710, #7727: pathDeviceLanguage, the interface and the MCP's `new_source` alike); a
