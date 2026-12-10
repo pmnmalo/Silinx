@@ -35,7 +35,7 @@ uiTest('Module (HDL) ▸ Wizard >: sequential VHDL module, asynchronous reset, e
   await makeProject(env, { name: 'MwPj' });
   await page.openProject('MwPj');
   await openWizard(page, 'Module (HDL)', 'counter8', 'Module Wizard');
-  assert.deepEqual(await steps(page), ['Select Source Type', 'Inputs and Outputs', 'Kind of Logic', 'Summary']);   // (Add Source's step first, #7794)
+  assert.deepEqual(await steps(page), ['New or Imported Source', 'Inputs and Outputs', 'Kind of Logic', 'Summary']);   // (Add Source's step first, #7794)
   // the description (and the architecture's name) at the end of the first page (#2082)
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .mw-arch').value), 'rtl');
   await page.fill('.dlg-overlay .mw-desc', 'An 8-bit counter.\nCounts when enable is 1.');
@@ -93,7 +93,7 @@ uiTest('Schematic ▸ Wizard >: the port table starts empty (no suggested ports)
   await makeProject(env, { name: 'SwPj', preferredLanguage: 'verilog' });
   await page.openProject('SwPj');
   await openWizard(page, 'Schematic', 'board_io', 'Schematic Wizard');
-  assert.deepEqual(await steps(page), ['Select Source Type', 'Template', 'Inputs and Outputs', 'Summary']);
+  assert.deepEqual(await steps(page), ['New or Imported Source', 'Template', 'Inputs and Outputs', 'Summary']);
   await page.fill('.dlg-overlay .mw-desc', 'Switches to LEDs.');
   await next(page, 'Inputs and Outputs');
   // only the table: no rows, no quick-add buttons, no clock checkbox
@@ -234,7 +234,7 @@ uiTest('New Source: page 1 is only the type; the file name and the location on t
   // (one panel, #7615: the type list and its File name, no Location, no language, no Summary)
   const labels = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main .add-source-name label')].map((l) => l.textContent));
   await pick('Memory Initialization File (.mem)');
-  assert.equal(await h3(), 'Select Source Type');
+  assert.equal(await h3(), 'New or Imported Source');
   assert.deepEqual([await labels(), await page.eval(() => document.querySelectorAll('.dlg-overlay .wiz-main select').length)], [['File name:'], 0]);
   // an invalid name: refused here, with its message
   await page.dialogButton('Finish');
@@ -263,7 +263,7 @@ uiTest('New Source: page 1 is only the type; the file name and the location on t
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.menu('Projeto', 'Adicionar Fonte…');
   await page.waitFor(() => /Adicionar Fonte/.test(document.querySelector('.dlg-overlay')?.innerText || ''), [], { what: 'the wizard in Portuguese' });
-  assert.deepEqual([await h3(), await labels()], ['Selecionar Tipo de Fonte', ['Nome do ficheiro:']]);
+  assert.deepEqual([await h3(), await labels()], ['Fonte Nova ou Importada', ['Nome do ficheiro:']]);
   await page.dialogButton('Cancelar');
   await page.waitNoDialog();
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

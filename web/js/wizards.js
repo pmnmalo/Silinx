@@ -78,7 +78,7 @@ export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extr
     // the steps and the buttons of the pages now
     const refresh = () => {
       const ps = now(), p = ps[idx];
-      side.replaceChildren(h('div', { class: 'logo' }, 'Silinx'), ...(back ? [h('div', { class: 'step done' }, 'Select Source Type')] : []), ...ps.map((q, i) => h('div', { class: `step${i === idx ? ' cur' : ''}` }, q.title)));
+      side.replaceChildren(h('div', { class: 'logo' }, 'Silinx'), ...(back ? [h('div', { class: 'step done' }, 'New or Imported Source')] : []), ...ps.map((q, i) => h('div', { class: `step${i === idx ? ' cur' : ''}` }, q.title)));
       if (!ctl) return;
       const k = extra ? 1 : 0;
       if (extra) { const b = ctl.buttons[0].el; b.style.display = extra.shown(p) ? '' : 'none'; b.disabled = !!extra.disabled?.(); }

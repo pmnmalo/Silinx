@@ -1,6 +1,6 @@
 // UI (#7794, the maintainer's): Add Source's steps list on the left again, the wizards' look (the Silinx title, its steps,
-// the one shown highlighted), so that Add Source and the wizard it opens read as one flow: Select Source Type, a
-// module's Define Module after it; the wizard it opens lists Select Source Type first (done), then its own steps; < Back
+// the one shown highlighted), so that Add Source and the wizard it opens read as one flow: New or Imported Source, a
+// module's Define Module after it; the wizard it opens lists New or Imported Source first (done), then its own steps; < Back
 // to Add Source, its list again. A wizard not opened by Add Source (the Clocking Wizard reopened from its module) has its own steps only.
 // The one panel of #7615 kept: the File name on it, no Location, no language. In Portuguese.
 import { before, after } from 'node:test';
@@ -23,38 +23,38 @@ const side = (page) => page.eval(() => {
   };
 });
 
-uiTest('#7794 Add Source\'s steps list on the left, as the wizard it opens: Select Source Type, Define Module; the wizard\'s list after Add Source\'s step; < Back; Portuguese', E, async (page) => {
+uiTest('#7794 Add Source\'s steps list on the left, as the wizard it opens: New or Imported Source, Define Module; the wizard\'s list after Add Source\'s step; < Back; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'AsSteps', board: 'basys2' });
   await page.openProject('AsSteps');
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   // a type with no page of its own: one step
   await pickSourceType(page, 'Memory Initialization File (.mem)');
-  assert.deepEqual(await side(page), { logo: 'Silinx', shown: true, steps: ['[Select Source Type]'], page: 'Select Source Type' });
+  assert.deepEqual(await side(page), { logo: 'Silinx', shown: true, steps: ['[New or Imported Source]'], page: 'New or Imported Source' });
   // a module: Define Module after it, the list following the type
   await pickSourceType(page, 'Module (HDL)');
-  assert.deepEqual((await side(page)).steps, ['[Select Source Type]', 'Define Module']);
+  assert.deepEqual((await side(page)).steps, ['[New or Imported Source]', 'Define Module']);
   await page.fill('.dlg-overlay .add-source-name input[type=text]', 'alu');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'Define Module');
-  assert.deepEqual((await side(page)).steps, ['Select Source Type', '[Define Module]']);
+  assert.deepEqual((await side(page)).steps, ['New or Imported Source', '[Define Module]']);
   await page.dialogButton('< Back');
-  await waitNewSourcePage(page, 'Select Source Type');
+  await waitNewSourcePage(page, 'New or Imported Source');
   // Wizard >: the Module Wizard, Add Source's step first (done), then its own, its first one shown
   await page.dialogButton('Wizard >');
   await page.waitDialog('Module Wizard');
-  assert.deepEqual(await side(page), { logo: 'Silinx', shown: true, steps: ['Select Source Type', '[Inputs and Outputs]', 'Kind of Logic', 'Summary'], page: 'Inputs and Outputs' });
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-side .step.done')?.textContent), 'Select Source Type');
+  assert.deepEqual(await side(page), { logo: 'Silinx', shown: true, steps: ['New or Imported Source', '[Inputs and Outputs]', 'Kind of Logic', 'Summary'], page: 'Inputs and Outputs' });
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-side .step.done')?.textContent), 'New or Imported Source');
   // < Back on its first page: Add Source again, its list as before
   await page.dialogButton('< Back');
   await page.waitDialog('Add Source');
-  await waitNewSourcePage(page, 'Select Source Type');
-  assert.deepEqual((await side(page)).steps, ['[Select Source Type]', 'Define Module']);
+  await waitNewSourcePage(page, 'New or Imported Source');
+  assert.deepEqual((await side(page)).steps, ['[New or Imported Source]', 'Define Module']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // a wizard not opened by Add Source: its own steps only (the Clocking Wizard made, then reopened from its module)
   await newSourceWizardOf(page, 'Clock Manager (DCM / PLL)', 'clkgen', 'Clocking Wizard');
-  assert.deepEqual((await side(page)).steps, ['Select Source Type', '[Input Clock]', 'Output Clocks', 'Summary']);
+  assert.deepEqual((await side(page)).steps, ['New or Imported Source', '[Input Clock]', 'Output Clocks', 'Summary']);
   for (const t of ['Output Clocks', 'Summary']) {
     await page.dialogButton('Next >');
     await waitNewSourcePage(page, t);
@@ -73,11 +73,11 @@ uiTest('#7794 Add Source\'s steps list on the left, as the wizard it opens: Sele
     await page.menu('Projeto', 'Adicionar Fonte…');
     await page.waitDialog('Adicionar Fonte');
     await pickSourceType(page, 'Módulo (HDL)');
-    assert.deepEqual(await side(page), { logo: 'Silinx', shown: true, steps: ['[Selecionar Tipo de Fonte]', 'Definir Módulo'], page: 'Selecionar Tipo de Fonte' });
+    assert.deepEqual(await side(page), { logo: 'Silinx', shown: true, steps: ['[Fonte Nova ou Importada]', 'Definir Módulo'], page: 'Fonte Nova ou Importada' });
     await page.fill('.dlg-overlay .add-source-name input[type=text]', 'alu2');
     await page.dialogButton('Assistente >');
     await page.waitDialog('Assistente de Módulo');
-    assert.deepEqual((await side(page)).steps, ['Selecionar Tipo de Fonte', '[Entradas e Saídas]', 'Tipo de Lógica', 'Resumo']);
+    assert.deepEqual((await side(page)).steps, ['Fonte Nova ou Importada', '[Entradas e Saídas]', 'Tipo de Lógica', 'Resumo']);
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally {

@@ -30,7 +30,7 @@ const TYPES = {
   'C++ Function (HLS)': { pages: [], file: 'xc3s250e/src/NAME.cpp' },   // (#1590)
 };
 const NAMES = Object.keys(TYPES);
-const PANEL = 'Select Source Type';
+const PANEL = 'New or Imported Source';
 
 // the dialog now: its page, its steps list (the current one in [ ]), the type selected, the buttons shown (disabled marked)
 const state = (page) => page.eval(() => {

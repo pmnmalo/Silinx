@@ -36,7 +36,7 @@ uiTest('#7615 Add Source one panel: the type and its file name, Finish makes it 
   await page.menu('Project', 'Add Source…');
   await page.waitDialog('Add Source');
   await pickSourceType(page, 'Memory Initialization File (.mem)');
-  assert.deepEqual(await panel(page), { steps: ['Select Source Type'], title: 'Select Source Type', labels: ['File name:'], selects: 0, buttons: ['Wizard > (disabled)', '< Back (disabled)', 'Finish', 'Cancel'] });
+  assert.deepEqual(await panel(page), { steps: ['New or Imported Source'], title: 'New or Imported Source', labels: ['File name:'], selects: 0, buttons: ['Wizard > (disabled)', '< Back (disabled)', 'Finish', 'Cancel'] });
   // (an invalid name: said beside its fields, the panel kept)
   await page.dialogButton('Finish');
   await page.waitFor(() => /Enter a valid file name/.test(document.querySelector('.dlg-overlay').innerText), [], { what: 'the name refused' });
@@ -67,7 +67,7 @@ uiTest('#7615 Add Source one panel: the type and its file name, Finish makes it 
     await page.menu('Projeto', 'Adicionar Fonte…');
     await page.waitDialog('Adicionar Fonte');
     await pickSourceType(page, 'Ficheiro de Inicialização de Memória (.mem)');
-    assert.deepEqual(await panel(page), { steps: ['Selecionar Tipo de Fonte'], title: 'Selecionar Tipo de Fonte', labels: ['Nome do ficheiro:'], selects: 0, buttons: ['Assistente > (disabled)', '< Anterior (disabled)', 'Concluir', 'Cancelar'] });
+    assert.deepEqual(await panel(page), { steps: ['Fonte Nova ou Importada'], title: 'Fonte Nova ou Importada', labels: ['Nome do ficheiro:'], selects: 0, buttons: ['Assistente > (disabled)', '< Anterior (disabled)', 'Concluir', 'Cancelar'] });
     assert.match(await page.eval(() => document.querySelector('.dlg-overlay .add-source-new .hint').textContent), /^Selecione o tipo da nova fonte e dê nome ao seu ficheiro\.$/);
     await make(page, 'Ficheiro de Inicialização de Memória (.mem)', 'm2', { finish: 'Concluir' });
     await page.waitFor(() => (window.Silinx.fileTree || []).includes('basys2/src/m2.mem'), [], { what: 'basys2/src/m2.mem' });

@@ -171,7 +171,7 @@ uiTest('#230 New Source: a Petri net, a truth table and the Petri Net Wizard ref
     await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
     await page.dialogButton('Finish');
     await page.waitFor((m) => document.querySelector('.dlg-overlay .wiz').innerText.includes(m), [msg], { what: msg });
-    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent), 'Select Source Type');   // (its one panel, #7615)
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent), 'New or Imported Source');   // (its one panel, #7615)
     await page.dialogButton('Cancel');
     await page.waitNoDialog();
   }
@@ -182,7 +182,7 @@ uiTest('#230 New Source: a Petri net, a truth table and the Petri Net Wizard ref
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj');
   await page.dialogButton('Wizard >');
   await page.waitFor(() => /xc3s250e\/src\/maj\.vhd already exists: the HDL generated from the new source would be written there\. Choose another name\./.test(document.querySelector('.dlg-overlay .wiz').innerText), [], { what: 'refused' });
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent), 'Select Source Type');   // (its one panel, #7615)
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent), 'New or Imported Source');   // (its one panel, #7615)
   assert.equal(await page.dialogCount(), 1);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();

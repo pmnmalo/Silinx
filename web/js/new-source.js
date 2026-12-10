@@ -141,7 +141,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   }
   showMode();
   const p1 = {
-    title: 'Select Source Type',
+    title: 'New or Imported Source',
     // (the tabs when the device has both: a PIC24's or a System node's PS's imports only)
     render: () => h('div', {}, offered.length && imports ? tabs : null, newPane, importPane),
     onShow: () => setTimeout(() => (mode === 'new' ? fname : null)?.focus(), 0),
