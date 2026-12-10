@@ -13,13 +13,13 @@
 // a fixture of version n. A kind whose reader upgrades its own older versions says so (`upgradedBy`): the schematic's
 // chain, core/schdoc.js normalizeDoc and core/schdoc-upgrade.js, needs the project's modules.
 
-import { projectV1toV2, projectV2toV3, projectV3toV4, projectV4toV5 } from './project-migrations.js';
+import { projectV1toV2, projectV2toV3, projectV3toV4, projectV4toV5, projectV5toV6 } from './project-migrations.js';
 
 /** The documents, by kind: { type, re (its file's name), what (as the messages say it), version (the one written),
  *  oldest (the oldest read), format (the `format` field it carries, if any), migrate ({ n: doc -> doc }), upgradedBy }.
  *  `file: false`: not a project's file written by writeFile (silinx.json, the versions' index). */
 export const DOCUMENTS = Object.freeze([
-  { type: 'project', re: /(^|\/)silinx\.json$/i, what: 'project description', version: 5, file: false, migrate: { 1: projectV1toV2, 2: projectV2toV3, 3: projectV3toV4, 4: projectV4toV5 } },
+  { type: 'project', re: /(^|\/)silinx\.json$/i, what: 'project description', version: 6, file: false, migrate: { 1: projectV1toV2, 2: projectV2toV3, 3: projectV3toV4, 4: projectV4toV5, 5: projectV5toV6 } },
   { type: 'schematic', re: /\.sch\.json$/i, what: 'schematic', version: 7, migrate: {}, upgradedBy: 'core/schdoc.js normalizeDoc' },
   { type: 'fsm', re: /\.fsm\.json$/i, what: 'state diagram', version: 1, migrate: {} },
   { type: 'asm', re: /\.asm\.json$/i, what: 'ASM chart', version: 1, migrate: {} },

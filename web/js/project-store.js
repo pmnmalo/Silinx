@@ -147,8 +147,10 @@ export function normalizeProjectJson(saved, name) {
   if (typeof saved.synthTool === 'string') json.synthTool = saved.synthTool;
   // (its profile, #5440, written whichever it is, #5907; a design and simulation project has no board, #3780; a System
   // project of before #5440, kind system, none; one since, none unless it has a top, or is a processor board's: #5756, #5883)
-  json.profile = profileOf(saved);
-  if (noDevice(saved) || (isSystemProject(saved) && (saved.kind === SYSTEM_KIND || (!saved.top && !processorBoardOf(saved))))) json.board = null;
+  // (format 6, #7925: what it is, its profile, read from its bench: kept absent the same way)
+  const fromBench = (versionField(saved) ?? 0) >= 6;
+  if (!fromBench || 'profile' in saved) json.profile = profileOf(saved); else delete json.profile;
+  if ((!fromBench || 'board' in saved) && (noDevice(saved) || (isSystemProject(saved) && (saved.kind === SYSTEM_KIND || (!saved.top && !processorBoardOf(saved)))))) json.board = null;
   if (saved.trusted === false) json.trusted = false;   // (a project from outside, #2830: never made trusted by its description)
   // (its id and the origin of a copy, #4205)
   if (isProjectId(saved.id)) json.id = saved.id;
@@ -649,21 +651,23 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
   // silinx.json read through its migrations (#5907: in memory) and written in this Silinx's version, a version of the
   // project kept before its first save in it (beforeMigrate, as a document's, #5906)
   // (a single device's settings on its bench part, #7191: read into the project as the local server's)
-  const loaded = async (name, opts) => { const p = await S().load(name, opts); return p && plain(p.json) ? { ...p, json: (await deviceSettings()).projectFromBench(migrateProject(p.json), p.files?.[BENCH_PATH] ?? null) } : p; };
+  const loaded = async (name, opts) => { const p = await S().load(name, opts); return p && plain(p.json) ? { ...p, json: (await deviceSettings()).projectFromBench(migrateProject(p.json), p.files?.[BENCH_PATH] ?? null, p.files ?? null) } : p; };
   // (a project of a newer Silinx version: read-only, nothing of it written, as the local server's, #7190; build/'s files, a
   // run's outputs, apart)
   const writable = (name, p, path = null) => {
     const refused = (path == null || !/^build\//.test(path)) && newerProjectRefusal(name, p?.json);
     if (refused) throw Object.assign(new Error(refused), { status: 409 });
   };
-  const saveJson = async (name, json0) => {
+  // (kept: its version kept already, core/project-open.js's format 6, #7925)
+  const saveJson = async (name, json0, { kept = false } = {}) => {
     const { [ON_BENCH]: _devs, ...json } = json0;   // eslint-disable-line no-unused-vars (its bench's devices: read, never written, #7892)
     const was = await S().load(name).catch(() => null);
     writable(name, was);
     if (olderProject(was?.json)) {
-      // (nothing changed but its version's form: kept as it is, as the local server's)
-      if (sameDescription({ ...was.json, name }, { ...json, name })) return undefined;
-      if (beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name, { json: was.json })).catch(() => {});
+      // (nothing changed but its version's form: kept as it is, as the local server's; but its format's step on its
+      // opening, its version kept, writes it in today's form, else it ran again at each opening, #7925)
+      if (!kept && sameDescription({ ...was.json, name }, { ...json, name })) return undefined;
+      if (beforeMigrate && !kept) await Promise.resolve().then(() => beforeMigrate(name, { json: was.json })).catch(() => {});
     }
     // (a single device's settings onto its bench part, #7191, as the local server's: the bench written first, when they changed)
     const split = (await deviceSettings()).benchFromProject(migrateProject(json), was?.files?.[BENCH_PATH] ?? null);
@@ -687,7 +691,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
   const ops = {
     list: async () => Promise.all((await S().list()).map(async (j0) => {
       // (a single device's top on its bench part, #7191)
-      const j = 'top' in j0 ? j0 : (await deviceSettings()).projectFromBench(j0, (await S().load(j0.name).catch(() => null))?.files?.[BENCH_PATH] ?? null);
+      const files = 'top' in j0 ? null : (await S().load(j0.name).catch(() => null))?.files ?? null;
+      const j = 'top' in j0 ? j0 : (await deviceSettings()).projectFromBench(j0, files?.[BENCH_PATH] ?? null, files);
       return { name: j.name, device: j.device, top: j.top, board: j.board, modified: j0.modified || 0 };
     })),
     load: name => loaded(name),
@@ -779,8 +784,13 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           older: async () => olderProject((await S().load(name).catch(() => null))?.json),
           // (its format as stored, #7426: its layout's migration by it)
           version: async () => versionField((await S().load(name).catch(() => null))?.json) ?? 1,
-          keepVersion: async () => { if (beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {}); },
-          writeProject: (j) => saveJson(name, j), writeFile: (f, t) => S().writeFile(name, f, t),
+          // (its description as stored when it is of an older format, as saveJson's first save keeps it, #5907, #7925)
+          keepVersion: async () => {
+            if (!beforeMigrate) return;
+            const was = await S().load(name).catch(() => null);
+            await Promise.resolve().then(() => beforeMigrate(name, olderProject(was?.json) ? { json: was.json } : undefined)).catch(() => {});
+          },
+          writeProject: (j, o) => saveJson(name, j, o), writeFile: (f, t) => S().writeFile(name, f, t),
           renameFile: (from, to) => ops.renameFile(name, from, to), deleteFile: (f) => S().removePath(name, f),
         });
         if (r && !r.refused) { moved = r.moved ?? null; p = await loaded(name, { fresh: true }); }

@@ -6,22 +6,47 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 ```json
 {
   "name": "blinky",
-  "version": 3,
-  "profile": "fpga",
-  "device": { "family": "spartan3e", "part": "xc3s500e", "package": "fg320", "speed": "-4" },
-  "board": "s3e-starter",
-  "top": "top",
+  "version": 6,
   "simTop": "tb_top",
   "files": [
-    { "path": "src/counter.v",  "lang": "verilog", "role": "design" },
-    { "path": "src/top.vhd",    "lang": "vhdl",    "role": "design" },
-    { "path": "sim/tb_top.v",   "lang": "verilog", "role": "sim" }
+    { "path": "nexys2/src/counter.v",  "lang": "verilog", "role": "design" },
+    { "path": "nexys2/src/top.vhd",    "lang": "vhdl",    "role": "design" },
+    { "path": "nexys2/sim/tb_top.v",   "lang": "verilog", "role": "sim" }
   ],
-  "constraints": "constraints/top.ucf",
   "stimuli": { "tb": null },
   "impl": { "optMode": "Speed", "optLevel": 1, "startupClk": "JtagClk" }
 }
 ```
+
+and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "F1", "type": "fpga-nexys2", "label":
+"nexys2", "variant": "500", "module": "top", "constraints": "nexys2/constraints/top.ucf", "lang": "vhdl" }`.
+
+* **Format 6** (#7925, the maintainer's decision: the project is what its bench holds): silinx.json has no `top`,
+  `profile`, `board` nor `device` (nor `kind`, a description of version 1's): what the project is, they are read from its
+  bench when it is read (`core/device-settings.js` projectFromBench) and left out when it is written (benchFromProject,
+  both stores and every writer of the MCP's). With **no device** on its bench it is a circuit (its profile Digital Logic,
+  no board, the default device), its top the bench's own `module` (`bench.circ.json`'s top-level field, which the
+  circuit's normal form keeps); with **one FPGA or chip**, a single device (its profile FPGA), its board, device, top,
+  constraints, language, standard and Zynq PS its part's, as below; with **one processor board**, a single device of that
+  board (its profile System, its mode Board), its board its part's type's, its program its part's `firmware` (#7197), its
+  top none; with **several devices or an instrument**, a multi-device project (its profile System), no board of its own,
+  its top none; a device in a circuit placed on the bench counts as the bench's (#7716: the project's circuits read with
+  its bench when it places one). A circuit's and a multi-device project's language and VHDL standard (`preferredLanguage`,
+  `vhdlStandard`) stay silinx.json's. An Embedded / SoC profile is read as System (one profile of a multi-device project
+  since #6906). In memory the project carries them as before (`pj.top`, `pj.board`, `pj.device`, `pj.profile`), so what
+  reads them reads them as it did. **What the project is follows its bench both ways** (the maintainer's words, #7892:
+  no System, the project is what is on its bench; it replaces the rule of 2026-12-02 that a device taken off changed not
+  what the project is): a second device placed makes it a multi-device project, one taken off a single device again (its
+  part's settings its own, its folder and files as they were: no file moved, every device being in its folder since
+  #7925's one layout), the last one off a circuit (its language and standard silinx.json's again, its top and constraints
+  none). A project of format 5 or before is written so when it opens (`core/project-open.js`: the server's, the browser
+  edition's store's, the MCP's first tool on it; not one untrusted, nor one a newer Silinx saved), once no other step of
+  its opening changed it: a version of it kept first (`before-migrate`), its bench written first (a circuit's top on it, a
+  single device's settings on its part), then its description, the console saying it ("its description in format 6…");
+  where its description says otherwise than its bench (a System's description whose bench holds one FPGA, a single
+  device's whose device was taken off) the bench's is kept and a WARNING names what was dropped. A write that fails puts
+  its bench back as it was, the project left as it was, with an ERROR line. Till then (an untrusted project) a
+  description's own fields are read first; any save writes format 6.
 
 * `role: design` files go to synthesis; `role: sim` files are only used for simulation.
 * **A single device's settings on its bench part** (#7191, the project model #7189; format 3): in an FPGA project with one
@@ -30,8 +55,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   nodes' are), not silinx.json's: the stores read them into the project as before (`core/device-settings.js`
   projectFromBench) and a write puts them back on the part (benchFromProject). A project of format 2 keeps them in its
   silinx.json until its first save, a version of it kept first (`before-migrate`); a description written with no `top`
-  (a pull, an import) leaves its part's. A circuit, a multi-device project and a processor board's keep them in
-  silinx.json. Its VHDL standard is set on the part too (its Properties, `edit_circuit`'s `set`: `vhdlStandard` '2008').
+  (a pull, an import) leaves its part's. A circuit, a multi-device project and a processor board's keep their language
+  and standard in silinx.json (their top and board their bench's, format 6). Its VHDL standard is set on the part too (its Properties, `edit_circuit`'s `set`: `vhdlStandard` '2008').
   **Format 5** (#7892, the bench the truth): its `board`, `device`, `ps` and `psClocks` are its part's too
   (`core/device-settings.js` DEVICE_FIELDS): its board its part's type (a device's own chip: none), its device its board's
   variant's or its chip's (`variant`, the chip's `<part>-<package>`), its speed grade the part's `speed` when it is not
@@ -40,7 +65,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   when the part is them already (another board or device is its part's change first, `core/project-bench.js`
   benchForTarget, which Design Properties and `set_design_properties` make after saving: till then silinx.json's, read
   first). A project of format 4 has them moved as it opens (`core/project-open.js`), its description first, a version of
-  it kept as it was (`before-migrate`). The part gone from the bench, they are silinx.json's again (leftSettings).
+  it kept as it was (`before-migrate`). The part gone from the bench, its language and standard are silinx.json's again,
+  its top and constraints none, its board and device its bench's (format 6, leftSettings).
   A drawing's model keeps its standard beside its language (#6820, `core/preferred-language.js` modelStandard): in
   VHDL-2008 its combinational processes (a state diagram's and an ASM chart's next state and outputs, a Petri net's
   outputs, a register map's read multiplexer) are `process (all)`; a change of standard makes the drawings' HDL again (a
@@ -202,22 +228,23 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   This project (its toolchain, programmer and cable), Installed tools and Supported devices. The MCP's
   `set_design_properties` `toolchain`, `set_process_properties` `programmer_tool` and `cable`, `toolchain_info`
   `project`.
-* `version`: 5 since #7892 (`core/doc-envelope.js`: 2 since #5907, 3 the device's folder, #7013, 4 the bench at the
-  project's root, #7426, 5 a single device's board, device and PS on its bench part); an older description is read through its migrations (`core/project-migrations.js`: version 1's `kind`
+* `version`: 6 since #7925 (`core/doc-envelope.js`: 2 since #5907, 3 the device's folder, #7013, 4 the bench at the
+  project's root, #7426, 5 a single device's board, device and PS on its bench part, #7892, 6 what the project is read
+  from its bench, its top, profile, board and device out of silinx.json, written as it opens); an older description is read through its migrations (`core/project-migrations.js`: version 1's `kind`
   as its `profile`; a project's files moved as it opens, `core/project-open.js`) and written in the newest
   on its next save, a version of the project (`before-migrate`) holding it as it was kept first. A newer one is said.
 * `kind` (version 1 only, never written since #5907): `"design"` for a design and simulation project (#3891, #4103),
   `"system"` for a multi-device project of before #5440; absent, an FPGA project. Read as the profile below.
-* `profile` (#5440, roadmap #5416; written for every project since #5907): what the project is, as its bench's
-  plans make it (#6906): `"logic"` (Digital Logic: a design and simulation project, a circuit), `"fpga"` (a single
+* `profile` (#5440, roadmap #5416; written from #5907 to format 5, read from the bench since format 6, #7925): what the
+  project is, as its bench holds it: `"logic"` (Digital Logic: a design and simulation project, a circuit), `"fpga"` (a single
   device), `"embedded"` (Embedded / SoC) or `"system"` (System: a multi-device project) (`core/project-profile.js`); it
   limits no node kind any more (#6906's phase 4: before, Embedded / SoC refused a Terminal and an MQTT broker). A project of a System's profile whose top is no module has its bench as its top,
   `bench.circ.json` (#6590: its board and instrument parts the nodes, its cables the links, `core/bench-system.js`;
   checked by `core/system-check.js`, #4697; a `<name>.sys.json` of before migrated onto it when it opens, #6477); it has
   no `board`: each FPGA node is a module of the project on a board of its own (`board`, `variant`, its ports' `pins`).
-  The profile changes only as the bench's plans change it (#6906's phase 4): the MCP's `set_design_properties` takes only
-  `logic` (a circuit) or `fpga` (its device back) for a project that is not multi-device, and `new_project`'s `profile`
-  is a deprecated name of `start`.
+  The profile changes only as its bench changes (format 6, #7925: both ways, above); `new_project`'s `profile` is a
+  deprecated name of `start`, and the MCP's `set_design_properties` `mode` / `profile` a change of the bench's (#7925's
+  A2c to remove them).
 * `ps` (#4686): a single device project on a Zynq board's (the Zybo Z7, the Arty Z7) processing system's program, a C file of
   its device's folder's `ps/` (`zybo_z7/ps/main.c`, #7200), as a System's FPGA node's `ps` is (`<id>/ps/main.c`,
   `core/zynq-ps.js`; a project of before not moved into its folder yet, its `ps/` at its root); the PL's build leaves
@@ -236,7 +263,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   and the MCP's flow refused: "has no device on its bench: place a board or a device on it…"), its drawings and
   circuits simulated, its HDL shown as any project's; with **exactly one FPGA** (a board's or a chip's) and nothing else,
   that FPGA's Toolchain and programmer are the project's. The last device taken off the bench hides the flow at once,
-  one placed again shows it (the project read again); nothing else changes (no file deleted, its profile as it was).
+  one placed again shows it (the project read again); no file is deleted, and what the project is follows its bench
+  (format 6: a circuit, #7925).
   `project_info` and `list_projects` say them (`devices`). The System of a project that is not multi-device
   (`core/project-system.js`, one node) is read from its bench too: with no device on it, its node is a design one
   (drawings simulated, no board), the kind of device of its files and of Add Source's `design`; else its FPGA's, the
@@ -279,17 +307,24 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 * **What the project is** (#6906: no project modes; roadmap #5753, `core/project-mode.js`): what its bench holds, a
   circuit, a single device or a multi-device project, New Project's Start with and the MCP's `start` (`circuit`, `single`,
   `multi`: `project_info`'s and `list_projects'`, `list_examples'` `starts`; their `mode` and `modes`, `circuit`, `board`
-  and `system`, the deprecated names, #7734). It is read from its profile (one written field, #5907), never written
-  itself: a circuit is the Digital Logic profile, a single device the FPGA profile, a multi-device project the Embedded /
-  SoC and System profiles, except a **processor board's single device project** (#5756, `core/processor-board.js`): a System of its one
-  microcontroller node whose silinx.json names that board in `board` (an Arduino, the Explorer 16/32, a Pico, an
+  and `system`, the deprecated names, #7734). It is read from its bench, never written (format 6, #7925): no device a
+  circuit (the Digital Logic profile), one FPGA or chip a single device (the FPGA profile), several devices or an
+  instrument a multi-device project (the Embedded / SoC and System profiles), a device in a circuit placed on the bench
+  counted as the bench's (#7716). The start only opens the bench ready: a multi-device start's empty bench, ready for
+  several devices, is a circuit until they are placed, one alone a single device (the maintainer's decision, #7925; a
+  marker for it is an open point of A2c). A **processor board's single device project** (#5756, `core/processor-board.js`)
+  is a System of its one microcontroller node, its board its bench part's (an Arduino, the Explorer 16/32, a Pico, an
   ESP32: `core/system-doc.js` MCU_BOARDS), which no other multi-device project has (theirs is `null`). A new one is bench
   only (#7735): its bench holds the board's part, its node, with its language the preferences' default (#7192), and no
   `<name>.sys.json` is written; it starts with a starter program (a blinking LED), a template that is the user's from
   then on, not a top a wizard keeps making (#7189 §5 as amended, #7735). Since #6906 its bench
   changes it, a device placed or deleted (`core/bench-shape.js`, by `core/mode-change.js`'s plans): a second device
   moves the project's files into its first device's folder, and a device deleted takes its sources out of the project
-  (said first); nothing is deleted from the disk. **Project Properties** (#6808, `web/js/project-properties.js`) holds
+  (said first); nothing is deleted from the disk. A circuit that holds no file has nothing to move: a processor board,
+  or several devices at once, are placed on it as they are (the MCP's `edit_circuit` names them as a System's nodes from
+  the first operation), and a device placed again whose folder holds its sources brings them back (#7570). A device
+  with no board (the MCP's `set_design_properties` `profile` `fpga`) is placed on the bench as its chip, its folder the
+  chip's (#7925). **Project Properties** (#6808, `web/js/project-properties.js`) holds
   the project's own Name (renamed as Rename Project… does), Design Properties the device's fields alone, shown on an
   FPGA's device row; the MCP's `set_project_properties` (`name`).
 * **An FPGA example's project follows the device and the design flow chosen** (#7930, replacing #6270's and #6898's
@@ -325,7 +360,8 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   else a Circuit project's first, else its Design Summary, #6786, `core/first-document.js`; the MCP's
   `new_project_from_example` says which, `opens`), written when a project of before opens (its version `before-migrate` kept first; not an imported one, untrusted: its files are its own), and it decides what the
   project is (#6906, `core/bench-shape.js`: a board placed on a circuit's bench makes it a single device, a second
-  device a multi-device project, its bench the System's; a device taken off leaves it what it is, nothing deleted: its folder's sources out of the project, asked first, one Undo, #7570, #7588); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.
+  device a multi-device project, its bench the System's; a device taken off makes it what its bench then holds, format
+  6's, nothing deleted: its folder's sources out of the project, asked first, one Undo, #7570, #7588); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.
 * `topSourceType`: none since #5786 (a project of before saved its Top-Level Source Type there: it is dropped when the
   project is read and when it is saved). ISE's `.xise` export says the Top-Level Source Type from the top's file
   (Schematic for a schematic's, HDL otherwise).

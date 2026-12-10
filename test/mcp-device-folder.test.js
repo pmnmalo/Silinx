@@ -106,7 +106,8 @@ test('#7925 a project of before laid out at its root: moved into basys2/ by the 
   assert.ok(tree.includes('basys2/src/blink2.vhd') && tree.includes('basys2/sim/tb_knight.vhd') && tree.includes('basys2/src/top.vhd'), tree.join(', '));
   assert.ok(!tree.some((f) => /^(src|sim|constraints)\//.test(f)), tree.join(', '));
   const V = await import('../server/versions.js');
-  assert.deepEqual((await V.serverVersions(P).list('D')).map((v) => v.reason), ['before-migrate']);
+  // (its layout's version, then its description's in format 6 as it is opened again, #7925: one before each)
+  assert.deepEqual((await V.serverVersions(P).list('D')).map((v) => v.reason), ['before-migrate', 'before-migrate']);
 });
 
 const CNT = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;

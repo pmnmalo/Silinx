@@ -10,6 +10,7 @@ import { OLD_BENCH_PATH, BENCH_PATH, systemFileOf } from '../core/system-doc.js'
 import { SHIELD_PATH, SHIELD_ID } from '../core/processor-shield.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
+import { DEFAULT_DEVICE as DEFAULT } from '../core/project-defaults.js';
 import { scratchEnv } from './server-helpers.js';
 
 let tmp, P, V, handle;
@@ -50,6 +51,9 @@ test('the local server: an old single device project\'s bench renamed when it op
   const was = await fs.readFile(path.join(dir, 'shield', 'shield.circ.json'), 'utf8');
   await fs.writeFile(path.join(dir, 'shield', 'shield.circ.json'), was.replace('"name": "bench"', '"name": "shield"'));
   await fs.writeFile(path.join(dir, stim), (await fs.readFile(path.join(dir, stim), 'utf8')).replaceAll('"node": "bench"', '"node": "shield"'));
+  // (its description of then: format 5, what it is in it, #7925)
+  const json = JSON.parse(await fs.readFile(path.join(dir, 'silinx.json'), 'utf8'));
+  await fs.writeFile(path.join(dir, 'silinx.json'), JSON.stringify({ ...json, version: 5, profile: 'embedded', board: 'arduino-uno', top: '', device: DEFAULT }, null, 2));
   const info = await call('project_info', { project: 'OldUno' });
   assert.equal(info.isError, false, info.text);
   assert.deepEqual(info.data.nodes.map((n) => n.id), ['uno', 'bench']);
@@ -60,9 +64,13 @@ test('the local server: an old single device project\'s bench renamed when it op
   // (Check Bench: the bench's)
   const c = await call('check_drawing', { project: 'OldUno', file: 'shield/shield.circ.json' });
   assert.match(c.text, /^Process "Check Bench" of bench\.circ\.json completed successfully\.$/m);
-  // (opened again: nothing more to do)
+  // (opened again: its description in format 6, #7925, a version kept first; then nothing more to do)
   await call('project_info', { project: 'OldUno' });
-  assert.equal((await V.serverVersions(P).list('OldUno')).length, 1);
+  assert.deepEqual((await V.serverVersions(P).list('OldUno')).map((v) => v.reason), ['before-migrate', 'before-migrate']);
+  assert.equal('board' in JSON.parse(await fs.readFile(path.join(dir, 'silinx.json'), 'utf8')), false);
+  assert.equal((await P.readProject('OldUno')).board, 'arduino-uno');
+  await call('project_info', { project: 'OldUno' });
+  assert.equal((await V.serverVersions(P).list('OldUno')).length, 2);
 });
 
 test('the browser edition: an old single device project\'s bench renamed when it opens, beforeMigrate first', async () => {
@@ -70,6 +78,8 @@ test('the browser edition: an old single device project\'s bench renamed when it
   const ops = projectOps(() => store, {}, { beforeMigrate: async (name) => { calls.push([name, Object.keys((await store.load(name)).files).includes(OLD_BENCH_PATH)]); } });
   await ops.create({ name: 'OldPico', template: 'empty', kind: 'embedded' });
   await store.removePath('OldPico', BENCH_PATH);   // (a project of before: its bench in shield/ alone)
+  // (its description of then: format 5, what it is in it, #7925)
+  await store.saveJson('OldPico', { ...(await store.load('OldPico')).json, version: 5, profile: 'embedded', board: null, top: '', device: DEFAULT });
   await ops.writeFile('OldPico', OLD_BENCH_PATH, OLD);
   await ops.writeFile('OldPico', 'a.stim.json', STIM);
   const p = await ops.project('OldPico');

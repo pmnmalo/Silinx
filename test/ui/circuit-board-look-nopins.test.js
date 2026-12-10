@@ -4,6 +4,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
@@ -19,6 +20,7 @@ uiTest('#6612 Circuit editor: the Mimas V2 and the Cmod S6 drawn as the Board Em
   await page.setViewport(1440, 900);
   await page.openProject('CircNoPins');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await partsView(page);   // (several boards: a multi-device project's bench, format 6, #7925)
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 2, [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   const said = ['F1 (Numato Mimas V2)', 'F2 (Digilent Cmod S6)'].map((b) => `WARNING: ${b} joins nothing`);

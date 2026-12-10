@@ -4,6 +4,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
@@ -31,6 +32,7 @@ uiTest('#6753 Circuit editor: the + VGA boards, their base board drawn with thei
   await page.setViewport(1440, 900);
   await page.openProject('CircVga');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await partsView(page);   // (several boards: a multi-device project's bench, format 6, #7925)
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 6, [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   await page.screenshot(`${env.shotDir}/circuit-board-look-vga.png`);

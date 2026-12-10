@@ -124,8 +124,9 @@ test('#7724 the MCP\'s implement_in of a module the bench still uses: refused wi
     const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
     const B = 'bench.circ.json', G = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g is port (a : in std_logic; y : out std_logic); end g;\narchitecture r of g is begin y <= not a; end r;\n';
     const made = async (pj) => {
+      // (an Uno with it: two devices, a multi-device project, #7925; the FPGA alone is a single device)
       await ok('new_project', { name: pj, start: 'multi' });
-      await ok('edit_circuit', { project: pj, path: B, operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'fpga' }] });
+      await ok('edit_circuit', { project: pj, path: B, operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'fpga' }, { op: 'add', type: 'arduino-uno', at: [0, 120], label: 'uno' }] });
       await ok('write_file', { project: pj, path: 'src/g.vhd', text: G });
       await ok('edit_circuit', { project: pj, path: B, operations: [{ op: 'add', type: 'module:g', at: [10, 40] }, { op: 'add', type: 'module:g', at: [10, 70] }, { op: 'wire', from: 'U1.1', to: 'F1.JA1' }, { op: 'wire', from: 'U1.4', to: 'F1.JA2' }] });
     };
@@ -137,13 +138,13 @@ test('#7724 the MCP\'s implement_in of a module the bench still uses: refused wi
     assert.equal(await fs.readFile(`${tmp}/ws/cp/${B}`, 'utf8'), before, 'nothing written');
     const c = await ok('implement_in', { project: 'cp', chip: 'U1', device: 'fpga', keep: 'copy' });
     assert.equal(c.text.split('\n')[1], 'Move to fpga: g copied into fpga as g_fpga (fpga/src/g_fpga.vhd); the bench keeps g.');
-    assert.deepEqual((await bench('cp')).parts.map((p) => [p.id, p.modules ?? null]), [['F1', null], ['U2', null]]);
+    assert.deepEqual((await bench('cp')).parts.map((p) => [p.id, p.modules ?? null]), [['F1', null], ['A1', null], ['U2', null]]);
     await fs.access(`${tmp}/ws/cp/src/g.vhd`);
     assert.match(await fs.readFile(`${tmp}/ws/cp/fpga/src/g_fpga.vhd`, 'utf8'), /entity g_fpga is/);
     await made('lb');
     const l = await ok('implement_in', { project: 'lb', chip: 'U1', device: 'fpga', keep: 'library' });
     assert.equal(l.text.split('\n')[1], 'Move to Library: g (src/g.vhd → lib/g.vhd); fpga lists it in its Modules.');
-    assert.deepEqual((await bench('lb')).parts.map((p) => [p.id, p.modules ?? null]), [['F1', ['g']], ['U2', null]]);
+    assert.deepEqual((await bench('lb')).parts.map((p) => [p.id, p.modules ?? null]), [['F1', ['g']], ['A1', null], ['U2', null]]);
     await fs.access(`${tmp}/ws/lb/lib/g.vhd`);
     // (a single device project: the bench's module, the root's src/, moved into its device's folder as well)
     await ok('new_project', { name: 'sd', board: 'basys2' });

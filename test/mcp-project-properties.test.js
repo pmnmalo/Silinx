@@ -32,7 +32,7 @@ test('#6808 set_project_properties: the name, as rename_project', async () => {
   assert.equal(same.text, 'pp1b: unchanged.');
 });
 
-test('#6906 no Project Mode: set_project_properties and set_design_properties take no mode; what the project is its bench\'s (edit_circuit: a device placed raises it, one taken off changes nothing)', async () => {
+test('#6906 no Project Mode: set_project_properties and set_design_properties take no mode; what the project is its bench\'s (edit_circuit: a device placed raises it, one taken off makes it what its bench then holds, #7925)', async () => {
   await ok('new_project', { name: 'pc', start: 'circuit' });
   await fails('set_project_properties', { project: 'pc', mode: 'board', board: 'basys2' }, 'unknown mode, board');
   await fails('set_design_properties', { project: 'pc', mode: 'board' }, 'unknown mode');
@@ -40,11 +40,12 @@ test('#6906 no Project Mode: set_project_properties and set_design_properties ta
   assert.ok(lines(r.text).includes('pc: a single device now.'), r.text);
   assert.equal((await P.readProject('pc')).board, 'basys2');
   assert.equal((await ok('project_info', { project: 'pc' })).data.mode, 'board');
-  // (taken off its bench: it stays in the project, nothing deleted, Pedro's correction)
+  // (taken off its bench: nothing deleted, nothing moved (Pedro's correction); no device left, a circuit, what it is its
+  // bench's, format 6, #7925)
   const off = await ok('edit_circuit', { project: 'pc', path: 'bench.circ.json', operations: [{ op: 'delete', id: 'F1' }] });
   assert.deepEqual(lines(off.text).filter((l) => / now\b/.test(l)), []);
   const pj = await P.readProject('pc');
-  assert.deepEqual([pj.board, pj.constraints, (await ok('project_info', { project: 'pc' })).data.mode], ['basys2', 'basys2/constraints/top.ucf', 'board']);
+  assert.deepEqual([pj.board, pj.constraints, (await ok('project_info', { project: 'pc' })).data.mode], [null, null, 'circuit']);
 });
 
 test('#6808 set_project_properties: its refusals', async () => {

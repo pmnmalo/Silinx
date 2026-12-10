@@ -97,6 +97,17 @@ async function boardNode(m, sys, partId, bench = null) {
   return { ...r, line: boardNodeText(r.id, partDefOf(p).title, partId) };
 }
 
+// a new project's empty bench (no file, no device on it) that the operations give several devices (#7925, format 6: its
+// start none of it): its System, the bench's, from the first, its devices named as its nodes as on one; else null
+async function freshSystem(pj, m, operations) {
+  const [D, { benchShape, benchDevices }, { partDef }] = await Promise.all([import('../core/system-doc.js'), import('../core/bench-shape.js'), import('../core/circuit-parts.js')]);
+  if ((pj.files ?? []).length || benchDevices(m).length) return null;
+  const types = [];
+  for (const op of operations) types.push(...(op?.op === 'add' ? [op.type] : op?.op === 'template' ? await templateTypes(op) : []));
+  if (benchShape({ parts: types.map((type, k) => ({ id: `P${k}`, type })) }) !== 'multi') return null;
+  return { file: D.BENCH_PATH, system: D.benchSystem(m, { defOf: partDef }), texts: {} };
+}
+
 const POINT = { description: 'A place: a grid point [x, y] (0.1 inch steps), a breadboard\'s hole (BB1.f10, BB1.tp3) or a part\'s pin (U1.3, S1.out, D1.A).' };
 const OPS = ['add', 'move', 'rotate', 'copy', 'delete', 'wire', 'cable', 'reconnect', 'reshape', 'set', 'interface', 'wires', 'template'];
 
@@ -347,7 +358,8 @@ export const CIRCUIT_TOOLS = [
       const lines = [], relanguaged = new Set();
       // (the project's System, a cable's ends its nodes' interfaces, #6328; a bench's board added its node, its System
       // written with the circuit)
-      const S = operations.some((op) => ['cable', 'add', 'set', 'delete'].includes(op?.op)) ? await projectSystemOf(name) : null;
+      let S = operations.some((op) => ['cable', 'add', 'set', 'delete'].includes(op?.op)) ? await projectSystemOf(name) : null;
+      if (!S && rel === 'bench.circ.json') S = await freshSystem(await P.readProject(name), m, operations);
       let sys = S?.system ?? null;
       const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
       const D = await import('../core/system-doc.js');
@@ -452,7 +464,7 @@ export const CIRCUIT_TOOLS = [
         if (v?.error) lines.push(`WARNING: no version of '${name}' kept before it: ${v.error}.`);
       }
       // (a bench-only project's System its bench's, #6433: its new board's node the part itself, nothing else written)
-      if (sys !== before && D.isSystemFile(S.file)) await P.writeFile(name, S.file, D.writeSystem(sys));
+      if (sys !== before && D.isSystemFile(S?.file)) await P.writeFile(name, S.file, D.writeSystem(sys));
       // (its nodes' folders first, #5488, #6477: a node renamed its folder renamed, one deleted its folder kept or trashed; one
       // that cannot be renamed, the bench not written)
       if (benchOnly) {
@@ -469,7 +481,8 @@ export const CIRCUIT_TOOLS = [
       }
       await P.writeFile(name, rel, JSON.stringify(m, null, 2));
       if (shape) lines.push(...await applyShape(name, shape));
-      else if (rel === D.BENCH_PATH && !benchOnly) lines.push(...await singleBench(name, text, m));
+      // (a single device's, or one a circuit's device placed again made: its folder's sources back, #7570, #7925)
+      if (rel === D.BENCH_PATH && !benchOnly && (!shape || shape.to === 'single')) lines.push(...await singleBench(name, text, m));
       // (a device placed again in a folder of its name: its sources back, its top its folder's one root, #7570)
       if (benchOnly) lines.push(...await placedBack(name, D.readSystem(text, { path: rel }).system, D.readSystem(JSON.stringify(m), { path: rel }).system, renames));
       // (a Zynq node's PS program named and not in the project: its starter, as the bench's save writes it, #6674, #6590)

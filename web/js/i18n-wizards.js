@@ -168,6 +168,7 @@ const MODE_LINES = [
   // (every project its bench, #6834, #6866: its board placed on it, taken off it, the System's)
   [/^its bench (\S+) the System's, its board on it the node (\S+)$/, 'a sua bancada $1 a do Sistema, a sua placa nela o nó $2'],
   [/^its board placed on its bench (\S+)$/, 'a sua placa colocada na sua bancada $1'],
+  [/^its device's chip placed on its bench (\S+)$/, 'o chip do seu dispositivo colocado na sua bancada $1'],   // (#7925)
   [/^its board's part on its bench (\S+) \(([^)]+)\), and its wires' ends there$/, 'a peça da sua placa na sua bancada $1 ($2), e as pontas dos seus fios aí'],
   [/^the node (\S+) the project's( \(\S+\))?$/, (_, n, b) => `o nó ${n} o do projeto${b || ''}`],
   [/^its Preferred Language (\S+), the node's \((\S+)\)$/, 'a sua Linguagem Preferida $1, a do nó ($2)'],   // (#6266)

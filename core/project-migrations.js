@@ -33,3 +33,9 @@ export const projectV3toV4 = (pj) => ({ ...pj });
  *  device (its speed grade) and Zynq PS on its bench part too (core/device-settings.js DEVICE_FIELDS), which a description
  *  alone cannot reach: the project's opening moves them (core/project-open.js), its version kept first. */
 export const projectV4toV5 = (pj) => ({ ...pj });
+
+/** A description of version 5 as version 6 (#7925, the project what its bench holds): as it is. Format 6's silinx.json has no
+ *  top, profile, board nor device: they are read from its bench (core/device-settings.js projectFromBench), which a
+ *  description alone cannot reach: the project's opening writes it so (core/project-open.js), its version kept first, the
+ *  bench's kept where they differ; read as they are till then. */
+export const projectV5toV6 = (pj) => ({ ...pj });

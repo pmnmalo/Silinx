@@ -45,15 +45,13 @@ test('#5786 the Top-Level Source Type gone: set_design_properties\' and new_proj
   assert.equal((await P.readProject('s1')).board, 'nexys2', 'not changed');
 });
 
-test('#6714 regression: set_top on a System document of an FPGA project refused (no multi-device project made through a document); set_design_properties mode system makes it', async () => {
+test('#6714 regression: set_top on a System document of an FPGA project refused (no multi-device project made through a document)', async () => {
   await ok('new_project', { name: 's7', board: 'nexys2' });
   await ok('write_file', { project: 's7', path: 'lab.sys.json', text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [], links: [] }) });
   const before = await P.readProject('s7');
   await fails('set_top', { project: 's7', top: 'lab.sys.json' }, 'the project \'s7\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
   assert.deepEqual(await P.readProject('s7'), before, 'not changed');
-  await P.deleteFile('s7', 'lab.sys.json');
-  await ok('set_design_properties', { project: 's7', mode: 'system' });
-  assert.deepEqual([(await P.readProject('s7')).profile, fs.existsSync(path.join(P.projectDir('s7'), BENCH))], ['system', true]);
+  // (set_design_properties mode system no more: a lone device is a single device, format 6, #7925)
 });
 
 test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA node\'s folder that node\'s top, the System still the project\'s top; refused outside it', async () => {

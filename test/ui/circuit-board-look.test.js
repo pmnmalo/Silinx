@@ -8,6 +8,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
@@ -34,6 +35,7 @@ uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their
   await page.setViewport(1440, 900);
   await page.openProject('CircBoards');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await partsView(page);   // (several boards: a multi-device project's bench, format 6, #7925)
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 7, [ED], { what: 'the boards drawn' });
   await page.click(`${ED} [data-act=fit]`).catch(() => page.eval(() => window.Silinx.active.circuitEditor.fit()));
   await page.screenshot(`${env.shotDir}/circuit-board-look.png`);
@@ -126,6 +128,7 @@ uiTest('#6275 the Uno and the Pico drawn with their mounting holes, the Uno with
   await makeProject(env, { name: 'CircHoles', top: '', files: { 'bench.circ.json': JSON.stringify(circ, null, 2) } });
   await page.openProject('CircHoles');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await partsView(page);   // (several boards: a multi-device project's bench, format 6, #7925)
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 3, [ED], { what: 'the boards drawn' });
   // (each hole: its middle in the board's art's units, inside its outline; the nearest pin's middle, a pitch away at least)
   const holes = (id) => page.eval((ed, pid) => {

@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { newCircuit } from '../../core/circuit.js';
@@ -163,10 +164,11 @@ uiTest('#6893 Circuit editor: the OrangeCrab across a breadboard\'s channel, dra
   // its place (J2's pin 1) in row i, J1 in row c: 0.8 inch across the channel
   await page.eval((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), lib);
   await page.click(lib);
-  await page.click(await at(page, 0, 10));
+  await reopened(page, async () => page.click(await at(page, 0, 10)));
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'fpga-orangecrab'), [], { what: 'the OrangeCrab placed' });
   await page.key('Escape');
-  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-orangecrab'), [{ id: 'F1', type: 'fpga-orangecrab', x: 0, y: 10, lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
+  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-orangecrab'), [{ id: 'F1', type: 'fpga-orangecrab', x: 0, y: 10, label: 'orangecrab', module: '', constraints: 'orangecrab/constraints/top.lpf', lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
+  // (the circuit's first device: a single device, its settings on its part, its folder its label's, format 6, #7925)
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
   // its drawing: the ECP5's marking, its RGB LED's three, its button btn0, the emulator's power switch; every pin of the part on a pad
   const look = await page.eval((ed) => {
@@ -191,14 +193,12 @@ uiTest('#6893 Circuit editor: the OrangeCrab across a breadboard\'s channel, dra
   await page.click(`${ED} .circ-check`);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check Circuit" completed successfully$/.test(l.textContent)), [], { what: 'Check' });
   assert.deepEqual([...await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))].filter((l) => /^(ERROR|WARNING)/.test(l)), []);
-  // Try it: its VUSB at 1, its GNDs at 0 (joined inside it), an FPGA pin open (its design is a System's)
+  // Try it: the circuit's first device its project's single device (format 6, #7925), its FPGA with no top module yet: not
+  // tried, said (core/system-build.js, as any FPGA node's); its power pins on the rails Check's above
   await page.click(`${ED} .circ-sim-btn`);
-  await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
-  const byIndex = (k) => page.eval((ed, i) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-pin`)][i].getAttribute('class'), ED, k);
-  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-pin`)].some((p) => p.classList.contains('lv1')), [ED], { what: 'VUSB at 1' });
-  // (the part's pins in order: 3V3, GND, A0..A5, SCK, MOSI, MISO, 0, 1, GND, VUSB, 13…: indices 14, 1, 13, 2)
-  assert.deepEqual([await byIndex(14), await byIndex(1), await byIndex(13), await byIndex(2)], ['circ-pin lv1', 'circ-pin lv0', 'circ-pin lv0', 'circ-pin lvz']);
+  await page.waitFor((t) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === t), ['ERROR: Try it: bench: orangecrab: no module'], { what: 'its refusal' });
   await page.click(`${ED} .circ-sim-btn`);
+  await page.waitFor((ed) => !document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'not trying it' });
   // its Part info, in English and in Portuguese
   const bodyAt = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F1] .circ-board-body`).getBoundingClientRect(); return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.3 }; }, ED);
   await page.click(bodyAt);

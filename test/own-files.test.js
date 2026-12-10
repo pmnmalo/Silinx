@@ -165,7 +165,9 @@ test('#6948 the bench migration\'s record: .silinx/bench-migrated.json a link re
   const { migrateOnOpen, migratedFrom } = await import('../server/bench-migrate.js');
   const { asSystemProject } = await import('../core/project-kind.js');
   await P.createProject({ name: 'Mig' });
-  await P.updateProject('Mig', (pj) => asSystemProject(pj));
+  // (a System of before, its description of format 5: what it is said there, #7925)
+  const pj0 = JSON.parse(fs.readFileSync(path.join(P.projectDir('Mig'), 'silinx.json'), 'utf8'));
+  fs.writeFileSync(path.join(P.projectDir('Mig'), 'silinx.json'), JSON.stringify({ ...asSystemProject(pj0), version: 5 }, null, 2));
   await P.writeFile('Mig', 'a.sys.json', JSON.stringify({ format: 'silinx-system', version: 2, name: 'a', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }], links: [] }));
   const dir = P.projectDir('Mig'), rec = path.join(dir, '.silinx', 'bench-migrated.json'), out = outside('mig');
   link(path.join(out, 'file.json'), rec);

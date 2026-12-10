@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
+import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
 import { clangRun } from '../stm32-lib.mjs';
 import { nodeStm32 } from '../../core/system-plan.js';
@@ -59,7 +60,7 @@ uiTest('#6647 New Project: the STM32 Board Type, its two boards, its summary; th
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'NuB' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'main.c'), [], { what: 'NuB open, its main.c' });
-  assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['nucleo-f401re', 'embedded']);
+  assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['nucleo-f401re', 'system']);   // (format 6, #7925: a processor board's single device read from its bench, its profile System's)
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.c/.test(t.textContent)), [], { what: 'its main.c open' });
   assert.ok((await page.consoleText()).includes('Single device project \'NuB\' made for the Nucleo-F401RE: its program nucleo/main.c, which blinks its LED: Implement\'s Build makes its firmware nucleo/build/nucleo.hex.'));
   assert.deepEqual(await warnings(page), []);
@@ -126,6 +127,7 @@ uiTest('#6647 Circuit editor: the Blue Pill and the Nucleo-F401RE, each pin on t
   await makeProject(env, { name: 'StmCirc', top: '', files: { 'bench.circ.json': JSON.stringify({ ...newCircuit('s'), parts: [{ id: 'BP1', type: 'bluepill', x: 2, y: 2 }, { id: 'NU1', type: 'nucleo-f401re', x: 2, y: 30 }], wires: [] }, null, 2) } });
   await page.openProject('StmCirc');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await partsView(page);   // (several boards: a multi-device project's bench, format 6, #7925)
   await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id=BP1] .circ-board-art`) && !!document.querySelector(`${ed} [data-id=NU1] .circ-board-art`), [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual([await unmatched(page, 'BP1'), await unmatched(page, 'NU1')], [[], []]);

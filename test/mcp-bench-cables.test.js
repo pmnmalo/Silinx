@@ -82,9 +82,9 @@ test('#6328 simulate runs a bench\'s cable as the System\'s link: two Unos\' UAR
 test('#6328 new_project of a System starts on a bench; edit_circuit places two Unos on it (their nodes added) and a cable between them', async () => {
   await ok('new_project', { name: 'fresh', start: 'multi' });
   const dir = P.projectDir('fresh');
-  // (its bench alone, its System's, #6477)
+  // (its bench alone, #6477; no device on it yet: a circuit, what it is its bench's, format 6, #7925)
   assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.sys.json')), []);
-  assert.deepEqual(await nodesOf('fresh'), [['bench', 'circuit', null]]);
+  assert.deepEqual(await nodesOf('fresh'), [['design', 'design', null]]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, BENCH), 'utf8')).parts, []);
   const r = await ok('edit_circuit', { project: 'fresh', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'arduino-uno', at: [40, 0] }, { op: 'cable', a: 'uno.Serial', b: 'uno2.Serial' }] });
   assert.deepEqual(r.text.split('\n').slice(0, 5), ['A1 (arduino-uno) added', 'uno: on the bench, its Arduino Uno (A1, labelled uno)', 'A2 (arduino-uno) added', 'uno2: on the bench, its Arduino Uno (A2, labelled uno2)', 'c1: a cable from uno.Serial to uno2.Serial']);
@@ -101,10 +101,11 @@ test('#6328 new_project of a System starts on a bench; edit_circuit places two U
 });
 
 test('#6433 edit_circuit places a Zybo Z7 on a System\'s bench: an FPGA node of its board, its Pmods\' pins the part\'s', async () => {
+  // (a Terminal with it: two devices, a multi-device project, #7925; one alone is a single device)
   await ok('new_project', { name: 'zybench', start: 'multi' });
-  const r = await ok('edit_circuit', { project: 'zybench', path: BENCH, operations: [{ op: 'add', type: 'fpga-zybo-z7', at: [10, 30] }] });
-  assert.deepEqual(r.text.split('\n').slice(0, 2), ['F1 (fpga-zybo-z7) added', 'fpga: on the bench, its Digilent Zybo Z7 (F1, labelled fpga)']);
-  assert.deepEqual(await nodesOf('zybench'), [['fpga', 'fpga', 'zybo-z7'], ['bench', 'circuit', null]]);
+  const r = await ok('edit_circuit', { project: 'zybench', path: BENCH, operations: [{ op: 'add', type: 'fpga-zybo-z7', at: [10, 30] }, { op: 'add', type: 'terminal', at: [120, 30] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-zybo-z7) added', 'fpga: on the bench, its Digilent Zybo Z7 (F1, labelled fpga)', 'T1 (terminal) added', 'term: on the bench, its Terminal (T1, labelled term)']);
+  assert.deepEqual(await nodesOf('zybench'), [['fpga', 'fpga', 'zybo-z7'], ['term', 'terminal', null], ['bench', 'circuit', null]]);
   const parts = await ok('circuit_parts', { type: 'fpga-zybo-z7' });
   assert.match(parts.text, /Digilent Zybo Z7/);
 });
@@ -167,9 +168,11 @@ test('#6617 edit_circuit places a Tang Nano 9K and an iCEBreaker on a System\'s 
 
 test('#6748 edit_circuit places a GateMate Evaluation Board on a System\'s bench: an FPGA node of its board, its Pmods\' pins', async () => {
   await ok('new_project', { name: 'gm', start: 'multi' });
-  const r = await ok('edit_circuit', { project: 'gm', path: BENCH, operations: [{ op: 'add', type: 'fpga-gatemate-evb', at: [40, 10] }] });
-  assert.deepEqual(r.text.split('\n').slice(0, 2), ['F1 (fpga-gatemate-evb) added', 'fpga: on the bench, its Cologne Chip GateMate FPGA Evaluation Board (F1, labelled fpga)']);
-  assert.deepEqual(await nodesOf('gm'), [['fpga', 'fpga', 'gatemate-evb'], ['bench', 'circuit', null]]);
+  // (a Terminal with it: two devices, a multi-device project, #7925)
+  const r = await ok('edit_circuit', { project: 'gm', path: BENCH, operations: [{ op: 'add', type: 'fpga-gatemate-evb', at: [40, 10] }, { op: 'add', type: 'terminal', at: [160, 10] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-gatemate-evb) added', 'fpga: on the bench, its Cologne Chip GateMate FPGA Evaluation Board (F1, labelled fpga)',
+    'T1 (terminal) added', 'term: on the bench, its Terminal (T1, labelled term)']);
+  assert.deepEqual(await nodesOf('gm'), [['fpga', 'fpga', 'gatemate-evb'], ['term', 'terminal', null], ['bench', 'circuit', null]]);
   assert.match((await ok('circuit_parts', { type: 'fpga-gatemate-evb' })).text, /J17A_1…J17A_12, J17B_1…J17B_12/);
 });
 

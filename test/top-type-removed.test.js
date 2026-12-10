@@ -33,9 +33,9 @@ function old(name, pj) {
 test('#5786 read and written: the field dropped, the rest kept', () => {
   assert.deepEqual(parseDescription('{"name":"a","top":"t","topSourceType":"sch"}', { migrate: false }), { name: 'a', top: 't' });
   assert.deepEqual(parseDescription('﻿{"name":"a","topSourceType":"system","kind":"system"}', { migrate: false }), { name: 'a', kind: 'system' });
-  assert.deepEqual(parseDescription('{"name":"a","version":2,"topSourceType":"sch"}'), { name: 'a', version: 5 });   // (2 to 5 as it is, #7191, #7426, #7892)
+  assert.deepEqual(parseDescription('{"name":"a","version":2,"topSourceType":"sch"}'), { name: 'a', version: 6 });   // (2 to 6 as it is, #7191, #7426, #7892, #7925)
   assert.deepEqual([parseDescription('[1]'), parseDescription('3')], [[1], 3]);
-  assert.equal(projectJsonText('a', { name: 'a', version: 2, top: 't', topSourceType: 'fsm', fileTree: [] }), '{\n  "name": "a",\n  "version": 5,\n  "top": "t"\n}\n');
+  assert.equal(projectJsonText('a', { name: 'a', version: 2, top: 't', topSourceType: 'fsm', fileTree: [] }), '{\n  "name": "a",\n  "version": 6,\n  "top": "t"\n}\n');
 });
 
 test('#5786 a project of before opens: an FPGA project with a schematic\'s type, a System one with System\'s; the field gone after a save', async () => {

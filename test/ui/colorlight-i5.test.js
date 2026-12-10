@@ -9,6 +9,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { newCircuit } from '../../core/circuit.js';
@@ -180,10 +181,11 @@ uiTest('#6899 Circuit editor: the Colorlight i5 under a breadboard, drawn as the
   // its place (P2's pin 1) at 20, 18: P3 and P2 3 rows under the breadboard's bottom + rail, its body under it
   await page.eval((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), lib);
   await page.click(lib);
-  await page.click(await at(page, 20, 18));
+  await reopened(page, async () => page.click(await at(page, 20, 18)));
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'fpga-colorlight-i5'), [], { what: 'the Colorlight i5 placed' });
   await page.key('Escape');
-  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-colorlight-i5'), [{ id: 'F1', type: 'fpga-colorlight-i5', x: 20, y: 18, lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
+  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-colorlight-i5'), [{ id: 'F1', type: 'fpga-colorlight-i5', x: 20, y: 18, label: 'colorlight_i5', module: '', constraints: 'colorlight_i5/constraints/top.lpf', lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
+  // (the circuit's first device: a single device, its settings on its part, its folder its label's, format 6, #7925)
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   // its drawing: the ECP5's marking, the module's LED D2, the emulator's power switch; every pin of the part on a pad
@@ -209,14 +211,12 @@ uiTest('#6899 Circuit editor: the Colorlight i5 under a breadboard, drawn as the
   await page.click(`${ED} .circ-check`);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check Circuit" completed successfully$/.test(l.textContent)), [], { what: 'Check' });
   assert.deepEqual([...await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))].filter((l) => /^(ERROR|WARNING)/.test(l)), []);
-  // Try it: its 5V at 1, its GNDs at 0 (joined inside it), an FPGA pin open (its design is a System's)
+  // Try it: the circuit's first device its project's single device (format 6, #7925), its FPGA with no top module yet: not
+  // tried, said (core/system-build.js, as any FPGA node's); its power pins on the rails Check's above
   await page.click(`${ED} .circ-sim-btn`);
-  await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
-  const byIndex = (k) => page.eval((ed, i) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-pin`)][i].getAttribute('class'), ED, k);
-  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-pin`)].some((p) => p.classList.contains('lv1')), [ED], { what: '5V at 1' });
-  // (the part's pins in order: P2's 3V3, 3V3, GND, GND, K18 (P2_5), U16 …, its 5V P2_16; indices 15, 2, 3, 4)
-  assert.deepEqual([await byIndex(15), await byIndex(2), await byIndex(3), await byIndex(4)], ['circ-pin lv1', 'circ-pin lv0', 'circ-pin lv0', 'circ-pin lvz']);
+  await page.waitFor((t) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === t), ['ERROR: Try it: bench: colorlight_i5: no module'], { what: 'its refusal' });
   await page.click(`${ED} .circ-sim-btn`);
+  await page.waitFor((ed) => !document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'not trying it' });
   // its Part info, in English and in Portuguese
   const bodyAt = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F1] .circ-board-body`).getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.45 }; }, ED);
   await page.click(bodyAt);

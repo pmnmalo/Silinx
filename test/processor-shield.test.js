@@ -214,7 +214,9 @@ test('#6590 run_process add_bench: the bench made, its text the bench\'s line th
   assert.match(PROCESS_TOOLS.find(t => t.name === 'run_process').description, /; add_bench: a processor board's bench\. The Silinx toolchain/);
 });
 
-test('#5898 the mode changes keep the shield: up to System, its circuit node; down to Board keeping the board, its shield with it', async () => {
+// (up to a System with one device, or down from one: format 6 reads a lone device as a single device, #7925)
+const MODE_GONE = { skip: '#7925 format 6: a lone device is a single device, whatever its description said; set_design_properties mode, reached by no tool since #6906, goes in A2c' };
+test('#5898 the mode changes keep the shield: up to System, its circuit node; down to Board keeping the board, its shield with it', MODE_GONE, async () => {
   await ok('new_project', { name: 'mk', board: 'arduino-uno' });
   const made = await ok('run_process', { project: 'mk', process: 'add_bench' });
   assert.deepEqual([made.data.ok, made.data.errors, made.data.warnings], [true, [], []]);

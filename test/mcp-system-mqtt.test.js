@@ -28,15 +28,17 @@ const SUB = 'from umqtt.simple import MQTTClient\nc = MQTTClient("sub", "broker"
 const PUB = 'import time\nfrom umqtt.simple import MQTTClient\nc = MQTTClient("pub", "broker")\nc.connect()\ntime.sleep_ms(200)\nc.publish(b"lab/door", b"open", retain=True)\n';
 
 test('#5500 edit_circuit places a broker and two Pico Ws; check_drawing describes them; simulate: the broker\'s traffic, the subscriber\'s console', async () => {
+  // (its devices placed on its empty bench first, a multi-device project from them, #7925; their programs then)
   await ok('new_project', { name: 'm', profile: 'system' });
+  const e = await ok('edit_circuit', { project: 'm', path: BENCH, operations: [
+    { op: 'add', type: 'pico-w', at: [0, 0], label: 'sub' }, { op: 'add', type: 'pico-w', at: [0, 40] }, { op: 'add', type: 'mqtt-broker', at: [60, 0] }, { op: 'set', id: 'RP2', label: 'pub' },
+  ] });
+  assert.deepEqual(e.text.split('\n').slice(0, 7), ['RP1 (pico-w) added', 'sub: on the bench, its Raspberry Pi Pico W (RP1, labelled sub)', 'RP2 (pico-w) added', 'pico: on the bench, its Raspberry Pi Pico W (RP2, labelled pico)',
+    'MB1 (mqtt-broker) added', 'broker: on the bench, its MQTT broker (MB1, labelled broker)', 'RP2: its node pico renamed pub']);
   await ok('write_file', { project: 'm', path: 'sub/main.py', text: SUB });
   await ok('write_file', { project: 'm', path: 'pub/main.py', text: PUB });
-  const e = await ok('edit_circuit', { project: 'm', path: BENCH, operations: [
-    { op: 'add', type: 'pico-w', at: [0, 0], label: 'sub' }, { op: 'add', type: 'pico-w', at: [0, 40] }, { op: 'add', type: 'mqtt-broker', at: [60, 0] },
-    { op: 'set', id: 'RP2', label: 'pub' }, { op: 'set', id: 'RP1', firmware: 'sub/main.py' }, { op: 'set', id: 'RP2', firmware: 'pub/main.py' },
-  ] });
-  assert.deepEqual(e.text.split('\n'), ['RP1 (pico-w) added', 'sub: on the bench, its Raspberry Pi Pico W (RP1, labelled sub)', 'RP2 (pico-w) added', 'pico: on the bench, its Raspberry Pi Pico W (RP2, labelled pico)',
-    'MB1 (mqtt-broker) added', 'broker: on the bench, its MQTT broker (MB1, labelled broker)', 'RP2: its node pico renamed pub', 'RP1 (node sub): firmware "sub/main.py"', 'RP2 (node pub): firmware "pub/main.py"',
+  const f = await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'set', id: 'RP1', firmware: 'sub/main.py' }, { op: 'set', id: 'RP2', firmware: 'pub/main.py' }] });
+  assert.deepEqual(f.text.split('\n'), ['RP1 (node sub): firmware "sub/main.py"', 'RP2 (node pub): firmware "pub/main.py"',
     'WARNING: RP1 (Raspberry Pi Pico W) joins nothing', 'WARNING: RP2 (Raspberry Pi Pico W) joins nothing', 'WARNING: MB1 (MQTT broker) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 3 warning(s).']);
   // (an MQTT link, #6701: edit_circuit's cable from a board's MQTT interface to the broker's, kept by the broker's part, no
   // cable; its client's end first)

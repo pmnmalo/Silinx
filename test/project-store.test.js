@@ -57,7 +57,8 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
   const server = diskTree(P.projectDir('Drawn'));
   assert.deepEqual(under(await dump(root), 'Drawn'), sorted(server));
   assert.deepEqual(Object.keys(server).sort(), ['bench.circ.json', 'silinx.json', 'sim/', 'src/']);
-  assert.equal(server['silinx.json'], projectJsonText('Drawn', pj));
+  // (its description as its writer writes it: what it is its bench's, format 6, #7925)
+  assert.equal(server['silinx.json'], projectJsonText('Drawn', benchFromProject(migrateProject(pj), server[BENCH_PATH]).json));
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   // (the same refusals, the same messages)
   for (const [args, message] of [[{ name: 'D2', kind: 'other' }, 'unknown project kind \'other\''], [{ name: 'D3', kind: 'design', template: 'blinky-fpga' }, 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
@@ -76,7 +77,8 @@ test('#5757 a Circuit project from a Circuit example: the server\'s (no board, n
   await P.createProject({ name: 'GatesC', template: 'traffic-circuit', kind: 'design' });
   const server = diskTree(P.projectDir('GatesC'));
   assert.deepEqual(under(await dump(root), 'GatesC'), sorted(server));
-  assert.equal(server['silinx.json'], projectJsonText('GatesC', pj));
+  // (its description as its writer writes it: what it is its bench's, format 6, #7925)
+  assert.equal(server['silinx.json'], projectJsonText('GatesC', benchFromProject(migrateProject(pj), server[BENCH_PATH]).json));
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'logic', null, null, 'crossing']);
   assert.ok(!Object.keys(server).some(k => /\.ucf$/.test(k)), Object.keys(server).join(' '));
 });
@@ -467,7 +469,7 @@ test('#483 normalizeProjectJson: the examples\' descriptions unchanged (but migr
     'silinx.json: constraints path outside the project dropped (["not","a","string"])',
   ]);
   assert.deepEqual(r.json, {
-    name: 'P', version: 5, profile: 'fpga', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: null, top: '', simTop: '',
+    name: 'P', version: 6, profile: 'fpga', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: null, top: '', simTop: '',
     files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }, { path: 'sim/tb.v', lang: 'verilog', role: 'sim' }, { path: 'docs/notes.txt', lang: 'text', role: 'design' }],
     constraints: null, excluded: ['src/old.vhd'], stimuli: {}, impl: { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' },
   });

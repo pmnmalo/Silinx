@@ -42,7 +42,9 @@ async function systemProject(files = { 'zybo/ps/main.c': MAIN }) {
   await P.createProject({ name, template: 'uart-fpga' });
   await P.writeFile(name, 'zynq.sys.json', JSON.stringify(SYS, null, 2));
   for (const [f, t] of Object.entries(files)) await P.writeFile(name, f, t);
-  await P.updateProject(name, (p) => ({ ...p, profile: 'system', board: null, constraints: null, top: null }));
+  // (a System of before: its description of format 5 says what it is, #7925)
+  const pj = JSON.parse(fs.readFileSync(at(name, 'silinx.json'), 'utf8'));
+  fs.writeFileSync(at(name, 'silinx.json'), JSON.stringify({ ...pj, version: 5, profile: 'system', board: null, constraints: null, top: null }, null, 2));
   return name;
 }
 const run = async (name, node) => waitJob(jobs, (await startPsCompile(name, node === undefined ? {} : { node })).id);

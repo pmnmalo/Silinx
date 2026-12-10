@@ -9,12 +9,18 @@
 // olderProject's). Its part an FPGA board's or, a device with no board, its own chip's (#7204: a node too). A project with no
 // bench, a circuit's, a multi-device one's (its nodes' settings on their parts already, its own none: a System's bench with
 // one board too) or a processor board's keeps them in its silinx.json. Isomorphic: the local server (server/projects.js) and
-// the browser edition's store (web/js/project-store.js) call it with their bench's text.
+// the browser edition's store (web/js/project-store.js) call it with their bench's text. Format 6 (#7925): what the project is
+// read from its bench too, silinx.json without its top, profile, board and device (BENCH_FIELDS): no device on its bench, a
+// circuit (its top the bench's own `module`); one FPGA or chip, a single device (its part's, as above); one processor board,
+// its board its part's, its program its part's firmware (#7197); several, or an instrument, a multi-device project.
 import { partNodeKind, mcuBoard } from './system-doc.js';
 import { isSystemProject } from './project-kind.js';
-import { benchDevices, chipDevice, withBenchDevices } from './bench-shape.js';
+import { profileOf, systemProfile } from './project-profile.js';
+import { benchDevices, benchShape, chipDevice, withBenchDevices } from './bench-shape.js';
 import { resolveBoard } from './devices.js';
 import { partDefOf } from './circuit-parts.js';
+import { DEFAULT_DEVICE } from './project-defaults.js';
+import { flattenBench } from './bench-flatten.js';
 
 /** silinx.json's fields a single device's part holds (#7191), and the part's name of each. */
 export const DEVICE_SETTINGS = Object.freeze({ top: 'module', constraints: 'constraints', preferredLanguage: 'lang', vhdlStandard: 'vhdlStandard' });
@@ -23,6 +29,39 @@ export const DEVICE_SETTINGS = Object.freeze({ top: 'module', constraints: 'cons
  *  none), its device (its board's variant's, or its chip's, its speed grade the part's `speed` when it is not the
  *  device's first), its Zynq PS's program and clocks (`ps`, `psClocks`, as a System's FPGA node's). */
 export const DEVICE_FIELDS = Object.freeze(['board', 'device', 'ps', 'psClocks']);
+
+/** silinx.json's fields format 6 leaves out (#7925): what the project is, its bench's (`kind` a description of version 1's). */
+export const BENCH_FIELDS = Object.freeze(['top', 'profile', 'board', 'device']);
+
+// what the bench `m` (its model) makes of a project (#7925): { shape: circuit (no device), single (one FPGA or chip), mcu
+// (one processor board), multi (several, or an instrument), dev (its one device) }
+function benchKind(m) {
+  const shape = benchShape(m), dev = shape === 'single' ? benchDevices(m)[0] : null;
+  return { shape: dev && mcuBoard(dev.board) ? 'mcu' : shape, dev };
+}
+/** The profile (core/project-profile.js) the bench `m` (its text or model) makes of a project (#7925, format 6): logic with no
+ *  device, fpga with one FPGA or chip, system with a processor board (its mode Board, core/project-mode.js modeOf) or
+ *  several; null when it does not read. */
+export function benchProfile(m) {
+  const model = typeof m === 'string' ? read(m) : m && Array.isArray(m.parts) ? m : null;
+  return model ? PROFILE[benchKind(model).shape] : null;
+}
+const PROFILE = Object.freeze({ circuit: 'logic', single: 'fpga', mcu: 'system', multi: 'system' });
+// the bench `m` (its model) with its sub-circuits' devices (#7716: `circuits`, the project's, { path: text }), as what the
+// project is counts them: a device in a circuit placed on the bench is on it
+const withCircuits = (m, circuits) => (circuits && m.parts.some((p) => /^module:/.test(String(p.type ?? ''))) ? flattenBench(m, circuits).model : m);
+
+// the project `pj` with what its silinx.json has not (format 6) read from its bench `m`: its profile, and but a single
+// device's (its part's: settingsFromBench) its board, device and top
+function fromBench(pj, m) {
+  const { shape, dev } = benchKind(m), out = { ...pj };
+  if (!('profile' in pj) && !('kind' in pj)) out.profile = PROFILE[shape];
+  if (shape === 'single') return out;
+  if (!('board' in pj)) out.board = shape === 'mcu' ? dev.board ?? null : null;
+  if (!('device' in pj)) out.device = { ...DEFAULT_DEVICE };
+  if (!('top' in pj)) out.top = shape === 'circuit' && typeof m.module === 'string' ? m.module : '';
+  return out;
+}
 
 // the board and the device a settings part is: { board, device ({ family, part, package, speed }), speed (the device's
 // first, its default) }, or null (a board or a chip the database has not)
@@ -56,9 +95,16 @@ const ownsDevice = (pj) => !isSystemProject(pj) && !mcuBoard(pj.board);
  * The project `pj` (its silinx.json, read) as the project is in memory: the settings its silinx.json has not (format 3) read
  * from its bench's single device part (`benchText` the text of bench.circ.json, or null); `pj` itself when there is
  * nothing to fill (a project of before, no bench, no such part); its bench's devices with it (`onBench`, #7892:
- * core/project-devices.js).
+ * core/project-devices.js). `circuits` (the project's, { path: text }; read when its bench places one): its sub-circuits'
+ * devices counted with the bench's (#7716).
  */
-export const projectFromBench = (pj, benchText) => withBenchDevices(settingsFromBench(pj, benchText), benchText);
+export function projectFromBench(pj, benchText, circuits = null) {
+  const m0 = pj && typeof pj === 'object' ? read(benchText) : null, m = m0 && withCircuits(m0, circuits);
+  if (!m) return withBenchDevices(settingsFromBench(pj, benchText), benchText);
+  const out = settingsFromBench(fromBench(pj, m), benchText);
+  // (a single device whose part says not its board, device or top: none, the default, as a project of before read with none)
+  return withBenchDevices({ ...out, ...('board' in out ? {} : { board: null }), ...('device' in out ? {} : { device: { ...DEFAULT_DEVICE } }), ...('top' in out ? {} : { top: '' }) }, benchText);
+}
 
 function settingsFromBench(pj, benchText) {
   if (!pj || typeof pj !== 'object' || !ownsDevice(pj)) return pj;
@@ -85,15 +131,30 @@ function settingsFromBench(pj, benchText) {
 
 /**
  * The project `pj` to write (format 3): { json (its silinx.json, without the settings its bench's part holds), bench (the
- * bench's new text, or null when it is as it was) }; or null when its settings stay in its silinx.json (no bench, no such
- * part). A description with no `top` (written as it is: a pull, an import of a project of format 3) carries no settings:
- * its part's are left as they are.
+ * bench's new text, or null when it is as it was) }; or null when it is written as it is (no bench that reads). A
+ * description with no `top` (written as it is: a pull, an import of a project of format 3) carries no settings: its part's
+ * are left as they are. Format 6 (#7925): what the project is, its profile, board, device and top, its bench's, out of
+ * silinx.json whatever its bench holds: a circuit's top on its bench's own `module`.
  */
 export function benchFromProject(pj, benchText) {
-  if (!pj || typeof pj !== 'object' || !ownsDevice(pj)) return null;
-  const m = read(benchText), part = settingsPart(m);
-  if (!part) return null;
-  const json = { ...pj };
+  if (!pj || typeof pj !== 'object') return null;
+  const m = read(benchText);
+  if (!m) return null;
+  const json = { ...pj }, { shape } = benchKind(m), part = shape === 'single' ? settingsPart(m) : null;
+  delete json.profile; delete json.kind;
+  if (part && ownsDevice(pj)) return deviceOnPart(pj, json, m, part);
+  // (no device, a processor board, several: its board, device and top none of its own, a circuit's top its bench's; a
+  // project read as a multi-device one whose bench holds one device itself, the others in its circuits (#7716), as several)
+  delete json.board; delete json.device; delete json.top;
+  if (!('top' in pj) || shape !== 'circuit' || (m.module ?? '') === (pj.top || '')) return { json, bench: null };
+  const model = { ...m };
+  if (pj.top) model.module = String(pj.top); else delete model.module;
+  return { json, bench: `${JSON.stringify(model, null, 2)}\n` };
+}
+
+// a single device's project `pj` written (format 3, #7191; `json` its description so far): its settings on its part `part` of
+// the bench `m`
+function deviceOnPart(pj, json, m, part) {
   for (const k of Object.keys(DEVICE_SETTINGS)) delete json[k];
   // (its board and device, format 5, #7892: out of silinx.json only when its part is them already: a board or a device
   // changed is its part's change first, core/project-bench.js benchForTarget; till then silinx.json's, read first)
@@ -113,10 +174,11 @@ export function benchFromProject(pj, benchText) {
 
 /** The settings the bench (its text) holds for its single device, as a text (its part's `module`, `constraints`, `lang`,
  *  `vhdlStandard`), '' when none: part of the project's revision (its description's etag, server/projects.js), as a
- *  change of the top is one of its description's. */
+ *  change of the top is one of its description's; a circuit's, its top (format 6, #7925: its bench's `module`). */
 export function benchSettingsKey(benchText) {
-  const part = settingsPart(read(benchText));
-  return part ? JSON.stringify([...Object.values(DEVICE_SETTINGS), 'type', 'variant', 'speed', 'ps', 'psClocks'].map((k) => part[k] ?? null)) : '';
+  const m = read(benchText), part = settingsPart(m);
+  if (part) return JSON.stringify([...Object.values(DEVICE_SETTINGS), 'type', 'variant', 'speed', 'ps', 'psClocks'].map((k) => part[k] ?? null));
+  return m && typeof m.module === 'string' && m.module ? JSON.stringify({ module: m.module }) : '';
 }
 
 /** The project `pj` without the settings the description `given` leaves to its bench's part (format 3: not in it), so
@@ -128,10 +190,53 @@ export function withoutDeviceSettings(pj, given) {
   return out;
 }
 
-/** The settings the project `pj` (read as it was, its bench `oldBench`) keeps in its silinx.json once its bench is
- *  written as `newBench`: its device's part gone (taken off the bench, a second device placed), they are its own again
- *  (its top, constraints, language, standard: those it has), else null (still on a part, or none was). */
+/** What the project `pj` (read as it was, its bench `oldBench`) changes in its silinx.json once its bench is written as
+ *  `newBench` (#7925, format 6: what it is, its profile, board, device and top, its bench's): its device's part gone (taken
+ *  off the bench, a second device placed), its language and standard its own again, its top and constraints none; its bench
+ *  holding several devices before and one now (one taken off), its settings its part's, none of its silinx.json's (keys whose
+ *  value is undefined: left out); else null. */
 export function leftSettings(oldBench, newBench, pj) {
-  if (!pj || !ownsDevice(pj) || !settingsPart(read(oldBench)) || settingsPart(read(newBench))) return null;
-  return Object.fromEntries([...Object.keys(DEVICE_SETTINGS), ...DEVICE_FIELDS].filter((k) => pj[k] !== undefined).map((k) => [k, pj[k]]));
+  if (!pj || typeof pj !== 'object') return null;
+  const before = read(oldBench), after = read(newBench), was = settingsPart(before), now = settingsPart(after);
+  if (was && !now && ownsDevice(pj)) return { top: '', constraints: null, ...Object.fromEntries(['preferredLanguage', 'vhdlStandard'].filter((k) => pj[k] !== undefined).map((k) => [k, pj[k]])) };
+  if (!was && now && before && benchKind(before).shape === 'multi') return Object.fromEntries([...Object.keys(DEVICE_SETTINGS), ...DEVICE_FIELDS].map((k) => [k, undefined]));
+  return null;
+}
+
+// what the bench's shape is, said (format 6's line)
+const SHAPE_TEXT = { circuit: () => 'no device', single: (d, pd) => `one FPGA, ${pd?.board ?? String(pd?.device?.part ?? d?.type ?? '').toUpperCase()}`, mcu: (d) => `one processor board, ${d.board}`, multi: () => 'several devices' };
+
+/**
+ * A project of before format 6 (`pj` as it is read, its bench's text `benchText`) written in format 6 (#7925): { json (its
+ * silinx.json), bench (the bench's new text, or null), dropped ([what its description said that its bench does not hold, as
+ * said]), holds (what its bench holds, said) }; or null (no bench that reads). Where they differ the bench is kept: its
+ * profile, its board and device (a single device's speed grade the description's when its part and package are the part's);
+ * a description of another kind's top and constraints, none (a single device's its part's).
+ */
+export function formatSix(pj, benchText, circuits = null) {
+  const m0 = pj && typeof pj === 'object' ? read(benchText) : null, m = m0 && withCircuits(m0, circuits);
+  if (!m) return null;
+  const strip = { ...pj };
+  for (const k of [...BENCH_FIELDS, 'kind']) delete strip[k];
+  const { shape, dev } = benchKind(m), part = shape === 'single' ? settingsPart(m) : null, pd = part ? partDevice(part) : null;
+  const bench = projectFromBench(strip, benchText, circuits), next = { ...pj, profile: bench.profile }, dropped = [];
+  delete next.kind;
+  const was = profileOf(pj), same = was === bench.profile || (systemProfile(was) && systemProfile(bench.profile));
+  if (!same) dropped.push(`profile ${was}`);
+  // (a single device whose part the database has not: its board and device the description's)
+  if (shape !== 'single' || pd) {
+    if ((pj.board ?? null) !== (bench.board ?? null)) dropped.push(`board ${pj.board ?? 'none'}`);
+    if (pj.device && !samePart(pj.device, bench.device)) dropped.push(`device ${String(pj.device.part ?? '').toUpperCase()}-${String(pj.device.package ?? '').toUpperCase()}`);
+    next.board = bench.board;
+    next.device = pj.device && samePart(pj.device, bench.device) && shape === 'single' ? { ...bench.device, speed: pj.device.speed ?? bench.device.speed } : bench.device;
+  }
+  // (a description of another kind: its top and constraints not the bench's, a single device's its part's)
+  if (!same && was === 'fpga') {
+    if (pj.top) dropped.push(`top ${pj.top}`);
+    if (pj.constraints) dropped.push(`constraints ${pj.constraints}`);
+    Object.assign(next, { top: '', constraints: null });
+  } else if (!same && part) for (const k of Object.keys(DEVICE_SETTINGS)) delete next[k];
+  const split = benchFromProject(next, benchText) ?? { json: next, bench: null };
+  // (its profile kept for its writer, which leaves it out: what it is when its bench alone says otherwise, its circuits read)
+  return { json: { ...split.json, profile: next.profile }, bench: split.bench, dropped, holds: SHAPE_TEXT[shape](dev, pd) };
 }

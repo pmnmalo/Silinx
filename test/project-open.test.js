@@ -72,7 +72,7 @@ test('#7201 a Circuit project with no bench: its bench, its version kept first, 
   assert.deepEqual(await openMigration(io), { migrated: [BENCH_PATH], removed: [], refused: null });
   assert.deepEqual(log, ['version', `write ${BENCH_PATH}`]);
   assert.equal(JSON.parse(files[BENCH_PATH]).name, 'bench');
-  const again = memIo('C', pj, files);
+  const again = memIo('C', pj, files, { version: 6 });
   assert.equal(await openMigration(again.io), null);
   assert.deepEqual(again.log, []);
 });
@@ -145,10 +145,14 @@ test('#7426 a project of format 3: its bench, bench/bench.circ.json, moved to it
   assert.deepEqual(run.log, ['version', `rename ${FOLDER_BENCH_PATH}`]);
   assert.deepEqual(Object.keys(run.files).sort(), [BENCH_PATH, 'uno/main.c']);
   assert.equal(run.files[BENCH_PATH], bench);
-  // (opened again: nothing)
+  // (opened again: its description in format 6, #7925, a System's whose bench holds no device a circuit's, said; then nothing)
   const again = memIo('B', pj, run.files, { version: 4 });
-  assert.equal(await openMigration(again.io), null);
-  assert.deepEqual(again.log, []);
+  assert.deepEqual(await openMigration(again.io), { migrated: [], removed: [], refused: null, moved: ['Project "B": its description in format 6, what it is (its top, profile, board and device) read from its bench, bench.circ.json, its version before kept.',
+    'WARNING: Project "B": its silinx.json said profile system, which its bench, bench.circ.json, does not hold: what it holds kept (no device).'].join('\n') });
+  assert.deepEqual(again.log, ['version', 'silinx.json']);
+  const six = memIo('B', pj, run.files, { version: 6 });
+  assert.equal(await openMigration(six.io), null);
+  assert.deepEqual(six.log, []);
   // a single device's project of format 3 (an example's: its bench in bench/, its files at its root): its bench rooted, its
   // files moved into basys2/, both said, its version kept once
   const ex = await withBench('traffic-fpga', FOLDER_BENCH_PATH);
@@ -172,7 +176,7 @@ test('#7925 a project of format 4 or 5 whose one FPGA\'s files sit at its root (
     assert.ok(!Object.keys(run.files).some((f) => /^(src|sim|constraints)\//.test(f)), Object.keys(run.files).join(', '));
     assert.equal(run.io.saved.constraints ?? JSON.parse(run.files[BENCH_PATH]).parts.find((p) => p.type === 'fpga-basys2').constraints, 'basys2/constraints/traffic.ucf');
     // (opened again: nothing to move)
-    const again = memIo('F', { ...run.io.saved, version: 5 }, run.files, { version: 5 });
+    const again = memIo('F', { ...run.io.saved, version: 6 }, run.files, { version: 6 });
     assert.equal(await openMigration(again.io), null, v);
   }
 });
@@ -192,10 +196,10 @@ test('#7426 #7892 a project of format 4 whose one device is in its folder: its r
   assert.deepEqual(projectFromBench(run.io.saved, run.files[BENCH_PATH]).device, json.device);
   assert.deepEqual(Object.keys(run.files).sort(), Object.keys(files).sort());
   assert.equal(run.files['src/bench_top.vhd'], files['src/bench_top.vhd']);
-  // (of format 5: nothing to do)
-  const five = memIo('F', { ...run.io.saved, version: 5 }, run.files, { version: 5 });
-  assert.equal(await openMigration(five.io), null);
-  assert.deepEqual(five.log, []);
+  // (of format 6: nothing to do)
+  const six = memIo('F', { ...run.io.saved, version: 6 }, run.files, { version: 6 });
+  assert.equal(await openMigration(six.io), null);
+  assert.deepEqual(six.log, []);
 });
 
 let tmp, P;
@@ -271,6 +275,7 @@ test('#7428 a project of format 3: the modules its devices list from outside lib
   const four = memIo('L4', { ...pj, version: 4 }, { ...texts, [BENCH_PATH]: bench, [FOLDER_BENCH_PATH]: undefined }, { version: 4 });
   delete four.files[FOLDER_BENCH_PATH];
   four.io.files = Object.keys(four.files);
-  assert.equal(await openMigration(four.io), null);
-  assert.deepEqual(four.log, []);
+  // (its description in format 6 alone, #7925)
+  assert.deepEqual(await openMigration(four.io), { migrated: [], removed: [], refused: null, moved: 'Project "L4": its description in format 6, what it is (its top, profile, board and device) read from its bench, bench.circ.json, its version before kept.' });
+  assert.deepEqual(four.log, ['version', 'silinx.json']);
 });

@@ -53,8 +53,11 @@ test('#5414 project_info of an FPGA project and of a design project: its one nod
 
 test('#5414 project_info of a multi-device project with no System document nor bench: no node, said', async () => {
   await P.createProject({ name: 'sx', kind: 'system' });
-  // (a new one's its bench alone, #6477: removed, none)
+  // (a new one's its bench alone, #6477: removed, none; its description of before, format 5, saying it a System: with no
+  // bench what it is is its description's, #7925)
   fs.rmSync(path.join(P.projectDir('sx'), 'bench.circ.json'));
+  const file = path.join(P.projectDir('sx'), 'silinx.json');
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), version: 5, profile: 'system' }, null, 2));
   const r = await call('project_info', { project: 'sx' });
   assert.deepEqual(r.data.nodes, []);
   assert.ok(r.text.split('\n').includes('  nodes: (none)'), r.text);
@@ -85,7 +88,8 @@ test('#6314 project_info\'s benches (#6466): a circuit holding boards, the devic
   assert.ok(ca.text.split('\n').includes('  benches: bench.circ.json (bench): uno'), ca.text);
   await P.createProject({ name: 'ap', template: 'adc-pmod' });
   const ap = await call('project_info', { project: 'ap' });
-  assert.deepEqual(ap.data.benches, [{ node: 'bench', circuit: 'bench.circ.json', devices: ['fpga'] }]);
+  // (its FPGA alone on its bench: a single device, what it is its bench's, format 6, #7925: none)
+  assert.deepEqual(ap.data.benches, []);
   // (uart-avr on its bench, #6328: its two boards)
   const ua = await call('project_info', { project: 'ua' });
   assert.deepEqual(ua.data.benches, [{ node: 'bench', circuit: 'bench.circ.json', devices: ['uno', 'fpga'] }]);

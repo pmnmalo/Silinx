@@ -85,6 +85,10 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)": its bench moved to its root, (\S+) \((\S+) before\), its version before kept\.$/, 'Projeto "$1": a sua bancada foi movida para a sua raiz, $2 ($3 antes), guardada antes a sua versão.'],
   // (its device's settings on its bench's part, format 5's, #7892)
   [/^Project "(.+)": its device's settings \((.+)\) on its bench's part, (\S+), its version before kept\.$/, 'Projeto "$1": as definições do seu dispositivo ($2) na sua peça da bancada, $3, guardada antes a sua versão.'],
+  // (its description in format 6, what it is read from its bench, #7925; one that said otherwise, its bench's kept; one not written)
+  [/^Project "(.+)": its description in format 6, what it is \(its top, profile, board and device\) read from its bench, (\S+), its version before kept\.$/, 'Projeto "$1": a sua descrição no formato 6, o que é (o seu topo, perfil, placa e dispositivo) lido da sua bancada, $2, guardada antes a sua versão.'],
+  [/^WARNING: Project "(.+)": its silinx\.json said (.+), which its bench, (\S+), does not hold: what it holds kept \((.+)\)\.$/, 'WARNING: Projeto "$1": o seu silinx.json dizia $2, que a sua bancada, $3, não tem: mantido o que ela tem ($4).'],
+  [/^ERROR: Project "(.+)": its description not written in format 6 \((.+)\): left as it was, its version before kept\.$/, 'ERROR: Projeto "$1": a sua descrição não foi escrita no formato 6 ($2): ficou como estava, guardada antes a sua versão.'],
   [/^Project "(.+)": the modules its devices list moved into its Library, lib\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os módulos que os seus dispositivos listam foram movidos para a sua Biblioteca, lib/ ($2), guardada antes a sua versão.'],
   // (its device's folder renamed with its board, #7410: core/device-folder.js folderMovedLine)
   [/^Its device's folder (\S+)\/ renamed (\S+)\/ with its (board|device)\.$/, (m, a, b, w) => `A pasta do seu dispositivo, ${a}/, mudou de nome para ${b}/ com ${w === 'board' ? 'a sua placa' : 'o seu dispositivo'}.`],

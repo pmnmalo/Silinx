@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project is what its bench holds (#6906's phase 1, core/bench-shape.js): its devices and its shape read from its bench;
 // a device placed making a circuit a single device, a second device a multi-device project, by Change Mode's plans; one
-// taken off changing nothing; a second device refused in a release build.
+// taken off moving no file; a second device refused in a release build.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,8 +49,16 @@ test('#6906 a circuit\'s first device: a board makes it a single device of that 
   assert.deepEqual([modeOf(r.plan.project), r.plan.project.board, r.plan.done], ['board', 'basys2', ['its board basys2', 'its constraints file basys2/constraints/top.ucf, to be written']]);
   const u = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('U1', 'chip:xc3s250e-pq208', 'fpga')] }, { files: [] });
   assert.deepEqual([u.plan.project.board, u.plan.project.device, u.plan.project.constraints], [null, { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' }, 'xc3s250e/constraints/top.ucf']);
-  const m = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('M1', 'pico')] });
+  // (a processor board: refused on a circuit holding drawings; on one holding no file, nothing to move, placed as it is,
+  // #7925)
+  const withDrawing = { ...c, files: [{ path: 'src/a.fsm.json', lang: 'fsm', role: 'design' }] };
+  const m = benchChange(withDrawing, b0, { ...b0, parts: [...b0.parts, part('M1', 'pico')] });
   assert.equal(m.plan.error, 'Raspberry Pi Pico is a processor board: a circuit\'s drawings go to an FPGA (a processor board\'s project: New Project ▸ Single device)');
+  const e = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('M1', 'pico')] });
+  assert.deepEqual([e.to, e.plan.error, e.plan.moves, e.plan.done], ['single', undefined, [], []]);
+  // (several devices at once on it: a multi-device project, nothing moved)
+  const two = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('F1', 'fpga-basys2', 'fpga'), part('M1', 'pico', 'pico', 40)] }, { files: ['bench.circ.json'] });
+  assert.deepEqual([two.to, two.plan.error, two.plan.moves], ['multi', undefined, []]);
 });
 
 test('#6906 a second device: the project multi-device, its first device\'s files in its folder, its bench the System\'s; refused in a release', () => {
@@ -65,7 +73,7 @@ test('#6906 a second device: the project multi-device, its first device\'s files
   assert.deepEqual(JSON.parse(r.plan.write.text).parts.map((p) => [p.id, p.type, p.label]), [['F1', 'fpga-basys2', 'fpga'], ['M1', 'pico', 'pico']]);
 });
 
-test('#6906 a device taken off the bench changes nothing: it stays in the project, nothing deleted (Pedro\'s correction); a device placed raises it, never lowers it', () => {
+test('#6906 #7925 a device taken off the bench has no plan: no file moved nor deleted (what the project is its bench\'s, format 6: test/project-format6.test.js); a device placed raises it', () => {
   setBuildChannel('dev');
   const sys = { name: 'S', profile: 'system', top: '', board: null, files: [{ path: 'fpga/src/top.vhd', lang: 'vhdl', role: 'design' }] };
   const b3 = bench(part('F1', 'fpga-basys2', 'fpga'), part('M1', 'pico', 'pico', 40), part('M2', 'esp32-devkitc', 'esp', 80));

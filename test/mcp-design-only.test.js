@@ -125,11 +125,10 @@ test('set_design_properties: a board makes a design project an FPGA project, des
   // a device with no board makes it an FPGA project too
   // (a device: refused on a Circuit project, #6268: mode board first, then the device, as the interface does)
   await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' is a circuit: give its board first (or place it on its bench, edit_circuit), then these');
-  await ok('set_design_properties', { project: 'd4', profile: 'fpga' });
-  const d = await ok('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' });
-  // (its bench empty since design_only, #7892: the device's chip placed on it)
-  assert.match(d.text, /^its bench bench\.circ\.json: the XC3S500E FG320 placed on it\nDevice set to xc3s500e-4-fg320; /);
-  assert.equal((await P.readProject('d4')).profile, 'fpga');
+  // (profile fpga makes no FPGA project of it with no device on its bench, format 6, #7925: its device's chip placed there does)
+  await ok('edit_circuit', { project: 'd4', path: 'bench.circ.json', operations: [{ op: 'add', type: 'chip:xc3s500e-fg320', at: [0, 0] }] });
+  const d = await P.readProject('d4');
+  assert.deepEqual([d.profile, d.device.part, d.device.package], ['fpga', 'xc3s500e', 'fg320']);
 });
 
 test('set_design_properties design_only: refused with HDL sources of the user\'s own, or with a board', async () => {
@@ -169,8 +168,8 @@ test('#7892 regression: a single device whose board is taken off its bench has n
   const board = bench.parts.find(p => p.type === 'fpga-basys2');
   assert.deepEqual((await ok('project_info', { project: 'b7892' })).data.devices, [{ id: board.id, kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }]);
   await ok('edit_circuit', { project: 'b7892', path: 'bench.circ.json', operations: [{ op: 'delete', id: board.id }] });
-  // (its profile still FPGA: the old rule, its profile asked, let the flow run)
-  assert.equal((await P.readProject('b7892')).profile, 'fpga');
+  // (no device on its bench: a circuit, what it is its bench's, format 6, #7925)
+  assert.equal((await P.readProject('b7892')).profile, 'logic');
   assert.deepEqual((await ok('project_info', { project: 'b7892' })).data.devices, []);
   assert.deepEqual((await ok('list_projects', {})).data.projects.find(p => p.name === 'b7892').devices, []);
   await fails('run_process', { project: 'b7892', process: 'synthesize' }, FLOW('b7892'));

@@ -31,7 +31,8 @@ uiTest('#5907 a Circuit project of version 1 (kind design): opened in Circuit mo
   await page.eval(() => { window.Silinx.project.excluded = ['src/x.vhd']; return window.SilinxApp.saveProjectJson(); });
   for (let t = Date.now(); Date.now() - t < 10000 && JSON.parse(fs.readFileSync(file, 'utf8')).version !== V; await new Promise((r) => setTimeout(r, 100)));
   const now = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.deepEqual([now.version, now.profile, 'kind' in now], [V, 'logic', false]);
+  // (format 6, #7925: its profile read from its bench, no device on it a circuit's, never written)
+  assert.deepEqual([now.version, 'profile' in now, 'kind' in now], [V, false, false]);
   const ix = JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'OldCircuit', '.silinx', 'versions', 'index.json'), 'utf8'));
   const mig = ix.versions.filter((v) => v.reason === 'before-migrate');
   assert.equal(mig.length, 1);
