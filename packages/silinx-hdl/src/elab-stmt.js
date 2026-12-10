@@ -48,13 +48,17 @@ function stmtError(E, e, loc) {
 
 // if … elsif / else if …: the chain bound in a loop, not one call per branch (a chain of thousands of them, #2577);
 // each else if as bindStmt binds it, at its own location, an error making it a null statement
+// a SystemVerilog if's or case's qualifier (#8034): q, unique, unique0 or priority; of a case … inside's chain, its `of`
+const qualifier = s => (s.unique ? { q: s.unique, ...(s.inside ? { of: 'case' } : {}) } : {});
+
 function bindIf(E, s, loc) {
-  const head = { k: 'if', c: vsize(E, bindExpr(E, s.cond, null, loc)), then: bindStmt(E, s.then, loc), else: null, loc };
+  const head = { k: 'if', c: vsize(E, bindExpr(E, s.cond, null, loc)), then: bindStmt(E, s.then, loc), else: null, loc, ...qualifier(s) };
   let b = head;
   for (s = s.else; s; s = s.else) {
     const ploc = loc;
     loc = s.loc || ploc;
-    if (s.kind !== 'if') { b.else = bindStmt(E, s, ploc); break; }
+    // (an else's unique if, #8034: a chain of its own)
+    if (s.kind !== 'if' || s.unique) { b.else = bindStmt(E, s, ploc); break; }
     try {
       b = b.else = { k: 'if', c: vsize(E, bindExpr(E, s.cond, null, loc)), then: bindStmt(E, s.then, loc), else: null, loc };
     } catch (e) {
@@ -140,7 +144,7 @@ function bindStmt0(E, s, loc) {
         const ss = !!sel.t.s && choices.every(c => c.t.s);
         ctxSize(sel, m, ss);
         for (const c of choices) ctxSize(c, m, ss);
-        return { k: 'case', sel, items, def: s.default ? bindStmt(E, s.default, loc) : null, variant: s.variant || 'case', loc, cw: m, ss };
+        return { k: 'case', sel, items, def: s.default ? bindStmt(E, s.default, loc) : null, variant: s.variant || 'case', loc, cw: m, ss, ...qualifier(s) };
       }
       return { k: 'case', sel, items, def: s.default ? bindStmt(E, s.default, loc) : null, variant: s.variant || 'case', loc };
     }

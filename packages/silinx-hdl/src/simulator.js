@@ -124,6 +124,7 @@ export class Simulator {
     this.waveTruncated = false;
     this.monitors = [];
     this.strobes = [];
+    this.deferred = [];   // (a qualified if's or case's violations, #8034: { rt, entry }, reported at the time step's end)
     this.rngState = 0x12345678;
     this.writeBuf = '';
     this.started = false;
@@ -180,12 +181,19 @@ export class Simulator {
   report(sev, msg, loc) {
     this.emit({ kind: sev, text: msg, line: loc?.line, file: this.curProc?.file, proc: this.curProc?.name });
   }
+  // a deferred report (#8034): its process's, dropped if the process runs again in this time step, else reported at its end
+  defer(sev, msg, loc) {
+    const p = this.curProc;
+    this.deferred.push({ rt: this.curRt, entry: { kind: sev, text: msg, line: loc?.line, file: p?.file, proc: p?.name, scope: p?.inst?.path } });
+  }
+  flushDeferred() { if (this.deferred.length) { const d = this.deferred; this.deferred = []; for (const { entry } of d) this.emit(entry); } }
   strobe(fn) { this.strobes.push(fn); }
   monitor(args, ctx) {
     this.monitors = [{ args, ctx: { ...ctx }, last: null }];
   }
   finish(reason = 'finish') {
     if (!this.finished) {
+      this.flushDeferred();   // (the time step's violations, before it ends, #8034)
       this.finished = reason;
       this.emit({ kind: 'note', text: `simulation ${reason === 'stop' ? 'stopped' : 'finished'} ($${reason}) at ${formatTime(this.now)}` });
     }
@@ -441,6 +449,7 @@ export class Simulator {
       else rt.done = true;   // (no input: it waits forever)
       return;
     }
+    if (this.deferred.length) this.deferred = this.deferred.filter(d => d.rt !== rt);
     if (rt.ctx?.budget) rt.ctx.budget.n = 0;   // (a run's budget of iterations, #3525)
     for (;;) {
       let r;
@@ -566,6 +575,7 @@ export class Simulator {
       }
     }
     // end of time step: strobes / monitors
+    this.flushDeferred();
     if (this.strobes.length) { const s = this.strobes; this.strobes = []; for (const f of s) this.print(f()); }
     for (const m of this.monitors) {
       // ($time / $stime / $realtime arguments do not trigger a $monitor)

@@ -39,6 +39,15 @@ same (its breakpoints, `pause` and `debug`'s steps).
   writes the test bench.
 - Or write it by hand, in VHDL or Verilog.
 
+## SystemVerilog's checks
+
+A `.sv` source's `unique`, `unique0` and `priority` `if` and `case` are checked as the simulation runs (IEEE
+1800-2017): a `unique` or `unique0` one with more than one branch that matches, and a `unique` or `priority` one with
+none and no `else` or `default`, give a warning in the console, such as *unique case violation: no case item matches*.
+The warning is given at the end of the time step, so a value seen for a moment while the inputs settle gives none.
+In synthesis, a `unique` case is a full and parallel one, a `unique0` case a parallel one and a `priority` case a full
+one: the values it never takes, or the items' order, are left to the synthesis.
+
 ## After the synthesis
 
 The same test bench can run on what the tools built: the post-synthesis, post-translate, post-map and

@@ -718,30 +718,27 @@ export function* exec(s, ctx) {
       doAssign(s, ctx);
       return;
     case 'if':   // (an elsif / else if chain followed in a loop: thousands of branches, #2577)
+      if (s.q) return yield* execUnique(s, ctx);
       for (let n = s; ;) {
         if (V.truth(evalE(n.c, ctx)) === 1) return yield* exec(n.then, ctx);
         n = n.else;
         if (!n) return;
-        if (n.k !== 'if') return yield* exec(n, ctx);
+        if (n.k !== 'if' || n.q) return yield* exec(n, ctx);   // (an else's unique if: its own chain, #8034)
       }
     case 'case': {
       const sel = evalE(s.sel, ctx);
+      // (a unique, unique0 or priority case's choices all compared, #8034: the first matching one's body run)
+      let body = null, hits = 0;
       for (const it of s.items) {
         for (const ch of it.choices) {
-          let hit;
-          if (ch.range) {
-            if (sel.x) continue;
-            const v = V.toBig(V.withSign(sel, s.sel.t.s));
-            const a = V.toBig(evalE(ch.range.lo, ctx)), b = V.toBig(evalE(ch.range.hi, ctx));
-            hit = v >= (a < b ? a : b) && v <= (a < b ? b : a);
-          } else {
-            const cv = evalE(ch, ctx);
-            const w = Math.max(sel.w, cv.w, s.cw || 0);
-            // Verilog: extended as signed only when the case expression and all items are
-            hit = s.ss === undefined ? V.caseMatch(V.resize(sel, w), V.resize(cv, w), s.variant) : V.caseMatch(fitOp(sel, w, s.ss), fitOp(cv, w, s.ss), s.variant);
-          }
-          if (hit) return yield* exec(it.body, ctx);
+          if (!caseHit(s, sel, ch, ctx)) continue;
+          if (!s.q) return yield* exec(it.body, ctx);
+          if (!hits++) body = it.body;
         }
+      }
+      if (s.q) {
+        violation(s, hits, !!s.def, ctx);
+        if (body) return yield* exec(body, ctx);
       }
       if (s.def) return yield* exec(s.def, ctx);
       return;
@@ -884,6 +881,45 @@ export function* exec(s, ctx) {
     }
     default: throw new SimError(`cannot execute '${s.k}'`);
   }
+}
+
+// whether the case `s`'s choice `ch` matches its expression's value `sel`
+function caseHit(s, sel, ch, ctx) {
+  if (ch.range) {
+    if (sel.x) return false;
+    const v = V.toBig(V.withSign(sel, s.sel.t.s));
+    const a = V.toBig(evalE(ch.range.lo, ctx)), b = V.toBig(evalE(ch.range.hi, ctx));
+    return v >= (a < b ? a : b) && v <= (a < b ? b : a);
+  }
+  const cv = evalE(ch, ctx);
+  const w = Math.max(sel.w, cv.w, s.cw || 0);
+  // Verilog: extended as signed only when the case expression and all items are
+  return s.ss === undefined ? V.caseMatch(V.resize(sel, w), V.resize(cv, w), s.variant) : V.caseMatch(fitOp(sel, w, s.ss), fitOp(cv, w, s.ss), s.variant);
+}
+
+// A unique, unique0 or priority if … else if chain (IEEE 1800-2017 12.4.2, #8034): every condition evaluated, the first
+// true one's branch run, else its else; a chain of its own (an else's qualified if) ends it.
+function* execUnique(s, ctx) {
+  let taken = null, hits = 0, els = null;
+  for (let n = s; ;) {
+    if (V.truth(evalE(n.c, ctx)) === 1 && !hits++) taken = n.then;
+    const nx = n.else;
+    if (!nx || nx.k !== 'if' || nx.q) { els = nx; break; }
+    n = nx;
+  }
+  violation(s, hits, !!els, ctx);
+  if (taken) return yield* exec(taken, ctx);
+  if (els) return yield* exec(els, ctx);
+}
+
+// A qualified if's or case's violation (`hits` conditions true or choices matching; `other` an else or a default): a
+// unique or unique0 one's more than one, a unique or priority one's none with no else or default; a deferred warning,
+// dropped if its process runs again in the same time step (IEEE 1800-2017 §12.4.2, its deferred reports: no glitch reported)
+function violation(s, hits, other, ctx) {
+  const c = s.k === 'case' || s.of === 'case';
+  const what = `${s.q} ${s.k === 'case' ? s.variant : c ? 'case' : 'if'} violation`;
+  if (hits > 1 && s.q !== 'priority') ctx.sim?.defer('warning', `${what}: ${c ? 'more than one case item matches' : 'more than one condition is true'}`, s.loc);
+  else if (!hits && !other && s.q !== 'unique0') ctx.sim?.defer('warning', `${what}: ${c ? 'no case item matches' : 'no condition is true'}`, s.loc);
 }
 
 function* execSys(s, ctx) {

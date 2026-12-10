@@ -33,6 +33,11 @@ export function splitChain(conds, bodies, el, ind) {
 }
 
 /** { stmt } of toVerilog. */
+// a unique, unique0 or priority case's attributes for Yosys (IEEE 1800-2017 12.5.3, #8034): unique full and parallel,
+// unique0 parallel, priority full (its values matching no item don't cares, its items' order not kept)
+const CASE_ATTRS = { unique: '(* full_case, parallel_case *) ', unique0: '(* parallel_case *) ', priority: '(* full_case *) ' };
+const caseAttrs = s => CASE_ATTRS[s.q] ?? '';
+
 export function mountStatements(ctx) {
   const {
     name, S, e, fail, firstWrites, fit, formal, frameCtx, isMem, localName, nullVec, packVal, place, placeText, posExpr,
@@ -153,7 +158,7 @@ export function mountStatements(ctx) {
         const hasRange = s.items.some(it => it.choices.some(ch => ch.range));
         const constChoices = s.items.every(it => it.choices.every(ch => ch.range || ch.k === 'c'));
         if (!hasRange && constChoices && (s.variant === 'case' || !s.variant)) {
-          let out = `${ind}case (${sel.x})\n`;
+          let out = `${ind}${caseAttrs(s)}case (${sel.x})\n`;
           for (const it of s.items) {
             const labels = it.choices.map(ch => lit(choiceVal(ch.val), sel.w));
             out += `${ind}  ${labels.join(', ')}: begin\n${stmt(it.body, ctx, `${ind}    `, mode, loop)}${ind}  end\n`;
@@ -162,7 +167,7 @@ export function mountStatements(ctx) {
           return out;
         }
         if (s.variant === 'casez' || s.variant === 'casex') {
-          let out = `${ind}${s.variant} (${sel.x})\n`;
+          let out = `${ind}${caseAttrs(s)}${s.variant} (${sel.x})\n`;
           for (const it of s.items) out += `${ind}  ${it.choices.map(ch => { const v = e(ch, ctx); return fit(v.x, v.w, vl ? s.ss : v.s, sel.w, v.s); }).join(', ')}: begin\n${stmt(it.body, ctx, `${ind}    `, mode, loop)}${ind}  end\n`;
           out += `${ind}  default: begin\n${s.def ? stmt(s.def, ctx, `${ind}    `, mode, loop) : ''}${ind}  end\n${ind}endcase\n`;
           return out;
