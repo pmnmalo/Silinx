@@ -221,7 +221,8 @@ export function latencyOf(m, callLatency) {
     return go(entry);
   };
   const loopTotal = (c, entry, which) => {
-    if (c.l.pipeline && c.l.ii) return count(c.l, which) * c.l.ii + 1;
+    // (a pipeline's iterations started every II cycles, the last one done its depth later, #8007; with no depth, II + 1)
+    if (c.l.pipeline && c.l.ii) { const n = count(c.l, which); return n > 0 ? (n - 1) * c.l.ii + (c.l.depth ?? c.l.ii + 1) : n === 0 ? 1 : NaN; }
     return count(c.l, which) * region(c.set, entry, which) + 1;
   };
   const all = new Set(m.blocks.map((b) => b.num));

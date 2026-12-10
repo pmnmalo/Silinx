@@ -266,3 +266,37 @@ int main(void) {
     assert.deepEqual(r.gen.diagnostics.map((d) => `${d.line} ${d.severity}: ${d.message}`), ["5 warning: this loop is pipelined automatically, as Vitis HLS does (II=1): II=2 made (the memory 'c' has one port, accessed 2 times an iteration); #pragma HLS PIPELINE off in it turns that off"], lang);
   }
 });
+
+// #8007: a pipelined loop deeper than its II + 1 (a square root's digit recurrence, as AMD's fixed_point_sqrt): the
+// report's latency the one the machine runs, (trip - 1) x II + its depth, not trip x II + 1 (its maximum: the minimum is
+// a bound over every path)
+const SQRT = `#include <ap_int.h>
+ap_uint<16> isq(ap_uint<32> x) {
+  ap_uint<17> q = 0, qs = 0;
+  ap_int<19> s = x >> 15;
+  for (int i = 0; i <= 16; i++) {
+#pragma HLS PIPELINE
+    if (s >= 0) { s = 2 * s - (((ap_int<19>(q) << 2) | 1) << (16 - i)); qs = q << 1; q = (q << 1) | 1; }
+    else { s = 2 * s + (((ap_int<19>(qs) << 2) | 3) << (16 - i)); q = (qs << 1) | 1; qs <<= 1; }
+  }
+  return q >> 1;
+}
+int main() {
+  ap_uint<16> t = 0;
+  for (unsigned v = 1; v < 200000; v += 7919) t += isq(v);
+  return t == 0;
+}
+`;
+test('#8007 the report\'s latency of a pipelined loop deeper than II + 1 is the one co-simulation measures', () => {
+  let deep = 0;
+  for (const clock of [10, 5, 3]) {
+    const r = cosimulate(SQRT, { file: 'isq.cpp', lang: 'verilog', clock });
+    assert.ok(r.ok && r.pass, `${clock} ns: ${r.errors}`);
+    const made = cToHdl(SQRT, { file: 'isq.cpp', lang: 'verilog', clock });
+    const loop = made.report.loops?.find((l) => l.pipeline) ?? made.report.loops?.[0];
+    if (loop?.depth > loop?.ii + 1) deep++;
+    assert.equal(made.report.latency.max, r.latency.max, `${clock} ns: ${JSON.stringify(loop)}`);
+    assert.ok(made.report.latency.min <= r.latency.min);
+  }
+  assert.ok(deep >= 1, 'a clock where the pipeline is deeper than II + 1');
+});
