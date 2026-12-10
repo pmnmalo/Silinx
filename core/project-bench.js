@@ -12,7 +12,7 @@ import { normalizeCircuit } from './circuit.js';
 import { circuitTemplate } from './circuit-templates.js';
 import { BOARD_PARTS } from './circuit-boards.js';
 import { partDef, chipType, partPins, partDefOf } from './circuit-parts.js';
-import { hdlLanguageOf } from './preferred-language.js';
+import { LANGUAGE_FIELDS, hdlLanguageOf } from './preferred-language.js';
 import { resolveBoard } from './devices.js';
 import { deviceDir } from './import-source.js';
 
@@ -103,7 +103,7 @@ export function benchForTarget(text, pj) {
   while (ids.has(`${pre}${n}`)) n++;
   const id = old && old.id.replace(/\d+$/, '') === pre ? old.id : `${pre}${n}`;
   // (its device's settings, its top, constraints, language and standard, #7191: the new part's, as the device is the same)
-  const settings = old ? Object.fromEntries(['module', 'constraints', 'lang', 'vhdlStandard'].filter((k) => old[k] != null).map((k) => [k, old[k]])) : {};
+  const settings = old ? Object.fromEntries(['module', 'constraints', ...LANGUAGE_FIELDS].filter((k) => old[k] != null).map((k) => [k, old[k]])) : {};
   const placed = { ...part, id, ...(old ? { x: old.x, y: old.y, ...(old.rot ? { rot: old.rot } : {}), label: old.label ?? part.label, ...settings } : {}) };
   const out = normalizeCircuit({ ...m, parts: old ? m.parts.map((p) => (p === old ? placed : p)) : [...m.parts, placed] });
   // (the wires' ends on one of the old part's pins and on none of the new one's: said)

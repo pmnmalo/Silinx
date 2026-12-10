@@ -95,7 +95,7 @@ function renameEnds(sys, { node, to, iface = null, toIface = null }) {
 export function changeNode(sys, id, fields = {}) {
   const out = copy(sys), n = nodeOf(out, id);
   if (!n) return { error: `no node '${id}' in the System` };
-  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psClocks', 'psMap', 'vhdlStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
+  const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psClocks', 'psMap', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
     ...(nodeLangs(n.kind).length ? ['lang'] : [])];
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})` };
   if (fields.id != null && fields.id !== n.id) {
@@ -142,6 +142,12 @@ export function changeNode(sys, id, fields = {}) {
     const v = String(fields.vhdlStandard ?? '');
     if (!['', '93', '2008'].includes(v)) return { error: `${id}: vhdlStandard: '93' or '2008', not '${v}'` };
     if (v === '2008') n.vhdlStandard = '2008'; else delete n.vhdlStandard;
+  }
+  // (an FPGA's Verilog standard, #8034: 'sv', SystemVerilog, else Verilog, '2001' or none)
+  if (fields.verilogStandard !== undefined) {
+    const v = String(fields.verilogStandard ?? '');
+    if (!['', '2001', 'sv'].includes(v)) return { error: `${id}: verilogStandard: '2001' or 'sv', not '${v}'` };
+    if (v === 'sv') n.verilogStandard = 'sv'; else delete n.verilogStandard;
   }
   // (an FPGA's or a microcontroller's modules placed in it from outside its folder, #7197, #7193: names, once each; none removing them)
   if (fields.modules !== undefined) {

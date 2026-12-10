@@ -17,7 +17,7 @@ import { isSystemProject } from '/core/project-kind.js';
 import { VIEW_RE } from '/core/view-hdl.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { partDefOf } from '/core/circuit-parts.js';
-import { deviceLanguage } from '/core/preferred-language.js';
+import { deviceLanguage, fieldsLanguage, setLanguage } from '/core/preferred-language.js';
 
 /** The sources written by hand of the bench `m`'s part `id`'s node: its folder's, but the drawings' HDL Silinx makes. */
 export const uiNodeSources = (m, id) => nodeSources(m, id, filesState.fileTree || [], new Set(Object.keys(designState.hdlToSch || {})));
@@ -27,11 +27,10 @@ export const uiNodeSources = (m, id) => nodeSources(m, id, filesState.fileTree |
 export async function afterLanguage(m, id, own) {
   const p = m.parts.find((x) => x.id === id);
   if (!p || !S.project) return;
-  const lang = p.lang === 'verilog' ? 'verilog' : p.vhdlStandard === '2008' ? 'vhdl-2008' : 'vhdl-93';
+  const lang = fieldsLanguage(p, 'vhdl-93');
   // (a single device's: the project's language its part's, as the stores read it, #7191)
   if (own && settingsPart(m) === p && !isSystemProject(S.project)) {
-    S.project.preferredLanguage = lang === 'verilog' ? 'verilog' : 'vhdl';
-    if (lang === 'vhdl-2008') S.project.vhdlStandard = '2008'; else delete S.project.vhdlStandard;
+    setLanguage(S.project, lang);   // (its HDL and its standards, SystemVerilog's too, #8034)
     await saveProjectJson();
     await drawingsInLanguage(lang);
     return;

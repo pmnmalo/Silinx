@@ -18,6 +18,7 @@ import { circuitErrors } from './circuit-check.js';
 import { definesUnit } from './hdl-defines.js';
 import { normalizeRegmap, checkRegmap } from './regmap.js';
 import { generateRegmap } from './regmap-hdl.js';
+import { hdlOf } from './preferred-language.js';
 
 export const VIEW_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
 export const isView = path => VIEW_RE.test(String(path || ''));
@@ -184,7 +185,7 @@ export function modelLanguage(m) {
  */
 export function drawingInLanguage(path, text, lang, { modules = {} } = {}) {
   const m = JSON.parse(text);
-  const L = lang === 'verilog' ? 'verilog' : 'vhdl';
+  const L = hdlOf(lang);   // (SystemVerilog's: Verilog, a drawing's HDL till #8034's phase 4)
   // (a language id, #6801: VHDL-2008 kept in the model, its HDL VHDL-2008's, process(all); VHDL-93 not; 'vhdl' as it is)
   const std = lang === 'vhdl-2008' ? '2008' : lang === 'vhdl-93' || L === 'verilog' ? null : m.vhdlStandard === '2008' ? '2008' : null;
   const from = m.generatedFile || null;

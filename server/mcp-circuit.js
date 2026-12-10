@@ -433,7 +433,7 @@ export const CIRCUIT_TOOLS = [
           if (once) throw toolError(`operation ${k} (${op.op}): ${once} (nothing written)`);
         }
         // (a device's language changed, #7192: its node's sources written by hand checked; its drawings made again once written)
-        const relang = op?.op === 'set' && (op.lang !== undefined || op.vhdlStandard !== undefined) ? await nodeSourcesOf(name, m, op.id) : null;
+        const relang = op?.op === 'set' && (op.lang !== undefined || op.vhdlStandard !== undefined || op.verilogStandard !== undefined) ? await nodeSourcesOf(name, m, op.id) : null;
         if (relang) relanguaged.add(op.id);
         const r = await apply(E, m, ['set', 'interface', 'cable'].includes(op?.op) ? { ...op, path: rel, ...(relang ? { sources: relang } : {}) } : op, sys);
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);

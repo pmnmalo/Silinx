@@ -1,13 +1,16 @@
-// Silinx - a project's Preferred Language, one of three (#6147): VHDL-93, VHDL-2008 or Verilog. Its HDL language is kept as
-// before (preferredLanguage: 'vhdl' | 'verilog', what every generator and wizard reads); its VHDL standard is the
-// project's, per project, in vhdlStandard: '2008' (none: VHDL-93, every project made before). A VHDL source's badge says
-// the project's standard: [VHDL-93] or [VHDL-2008].
+// Silinx - a project's Preferred Language, one of four (#6147, #8034): VHDL-93, VHDL-2008, Verilog or SystemVerilog. Its
+// HDL language is kept as before (preferredLanguage: 'vhdl' | 'verilog', what every generator and wizard reads); its VHDL
+// standard is the project's, per project, in vhdlStandard: '2008' (none: VHDL-93, every project made before), and its
+// Verilog's in verilogStandard: 'sv' (SystemVerilog, IEEE 1800: its new sources .sv files; none: Verilog). A VHDL
+// source's badge says the project's standard: [VHDL-93] or [VHDL-2008]; a Verilog source's its file's: [Verilog] (.v) or
+// [SystemVerilog] (.sv). A drawing generates VHDL or Verilog (in a SystemVerilog place, Verilog: #8034's phase 4 makes it
+// SystemVerilog).
 
 import { nodeOfPath } from './system-layout.js';
 import { NODE_PROPS } from './system-doc.js';
 
-/** The three choices, as New Project and Design Properties offer them, and the MCP takes them. */
-export const LANGUAGES = [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']];
+/** The four choices, as New Project and Design Properties offer them, and the MCP takes them. */
+export const LANGUAGES = [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog'], ['systemverilog', 'SystemVerilog']];
 export const LANGUAGE_IDS = LANGUAGES.map(([id]) => id);
 
 /** The Preferred Language when none is set: a new project's (New Project, the MCP's new_project, Change Mode), a project
@@ -24,15 +27,36 @@ export function hdlLanguageOf(pj) {
   return l === 'verilog' || l === 'vhdl' ? l : DEFAULT_HDL;
 }
 
-/** A project's Preferred Language: 'vhdl-93', 'vhdl-2008' or 'verilog'. */
-export const languageOf = pj => (hdlLanguageOf(pj) === 'verilog' ? 'verilog' : `vhdl-${vhdlStandard(pj)}`);
+/** The Verilog standard of a project, a part or a node: 'sv' (SystemVerilog, #8034) or '2001'. */
+export const verilogStandard = x => (x?.verilogStandard === 'sv' ? 'sv' : '2001');
 
-/** A choice's name (VHDL-93, VHDL-2008, Verilog). */
+/** Whether a language id is Verilog's or SystemVerilog's (its HDL 'verilog'). */
+const isVerilogLanguage = id => id === 'verilog' || id === 'systemverilog';
+
+/** A project's Preferred Language: 'vhdl-93', 'vhdl-2008', 'verilog' or 'systemverilog'. */
+export const languageOf = pj => (hdlLanguageOf(pj) === 'verilog' ? (verilogStandard(pj) === 'sv' ? 'systemverilog' : 'verilog') : `vhdl-${vhdlStandard(pj)}`);
+
+/** A choice's name (VHDL-93, VHDL-2008, Verilog, SystemVerilog). */
 export const languageName = id => LANGUAGES.find(([x]) => x === id)?.[1] ?? null;
 
-/** An FPGA device's language (#7629): its own (`d`, its part's or its node's `lang` and `vhdlStandard`), else, with none,
- *  the project `pj`'s Preferred Language (its (default)): vhdl-93, vhdl-2008 or verilog. */
-export const deviceLanguage = (d, pj) => (d?.lang === 'verilog' ? 'verilog' : d?.lang === 'vhdl' ? (String(d.vhdlStandard ?? '') === '2008' ? 'vhdl-2008' : 'vhdl-93') : languageOf(pj));
+/** The language of a part's, a node's or a files entry's fields (`lang` and its standard: `vhdlStandard`,
+ *  `verilogStandard`), or `fallback` when it has no `lang`. */
+export const fieldsLanguage = (d, fallback = null) => (d?.lang === 'verilog' ? (verilogStandard(d) === 'sv' ? 'systemverilog' : 'verilog')
+  : d?.lang === 'vhdl' ? (String(d.vhdlStandard ?? '') === '2008' ? 'vhdl-2008' : 'vhdl-93') : fallback);
+
+/** A part's or a node's fields for the language `id`: { lang, vhdlStandard?: '2008', verilogStandard?: 'sv' }. */
+export const languageFields = id => (isVerilogLanguage(id) ? { lang: 'verilog', ...(id === 'systemverilog' ? { verilogStandard: 'sv' } : {}) }
+  : { lang: 'vhdl', ...(id === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}) });
+
+/** The fields of a language a part or a node may hold (its standards cleared with it). */
+export const LANGUAGE_FIELDS = ['lang', 'vhdlStandard', 'verilogStandard'];
+
+/** An HDL source's file end in the language `id`: '.vhd', '.v' or '.sv'. */
+export const hdlExtOf = id => (id === 'systemverilog' ? '.sv' : id === 'verilog' ? '.v' : '.vhd');
+
+/** An FPGA device's language (#7629): its own (`d`, its part's or its node's `lang` and its standard), else, with none,
+ *  the project `pj`'s Preferred Language (its (default)): vhdl-93, vhdl-2008, verilog or systemverilog. */
+export const deviceLanguage = (d, pj) => fieldsLanguage(d, null) ?? languageOf(pj);
 
 /** A VHDL source's badge in the project `pj`: VHDL-93 or VHDL-2008. */
 export const vhdlBadge = pj => `VHDL-${vhdlStandard(pj)}`;
@@ -48,20 +72,23 @@ export function parseLanguage(v) {
 /** The project `pj` with its Preferred Language `id` (LANGUAGE_IDS): its preferredLanguage, its vhdlStandard ('2008',
  *  or none for VHDL-93; kept when it is Verilog, the VHDL standard the project's for a VHDL source added). */
 export function withLanguage(pj, id) {
-  const out = { ...pj, preferredLanguage: id === 'verilog' ? 'verilog' : 'vhdl' };
+  const out = { ...pj, preferredLanguage: hdlOf(id) };
   if (id === 'vhdl-2008') out.vhdlStandard = '2008';
   else if (id === 'vhdl-93') delete out.vhdlStandard;
+  // (SystemVerilog: Verilog's standard, #8034; none for the other three)
+  if (id === 'systemverilog') out.verilogStandard = 'sv';
+  else delete out.verilogStandard;
   return out;
 }
 
 /** The same, `pj` changed in place (a project's JSON open in the interface). Returns `pj`. */
 export function setLanguage(pj, id) {
   const next = withLanguage(pj, id);
-  if (!('vhdlStandard' in next)) delete pj.vhdlStandard;
+  for (const k of ['vhdlStandard', 'verilogStandard']) if (!(k in next)) delete pj[k];
   return Object.assign(pj, next);
 }
 
-// A source's language (#6801): the four choices of every place that chooses one source's (Source Properties, a
+// A source's language (#6801): the five choices (#8034) of every place that chooses one source's (Source Properties, a
 // drawing's Properties, New Source and the wizards, the MCP's tools), the project's Preferred Language first. A
 // drawing's own is the project's sourceLanguage: { drawing: id } (an old 'vhdl', from before #6147: VHDL in the
 // project's standard), its HDL file's standard too; a VHDL file written by hand has its own standard in its files
@@ -70,7 +97,7 @@ export function setLanguage(pj, id) {
 
 /** '' : the project's Preferred Language, followed. */
 export const PROJECT_LANGUAGE = '';
-/** The four choices, in their order. */
+/** The five choices, in their order. */
 export const SOURCE_LANGUAGES = [[PROJECT_LANGUAGE, 'Project Preferred Language'], ...LANGUAGES];
 export const SOURCE_LANGUAGE_IDS = SOURCE_LANGUAGES.map(([id]) => id);
 /** The values a tool takes for them: project, LANGUAGE_IDS, and vhdl (VHDL-93, as parseLanguage). */
@@ -85,12 +112,14 @@ export function parseSourceLanguage(v) {
 /** A choice from a language given as before (an HDL, 'vhdl' or 'verilog': a wizard's, a System node's): '' when it is
  *  the project's HDL, else that HDL (a VHDL one in the project's standard); a choice as it is. */
 export function asSourceChoice(pj, l) {
-  if (l === 'vhdl' || l === 'verilog') return l === hdlLanguageOf(pj) ? PROJECT_LANGUAGE : l === 'verilog' ? 'verilog' : `vhdl-${vhdlStandard(pj)}`;
+  // (verilog in a SystemVerilog project: Verilog's own, #8034)
+  if (l === 'verilog') return languageOf(pj) === 'verilog' ? PROJECT_LANGUAGE : 'verilog';
+  if (l === 'vhdl') return l === hdlLanguageOf(pj) ? PROJECT_LANGUAGE : `vhdl-${vhdlStandard(pj)}`;
   return parseSourceLanguage(l) ?? PROJECT_LANGUAGE;
 }
 
-/** The HDL of a language id: 'vhdl' or 'verilog'. */
-export const hdlOf = id => (id === 'verilog' ? 'verilog' : 'vhdl');
+/** The HDL of a language id: 'vhdl' or 'verilog' (SystemVerilog's too). */
+export const hdlOf = id => (isVerilogLanguage(id) ? 'verilog' : 'vhdl');
 
 /** The language a source's choice gives in the project `pj` (LANGUAGE_IDS): its own, else the project's. */
 export const sourceLanguageIn = (pj, choice) => (!choice ? languageOf(pj) : choice === 'vhdl' ? `vhdl-${vhdlStandard(pj)}` : choice);
@@ -114,7 +143,7 @@ export function fileLanguage(pj, path) {
  *  else the project's. */
 export function fileStandard(pj, path, drawing = null, device = null) {
   const own = ownLanguage(pj, drawing);
-  if (own && own !== 'verilog') return own.slice(5);
+  if (own && hdlOf(own) === 'vhdl') return own.slice(5);
   const f = fileLanguage(pj, path);
   if (f) return f.slice(5);
   return device === 'vhdl-93' || device === 'vhdl-2008' ? device.slice(5) : vhdlStandard(pj);
@@ -181,3 +210,8 @@ export function drawingChoice(pj, drawing, now) {
   if (now === hdlLanguageOf(pj)) return PROJECT_LANGUAGE;
   return now === 'verilog' ? 'verilog' : `vhdl-${vhdlStandard(pj)}`;
 }
+
+/** A drawing's language choices (#8034): SystemVerilog not yet one (a drawing generates VHDL or Verilog; its phase 4). */
+export const DRAWING_SOURCE_LANGUAGES = SOURCE_LANGUAGES.filter(([id]) => id !== 'systemverilog');
+/** Why a drawing is not given SystemVerilog as its own language (the MCP's tools). */
+export const DRAWING_NOT_SV = "a drawing's HDL is VHDL or Verilog, not SystemVerilog yet: choose verilog, or project (its HDL Verilog in a SystemVerilog project)";

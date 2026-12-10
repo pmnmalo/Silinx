@@ -19,7 +19,7 @@ import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, wi
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-models.js';
 import { emulatorProperties } from './mcp-emulator-view.js';
 import { boardOnBench } from './mcp-board-bench.js';
-import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
+import { DRAWING_NOT_SV, LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, hdlOf, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
 import { folderForTarget, folderMovedLine, renamedBenchDevice, renamedBenchPaths } from '../core/device-folder.js';
 import { followLinks } from './system-folders.js';
 
@@ -168,7 +168,7 @@ export const SETTINGS_TOOLS = [
       part: STR('The device, e.g. xc3s500e; with no board. An Intel part\'s ordering code (5CEBA4F23C7: the 5CEBA4, its F23 package, its grade C7) gives its package and speed too.'), package: STR('The package, e.g. fg320.'), speed: STR('The speed grade, e.g. -4.'),
       synth_tool: { type: 'string', enum: SYNTH_TOOLS, description: 'The synthesis tool.' },
       toolchain: { type: 'string', enum: SYNTH_TOOLS, description: 'The project\'s toolchain, its device\'s (#6800): synth_tool\'s other name.' },
-      preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl-93 (or vhdl), vhdl-2008 or verilog: the drawings\' HDL made again in its HDL (those with no language of their own); the VHDL standard the project\'s (its badges, Vivado, ISE).' },
+      preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl-93 (or vhdl), vhdl-2008, verilog or systemverilog (new sources .sv; a drawing\'s HDL Verilog): the drawings\' HDL made again in its HDL (those with no language of their own); the VHDL standard the project\'s (its badges, Vivado, ISE).' },
       update_constraints: { type: 'boolean', description: 'With a new board: write its pins into the constraints file (default false).' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
@@ -202,7 +202,7 @@ export const SETTINGS_TOOLS = [
       }
       const D = await devices(), R = await parts();
       if (board === undefined && variant === undefined && part === undefined && pkg === undefined && speed === undefined && synthTool === undefined && language === undefined) throw toolError('give board, part, package, speed, toolchain (synth_tool) or preferred_language');
-      if (language !== undefined && !LANGUAGE_IDS.includes(language)) throw toolError('preferred_language: vhdl-93, vhdl-2008 or verilog');
+      if (language !== undefined && !LANGUAGE_IDS.includes(language)) throw toolError('preferred_language: vhdl-93, vhdl-2008, verilog or systemverilog');
       if (board && board !== 'none' && (part || pkg || speed)) throw toolError('give a board or a device (part, package, speed), not both: a board\'s device is its own');
       let nextBoard = pj.board || null, next = { ...pj.device };
       if (board === 'none' || board === '') nextBoard = null;
@@ -387,13 +387,13 @@ export const SETTINGS_TOOLS = [
   },
   {
     name: 'set_source_properties', title: 'Source Properties',
-    description: 'Choose a source\'s language, as Source Properties does, one of four (#6801): project (following the Preferred Language), vhdl-93, vhdl-2008 or verilog (its own, kept when the Preferred Language changes; vhdl: VHDL-93). A drawing\'s HDL file is made again in it, the other removed; a VHDL file written by hand takes its standard (project, vhdl-93 or vhdl-2008). A Verilog file written by hand, or a drawing made from its HDL, has no choice.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The drawing (e.g. src/traffic.fsm.json), its HDL file, or a VHDL file.'), language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language: project (the Preferred Language), vhdl-93, vhdl-2008 or verilog.' } }, required: ['project', 'path', 'language'], additionalProperties: false },
+    description: 'Choose a source\'s language, as Source Properties does, one of five (#6801, #8034): project (following the Preferred Language), vhdl-93, vhdl-2008, verilog or systemverilog (its own, kept when the Preferred Language changes; vhdl: VHDL-93). A drawing\'s HDL file is made again in it, the other removed; a VHDL file written by hand takes its standard (project, vhdl-93 or vhdl-2008). A Verilog or SystemVerilog file written by hand (its file\'s end says it, .v or .sv), or a drawing made from its HDL, has no choice; a drawing\'s HDL is VHDL or Verilog (#8034).',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The drawing (e.g. src/traffic.fsm.json), its HDL file, or a VHDL file.'), language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language: project (the Preferred Language), vhdl-93, vhdl-2008, verilog or systemverilog.' } }, required: ['project', 'path', 'language'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run({ project: name, path: rel, language }) {
       const pj = await readProject(name);
       const choice = parseSourceLanguage(language);
-      if (choice === null) throw toolError('language: project, vhdl-93, vhdl-2008 or verilog');
+      if (choice === null) throw toolError('language: project, vhdl-93, vhdl-2008, verilog or systemverilog');
       const S = await import('./drawing-sync.js');
       // the drawing, or the drawing of an HDL file (its generatedFile)
       const tree = await P.fileTree(name);
@@ -406,13 +406,14 @@ export const SETTINGS_TOOLS = [
       // a VHDL file written by hand: its standard (#6801)
       const entry = !drawing && (pj.files || []).find(f => f.path === rel);
       if (entry?.lang === 'vhdl') {
-        if (choice === 'verilog') throw toolError(`'${rel}' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)`);
+        if (hdlOf(choice) === 'verilog') throw toolError(`'${rel}' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)`);
         const was = fileLanguage(pj, rel);
         if (was !== choice) await P.updateProject(name, p => withFileChoice(p, rel, choice));
         const id = sourceLanguageIn(pj, choice);
         return { text: `${said(rel, id)}${was !== choice ? '' : ', as it was'}.`, data: { project: name, file: rel, language: 'vhdl', id, own: !!choice, changed: was !== choice, messages: [] } };
       }
       if (!drawing) throw toolError(tree.includes(rel) ? `'${rel}' has no language to choose: Verilog written by hand, or a drawing made from its HDL` : `no file '${rel}' in the project '${name}'`);
+      if (choice === 'systemverilog') throw toolError(DRAWING_NOT_SV);
       const r = await S.setSourceLanguage(P, name, drawing, choice);
       return { text: [...r.messages, `${said(drawing, r.id)}${r.changed ? '' : ', as it was'}.`].join('\n'), data: { project: name, drawing, language: r.language, id: r.id, own: !!choice, changed: r.changed, messages: r.messages } };
     },

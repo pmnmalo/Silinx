@@ -28,7 +28,7 @@ const setLang = (page, label, v) => page.eval((l, x) => {
 }, label, v);
 // the HDL badges of the Design pane, each once
 const hdlBadges = page => page.eval(() => [...new Set([...document.querySelectorAll('#hier .badge')].map(b => b.textContent).filter(t => /^(VHDL|Verilog)/.test(t)))].sort());
-const OPTIONS = [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']];
+const OPTIONS = [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog'], ['systemverilog', 'SystemVerilog']];
 
 async function newProject(page, l, name) {
   await page.menu(l.file, l.item).catch(() => page.menu(l.file, L.en.item));

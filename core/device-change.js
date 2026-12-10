@@ -12,7 +12,7 @@
 // and the MCP server's change_device (server/mcp-device-change.js); one set of messages. Isomorphic module.
 import { BOARD_PARTS } from './circuit-boards.js';
 import { partDef, partDefOf, partPins, chipType } from './circuit-parts.js';
-import { languageName } from './preferred-language.js';
+import { LANGUAGE_FIELDS, fieldsLanguage, languageFields, languageName } from './preferred-language.js';
 import { mcuBoard } from './system-doc.js';
 import { resolveBoard } from './devices.js';
 import { resourceOfPin } from './pin-board.js';
@@ -161,8 +161,8 @@ export const movedPath = (path, from, to) => (from && to && from !== to && Strin
 export const constraintsFor = (path, device) => (path ? String(path).replace(/\.[^./]*$/, '') + constraintsExtOf(device) : path);
 
 /** A part's language (an FPGA's: its part's, else `was`, a single device's project's): vhdl-93, vhdl-2008 or verilog. */
-export const partLanguage = (p, was) => (p.lang === 'verilog' ? 'verilog' : p.lang === 'vhdl' ? (String(p.vhdlStandard) === '2008' ? 'vhdl-2008' : 'vhdl-93') : was ?? 'vhdl-93');
-const langFields = (lang) => (lang === 'verilog' ? { lang: 'verilog' } : { lang: 'vhdl', ...(lang === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}) });
+export const partLanguage = (p, was) => fieldsLanguage(p, was ?? 'vhdl-93');
+const langFields = languageFields;
 
 /**
  * The bench `m` with its FPGA device's part `id` the device `target` now (#7604; resolveTarget's: a board, or a device on
@@ -181,7 +181,7 @@ export function changedBenchPart(m, id, target, { lang = null, wasLang = null } 
   const same = old.type === t.part.type && String(old.variant ?? '') === String(t.variant ?? '');
   if (same && to === was) return { error: `${name} is a ${t.part.title}${t.variant ? ` (${t.variant})` : ''} in ${languageName(was)} already` };
   const f = same ? { interfaces: old.interfaces ?? [], moved: [], removed: [], connectors: new Map() } : remapInterfaces(old.interfaces ?? [], from, t.board?.id);
-  const keep = Object.fromEntries(Object.entries(old).filter(([k]) => !['type', 'variant', 'interfaces', 'constraints', ...(to !== was ? ['lang', 'vhdlStandard'] : [])].includes(k)));
+  const keep = Object.fromEntries(Object.entries(old).filter(([k]) => !['type', 'variant', 'interfaces', 'constraints', ...(to !== was ? LANGUAGE_FIELDS : [])].includes(k)));
   const part = { ...keep, type: t.part.type, ...(t.variant ? { variant: t.variant } : {}), ...(to !== was ? langFields(to) : {}),
     ...(old.constraints ? { constraints: constraintsFor(old.constraints, t.device) } : {}), ...(f.interfaces.length || old.interfaces ? { interfaces: f.interfaces } : {}) };
   // (the cables that reach a removed interface, removed with it)
@@ -202,7 +202,7 @@ export function changedBenchPart(m, id, target, { lang = null, wasLang = null } 
 /** The bench of `r` (changedBenchPart's) with its part's language as it was (a single device's: its project's, #7191, which
  *  Design Properties then changes with its drawings' HDL). */
 export function withOldLanguage(r) {
-  const { lang, vhdlStandard, ...rest } = r.part, old = Object.fromEntries(['lang', 'vhdlStandard'].filter((k) => r.was[k] != null).map((k) => [k, r.was[k]]));
+  const { lang, vhdlStandard, verilogStandard, ...rest } = r.part, old = Object.fromEntries(LANGUAGE_FIELDS.filter((k) => r.was[k] != null).map((k) => [k, r.was[k]]));
   return { ...r.model, parts: r.model.parts.map((p) => (p === r.part ? { ...rest, ...old } : p)) };
 }
 

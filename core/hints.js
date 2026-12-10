@@ -22,6 +22,13 @@ export const HINTS = [
       fix: "Acrescente ';' depois de $1, no fim dessa instrução. Veja também a linha de cima: o ';' em falta está muitas vezes no fim da linha anterior." },
   },
   {
+    id: 'systemverilog-in-verilog', re: /^SystemVerilog construct '(.*)' in a Verilog file: rename it \.sv$/,
+    en: { explain: "$1 is SystemVerilog (IEEE 1800), not Verilog-2001. Silinx reads it, but a .v file is Verilog to the other tools (ISE, and Vivado and Yosys unless told otherwise), which then stop at it.",
+      fix: "Rename the file with the .sv extension (Rename in the Design pane), or write it in Verilog-2001 (reg / wire for logic, always @(posedge clk) for always_ff, always @* for always_comb)." },
+    pt: { explain: "$1 é SystemVerilog (IEEE 1800), não Verilog-2001. O Silinx lê-o, mas um ficheiro .v é Verilog para as outras ferramentas (o ISE, e o Vivado e o Yosys se nada lhes disser o contrário), que param nele.",
+      fix: "Mude a extensão do ficheiro para .sv (Mudar o nome, no painel Design), ou escreva-o em Verilog-2001 (reg / wire em vez de logic, always @(posedge clk) em vez de always_ff, always @* em vez de always_comb)." },
+  },
+  {
     id: 'missing-end-if', re: /^expected 'if' but found '?(process|end|else|elsif|architecture|eof|end of file)'?/,
     en: { explain: "An 'if' statement is not closed. In VHDL every 'if … then' needs its own 'end if;' (also when it has 'elsif' / 'else' branches).",
       fix: "Add 'end if;' after the last statement of that if (before 'end process'). Indent the code: each 'if' and its 'end if;' should line up." },

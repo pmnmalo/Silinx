@@ -15,11 +15,11 @@ import { scratchEnv } from './server-helpers.js';
 const at = (type) => [{ type }, partDef(type)];
 
 test('#7192 the kinds, their defaults, a change checked', () => {
-  assert.deepEqual(DEVICE_LANGUAGE_KINDS.map((k) => [k.id, k.choices.map(([id]) => id)]), [['fpga', ['vhdl-93', 'vhdl-2008', 'verilog']], ['python', ['micropython', 'circuitpython']], ['c', ['c', 'cpp']]]);
+  assert.deepEqual(DEVICE_LANGUAGE_KINDS.map((k) => [k.id, k.choices.map(([id]) => id)]), [['fpga', ['vhdl-93', 'vhdl-2008', 'verilog', 'systemverilog']], ['python', ['micropython', 'circuitpython']], ['c', ['c', 'cpp']]]);
   assert.deepEqual(deviceLanguagesOf(null), { fpga: 'vhdl-93', python: 'micropython', c: 'c' });
   assert.deepEqual(deviceLanguagesOf({ fpga: 'verilog', python: 'nope', other: 1 }), { fpga: 'verilog', python: 'micropython', c: 'c' });
   assert.equal(deviceLanguagesError({ fpga: 'vhdl-2008', c: 'cpp' }), null);
-  assert.equal(deviceLanguagesError({ fpga: 'c' }), "languages.fpga: vhdl-93, vhdl-2008, verilog, not 'c'");
+  assert.equal(deviceLanguagesError({ fpga: 'c' }), "languages.fpga: vhdl-93, vhdl-2008, verilog, systemverilog, not 'c'");
   assert.equal(deviceLanguagesError({ cpu: 'c' }), "languages: no kind of device 'cpu' (fpga, python, c)");
   assert.equal(deviceLanguagesError([]), 'languages: { fpga, python, c }');
 });
@@ -28,6 +28,7 @@ test('#7192 the fields a device\'s part takes: an FPGA board\'s and chip\'s, a P
   const all = { fpga: 'vhdl-2008', python: 'circuitpython', c: 'cpp' };
   assert.deepEqual(partLanguage(all, ...at('fpga-basys2')), { lang: 'vhdl', vhdlStandard: '2008' });
   assert.deepEqual(partLanguage({ fpga: 'verilog' }, ...at('chip:xc3s250e-cp132')), { lang: 'verilog' });
+  assert.deepEqual(partLanguage({ fpga: 'systemverilog' }, ...at('fpga-basys2')), { lang: 'verilog', verilogStandard: 'sv' });   // (#8034)
   assert.deepEqual(partLanguage(null, ...at('fpga-basys2')), { lang: 'vhdl' });
   assert.deepEqual(partLanguage(all, ...at('pico')), { runtime: 'circuitpython' });
   assert.deepEqual(partLanguage(all, ...at('esp32-devkitc')), {}, 'no CircuitPython firmware of its own: MicroPython');
@@ -51,7 +52,7 @@ test('#7192 config.json: its defaults; the API\'s change checked, a wrong one re
   assert.deepEqual((await T.loadConfig()).languages, { fpga: 'vhdl-93', python: 'micropython', c: 'c' });
   await T.saveConfig({ languages: { fpga: 'verilog', python: 'micropython', c: 'c' } }, { fromApi: true });
   assert.equal((await T.loadConfig()).languages.fpga, 'verilog');
-  await assert.rejects(T.saveConfig({ languages: { fpga: 'python' } }, { fromApi: true }), (e) => e.status === 400 && e.message === "languages.fpga: vhdl-93, vhdl-2008, verilog, not 'python'");
+  await assert.rejects(T.saveConfig({ languages: { fpga: 'python' } }, { fromApi: true }), (e) => e.status === 400 && e.message === "languages.fpga: vhdl-93, vhdl-2008, verilog, systemverilog, not 'python'");
   assert.equal((await T.loadConfig()).languages.fpga, 'verilog');
   await T.saveConfig({ languages: { fpga: 'vhdl-93', python: 'micropython', c: 'c' } });
 });

@@ -20,10 +20,12 @@ answer here.
   Properties toggle; the toolbar's ⋮ menu (`web/js/toolbar-menu.js`) at the right end of its first line for the
   commands used now and then (layout, conversion, export, analysis), its place kept free whatever wraps (#2208,
   #2331). No ⋮ menu has a drawing's HDL language: its Source Properties choose it, as an HDL file's; #4063 had put it in the drawings' ⋮ menus, taken out since (#4159, #4168, #4240).
-- **A source's language is one of four, everywhere** (#6801): Project Preferred Language, VHDL-93, VHDL-2008, Verilog,
-  in that order, from `SOURCE_LANGUAGES` of `core/preferred-language.js` (Source Properties, a drawing's Properties, New
-  Source, every wizard, the MCP's tools); never a list of a dialog's own. A VHDL file written by hand shows Verilog
-  disabled (its standard alone). New Project and Design Properties choose the project's own: the three after the first,
+- **A source's language is one of five, everywhere** (#6801, #8034): Project Preferred Language, VHDL-93, VHDL-2008,
+  Verilog, SystemVerilog, in that order, from `SOURCE_LANGUAGES` of `core/preferred-language.js` (Source Properties, New
+  Source, every wizard, the MCP's tools); never a list of a dialog's own. A drawing's are the first four
+  (`DRAWING_SOURCE_LANGUAGES`: its HDL is VHDL or Verilog, SystemVerilog not yet one): its Source Properties, its
+  Properties, the drawing wizards, New Source's SystemVerilog disabled for a drawing. A VHDL file written by hand shows
+  Verilog and SystemVerilog disabled (its standard alone). New Project and Design Properties choose the project's own: the four after the first,
   VHDL-93 by default (#6416, `core/preferred-language.js` DEFAULT_LANGUAGE: New Project preselects it, the MCP's
   `new_project` writes it when none is given).
 - **A drawing editor's tools** (#3971): its select arrow is the toolbar's first tool and the default one; an add tool

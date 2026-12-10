@@ -12,25 +12,26 @@ import { h } from './ui.js';
 import { partNodeKind, mcuBoard } from '/core/system-doc.js';
 import { nodeLangs, LANG_NAMES } from '/core/system-layout.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
-import { LANGUAGES } from '/core/preferred-language.js';
+import { LANGUAGES, fieldsLanguage, languageFields } from '/core/preferred-language.js';
 import { BOARDS } from '/core/boards.js';
 import { interfaceFields } from './circuit-node-ifaces.js';
 import { psOfBoard } from '/core/zynq-ps.js';
 import { NODE_FIELDS } from '/core/bench-node.js';
 import { readUsbId, usbIdText } from '/core/usb-id.js';
 
-// an FPGA's language field (#7192): its part's lang and VHDL standard as one choice, VHDL-93, VHDL-2008 or Verilog; a
+// an FPGA's language field (#7192): its part's lang and standard as one choice, VHDL-93, VHDL-2008, Verilog or SystemVerilog; a
 // change sets both (core/bench-node.js setNodeProps), the same choice nothing. A multi-device project's device's
 // (`inherits`) first (default) (#7629, as Variant's): no language of its own, the project's Preferred Language followed;
 // chosen, its own taken off
-const fpgaLanguageOf = (p) => (p.lang === 'verilog' ? 'verilog' : p.vhdlStandard === '2008' ? 'vhdl-2008' : 'vhdl-93');
+const fpgaLanguageOf = (p) => fieldsLanguage(p, 'vhdl-93');
 function fpgaLanguage(p, set, inherits = false) {
   const was = inherits && p.lang == null ? '' : fpgaLanguageOf(p);
   const sel = h('select', { class: 'circ-node-in', 'data-prop': 'lang' }, ...(inherits ? [h('option', { value: '', selected: was === '' }, '(default)')] : []),
     ...LANGUAGES.map(([v, t]) => h('option', { value: v, selected: was === v, 'data-no-i18n': 'true' }, t)));
   sel.addEventListener('change', () => {
     if (sel.value === was) return;
-    set(sel.value ? { lang: sel.value === 'verilog' ? 'verilog' : 'vhdl', vhdlStandard: sel.value === 'vhdl-2008' ? '2008' : '' } : { lang: '', vhdlStandard: '' });
+    // (each standard given, '' clearing the other's: SystemVerilog's Verilog standard, #8034)
+    set(sel.value ? { vhdlStandard: '', verilogStandard: '', ...languageFields(sel.value) } : { lang: '', vhdlStandard: '', verilogStandard: '' });
   });
   return sel;
 }

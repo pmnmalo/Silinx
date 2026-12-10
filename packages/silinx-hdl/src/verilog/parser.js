@@ -17,8 +17,16 @@ export function parse(source, file = 'input', opts = {}) {
   // (typedef names of other files: a package's types, so that `w_t x;` reads as a declaration)
   for (const n of opts.typeNames || []) p.typeNames.add(n);
   const units = p.parseFile();
-  return { file, lang: 'verilog', units, errors };
+  p.svTokens();
+  // (its SystemVerilog constructs, #8034: the first of each, which Check Syntax names in a Verilog file, .v)
+  return { file, lang: 'verilog', units, errors, ...(p.sv.length ? { sv: p.sv } : {}) };
 }
+
+// SystemVerilog's tokens no Verilog-2001 source has (#8034): its keywords' and its operators' constructs
+const SV_KEYWORDS = new Set(['logic', 'always_ff', 'always_comb', 'always_latch']);
+// (what ends a name declared: int, bit a Verilog-2001 signal's name before it)
+const NAME_END = new Set([',', ')', ';', '=']);
+const SV_OPS = new Set(['++', '--', '+=', '-=', '*=', '/=', '%=', '|=', '&=', '^=', '<<=', '>>=', '<<<=', '>>>=', '::']);
 
 class Parser {
   constructor(tokens, file, errors, timescale) {
@@ -30,6 +38,24 @@ class Parser {
     this.nesting = 0;             // how deep the expression being read nests (#3395)
     this.stmtNesting = 0;         // how deep the statement being read nests, and its error reported (#3490)
     this.stmtTooDeep = false;
+    this.sv = [];                 // its SystemVerilog constructs: [{ what, line }], the first of each (#8034)
+  }
+
+  // a SystemVerilog construct read (#8034): `what` its words, at the token `t`
+  svUse(what, t = this.tok) {
+    if (!this.sv.some(x => x.what === what)) this.sv.push({ what, line: t.line, col: t.col });
+  }
+  // the constructs its tokens say: its keywords (logic, always_ff…), its operators (++, +=, ::), its fill literals ('0) and
+  // its casts (t'(e)); its other ones said where they are read
+  svTokens() {
+    for (const t of this.toks) {
+      if (t.t === 'kw' && SV_KEYWORDS.has(t.v)) this.svUse(t.v, t);
+      else if (t.t === 'op' && SV_OPS.has(t.v)) this.svUse(t.v, t);
+      else if (t.t === 'fill') this.svUse(`'${t.v}`, t);
+      else if (t.t === 'cast') this.svUse("cast t'(e)", t);
+    }
+    this.sv.sort((a, b) => a.line - b.line || a.col - b.col);
+    for (const x of this.sv) delete x.col;
   }
   isWord(v, t = this.tok) { return t.t === 'id' && t.v === v; }
   // does a declaration start here with a data type (not an instance of a module: `bit u1 (…)`)
@@ -133,6 +159,7 @@ class Parser {
         this.cur = { params: [] };
         this.moduleItem(unitItems, unitDecls, false);
       } else if (this.isWord('package')) {
+        this.svUse('package');
         try { units.push(this.packageUnit()); }
         catch (e) {
           if (!(e instanceof Sync)) throw e;
@@ -174,6 +201,7 @@ class Parser {
   // import p::*; / import p::name, q::*; : the packages whose names a scope sees (a named import
   // is read as importing the whole package)
   importDecl(uses) {
+    this.svUse('import');
     this.next();
     do {
       const pn = this.ident();
@@ -374,6 +402,7 @@ class Parser {
     if (this.isAny('real', 'realtime')) { this.next(); return { kind: 'real' }; }
     const t = this.tok;
     if (t.t === 'id' && ATOMS[t.v]) {
+      if (!NAME_END.has(this.peek().v)) this.svUse(t.v);
       this.next();
       const unsigned = !!this.accept('unsigned');
       this.accept('signed');
@@ -393,7 +422,7 @@ class Parser {
       const dims = this.packedDims();
       return { kind: 'named', name: t.v, ...(dims.length ? { dims } : {}) };
     }
-    if (this.isWord('bit')) this.next();
+    if (this.isWord('bit')) { if (!NAME_END.has(this.peek().v)) this.svUse('bit'); this.next(); }
     const signed = !!this.accept('signed');
     this.accept('unsigned');
     const dims = this.packedDims();
@@ -405,6 +434,7 @@ class Parser {
   // struct packed [signed] { type name, name; … } [packed dimensions]: the first member is the
   // most significant (an unpacked struct is read as a packed one; a union is not supported)
   structType() {
+    this.svUse(this.tok.v);   // (struct, union)
     const loc = this.loc();
     const union = this.isWord('union');   // a packed union: every member at bit 0
     this.next();
@@ -429,6 +459,7 @@ class Parser {
   // enum [base type] { A, B = 5, C } : the names are constants of the base type (int by
   // default), each one more than the one before unless it is given a value
   enumType() {
+    this.svUse('enum');
     this.next();
     let base = null;
     if (!this.is('{')) { this.accept('logic') || this.accept('reg'); base = this.dataType(); }
@@ -458,6 +489,7 @@ class Parser {
 
   // typedef <data type> name [unpacked dimensions];
   typedef(decls) {
+    this.svUse('typedef');
     const loc = this.loc();
     this.next();
     this.accept('logic') || this.accept('reg') || this.accept('wire');

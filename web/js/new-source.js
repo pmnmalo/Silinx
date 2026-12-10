@@ -20,7 +20,7 @@ import { systemsOn } from '/core/build-channel.js';
 import { newSourcePlace, shownDevices } from './design-system.js';
 import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
-import { hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';
+import { hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';
 import { deviceSub } from '/core/import-source.js';
 import { takenMessage } from '/core/system-layout.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
@@ -67,6 +67,7 @@ const FIRMWARE = ['sketch', 'c_source', 'cpp_source', 'assembly', 'c_header', 'p
 // name, location, lang: a wizard's < Back (#2082): New Source again, its name and its place as left
 // New Source's types as core/new-source-text.js (the MCP's new_source) names them
 // (and core/source-types.js's, which says what each device takes: the wizards' too)
+const DRAWN_TYPES = new Set(['schematic', 'asm', 'fsm', 'petri', 'circuit', 'boolean', 'regmap']);
 const KIND_OF = { hdl: 'module', 'vhdl-pkg': 'package', tb: 'test_bench', mem: 'mem', lab: 'lab', c: 'c', cpp: 'cpp', ps: 'ps', sch: 'schematic', asm: 'asm',
   fsm: 'fsm', petri: 'petri', circuit: 'circuit', tt: 'boolean', regmap: 'regmap', clkwiz: 'clock_manager', bramwiz: 'block_memory', xadcwiz: 'xadc',
   sketch: 'sketch', c_source: 'c_source', cpp_source: 'cpp_source', assembly: 'assembly', c_header: 'c_header', python: 'python' };
@@ -101,7 +102,15 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const langSel = languageSelect(choice ?? (lang || LEGACY[type]?.[1] || ''));
   const placeLanguage = () => pathDeviceLanguage(S.project, shownDevices(), `${where()}/x`);
   const resolved = () => (langSel.value ? sourceLanguageIn(S.project, langSel.value) : placeLanguage() ?? languageOf(S.project)), L = () => hdlOf(resolved());
-  const extOf = t => sourceExtOf(kindNow(), KIND_OF[t.id], t.ext) ?? (L() === 'verilog' ? '.v' : '.vhd');
+  const extOf = t => sourceExtOf(kindNow(), KIND_OF[t.id], t.ext) ?? hdlExtOf(resolved());   // (SystemVerilog's .sv, #8034)
+  // (SystemVerilog a module's, a test bench's, a wizard's language, not yet a drawing's, #8034: chosen, the drawing's own
+  // the project's)
+  const syncSv = () => {
+    const o = langSel.querySelector('option[value="systemverilog"]');
+    if (!o) return;
+    o.disabled = DRAWN_TYPES.has(KIND_OF[st?.id]);
+    if (o.disabled && langSel.value === 'systemverilog') langSel.value = '';
+  };
   const guard = replaceGuard('Add Source');
   const fname = h('input', { type: 'text', placeholder: 'file name', value: name });
   const dirOf = t => placeOf(t)?.location ?? (t?.dir ? deviceSub(S.project, t.dir) : '');   // (a single device's folder, #7013)
@@ -113,6 +122,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const list = h('div', { class: 'src-types' });
   let refresh = () => {};   // the wizard's steps and buttons for the type now (bound by the wizard)
   const renderList = () => {
+    syncSv();
     list.innerHTML = '';
     for (const t of shown()) {
       const row = h('div', { class: `st${t === st ? ' sel' : ''}` }, icon(t.ico), t.label);

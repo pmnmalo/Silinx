@@ -28,6 +28,7 @@ export const assertMethods = {
     const start = this.tok;
     if (this.tok.t === 'id' && this.is(':', this.peek())) { this.next(); this.next(); }
     const form = this.next().v;
+    this.svUse(`${form} property`, start);
     const skip = why => {
       let depth = 0;
       while (this.tok.t !== 'eof' && !(depth === 0 && this.is(';'))) {

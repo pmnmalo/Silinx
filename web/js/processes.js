@@ -13,7 +13,7 @@ import { iseOnlyDevice, projectToolchain } from '/core/family-profile.js';
 import { blackboxChecks } from '/core/c-blackbox.js';
 import * as wiz from './wizards.js';
 import { designDiags, lintEnabled, sevWord } from './diaghelp.js';
-import { designSize, hdlCheck } from '/core/hdl-check.js';
+import { designSize, hdlCheck, svInVerilogFiles } from '/core/hdl-check.js';
 import { checkLive } from './hdl-check-client.js';
 import { S, flushDoc, openFile, openFpgaView, openImpact, openPinPlanner, openSummary,
   viewRoots, withPrimitives } from './app.js';
@@ -397,7 +397,7 @@ async function checkSyntaxInner(mod, sim, id, hierarchy) {
   });
   // (+ the modules named with a reserved word, #679)
   // (a design project's: its drawings named, #3891)
-  const all = withDrawingErrors(diagsFor(lib, design, [...(design ? designDiags(lib, design) : []), ...stale, ...cErrs, ...reservedNameDiags()]), designState.failedDrawings, { top: mod });   // + design checks (core/lint.js)
+  const all = withDrawingErrors(diagsFor(lib, design, [...(design ? designDiags(lib, design) : []), ...stale, ...cErrs, ...reservedNameDiags(), ...svInVerilogFiles(lib)]), designState.failedDrawings, { top: mod });   // + design checks (core/lint.js)
   const owners = Object.entries(cState.cFailed || {}).map(([file, c]) => ({ file, module: c.module }));
   const diags = (hierarchy ? hierarchyDiags(all, lib, mod, owners) : all);
   const { ne, nw } = checkedLines(R, diags, 'Check Syntax', () => [`Elaborating top module <${mod}>: ${designSize(design)}.`]);

@@ -78,7 +78,7 @@ test('#7930 no language, or the example\'s own: the example\'s, nothing said', a
 });
 
 test('#7930 the errors: an unknown language, a Circuit start\'s, a processor board example\'s; nothing made', async () => {
-  await fails('new_project_from_example', { name: 'e7930', example: 'gates-fpga', language: 'cobol' }, 'language: one of vhdl-93, vhdl-2008, verilog, vhdl');
+  await fails('new_project_from_example', { name: 'e7930', example: 'gates-fpga', language: 'cobol' }, 'language: one of vhdl-93, vhdl-2008, verilog, systemverilog, vhdl');
   await fails('new_project_from_example', { name: 'e7930', example: 'gates-circuit', start: 'circuit', language: 'verilog' }, 'start circuit: language is an FPGA example\'s');
   await fails('new_project_from_example', { name: 'e7930', example: 'blinky-arduino', language: 'verilog' }, 'blinky-arduino is a processor board\'s example: language is an FPGA example\'s');
   assert.ok(!(await P.listProjects()).some(p => p.name === 'e7930'));

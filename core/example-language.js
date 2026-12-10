@@ -7,12 +7,12 @@
 // in VHDL-2008 in a VHDL-93 project). The console says what was made again and what stays.
 import { drawingsInLanguage } from './drawing-sync.js';
 import { VIEW_RE, drawnHdlPath, modelLanguage } from './view-hdl.js';
-import { languageName, languageOf, vhdlStandard, withLanguage } from './preferred-language.js';
+import { hdlOf, languageName, languageOf, vhdlStandard, withLanguage } from './preferred-language.js';
 
 const HDL = /^(vhdl|verilog)$/;
 
 // a files entry's language (LANGUAGE_IDS): Verilog, or VHDL in its own standard, else the project's
-const entryLanguage = (pj, f) => (f.lang === 'verilog' ? 'verilog' : `vhdl-${f.vhdlStandard === '2008' || f.vhdlStandard === '93' ? f.vhdlStandard : vhdlStandard(pj)}`);
+const entryLanguage = (pj, f) => (f.lang === 'verilog' ? (/\.sv$/i.test(f.path) ? 'systemverilog' : 'verilog') : `vhdl-${f.vhdlStandard === '2008' || f.vhdlStandard === '93' ? f.vhdlStandard : vhdlStandard(pj)}`);
 
 // the HDL files the project's drawings make (their generatedFile, else where a drawing's HDL goes): not written by hand
 async function drawnFiles(P, name) {
@@ -37,7 +37,7 @@ export async function exampleInLanguage(P, name, lang, { example, ...hooks } = {
   const drawn = await drawnFiles(P, name);
   const byHand = (pj.files || []).filter((f) => f && HDL.test(f.lang) && !drawn.has(f.path));
   // (its VHDL written by hand in the example's standard, its own, when the project's is another)
-  const std = vhdlStandard(pj), keep = new Set(lang !== 'verilog' && lang !== `vhdl-${std}` ? byHand.filter((f) => f.lang === 'vhdl' && !f.vhdlStandard).map((f) => f.path) : []);
+  const std = vhdlStandard(pj), keep = new Set(hdlOf(lang) === 'vhdl' && lang !== `vhdl-${std}` ? byHand.filter((f) => f.lang === 'vhdl' && !f.vhdlStandard).map((f) => f.path) : []);
   await P.updateProject(name, (p) => {
     const next = withLanguage(p, lang);   // (Verilog: the example's VHDL standard kept, a VHDL source added's)
     next.files = (next.files || []).map((f) => (f && keep.has(f.path) ? { ...f, vhdlStandard: std } : f));

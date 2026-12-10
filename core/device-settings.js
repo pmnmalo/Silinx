@@ -24,7 +24,7 @@ import { DEFAULT_DEVICE } from './project-defaults.js';
 import { flattenBench } from './bench-flatten.js';
 
 /** silinx.json's fields a single device's part holds (#7191), and the part's name of each. */
-export const DEVICE_SETTINGS = Object.freeze({ top: 'module', constraints: 'constraints', preferredLanguage: 'lang', vhdlStandard: 'vhdlStandard' });
+export const DEVICE_SETTINGS = Object.freeze({ top: 'module', constraints: 'constraints', preferredLanguage: 'lang', vhdlStandard: 'vhdlStandard', verilogStandard: 'verilogStandard' });
 
 /** silinx.json's device fields a single device's part holds too (#7892, format 5): its board (its part's type's; a chip's
  *  none), its device (its board's variant's, or its chip's, its speed grade the part's `speed` when it is not the
@@ -119,7 +119,8 @@ function settingsFromBench(pj, benchText) {
     if (k === 'top') out.top = v ?? '';
     else if (k === 'constraints') out.constraints = v ?? null;
     else if (k === 'preferredLanguage') { if (v === 'verilog' || v === 'vhdl') out.preferredLanguage = v; }
-    else if (v === '2008') out.vhdlStandard = '2008';
+    else if (k === 'vhdlStandard') { if (v === '2008') out.vhdlStandard = '2008'; }
+    else if (v === 'sv') out.verilogStandard = 'sv';   // (SystemVerilog, #8034)
   }
   return out;
 }
@@ -161,7 +162,7 @@ function deviceOnPart(pj, json, m, part) {
   for (const k of ['ps', 'psClocks']) if (k in pj) { delete json[k]; set[k] = pj[k] ?? null; }
   if (!('top' in pj)) {
     if (!Object.keys(set).length) return { json, bench: null };
-  } else Object.assign(set, { module: pj.top || '', constraints: pj.constraints || null, lang: pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl', vhdlStandard: String(pj.vhdlStandard ?? '') === '2008' ? '2008' : null });
+  } else Object.assign(set, { module: pj.top || '', constraints: pj.constraints || null, lang: pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl', vhdlStandard: String(pj.vhdlStandard ?? '') === '2008' ? '2008' : null, verilogStandard: pj.verilogStandard === 'sv' ? 'sv' : null });
   const next = { ...part };
   for (const [k, v] of Object.entries(set)) { if (v == null) delete next[k]; else next[k] = v; }
   if (JSON.stringify(next) === JSON.stringify(part)) return { json, bench: null };
@@ -195,7 +196,7 @@ export function withoutDeviceSettings(pj, given) {
 export function leftSettings(oldBench, newBench, pj) {
   if (!pj || typeof pj !== 'object') return null;
   const before = read(oldBench), after = read(newBench), was = settingsPart(before), now = settingsPart(after);
-  if (was && !now && ownsDevice(pj)) return { top: '', constraints: null, ...Object.fromEntries(['preferredLanguage', 'vhdlStandard'].filter((k) => pj[k] !== undefined).map((k) => [k, pj[k]])) };
+  if (was && !now && ownsDevice(pj)) return { top: '', constraints: null, ...Object.fromEntries(['preferredLanguage', 'vhdlStandard', 'verilogStandard'].filter((k) => pj[k] !== undefined).map((k) => [k, pj[k]])) };
   if (!was && now && before && benchKind(before).shape === 'multi') return Object.fromEntries([...Object.keys(DEVICE_SETTINGS), ...DEVICE_FIELDS].map((k) => [k, undefined]));
   return null;
 }

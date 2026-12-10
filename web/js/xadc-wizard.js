@@ -9,7 +9,7 @@ import { appLog, commandError } from './console.js';
 import { xadcModule, planXadc, XADC_CHANNELS } from '/core/xadc-wizard.js';
 import { periodNs } from '/packages/silinx-fpga/src/parts.js';
 import { identError } from '/core/modgen.js';
-import { wizard, field, replaceGuard, closeBeforeReplace, moduleElsewhere, hdlOfChoice, languageNow, languageSelect } from './wizards.js';
+import { wizard, field, replaceGuard, closeBeforeReplace, moduleElsewhere, extOfChoice, hdlOfChoice, languageNow, languageSelect } from './wizards.js';
 import { S, app } from './app.js';
 import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
@@ -43,7 +43,7 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, cho
   const langSel = languageSelect(editPath ? languageNow(editPath, spec.lang) : choice ?? lang ?? ''), hdl = () => hdlOfChoice(langSel.value);
   const locIn = h('input', { type: 'text', class: 'xw-loc', value: editPath ? editPath.replace(/\/[^/]*$/, '') : cleanLoc(location) });
   const fileHint = h('span', { class: 'xw-file', 'data-no-i18n': '' });
-  const path = () => editPath || `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${hdl() === 'verilog' ? '.v' : '.vhd'}`;
+  const path = () => editPath || `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${extOfChoice(langSel.value)}`;
   const syncFile = () => { fileHint.textContent = path(); };
   [nameIn, locIn].forEach(e => e.addEventListener('input', syncFile));
   langSel.addEventListener('change', syncFile);

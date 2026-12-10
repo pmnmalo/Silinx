@@ -8,7 +8,7 @@ import * as P from './projects.js';
 import { toolError, clip, elaborateView, diagLine, diagJson, diagMessage, STR, PROJECT } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
 import { isSystemProject } from '../core/project-kind.js';
-import { designSize } from '../core/hdl-check.js';
+import { designSize, svInVerilogFiles } from '../core/hdl-check.js';
 import { parseTime, parseValue } from '../core/ssim-values.js';
 import { findSignalIn, injectForceIn } from '../core/ssim-forces.js';
 import { deviceFamily, familyName, openFlowDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
@@ -197,7 +197,8 @@ export const HDL_TOOLS = [
       if (file != null) return (await import('./mcp-check-file.js')).checkFile(name, file);   // (#6130)
       const view = await elaborateView(name, { top, sim: simulation, lint });
       const { design, top: mod } = view;
-      const diags = view.diags, proc = 'Check Syntax';
+      // (+ a Verilog file's SystemVerilog, #8034: Check Syntax's, not simulate's)
+      const diags = [...view.diags, ...svInVerilogFiles(view.lib)], proc = 'Check Syntax';
       const errors = diags.filter(d => d.severity === 'error'), warnings = diags.filter(d => d.severity !== 'error');
       const ok = !errors.length && !!design?.top;
       const lines = [...diags.map(diagLine),

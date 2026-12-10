@@ -219,6 +219,23 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     once: an FPGA's HDL (VHDL-93, VHDL-2008 or Verilog; an empty state machine its entity or module of its ports, its
     outputs at their defaults), a microcontroller's C (an Arduino's, a PIC24's, an STM32's, an MSP430's, #7842) or
     MicroPython (an ESP32's, a Pico's); a C or C++ function of Silinx HLS its HDL.
+* **SystemVerilog** (#8034, the maintainer's decisions D1, D2, D5; phase 2): a fourth Preferred Language and a fifth
+  choice of a source's (`core/preferred-language.js` `LANGUAGES`: `vhdl-93`, `vhdl-2008`, `verilog`, `systemverilog`),
+  stored as Verilog with its standard, as VHDL's is: silinx.json's `preferredLanguage: 'verilog'` and `verilogStandard:
+  'sv'` (none, Verilog-2001), a device's part or node `lang: 'verilog'` and `verilogStandard: 'sv'` (`edit_circuit`'s
+  `set`, `change_device`, Settings ▸ Device Languages' FPGA one, a node's Properties). A source in it is a `.sv` file
+  (New Source's modules and test benches, every wizard's module: `hdlExtOf`), Verilog chosen in a SystemVerilog project a
+  `.v` file; its badge `[SystemVerilog]`, as a SystemVerilog FPGA's row's (a `.sv` file's, whatever the project's). A
+  drawing's HDL stays VHDL or Verilog for now (D3, phase 4): a drawing in a SystemVerilog project, or following it, has
+  its HDL in Verilog (`.v`), and SystemVerilog is refused as a drawing's own language (New Source disables it, the
+  drawing wizards and Source Properties of a drawing do not offer it, the MCP's `new_source` and `set_source_properties`
+  say "a drawing's HDL is VHDL or Verilog, not SystemVerilog yet…"). **Check Syntax** (the interface's, the editor's as
+  one types and the MCP's `check_syntax`; not simulation's nor synthesis's) warns of SystemVerilog in a `.v` file, once per
+  construct at its first line, "SystemVerilog construct '<construct>' in a Verilog file: rename it .sv" (D5,
+  `core/hdl-check.js` svInVerilog: `logic`, `bit`, `int`, `always_ff` / `always_comb` / `always_latch`, `typedef`,
+  `enum`, `struct`, `union`, `package`, `import`, `unique` / `unique0` / `priority`, `inside`, `case … inside`,
+  `foreach`, `return`, assertions, `.*`, `'0` fill literals, casts, `++` and the assignment operators, `::`); a `.sv`
+  file has none of it.
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
   `'quartus'` (Intel Quartus Prime, the Intel FPGAs of the local server, #5378) or `'vivado'` (AMD Vivado, the 7-series devices of the local server: the Artix-7's and the
   Zynq-7000's XC7Z010 / XC7Z020's and the Spartan-7's XC7S50's default, #4680, #6842, the Kintex-7's and the other Spartan-7 and Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read

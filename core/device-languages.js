@@ -1,16 +1,17 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The language a device takes when it is added (#7192, the project model #7189's phase 4): the Silinx preferences hold a
-// default per kind of device, an FPGA's (VHDL-93, VHDL-2008 or Verilog), a MicroPython board's (MicroPython or
+// default per kind of device, an FPGA's (VHDL-93, VHDL-2008, Verilog or SystemVerilog, #8034), a MicroPython board's (MicroPython or
 // CircuitPython) and a C board's (C or C++); kept in the server's config.json (`languages`), read by the interface
 // (Settings ▸ Device Languages) and the MCP's tools alike (set_device_languages), the browser edition in its own
 // settings. A device placed on the bench (its part: an FPGA board, a device's own chip, a microcontroller board) takes
-// its kind's default, stored then on its part (its `lang`, an FPGA's `vhdlStandard`, a Python board's `runtime`), so that
+// its kind's default, stored then on its part (its `lang`, an FPGA's `vhdlStandard` or `verilogStandard`, a Python board's `runtime`), so that
 // the project opens the same on any computer; New Project's language is the FPGA's default too. Isomorphic.
 import { partNodeKind, mcuBoard } from './system-doc.js';
+import { LANGUAGES, languageFields } from './preferred-language.js';
 
 /** The kinds of device and their languages: { id, name, choices: [[id, name]] }, the first choice the default. */
 export const DEVICE_LANGUAGE_KINDS = Object.freeze([
-  { id: 'fpga', name: 'FPGA', choices: [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']] },
+  { id: 'fpga', name: 'FPGA', choices: LANGUAGES },
   { id: 'python', name: 'MicroPython boards', choices: [['micropython', 'MicroPython'], ['circuitpython', 'CircuitPython']] },
   { id: 'c', name: 'C boards', choices: [['c', 'C'], ['cpp', 'C++']] },
 ]);
@@ -43,7 +44,7 @@ function deviceLanguageKind(p, d) {
 
 // each kind of device's fields for its language `v` (`d` its part's definition)
 const FIELDS_OF = {
-  fpga: (v) => (v === 'verilog' ? { lang: 'verilog' } : { lang: 'vhdl', ...(v === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}) }),
+  fpga: (v) => languageFields(v),
   python: (v, d) => (v === 'circuitpython' && (mcuBoard(d.board)?.runtimes ?? []).includes('circuitpython') ? { runtime: 'circuitpython' } : {}),
   c: (v) => (v === 'cpp' ? { lang: 'cpp' } : {}),
 };

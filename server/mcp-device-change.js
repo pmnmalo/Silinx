@@ -96,7 +96,7 @@ export const DEVICE_CHANGE_TOOLS = [
       project: PROJECT, device: STR('The device: its name on the bench (a multi-device project\'s node, its folder\'s); default the bench\'s one device.'),
       board: STR('The new board (list_devices), or none: a device on its own chip (part, package, speed).'), variant: STR('Its variant (default the board\'s default).'),
       part: STR('With board none: the device, e.g. xc3s500e.'), package: STR('With board none: its package, e.g. fg320.'), speed: STR('With board none: its speed grade, e.g. -4.'),
-      preferred_language: { type: 'string', enum: LANGUAGE_IDS, description: 'An FPGA\'s language: vhdl-93, vhdl-2008 or verilog (default its own).' },
+      preferred_language: { type: 'string', enum: LANGUAGE_IDS, description: 'An FPGA\'s language: vhdl-93, vhdl-2008, verilog or systemverilog (default its own).' },
       runtime: { type: 'string', enum: ['micropython', 'circuitpython'], description: 'A processor board\'s Python firmware, a Pico\'s (default its own when the new board has it).' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
