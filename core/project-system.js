@@ -77,10 +77,10 @@ export function singleBenchSystem(pj, m, path) {
   if (isSystemProject(pj) && !pj?.top) return null;
   const own = projectSystem(pj).model.nodes[0];
   // (its board's node, else its own chip's, #8049: a device with no board on its bench as its chip, chip:<part>-<package>)
-  const chip = own.kind === 'fpga' && !own.board && own.device?.part && own.device?.package ? `${own.device.part}-${own.device.package}`.toLowerCase() : null;
+  const chip = !own.board && own.device?.part && own.device?.package ? `${own.device.part}-${own.device.package}`.toLowerCase() : null;
   if (!own.board && !chip) return null;   // (a design and simulation project's: no board)
   const r = readSystem(JSON.stringify(m), { path, project: pj.name });
-  const fpga = r.system?.nodes.find((n) => n.kind === 'fpga' && (own.board ? n.board === own.board : !n.board && n.chip === chip));
+  const fpga = r.system?.nodes.find((n) => (own.board ? n.board === own.board : !n.board && n.chip === chip));
   if (!fpga) return null;
   const keep = { module: own.module, device: own.device, constraints: own.constraints, lang: own.lang, ...(own.variant != null ? { variant: own.variant } : {}) };
   return { ...r.system, nodes: r.system.nodes.map((n) => (n === fpga ? { ...n, ...keep } : n)) };

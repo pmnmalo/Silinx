@@ -28,7 +28,7 @@ export async function tryDevice(n, { model = null } = {}) {
   const node = s.system.nodes.find(x => x.id === n.id) ?? n;
   if (!triesDevice(node)) { logError(`Try it: ${node.id}: a ${node.kind} has no Try it of its own (its circuit's)`); return false; }
   // (a device's own chip, no board, #8049: its Try it the bench's, its pins wired there)
-  if (node.kind === 'fpga' && !node.board) { await (await import('./circuit-try-bench.js')).tryBench(); return true; }
+  if (!node.board && node.chip) { await (await import('./circuit-try-bench.js')).tryBench(); return true; }
   // (its drawings' missing code made first, #7708, as Emulate's)
   await (await import('./drawing-check.js')).drawingsBeforeFlow();
   uiLog(`Try it: ${node.id} on its board${model && model !== 'rtl' ? `, its ${MODEL_NAMES[model]} model` : ''}`);

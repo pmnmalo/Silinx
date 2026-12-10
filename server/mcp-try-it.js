@@ -82,7 +82,7 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
   }
   const as = `Try it: ${device}`;
   // (a device with no board, its own chip on the bench, #8049: its Try it the bench's, the chip with the circuit around it)
-  if (n.kind === 'fpga' && !n.board) {
+  if (!n.board) {   // (a microcontroller's chip keeps its board, #7662)
     const own = s.own ? await singleBench(name) : null;
     if (s.own && !own) throw toolError(bareChipRefusal(device));
     return simulateSystem(name, s.own ? BENCH_PATH : s.file, { ms, type, controls, pause, debug, as, ...(own ? { system: { file: BENCH_PATH, system: own } } : { models: model == null ? null : model === 'rtl' ? {} : { [device]: model } }) });
