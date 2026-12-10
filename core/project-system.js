@@ -5,7 +5,7 @@
 // variant the board's for the device), device, top module and constraints as silinx.json says them; a design project's node
 // (kind design: drawings simulated, no board) its top module. core/project-nodes.js reads its nodes from here.
 // Isomorphic module (browser + Node).
-import { isSystemProject } from './project-kind.js';
+import { isSystemProject, readAsSystem } from './project-kind.js';
 import { SYSTEM_FORMAT, SYSTEM_VERSION, systemFileOf, readSystem, BENCH_PATH } from './system-doc.js';
 import { noDevice } from './project-devices.js';
 import { resolveBoard } from './devices.js';
@@ -53,7 +53,7 @@ const circuitTexts = (texts) => { const c = Object.entries(texts).filter(([f]) =
 export function projectSystem(pj, { files = [], texts = {} } = {}) {
   const p = pj || {};
   // (a System document the project's System when it is its top: a multi-device project's with no module as its top, #5440)
-  if (!isSystemProject(p) || p.top) {
+  if (!readAsSystem(p, files) || p.top) {   // (one holding a System document of before, as its description said, #8045)
     return { model: { format: SYSTEM_FORMAT, version: SYSTEM_VERSION, name: String(p.name ?? 'system'), nodes: [singleNode(p, texts)], links: [] },
       implicit: true, system: null, error: null };
   }
