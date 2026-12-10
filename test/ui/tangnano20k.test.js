@@ -121,6 +121,8 @@ uiTest('#6641 Circuit editor: the Tang Nano 20K drawn as the Board Emulator draw
   await page.click(await at(page, 2, 2));
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'fpga-tangnano20k'), [], { what: 'the Tang Nano 20K placed' });
   await page.key('Escape');
+  // (its bench saved and the project read again with it, its drawing redrawn, before it is clicked, as the 1K's and 4K's, #8025)
+  await page.waitFor(() => !window.SilinxApp.findDoc?.('circ:bench.circ.json')?.dirty && window.Silinx.project?.onBench?.some((d) => d.id === 'F1'), [], { what: 'the bench saved, its device read' });
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
   assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-board-art text`)].some((t) => t.textContent === '[20K]'), ED));
   const unmatched = await page.eval((ed) => {
@@ -135,7 +137,7 @@ uiTest('#6641 Circuit editor: the Tang Nano 20K drawn as the Board Emulator draw
   await page.screenshot(`${env.shotDir}/tangnano20k-circuit.png`);
   const bodyAt = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F1] .circ-board-body`).getBoundingClientRect(); return { x: r.left + r.width * 0.45, y: r.top + r.height / 2 }; }, ED);
   await page.click(bodyAt);
-  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'F1 selected' });
+  await page.waitFor((ed) => /^Its J5's and J6's pins/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'F1 selected, its note' });
   const info = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`).textContent,
     ...[...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(0, 3).map((r) => [...r.cells].map((c) => c.textContent).join(' '))], ED);
   assert.deepEqual(await info(), ["Its J5's and J6's pins (J5_1…J5_20, J6_1…J6_20, each its FPGA's pin; J6_6, J6_7 and J6_15…J6_18 its LED0…LED5's): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
