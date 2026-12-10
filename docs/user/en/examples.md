@@ -71,7 +71,7 @@ the Nexys A7, the Arty A7, the Cmod A7-35T (its display, LEDs and switches on it
 switches) is on its Pmods or its headers, as the constraints say; vga needs a VGA connector (on the iCEBreaker, a PmodVGA). The
 UPduino v3, a DIP module on a breadboard, has room for the LEDs, switches and buttons only: gates-fpga and breadboard-fpga run on
 it, not the examples with a display or vga. selftest-fpga does not
-build on the Spartan-6's boards yet (#7985), nor on the Tang Nano 4K and 1K (its eight switches: four on their headers). On the
+build on the Tang Nano 4K and 1K (its eight switches: four on their headers). On the
 Spartan-3E boards Silinx's tests also build them with Xilinx ISE 14.7, the toolchain's reference, with no warnings.
 
 The examples' sources are in the repository, in [examples/](../../../examples/): each top file's first lines say what

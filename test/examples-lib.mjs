@@ -26,13 +26,13 @@ export const TARGETS = [...S3E_TARGETS, ...S6_TARGETS];
 // fourth's enable (an<3>) on a header pin, as uart's rx (no serial pin of the FPGA's own): the board's constraints say so
 const NO_PIN = (port, pin) => `WARNING: ${port}: the mimas-v2 has no pin for it; it is on the header pin ${pin} (the board's constraints)`;
 export const BOARD_WARNINGS = {
-  'mimas-v2': Object.fromEntries(['traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'isqrt-fpga', 'micro80-fpga', 'lock-fpga']
+  'mimas-v2': Object.fromEntries(['traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'isqrt-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga']
     .map(n => [n, [NO_PIN('an<3>', 'io_p6<0>')]]).concat([['uart-fpga', [NO_PIN('rx', 'io_p6<0>'), NO_PIN('an<3>', 'io_p6<1>')]]])),
 };
 // the examples the Spartan-6 builds: all of them since micro80's (its ALU's carry chain, #2638; the post-synthesis model of
-// its distributed RAM, #2639; the bitstream of its two block RAMs, #2679), but selftest (#7983): its step counter's carry
-// out and sum of one stage both leave their slice, which the Spartan-6's packer cannot pack yet (#7985: back in once fixed)
-export const S6_EXAMPLES = EXAMPLES.filter(n => n !== 'selftest-fpga');
+// its distributed RAM, #2639; the bitstream of its two block RAMs, #2679), and selftest's since #7985 (its step counter's
+// carry out and sum of one stage both leaving their slice beside a gate: both Maps make it a gate too)
+export const S6_EXAMPLES = EXAMPLES;
 export const targetsOf = name => (S6_EXAMPLES.includes(name) ? TARGETS : S3E_TARGETS);
 // the iCE40's board (#2517): the examples on the iCEBreaker, the display and the switches on its Pmods; vga on its
 // PmodVGA, a board of its own (icebreaker-vga). Its ports with no pin on the board, warned (btn<3>, led<5..7>…). The

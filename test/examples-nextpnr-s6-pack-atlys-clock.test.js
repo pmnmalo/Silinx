@@ -4,4 +4,4 @@
 import { S6_TARGETS } from './examples-lib.mjs';
 import { packTests } from './examples-nextpnr-s6-pack-lib.mjs';
 
-packTests(S6_TARGETS.find(t => t.board === 'atlys'), ['clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga']);
+packTests(S6_TARGETS.find(t => t.board === 'atlys'), ['clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga']);

@@ -4,4 +4,4 @@ In detail:
   whose carry out leaves and whose sum goes to a flip-flop takes its storage element as a gate too, the carry out by the
   multiplexed output; before, the two shared one multiplexed output and Silinx's Map failed ("its pin CMUX carries … and
   …"), as on selftest-fpga's step counter. nextpnr's Map, the flow's default, takes the same rule in
-  pmnmalo/nextpnr-spartan#69; selftest-fpga builds on the Spartan-6's boards once that release is pinned.
+  pmnmalo/nextpnr-spartan#69 (nextpnr-himbaechel-spartan6 0.7.2).
