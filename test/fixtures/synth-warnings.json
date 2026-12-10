@@ -21,7 +21,6 @@
   "designs/tristate": [],
   "examples/blinky-fpga": [],
   "examples/blinky-circuit": [],
-  "examples/breadboard-fpga": [],
   "examples/clock-fpga": [],
   "examples/gates-fpga": [],
   "examples/isqrt-fpga": [],

@@ -11,15 +11,11 @@ import { S3E_TARGETS, example } from '../scripts/example-project.mjs';
 export { S3E_TARGETS, targetName, example, exampleUcf, exampleProject } from '../scripts/example-project.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const EXAMPLES = EXAMPLE_ORDER;   // gates-fpga, breadboard-fpga, traffic-fpga, blinky-fpga, pong-fpga, stopwatch-fpga, clock-fpga, vga-fpga, isqrt-fpga, uart-fpga, micro80-fpga, lock-fpga, selftest-fpga
+export const EXAMPLES = EXAMPLE_ORDER;   // gates-fpga, traffic-fpga, blinky-fpga, pong-fpga, stopwatch-fpga, clock-fpga, vga-fpga, isqrt-fpga, uart-fpga, micro80-fpga, lock-fpga, selftest-fpga
 // the examples of the ISE records made before isqrt (#1966): the Spartan-6's night 1 (packages/silinx-fpga/research/s6/
-// measured), XPower's fit (scripts/data/xpower-examples.json); isqrt, uart (#2537), micro80 (#2544) and breadboard (#3901) are checked against
+// measured), XPower's fit (scripts/data/xpower-examples.json); isqrt, uart (#2537), micro80 (#2544) are checked against
 // ISE in test/ise/examples.test.js (lock, #5111, and selftest, #7983, too)
-// the examples whose HDL is generated from a digital circuit (#3901): the circuit is their drawing, their modules
-// (an entity per IC, two models each) no schematic's; Convert to Schematic of a circuit is #3901's phase 4c
-export const CIRCUIT_EXAMPLES = ['breadboard-fpga'];
-export const HDL_EXAMPLES = EXAMPLES.filter(n => !CIRCUIT_EXAMPLES.includes(n));
-export const ISE_RECORDED = EXAMPLES.filter(n => n !== 'breadboard-fpga' && n !== 'isqrt-fpga' && n !== 'uart-fpga' && n !== 'micro80-fpga' && n !== 'lock-fpga' && n !== 'selftest-fpga');
+export const ISE_RECORDED = EXAMPLES.filter(n => n !== 'isqrt-fpga' && n !== 'uart-fpga' && n !== 'micro80-fpga' && n !== 'lock-fpga' && n !== 'selftest-fpga');
 export const S6_TARGETS = [{ board: 'nexys3' }, { board: 'atlys' }, { board: 'mimas-v2' }, { board: 'edge-spartan6' }];   // (the Mimas V2's XC6SLX9-2, #7066; the EDGE Spartan 6's in TQG144, #7364)
 export const TARGETS = [...S3E_TARGETS, ...S6_TARGETS];
 // the warnings of a board with fewer pins than the examples' ports (#7337): the Mimas V2's display has three digits, its
@@ -40,7 +36,7 @@ export const targetsOf = name => (S6_EXAMPLES.includes(name) ? TARGETS : S3E_TAR
 // headers J1 and J3, vga on the icestick-vga; only led<5..7> warned (its 5 LEDs). The UPduino v3 (#6638): its LEDs,
 // switches and buttons on its headers (a breadboard), no room for the 4-digit display: `examples` the ones it builds, those
 // with no display (the others need the display, or vga a VGA connector)
-export const ICE40_TARGETS = [{ board: 'icebreaker' }, { board: 'icestick' }, { board: 'upduino', examples: ['gates-fpga', 'breadboard-fpga'] }];
+export const ICE40_TARGETS = [{ board: 'icebreaker' }, { board: 'icestick' }, { board: 'upduino', examples: ['gates-fpga'] }];
 /** The targets an example runs on: those of the list that build it. */
 export const targetsFor = (name, targets) => targets.filter(t => !t.examples || t.examples.includes(name));
 // the ECP5's board (#2302): the examples on the ULX3S (its 85F), the display on its GPIO header; vga on its header too, a

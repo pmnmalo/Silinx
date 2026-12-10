@@ -1,7 +1,7 @@
 // A circuit's schematic (#4069, core/circuit-sch.js): the half adder's (its gates, its I/O markers a, b, s, c) and the
-// breadboard example's (its 74194 and 74161 as blocks of their modules), in VHDL and Verilog; the schematic's own HDL
-// compiles and is the circuit's digital model (the same outputs for every input, an independent check by simulation);
-// a circuit with errors has none, its errors said.
+// breadboard-circuit example's bench (its 74194 and 74161 as blocks of their modules), in VHDL and Verilog; the
+// schematic's own HDL compiles and is the circuit's digital model (the same outputs for every input, an independent
+// check by simulation); a circuit with errors has none, its errors said.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { generateHdl, normalizeDoc } from '../core/schdoc.js';
 import { simulate } from '../core/compile.js';
 import { halfAdder, circuitBench } from './circuit-helpers.mjs';
 
-const BREADBOARD = JSON.parse(fs.readFileSync(new URL('../examples/breadboard-fpga/src/breadboard.circ.json', import.meta.url), 'utf8'));
+const BREADBOARD = JSON.parse(fs.readFileSync(new URL('../examples/breadboard-circuit/bench/bench.circ.json', import.meta.url), 'utf8'));
 
 test('the half adder\'s schematic: its gates, its I/O markers; in VHDL and Verilog', async () => {
   for (const lang of ['vhdl', 'verilog']) {
@@ -35,11 +35,11 @@ test('the half adder\'s schematic\'s HDL: the half adder, for every input (simul
   assert.deepEqual(sim.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x)), ['00', '10', '10', '01']);
 });
 
-test('the breadboard example\'s schematic: its MSI ICs as blocks, its ports', async () => {
+test('the breadboard-circuit example\'s schematic: its MSI ICs as blocks, its ports', async () => {
   const r = await circuitSchematic(BREADBOARD);
   assert.equal(r.errors, undefined);
   const blocks = r.doc.symbols.filter((s) => s.type === 'module').map((s) => s.params.module).sort();
-  assert.deepEqual(blocks, ['breadboard_sn74ls161', 'breadboard_sn74ls194']);
+  assert.deepEqual(blocks, ['bench_sn74ls161', 'bench_sn74ls194']);
   assert.deepEqual(r.doc.ports.map((p) => p.name).sort(), ['btn', 'clk', 'led', 'sw']);
 });
 

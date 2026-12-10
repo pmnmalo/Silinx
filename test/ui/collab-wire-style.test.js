@@ -96,10 +96,10 @@ uiTest('#4239 a schematic shared with an editor: each one\'s wires\' style their
 }, { timeout: 150000 });
 
 uiTest('#4239 a circuit followed read only: the follower\'s wires\' style theirs, the owner\'s saved style leaves it, the owner\'s view untouched', E, async (page) => {
-  const F = 'basys2/src/breadboard.circ.json', ED = '.doc:not([hidden]) .circuit-editor';
+  const F = 'bench.circ.json', ED = '.doc:not([hidden]) .circuit-editor';   // (breadboard-circuit's bench, #8041)
   const style = (p) => p.eval(() => window.Silinx.active.circuitEditor.wireStyle());
   const disk = async () => JSON.parse(await readWs(env, 'WireCirc', F));
-  await makeProject(env, { name: 'WireCirc', template: 'breadboard-fpga', board: 'basys2' });
+  await makeProject(env, { name: 'WireCirc', template: 'breadboard-circuit' });
   await page.openProject('WireCirc');
   await page.eval((p) => window.SilinxApp.openFile(p), F);
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the circuit open' });

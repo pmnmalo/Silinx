@@ -30,7 +30,7 @@ test('the top\'s circuit first, then the bench (a System\'s, a single device pro
 });
 
 // each example's: its bench when it has one, its circuit when it is its top's or a Circuit project's, else none
-const EXPECTED = { 'breadboard-fpga': 'src/breadboard.circ.json', 'lock-circuit': 'src/sync.circ.json', 'lock-fpga': null, 'gates-fpga': null, 'blinky-fpga': null, 'blinky-circuit': null };
+const EXPECTED = { 'lock-circuit': 'src/sync.circ.json', 'lock-fpga': null, 'gates-fpga': null, 'blinky-fpga': null, 'blinky-circuit': null };
 test('every example: its bench, its circuit, or none (an FPGA example\'s Design Summary)', () => {
   const EX = path.join(ROOT, 'examples');
   let benches = 0;
@@ -52,9 +52,9 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 
-test('new_project_from_example says the document New Project opens it on: a System\'s bench, a single device project\'s, an FPGA example\'s circuit, else its bench (#6834)', async () => {
+test('new_project_from_example says the document New Project opens it on: a System\'s bench, a single device project\'s, a Circuit project\'s (breadboard-circuit: the breadboard example\'s circuit, #8041), else its bench (#6834)', async () => {
   const cases = [[{ name: 'f1', example: 'adc-pmod' }, 'bench.circ.json'], [{ name: 'f2', example: 'clock-arduino' }, 'bench.circ.json'],
-    [{ name: 'f3', example: 'breadboard-fpga' }, 'basys2/src/breadboard.circ.json'], [{ name: 'f4', example: 'lock-circuit' }, 'bench.circ.json'],
+    [{ name: 'f3', example: 'breadboard-circuit' }, 'bench.circ.json'], [{ name: 'f4', example: 'lock-circuit' }, 'bench.circ.json'],
     [{ name: 'f5', example: 'blinky-fpga' }, 'bench.circ.json']];
   for (const [args, opens] of cases) {
     const r = await call('new_project_from_example', args);

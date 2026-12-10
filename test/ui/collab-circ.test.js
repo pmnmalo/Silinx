@@ -3,10 +3,12 @@
 // editable there (no read-only notice); at once each one deletes another wire: the same circuit on both sides with both
 // changes; the owner's page writes it to the disk and its HDL generated again from it (as generateCircuit makes it from
 // the merged circuit); each one's Undo undoes their own change only. The exact console lines; no warnings but those
-// asserted.
+// asserted. The circuit: breadboard-circuit's, a circuit of a Circuit project's src/ (a module, its HDL generated, #8041).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest, makeProject, readWs, ROOT } from './harness.js';
 import { waitBound } from './collab-helpers.js';
 import { normalizeCircuit } from '../../core/circuit.js';
 import { generateCircuit } from '../../core/circuit-hdl.js';
@@ -18,7 +20,8 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const F = 'basys2/src/breadboard.circ.json', ED = '.doc:not([hidden]) .circuit-editor';
+const F = 'src/breadboard.circ.json', ED = '.doc:not([hidden]) .circuit-editor';
+const CIRC = JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/breadboard-circuit/bench/bench.circ.json'), 'utf8')), name: 'breadboard' }, null, 2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const warnings = async (page) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l));
 const model = (page) => page.eval(() => window.Silinx.active.circuitEditor.getModel());
@@ -30,7 +33,7 @@ const ids = (m) => m.wires.map((w) => w.id);
 const del = (page, id) => page.eval((x) => { const ed = window.Silinx.active.circuitEditor; ed.select({ kind: 'wire', id: x }); ed.deleteSelection(); }, id);
 
 uiTest('#4203 a circuit edited live by the owner and an editor: a wire deleted on each side at once, on both sides, written with its HDL, each one\'s Undo their own', E, async (page) => {
-  await makeProject(env, { name: 'LiveCirc', template: 'breadboard-fpga', board: 'basys2' });
+  await makeProject(env, { name: 'LiveCirc', template: 'breadboard-circuit', files: { [F]: CIRC } });
   await page.openProject('LiveCirc');
   await page.eval((p) => window.SilinxApp.openFile(p), F);
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the circuit open' });

@@ -14,8 +14,8 @@ Silinx does.
 *New Project…* asks what the project starts with first (Circuit, Single device or Multi-device, see
 [project starts](modes.md)); its **Example** field then lists those examples, or **Empty project**: a Circuit the
 Circuit examples, a single FPGA board the FPGA examples. The new project is a copy, yours to change; the example stays as it was,
-and another *New Project…* starts from it again. It opens on the example's circuit: its bench, or its own circuit when it
-has one (breadboard-fpga's); an example with no circuit opens on its Design Summary.
+and another *New Project…* starts from it again. It opens on the example's circuit, its bench; an example with no
+circuit opens on its Design Summary.
 
 ![New Project: starting from the traffic-fpga example](../../images/new-project.webp)
 
@@ -40,7 +40,7 @@ nothing else; two show the project's own modules as chips on the breadboard.
 | **lock-circuit** | a state diagram, a truth table, an ASM chart, a Petri net, schematics, a circuit; its top a chip on the breadboard | the combination lock made of every kind of drawing, wired to its switches, buttons and LEDs |
 
 traffic-circuit and lock-circuit have a test bench whose checks are assertions; its last line says they all passed.
-gates-fpga and breadboard-fpga are the same designs on an FPGA board.
+gates-fpga is the same design on an FPGA board.
 
 ## The FPGA examples
 
@@ -51,7 +51,6 @@ LEDs and the 4-digit display are the design's.
 | Example | What it holds | What it teaches |
 |---|---|---|
 | **gates-fpga** | a schematic | logic gates on the board: the switches in, two LEDs out |
-| **breadboard-fpga** | 74LS chips on a breadboard | a digital circuit run on the FPGA: a press of BTN0 counted on the LEDs |
 | **traffic-fpga** | a state diagram, a truth table, VHDL and Verilog | a pedestrian crossing: the cars' green until a pedestrian presses the button, the seconds left to cross on the display |
 | **blinky-fpga** | VHDL and Verilog in one design, an ASM chart | the clock divided: a knight rider or a binary counter on the LEDs, eight speeds set with the buttons (the ASM chart) |
 | **pong-fpga** | Verilog | a game for two on the LEDs, the score on the display: buttons debounced, a ball that gets faster |
@@ -69,7 +68,7 @@ and the Atlys (Spartan-6), the iCEBreaker, the ULX3S, the OrangeCrab (its displa
 board's Pmods), the STEP-MXO2 and the MachXO3LF Starter Kit, the Tang Nano 9K, the Tang Nano 20K (not vga nor micro80), the Tang Nano 4K (on its headers and its keys; not isqrt, uart nor micro80), the Tang Nano 1K (on its headers, its keys and its RGB LED; not stopwatch, isqrt, uart nor micro80), the Tang Primer 20K (on its Dock's Pmods), the Tang Primer 25K (on its Dock's Pmods and header J3; not micro80), the GateMate evaluation board, the Basys 3 and
 the Nexys A7, the Arty A7, the Cmod A7-35T (its display, LEDs and switches on its DIP pins), the Zybo Z7 and the Arty Z7 ([boards and toolchains](boards.md)). What a board lacks (a display,
 switches) is on its Pmods or its headers, as the constraints say; vga needs a VGA connector (on the iCEBreaker, a PmodVGA). The
-UPduino v3, a DIP module on a breadboard, has room for the LEDs, switches and buttons only: gates-fpga and breadboard-fpga run on
+UPduino v3, a DIP module on a breadboard, has room for the LEDs, switches and buttons only: gates-fpga runs on
 it, not the examples with a display or vga. selftest-fpga does not
 build on the Tang Nano 4K and 1K (its eight switches: four on their headers). On the
 Spartan-3E boards Silinx's tests also build them with Xilinx ISE 14.7, the toolchain's reference, with no warnings.

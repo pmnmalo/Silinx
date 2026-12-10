@@ -39,13 +39,13 @@ test('#6842 openStatus: the Spartan-7\'s XC7S50 in its CSGA324 (-1 and -2) has i
 // @silinx/nextpnr-himbaechel-xc7 0.6.0 (#6842; the Urbana's with 0.7.0, its -2's delays, #7111), held as the Basys 3's are (#3147: 15 % more LUTs, the registers 10 % apart,
 // the frequency 15 % lower at most, and the board's clock at least)
 const QUALITY = {
-  'arty-s7-50': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 250.31], 'traffic-fpga': [69, 54, 127.98], 'blinky-fpga': [76, 90, 191.83],
+  'arty-s7-50': { 'gates-fpga': [1, 0, null], 'traffic-fpga': [69, 54, 127.98], 'blinky-fpga': [76, 90, 191.83],
     'pong-fpga': [216, 236, 120.69], 'stopwatch-fpga': [161, 190, 150.01], 'clock-fpga': [132, 146, 146.84], 'vga-fpga': [115, 56, 146.41],
     'isqrt-fpga': [64, 84, 202.55], 'uart-fpga': [94, 130, 181.85], 'micro80-fpga': [154, 181, 110.18], 'lock-fpga': [99, 149, 143.31], 'selftest-fpga': [80, 57, 145.79] },
-  boolean: { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 259.4], 'traffic-fpga': [74, 60, 144.2], 'blinky-fpga': [79, 96, 186.92],
+  boolean: { 'gates-fpga': [1, 0, null], 'traffic-fpga': [74, 60, 144.2], 'blinky-fpga': [79, 96, 186.92],
     'pong-fpga': [244, 266, 126.45], 'stopwatch-fpga': [163, 208, 156.91], 'clock-fpga': [146, 164, 140.88], 'vga-fpga': [117, 58, 131.68],
     'isqrt-fpga': [67, 87, 189.43], 'uart-fpga': [104, 142, 163.67], 'micro80-fpga': [154, 187, 106.11], 'lock-fpga': [105, 161, 143], 'selftest-fpga': [86, 63, 159.85] },
-  urbana: { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 291.97], 'traffic-fpga': [74, 60, 156.81], 'blinky-fpga': [79, 96, 223.86],
+  urbana: { 'gates-fpga': [1, 0, null], 'traffic-fpga': [74, 60, 156.81], 'blinky-fpga': [79, 96, 223.86],
     'pong-fpga': [244, 266, 135.45], 'stopwatch-fpga': [163, 208, 191.75], 'clock-fpga': [146, 164, 168.83], 'vga-fpga': [116, 58, 157.43],
     'isqrt-fpga': [66, 87, 219.35], 'uart-fpga': [105, 142, 177.94], 'micro80-fpga': [153, 187, 128.63], 'lock-fpga': [106, 161, 164.26], 'selftest-fpga': [86, 63, 205.97] },
 };

@@ -1,11 +1,10 @@
 // The example projects (examples/<name>), in the order the interface lists them: from the first
-// steps (gates: combinational logic drawn as a schematic; breadboard: 74LS chips wired on a breadboard, #3901;
-// traffic: a state diagram and a truth table)
+// steps (gates: combinational logic drawn as a schematic; traffic: a state diagram and a truth table)
 // to the larger designs; uart, serial communication with a terminal (#2537); lock, every kind of source in one design
 // (#5111); selftest, the board's own switches, LEDs, display and buttons checked (#7983). The FPGA boards' named with
 // the suffix -fpga, as the processor boards' with theirs (#6180). Isomorphic.
 
-export const EXAMPLE_ORDER = ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga'];
+export const EXAMPLE_ORDER = ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga'];
 
 /** The System examples, in their order after the FPGA ones (core/project-kind.js SYSTEM_EXAMPLES, #5214). */
 export const SYSTEM_ORDER = ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'regs-zynq', 'uart-two-fpga'];
@@ -57,8 +56,8 @@ export function exampleBoardType(name) {
  *  schematic, state diagrams, a truth table, an ASM chart, a Petri net, a circuit), its top a chip on its bench
  *  (core/circuit-module-bench.js). */
 export const CIRCUIT_ORDER = ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit'];
-/** The examples a Circuit project can start from (#5757, roadmap #5753; #7044: the FPGA examples gates-fpga and
- *  breadboard-fpga single device projects' only since): the Circuit ones. */
+/** The examples a Circuit project can start from (#5757, roadmap #5753; #7044: the FPGA example gates-fpga a
+ *  single device project's only since): the Circuit ones. */
 export const CIRCUIT_EXAMPLES = [...CIRCUIT_ORDER];
 
 /** What an example starts a project with (#5757; core/project-start.js): a System example multi-device; a Circuit one a

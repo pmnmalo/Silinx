@@ -1,6 +1,7 @@
 // UI (#6786): a new project made from an example opens on its circuit (core/first-document.js): a System example's
-// bench, a single device project's with a bench (an Arduino's), an FPGA example whose top is a circuit its circuit; an FPGA
-// example with none its bench (every project's since #6834). In English and in Portuguese, no warnings.
+// bench, a single device project's with a bench (an Arduino's), a Circuit example's its bench (breadboard-circuit's, since
+// the FPGA example whose top was a circuit went, #8041); an FPGA example with no circuit its bench (every project's since
+// #6834). In English and in Portuguese, no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -19,7 +20,7 @@ const warnings = async page => (await page.consoleText()).split('\n').filter(l =
 // the tab in front: its document's id and its title
 const front = page => page.eval(() => [window.Silinx.active?.id ?? null, document.querySelector('.doc-tab.active, .tab.active')?.textContent.trim() ?? null]);
 
-// New Project of the mode `mode` (a Board's Board Type `type`), Start from `example`, named `name`, made: the tab in front
+// New Project of the mode `mode` (circuit, board, system; a Board's Board Type `type`), Start from `example`, named `name`, made: the tab in front
 async function make(page, l, { mode, type = 'fpga', example, name }) {
   await page.menu(l.file, l.item);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
@@ -42,7 +43,7 @@ async function make(page, l, { mode, type = 'fpga', example, name }) {
 }
 
 for (const [lang, l] of Object.entries(L)) {
-  uiTest(`#6786 a new project from an example opens on its circuit: a System's bench, an Arduino's bench, an FPGA example's circuit; one with none its bench (${lang})`, E, async (page) => {
+  uiTest(`#6786 a new project from an example opens on its circuit: a System's bench, an Arduino's bench, a Circuit example's bench; an FPGA one with no circuit its bench (${lang})`, E, async (page) => {
     if (lang === 'pt') await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
     const sfx = lang === 'pt' ? 'Pt' : '';
     try {
@@ -50,7 +51,7 @@ for (const [lang, l] of Object.entries(L)) {
       assert.deepEqual((await make(page, l, { mode: 'board', type: 'avr', example: 'clock-arduino', name: `OpUno${sfx}` }))[0], 'circ:bench.circ.json');
       // (its program open behind it)
       assert.ok(await page.eval(() => window.SilinxApp.findDoc('file:uno/clock.ino') != null));
-      assert.deepEqual((await make(page, l, { mode: 'board', example: 'breadboard-fpga', name: `OpBb${sfx}` }))[0], 'circ:xc3s250e/src/breadboard.circ.json');   // (no board chosen: the example made for its chip, its folder's, #7930)
+      assert.deepEqual((await make(page, l, { mode: 'circuit', example: 'breadboard-circuit', name: `OpBb${sfx}` }))[0], 'circ:bench.circ.json');
       // (an FPGA example with no circuit: its bench, every project's since #6834, its board on it)
       const [id] = await make(page, l, { mode: 'board', example: 'blinky-fpga', name: `OpBlinky${sfx}` });
       assert.equal(id, 'circ:bench.circ.json');

@@ -389,7 +389,7 @@ test('#5697 uart-fpga-pico: uart-avr\'s System with a Pico on CircuitPython; mad
 test('#5894 the System examples renamed uart-fpga-<board>: their old names still make them (the MCP, a link, the server); an old name no alias of, refused as before', async () => {
   const { exampleName, EXAMPLE_ALIASES } = await import('../core/examples.js');
   assert.deepEqual(EXAMPLE_ALIASES, { 'uart-pic24': 'uart-fpga-pic24', 'uart-pico': 'uart-fpga-pico', 'uart-esp32': 'uart-fpga-esp32',
-    ...Object.fromEntries(['gates', 'breadboard', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'vga', 'isqrt', 'uart', 'micro80', 'lock'].map(n => [n, `${n}-fpga`])) });   // (the FPGA examples' old names, #6180)
+    ...Object.fromEntries(['gates', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'vga', 'isqrt', 'uart', 'micro80', 'lock'].map(n => [n, `${n}-fpga`])) });   // (the FPGA examples' old names, #6180)
   // (uart-pico and uart-esp32 the Pico's and the ESP32's own uart examples now, #5874, #6171: an example of the name opens,
   // not the alias)
   assert.deepEqual(['uart-pic24', 'uart-pico', 'uart-esp32', 'uart-fpga-pico', 'uart', 'uart-fpga', 'nothere'].map(exampleName), ['uart-fpga-pic24', 'uart-pico', 'uart-esp32', 'uart-fpga-pico', 'uart-fpga', 'uart-fpga', 'nothere']);

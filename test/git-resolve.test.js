@@ -141,8 +141,8 @@ test('#4202: a schematic\'s symbol and a circuit\'s part both sides added under 
   assert.deepEqual(rs.model.symbols.slice(-2).map((x) => [x.id, x.name]), [[sid, 'inst_90'], [`S${+sid.slice(1) + 1}`, 'inst_91']]);
   for (const lang of ['vhdl', 'verilog']) compiles(ps, rs.model, lang);
   // (the circuit, #4203 too: an LED on each side, D<n> on both)
-  const pc = 'src/breadboard.circ.json';
-  const cb = JSON.parse(text('examples', 'breadboard-fpga', pc));
+  const pc = 'bench.circ.json';
+  const cb = JSON.parse(text('examples', 'breadboard-circuit', 'bench', pc));
   const cm = clone(cb), ct = clone(cb), uid = nextId(cb.parts, 'D');
   cm.parts.push({ id: uid, type: 'led', x: 74, y: 26, color: 'green' });
   ct.parts.push({ id: uid, type: 'led', x: 77, y: 26, color: 'yellow' });
@@ -155,8 +155,8 @@ test('#4202: a schematic\'s symbol and a circuit\'s part both sides added under 
 });
 
 test('#4203: a circuit\'s part both sides moved: a conflict resolved mine and theirs, checked as Check Circuit checks it, its HDL compiled in VHDL and Verilog', async () => {
-  const p = 'src/breadboard.circ.json';
-  const base = JSON.parse(text('examples', 'breadboard-fpga', p));
+  const p = 'bench.circ.json';
+  const base = JSON.parse(text('examples', 'breadboard-circuit', 'bench', p));
   const mine = clone(base), theirs = clone(base);
   const u = base.parts.find((x) => x.id === 'U2');
   mine.parts.find((x) => x.id === 'U2').comment = 'mine';

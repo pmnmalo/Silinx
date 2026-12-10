@@ -79,8 +79,8 @@ test('#7925 new_project start: what it begins with, said and kept nowhere (no st
 test('#5757 #7925 the examples by start: list_examples\' starts (no modes, no kind); new_project_from_example start circuit, a circuit example with no board; refusals', async () => {
   const l = await ok('list_examples', {});
   const starts = Object.fromEntries(l.data.examples.map(e => [e.name, e.starts]));
-  // (gates-fpga and breadboard-fpga FPGA examples only since #7044, the Circuit ones gates-circuit and breadboard-circuit)
-  assert.deepEqual([starts['gates-fpga'], starts['breadboard-fpga'], starts['gates-circuit'], starts['blinky-fpga'], starts['uart-avr']], [['single'], ['single'], ['circuit'], ['single'], ['multi']]);
+  // (gates-fpga an FPGA example only since #7044, the Circuit ones gates-circuit and breadboard-circuit)
+  assert.deepEqual([starts['gates-fpga'], starts['gates-circuit'], starts['blinky-fpga'], starts['uart-avr']], [['single'], ['circuit'], ['single'], ['multi']]);
   assert.ok(l.data.examples.every(e => e.modes === undefined && e.kind === undefined));
   const r = await ok('new_project_from_example', { name: 'ce1', example: 'traffic-circuit', start: 'circuit' });
   assert.match(r.text, /^Project 'ce1' made from the example traffic-circuit: top crossing, no board\. Its bench bench\.circ\.json: the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs on its ports\. /);

@@ -30,7 +30,6 @@ const WANT = {
   'traffic-circuit': 'the module crossing as a chip on a breadboard, 2 clocks, 1 button, 2 switches, 8 LEDs',
   'lock-circuit': 'the module safe as a chip on a breadboard, 2 clocks, 3 buttons, 4 switches, 9 LEDs',
   'gates-fpga': 'the module gates as a chip on a breadboard, 4 switches, 2 LEDs',
-  'breadboard-fpga': 'the module breadboard as a chip on a breadboard, 1 clock, 1 button, 1 switch, 8 LEDs',
 };
 
 test('#7044 a module\'s bench: its module\'s chip, a part on each port bit wired to its pin, no warnings', async () => {

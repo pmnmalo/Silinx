@@ -148,8 +148,8 @@ export const SHOTS = [
     name: 'circuit',
     about: 'A digital circuit on a breadboard: the breadboard example',
     async run(page, env) {
-      await example(page, env, 'breadboard-fpga', 'breadboard');
-      await open(page, 'src/breadboard.circ.json');
+      await example(page, env, 'breadboard', 'breadboard-circuit');
+      await open(page, 'bench.circ.json');
       await panels(page, { side: false, console: false });
       await foldProps(page, { all: true });
     },
@@ -158,8 +158,8 @@ export const SHOTS = [
     name: 'try-it',
     about: 'Try it: the breadboard example\'s circuit running, its LEDs lit',
     async run(page, env) {
-      await example(page, env, 'breadboard-fpga', 'breadboard');
-      await open(page, 'src/breadboard.circ.json');
+      await example(page, env, 'breadboard', 'breadboard-circuit');
+      await open(page, 'bench.circ.json');
       await panels(page, { side: false, console: false });
       await foldProps(page, { all: true });
       const ed = '.doc:not([hidden]) .circuit-editor';

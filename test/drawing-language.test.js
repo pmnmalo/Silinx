@@ -1,8 +1,9 @@
 // core/view-hdl.js drawingInLanguage: a drawing in the other language (#220: its editor's HDL language; #1477: the
 // project's Preferred Language changed in Design Properties). The examples' drawings (gates' schematic, traffic's
-// state diagram and truth table, blinky's ASM chart, breadboard's circuit) and a Petri net: each in Verilog, its HDL file .vhd -> .v, the
+// state diagram and truth table, blinky's ASM chart) and a Petri net: each in Verilog, its HDL file .vhd -> .v, the
 // example with that file in place of the VHDL one compiled, elaborated and its test bench passing, with the same
-// warnings; back in VHDL, the HDL shipped with the example.
+// warnings; back in VHDL, the HDL shipped with the example. The breadboard example's circuit (breadboard-circuit's bench,
+// no HDL file): in Verilog and back, its HDL the circuit's in each.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,6 +12,7 @@ import { drawingInLanguage, modelLanguage, viewHdl } from '../core/view-hdl.js';
 import { readStamp } from '../core/hdl-cache.js';
 import { compile, elaborate } from '../core/compile.js';
 import { newPetri } from '../core/petri.js';
+import { generateCircuit } from '../core/circuit-hdl.js';
 import { example } from './examples-lib.mjs';
 
 // the examples' drawings: [example, drawing, its HDL file]
@@ -19,7 +21,6 @@ const DRAWINGS = [
   ['traffic-fpga', 'src/traffic.fsm.json', 'src/traffic.vhd'],
   ['traffic-fpga', 'src/lamps.bool.json', 'src/lamps.vhd'],
   ['blinky-fpga', 'src/speed_ctrl.asm.json', 'src/speed_ctrl.vhd'],
-  ['breadboard-fpga', 'src/breadboard.circ.json', 'src/breadboard.vhd'],   // (#3901)
 ];
 const read = (ex, f) => fs.readFileSync(path.join(example(ex).dir, f), 'utf8');
 
@@ -74,6 +75,24 @@ for (const [ex, f, hdl] of DRAWINGS) {
     assert.equal(drawingInLanguage(f, back.text, 'vhdl-2008'), null);
   });
 }
+
+test('the breadboard example\'s circuit (breadboard-circuit\'s bench, #3901, #8041) in Verilog and back: no HDL file; its HDL compiled and elaborated, no errors and no warnings', () => {
+  const text = fs.readFileSync(path.join(example('breadboard-circuit').dir, 'bench/bench.circ.json'), 'utf8'), m = JSON.parse(text);
+  assert.equal(drawingInLanguage('bench.circ.json', text, 'vhdl-2008'), null, 'in VHDL-2008 already: nothing to do');
+  const v = drawingInLanguage('bench.circ.json', text, 'verilog');
+  assert.deepEqual([v.from, v.target, v.model.lang, 'generatedFile' in v.model, v.module, v.errors], [null, null, 'verilog', false, 'bench', []]);
+  assert.equal(v.hdl, generateCircuit({ ...m, lang: 'verilog' }, 'verilog', { source: 'bench.circ.json' }).code);
+  // back in VHDL-2008: the drawing as it was, its HDL the circuit's
+  const back = drawingInLanguage('bench.circ.json', v.text, 'vhdl-2008');
+  assert.deepEqual([back.from, back.target, back.errors], [null, null, []]);
+  assert.deepEqual(JSON.parse(back.text), m);
+  assert.equal(back.hdl, generateCircuit(m, 'vhdl', { source: 'bench.circ.json' }).code);
+  for (const [r, lang, file] of [[v, 'verilog', 'bench.v'], [back, 'vhdl', 'bench.vhd']]) {
+    const lib = compile([{ path: file, lang, text: r.hdl }]);
+    const des = elaborate(lib, 'bench');
+    assert.deepEqual([...lib.errors, ...des.diags].map(d => `${d.severity}: ${d.message}`), [], lang);
+  }
+});
 
 test('a Petri net in both languages: its HDL compiled and elaborated with no errors and no warnings (#1477)', () => {
   const f = 'src/net.pn.json';

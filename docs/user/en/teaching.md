@@ -12,7 +12,7 @@ the same hardware:
 
 1. **Gates and Boolean algebra**: **gates-fpga** (a schematic, a function from its Karnaugh map) and a truth table of one's
    own, its minimal forms and its Karnaugh map ([designing](designing.md)); the guided lab *First steps*.
-2. **Chips on the bench**: **breadboard-fpga**, 74LS chips wired on a breadboard and tried live, then resistors, an LED's
+2. **Chips on the bench**: **breadboard-circuit**, 74LS chips wired on a breadboard and tried live, then resistors, an LED's
    current and the oscilloscope ([circuits](circuits.md)).
 3. **State machines**: **traffic-fpga** (a state diagram and its lamps' truth table) and **blinky-fpga** (an ASM chart), stepped
    clock edge by clock edge in Try it, then on the board's emulator.

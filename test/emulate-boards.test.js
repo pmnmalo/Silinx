@@ -26,7 +26,7 @@ const down = (p, hi, lo) => Array.from({ length: hi - lo + 1 }, (_, i) => `${p}<
 const SW4 = [down('sw', 7, 4), ['sw[4..]']], LED2 = [down('led', 7, 2), ['led[2..]']];
 const BTN_LED = [[...down('btn', 3, 2), ...down('led', 7, 2)], ['btn[2..]', 'led[2..]']];
 const UNMAPPED = { 'ulx3s isqrt-fpga': SW4, 'ulx3s micro80-fpga': SW4,
-  'orangecrab breadboard-fpga': LED2, 'orangecrab traffic-fpga': LED2, 'orangecrab blinky-fpga': LED2, 'orangecrab pong-fpga': BTN_LED,
+  'orangecrab traffic-fpga': LED2, 'orangecrab blinky-fpga': LED2, 'orangecrab pong-fpga': BTN_LED,
   'orangecrab stopwatch-fpga': BTN_LED, 'orangecrab clock-fpga': BTN_LED, 'orangecrab isqrt-fpga': SW4,
   'orangecrab uart-fpga': [['rx', 'tx', ...down('led', 7, 2)], ['rx', 'tx', 'led[2..]']], 'orangecrab micro80-fpga': [[...down('sw', 7, 4), ...down('led', 7, 2)], ['sw[4..]', 'led[2..]']],
   'orangecrab lock-fpga': [['btn<2>', ...down('led', 7, 2)], ['btn[2..]', 'led[2..]']], 'ulx3s selftest-fpga': SW4,
@@ -38,7 +38,7 @@ const up = (p, lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => `${p}[${
 const crab = (line, top, bits) => [line, top, `${bits.length} port bit(s) of '${top}' have no pin (LOCATE COMP): ${bits.join(', ')}`];
 const LEDS = up('led', 2, 7), BTNS = [...up('btn', 2, 3), ...LEDS];
 Object.assign(LPF_WARNING, {
-  'orangecrab breadboard-fpga': crab(10, 'breadboard', LEDS), 'orangecrab traffic-fpga': crab(24, 'top', LEDS), 'orangecrab blinky-fpga': crab(30, 'top', LEDS),
+  'orangecrab traffic-fpga': crab(24, 'top', LEDS), 'orangecrab blinky-fpga': crab(30, 'top', LEDS),
   'orangecrab pong-fpga': crab(26, 'pong', BTNS), 'orangecrab stopwatch-fpga': crab(24, 'stopwatch', BTNS), 'orangecrab clock-fpga': crab(26, 'digital_clock', BTNS),
   'orangecrab isqrt-fpga': crab(26, 'isqrt_top', up('sw', 4, 7)), 'orangecrab uart-fpga': crab(20, 'uart', ['rx', 'tx', ...LEDS]),
   'orangecrab micro80-fpga': crab(26, 'micro80_top', [...up('sw', 4, 7), ...LEDS]), 'orangecrab lock-fpga': crab(30, 'top', ['btn[2]', ...LEDS]),

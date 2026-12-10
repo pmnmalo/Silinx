@@ -9,6 +9,7 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { halfAdder } from './circuit-helpers.mjs';
 import { TIMEBASES } from '../core/scope.js';
+import { generateCircuit } from '../core/circuit-hdl.js';
 
 let tmp;
 
@@ -305,21 +306,21 @@ test('try_it: a circuit\'s logic probes in each step (#3900); no waveforms of it
   assert.equal((await call('try_it', { project: 'c', file: P, cycles: [], waveforms: true })).isError, true);
 });
 
-test('a circuit as an FPGA top (#3901): the breadboard example synthesized and built by run_process, no warning; a bus label by edit_circuit, a vector port, a bit missing its error', async () => {
-  await ok('new_project_from_example', { name: 'bb', example: 'breadboard-fpga' });
-  const run = await ok('run_process', { project: 'bb', process: 'bitstream', toolchain: 'silinx' });
-  assert.deepEqual(run.data.warnings, []);
-  assert.ok(fs.existsSync(path.join(tmp, 'ws', 'bb', 'build', 'breadboard.bit')));
-  // led[8]: a new LED, the bus one bit wider; led[10] without led[9]: refused by the check, the HDL left as it was
-  const at = { project: 'bb', path: 'basys2/src/breadboard.circ.json' };
+// (the breadboard example's circuit, a Circuit project's bench since #8041: a circuit is no FPGA's top, #8042)
+test('the breadboard example\'s circuit (#3901, #8041): a bus label by edit_circuit, a vector port in its HDL, a bit missing its error', async () => {
+  await ok('new_project_from_example', { name: 'bb', example: 'breadboard-circuit' });
+  // led[8]: a new LED, the bus one bit wider; led[10] without led[9]: refused by the check
+  const at = { project: 'bb', path: 'bench.circ.json' };
   const r = await ok('edit_circuit', { ...at, operations: [{ op: 'add', type: 'led', at: [74, 26], id: 'D9', label: 'led[8]' }, { op: 'wire', from: 'D9.A', to: 'BB1.tp58' }, { op: 'wire', from: 'D9.K', to: 'BB1.bn62' }] });
   assert.deepEqual([r.data.errors, r.data.warnings], [[], []]);
-  const hdl = fs.readFileSync(path.join(tmp, 'ws', 'bb', 'basys2/src', 'breadboard.vhd'), 'utf8');
+  const hdl = generateCircuit(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'bb', 'bench.circ.json'), 'utf8')), 'vhdl').code;
   assert.match(hdl, /^ {4}led : out std_logic_vector\(8 downto 0\)$/m);
   assert.match(hdl, /^ {2}led\(8\) <= /m);
   const bad = await ok('edit_circuit', { ...at, operations: [{ op: 'set', id: 'D9', label: 'led[10]' }] });
   assert.deepEqual(bad.data.errors, [{ message: 'The bus led has no bit 8 (its bits: 0, 1, 2, 3, 4, 5, 6, 7, 10): its bits 0 to 10, each a part\'s', item: 'D1' }]);
-  assert.equal(fs.readFileSync(path.join(tmp, 'ws', 'bb', 'basys2/src', 'breadboard.vhd'), 'utf8'), hdl);
+  assert.equal((await call('check_drawing', { project: 'bb', file: 'bench.circ.json' })).text.split('\n')[0], 'ERROR: The bus led has no bit 8 (its bits: 0, 1, 2, 3, 4, 5, 6, 7, 10): its bits 0 to 10, each a part\'s');
+  // (a Circuit project's bench: no HDL file written)
+  assert.deepEqual(fs.readdirSync(path.join(tmp, 'ws', 'bb')).sort(), ['bench.circ.json', 'silinx.json']);
 });
 
 test('#5342 try_it: a temperature sensor\'s temperature set in a step (by its id, °C), its OS; edit_circuit\'s temp; a wrong value refused', async () => {

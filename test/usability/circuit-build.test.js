@@ -1,10 +1,11 @@
 // Usability (#5148, part 3): a digital circuit built on the breadboard as a person builds it, on the breadboard example
-// (examples/breadboard-fpga): an IC placed from the parts panel, powered with two wires to the rails, linked to the circuit
-// by a wire from another IC's output; the breadboard dragged and turned with everything on it (the
-// nets kept; a turn onto the leads of the parts beside it refused, #5162); a short circuit and a floating input made on purpose, said by Check, and undone. After every step the
-// circuit's invariants (lib/circ-invariants.js: its check's errors, the wires that were attached still attached, the
-// new wires' loose ends), the HDL in VHDL and Verilog; Check's warnings exactly; Undo back to the start and Redo to the
-// end. In both interfaces (SILINX_UI_INTERFACE=ise) and in Portuguese (SILINX_USABILITY_LANG=pt).
+// (examples/breadboard-circuit's bench, #8041): an IC placed from the parts panel, powered with two wires to the rails,
+// linked to the circuit by a wire from another IC's output; the breadboard dragged and turned with everything on it
+// (the nets kept; a turn onto the leads of the parts beside it refused, #5162); a short circuit and a floating input
+// made on purpose, said by Check, and undone. After every step the circuit's invariants (lib/circ-invariants.js: its
+// check's errors, the wires that were attached still attached, the new wires' loose ends), the HDL in VHDL and Verilog;
+// Check's warnings exactly; Undo back to the start and Redo to the end. In both interfaces (SILINX_UI_INTERFACE=ise)
+// and in Portuguese (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
@@ -21,10 +22,10 @@ let n = 0;
 
 async function breadboard(page, title) {
   const name = `UsabCirc${++n}`;
-  await makeProject(env, { name, template: 'breadboard-fpga' });
+  await makeProject(env, { name, template: 'breadboard-circuit' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, kit: CIRC_KIT });
-  await s.open('basys2/src/breadboard.circ.json');
+  await s.open('bench.circ.json');
   return s;
 }
 const sameNets = (d, b) => {

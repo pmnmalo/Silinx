@@ -65,10 +65,12 @@ uiTest('#7658 the Parts panel\'s Chips: folded, found by a search, placed on a b
 });
 
 // (#7680, #7825) the Chips group the bench's and its circuits' (#7716, the maintainer's: a circuit at the root, in src/ or
-// in the Library may hold devices), as the Boards; a device's own circuit (its folder's, an FPGA's module, #6809) neither
+// in the Library may hold devices), as the Boards; a device's own circuit (its folder's, an FPGA's module, #6809) neither:
+// one written into gates-fpga's device folder, as a project of before held one (#8041)
 uiTest('#7680 #7825 the Chips group on the bench and its circuits, not in a device\'s circuit', () => env, async (page) => {
   const C = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] });
-  await makeProject(env, { name: 'ChipsWhere', template: 'breadboard-fpga', files: { 'src/c.circ.json': C } });
+  const D = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'd', parts: [], wires: [] });
+  await makeProject(env, { name: 'ChipsWhere', template: 'gates-fpga', files: { 'src/c.circ.json': C, 'basys2/src/d.circ.json': D } });
   await page.setViewport(1440, 900);
   await page.openProject('ChipsWhere');
   const groups = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].map((x) => x.firstChild.textContent), ED);
@@ -83,6 +85,6 @@ uiTest('#7680 #7825 the Chips group on the bench and its circuits, not in a devi
     const g = await groupsOf(f);
     assert.ok(g.includes('Chips') && g.includes('Boards'), `${f}: ${g.join(', ')}`);
   }
-  const g = await groupsOf('basys2/src/breadboard.circ.json');
+  const g = await groupsOf('basys2/src/d.circ.json');
   assert.ok(!g.includes('Chips') && !g.includes('Boards'), g.join(', '));
 });

@@ -55,33 +55,34 @@ test('project_link / open_link: gates (a schematic) round trip into Try it, the 
   assert.equal((await ok('link', { action: 'open', link: new URL(link).hash })).data.created, false);
 });
 
-test('#4119 regression: project_link with view try on a circuit (the breadboard example): its link, opened back into a project of the same files', async () => {
-  await ok('new_project_from_example', { name: 'breadboard', example: 'breadboard-fpga' });
-  const r = await ok('link', { action: 'make', project: 'breadboard', view: 'try', base: 'http://localhost:3000/' });
+test('#4119 regression: project_link with view try on a circuit (the breadboard example\'s, breadboard-circuit\'s bench, #8041): its link, opened back into a project of the same files', async () => {
+  await ok('new_project_from_example', { name: 'breadboard', example: 'breadboard-circuit' });
+  // (a Circuit project has no top: Try it of its bench by its name)
+  await fails('link', { action: 'make', project: 'breadboard', view: 'try', base: 'http://localhost:3000/' }, 'Try it: the design has no top module (give top)');
+  const r = await ok('link', { action: 'make', project: 'breadboard', view: 'try', top: 'bench', base: 'http://localhost:3000/' });
   const link = r.data.link;
-  assert.match(link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&view=try$/);
-  assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'breadboard', opening Try it (${link.length} characters; basys2/src/breadboard.vhd made again from its drawing):\n${link}`);
-  assert.deepEqual(r.data.left, ['basys2/src/breadboard.vhd']);
-  assert.match((await ok('link', { action: 'make', project: 'breadboard', view: 'try', top: 'breadboard' })).data.link, /&top=breadboard&view=try$/);
+  assert.match(link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&top=bench&view=try$/);
+  assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'breadboard', opening Try it of bench (${link.length} characters):\n${link}`);
+  assert.deepEqual(r.data.left, []);
   const o = await ok('link', { action: 'open', link, name: 'breadboard_link' });
-  assert.equal(o.text, 'Opened the link as the new project \'breadboard_link\': top breadboard, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
-  assert.deepEqual(o.data, { project: 'breadboard_link', created: true, view: 'try', top: null, board: 'basys2', warnings: [] });
+  assert.equal(o.text, 'Opened the link as the new project \'breadboard_link\': top (none), no board; the link opens Try it of bench (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
+  assert.deepEqual(o.data, { project: 'breadboard_link', created: true, view: 'try', top: 'bench', board: null, warnings: [] });
   assert.deepEqual(await files('breadboard_link'), await files('breadboard'));
 });
 
 test('#4573 regression: project_link of a project whose imported KiCad libraries made its link too long: the parts no drawing uses left out, said; opened back with the parts it uses', async () => {
-  await ok('new_project_from_example', { name: 'kparts', example: 'breadboard-fpga' });
+  await ok('new_project_from_example', { name: 'kparts', example: 'breadboard-circuit' });
   const { files: parts, kept, left } = kicadPartsProject();
   for (const [p, t] of Object.entries(parts)) await P.writeFile('kparts', p, t);
   const r = await ok('link', { action: 'make', project: 'kparts', base: 'http://localhost:3000/' });
   const link = r.data.link;
-  assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'kparts' (${link.length} characters; basys2/src/breadboard.vhd made again from its drawing; 61 files of its KiCad parts that no drawing uses left out (parts/)):\n${link}`);
+  assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'kparts' (${link.length} characters; 61 files of its KiCad parts that no drawing uses left out (parts/)):\n${link}`);
   assert.deepEqual(r.data.parts, left);
   assert.deepEqual(r.data.warnings, [`WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)`]);
   const o = await ok('link', { action: 'open', link, name: 'kparts_link' });
   assert.deepEqual(o.data.warnings, []);
   const mine = await files('kparts'), back = await files('kparts_link');
-  for (const p of [...kept, 'parts/README.md', 'basys2/src/kicad-parts.json', 'basys2/src/breadboard.circ.json']) assert.equal(back[p], mine[p], p);
+  for (const p of [...kept, 'parts/README.md', 'src/kicad-parts.json', 'bench.circ.json']) assert.equal(back[p], mine[p], p);
   for (const p of left) assert.equal(back[p], undefined, p);
   // (an example with no KiCad parts: none left out, nothing said)
   assert.deepEqual((await ok('link', { action: 'make', project: 'kparts_link' })).data.parts, []);

@@ -27,7 +27,7 @@ const ttCode = (t) => generateTableHdl(t, 'vhdl', { source: 'lamps.bool.json' })
 const PHASES = ['CARS', 'CARS_YELLOW', 'ALL_RED', 'WALK', 'WALK_END', 'ALL_RED_2', 'NIGHT'];
 
 test('traffic: the third example, after gates and breadboard (#3901)', () => {
-  assert.deepEqual(EXAMPLES.slice(0, 4), ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga']);
+  assert.deepEqual(EXAMPLES.slice(0, 3), ['gates-fpga', 'traffic-fpga', 'blinky-fpga']);
 });
 
 test('traffic: the project (top top, test bench tb_traffic, Basys2, VHDL), its sources', () => {

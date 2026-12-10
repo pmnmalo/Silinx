@@ -11,9 +11,9 @@ import { putDrawing, drawingModel, syncDrawing, viewFields, withView, withoutVie
 import { projectDoc, publishProject } from '../core/collab-doc.js';
 import { followedCopy } from '../core/collab-keep.js';
 
-const SCH = 'src/gates.sch.json', CIRC = 'src/breadboard.circ.json';
+const SCH = 'src/gates.sch.json', CIRC = 'bench.circ.json';
 const sch0 = JSON.parse(fs.readFileSync('examples/gates-fpga/src/gates.sch.json', 'utf8'));
-const circ0 = JSON.parse(fs.readFileSync('examples/breadboard-fpga/src/breadboard.circ.json', 'utf8'));
+const circ0 = JSON.parse(fs.readFileSync('examples/breadboard-circuit/bench/bench.circ.json', 'utf8'));
 const PROJECT = { name: 'gates', top: 'gates', device: { part: 'xc3s250e' }, fileTree: [SCH, CIRC] };
 // the owner's room, its files' texts with their styles
 function room(schStyle = 'curved', circStyle = 'orthogonal') {

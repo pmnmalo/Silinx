@@ -88,9 +88,9 @@ uiTest('#4316 every side panel resizable: dragged, clamped, remembered, the keyb
   await checkPanel(page, { ...sch('.se-left'), toward: 'left', key: 'silinx.sch.symbols.width', fold: '.se-fold[data-fold=symbols]' });
   await checkPanel(page, { ...sch('.se-right'), toward: 'right', key: 'silinx.sch.props.width', fold: '.se-fold[data-fold=props]' });
   // each panel its own width: the Symbols' left as it was when Properties changed
-  await makeProject(env, { name: 'ResizeCirc', template: 'breadboard-fpga' });
+  await makeProject(env, { name: 'ResizeCirc', template: 'breadboard-circuit' });   // (its bench's circuit, #8041)
   await page.openProject('ResizeCirc');
-  await checkPanel(page, { open: opener('basys2/src/breadboard.circ.json', '.circuit-editor', '.circ-parts-side'), ed: '.circuit-editor', side: '.circ-parts-side', toward: 'left', key: 'silinx.circuit.parts.width', fold: '.circ-parts-side .asm-fold' });
+  await checkPanel(page, { open: opener('bench.circ.json', '.circuit-editor', '.circ-parts-side'), ed: '.circuit-editor', side: '.circ-parts-side', toward: 'left', key: 'silinx.circuit.parts.width', fold: '.circ-parts-side .asm-fold' });
   await makeProject(env, { name: 'ResizeAsm', template: 'blinky-fpga' });
   await page.openProject('ResizeAsm');
   const asm = { open: opener('basys2/src/speed_ctrl.asm.json', '.asm-editor', '.asm-side'), ed: '.asm-editor', side: '.asm-side', toward: 'right', key: 'silinx.asm.props.width', fold: '.asm-side .asm-fold' };

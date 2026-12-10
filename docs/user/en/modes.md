@@ -84,7 +84,7 @@ panel too, and placed on the bench as a chip (a sub-circuit, at any depth), its 
 row in the Design pane: `U1_uno (Arduino Uno, in U1)`. A Library circuit may be placed as many times as wanted, each
 placement's devices named after it (`U1_uno`, `U2_uno`); one of the project's own once only (the Parts panel no longer
 offers it, a second one pasted is refused, saying to move it to the Library) ([Systems](systems.md)). A circuit inside a
-device, such as an FPGA design's module (breadboard-fpga's), offers none of them in its Parts panel and refuses one
+device, such as an FPGA design's module, offers none of them in its Parts panel and refuses one
 pasted into it, nor a circuit holding devices. One already there stays, and its Check Circuit warns of it.
 
 The project's bench is the project itself, never a module: a circuit's Parts panel does not list it among the project's

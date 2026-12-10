@@ -42,7 +42,7 @@ const leds = (text) => text.split('\n').filter((l) => /^step /.test(l)).map((l) 
 
 test('#7044 the Circuit examples: gates and breadboard, the crossing, the knight rider, the stopwatch, the lock; their bench files the script\'s', () => {
   assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
-  assert.deepEqual(['gates-fpga', 'breadboard-fpga', 'gates-circuit'].map(exampleStarts), [['single'], ['single'], ['circuit']]);
+  assert.deepEqual(['gates-fpga', 'gates-circuit'].map(exampleStarts), [['single'], ['circuit']]);
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/circuit-example-benches.mjs')], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   // (a circuit alone: no source but its bench)

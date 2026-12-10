@@ -196,7 +196,6 @@ every example are below.
 | Example | Basys 3: LUTs | registers | MHz | Nexys A7: LUTs | registers | MHz |
 |---|---|---|---|---|---|---|
 | gates | 1 | 0 | – | 1 | 0 | – |
-| breadboard | 4 | 8 | 241.0 | 4 | 8 | 249.8 |
 | traffic | 79 | 60 | 142.6 | 81 | 60 | 142.6 |
 | blinky | 93 | 134 | 158.9 | 93 | 134 | 154.0 |
 | pong | 252 | 215 | 102.1 | 251 | 215 | 107.4 |
@@ -245,7 +244,6 @@ not compress the `.bit` (the part's whole, 2.2 MB, both flows').
 | Board | Example | LUTs: Silinx (+ feed-throughs) | LUTs: Silinx's netlist in Vivado | LUTs: Vivado | Registers: Silinx / Vivado | Slices: Silinx / Vivado | MHz: Silinx | MHz: Silinx's netlist in Vivado | MHz: Vivado | Vivado's DRC on Silinx's netlist | Vivado's write_cfgmem on Silinx's .bit |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Basys 3 | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | – |
-| Basys 3 | breadboard-fpga | 4 (+2) | 3 | 4 | 8 / 10 | 8 / 3 | 241 | 267 | 450 | RTSTAT-10 | – |
 | Basys 3 | traffic-fpga | 79 (+16) | 85 | 75 | 60 / 60 | 38 / 28 | 143 | 187 | 174 | RTSTAT-10 | – |
 | Basys 3 | blinky-fpga | 93 (+84) | 95 | 99 | 134 / 134 | 76 / 55 | 159 | 194 | 220 | RTSTAT-10 | – |
 | Basys 3 | pong-fpga | 252 (+137) | 245 | 198 | 215 / 215 | 143 / 109 | 102 | 132 | 143 | RTSTAT-10 | – |
@@ -256,7 +254,6 @@ not compress the `.bit` (the part's whole, 2.2 MB, both flows').
 | Basys 3 | uart-fpga | 105 (+41) | 116 | 135 | 142 / 150 | 76 / 66 | 162 | 195 | 222 | RTSTAT-10 | – |
 | Basys 3 | micro80-fpga | 157 (+53) | 154 | 307 | 187 / 216 | 103 / 118 | 115 | 129 | 136 | RTSTAT-10 | – |
 | Nexys A7 | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | – |
-| Nexys A7 | breadboard-fpga | 4 (+2) | 3 | 4 | 8 / 10 | 7 / 3 | 250 | 267 | 446 | RTSTAT-10 | – |
 | Nexys A7 | traffic-fpga | 81 (+15) | 85 | 75 | 60 / 60 | 43 / 29 | 143 | 170 | 195 | RTSTAT-10 | – |
 | Nexys A7 | blinky-fpga | 93 (+87) | 95 | 99 | 134 / 134 | 82 / 52 | 154 | 185 | 232 | RTSTAT-10 | – |
 | Nexys A7 | pong-fpga | 251 (+141) | 245 | 198 | 215 / 215 | 146 / 101 | 107 | 127 | 153 | RTSTAT-10 | – |
@@ -267,7 +264,6 @@ not compress the `.bit` (the part's whole, 2.2 MB, both flows').
 | Nexys A7 | uart-fpga | 107 (+41) | 117 | 135 | 142 / 150 | 81 / 58 | 156 | 194 | 199 | RTSTAT-10 | – |
 | Nexys A7 | micro80-fpga | 157 (+51) | 154 | 307 | 187 / 216 | 96 / 112 | 106 | 123 | 133 | RTSTAT-10 | – |
 | Arty S7-50 | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | ok |
-| Arty S7-50 | breadboard-fpga | 4 (+2) | 3 | 4 | 8 / 10 | 4 / 4 | 250 | 239 | 498 | RTSTAT-10 | ok |
 | Arty S7-50 | traffic-fpga | 69 (+12) | 75 | 70 | 54 / 54 | 32 / 31 | 128 | 161 | 154 | RTSTAT-10 | ok |
 | Arty S7-50 | blinky-fpga | 76 (+49) | 83 | 85 | 90 / 90 | 54 / 39 | 192 | 230 | 250 | RTSTAT-10 | ok |
 | Arty S7-50 | pong-fpga | 216 (+120) | 216 | 218 | 236 / 236 | 133 / 101 | 121 | 134 | 166 | RTSTAT-10 | ok |
@@ -279,7 +275,6 @@ not compress the `.bit` (the part's whole, 2.2 MB, both flows').
 | Arty S7-50 | micro80-fpga | 154 (+45) | 150 | 306 | 181 / 210 | 95 / 110 | 110 | 113 | 127 | RTSTAT-10 | ok |
 | Arty S7-50 | lock-fpga | 99 (+69) | 104 | 130 | 149 / 154 | 82 / 65 | 143 | 161 | 179 | RTSTAT-10 | ok |
 | Boolean | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | ok |
-| Boolean | breadboard-fpga | 4 (+3) | 3 | 4 | 8 / 10 | 7 / 3 | 259 | 274 | 521 | RTSTAT-10 | ok |
 | Boolean | traffic-fpga | 74 (+30) | 81 | 75 | 60 / 60 | 39 / 33 | 144 | 164 | 177 | RTSTAT-10 | ok |
 | Boolean | blinky-fpga | 79 (+57) | 85 | 87 | 96 / 96 | 53 / 45 | 187 | 200 | 233 | RTSTAT-10 | ok |
 | Boolean | pong-fpga | 244 (+132) | 227 | 240 | 266 / 266 | 136 / 116 | 126 | 167 | 181 | RTSTAT-10 | ok |
@@ -291,7 +286,6 @@ not compress the `.bit` (the part's whole, 2.2 MB, both flows').
 | Boolean | micro80-fpga | 154 (+45) | 154 | 307 | 187 / 216 | 91 / 111 | 106 | 121 | 129 | RTSTAT-10 | ok |
 | Boolean | lock-fpga | 105 (+75) | 103 | 117 | 161 / 166 | 85 / 65 | 143 | 191 | 202 | RTSTAT-10 | ok |
 | Urbana | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | ok |
-| Urbana | breadboard-fpga | 4 (+3) | 3 | 4 | 8 / 10 | 8 / 4 | 292 | 335 | 567 | RTSTAT-10 | ok |
 | Urbana | traffic-fpga | 74 (+29) | 81 | 73 | 60 / 60 | 43 / 27 | 157 | 204 | 210 | RTSTAT-10 | ok |
 | Urbana | blinky-fpga | 79 (+53) | 85 | 86 | 96 / 96 | 53 / 42 | 224 | 262 | 307 | RTSTAT-10 | ok |
 | Urbana | pong-fpga | 244 (+125) | 228 | 240 | 266 / 266 | 128 / 122 | 135 | 184 | 217 | RTSTAT-10 | ok |
@@ -318,7 +312,6 @@ both (`test/examples-machxo2.test.js`, `MACHXO_TARGETS`), seed 1, the board's cl
 | Example | STEP-MXO2: LUTs of 1280, IOs | MHz (25 asked) | MachXO3LF Starter Kit: LUTs of 6864, IOs | MHz (12 asked) |
 |---|---|---|---|---|
 | gates | 1, 6 | – | 1, 6 | – |
-| breadboard | 8, 11 | 205 | 8, 11 | 236 |
 | traffic | 158, 24 | 62 | 154, 24 | 89 |
 | blinky | 223, 27 | 111 | 221, 27 | 101 |
 | pong | 594, 27 | 82 | 525, 27 | 84 |
@@ -351,7 +344,6 @@ oscillator (OSCH) and the PLL (EHXPLLJ) placed and packed (`test/machxo2-measure
 | Example | Yosys: LUT4 / FF / CCU2D / RAM | LCMXO2-1200HC-4TG100C: LUTs, IOs | MHz (seeds 1–5) | LCMXO3LF-6900C-5BG256C: LUTs | MHz (seeds 1–5) |
 |---|---|---|---|---|---|
 | gates | 1 / 0 / 0 / – | 1 of 1280, 6 | – | 1 of 6864 | – |
-| breadboard | 7 / 8 / 0 / – | 8, 11 | 229–292 | 8 | 239–323 |
 | traffic | 112 / 56 / 20 / – | 162, 24 | 59–88 | 162 | 80–92 |
 | blinky | 127 / 132 / 64 / – | 285, 27 | 87–101 | 285 | 101–113 |
 | pong | 280 / 199 / 103 / – | 528, 27 | 67–69 | 528 | 74–77 |
@@ -389,7 +381,6 @@ M-series laptop, about 2.9 GB of memory at most, the sx120f's). The ALUTs and fl
 | Example | DE0-CV: ALUTs | flip-flops | MHz | DE1-SoC: ALUTs | flip-flops | MHz | DE10-Nano: ALUTs | flip-flops | MHz |
 |---|---|---|---|---|---|---|---|---|---|
 | gates | 1 | 0 | – | 1 | 0 | – | 1 | 0 | – |
-| breadboard | 6 | 8 | 288.4 | 6 | 8 | 244.8 | 6 | 8 | 262.0 |
 | traffic | 139 | 58 | 145.1 | 139 | 58 | 150.8 | 139 | 58 | 125.4 |
 | blinky | 178 | 94 | 163.1 | 178 | 94 | 169.3 | 178 | 94 | 205.5 |
 | pong | 503 | 256 | 129.1 | 503 | 256 | 130.0 | 503 | 256 | 112.9 |
@@ -429,7 +420,6 @@ on a real board, nor compared with Cologne Chip's place and route.
 | Example | Yosys: LUT / MX / FF / ADDF / BRAM | CCGM1A1: CPE LTs, FFs, IOs, RAM halves (seed 1) | MHz (seeds 1–5) | Bitstream bytes (seeds 1–5) | Run time |
 |---|---|---|---|---|---|
 | gates | 3 / 1 / 0 / 0 / 0 | 5 of 40960, 0, 6, 0 | – | 797–1334 | 2–3 s |
-| breadboard | 2 / 0 / 8 / 4 / 0 | 15, 8, 11, 0 | 149–201 | 2316–3124 | 2–3 s |
 | traffic | 177 / 22 / 56 / 38 / 0 | 195, 56, 24, 0 | 41–50 | 15330–16231 | 3–4 s |
 | blinky | 205 / 53 / 92 / 103 / 0 | 298, 92, 27, 0 | 74–84 | 22122–28612 | 4 s |
 | pong | 388 / 27 / 199 / 213 / 0 | 506, 199, 27, 0 | 46–49 | 31907–34228 | 6 s |
@@ -454,7 +444,6 @@ M10Ks, the DSPs (`test/cyclonev-measure.test.js`: gates and blinky). Every examp
 | Example | ALUTs / carry / FFs | MLAB / M10K / DSP | I/O |
 |---|---|---|---|
 | gates | 1 / 0 / 0 | 0 / 0 / 0 | 6 |
-| breadboard | 6 / 4 / 8 | 0 / 0 / 0 | 11 |
 | traffic | 134 / 40 / 56 | 0 / 0 / 0 | 24 |
 | blinky | 173 / 77 / 92 | 0 / 0 / 0 | 27 |
 | pong | 478 / 229 / 246 | 0 / 0 / 0 | 27 |
