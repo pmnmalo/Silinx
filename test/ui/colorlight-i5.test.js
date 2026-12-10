@@ -184,7 +184,7 @@ uiTest('#6899 Circuit editor: the Colorlight i5 under a breadboard, drawn as the
   await reopened(page, async () => page.click(await at(page, 20, 18)));
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'fpga-colorlight-i5'), [], { what: 'the Colorlight i5 placed' });
   await page.key('Escape');
-  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-colorlight-i5'), [{ id: 'F1', type: 'fpga-colorlight-i5', x: 20, y: 18, label: 'colorlight_i5', module: '', constraints: 'colorlight_i5/constraints/top.lpf', lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
+  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-colorlight-i5'), [{ id: 'F1', type: 'fpga-colorlight-i5', x: 20, y: 18, label: 'colorlight_i5', constraints: 'colorlight_i5/constraints/top.lpf', lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
   // (the circuit's first device: a single device, its settings on its part, its folder its label's, format 6, #7925)
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
