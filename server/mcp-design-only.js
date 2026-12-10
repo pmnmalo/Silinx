@@ -5,9 +5,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
-import { DESIGN_ONLY_MESSAGES as M, DESIGN_KIND, asDesignProject, toDesignProject } from '../core/project-kind.js';
+import { DESIGN_ONLY_MESSAGES as M } from '../core/project-kind.js';
 import { noDevice } from '../core/project-devices.js';
-import { profileOf } from '../core/project-profile.js';
 import { toolError } from './mcp-util.js';
 
 // the tools of the flow: none runs in a design project
@@ -48,26 +47,8 @@ export const generatedFiles = async name => Object.keys(await drawingsOfHdl(name
  *  or constraints (what its Design pane and Files tab show). */
 export function designProjectInfo(name, pj, tree) {
   const files = tree.filter(f => !/^build\//.test(f) && f !== 'silinx.json');
-  const data = { project: name, kind: DESIGN_KIND, top: pj.top || null, simTop: pj.simTop || null, device: null, board: null, constraints: null, files };
+  const data = { project: name, top: pj.top || null, simTop: pj.simTop || null, device: null, board: null, constraints: null, files };
   return { text: [`${name}: no device on its bench, top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}`, ...files.map(f => `  ${f}`)].join('\n'), data,
     untrusted: 'the project\'s settings and files\' names' };
 }
 
-/** set_design_properties' kind design (Design Properties' "Design and simulation only (no FPGA)"): the project made a
- *  design project, refused when it has HDL or C sources of its own (core/project-kind.js toDesignProject). */
-export async function makeDesignProject(name, pj, args) {
-  if (profileOf(pj) === 'logic') throw toolError(`the project '${name}' is a design and simulation project already`);   // (a change of profile, #7892's fourth part takes it out)
-  const other = ['board', 'variant', 'part', 'package', 'speed', 'synth_tool', 'preferred_language', 'update_constraints'].filter(k => args[k] !== undefined);
-  if (other.length) throw toolError(`kind: a design and simulation project has no ${other.join(', ')}`);
-  const r = toDesignProject(pj, await generatedFiles(name));
-  if (r.error) throw toolError(r.error);
-  // (its board's part off its bench first, as Change Mode's Circuit does, #6834: the bench says what it has, #7892; its
-  // settings back in its silinx.json)
-  const { benchWithoutBoards } = await import('../core/project-bench.js');
-  const { BENCH_PATH } = await import('../core/system-doc.js');
-  const off = benchWithoutBoards(await P.readFile(name, BENCH_PATH).catch(() => null) ?? '');
-  if (off) await P.writeFile(name, BENCH_PATH, off.text);
-  await P.updateProject(name, cur => asDesignProject(cur));
-  const kept = pj.constraints && await fs.stat(path.join(P.projectDir(name), pj.constraints)).then(() => true, () => false) ? ` (${pj.constraints} left on the disk, out of the project)` : '';
-  return { text: `${name}: a design and simulation project now (no FPGA): no board, no constraints${kept}.`, data: { project: name, kind: DESIGN_KIND, board: null, device: null, constraints: null } };
-}

@@ -7,7 +7,6 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, projectPath, readProject, deviceName } from './mcp-util.js';
 import { isSystemFile, isSystemSource, readSystem, writeSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
-import { profileOf } from '../core/project-profile.js';
 import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop } from '../core/system-top.js';
 
 // the project's System document: the one at its root or in src/, else none
@@ -37,7 +36,7 @@ export async function makeSystemTop(name, file = null) {
   const r = toSystemTop(pj, sys);
   await P.updateProject(name, () => r.pj);
   return { text: `${name}: its System ${r.file} its top.`,
-    data: { project: name, kind: 'system', profile: profileOf(r.pj), top: r.file, system: r.file } };
+    data: { project: name, top: r.file, system: r.file } };
 }
 
 /** A multi-device project's set_top of the module `mod` (its file `file`, #5583): the top module of the FPGA node whose folder

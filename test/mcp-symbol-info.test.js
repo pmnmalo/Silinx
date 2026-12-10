@@ -24,7 +24,7 @@ const section = (text, title) => { const l = text.split('\n'); const i = l.index
 
 let made = null;
 // (the projects, made once, by the first test that needs them)
-const setup = () => (made ||= (async () => { await ok('new_project', { name: 'fpga', board: 'basys2' }); await ok('new_project', { name: 'drawn', design_only: true }); })());
+const setup = () => (made ||= (async () => { await ok('new_project', { name: 'fpga', board: 'basys2' }); await ok('new_project', { name: 'drawn', start: 'circuit' }); })());
 
 test('symbol_info M4_1: its pins, its compact truth table, its VHDL and Verilog, as the dialog', async () => {
   await setup();

@@ -41,7 +41,7 @@ test('#7316 Circuit → Board with device folders: its files and its board\'s co
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('c1'), 'bench.circ.json'), 'utf8')).parts.filter((p) => p.type === 'fpga-basys2').map((p) => p.label), ['basys2']);
   // (opened again: not moved again)
   const again = await ok('project_info', { project: 'c1' });
-  assert.equal(again.data.mode, 'board');
+  assert.equal(again.data.devices?.length ?? (await ok('project_info', { project: again.data.project })).data.devices.length, 1);
   assert.ok(!there('c1', 'src'));
   const s = await ok('check_syntax', { project: 'c1' });
   assert.deepEqual([s.data.warnings ?? [], s.data.errors ?? []], [[], []], s.text);

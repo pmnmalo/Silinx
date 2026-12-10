@@ -29,7 +29,7 @@ const PUB = 'import time\nfrom umqtt.simple import MQTTClient\nc = MQTTClient("p
 
 test('#5500 edit_circuit places a broker and two Pico Ws; check_drawing describes them; simulate: the broker\'s traffic, the subscriber\'s console', async () => {
   // (its devices placed on its empty bench first, a multi-device project from them, #7925; their programs then)
-  await ok('new_project', { name: 'm', profile: 'system' });
+  await ok('new_project', { name: 'm', start: 'multi' });
   const e = await ok('edit_circuit', { project: 'm', path: BENCH, operations: [
     { op: 'add', type: 'pico-w', at: [0, 0], label: 'sub' }, { op: 'add', type: 'pico-w', at: [0, 40] }, { op: 'add', type: 'mqtt-broker', at: [60, 0] }, { op: 'set', id: 'RP2', label: 'pub' },
   ] });
@@ -80,11 +80,11 @@ test('#5500 a Pico\'s MQTT interface refused by edit_circuit (nothing written)',
 });
 
 test('#5910 #6906 no profile limits a bench: an Embedded / SoC project\'s takes a Terminal and an MQTT broker, as a multi-device project\'s', async () => {
-  await ok('new_project', { name: 'emb', profile: 'embedded' });
+  await ok('new_project', { name: 'emb', start: 'multi' });
   const BENCH = 'bench.circ.json';
   const r = await ok('edit_circuit', { project: 'emb', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 0] }, { op: 'add', type: 'mqtt-broker', at: [60, 0] }] });
   assert.match(r.text, /^uno: on the bench, its.*\n[\s\S]*^term: on the bench, its.*\n[\s\S]*^broker: on the bench, its/m);
-  await ok('new_project', { name: 'sys', profile: 'system' });
+  await ok('new_project', { name: 'sys', start: 'multi' });
   const s = await ok('edit_circuit', { project: 'sys', path: BENCH, operations: [{ op: 'add', type: 'terminal', at: [0, 0] }, { op: 'add', type: 'mqtt-broker', at: [20, 0] }] });
   assert.match(s.text, /^term: on the bench, its.*\n[\s\S]*^broker: on the bench, its/m);
 });

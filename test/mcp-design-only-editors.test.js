@@ -27,7 +27,7 @@ const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.f
 
 /** A design project with the traffic example's state diagram as its top. */
 async function designProject(name) {
-  await ok('new_project', { name, design_only: true });
+  await ok('new_project', { name, start: 'circuit' });
   await ok('write_file', { project: name, path: 'src/traffic.fsm.json', text: FSM });
   await ok('set_top', { project: name, top: 'traffic' });
 }

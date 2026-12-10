@@ -26,7 +26,7 @@ const SYS = 'bench.circ.json';
 const PY = 'from machine import UART\nu = UART(2, 9600)\nu.write(b"HI")\nprint("ready")\nwhile True:\n    if u.any():\n        u.write(u.read(1).upper())\n';
 
 test('#5495 edit_circuit places an ESP32 cabled to a terminal; check_drawing describes it, its ports at 3.3 V; simulate runs its .py', async () => {
-  await ok('new_project', { name: 'p', profile: 'system' });
+  await ok('new_project', { name: 'p', start: 'multi' });
   await ok('write_file', { project: 'p', path: 'esp/main.py', text: PY });
   const e = await ok('edit_circuit', { project: 'p', path: SYS, operations: [
     { op: 'add', type: 'esp32-devkitc', at: [0, 0], label: 'esp' }, { op: 'set', id: 'E1', firmware: 'esp/main.py' },

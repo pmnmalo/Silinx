@@ -170,7 +170,7 @@ test('#5898 a Pico on its shield (MicroPython on its own firmware): the switch o
   const s = await wired('pk', 'pico', 'GP6', 'GP7', 'from machine import Pin\nimport time\nb = Pin(6, Pin.IN)\nled = Pin(7, Pin.OUT)\nwhile True:\n    led.value(b.value())\n    time.sleep_ms(1)\n');
   assert.deepEqual(lines(s.text).slice(0, 1), ['pk: a bench for its Raspberry Pi Pico, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.']);
   assert.deepEqual([s.data.process, s.data.ok, s.data.errors, s.data.warnings], ['add_bench', true, [], []]);
-  assert.equal((await ok('project_info', { project: 'pk' })).data.mode, 'board');
+  assert.equal((await ok('project_info', { project: 'pk' })).data.devices.length, 1);
   assert.deepEqual(await run('pk', false), [{ S1: false }, { D1: 'off' }]);
   assert.deepEqual(await run('pk', true), [{ S1: true }, { D1: 'on' }]);
 });
@@ -215,17 +215,3 @@ test('#6590 run_process add_bench: the bench made, its text the bench\'s line th
 });
 
 // (up to a System with one device, or down from one: format 6 reads a lone device as a single device, #7925)
-const MODE_GONE = { skip: '#7925 format 6: a lone device is a single device, whatever its description said; set_design_properties mode, reached by no tool since #6906, goes in A2c' };
-test('#5898 the mode changes keep the shield: up to System, its circuit node; down to Board keeping the board, its shield with it', MODE_GONE, async () => {
-  await ok('new_project', { name: 'mk', board: 'arduino-uno' });
-  const made = await ok('run_process', { project: 'mk', process: 'add_bench' });
-  assert.deepEqual([made.data.ok, made.data.errors, made.data.warnings], [true, [], []]);
-  const nodes = async () => (await ok('project_info', { project: 'mk' })).data.nodes.map(n => [n.id, n.kind]);
-  assert.deepEqual(lines((await ok('set_design_properties', { project: 'mk', mode: 'system' })).text), ['mk: a multi-device project now (nothing lost).', '  its board the System\'s first node, uno (arduino-uno), its files in its folder already']);
-  assert.deepEqual([(await ok('project_info', { project: 'mk' })).data.mode, await nodes()], ['system', [['uno', 'mcu'], ['bench', 'circuit']]]);
-  const down = await ok('set_design_properties', { project: 'mk', mode: 'board', keep: 'uno', confirm: true });
-  // (bench only, #7735: its bench is its System's, rewritten with the board's node alone, its breadboard and supply kept)
-  assert.deepEqual(lines(down.text), ['mk: a single device now (nothing deleted: what left the project stays on the disk).', '  the node uno the project\'s (arduino-uno)', 'WARNING: lost: its bench bench.circ.json rewritten with the node alone']);
-  assert.deepEqual(JSON.parse(await P.readFile('mk', BENCH_PATH)).parts.map(p => p.type), ['breadboard-half', 'supply', 'arduino-uno']);
-  assert.deepEqual([(await ok('project_info', { project: 'mk' })).data.mode, await nodes()], ['board', [['uno', 'mcu'], ['bench', 'circuit']]]);
-});

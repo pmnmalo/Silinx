@@ -11,14 +11,13 @@ import * as P from './projects.js';
 import { topForBoardText } from '../core/board-generics.js';
 import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
-import { DESIGN_KIND, DESIGN_ONLY_MESSAGES, isSystemProject } from '../core/project-kind.js';
+import { DESIGN_ONLY_MESSAGES, isSystemProject } from '../core/project-kind.js';
 import { oneFpga } from '../core/project-devices.js';
 import { profileOf } from '../core/project-profile.js';
 import { systemFileOf, readSystem, mcuBoard, mcuType } from '../core/system-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-models.js';
-import { makeDesignProject } from './mcp-design-only.js';
 import { emulatorProperties } from './mcp-emulator-view.js';
 import { setMode } from './mcp-mode.js';
 import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
@@ -172,7 +171,6 @@ export const SETTINGS_TOOLS = [
       toolchain: { type: 'string', enum: SYNTH_TOOLS, description: 'The project\'s toolchain, its device\'s (#6800): synth_tool\'s other name.' },
       preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl-93 (or vhdl), vhdl-2008 or verilog: the drawings\' HDL made again in its HDL (those with no language of their own); the VHDL standard the project\'s (its badges, Vivado, ISE).' },
       update_constraints: { type: 'boolean', description: 'With a new board: write its pins into the constraints file (default false).' },
-      profile: { type: 'string', enum: ['logic', 'fpga'], description: 'logic: a circuit (no board, HDL hidden; refused with HDL or C of its own); fpga: back to its device. (#6906: a System\'s, its bench\'s.)' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run(args) {
@@ -184,13 +182,8 @@ export const SETTINGS_TOOLS = [
       const synthTool = args.synth_tool ?? chain;
       const language = args.preferred_language === undefined ? undefined : parseLanguage(args.preferred_language) ?? args.preferred_language;
       let pj = await readProject(name);
-      // (the project's kind, #3780, #4103: kind (design_only, its deprecated name: server/mcp-aliases.js); a design and
-      // simulation project made one; or made an FPGA project by kind fpga, a board or a device)
-      // (its profile, #5440: kind and design_only its deprecated names: logic a circuit, fpga its device back; a System
-      // project's none, what it is its bench's since #6906)
-      const profile = args.profile;
-      if (profile !== undefined && isSystemProject(pj)) throw toolError(`profile ${profile}: the project '${name}' is a multi-device project: what it is comes from its bench (edit_circuit), not from a profile`);
-      const kind = profile === 'logic' ? DESIGN_KIND : profile;
+      // (no profile, kind nor design_only: no type of project, #7925 A2c; a device taken off its bench, edit_circuit, as
+      // the interface's)
       const device = [board, variant, part, pkg, speed, synthTool, language, args.update_constraints].some(x => x !== undefined);
       // (a System's, or a processor board's, project: its nodes name their boards and languages; Design Properties shows
       // none of these, #6267)
@@ -199,20 +192,18 @@ export const SETTINGS_TOOLS = [
         throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, its part's on its bench (edit_circuit)`
           : `the project '${name}' is a multi-device project: its nodes name their boards and languages, their parts on its bench (edit_circuit)`);
       }
-      if (kind === DESIGN_KIND) return makeDesignProject(name, pj, args);
-      const fromDesign = profileOf(pj) === 'logic';   // (a change of profile, its own question: #7892's fourth part takes it out)
-      if (kind === 'fpga' && !fromDesign && !device) throw toolError(`the project '${name}' is an FPGA project already`);
+      const fromDesign = profileOf(pj) === 'logic';   // (a circuit given a board: Change Mode's plan, until #7925 A3)
       // (a Circuit project given a board, or made an FPGA project: Change Mode's plan, the interface's one way, #6268: its
       // constraints written from the board's pins, the same result as mode board; its device, synthesis tool and
       // language then given as a single device project's)
       if (fromDesign) {
         const later = ['part', 'package', 'speed', 'synth_tool', 'toolchain', 'preferred_language'].filter(k => args[k] !== undefined);
-        if (kind !== 'fpga' && !(board && board !== 'none') && !part) throw toolError(DESIGN_ONLY_MESSAGES.flow(name));
+        if (!(board && board !== 'none') && !part) throw toolError(DESIGN_ONLY_MESSAGES.flow(name));
         if (later.length) throw toolError(`${later.join(', ')}: the project '${name}' is a circuit: give its board first (or place it on its bench, edit_circuit), then ${later.length > 1 ? 'these' : 'it'}`);
         return setMode({ project: name, mode: 'board', ...(board && board !== 'none' ? { board } : {}), ...(variant !== undefined ? { variant } : {}) });
       }
       const D = await devices(), R = await parts();
-      if (kind === undefined && board === undefined && variant === undefined && part === undefined && pkg === undefined && speed === undefined && synthTool === undefined && language === undefined) throw toolError('give board, part, package, speed, toolchain (synth_tool) or preferred_language');
+      if (board === undefined && variant === undefined && part === undefined && pkg === undefined && speed === undefined && synthTool === undefined && language === undefined) throw toolError('give board, part, package, speed, toolchain (synth_tool) or preferred_language');
       if (language !== undefined && !LANGUAGE_IDS.includes(language)) throw toolError('preferred_language: vhdl-93, vhdl-2008 or verilog');
       if (board && board !== 'none' && (part || pkg || speed)) throw toolError('give a board or a device (part, package, speed), not both: a board\'s device is its own');
       let nextBoard = pj.board || null, next = { ...pj.device };

@@ -192,9 +192,9 @@ test('related_view: a circuit\'s schematic, as its Design row\'s badge shows it 
 });
 
 test('related_view: a state diagram\'s schematic, its gate-level implementation (#4910), in a design project too; one that cannot be drawn refused, why said', async () => {
-  for (const kind of ['fpga', 'design']) {
-    const pj = `fs_${kind}`;
-    await call('new_project', { name: pj, kind });
+  for (const start of ['single', 'circuit']) {
+    const pj = `fs_${start}`;
+    await call('new_project', { name: pj, start });
     const fsm = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
     await call('write_file', { project: pj, path: 'src/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
     const before = files(pj);

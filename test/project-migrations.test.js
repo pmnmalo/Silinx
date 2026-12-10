@@ -126,7 +126,7 @@ test('#5907 the local server: read migrated, the file as it was; its next save t
   await P.updateProject('Old', p => ({ ...p, excluded: [] }));
   assert.equal((await V.serverVersions(P).list('Old')).length, 1, 'once');
   // (the MCP's opening: the same mode; written already, nothing more kept, #7925)
-  assert.equal((await call('project_info', { project: 'Old' })).data.mode, 'circuit', 'the MCP: the same mode');
+  assert.equal((await call('project_info', { project: 'Old' })).data.devices.length, 0, 'the MCP: no device on its bench');
   assert.equal((await V.serverVersions(P).list('Old')).length, 1, 'once still');
   // (Rename Project: its name only, a description of before left as it was, migrated on its next save)
   await P.createProject({ name: 'Old2' });
@@ -135,7 +135,7 @@ test('#5907 the local server: read migrated, the file as it was; its next save t
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(P.projectDir('Old3'), 'silinx.json'), 'utf8')), { ...V1, name: 'Old3' });
   // (a System's of before whose bench holds one device: the MCP's opening writes it in format 6, the bench's kept, #7925)
   await fs.writeFile(path.join(P.projectDir('Old3'), 'silinx.json'), V1_TEXT.replace('"Old"', '"Old3"').replace('"kind": "design"', '"kind": "system"'));
-  assert.equal((await call('project_info', { project: 'Old3' })).data.mode, 'board');
+  assert.equal((await call('project_info', { project: 'Old3' })).data.devices.length, 1);
   assert.equal(JSON.parse(await fs.readFile(path.join(P.projectDir('Old3'), 'silinx.json'), 'utf8')).version, PROJECT_VERSION);
 });
 

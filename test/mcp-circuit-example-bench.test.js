@@ -56,7 +56,7 @@ test('#7044 the Circuit examples: gates and breadboard, the crossing, the knight
 test('#7044 new_project_from_example start circuit: each made, said, its bench checked with no warnings', async () => {
   for (const ex of CIRCUIT_EXAMPLES) {
     const r = await ok('new_project_from_example', { example: ex, name: project(ex), start: 'circuit' });
-    assert.ok(r.text.startsWith(`Circuit project '${project(ex)}' made from the example ${ex}: ${SAID[ex]} New Project opens it on bench.circ.json.`), r.text);
+    assert.ok(r.text.startsWith(`Project '${project(ex)}' made from the example ${ex}: ${SAID[ex]} New Project opens it on bench.circ.json.`), r.text);
     const c = await ok('check_drawing', { project: project(ex), file: BENCH });
     assert.equal(c.text, 'Process "Check Circuit" of bench.circ.json completed successfully.', ex);
   }

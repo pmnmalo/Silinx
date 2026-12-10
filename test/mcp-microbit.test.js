@@ -32,13 +32,13 @@ test('#6646 list_devices\' micro:bit; list_examples\' Board Type nrf52: the micr
   assert.ok(lines(d.text).includes('  microbit-v2: BBC micro:bit v2 (nRF52833)'));
   const e = await ok('list_examples', { board_type: 'nrf52' });
   assert.deepEqual(lines(e.text), ['blinky', 'traffic', 'stopwatch', 'clock', 'lock', 'uart'].map(n => `${n}-microbit: a micro:bit example (Board Type nrf52) for the BBC micro:bit v2, ${n === 'uart' ? 3 : 2} file(s)`));
-  assert.deepEqual(e.data.examples.map(x => [x.name, x.modes, x.board]), PROCESSOR_EXAMPLES.nrf52.map(n => [n, ['board'], 'microbit-v2']));
+  assert.deepEqual(e.data.examples.map(x => [x.name, x.starts, x.board]), PROCESSOR_EXAMPLES.nrf52.map(n => [n, ['single'], 'microbit-v2']));
 });
 
 test('#6646 new_project with a micro:bit: its starter beats a heart on its display, checked and simulated with no warning', async () => {
   const r = await ok('new_project', { name: 'mb1', board: 'microbit-v2' });
   assert.deepEqual(lines(r.text), ['Single device project \'mb1\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.']);
-  assert.deepEqual(r.data, { project: 'mb1', start: 'single', mode: 'board', board: 'microbit-v2', node: 'microbit', firmware: 'microbit/main.py', system: 'bench.circ.json', trusted: false });
+  assert.deepEqual(r.data, { project: 'mb1', board: 'microbit-v2', node: 'microbit', firmware: 'microbit/main.py', system: 'bench.circ.json', trusted: false });
   const info = await ok('project_info', { project: 'mb1' });
   assert.equal(lines(info.text)[0], 'mb1: a single device project on the BBC micro:bit v2 (nRF52833)');
   assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files]), [['microbit', 'mcu', 'microbit-v2', ['microbit/main.py']], ['bench', 'circuit', null, ['bench.circ.json']]]);   // (its bench's node too, #7735)
