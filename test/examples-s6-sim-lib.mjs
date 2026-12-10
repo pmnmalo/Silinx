@@ -18,7 +18,6 @@ export function simTests(target, boardName) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `silinx-s6-sim-${target.board}-`));
   process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
   test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-  // (the Spartan-6's examples: selftest not yet, #7985)
   for (const name of S6_EXAMPLES) {
     test(`${name} on the ${boardName}: its routed design simulated as its netlist (every flip-flop and output)`, { timeout: 300000 }, async () => {
       const { dir, project } = exampleProject(name, target, tmp);

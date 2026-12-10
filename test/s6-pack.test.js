@@ -338,7 +338,7 @@ test('a cell the packer has no place for: a PackError naming it', () => {
   assert.throws(() => packS6(nl), e => e instanceof PackError && e.message === 'the Spartan-6 packer has no place for the cell u0 (ICAP_SPARTAN6)');
 });
 
-// every example for the XC6SLX16 (selftest's too, #7985, which nextpnr's Map does not pack yet: not in S6_EXAMPLES): its slices by kind and the packer's warnings (none: clock's 2-bit adder, whose sum
+// every example for the XC6SLX16 (selftest's too, #7985): its slices by kind and the packer's warnings (none: clock's 2-bit adder, whose sum
 // and carry out both leave the slice, has its sum through a storage element as a gate, as map packs it on night 1)
 // (#5634: Yosys 0.71's netlists, its cells in another order, one to six LUTs apart, the slices with them; clock's has two
 // such adders, uart's none)
