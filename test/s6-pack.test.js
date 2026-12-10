@@ -13,7 +13,8 @@ import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { readYosysJson } from '../packages/silinx-fpga/src/fpga/netlist.js';
 import { packS6, checkSlice, ctrlKey, lutInputs, PackError, AND2L } from '../packages/silinx-fpga/src/fpga/s6/pack.js';
 import { physS6 } from '../packages/silinx-fpga/src/fpga/s6/phys.js';
-import { example, S6_EXAMPLES, ISE_RECORDED } from './examples-lib.mjs';
+import { example, EXAMPLES, ISE_RECORDED } from './examples-lib.mjs';
+import { s6Verilog } from './s6-lib.mjs';
 
 // a design synthesized for the Spartan-6 and read as the packer reads it
 async function netlistOf(sources, top) {
@@ -254,6 +255,28 @@ test('a carry\'s sum and carry out both out of one position: the carry out by it
   assert.deepEqual(checkSlice(bad, nl), [`${g[0].k}FF: a gate (AND2L) but not the carry's sum beside its carry out`]);
 });
 
+test('#7985 a gate in a carry\'s slice: every other position whose carry out leaves and whose sum goes to a flip-flop a gate too, never the sum and the carry out on one multiplexed output', async () => {
+  // (selftest's step counter: ABC took its CO<2> as a LUT input, its O<2> a flip-flop's D, beside B's sum and carry out
+  // both leaving; before, "the output CMUX of its slice carries xor already (cy needs it too)" warned, and the physical
+  // design stopped at "its pin CMUX carries … and …")
+  const nl = await s6Verilog(`module m(input clk, input [3:0] a, input [3:0] b, output o1, output c1, output c2, output reg q2, output reg q3);
+  wire [3:0] o, co;
+  CARRY4 u(.CI(1'b0), .CYINIT(1'b0), .DI(a), .S(a ^ b), .O(o), .CO(co));
+  assign o1 = o[1]; assign c1 = co[1] & b[3]; assign c2 = co[2];
+  always @(posedge clk) begin q2 <= o[2]; q3 <= o[3]; end
+endmodule`);
+  const p = packed(nl);
+  assert.deepEqual(p.warnings, []);
+  const [s] = p.slices.filter(x => x.carry !== null);
+  assert.deepEqual(['A', 'B', 'C', 'D'].map(k => [s.pos[k].ff, s.pos[k].mux]), [[null, null], [AND2L, 'cy'], [AND2L, 'cy'], [null, 'xor']]);
+  assert.equal(s.ctrl, AND2L);
+  assert.equal(p.stats.and2l, 2);
+  // (the flip-flops of O<2> and O<3> in other slices, by the bypass input: the gate's Q and DMUX)
+  assert.ok(p.slices.filter(x => x !== s).flatMap(x => Object.values(x.pos)).filter(q => typeof q.ff === 'number').length === 2);
+  const phys = physS6(nl, p);
+  assert.deepEqual(phys.warnings, []);
+});
+
 test('a carry\'s DI the same net as its S, a LUT\'s output: by the bypass input, which no flip-flop then takes (#2291)', async () => {
   // (isqrt's decimal written as a loop that takes 10 away while it fits: before, a flip-flop's D took AX too, and the
   // physical design stopped at "its pin AX carries … and …")
@@ -315,7 +338,7 @@ test('a cell the packer has no place for: a PackError naming it', () => {
   assert.throws(() => packS6(nl), e => e instanceof PackError && e.message === 'the Spartan-6 packer has no place for the cell u0 (ICAP_SPARTAN6)');
 });
 
-// every example for the XC6SLX16 (S6_EXAMPLES: selftest not yet, #7985): its slices by kind and the packer's warnings (none: clock's 2-bit adder, whose sum
+// every example for the XC6SLX16 (selftest's too, #7985, which nextpnr's Map does not pack yet: not in S6_EXAMPLES): its slices by kind and the packer's warnings (none: clock's 2-bit adder, whose sum
 // and carry out both leave the slice, has its sum through a storage element as a gate, as map packs it on night 1)
 // (#5634: Yosys 0.71's netlists, its cells in another order, one to six LUTs apart, the slices with them; clock's has two
 // such adders, uart's none)
@@ -332,6 +355,7 @@ const EXAMPLE_PACK = {
   'uart-fpga': { slices: 50, X: 31, L: 19, M: 0, luts: 139, ffs: 138, warnings: 0 },
   'micro80-fpga': { slices: 63, X: 43, L: 18, M: 2, luts: 174, ffs: 185, warnings: 0 },   // (#3710: 63, 43, 172 before its CLK_HZ)
   'lock-fpga': { slices: 55, X: 28, L: 27, M: 0, luts: 124, ffs: 157, warnings: 0 },   // (#5654: typed.cpp's 12-bit register; #5841: 57 slices, 175 FFs before)
+  'selftest-fpga': { slices: 39, X: 27, L: 12, M: 0, luts: 99, ffs: 61, warnings: 0 },   // (#7985: its step counter's two gates in one slice)
 };
 // with LUT combining (combine: 'area'): the slices, never more than without, and the same warnings (isqrt: 29 when
 // the combining came before the storage elements, which then filled the slices it emptied again, #2636)
@@ -339,7 +363,7 @@ const EXAMPLE_PACK = {
 // (#5654: stopwatch 82 with one register of to_decimal's value, lock 57 with typed.cpp's 16-bit register)
 // (#5634, Yosys 0.71: traffic 31, blinky 40, pong 102, stopwatch 83, uart 49, micro80 63, lock 55 with 0.70's netlists)
 // (#5841: lock 56 with penalty's table in registers and typed's arguments latched)
-const EXAMPLE_AREA = { 'gates-fpga': 1, 'breadboard-fpga': 2, 'traffic-fpga': 28, 'blinky-fpga': 41, 'pong-fpga': 104, 'stopwatch-fpga': 82, 'clock-fpga': 76, 'vga-fpga': 49, 'isqrt-fpga': 28, 'uart-fpga': 48, 'micro80-fpga': 60, 'lock-fpga': 54 };
+const EXAMPLE_AREA = { 'gates-fpga': 1, 'breadboard-fpga': 2, 'traffic-fpga': 28, 'blinky-fpga': 41, 'pong-fpga': 104, 'stopwatch-fpga': 82, 'clock-fpga': 76, 'vga-fpga': 49, 'isqrt-fpga': 28, 'uart-fpga': 48, 'micro80-fpga': 60, 'lock-fpga': 54, 'selftest-fpga': 35 };
 // the SLICELs and SLICEMs of night 1's netlists where an example changed since (blinky's 21-bit debouncers, #3710: 31
 // now; pong's and stopwatch's registers for the Zynq's 125 MHz, #4877; traffic's and clock's of Yosys 0.71, #5634)
 const NIGHT1 = { 'traffic-fpga': { L: 20 }, 'blinky-fpga': { L: 29 }, 'pong-fpga': { L: 53 }, 'stopwatch-fpga': { M: 0 }, 'clock-fpga': { L: 46 } };
@@ -359,15 +383,15 @@ test('the packer\'s SLICELs are those of ISE\'s map on the same netlists, every 
 });
 
 test('every example packs into legal slices for the XC6SLX16 (the slices by kind, the warnings)', { timeout: 300000 }, async () => {
-  assert.deepEqual(Object.keys(EXAMPLE_PACK), S6_EXAMPLES);
-  assert.deepEqual(Object.keys(EXAMPLE_AREA), S6_EXAMPLES);
-  for (const name of S6_EXAMPLES) {
+  assert.deepEqual(Object.keys(EXAMPLE_PACK), EXAMPLES);
+  assert.deepEqual(Object.keys(EXAMPLE_AREA), EXAMPLES);
+  for (const name of EXAMPLES) {
     const ex = example(name);
     const nl = await netlistOf(ex.design.map(f => ({ path: f.path, lang: f.lang, text: f.text })), ex.project.top);
     const p = packed(nl);
     const { slices, X, L, M, luts, ffs } = p.stats;
     assert.deepEqual({ slices, X, L, M, luts, ffs, warnings: p.warnings.length }, EXAMPLE_PACK[name], name);
-    assert.equal(p.stats.and2l, name === 'clock-fpga' ? 2 : 0, name);
+    assert.equal(p.stats.and2l, { 'clock-fpga': 2, 'selftest-fpga': 2 }[name] ?? 0, name);
     // (LUT combining: never more slices)
     const area = packed(nl, { combine: 'area' });
     assert.deepEqual([area.stats.slices, area.stats.luts, area.warnings], [EXAMPLE_AREA[name], luts, p.warnings], name);

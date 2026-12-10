@@ -153,16 +153,7 @@ function packSlices(nl, combine) {
           s.pos[p].o5 = dl; put(dl, si);
         } else if (di > 1 && (di !== c.pins[`S<${i}>`] || typeof o6 === 'number')) s.pos[p].x = di;
       });
-      // the sum and the carry out both out of a position (the sum to anything but a flip-flop, the carry out to
-      // anything but the carry above): the carry out by the multiplexed output, the sum through the position's
-      // storage element set as a gate (map's AND2L, out by Q; night 1's clock example), the slice then without any
-      // flip-flop (the gate takes the slice's control)
-      POS.forEach((p, i) => {
-        const o = c.pins[`O<${i}>`], co = c.pins[`CO<${i}>`];
-        const sumOut = o > 1 && ix.loads(o).some(l => !(ffKind(cells[l.cell].type) && l.pin === 'D'));
-        const coOut = i < 3 && co > 1 && ix.loads(co).some(l => !(cells[l.cell].type === 'CARRY4' && l.pin === 'CI'));
-        if (sumOut && coOut && s.ctrl === null) { s.pos[p].ff = AND2L; s.ctrl = AND2L; }
-      });
+      carryGates(s, c, cells, ix);
       // CYINIT from AX when it is a signal (a constant is a setting)
       const cy = c.pins.CYINIT ?? 0;
       if (cy > 1 && !below.has(ci)) cyinitOnAx(s, c, cy, cells, warnings);
@@ -429,6 +420,24 @@ function muxUses(cells, ix, where, slices) {
     return typeof q.o5 === 'number' && usedOutside(cells[q.o5].pins.O, si, also);
   };
   return { usedOutside, muxNeeded };
+}
+
+// the sum and the carry out both out of a position (the sum to anything but a flip-flop, the carry out to anything but
+// the carry above): the carry out by the multiplexed output, the sum through the position's storage element set as a
+// gate (map's AND2L, out by Q; night 1's clock example), the slice then without any flip-flop (the gate takes the slice's
+// control). Then every other position whose carry out leaves and whose sum has a load, a flip-flop's D only too, as a
+// gate as well: that flip-flop cannot be in the slice any more, and the sum and the carry out would both need the
+// multiplexed output (#7985: selftest's counter, its CO<2> taken by ABC's LUTs, its O<2> a flip-flop's)
+function carryGates(s, c, cells, ix) {
+  const both = POS.map((p, i) => {
+    const o = c.pins[`O<${i}>`], co = c.pins[`CO<${i}>`];
+    const coOut = i < 3 && co > 1 && ix.loads(co).some(l => !(cells[l.cell].type === 'CARRY4' && l.pin === 'CI'));
+    return { p, coOut, sumUsed: o > 1 && ix.loads(o).length > 0, sumOut: o > 1 && ix.loads(o).some(l => !(ffKind(cells[l.cell].type) && l.pin === 'D')) };
+  });
+  if (both.some(b => b.coOut && b.sumOut)) {
+    s.ctrl = AND2L;
+    for (const b of both) if (b.coOut && b.sumUsed) s.pos[b.p].ff = AND2L;
+  }
 }
 
 // a chain's CYINIT on AX; DI<0>, which needed AX too, then through A's O5 as a route-through of its net (map's
