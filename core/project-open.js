@@ -14,6 +14,7 @@
 // user's to open as it is) is left as it is, and so are one a newer Silinx saved (read-only, #7190) and one the migration
 // refuses (a board with no bench part). The files are the caller's: `io` reads and writes them.
 import { isSystemProject } from './project-kind.js';
+import { describedShape } from './project-migrations.js';
 import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH, FOLDER_BENCH_PATH } from './system-doc.js';
 import { missingBench } from './project-bench.js';
 import { singleDeviceLayout, deviceFolderLine, EXERCISE_RE } from './device-folder.js';
@@ -111,10 +112,13 @@ async function reservedStep(io) {
 // the steps of the project's layout: its bench, its device's folder, its System document onto its bench
 async function layoutSteps(io) {
   const pj = io.project, files = io.files;
+  // (a multi-device project of before whose bench holds one device, its other nodes in its System document only: a System
+  // still, as its description said, until that document is on its bench, #8043)
+  const system = isSystemProject(pj) || (files.some(isSystemFile) && ['mcu', 'multi'].includes(describedShape(pj)));
   const bench = missingBench(pj, files);
   // (its bench made, #6834, and a single device's files moved into its folder, #7013: one version of it as it was kept
   // first)
-  const plan = bench || !isSystemProject(pj) ? await folderPlan(io, bench) : null;
+  const plan = bench || !system ? await folderPlan(io, bench) : null;
   if (bench || plan) {
     // (an older description rewritten by the move: its own version, as it was, before anything moved; else ours)
     if (!(plan && await io.older())) await io.keepVersion();
@@ -122,7 +126,7 @@ async function layoutSteps(io) {
     const failed = plan ? await moveIntoFolder(io, plan) : null;
     return { migrated: bench ? [bench.path] : [], removed: [], refused: null, ...(plan ? { moved: failed ?? deviceFolderLine(io.name, plan) } : {}) };
   }
-  if (!isSystemProject(pj)) return null;
+  if (!system) return null;
   if (!files.some(isSystemFile) && !files.includes(OLD_BENCH_PATH)) return null;   // (a single device project's bench of before too, #6788)
   const r = migrateToBench(files, await texts(io, files.filter((f) => SYSTEM_READ.test(f))));
   if (!r) return null;
