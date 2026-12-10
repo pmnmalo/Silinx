@@ -251,6 +251,23 @@ test('implement job without ISE fails with a helpful message but generates scrip
   assert.equal(jobs.getJob(job2.id).status, 'ok');
 });
 
+// #8034 (the maintainer's D4): ISE reads no SystemVerilog: a design's .sv source refused before anything runs, its
+// message saying which and who implements it; a test bench's .sv (no synthesis) not
+test('#8034 the ISE flow refuses a design\'s SystemVerilog source, said; a .sv test bench not', async () => {
+  const { dir, project } = await makeProject('svise');
+  await fs.writeFile(path.join(dir, 'src/top.sv'), 'module top(input logic clk, output logic q); always_ff @(posedge clk) q <= ~q; endmodule\n');
+  await fs.writeFile(path.join(dir, 'sim/tb_top.sv'), 'module tb_top; endmodule\n');
+  const run = async (files) => {
+    const job = jobs.createJob('implement', j => ise.runImplementation(j, { project: { ...project, files }, projectDir: dir, generateOnly: true }));
+    while (jobs.getJob(job.id).status === 'running') await new Promise(r => setTimeout(r, 10));
+    return jobs.getJob(job.id);
+  };
+  const j = await run([{ path: 'src/top.sv', lang: 'verilog', role: 'design' }, { path: 'constraints/top.ucf', lang: 'ucf' }]);
+  assert.deepEqual([j.status, j.error], ['error', 'src/top.sv: SystemVerilog, which Xilinx ISE does not read (XST, ISim); the Silinx toolchain and AMD Vivado do']);
+  const ok = await run([{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }, { path: 'sim/tb_top.sv', lang: 'verilog', role: 'sim' }, { path: 'constraints/top.ucf', lang: 'ucf' }]);
+  assert.equal(ok.status, 'ok', ok.error);
+});
+
 test('ssh mode with a docker image on the remote host: command, validation, status', async () => {
   const tc = await import('../server/toolchain.js');
   assert.equal(tc.DEFAULT_CONFIG.ssh.image, '');

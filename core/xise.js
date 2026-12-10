@@ -63,6 +63,15 @@ function roleOfAssoc(assoc) {
   return impl ? 'impl' : 'sim';
 }
 
+/** Xilinx ISE and SystemVerilog (#8034, the maintainer's D4): XST and ISim read no SystemVerilog, a .sv file; ISE's run
+ *  refuses it, an ISE project's export says it (iseSvWarnings: the project's .sv files', none or one). */
+export const isSystemVerilog = p => /\.sv$/i.test(String(p));
+export const iseSvMessage = (paths) => `${paths.join(', ')}: SystemVerilog, which Xilinx ISE does not read (XST, ISim); the Silinx toolchain and AMD Vivado do`;
+export function iseSvWarnings(project) {
+  const sv = (project?.files || []).map(f => f.path).filter(isSystemVerilog);
+  return sv.length ? [`${iseSvMessage(sv)}; the ISE project lists ${sv.length > 1 ? 'them' : 'it'} as Verilog`] : [];
+}
+
 export function exportXise(project, { sources, schematics = [], extraFiles = [], exists } = {}) {
   const dev = project.device || {};
   const impl = project.impl || {};

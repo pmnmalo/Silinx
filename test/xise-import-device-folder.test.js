@@ -37,3 +37,14 @@ test('#7317 an .xise with no UCF imported: its constraints in its sources\' devi
   const pb = await P.readProject('B');
   assert.deepEqual([pb.files.map((f) => f.path), pb.constraints], [['src/top.vhd'], 'constraints/top.ucf']);
 });
+
+// #8034 (the maintainer's D4): ISE reads no SystemVerilog: a project's .sv files named once, in one warning, by the
+// server's export and the browser's (api-local.js exportZip); none, no warning
+test('#8034 an ISE project\'s SystemVerilog sources: one warning naming them; none, none', async () => {
+  const { iseSvWarnings, isSystemVerilog } = await import('../core/xise.js');
+  assert.deepEqual(['a.sv', 'b.SV', 'c.v', 'd.svh', 'e.vhd', null].map(isSystemVerilog), [true, true, false, false, false, false]);
+  assert.deepEqual(iseSvWarnings({ files: [{ path: 'src/a.sv' }, { path: 'src/b.v' }, { path: 'sim/tb.sv' }] }),
+    ['src/a.sv, sim/tb.sv: SystemVerilog, which Xilinx ISE does not read (XST, ISim); the Silinx toolchain and AMD Vivado do; the ISE project lists them as Verilog']);
+  assert.deepEqual(iseSvWarnings({ files: [{ path: 'src/b.v' }] }), []);
+  assert.deepEqual(iseSvWarnings(null), []);
+});

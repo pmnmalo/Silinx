@@ -69,3 +69,16 @@ test('#3828 #3870 export_project / import_project: reg(3:0) with its module\'s s
   assert.deepEqual(hdl.match(/reg_1_\d : entity work\.reg1/g), ['reg_1_3 : entity work.reg1', 'reg_1_2 : entity work.reg1', 'reg_1_1 : entity work.reg1', 'reg_1_0 : entity work.reg1']);
   assert.doesNotMatch((await ok('check_syntax', { project: 'arr_x' })).text, /ERROR|WARNING/);
 });
+
+// #8034 (the maintainer's D4): an ISE project's export says its SystemVerilog sources, which ISE reads none of; the
+// zip still made, the file in it and listed in its .xise as the user's
+test('#8034 export_project to ISE: its .sv sources said, ISE reading none of them; the zip made with them', async () => {
+  await ok('new_project', { name: 'svx', board: 'basys2' });
+  await ok('write_file', { project: 'svx', path: 'basys2/src/top.sv', text: 'module top(input logic a, output logic y);\n  assign y = a;\nendmodule\n' });
+  await ok('write_file', { project: 'svx', path: 'basys2/src/plain.v', text: 'module plain(input a, output y);\n  assign y = a;\nendmodule\n' });
+  const x = await ok('export_project', { project: 'svx', path: out('svx.zip') });
+  assert.deepEqual(x.data.warnings, ['basys2/src/top.sv: SystemVerilog, which Xilinx ISE does not read (XST, ISim); the Silinx toolchain and AMD Vivado do; the ISE project lists it as Verilog']);
+  const entries = await readZip(fs.readFileSync(out('svx.zip')), NODE_CODEC);
+  assert.ok(entries.some(e => e.path === 'basys2/src/top.sv'));
+  assert.match(new TextDecoder().decode(entries.find(e => /\.xise$/.test(e.path)).data), /<file xil_pn:name="basys2\/src\/top\.sv" xil_pn:type="FILE_VERILOG">/);
+});
