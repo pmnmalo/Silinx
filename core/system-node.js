@@ -5,7 +5,7 @@
 // project's own description is not changed: the node's is derived, its build its own (server/system-implement.js:
 // build/nodes/<id>/). Isomorphic module (browser + Node).
 import { boardConstraintsText, bitName, constraintsExtOf, deviceLabel, periodNs } from '../packages/silinx-fpga/src/parts.js';
-import { resolveBoard } from './devices.js';
+import { resolveBoard, familyOf } from './devices.js';
 import { ON_BENCH } from './project-devices.js';
 import { isName } from './ident.js';
 import { nodeIdError } from './system-doc.js';
@@ -23,9 +23,18 @@ export function nodeBoard(node) {
   return r ? { ...r.board, device: r.device, resources: r.resources } : null;
 }
 
-/** What a device's own chip's node (#7189: no board, `chip` its part and package) says: not emulated nor implemented in a
- *  System yet, its pins not simulated (#6840). */
-export const chipNotRun = (node) => `${node.id}: the device's own chip (${String(node.chip).toUpperCase()}), not run in the System: its pins are not simulated yet; a board on the bench is`;
+/** An FPGA node's device ({ family, part, package, speed }): its board's, else its own chip's (#6840: chip:<part>-<package>,
+ *  #8049), or null. */
+export function nodeDevice(node) {
+  const b = nodeBoard(node);
+  if (b) return b.device;
+  const m = node?.chip ? /^(.+)-([^-]+)$/.exec(String(node.chip)) : null;
+  return m ? { family: familyOf(m[1]), part: m[1], package: m[2], ...(node.speed ? { speed: String(node.speed) } : {}) } : null;
+}
+
+/** What a device's own chip's node (#7189: no board, `chip` its part and package) says: run with the circuit its pins are
+ *  wired to (#8049), not implemented in a System yet. */
+export const chipNotRun = (node) => `${node.id}: the device's own chip (${String(node.chip).toUpperCase()}): run with the circuit its pins are wired to, not implemented in the System; a board on the bench is`;
 
 /** Why the FPGA node `node` cannot be implemented, or null: not an FPGA node, no module, no board, no pin. */
 export function nodeRefusal(node) {

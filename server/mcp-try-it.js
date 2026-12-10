@@ -17,6 +17,7 @@ import { isSystemProject } from '../core/project-kind.js';
 import { BENCH_PATH, systemFileOf, isSystemFile, isNodePart } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { MODEL_NAMES, nodeModels } from '../core/system-models.js';
+import { bareChipRefusal } from '../core/project-system.js';
 
 // a drawing's file (its Try it steps it), else a program's (a routine called)
 const DRAWING = /\.(asm|fsm|sch|circ)\.json$/i;
@@ -64,7 +65,9 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
     if (s.own) {
       // (a single FPGA project's bench, its board on it: its own System, as the interface's bench's Try it, #7785)
       const own = await singleBench(name);
-      if (!own) throw toolError(`bench: the project '${name}' is a single device's with no board on its bench: try_it device ${s.model.nodes[0].id}`);
+      const d = s.model.nodes[0];
+      // (a device with no board whose bench holds not its chip, #8049: as its device's Try it says)
+      if (!own) throw toolError(!d.board ? `bench: ${bareChipRefusal(d.id)}` : `bench: the project '${name}' is a single device's with no board on its bench: try_it device ${d.id}`);
       return simulateSystem(name, BENCH_PATH, { ms, type, controls, pause, debug, as: 'Try it: bench', system: { file: BENCH_PATH, system: own } });
     }
     return simulateSystem(name, s.file, { ms, type, controls, pause, debug, as: 'Try it: bench' });
@@ -78,13 +81,20 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
     if (s.own && model !== 'rtl') throw toolError(`model: a single device project's device is tried on its behavioral model (rtl); its ${MODEL_NAMES[model]} model by simulate's model`);
   }
   const as = `Try it: ${device}`;
+  // (a device with no board, its own chip on the bench, #8049: its Try it the bench's, the chip with the circuit around it)
+  if (n.kind === 'fpga' && !n.board) {
+    const own = s.own ? await singleBench(name) : null;
+    if (s.own && !own) throw toolError(bareChipRefusal(device));
+    return simulateSystem(name, s.own ? BENCH_PATH : s.file, { ms, type, controls, pause, debug, as, ...(own ? { system: { file: BENCH_PATH, system: own } } : { models: model == null ? null : model === 'rtl' ? {} : { [device]: model } }) });
+  }
   if (s.own) return simulateSystem(name, `${s.file}#${device}`, { ms, type, controls, pause, debug, as, system: { file: s.file, system: s.model } });
   // (a processor board's with its bench, as the interface's: core/processor-shield.js)
   const { withShield } = await import('../core/processor-shield.js');
   return simulateSystem(name, `${s.file}#${withShield(s.model, device).join(',')}`, { ms, type, controls, pause, debug, as, models: model == null ? null : model === 'rtl' ? {} : { [device]: model } });
 }
 
-// a single FPGA project's bench as its System (core/project-system.js singleBenchSystem), or null: none, or no board on it
+// a single FPGA project's bench as its System (core/project-system.js singleBenchSystem), or null: none, or neither its
+// board nor its chip on it
 async function singleBench(name) {
   const pj = await P.readProject(name).catch(() => null);
   let m;

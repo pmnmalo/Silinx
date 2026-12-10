@@ -59,7 +59,7 @@ test('a BGA: its ball grid from above, a CP132\'s centre empty, an FG320\'s corn
   // (partDef makes it from its type, once)
   assert.equal(partDef('chip:xc3s250e-cp132'), partDef('chip:xc3s250e-cp132'));
   assert.deepEqual(partEntry(partDef('chip:xc3s250e-cp132')).pins.slice(0, 2).map((q) => [q.n, q.name, q.dir]), [[1, 'A1', 'nc'], [2, 'A2', 'nc']]);
-  assert.equal(partInfo('chip:xc3s250e-cp132').about, 'The XILINX XC3S250E in its CP132 package (its ball grid seen from above): a device with no board on its bench; its pins are not simulated yet.');
+  assert.equal(partInfo('chip:xc3s250e-cp132').about, 'The XILINX XC3S250E in its CP132 package (its ball grid seen from above): a device with no board on its bench; Try it runs its top on it, its pins those its constraints place, wired to the circuit around it.');
 });
 
 test('a single device project with a device and no board: its bench its chip, checked with no warning; a board\'s project its board', () => {
@@ -82,7 +82,7 @@ test('the MCP: circuit_parts gives a chip by its type; a project with no board, 
   const one = await call('circuit_parts', { type: 'chip:xc3s250e-vq100' });
   assert.equal(one.isError, false, one.text);
   assert.match(one.text, /^chip:xc3s250e-vq100: XC3S250E VQ100; pins 1 P1 nc, 2 P2 nc, /);
-  assert.match(one.text, /^The XILINX XC3S250E in its VQ100 package \(its pins on its four sides\): a device with no board on its bench; its pins are not simulated yet\.$/m);
+  assert.match(one.text, /^The XILINX XC3S250E in its VQ100 package \(its pins on its four sides\): a device with no board on its bench; Try it runs its top on it, its pins those its constraints place, wired to the circuit around it\.$/m);
   await P.createProject({ name: 'NoBoard', device: PQ208, board: null });
   assert.deepEqual(JSON.parse(await P.readFile('NoBoard', 'bench.circ.json')).parts.map((p) => p.type), ['chip:xc3s250e-pq208']);
   const c = await call('check_drawing', { project: 'NoBoard', file: 'bench.circ.json' });
@@ -180,8 +180,8 @@ test('#6876 an Intel device with no board: its chip by the package its part name
   assert.equal(partDef(chipType('xc3s250e', 'cp132')).pins[0].name, 'A1');
   assert.equal(partDef(chipType('xc3s250e', 'cp132')).packageName, undefined);
   // (Part info: its package's kind; a Xilinx one's as it was)
-  assert.equal(partInfo('chip:5ceba4-f23').about, 'The INTEL 5CEBA4 in its F23 package (FBGA-484, its ball grid seen from above): a device with no board on its bench; its pins are not simulated yet.');
-  assert.equal(partInfo('chip:xc3s250e-cp132').about, 'The XILINX XC3S250E in its CP132 package (its ball grid seen from above): a device with no board on its bench; its pins are not simulated yet.');
+  assert.equal(partInfo('chip:5ceba4-f23').about, 'The INTEL 5CEBA4 in its F23 package (FBGA-484, its ball grid seen from above): a device with no board on its bench; Try it runs its top on it, its pins those its constraints place, wired to the circuit around it.');
+  assert.equal(partInfo('chip:xc3s250e-cp132').about, 'The XILINX XC3S250E in its CP132 package (its ball grid seen from above): a device with no board on its bench; Try it runs its top on it, its pins those its constraints place, wired to the circuit around it.');
   // (a project with the device and no board: its bench its chip)
   assert.equal(fpgaBenchPart(null, { family: 'cyclone5', part: '5ceba4', package: 'f23', speed: 'c7' })?.type, 'chip:5ceba4-f23');
 });

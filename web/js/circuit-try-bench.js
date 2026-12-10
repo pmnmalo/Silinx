@@ -13,7 +13,8 @@ import { api } from './api.js';
 import { uiLog, logError } from './console.js';
 import { partDefOf, sensePin } from '/core/circuit-parts.js';
 import { emulateNodesOf } from '/core/system-alone.js';
-import { isSystemFile } from '/core/system-doc.js';
+import { isSystemFile, BENCH_PATH } from '/core/system-doc.js';
+import { singleBenchSystem, bareChipRefusal } from '/core/project-system.js';
 
 // a single FPGA project's bench's System with its board's pins, its constraints file's (not among the texts a System's
 // nodes' pins are read from: core/system-constraints.js withNodePins), each node then its pins alone (as a document of
@@ -110,4 +111,19 @@ export async function tryBench() {
   await (await import('./drawings.js')).openCircuit(path);
   const ed = findDoc(`circ:${path}`)?.circuitEditor;
   if (ed && !ed.simulating()) ed.toggleSim();
+}
+
+/** A device with no board's Try it (#8049: its own chip on the bench, `id` its node): the bench's, on its drawing, the chip
+ *  running its top with the circuit around it, as the bench's own Try it; refused, said, when the bench holds no chip of
+ *  it. Whether it started. */
+export async function tryChipBench(id) {
+  await (await import('./drawing-check.js')).drawingsBeforeFlow();
+  let m = null;
+  try { m = JSON.parse(await api.readFile(S.project.name, BENCH_PATH)); } catch { /* no bench */ }
+  if (!m || !singleBenchSystem(S.project, m, BENCH_PATH)) { logError(`Try it: ${bareChipRefusal(id)}`); return false; }
+  uiLog(`Try it: ${id} on its bench`);
+  await (await import('./drawings.js')).openCircuit(BENCH_PATH);
+  const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;
+  if (ed && !ed.simulating()) ed.toggleSim();
+  return true;
 }

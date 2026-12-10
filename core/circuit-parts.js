@@ -302,8 +302,8 @@ export const partEntry = (d) => ({
 // Spartan-7's CPGA196, the Zynq's CLG400, Intel's F17 by its size: every device's, #6901) its ball
 // grid seen from above, its rows lettered (A…, no I, O, Q, S, X, Z) and its columns numbered, a CP132's centre empty (14
 // by 14, its middle 8 by 8 without balls), an FG320's corners. Its pins one step of the bench's grid apart (0.1 inch), so
-// that a wire reaches each: the package's own pitch (0.5 mm, 1 mm) is not on it. Its pins are not simulated yet: the
-// bench's FPGA runs its top module when a single device project's bench runs, as a board's will.
+// that a wire reaches each: the package's own pitch (0.5 mm, 1 mm) is not on it. Its pins are its top's in a run (#8049), the
+// bench's FPGA running its top module, its pins those its constraints place, as a board's.
 
 /** A chip part's type: chip:<part>-<package>, in lower case (chip:xc3s250e-pq208). */
 export const chipType = (part, pkg) => `chip:${String(part).toLowerCase()}-${String(pkg).toLowerCase()}`;

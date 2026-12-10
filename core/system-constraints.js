@@ -7,7 +7,7 @@
 // Isomorphic module (browser + Node).
 import { readPins, writePins } from './constraints-format.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
-import { nodeBoard, nodeConstraints } from './system-node.js';
+import { nodeBoard, nodeDevice, nodeConstraints } from './system-node.js';
 import { BOARD_PARTS } from './circuit-boards.js';
 
 const isFpga = n => n?.kind === 'fpga';
@@ -15,7 +15,7 @@ const isFpga = n => n?.kind === 'fpga';
 /** The path of the FPGA node `n`'s constraints file: its `constraints`, else `<id>/<module><its board's format's ext>`. */
 export function nodeConstraintsPath(n) {
   if (n.constraints) return n.constraints;
-  const d = nodeBoard(n)?.device;
+  const d = nodeDevice(n);
   return `${n.id}/${n.module || n.id}${d ? constraintsExtOf(d) : '.ucf'}`;
 }
 
@@ -31,7 +31,7 @@ export function nodeConstraintsTarget(sys, path) {
 /** The pins ({ port: package pin }) of the constraints text `text` of the FPGA node `n` (its board's format), or
  *  { error } when it cannot be read. */
 export function nodePinsOf(n, text) {
-  const d = nodeBoard(n)?.device;
+  const d = nodeDevice(n);   // (a device's own chip's too, #8049)
   if (!d) return { pins: {} };
   try {
     const a = readPins(d, text).assignments || {};

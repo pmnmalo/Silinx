@@ -1095,7 +1095,12 @@ device, an FPGA's models under it) runs the device on its board, as Emulate Node
 alone (a processor board's with its bench, `withShield`), titled Try it; a single device project's device, its top on
 the Board Emulator's view. The MCP's `try_it` with `device` runs it the same (`server/mcp-try-it.js`: the bench's
 emulation with that device alone, `controls` set at their times; a single device project's own System), `bench` the
-whole bench. What follows (`nodeTry`) is a circuit node's Try it now.
+whole bench. A device with no board, its own chip on the bench (#8049), is tried as its chip there: its Try it, from
+its row, the bench's toolbar or the MCP's `try_it` (`device`, `bench` or the bench's file) alike, is the bench's Try it
+(below), the chip running its top with the circuit around it (`tryChipBench` in `web/js/circuit-try-bench.js`; a
+multi-device bench's chip node's Try it the bench's, `tryBench`); a bench that holds no chip of it refuses it with one
+message, the interface's and the MCP's (`bareChipRefusal`, `core/project-system.js`). What follows (`nodeTry`) is a
+circuit node's Try it now.
 
 **The bench's Try it** (#7785, phase 3, `web/js/circuit-try-bench.js`): Try it on a System project's bench drawing (its
 toolbar's, the Bench's menu's and Processes' Try it, `tryBench`) runs the whole bench on that drawing, as Emulate Bench:
@@ -1105,9 +1110,12 @@ bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from
 bench's circuit node's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
 and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the run. A circuit that is not the bench, or
 a bench with no device on it, keeps its own Try it. The MCP's `try_it` with the bench's file runs the bench (`bench`).
-A single FPGA project's bench (its board on it) runs the same, its System its bench's (`singleBenchSystem`,
-`core/project-system.js`: the board's node the project's own device, its top module, device, variant and constraints;
-the bench's circuit node), its pins read from its constraints file; where Systems are on (`systemsOn`), else its own Try
+A single FPGA project's bench (its board on it, or its device's own chip, #8049) runs the same, its System its bench's
+(`singleBenchSystem`, `core/project-system.js`: the board's or the chip's node the project's own device, its top module,
+device, variant and constraints; the bench's circuit node), its pins read from its constraints file (a chip's in its
+device's format, `nodeDevice` in `core/system-node.js`); a chip's package pins wired on the bench are its node's pins,
+each its top's port its constraints place there, as a board's header pins are (`circuitNodePins`,
+`core/system-circuit.js`; a chip is not implemented in a System, its check's warning says so); where Systems are on (`systemsOn`), else its own Try
 it. The MCP's `try_it` with `bench` or the bench's file runs it so too.
 A Terminal on the bench shows its text's last lines on its screen (`drawNodePart`'s `live`); a click on it opens a line
 over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`benchFace.type`, the view's `send`), as the

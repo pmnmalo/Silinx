@@ -97,3 +97,37 @@ test('#7785 try_it: a drawing, a program\'s routine, a bench\'s devices, the ben
   assert.equal((await call('write_file', { project: 'tg', path: 'bench.circ.json', text: JSON.stringify({ format: 'silinx-circuit', name: 'bench', parts: [], wires: [] }) })).isError, false);
   for (const a of [{ bench: true }, { device: dev }]) assert.equal(await err({ project: 'tg', ...a }), 'try_it: the project \'tg\' has no device to try: its drawings are tried by their file', JSON.stringify(a));
 });
+
+// #8049: a device with no board (gates-fpga made with board none, #6898: its own chip on its bench, switches and LEDs wired to
+// the pins its constraints place its ports on) tried as the bench is, from its device, its bench and the bench's file: the
+// chip runs its top, its LEDs the prime function of the switches (sw[1] on: 2, a prime: both lit); none lit with every
+// switch off; its bench gone, one refusal for the device and the bench (the interface's too)
+test('#8049 try_it: a device with no board runs as its chip on its bench, from its device, its bench and its file', async () => {
+  const { handle } = await import('../server/mcp.js');
+  let id = 0;
+  const call = async (name, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  const ok = async (args) => { const r = await call('try_it', args); assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+  const err = async (args) => { const r = await call('try_it', args); assert.equal(r.isError, true, r.content[0].text); return r.content[0].text; };
+  assert.equal((await call('new_project_from_example', { example: 'gates-fpga', name: 'chip', board: 'none' })).isError, false);
+  const dev = (await call('project_info', { project: 'chip' })).structuredContent.nodes?.[0]?.id;
+  assert.equal(dev, 'xc3s250e');
+  const sw1 = { time_ns: 1e5, controls: [{ node: 'bench', control: 'S2', on: true, at_ns: 100 }] };   // (S2: sw[1]; a circuit's wire answers in 1 µs, #5384)
+  const lit = (r) => [r.data.circuits.bench, r.data.boards.bench.leds, r.data.warnings, r.data.errors];
+  const LIT = [{ 'led[0]': { on: true, times: 1 }, 'led[1]': { on: true, times: 1 } }, { D1: 'on', D2: 'on' }, [], []];
+  const d = await ok({ project: 'chip', device: dev, ...sw1 });
+  assert.deepEqual(lit(d), LIT);
+  assert.match(d.text, /^Try it: xc3s250e: 0\.1 ms simulated\.\n/);
+  assert.match(d.text, /\ncircuit bench: led\[0\] on, lit 1 time\(s\); led\[1\] on, lit 1 time\(s\)\n/);
+  const b = await ok({ project: 'chip', bench: true, ...sw1 });
+  assert.deepEqual(lit(b), LIT);
+  assert.equal(b.text, d.text.replace('Try it: xc3s250e:', 'Try it: bench:'));
+  assert.equal((await ok({ project: 'chip', file: 'bench.circ.json', ...sw1 })).text, b.text);
+  // (every switch off: 0, no prime, none lit)
+  const off = await ok({ project: 'chip', device: dev, time_ns: 1000 });
+  assert.deepEqual([off.data.circuits.bench, off.data.warnings, off.data.errors], [{ 'led[0]': { on: false, times: 0 }, 'led[1]': { on: false, times: 0 } }, [], []]);
+  // its bench gone (a project of before): the device and the bench refused, one message
+  fs.rmSync(`${tmp}/ws/chip/bench.circ.json`);
+  const NONE = 'xc3s250e: a device with no board is tried as its chip on its bench, with the circuit around it, and its bench holds no chip of it: place its chip on the bench, or choose its board (Design Properties)';
+  assert.equal(await err({ project: 'chip', device: dev }), `try_it: ${NONE}`);
+  assert.equal(await err({ project: 'chip', bench: true }), `try_it: bench: ${NONE}`);
+});

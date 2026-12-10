@@ -65,16 +65,22 @@ export function projectSystem(pj, { files = [], texts = {} } = {}) {
   return r.error ? { model: null, implicit: false, system, error: r.error } : { model: r.system, implicit: false, system, error: null };
 }
 
+/** Why a device with no board (`id` its node) has no Try it (#8049): its Try it is its chip's on its bench, with the circuit
+ *  around it, and its bench holds no chip of it. The interface's and the MCP's. */
+export const bareChipRefusal = (id) => `${id}: a device with no board is tried as its chip on its bench, with the circuit around it, and its bench holds no chip of it: place its chip on the bench, or choose its board (Design Properties)`;
+
 /** A single FPGA project's bench as a System (#7785, the bench's Try it on its drawing): the bench's (`m` its circuit, at
  *  `path`: its board's node, its circuit's, their wires' links), its FPGA node the project's own device (its top module,
- *  device, board's variant, constraints: the project's System's node); null for any other project, or a bench with no
- *  FPGA board on it. */
+ *  device, board's variant, constraints: the project's System's node); a device with no board, its own chip's node (#8049);
+ *  null for any other project, or a bench with neither its board nor its chip on it. */
 export function singleBenchSystem(pj, m, path) {
   if (isSystemProject(pj) && !pj?.top) return null;
   const own = projectSystem(pj).model.nodes[0];
-  if (!own.board) return null;   // (a design and simulation project's: no board)
+  // (its board's node, else its own chip's, #8049: a device with no board on its bench as its chip, chip:<part>-<package>)
+  const chip = own.kind === 'fpga' && !own.board && own.device?.part && own.device?.package ? `${own.device.part}-${own.device.package}`.toLowerCase() : null;
+  if (!own.board && !chip) return null;   // (a design and simulation project's: no board)
   const r = readSystem(JSON.stringify(m), { path, project: pj.name });
-  const fpga = r.system?.nodes.find((n) => n.board === own.board);
+  const fpga = r.system?.nodes.find((n) => n.kind === 'fpga' && (own.board ? n.board === own.board : !n.board && n.chip === chip));
   if (!fpga) return null;
   const keep = { module: own.module, device: own.device, constraints: own.constraints, lang: own.lang, ...(own.variant != null ? { variant: own.variant } : {}) };
   return { ...r.system, nodes: r.system.nodes.map((n) => (n === fpga ? { ...n, ...keep } : n)) };
