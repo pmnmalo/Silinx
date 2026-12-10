@@ -64,6 +64,9 @@ uiTest('#7616 a circuit opened: only the boards near the Parts list\'s view draw
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench open' });
   const ROWS = `${ED} button.circ-lib-part[data-group="Boards"]`;
+  // (its Boards folded at first: one FPGA on its bench, a single device's, format 6, #7925; opened)
+  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].some((t) => /^Boards \(\d+\)$/.test(t.textContent)), [ED], { what: 'the Boards' });
+  if (!(await page.eval((q) => document.querySelectorAll(q).length, ROWS))) await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].find((t) => /^Boards \(\d+\)$/.test(t.textContent)).click(), ED);
   await page.waitFor((q) => document.querySelectorAll(q).length > 60, [ROWS], { what: 'the boards\' rows' });
   await new Promise((r) => setTimeout(r, 500));
   const state = () => page.eval((q, ed) => {

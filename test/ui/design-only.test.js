@@ -128,8 +128,8 @@ uiTest('#7892 regression: a single device\'s board deleted from its bench: the f
   await page.click('.dlg-overlay button', { text: 'Delete' });
   await page.waitFor(() => document.documentElement.dataset.projectKind === 'design', [], { what: 'no device on its bench' });
   s = await shown(page);
-  // (its profile still FPGA: the old rule asked it and kept the flow)
-  assert.deepEqual([s.steps.includes('implement'), s.buttons, await page.eval(() => [window.Silinx.project.profile, window.Silinx.project.onBench])], [false, [], ['fpga', []]]);
+  // (no device on its bench: no flow, whatever it was before, #7892, #7925)
+  assert.deepEqual([s.steps.includes('implement'), s.buttons, await page.eval(() => window.Silinx.project.onBench)], [false, [], []]);
   assert.ok(!s.process.includes('Implement Top Module'), JSON.stringify(s.process));
   // placed again in the Circuit editor: the flow back
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));

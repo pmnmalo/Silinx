@@ -31,9 +31,8 @@ uiTest('#6433 a System\'s bench: the Terminal and the MQTT broker placed from th
   await page.waitFor(() => [...document.querySelectorAll('#hier .row[data-key="project"] .badge')].some((b) => b.textContent === 'Circuit'), [], { what: 'the bench\'s row' });
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="terminal"]`), [ED], { what: 'the Instruments' });
-  // (a multi-device project's bench opens on its components, #6590: its parts and wires drawn here)
-  await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-btn.active`), [ED], { what: 'its components' });
-  await page.click(`${ED} .circ-comp-btn`);
+  // (its parts view: a bench holding no device yet opens on its parts, format 6, #7925; as its components, left)
+  if (await page.eval((ed) => !!document.querySelector(`${ed} .circ-comp-btn.active`), ED)) await page.click(`${ED} .circ-comp-btn`);
   assert.equal(await groupOf(page, 'terminal'), 'Instruments');
   assert.equal(await groupOf(page, 'mqtt-broker'), 'Instruments');
   const t0 = await titles(page);

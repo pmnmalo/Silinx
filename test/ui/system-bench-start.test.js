@@ -30,8 +30,8 @@ uiTest('#6328 a new multi-device project on its bench: an Uno placed on it adds 
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas`), [ED], { what: 'the bench open' });
   await placeUno(page, 0.3, 0.4);
   await page.waitConsole(/^bench\.circ\.json: uno: on the bench, its Arduino Uno \(A1, labelled uno\)$/m);
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'Bench'), [], { what: 'the bench its Bench' });
-  assert.ok((await rows(page)).includes('uno'), (await rows(page)).join(', '));
+  // (one Uno: a single device, its row its node's, format 6, #7925)
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'uno in the Design pane' });
   assert.equal((await page.eval(() => window.Silinx.active.circuitEditor.getModel())).parts.find((p) => p.id === 'A1').label, 'uno');
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   try {
@@ -42,7 +42,12 @@ uiTest('#6328 a new multi-device project on its bench: an Uno placed on it adds 
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno2'), [], { what: 'uno2 in the Design pane' });
+  // (two: the bench its Bench, #6328)
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'Bench'), [], { what: 'the bench its Bench' });
   // (the Cable tool joins them: uno's Serial, then uno2's)
+  // (on its components, #6590: the bench began with no device, its parts view kept, format 6, #7925)
+  if (!(await page.eval((ed) => !!document.querySelector(`${ed} .circ-comp-btn.active`), ED))) await page.click(`${ED} .circ-comp-btn`);
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-comp-box`).length === 2, [ED], { what: 'its components' });
   await page.click(`${ED} .circ-cable-tool`);
   // (a real mouse click, #7799: its mousedown closed the menu, #7795; at a point of the board's box the mouse finds it, the
   // two boxes of the component view, #6590, overlapping here)

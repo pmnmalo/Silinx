@@ -46,7 +46,7 @@ uiTest('#7892 a project with no device\'s console: its HDL named when it opens; 
   await page.waitFor(() => window.Silinx.active?.id === 'find', [], { what: 'Find in Project' });
   await page.eval((d) => { const f = document.querySelector(`${d} .fp-find`); f.value = 'traffic'; f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }, FIND);
   await page.waitFor((d) => document.querySelector(`${d} .fp-status`)?.textContent, [FIND], { what: 'the results' });
-  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .fp-file .fp-path`)].map((e) => e.textContent), FIND), ['src/traffic.fsm.json', 'src/traffic.vhd']);
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .fp-file .fp-path`)].map((e) => e.textContent), FIND), ['bench.circ.json', 'src/traffic.fsm.json', 'src/traffic.vhd']);   // (its bench too: it names its top, format 6, #7925)
 });
 
 uiTest('#7892 a project with no device\'s drawing whose HDL file name is taken: [No HDL], its tip, Generate HDL File…, its warning; Portuguese', E, async (page) => {

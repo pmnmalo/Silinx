@@ -326,7 +326,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   the documents of the files a change moved follow them); the one device placed on a bench that held none, an FPGA or a
   chip, is named by its board's folder (`basys2`, as the files of a circuit go into it), a processor board by its node
   (`uno`, `pic`), several at once and the next ones as a System's nodes (`fpga`, `fpga2`); one placed again whose folder
-  holds its sources takes that folder's name, its sources back (#7570). Its Undo is *Place Device* (*Place Devices*). A **processor board's
+  holds its sources takes that folder's name, its sources back (#7570), beside other devices too, its top its node's, in
+  the interface as in the MCP (#8010). Its Undo is *Place Device* (*Place Devices*). A **processor board's
   project** (#5756, `core/processor-board.js`) is a System of its one microcontroller node, its board its bench part's
   (an Arduino, the Explorer 16/32, a Pico, an ESP32: `core/system-doc.js` MCU_BOARDS), which no bench of several devices
   has (theirs is `null`). A new one is bench
