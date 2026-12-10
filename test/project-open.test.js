@@ -129,6 +129,25 @@ test('#7201 a processor board project\'s bench of before renamed, recorded; a Sy
   assert.equal(await openMigration(memIo('S', pj, { 'uno/main.c': '' }).io), null);
 });
 
+test('#8043 regression: a multi-device project of before whose bench holds one FPGA, its terminal in its System document only: its System onto its bench, no file moved into a device\'s folder', async () => {
+  // (as the server reads it, #7925 A3: its bench's one device on it, its description's profile kept as stored)
+  const pj = { format: 'silinx-project', version: 6, name: 'E', profile: 'system', board: null, top: null, files: [], onBench: [{ id: 'fpga', kind: 'fpga' }] };
+  const bench = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 30, label: 'fpga' }, { id: 'S1', type: 'logic-switch', x: 8, y: 25 }], wires: [] };
+  const sys = { format: 'silinx-system', version: 2, name: 'emu', nodes: [
+    { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: {}, interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx', baud: 9600, frame: '8N1' }], x: 300, y: 0 },
+    { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
+    { id: 'bench', kind: 'circuit', circuit: BENCH_PATH, interfaces: [], x: 300, y: 200 },
+  ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] };
+  const run = memIo('E', pj, { 'emu.sys.json': JSON.stringify(sys), [BENCH_PATH]: JSON.stringify(bench), 'src/uart.vhd': '' }, { version: 5 });
+  const r = await openMigration(run.io);
+  assert.deepEqual([r?.migrated, r?.removed, r?.refused, r?.moved], [[BENCH_PATH], ['emu.sys.json'], null, undefined]);
+  assert.deepEqual(JSON.parse(run.files[BENCH_PATH]).parts.map((p) => [p.id, p.type]), [['F1', 'fpga-basys2'], ['S1', 'logic-switch'], ['T1', 'terminal']]);
+  assert.ok('src/uart.vhd' in run.files && !Object.keys(run.files).some((f) => f.startsWith('basys2/')), Object.keys(run.files).join(', '));
+  // (one whose description said a single FPGA: its System document not migrated, as before)
+  const single = { ...pj, profile: 'fpga' };
+  assert.equal((await openMigration(memIo('E', single, { 'emu.sys.json': JSON.stringify(sys), [BENCH_PATH]: JSON.stringify(bench) }, { version: 5 }).io))?.removed?.length ?? 0, 0);
+});
+
 // an example as a single device's project of before with its bench at `at` (made as the opening makes it), its files at its
 // root
 async function withBench(name, at) {

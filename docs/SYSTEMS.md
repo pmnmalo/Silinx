@@ -1452,7 +1452,10 @@ among the links.
 New Project's System makes a bench and no System document, and an older project's System document is moved onto its
 bench when the project opens: a version "before-migrate" kept first; each node's settings onto its board's part
 (`core/system-doc.js` `benchFromSystem`), its links the bench's cables, its System's name kept (the bench's `system`),
-an FPGA node's interfaces on its board's pins, found through its constraints; then the document is removed. A project the
+an FPGA node's interfaces on its board's pins, found through its constraints; then the document is removed. Such a project
+is told by its description of before (its profile `system`) while its document is there, even when its bench holds one
+device, its other nodes (a terminal, a circuit's parts) in the document only (#8043: since no profile is kept, #7925 A3,
+the bench alone would read it as a single FPGA's, its document never migrated, its files moved into the FPGA's folder). A project the
 migration refuses (not trusted: it is migrated once trusted; a board no bench part draws; a bench elsewhere) keeps its
 document, which opens as a text file, the console saying in one line why it is not a bench
 (`web/js/system-doc-note.js`: the migration's reason, as `core/bench-migrate.js` says it); nothing runs from it.
