@@ -45,6 +45,7 @@ async function systemProject(files = { 'zybo/ps/main.c': MAIN }) {
   // (a System of before: its description of format 5 says what it is, #7925)
   const pj = JSON.parse(fs.readFileSync(at(name, 'silinx.json'), 'utf8'));
   fs.writeFileSync(at(name, 'silinx.json'), JSON.stringify({ ...pj, version: 5, profile: 'system', board: null, constraints: null, top: null }, null, 2));
+  fs.rmSync(at(name, 'bench.circ.json'), { force: true });   // (a System of before has no bench: its description says what it is)
   return name;
 }
 const run = async (name, node) => waitJob(jobs, (await startPsCompile(name, node === undefined ? {} : { node })).id);

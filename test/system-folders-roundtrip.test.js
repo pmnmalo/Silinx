@@ -3,6 +3,7 @@
 // node folders, the same System, checked as before); git_clone of a multi-device project from a local bare repository (no
 // network), a drawing of a node's folder committed and diffed by its objects; share_project and follow_project (the
 // follower sees each node's files in its folder, and reads them: a MicroPython program too, #5551).
+import { isSystemProject } from '../core/project-kind.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -62,7 +63,8 @@ test('#5488 a multi-device project exported as a zip and imported: its files in 
   await ok('import_project', { name: 'ub', from: path.join(tmp, 'exchange', 'ua.zip') });
   assert.deepEqual([await tree('ua'), await tree('ub')], [UA, UA]);
   assert.equal(await P.readFile('ub', 'bench.circ.json'), await P.readFile('ua', 'bench.circ.json'));
-  assert.equal((await P.readProject('ub')).profile, 'system');   // (its kind of before, read as its profile, #5907)
+  const ub = await P.readProject('ub');
+  assert.deepEqual([ub.profile, ub.onBench.map((d) => d.kind), isSystemProject(ub)], [undefined, ['mcu', 'fpga'], true]);   // (several devices on its bench, no profile, #7925 A3)
   assert.deepEqual(await nodes('ub'), NODES);
   assert.deepEqual(await checked('ub'), [WARN]);
 });

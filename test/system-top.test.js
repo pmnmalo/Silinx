@@ -11,6 +11,8 @@ import { newSystem } from '../core/system-doc.js';
 import { asSystemProject } from '../core/project-kind.js';
 import { resolveBoard } from '../core/devices.js';
 
+// (several devices on its bench: a multi-device project, no profile, #7925 A3)
+const TWO = [{ id: 'fpga', kind: 'fpga', board: 'nexys2', type: null }, { id: 'uno', kind: 'mcu', board: 'arduino-uno', type: null }];
 const fpga = () => ({ ...newProjectJson('p', { board: 'nexys2', device: resolveBoard('nexys2').device }), top: 'blinky' });
 
 test('#5402 #6714 a System as the top: refused in a release, in a design project and in an FPGA project, with the interface\'s messages', () => {
@@ -22,14 +24,14 @@ test('#5402 #6714 a System as the top: refused in a release, in a design project
   assert.equal(systemTopRefusal({ ...fpga(), onBench: [] }), 'the project \'p\' has no device on its bench: its top is a drawing, a System a multi-device project\'s (devices placed on its bench make it one)');
   // (#6714 regression: an FPGA project no longer made a multi-device project through a System document)
   assert.equal(systemTopRefusal(fpga()), 'the project \'p\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
-  assert.equal(systemTopRefusal(asSystemProject(fpga())), null);
+  assert.equal(systemTopRefusal({ ...asSystemProject(fpga()), onBench: TWO }), null);
 });
 
 test('#5402 a multi-device project\'s top its System again: nothing written, what it kept kept', () => {
   setBuildChannel('dev');
-  const sys = { ...asSystemProject(fpga()), top: 'blinky', fpga: { board: 'nexys2' } };
+  const sys = { ...asSystemProject(fpga()), onBench: TWO, top: 'blinky', fpga: { board: 'nexys2' } };
   const r = toSystemTop(sys, 'bench.circ.json');
-  assert.deepEqual([r.pj.profile, r.pj.board, r.pj.top, r.file, r.pj.fpga, 'write' in r], ['system', null, '', 'bench.circ.json', { board: 'nexys2' }, false]);
+  assert.deepEqual([r.pj.onBench, r.pj.board, r.pj.top, r.file, r.pj.fpga, 'write' in r], [TWO, null, '', 'bench.circ.json', { board: 'nexys2' }, false]);
 });
 
 test('#5583 a module of a multi-device project as the top: its FPGA node\'s top module, the System still the project\'s top; refused outside an FPGA node\'s folder', () => {

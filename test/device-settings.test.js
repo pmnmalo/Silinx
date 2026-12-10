@@ -203,3 +203,10 @@ test('#7191 the MCP: edit_circuit sets the device\'s VHDL standard; project_info
   assert.equal(bad.isError, true);
   assert.match(bad.text, /vhdlStandard: '93' or '2008', not '2009'/);
 });
+
+test('#7925 A3 #7716 a device in a circuit placed on the bench counts: its lone top-level FPGA no single device, its top not read from its part (fails on a bench read unflattened)', () => {
+  const circ = (name, parts) => JSON.stringify({ format: 'silinx-circuit', version: 1, name, parts, wires: [] });
+  const bench = circ('bench', [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'fpga', module: 'uart', constraints: 'fpga/uart.ucf' }, { id: 'U1', type: 'module:station', x: 0, y: 0 }]);
+  const pj = projectFromBench({ name: 'sp', version: 6 }, bench, { 'station.circ.json': circ('station', [{ id: 'M1', type: 'pico', x: 0, y: 0, label: 'pico' }]) });
+  assert.deepEqual([pj.top, pj.board, pj.constraints, pj.onBench.map((d) => d.kind)], ['', null, undefined, ['fpga', 'mcu']]);
+});
