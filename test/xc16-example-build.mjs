@@ -4,6 +4,7 @@
 // else the system's temporary folder's silinx-xc16-tests/<version>; downloaded by the first run, as avr-gcc's tests do).
 //
 //   exampleBuild(dir)   { hex, log (XC16's lines: none, no warning), code } of the folder `dir` (an example's pic/)
+//   withoutProgram(P, name, ex)     a project made from the example `ex` without its pic node's program (its C deleted)
 //   asAssembly(P, name, ex, prog)   a project made from the example `ex` given its program in assembly, as the examples
 //                                   were before #7898 (test/fixtures/pic24-asm/<prog>.asm): its C deleted, the .asm in
 import fs from 'node:fs';
@@ -33,8 +34,13 @@ export function exampleBuild(dir) {
   return built.get(dir);
 }
 
+/** The project `name` (made from the example `ex`) without its pic node's program, its C and headers (P: server/projects.js). */
+export async function withoutProgram(P, name, ex) {
+  for (const f of fs.readdirSync(path.join(ROOT, 'examples', ex, 'pic')).filter((f) => /\.[ch]$/.test(f))) await P.deleteFile(name, `pic/${f}`);
+}
+
 /** The project `name` (made from the example `ex`) given its program `prog` in assembly in place of its C (P: server/projects.js). */
 export async function asAssembly(P, name, ex, prog) {
-  for (const f of fs.readdirSync(path.join(ROOT, 'examples', ex, 'pic')).filter((f) => /\.[ch]$/.test(f))) await P.deleteFile(name, `pic/${f}`);
+  await withoutProgram(P, name, ex);
   await P.writeFile(name, `pic/${prog}.asm`, fs.readFileSync(path.join(ROOT, 'test/fixtures/pic24-asm', `${prog}.asm`), 'utf8'));
 }
