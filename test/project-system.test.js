@@ -194,3 +194,22 @@ test('#7785 a single FPGA project\'s bench as a System (its bench\'s Try it): it
   const multi = JSON.parse(fs.readFileSync(path.join(ROOT_EX, 'uart-fpga-pico', 'bench', 'bench.circ.json'), 'utf8'));
   assert.deepEqual([singleBenchSystem(read('gates-circuit'), multi, 'bench.circ.json'), singleBenchSystem(read('uart-fpga-pico'), multi, 'bench.circ.json')], [null, null]);
 });
+
+test('#8045 regression: a multi-device project of before holding its System document (its migration refused) read as its description said: its System document\'s, its error said; once gone, its bench\'s', async () => {
+  const { readAsSystem, isSystemProject } = await import('../core/project-kind.js');
+  const { withBenchDevices } = await import('../core/bench-shape.js');
+  const bench = JSON.stringify({ name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0 }], wires: [] });
+  const OLD = JSON.stringify({ format: 'silinx-system', version: 1, name: 'old', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }], links: [] });
+  const pj = withBenchDevices({ name: 'OldSys', profile: 'system', board: null, top: null }, bench);
+  const files = ['bench.circ.json', 'basys2/src/uart.vhd', 'old.sys.json'];
+  assert.deepEqual([isSystemProject(pj), readAsSystem(pj, files)], [false, true]);
+  const r = projectSystem(pj, { files, texts: { 'old.sys.json': OLD, 'bench.circ.json': bench } });
+  assert.equal(r.system, 'old.sys.json');
+  assert.match(r.error, /^a System document of version 1/);
+  // (its document gone, or its description in format 6 (no profile), or one that said a single FPGA: its bench's one FPGA)
+  const without = ['bench.circ.json', 'basys2/src/uart.vhd'];
+  assert.deepEqual([readAsSystem(pj, without), readAsSystem({ ...pj, profile: undefined }, files), readAsSystem({ ...pj, profile: 'fpga' }, files)], [false, false, false]);
+  assert.equal(projectSystem(pj, { files: without, texts: { 'bench.circ.json': bench } }).implicit, true);
+  // (a processor board's of before: its board named)
+  assert.equal(readAsSystem(withBenchDevices({ name: 'u', profile: 'system', board: 'arduino-uno' }, bench), files), true);
+});

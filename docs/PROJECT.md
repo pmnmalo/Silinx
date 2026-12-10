@@ -286,7 +286,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`benchKindOf`) is none for a circuit of the bench's, `design` for the bench's own modules, its device's in its folder
   (the sources' check and its refusals, the Design pane's views, the MCP's hardware views and conversions). A project
   whose System document of before (`.sys.json`) is still there, or read without its bench, keeps the old reading till it
-  is gone. Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
+  is gone: one whose migration refused it (a node's board with no part on the bench, a document of version 1) is a
+  multi-device project while its description says so (its profile `system`, kept as stored till its document is on its
+  bench), whatever its bench holds: its System row in the Design pane, its document's reason said (`core/project-kind.js`
+  `readAsSystem`, #8045). Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
   bench's too (`benchLoneOf`): with no device on the bench, the bench's; with one FPGA alone and the project holding its
   constraints file, that FPGA's, its sources in its folder's `src/` (or at the root for a project of before); else the chosen or selected device's folder (the first FPGA's by default). Until #7925's A2 lays
   out every device alike, the lone FPGA's layout is told by its constraints file, not by the project's profile. The
