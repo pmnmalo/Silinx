@@ -7,6 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import { benchSaved } from './system-helpers.js';
 import { echoHex } from '../pic24-node-lib.mjs';
 
@@ -54,9 +55,7 @@ const simState = (page) => page.eval((id) => window.SilinxApp.findDoc(id)?.sim?.
 
 uiTest('#5484 the Explorer 16/32 on the bench: placed, its .hex, linked to a terminal; Simulate Bench echoes what is typed; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'PicSys', template: 'uart-fpga', files: { [DOC]: JSON.stringify(newSystem('pic'), null, 2), 'pic/echo.hex': echoHex(), 'mcu/echo.hex': echoHex() } });
-  const pj = await env.server.api('GET', '/api/projects/PicSys');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/PicSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'PicSys');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.setViewport(1440, 900);
   await page.openProject('PicSys');
   await page.eval((f) => window.SilinxApp.openFile(f), BENCH);

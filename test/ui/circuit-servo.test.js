@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import { newCircuit } from '../../core/circuit.js';
 import { PARTS } from '../../core/circuit-parts.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
@@ -59,9 +60,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
 
 uiTest('#5347 Emulate Bench: an Arduino\'s Timer1 PWM moving a circuit node\'s servo to 135°, its arm drawn', E, async (page) => {
   await makeProject(env, { name: 'CoServo', template: 'uart-fpga', files: { 'emu.sys.json': SYS, [BENCH]: JSON.stringify(CIRC, null, 2), 'fw/servo.hex': intelHex(avrAssemble(PROG)) } });
-  const pj = await env.server.api('GET', '/api/projects/CoServo');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CoServo', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CoServo');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoServo');
   await page.eval(() => import('/js/system-emulate-ui.js').then((m) => m.emulateSystem()));
   await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=M1] .circ-servo-arm`), [EMU], { what: 'the circuit', timeout: 60000 });

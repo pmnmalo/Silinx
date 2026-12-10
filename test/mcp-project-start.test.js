@@ -41,7 +41,8 @@ test('#7734 new_project: its start in its data, its mode the deprecated name; th
 test('#7734 project_info and list_projects: each project\'s start, its mode kept beside it', async () => {
   assert.deepEqual(await said('c1'), { info: ['circuit', 'circuit'], listed: ['circuit', 'circuit'] });
   assert.deepEqual(await said('s1'), { info: ['single', 'board'], listed: ['single', 'board'] });
-  assert.deepEqual(await said('m1'), { info: ['multi', 'system'], listed: ['multi', 'system'] });
+  // (begun with start multi, its bench still empty: no device on it, read so, format 6, #7925)
+  assert.deepEqual(await said('m1'), { info: ['circuit', 'circuit'], listed: ['circuit', 'circuit'] });
   // (a processor board's single device project: a System of one node, a single device all the same, #5756)
   assert.deepEqual(await said('a1'), { info: ['single', 'board'], listed: ['single', 'board'] });
 });

@@ -9,6 +9,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import { EXAMPLE_ORDER, CIRCUIT_ORDER } from '../../core/examples.js';
 import { newCircuit } from '../../core/circuit.js';
 
@@ -75,9 +76,7 @@ uiTest('#7726 a release: a Circuit project\'s bench offers its first board or ch
 uiTest('#5202 a release: a multi-device project\'s System not shown, its bench simulated, emulated or checked refused in the console', E, async (page) => {
   const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'cd', nodes: [], links: [] }, null, 2);
   await makeProject(env, { name: 'CdRel', template: 'uart-fpga', files: { 'cd.sys.json': sys } });
-  const pj = await env.server.api('GET', '/api/projects/CdRel');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CdRel', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CdRel');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CdRel');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row').length > 0, [], { what: 'the Design pane' });

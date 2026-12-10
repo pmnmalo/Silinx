@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -33,9 +34,7 @@ const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .r
 
 uiTest('#5414 a multi-device project\'s nodes as the Design pane\'s branches, each with its files and processes; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Nodes', template: 'uart-fpga', files: { 'lab.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(BENCH, null, 2), 'fw/hello.hex': HEX } });
-  const pj = await env.server.api('GET', '/api/projects/Nodes');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/Nodes', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'Nodes');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   // (a System of before: no bench of its own, the one its FPGA project was made with removed once it is a System, #6834)
   await fs.rm(path.join(env.server.workspace, 'Nodes', 'bench.circ.json'), { force: true });
   await page.openProject('Nodes');

@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 import { benchSaved } from './system-helpers.js';
 
@@ -65,9 +66,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'zynq', 
 // a multi-device project of SYS (its document migrated onto its bench when it opens, #6477), its bench in the Circuit editor
 async function openBench(page, name, files = {}) {
   await makeProject(env, { name, template: 'uart-fpga', files: { 'zynq.sys.json': SYS, ...files } });
-  const pj = await env.server.api('GET', `/api/projects/${name}`);
-  delete pj.fileTree;
-  await env.server.api('PUT', `/api/projects/${name}`, { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, name);   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.setViewport(1440, 900);
   await page.openProject(name);
   await page.leftTab('design');
@@ -227,9 +226,7 @@ uiTest('#6100 #6417 the PS row\'s [Add Source]: a single device project\'s New S
   await page.waitNoDialog();
   // a System's Zynq node: its PS row's Import Files only (its PS program its Properties')
   await makeProject(env, { name: 'ZynqImport', template: 'uart-fpga', files: { 'zynq.sys.json': SYS, 'zybo/ps/main.c': 'int main(void) { return 0; }\n' } });
-  const sp = await env.server.api('GET', '/api/projects/ZynqImport');
-  delete sp.fileTree;
-  await env.server.api('PUT', '/api/projects/ZynqImport', { ...sp, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'ZynqImport');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('ZynqImport');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the node\'s PS row' });

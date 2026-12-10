@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
 
 let env;
@@ -35,9 +36,7 @@ const FAKE = () => {
 
 uiTest('#5449 a System terminal on a real board over Web Serial: its link\'s settings, the board\'s text, the line typed, Disconnect, unplugged; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoSer', template: 'uart-fpga', files: { 'ser.sys.json': SYS, 'uno/l.hex': intelHex(avrAssemble(LOOP)) } });
-  const pj = await env.server.api('GET', '/api/projects/CoSer');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CoSer', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CoSer');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoSer');
   // (Emulate Bench: the System Emulator of the bench, its System document migrated onto it)
   await page.eval(() => import('/js/system-emu-open.js').then((m) => { m.openSystemEmulator('bench.circ.json'); }));

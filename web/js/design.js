@@ -63,7 +63,8 @@ export function renderHierarchy() {
   if (!S.project) return;
   const pj = S.project;
   const tree = h('ul', { class: 'tree', role: 'tree', tabindex: '0', 'aria-label': 'Design hierarchy', onkeydown: treeKeys });
-  const dev = `${pj.device.part}${pj.device.speed}-${pj.device.package}`;
+  // (a project read with no device, its bench holding none, format 6, #7925: no device row's name)
+  const dev = pj.device ? `${pj.device.part}${pj.device.speed}-${pj.device.package}` : '';
   const mark = gitMark(filesState.git ? filesState.git.files.map(f => f.path) : []);
   // (the top row from the project's nodes, #5443: a design and simulation project's Design, #3780, its drawings and test
   // benches under it; an FPGA project's device; a multi-device project's System row, its nodes' branches, #4700, #5414)

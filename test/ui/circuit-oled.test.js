@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import { PARTS } from '../../core/circuit-parts.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
 
@@ -36,9 +37,7 @@ uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in Emulate Benc
   // (its bench written once it is a System: an FPGA project's bench holding the Uno alone, opened, would be a single
   // device's, its files moved into the Uno's folder, #7013)
   await makeProject(env, { name: 'CoOled', template: 'uart-fpga', files: { 'oled.sys.json': SYS, 'fw/oled.hex': intelHex(avrAssemble(PROG)) } });
-  const pj = await env.server.api('GET', '/api/projects/CoOled');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CoOled', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CoOled');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await env.server.api('PUT', `/api/projects/CoOled/file?path=${encodeURIComponent(BENCH)}`, JSON.stringify(CIRC, null, 2));
   await page.setViewport(1440, 900);
   await page.openProject('CoOled');
@@ -55,8 +54,9 @@ uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in Emulate Benc
   await page.click(`${EMU} .sysemu-run`);
   // the bench in its editor, its parts view: its row, dark, its Part info; Check
   await page.eval((f) => window.SilinxApp.openFile(f), BENCH);
-  await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-btn.active`), [CED], { what: 'the bench\'s components' });
-  await page.click(`${CED} .circ-comp-btn`);
+  // (its parts view: a bench of one Uno and its OLED drawn as its parts at once, format 6, #7925; as its components, left)
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas`), [CED], { what: 'the bench open' });
+  if (await page.eval((ed) => !!document.querySelector(`${ed} .circ-comp-btn.active`), CED)) await page.click(`${CED} .circ-comp-btn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=OLED1] .circ-oled-body`), [CED], { what: 'the circuit editor' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="oled-ssd1306"]`)?.dataset.group, CED), 'Outputs');
   assert.equal(await page.eval((ed) => !!document.querySelector(`${ed} .circ-canvas [data-id=OLED1] .circ-oled-px`), CED), false);

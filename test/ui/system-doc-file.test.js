@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -18,9 +19,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 
 uiTest('#6678 a System document its migration refused: its Design row opens it as a text file, the console says why; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysDocFile', files: { 'fpga/blink.vhd': BLINK, 'lab.sys.json': SYS } });
-  const pj = await env.server.api('GET', '/api/projects/SysDocFile');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/SysDocFile', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'SysDocFile');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('SysDocFile');
   await page.leftTab('design');
   // its System's row, as before the bench (the document kept: the migration refused)

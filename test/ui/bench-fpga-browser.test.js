@@ -52,7 +52,7 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
   await page.goto(site.url);
   await page.waitFor(() => window.SilinxApp && window.Silinx.devices, [], { what: 'site boot', timeout: 60000 });
   await page.waitConsole(/Browser edition: projects are stored/);
-  // the project of #7984: blinky on a Basys2, then said to be a System as it was (its settings on its bench's part)
+  // the project of #7984: blinky on a Basys2 (its settings on its bench's part)
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');
@@ -63,7 +63,15 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Lone');
-  await page.eval(async () => { Object.assign(window.Silinx.project, { profile: 'system', top: '', constraints: null, board: null }); await window.SilinxApp.saveProjectJson(); await window.SilinxApp.openProject('Lone'); });
+  // (a Terminal beside it on the bench: its devices each in its folder, no type of project said, format 6, #7925)
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => !!window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor, [], { what: 'the bench open' });
+  await page.eval(async () => {
+    const d = window.SilinxApp.findDoc('circ:bench.circ.json'), m = d.circuitEditor.getModel();
+    d.circuitEditor.applyModel({ ...m, parts: [...m.parts, { id: 'T1', type: 'terminal', x: 80, y: 0, label: 'term' }] }, { mine: true });
+    window.SilinxApp.setDirty(d, true);
+    await window.SilinxApp.saveAll();
+  });
   // (its bench its top row, its Basys2 a device row)
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json' && [...document.querySelectorAll('#hier .lbl')].some((l) => l.textContent === 'basys2'), [], { what: 'the bench, its device basys2' });
   await plugIn(page);

@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -29,9 +30,7 @@ const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.cir
 
 uiTest('#5322 Emulate: a circuit node drawn beside the board, its switch clicked presses the FPGA\'s button, its LED lit as LD0; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoEmuCirc', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'bench.circ.json': JSON.stringify(BENCH, null, 2) } });
-  const pj = await env.server.api('GET', '/api/projects/CoEmuCirc');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CoEmuCirc', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CoEmuCirc');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoEmuCirc');
   await emulateBench(page);
   // the circuit drawn: the Basys2's Pmods, the switch, the LED (dark)

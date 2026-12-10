@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import { benchSaved } from './system-helpers.js';
 
 // (Silinx's MicroPython build for the JSPI back end, #5658: downloaded once into the tests' shared folder)
@@ -43,14 +44,13 @@ async function untilSaved(ok, what, timeout = 15000) {
 // a multi-device project of the uart-fpga example's files and these (a System document migrated onto its bench when it opens)
 async function systemProject(name, files) {
   await makeProject(env, { name, template: 'uart-fpga', files });
-  const pj = await env.server.api('GET', `/api/projects/${name}`);
-  delete pj.fileTree;
-  await env.server.api('PUT', `/api/projects/${name}`, { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, name);   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
 }
 // the bench in the Circuit editor
 async function openBench(page) {
   await page.eval((f) => window.SilinxApp.openFile(f), FILE);
-  await page.waitFor((ed) => document.querySelector(`${ed} .circ-cable-tool`) && !document.querySelector(`${ed} .circ-cable-tool`).hidden, [ED], { what: 'the bench in the Circuit editor' });
+  // (its bench holding no device yet: no System, its Cable tool once its devices are placed, format 6, #7925)
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas`), [ED], { what: 'the bench in the Circuit editor' });
 }
 // the grid's point (x, y) on the screen
 const at = (page, x, y) => page.eval((ed, gx, gy) => { const m = document.querySelector(`${ed} .circ-world`).getScreenCTM(); return { x: m.a * gx * 20 + m.e, y: m.d * gy * 20 + m.f }; }, ED, x, y);
@@ -113,7 +113,8 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
   }
   await page.eval((ed) => { const el = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`); el.value = 'esp32/main.py'; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
   await untilSaved((x) => x.nodes.find((n) => n.id === 'esp32')?.firmware, 'its program');
-  // the Cable tool: its UART2 to the terminal's serial
+  // the Cable tool: its UART2 to the terminal's serial (once its devices are read as its System, format 6, #7925)
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-cable-tool`) && !document.querySelector(`${ed} .circ-cable-tool`).hidden, [ED], { what: 'the Cable tool' });
   await page.click(`${ED} .circ-cable-tool`);
   await pressPart(page, esp.id);
   assert.deepEqual(await menu(page), [['UART2 (UART)', false]]);
