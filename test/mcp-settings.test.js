@@ -228,7 +228,9 @@ test('#6267 regression: a processor board\'s project and a multi-device project 
   await fails('set_design_properties', { project: 'uno6267', board: 'basys2' }, UNO);
   await fails('set_design_properties', { project: 'uno6267', preferred_language: 'verilog' }, UNO);
   assert.deepEqual(await P.readProject('uno6267'), before);
+  // (two devices on its bench: a multi-device project, #7925; its empty bench alone a circuit)
   await ok('new_project', { name: 'sys6267', profile: 'system' });
+  await ok('edit_circuit', { project: 'sys6267', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0] }, { op: 'add', type: 'arduino-uno', at: [0, 120] }] });
   const sys = await P.readProject('sys6267');
   await fails('set_design_properties', { project: 'sys6267', board: 'basys2' }, SYS);
   await fails('set_design_properties', { project: 'sys6267', part: 'xc3s250e', synth_tool: 'silinx' }, SYS);

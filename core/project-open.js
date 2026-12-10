@@ -8,10 +8,11 @@
 // its bench (#6834, core/project-bench.js); a single device's project of before, its files at its root, moved into its
 // device's folder (#7013, core/device-folder.js singleDeviceLayout); a multi-device project of before migrated onto its
 // bench (#6477, core/bench-migrate.js), or a single device project's bench of before, shield/shield.circ.json, renamed
-// bench.circ.json (#6788). Then a microcontroller's program Silinx made from its drawings before is the user's,
-// its node's top (#7197: none made since). Each step keeps the project's version first ('before-migrate'). A project not trusted
-// (imported, cloned: the user's to open as it is) is left as it is, and so are one a newer Silinx saved (read-only, #7190)
-// and one the migration refuses (a board with no bench part). The files are the caller's: `io` reads and writes them.
+// bench.circ.json (#6788); a description of before format 6 written so, what the project is read from its bench (#7925).
+// Then a microcontroller's program Silinx made from its drawings before is the user's, its node's top (#7197: none made
+// since). Each step keeps the project's version first ('before-migrate'). A project not trusted (imported, cloned: the
+// user's to open as it is) is left as it is, and so are one a newer Silinx saved (read-only, #7190) and one the migration
+// refuses (a board with no bench part). The files are the caller's: `io` reads and writes them.
 import { isSystemProject } from './project-kind.js';
 import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH, FOLDER_BENCH_PATH } from './system-doc.js';
 import { missingBench } from './project-bench.js';
@@ -21,7 +22,7 @@ import { VIEW_RE } from './view-hdl.js';
 import { reservedRenames } from './reserved-names.js';
 import { newerProject } from './doc-format.js';
 import { libraryPlan, libraryLines } from './library-migrate.js';
-import { benchFromProject, DEVICE_FIELDS, settingsPart } from './device-settings.js';
+import { benchFromProject, DEVICE_FIELDS, settingsPart, formatSix } from './device-settings.js';
 
 // the files a System document's migration reads (its document, circuits, stimuli, constraints)
 const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
@@ -32,8 +33,8 @@ const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|
  * line that says it, #7013; an ERROR line when they could not be, the project left as it was) }, or null (nothing to do).
  * `io`: { name, project, files, read(path) → its text, older() → whether its silinx.json is in an older format
  * (its own version kept by its first write then), keepVersion() (a version of it as it is, 'before-migrate'),
- * writeProject(pj), writeFile(path, text), renameFile(from, to), deleteFile(path), migrated?({ from, to }) (the System
- * documents removed, recorded) }.
+ * writeProject(pj, { kept }) (kept: its version kept already, none by the write), writeFile(path, text), renameFile(from,
+ * to), deleteFile(path), migrated?({ from, to }) (the System documents removed, recorded) }.
  */
 export async function openMigration(io) {
   const pj = io.project;
@@ -50,7 +51,8 @@ export async function openMigration(io) {
   // its drawings before, the user's now, #7197: once the steps before are done)
   const reserved = await reservedStep(io);
   const lib = reserved ? null : await libraryStep(io);
-  const rest = reserved ?? (await layoutSteps(io)) ?? (await ownPrograms(io)) ?? (await deviceStep(io));
+  // (format 6's description, #7925: once no step before it changed the project as this one read it)
+  const rest = reserved ?? (await layoutSteps(io)) ?? (await ownPrograms(io)) ?? (await deviceStep(io)) ?? (!rooted && !lib ? await formatStep(io) : null);
   if (!rooted && !lib) return rest;
   const migrated = rooted ? [BENCH_PATH] : [], moved = [rooted, lib].filter(Boolean).join('\n');
   return rest ? { ...rest, migrated: [...new Set([...migrated, ...rest.migrated])], moved: [moved, rest.moved].filter(Boolean).join('\n') }
@@ -165,12 +167,43 @@ function rootLayout(benchText, pj, files) {
 // description first (the store's write keeping its version as it was), then its part: null (nothing to move), or its result
 async function deviceStep(io) {
   if ((io.version ? await io.version() : 1) >= 5 || !io.files.includes(BENCH_PATH)) return null;
-  const split = benchFromProject(io.project, await io.read(BENCH_PATH).catch(() => null));
+  const bench = await io.read(BENCH_PATH).catch(() => null);
+  // (a single device's only: a multi-device project's description in format 6, formatStep, #7925)
+  let model = null;
+  try { model = JSON.parse(bench ?? ''); } catch { /* none */ }
+  if (!model || !Array.isArray(model.parts) || !settingsPart(model)) return null;
+  const split = benchFromProject(io.project, bench);
   if (!split || !DEVICE_FIELDS.some((k) => k in io.project && !(k in split.json))) return null;
   if (!await io.older()) await io.keepVersion();
   await io.writeProject(split.json);
   if (split.bench) await io.writeFile(BENCH_PATH, split.bench);
   return { migrated: [], removed: [], refused: null, moved: `Project "${io.name}": its device's settings (${DEVICE_FIELDS.filter((k) => k in io.project && !(k in split.json)).join(', ')}) on its bench's part, ${BENCH_PATH}, its version before kept.` };
+}
+
+// format 6 (#7925): the project's description without what its bench says it is, its top, profile, board and device
+// (core/device-settings.js formatSix), its version kept first, its bench written first (a circuit's top on it, a single
+// device's settings on its part), then its description; where they differed the bench's kept, said in a WARNING line. null
+// (nothing to do), or its result; when it cannot be written an ERROR line, its bench put back as it was, the project left as it
+// was
+async function formatStep(io) {
+  if ((io.version ? await io.version() : 1) >= 6 || !io.files.includes(BENCH_PATH)) return null;
+  const before = await io.read(BENCH_PATH).catch(() => null);
+  // (its circuits read when its bench places one: their devices the bench's, #7716)
+  const circuits = /"type"\s*:\s*"module:/.test(before ?? '') ? Object.fromEntries(await Promise.all(io.files.filter((f) => /\.circ\.json$/i.test(f) && f !== BENCH_PATH).map(async (f) => [f, await io.read(f).catch(() => null)]))) : null;
+  const plan = formatSix(io.project, before, circuits);
+  if (!plan) return null;
+  await io.keepVersion();
+  let wrote = false;
+  try {
+    if (plan.bench) { await io.writeFile(BENCH_PATH, plan.bench); wrote = true; }
+    await io.writeProject(plan.json, { kept: true });
+  } catch (e) {
+    if (wrote) await io.writeFile(BENCH_PATH, before).catch(() => {});
+    return { migrated: [], removed: [], refused: null, moved: `ERROR: Project "${io.name}": its description not written in format 6 (${e?.message || e}): left as it was, its version before kept.` };
+  }
+  const lines = [`Project "${io.name}": its description in format 6, what it is (its top, profile, board and device) read from its bench, ${BENCH_PATH}, its version before kept.`];
+  if (plan.dropped.length) lines.push(`WARNING: Project "${io.name}": its silinx.json said ${plan.dropped.join(', ')}, which its bench, ${BENCH_PATH}, does not hold: what it holds kept (${plan.holds}).`);
+  return { migrated: [], removed: [], refused: null, moved: lines.join('\n') };
 }
 
 /** The first line of a microcontroller's program Silinx made from its node's drawings before #7197 (an Arduino's sketch's,

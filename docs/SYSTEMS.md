@@ -859,7 +859,8 @@ keeps the System's name. A System document of before (`<name>.sys.json`, #4697) 
 onto its bench (#6477, below).
 
 Any project has a System (#5437, #5416's phase 3, `core/project-system.js`, read only): a multi-device project's is its
-bench's; a single device project's or a design project's is derived from its `silinx.json` with nothing written, one node
+bench's; a single device project's or a design project's is derived from its bench and its `silinx.json` with nothing
+written (format 6, #7925: what the project is, its board, device and top, read from its bench), one node
 (its board, device, top module and constraints) and no link, a node like a System's (#7200): a single device's named by its
 device's folder (`basys2`), where its files are. The MCP's `project_info` gives it (`system`), and
 `core/project-nodes.js` gives any project's nodes (#5414, #5416's phase 2).
@@ -1477,7 +1478,10 @@ board, shield nor instrument; a single device project's its one board (its shiel
 instrument; a multi-device project's several boards, the Terminal and the MQTT broker, and the cables between them. The
 Parts panel offers what the project allows; `edit_circuit` refuses the rest with the same words. More devices are always
 possible; going back from several devices to one is refused while its bench holds what one device's project hides, each
-thing said ("take them off its bench first"): nothing is deleted, nothing is changed.
+thing said ("take them off its bench first"): nothing is deleted, nothing is changed. A device taken off the bench makes
+the project what its bench then holds (format 6, #7925, the maintainer's decision replacing that of 2026-12-02, which kept
+a project what it was): the second device taken off, a single device again, its folder and files as they were; the last
+one, a circuit ([PROJECT.md](PROJECT.md), its format 6).
 
 
 ## The bench's actions
@@ -1688,7 +1692,7 @@ and the OCM, on the APB-AP only CPU 0's debug registers. A WAIT is retried with 
 sticky error and is said. The tests run it on a simulated Zybo Z7 chain (`test/fixtures/zynq-dap-sim.js`).
 
 **The PS's clocks** are its board's (core/boards-vivado.js `ps`) unless the node sets its own, `psClocks: { cpu,
-fclk0 }` in Hz (#5896, `core/zynq-ps-clocks.js`; a single device project's silinx.json the same). They are set in the node's
+fclk0 }` in Hz (#5896, `core/zynq-ps-clocks.js`; a single device project's the same, on its bench part since format 5). They are set in the node's
 Properties (CPU clock and FCLK0, in MHz) or through the MCP's `edit_circuit` (`set` of its part's `psClocks`). The PLLs stay the
 board's, so the CPU's clock is the ARM PLL divided by 1 to 63, at most the -1 speed grade's 667 MHz, and FCLK0 is the IO
 PLL divided by two divisors of 1 to 63. A frequency within 100 ppm of one they make is that one (142.857 MHz: 1000 / 7);
@@ -2335,7 +2339,7 @@ The existing `program_board` and `capture` serve the FPGA nodes.
      FPGA node on a board with a `ps` (the Zybo Z7, the Arty Z7), its PL built as any FPGA board's, its processing
      system's program its `ps`, a C file of its folder's `ps/` (`core/zynq-ps.js`: its place, its checks, its starter
      program, its description; the PL's build leaves `ps/` out), set by edit_circuit's `set` of its part's `ps` (its starter written when the
-     project has none); a single device project on a Zynq board the same, its silinx.json's `ps` in its device's folder
+     project has none); a single device project on a Zynq board the same, its `ps` (its bench part's) in its device's folder
      (`zybo_z7/ps/main.c`, #7200);
      in the interface (part 2b) the node's Properties' PS program and New PS Program (its starter written when the
      System is saved), New Source's PS Program (Zynq) in a single device project (the MCP's new_source `ps`), the Design pane's
@@ -2379,7 +2383,8 @@ changelog fragment.
 
 - The System is a multi-device project's top (#5041), its bench since #6590 (no System document, no System editor: Pedro,
   2026-11-30); its FPGA nodes are modules of that project. A new multi-device project: New Project's Start with Multi-device,
-  `new_project start multi`. Set as Top Module on a System document of before (the MCP's `set_top`) still makes an FPGA
+  `new_project start multi`, its empty bench ready for several devices: a circuit until they are placed, what the
+  project is following its bench (format 6, #7925, the maintainer's decision). Set as Top Module on a System document of before (the MCP's `set_top`) still makes an FPGA
   project a multi-device project, its board kept in `fpga` (`core/system-top.js`, #5402). A top module is a device's, not the System's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
   module of an FPGA node's folder makes it that node's top module (its `module`, which Build Node, Implement and
   Program Node use), and the System stays the project's top. A module in no node's folder, or in a microcontroller's, is

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
+import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
 import { nodeMsp430 } from '../../core/system-plan.js';
 import { buildMsp430Node } from '../../core/msp430-node-build.js';
@@ -63,7 +64,7 @@ uiTest('#6648 New Project: the MSP430 LaunchPad Board Type, its two boards, its 
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'LpG' && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'main.c'), [], { what: 'LpG open, its main.c' });
-  assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['msp-exp430g2et', 'embedded']);
+  assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['msp-exp430g2et', 'system']);   // (format 6, #7925: a processor board's single device read from its bench, its profile System's)
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.c/.test(t.textContent)), [], { what: 'its main.c open' });
   assert.ok((await page.consoleText()).includes('Single device project \'LpG\' made for the MSP-EXP430G2ET: its program g2et/main.c, which blinks its LED: Implement\'s Build makes its firmware g2et/build/g2et.hex.'));
   assert.deepEqual(await warnings(page), []);
@@ -129,6 +130,7 @@ uiTest('#6648 Circuit editor: the MSP-EXP430G2ET and the MSP-EXP430FR2433, each 
   await makeProject(env, { name: 'LpCirc', top: '', files: { 'bench.circ.json': JSON.stringify({ ...newCircuit('s'), parts: [{ id: 'LP1', type: 'msp-exp430g2et', x: 4, y: 20 }, { id: 'LF1', type: 'msp-exp430fr2433', x: 40, y: 20 }], wires: [] }) } });
   await page.openProject('LpCirc');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await partsView(page);   // (several boards: a multi-device project's bench, format 6, #7925)
   await page.waitFor((ed) => !!document.querySelector(`${ed} [data-id=LP1] .circ-board-art`) && !!document.querySelector(`${ed} [data-id=LF1] .circ-board-art`), [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual([await unmatched(page, 'LP1'), await unmatched(page, 'LF1')], [[], []]);

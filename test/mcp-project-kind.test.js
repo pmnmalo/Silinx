@@ -62,9 +62,10 @@ test('#4702 #5440 #6477 #6906 new_project start multi (profile system or embedde
   assert.equal(r.isError, false, r.text);
   assert.match(r.text, /^Empty multi-device project 'c1' made: its System its bench bench\.circ\.json \(#6477\)\. Place its boards on the bench \(edit_circuit add: each a board of the bench\)/);
   const pj = await P.readProject('c1');
-  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'system', null, null, '']);   // (its profile, #5440)
+  // (no device on its bench yet: a circuit, what it is its bench's, format 6, #7925; its start the bench ready for several)
+  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'logic', null, null, '']);
   const sys = await call('check_drawing', { project: 'c1', file: 'bench.circ.json' });
-  assert.equal(sys.text.split('\n')[0], 'System c1: 1 node, 0 links');   // (its bench, #6328)
+  assert.equal(sys.text.split('\n')[0], 'Process "Check Circuit" of bench.circ.json completed successfully.');   // (its bench, a circuit's, #6328, #7925)
   assert.deepEqual(sys.data.warnings, []);
   await fails('new_project', { name: 'c2', profile: 'system', board: 'basys2' }, 'a multi-device project (start multi) has no board nor top document: its bench\'s boards are its nodes (edit_circuit add)');
   assert.ok(!(await P.listProjects()).some(p => p.name === 'c2'), 'no project made');
@@ -73,7 +74,7 @@ test('#4702 #5440 #6477 #6906 new_project start multi (profile system or embedde
   assert.equal(np.inputSchema.properties.profile, undefined);
   // (Embedded / SoC, a name of before: a multi-device project, its profile its start's, its bench made, #6477)
   const e = await ok('new_project', { name: 'e1', profile: 'embedded' });
-  assert.deepEqual([e.data.profile, (await P.readProject('e1')).profile, fs.existsSync(path.join(P.projectDir('e1'), 'bench.circ.json'))], ['system', 'system', true]);
+  assert.deepEqual([e.data.profile, (await P.readProject('e1')).profile, fs.existsSync(path.join(P.projectDir('e1'), 'bench.circ.json'))], ['system', 'logic', true]);   // (no device on its bench: a circuit, #7925)
   assert.match(np.description, / start circuit: no board, device or constraints; /);
 });
 
@@ -96,9 +97,10 @@ test('set_design_properties kind design: a design project made, as Project Prope
 test('set_design_properties kind fpga: a design project an FPGA project, no board (its device the default) or with one; an FPGA project already one', async () => {
   await ok('new_project', { name: 'f1', profile: 'logic' });
   const r = await ok('set_design_properties', { project: 'f1', profile: 'fpga' });
-  assert.equal(r.text, 'f1: a single device now (nothing lost).\n  its device, no board yet\n  its constraints file constraints/top.ucf, to be written');   // (Change Mode's plan, #6268)
+  // (Change Mode's plan, #6268; its device's chip placed on its bench, what makes it a single device, #7925: its folder the chip's)
+  assert.equal(r.text, 'f1: a single device now (nothing lost).\n  its device, no board yet\n  its device\'s chip placed on its bench bench.circ.json\n  its constraints file xc3s250e/constraints/top.ucf, to be written');
   const pj = await P.readProject('f1');
-  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.device.part, pj.constraints], [undefined, 'fpga', null, 'xc3s250e', 'constraints/top.ucf']);
+  assert.deepEqual([pj.kind, pj.profile, pj.board, pj.device.part, pj.constraints], [undefined, 'fpga', null, 'xc3s250e', 'xc3s250e/constraints/top.ucf']);
   await fails('set_design_properties', { project: 'f1', profile: 'fpga' }, 'the project \'f1\' is an FPGA project already');
   await ok('new_project', { name: 'f2', profile: 'logic' });
   await ok('set_design_properties', { project: 'f2', profile: 'fpga', board: 'nexys2' });
@@ -143,9 +145,10 @@ test('#5754 new_project mode: circuit, board, system, each its profile and its k
   const b = await ok('new_project', { name: 'm2', start: 'single', board: 'nexys2' });
   assert.deepEqual([b.data.mode, (await P.readProject('m2')).kind, (await P.readProject('m2')).profile, (await P.readProject('m2')).board], ['board', undefined, 'fpga', 'nexys2']);
   const s = await ok('new_project', { name: 'm3', start: 'multi' });
-  assert.deepEqual([s.data.mode, s.data.profile, (await P.readProject('m3')).profile, fs.existsSync(path.join(P.projectDir('m3'), 'bench.circ.json'))], ['system', 'system', 'system', true]);
+  // (its start's mode said; read, no device on its bench yet: a circuit, what it is its bench's, format 6, #7925)
+  assert.deepEqual([s.data.mode, s.data.profile, (await P.readProject('m3')).profile, fs.existsSync(path.join(P.projectDir('m3'), 'bench.circ.json'))], ['system', 'system', 'logic', true]);
   const e = await ok('new_project', { name: 'm4', start: 'multi' });
-  assert.deepEqual([e.data.mode, (await P.readProject('m4')).profile], ['system', 'system']);
+  assert.deepEqual([e.data.mode, (await P.readProject('m4')).profile], ['system', 'logic']);
   // (refused: a profile with its start, a mode not of the three, a board in Circuit, a System top in Board; nothing made)
   await fails('new_project', { name: 'm5', start: 'circuit', profile: 'fpga' }, 'give start, not profile too (profile is start\'s deprecated alias)');
   await fails('new_project', { name: 'm6', mode: 'fpga' }, 'mode: one of circuit, board, system');
@@ -156,8 +159,8 @@ test('#5754 new_project mode: circuit, board, system, each its profile and its k
   for (const n of ['m5', 'm6', 'm7', 'm8', 'm9']) assert.ok(!names.includes(n), `${n} not made`);
   // (each project's mode, read from what it is: its old kind, its profile; its silinx.json as it was)
   const list = (await ok('list_projects', {})).data.projects;
-  assert.deepEqual(['m1', 'm2', 'm3', 'm4'].map(n => list.find(p => p.name === n).mode), ['circuit', 'board', 'system', 'system']);
-  assert.deepEqual(await Promise.all(['m1', 'm2', 'm3'].map(async n => (await ok('project_info', { project: n })).data.mode)), ['circuit', 'board', 'system']);
+  assert.deepEqual(['m1', 'm2', 'm3', 'm4'].map(n => list.find(p => p.name === n).mode), ['circuit', 'board', 'circuit', 'circuit']);
+  assert.deepEqual(await Promise.all(['m1', 'm2', 'm3'].map(async n => (await ok('project_info', { project: n })).data.mode)), ['circuit', 'board', 'circuit']);
   // (a project of before #5754: a design project's silinx.json as #3891 wrote it, read in Circuit mode, not rewritten)
   const file = path.join(P.projectDir('m1'), 'silinx.json');
   const bytes = fs.readFileSync(file, 'utf8');

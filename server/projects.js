@@ -138,7 +138,8 @@ export async function listProjects() {
     let pj;
     try { pj = parseDescription(text); if (!pj || typeof pj !== 'object' || Array.isArray(pj)) throw new SyntaxError('not an object'); }
     catch (e) { return { name: ent.name, damaged: damagedText(e), modified: await lastChange(dir) }; }
-    pj = projectFromBench(pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
+    const bench = await benchText(dir);
+    pj = projectFromBench(pj, bench, await benchCircuits(dir, bench));   // (a single device's top on its bench part, #7191)
     // (its constraints file too: whether its lone FPGA's sources sit apart from the devices' folders, #7925, core/project-devices.js devicesApart)
     return { name: ent.name, device: pj.device, top: pj.top, board: pj.board, ...(pj.constraints ? { constraints: pj.constraints } : {}), ...(pj.onBench ? { onBench: pj.onBench } : {}), ...(pj.kind ? { kind: pj.kind } : {}), ...(pj.profile ? { profile: pj.profile } : {}), modified: await lastChange(dir) };
   });
@@ -221,7 +222,7 @@ export async function readProject(name) {
   // (a single device's settings on its bench part, #7191: read into the project as they were in its description; its
   // revision theirs too)
   const bench = await benchText(dir);
-  pj = projectFromBench(pj, bench);
+  pj = projectFromBench(pj, bench, await benchCircuits(dir, bench));
   etags.set(pj, descriptionEtag(text + benchSettingsKey(bench)));
   const ct = await cloneTrust(dir);
   if (ct) Object.assign(pj, { trusted: false }, ct.madeBy ? { madeBy: ct.madeBy } : {});
@@ -321,8 +322,26 @@ const changed = name => { for (const fn of changeHooks) { try { fn(name); } catc
 
 // the text of a project's bench (`dir` its folder), null when it has none (#7191: its single device's settings)
 const benchText = dir => fs.readFile(safeJoin(dir, BENCH_PATH), 'utf8').catch(() => null);
+// the project's circuits ({ path: text }) when its bench places one (#7716: their devices the bench's, what the project is
+// with them, #7925), else null
+async function benchCircuits(dir, bench) {
+  if (!/"type"\s*:\s*"module:/.test(bench ?? '')) return null;
+  const out = {};
+  const walk = async (rel) => {
+    for (const e of await fs.readdir(rel ? safeJoin(dir, rel) : dir, { withFileTypes: true }).catch(() => [])) {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.name.startsWith('.')) continue;
+      if (e.isDirectory()) await walk(r);
+      else if (/\.circ\.json$/i.test(e.name) && r !== BENCH_PATH) out[r] = await fs.readFile(safeJoin(dir, r), 'utf8').catch(() => null);
+    }
+  };
+  await walk('');
+  return out;
+}
 
-async function writeProjectUnlocked(name, pj) {
+// kept: the project's version kept already (core/project-open.js's format 6, #7925: kept before its bench was written), none
+// kept by this write
+async function writeProjectUnlocked(name, pj, { kept: versionKept = false } = {}) {
   const dir = projectDir(name);
   const bench = await benchText(dir);
   const badTop = topNameError(pj);
@@ -344,12 +363,13 @@ async function writeProjectUnlocked(name, pj) {
   // (a project of a newer Silinx version: read-only, #7190)
   const newer = newerProjectRefusal(name, was);
   if (newer) throw new HttpError(409, newer);
-  if (olderProject(was) && sameDescription({ ...asIs, name }, clean)) {
+  // (but format 6's step on its opening, its version kept, writes it in today's form, else it ran again at each opening, #7925)
+  if (olderProject(was) && !versionKept && sameDescription({ ...asIs, name }, clean)) {
     const kept = withBenchDevices(ct ? { ...clean, trusted: false, ...(ct.madeBy ? { madeBy: ct.madeBy } : {}) } : unrecorded ? { ...clean, trusted: false, madeBy: UNRECORDED } : clean, bench);
     etags.set(kept, descriptionEtag(wasText + benchSettingsKey(bench)));
     return kept;
   }
-  if (olderProject(was)) await (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate', { json: was });
+  if (olderProject(was) && !versionKept) await (await import('./versions.js')).versionBefore(await import('./projects.js'), name, 'before-migrate', { json: was });
   // (a single device's settings onto its bench part, #7191 (format 3): its description without them; the bench written
   // first, only when they changed)
   const split = benchFromProject(clean, bench);
@@ -374,7 +394,7 @@ async function writeProjectUnlocked(name, pj) {
 
 /** The page's description written whole. ifMatch (#4726): only over the revision it read, else a 412 whose `project`
  *  and `etag` are the current ones (the page merges its change into it and writes again). */
-export function writeProject(name, pj, { ifMatch = null } = {}) {
+export function writeProject(name, pj, { ifMatch = null, kept: versionKept = false } = {}) {
   projectDir(name);
   return withProjectLock(name, async () => {
     // a project from outside stays so until the user trusts it (trustProject, #2830): a description written whole (the
@@ -387,9 +407,9 @@ export function writeProject(name, pj, { ifMatch = null } = {}) {
     // (and who made it, the MCP server: its messages, #2981)
     const kept = cur?.trusted === false ? { ...pj, trusted: false, ...(cur.madeBy ? { madeBy: cur.madeBy } : {}) } : pj;
     // its id and origin are the copies' record (#4205), never the interface's to change: a project's current ones kept
-    if (!cur) return writeProjectUnlocked(name, kept);
+    if (!cur) return writeProjectUnlocked(name, kept, { kept: versionKept });
     const { id, origin, ...rest } = kept;   // eslint-disable-line no-unused-vars
-    return writeProjectUnlocked(name, { ...rest, ...(cur.id !== undefined ? { id: cur.id } : {}), ...(cur.origin !== undefined ? { origin: cur.origin } : {}) });
+    return writeProjectUnlocked(name, { ...rest, ...(cur.id !== undefined ? { id: cur.id } : {}), ...(cur.origin !== undefined ? { origin: cur.origin } : {}) }, { kept: versionKept });
   });
 }
 

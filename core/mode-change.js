@@ -248,8 +248,8 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
   }
   if (to === 'board') {
     let project = asFpgaProject(pj, { board, device, ext });
-    // (its board placed on its bench, #6834)
-    const text = texts[BENCH_PATH] != null && project.board ? benchWithBoard(texts[BENCH_PATH], project.board, project.device) : null;
+    // (its board placed on its bench, #6834; a device with no board, its chip: what the project is its bench's, #7925)
+    const text = texts[BENCH_PATH] != null && (project.board || project.device) ? benchWithBoard(texts[BENCH_PATH], project.board, project.device) : null;
     let write = text ? { path: BENCH_PATH, text } : null, moves = [], into = null;
     // (a single device's files in its device's folder, as a new project's, #7013, #7316: its drawings and sources moved
     // there, its bench's part named by it, its constraints file to be written there)
@@ -272,7 +272,7 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
       }
     }
     return { ...base, project, moves, relink: moves.length > 0, ...(write ? { write } : {}),
-      done: [project.board ? `its board ${project.board}` : 'its device, no board yet', ...(text ? [`its board placed on its bench ${BENCH_PATH}`] : []),
+      done: [project.board ? `its board ${project.board}` : 'its device, no board yet', ...(text ? [`its ${project.board ? 'board' : 'device\'s chip'} placed on its bench ${BENCH_PATH}`] : []),
         ...(into && moves.length ? [`its files moved into its device's folder, ${into}/ (${moves.map(m => m.from).join(', ')})`] : []), `its constraints file ${project.constraints}, to be written`] };
   }
   const c = toCircuit(pj, generated);

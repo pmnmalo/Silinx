@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
@@ -36,6 +37,7 @@ uiTest('#6645 Circuit editor: the ESP32-C3\'s and ESP32-S3\'s DevKits drawn, the
   await page.setViewport(1440, 900);
   await page.openProject('EspC3S3');
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await partsView(page);   // (several boards: a multi-device project's bench, format 6, #7925)
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 2, [ED], { what: 'the boards drawn' });
   await page.click(`${ED} [data-act=fit]`).catch(() => page.eval(() => window.Silinx.active.circuitEditor.fit()));
   await page.screenshot(`${env.shotDir}/esp32-c3-s3.png`);

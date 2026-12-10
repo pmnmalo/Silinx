@@ -94,8 +94,9 @@ test('#5488 #6477 a board deleted: its node removed, its folder kept and said, o
 test('#5488 #6477 ids and files that would leave a node\'s folder refused, nothing written', async () => {
   const before = await P.readFile('ub', BENCH);
   const refused = async (op, why) => { const r = await circ('ub', [op]); assert.deepEqual([r.isError, r.text], [true, `edit_circuit: operation 0 (${op.op}): ${why} (nothing written)`]); };
-  for (const bad of ['..', '../x', 'a/b', 'a\\b', '.git']) await refused({ op: 'set', id: 'F1', label: bad }, `'${bad}' is not an id: a letter, then letters, digits and _`);
+  // (an Uno placed first: its FPGA alone, the Uno taken off before, a single device; two, a multi-device project's nodes, #7925)
   await ok('edit_circuit', { project: 'ub', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 40], label: 'm' }] });
+  for (const bad of ['..', '../x', 'a/b', 'a\\b', '.git']) await refused({ op: 'set', id: 'F1', label: bad }, `'${bad}' is not an id: a letter, then letters, digits and _`);
   const m = (await bench('ub')).parts.find(p => p.label === 'm').id;
   for (const fw of ['../../../etc/passwd', 'm/../fpga/uart.vhd', '/m/a.hex', 'fpga/uart.vhd', 'a.hex', 'M2/a.hex']) {
     await refused({ op: 'set', id: m, firmware: fw }, `m: its firmware '${fw}' is not in its folder m/`);
@@ -192,7 +193,7 @@ test('#7588 a single device\'s board deleted: its folder\'s sources out, its top
   const line = del.text.split('\n').find((l) => l.startsWith('basys2: its sources '));
   assert.match(line ?? del.text, /^basys2: its sources basys2\/.+ leave the project; its folder basys2\/ stays on the disk and in the Files view \(Add to Project, or a device named basys2 placed again, brings them back\)$/);
   const pj1 = await P.readProject('sd');
-  assert.deepEqual([pj1.files, pj1.top, pj1.simTop, pj1.board], [[], '', '', 'basys2'], 'its sources out, its tops unset, still a single device');
+  assert.deepEqual([pj1.files, pj1.top, pj1.simTop, pj1.board], [[], '', '', null], 'its sources out, its tops unset, no device: a circuit (what it is its bench\'s, #7925)');
   assert.ok((await tree('sd')).includes('basys2/src/top.vhd'), 'its folder kept');
   // (placed again, its default label: its board's folder's sources back, top its top)
   const add = await circ('sd', [{ op: 'add', type: 'fpga-basys2', at: [40, 0] }]);

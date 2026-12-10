@@ -26,11 +26,12 @@ async function migrate(P, name) {
   const pj = await P.readProject(name);
   if (pj.trusted === false) return null;
   const { openMigration } = await import('../core/project-open.js');
-  const versionBefore = async () => (await import('./versions.js')).versionBefore(P, name, 'before-migrate');
+  // (its description as stored when it is of an older format, as writeProject's first save keeps it, #5907: else the one read)
+  const versionBefore = async () => (await import('./versions.js')).versionBefore(P, name, 'before-migrate', { json: await olderStored(P, name) });
   return openMigration({
     name, project: pj, files: await P.fileTree(name),
     read: (f) => P.readFile(name, f), older: () => olderDescription(P, name), version: () => storedVersion(P, name), keepVersion: versionBefore,
-    writeProject: (j) => P.writeProject(name, j), writeFile: (f, t) => P.writeFile(name, f, t),
+    writeProject: (j, o) => P.writeProject(name, j, o), writeFile: (f, t) => P.writeFile(name, f, t),
     // (a folder moved onto its empty place, the device's folder's src/ a new project made, never in its file tree: that
     // place removed first, else the move failed and the project was moved again, a version kept, each time it opened, #7298)
     renameFile: async (from, to) => { await removeIfEmpty(P.projectDir(name), to); return P.renameFile(name, from, to); },
@@ -61,11 +62,13 @@ async function storedVersion(P, name) {
   try { return versionField(parseDescription(await fsp.readFile(path.join(P.projectDir(name), 'silinx.json'), 'utf8'), { migrate: false })) ?? 1; } catch { return 1; }
 }
 
-// whether the project `name`'s silinx.json is in an older format (its first write keeps a version of it, #5907)
-async function olderDescription(P, name) {
+// the project `name`'s silinx.json as stored when it is in an older format (its first write keeps a version of it, #5907),
+// else null
+async function olderStored(P, name) {
   const { parseDescription, olderProject } = await import('../core/project-json.js');
-  try { return olderProject(parseDescription(await fsp.readFile(path.join(P.projectDir(name), 'silinx.json'), 'utf8'), { migrate: false })); } catch { return false; }
+  try { const pj = parseDescription(await fsp.readFile(path.join(P.projectDir(name), 'silinx.json'), 'utf8'), { migrate: false }); return olderProject(pj) ? pj : null; } catch { return null; }
 }
+const olderDescription = async (P, name) => !!await olderStored(P, name);
 
 // where a migration's record is kept: never a project file (as .silinx/merges/last.json, server/merge-projects.js), read
 // and written as the project's other own files (server/own-files.js, #6948): no symbolic link followed, written atomically

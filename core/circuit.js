@@ -72,6 +72,9 @@ export function normalizeCircuit(m = {}) {
   if (Number(m.spiHz) > 0) out.spiHz = Number(m.spiHz);
   // (a bench's System's name, a System document's migrated onto it, #6477: core/system-doc.js readSystem)
   if (m.system && isName(String(m.system))) out.system = String(m.system);
+  // (a bench with no device, a circuit project's: its top module, the project's top since format 6, #7925:
+  // core/device-settings.js; none, not written)
+  if (m.module && typeof m.module === 'string') out.module = m.module;
   out.parts = parts;
   out.wires = wires;
   // (a bench's communication cables, #6328: core/circuit-cables.js; none, not written)

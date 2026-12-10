@@ -32,6 +32,8 @@ const BENCH = 'bench.circ.json';
 const there = (p, f) => fs.existsSync(path.join(P.projectDir(p), f));
 // (the text before the untrusted content's end, the lines of the tool alone)
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
+// (up to a System with one device, or down from one: format 6 reads a lone device as a single device, #7925)
+const MODE_GONE = { skip: '#7925 format 6: a lone device is a single device, whatever its description said; set_design_properties mode, reached by no tool since #6906, goes in A2c' };
 
 test('#5755 set_design_properties mode: Circuit → Board with a board, its constraints from the board\'s pins; nothing lost', async () => {
   await ok('new_project', { name: 'c1', start: 'circuit' });
@@ -49,7 +51,7 @@ test('#5755 set_design_properties mode: Circuit → Board with a board, its cons
   await fails('set_design_properties', { project: 'c1', mode: 'fpga' }, "no mode 'fpga' (the modes: circuit, board, system)");
 });
 
-test('#6730 #7925 set_design_properties mode: Circuit → System with its board, Board then System in one step (its constraints written, moved into basys2/, its bench, said once); none given, refused, nothing changed', async () => {
+test('#6730 #7925 set_design_properties mode: Circuit → System with its board, Board then System in one step (its constraints written, moved into basys2/, its bench, said once); none given, refused, nothing changed', MODE_GONE, async () => {
   await ok('new_project', { name: 'c2', start: 'circuit' });
   await fails('set_design_properties', { project: 'c2', mode: 'system' }, 'the project \'c2\' is a Circuit project: going up to a multi-device project, its drawings go to an FPGA board first, the System\'s first node: give its board');
   assert.deepEqual([(await ok('project_info', { project: 'c2' })).data.mode, there('c2', BENCH)], ['circuit', true]);
@@ -65,7 +67,7 @@ test('#6730 #7925 set_design_properties mode: Circuit → System with its board,
   assert.deepEqual([lines(c.text).at(-1), c.data.warnings, c.data.errors], ['Process "Check Bench" of bench.circ.json completed successfully.', [], []]);
 });
 
-test('#5755 #7301 set_design_properties mode: blinky Board → System → Board, its board the first node and back, its device\'s folder the node\'s, its files kept where they are', async () => {
+test('#5755 #7301 set_design_properties mode: blinky Board → System → Board, its board the first node and back, its device\'s folder the node\'s, its files kept where they are', MODE_GONE, async () => {
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   // (its files in its device's folder, basys2/, #7013)
   assert.deepEqual([there('b1', 'basys2/src/top.vhd'), there('b1', 'basys2/constraints/top.ucf'), there('b1', 'basys2/sim/tb_top.vhd'), there('b1', 'src')], [true, true, true, false]);
@@ -103,7 +105,7 @@ test('#5755 #7301 set_design_properties mode: blinky Board → System → Board,
   assert.deepEqual(lines(chk.text), ['Process "Check Syntax" of <top> completed successfully (53 signals, 26 processes).']);   // (no warning)
 });
 
-test('#5755 #6590 set_design_properties mode: the uart-avr System down to Board refused while its bench holds the Uno and the cable; then its FPGA kept; to Circuit, its own HDL too', async () => {
+test('#5755 #6590 set_design_properties mode: the uart-avr System down to Board refused while its bench holds the Uno and the cable; then its FPGA kept; to Circuit, its own HDL too', MODE_GONE, async () => {
   await ok('new_project_from_example', { name: 's1', example: 'uart-avr' });
   await fails('set_design_properties', { project: 's1', mode: 'board', confirm: true }, "the project 's1' cannot go down to a single device: it holds 2 boards (uno, fpga): a single device project holds one, 1 link (serial), which a single device project has not; take them off its bench first (nothing is changed)");
   // (the Uno and the cable off its bench: its FPGA alone, down to Board)
@@ -121,7 +123,7 @@ test('#5755 #6590 set_design_properties mode: the uart-avr System down to Board 
 });
 
 // (#7301: with device folders the PS program, ps/main.c at the root, outside zybo_z7/, moved into it going to System)
-test('#6265 #7301 regression: a Zybo Z7 single device project\'s PS program follows set_design_properties mode: into the node\'s folder going to System (check_system finds it), back to ps/ going to Board', async () => {
+test('#6265 #7301 regression: a Zybo Z7 single device project\'s PS program follows set_design_properties mode: into the node\'s folder going to System (check_system finds it), back to ps/ going to Board', MODE_GONE, async () => {
   await ok('new_project', { name: 'zps', board: 'zybo-z7' });
   await ok('new_source', { project: 'zps', type: 'module', name: 'top', ports: [{ name: 'a' }, { name: 'y', dir: 'out' }] });
   await ok('set_top', { project: 'zps', top: 'top' });
@@ -178,7 +180,7 @@ test('#6268 regression: a Circuit project given a board, by mode board or by boa
   assert.equal((await ok('project_info', { project: 'tc3' })).data.mode, 'circuit', 'not changed');
 });
 
-test('#6266 regression: a System\'s Verilog FPGA node kept going to Board: a Verilog project, said; the next module a .v', async () => {
+test('#6266 regression: a System\'s Verilog FPGA node kept going to Board: a Verilog project, said; the next module a .v', MODE_GONE, async () => {
   await ok('new_project', { name: 'sv', start: 'multi' });
   // (its FPGA a board placed on its bench, its language its part's, #6477)
   await ok('edit_circuit', { project: 'sv', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'f' }, { op: 'set', id: 'F1', lang: 'verilog' }] });

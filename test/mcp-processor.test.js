@@ -27,6 +27,8 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
+// (up to a System with one device, or down from one: format 6 reads a lone device as a single device, #7925)
+const MODE_GONE = { skip: '#7925 format 6: a lone device is a single device, whatever its description said; set_design_properties mode, reached by no tool since #6906, goes in A2c' };
 
 test('#5756 new_project with an Arduino Uno: a single device project of it alone, its blink program, checked and simulated, its .hex built first (#7787)', async () => {
   const r = await ok('new_project', { name: 'u1', board: 'arduino-uno' });
@@ -67,7 +69,7 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
   for (const n of ['r1', 'r2', 'r3', 'r4']) assert.ok(!names.includes(n), `${n} not made`);
 });
 
-test('#5756 set_design_properties mode: a processor board\'s project up to System (its board\'s name dropped) and down again keeping it', async () => {
+test('#5756 set_design_properties mode: a processor board\'s project up to System (its board\'s name dropped) and down again keeping it', MODE_GONE, async () => {
   await ok('new_project', { name: 'e1', board: 'esp32-devkitc' });
   const up = await ok('set_design_properties', { project: 'e1', mode: 'system' });
   assert.deepEqual(lines(up.text), ['e1: a multi-device project now (nothing lost).', '  its board the System\'s first node, esp32 (esp32-devkitc), its files in its folder already']);

@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { newCircuit } from '../../core/circuit.js';
 import { TEXTS, untranslated } from './i18n-check.js';
@@ -124,10 +125,11 @@ uiTest('#6638 Circuit editor: the UPduino v3 across a breadboard\'s channel, dra
   // its place (J3's pin 24) in row h, J2 in row c: 0.7 inch across the channel, as a Pico
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="fpga-upduino"]`).scrollIntoView({ block: 'center' }), ED);
   await page.click(`${ED} .circ-lib-part[data-part="fpga-upduino"]`);
-  await page.click(await at(page, 0, 9));
+  await reopened(page, async () => page.click(await at(page, 0, 9)));
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'fpga-upduino'), [], { what: 'the UPduino placed' });
   await page.key('Escape');
-  assert.deepEqual(upduinos(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)), [{ id: 'F1', type: 'fpga-upduino', x: 0, y: 9, lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
+  assert.deepEqual(upduinos(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)), [{ id: 'F1', type: 'fpga-upduino', x: 0, y: 9, label: 'upduino', module: '', constraints: 'upduino/constraints/top.pcf', lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
+  // (the circuit's first device: a single device, its settings on its part, its folder its label's, format 6, #7925)
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
   // its drawing: the board's name, its RGB LED's three, the emulator's power switch; every pin of the part on a pad
   const look = await page.eval((ed) => {
@@ -152,14 +154,12 @@ uiTest('#6638 Circuit editor: the UPduino v3 across a breadboard\'s channel, dra
   await page.click(`${ED} .circ-check`);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check Circuit" completed successfully$/.test(l.textContent)), [], { what: 'Check' });
   assert.deepEqual([...await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))].filter((l) => /^(ERROR|WARNING)/.test(l)), []);
-  // Try it: its 5V at 1, its GNDs at 0 (joined inside it), an FPGA pin open (its design is a System's)
+  // Try it: the circuit's first device its project's single device (format 6, #7925), its FPGA with no top module yet: not
+  // tried, said (core/system-build.js, as any FPGA node's); its power pins on the rails Check's above
   await page.click(`${ED} .circ-sim-btn`);
-  await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
-  const byIndex = (k) => page.eval((ed, i) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-pin`)][i].getAttribute('class'), ED, k);
-  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-pin`)].some((p) => p.classList.contains('lv1')), [ED], { what: '5V at 1' });
-  // (the part's pins in order: GND, J2_5..J2_7, 5V, 3V3, GND, J2_11…: indices 0, 4, 6, 7)
-  assert.deepEqual([await byIndex(4), await byIndex(0), await byIndex(6), await byIndex(7)], ['circ-pin lv1', 'circ-pin lv0', 'circ-pin lv0', 'circ-pin lvz']);
+  await page.waitFor((t) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === t), ['ERROR: Try it: bench: upduino: no module'], { what: 'its refusal' });
   await page.click(`${ED} .circ-sim-btn`);
+  await page.waitFor((ed) => !document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'not trying it' });
   // its Part info, in English and in Portuguese
   const bodyAt = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F1] .circ-board-body`).getBoundingClientRect(); return { x: r.left + r.width * 0.45, y: r.top + r.height / 2 }; }, ED);
   await page.click(bodyAt);

@@ -4,14 +4,15 @@
 // circuit, one a single device, two or more (or an instrument: a Terminal, an MQTT broker, a System's node) a multi-device
 // project. A device placed on the bench changes the project at once, by the plans Change Mode made
 // (core/mode-change.js): a circuit's first board its single device's (Circuit → Board), a second device its multi-device
-// (Board → System, the first device's files into its folder). A device taken off the bench changes not what the project is:
-// no file deleted (Pedro's correction, 2026-12-02; its sources out of the project, its folder kept, #7570:
-// core/device-remove.js). Isomorphic module.
+// (Board → System, the first device's files into its folder). A device taken off the bench moves and deletes no file (its
+// sources out of the project, its folder kept, #7570: core/device-remove.js); what the project is follows its bench both
+// ways (format 6, #7925, the maintainer's decision replacing 2026-12-02's: core/device-settings.js). Isomorphic module.
 import { partDefOf } from './circuit-parts.js';
 import { ON_BENCH } from './project-devices.js';
 import { mcuBoard } from './system-doc.js';
 import { modeOf } from './project-mode.js';
 import { modeChange } from './mode-change.js';
+import { placedFolder } from './device-remove.js';
 import { PARTS, familyOf, resolveBoard } from './devices.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
@@ -66,8 +67,8 @@ export function chipDevice(type) {
  * What the bench `after` (its text or model) makes of the project `pj` (its silinx.json), its bench having been `before`:
  * null (no device placed, or its shape the project's already or below it), or { from, to (shapes), added ([device]), plan
  * (core/mode-change.js modeChange's: its project after, its moves, its write, what is done; or { error }) }. A device
- * placed raises the project; one taken off the bench changes nothing (Pedro's correction: it stays in the project, no file
- * nor device deleted). `ctx`: modeChange's (files, texts, generated, ext), the bench's text in `texts` the one after.
+ * placed raises the project, its files moved by its plan; one taken off the bench moves nothing (no file nor device deleted:
+ * what the project is follows its bench, format 6, #7925). `ctx`: modeChange's (files, texts, generated, ext), the bench's text in `texts` the one after.
  */
 export function benchChange(pj, before, after, ctx = {}) {
   const from = shapeOfMode(modeOf(pj)), to = benchShape(after);
@@ -77,6 +78,11 @@ export function benchChange(pj, before, after, ctx = {}) {
   if (!added.length || RANK[to] <= RANK[from]) return null;
   const texts = { ...(ctx.texts ?? {}), 'bench.circ.json': typeof after === 'string' ? after : JSON.stringify(after) };
   let opts = { ...ctx, texts };
+  // (a circuit that holds no file, a new project's empty bench whatever its start: nothing to move, its devices as placed,
+  // a processor board or several at once too; what it is read from its bench, format 6, #7925)
+  // (or a device placed again whose folder holds its sources, out of the project since it was taken off: they come back, #7570)
+  const again = from === 'circuit' && to === 'single' && !(pj.files ?? []).length && placedFolder(pj, ctx.files ?? [], now[0]);
+  if (from === 'circuit' && !(pj.files ?? []).length && (to === 'multi' || mcuBoard(now[0].board) || again)) return { from, to, added, plan: { project: pj, moves: [], write: null, relink: false, down: false, lost: [], done: [], kept: null } };
   // (a circuit's first device: its board, or its chip's device)
   if (from === 'circuit' && to === 'single') {
     const d = now[0];
