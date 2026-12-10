@@ -96,7 +96,7 @@ test('a multi-device project migrated on opening: its nodes\' constraints read i
   const { asSystemProject } = await import('../core/project-kind.js');
   const files = ['g.sys.json', 'a/top.ucf', 'b/top.xdc', 'c/top.pcf', 'd/top.lpf', 'e/top.cst', 'f/top.qsf', 'h/top.ccf', 'h/top.vhd'], read = [];
   const P = {
-    readProject: async () => asSystemProject({ name: 'g' }),
+    readProject: async () => ({ ...asSystemProject({ name: 'g' }), profile: 'system' }),   // (a System of before: its description says what it is, #7925 A3)
     fileTree: async () => files,
     readFile: async (name, f) => { read.push(f); return ''; },
   };

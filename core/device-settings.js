@@ -93,7 +93,7 @@ const ownsDevice = (pj) => !isSystemProject(pj) && !mcuBoard(pj.board);
 export function projectFromBench(pj, benchText, circuits = null) {
   const m0 = pj && typeof pj === 'object' ? read(benchText) : null, m = m0 && withCircuits(m0, circuits);
   if (!m) return withBenchDevices(settingsFromBench(pj, benchText), benchText);
-  const out = settingsFromBench(fromBench(pj, m), benchText);
+  const out = settingsFromBench(fromBench(pj, m), m);   // (its flattened bench's: a sub-circuit's device counts, #7716)
   // (a single device whose part says not its board, device or top: none, the default, as a project of before read with none)
   return withBenchDevices({ ...out, ...('board' in out ? {} : { board: null }), ...('device' in out ? {} : { device: { ...DEFAULT_DEVICE } }), ...('top' in out ? {} : { top: '' }) }, m);   // (its devices the flattened bench's: a
   // circuit's placed device counts, #7716)
@@ -105,7 +105,7 @@ function settingsFromBench(pj, benchText) {
   // placed)
   const missing = Object.keys(DEVICE_SETTINGS).filter((k) => !(k in pj) || pj[k] == null || pj[k] === ''), fields = DEVICE_FIELDS.filter((k) => !(k in pj));
   if (!missing.length && !fields.length) return pj;
-  const part = settingsPart(read(benchText));
+  const part = settingsPart(benchText && typeof benchText === 'object' ? benchText : read(benchText));
   if (!part) return pj;
   const out = { ...pj };
   // (its board and device, its PS's: format 5's, #7892, read from its part)

@@ -20,14 +20,14 @@ const P = await import('../server/projects.js');
 
 test('#4766 newProjectJson: the default device, a board, the device\'s constraints format; a design project; not shared', () => {
   const a = newProjectJson('a');
-  assert.deepEqual(a, { name: 'a', version: 6, profile: 'fpga', device: { ...DEFAULT_DEVICE }, board: null, top: '', simTop: '', files: [], constraints: 'constraints/top.ucf', stimuli: {}, impl: { ...NEW_IMPL } });
+  assert.deepEqual(a, { name: 'a', version: 6, device: { ...DEFAULT_DEVICE }, board: null, top: '', simTop: '', files: [], constraints: 'constraints/top.ucf', stimuli: {}, impl: { ...NEW_IMPL } });
   a.device.part = 'x'; a.impl.optLevel = 9;
   assert.equal(DEFAULT_DEVICE.part, 'xc3s250e');
   assert.equal(NEW_IMPL.optLevel, 1);
   const ice = { family: 'ice40', part: 'up5k', package: 'sg48', speed: '' };
   assert.deepEqual([newProjectJson('i', { device: ice, board: 'icebreaker' }).constraints, newProjectJson('i', { device: ice, board: 'icebreaker' }).board], ['constraints/top.pcf', 'icebreaker']);
   const d = newProjectJson('d', { device: ice, board: 'icebreaker', kind: 'design' });
-  assert.deepEqual([d.kind, d.profile, d.board, d.constraints, d.device], [undefined, 'logic', null, null, { ...DEFAULT_DEVICE }]);
+  assert.deepEqual([d.kind, d.profile, d.onBench, d.board, d.constraints, d.device], [undefined, undefined, [], null, null, { ...DEFAULT_DEVICE }]);   // (no profile: its bench, empty, says what it is, #7925)
   // (the browser store's names are core's)
   assert.equal(storeText, projectJsonText);
   assert.deepEqual(emptyProjectJson('e', { board: 'basys2-250' }), newProjectJson('e', { board: 'basys2-250' }));

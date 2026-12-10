@@ -20,7 +20,7 @@ test('#5344 #6477 a multi-device project: in its own folder, its bench (its Syst
   const dir = P.projectDir('cd1');
   assert.deepEqual([fs.existsSync(path.join(dir, 'bench.circ.json')), fs.existsSync(path.join(dir, 'cd1.sys.json'))], [true, false]);
   const pj = await P.readProject('cd1');
-  assert.deepEqual([pj.kind, pj.profile], [undefined, 'logic']);   // (no device on its bench yet: a circuit, what it is its bench's, format 6, #7925)
+  assert.deepEqual([pj.kind, pj.profile, pj.onBench], [undefined, undefined, []]);   // (no device on its bench yet: a circuit, what it is its bench's, no profile, #7925 A3)
 });
 
 test('#5344 a multi-device project whose name carries a path: refused, nothing written', async () => {
@@ -36,7 +36,7 @@ test('#5440 #7925 a multi-device project\'s profile its bench\'s, never written;
   await P.createProject({ name: 'old1', kind: 'embedded' });
   const file = path.join(P.projectDir('old1'), 'silinx.json');
   // (format 6: what it is read from its bench, no device on it yet a circuit; written by no save)
-  assert.deepEqual([JSON.parse(fs.readFileSync(file, 'utf8')).profile, (await P.readProject('old1')).profile], [undefined, 'logic']);
+  assert.deepEqual([JSON.parse(fs.readFileSync(file, 'utf8')).profile, (await P.readProject('old1')).profile, (await P.readProject('old1')).onBench], [undefined, undefined, []]);
   await P.updateProject('old1', pj => ({ ...pj, simTop: '' }));
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).profile, undefined);
   // (the browser edition's reading, and the predicate every reader uses)

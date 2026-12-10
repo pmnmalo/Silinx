@@ -11,7 +11,6 @@ import { sharedPath, editablePath } from '../core/collab-doc.js';
 import { sourceBase } from '../core/ident.js';
 import { kindOf } from '../core/import-gate.js';
 import { messageLocation } from '../core/message-location.js';
-import { hdlSideFile } from '../core/project-kind.js';
 import { isConstraintsFile } from '../core/import-source.js';
 import { importsOf } from '../core/source-types.js';
 
@@ -25,7 +24,6 @@ const OLD = {
   editable: /\.(vhd|vhdl|v|vh|sv|ucf|pcf|lpf|cst|ccf|xdc|qsf|c|cc|cpp|h|hpp|txt|md)$/i,
   source: /\.(vhd|vhdl|v|ucf|pcf|lpf|cst|ccf|xdc|qsf|mem|c|h|cpp|ino|asm|s|py|asm\.json|tt\.json|bool\.json|sch\.json|fsm\.json|pn\.json|circ\.json|regs\.json|lab\.json)$/i,
   gate: /\.(ucf|pcf|lpf|cst|ccf|xdc|qsf|sdc)$/i,
-  hdlSide: /\.(vhdl?|v|sv|vh|svh|c|cc|cpp|cxx|h|hh|hpp|ucf|pcf|xdc|lpf|cst|ccf|qsf|mem|hex|coe)$/i,
   // (import-source.js's: the name's last part after a dot, or the whole name, in the list)
   imported: n => ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf'].includes(String(n).split('.').pop().toLowerCase()),
 };
@@ -43,7 +41,6 @@ test('#6071 every derived match the same as the old regular expression\'s, over 
     if (sharedPath(n)) assert.equal(editablePath(n), OLD.editable.test(n), `editablePath ${n}`);
     assert.equal(sourceBase(n), n.trim().replace(OLD.source, ''), `sourceBase ${n}`);
     assert.equal(kindOf(n) === 'constraints', OLD.gate.test(n), `kindOf ${n}: ${kindOf(n)}`);
-    assert.equal(hdlSideFile(n), OLD.hdlSide.test(n), `hdlSideFile ${n}`);
     assert.equal(isConstraintsFile(n), OLD.imported(n), `isConstraintsFile ${n}`);
   }
   // (a message's file at its line: every constraints format, and the SDC)

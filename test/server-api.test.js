@@ -105,7 +105,7 @@ test('projects: create (empty + template), list, read with file tree, write, del
   // (modified: when it last changed, its newest file's date, the build's outputs aside, #1156)
   const newest = (dir) => Math.max(0, ...fss.readdirSync(dir, { withFileTypes: true }).filter((e) => e.name !== 'build' && !e.name.startsWith('.'))
     .map((e) => (e.isDirectory() ? newest(path.join(dir, e.name)) : fss.statSync(path.join(dir, e.name)).mtimeMs)));
-  assert.deepEqual(r.body[1], { name: 'Blink', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' }, top: 'top', board: null, constraints: 'xc3s100e/constraints/top.ucf', onBench: [{ id: 'U1', kind: 'chip', board: null, type: 'chip:xc3s100e-cp132' }], profile: 'fpga', modified: Math.round(newest(P.projectDir('Blink'))), stored: 'folder', github: null });   // (where it is kept, #4314; its profile, #5907; its constraints file, whether its lone FPGA's sources sit apart, #7925)
+  assert.deepEqual(r.body[1], { name: 'Blink', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' }, top: 'top', board: null, constraints: 'xc3s100e/constraints/top.ucf', onBench: [{ id: 'U1', kind: 'chip', board: null, type: 'chip:xc3s100e-cp132' }], modified: Math.round(newest(P.projectDir('Blink'))), stored: 'folder', github: null });   // (where it is kept, #4314; no profile, its bench's devices, #7925 A3; its constraints file, whether its lone FPGA's sources sit apart, #7925)
   const later = new Date(Date.now() + 60e3), latest = new Date(Date.now() + 120e3);
   await fs.writeFile(path.join(P.projectDir('Blink'), 'xc3s100e', 'src', 'later.vhd'), '-- x');
   await fs.utimes(path.join(P.projectDir('Blink'), 'xc3s100e', 'src', 'later.vhd'), later, later);

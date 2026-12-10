@@ -67,8 +67,9 @@ test('#4702 the kinds\' rules: a multi-device project empty or from a System exa
   assert.equal(createRefusal('design', 'uart'), 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)');
   assert.equal(createRefusal('pico', 'empty'), 'unknown project kind \'pico\'');
   const j = newProjectJson('sys1', { kind: 'system' });
-  assert.deepEqual([j.kind, j.profile, j.board, j.constraints, j.top, isSystemProject(j)], [undefined, 'system', null, null, '', true]);   // (its profile, #5440)
-  assert.deepEqual(asSystemProject({ name: 'x', board: 'basys2', constraints: 'c.ucf', top: 'uart' }), { name: 'x', board: null, constraints: null, top: '', profile: 'system' });
+  // (no profile: its bench says what it is, empty until its devices are placed on it, #7925 A3)
+  assert.deepEqual([j.kind, j.profile, j.onBench, j.board, j.constraints, j.top, isSystemProject(j)], [undefined, undefined, [], null, null, '', false]);
+  assert.deepEqual(asSystemProject({ name: 'x', board: 'basys2', constraints: 'c.ucf', top: 'uart' }), { name: 'x', board: null, constraints: null, top: '' });
   assert.deepEqual(newSystemFile('sys1'), { path: 'sys1.sys.json', text: '{\n  "format": "silinx-system",\n  "version": 2,\n  "name": "sys1",\n  "nodes": [],\n  "links": []\n}\n' });
 });
 
