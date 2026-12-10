@@ -33,8 +33,8 @@ export function benchFpgaNodes(pj, model, { files = [], texts = {}, constraints 
   const resolved = (n) => {
     const x = shown.get(n.id);
     if (!x) return n;
-    const { vhdlStandard, ...rest } = n;   // eslint-disable-line no-unused-vars
-    return { ...rest, lang: x.lang, ...(x.vhdlStandard ? { vhdlStandard: x.vhdlStandard } : {}) };
+    const { vhdlStandard, verilogStandard, ...rest } = n;   // eslint-disable-line no-unused-vars
+    return { ...rest, lang: x.lang, ...(x.vhdlStandard ? { vhdlStandard: x.vhdlStandard } : {}), ...(x.verilogStandard ? { verilogStandard: x.verilogStandard } : {}) };
   };
   return pinned.nodes.filter((n) => n.kind === 'fpga').map(resolved);
 }

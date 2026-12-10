@@ -11,7 +11,7 @@ import { compile, elaborate } from '/core/compile.js';
 import { clocksOf } from '/core/schematic.js';
 import { reservedError } from '/core/reserved.js';
 import { tbPorts, guessClockReset, makeVectors, showValue, generateTestbench, generateSkeleton, MAX_VECTORS } from '/core/testbench.js';
-import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, hdlOfChoice, languageSelect } from './wizards.js';
+import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, extOfChoice, hdlOfChoice, languageSelect } from './wizards.js';
 import { S, app } from './app.js';
 import { mountVectorsPage } from './tbwizard-vectors.js';
 import { NAME_RE } from '/core/ident.js';
@@ -86,7 +86,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
       const r = reservedError(tbName.value.trim());
       if (r) return `${r}: choose another name.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(loc.value.trim())) return 'Invalid location.';
-      const path = `${loc.value.trim().replace(/\/+$/, '')}/${tbName.value.trim()}.${lang.value === 'vhdl' ? 'vhd' : 'v'}`;
+      const path = `${loc.value.trim().replace(/\/+$/, '')}/${tbName.value.trim()}${extOfChoice(langSel.value)}`;
       // a module of that name in another file: refused; the file itself may be replaced
       if (moduleElsewhere(tbName.value.trim(), path)) return takenMessage(tbName.value.trim(), moduleElsewhere(tbName.value.trim(), path));
       const g = await guard(path);
@@ -202,7 +202,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
 
   // ---------------------------------------------------------------- page 5: summary
   const summary = h('pre', { class: 'code-box' });
-  const path = () => `${loc.value.trim().replace(/\/+$/, '')}/${tbName.value.trim()}.${lang.value === 'vhdl' ? 'vhd' : 'v'}`;
+  const path = () => `${loc.value.trim().replace(/\/+$/, '')}/${tbName.value.trim()}${extOfChoice(langSel.value)}`;
   const pSum = {
     title: 'Summary',
     render: () => summary,

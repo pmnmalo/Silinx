@@ -7,7 +7,7 @@ import { projectSystem } from './project-system.js';
 import { nodeFilesOf } from './system-layout.js';
 import { BENCH_PATH, mcuBoard } from './system-doc.js';
 import { partDefOf } from './circuit-parts.js';
-import { languageOf } from './preferred-language.js';
+import { languageFields, languageOf } from './preferred-language.js';
 
 /** A System node's own files (the project's: its firmware, its circuit; an FPGA node's constraints, an implicit one's
  *  and a System's, #5581), none for the others. */
@@ -24,7 +24,7 @@ const shown = (n, tree) => {
     ...(n.within ? { within: n.within } : {}),   // (a sub-circuit's device, #7716: its placement on the bench, U1)
     module: n.kind === 'fpga' || n.kind === 'design' ? n.module ?? null : null, ...(n.lang != null ? { lang: n.lang } : {}),
     // (its language's details, which its badge says, #7544: an FPGA's VHDL standard, a Python board's runtime)
-    ...(n.vhdlStandard != null ? { vhdlStandard: n.vhdlStandard } : {}), ...(n.runtime != null ? { runtime: n.runtime } : {}),
+    ...(n.vhdlStandard != null ? { vhdlStandard: n.vhdlStandard } : {}), ...(n.verilogStandard != null ? { verilogStandard: n.verilogStandard } : {}), ...(n.runtime != null ? { runtime: n.runtime } : {}),
     ...(n.langDefault ? { langDefault: true } : {}), files: nodeFiles(n),
     // (a design project's node, the one of no device, device null, and the bench's, its circuit at the project's root (#7426):
     // no folder of their own while they have no file there; by their fields, not their kind's name, #6051)
@@ -38,8 +38,8 @@ const benchParts = text => { try { return new Map((JSON.parse(text).parts ?? [])
 function withDefaultLanguage(n, pj, parts) {
   const p = parts.get(n.id), d = p ? partDefOf(p) : null;
   if (!p || p.lang != null || !((d?.kind === 'chip' || d?.kind === 'board') && !mcuBoard(d.board))) return n;   // (a microcontroller's chip its board's language, #7685)
-  const { vhdlStandard, ...rest } = n, l = languageOf(pj);
-  return { ...rest, lang: l === 'verilog' ? 'verilog' : 'vhdl', ...(l === 'vhdl-2008' ? { vhdlStandard: '2008' } : {}), langDefault: true };
+  const { vhdlStandard, verilogStandard, ...rest } = n;   // eslint-disable-line no-unused-vars
+  return { ...rest, ...languageFields(languageOf(pj)), langDefault: true };
 }
 
 /** A project's nodes: { system (its System document's path, or null), nodes: [{ id, kind, implicit?, board, variant?,

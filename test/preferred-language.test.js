@@ -5,12 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LANGUAGE, LANGUAGES, LANGUAGE_IDS, hdlLanguageOf, languageName, languageOf, parseLanguage, setLanguage, vhdlBadge, vhdlStandard, withLanguage,
   PROJECT_LANGUAGE, SOURCE_LANGUAGES, SOURCE_LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, asSourceChoice, drawingChoice, fileLanguage, fileStandard, hdlOf, ownLanguage,
-  parseSourceLanguage, sourceLanguageIn, usesVhdl2008, withFileChoice, withFileLanguage } from '../core/preferred-language.js';
+  parseSourceLanguage, sourceLanguageIn, usesVhdl2008, withFileChoice, withFileLanguage,
+  DRAWING_SOURCE_LANGUAGES, LANGUAGE_FIELDS, deviceLanguage, fieldsLanguage, hdlExtOf, languageFields, verilogStandard } from '../core/preferred-language.js';
 
-test('#6147 the three choices, in New Project\'s and Design Properties\' order', () => {
-  assert.deepEqual(LANGUAGES, [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']]);
-  assert.deepEqual(LANGUAGE_IDS, ['vhdl-93', 'vhdl-2008', 'verilog']);
-  assert.deepEqual(LANGUAGE_IDS.map(languageName), ['VHDL-93', 'VHDL-2008', 'Verilog']);
+test('#6147 #8034 the four choices, in New Project\'s and Design Properties\' order', () => {
+  assert.deepEqual(LANGUAGES, [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog'], ['systemverilog', 'SystemVerilog']]);
+  assert.deepEqual(LANGUAGE_IDS, ['vhdl-93', 'vhdl-2008', 'verilog', 'systemverilog']);
+  assert.deepEqual(LANGUAGE_IDS.map(languageName), ['VHDL-93', 'VHDL-2008', 'Verilog', 'SystemVerilog']);
   assert.equal(languageName('vhdl'), null);
 });
 
@@ -60,15 +61,17 @@ test('#6416 the default Preferred Language VHDL-93: a project with none, or with
 
 // #6801: a source's language, the same four choices everywhere (Source Properties, a drawing's Properties, New Source,
 // the wizards, the MCP's tools), from one list; a drawing's own language and a VHDL file's own standard
-test('#6801 the four choices of a source, in their order: the project\'s first, then New Project\'s three', () => {
-  assert.deepEqual(SOURCE_LANGUAGES, [['', 'Project Preferred Language'], ['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']]);
+test('#6801 #8034 the five choices of a source, in their order: the project\'s first, then New Project\'s four; a drawing\'s without SystemVerilog', () => {
+  assert.deepEqual(SOURCE_LANGUAGES, [['', 'Project Preferred Language'], ['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog'], ['systemverilog', 'SystemVerilog']]);
   assert.deepEqual(SOURCE_LANGUAGES.slice(1), LANGUAGES);
   assert.deepEqual(SOURCE_LANGUAGE_IDS, [PROJECT_LANGUAGE, ...LANGUAGE_IDS]);
-  assert.deepEqual(SOURCE_LANGUAGE_VALUES, ['project', 'vhdl-93', 'vhdl-2008', 'verilog', 'vhdl']);
+  assert.deepEqual(SOURCE_LANGUAGE_VALUES, ['project', 'vhdl-93', 'vhdl-2008', 'verilog', 'systemverilog', 'vhdl']);
+  assert.deepEqual(DRAWING_SOURCE_LANGUAGES, SOURCE_LANGUAGES.slice(0, 4));
 });
 
 test('#6801 a source\'s language read: project or nothing the project\'s, the three, the old vhdl as VHDL-93; none else', () => {
   for (const [v, id] of [['', ''], ['project', ''], [' Project ', ''], [null, ''], [undefined, ''], ['vhdl-93', 'vhdl-93'], ['VHDL-2008', 'vhdl-2008'], ['verilog', 'verilog'], ['vhdl', 'vhdl-93']]) assert.equal(parseSourceLanguage(v), id, String(v));
+  assert.equal(parseSourceLanguage('SystemVerilog'), 'systemverilog');
   for (const v of ['vhdl2008', 'sv', 'c', 93]) assert.equal(parseSourceLanguage(v), null, String(v));
 });
 
@@ -136,4 +139,40 @@ test('#6841 a drawing read from its HDL: VHDL-2008 when a process (all) is in it
   assert.equal(withProjectStandard({ preferredLanguage: 'verilog', vhdlStandard: '2008' }, m), m);
   const v = { name: 'x', lang: 'verilog' };
   assert.equal(withProjectStandard({ preferredLanguage: 'vhdl', vhdlStandard: '2008' }, v), v);
+});
+
+test('#8034 SystemVerilog: a project\'s, stored as Verilog with verilogStandard sv; set, read and taken off; its HDL Verilog, its files .sv', () => {
+  const pj = withLanguage({ name: 'p', preferredLanguage: 'vhdl', vhdlStandard: '2008' }, 'systemverilog');
+  assert.deepEqual(pj, { name: 'p', preferredLanguage: 'verilog', vhdlStandard: '2008', verilogStandard: 'sv' });   // (its VHDL files' standard kept, as Verilog's)
+  assert.equal(languageOf(pj), 'systemverilog');
+  assert.equal(verilogStandard(pj), 'sv');
+  assert.equal(hdlOf('systemverilog'), 'verilog');
+  assert.equal(hdlLanguageOf(pj), 'verilog');
+  assert.equal(parseLanguage('SystemVerilog'), 'systemverilog');
+  // (back to Verilog, or to VHDL: its Verilog standard taken off)
+  assert.deepEqual(withLanguage(pj, 'verilog'), { name: 'p', preferredLanguage: 'verilog', vhdlStandard: '2008' });
+  assert.deepEqual(withLanguage(pj, 'vhdl-2008'), { name: 'p', preferredLanguage: 'vhdl', vhdlStandard: '2008' });
+  assert.equal(languageOf({ preferredLanguage: 'vhdl', verilogStandard: 'sv' }), 'vhdl-93');   // (a VHDL project's: none)
+  const set = { preferredLanguage: 'verilog' };
+  setLanguage(set, 'systemverilog');
+  assert.deepEqual(set, { preferredLanguage: 'verilog', verilogStandard: 'sv' });
+  setLanguage(set, 'vhdl-93');
+  assert.deepEqual(set, { preferredLanguage: 'vhdl' });
+  assert.deepEqual([...LANGUAGE_IDS, null].map(hdlExtOf), ['.vhd', '.vhd', '.v', '.sv', '.vhd']);
+});
+
+test('#8034 a device\'s language fields: one choice as its lang and standards, read back; none, the project\'s', () => {
+  assert.deepEqual(LANGUAGE_FIELDS, ['lang', 'vhdlStandard', 'verilogStandard']);
+  for (const [id, fields] of [['vhdl-93', { lang: 'vhdl' }], ['vhdl-2008', { lang: 'vhdl', vhdlStandard: '2008' }], ['verilog', { lang: 'verilog' }],
+    ['systemverilog', { lang: 'verilog', verilogStandard: 'sv' }]]) {
+    assert.deepEqual(languageFields(id), fields, id);
+    assert.equal(fieldsLanguage(fields), id, id);
+  }
+  assert.equal(fieldsLanguage({}), null);
+  assert.equal(fieldsLanguage({}, 'vhdl-93'), 'vhdl-93');
+  assert.equal(fieldsLanguage({ lang: 'vhdl', verilogStandard: 'sv' }), 'vhdl-93');   // (a VHDL device's: none)
+  const sv = { preferredLanguage: 'verilog', verilogStandard: 'sv' };
+  assert.equal(deviceLanguage({}, sv), 'systemverilog');
+  assert.equal(deviceLanguage({ lang: 'verilog' }, sv), 'verilog');
+  assert.equal(deviceLanguage({ lang: 'verilog', verilogStandard: 'sv' }, {}), 'systemverilog');
 });

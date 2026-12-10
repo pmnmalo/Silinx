@@ -163,5 +163,13 @@ test('#6801 clock_manager, block_memory: the four choices of their language; the
   assert.equal((await entry('basys2/src/clk_08.vhd')).vhdlStandard, '2008');
   assert.equal((await ok('block_memory', { project: 'p', name: 'ram_08', language: 'vhdl-2008' })).text.split('\n')[0].startsWith('Block Memory: created basys2/src/ram_08.vhd'), true);
   assert.equal((await entry('basys2/src/ram_08.vhd')).vhdlStandard, '2008');
-  await fails('block_memory', { project: 'p', name: 'ram_x', language: 'sv' }, 'language: one of project, vhdl-93, vhdl-2008, verilog, vhdl');
+  await fails('block_memory', { project: 'p', name: 'ram_x', language: 'sv' }, 'language: one of project, vhdl-93, vhdl-2008, verilog, systemverilog, vhdl');
+});
+
+// #8034: a wizard's module in SystemVerilog, the project's or chosen: its file .sv; Verilog chosen, .v
+test('#8034 the wizards in SystemVerilog: the Clocking Wizard\'s and the block memory\'s modules .sv, Verilog\'s .v', async () => {
+  await ok('new_project', { name: 'psv', board: 'basys2', language: 'systemverilog' });
+  assert.equal((await ok('clock_manager', { project: 'psv' })).text, 'Clocking Wizard: created basys2/src/clkgen.sv, the module clkgen: clk0 50 MHz.');
+  assert.equal((await ok('clock_manager', { project: 'psv', name: 'clk_v', language: 'verilog' })).text, 'Clocking Wizard: created basys2/src/clk_v.v, the module clk_v: clk0 50 MHz.');
+  assert.match((await ok('block_memory', { project: 'p', name: 'ram_sv', language: 'systemverilog' })).text, /basys2\/src\/ram_sv\.sv/);
 });

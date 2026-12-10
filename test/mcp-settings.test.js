@@ -200,7 +200,7 @@ test('#6147 the Preferred Language VHDL-93, VHDL-2008 or Verilog: new_project\'s
   // (new_project's old vhdl: VHDL-93)
   assert.equal((await ok('new_project', { name: 'v3', board: 'basys2', language: 'vhdl' })).data.language, 'vhdl-93');
   assert.equal('vhdlStandard' in await P.readProject('v3'), false);
-  await fails('set_design_properties', { project: 'v8', preferred_language: 'vhdl-2019' }, 'preferred_language: one of vhdl-93, vhdl-2008, verilog, vhdl');
+  await fails('set_design_properties', { project: 'v8', preferred_language: 'vhdl-2019' }, 'preferred_language: one of vhdl-93, vhdl-2008, verilog, systemverilog, vhdl');
 });
 
 test('#6416 the default Preferred Language VHDL-93: new_project with none, a project with no preferredLanguage, a Verilog example kept Verilog', async () => {

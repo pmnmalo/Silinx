@@ -12,6 +12,17 @@ export const designSize = (design) => {
   return `${n(design.signals.length, 'signal')}, ${n(design.procs.length, 'process')}`;
 };
 
+/** A Verilog file's (.v) SystemVerilog constructs (#8034): a warning at the first of each, its file to be renamed .sv
+ *  (the parser reads them, Yosys's read_verilog -sv too, but ISE, Vivado and other tools read a .v as Verilog-2001). */
+function svInVerilog(path, parsed) {
+  if (!/\.v$/i.test(path) || !parsed?.sv) return [];
+  return parsed.sv.map(({ what, line }) => ({ severity: 'warning', file: path, line, col: 1, tool: 'Silinx',
+    message: `SystemVerilog construct '${what}' in a Verilog file: rename it .sv` }));
+}
+
+/** The Verilog files' SystemVerilog of a compiled library (#8034): Check Syntax's of a project (its sources'). */
+export const svInVerilogFiles = (lib) => (lib?.parsed || []).flatMap(p => svInVerilog(p.file, p));
+
 /** path: the file checked; sources: the project's [{ path, text, lang, role }] in view (the primitives' models with
  *  them, the file's text as checked); lint: the design checks' warnings too; clean: its modules elaborated only when
  *  it reads without an error (a check as one types: no elaboration of a half-typed file); keep: the parses kept from
@@ -19,9 +30,10 @@ export const designSize = (design) => {
  *  -> { diags: the diagnostics (as found, duplicates too), info: the elaboration's lines (Check Syntax's log) } */
 export function hdlCheck({ path, sources, lint = true, clean = false, keep = false }) {
   const lib = compile(sources, { keep });
-  const units = (lib.parsed.find(p => p.file === path)?.units || []).filter(u => u.kind === 'module');
-  // (+ its modules named with a reserved word, #679)
-  const diags = [...lib.errors, ...reservedModuleDiags(units.map(u => ({ name: u.name, file: path, line: u.loc?.line })))];
+  const parsed = lib.parsed.find(p => p.file === path);
+  const units = (parsed?.units || []).filter(u => u.kind === 'module');
+  // (+ its modules named with a reserved word, #679; + a Verilog file's SystemVerilog, #8034)
+  const diags = [...lib.errors, ...reservedModuleDiags(units.map(u => ({ name: u.name, file: path, line: u.loc?.line }))), ...svInVerilog(path, parsed)];
   const info = [];
   if (clean && lib.errors.some(d => d.file === path && d.severity === 'error')) return { diags, info };
   for (const u of units) {

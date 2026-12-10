@@ -23,9 +23,13 @@ uiTest('#7192 a device\'s language: its badge on its row, its Properties\' HDL l
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=F1]`), [ED], { what: 'the bench' });
   await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'F1' }));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=lang]`), [ED], { what: 'its HDL language' });
-  assert.deepEqual(await page.eval((ed) => { const s = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=lang]`); return [s.value, [...s.options].map((o) => o.value)]; }, ED), ['vhdl-2008', ['vhdl-93', 'vhdl-2008', 'verilog']]);
+  assert.deepEqual(await page.eval((ed) => { const s = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=lang]`); return [s.value, [...s.options].map((o) => o.value)]; }, ED), ['vhdl-2008', ['vhdl-93', 'vhdl-2008', 'verilog', 'systemverilog']]);
+  // (SystemVerilog, #8034: its part Verilog with its standard sv, its badge; then Verilog, the standard taken off)
+  await page.eval((ed) => { const s = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=lang]`); s.value = 'systemverilog'; s.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
+  await page.waitFor(() => { const p = window.Silinx.active.circuitEditor.getModel().parts.find((x) => x.id === 'F1'); return p.lang === 'verilog' && p.verilogStandard === 'sv' && p.vhdlStandard === undefined; }, [], { what: 'its part in SystemVerilog' });
+  await page.waitFor(() => document.querySelector('[data-key="device"] .badge')?.textContent === 'SystemVerilog', [], { what: 'its badge SystemVerilog' });
   await page.eval((ed) => { const s = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=lang]`); s.value = 'verilog'; s.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
-  await page.waitFor(() => { const p = window.Silinx.active.circuitEditor.getModel().parts.find((x) => x.id === 'F1'); return p.lang === 'verilog' && p.vhdlStandard === undefined; }, [], { what: 'its part\'s language' });
+  await page.waitFor(() => { const p = window.Silinx.active.circuitEditor.getModel().parts.find((x) => x.id === 'F1'); return p.lang === 'verilog' && p.vhdlStandard === undefined && p.verilogStandard === undefined; }, [], { what: 'its part\'s language' });
   await page.eval(() => window.SilinxApp.saveAll());
   for (let t = Date.now(); JSON.parse(await readWs(env, 'DevLang', BENCH_PATH)).parts.find((x) => x.id === 'F1').lang !== 'verilog'; await new Promise((r) => setTimeout(r, 100))) if (Date.now() - t > 15000) assert.fail('saved');
   // (opened again: its badge Verilog; in Portuguese, its field's label)

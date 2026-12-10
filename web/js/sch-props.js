@@ -24,7 +24,7 @@ import { arrayName, arrayOf, arrayWidth, withArrayWidth, sharedPins } from '/cor
 import { graphicProps } from './sch-graphics.js';
 import { isFreeStyle } from '/core/wire-style.js';
 import { hasComposition } from '/core/symlib.js';
-import { SOURCE_LANGUAGES, hdlOf } from '/core/preferred-language.js';
+import { DRAWING_SOURCE_LANGUAGES, hdlOf } from '/core/preferred-language.js';
 
 /** A schematic editor's Push into a palette symbol built of others (#4808, web/js/sch-composition.js): its composition
  *  opened by the host (opts.onOpenComposition), during a Try it with the symbol's values; and, in a composition's Try
@@ -403,7 +403,8 @@ function sharedPinsField(s, def, { field, edit }) {
 // Properties (opts.sourceLanguage: { value(doc), set(choice) }: its HDL file made again, its own kept); a sheet alone's
 // its HDL only, an edit of it
 function languageBox({ opts, doc, edit, setGenLang }) {
-  const own = opts.sourceLanguage, el = h('select', {}, ...SOURCE_LANGUAGES.map(([v, text]) => h('option', { value: v, text })));
+  // (a drawing's: VHDL or Verilog, SystemVerilog not yet one, #8034)
+  const own = opts.sourceLanguage, el = h('select', {}, ...DRAWING_SOURCE_LANGUAGES.map(([v, text]) => h('option', { value: v, text })));
   el.value = own ? own.value(doc()) : doc().lang === 'verilog' ? 'verilog' : 'vhdl-93';
   if (own) el.addEventListener('change', () => own.set(el.value));
   else el.addEventListener('change', () => edit(() => { const v = el.value ? hdlOf(el.value) : 'vhdl'; doc().lang = v; setGenLang(v); }));

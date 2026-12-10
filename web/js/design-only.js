@@ -10,12 +10,13 @@ import { shownDevices } from './design-system.js';
 /** The items, unless the open project's bench holds no device (the flow's menu items, toolbar buttons…). */
 export const flowOnly = (...items) => (noDevice(S.project) ? [] : items);
 // the badges of the HDL (a module's language, its translation; a VHDL one its project's standard, #6147)
-const HDL_BADGES = new Set(['VHDL-93', 'VHDL-2008', 'Verilog']);
+const HDL_BADGES = new Set(['VHDL-93', 'VHDL-2008', 'Verilog', 'SystemVerilog']);
 /** An HDL language's badge in the open project: VHDL-93 or VHDL-2008 (the project's VHDL standard, #6147; the file's
- *  `file` own, or its drawing's, #6801; else its device's, a multi-device project's FPGA's, #7710), Verilog. */
-export const hdlBadge = (lang, file = null) => (lang === 'verilog' ? 'Verilog'
+ *  `file` own, or its drawing's, #6801; else its device's, a multi-device project's FPGA's, #7710), Verilog, or
+ *  SystemVerilog for a .sv file (#8034). */
+export const hdlBadge = (lang, file = null) => (lang === 'verilog' ? (/\.sv$/i.test(file ?? '') ? 'SystemVerilog' : 'Verilog')
   : `VHDL-${fileStandard(S.project, file, designState.hdlToSch?.[file] ?? null, file ? pathDeviceLanguage(S.project, shownDevices(), file) : null)}`);
-/** Whether a badge's text is an HDL language's (VHDL-93, VHDL-2008, Verilog). */
+/** Whether a badge's text is an HDL language's (VHDL-93, VHDL-2008, Verilog, SystemVerilog). */
 export const isHdlBadge = text => HDL_BADGES.has(text);
 /** A module's language after its name (" (VHDL)"). */
 export const langNote = lang => ` (${lang === 'verilog' ? 'Verilog' : 'VHDL'})`;

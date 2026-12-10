@@ -19,7 +19,7 @@ import { nodeOfPath, inLibrary } from '../core/system-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
 import { isSystemProject } from '../core/project-kind.js';
 
-import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
+import { DRAWING_NOT_SV, SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
 import { benchLoneOf, benchNodesOf } from '../core/bench-devices.js';
 import { takenMessage, LIBRARY_NODE } from '../core/system-layout.js';
@@ -125,7 +125,7 @@ export const NEW_SOURCE_TOOLS = [
       name: STR('Its file name, without the extension (letters, digits, _ and -; a letter first).'),
       location: STR('Its folder in the project (default: src, sim for a test bench).'),
       node: STR('A System\'s node, the source in its folder (default: the location\'s, else the first FPGA node); bench: the bench\'s own module (src/, sim/); lib: a Library module, shared (lib/, lib/sim/).'),
-      language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language (a module, a test bench, a drawing), as New Source\'s four (#6801): project (the Preferred Language, the default), vhdl-93, vhdl-2008 or verilog, kept as its own; vhdl and verilog as before (the project\'s when it is its HDL).' },
+      language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language (a module, a test bench, a drawing), as New Source\'s five (#6801, #8034): project (the Preferred Language, the default), vhdl-93, vhdl-2008, verilog or systemverilog, kept as its own; vhdl and verilog as before.' },
       module: STR('A module: its name (default: the file name). A test bench: the module it tests (default: the project\'s top).'),
       architecture: STR('A VHDL module: its architecture\'s name (default Behavioral).'),
       template: { type: 'string', enum: [...new Set([...CIRCUIT_TEMPLATES, ...FSM_TEMPLATES].map((t) => t.id))], description: 'An fsm: the FSM Wizard\'s template: empty, counter, updown, enable, ring, johnson (N states), detector (of a pattern), traffic. A circuit: the circuit wizard\'s setup: boards, io, seg7, counter, adder, gates, comparator, decoder, shift, flipflop.' },
@@ -160,8 +160,9 @@ export const NEW_SOURCE_TOOLS = [
       const choice = asSourceChoice(pj, language ?? ''), given = language != null && !['', 'project'].includes(String(language).trim().toLowerCase());
       const resolved = choice || given ? sourceLanguageIn(pj, choice) : pathDeviceLanguage(pj, sys, `${loc}/x`) ?? languageOf(pj);
       if (type === 'package' && hdlOf(resolved) === 'verilog') throw toolError('a package is VHDL\'s');
+      if (DRAWN.includes(type) && choice === 'systemverilog') throw toolError(DRAWING_NOT_SV);
       const lang = hdlOf(resolved);
-      const ext = sourceExtOf(kind, type, t.ext) ?? (lang === 'verilog' ? '.v' : '.vhd');
+      const ext = sourceExtOf(kind, type, t.ext) ?? hdlExtOf(resolved);   // (SystemVerilog's .sv, #8034)
       const rel = `${loc}/${file}${ext}`;
       const tree = await P.fileTree(name);
       if (fs.existsSync(path.join(P.projectDir(name), rel))) throw toolError(`${rel} already exists: choose another name.`);

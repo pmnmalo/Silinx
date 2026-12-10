@@ -24,7 +24,7 @@ export const stmtMethods = {
       if (this.accept(';')) return { kind: 'null' };
       // SystemVerilog return [expression]; (a function's value / leaving a task)
       if (this.isWord('return') && !this.is('=', this.peek()) && !this.is('<=', this.peek())) {
-        this.next();
+        this.svUse('return'); this.next();
         const value = this.is(';') ? null : this.expr();
         this.expect(';');
         return { kind: 'return', value };
@@ -38,7 +38,7 @@ export const stmtMethods = {
       }
       // immediate assertions: assert (e) [pass] [else fail]; a false, x or z value fails
       if (t.t === 'id' && ASSERTIONS.has(t.v) && (this.is('(', this.peek()) || this.isWord('property', this.peek()) || this.isWord('final', this.peek()) || this.is('#', this.peek()))) {
-        this.next();
+        this.svUse(t.v); this.next();
         if (this.isWord('property') || this.isWord('final') || this.is('#') || t.v === 'cover' || t.v === 'restrict') {   // (not checked)
           let depth = 0;
           while (this.tok.t !== 'eof' && !(depth === 0 && this.is(';'))) {
@@ -88,7 +88,7 @@ export const stmtMethods = {
       // SystemVerilog's unique, unique0 and priority if and case (IEEE 1800-2017 12.4.2, 12.5.3, #8034): the qualifier
       // on the statement, its violations the simulator's warnings, its case synthesized as a full and / or parallel one
       if (t.t === 'id' && QUALIFIERS.has(t.v) && ['if', 'case', 'casez', 'casex'].some(v => this.is(v, this.peek()))) {
-        this.next();
+        this.svUse(t.v); this.next();
         const s = this.stmtInner();
         if (s.kind === 'if' || s.kind === 'case') s.unique = t.v;
         return s;
@@ -98,7 +98,7 @@ export const stmtMethods = {
         const variant = this.next().v;
         this.expect('(');
         const expr = this.expr(); this.expect(')');
-        if (variant === 'case' && this.isWord('inside')) { this.next(); return this.caseInside(expr); }
+        if (variant === 'case' && this.isWord('inside')) { this.svUse('case inside'); this.next(); return this.caseInside(expr); }
         const items = []; let def = null;
         while (!this.is('endcase') && this.tok.t !== 'eof') {
           if (this.accept('default')) { this.accept(':'); def = this.stmt(); continue; }
@@ -113,7 +113,9 @@ export const stmtMethods = {
       if (this.is('for')) {
         this.next(); this.expect('(');
         // for (int k = 0; ...) / for (integer k = 0; ...): a loop variable of the loop's own
-        const local = !!(this.accept('integer') || (this.tok.t === 'id' && this.tok.v === 'int' && this.peek().t === 'id' && this.next()));
+        const intVar = this.tok.t === 'id' && this.tok.v === 'int' && this.peek().t === 'id';
+        if (intVar) this.svUse('int');
+        const local = !!(this.accept('integer') || (intVar && this.next()));
         const iv = this.ident(); this.expect('=');
         const init = { kind: 'assign', target: { op: 'ref', name: iv }, value: this.expr(), nonblocking: false, delay: null };
         this.expect(';');
@@ -255,7 +257,7 @@ export const stmtMethods = {
   // foreach (a[i, j]) s (IEEE 1800-2017 12.7.3, #8034): a loop per variable named, over its dimension of a (the first
   // the first unpacked one), from its $left to its $right; each variable an int of the loop's own
   foreach() {
-    this.next(); this.expect('(');
+    this.svUse('foreach'); this.next(); this.expect('(');
     const name = this.hierName(), path = this.hierPath;
     const arr = path ? { op: 'ref', name, path } : { op: 'ref', name };
     this.expect('[');

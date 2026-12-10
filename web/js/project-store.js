@@ -141,6 +141,7 @@ export function normalizeProjectJson(saved, name) {
   json.impl = { ...base.impl, optMode: 'Speed', optLevel: 1, ...(plain(saved.impl) ? saved.impl : {}) };
   if (saved.preferredLanguage === 'vhdl' || saved.preferredLanguage === 'verilog') json.preferredLanguage = saved.preferredLanguage;
   if (saved.vhdlStandard === '2008') json.vhdlStandard = '2008';   // (its VHDL standard, #6147: none, VHDL-93)
+  if (saved.verilogStandard === 'sv') json.verilogStandard = 'sv';   // (its Verilog's, #8034: SystemVerilog; none, Verilog)
   if (plain(saved.sourceLanguage)) json.sourceLanguage = saved.sourceLanguage;
   if (plain(saved.system)) json.system = saved.system;   // (a System's Simulation and Emulation Properties, #5581, #5612, #6077)
   if (typeof saved.synthTool === 'string') json.synthTool = saved.synthTool;

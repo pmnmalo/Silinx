@@ -52,7 +52,7 @@ export const exprMethods = {
     // (SystemVerilog's e inside {…}, #8034: a relational operator's precedence)
     const inside = ops.includes('<');
     while ((this.tok.t === 'op' && ops.includes(this.tok.v)) || (inside && this.isWord('inside') && this.is('{', this.peek()))) {
-      if (this.tok.t === 'id') { this.next(); left = this.insideOf(left); continue; }
+      if (this.tok.t === 'id') { this.svUse('inside'); this.next(); left = this.insideOf(left); continue; }
       const o = this.next().v;
       let right;
       if (o === '**') try { this.deeper(1); right = this.binary(level); } finally { this.nesting--; }

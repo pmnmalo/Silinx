@@ -345,3 +345,43 @@ test('#7839 new_source: every empty source has its target file from the start, i
 const COUNTS = { schematic: '0 signals, 0 processes', fsm: '2 signals, 0 processes', asm: '2 signals, 0 processes', petri: '2 signals, 1 process', boolean: '4 signals, 1 process', circuit: '0 signals, 0 processes', regmap: '17 signals, 4 processes' };
 const EXTS = { schematic: 'sch.json', fsm: 'fsm.json', asm: 'asm.json', petri: 'pn.json', boolean: 'bool.json', circuit: 'circ.json', regmap: 'regs.json' };
 const LABELS = { fsm: 'Finite State Machine (FSM)', asm: 'Algorithmic State Machine (ASM)', petri: 'Petri Net', boolean: 'Boolean Algebra' };
+
+// #8034: SystemVerilog, a Preferred Language and a source's: its modules, test benches and wizards' files .sv, compiled
+// and simulated; a drawing's HDL VHDL or Verilog (SystemVerilog refused as its own, Verilog in a SystemVerilog project);
+// Check Syntax's warning on SystemVerilog in a .v file
+test('#8034 new_source in SystemVerilog: .sv files, checked and simulated; a drawing\'s HDL Verilog; SystemVerilog in a .v file said', async () => {
+  const np = await ok('new_project', { name: 'psv', board: 'basys2', language: 'systemverilog' });
+  assert.equal(np.isError, false);
+  const pj = await P.readProject('psv');
+  assert.deepEqual([pj.preferredLanguage, pj.verilogStandard], ['verilog', 'sv']);
+  const ports = [{ name: 'a', dir: 'in', bus: true, msb: 3, lsb: 0 }, { name: 'y', dir: 'out' }];
+  const m = await ok('new_source', { project: 'psv', type: 'module', name: 'm_sv', ports });
+  assert.equal(m.text, 'Created Module (HDL) (SystemVerilog) \'basys2/src/m_sv.sv\'.');
+  // (Verilog chosen in a SystemVerilog project: .v)
+  assert.equal((await ok('new_source', { project: 'psv', type: 'module', name: 'm_v', ports, language: 'verilog' })).text, 'Created Module (HDL) (Verilog) \'basys2/src/m_v.v\'.');
+  // its body in SystemVerilog, then its test bench: Check Syntax with no warnings, simulated
+  const f = 'basys2/src/m_sv.sv';
+  fs.writeFileSync(path.join(P.projectDir('psv'), f), read2('psv', f).replace(/endmodule/, '  assign y = a inside {[4\'d1:4\'d3]};\nendmodule'));
+  const t = await ok('new_source', { project: 'psv', type: 'test_bench', name: 'tb_m_sv', module: 'm_sv' });
+  assert.equal(t.text, 'Created Test Bench (SystemVerilog) \'basys2/sim/tb_m_sv.sv\'.');
+  assert.match((await ok('check_syntax', { project: 'psv', top: 'm_sv' })).text, /^Process "Check Syntax" of <m_sv> completed successfully(?! with)/);
+  const sim = await ok('simulate', { project: 'psv', top: 'tb_m_sv', time_ns: 100, signals: [] });
+  assert.deepEqual([sim.data.failed, sim.data.warnings], [false, []]);
+  // a drawing: its HDL Verilog (.v), SystemVerilog refused as its own language
+  const d = await ok('new_source', { project: 'psv', type: 'boolean', name: 'd_p' });
+  assert.equal(d.data.hdl, 'basys2/src/d_p.v');
+  const DRAWING_NOT_SV = "a drawing's HDL is VHDL or Verilog, not SystemVerilog yet: choose verilog, or project (its HDL Verilog in a SystemVerilog project)";
+  const r = await call('new_source', { project: 'psv', type: 'fsm', name: 'd_sv', language: 'systemverilog' });
+  assert.deepEqual([r.isError, r.text], [true, `new_source: ${DRAWING_NOT_SV}`]);
+  const s = await call('set_source_properties', { project: 'psv', path: 'basys2/src/d_p.bool.json', language: 'systemverilog' });
+  assert.deepEqual([s.isError, s.text], [true, `set_source_properties: ${DRAWING_NOT_SV}`]);
+  // SystemVerilog in a .v file: Check Syntax's warning at the first of each construct, its hint the .sv; none in the .sv
+  fs.writeFileSync(path.join(P.projectDir('psv'), 'basys2/src/m_v.v'), 'module m_v(input logic [3:0] a, output logic y);\n  always_comb y = a inside {1, 2};\nendmodule\n');
+  const c = await ok('check_syntax', { project: 'psv', top: 'm_v' });
+  assert.deepEqual(c.data.warnings.map(w => `${w.line}: ${w.message}`), [
+    "1: SystemVerilog construct 'logic' in a Verilog file: rename it .sv",
+    "2: SystemVerilog construct 'always_comb' in a Verilog file: rename it .sv",
+    "2: SystemVerilog construct 'inside' in a Verilog file: rename it .sv"]);
+  assert.deepEqual((await ok('simulate', { project: 'psv', top: 'tb_m_sv', time_ns: 100, signals: [] })).data.warnings, []);   // (Check Syntax's alone)
+});
+const read2 = (p, f) => fs.readFileSync(path.join(P.projectDir(p), f), 'utf8');

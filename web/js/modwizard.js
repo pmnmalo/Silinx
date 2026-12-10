@@ -16,27 +16,26 @@ import { generateModule, schematicFromPorts, checkPorts, identError, guessClockR
 import { SCH_TEMPLATES } from '/core/chart-templates.js';
 import { schematicTemplatePorts, schematicFromTemplate, templatePortsError } from '/core/sch-templates.js';
 import { templatePage } from './template-page.js';
-import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, drawnHdlTaken, hdlOfChoice, languageSelect } from './wizards.js';
+import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, drawnHdlTaken, extOfChoice, hdlOfChoice, languageSelect } from './wizards.js';
 import { S, app } from './app.js';
 import { appLog } from './console.js';
 import { cleanLoc, portText, namedPages } from './wizard-util.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
 import { takenMessage } from '/core/system-layout.js';
-const extOf = (lang, sch) => (sch ? '.sch.json' : lang === 'verilog' ? '.v' : '.vhd');
 
 // ---------------------------------------------------------------- page 1: name, language, description
 /** The first page: the name, the language, the location (the file), a description. Also the Petri Net Wizard's (web/js/petri-wizard.js: ext, hint, nameLabel). */
 export function namePage({ title, name, lang, choice = null, loc, sch, withArch, guard, ext = null, hint = null, nameLabel = null }) {
   const nameIn = h('input', { type: 'text', class: 'mw-name', value: name || '' });
-  // (the four choices, #6801: the HDL written the choice's)
-  const langSel = languageSelect(choice ?? lang), hdl = () => hdlOfChoice(langSel.value);
+  // (the five choices, #6801, #8034: the HDL written the choice's; a drawing's four, SystemVerilog not yet one)
+  const langSel = languageSelect(choice ?? lang, { drawing: !!(sch || ext) }), hdl = () => hdlOfChoice(langSel.value);
   const archIn = h('input', { type: 'text', class: 'mw-arch', value: 'rtl' });
   const archLbl = h('label', {}, 'Architecture name:');
   const desc = h('textarea', { class: 'mw-desc', rows: 3, style: { width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' }, placeholder: 'What the module does (it goes into the header comment)' });
   const fileHint = h('span', { class: 'mw-file', 'data-no-i18n': '' });
   const locIn = h('input', { type: 'text', class: 'mw-loc', value: cleanLoc(loc) });
-  const path = () => `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${ext ?? extOf(hdl(), sch)}`;
+  const path = () => `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${ext ?? (sch ? '.sch.json' : extOfChoice(langSel.value))}`;
   const sync = () => {
     fileHint.textContent = path();
     if (withArch) archLbl.style.display = archIn.style.display = hdl() === 'vhdl' ? '' : 'none';

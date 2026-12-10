@@ -6,7 +6,7 @@
 import * as P from './projects.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
 import { NAME_RE } from '../core/ident.js';
-import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, sourceLanguageIn } from '../core/preferred-language.js';
+import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, sourceLanguageIn } from '../core/preferred-language.js';
 import { simOf } from '../core/import-source.js';
 
 const MODES = ['exhaustive', 'random', 'count', 'walking', 'vectors', 'none'];
@@ -17,7 +17,7 @@ export const TEST_BENCH_TOOLS = [
     description: 'Make a self-checking test bench of a module, as the Test Bench Wizard does: input vectors applied, the outputs compared with the expected values, each mismatch and TEST PASSED / TEST FAILED reported (run it with simulate). The clock and reset are guessed from the ports or given ("" for none: a combinational test). Given vectors: { inputs: { port: value }, drive: { inout port: value or Z }, expected: { port: value } }, values 0101, 0x1F, d12, - or x a bit not checked; none: a skeleton. expected design: a regression test.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, module: STR('The module to test (default: the project\'s top).'), name: STR('The test bench\'s name (default tb_<module>).'),
-      language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language, one of New Source\'s four (#6801): project (the Preferred Language, the default), vhdl-93, vhdl-2008 or verilog; vhdl and verilog as before.' }, location: STR('Its folder (default sim).'),
+      language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language, one of New Source\'s five (#6801, #8034): project (the Preferred Language, the default), vhdl-93, vhdl-2008, verilog or systemverilog; vhdl and verilog as before.' }, location: STR('Its folder (default sim).'),
       clock: STR('The clock port, or "" for none (default: guessed).'), period_ns: { type: 'number', description: 'The clock\'s period (default 20 ns).' },
       reset: STR('The reset port, or "" for none (default: guessed).'), reset_active: { type: 'string', enum: ['1', '0'], description: 'The reset\'s active level (default: guessed).' },
       reset_cycles: { type: 'integer', description: 'The reset\'s length in clock cycles (default 2).' }, settle_ns: { type: 'number', description: 'A combinational test\'s settling time (default 10 ns).' },
@@ -45,14 +45,14 @@ export const TEST_BENCH_TOOLS = [
       const uut = mods.find(m => m.name.toLowerCase() === String(a.module ?? pj.top ?? '').toLowerCase()) || (a.module ? null : mods[0]);
       if (!uut) throw toolError(`no design module '${a.module}' in the project`);
       const tbName = String(a.name ?? `tb_${uut.name}`).trim();
-      const choice = asSourceChoice(pj, a.language ?? ''), lang = hdlOf(sourceLanguageIn(pj, choice));   // (the four choices, #6801)
+      const choice = asSourceChoice(pj, a.language ?? ''), id = sourceLanguageIn(pj, choice), lang = hdlOf(id);   // (the five choices, #6801, #8034)
       if (!NAME_RE.test(tbName)) throw toolError('Enter a valid test bench name (a letter, then letters, digits and _).');
       const r = reservedError(tbName);
       if (r) throw toolError(`${r}: choose another name.`);
       // (a bench's own module's the root's sim/, #7427)
       const loc = String(a.location ?? simOf(pj, uut.file)).trim().replace(/\/+$/, '');
       if (!/^[A-Za-z0-9_/-]+$/.test(loc) || loc.split('/').some(s => !s || s.startsWith('.')) || /^build(\/|$)/i.test(loc)) throw toolError('Invalid location.');
-      const path = `${loc}/${tbName}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+      const path = `${loc}/${tbName}${hdlExtOf(id)}`;
       // a module of that name in another file: refused; the file itself is not replaced either
       const all = [...compile((await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'))).modules.values()];
       if (all.some(m => m.name.toLowerCase() === tbName.toLowerCase() && m.file !== path)) throw toolError(`A module named '${tbName}' already exists.`);

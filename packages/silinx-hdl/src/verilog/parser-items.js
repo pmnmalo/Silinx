@@ -264,7 +264,7 @@ export const itemMethods = {
       if (!this.is(')')) {
         do {
           if (this.accept('.')) {
-            if (this.accept('*')) { conns.push({ port: '*', expr: null }); continue; }
+            if (this.is('*')) { this.svUse('.*'); this.next(); conns.push({ port: '*', expr: null }); continue; }
             const port = this.ident();
             if (this.accept('(')) {
               conns.push({ port, expr: this.is(')') ? null : this.expr() });

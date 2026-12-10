@@ -43,7 +43,7 @@ uiTest('#7629 a device\'s HDL language (default): the project\'s, its badge foll
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row .badge'), [], { what: 'its rows' });
   assert.equal(await badge(page), 'VHDL-2008');
-  assert.deepEqual(await field(page), ['vhdl-2008', [['', '(default)'], ['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']]]);
+  assert.deepEqual(await field(page), ['vhdl-2008', [['', '(default)'], ['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog'], ['systemverilog', 'SystemVerilog']]]);
   // (default): none of its own, the project's Verilog
   await choose(page, '');
   await saved(page, (p) => p.lang === undefined && p.vhdlStandard === undefined, 'its language taken off');
@@ -66,6 +66,6 @@ uiTest('#7629 a device\'s HDL language (default): the project\'s, its badge foll
   // (a single device's: its project's language its part's, no (default))
   await makeProject(env, { name: 'LangOne', template: 'blinky-fpga' });
   await page.openProject('LangOne');
-  assert.deepEqual((await field(page))[1].map(([x]) => x), ['vhdl-93', 'vhdl-2008', 'verilog']);
+  assert.deepEqual((await field(page))[1].map(([x]) => x), ['vhdl-93', 'vhdl-2008', 'verilog', 'systemverilog']);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

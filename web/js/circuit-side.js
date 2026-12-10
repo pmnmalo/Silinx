@@ -51,7 +51,7 @@ export function mountCircuitSide(ctx) {
   const apply = (r) => { if (r.error) { status(r.error, true); renderSide(); return; } setM(r.model); commit(); };
   // a node's settings set (#6433); its language changed (#7192): its sources written by hand checked, its drawings made again
   const setNode = async (id, fields) => {
-    const lang = fields.lang !== undefined || fields.vhdlStandard !== undefined;
+    const lang = fields.lang !== undefined || fields.vhdlStandard !== undefined || fields.verilogStandard !== undefined;
     const L = lang ? await import('./device-language-ui.js') : null;
     const r = (await import('/core/bench-node.js')).setNodeProps(M(), id, fields, { path: benchPath(), sources: L ? L.uiNodeSources(M(), id) : null });
     apply(r);

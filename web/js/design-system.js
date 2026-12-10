@@ -171,11 +171,11 @@ function shownTree(nodes = shownNodes().nodes) {
   return { tree: systemTree({ name: shownModel()?.name ?? '', nodes, assemblies, board }), assemblies };
 }
 
-// a device's language as its row's badge says it (#7192): an FPGA's VHDL-93, VHDL-2008 or Verilog (`std` its VHDL
-// standard), a microcontroller's C, C++, MicroPython or CircuitPython; changed in its part's Properties, on the bench, which
+// a device's language as its row's badge says it (#7192): an FPGA's VHDL-93, VHDL-2008, Verilog or SystemVerilog (`std`
+// its VHDL standard; its Verilog's its node's, #8034), a microcontroller's C, C++, MicroPython or CircuitPython; changed in its part's Properties, on the bench, which
 // the badge opens
 const LANG_BADGE = {
-  fpga: (n, std) => (n.lang === 'verilog' ? 'Verilog' : String(std ?? '') === '2008' ? 'VHDL-2008' : 'VHDL-93'),
+  fpga: (n, std) => (n.lang === 'verilog' ? (n.verilogStandard === 'sv' ? 'SystemVerilog' : 'Verilog') : String(std ?? '') === '2008' ? 'VHDL-2008' : 'VHDL-93'),
   mcu: (n) => (n.runtime === 'circuitpython' ? 'CircuitPython' : LANG_NAMES[n.lang] ?? null),
 };
 function langBadge(n, std, menu) {
@@ -208,7 +208,7 @@ export function topRow(treeItem, select, { dev, menu, project = null }) {
   // (an FPGA project's device: its evaluation board when it has one, its device then its meta, #6895; else the device)
   // (its board's short name, its maker left out: Basys2, #6903)
   const board = !design && n?.board ? boardShortName(S.devices?.boards?.find(b => b.id === n.board) ?? { name: boardName(n) }) : null;
-  const item = treeItem({ label: design ? 'Design' : board ?? dev, ...(board ? { meta: `(${dev})` } : {}), ico: 'chip', open: true, key: 'device', tags: sourceTags(n), badges: design || !n ? [] : langBadge(n, S.project?.vhdlStandard, menu), onSelect: () => select({ type: 'device' }), onContext: menu,
+  const item = treeItem({ label: design ? 'Design' : board ?? dev, ...(board ? { meta: `(${dev})` } : {}), ico: 'chip', open: true, key: 'device', tags: sourceTags(n), badges: design || !n ? [] : langBadge({ ...n, verilogStandard: n.verilogStandard ?? S.project?.verilogStandard }, S.project?.vhdlStandard, menu), onSelect: () => select({ type: 'device' }), onContext: menu,
     ...(b && !design ? { onOpen: () => import('./device-menu.js').then(m => m.deviceProperties(null)) } : {}) });   // (its board on the bench shown, #7569, #7623)
   if (bench) bench.ul.append(item.li);
   return { item, outer: bench || null, project: !!(bench && project), owned: b ? [b] : [], fill: null };

@@ -237,6 +237,7 @@ function normalNode(n) {
     if (n.psMap) out.psMap = String(n.psMap);   // (its PS–PL register map, #4688: core/zynq-ps-map.js)
     // (its VHDL standard, #7191: VHDL-2008, else VHDL-93, the project's of before, #6147)
     if (String(n.vhdlStandard ?? '') === '2008') out.vhdlStandard = '2008';
+    if (n.verilogStandard === 'sv') out.verilogStandard = 'sv';   // (its Verilog's: SystemVerilog, #8034)
     // (the modules placed in it from outside its folder, #7197: its build takes them with its folder's; by name, once each)
     const mods = nodeModules(n.modules);
     if (mods.length) out.modules = mods;
@@ -350,7 +351,7 @@ const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
  *  language: the Pico's MicroPython). Here, as the circuit's normal form keeps a part's node settings on the page's
  *  start-up (#6440). */
 const PART_KINDS = {
-  fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'vhdlStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
+  fpga: { props: ['module', 'variant', 'speed', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'interfaces'], board: true, interfaces: () => [] },
   mcu: { props: ['firmware', 'runtime', 'lang', 'modules', 'usb', 'interfaces'], board: true, mcu: true,
     interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
     lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },

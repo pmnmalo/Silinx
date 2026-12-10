@@ -133,7 +133,7 @@ test('set_source_properties: a drawing in Verilog (its HDL file with it), back t
   for (const [args, message] of [
     [{ path: 'basys2/src/top.vhd', language: 'verilog' }, '\'basys2/src/top.vhd\' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)'],
     [{ path: 'basys2/src/none.fsm.json', language: 'verilog' }, 'no file \'basys2/src/none.fsm.json\' in the project \'s\''],
-    [{ path: 'basys2/src/traffic.fsm.json', language: 'c' }, 'language: one of project, vhdl-93, vhdl-2008, verilog, vhdl']]) {
+    [{ path: 'basys2/src/traffic.fsm.json', language: 'c' }, 'language: one of project, vhdl-93, vhdl-2008, verilog, systemverilog, vhdl']]) {
     const r = await call('set_source_properties', { project: 's', ...args });
     assert.equal(r.isError, true);
     assert.equal(r.text, `set_source_properties: ${message}`);
@@ -243,5 +243,5 @@ test('set_design_properties preferred_language: the drawings\' HDL in Verilog, t
     await passes(name, messages);
   }
   const r = await call('set_design_properties', { project: 'l_gates', preferred_language: 'c' });
-  assert.equal(r.text, 'set_design_properties: preferred_language: one of vhdl-93, vhdl-2008, verilog, vhdl');
+  assert.equal(r.text, 'set_design_properties: preferred_language: one of vhdl-93, vhdl-2008, verilog, systemverilog, vhdl');
 });
