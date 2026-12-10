@@ -354,15 +354,15 @@ test('#5931 a program linked as XC16 links it: the reset vector, the vector tabl
   const hex = parseHex(r.hex);
   assert.equal(hex.program[0x104 >> 1], assemble(['mov #0x0900, w15']).words[0]);
   assert.equal(readConfig((a) => (a === 0x0abf20 ? r.config[0x0abf20] : 0xffffff)).watchdog, 'off');
-  assert.equal(r.config[0x0abf20], 0xffff9f);
+  assert.equal(r.config[0x0abf20], 0x00ff9f);
   // #6037 regression: the .hex's configuration word at its own address (XC16's: byte 0x157E40, twice the program
   // address), the device's watchdog off
-  assert.equal(hex.program[0x0abf20 >> 1], 0xffff9f);
-  assert.match(r.hex, /\n:020000040015E5\n:047E40009FFFFF00A1\n/);
+  assert.equal(hex.program[0x0abf20 >> 1], 0x00ff9f);
+  assert.match(r.hex, /\n:020000040015E5\n:047E40009FFF0000A0\n/);
   assert.equal(new Pic24Node({ hex: r.hex }).config.watchdog, 'off');
   // #6027: FICD's JTAGEN
   const jtag = assembleProgram(['    config __FICD, JTAGEN_OFF', ...XC16(['loop: bra loop']).slice(1)], { file: 'j.s' });
-  assert.deepEqual([jtag.errors, jtag.warnings, jtag.config[0x0abf28]], [[], [], 0xffffdf]);
+  assert.deepEqual([jtag.errors, jtag.warnings, jtag.config[0x0abf28]], [[], [], 0x00ffdf]);
   assert.equal(new Pic24Node({ hex: jtag.hex }).config.jtag, false);
   assert.equal(new Pic24Node({ hex: r.hex }).config.jtag, true, 'an erased FICD: on');
   // its own __DefaultInterrupt; settings ANDed; a handler not .global (XC16 would not see it): said, its vector the default's
@@ -375,7 +375,7 @@ test('#5931 a program linked as XC16 links it: the reset vector, the vector tabl
   const local = assembleProgram(XC16(['loop: bra loop', '__DefaultInterrupt: reset']), { file: 'l.s' });
   assert.deepEqual(local.warnings.map(asmMessage), ['l.s:7: __DefaultInterrupt is not .global: XC16\'s linker would use its own']);
   assert.deepEqual([local.words[0], local.words[0x14 / 2]], [0x040104, 0x000100]);
-  assert.deepEqual(own.config, { 0x0abf20: 0xffff9f, 0x0abf18: 0xfffffa });
+  assert.deepEqual(own.config, { 0x0abf20: 0x00ff9f, 0x0abf18: 0x00fffa });
   // the refusals: no __reset defined, a configuration word or setting not the device's, a word set twice
   assert.deepEqual(assembleProgram(['.global __reset', 'nop'], { file: 'r.s' }).errors.map(asmMessage), ['r.s:1: __reset is .global but not defined: the program\'s entry']);
   assert.deepEqual(assembleProgram(['config __FWDTX, FWDTEN_OFF', 'config __FWDT, WINDIS_ON', 'nop'], { file: 'c.s' }).errors.map(asmMessage), [
@@ -384,9 +384,34 @@ test('#5931 a program linked as XC16 links it: the reset vector, the vector tabl
   assert.deepEqual(assembleProgram(['config __FICD, ICS_PGx1', 'nop'], { file: 'i.s' }).errors.map(asmMessage), ['i.s:1: config __FICD: no setting ICS_PGx1 (JTAGEN_OFF, JTAGEN_ON)']);
   const twice = assembleProgram(XC16(['nop', 'config __FWDT, FWDTEN_ON']), { file: 't.s' });
   assert.deepEqual(twice.warnings.map(asmMessage), ['t.s:7: config __FWDT set again (first at line 2)']);
-  assert.equal(twice.config[0x0abf20], 0xffff9f, 'the settings ANDed, as XC16\'s');
+  assert.equal(twice.config[0x0abf20], 0x00ff9f, 'the settings ANDed, as XC16\'s');
   // an older source (no __reset): from 0, as it is
   assert.deepEqual([...assembleProgram(['goto main', '.org 0x4', 'main: bra main']).words], [0x040004, 0x000000, 0x37ffff]);
+});
+
+test('#8028 regression: a configuration word\'s upper byte 0x00, as XC16 writes it (the ISE runner\'s nightly of 2026-12-10: __FWDT 0x00ff9f, __FICD 0x00ffdf), every word the config directive sets; an unset word left out of the .hex (erased)', async () => {
+  const { CONFIG_SETTINGS, CONFIG_ADDRESSES } = await import('../packages/silinx-pic24/src/gb610-names.js');
+  const { assembleProgram, parseHex, readConfig } = await import('../packages/silinx-pic24/src/index.js');
+  const src = (cfg) => ['    .global __reset', ...cfg, '    .text', '__reset:', 'loop: bra loop'].join('\n');
+  const r = assembleProgram(src(['    config __FWDT, FWDTEN_OFF', '    config __FICD, JTAGEN_OFF']), { file: 'x.s' });
+  assert.deepEqual([r.errors, r.warnings], [[], []]);
+  // (XC16's words, from its .hex: xc16-bin2hex of the examples)
+  assert.deepEqual(r.config, { 0x0abf20: 0x00ff9f, 0x0abf28: 0x00ffdf });
+  const hex = parseHex(r.hex);
+  assert.deepEqual([hex.program[0x0abf20 >> 1], hex.program[0x0abf28 >> 1]], [0x00ff9f, 0x00ffdf]);
+  assert.equal(hex.program[0x0abf24 >> 1], 0xffffff, 'FPOR, not set: not in the .hex (erased)');
+  assert.doesNotMatch(r.hex, /^:047E48/m);
+  // (the emulator reads them as before: the watchdog off, the JTAG port off)
+  const c = readConfig((a) => r.config[a] ?? 0xffffff);
+  assert.deepEqual([c.watchdog, c.jtag], ['off', false]);
+  // every configuration word, each with its first setting: its upper byte 0x00, its low 16 bits the setting's
+  for (const [w, addr] of Object.entries(CONFIG_ADDRESSES)) {
+    const table = CONFIG_SETTINGS[w.replace(/^__/, '')];
+    const [k, v] = table ? Object.entries(table)[0] : [];
+    const one = assembleProgram(src([k ? `    config ${w}, ${k}` : `    config ${w}`]), { file: 'w.s' });
+    assert.deepEqual(one.errors, [], w);
+    assert.equal(one.config[addr], k ? v & 0xffff : 0x00ffff, `${w} ${k ?? ''}`);
+  }
 });
 
 test('#5937 regression: the trap vectors\' names at XC16\'s addresses (its p24FJ1024GB610.gld, the ISE runner\'s run 48241696604): __NVMError the hardware trap\'s, __GeneralError the software one\'s', async () => {
