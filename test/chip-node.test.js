@@ -2,8 +2,10 @@
 // A device's own chip on the bench (#6840, chip:<part>-<package>, a device with no board) is an FPGA's node (#7189: every
 // device on the bench a node, its settings on its part, before #7191 moves a single device's there): its part keeps its
 // node settings (its top module, constraints, language) through the circuit's normal form, edit_circuit's set sets them as
-// a board's, the System made from the bench has its node (no board, its chip named), whose check and run say it is not
-// run yet (its pins are not simulated), a warning, not the error of an FPGA node with no board.
+// a board's, the System made from the bench has its node (no board, its chip named), whose check says it is not implemented
+// in a System, a warning, not the error of an FPGA node with no board. Its pins (#8049): read from its constraints in its
+// chip's device's format, each wired on the bench its port's in a run (core/system-circuit.js), a single device's bench its
+// System (core/project-system.js singleBenchSystem).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -16,7 +18,7 @@ import { setNodeProps } from '../core/bench-node.js';
 import { scratchEnv } from './server-helpers.js';
 
 const CHIP = 'chip:xc3s250e-cp132';
-const NOT_RUN = 'fpga: the device\'s own chip (XC3S250E-CP132), not run in the System: its pins are not simulated yet; a board on the bench is';
+const NOT_RUN = 'fpga: the device\'s own chip (XC3S250E-CP132): run with the circuit its pins are wired to, not implemented in the System; a board on the bench is';
 const bench = (parts) => normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] });
 
 test('#7189 a device\'s own chip is an FPGA\'s node; a breadboard\'s IC is none', () => {
@@ -84,4 +86,42 @@ test('#7657 a multi-device project\'s System read from its bench keeps a device\
   const pj = { name: 'p', kind: 'system', board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: [] };
   const n = projectNodes(pj, { files: [BENCH_PATH, 'fpga/uart.vhd'], texts: { [BENCH_PATH]: text } }).nodes.find((x) => x.id === 'fpga');
   assert.deepEqual([n.kind, n.board, n.chip, n.module, n.folder], ['fpga', null, 'xc3s250e-cp132', 'uart', 'fpga']);
+});
+
+test('#8049 its device its chip\'s; its pins read from its constraints; the bench\'s wires on its package\'s pins its ports\'; a single device\'s bench its System', async () => {
+  const { nodeDevice } = await import('../core/system-node.js');
+  const { withNodePins, nodeConstraintsPath } = await import('../core/system-constraints.js');
+  const { circuitNodePins } = await import('../core/system-circuit.js');
+  const { singleBenchSystem } = await import('../core/project-system.js');
+  // (its device: its chip's part and package, its family the part's; a board's its board's; none for neither)
+  assert.deepEqual(nodeDevice({ id: 'fpga', kind: 'fpga', chip: 'xc3s250e-cp132', speed: '-4' }), { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' });
+  assert.deepEqual(nodeDevice({ id: 'f', kind: 'fpga', chip: 'lfe5u-25f-cabga256' }), { family: 'ecp5', part: 'lfe5u-25f', package: 'cabga256' });
+  assert.equal(nodeDevice({ id: 'basys', kind: 'fpga', board: 'basys2' }).part, 'xc3s250e');
+  assert.equal(nodeDevice({ id: 'f', kind: 'fpga' }), null);
+  // a bench: the chip, a switch on its P11 (sw<0>), an LED on its M5 (led<0>), a wire on its A4 where no port is
+  const m = normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [
+    { id: 'U1', type: CHIP, x: 0, y: 0, label: 'fpga', module: 'gates', constraints: 'fpga/gates.ucf' },
+    { id: 'S1', type: 'logic-switch', x: -9, y: 0, label: 'sw[0]' }, { id: 'D1', type: 'led', x: 20, y: 0, label: 'led[0]' }, { id: 'D2', type: 'led', x: 20, y: 3 }],
+  wires: [] });
+  const { partPins } = await import('../core/circuit-parts.js');
+  const at = (id, name) => { const p = m.parts.find((x) => x.id === id); const q = partPins(p).find((x) => x.name === name); return [q.x, q.y]; };
+  m.wires = [{ id: 'w1', points: [at('S1', 'out'), at('U1', 'P11')] }, { id: 'w2', points: [at('U1', 'M5'), at('D1', 'A')] }, { id: 'w3', points: [at('U1', 'A4'), at('D2', 'A')] }];
+  const sys = benchSystem(m, { defOf: partDef });
+  assert.equal(nodeConstraintsPath(sys.nodes[0]), 'fpga/gates.ucf');
+  const UCF = 'NET "sw<0>" LOC = "P11" ;\nNET "led<0>" LOC = "M5" ;\n';
+  const pinned = withNodePins(sys, { 'fpga/gates.ucf': UCF });
+  assert.deepEqual([pinned.system.nodes[0].pins, pinned.problems], [{ 'sw<0>': 'P11', 'led<0>': 'M5' }, []]);
+  const r = circuitNodePins(pinned.system, pinned.system.nodes.find((n) => n.kind === 'circuit'), m, { ports: { gates: [{ name: 'sw', dir: 'in', width: 4 }, { name: 'led', dir: 'out', width: 2 }] } });
+  assert.deepEqual(r.boards, [{ part: 'U1', title: 'XC3S250E CP132', node: 'fpga' }]);
+  assert.deepEqual(r.pins.map((x) => [x.name, x.nodePin, x.port, x.loc, x.to]).sort(), [['U1:M5', 'led[0]', 'led<0>', 'M5', 'circuit'], ['U1:P11', 'sw[0]', 'sw<0>', 'P11', 'node']]);
+  assert.deepEqual(r.problems, [{ severity: 'warning', message: 'bench: U1 A4 (pin A4) is wired in the circuit, but no port of fpga\'s module is on that pin' }]);
+  // (a chip of another node's: said, as a board's)
+  const other = circuitNodePins({ ...pinned.system, nodes: pinned.system.nodes.map((n) => (n.id === 'fpga' ? { ...n, chip: 'xc3s500e-fg320' } : n)) }, pinned.system.nodes.at(-1), m);
+  assert.deepEqual([other.pins, other.problems.map((x) => x.message)], [[], ['bench: its circuit\'s U1 is a XC3S250E CP132, the node fpga is on its chip XC3S500E-FG320']]);
+  // a single device's bench, its chip on it: its System, its chip's node the project's device; another chip's or none: null
+  const pj = { name: 'g', top: 'gates', board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, constraints: 'fpga/gates.ucf', files: [{ path: 'fpga/src/gates.vhd' }] };
+  const one = singleBenchSystem(pj, m, BENCH_PATH);
+  assert.deepEqual(one.nodes.map((n) => [n.id, n.kind, n.chip ?? null, n.module ?? null, n.constraints ?? null]), [['fpga', 'fpga', 'xc3s250e-cp132', 'gates', 'fpga/gates.ucf'], ['bench', 'circuit', null, null, null]]);
+  assert.equal(singleBenchSystem({ ...pj, device: { ...pj.device, package: 'vq100' } }, m, BENCH_PATH), null);
+  assert.equal(singleBenchSystem(pj, { ...m, parts: m.parts.filter((p) => p.id !== 'U1') }, BENCH_PATH), null);
 });

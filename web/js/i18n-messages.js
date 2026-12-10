@@ -72,6 +72,8 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Try it: node (\S+): (\S+)$/, 'Experimentar: nó $1: $2'],   // (a bench node's Try it, #6651: web/js/node-try-ui.js)
   // (a device's Try it, #7785: web/js/device-try.js)
   [/^Try it: (\S+) on its board$/, 'Experimentar: $1 na sua placa'],
+  [/^Try it: (\S+) on its bench$/, 'Experimentar: $1 na sua bancada'],   // (a device with no board, its own chip, #8049)
+  [/^Try it: (\S+): a device with no board is tried as its chip on its bench, with the circuit around it, and its bench holds no chip of it: place its chip on the bench, or choose its board \(Design Properties\)$/, 'Experimentar: $1: um dispositivo sem placa é experimentado como o seu chip na sua bancada, com o circuito à sua volta, e a sua bancada não tem nenhum chip dele: coloque o seu chip na bancada, ou escolha a sua placa (Propriedades do Desenho)'],
   [/^Try it: (\S+) on its board, its (.+) model$/, (m, d, x) => `Experimentar: ${d} na sua placa, o seu modelo ${tr(x)}`],
   [/^Try it: (\S+): a (\S+) has no Try it of its own \(its circuit's\)$/, 'Experimentar: $1: um $2 não tem Experimentar próprio (é o do seu circuito)'],
   [/^Try it: (?!bench: )([A-Za-z]\w*(?:, [A-Za-z]\w*)*): ([\s\S]+)$/, (m, ids, e) => `Experimentar: ${ids}: ${tr(e)}`],   // (its devices' messages; the bench's run's, i18n-system.js)

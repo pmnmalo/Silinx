@@ -287,7 +287,9 @@ on the bench's own drawing: its boards, their devices and the chips on it togeth
 boards drawn on the bench light their LEDs and digits as the real ones would; click a board's switch or press its button
 there. The status line shows the run's time and its load (the devices and the rate it keeps up with), and the console
 its messages (Try it: bench). A single FPGA project's bench runs so too: its board on the bench runs the project's
-design, wired to the parts around it.
+design, wired to the parts around it. A device with no board (None Specified) is its own chip on the bench: its Try it,
+from its row in the Design pane or on the bench, runs the chip with the switches, buttons and LEDs New Project wired to
+it, each of its pins the port its constraints place there.
 A Terminal on the bench shows its last lines on its screen; click the screen to type a line, which Enter sends (Escape
 closes it). A circuit that is not the bench runs its own parts only: its boards run on the bench's Try it.
 

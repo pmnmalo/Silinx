@@ -189,7 +189,7 @@ function checkFpga(n, at, { modules, files, texts }, { err, warn }) {
   const ports = entry?.[1] ?? null;   // (null: a module whose ports are not known, not elaborated: not checked)
   if (n.module && modules && !entry) err(`${n.id}: no module '${n.module}' in the project`, ref);
   const board = fpgaPins(n);
-  // (a device's own chip, #7189: a node, its pins not simulated yet, #6840: not emulated nor implemented here, said)
+  // (a device's own chip, #7189: a node, run with the circuit its pins are wired to, #8049, not implemented here: said)
   if (!n.board && n.chip) warn(chipNotRun(n), ref);
   else if (!n.board) err(`${n.id}: an FPGA node with no board`, ref);
   else if (!board) err(`${n.id}: no FPGA board '${n.board}'${n.variant ? ` (variant ${n.variant})` : ''}`, ref);

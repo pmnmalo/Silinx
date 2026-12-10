@@ -28,18 +28,21 @@ export function circuitNodePins(sys, n, m, { ports = null } = {}) {
   const nets = circuitNets(m), seen = new Set();
   for (const p of m.parts) {
     const d = partDefOf(p);
-    if (d?.kind !== 'board' && !(d?.kind === 'chip' && mcuBoard(d.board))) continue;   // (a microcontroller's chip its board's, #7662)
+    // (an FPGA's own chip, #6840: its package's every pin its node's, the pin's name its LOC, #8049)
+    const chip = d?.kind === 'chip' && !mcuBoard(d.board);
+    if (d?.kind !== 'board' && !(d?.kind === 'chip' && mcuBoard(d.board)) && !chip) continue;   // (a microcontroller's chip its board's, #7662)
     const id = boardNodeId(p), T = sys.nodes.find((x) => x.id === id);
     if (!T) { err(`${n.id}: its circuit's ${p.id} (${d.title}) names no node: its label, ${id}, is to be a node's id`); continue; }
     // (a microcontroller's board: an Arduino's, an ESP32's, a Pico's, #5898)
     const mcu = !!mcuBoard(d.board);
-    if (mcu ? T.kind !== 'mcu' || T.board !== d.board : T.kind !== 'fpga' || T.board !== d.board) {
-      err(`${n.id}: its circuit's ${p.id} is ${d.title === 'Arduino Uno' || d.title === 'Arduino Nano' ? 'an' : 'a'} ${d.title}, the node ${T.id} ${T.kind === 'mcu' || T.kind === 'fpga' ? `is on ${T.board ?? 'no board'}` : `is a ${T.kind} node`}`);
+    if (chip ? T.kind !== 'fpga' || T.board || `chip:${T.chip}` !== p.type : mcu ? T.kind !== 'mcu' || T.board !== d.board : T.kind !== 'fpga' || T.board !== d.board) {
+      err(`${n.id}: its circuit's ${p.id} is ${d.title === 'Arduino Uno' || d.title === 'Arduino Nano' ? 'an' : 'a'} ${d.title}, the node ${T.id} ${T.kind === 'mcu' || T.kind === 'fpga' ? `is on ${T.board ?? (T.chip ? `its chip ${String(T.chip).toUpperCase()}` : 'no board')}` : `is a ${T.kind} node`}`);
       continue;
     }
     boards.push({ part: p.id, title: d.title, node: T.id });
     const ps = ports && T.kind === 'fpga' ? Object.entries(ports).find(([k]) => lc(k) === lc(T.module ?? ''))?.[1] ?? null : null;
-    for (const q of d.pins.filter((x) => x.dir === 'board')) {
+    for (const q0 of d.pins.filter((x) => chip || x.dir === 'board')) {
+      const q = chip ? { ...q0, loc: q0.name } : q0;
       const net = nets.nets[nets.pinNet.get(`${p.id}.${q.n}`)];
       if (!net || (!net.wires.length && !net.pins.some((x) => x.part !== p.id))) continue;   // (wired to nothing: not the System's)
       const pin = { name: `${p.id}:${q.name}`, part: p.id, n: q.n, pin: q.name, node: T.id, volts: q.volts ?? null, net: nets.pinNet.get(`${p.id}.${q.n}`) };
