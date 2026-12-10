@@ -33,13 +33,13 @@ uiTest('#7547 an empty multi-device project: one row, the project\'s, its bench\
   // (its bench's file its tip, not on its row, #7593)
   assert.deepEqual(await page.eval(() => { const r = document.querySelector('#hier .row[data-key="project"]'); return [r.querySelector('.meta')?.textContent ?? null, r.title]; }), [null, 'bench.circ.json']);
   // (the console: no device yet, not the xc3s250e of its silinx.json)
-  assert.match((await opened(page)).at(-1), /Project "Md7547" opened \(a multi-device project, no device on its bench yet\)\.$/);
+  assert.match((await opened(page)).at(-1), /Project "Md7547" opened \(no device on its bench\)\.$/);
   // a board and a processor board placed: its devices named as it opens again
   await env.server.api('PUT', `/api/projects/Md7547/file?path=${encodeURIComponent('bench.circ.json')}`, JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',
     parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'fpga', variant: '250', lang: 'vhdl' }, { id: 'A1', type: 'arduino-uno', x: 40, y: 0, label: 'uno', lang: 'c' }], wires: [] }, null, 2));
   await reopen(page, 'Md7547');
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /opened \(a multi-device project: /.test(l.textContent)), [], { what: 'its devices said' });
-  assert.match((await opened(page)).at(-1), /Project "Md7547" opened \(a multi-device project: fpga, uno\)\.$/);
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /opened \(on its bench: /.test(l.textContent)), [], { what: 'its devices said' });
+  assert.match((await opened(page)).at(-1), /Project "Md7547" opened \(on its bench: fpga, uno\)\.$/);
   // Open Project: no device of its own, its Board column "Multi-device"
   const cells = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay tr[data-project="Md7547"] td')].slice(1, 3).map((c) => c.textContent));
   await page.menu('File', 'Open Project…');
@@ -50,7 +50,7 @@ uiTest('#7547 an empty multi-device project: one row, the project\'s, its bench\
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await reopen(page, 'Md7547');
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.endsWith('Projeto "Md7547" aberto (um projeto multidispositivo: fpga, uno).')), [], { what: 'the Portuguese line' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.endsWith('Projeto "Md7547" aberto (na sua bancada: fpga, uno).')), [], { what: 'the Portuguese line' });
   await page.menu('Ficheiro', 'Abrir Projeto…');
   await page.waitDialog('Abrir Projeto');
   assert.deepEqual(await cells(), ['', 'Multidispositivo']);

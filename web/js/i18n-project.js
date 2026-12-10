@@ -53,8 +53,9 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)" opened \(the (.+) board\)\.$/, 'Projeto "$1" aberto (a placa $2).'],   // (a processor board's, #5756)
   // (a device in a sub-circuit of the bench, its row's meta, #7716: (Arduino Uno, in U1); not git's (in conflict), #7869)
   [/^\((.+, )?in (?!conflict\)$)([A-Za-z]\w*(?:\/[A-Za-z]\w*)*)\)$/, '($1em $2)'],
-  [/^Project "(.+)" opened \(a multi-device project: (.+)\)\.$/, 'Projeto "$1" aberto (um projeto multidispositivo: $2).'],   // (#7547)
-  [/^Project "(.+)" opened \(a multi-device project, no device on its bench yet\)\.$/, 'Projeto "$1" aberto (um projeto multidispositivo, ainda sem dispositivos na bancada).'],
+  [/^Project "(.+)" opened \(on its bench: (.+)\)\.$/, 'Projeto "$1" aberto (na sua bancada: $2).'],   // (#7547, #7925)
+  // (a bench's change: what it holds now, #7925)
+  [/^(\S+): on its bench now: (.+)\.$/, (_, n, d) => `${n}: na sua bancada agora: ${d === 'no device' ? 'nenhum dispositivo' : d}.`],
   // (its files moved into its device's folder as it opened, #7013: core/device-folder.js deviceFolderLine)
   [/^Project "(.+)": its files moved into its device's folder, (\S+)\/ \((.+)\), its version before kept\.$/, 'Projeto "$1": os seus ficheiros foram movidos para a pasta do seu dispositivo, $2/ ($3), guardada antes a sua versão.'],
   // (a move that failed, undone, #7925: core/project-open.js moveIntoFolder)

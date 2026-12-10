@@ -36,9 +36,9 @@ uiTest('#6906 a board placed on a circuit\'s bench: the project its single devic
     setTimeout(() => app.flushDoc(d));   // (its save goes on after: the project opened again)
   });
   await page.waitFor(() => window.Silinx.project?.board === 'basys2', [], { what: 'the project its board' });
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'ShapeC: a single device now.'), [], { what: 'the console\'s line' });
-  const l = await lines(page), at = l.indexOf('ShapeC: a single device now.');
-  assert.deepEqual(l.slice(at, at + 3), ['ShapeC: a single device now.', 'its board basys2', 'its constraints file basys2/constraints/top.ucf, to be written']);   // (its device's folder, #7342)
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'ShapeC: on its bench now: Digilent Basys2 (fpga).'), [], { what: 'the console\'s line' });
+  const l = await lines(page), at = l.indexOf('ShapeC: on its bench now: Digilent Basys2 (fpga).');
+  assert.deepEqual(l.slice(at, at + 3), ['ShapeC: on its bench now: Digilent Basys2 (fpga).', 'its board basys2', 'its constraints file basys2/constraints/top.ucf, to be written']);   // (its device's folder, #7342)
   assert.deepEqual(await problems(page), []);
 });
 
@@ -119,7 +119,7 @@ uiTest('#7536 a board placed on a circuit\'s bench, then Undo: one step, the cir
     setTimeout(() => app.flushDoc(d));
   });
   await page.waitFor(() => window.Silinx.project?.board === 'basys2', [], { what: 'the project its board' });
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'ShapeU: a single device now.'), [], { what: 'the console\'s line' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'ShapeU: on its bench now: Digilent Basys2 (fpga).'), [], { what: 'the console\'s line' });
   assert.ok((await files('ShapeU')).includes('basys2/src/traffic.fsm.json'), 'its files in its device\'s folder');
   // one Undo: named as the change, no question, the project and its files as they were, the board off the bench
   await page.waitFor(() => !window.SilinxApp.findDoc?.('circ:bench.circ.json')?.dirty, [], { what: 'the bench saved' });

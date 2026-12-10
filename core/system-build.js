@@ -88,7 +88,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
     if (n.kind === 'fpga') {
       // (its PS, a Zynq board's with a program, #4689)
       if (n.ps && nodePs(n)) ps.push({ id: psNodeId(n.id), node: n.id, program: n.ps });
-      if (!n.module) { errors.push(`${n.id}: no module`); continue; }
+      if (!n.module) { errors.push(`${n.id}: no top module (Set as Top Module on one of its modules)`); continue; }
       // (a module with no clock, combinational, run at its board's clock's steps, #7808)
       let clock = fpgaClock(n, ports[n.module] || [], { virtual: true });
       outs.set(n.id, new Set());
