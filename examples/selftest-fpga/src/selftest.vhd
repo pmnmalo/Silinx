@@ -67,6 +67,10 @@ architecture Behavioral of selftest is
     signal btnOn, btnSync : STD_LOGIC_VECTOR (3 downto 0) := "0000";
     signal swOn, swSync   : STD_LOGIC_VECTOR (7 downto 0) := (others => '0');
     signal mode    : UNSIGNED (1 downto 0) := "00";
+    -- (its two bits as written: XST would make it a state machine of four one-hot states and leave the fourth unread,
+    -- the count's, chosen by "when others" below)
+    attribute fsm_encoding : string;
+    attribute fsm_encoding of mode : signal is "user";
     signal count   : integer range 0 to TICK_N - 1 := 0;
     signal step    : UNSIGNED (4 downto 0) := (others => '0');
     signal blink   : STD_LOGIC_VECTOR (7 downto 0);
