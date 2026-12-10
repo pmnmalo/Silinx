@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
 import { ROOT } from '../examples-lib.mjs';
 
@@ -33,9 +34,7 @@ const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.cir
 
 uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line on the FPGA\'s LEDs, BTN0 clicked sends its message, the Uno\'s LED L; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoEmu', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'fw/l.hex': intelHex(avrAssemble(BLINK)) } });
-  const pj = await env.server.api('GET', '/api/projects/CoEmu');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CoEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CoEmu');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoEmu');
   // (the compile said in the console, never in the panel nor its status line, #6256)
   await page.eval(() => { window.__sawCompiling = false; new MutationObserver(() => { if (/Compiling…/.test(document.body.textContent)) window.__sawCompiling = true; }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
@@ -91,9 +90,7 @@ const activate = (page, id) => page.eval((i) => window.SilinxApp.S.docs.find((d)
 
 uiTest('#5276 Emulate: held behind another document tab and while the page is hidden, on in real time when seen again (the time held not caught up); Keep running runs on', E, async (page) => {
   await makeProject(env, { name: 'CoEmuHid', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'fw/l.hex': intelHex(avrAssemble(BLINK)) } });
-  const pj = await env.server.api('GET', '/api/projects/CoEmuHid');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CoEmuHid', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CoEmuHid');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoEmuHid');
   // (another document: the bench in the Circuit editor)
   const sysDoc = 'circ:bench.circ.json';

@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import { explorerHex, buttonsHex } from '../pic24-node-lib.mjs';
 
 let env;
@@ -26,9 +27,7 @@ const press = (page, part, type) => page.eval((e, p, t) => document.querySelecto
 
 uiTest('#5484 Emulate: the Explorer 16/32 drawn, its LCD\'s rows, S3 held lights D3, R6 and the temperature set; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'PicEmu', template: 'uart-fpga', files: { 'pic.sys.json': SYS, 'pic/explorer.hex': explorerHex() } });
-  const pj = await env.server.api('GET', '/api/projects/PicEmu');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/PicEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'PicEmu');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('PicEmu');
   await emulateBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=pic] .emu-pcb`), [EMU], { what: 'the board', timeout: 60000 });
@@ -120,9 +119,7 @@ uiTest('#5484 the uart-fpga-pic24 example emulated: the PIC24\'s hello echoed by
 // let go: the PIC24 reads it (its firmware lights the button's LED while its pin is 0), in the light and the dark theme
 uiTest('#5618 regression: the Explorer 16/32\'s buttons S3 to S6 clicked, then held and let go, with the mouse where they are drawn: the PIC24 reads each; light and dark', E, async (page) => {
   await makeProject(env, { name: 'PicBtn', template: 'uart-fpga', files: { 'pic.sys.json': SYS.replace('pic/explorer.hex', 'pic/buttons.hex'), 'pic/buttons.hex': buttonsHex() } });
-  const pj = await env.server.api('GET', '/api/projects/PicBtn');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/PicBtn', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'PicBtn');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('PicBtn');
   await emulateBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=pic] .sys-exp-btn`), [EMU], { what: 'the board', timeout: 60000 });

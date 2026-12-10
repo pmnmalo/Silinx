@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -22,9 +23,7 @@ uiTest('#5486 a CPU node\'s C is not compiled by Silinx HLS: not a module of the
     'lab.sys.json': SYS, 'uno/hello.hex': ':00000001FF\n',
     'uno/blink.c': 'int blink(int a) { return a ^ 1; }\n', 'uno/broken.c': 'int broken(int a) { return a +; }\n',
   } });
-  const pj = await env.server.api('GET', '/api/projects/CpuC');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CpuC', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CpuC');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CpuC');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'the nodes' });

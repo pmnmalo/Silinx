@@ -331,7 +331,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   then on, not a top a wizard keeps making (#7189 §5 as amended, #7735). Since #6906 its bench
   changes it, a device placed or deleted (`core/bench-shape.js`, by `core/mode-change.js`'s plans): a second device
   moves the project's files into its first device's folder, and a device deleted takes its sources out of the project
-  (said first); nothing is deleted from the disk. A circuit that holds no file has nothing to move: a processor board,
+  (said first); nothing is deleted from the disk. A circuit that holds no file has nothing to move, nor one whose files are all the Library's (`lib/`) or already in a
+  device's folder (`basys2/src/…`: a device taken off, a System of before's), which stay where they are (#8003): a processor board,
   or several devices at once, are placed on it as they are (the MCP's `edit_circuit` names them as a System's nodes from
   the first operation), and a device placed again whose folder holds its sources brings them back (#7570). A device
   with no board (the MCP's `set_design_properties` `profile` `fpga`) is placed on the bench as its chip, its folder the

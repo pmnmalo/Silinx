@@ -10,6 +10,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { intelHex, echoProgram, avrElf } from '../avr-asm.mjs';
@@ -27,9 +28,7 @@ const doc = (nodes, links) => JSON.stringify({ format: 'silinx-system', version:
 
 async function systemProject(name, system) {
   await makeProject(env, { name, template: 'uart-fpga', files: { 'uart_avr.sys.json': system, 'fw/echo.hex': intelHex(echoProgram()) } });
-  const pj = await env.server.api('GET', `/api/projects/${name}`);
-  delete pj.fileTree;
-  await env.server.api('PUT', `/api/projects/${name}`, { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, name);   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
 }
 // Simulate Bench: the project opened (its System document migrated onto its bench), its simulation in its own document
 async function simulateBench(page, name) {

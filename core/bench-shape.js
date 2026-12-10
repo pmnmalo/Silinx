@@ -89,11 +89,14 @@ function shapeChange(pj, before, after, ctx) {
   // (a circuit that holds no file, a new project's empty bench whatever its start: nothing to move, its devices as placed,
   // a processor board or several at once too; what it is read from its bench, format 6, #7925)
   // (or a device placed again whose folder holds its sources, out of the project since it was taken off: they come back, #7570)
-  const again = from === 'circuit' && to === 'single' && !(pj.files ?? []).length && placedFolder(pj, ctx.files ?? [], now[0]);
+  // (the Library's modules, lib/, shared by the devices, and the files already in a device's folder, basys2/src/…: never
+  // moved, nothing to move, #7925)
+  const none = !(pj.files ?? []).some((f) => !SETTLED.test(String(f.path ?? f)));
+  const again = from === 'circuit' && to === 'single' && none && placedFolder(pj, ctx.files ?? [], now[0]);
   // (its sources back from a folder of another name than its label, its board's: that folder its own, its label its name,
   // the bench written with it, #7925: each device's folder its label)
   const write = again && again !== now[0].label ? relabelled(texts['bench.circ.json'], now[0].id, again) : null;
-  if (from === 'circuit' && !(pj.files ?? []).length && (to === 'multi' || mcuBoard(now[0].board) || again)) return { from, to, added, plan: { project: pj, moves: [], write, relink: false, down: false, lost: [], done: [], kept: null } };
+  if (from === 'circuit' && none && (to === 'multi' || mcuBoard(now[0].board) || again)) return { from, to, added, plan: { project: pj, moves: [], write, relink: false, down: false, lost: [], done: [], kept: null } };
   // (a circuit's first device: its board, or its chip's device)
   if (from === 'circuit' && to === 'single') {
     const d = now[0];
@@ -106,6 +109,10 @@ function shapeChange(pj, before, after, ctx) {
   }
   return { from, to, added, plan: modeChange(pj, SHAPES[to], opts) };
 }
+
+// a file that stays where it is when a device is placed: the Library's (lib/), or in a device's folder (its src/, sim/,
+// constraints/, a Zynq's ps/: basys2/src/top.vhd; the bench's own src/ and sim/ no device's)
+const SETTLED = /^(lib\/|(?!(src|sim|lib)\/)[A-Za-z][\w]*\/(src|sim|constraints|ps)\/)/;
 
 // the bench `text` with its part `id` labelled `label`: { path, text } (plan.write's)
 function relabelled(text, id, label) {

@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 import { intelHex, echoProgram } from '../avr-asm.mjs';
 
 let env;
@@ -21,9 +22,7 @@ const BENCH = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'benc
 
 uiTest('#6328 Simulate Bench on a System whose UART is a bench\'s cable: the cable\'s wires\' bytes decoded, in the link inspector', E, async (page) => {
   await makeProject(env, { name: 'CableSim', template: 'uart-fpga', files: { 'uart_avr.sys.json': SYS, 'bench.circ.json': BENCH, 'fw/echo.hex': intelHex(echoProgram()) } });
-  const pj = await env.server.api('GET', '/api/projects/CableSim');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CableSim', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CableSim');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CableSim');
   await page.eval(() => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation('bench.circ.json'); }));
   await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
@@ -40,9 +39,7 @@ uiTest('#6328 Simulate Bench on a System whose UART is a bench\'s cable: the cab
 
 uiTest('#6328 Check Bench checks a bench\'s cable as the System\'s link: its ends at two bauds an error on c1; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CableCheck', template: 'uart-fpga', files: { 'uart_avr.sys.json': sys(19200), 'bench.circ.json': BENCH, 'fw/echo.hex': intelHex(echoProgram()) } });
-  const pj = await env.server.api('GET', '/api/projects/CableCheck');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CableCheck', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CableCheck');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CableCheck');
   // (its System document moved onto its bench, #6477)
   assert.deepEqual((await env.server.api('GET', '/api/projects/CableCheck')).fileTree.filter((f) => /\.(sys|circ)\.json$/.test(f)), ['bench.circ.json']);

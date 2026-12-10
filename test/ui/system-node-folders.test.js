@@ -4,6 +4,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -15,9 +16,7 @@ const errors = (page) => page.eval(() => [...document.querySelectorAll('#console
 uiTest('#5488 an old multi-device project (its System document of version 1): said when it is opened, not read', E, async (page) => {
   const OLD = JSON.stringify({ format: 'silinx-system', version: 1, name: 'old', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'firmware/a.hex', interfaces: [] }], links: [] }, null, 2);
   await makeProject(env, { name: 'OldSys', template: 'uart-fpga', files: { 'old.sys.json': OLD } });
-  const pj = await env.server.api('GET', '/api/projects/OldSys');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/OldSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'OldSys');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('OldSys');
   const said = 'ERROR: old.sys.json: a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again in a new multi-device project, each node\'s files in its folder';
   await page.waitFor((s) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === s), [said], { what: 'the old System said' });

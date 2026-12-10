@@ -10,6 +10,7 @@ import os from 'node:os';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let env;
@@ -28,9 +29,7 @@ const term = (page, id) => page.eval((ed, id) => document.querySelector(`${ed} .
 
 uiTest('#5500 the MQTT broker on the bench, the Pico Ws linked to it; Simulate Bench: b\'s message through the broker to a, a line typed to the broker; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'NetSys', template: 'uart-fpga', files: { 'net.sys.json': SYS, 'a/main.py': A, 'b/main.py': B } });
-  const pj = await env.server.api('GET', '/api/projects/NetSys');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/NetSys', { ...pj, profile: 'system', board: null, constraints: null, top: null, system: { simulate: { ms: 1500 } } });
+  oldSystemProject(env, 'NetSys', { system: { simulate: { ms: 1500 } } });   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('NetSys');
   // (on its bench: the Pico Ws' parts, the broker's part with both links, #6477)
   const bench = JSON.parse(await fsp.readFile(path.join(env.server.workspace, 'NetSys', 'bench.circ.json'), 'utf8'));

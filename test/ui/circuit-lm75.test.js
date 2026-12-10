@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { oldSystemProject } from './old-system.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -67,9 +68,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
 
 uiTest('#5342 Emulate Bench: a circuit node\'s LM75, its + clicked, its temperature the run\'s', E, async (page) => {
   await makeProject(env, { name: 'CoTemp', template: 'uart-fpga', files: { 'emu.sys.json': SYS, [BENCH]: JSON.stringify(CIRC, null, 2) } });
-  const pj = await env.server.api('GET', '/api/projects/CoTemp');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CoTemp', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  oldSystemProject(env, 'CoTemp');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoTemp');
   await page.eval(() => import('/js/system-emulate-ui.js').then((m) => m.emulateSystem()));
   await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=U1] .circ-temp`), [EMU], { what: 'the circuit', timeout: 60000 });

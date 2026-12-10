@@ -97,3 +97,26 @@ test('#7342 a board placed on an empty circuit\'s bench: its constraints in its 
   assert.equal(on.plan.project.constraints, 'basys2/constraints/top.ucf');
   assert.equal(JSON.parse(on.plan.write.text).parts.find((p) => p.id === 'F1').label, 'basys2');
 });
+
+test('#7925 a bench holding no device whose project holds only Library modules (lib/): two boards placed, nothing to move, no refusal', () => {
+  setBuildChannel('dev');
+  const pj = { ...newProjectJson('L', { kind: 'design' }), name: 'L', files: [{ path: 'lib/bool.bool.json' }, { path: 'lib/bool.vhd' }] };
+  const b0 = bench(), b1 = bench(part('F1', 'fpga-basys2', 'xc3s250e'), part('F2', 'fpga-basys2', 'F2', 80));
+  const r = benchChange(pj, b0, b1, { files: ['lib/bool.bool.json', 'lib/bool.vhd', 'bench.circ.json'] });
+  assert.equal(r.plan.error, undefined, r.plan.error);
+  assert.deepEqual([r.to, r.plan.moves, r.devices.map((d) => d.label)], ['multi', [], ['xc3s250e', 'F2']]);
+  // (a drawing of its own outside lib/: Change Mode's plan, as before, an FPGA board asked for)
+  const own = { ...pj, files: [...pj.files, { path: 'src/top.sch.json' }] };
+  assert.match(benchChange(own, b0, b1, { files: ['src/top.sch.json', 'bench.circ.json'] }).plan.error ?? '', /its drawings go to an FPGA board first/);
+});
+
+test('#7925 files already in a device\'s folder (basys2/src/…) have nothing to move: a processor board placed beside them, no refusal; the root\'s src/ still moved', () => {
+  setBuildChannel('dev');
+  const pj = { ...newProjectJson('U', { kind: 'design' }), name: 'U', files: [{ path: 'basys2/src/uart.vhd' }, { path: 'basys2/sim/tb_uart.vhd' }, { path: 'lib/x.vhd' }] };
+  const b0 = bench(), b1 = bench(part('X1', 'explorer-1632', 'pic'), part('T1', 'terminal', 'term', 60));
+  const r = benchChange(pj, b0, b1, { files: ['basys2/src/uart.vhd', 'basys2/sim/tb_uart.vhd', 'lib/x.vhd', 'bench.circ.json'] });
+  assert.equal(r.plan.error, undefined, r.plan.error);
+  assert.deepEqual(r.plan.moves, []);
+  const root = { ...pj, files: [{ path: 'src/top.vhd' }] };
+  assert.match(benchChange(root, b0, b1, { files: ['src/top.vhd', 'bench.circ.json'] }).plan.error ?? '', /its drawings go to an FPGA board first/);
+});
