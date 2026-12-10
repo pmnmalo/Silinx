@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { folderBase, deviceFolderName, singleDeviceLayout, folderForTarget, renamedBenchDevice, folderMovedLine } from '../core/device-folder.js';
+import { folderBase, deviceFolderName, singleDeviceLayout, folderForTarget, renamedBenchDevice, folderMovedLine, firstDeviceLabelled } from '../core/device-folder.js';
 import { missingBench } from '../core/project-bench.js';
 import { benchDevices } from '../core/bench-shape.js';
 import { VIEW_RE } from '../core/view-hdl.js';
@@ -195,4 +195,16 @@ test('#7529 deviceRename: a single device\'s new name its folder\'s; refused: no
   assert.equal(deviceRename(pj, 'Other', files).error, 'Other/ exists already in the project: name the device otherwise');
   assert.deepEqual(renamedDevicePart({ id: 'F1', label: 'basys2', constraints: 'basys2/constraints/top.ucf', module: 'top', x: 1 }, 'basys2', 'mydev'),
     { id: 'F1', label: 'mydev', constraints: 'mydev/constraints/top.ucf', module: 'top', x: 1 });
+});
+
+test('#7925 the one device placed on a bench that held none labelled by its folder; a processor board, a labelled part, a second device as they are', () => {
+  const m = (...parts) => ({ parts });
+  const lab = (x, id, taken) => firstDeviceLabelled(x, id, taken).parts.map((p) => p.label ?? null);
+  assert.deepEqual(lab(m({ id: 'F1', type: 'fpga-basys2' }), 'F1'), ['basys2']);
+  assert.deepEqual(lab(m({ id: 'F1', type: 'fpga-basys2' }), 'F1', ['basys2']), ['basys2_2'], 'a folder the project holds: another');
+  assert.deepEqual(lab(m({ id: 'L1', type: 'led' }, { id: 'F1', type: 'fpga-basys2' }), 'F1'), [null, 'basys2'], 'a part no device: none on the bench');
+  assert.deepEqual(lab(m({ id: 'A1', type: 'arduino-uno' }), 'A1'), [null], 'a processor board: its node names it');
+  assert.deepEqual(lab(m({ id: 'F1', type: 'fpga-basys2', label: 'mine' }), 'F1'), ['mine']);
+  assert.deepEqual(lab(m({ id: 'A1', type: 'arduino-uno', label: 'uno' }, { id: 'F1', type: 'fpga-basys2' }), 'F1'), ['uno', null], 'a second device');
+  assert.deepEqual(lab(m({ id: 'T1', type: 'terminal' }), 'T1'), [null], 'an instrument');
 });

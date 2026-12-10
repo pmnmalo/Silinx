@@ -205,7 +205,7 @@ test('#7690 the routes: every reason the page keeps a version for (web/js/versio
   try {
     await P.createProject({ name: 'rr', template: 'traffic-fpga' });
     const { riskyReason } = await import('../web/js/versions-risky.js');
-    const labels = ['Remove from Project', 'Delete File', 'Convert', 'Add Source', 'Merge Contribution', 'Pull', 'Make Single Device', 'Change Device', 'Rename Signal in HDL'];
+    const labels = ['Remove from Project', 'Delete File', 'Convert', 'Add Source', 'Merge Contribution', 'Pull', 'Place Device', 'Change Device', 'Rename Signal in HDL'];
     for (const l of labels) {
       await P.writeFile('rr', T, `-- ${l}\n`);
       const r = await app.call('POST', '/projects/rr/versions', { reason: riskyReason(l) });

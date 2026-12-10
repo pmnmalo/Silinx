@@ -149,7 +149,7 @@ test('#7536 edit_circuit placing a board on a circuit\'s bench: a version of the
   await designProject('d7536');
   const before = (await P.readProject('d7536')).profile;
   const r = await ok('edit_circuit', { project: 'd7536', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 40] }] });
-  assert.match(r.text, /^d7536: on its bench now: Digilent Basys2 \(F1\)\.$/m);
+  assert.match(r.text, /^basys2: on the bench, its Digilent Basys2 \(F1, labelled basys2\)\nd7536: on its bench now: Digilent Basys2 \(basys2\)\.$/m);
   assert.ok(!/WARNING: no version/.test(r.text), r.text);
   assert.equal((await P.readProject('d7536')).board, 'basys2');
   const list = await ok('versions', { action: 'list', project: 'd7536' });

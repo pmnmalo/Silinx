@@ -36,13 +36,13 @@ uiTest('#6906 a board placed on a circuit\'s bench: the project its single devic
     setTimeout(() => app.flushDoc(d));   // (its save goes on after: the project opened again)
   });
   await page.waitFor(() => window.Silinx.project?.board === 'basys2', [], { what: 'the project its board' });
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'ShapeC: on its bench now: Digilent Basys2 (fpga).'), [], { what: 'the console\'s line' });
-  const l = await lines(page), at = l.indexOf('ShapeC: on its bench now: Digilent Basys2 (fpga).');
-  assert.deepEqual(l.slice(at, at + 3), ['ShapeC: on its bench now: Digilent Basys2 (fpga).', 'its board basys2', 'its constraints file basys2/constraints/top.ucf, to be written']);   // (its device's folder, #7342)
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'ShapeC: on its bench now: Digilent Basys2 (basys2).'), [], { what: 'the console\'s line' });
+  const l = await lines(page), at = l.indexOf('ShapeC: on its bench now: Digilent Basys2 (basys2).');
+  assert.deepEqual(l.slice(at, at + 3), ['ShapeC: on its bench now: Digilent Basys2 (basys2).', 'its board basys2', 'its constraints file basys2/constraints/top.ucf, to be written']);   // (its device's folder, #7342)
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6906 #7588 a single device taken off the bench: still a single device, asked first, its sources out, no file deleted; one Undo; placed again: back', E, async (page) => {
+uiTest('#6906 #7588 #7925 a single device taken off the bench: asked first, no type of project kept (its board none), its sources out, no file deleted; one Undo; placed again: back', E, async (page) => {
   await makeProject(env, { name: 'ShapeB', template: 'blinky-fpga' });
   await openBench(page, 'ShapeB');
   const pj = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ShapeB', 'silinx.json'), 'utf8'));
@@ -61,9 +61,10 @@ uiTest('#6906 #7588 a single device taken off the bench: still a single device, 
   await page.click('.dlg-overlay button', { text: 'Delete' });
   const until = async (f, what) => { for (let t0 = Date.now(); Date.now() - t0 < 15000; await new Promise((r) => setTimeout(r, 100))) if (f()) return; assert.fail(`timed out waiting for ${what}`); };
   await until(() => !listed().length, 'its sources out');
-  assert.deepEqual([pj().board, top(), pj().simTop], ['basys2', '', '']);
+  // (no project type, #7925: its bench holds no device, so no board nor top; silinx.json never names them, format 6)
+  assert.deepEqual([pj().board, top(), pj().simTop], [undefined, undefined, '']);
   await page.waitFor(() => window.Silinx.active?.circuitEditor && !window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.id === 'F1'), [], { what: 'its board off the bench' });
-  assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['basys2', 'fpga']);
+  assert.equal(await page.eval(() => window.Silinx.project.board ?? null), null);
   const f = await files('ShapeB');
   assert.ok(f.includes('basys2/src/top.vhd') && f.includes('basys2/constraints/top.ucf'), f.join(', '));
   assert.ok(!(await lines(page)).some((l) => / now\b/.test(l)));
@@ -119,19 +120,19 @@ uiTest('#7536 a board placed on a circuit\'s bench, then Undo: one step, the cir
     setTimeout(() => app.flushDoc(d));
   });
   await page.waitFor(() => window.Silinx.project?.board === 'basys2', [], { what: 'the project its board' });
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'ShapeU: on its bench now: Digilent Basys2 (fpga).'), [], { what: 'the console\'s line' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'ShapeU: on its bench now: Digilent Basys2 (basys2).'), [], { what: 'the console\'s line' });
   assert.ok((await files('ShapeU')).includes('basys2/src/traffic.fsm.json'), 'its files in its device\'s folder');
   // one Undo: named as the change, no question, the project and its files as they were, the board off the bench
   await page.waitFor(() => !window.SilinxApp.findDoc?.('circ:bench.circ.json')?.dirty, [], { what: 'the bench saved' });
-  await page.menu('Edit', 'Undo Make Single Device');
-  await page.waitConsole(/^Undo: Make Single Device\.$/m);
+  await page.menu('Edit', 'Undo Place Device');
+  await page.waitConsole(/^Undo: Place Device\.$/m);
   assert.equal(await page.dialogCount(), 0, 'no "Changed since" question');
   await page.waitFor(() => !window.Silinx.project?.board, [], { what: 'the circuit project again' });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board ?? null, window.Silinx.project.profile ?? null]), before.pj);
   assert.deepEqual((await files('ShapeU')).filter((f) => !f.startsWith('build/')).sort(), before.files);
   assert.ok(!(await bench('ShapeU')).parts?.some((p) => p.id === 'F1'), 'the board off the bench');
   // Redo: the single device again
-  await page.menu('Edit', 'Redo Make Single Device');
+  await page.menu('Edit', 'Redo Place Device');
   await page.waitFor(() => window.Silinx.project?.board === 'basys2', [], { what: 'redone' });
   assert.ok((await files('ShapeU')).includes('basys2/src/traffic.fsm.json'));
   assert.deepEqual(await problems(page), []);

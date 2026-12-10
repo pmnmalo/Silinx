@@ -13,7 +13,7 @@ export const CONSOLE_PT = {
   'The device database could not be loaded (is the Silinx server running?).': 'A base de dados dos dispositivos não pôde ser carregada (o servidor Silinx está a correr?).',   // (its item, Alterar…, Sharing's; its title, Mudar o Dispositivo, Device Change's)
   'A version of the project is kept first; one Undo brings it back.': 'Uma versão do projeto é guardada antes; um Anular trá-lo de volta.',
   // (a device placed on the bench, its command's name: its Undo's, #7536)
-  'Make Single Device': 'Tornar Dispositivo Único', 'Make Multi-Device Project': 'Tornar Projeto Multidispositivo',
+  'Place Device': 'Colocar Dispositivo', 'Place Devices': 'Colocar Dispositivos',
   // (a processor's breakpoints and Step, #6565: loaded after start-up as this dictionary)
   'Breakpoint (a click clears it)': 'Ponto de paragem (um clique tira-o)',
   // (the debugger's steps, #6609)

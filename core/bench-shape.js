@@ -73,7 +73,9 @@ export function chipDevice(type) {
  */
 export function benchChange(pj, before, after, ctx = {}) {
   const r = shapeChange(pj, before, after, ctx);
-  return r && { ...r, devices: benchDevices(after) };
+  // (its devices as the bench is written: the plan's bench, its part named by its folder, else the bench saved)
+  const w = r?.plan?.write?.path === 'bench.circ.json' ? JSON.parse(r.plan.write.text) : null;
+  return r && { ...r, devices: benchDevices(w ?? after) };
 }
 
 function shapeChange(pj, before, after, ctx) {
@@ -88,7 +90,10 @@ function shapeChange(pj, before, after, ctx) {
   // a processor board or several at once too; what it is read from its bench, format 6, #7925)
   // (or a device placed again whose folder holds its sources, out of the project since it was taken off: they come back, #7570)
   const again = from === 'circuit' && to === 'single' && !(pj.files ?? []).length && placedFolder(pj, ctx.files ?? [], now[0]);
-  if (from === 'circuit' && !(pj.files ?? []).length && (to === 'multi' || mcuBoard(now[0].board) || again)) return { from, to, added, plan: { project: pj, moves: [], write: null, relink: false, down: false, lost: [], done: [], kept: null } };
+  // (its sources back from a folder of another name than its label, its board's: that folder its own, its label its name,
+  // the bench written with it, #7925: each device's folder its label)
+  const write = again && again !== now[0].label ? relabelled(texts['bench.circ.json'], now[0].id, again) : null;
+  if (from === 'circuit' && !(pj.files ?? []).length && (to === 'multi' || mcuBoard(now[0].board) || again)) return { from, to, added, plan: { project: pj, moves: [], write, relink: false, down: false, lost: [], done: [], kept: null } };
   // (a circuit's first device: its board, or its chip's device)
   if (from === 'circuit' && to === 'single') {
     const d = now[0];
@@ -100,6 +105,12 @@ function shapeChange(pj, before, after, ctx) {
     if (d.kind === 'chip' && !opts.device) return { from, to, added, plan: { error: `${d.type}: no device of the database in that package` } };
   }
   return { from, to, added, plan: modeChange(pj, SHAPES[to], opts) };
+}
+
+// the bench `text` with its part `id` labelled `label`: { path, text } (plan.write's)
+function relabelled(text, id, label) {
+  const m = JSON.parse(text);
+  return { path: 'bench.circ.json', text: `${JSON.stringify({ ...m, parts: m.parts.map((p) => (p.id === id ? { ...p, label } : p)) }, null, 2)}\n` };
 }
 
 // a device of the bench, said: its part's title and its label (its id when it has none)
