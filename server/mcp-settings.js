@@ -19,7 +19,7 @@ import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, wi
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-models.js';
 import { emulatorProperties } from './mcp-emulator-view.js';
 import { boardOnBench } from './mcp-board-bench.js';
-import { DRAWING_NOT_SV, LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, hdlOf, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
+import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, hdlOf, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
 import { folderForTarget, folderMovedLine, renamedBenchDevice, renamedBenchPaths } from '../core/device-folder.js';
 import { followLinks } from './system-folders.js';
 
@@ -413,7 +413,6 @@ export const SETTINGS_TOOLS = [
         return { text: `${said(rel, id)}${was !== choice ? '' : ', as it was'}.`, data: { project: name, file: rel, language: 'vhdl', id, own: !!choice, changed: was !== choice, messages: [] } };
       }
       if (!drawing) throw toolError(tree.includes(rel) ? `'${rel}' has no language to choose: Verilog written by hand, or a drawing made from its HDL` : `no file '${rel}' in the project '${name}'`);
-      if (choice === 'systemverilog') throw toolError(DRAWING_NOT_SV);
       const r = await S.setSourceLanguage(P, name, drawing, choice);
       return { text: [...r.messages, `${said(drawing, r.id)}${r.changed ? '' : ', as it was'}.`].join('\n'), data: { project: name, drawing, language: r.language, id: r.id, own: !!choice, changed: r.changed, messages: r.messages } };
     },

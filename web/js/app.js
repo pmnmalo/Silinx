@@ -187,7 +187,7 @@ export function compileProject() {
       if (!hdlMods.has(String(r.module).toLowerCase()) && r.errors.length && !isC(f)) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors });
       if (!hdlMods.has(String(r.module).toLowerCase())) { designState.viewSources.push({ path: f, lang: r.lang, text: r.text, role: 'design', view: true, module: r.module, errors: r.errors.length, lost: r.lost || null, ...(r.sequential ? { sequential: true } : {}) }); continue; }
       const m = !r.errors.length && [...(lib0?.modules.values() || [])].find(x => x.name.toLowerCase() === String(r.module).toLowerCase());
-      if (m) designState.viewElsewhere[f] = { module: r.module, lang: r.lang, file: m.archFile || m.file, lost: r.lost || null };
+      if (m) designState.viewElsewhere[f] = { module: r.module, lang: r.language || r.lang, file: m.archFile || m.file, lost: r.lost || null };
     }
   }
   noteFailedC(failedC, Object.fromEntries(views.filter(([f]) => isC(f))));

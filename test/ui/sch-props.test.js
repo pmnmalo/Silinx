@@ -87,7 +87,7 @@ uiTest('#405 schematic Properties: the sheet, a gate (inputs, inverted inputs, a
     return r;
   });
   assert.deepEqual(out.sheet.slice(0, 4), ['Module name', 'Language', 'Description', 'Sheet size']);
-  assert.deepEqual(out.langs, [['', 'Project Preferred Language'], ['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']]);
+  assert.deepEqual(out.langs, [['', 'Project Preferred Language'], ['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog'], ['systemverilog', 'SystemVerilog']]);   // (a drawing's five, #8034's phase 4)
   assert.deepEqual(out.lang, ['verilog', 'verilog']);
   assert.equal(out.title, 'AND2');
   // (Pins per bit since #2079)

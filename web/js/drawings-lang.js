@@ -16,7 +16,7 @@ import { syncDrawingHdl, viewKind } from './drawings.js';
 import { designState } from './state-design.js';
 import { pageStore } from './page-store.js';
 
-import { drawingChoice, fileLanguage, hdlLanguageOf, hdlOf, languageOf, pathDeviceLanguage, withFileChoice } from '/core/preferred-language.js';
+import { drawingChoice, fileLanguage, modelLanguageId, hdlLanguageOf, hdlOf, languageOf, pathDeviceLanguage, withFileChoice } from '/core/preferred-language.js';
 
 // the interface's part of a drawing's conversion (core/drawing-sync.js drawingToLanguage's hooks)
 const HOOKS = {
@@ -60,7 +60,7 @@ export async function sourceLanguageChoice(path) {
   let m;
   try { m = JSON.parse(await api.readFile(S.project.name, drawing)); } catch { return null; }
   if (m.base === 'hdl') return null;
-  return { drawing, choice: drawingChoice(S.project, drawing, modelLanguage(m)) };
+  return { drawing, choice: drawingChoice(S.project, drawing, modelLanguage(m) === 'verilog' ? modelLanguageId(m, 'verilog') : 'vhdl') };
 }
 
 // Source Properties' choice (#6801): the drawing in that language, or, '', in the project's and following it (a VHDL
@@ -88,7 +88,8 @@ export async function keepLanguage(path, choice) {
   // its model in it, VHDL-2008's process(all), VHDL-93's none)
   if (!choice) {
     const lang = pathDeviceLanguage(S.project, (await import('./design-system.js')).shownDevices(), path) ?? languageOf(S.project);
-    if (isView(path) && hdlOf(lang) !== 'verilog' && await drawingToLanguage(path, lang)) await (await import('./project.js')).reloadProject();
+    if (isView(path) && lang !== 'verilog' && await drawingToLanguage(path, lang))   // (SystemVerilog's too, #8034)
+      await (await import('./project.js')).reloadProject();
     return;
   }
   if (isView(path)) await setSourceLanguage(path, choice);

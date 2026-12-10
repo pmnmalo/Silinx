@@ -18,7 +18,8 @@ import { circuitErrors } from './circuit-check.js';
 import { definesUnit } from './hdl-defines.js';
 import { normalizeRegmap, checkRegmap } from './regmap.js';
 import { generateRegmap } from './regmap-hdl.js';
-import { hdlOf } from './preferred-language.js';
+import { hdlOf, isSvModel } from './preferred-language.js';
+import { verilogToSystemVerilog } from './sv-writer.js';
 
 export const VIEW_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
 export const isView = path => VIEW_RE.test(String(path || ''));
@@ -42,7 +43,7 @@ export function viewHdl(path, text, { modules = {}, linked = null, lang = 'vhdl'
   try { m = JSON.parse(text); } catch (e) { return { path, lang: 'vhdl', text: '', module: null, errors: [`${path}: ${e.message}`] }; }
   if (m.generatedFile && (!linked || linked(m.generatedFile))) return null;
   // (its language that file's when the drawing does not say)
-  const r = drawnHdl(path, m.generatedFile && !m.lang ? { ...m, lang: /\.s?v$/i.test(m.generatedFile) ? 'verilog' : 'vhdl' } : m, modules);
+  const r = drawnHdl(path, m.generatedFile && !m.lang ? { ...m, lang: /\.s?v$/i.test(m.generatedFile) ? 'verilog' : 'vhdl', ...(/\.sv$/i.test(m.generatedFile) ? { verilogStandard: 'sv' } : {}) } : m, modules);
   if (m.generatedFile) r.lost = m.generatedFile;
   return r;
 }
@@ -58,7 +59,18 @@ function cHdl(path, text, lang, clock, family, hls, mults) {
   return { path, lang: lang === 'verilog' ? 'verilog' : 'vhdl', text: r.ok ? r.hdl : '', module: r.top, errors, diagnostics, sequential: !!r.sequential };
 }
 
+// a drawing's HDL: its generator's; a SystemVerilog drawing's (its model's verilogStandard: 'sv', #8034's phase 4) that
+// Verilog in SystemVerilog (core/sv-writer.js). language: its file's language, 'vhdl', 'verilog' or 'systemverilog'
+// (drawnHdlPath's)
 function drawnHdl(path, m, modules) {
+  const r = generatedHdl(path, m, modules);
+  const sv = r.lang === 'verilog' && isSvModel(m);
+  if (sv && r.text) r.text = verilogToSystemVerilog(r.text);
+  r.language = sv ? 'systemverilog' : r.lang;
+  return r;
+}
+
+function generatedHdl(path, m, modules) {
   const kind = VIEW_RE.exec(path)[1].toLowerCase();
   const lang = m.lang === 'verilog' ? 'verilog' : 'vhdl';
   const out = (code, errors = []) => {
@@ -127,10 +139,11 @@ export function drawnModule(mods, name) {
   return roots.length === 1 ? roots[0].name : null;
 }
 
-/** The HDL file a drawn source gets (#207): next to it, named after its module. */
+/** The HDL file a drawn source gets (#207): next to it, named after its module; lang its HDL ('vhdl', 'verilog') or its
+ *  language ('systemverilog': .sv, #8034). */
 export function drawnHdlPath(path, module, lang) {
   const dir = String(path).includes('/') ? String(path).replace(/\/[^/]*$/, '') : 'src';
-  return `${dir}/${module}.${lang === 'verilog' ? 'v' : 'vhd'}`;
+  return `${dir}/${module}.${lang === 'systemverilog' ? 'sv' : lang === 'verilog' ? 'v' : 'vhd'}`;
 }
 
 /** Whether the HDL `text` (of the file `file`: VHDL unless .v / .sv) defines the module `module` (core/hdl-defines.js). */
@@ -185,16 +198,21 @@ export function modelLanguage(m) {
  */
 export function drawingInLanguage(path, text, lang, { modules = {} } = {}) {
   const m = JSON.parse(text);
-  const L = hdlOf(lang);   // (SystemVerilog's: Verilog, a drawing's HDL till #8034's phase 4)
-  // (a language id, #6801: VHDL-2008 kept in the model, its HDL VHDL-2008's, process(all); VHDL-93 not; 'vhdl' as it is)
+  const L = hdlOf(lang);
+  // (a language id, #6801: VHDL-2008 kept in the model, its HDL VHDL-2008's, process(all); VHDL-93 not; 'vhdl' as it is;
+  // SystemVerilog's too, #8034: its model's verilogStandard, its file .sv)
   const std = lang === 'vhdl-2008' ? '2008' : lang === 'vhdl-93' || L === 'verilog' ? null : m.vhdlStandard === '2008' ? '2008' : null;
+  const sv = lang === 'systemverilog';
+  const ext = L === 'verilog' ? (sv ? '.sv' : '.v') : '.vhd';
   const from = m.generatedFile || null;
   const was = modelLanguage(m);
-  if (was === L && (m.vhdlStandard === '2008') === !!std && (!from || /\.s?v$/i.test(from) === (L === 'verilog'))) return null;
+  if (was === L && (m.vhdlStandard === '2008') === !!std && (L !== 'verilog' || isSvModel(m) === sv)
+    && (!from || from.toLowerCase().endsWith(ext) || (L === 'vhdl' && /\.vhdl?$/i.test(from)))) return null;
   const model = { ...m, lang: L };
   if (std) model.vhdlStandard = std; else delete model.vhdlStandard;
+  if (sv) model.verilogStandard = 'sv'; else delete model.verilogStandard;
   const r = drawnHdl(path, { ...model, generatedFile: undefined }, modules);
-  const target = from && from.replace(/\.[^./]+$/, L === 'verilog' ? '.v' : '.vhd');
+  const target = from && from.replace(/\.[^./]+$/, ext);
   if (from && !r.errors.length) model.generatedFile = target;
   return { model, text: JSON.stringify(model, null, /\.sch\.json$/i.test(path) ? 1 : 2), from, target, hdl: r.text, module: r.module, errors: r.errors };
 }

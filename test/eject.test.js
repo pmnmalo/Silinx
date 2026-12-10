@@ -93,3 +93,9 @@ test('#7725 the MCP: eject a PIC node\'s state diagram\'s C: pic/traffic_copy.c,
   assert.match(await P.readFile('EjPic', 'pic/traffic_copy.c'), /\nvoid traffic_copy_tick\(void\) \{/);
   assert.equal(await P.readFile('EjPic', 'pic/traffic.c'), c0);
 });
+
+test('#8034 ejectHdl of a SystemVerilog drawing\'s HDL (.sv): a .sv of its own, its comment Verilog\'s', () => {
+  const r = ejectHdl({ path: 'src/m.sv', text: 'module m(input logic a, output logic y); assign y = a; endmodule\n', lang: 'verilog', module: 'm', drawing: 'src/m.bool.json', taken: ['m'], files: ['src/m.sv'] });
+  assert.deepEqual([r.path, r.module, r.text.split('\n')[0]], ['src/m_copy.sv', 'm_copy', "// m_copy: ejected from src/m.bool.json's HDL (src/m.sv): a source of its own, no longer made from it"]);
+  assert.match(r.text, /^module m_copy\(input logic a/m);
+});

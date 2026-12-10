@@ -22,9 +22,8 @@ answer here.
   #2331). No ⋮ menu has a drawing's HDL language: its Source Properties choose it, as an HDL file's; #4063 had put it in the drawings' ⋮ menus, taken out since (#4159, #4168, #4240).
 - **A source's language is one of five, everywhere** (#6801, #8034): Project Preferred Language, VHDL-93, VHDL-2008,
   Verilog, SystemVerilog, in that order, from `SOURCE_LANGUAGES` of `core/preferred-language.js` (Source Properties, New
-  Source, every wizard, the MCP's tools); never a list of a dialog's own. A drawing's are the first four
-  (`DRAWING_SOURCE_LANGUAGES`: its HDL is VHDL or Verilog, SystemVerilog not yet one): its Source Properties, its
-  Properties, the drawing wizards, New Source's SystemVerilog disabled for a drawing. A VHDL file written by hand shows
+  Source, every wizard, the MCP's tools); never a list of a dialog's own, a drawing's the same five (#8034's phase 4: its
+  HDL SystemVerilog too). A VHDL file written by hand shows
   Verilog and SystemVerilog disabled (its standard alone). New Project and Design Properties choose the project's own: the four after the first,
   VHDL-93 by default (#6416, `core/preferred-language.js` DEFAULT_LANGUAGE: New Project preselects it, the MCP's
   `new_project` writes it when none is given).

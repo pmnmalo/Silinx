@@ -231,11 +231,21 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   'sv'` (none, Verilog-2001), a device's part or node `lang: 'verilog'` and `verilogStandard: 'sv'` (`edit_circuit`'s
   `set`, `change_device`, Settings ▸ Device Languages' FPGA one, a node's Properties). A source in it is a `.sv` file
   (New Source's modules and test benches, every wizard's module: `hdlExtOf`), Verilog chosen in a SystemVerilog project a
-  `.v` file; its badge `[SystemVerilog]`, as a SystemVerilog FPGA's row's (a `.sv` file's, whatever the project's). A
-  drawing's HDL stays VHDL or Verilog for now (D3, phase 4): a drawing in a SystemVerilog project, or following it, has
-  its HDL in Verilog (`.v`), and SystemVerilog is refused as a drawing's own language (New Source disables it, the
-  drawing wizards and Source Properties of a drawing do not offer it, the MCP's `new_source` and `set_source_properties`
-  say "a drawing's HDL is VHDL or Verilog, not SystemVerilog yet…"). **Check Syntax** (the interface's, the editor's as
+  `.v` file; its badge `[SystemVerilog]`, as a SystemVerilog FPGA's row's (a `.sv` file's, whatever the project's). **A
+  drawing generates SystemVerilog** (D3, phase 4), every kind (schematic, ASM chart, state diagram, Boolean algebra,
+  Petri net, circuit, register map): a drawing in a SystemVerilog project, following it or SystemVerilog its own (Source
+  Properties, its Properties, New Source, the wizards, the MCP's `new_source` and `set_source_properties`: the five
+  choices) has its model's `verilogStandard: 'sv'` (as a VHDL-2008 one's `vhdlStandard: '2008'`: the normalizers keep it,
+  `modelStandard`) and its HDL in a `.sv` file from its creation, made again on a change of language (Verilog's `.v`,
+  VHDL's `.vhd`, the other removed, said). Its HDL is its generator's Verilog in SystemVerilog's idiom
+  (`core/sv-writer.js`, read by Silinx's own parser, every `ifdef` branch, the rest of the text as it is): `reg` a
+  `logic`; a `wire` with one driver at most a `logic` (an input's always; one with an initializer, two drivers, an inout's
+  or a module's this file does not define kept a `wire`); a clocked process writing only with `<=` signals no other
+  process writes an `always_ff`; a combinational one writing with `=` signals no other process writes, each on every path,
+  an `always_comb`; any other process (a latch, a task, a loop, a circuit's timing model) an `always`. A conversion's
+  drawing (`convert_module`, `convert_drawing`, the interface's) in a SystemVerilog project is SystemVerilog's, and a
+  SystemVerilog module read back (an `always_ff`, `always_comb` or `logic` in it) gives one; Eject of its HDL is a `.sv`
+  of its own. **Check Syntax** (the interface's, the editor's as
   one types and the MCP's `check_syntax`; not simulation's nor synthesis's) warns of SystemVerilog in a `.v` file, once per
   construct at its first line, "SystemVerilog construct '<construct>' in a Verilog file: rename it .sv" (D5,
   `core/hdl-check.js` svInVerilog: `logic`, `bit`, `int`, `always_ff` / `always_comb` / `always_latch`, `typedef`,

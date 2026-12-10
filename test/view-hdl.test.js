@@ -151,3 +151,29 @@ test('#2065 a Boolean algebra .bool.json and an older .tt.json: both drawings, t
   assert.match(a.text, /generated from the Boolean algebra maj\.bool\.json/);
   assert.equal(freeHdlPath('src/m.bool.json', 'm', 'vhdl', () => false), 'src/m_bool.vhd');
 });
+
+// #8034 (phase 4): a SystemVerilog drawing (its model's verilogStandard: 'sv'): its HDL core/sv-writer.js's, its file .sv;
+// drawingInLanguage between Verilog, SystemVerilog and VHDL, its link renamed
+test('#8034 a SystemVerilog drawing\'s HDL and file; drawingInLanguage to SystemVerilog and back', async () => {
+  const { drawingInLanguage } = await import('../core/view-hdl.js');
+  assert.equal(drawnHdlPath('src/t.fsm.json', 't', 'systemverilog'), 'src/t.sv');
+  assert.equal(drawnHdlPath('src/t.fsm.json', 't', 'verilog'), 'src/t.v');
+  const t = { ...newTable('t'), lang: 'verilog' };
+  const v = viewHdl('src/t.bool.json', JSON.stringify(t));
+  const s = viewHdl('src/t.bool.json', JSON.stringify({ ...t, verilogStandard: 'sv' }));
+  assert.deepEqual([v.lang, v.language, s.lang, s.language], ['verilog', 'verilog', 'verilog', 'systemverilog']);
+  assert.doesNotMatch(v.text, /\blogic\b/);
+  assert.match(s.text, /\binput +logic\b/);
+  // (a drawing linked to a .sv file, no language of its own: SystemVerilog's)
+  const { lang: _, ...bare } = newTable('t');
+  assert.equal(viewHdl('src/t.bool.json', JSON.stringify({ ...bare, generatedFile: 'src/t.sv' }), { linked: () => false }).language, 'systemverilog');
+  const linked = JSON.stringify({ ...t, generatedFile: 'src/t.v' });
+  const r = drawingInLanguage('src/t.bool.json', linked, 'systemverilog');
+  assert.deepEqual([r.model.lang, r.model.verilogStandard, r.from, r.target, r.model.generatedFile], ['verilog', 'sv', 'src/t.v', 'src/t.sv', 'src/t.sv']);
+  assert.match(r.hdl, /\blogic\b/);
+  assert.equal(drawingInLanguage('src/t.bool.json', r.text, 'systemverilog'), null, 'in it already');
+  const back = drawingInLanguage('src/t.bool.json', r.text, 'verilog');
+  assert.deepEqual([back.model.verilogStandard, back.target], [undefined, 'src/t.v']);
+  const vhdl = drawingInLanguage('src/t.bool.json', r.text, 'vhdl-93');
+  assert.deepEqual([vhdl.model.lang, vhdl.model.verilogStandard, vhdl.target], ['vhdl', undefined, 'src/t.vhd']);
+});

@@ -19,7 +19,7 @@ import { nodeOfPath, inLibrary } from '../core/system-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
 import { isSystemProject } from '../core/project-kind.js';
 
-import { DRAWING_NOT_SV, SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
+import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '../core/preferred-language.js';
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
 import { benchLoneOf, benchNodesOf } from '../core/bench-devices.js';
 import { takenMessage, LIBRARY_NODE } from '../core/system-layout.js';
@@ -160,7 +160,6 @@ export const NEW_SOURCE_TOOLS = [
       const choice = asSourceChoice(pj, language ?? ''), given = language != null && !['', 'project'].includes(String(language).trim().toLowerCase());
       const resolved = choice || given ? sourceLanguageIn(pj, choice) : pathDeviceLanguage(pj, sys, `${loc}/x`) ?? languageOf(pj);
       if (type === 'package' && hdlOf(resolved) === 'verilog') throw toolError('a package is VHDL\'s');
-      if (DRAWN.includes(type) && choice === 'systemverilog') throw toolError(DRAWING_NOT_SV);
       const lang = hdlOf(resolved);
       const ext = sourceExtOf(kind, type, t.ext) ?? hdlExtOf(resolved);   // (SystemVerilog's .sv, #8034)
       const rel = `${loc}/${file}${ext}`;

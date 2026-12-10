@@ -1,4 +1,4 @@
-// UI: a source's language, the same five choices everywhere (#6801, #8034: a drawing's four, SystemVerilog not yet one, core/preferred-language.js SOURCE_LANGUAGES): Source
+// UI: a source's language, the same five choices everywhere (#6801, #8034: a drawing's too, its phase 4, core/preferred-language.js SOURCE_LANGUAGES): Source
 // Properties (a drawing's HDL file; a VHDL file written by hand, Verilog disabled), the Schematic editor's Properties
 // (Schematic sheet ▸ Language), New Source (none asked: the place's, #7592, #7615), the Module, Schematic, Test Bench, Clocking and
 // Block Memory wizards; a choice applied: the drawing's own language and its badge, a VHDL file's own standard and its
@@ -41,7 +41,7 @@ async function before6820(name, std, template = 'traffic-fpga', drawings = TRAFF
 const FOUR = ['Project Preferred Language', 'VHDL-93', 'VHDL-2008', 'Verilog'];
 const FOUR_PT = ['Linguagem Preferida do Projeto', 'VHDL-93', 'VHDL-2008', 'Verilog'];
 const VALUES = ['', 'vhdl-93', 'vhdl-2008', 'verilog'];
-// (#8034: a module's, a test bench's, a VHDL file's five, SystemVerilog too; a drawing's the four)
+// (#8034: a module's, a test bench's, a VHDL file's, a drawing's five, SystemVerilog too)
 const FIVE = [...FOUR, 'SystemVerilog'], FIVE_PT = [...FOUR_PT, 'SystemVerilog'], FIVE_VALUES = [...VALUES, 'systemverilog'];
 const PT_TITLE = 'Propriedades da Fonte';
 // the dialog's Language field (its label's next element): its value, its options' texts, values and disabled ones
@@ -79,7 +79,7 @@ uiTest('#6801 Source Properties: the four choices; a drawing in VHDL-2008 of its
   assert.deepEqual(await badges(page, 'gates'), ['Schematic', 'VHDL-93']);
   // a drawing's HDL file: the four, the project's chosen
   await sourceProperties(page, 'basys2/src/gates.vhd');
-  assert.deepEqual(await langField(page), { value: '', options: FOUR, values: VALUES, disabled: [] });
+  assert.deepEqual(await langField(page), { value: '', options: FIVE, values: FIVE_VALUES, disabled: [] });
   await setLang(page, 'vhdl-2008');
   await page.dialogButton('OK');
   await page.waitNoDialog();
@@ -117,7 +117,7 @@ uiTest('#6801 Source Properties: the four choices; a drawing in VHDL-2008 of its
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await sourceProperties(page, 'basys2/src/gates.vhd', PT_TITLE);
-    await page.waitFor((o) => [...document.querySelectorAll('.dlg-overlay option')].map((x) => x.textContent).join('|') === o.join('|'), [FOUR_PT], { what: 'in Portuguese' });
+    await page.waitFor((o) => [...document.querySelectorAll('.dlg-overlay option')].map((x) => x.textContent).join('|') === o.join('|'), [FIVE_PT], { what: 'in Portuguese' });
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay option[value="verilog"]').title), '');
     await cancel(page, 'Cancelar');
     await sourceProperties(page, 'basys2/sim/tb_gates.vhd', PT_TITLE);
@@ -139,7 +139,7 @@ uiTest('#6801 the Schematic editor\'s Properties: Schematic sheet ▸ Language, 
     return s ? { value: s.value, options: [...s.options].map((o) => o.textContent) } : null;
   });
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .se-field select'), [], { what: 'the sheet\'s properties' });
-  assert.deepEqual(await sheetLang(), { value: '', options: FOUR });
+  assert.deepEqual(await sheetLang(), { value: '', options: FIVE });
   await page.eval(() => {
     const s = [...document.querySelectorAll('.doc:not([hidden]) .se-field')].find((x) => x.querySelector('label')?.textContent === 'Language').querySelector('select');
     s.value = 'vhdl-2008'; s.dispatchEvent(new Event('change'));
@@ -158,8 +158,8 @@ uiTest('#6801 the Schematic editor\'s Properties: Schematic sheet ▸ Language, 
   await settle(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor((o) => [...document.querySelectorAll('.doc:not([hidden]) .se-field select option')].some((x) => x.textContent === o), [FOUR_PT[0]], { what: 'in Portuguese' });
-    assert.deepEqual((await sheetLang()).options, FOUR_PT);
+    await page.waitFor((o) => [...document.querySelectorAll('.doc:not([hidden]) .se-field select option')].some((x) => x.textContent === o), [FIVE_PT[0]], { what: 'in Portuguese' });
+    assert.deepEqual((await sheetLang()).options, FIVE_PT);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
 });
 
@@ -186,8 +186,8 @@ uiTest('#6801 #7592 New Source asks no language: a module in the project\'s VHDL
     ['clock-wizard', 'clockWizard', 'Clocking Wizard'], ['bram-wizard', 'blockMemoryWizard', 'Block Memory'], ['chart-wizards', 'fsmWizard', 'FSM Wizard'], ['petri-wizard', 'petriWizard', 'Petri Net Wizard']]) {
     await page.eval((m, f) => { import(`/js/${m}.js`).then((x) => x[f]()); }, mod, fn);
     await page.waitDialog(title);
-    const drawing = ['Schematic Wizard', 'FSM Wizard', 'Petri Net Wizard'].includes(title);
-    assert.deepEqual(await langField(page), drawing ? { value: '', options: FOUR, values: VALUES, disabled: [] } : { value: '', options: FIVE, values: FIVE_VALUES, disabled: [] }, title);
+    // (a drawing's the five too, #8034's phase 4)
+    assert.deepEqual(await langField(page), { value: '', options: FIVE, values: FIVE_VALUES, disabled: [] }, title);
     await cancel(page);
   }
   // in Portuguese

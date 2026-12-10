@@ -3,8 +3,8 @@
 // standard is the project's, per project, in vhdlStandard: '2008' (none: VHDL-93, every project made before), and its
 // Verilog's in verilogStandard: 'sv' (SystemVerilog, IEEE 1800: its new sources .sv files; none: Verilog). A VHDL
 // source's badge says the project's standard: [VHDL-93] or [VHDL-2008]; a Verilog source's its file's: [Verilog] (.v) or
-// [SystemVerilog] (.sv). A drawing generates VHDL or Verilog (in a SystemVerilog place, Verilog: #8034's phase 4 makes it
-// SystemVerilog).
+// [SystemVerilog] (.sv). A drawing generates VHDL, Verilog or SystemVerilog (#8034's phase 4: its model's verilogStandard:
+// 'sv', its HDL core/sv-writer.js's, its file .sv).
 
 import { nodeOfPath } from './system-layout.js';
 import { NODE_PROPS } from './system-doc.js';
@@ -182,9 +182,18 @@ export const withFileChoice = (pj, path, id) => ({ ...pj, files: (pj.files || []
 export const usesVhdl2008 = pj => vhdlStandard(pj) === '2008' || (pj?.files || []).some(f => f?.lang === 'vhdl' && f.vhdlStandard === '2008')
   || Object.keys(pj?.sourceLanguage || {}).some(d => ownLanguage(pj, d) === 'vhdl-2008');
 
-/** A drawing's VHDL standard as its model keeps it (#6801's follow-up): { vhdlStandard: '2008' } for a VHDL-2008 one, its
- *  HDL generated in VHDL-2008 (its combinational processes process(all)); nothing for VHDL-93 or Verilog. */
-export const modelStandard = m => (m?.lang !== 'verilog' && m?.vhdlStandard === '2008' ? { vhdlStandard: '2008' } : {});
+/** A drawing's standard as its model keeps it (#6801's follow-up): { vhdlStandard: '2008' } for a VHDL-2008 one, its
+ *  HDL generated in VHDL-2008 (its combinational processes process(all)); { verilogStandard: 'sv' } for a SystemVerilog
+ *  one (#8034, phase 4: its HDL core/sv-writer.js's); nothing for VHDL-93 or Verilog. */
+export const modelStandard = m => (m?.lang === 'verilog' ? (m?.verilogStandard === 'sv' ? { verilogStandard: 'sv' } : {})
+  : m?.vhdlStandard === '2008' ? { vhdlStandard: '2008' } : {});
+
+/** Whether a drawing's model generates SystemVerilog (#8034). */
+export const isSvModel = m => !!modelStandard(m).verilogStandard;
+
+/** A drawing model's language (LANGUAGE_IDS): its HDL `hdl` ('vhdl' | 'verilog', modelLanguage's) and its standard. */
+export const modelLanguageId = (m, hdl) => (hdl === 'verilog' ? (m?.verilogStandard === 'sv' ? 'systemverilog' : 'verilog')
+  : m?.vhdlStandard === '2008' ? 'vhdl-2008' : 'vhdl-93');
 
 /** Whether a drawing's model generates VHDL-2008. */
 export const isVhdl2008 = m => !!modelStandard(m).vhdlStandard;
@@ -194,24 +203,24 @@ export const isVhdl2008 = m => !!modelStandard(m).vhdlStandard;
 export const sensitivity = (m, names) => (isVhdl2008(m) ? 'all' : names.join(', '));
 
 /** A drawing made by a conversion (an HDL module's, another drawing's) in the project `pj`: its model `m` with VHDL-2008's
- *  standard when that is the project's language (#6841: the examples VHDL-2008, their drawings converted), else as it is. */
-export const withProjectStandard = (pj, m) => (m?.lang !== 'verilog' && languageOf(pj) === 'vhdl-2008' ? { ...m, vhdlStandard: '2008' } : m);
+ *  standard when that is the project's language (#6841: the examples VHDL-2008, their drawings converted), with
+ *  SystemVerilog's when that is (#8034), else as it is. */
+export const withProjectStandard = (pj, m) => (m?.lang !== 'verilog' && languageOf(pj) === 'vhdl-2008' ? { ...m, vhdlStandard: '2008' }
+  : m?.lang === 'verilog' && languageOf(pj) === 'systemverilog' ? { ...m, verilogStandard: 'sv' } : m);
 
 /** A drawing read from its HDL (its text `source`, in `lang`): { vhdlStandard: '2008' } when it is VHDL-2008's, a process
- *  (all) in it (#6841: the examples' drawings in VHDL-2008, read back from their HDL); else the previous drawing's. */
-export const sourceStandard = (lang, source, previous = null) => (lang === 'verilog' ? {}
+ *  (all) in it (#6841: the examples' drawings in VHDL-2008, read back from their HDL); { verilogStandard: 'sv' } when it is
+ *  SystemVerilog's, an always_ff, always_comb or logic in it (#8034); else the previous drawing's. */
+export const sourceStandard = (lang, source, previous = null) => (lang === 'verilog'
+  ? (/\b(always_ff|always_comb|logic)\b/.test(String(source)) ? { verilogStandard: 'sv' } : modelStandard(previous))
   : /\bprocess\s*\(\s*all\s*\)/i.test(String(source)) ? { vhdlStandard: '2008' } : modelStandard(previous));
 
 /** A drawing's choice now (Source Properties' and its Properties' value): its own when it is in it, else '' when its
- *  HDL `now` ('vhdl' | 'verilog', the drawing's model's) is the project's, else what its editor put it in. */
+ *  HDL `now` ('vhdl' | 'verilog', the drawing's model's; 'systemverilog' for a SystemVerilog one, modelLanguageId's) is
+ *  the project's, else what its editor put it in. */
 export function drawingChoice(pj, drawing, now) {
   const own = ownLanguage(pj, drawing);
-  if (own && hdlOf(own) === now) return own;
-  if (now === hdlLanguageOf(pj)) return PROJECT_LANGUAGE;
-  return now === 'verilog' ? 'verilog' : `vhdl-${vhdlStandard(pj)}`;
+  if (own && (own === now || (hdlOf(own) === now && now === 'vhdl'))) return own;
+  if (now === 'vhdl' ? hdlLanguageOf(pj) === 'vhdl' : now === languageOf(pj)) return PROJECT_LANGUAGE;
+  return now === 'vhdl' ? `vhdl-${vhdlStandard(pj)}` : now;
 }
-
-/** A drawing's language choices (#8034): SystemVerilog not yet one (a drawing generates VHDL or Verilog; its phase 4). */
-export const DRAWING_SOURCE_LANGUAGES = SOURCE_LANGUAGES.filter(([id]) => id !== 'systemverilog');
-/** Why a drawing is not given SystemVerilog as its own language (the MCP's tools). */
-export const DRAWING_NOT_SV = "a drawing's HDL is VHDL or Verilog, not SystemVerilog yet: choose verilog, or project (its HDL Verilog in a SystemVerilog project)";
