@@ -138,15 +138,17 @@ out of the project and out of every place that uses it, naming each use first (`
 F2's top, as U2 on the bench.`); an instance of it in another module stays there, shown missing. The MCP's
 `remove_from_project` does the same (`place`, `files`).
 
-## The four steps: Try it, Simulate, Emulate, Implement
+## The steps: Try it, Simulate, Implement
 
-Every device, an FPGA board, a processor board or a System's bench, goes through the same four steps, and each answers
+Every device, an FPGA board, a processor board or a System's bench, goes through the same steps, and each answers
 one question:
 
-- **Try it**: does this piece do what I think? A drawing's component tried at once, its inputs set by hand; a device
-  tried on its board, from its row's menu (#7785: Emulate's, which Try it replaces).
+- **Try it**: does this piece do what I think, and what does it look like on the real board? A drawing's component
+  tried at once, its inputs set by hand; a device tried on its board, from its row's menu, the board drawn, running,
+  its buttons and switches clicked; the whole bench, every board on it, from the bench. Try it is the only way to run a
+  design on its board: there is no Emulate (being retired: Emulate, Emulate Node and Emulate Bench are still in the
+  menus for now, and do what Try it does).
 - **Simulate**: how does it behave over time, under a stimulus I wrote? An FPGA's test bench and its waves.
-- **Emulate**: what does it look like on the real board? The board drawn, running, its buttons and switches clicked.
 - **Implement**: put it on the hardware. An FPGA's Synthesize, Implement Design and Generate Programming File, then the
   board programmed, with their reports. A processor's (an Arduino's, the Explorer 16/32's PIC24, a Pico's, an ESP32's)
   **Build**, its program compiled or assembled to its `.hex` (a MicroPython or CircuitPython program is not compiled:

@@ -9,7 +9,9 @@ screen's width, and its switches and buttons are repeated under it, large enough
 
 ![The stopwatch-fpga example on an emulated Basys2](../../images/emulator-basys2.webp)
 
-The *Emulate* task opens it on the project's top module. Emulate's side panel shows the project, its device and its top
+**Try it** on the device's row opens it on the project's top module: Try it is the one way to run a design on its
+board, the same for a board alone and for every board of a bench (the *Emulate* task, which also opens it, is being
+retired). Emulate's side panel shows the project, its device and its top
 module, with the emulation's processes under it: I/O Pin Planning, and Emulate with its models.
 
 ## Boards

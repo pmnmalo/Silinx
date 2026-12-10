@@ -195,8 +195,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     node) is not moved with it but removed, and its own made where it goes, an FPGA's, the bench's or the Library's HDL
     or another microcontroller's code, said in the console (`core/moved-code.js`).
   - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
-    a double-click opening `bench.circ.json`, a multi-device project's Implement / Check / Emulate Bench in its menu; Emulate Bench Try it on the bench once #7927
-    retires the Emulate task),
+    a double-click opening `bench.circ.json`, a multi-device project's Implement / Check / Try it in its menu; *not yet implemented*: Emulate Bench
+    still there until #8051 retires it),
     each device's row (its top's tree, then its modules no top instantiates, greyed; its menu Open, Add Source…,
     Properties… with Change… beside it, Delete, then its processes, each group separated, #7606; double-clicked, or its
     Properties…, the bench's Circuit editor opened on its part, selected and in view, its Properties panel shown,
@@ -324,7 +324,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   edition's store, an import's, a link's) carries its bench's devices (`onBench`: each FPGA board, FPGA chip, processor
   board and instrument part, `{ id, kind, board, type }`), read from `bench.circ.json` and never written to silinx.json.
   What depends on the devices asks them, not the profile: with **no device on the bench** the project has no flow
-  (Implement, Emulate, Program, Design Summary, I/O Pin Planning, the Toolchain, Design Properties; the local server's
+  (Implement, Try it on a board, Program, Design Summary, I/O Pin Planning, the Toolchain, Design Properties; the local server's
   and the MCP's flow refused: "has no device on its bench: place a board or a device on it…"), its drawings and
   circuits simulated, its HDL shown as any project's; with **exactly one FPGA** (a board's or a chip's) and nothing else,
   that FPGA's Toolchain and programmer are the project's. The last device taken off the bench hides the flow at once,
@@ -471,8 +471,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `Speed` and 1 **Fast** (the default of a new project, `core/project-defaults.js` `NEW_IMPL`: one mapping, its critical LUTs made shallower, one placement; a project with none is Fast too), `Area` and 2 **Area** (the
   smaller of the usual mapping's netlist and Speed's, one placement), `Speed` and 2 **Speed** (every mapping for speed, the state machines of 8 states or more one-hot, the
   fastest kept; several placements, the fastest kept). `Area` at 1, of a project made before, is Area.
-* `emulator` (#6812, `core/emulator-view.js`): the Board Emulator's Watch and oscilloscope for each top module, as its
-  side panel leaves them: `{ "<module>": { "watch": ["led", "u_u1.q"], "scope": { "ch1": "tick", "ch2": "led(0)",
+* `emulator` (#6812, `core/emulator-view.js`): Try it's Watch and oscilloscope for each FPGA's top module, as a board's
+  side panel in Try it leaves them, on any bench (#8051: the key keeps its name, no format change): `{ "<module>": { "watch": ["led", "u_u1.q"], "scope": { "ch1": "tick", "ch2": "led(0)",
   "tdiv": 1e-7, "vdiv": 1, "source": 1, "level": 1.6, "edge": "rise", "mode": "auto" } } }` (each signal by its name
   from the top; absent: none). The MCP's `set_process_properties` sets it (`emulator`).
 * **Documents' formats** (#4756, #5906, `core/doc-envelope.js`): silinx.json and each of Silinx's own documents (the
