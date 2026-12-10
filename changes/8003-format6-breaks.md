@@ -16,5 +16,6 @@ In detail:
   system-mqtt, system-serial, system-sim, system-cpu-code, system-doc-file, system-node-folders, system-release,
   system-cables-sim, circuit-lm75, circuit-oled, circuit-servo, design-system-nodes, zynq-ps, zynq-ps-compile); a bench
   with no device yet waited for as a bench (its Cable tool once its devices are placed); ui/bench-fpga-browser's lone
-  Basys2 given a Terminal on its bench, not a profile; mcp-project-start's empty multi start read as holding no device.
+  Basys2 given a Terminal on its bench, not a profile; mcp-project-start's empty multi start read as holding no device. mcp-short-name-paths reads blinky's state diagram in its
+  device's folder, basys2/src/, where it is since #7925's A2b.
   Tests: bench-shape (lib/ alone; files in a device's folder; the root's src/ still moved), ui/module-uses-tops.
