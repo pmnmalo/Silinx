@@ -160,8 +160,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     the whole project for now, not per device (#7428's comment): a name taken anywhere is refused, a Library module's
     with its own words (`core/system-layout.js` takenMessage: New Source, the wizards, Rename, the MCP; Import Source and
     `import_source` refuse a copy outside `lib/` declaring a Library module's name, the other files copied, #7732).
-  - **Add Source** asks neither place nor language (#7592, #7615, the maintainer's): one panel, the source type list with
-    File name under it, a wizard's steps on its left (#7794); its place the `[Add Source]` row's, else the selected
+  - **Add Source** asks neither place nor language (#7592, #7615, the maintainer's): one panel, *New or Imported Source*
+    (its title and its step, the same on its New Source and Import Files tabs, #8036), the source type list with the
+    File name under it, apart from it, a wizard's steps on its left (#7794); its place the `[Add Source]` row's, else the selected
     row's, else the default (`web/js/design-system.js` newSourcePlace), its language the place's (its device's, else the
     project's Preferred Language and VHDL standard; a bench's or the Library's drawing none of its own, #7483). The MCP's
     `new_source` keeps its optional `location` and `language`.

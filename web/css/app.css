@@ -242,7 +242,8 @@ html:root .dlg-overlay .hint.kind-refused { color: var(--danger); }
 .add-source-tabs { display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--frame); }
 .add-source-tabs .tab { font: inherit; padding: 4px 12px; border: 1px solid transparent; border-bottom: none; background: none; color: inherit; cursor: pointer; margin-bottom: -1px; }
 .add-source-tabs .tab.active { border-color: var(--frame); background: var(--panel, #fff); font-weight: 600; }
-.add-source-import { min-height: 286px; }   /* (the New Source tab's height: the dialog keeps its size) */
+.add-source-name { margin-top: 14px; }   /* (the File name apart from the list above it, #8036) */
+.add-source-import { min-height: 332px; }   /* (the New Source tab's height, its list, its File name and the space between: the dialog keeps its size) */
 .add-source-import .form-grid { margin-top: 8px; }
 table.grid { border-collapse: collapse; width: 100%; background: #fff; }
 table.grid th { background: linear-gradient(#fbfbfb, #e9e9e9); border: 1px solid #c5c5c5; font-weight: normal; padding: 2px 6px; text-align: left; position: sticky; top: 0; z-index: 1; }

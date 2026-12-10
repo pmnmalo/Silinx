@@ -119,7 +119,7 @@ uiTest('New Source on an existing drawing: Replace / Cancel (in Portuguese too);
     // the name kept, selected for editing
     await page.waitFor((sel) => { const i = document.querySelector(sel); return document.activeElement === i && i.selectionStart === 0 && i.selectionEnd === i.value.length; }, [fileName], { what: 'the name selected' });
     assert.equal(await page.eval((sel) => document.querySelector(sel).value, fileName), 'ctl.fsm.json');
-    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3').textContent), cancel === 'Cancel' ? 'Select Source Type' : 'Selecionar Tipo de Fonte');
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3').textContent), cancel === 'Cancel' ? 'New or Imported Source' : 'Fonte Nova ou Importada');
     assert.equal(JSON.parse(await readWs(env, 'Repl3', 'xc3s250e/src/ctl.fsm.json')).comment, 'my old FSM');   // kept
   };
   await ask('Finish', 'xc3s250e/src/ctl.fsm.json already exists.\n\nReplace it? Its current contents will be lost.', ['Replace', 'Cancel']);

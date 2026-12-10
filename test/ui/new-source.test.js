@@ -39,7 +39,7 @@ const STEPS = {
 const FILE_LABELS = ['File name:'];
 // the types with pages of their own after the panel (Next >; the others: Finish)
 const PAGES = new Set(['Module (HDL)', 'Test Bench']);
-const PANEL = 'Select Source Type';
+const PANEL = 'New or Imported Source';
 const ONLY = new Set(['Clock Manager (DCM / PLL)', 'Block Memory']);
 const ADDER = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity adder is\n  port (a, b : in std_logic; s : out std_logic);\nend adder;\narchitecture rtl of adder is\nbegin\n  s <= a xor b;\nend rtl;\n';
 

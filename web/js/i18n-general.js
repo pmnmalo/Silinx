@@ -160,7 +160,7 @@ export const PT = {
   'Select the project folder, a .zip, or a .xise with its sources.': 'Selecione a pasta do projeto, um .zip, ou um .xise com as suas fontes.',
   'ISE output files in the folder (xst, _ngo, netlists, bitstreams, logs) are not imported.': 'Os ficheiros gerados pelo ISE na pasta (xst, _ngo, netlists, bitstreams, logs) não são importados.',
   'Import an ISE project from its folder (the folder with the .xise file), or from a .zip of that folder (e.g. one exported with File ▸ Export Project (.zip)…).': 'Importe um projeto ISE a partir da sua pasta (a pasta com o ficheiro .xise), ou de um .zip dessa pasta (p. ex. um exportado com Ficheiro ▸ Exportar Projeto (.zip)…).',
-  'New Source': 'Nova Fonte', 'Select Source Type': 'Selecionar Tipo de Fonte', 'Select the type of the new source and name its file.': 'Selecione o tipo da nova fonte e dê nome ao seu ficheiro.', 'File name:': 'Nome do ficheiro:',
+  'New Source': 'Nova Fonte', 'New or Imported Source': 'Fonte Nova ou Importada', 'Select the type of the new source and name its file.': 'Selecione o tipo da nova fonte e dê nome ao seu ficheiro.', 'File name:': 'Nome do ficheiro:',
   'Define Module': 'Definir Módulo', 'Entity / Module name:': 'Nome da entidade / módulo:',
   'Renamed with Rename… in the Design pane': 'Muda-se com Mudar o Nome… no painel Design',   // (a drawing's module name, #5718)
   'Architecture name:': 'Nome da arquitetura:', 'Port Name': 'Nome do Porto', 'Direction': 'Direção', 'Associate Source': 'Associar Fonte',
