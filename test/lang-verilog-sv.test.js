@@ -354,7 +354,7 @@ test('SystemVerilog: function output arguments in expressions, run-time real mat
   module_sub #(7) u ();
   typedef union packed { logic [7:0] b; logic [1:0][3:0] n; } u_t;
   typedef enum { S[3], T[5:7] = 20, V } st_t;
-  rand const reg rx; const integer iy = 4; randc reg rz;
+  const reg rx; const integer iy = 4; reg rz;   // (rand / randc refused since #8034)
   integer a, b; real r = 2.7; u_t un; st_t s = S2;
   initial begin
     a = f(3, b);

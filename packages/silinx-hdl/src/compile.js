@@ -4,6 +4,7 @@ import { parse as parseVhdl } from './vhdl/parser.js';
 import { buildLibrary, elaborate, implRoots, topCandidates } from './elaborate.js';
 import { Simulator } from './simulator.js';
 import { MATH_REAL_SOURCE, usesMathReal } from './vhdl/math-real.js';
+import { flattenInterfaces } from './verilog/sv-interfaces-lazy.js';   // (loaded on first use, #8034: loadPrimitives loads it)
 
 export function langOfPath(p) {
   return /\.(vhd|vhdl)$/i.test(p) ? 'vhdl' : /\.(v|vh|sv)$/i.test(p) ? 'verilog' : null;
@@ -52,6 +53,10 @@ function parseKept(lang, s, include, typeNames) {
 export function compile(sources, { keep = false } = {}) {
   // ieee.math_real: its VHDL part (constants, UNIFORM) compiled with the design that uses it
   if (sources.some(s => (s.lang || langOfPath(s.path)) === 'vhdl' && s !== MATH_REAL_SOURCE && usesMathReal(s.text)) && !sources.includes(MATH_REAL_SOURCE)) sources = [MATH_REAL_SOURCE, ...sources];
+  // SystemVerilog's interfaces and modports, flattened (#8034): the sources rewritten, their errors the library's
+  const flat = flattenInterfaces(sources.map(s => ({ ...s, lang: s.lang || langOfPath(s.path) })));
+  const original = new Map(flat.sources.map((s, k) => [s, sources[k]]));
+  sources = flat.sources;
   const parsed = [];
   // Verilog `include "name": a project file of that path (or base name)
   const include = name => {
@@ -64,7 +69,9 @@ export function compile(sources, { keep = false } = {}) {
     if (lang !== 'vhdl' && lang !== 'verilog') continue;
     const r = keep ? parseKept(lang, s, include) : parseOne(lang, s, () => (lang === 'vhdl' ? parseVhdl(s.text, s.path) : parseVerilog(s.text, s.path, { include })));
     r.role = s.role || 'design';
-    r.text = s.text;   // (design checks: suppression comments, use clauses)
+    r.text = original.get(s)?.text ?? s.text;   // (design checks: suppression comments, use clauses; a file as written)
+    const used = flat.uses.get(s.path);
+    if (used) r.sv = [...(r.sv || []), ...used].sort((a, b) => a.line - b.line);
     r.src = s;
     parsed.push(r);
   }
@@ -79,13 +86,19 @@ export function compile(sources, { keep = false } = {}) {
     if (typeNames.size === n0) break;
     for (let k = 0; k < parsed.length; k++) {
       const r = parsed[k];
-      if (r.lang !== 'verilog' || !r.errors.some(e => e.severity === 'error')) continue;
+      // (and a port `w_t a` read as an interface's while w_t was not known to be a type, #8034)
+      const typedPort = r.units.some(u => (u.ports || []).some(p => p.iface && typeNames.has(p.iface)));
+      if (r.lang !== 'verilog' || (!typedPort && !r.errors.some(e => e.severity === 'error'))) continue;
       const again = keep ? parseKept('verilog', r.src, include, typeNames) : parseOne('verilog', r.src, () => parseVerilog(r.src.text, r.src.path, { include, typeNames }));
       Object.assign(again, { role: r.role, text: r.text, src: r.src });
       parsed[k] = again;
     }
   }
   for (const r of parsed) delete r.src;
+  for (const e of flat.errors) parsed.find(r => r.file === e.file)?.errors.push(e);
+  // (a port of an interface no source defines: the parser's interface port, left as it is; one of an interface defined,
+  // left by its error, said once)
+  for (const r of parsed) for (const u of r.units) for (const p of u.ports || []) if (p.iface && !flat.names?.has(p.iface)) r.errors.push({ file: r.file, line: p.loc?.line || 1, col: p.loc?.col || 1, severity: 'error', message: `module ${u.name}: its port '${p.name}' is of interface '${p.iface}', which no source defines` });
   const lib = buildLibrary(parsed);
   lib.parsed = parsed;
   return lib;

@@ -1,8 +1,14 @@
 // The check of an HDL file as one types, off the page's thread (#4773, web/js/hdl-check-client.js): core/hdl-check.js,
 // the project's parses kept here from one check to the next (core/compile.js), so that a key typed parses its file only.
 import { hdlCheck } from '/core/hdl-check.js';
+import { loadInterfaces } from '/core/verilog/sv-interfaces-lazy.js';
 
-self.onmessage = ({ data: { id, job } }) => {
+// (SystemVerilog's interfaces' flattening, loaded on first use, #8034: awaited before the first check; resolved, the checks
+// keep their order)
+const ready = loadInterfaces().catch(() => {});
+
+self.onmessage = async ({ data: { id, job } }) => {
+  await ready;
   let out;
   try { out = { id, ...hdlCheck({ ...job, keep: true }) }; } catch (e) { out = { id, error: e.message }; }
   self.postMessage(out);

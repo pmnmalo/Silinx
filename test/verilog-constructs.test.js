@@ -1,5 +1,5 @@
 // Verilog / SystemVerilog constructs of #6, each simulated (a testbench prints the values): those read
-// since the issue was opened (packages and import, unions, enum name ranges, const / rand, functions with
+// since the issue was opened (packages and import, unions, enum name ranges, const (rand refused since #8034), functions with
 // output arguments in an expression, u.P, generate block and instance array names, localparam in a
 // function, $size / $countbits / $floor, wand / wor / supply ports, structs, specify blocks) and those
 // added for it: explicit port expressions (.a(x), .a({x, y})), module m(...) and identifiers starting
@@ -29,7 +29,7 @@ module dut(input logic [pk::W-1:0] a, output logic [pk::W-1:0] y); assign y = a;
       `reg [7:0] a = 8'h3c; wire [7:0] y; dut d(.a(a), .y(y)); initial begin #1 $display("%h", y); end`, ['c3']],
     ['enum name ranges S[3], B[2:4]', `module dut(input logic [1:0] a, output logic [1:0] y, output logic [2:0] z); typedef enum logic [1:0] { S[3] } e_t; typedef enum logic [2:0] { A, B[2:4], C } f_t;
   e_t s; assign s = e_t'(a); assign y = (s == S1) ? 2'd3 : (s == S2) ? 2'd2 : 2'd0; assign z = C; endmodule`, `reg [1:0] a = 1; wire [1:0] y; wire [2:0] z; dut d(.a(a), .y(y), .z(z)); initial begin #1 $display("%0d %0d", y, z); a = 2; #1 $display("%0d", y); end`, ['3 4', '2']],
-    ['const and rand', `module dut(input logic [3:0] a, output logic [3:0] y); const logic [3:0] K = 4'd5; rand bit [3:0] r; assign y = a ^ K; endmodule`, `reg [3:0] a = 6; wire [3:0] y; dut d(.a(a), .y(y)); initial begin #1 $display("%0d", y); end`, ['3']],
+    ['const', `module dut(input logic [3:0] a, output logic [3:0] y); const logic [3:0] K = 4'd5; bit [3:0] r; assign y = a ^ K; endmodule`, `reg [3:0] a = 6; wire [3:0] y; dut d(.a(a), .y(y)); initial begin #1 $display("%0d", y); end`, ['3']],
     ['a function with an output argument in an expression', `module dut(input logic [3:0] a, output logic [3:0] y, output logic [3:0] z); function automatic logic [3:0] f(input logic [3:0] x, output logic [3:0] o); o = ~x; return x + 1; endfunction
   logic [3:0] t; always_comb begin y = f(a, t); z = t; end endmodule`, `reg [3:0] a = 6; wire [3:0] y, z; dut d(.a(a), .y(y), .z(z)); initial begin #1 $display("%0d %0d", y, z); end`, ['7 9']],
     ['u.P, an instance\'s parameter', `module sub #(parameter P = 3) (output [3:0] o); assign o = P; endmodule

@@ -250,8 +250,28 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   construct at its first line, "SystemVerilog construct '<construct>' in a Verilog file: rename it .sv" (D5,
   `core/hdl-check.js` svInVerilog: `logic`, `bit`, `int`, `always_ff` / `always_comb` / `always_latch`, `typedef`,
   `enum`, `struct`, `union`, `package`, `import`, `unique` / `unique0` / `priority`, `inside`, `case … inside`,
-  `foreach`, `return`, assertions, `.*`, `'0` fill literals, casts, `++` and the assignment operators, `::`); a `.sv`
-  file has none of it.
+  `foreach`, `return`, assertions, `.*`, `'0` fill literals, casts, `++` and the assignment operators, `::`, `interface`,
+  `modport`); a `.sv` file has none of it.
+* **SystemVerilog's interfaces and modports** (#8034, the maintainer's D6; phase 6) are parsed, elaborated, simulated and
+  synthesized: as the sources are compiled, each interface is flattened into its signals
+  (`packages/silinx-hdl/src/verilog/sv-interfaces.js`), so the simulation, the Silinx toolchain's synthesis and the
+  hierarchy see plain modules. An interface instance `bus_if #(…) bus (clk)` is its signals, named `bus.<signal>`
+  (the simulation's and the waveforms' names); a module's port `bus_if.master b` is one port per signal of the modport,
+  its direction the modport's, and `bus_if b` (no modport) one per signal of the interface, an output if the module
+  assigns it, an input otherwise; `b.data` is the signal; a connection `.b(bus)` or `.b(bus.slave)` connects each of
+  them. An interface holds its parameters (each with a default), its input ports, its signals' declarations and its
+  modports; what else it holds (`assign`, `always`, functions, tasks, a modport's `import` / `export` / `clocking`, a
+  signal's value in its declaration), an array of interfaces, an interface port connected by its position, an
+  interface used as a value and a name that is not one of its signals or modports are Check Syntax's errors, at their
+  lines. A module's interface port takes the interface's parameters' defaults. A file read alone (the editor's lint)
+  skips an interface's definition and reads an interface port as a port. AMD Vivado reads the sources as they are
+  (`read_verilog -sv`).
+* **SystemVerilog's verification language is refused** (#8034, D6; `packages/silinx-hdl/src/verilog/parser-refuse.js`):
+  a `class`, a `program`, a `covergroup`, a `constraint`, `rand` / `randc`, `virtual` interfaces, a `mailbox`, a
+  `semaphore` and a DPI `import "DPI-C"` / `export "DPI-C"` are one Check Syntax error each, at its line, and the rest
+  of the file is read: "'<construct>': <what it is>, of SystemVerilog's verification language, which Silinx does not
+  support: it simulates and synthesizes the design constructs (modules, interfaces, always_ff / always_comb, packages);
+  write a test bench as a module with initial blocks, tasks and $display".
 * `synthTool`: `'silinx'` (the Silinx toolchain: Yosys, nextpnr's place & route, Silinx's bitstream),
   `'quartus'` (Intel Quartus Prime, the Intel FPGAs of the local server, #5378) or `'vivado'` (AMD Vivado, the 7-series devices of the local server: the Artix-7's and the
   Zynq-7000's XC7Z010 / XC7Z020's and the Spartan-7's XC7S50's default, #4680, #6842, the Kintex-7's and the other Spartan-7 and Zynq-7000 parts' only one, #3895); without it, its device's default. `'xst'` (Xilinx ISE's XST), a project's before #6940, is read

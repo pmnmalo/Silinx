@@ -6,6 +6,7 @@ import { itemMethods } from './parser-items.js';
 import { stmtMethods } from './parser-stmts.js';
 import { exprMethods } from './parser-exprs.js';
 import { assertMethods } from './parser-assert.js';
+import { refuseMethods } from './parser-refuse.js';
 import { nestingMethods } from './parser-nesting.js';
 import { genChain } from '../util.js';
 
@@ -155,6 +156,16 @@ class Parser {
           while (this.tok.t !== 'eof' && !this.is('endmodule')) this.next();
           this.accept('endmodule');
         }
+      } else if (this.isWord('interface')) {
+        // an interface (#8034): flattened before the parse when the sources are compiled (verilog/sv-interfaces.js);
+        // a file read alone (the editor's lint) skips it
+        this.svUse('interface');
+        while (this.tok.t !== 'eof' && !this.isWord('endinterface')) this.next();
+        this.next();
+        if (this.accept(':')) this.next();
+      } else if (this.verificationWord()) {
+        // (a class, a program block, the DPI…: SystemVerilog's verification language, refused, #8034)
+        this.refuseVerification(this.verificationWord());
       } else if (this.isAny('function', 'task', 'localparam', 'parameter') || this.isWord('typedef')) {
         this.cur = { params: [] };
         this.moduleItem(unitItems, unitDecls, false);
@@ -282,7 +293,7 @@ class Parser {
         if (this.is('...')) this.next(); else { this.next(); this.next(); this.next(); }
         this.wildPorts = true;
       } else if (!this.is(')')) {
-        if (this.isAny('input', 'output', 'inout')) this.ansiPorts(mod);
+        if (this.isAny('input', 'output', 'inout') || this.isInterfacePort()) this.ansiPorts(mod);
         else {
           do {
             if (this.is('.')) { this.explicitPort(mod); continue; }
@@ -327,9 +338,25 @@ class Parser {
     return { net, isNet, type: this.dataType() };
   }
 
+  // a port of an interface, bus_if.master b or bus_if b (#8034): what the interfaces' flattening left, an interface no
+  // source defines (compile's error), or a file read alone
+  isInterfacePort() {
+    const [a, b, c, d] = [this.tok, this.peek(), this.peek(2), this.toks[this.i + 3] || {}];
+    if (a.t !== 'id' || this.typeNames.has(a.v)) return false;
+    if (this.is('.', b) && c.t === 'id' && d.t === 'id') return true;
+    return b.t === 'id' && (this.is(',', c) || this.is(')', c));
+  }
+  interfacePort(mod) {
+    const iface = this.next().v;
+    if (this.accept('.')) this.next();
+    const loc = this.loc(), name = this.ident();
+    const port = { name, dir: 'inout', type: { kind: 'logic', range: null, signed: false }, default: null, loc, net: 'wire', isNet: true, iface };
+    mod.ports.push(port); this.portNames.set(name, port);
+  }
   ansiPorts(mod) {
     let dir = 'in', type = null, net = 'wire', isNet = true;
     do {
+      if (this.isInterfacePort()) { this.interfacePort(mod); continue; }
       if (this.isAny('input', 'output', 'inout')) {
         const d = this.next().v;
         dir = d === 'input' ? 'in' : d === 'output' ? 'out' : 'inout';
@@ -503,15 +530,19 @@ class Parser {
   }
 
   // Parses one module/generate item, appending to items/decls.
-  // SystemVerilog qualifiers before a declaration: rand / randc (randomization, not modelled), const
-  // (a variable that is not assigned again): read as the declaration itself
+  // SystemVerilog's qualifier const before a declaration (a variable that is not assigned again): read as the declaration
+  // itself (rand / randc: randomization, refused, #8034)
   skipQualifiers() {
-    while ((this.isWord('rand') || this.isWord('randc') || this.isWord('const')) && (this.peek().t === 'kw' || this.peek().t === 'id')) this.next();
+    while (this.isWord('const') && (this.peek().t === 'kw' || this.peek().t === 'id')) this.next();
   }
   moduleItem(items, decls, topLevel) {
     const t = this.tok;
     try {
       if (this.accept(';')) return;
+      // (SystemVerilog's verification language, refused, #8034: a class, a covergroup, a mailbox…; rand / randc the
+      // declaration after it read)
+      const refused = this.verificationWord();
+      if (refused) { this.refuseVerification(refused); if (refused !== 'rand' && refused !== 'randc') return; }
       this.skipQualifiers();
       if (this.isAny('input', 'output', 'inout')) return this.portDecl();
       if (this.isAny('wire', 'reg', 'logic', 'integer', 'tri', 'supply0', 'supply1', 'genvar', 'time', 'real', 'realtime', ...Object.keys(WIRED)) || this.isTypeStart())
@@ -811,4 +842,4 @@ class Parser {
   }
 }
 // (its generate blocks, functions and instances, statements and expressions: parser-items.js, parser-stmts.js, parser-exprs.js)
-Object.assign(Parser.prototype, itemMethods, stmtMethods, exprMethods, assertMethods, nestingMethods);
+Object.assign(Parser.prototype, itemMethods, stmtMethods, exprMethods, assertMethods, nestingMethods, refuseMethods);

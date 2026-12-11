@@ -13,6 +13,11 @@ import { UNISIM_XC7_VHDL } from './unisim-xc7.js';
 import { UNISIM_PS7_VHDL } from './unisim-ps7.js';
 import { UNISIM_JTAG_VHDL } from './unisim-jtag.js';
 import { GOWIN_SOURCE, GOWIN_CELLS, usesGowin } from './gowin-prims.js';
+// (SystemVerilog's interfaces' flattening, out of the start-up as these libraries are, #8034: given with them, so a compile
+// that reaches them, loaded lazily in the page or statically on the server, has it at once)
+import * as svInterfaces from './verilog/sv-interfaces.js';
+import { provideInterfaces } from './verilog/sv-interfaces-lazy.js';
+provideInterfaces(svInterfaces);
 import { latticeSources, latticeShared } from './lattice-libs.js';
 import { hex2 } from './util.js';
 import { UNISIM_NAMES, isUnisimPrimitive } from './unisim-names.js';

@@ -191,6 +191,9 @@ test('#8034 a SystemVerilog drawing\'s model: its standard kept, its language, a
   assert.deepEqual(withProjectStandard({ preferredLanguage: 'verilog' }, { lang: 'verilog' }), { lang: 'verilog' });
   assert.deepEqual(sourceStandard('verilog', 'module m; always_ff @(posedge c) q <= d; endmodule'), { verilogStandard: 'sv' });
   assert.deepEqual(sourceStandard('verilog', 'module m; always @(posedge c) q <= d; endmodule'), {});
+  // (a comment's or a string's word not SystemVerilog's: an FSM's "next-state logic" comment, #8034)
+  assert.deepEqual(sourceStandard('verilog', '// next-state logic\nmodule m; /* output logic */ initial $display("logic"); endmodule'), {});
+  assert.deepEqual(sourceStandard('verilog', '// a comment\nmodule m (output logic y); endmodule'), { verilogStandard: 'sv' });
   assert.deepEqual(sourceStandard('verilog', 'module m; endmodule', { lang: 'verilog', verilogStandard: 'sv' }), { verilogStandard: 'sv' });
   // (a SystemVerilog drawing: the project's in a SystemVerilog project, its own in another; a Verilog one its own there)
   assert.deepEqual([drawingChoice(sv, 'a.fsm.json', 'systemverilog'), drawingChoice(sv, 'a.fsm.json', 'verilog'),
