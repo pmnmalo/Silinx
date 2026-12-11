@@ -22,7 +22,7 @@ import { runImpl, stopProcesses } from './implement.js';
 import { setViewAsTop, topOfView, viewSel } from './drawings.js';
 import { checkSyntax, projectTool, runProcess, saveAll, topConfirmed } from './processes.js';
 import { hasTask } from './tool-descriptors.js';
-import { flowOnly } from './design-only.js';
+import { flowOnly, noFlowReason } from './design-only.js';
 import { noDevice } from '/core/project-devices.js';
 import { addFromFolderDialog, setTop, unsetTop } from './design.js';
 import { isDeviceTop, systemTop } from './design-system.js';
@@ -76,7 +76,7 @@ export const settingsItems = () => [
   ...interfaceMenu(), languageMenu(), themeMenu(), ...skinItems(), notationMenu(), symbolsMenu(), deviceLanguagesItem(),
   '-',
   // (a design project's: no toolchain, #3891)
-  ...flowOnly({ label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }, '-'),
+  { label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }, '-',   // (any project's, #8129)
   { label: 'Check for Updates…', action: () => wiz.checkUpdatesDialog() },
   updateAtStartItem(),
   '-',
@@ -203,9 +203,9 @@ export function setupMenus() {
       // (Board Emulator gone with Emulate, #8051 phase 5b: the device's Try it, its row's and the toolbar's)
       // (a project with no device's: its RTL schematic (#7892), no FPGA view nor toolchain, #3891)
       { label: 'RTL Schematic', icon: icon('schematic'), action: () => panes.sel?.module && openSchematic(panes.sel.module), disabled: () => !panes.sel?.module },
-      ...flowOnly({ label: 'Implemented Design (FPGA View)', icon: icon('chip'), action: () => openFpgaView(), disabled: () => !S.project?.top },
-        '-',
-        { label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() }),
+      ...flowOnly({ label: 'Implemented Design (FPGA View)', icon: icon('chip'), action: () => openFpgaView(), disabled: () => !S.project?.top }),
+      '-',
+      { label: 'Toolchain Settings…', icon: icon('gear'), action: () => wiz.toolchainDialog() },
     ] },
     { label: 'Window', items: () => [
       ...docsState.docs.map(d => ({ label: d.title, checked: d === docsState.active, action: () => activateDoc(d) })),
@@ -277,8 +277,9 @@ export function setupToolbar() {
   // simulating, emulating and programming run in the browser or independently of it
   tb.append(h('div', { class: 'm-steps', role: 'group', 'aria-label': 'Design flow' },
     step('mCheck', 'Check', 'Check Syntax of the selected module', () => checkSyntax(mod(), designState.view === 'sim'), () => !!S.project && !!mod()),
-    step('mWave', 'Simulate', 'Simulate Behavioral Model of the selected module', () => runSimulation(mod()), () => !!S.project && !!mod()),
-    step('mBolt', 'Implement', 'Implement Top Module', async () => await topConfirmed('Implement', 'implements') && runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen']), () => !!S.project?.top && !procState.busy && toolHas('impl')),
+    // (a project with no device and no module selected: its bench's circuit simulated, #8129)
+    step('mWave', 'Simulate', 'Simulate Behavioral Model of the selected module', () => (mod() ? runSimulation(mod()) : runBench()), () => !!S.project && (!!mod() || noDevice(S.project))),
+    step('mBolt', 'Implement', 'Implement Top Module', async () => await topConfirmed('Implement', 'implements') && runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen']), () => !!S.project?.top && !procState.busy && toolHas('impl') && !noDevice(S.project)),
     step('mBoard', 'Try it', 'Try it: the design on its board', async () => await topConfirmed('Try it', 'runs') && tryProject(), canTry, 'try'),   // (the Emulate task's step before #8051)
     step('mUpload', 'Program', 'Configure Target Device (iMPACT)', () => openImpact(), () => !S.project || !!projectTool().program),
   ));
@@ -287,12 +288,14 @@ export function setupToolbar() {
 
 // the project's tool has this task (an experimental family's no Implement, nothing to program: #3142)
 const toolHas = task => !S.project || hasTask(projectTool(), task);
-// the project's Try it (web/js/try-it.js): a device with its top module, or a bench of several devices (none with no device:
-// hidden, FLOW_STEPS)
-const tryProject = async () => (await import('./try-it.js')).tryProject();
-const canTry = () => !!S.project?.top || !!systemTop();
+// the project's Try it (web/js/try-it.js): a device with its top module, or a bench of several devices; a bench with no
+// device, its circuit run on its drawing (#8129: a project started as a Circuit tries its bench)
+const runBench = async () => (await import('./circuit-try-bench.js')).runCircuitBench();
+const tryProject = async () => (noDevice(S.project) ? runBench() : (await import('./try-it.js')).tryProject());
+const canTry = () => !!S.project && (noDevice(S.project) || !!S.project.top || !!systemTop());
 
-const FLOW_STEPS = ['implement', 'try', 'program'];
+// the steps of an FPGA's flow (their reason said while the bench holds no device, #8129)
+const FLOW_STEPS = ['implement', 'program'];
 // enable / disable the labelled buttons of the Silinx toolbar (cheap: run on clicks and changes)
 // a label written only when its English text changes (#4764): written again, the translator would translate it again
 function setText(el, key, text, write = t => { el[key] = t; }) {
@@ -303,11 +306,13 @@ function setText(el, key, text, write = t => { el[key] = t; }) {
 export function refreshSteps() {
   for (const b of document.querySelectorAll('#toolbar .m-step')) {
     b.disabled = !b._enabled();
-    // (a design and simulation project, #3780: no Implement, Try it or Program; Check is Check Design)
-    b.hidden = FLOW_STEPS.includes(b.dataset.step) && noDevice(S.project);
+    // (every step shown whatever the bench holds, #8129: Implement and Program, an FPGA's, disabled with the reason while
+    // it holds no device; before, hidden, #3780)
+    const why = FLOW_STEPS.includes(b.dataset.step) && b.disabled ? noFlowReason() : null;
     if (b.dataset.step === 'check') setText(b, 'title', 'Check Syntax of the selected module');
+    else if (b.dataset.step === 'implement') setText(b, 'title', why || 'Implement Top Module');
+    else if (b.dataset.step === 'program') setText(b, 'title', why || 'Configure Target Device (iMPACT)');
   }
-  for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=run], [data-cmd=board], [data-cmd=impact], [data-cmd=gear])')) b.hidden = noDevice(S.project);   // (the gear: the toolchain's, #3891)
   for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=cut], [data-cmd=copy], [data-cmd=paste], [data-cmd=undo], [data-cmd=redo], [data-cmd=print], [data-cmd=share], [data-cmd=closeProject], [data-cmd=board])')) b.disabled = !b._enabled();
 }
 

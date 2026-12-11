@@ -12,6 +12,7 @@ import { S, findDoc } from './app.js';
 import { api } from './api.js';
 import { uiLog, logError } from './console.js';
 import { designState } from './state-design.js';
+import { filesState } from './state-files.js';
 import { partDefOf, sensePin } from '/core/circuit-parts.js';
 import { emulateNodesOf } from '/core/system-alone.js';
 import { isSystemFile, BENCH_PATH } from '/core/system-doc.js';
@@ -134,6 +135,18 @@ export async function tryChipBench(id) {
   try { m = JSON.parse(await api.readFile(S.project.name, BENCH_PATH)); } catch { /* no bench */ }
   if (!m || !singleBenchSystem(S.project, m, BENCH_PATH)) { logError(`Try it: ${bareChipRefusal(id)}`); return false; }
   uiLog(`Try it: ${id} on its bench`);
+  await (await import('./drawings.js')).openCircuit(BENCH_PATH);
+  const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;
+  if (ed && !ed.simulating()) ed.toggleSim();
+  return true;
+}
+
+/** A bench with no device's Try it and Simulate (#8129, the toolbar's: a project started as a Circuit): its drawing
+ *  opened, its circuit's simulation on. Whether it started (refused, said, when the project has no bench). */
+export async function runCircuitBench() {
+  if (!(filesState.fileTree || []).includes(BENCH_PATH)) { logError(`Try it: the project '${S.project.name}' has no bench (${BENCH_PATH})`); return false; }
+  await (await import('./drawing-check.js')).drawingsBeforeFlow();
+  uiLog('Try it: the bench');
   await (await import('./drawings.js')).openCircuit(BENCH_PATH);
   const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;
   if (ed && !ed.simulating()) ed.toggleSim();

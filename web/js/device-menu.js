@@ -8,6 +8,7 @@ import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { projectNodes } from '/core/project-nodes.js';
 import { noDevice } from '/core/project-devices.js';
+import { noFlowReason } from './design-only.js';
 import { BENCH_PATH } from '/core/system-doc.js';
 import { projectSystem } from '/core/project-system.js';
 import { designState } from './state-design.js';
@@ -50,7 +51,8 @@ export function deviceItems({ node = null, extra = [], open = null, processes = 
   const n = node ?? implicitNode(), kind = deviceKind(n), at = node ? node.id : null;
   const bench = !noDevice(S.project) && (filesState.fileTree || []).includes(BENCH_PATH);
   // (its Try it, #7785: the device on its board, right after its Open)
-  return groups(extra, [open], [noDevice(S.project) ? null : deviceTryItem(node)], [
+  // (a bench with no device's: its circuit run, #8129)
+  return groups(extra, [open], [noDevice(S.project) ? (node ? null : benchTryItem()) : deviceTryItem(node)], [
     // (New Source… and Import Source… in one, #6417: its New Source tab first, else its Import Files')
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
     pins ? pinsItem({ node }) : null,
@@ -109,15 +111,23 @@ async function newBench(node) {
   return (await import('./tbwizard.js')).testBenchWizard({ module: node.module, location: at?.location, task: 'sim' });
 }
 
+// a bench with no device's items of Implement (#8129: the task there, as any project's): an FPGA's, disabled with the reason
+function noDeviceTaskItems(task) {
+  const off = label => ({ label, disabled: true, title: noFlowReason() });
+  return task === 'impl' ? [off('I/O Pin Planning'), off('Program FPGA')] : null;
+}
+// a bench with no device's Try it (#8129): its circuit run on its drawing
+const benchTryItem = () => ({ label: 'Try it', action: () => import('./circuit-try-bench.js').then(m => m.runCircuitBench()) });
 /** A task's own items of its hierarchy's project and device rows (#5939: its bar's above the tree before): Implement's I/O
- *  Pin Planning and Program FPGA (a System's Build All and Program All), Simulate's New Test Bench… and Import Test Bench… (a System's node's in its folder; a design project's
- *  New Test Bench… only; Emulate's gone with its task, #8051). `pins` false: no I/O Pin Planning (a device's row has its own); `system` a System's row's. */
+ *  Pin Planning and Program FPGA (a System's Build All and Program All), Simulate's New Test Bench… and Import Test Bench… (a System's node's in its folder; a bench
+ *  with no device's too, #8129, its Implement's items disabled with the reason; Emulate's gone with its task, #8051). `pins` false: no I/O Pin Planning (a device's row has its own); `system` a System's row's. */
 export function taskItems(task, { node = null, pins = true, system = false } = {}) {
+  if (noDevice(S.project) && !system) { const r = noDeviceTaskItems(task); if (r) return r; }
   if (task === 'impl') return system
     ? [{ label: 'Build All', action: () => import('./system-implement-tree.js').then(m => m.buildAll()) }, { label: 'Program All', action: () => import('./system-implement-tree.js').then(m => m.programAll()) }]
     : [pins ? pinsItem() : null, { label: 'Program FPGA', action: programFpga }].filter(Boolean);
   if (task === 'sim') return [{ label: 'New Test Bench…', action: () => newBench(node) },
-    noDevice(S.project) ? null : { label: 'Import Test Bench…', action: wizard('addSourceDialog', { role: 'sim', title: 'Import Test Bench', node: node?.id ?? null }) }].filter(Boolean);
+    { label: 'Import Test Bench…', action: wizard('addSourceDialog', { role: 'sim', title: 'Import Test Bench', node: node?.id ?? null }) }];   // (any project's, #8129)
   return [];
 }
 

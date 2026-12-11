@@ -14,6 +14,7 @@ import { tryProgram } from './mcp-try-routine.js';
 import { TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
 import { isSystemProject } from '../core/project-kind.js';
+import { noDevice } from '../core/project-devices.js';
 import { BENCH_PATH, systemFileOf, isSystemFile, isNodePart } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { MODEL_NAMES, nodeModels } from '../core/system-models.js';
@@ -123,7 +124,7 @@ export const TRY_IT_TOOLS = [
       project: PROJECT,
       file: STR('A drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py).'),
       device: STR('A device\'s id (an FPGA, a microcontroller), run on its board.'),
-      bench: { type: ['boolean', 'string'], description: 'The whole bench (true; an old .sys.json by its file).' },
+      bench: { type: ['boolean', 'string'], description: 'The whole bench (true; an old .sys.json by its file); one with no device, its circuit stepped by cycles.' },
       cycles: { type: 'array', maxItems: MAX_CYCLES, items: { type: 'object', additionalProperties: { type: ['integer', 'string'] } }, description: 'A drawing\'s inputs per clock cycle (a circuit: per step): { name: value }, an integer or binary digits; a circuit\'s 0 or 1, a sensor by id, after_us.' },
       ngspice: { type: 'boolean', description: 'A circuit\'s analog parts run by ngspice too.' },
       routine: STR('A program\'s routine label or function name.'),
@@ -146,6 +147,13 @@ export const TRY_IT_TOOLS = [
       const { project: name, file, device, bench } = args;
       const targets = [file !== undefined, device !== undefined, !!bench].filter(Boolean).length;
       if (targets !== 1) throw toolError('file, device or bench: what is tried, one of them');
+      // (a bench with no device, #8129: its circuit stepped, as the interface's Try it runs it on its drawing)
+      if (bench && targets === 1 && noDevice(await P.readProject(name))) {
+        const wrong = Object.keys(args).filter(k => OWN.program.includes(k) || OWN.board.includes(k));
+        if (wrong.length) throw toolError(`${wrong.join(', ')}: not a bench with no device's (its circuit is stepped: cycles)`);
+        if (!args.cycles) throw toolError('cycles: the bench\'s inputs, one object per step (its bench holds no device: its circuit is stepped)');
+        return tryDrawing(name, BENCH_PATH, args.cycles, { ngspice: args.ngspice });
+      }
       // (the bench's file holding its devices: the whole bench, #7785)
       const asBench = file !== undefined && await benchFile(name, file);
       const kind = device !== undefined || bench || asBench ? 'board' : DRAWING.test(file) ? 'drawing' : PROGRAM.test(file) ? 'program' : null;

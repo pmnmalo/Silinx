@@ -349,7 +349,8 @@ export const DESIGN_ONLY = {
   messages: LOG_MESSAGES,
   program: null,
   tree: [proc('check', 'Check Syntax')],
-  tasks: LAB_TASKS.filter(t => t.id === 'edit' || t.id === 'sim'),
+  // (every task, #8129: nothing hidden by what the bench holds; an FPGA's items there disabled with the reason, web/js/device-menu.js)
+  tasks: LAB_TASKS,
 };
 
 /** AMD Vivado on the 7-series (#1649, server/vivado.js): ISE's step names, each a Vivado command (synth_design, opt_design as

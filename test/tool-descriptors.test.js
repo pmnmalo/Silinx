@@ -224,14 +224,14 @@ test('#3142 an experimental family\'s tool: no step, no report, nothing to progr
   assert.equal(NO_FLOW.messages.line, MESSAGE_LINE);
 });
 
-test('#3780 a design and simulation project\'s tool: Check Syntax alone (#7892), the tasks Design and Simulate, whatever its device', () => {
+test('#3780 a design and simulation project\'s tool: Check Syntax alone (#7892), every task (#8129: nothing hidden by what the bench holds), whatever its device', () => {
   for (const part of ['xc3s250e', 'xc7a35t', 'ice40up5k']) for (const open of [false, true]) assert.equal(toolOf({ part }, open, { noDevice: true }), DESIGN_ONLY, part);
   assert.deepEqual([DESIGN_ONLY.steps, DESIGN_ONLY.reports, DESIGN_ONLY.program, DESIGN_ONLY.constraints, DESIGN_ONLY.open], [[], [], null, null, false]);
   assert.deepEqual(built(DESIGN_ONLY).map(shape), ['check']);
   assert.equal(DESIGN_ONLY.tree[0].label, 'Check Syntax');
-  assert.deepEqual(DESIGN_ONLY.tasks.map(t => t.id), ['edit', 'sim']);
+  assert.deepEqual(DESIGN_ONLY.tasks.map(t => t.id), allTasks().map(t => t.id));
   assert.ok(!TOOLS.includes(DESIGN_ONLY) && DESIGN_ONLY.tasks.every(t => allTasks().includes(t)), 'its tasks the others\'');
-  assert.equal(hasTask(DESIGN_ONLY, 'impl'), false);
+  assert.deepEqual(['sim', 'impl'].map(id => hasTask(DESIGN_ONLY, id)), [true, true]);   // (#8129 regression: Implement hidden before)
   assert.ok(!DESIGN_ONLY.tree.some(n => n.part === 'emulate'), 'no Try it');
   assert.equal(DESIGN_ONLY.messages.line, MESSAGE_LINE);
 });

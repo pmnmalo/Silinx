@@ -100,6 +100,12 @@ whose question it answers, never under a name of its own.
   narrow screen Design's side panel folds while a board is open (its room, #5299) and shows again once it closes.
 - On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
   device and cable on one time scale, Implement building every device (Build), and Program asking which device (#7925).
+- **Nothing is limited by how a project was started** (#8129, the maintainer's decision: a project is what its bench
+  holds, #6906, #7892): the main toolbar shows every step, its menus every item, whatever the bench holds. Simulate and
+  Try it are always there: with no module selected on a bench with no device, Simulate and Try it run the bench's
+  circuit on its drawing. A step or an item that needs a device the bench does not hold (Implement, Program, Design
+  Summary, I/O Pin Planning, iMPACT, the FPGA View on a bench with no FPGA) is disabled, its tip the reason ("Place an
+  FPGA on the bench to implement or program it"), and enabled as soon as one is placed; it is never hidden.
 - **I/O Pin Planning is the design's, on the Design page** (#8085, the maintainer's decision): it opens there from every
   way in, its Table, Board and Text views with it: the Design pane's constraints rows (#8069), a device's menu and its
   `[I/O Pins]` tag, the Processes, Implement's tree (its I/O Pin Planning row kept, ISE's User Constraints, a way in that
@@ -205,9 +211,10 @@ viewer of its own:
   name then its board or part as meta, their rows drawn by the Design pane's badge and meta function
   (`web/js/tree-badges.js`), one row height and indent.
 - A project with no device on its bench (its bench's devices asked, #7892: `core/project-devices.js`, not its profile;
-  the last one taken off hides the flow at once) shows its HDL as any project does (#7892, which retired #3891's rule): its drawings' HDL
-  badges, Show VHDL / Verilog Beside, the HDL files in Files, Check Syntax by its name, a Language field in the wizards;
-  only what is a device's is hidden there (the flow, the constraints, the device primitives and their Xilinx equivalents).
+  the last one taken off turns the flow off at once) shows its HDL as any project does (#7892, which retired #3891's rule): its drawings' HDL
+  badges, Show VHDL / Verilog Beside, the HDL files in Files, Check Syntax by its name, a Language field in the wizards.
+  The flow's steps and menu items stay, disabled with the reason (#8129: The steps of the development flow); only the
+  device primitives and their Xilinx equivalents are left out of its palette, a Xilinx device's.
 
 ## Messages
 
