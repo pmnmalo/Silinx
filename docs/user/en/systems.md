@@ -302,7 +302,9 @@ its own (a board's **Emulate Node** that board alone):
 - each FPGA node's board is drawn as the Board Emulator draws it, and an Arduino or an ESP32 DevKitC as Silinx draws it, side by side;
 - **Run** runs them all together in real time, and **Pause** stops them;
 - click a switch or a button on an FPGA board: its module sees it as on the real board;
-- an FPGA board's LEDs and displays light as its module drives them;
+- an FPGA board's LEDs and displays light as its module drives them; its LCD shows its text, its VGA monitor the picture
+  its module scans out, and its serial terminal what its module sends on the board's serial port (choose the baud rate
+  there), as in the Board Emulator (the monitor and the terminal on the compiled engine);
 - an Arduino's pins show their levels (lit high, dark low, hollow floating) and its LED L lights with D13; an ESP32's
   GPIOs too, along its two headers, each with its silkscreen's name (VP, VN, TX, RX, 23…);
 - each serial terminal is in the **Terminals** panel: type a line, Enter sends it;

@@ -1947,8 +1947,17 @@ reading its board as the Board Emulator's event-driven engine does (its LEDs, di
 there), its timing generics divided as the Board Emulator's (`autoTimeScale`, the console saying so) on the event-driven
 engine only; a module that does not compile for the compiled engine runs on the event-driven one, with a warning in the
 console that says why (`systemInputs`' `fallback`, the page's Try it and the MCP's `try_it`). Phase 2: the MCP's `try_it`
-says an FPGA's LCD, serial port and VGA monitor; `try_nodes`. **Not yet implemented** (#8051's
-phases): the System Emulator's view draws only an FPGA's switches, buttons, LEDs and digits; the engine not chosen in
+says an FPGA's LCD, serial port and VGA monitor; `try_nodes`. Phase 3a: the System Emulator's view draws an FPGA's board
+with the Board Emulator's LCD (its custom characters too), VGA monitor (640×480, its timing's summary under it, the frame
+asked of the worker at most 30 times a second while it is drawn) and serial terminal (what its TX pin sent, at the baud
+rate chosen, 9600 at first, Clear; its pins in the console), from what the worker says the board showed
+(`web/js/system-emu-fpga.js`; `core/system-host.js`' `run` with `vga`, `baud`); the VGA monitor and the serial terminal
+with the compiled engine only, the console saying so on the event-driven one, as the Board Emulator's. Decided at night
+(#8051, for the maintainer to revisit): phase 3 in three parts, 3a the board's LCD, VGA monitor and serial terminal, 3b
+each FPGA's side panel (Watch, the scope, its model, its engine, its timing's scale) and the rates, 3c the encoder, the
+XADC, the modules, the power switch and the line typed to the serial port's RX (their core with them). **Not yet
+implemented** (#8051's phases): the System Emulator's view has no side panel of an FPGA's yet, nor its encoder, XADC,
+modules, power switch or the line typed to its serial port; the engine not chosen in
 Try it Properties… yet, its encoder, XADC, header modules, power switch and serial port's RX not
 driven (nor its XADC and modules said by the MCP), its rates 1 to 1/1000 of real time, with no checks or run again on a
 change; a single device's Try it runs on the Board Emulator's view of before

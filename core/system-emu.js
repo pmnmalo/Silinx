@@ -182,7 +182,7 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
 
 /** What an FPGA board shows over [t0, t1] (its node's engine's board, `board`: core/emulate-board-watch.js BoardReader, an
  *  event-driven node's core/system-sim-event.js EventBoard, #8051): { leds, digits } (boardOutputs'); with `more`, its LCD's text when its constraints wire one, `lcd: [row, row]`
- *  (its character codes; null: off), the bytes its serial port sent since the last, `serial: [{ byte, error }]`, and with
+ *  (its character codes; null: off) and `cgram` (its custom characters' dots), the bytes its serial port sent since the last, `serial: [{ byte, error }]`, and with
  *  `vga` its VGA monitor's frame, `vga: { fb, palette, status }` (a frame copied only where it is drawn). Its LCD and
  *  serial port read every time (what its cycles recorded not left to pile up). */
 function fpgaShows(engine, b, t0, t1, prev = null, { more = false, vga = false } = {}) {
@@ -192,7 +192,8 @@ function fpgaShows(engine, b, t0, t1, prev = null, { more = false, vga = false }
   const lcd = r.hasLcd ? (r.lcd(b.lcd), lcdText(b.lcd)) : undefined;
   const serial = r.decoder ? r.serial() : undefined;
   if (!more) return out;
-  if (lcd !== undefined) out.lcd = lcd;
+  // (its custom characters' dots too, CGRAM's, #8051 phase 3a: the System Emulator draws them as the Board Emulator)
+  if (lcd !== undefined) { out.lcd = lcd; out.cgram = [...b.lcd.cgram]; }
   if (serial) out.serial = serial;
   const v = vga && r.vga();
   if (v) out.vga = v;

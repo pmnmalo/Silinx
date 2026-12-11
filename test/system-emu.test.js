@@ -110,3 +110,31 @@ test('#5909 regression: a Pico\'s and a Pico W\'s boards to emulate (none before
   assert.deepEqual(boards.map((b) => [b.id, b.kind, b.board.id, b.led]), [['pico', 'mcu', 'pico', 'GP25'], ['picow', 'mcu', 'pico-w', null], ['esp', 'mcu', 'esp32-devkitc', null]]);
   assert.deepEqual([boards[0].outputs, boards[1].outputs], [GP, GP]);
 });
+
+// an FPGA board's serial terminal's baud rate set through the worker (core/system-host.js baud, #8051 phase 3a): at its
+// design's 9600 the message BTN0 sends; at 1200 not (its bits read eight times too long)
+test('#8051 phase 3a the host: an FPGA board\'s serial port read at the baud rate set (baud), what it sent in its states', async () => {
+  const sent = {};
+  for (const baud of [9600, 1200]) {
+    const { port1, port2 } = new MessageChannel();
+    hostSystemRun(port2);
+    const got = [];
+    port1.onmessage = (e) => got.push(e.data);
+    const next = () => new Promise((ok) => { const t = setInterval(() => { if (got.length) { clearInterval(t); ok(got.shift()); } }, 5); });
+    try {
+      port1.postMessage({ type: 'init', system: sys, inputs: await inputs(), emulate: true });
+      assert.equal((await next()).type, 'ready');
+      port1.postMessage({ type: 'baud', node: 'fpga', baud });
+      const bytes = [];
+      const run = async (id, until) => { port1.postMessage({ type: 'run', id, until }); const s = await next(); assert.equal(s.type, 'state', JSON.stringify(s)); bytes.push(...(s.boards.fpga.serial ?? [])); };
+      await run(1, 10e9);
+      port1.postMessage({ type: 'set', node: 'fpga', pin: 'btn', value: 1 });
+      await run(2, 12e9);
+      port1.postMessage({ type: 'set', node: 'fpga', pin: 'btn', value: 0 });
+      await run(3, 40e9);
+      sent[baud] = String.fromCharCode(...bytes.filter((b) => !b.error).map((b) => b.byte));
+    } finally { port1.close(); }
+  }
+  assert.equal(sent[9600], 'Hello from Silinx!\r\n');
+  assert.ok(sent[1200].length > 0 && sent[1200] !== sent[9600], JSON.stringify(sent[1200]));
+});

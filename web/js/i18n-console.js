@@ -345,6 +345,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^the VGA monitor: ([\s\S]+)$/, (m, w) => `o monitor VGA: ${t(w)}`],
   [/^the serial terminal: TX: (.+) · RX: (.+)\.$/, (m, tx, rx) => `o terminal série: TX: ${serialPin(tx)} · RX: ${serialPin(rx)}.`],
   [/^the serial terminal needs the compiled engine \(the event-driven one is too slow for a frame\)\.$/, 'o terminal série precisa do motor compilado (o por eventos é demasiado lento para uma trama).'],
+  // (a bench's FPGA board's, its node's id first: the System Emulator's, #8051)
+  [/^([A-Za-z]\w*): the (VGA monitor: [\s\S]+|serial terminal: TX: .+ · RX: .+\.|serial terminal needs the compiled engine \(the event-driven one is too slow for a frame\)\.)$/, (m, id, x) => `${id}: ${t(`the ${x}`)}`],
   // the catch-alls, after the specific ones above: a link's error, the Board Emulator's notes (web/js/viewers.js onNote:
   // emulator-side.js's, emulator-serial.js's), the toolchain's reason
   [/^Board Emulator: ([\s\S]+)$/, (m, e) => `Emulador da Placa: ${t(e)}`],
