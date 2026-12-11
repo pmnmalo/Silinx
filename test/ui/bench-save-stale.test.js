@@ -63,10 +63,10 @@ async function bench(page, name) {
 const CIRC = { format: 'silinx-circuit', version: 1, name: 'buzz', lang: 'vhdl',
   parts: [{ id: 'P1', type: 'supply', x: -6, y: -8 }, { id: 'BZ1', type: 'buzzer', x: 0, y: 0 }, { id: 'S1', type: 'logic-switch', x: 0, y: 4 }],
   wires: [{ id: 'ws', points: [[0, 4], [0, 0]], color: 'blue' }, { id: 'wg', points: [[3, 0], [-6, -7]], color: 'black' }] };
-const BUZZ = 'xc3s250e/src/buzz.circ.json';
+const BUZZ = 'src/buzz.circ.json';
 
 uiTest('#7867 a circuit saved during a running Try it, its switch clicked meanwhile: Try it leaves the model as it is, the save settles clean', E, async (page) => {
-  await makeProject(env, { name: 'SaveTrying', top: '', files: { [BUZZ]: JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'SaveTrying', kind: 'design', top: '', files: { [BUZZ]: JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('SaveTrying');
   await page.eval((f) => window.SilinxApp.openFile(f), BUZZ);

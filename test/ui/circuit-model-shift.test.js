@@ -24,10 +24,10 @@ uiTest('Circuit editor: a 7491 shift register written once in VHDL: Parts panel,
     p.x = -14; p.y = 5 * k;
     w.points[0] = [p.x, p.y];
   });
-  await makeProject(env, { name: 'CircShift', top: '', files: { 'xc3s250e/src/c7491.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'CircShift', kind: 'design', top: '', files: { 'src/c7491.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircShift');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c7491.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/c7491.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="7491"]`), [ED], { what: 'its row' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="7491"]`).textContent, ED), '7491 8-bit serial in, serial out shift register');
   // Check: no message

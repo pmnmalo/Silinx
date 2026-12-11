@@ -1,6 +1,7 @@
 // UI: a circuit holding a circuit (#7195, the project model #7189's phase 7): mid holds leaf, leaf holds the module g;
 // mid opened, Try it: its switches through leaf's circuit (run by the circuit simulation, core/circuit-chip.js) to its
 // LEDs; its Check with no warning, in Portuguese too; the Design pane's rows down to g (no depth limit, web/js/design.js).
+// A Circuit project's (its src/): a circuit no FPGA's source, nor its top, #8042.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -22,19 +23,19 @@ const G = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g is port (a, b :
 // the circuit `name` holding the module `inner`: its drawing (linked to its HDL file) and its HDL
 function holder(name, inner) {
   const m = normalizeCircuit({ ...moduleBenchModel({ name: inner, ports: PORTS }).model, name });
-  setModuleParts(['g', 'leaf'].map((n) => modulePart({ name: n, ports: PORTS }, `basys2/src/${n}.vhd`).def));
-  return { [`basys2/src/${name}.circ.json`]: JSON.stringify({ ...m, generatedFile: `basys2/src/${name}.vhd` }, null, 2), [`basys2/src/${name}.vhd`]: generateCircuit(m, 'vhdl').code };
+  setModuleParts(['g', 'leaf'].map((n) => modulePart({ name: n, ports: PORTS }, `src/${n}.vhd`).def));
+  return { [`src/${name}.circ.json`]: JSON.stringify({ ...m, generatedFile: `src/${name}.vhd` }, null, 2), [`src/${name}.vhd`]: generateCircuit(m, 'vhdl').code };
 }
 
 uiTest('#7195 a circuit holding a circuit: Try it through it; its Check with no warning, Portuguese too; the Design pane down to g', () => env, async (page) => {
-  await makeProject(env, { name: 'Nested', board: 'basys2', top: 'mid', files: { 'basys2/src/g.vhd': G, ...holder('leaf', 'g'), ...holder('mid', 'leaf') } });
+  await makeProject(env, { name: 'Nested', kind: 'design', top: 'mid', files: { 'src/g.vhd': G, ...holder('leaf', 'g'), ...holder('mid', 'leaf') } });
   await page.openProject('Nested');
   await page.leftTab('design');
   // (the Design pane: mid, its chip of leaf, leaf's of g)
   await page.waitFor(() => document.querySelector('#hier .row[data-key="m:mid/u_u1/u_u1"]')?.textContent.includes('u_u1 : g'), [], { what: 'g under leaf under mid' });
   // (its file in its tip, the row naming none since #7576, #7600)
   assert.deepEqual(await page.eval(() => { const r = document.querySelector('#hier .row[data-key="m:mid/u_u1"]'); return [r.querySelector('.lbl').textContent.trim(), r.title.split('/').pop()]; }), ['u_u1 : leaf', 'leaf.circ.json']);
-  await page.eval(() => window.SilinxApp.openFile('basys2/src/mid.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/mid.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1]`), [ED], { what: 'mid drawn' });
   const sw = await page.eval((ed) => Object.fromEntries(window.Silinx.active.circuitEditor.getModel().parts.filter((p) => p.label).map((p) => [p.label, p.id])), ED);
   const lit = () => page.eval((ed, s) => ['y', 'z'].map((l) => (document.querySelector(`${ed} [data-id=${s[l]}] .circ-led.lit`) ? 1 : 0)).join(''), ED, sw);

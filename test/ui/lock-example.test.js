@@ -1,6 +1,6 @@
 // UI (#5111): the lock example, every kind of source in one project: New Project lists it last but one of the examples (selftest-fpga last, #7983), in
 // Portuguese too; made from it, the Design pane shows each module once, its drawing first (the schematic, the state
-// diagram, the truth table, the Petri net, the ASM chart, the circuit; the C and the C++), its HDL's badge last; its
+// diagram, the truth table, the Petri net, the ASM chart; the C and the C++; no circuit in an FPGA, #8042), its HDL's badge last; its
 // test bench run (Simulate Behavioral Model, run all): Simulation finished OK. Both interfaces. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,10 +39,10 @@ uiTest('#5111 New Project from the lock example: every kind of source in the Des
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Lock', [], { what: 'the project open' });
   await page.waitFor(() => ['top', 'control', 'lock', 'digit_ok', 'alarm', 'timer', 'sync', 'penalty', 'typed', 'debounce', 'sevenseg'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'every module', timeout: 30000 });
-  // (the project's row first, its bench, #6834; the circuit's IC, its SN74LS175 model, no row of its own: #4216, #6315)
+  // (the project's row first, its bench, #6834; sync a schematic: an FPGA takes no circuit, #8042)
   assert.deepEqual(await rows(page), ['Lock [Circuit*]', 'Basys2 [VHDL-2008]', 'top [VHDL-2008*]', 'u_clear : debounce [VHDL-2008*]', 'u_control : control [Schematic*] [VHDL-2008]', 'u_alarm : alarm [Petri*] [FSM] [VHDL-2008]',
     'u_check : digit_ok [Algebra*] [Schematic] [VHDL-2008]', 'u_lock : lock [FSM*] [Schematic] [VHDL-2008]', 'u_timer : timer [ASM*] [VHDL-2008]', 'u_display : sevenseg [Verilog*] [VHDL-2008]',
-    'u_enter : debounce [VHDL-2008*]', 'u_penalty : penalty [C*] [VHDL-2008]', 'u_sync : sync [Circuit*] [Schematic] [VHDL-2008]',
+    'u_enter : debounce [VHDL-2008*]', 'u_penalty : penalty [C*] [VHDL-2008]', 'u_sync : sync [Schematic*] [VHDL-2008]',
     'u_typed : typed [C++*] [ASM] [VHDL-2008]']);
   // the test bench, Simulate Behavioral Model (longer than ISim's first run: run all)
   await page.setView('sim');

@@ -54,5 +54,6 @@ uiTest('#6590 #6906 #7716 the Parts panel: the bench and its circuits (src/) its
   await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].find((t) => t.firstChild.textContent === 'Boards').click(), ED);
   assert.equal(await open(), true);
   assert.ok(await page.eval((ed) => !!document.querySelector(`${ed} .circ-lib-part[data-part="arduino-uno"]`), ED));
-  assert.deepEqual(await problems(page), []);
+  // (the device's own circuit, as a project of before held one: Open Project's warning, an FPGA taking none, #8042)
+  assert.deepEqual(await problems(page), ['WARNING: Open Project: basys2/src/c.circ.json: a circuit is not a source of an FPGA: it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, register maps and guided labs (left as it is: move it to the bench (its row\'s Move to ▸ Bench), or remove it from the project)']);
 });

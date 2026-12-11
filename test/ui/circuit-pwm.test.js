@@ -20,10 +20,10 @@ const centre = (page, sel) => page.eval((s) => { const r = document.querySelecto
 const opacity = (page) => page.eval((ed) => Number(document.querySelector(`${ed} .circ-canvas [data-id=D1] .circ-led`)?.style.opacity || 0), ED);
 
 uiTest('#5384 Circuit editor: a PWM-dimmed LED, its duty cycle turned in Try it, the scope\'s duty; the Pmods drawn; Properties; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircPwm', top: '', files: { 'xc3s250e/src/pwm.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircPwm', kind: 'design', top: '', files: { 'src/pwm.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircPwm');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/pwm.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/pwm.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=FG1] .circ-bench-case`) && document.querySelector(`${ed} .circ-canvas [data-id=DA1] .circ-pmod-board`), [ED], { what: 'drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval((ed) => ['function-generator', 'lm393', 'pmod-da2', 'pmod-ad1'].map((t) => document.querySelector(`${ed} .circ-lib-part[data-part="${t}"]`)?.dataset.group), ED), ['Analog', 'Analog', 'Analog', 'Analog']);
