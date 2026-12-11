@@ -132,7 +132,7 @@ export function systemFromInputs(sys, { system = null, plan, netlists, firmware,
   for (const f of plan.fpga) {
     const n = netlists[f.id];
     const pins = record ? recordedPins(n.json, n.top, f.pins, f.clock.port) : f.pins;
-    try { fpga[f.id] = compiledNodeModel(n.json, { top: n.top, clock: f.clock.port, pins }); } catch (e) { return { error: `${f.id}: ${e.message}` }; }
+    try { fpga[f.id] = compiledNodeModel(n.json, { top: n.top, clock: f.clock.port, pins, board: f.board ?? null }); } catch (e) { return { error: `${f.id}: ${e.message}` }; }
   }
   // (a Simulate run's MicroPython programs' variables watched, #7070: a Pico's hooked for it, core/system-sim-rp2040.js)
   if (record && firmware) firmware = Object.fromEntries(Object.entries(firmware).map(([id, f]) => [id, f?.vars?.length && /\.py$/i.test(String(f.name ?? '')) ? { ...f, watch: true } : f]));

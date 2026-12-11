@@ -1928,9 +1928,15 @@ bench's Try it, Emulate Node a device's Try it.
   the modules; its `controls` set the encoder, the terminal's input and the power switch as well as the switches and
   buttons.
 
-**Not yet implemented** (#8051's phases): an FPGA on a bench has only its switches, buttons, LEDs and digits, runs only
-compiled at 50 MHz unless its pins say otherwise, its rates 1 to 1/1000 of real time, with no checks or run again on a
-change, and the MCP says only its LEDs and digits; a single device's Try it runs on the Board Emulator's view of before
+**Built** (#8051's phase 1a): a bench's FPGA node is compiled with what its board shows watched, as the Board Emulator's
+compiled board (`core/emulate-board-watch.js`: `boardWatch`, `BoardReader`, shared by `core/emulate-compiled.js` and
+`core/system-sim-compiled.js`): its LEDs and digits counted cycle by cycle, its LCD's transfers, its serial port's TX
+decoded, its VGA monitor's frame (`core/system-emu.js` `fpgaShows`: `{ leds, digits, lcd, serial, vga }`, the frame only
+where it is asked for); its clock its board's, at its period, as the Board Emulator's. **Not yet implemented** (#8051's
+phases): the System Emulator's view draws only an FPGA's switches, buttons, LEDs and digits; an FPGA on a bench runs only
+compiled, its timing generics not scaled, its encoder, XADC, header modules, power switch and serial port's RX not
+driven, its rates 1 to 1/1000 of real time, with no checks or run again on a change, and the MCP says only its LEDs and
+digits; a single device's Try it runs on the Board Emulator's view of before
 (`openEmulator`, `web/js/viewers.js`); the Emulate task (its tree, Emulate, Emulate Node, Emulate Bench, its menu items),
 Tools ▸ Board Emulator, the flow step and the toolbar's Emulate, the Emulation Properties (Try it Properties' name), a
 design link's `emulate` view, the labs' `emulate` step, the MCP's `emulate_nodes` and `simulate` "as Emulate Bench" are

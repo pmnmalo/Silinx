@@ -42,10 +42,13 @@ test('#5212 the boards: the FPGA\'s button its input (no link drives it), its LE
   const [f, u] = boards;
   assert.deepEqual(f.inputs, [{ pin: 'btn', kind: 'btn', res: 'btn', idx: 0, activeLow: false }]);
   // (each port's bits from its left, the wiring's order)
+  // (what it shows counted by its node's engine, #8051: no pin of its watched for it, its wiring with its node's plan)
   const down = (p, n) => Array.from({ length: n }, (_, i) => `${p}[${n - 1 - i}]`);
-  assert.deepEqual(f.outputs, [...down('led', 8), ...down('seg', 7), 'dp', ...down('an', 4)]);
+  assert.deepEqual(f.outputs, []);
+  assert.deepEqual(f.wiring.bits.filter((x) => x.dir === 'out').map((x) => (x.sig.t.w === 1 ? x.port : `${x.port}[${x.pos}]`)), ['tx', ...down('led', 8), ...down('seg', 7), 'dp', ...down('an', 4)]);
   assert.deepEqual([u.led, u.outputs.length, u.outputs[0], u.outputs.at(-1)], ['D13', 20, 'D0', 'A5']);
-  assert.deepEqual(withBoards(await inputs(), boards).plan.fpga[0].pins, ['tx', ...f.outputs]);
+  const f0 = withBoards(await inputs(), boards).plan.fpga[0];
+  assert.deepEqual([f0.pins, f0.board.wiring, f0.board.res.board.id], [['tx'], f.wiring, 'basys2']);
 });
 
 test('#5212 emulated: the terminal\'s A on the LEDs and the display, BTN0 sends the FPGA\'s message, the Uno\'s LED L on', async () => {

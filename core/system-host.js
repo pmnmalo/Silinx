@@ -48,7 +48,8 @@ export function hostSystemRun(port) {
     async run({ id, until }) {
       if (!run) throw new Error('no System: init first');
       const f = await runSteps(run, steps, until);   // (its stimulus's steps due on the way, #5581; awaited: an ESP32 on JSPI, #5658)
-      const shows = boards ? (prev = boardStates(run.sim, boards, shown, run.sim.now, prev)) : undefined;
+      // (an FPGA board's LCD and serial port too, #8051)
+      const shows = boards ? (prev = boardStates(run.sim, boards, shown, run.sim.now, prev, { more: true })) : undefined;
       shown = run.sim.now;
       // (what is new since the last state alone, #6247: web/js/system-remote.js merges it)
       post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows });

@@ -10,10 +10,8 @@
 //
 // Isomorphic ES module (browser + Node), no DOM.
 import * as V from './values.js';
-import { compileNetlist, CompiledSim, portBit } from './compiled-sim.js';
-import { outputWatch, boardOutputsFromCounts, lcdFeedEdges } from './emulate.js';
-import { vgaPins, vgaPalette, vgaStatus } from './vga.js';
-import { uartPins, UartDecoder } from './uart.js';
+import { compileNetlist, CompiledSim } from './compiled-sim.js';
+import { boardWatch, BoardReader } from './emulate-board-watch.js';
 
 export class CompiledBoard {
   /**
@@ -28,22 +26,14 @@ export class CompiledBoard {
     this.wiring = wiring;
     this.period = period;
     this.clock = clock;
-    this.watch = outputWatch(wiring);
-    const bit = (b) => (b ? portBit(json, top, b.port, b.pos) : '0');
-    // the VGA monitor, when the UCF wires the board's VGA connector (core/vga.js)
-    this.vgaPins = vgaPins(wiring, board);
-    this.palette = this.vgaPins ? vgaPalette(this.vgaPins.widths) : null;
-    // the serial terminal, when the UCF wires the board's serial port's TX (core/uart.js, #2536)
-    this.uartTx = uartPins(wiring)?.tx || null;
+    // (its LEDs, digits, LCD, VGA monitor and serial port watched: core/emulate-board-watch.js, a bench's FPGA's too, #8051)
+    this.bw = boardWatch(json, top, wiring, board);
+    this.watch = this.bw.watch;
+    this.vgaPins = this.bw.vgaPins;
+    this.palette = this.bw.palette;
+    this.uartTx = this.bw.uartTx;
     model ??= compileNetlist(json, {
-      top, clock: clock || false,
-      watch: {
-        levels: this.watch.levels.map((l) => ({ bit: bit(l.b), on: l.on })),
-        pairs: this.watch.pairs.map(([a, b]) => [{ bit: bit(a.b), on: a.on }, { bit: bit(b.b), on: b.on }]),
-        edges: this.watch.edges.map((e) => ({ bit: bit(e.b), capture: e.capture.map(bit) })),
-        uart: this.uartTx && { tx: bit(this.uartTx) },
-        vga: this.vgaPins && { hs: bit(this.vgaPins.hs), vs: bit(this.vgaPins.vs), rgb: [...this.vgaPins.red, ...this.vgaPins.green, ...this.vgaPins.blue].map(bit) },
-      },
+      top, clock: clock || false, watch: this.bw.spec,
       // (checked only: no activity profile, which runs the code it writes)
       ...(check ? { activity: false } : {}),
     });
@@ -51,6 +41,7 @@ export class CompiledBoard {
     if (check) { Object.assign(this, { check, json, top }); return; }
     this.model = model;
     this.cs = new CompiledSim(model);
+    this.board = new BoardReader(this.cs, this.bw, period, wiring);
     this.portOf = new Map(design.top.ports.filter((p) => p.dir === 'in').map((p) => [p.sig, p.name]));
     const pre = `${design.top.path || design.top.name}.`;
     this.netOf = (s) => (String(s.path || '').startsWith(pre) ? model.nets.get(s.path.slice(pre.length)) : model.nets.get(s.name)) || null;
@@ -64,11 +55,10 @@ export class CompiledBoard {
   reset() {
     this.cs.reset();
     this.cs.take();
-    this.decoder = this.uartTx ? new UartDecoder((this.baudBit ?? 1e12 / 9600) / this.period) : null;
+    this.board.reset();
     this.now = 0;
     this.finished = false;
     this.queue = [];
-    this.edges = [];
   }
   /** An input port's value (a simulator value: its unknown bits as 0); the main clock is the compiled code's. */
   force(sig, val) {
@@ -103,34 +93,15 @@ export class CompiledBoard {
     step(until);
   }
   /** What the board shows after the window [t0, t1] (boardOutputs), from what the cycles in it counted. */
-  outputs(t0, t1, prev = null) {
-    const { counts, edges } = this.cs.take();
-    for (let i = 1; i < edges.length; i += 2) this.edges.push(edges[i]);
-    return boardOutputsFromCounts(this.wiring, this.watch, counts, this.period, t0, t1, prev);
-  }
+  outputs(t0, t1, prev = null) { return this.board.outputs(t0, t1, prev); }
   /** The LCD's transfers since the last call (lcdFeed): true when there were some. */
-  lcd(st) {
-    const fed = lcdFeedEdges(st, this.watch, this.edges);
-    this.edges = [];
-    return fed;
-  }
+  lcd(st) { return this.board.lcd(st); }
   /** The VGA monitor: { fb (the rgb bits' value of each pixel), palette, status: vgaStatus's } or null (no VGA connector). */
-  vga() {
-    const v = this.cs.vga;
-    return v ? { fb: v.fb, palette: this.palette, status: vgaStatus(v.state, this.period) } : null;
-  }
+  vga() { return this.board.vga(); }
   /** The serial terminal's baud rate (9600 at first). */
-  setBaud(baud) {
-    this.baudBit = 1e12 / baud;
-    if (this.decoder) this.decoder.bit = this.baudBit / this.period;
-  }
+  setBaud(baud) { this.board.setBaud(baud); }
   /** The bytes the design sent on the serial port's TX since the last call ([{ byte, error }]: UartDecoder's), [] without one. */
-  serial() {
-    if (!this.decoder) return [];
-    this.decoder.feed(this.cs.uart.take());
-    this.decoder.flush(this.cs.cycles);
-    return this.decoder.bytes();
-  }
+  serial() { return this.board.serial(); }
   /** A signal's value now (a simulator value), or null when the netlist has no net of its name. */
   value(sig) {
     const bits = this.netOf(sig);
