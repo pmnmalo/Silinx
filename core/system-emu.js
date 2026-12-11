@@ -21,6 +21,7 @@ import { partInputs } from './circuit-io.js';
 import { sensePin, partDefOf } from './circuit-parts.js';
 import { explorerBoard, explorerState, setExplorerInput } from './system-emu-explorer.js';
 import { headerInputs, setHeaderPin } from './system-emu-pins.js';
+import { uartPins } from './uart.js';
 import { engineOf } from './system-contract.js';
 import { nodeKindOf } from './system-kinds.js';
 import { microbitBoard, microbitState, setMicrobitInput } from './system-emu-microbit.js';
@@ -106,11 +107,14 @@ const EMU_BOARDS = {
     if (!r) return null;
     const assignments = Object.fromEntries(Object.entries(n.pins || {}).map(([k, loc]) => [k, { loc }]));
     const wiring = boardWiring({ ports, assignments, board: r });
-    const ins = wiring.bits.filter(b => b.dir === 'in' && (b.kind === 'sw' || b.kind === 'btn') && !driven.has(`${n.id}.${pinOf(b)}`) && !driven.has(`${n.id}.${b.port}`));
+    // (its rotary encoder's ROT_A and ROT_B, at rest at 1, and its serial port's RX, idle at 1, too: driven by the host's
+    // `sequence`, #8051 phase 3c)
+    const rx = uartPins(wiring)?.rx ?? null;
+    const ins = wiring.bits.filter(b => b.dir === 'in' && (b.kind === 'sw' || b.kind === 'btn' || b.kind === 'rot' || b === rx) && !driven.has(`${n.id}.${pinOf(b)}`) && !driven.has(`${n.id}.${b.port}`));
     // (what it shows counted by its node's compiled engine as the Board Emulator counts it, #8051: its LEDs, digits, LCD,
     // VGA and serial port, core/emulate-board-watch.js; its pins not watched for it)
     return { id: n.id, kind: 'fpga', board: wiring.board, wiring, res: r, assignments, lcd: lcdState(),
-      inputs: ins.map(b => ({ pin: pinOf(b), kind: b.kind, res: b.res.name, idx: b.idx, activeLow: !!b.res.extra?.activeLow })),
+      inputs: ins.map(b => ({ pin: pinOf(b), kind: b === rx ? 'rx' : b.kind, res: b.res.name, idx: b.idx, activeLow: !!b.res.extra?.activeLow, ...(b === rx || b.kind === 'rot' ? { idle: 1 } : {}) })),
       outputs: [] };
   },
 };
@@ -126,7 +130,7 @@ export function withBoards(inputs, boards) {
 export function watchBoards(sim, boards) {
   for (const b of boards) {
     sim.watch(b.id, b.outputs);
-    if (b.kind === 'fpga') for (const i of b.inputs) sim.nodes.get(b.id).setPin(i.pin, i.activeLow ? 1 : 0);
+    if (b.kind === 'fpga') for (const i of b.inputs) sim.nodes.get(b.id).setPin(i.pin, i.idle ?? (i.activeLow ? 1 : 0));
     for (const p of b.rest ?? []) sim.nodes.get(b.id).setPin(p, 1);   // (a board's button pulled up, released: an STM32's)
   }
 }
@@ -189,6 +193,8 @@ function fpgaShows(engine, b, t0, t1, prev = null, { more = false, vga = false }
   const r = engine?.board;
   if (!r) return { leds: [], digits: [] };
   const out = r.outputs(t0, t1, prev);
+  // (its power switch off, #8051 phase 3c: dark, what it sent not shown)
+  if (b.off) { if (r.decoder) r.serial(); return { leds: [], digits: [], off: true }; }
   const lcd = r.hasLcd ? (r.lcd(b.lcd), lcdText(b.lcd)) : undefined;
   const serial = r.decoder ? r.serial() : undefined;
   if (!more) return out;

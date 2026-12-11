@@ -5,7 +5,7 @@
 // the run as it is then (systemReport).
 //
 // The messages, page -> host: init { system, inputs, emulate, stimulus, esp32, jspi } (esp32: an ESP32's back end forced, #5658; jspi: where its JSPI build is, the page's address of it, #7784) (its stimulus file's, #5581: core/system-stimulus.js), run { id, until, vga } (ps; vga: an FPGA board's VGA frame too), baud { node, baud } (an FPGA board's serial port's, #8051), send { node, bytes } (a
-// terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), resume { id, mode, step, line } (#6565, #6609: a step, Run to Cursor), pause { id } (#6609), waves { id }; host ->
+// terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), sequence { node, steps: [{ dt, pin, level }] } (an FPGA board's levels in time after its last sequence: its rotary encoder's turn, its serial port's RX, #8051 phase 3c), power { id, node, on } (an FPGA board's power switch, answered by power { id, node, on, restarted }), resume { id, mode, step, line } (#6565, #6609: a step, Run to Cursor), pause { id } (#6609), waves { id }; host ->
 // page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658; a Pico 2's { backend, name }, #6644) or failed { error }, state { id, report (what is new since the last state, #6247: core/system-report-delta.js), finished, stopped (a processor at a breakpoint, #6565), boards }, waves
 // { id, design } (core/system-waves.js), error { id, message }. emulate: the boards emulated too (core/system-emu.js,
 // #5212): `ready`'s boards, each state's what they show since the last.
@@ -19,11 +19,13 @@ import { esp32Engines, setEsp32JspiBase } from './system-sim-esp32.js';
 import { engineOf } from './system-contract.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './system-emu.js';
 import { setsControls, stimulusSteps, runSteps } from './system-stimulus.js';
+import { sequenceInputs, setPower } from './system-emu-fpga-io.js';
 
 /** The host: a System's run driven by the messages of `port` (a worker's self, a MessagePort). */
 export function hostSystemRun(port) {
-  let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [], since = reportState();
+  let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [], since = reportState(), seqEnd = {};
   const post = m => port.postMessage(m);
+  const fpgaBoard = node => { const b = boards?.find(x => x.id === node && x.wiring); if (!b) throw new Error(`no FPGA board '${node}'`); return b; };
   const handle = {
     init({ system, inputs, emulate = false, stimulus = null }) {
       disposeSystem(run);   // (the last run's resources: an ESP32's Worker, #5495)
@@ -33,7 +35,7 @@ export function hostSystemRun(port) {
       if (r.error) { run = null; post({ type: 'failed', error: r.error }); return; }
       try { steps = stimulus ? stimulusSteps(stimulus, { boards: boards || [], terminals: [...r.terminals.keys()], nodes: r.sim.nodes }) : []; }
       catch (e) { run = null; post({ type: 'failed', error: `its stimulus file: ${e.message}` }); return; }
-      run = r; name = system.name; shown = 0; prev = {}; since = reportState();
+      run = r; name = system.name; shown = 0; prev = {}; since = reportState(); seqEnd = {};
       if (boards) watchBoards(r.sim, boards);
       // (a Simulate run, which ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651;
       // an Emulate run has no end)
@@ -60,6 +62,11 @@ export function hostSystemRun(port) {
       if (!b) throw new Error(`no board of an FPGA node, a circuit or a processor board '${node}'`);
       setBoardInput(run.sim, b, pin, value);
     },
+    // (an FPGA board's levels in time, its rotary encoder's turn, the line typed to its serial port, #8051 phase 3c:
+    // after its last sequence)
+    sequence({ node, steps: s }) { seqEnd[node] = sequenceInputs(run.sim, fpgaBoard(node), s, seqEnd[node] ?? 0); },
+    // (an FPGA board's power switch, #8051 phase 3c: `power` { node, restarted } said back)
+    power({ id, node, on }) { post({ type: 'power', id, node, on: !!on, restarted: setPower(run.sim, fpgaBoard(node), !!on) }); },
     // (a processor stopped at a breakpoint on again, or one instruction of it then stopped, #6565)
     resume({ id, mode, step = false, line = null }) { const r = run?.sim.resume({ mode, step, line }); post({ type: 'resumed', id, error: r?.error ?? null }); },
     // (Pause, #6609: a processor stopped before its next instruction, in the run's next window)

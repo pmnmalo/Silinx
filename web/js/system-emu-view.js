@@ -118,16 +118,16 @@ export function mountSystemEmulator(host, opts) {
     const main = h('div', { class: 'sys-emu-board', 'data-node': b.id });
     // (its LCD, VGA monitor and serial terminal, the Board Emulator's, #8051 phase 3a: web/js/system-emu-fpga.js)
     const engine = ready.inputs.plan.fpga.find(f => f.id === b.id)?.engine;
-    const p = fpgaPeripherals({ b, compiled: engine !== 'event', setBaud: baud => ready?.baud?.(b.id, baud),
+    const p = fpgaPeripherals({ b, compiled: engine !== 'event', setBaud: baud => ready?.baud?.(b.id, baud), sequence: s => ready?.sequence?.(b.id, s), power: on => ready?.power?.(b.id, on),
       say: (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level) });
     const { leds, digits } = mountBoardParts({
       board: { ...b.board.board, resources: b.board.resources }, title: b.id, main, wiring: b.wiring, period, bitFor, resOf, tip, resLabel: {},
       setInputBit: (x, level) => ready?.set(b.id, pinOf(x), level !== !!x.res.extra?.activeLow ? 1 : 0),
-      // (what the System Emulator does not have yet: the rotary encoder, the power switch, a manual clock)
+      // (its rotary encoder and power switch the worker's, #8051 phase 3c; what the System Emulator has not: a manual clock)
       holds, sim: clock, compiled: () => false, vgaDrawn: p.vgaDrawn, running: () => running,
       // (its speed for a press's length, #5619: real time, else its rate's cycles a second, as the Board Emulator's set speeds)
       refresh() {}, after() {}, runCycles() {}, speed: () => (max ? 'max' : factor === 1 ? 'real' : factor * 1e12 / period), hasLcd: p.hasLcd, lcdView: p.lcdView, setLcdView: p.setLcdView, knobEnd: () => 0,
-      setKnobEnd() {}, inVal: new Map(), manual: [], powered: () => true, setPower() {},
+      setKnobEnd() {}, inVal: new Map(), manual: [], turn: p.turn, powered: p.powered, setPower: v => p.setPower(v),
     });
     p.mount(main);
     return { el: main, wantsVga: p.wantsVga, paint(s) {

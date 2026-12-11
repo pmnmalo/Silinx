@@ -1974,11 +1974,18 @@ time, Max speed: the run unpaced, 1/2 … 1/1000 of real time; a bench of one FP
 takes `engines` (`{ id: 'compiled' | 'event' }`, an engine of no FPGA of the run refused), the event-driven FPGA's timing
 generics divided and said as the page says them. Decided at night (#8051, for the maintainer to revisit): Watch and the
 oscilloscope go with 3c (the worker reading a node's own signals); an FPGA's engine chosen in its box is kept while the
-view is open (Try it Properties… keep it with phase 5). **Not yet implemented** (#8051's phases): the System Emulator's
-FPGA box has no Watch or oscilloscope yet, nor its encoder, XADC, modules, power switch or the line typed to its serial
-port; the engine not kept in
-Try it Properties… yet, its encoder, XADC, header modules, power switch and serial port's RX not
-driven (nor its XADC and modules said by the MCP), its rates 1 to 1/1000 of real time, with no checks or run again on a
+view is open (Try it Properties… keep it with phase 5). Phase 3c: an FPGA board's rotary encoder (its knob's ⟲ / ⟳, ROT_A
+and ROT_B in quadrature, a detent's four states 1000 of its clock's cycles each), the line typed to its serial port's RX
+(the line and a CR as UART frames at the baud rate chosen, Send or Enter) and its power switch (off: the board dark, what
+it sends not shown; on: its design started again from now, its registers as after configuration, its LCD blank; the
+event-driven engine's goes on as it was, the console saying so) are the worker's (`core/system-emu-fpga-io.js`;
+`core/system-host.js`' `sequence`, each board's sequences queued in the run's time, and `power`); the modules on its
+headers (#5641) drawn and driven as the Board Emulator's. The MCP's `try_it` (and a stimulus file's) `controls` take an
+FPGA board's `rot` (`value`: detents, clockwise above 0), `rx` (`value`: a line sent with a CR, `baud`, 9600 by default)
+and `power` (`on`); a board switched off said "power off". Decided (#8051, for the maintainer to revisit): phase 3c in
+two parts, 3c the inputs above, 3d the XADC, Watch and the oscilloscope (the worker reading a design's own signals).
+**Not yet implemented** (#8051's phases): the System Emulator's FPGA box has no Watch, oscilloscope or XADC yet (nor
+the MCP's XADC); the engine not kept in Try it Properties… yet, its rates 1 to 1/1000 of real time, with no checks or run again on a
 change; a single device's Try it runs on the Board Emulator's view of before
 (`openEmulator`, `web/js/viewers.js`); the Emulate task (its tree, Emulate, Emulate Node, Emulate Bench, its menu items),
 Tools ▸ Board Emulator, the flow step and the toolbar's Emulate, the Emulation Properties (Try it Properties' name), a
