@@ -19,8 +19,9 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const DOC = '.doc:not([hidden])';
+// (the circuit the bench's, src/: an FPGA takes none, #8042)
 const FILES = { 'xc3s250e/src/s.sch.json': newDoc('s', 'vhdl'), 'xc3s250e/src/t.bool.json': newTable('t'), 'xc3s250e/src/m.fsm.json': newFsm('m'), 'xc3s250e/src/c.asm.json': newModel('c'),
-  'xc3s250e/src/n.pn.json': newPetri('n'), 'xc3s250e/src/half_adder.circ.json': halfAdder() };
+  'xc3s250e/src/n.pn.json': newPetri('n'), 'src/half_adder.circ.json': halfAdder() };
 // the open document's ⋮ menu: its choices' titles and every item's text
 const menu = (page) => page.eval((doc) => {
   const m = document.querySelector(`${doc} :is(.tb-more-menu, .se-more-menu)`);
@@ -58,10 +59,10 @@ uiTest('#4240 no HDL Language in any drawing\'s ⋮ menu; a schematic, a state d
   await open(page, 'xc3s250e/src/t.bool.json');
   assert.deepEqual((await menu(page)).titles, ['Notation']);
   // the circuit's Properties: no HDL language
-  await open(page, 'xc3s250e/src/half_adder.circ.json');
+  await open(page, 'src/half_adder.circ.json');
   assert.equal(await page.eval((doc) => [...document.querySelectorAll(`${doc} .circ-circuit .asm-field span`)].map((s) => s.textContent).join(','), DOC), 'Name');
   // each in Verilog by its Source Properties, then back to the Project Preferred Language
-  for (const [drawing, base, re] of [['xc3s250e/src/s.sch.json', 'xc3s250e/src/s', /^module s/m], ['xc3s250e/src/m.fsm.json', 'xc3s250e/src/m', /^module m/m], ['xc3s250e/src/half_adder.circ.json', 'xc3s250e/src/half_adder', /^module half_adder/m]]) {
+  for (const [drawing, base, re] of [['xc3s250e/src/s.sch.json', 'xc3s250e/src/s', /^module s/m], ['xc3s250e/src/m.fsm.json', 'xc3s250e/src/m', /^module m/m], ['src/half_adder.circ.json', 'src/half_adder', /^module half_adder/m]]) {
     await page.waitFor((f) => window.Silinx.fileTree.includes(f), [`${base}.vhd`], { what: `${base}.vhd` });
     await sourceLanguage(page, `${base}.vhd`, 'verilog');
     await page.waitFor((d) => window.Silinx.project.sourceLanguage?.[d] === 'verilog', [drawing], { what: `${drawing}: its own language` });
@@ -70,13 +71,13 @@ uiTest('#4240 no HDL Language in any drawing\'s ⋮ menu; a schematic, a state d
     await sourceLanguage(page, `${base}.v`, '');
     await page.waitFor((b) => !window.Silinx.project.sourceLanguage && window.Silinx.fileTree.includes(`${b}.vhd`) && !window.Silinx.fileTree.includes(`${b}.v`), [base], { what: `${base}: the Preferred Language again` });
   }
-  assert.equal(JSON.parse(await readWs(env, 'DrawLang', 'xc3s250e/src/half_adder.circ.json')).lang, 'vhdl');
+  assert.equal(JSON.parse(await readWs(env, 'DrawLang', 'src/half_adder.circ.json')).lang, 'vhdl');
   // in Portuguese: Source Properties' Language; the state diagram's menu without it
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
     await page.waitFor((h) => window.Silinx.hdlToSch?.[h], ['xc3s250e/src/m.vhd'], { what: 'xc3s250e/src/m.vhd linked' });
     await page.eval(() => { import('/js/wizards.js').then((w) => w.sourceProperties('xc3s250e/src/m.vhd')); });
-    await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay option')].map((o) => o.textContent).join() === 'Linguagem Preferida do Projeto,VHDL-93,VHDL-2008,Verilog', [], { what: 'in Portuguese' });
+    await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay option')].map((o) => o.textContent).join() === 'Linguagem Preferida do Projeto,VHDL-93,VHDL-2008,Verilog,SystemVerilog', [], { what: 'in Portuguese' });
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
     await open(page, 'xc3s250e/src/m.fsm.json');

@@ -27,6 +27,11 @@ const open = async (page, f) => {
 };
 const PLACED = 'probe: it holds devices and is placed already (U3 in bench.circ.json): move it to the Library to place it again';
 const COLOCADO = 'probe: tem dispositivos e já está colocado (U3 em bench.circ.json): mova-o para a Biblioteca para o colocar de novo';
+// (the device's circuit, as a project of before held one: Open Project's warning, an FPGA taking none, #8042)
+const MISPLACED = {
+  en: "WARNING: Open Project: fpga/x.circ.json: a circuit is not a source of an FPGA: it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, register maps and guided labs (left as it is: move it to the bench (its row's Move to ▸ Bench), or remove it from the project)",
+  pt: 'WARNING: Abrir Projeto: fpga/x.circ.json: um circuito não é uma fonte de uma FPGA: recebe .v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, esquemáticos, diagramas de estados, fluxogramas ASM, redes de Petri, tabelas de verdade, mapas de registos e laboratórios guiados (deixado como está: mova-o para a bancada (Mover para ▸ Bancada da sua linha), ou remova-o do projeto)',
+};
 
 for (const lang of ['en', 'pt']) {
   uiTest(`#7716 the bench's circuits hold devices; a device's circuit none; a circuit holding devices out of the Library placed once (${lang})`, E, async (page) => {
@@ -56,7 +61,7 @@ for (const lang of ['en', 'pt']) {
       const said = lang === 'pt' ? COLOCADO : PLACED;
       await page.waitFor((w) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes(w)), [said], { what: 'the refusal' });
       assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.length), was);
-      assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), [`WARNING: bench.circ.json: ${said}`]);
+      assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), [MISPLACED[lang], `WARNING: bench.circ.json: ${said}`]);
     } finally {
       if (lang === 'pt') await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
     }

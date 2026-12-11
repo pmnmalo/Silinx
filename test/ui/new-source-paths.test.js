@@ -13,10 +13,10 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const ADDER = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity adder is\n  port (a, b : in std_logic; s : out std_logic);\nend adder;\narchitecture rtl of adder is\nbegin\n  s <= a xor b;\nend rtl;\n';
-// each type: its pages after the panel, its wizard (Wizard > enabled), only a wizard, the file it makes
+// each type of an FPGA's (no circuit, #8042): its pages after the panel, its wizard (Wizard > enabled), only a wizard, the
+// file it makes
 const TYPES = {
   'Boolean Algebra': { pages: [], wiz: true, file: 'xc3s250e/src/NAME.bool.json' },
-  'Digital Electronic Circuit': { pages: [], wiz: true, file: 'xc3s250e/src/NAME.circ.json' },   // (#3897; its wizard, #4061)
   'Module (HDL)': { pages: ['Define Module'], wiz: true, file: 'xc3s250e/src/NAME.vhd' },
   'Schematic': { pages: [], wiz: true, file: 'xc3s250e/src/NAME.sch.json' },
   'Finite State Machine (FSM)': { pages: [], wiz: true, file: 'xc3s250e/src/NAME.fsm.json' },   // (its wizard: #2082)
@@ -103,10 +103,11 @@ uiTest('New Source: after another type, the pages of the type selected last forw
   assert.ok(!(await page.eval(() => (window.Silinx.fileTree || []).some((f) => /\/first\./.test(f)))));
 });
 
-uiTest('New Source: a name typed with its drawing\'s extension (.circ.json, .fsm.json) accepted, the file\'s name with it once (#4120)', E, async (page) => {
+// (a schematic's .sch.json where a circuit's .circ.json was: an FPGA takes no circuit, #8042)
+uiTest('New Source: a name typed with its drawing\'s extension (.sch.json, .fsm.json) accepted, the file\'s name with it once (#4120)', E, async (page) => {
   await makeProject(env, { name: 'NsExt', top: 'adder', files: { 'xc3s250e/src/adder.vhd': ADDER } });
   await page.openProject('NsExt');
-  for (const [type, file] of [['Digital Electronic Circuit', 'typed.circ.json'], ['Finite State Machine (FSM)', 'typed2.fsm.json']]) {
+  for (const [type, file] of [['Schematic', 'typed.sch.json'], ['Finite State Machine (FSM)', 'typed2.fsm.json']]) {
     await openNewSource(page);
     await pickSourceType(page, type);
     await name(page, file);

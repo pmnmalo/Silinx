@@ -26,17 +26,17 @@ async function pick(page, type) {
 const status = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .doc-status .ds-f`)].map((f) => f.textContent), ED);
 
 uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire drawn, simulated live, checked, its HDL; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircPj', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircPj', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircPj');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
-  await page.waitFor((ed) => window.Silinx.active?.id === 'circ:xc3s250e/src/half_adder.circ.json' && document.querySelector(ed), [ED], { what: 'the circuit editor' });
+  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'circ:src/half_adder.circ.json' && document.querySelector(ed), [ED], { what: 'the circuit editor' });
   await page.waitFor((ed) => /15 wire/.test(document.querySelector(`${ed} .doc-status`)?.textContent), [ED], { what: 'its counts' });
   assert.deepEqual(await status(page), ['2 IC(s) · 2 input(s) · 2 display(s) · 15 wire(s)']);
   // its Design row: the circuit's badge first, its HDL's last (made with it, as every drawing's)
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'half_adder'), [], { what: 'half_adder in the hierarchy' });
   assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row .lbl')?.textContent === 'half_adder').querySelector(':scope > .row').querySelectorAll('.badge')].map((b) => b.textContent)), ['Circuit', 'Schematic', 'VHDL-93']);   // (its schematic, #4069)
-  assert.match(await page.consoleText(), /xc3s250e\/src\/half_adder\.vhd generated from xc3s250e\/src\/half_adder\.circ\.json/);
+  assert.match(await page.consoleText(), /src\/half_adder\.vhd generated from src\/half_adder\.circ\.json/);
   // a 7404 from the library, placed by a click on the canvas; Edit ▸ Undo takes it away
   await pick(page, '7404');
   const free = await page.eval((ed) => { const r = document.querySelector(`${ed} .circ-canvas`).getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height - 30 }; }, ED);
@@ -80,13 +80,13 @@ uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire 
   // saved: its HDL file made again
   await page.eval(() => window.SilinxApp.saveAll());
   await page.waitFor(async () => !window.Silinx.active?.dirty, [], { what: 'saved' });
-  assert.match(await readWs(env, 'CircPj', 'xc3s250e/src/half_adder.vhd'), /^entity half_adder is$/m);
+  assert.match(await readWs(env, 'CircPj', 'src/half_adder.vhd'), /^entity half_adder is$/m);
   // the Parts panel's groups (#6496: Project parts, the project's part packages, before the KiCad catalogue; no Instruments
-  // in a Circuit project, a System's nodes, #6590; Project modules first, the project's modules each a part, #6839; no
-  // Boards nor Shields: the half adder is not the project's bench, bench.circ.json since #6834, and they are the
-  // bench's alone, #6809)
+  // in a Circuit project, a System's nodes, #6590; Project modules first, the project's modules each a part, #6839; the
+  // half adder a circuit of the bench's, src/ (an FPGA takes none, #8042): its Boards, Chips, Instruments and Shields
+  // too, as the bench's, #7716)
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-parts-side .asm-cap, ${ed} .circ-lib-title > span:first-child`)].map((e) => e.textContent), ED),
-    ['Parts', 'Project modules', 'Breadboards', 'Power', 'Inputs', 'Outputs', 'Analog', 'Gates (74LS)', 'Gates (4000)', 'MSI (74LS, 4000)', 'Sequential (74LS, 4000)', 'Project parts', 'KiCad catalogue']);
+    ['Parts', 'Project modules', 'Breadboards', 'Power', 'Boards', 'Chips', 'Instruments', 'Shields', 'Inputs', 'Outputs', 'Analog', 'Gates (74LS)', 'Gates (4000)', 'MSI (74LS, 4000)', 'Sequential (74LS, 4000)', 'Project parts', 'KiCad catalogue']);
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-tool`)].some((b) => b.textContent.trim() === 'Fio'), [ED], { what: 'the toolbar in Portuguese' });
@@ -95,7 +95,7 @@ uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire 
     // (Módulos do projeto: the project's modules, #6839; Placas, the boards, #5215, and Shields, #6321, on the bench alone, #6809:
     // not here; Instrumentos, a System's Terminal and MQTT broker, #6433, #6453: only in a multi-device project, #6590; Peças do
     // projeto: the project's part packages, always there for their Import Part… and New Part…, #6394, #6496)
-    ['Peças', 'Módulos do projeto', 'Placas de ensaio', 'Alimentação', 'Entradas', 'Saídas', 'Analógico', 'Portas (74LS)', 'Portas (4000)', 'MSI (74LS, 4000)', 'Sequenciais (74LS, 4000)', 'Peças do projeto', 'Catálogo KiCad']);
+    ['Peças', 'Módulos do projeto', 'Placas de ensaio', 'Alimentação', 'Placas', 'Chips', 'Instrumentos', 'Shields', 'Entradas', 'Saídas', 'Analógico', 'Portas (74LS)', 'Portas (4000)', 'MSI (74LS, 4000)', 'Sequenciais (74LS, 4000)', 'Peças do projeto', 'Catálogo KiCad']);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-search`).placeholder, ED), 'Procurar peças…');
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-sim-btn`).textContent.trim(), ED), 'Experimentar');
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-sim-btn`).title, ED), 'Experimentar: clique num interruptor para o mudar, carregue num botão para o manter premido; os LEDs e o nível de cada pino mostram o circuito a funcionar');
@@ -107,7 +107,8 @@ uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire 
 }, { timeout: 120000 });
 
 uiTest('Circuit editor: New Source ▸ Circuit makes one with its breadboard and supply, opened; a button held while pressed', E, async (page) => {
-  await makeProject(env, { name: 'CircNew', top: '' });
+  // (a Circuit project's: an FPGA takes no circuit, #8042)
+  await makeProject(env, { name: 'CircNew', kind: 'design', top: '' });
   await page.setViewport(1440, 900);
   await page.openProject('CircNew');
   await page.menu('Project', 'Add Source…');
@@ -116,9 +117,9 @@ uiTest('Circuit editor: New Source ▸ Circuit makes one with its breadboard and
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'blinker');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor((ed) => window.Silinx.active?.id === 'circ:xc3s250e/src/blinker.circ.json' && document.querySelector(ed), [ED], { what: 'the new circuit opened' });
+  await page.waitFor((ed) => window.Silinx.active?.id === 'circ:src/blinker.circ.json' && document.querySelector(ed), [ED], { what: 'the new circuit opened' });
   assert.deepEqual(await status(page), ['0 IC(s) · 0 input(s) · 0 display(s) · 4 wire(s)']);   // (its supply's two, its rails' jumpers, #4929)
-  const m = JSON.parse(await readWs(env, 'CircNew', 'xc3s250e/src/blinker.circ.json'));
+  const m = JSON.parse(await readWs(env, 'CircNew', 'src/blinker.circ.json'));
   assert.deepEqual(m.parts.map((p) => p.type), ['breadboard-half', 'supply']);
   // a button from the + rail to an LED's anode, its cathode on the − rail: lit while pressed
   await pick(page, 'button');
@@ -144,17 +145,17 @@ uiTest('Circuit editor: New Source ▸ Circuit makes one with its breadboard and
 }, { timeout: 120000 });
 
 uiTest('Circuit editor: its Properties fold to a strip and expand, remembered; on a narrow window over the canvas behind ☰ Properties', E, async (page) => {
-  await makeProject(env, { name: 'CircFold', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircFold', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircFold');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the circuit editor' });
   const folded = () => page.eval((ed) => document.querySelector(ed).classList.contains('props-folded'), ED);
   assert.equal(await folded(), false);
   await page.click(`${ED} .asm-side .asm-fold`);
   assert.equal(await folded(), true);
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'opened again' });
   assert.equal(await folded(), true, 'remembered');
   await page.click(`${ED} .asm-side`);

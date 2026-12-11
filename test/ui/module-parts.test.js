@@ -28,9 +28,9 @@ const modulesGroup = (page) => page.eval((ed) => {
 }, ED);
 
 uiTest('#6839 a project\'s modules in the Parts panel, a circuit holding one: drawn, checked with no warning, Try it running it; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ModParts', files: { 'xc3s250e/src/inc2.vhd': INC2, 'xc3s250e/src/lab.circ.json': JSON.stringify(LAB, null, 2) } });
+  await makeProject(env, { name: 'ModParts', files: { 'xc3s250e/src/inc2.vhd': INC2, 'src/lab.circ.json': JSON.stringify(LAB, null, 2) } });
   await page.openProject('ModParts');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/lab.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/lab.circ.json'));
   await page.waitFor(() => window.Silinx.active?.circuitEditor && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part[data-part="module:inc2"]'), [], { what: 'the module\'s part in the panel' });
   // (the first group, its rows the project's modules: lab's own one too, inc2's)
   const [title, rows] = await modulesGroup(page);

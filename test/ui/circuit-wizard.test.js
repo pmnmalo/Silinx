@@ -2,7 +2,7 @@
 // Wizard >: its assemblies (core/circuit-templates.js; no Empty, #4161; the assemblies of ICs, #4164), Switches and LEDs
 // with 2 switches and 3 LEDs, a parameter out of range refused, its summary; the circuit made and opened in its editor,
 // its HDL generated; three full breadboards; a counter with display (a 74161 at 5 Hz); in Portuguese. No warnings. Both
-// interfaces.
+// interfaces. In a Circuit project, its src/ (an FPGA takes no circuit, #8042).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -17,7 +17,7 @@ const ED = '.doc:not([hidden]) .circuit-editor';
 const page3 = (page) => page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent);
 
 uiTest('#4061 the Digital Electronic Circuit Wizard: switches and LEDs, a parameter refused, the summary; three full breadboards; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircWiz', top: '' });
+  await makeProject(env, { name: 'CircWiz', kind: 'design', top: '' });
   await page.setViewport(1440, 900);
   await page.openProject('CircWiz');
   // second in New Source's list
@@ -41,14 +41,14 @@ uiTest('#4061 the Digital Electronic Circuit Wizard: switches and LEDs, a parame
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'the summary' });
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent),
-    /^The wizard will create the digital electronic circuit xc3s250e\/src\/panel\.circ\.json and open it in the circuit editor\.\n\nModule: panel[^\n]*\nSetup: Switches and LEDs\nParts: 7 \(0 IC\(s\) · 2 input\(s\) · 3 display\(s\) · 7 wire\(s\)\)$/);
+    /^The wizard will create the digital electronic circuit src\/panel\.circ\.json and open it in the circuit editor\.\n\nModule: panel[^\n]*\nSetup: Switches and LEDs\nParts: 7 \(0 IC\(s\) · 2 input\(s\) · 3 display\(s\) · 7 wire\(s\)\)$/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor((ed) => window.Silinx.active?.id === 'circ:xc3s250e/src/panel.circ.json' && document.querySelector(ed), [ED], { what: 'opened' });
-  const m = JSON.parse(await readWs(env, 'CircWiz', 'xc3s250e/src/panel.circ.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'circ:src/panel.circ.json' && document.querySelector(ed), [ED], { what: 'opened' });
+  const m = JSON.parse(await readWs(env, 'CircWiz', 'src/panel.circ.json'));
   assert.deepEqual(m.parts.filter((p) => p.label).map((p) => p.label), ['sw[0]', 'sw[1]', 'led[0]', 'led[1]', 'led[2]']);
-  await page.waitFor(() => window.Silinx.fileTree.includes('xc3s250e/src/panel.vhd'), [], { what: 'its HDL' });
-  assert.match(await page.consoleText(), /Digital Electronic Circuit Wizard: created xc3s250e\/src\/panel\.circ\.json \(Switches and LEDs, 7 part\(s\), 7 wire\(s\)\)\./);
+  await page.waitFor(() => window.Silinx.fileTree.includes('src/panel.vhd'), [], { what: 'its HDL' });
+  assert.match(await page.consoleText(), /Digital Electronic Circuit Wizard: created src\/panel\.circ\.json \(Switches and LEDs, 7 part\(s\), 7 wire\(s\)\)\./);
   // three full breadboards
   await newSourceWizardOf(page, 'Digital Electronic Circuit', 'bench', 'Digital Electronic Circuit Wizard');
   await page.fill('.dlg-overlay .tp-n', '3');
@@ -57,8 +57,8 @@ uiTest('#4061 the Digital Electronic Circuit Wizard: switches and LEDs, a parame
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'the summary' });
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor((ed) => window.Silinx.active?.id === 'circ:xc3s250e/src/bench.circ.json' && document.querySelector(ed), [ED], { what: 'opened' });
-  assert.deepEqual(JSON.parse(await readWs(env, 'CircWiz', 'xc3s250e/src/bench.circ.json')).parts.map((p) => p.type), ['supply', 'breadboard-full', 'breadboard-full', 'breadboard-full']);
+  await page.waitFor((ed) => window.Silinx.active?.id === 'circ:src/bench.circ.json' && document.querySelector(ed), [ED], { what: 'opened' });
+  assert.deepEqual(JSON.parse(await readWs(env, 'CircWiz', 'src/bench.circ.json')).parts.map((p) => p.type), ['supply', 'breadboard-full', 'breadboard-full', 'breadboard-full']);
   // a counter with display: a 74161 at 5 Hz, its clock out of range refused first
   await newSourceWizardOf(page, 'Digital Electronic Circuit', 'count', 'Digital Electronic Circuit Wizard');
   await page.fill('.dlg-overlay .tp-template', 'counter');
@@ -72,10 +72,10 @@ uiTest('#4061 the Digital Electronic Circuit Wizard: switches and LEDs, a parame
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /\nSetup: Counter with display\nParts: 15 \(2 IC\(s\) · 2 input\(s\) · 1 display\(s\) · 37 wire\(s\)\)$/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
-  await page.waitFor((ed) => window.Silinx.active?.id === 'circ:xc3s250e/src/count.circ.json' && document.querySelector(ed), [ED], { what: 'opened' });
-  const cm = JSON.parse(await readWs(env, 'CircWiz', 'xc3s250e/src/count.circ.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'circ:src/count.circ.json' && document.querySelector(ed), [ED], { what: 'opened' });
+  const cm = JSON.parse(await readWs(env, 'CircWiz', 'src/count.circ.json'));
   assert.deepEqual([cm.parts.filter((p) => /^U/.test(p.id)).map((p) => p.type), cm.parts.find((p) => p.type === 'clock').hz], [['74161', '7447'], 5]);
-  await page.waitFor(() => window.Silinx.fileTree.includes('xc3s250e/src/count.vhd'), [], { what: 'its HDL' });
+  await page.waitFor(() => window.Silinx.fileTree.includes('src/count.vhd'), [], { what: 'its HDL' });
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await newSourceWizardOf(page, 'Circuito Eletrónico Digital', 'x', 'Assistente de Circuito Eletrónico Digital',

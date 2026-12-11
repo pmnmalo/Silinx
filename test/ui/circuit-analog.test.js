@@ -25,10 +25,10 @@ const meter = (page) => page.eval((ed) => document.querySelector(`${ed} .circ-ca
 const lit = (page, id) => page.eval((ed, i) => document.querySelector(`${ed} .circ-canvas [data-id=${i}] .circ-led`)?.classList.contains('lit'), ED, id);
 
 uiTest('#5382 Circuit editor: a potentiometer, a resistor, LEDs and a voltmeter tried; the missing resistor said; its Properties; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircAnalog', top: '', files: { 'xc3s250e/src/analog.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircAnalog', kind: 'design', top: '', files: { 'src/analog.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircAnalog');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/analog.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/analog.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=VM1] .circ-meter-body`), [ED], { what: 'the voltmeter drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-part[data-group="Analog"]`)].map((b) => b.dataset.part), ED),

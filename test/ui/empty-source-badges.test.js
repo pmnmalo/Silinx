@@ -38,13 +38,13 @@ uiTest('#7839 every empty source of an FPGA\'s New Source: its row\'s language b
   await makeProject(env, { name: 'EmptyEvery', preferredLanguage: 'verilog' });
   await page.openProject('EmptyEvery');
   // [type, name, its row's badges, its generated file (null: a C function's HDL, in memory), the language badge's title]
+  // (an FPGA's types: no circuit, #8042)
   const KINDS = [
     ['Schematic', 'e_sch', ['Schematic*', 'Verilog'], 'e_sch.v', 'Generated from the schematic'],
     ['Finite State Machine (FSM)', 'e_fsm', ['FSM*', 'Schematic', 'Verilog'], 'e_fsm.v', 'Generated from the state diagram'],
     ['Algorithmic State Machine (ASM)', 'e_asm', ['ASM*', 'Verilog'], 'e_asm.v', 'Generated from the state machine'],
     ['Petri Net', 'e_pn', ['Petri*', 'FSM', 'Verilog'], 'e_pn.v', 'Generated from the Petri net'],
     ['Boolean Algebra', 'e_bool', ['Algebra*', 'Schematic', 'Verilog'], 'e_bool.v', null],
-    ['Digital Electronic Circuit', 'e_circ', ['Circuit*', 'Schematic', 'Verilog'], 'e_circ.v', 'Generated from the circuit'],
     ['Register Map', 'e_regs', ['Registers*', 'Verilog'], 'e_regs.v', null],
     ['C Function (HLS)', 'e_c', ['C*', 'Verilog'], null, null],
     ['C++ Function (HLS)', 'e_cpp', ['C++*', 'Verilog'], null, null],

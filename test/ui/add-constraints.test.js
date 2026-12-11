@@ -26,8 +26,8 @@ const constraints = (page) => page.eval(() => window.Silinx.project.constraints 
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)\b/.test(l));
 
 const A = 'library ieee; use ieee.std_logic_1164.all;\nentity a is port (x : in std_logic; y : out std_logic); end a;\narchitecture r of a is begin y <= x; end r;\n';
-// (the kinds an iCE40 takes, as #7863's guard says them)
-const ICE40 = 'a .xdc file is not a source of an FPGA: it takes .v, .sv, .vh, .vhd, .vhdl, .pcf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits, register maps and guided labs';
+// (the kinds an iCE40 takes, as #7863's guard says them; no circuits since #8042)
+const ICE40 = 'a .xdc file is not a source of an FPGA: it takes .v, .sv, .vh, .vhd, .vhdl, .pcf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, register maps and guided labs';
 
 uiTest('#4733 Add to Project: a PCF is the iCE40 project\'s constraints when it has none, an XDC refused there (#7887); Remove from Project leaves none', E, async (page) => {
   await makeProject(env, { name: 'PcfPj', board: 'icebreaker', top: 'a', constraints: 'icebreaker/pins.pcf', files: { 'icebreaker/src/a.vhd': A, 'icebreaker/pins.pcf': 'set_io x 10\nset_io y 11\n', 'icebreaker/other.xdc': '' } });
