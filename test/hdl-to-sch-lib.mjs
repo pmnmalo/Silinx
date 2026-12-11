@@ -63,7 +63,11 @@ export function exampleConversionTests(names) {
       const files = new Map(ex.sources.map(s => [s.path, s]));
       // (a digital circuit's HDL is the circuit's, its modules no schematic's: lock's sync, #3901, #5111)
       const circuits = new Set(fs.readdirSync(`${ex.dir}/src`).filter(f => f.endsWith('.circ.json')).map(f => JSON.parse(fs.readFileSync(`${ex.dir}/src/${f}`, 'utf8')).generatedFile));
-      const mods = [...lib.modules.values()].filter(m => files.has(m.archFile || m.file) && !circuits.has(m.archFile || m.file));
+      // (nor a schematic's HDL holding its blocks, their own entities marked silinx-symbol, #175: its drawing there
+      // already, lock's sync and sync_fd, #8042)
+      const blocks = modulesFromLibrary(lib, { sources: Object.fromEntries(ex.sources.map(s => [s.path, s.text])) });
+      const withBlocks = new Set(Object.values(blocks).filter(b => b.block).map(b => b.file));
+      const mods = [...lib.modules.values()].filter(m => files.has(m.archFile || m.file) && !circuits.has(m.archFile || m.file) && !withBlocks.has(m.archFile || m.file));
       assert.ok(mods.length >= 2);
       for (const m of mods) {
         const file = m.archFile || m.file;

@@ -13,7 +13,7 @@ import { projectSystem } from './project-system.js';
 import { benchPlaceOf } from './bench-devices.js';
 import { nodeOfPath, relInNode, inLibrary, baseLang } from './system-layout.js';
 import { deviceDir } from './import-source.js';
-import { mcuBoard, systemFileOf } from './system-doc.js';
+import { BENCH_PATH, FOLDER_BENCH_PATH, isSystemFile, mcuBoard, systemFileOf } from './system-doc.js';
 import { isPsPath, PS_IMPORTS } from './zynq-ps.js';
 
 // a drawing's file and its source type (New Source's name), its kind in a sentence and in a list
@@ -87,6 +87,8 @@ const implicitKind = (pj, node) => (deviceKind(node) === 'design' ? 'design' : m
  */
 export function placeOfPath(pj, path, { files = [], texts = {} } = {}) {
   const p = String(path ?? '');
+  // (the bench's own document, bench.circ.json: the bench's, never a device's, a single device's at the root too, #8042)
+  if (p === BENCH_PATH || p === FOLDER_BENCH_PATH || isSystemFile(p)) return { id: 'bench', kind: 'bench', device: null, ps: false };
   // (by what its bench holds, #7925; a project read without its bench, as it was said to be)
   const at = benchPlaceOf(pj, p, { files, texts });
   if (at !== undefined) return at;
@@ -147,8 +149,8 @@ export function misplacedSources(pj, { files = [], texts = {} } = {}) {
   for (const f of files) {
     if (/(^|\/)build\//i.test(f) || generated(f, drawn)) continue;
     const at = placeOfPath(pj, f, { files, texts }), why = at ? sourceRefusal(at.kind, f, at) : null;
-    // (a circuit in an FPGA's folder, #8042: its place the bench's, Move to ▸ Bench)
-    const to = at?.kind === 'fpga' && sourceKindOf(f)?.type === 'circuit' ? ' to the bench (its row\'s Move to ▸ Bench)' : '';
+    // (a circuit in a device's folder, #8042: its place the bench's, Move to ▸ Bench)
+    const to = why && sourceKindOf(f)?.type === 'circuit' && !sourceRefusal('bench', f) ? ' to the bench (its row\'s Move to ▸ Bench)' : '';
     if (why) out.push(`${why} (left as it is: move it${to}, or remove it from the project)`);
   }
   return out;

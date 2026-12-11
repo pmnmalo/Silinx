@@ -13,6 +13,7 @@ import { partDef } from './circuit-parts.js';
 import { benchSystem, BENCH_PATH } from './system-doc.js';
 import { nodeConstraintsPath, pinsText } from './system-constraints.js';
 import { isSystemProject } from './project-kind.js';
+import { sourceTypesOf } from './source-types.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ)\.json$/i;
 const LANGS = { vhdl: 'vhdl', verilog: 'verilog' };
@@ -37,7 +38,8 @@ export async function implementIn(P, name, chip, device, { keep = null } = {}) {
   // the device too)
   const target = benchDevices(m).find((x) => x.id === device || x.part === device);
   const targetDevice = target?.board ? (await import('./devices.js')).resolveBoard(target.board)?.device ?? null : null;
-  const why = drawing && target?.kind === 'fpga' ? (await import('./source-guard.js')).sourceRefusal('fpga', drawing, { device: targetDevice }) : null;
+  // (a kind of device with its list of sources, an FPGA's: a microcontroller's is its architecture's, its drawings its own)
+  const why = drawing && sourceTypesOf(target?.kind).length ? (await import('./source-guard.js')).sourceRefusal(target.kind, drawing, { device: targetDevice }) : null;
   if (why) throw new Error(why);
   const plan = implementInPlan(m, chip, device, { source: drawing ? 'drawing' : 'hdl' });
   if (plan.error) throw new Error(plan.error);

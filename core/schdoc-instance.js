@@ -6,6 +6,7 @@
 // Isomorphic ES module: no DOM and no Node APIs.
 import { blockMarkOf } from './schdoc-hdl.js';
 import { constBits, findMod, prVhdl, prVlog, unparen } from './schdoc.js';
+import { symbolDef } from './schdoc-symbols.js';
 import { bitsValue } from './schdoc-from-hdl.js';
 
 /** { drawInstance, drawJoins } of schematicFromHdl: drawInstance(it, rw) draws an instance item, false when it cannot;
@@ -134,10 +135,13 @@ export function mountInstanceDrawing(ctx) {
       const mark = blockMarkOf(srcOf(c.mod?.file) ?? archText, c.mod?.name || c.module);
       const s = mark ? addSym(mark.type, mark.params, sp(c.name))
         : addSym('module', { module: cm?.name || c.module, generics, ports: info.map(x => ({ name: asIn(cm?.ports, x.port), dir: x.dir, width: x.t?.w ?? 1 })) }, sp(c.name));
+      // (a block's pins named as its symbol names them: a VHDL entity's ports come lowercase, fd's d / c / q its D / C /
+      // Q, #8042)
+      const pinsOf = mark ? symbolDef(s).pins : cm?.ports;
       const built = [];
       for (const q of pinsOK) {
         if (q.none) continue;
-        const ep = { sym: s.id, pin: asIn(cm?.ports, q.port) };
+        const ep = { sym: s.id, pin: asIn(pinsOf, q.port) };
         if (q.net) { const n = connect(q.net, q.w, ep, q.out); if (q.part) n.part = true; }
         else if (q.join) { const n = anonNet(q.w); connect(n, q.w, ep, true); joins.get(q.join.sig).push({ pos: q.join.pos, w: q.w, net: n }); }
         else if (q.constBits) {

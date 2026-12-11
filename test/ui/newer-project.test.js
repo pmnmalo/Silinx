@@ -15,7 +15,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const NEWER = PROJECT_VERSION + 1;
-const FILES = ['basys2/src/top.vhd', 'basys2/constraints/lock.ucf', 'basys2/src/control.sch.json', 'basys2/src/lock.fsm.json', 'basys2/src/timer.asm.json', 'basys2/src/sync.circ.json'];
+const FILES = ['basys2/src/top.vhd', 'basys2/constraints/lock.ucf', 'basys2/src/control.sch.json', 'basys2/src/lock.fsm.json', 'basys2/src/timer.asm.json', 'basys2/src/sync.sch.json'];   // (sync a schematic, #8042)
 const logText = (page) => page.eval(() => document.getElementById('console-log').textContent);
 
 // the project's files on the disk (silinx.json's text among them), but .silinx/'s
