@@ -7,7 +7,7 @@
 // copy <module>_<device> for the device, or the module into the Library, the device listing it); a Library module listed
 // by the device (#7428); a drawing's code made again in its language (core/drawing-sync.js). The device's top not
 // changed. Isomorphic module.
-import { implementInPlan, IMPLEMENT_IN } from './implement-in.js';
+import { implementInPlan, benchDevices, IMPLEMENT_IN } from './implement-in.js';
 import { normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';
 import { benchSystem, BENCH_PATH } from './system-doc.js';
@@ -33,6 +33,12 @@ export async function implementIn(P, name, chip, device, { keep = null } = {}) {
   for (const f of file ? tree.filter((x) => VIEW.test(x)) : []) {
     try { if (JSON.parse(await P.readFile(name, f)).generatedFile === file) { drawing = f; break; } } catch { /* not read */ }
   }
+  // (a circuit into an FPGA, #8042: the guard's refusal first, before anything is written, a Library circuit only listed by
+  // the device too)
+  const target = benchDevices(m).find((x) => x.id === device || x.part === device);
+  const targetDevice = target?.board ? (await import('./devices.js')).resolveBoard(target.board)?.device ?? null : null;
+  const why = drawing && target?.kind === 'fpga' ? (await import('./source-guard.js')).sourceRefusal('fpga', drawing, { device: targetDevice }) : null;
+  if (why) throw new Error(why);
   const plan = implementInPlan(m, chip, device, { source: drawing ? 'drawing' : 'hdl' });
   if (plan.error) throw new Error(plan.error);
   const dev = plan.device, lines = [], moved = [];

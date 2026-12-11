@@ -13,7 +13,6 @@ import path from 'node:path';
 import { EXAMPLES, exampleProject, targetName } from '../examples-lib.mjs';
 import { iseExamplesConfig } from '../ise-examples-config.mjs';
 import { micro80S3eWarnings, MICRO80_S6_WARNINGS } from '../ise-micro80-warnings.mjs';
-import { lockS3eProjectFlowWarnings } from '../ise-lock-warnings.mjs';
 import { createZip, readZip } from '../../core/zip.js';
 
 const IMAGE = process.env.SILINX_ISE_IMAGE || 'xilinx/ise:14.7';
@@ -28,14 +27,17 @@ const TARGETS = [{ board: 'basys2', variant: '250' }, { board: 'nexys3' }];
 // the stopwatch's lap memory a whole block RAM), but micro80's (#2688: its processor's, as test/ise/examples.test.js
 // expects them, its VHDL read from the project's folder; on the Nexys3 those of XST and map), and lock's on the Basys2
 // (#6622: its circuit's open chip outputs, which Silinx's ISE flow leaves out, #4020, and ISE's project flow does not)
-const WARNINGS = { basys2: { 'micro80-fpga': micro80S3eWarnings('/work/src'), 'lock-fpga': lockS3eProjectFlowWarnings('/work/src') }, nexys3: { 'micro80-fpga': MICRO80_S6_WARNINGS } };
+// (lock-fpga's none since its synchroniser is a schematic's flip-flops, #8042: the 74175 circuit's Xst:753 went with it)
+const WARNINGS = { basys2: { 'micro80-fpga': micro80S3eWarnings('/work/src') }, nexys3: { 'micro80-fpga': MICRO80_S6_WARNINGS } };
 const expectedWarnings = (example, t) => (WARNINGS[t.board][example] || []).slice().sort();
 // what the export says of a project: none, but lock's schematic, whose blocks are the project's own modules (#5180):
-// ISE builds them from their HDL sources, with the .sym symbols the export writes for them
+// ISE builds them from their HDL sources, with the .sym symbols the export writes for them; and its synchroniser's, whose
+// 4-bit FD is no symbol of the Xilinx library's (#8042): its HDL and .sym written by the export
 const projectModule = (sch, m) => `${sch}: '${m}': project module — ISE uses its HDL source and the ${m}.sym symbol (or regenerate it with Create Schematic Symbol)`;
-const EXPORT_NOTES = { 'lock-fpga': ['digit_ok', 'lock', 'alarm', 'timer'].map(m => projectModule('src/control.sch', m)) };
+const EXPORT_NOTES = { 'lock-fpga': [...['digit_ok', 'lock', 'alarm', 'timer'].map(m => projectModule('src/control.sch', m)),
+  'src/sync.sch: ISE symbols not in the Xilinx library: xl_fd_i0_w4 — add the returned HDL (.vhd) and .sym files to the ISE project'] };
 // the HDL the export makes of the HLS sources (ISE reads no C, #2320), which the import takes back as design sources (#6567)
-const GENERATED = { 'isqrt-fpga': ['src/isqrt.c.vhd'], 'lock-fpga': ['src/penalty.c.vhd', 'src/typed.cpp.vhd'] };
+const GENERATED = { 'isqrt-fpga': ['src/isqrt.c.vhd'], 'lock-fpga': ['src/penalty.c.vhd', 'src/typed.cpp.vhd', 'src/xl_fd_i0_w4.vhd'] };
 
 const RUN_SH = '[ -n "$ISE_SETTINGS" ] && . "$ISE_SETTINGS" > /dev/null\nxtclsh interop.tcl\n';
 const interopTcl = xise => `project open ${xise}

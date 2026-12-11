@@ -1,0 +1,116 @@
+{
+  "version": 7,
+  "name": "sync",
+  "lang": "vhdl",
+  "sheet": {
+    "w": 1700,
+    "h": 1100
+  },
+  "symbols": [
+    {
+      "id": "S1",
+      "type": "fd",
+      "x": 180,
+      "y": 160,
+      "rot": 0,
+      "mirror": false,
+      "name": "XLXI_1",
+      "params": {
+        "init": "0",
+        "width": 4,
+        "qn": false
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "W1",
+      "points": [
+        {
+          "x": 100,
+          "y": 160
+        },
+        {
+          "x": 160,
+          "y": 160
+        },
+        {
+          "x": 160,
+          "y": 170
+        },
+        {
+          "x": 180,
+          "y": 170
+        }
+      ]
+    },
+    {
+      "id": "W2",
+      "points": [
+        {
+          "x": 100,
+          "y": 200
+        },
+        {
+          "x": 160,
+          "y": 200
+        },
+        {
+          "x": 160,
+          "y": 190
+        },
+        {
+          "x": 180,
+          "y": 190
+        }
+      ]
+    },
+    {
+      "id": "W3",
+      "points": [
+        {
+          "x": 350,
+          "y": 170
+        },
+        {
+          "x": 290,
+          "y": 170
+        },
+        {
+          "x": 270,
+          "y": 170
+        }
+      ]
+    }
+  ],
+  "labels": [],
+  "ports": [
+    {
+      "id": "P1",
+      "name": "d",
+      "dir": "in",
+      "width": 4,
+      "x": 100,
+      "y": 160
+    },
+    {
+      "id": "P2",
+      "name": "clk",
+      "dir": "in",
+      "width": 1,
+      "x": 100,
+      "y": 200
+    },
+    {
+      "id": "P3",
+      "name": "q",
+      "dir": "out",
+      "width": 4,
+      "x": 350,
+      "y": 170
+    }
+  ],
+  "description": "The digit's four switches synchronised to the clock: a 4-bit register, four D flip-flops on one clock (CLK the board's). Each switch can change at any time; the flip-flops give the rest of the lock a digit that changes only on a clock edge.",
+  "generatedFile": "src/sync.vhd",
+  "vhdlStandard": "2008"
+}

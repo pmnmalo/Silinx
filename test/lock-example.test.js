@@ -1,9 +1,10 @@
 // The lock example (examples/lock-fpga, #5111): a combination lock made of every kind of source Silinx has, at the same time:
-// VHDL and Verilog, a schematic, a state diagram, a truth table, a Petri net, an ASM chart, a digital circuit, a C and a
-// C++ function (Silinx HLS). Its sources, each drawing's HDL generated from it; the C's and the C++'s test benches (C
-// simulation, C/RTL co-simulation in VHDL and in Verilog); the lock's self-checking test bench, with the drawings' HDL
-// in VHDL and in Verilog (Check Syntax and the simulation with no warning, the MCP server's as the interface's); a lock
-// made wrong fails it. The flows common to every example: test/examples.test.js, test/ise/examples.test.js.
+// VHDL and Verilog, schematics, a state diagram, a truth table, a Petri net, an ASM chart, a C and a C++ function (Silinx
+// HLS; no digital circuit since #8042: a circuit is not a source of an FPGA, its input synchroniser a schematic now). Its
+// sources, each drawing's HDL generated from it; the C's and the C++'s test benches (C simulation, C/RTL co-simulation in
+// VHDL and in Verilog); the lock's self-checking test bench, with the drawings' HDL in VHDL and in Verilog (Check Syntax
+// and the simulation with no warning, the MCP server's as the interface's); a lock made wrong fails it. The flows common
+// to every example: test/examples.test.js, test/ise/examples.test.js.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -29,8 +30,8 @@ const tool = (name, args) => TOOLS.find((t) => t.name === name).run(args);
 
 // each kind of source, its file(s)
 const KINDS = {
-  vhdl: ['src/debounce.vhd', 'src/top.vhd'], verilog: ['src/sevenseg.v'], schematic: ['src/control.sch.json'], fsm: ['src/lock.fsm.json'],
-  boolean: ['src/digit_ok.bool.json'], petri: ['src/alarm.pn.json'], asm: ['src/timer.asm.json'], circuit: ['src/sync.circ.json'],
+  vhdl: ['src/debounce.vhd', 'src/top.vhd'], verilog: ['src/sevenseg.v'], schematic: ['src/control.sch.json', 'src/sync.sch.json'], fsm: ['src/lock.fsm.json'],
+  boolean: ['src/digit_ok.bool.json'], petri: ['src/alarm.pn.json'], asm: ['src/timer.asm.json'],
   c: ['src/penalty.c'], cpp: ['src/typed.cpp'],
 };
 

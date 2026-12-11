@@ -8,7 +8,7 @@
 // judged. One message for a refusal, the interface's and the MCP's: the file, its kind, the device, the kinds it takes.
 // A project opened with a file its device does not take is said in the console (misplacedSources), its files left as
 // they are. Isomorphic module (browser + Node).
-import { DEVICE_IMPORTS, deviceKind, deviceOf, deviceText, importsOf, sourceTypesOf } from './source-types.js';
+import { DEVICE_IMPORTS, deviceKind, deviceOf, deviceText, importsOf, sourceTypesOf, importRefusal } from './source-types.js';
 import { projectSystem } from './project-system.js';
 import { benchPlaceOf } from './bench-devices.js';
 import { nodeOfPath, relInNode, inLibrary, baseLang } from './system-layout.js';
@@ -71,6 +71,11 @@ export function sourceRefusal(kind, path, { device = null, ps = false, lang = nu
   if (k.type ? sourceTypesOf(kind).includes(k.type) : endIn(k.end, ends)) return null;
   return `${path}: ${k.a} is not a source of ${deviceText(kind)}: ${takesText(kind, device)}`;
 }
+
+/** Why Import Files / import_source copies no file named `name` into the kind of device `kind` (an FPGA's `device`): its
+ *  end not one the device imports (importRefusal's), else a drawing of a kind it does not take, as every other way in
+ *  (sourceRefusal's: a circuit into an FPGA, #8042), or null. */
+export const importFileRefusal = (kind, name, device = null) => importRefusal(kind, name, device) ?? sourceRefusal(kind, name, { device });
 
 // the kind of device of a project's implicit node (a single device's; a design one's, its bench holding no device, #7892)
 const implicitKind = (pj, node) => (deviceKind(node) === 'design' ? 'design' : mcuBoard(pj?.board) ? deviceKind({ kind: 'mcu', board: pj.board }) : deviceKind(node));
@@ -141,8 +146,10 @@ export function misplacedSources(pj, { files = [], texts = {} } = {}) {
   const out = [];
   for (const f of files) {
     if (/(^|\/)build\//i.test(f) || generated(f, drawn)) continue;
-    const why = pathRefusal(pj, f, { files, texts });
-    if (why) out.push(`${why} (left as it is: move it, or remove it from the project)`);
+    const at = placeOfPath(pj, f, { files, texts }), why = at ? sourceRefusal(at.kind, f, at) : null;
+    // (a circuit in an FPGA's folder, #8042: its place the bench's, Move to ▸ Bench)
+    const to = at?.kind === 'fpga' && sourceKindOf(f)?.type === 'circuit' ? ' to the bench (its row\'s Move to ▸ Bench)' : '';
+    if (why) out.push(`${why} (left as it is: move it${to}, or remove it from the project)`);
   }
   return out;
 }

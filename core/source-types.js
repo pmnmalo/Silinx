@@ -13,7 +13,9 @@ import { CONSTRAINTS_EXTS, constraintsExtOf } from '../packages/silinx-fpga/src/
 const CPU_DRAWINGS = ['fsm', 'asm', 'petri', 'boolean'];
 /** The source types of each kind of device, in New Source's order. */
 export const DEVICE_SOURCES = {
-  fpga: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'regmap', 'clock_manager', 'block_memory', 'xadc', 'test_bench', 'mem', 'lab', 'c', 'cpp', 'ps', 'package'],   // (ps: a Zynq board's PS program, #4686)
+  // (no circuit, #8042, the maintainer's: a circuit is the bench's, the Library's or a project's with no device, never
+  // inside an FPGA's design)
+  fpga: ['boolean', 'module', 'schematic', 'fsm', 'asm', 'petri', 'regmap', 'clock_manager', 'block_memory', 'xadc', 'test_bench', 'mem', 'lab', 'c', 'cpp', 'ps', 'package'],   // (ps: a Zynq board's PS program, #4686)
   // (a project with no device: its sources the bench's, HDL too, #7892)
   design: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package', 'lab'],
   // (the bench's own modules, #7427: a virtual chip's, HDL or drawn; their test benches; no constraints, IP nor C, a device's)

@@ -181,7 +181,7 @@ Karnaugh map POS: `), r.text);
 });
 
 test('related_view: a circuit\'s schematic, as its Design row\'s badge shows it (#4069); one with errors refused', async () => {
-  await call('new_project', { name: 'cs' });
+  await call('new_project', { name: 'cs', start: 'circuit' });   // (a Circuit project: a circuit is no FPGA's source, #8042)
   await call('write_file', { project: 'cs', path: 'src/half_adder.circ.json', text: JSON.stringify(halfAdder(), null, 2) });
   const r = await ok({ project: 'cs', path: 'src/half_adder.circ.json', view: 'schematic' });
   assert.deepEqual(r.data.view, 'schematic');

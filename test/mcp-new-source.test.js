@@ -2,7 +2,8 @@
 // its templates: the module (its ports) and its test bench compiled, elaborated and simulated; the drawings' Check
 // Syntax with its exact warnings (an empty state diagram or ASM chart has its HDL too, #7839); every empty source's target
 // file in every target language (#7839); the
-// constraints file the project's when it has none; the wizard's refusals.
+// constraints file the project's when it has none; the wizard's refusals. A circuit is no FPGA's source (#8042): refused
+// in the FPGA's project, its cases made in a Circuit project (no device: its files in src/).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,12 +22,13 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (args, message) => { const r = await call('new_source', { project: 'p', ...args }); assert.equal(r.isError, true, r.text); assert.equal(r.text, `new_source: ${message}`); };
-const read = f => fs.readFileSync(path.join(P.projectDir('p'), f), 'utf8');
-const checks = async (top, simulation = false) => (await ok('check_syntax', { project: 'p', top, simulation })).text;
+const read = (f, project = 'p') => fs.readFileSync(path.join(P.projectDir(project), f), 'utf8');
+const checks = async (top, simulation = false, project = 'p') => (await ok('check_syntax', { project, top, simulation })).text;
 
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-new-source-');
   await ok('new_project', { name: 'p', board: 'basys2' });
+  await ok('new_project', { name: 'c', start: 'circuit' });   // (the circuits', #8042)
 });
 
 // new_source's types (#5873: no constraints file; a microcontroller's program's)
@@ -91,21 +93,24 @@ test('new_source: a module with its ports and its test bench, in VHDL and in Ver
 test('new_source: the drawings, empty, in VHDL and in Verilog; their Check Syntax', async () => {
   for (const [lang, ext] of [['vhdl', 'v'], ['verilog', 'g']]) {
     for (const [type, label, fileExt] of [['schematic', 'Schematic', 'sch.json'], ['fsm', 'Finite State Machine (FSM)', 'fsm.json'], ['asm', 'Algorithmic State Machine (ASM)', 'asm.json'], ['petri', 'Petri Net', 'pn.json'], ['boolean', 'Boolean Algebra', 'bool.json'], ['circuit', 'Digital Electronic Circuit', 'circ.json'], ['regmap', 'Register Map', 'regs.json']]) {
-      const r = await ok('new_source', { project: 'p', type, name: `${type}_${ext}`, language: lang });
+      // (a circuit in the Circuit project, #8042: the FPGA's refuses it)
+      const [project, dir] = type === 'circuit' ? ['c', 'src'] : ['p', 'basys2/src'];
+      if (type === 'circuit') await fails({ type, name: `${type}_${ext}`, language: lang }, 'Digital Electronic Circuit: not a source of an FPGA');
+      const r = await ok('new_source', { project, type, name: `${type}_${ext}`, language: lang });
       // its HDL file, as the interface gives it (#3184): an empty state diagram's and ASM chart's too (#7839)
-      const hdl = `basys2/src/${type}_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
-      assert.equal(r.text, [`Created ${label} 'basys2/src/${type}_${ext}.${fileExt}'.`, ...(hdl ? [`${hdl} generated from basys2/src/${type}_${ext}.${fileExt}`] : [])].join('\n'));
-      const d = JSON.parse(read(`basys2/src/${type}_${ext}.${fileExt}`));
+      const hdl = `${dir}/${type}_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+      assert.equal(r.text, [`Created ${label} '${dir}/${type}_${ext}.${fileExt}'.`, ...(hdl ? [`${hdl} generated from ${dir}/${type}_${ext}.${fileExt}`] : [])].join('\n'));
+      const d = JSON.parse(read(`${dir}/${type}_${ext}.${fileExt}`, project));
       // (its language, written into the drawing: its HDL is made in it)
       assert.equal(d.lang, lang);
       assert.equal(d.generatedFile, hdl ?? undefined);
       assert.deepEqual([r.data.hdl, r.data.role], hdl ? [hdl, 'design'] : [undefined, null]);
-      if (hdl) assert.match(read(hdl), lang === 'vhdl' ? new RegExp(`^entity ${type}_${ext} is`, 'm') : new RegExp(`^module ${type}_${ext}\\b`, 'm'));
+      if (hdl) assert.match(read(hdl, project), lang === 'vhdl' ? new RegExp(`^entity ${type}_${ext} is`, 'm') : new RegExp(`^module ${type}_${ext}\\b`, 'm'));
     }
     assert.equal(await checks(`schematic_${ext}`), `Process "Check Syntax" of <schematic_${ext}> completed successfully (0 signals, 0 processes).`);
     assert.equal(await checks(`petri_${ext}`), `Process "Check Syntax" of <petri_${ext}> completed successfully (2 signals, 1 process).`);
     // a circuit (#3897): its breadboard and its supply, no ports
-    assert.equal(await checks(`circuit_${ext}`), `Process "Check Syntax" of <circuit_${ext}> completed successfully (0 signals, 0 processes).`);
+    assert.equal(await checks(`circuit_${ext}`, false, 'c'), `Process "Check Syntax" of <circuit_${ext}> completed successfully (0 signals, 0 processes).`);
     const line = lang === 'vhdl' ? 13 : 9;
     assert.equal(await checks(`boolean_${ext}`), ['a', 'b', 'c'].map(i => `WARNING:Silinx:647 - "basys2/src/boolean_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}" Line ${line}: Input <${i}> is never used.`).join('\n')
       + `\nProcess "Check Syntax" of <boolean_${ext}> completed successfully with 3 warning(s) (4 signals, 1 process).`);
@@ -119,22 +124,22 @@ test('new_source: the drawings, empty, in VHDL and in Verilog; their Check Synta
 });
 
 test('new_source: a circuit from the Digital Electronic Circuit Wizard\'s assemblies (#4061); their refusals', async () => {
-  let r = await ok('new_source', { project: 'p', type: 'circuit', name: 'bench3', template: 'boards', template_params: { n: 3, size: 'full' } });
-  let d = JSON.parse(read('basys2/src/bench3.circ.json'));
+  let r = await ok('new_source', { project: 'c', type: 'circuit', name: 'bench3', template: 'boards', template_params: { n: 3, size: 'full' } });
+  let d = JSON.parse(read('src/bench3.circ.json', 'c'));
   assert.deepEqual(d.parts.map((p) => p.id), ['P1', 'BB1', 'BB2', 'BB3']);
   assert.equal(d.parts[1].type, 'breadboard-full');
-  assert.equal(r.data.hdl, 'basys2/src/bench3.vhd');
-  r = await ok('new_source', { project: 'p', type: 'circuit', name: 'panel_io', template: 'io', template_params: { n: 2 }, language: 'verilog' });
-  d = JSON.parse(read('basys2/src/panel_io.circ.json'));
+  assert.equal(r.data.hdl, 'src/bench3.vhd');
+  r = await ok('new_source', { project: 'c', type: 'circuit', name: 'panel_io', template: 'io', template_params: { n: 2 }, language: 'verilog' });
+  d = JSON.parse(read('src/panel_io.circ.json', 'c'));
   assert.deepEqual(d.parts.filter((p) => p.label).map((p) => p.label), ['sw[0]', 'sw[1]', 'led[0]', 'led[1]', 'led[2]', 'led[3]']);
-  assert.match(read('basys2/src/panel_io.v'), /^module panel_io/m);
+  assert.match(read('src/panel_io.v', 'c'), /^module panel_io/m);
   // no empty one (#4161): refused, naming the valid ones, and nothing written
-  await fails({ type: 'circuit', name: 'blank', template: 'empty' }, 'template: one of boards, io, seg7, counter, adder, gates, comparator, decoder, shift, flipflop');
-  assert.equal(fs.existsSync(path.join(P.projectDir('p'), 'basys2/src/blank.circ.json')), false);
-  await fails({ type: 'circuit', name: 'big', template: 'boards', template_params: { n: 7 } }, 'Breadboards (N): a whole number from 1 to 4.');
+  await fails({ project: 'c', type: 'circuit', name: 'blank', template: 'empty' }, 'template: one of boards, io, seg7, counter, adder, gates, comparator, decoder, shift, flipflop');
+  assert.equal(fs.existsSync(path.join(P.projectDir('c'), 'src/blank.circ.json')), false);
+  await fails({ project: 'c', type: 'circuit', name: 'big', template: 'boards', template_params: { n: 7 } }, 'Breadboards (N): a whole number from 1 to 4.');
   await fails({ type: 'schematic', name: 'sx', template: 'io' }, 'template and template_params: a circuit\'s or a state diagram\'s (fsm)');
   // (not a template at all: the schema's list, the circuits' and the state diagrams', #4902)
-  await fails({ type: 'circuit', name: 'cx', template: 'nope' }, 'template: one of boards, io, seg7, counter, adder, gates, comparator, decoder, shift, flipflop, empty, updown, enable, ring, johnson, detector, traffic');
+  await fails({ project: 'c', type: 'circuit', name: 'cx', template: 'nope' }, 'template: one of boards, io, seg7, counter, adder, gates, comparator, decoder, shift, flipflop, empty, updown, enable, ring, johnson, detector, traffic');
 });
 
 test('#4902 new_source: a state diagram from the FSM Wizard\'s templates, the sequence detector of a regular expression; its HDL checked; the refusals', async () => {
@@ -165,19 +170,19 @@ test('new_source: the Digital Electronic Circuit Wizard\'s assemblies of ICs (#4
   const cases = [['seg7', { display: 'cc' }, ['7448', 'seg7-cc']], ['counter', { chip: '74161', hz: 10 }, ['74161', '7447', 'seg7-ca']], ['adder', { chip: '74283' }, ['74283']],
     ['gates', { chip: '7486' }, ['7486']], ['comparator', undefined, ['7485']], ['decoder', { chip: '74151' }, ['74151']], ['shift', { chip: '74194' }, ['74194']], ['flipflop', undefined, ['7474']]];
   for (const [template, template_params, chips] of cases) {
-    const r = await ok('new_source', { project: 'p', type: 'circuit', name: `asm_${template}`, template, ...(template_params ? { template_params } : {}) });
-    assert.equal(r.text, `Created Digital Electronic Circuit 'basys2/src/asm_${template}.circ.json'.\nbasys2/src/asm_${template}.vhd generated from basys2/src/asm_${template}.circ.json`);
-    const d = JSON.parse(read(`basys2/src/asm_${template}.circ.json`));
+    const r = await ok('new_source', { project: 'c', type: 'circuit', name: `asm_${template}`, template, ...(template_params ? { template_params } : {}) });
+    assert.equal(r.text, `Created Digital Electronic Circuit 'src/asm_${template}.circ.json'.\nsrc/asm_${template}.vhd generated from src/asm_${template}.circ.json`);
+    const d = JSON.parse(read(`src/asm_${template}.circ.json`, 'c'));
     assert.deepEqual(d.parts.filter((p) => /^(U|DS)\d/.test(p.id)).map((p) => p.type), chips, template);
     // (its HDL checked with no warnings: "completed successfully")
-    assert.match(await checks(`asm_${template}`), new RegExp(`^Process "Check Syntax" of <asm_${template}> completed successfully \\(\\d+ signals?, \\d+ process(?:es)?\\)\\.$`), template);
+    assert.match(await checks(`asm_${template}`, false, 'c'), new RegExp(`^Process "Check Syntax" of <asm_${template}> completed successfully \\(\\d+ signals?, \\d+ process(?:es)?\\)\\.$`), template);
   }
-  assert.equal(JSON.parse(read('basys2/src/asm_counter.circ.json')).parts.find((p) => p.type === 'clock').hz, 10);
+  assert.equal(JSON.parse(read('src/asm_counter.circ.json', 'c')).parts.find((p) => p.type === 'clock').hz, 10);
   // the defaults: a 7490 at 1 Hz
-  await ok('new_source', { project: 'p', type: 'circuit', name: 'asm_count2', template: 'counter' });
-  assert.deepEqual(JSON.parse(read('basys2/src/asm_count2.circ.json')).parts.filter((p) => /^U/.test(p.id)).map((p) => p.type), ['7490', '7447']);
-  await fails({ type: 'circuit', name: 'cz', template: 'counter', template_params: { hz: 60 } }, 'Clock (Hz): a whole number from 1 to 50.');
-  await fails({ type: 'circuit', name: 'cz', template: 'gates', template_params: { chip: '7410' } }, 'Gate IC: choose one.');
+  await ok('new_source', { project: 'c', type: 'circuit', name: 'asm_count2', template: 'counter' });
+  assert.deepEqual(JSON.parse(read('src/asm_count2.circ.json', 'c')).parts.filter((p) => /^U/.test(p.id)).map((p) => p.type), ['7490', '7447']);
+  await fails({ project: 'c', type: 'circuit', name: 'cz', template: 'counter', template_params: { hz: 60 } }, 'Clock (Hz): a whole number from 1 to 50.');
+  await fails({ project: 'c', type: 'circuit', name: 'cz', template: 'gates', template_params: { chip: '7410' } }, 'Gate IC: choose one.');
 });
 
 test('write_file: a drawing with no HDL file gets it, then follows its drawing (#3184)', async () => {
@@ -251,11 +256,12 @@ test('new_source: a package, a .mem, a C and a C++ function; no constraints file
 });
 
 test('new_source: a name typed with its drawing\'s extension, .circ.json as .sch.json, is the file\'s name (#4120)', async () => {
-  for (const [type, file] of [['circuit', 'typed.circ.json'], ['schematic', 'typed2.sch.json']]) {
-    const r = await ok('new_source', { project: 'p', type, name: file });
-    assert.match(r.text, new RegExp(`basys2/src/${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), r.text);
-    assert.ok(fs.existsSync(path.join(P.projectDir('p'), 'basys2/src', file)), file);
-    assert.ok(!fs.existsSync(path.join(P.projectDir('p'), 'basys2/src', `${file}${file.slice(file.indexOf('.'))}`)), `${file}: its extension once`);
+  // (the circuit in the Circuit project, #8042)
+  for (const [type, file, project, dir] of [['circuit', 'typed.circ.json', 'c', 'src'], ['schematic', 'typed2.sch.json', 'p', 'basys2/src']]) {
+    const r = await ok('new_source', { project, type, name: file });
+    assert.match(r.text, new RegExp(`'${dir}/${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), r.text);
+    assert.ok(fs.existsSync(path.join(P.projectDir(project), dir, file)), file);
+    assert.ok(!fs.existsSync(path.join(P.projectDir(project), dir, `${file}${file.slice(file.indexOf('.'))}`)), `${file}: its extension once`);
   }
 });
 
@@ -307,16 +313,18 @@ test('#7839 new_source: every empty source has its target file from the start, i
   for (const [language, hdlExt] of [['vhdl-93', 'vhd'], ['vhdl-2008', 'vhd'], ['verilog', 'v']]) {
     const pj = `e_${language.replace(/-/g, '')}`;
     await ok('new_project', { name: pj, board: 'basys2', language });
+    await ok('new_project', { name: `${pj}_c`, start: 'circuit', language });   // (a circuit's, #8042: no FPGA's source)
     for (const type of ['schematic', 'fsm', 'asm', 'petri', 'boolean', 'circuit', 'regmap']) {
-      const r = await ok('new_source', { project: pj, type, name: `e_${type}` });
-      const hdl = `basys2/src/e_${type}.${hdlExt}`;
+      const [project, dir] = type === 'circuit' ? [`${pj}_c`, 'src'] : [pj, 'basys2/src'];
+      const r = await ok('new_source', { project, type, name: `e_${type}` });
+      const hdl = `${dir}/e_${type}.${hdlExt}`;
       assert.deepEqual([r.data.hdl, r.data.role], [hdl, 'design'], `${language} ${type}`);
-      assert.match(fs.readFileSync(path.join(P.projectDir(pj), hdl), 'utf8'), language === 'verilog' ? new RegExp(`^module e_${type}\\b`, 'm') : new RegExp(`^entity e_${type} is`, 'm'), `${language} ${type}`);
+      assert.match(fs.readFileSync(path.join(P.projectDir(project), hdl), 'utf8'), language === 'verilog' ? new RegExp(`^module e_${type}\\b`, 'm') : new RegExp(`^entity e_${type} is`, 'm'), `${language} ${type}`);
       // (the drawing's language its project's, VHDL-2008's standard kept in it, #6801)
-      const d = JSON.parse(fs.readFileSync(path.join(P.projectDir(pj), `basys2/src/e_${type}.${EXTS[type]}`), 'utf8'));
+      const d = JSON.parse(fs.readFileSync(path.join(P.projectDir(project), `${dir}/e_${type}.${EXTS[type]}`), 'utf8'));
       assert.deepEqual([d.lang, d.vhdlStandard, d.generatedFile], [hdlExt === 'v' ? 'verilog' : 'vhdl', language === 'vhdl-2008' ? '2008' : undefined, hdl], `${language} ${type}`);
       const line = type === 'boolean' ? hdlExt === 'v' ? 9 : 13 : null;
-      assert.equal((await ok('check_syntax', { project: pj, top: `e_${type}` })).text, [
+      assert.equal((await ok('check_syntax', { project, top: `e_${type}` })).text, [
         ...(line ? ['a', 'b', 'c'].map((i) => `WARNING:Silinx:647 - "${hdl}" Line ${line}: Input <${i}> is never used.`) : []),
         `Process "Check Syntax" of <e_${type}> completed successfully${line ? ' with 3 warning(s)' : ''} (${COUNTS[type]}).`].join('\n'), `${language} ${type}`);
     }

@@ -52,7 +52,7 @@ test('#7863 the Library takes no register map: move_to_library and move_module r
 test('#7863 rename_file: a kind changed, another device\'s folder, a copy; one its device takes renamed', async () => {
   await fails('rename_file', { project: 'up', from: 'pic/lcd_uart.c', to: 'pic/lcd_uart.vhd' }, `rename_file: pic/lcd_uart.vhd: a .vhd file is not a source of a PIC24: ${PIC24}`);
   // (an FPGA's constraints its family's: a Spartan-3E's .ucf, not a .xdc)
-  await fails('rename_file', { project: 'up', from: 'fpga/uart.ucf', to: 'fpga/uart.xdc' }, 'rename_file: fpga/uart.xdc: a .xdc file is not a source of an FPGA: it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits, register maps and guided labs');
+  await fails('rename_file', { project: 'up', from: 'fpga/uart.ucf', to: 'fpga/uart.xdc' }, 'rename_file: fpga/uart.xdc: a .xdc file is not a source of an FPGA: it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, register maps and guided labs');
   await fails('rename_file', { project: 'up', from: 'fpga/debounce.vhd', to: 'pic/deb.vhd', copy: true }, `rename_file: pic/deb.vhd: a .vhd file is not a source of a PIC24: ${PIC24}`);
   // (a folder: the files it carries)
   await fails('rename_file', { project: 'up', from: 'fpga', to: 'pic/fpga' }, `rename_file: pic/fpga/blk_fpga.sch.json: a schematic is not a source of a PIC24: ${PIC24}`);

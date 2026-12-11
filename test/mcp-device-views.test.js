@@ -1,6 +1,6 @@
 // The MCP server (#6157, #6159), as the Design pane's badges and menus: a drawing's hardware views on its device only.
 // related_view's gate-level schematic and convert_module refused on a node that is no device (a processor board's
-// shield) and on a microcontroller's drawing, with their words; an FPGA's as before. convert_module refuses a circuit's
+// shield) and on a microcontroller's drawing, with their words; an FPGA's as before. convert_module refuses a bench circuit's
 // generated HDL module as the other drawings' (its drawing its base, #6159).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,10 +48,12 @@ test('#6160 a shield\'s circuit saved: no HDL file written (a node that is no de
   await fails('convert_module', { project: 'uno2', module: 'shield', to: 'schematic' }, 'no module \'shield\' in the project\'s HDL files');
 });
 
-test('#6159 convert_module: an FPGA\'s circuit\'s generated HDL module refused (its circuit its base), as the other drawings\'; an HDL module converted as before', async () => {
+// (the circuit on the bench, src/, #8042: a circuit is not a source of an FPGA, its folder refuses it)
+test('#6159 convert_module: a bench circuit\'s generated HDL module refused (its circuit its base), as the other drawings\'; an HDL module converted as before', async () => {
   await ok('new_project_from_example', { name: 'fpga2', example: 'traffic-fpga' });
-  await ok('new_source', { project: 'fpga2', type: 'circuit', name: 'bench', template: 'gates' });
-  assert.ok(fs.existsSync(`${process.env.SILINX_WORKSPACE}/fpga2/basys2/src/bench.vhd`), 'an FPGA\'s circuit its HDL file');
-  await fails('convert_module', { project: 'fpga2', module: 'bench', to: 'schematic' }, '\'bench\' is made from basys2/src/bench.circ.json already: its file basys2/src/bench.vhd is generated from that drawing');
+  await fails('new_source', { project: 'fpga2', type: 'circuit', name: 'bench', template: 'gates' }, 'Digital Electronic Circuit: not a source of an FPGA');
+  await ok('new_source', { project: 'fpga2', type: 'circuit', name: 'bench', template: 'gates', node: 'bench' });
+  assert.ok(fs.existsSync(`${process.env.SILINX_WORKSPACE}/fpga2/src/bench.vhd`), 'a bench circuit its HDL file');
+  await fails('convert_module', { project: 'fpga2', module: 'bench', to: 'schematic' }, '\'bench\' is made from src/bench.circ.json already: its file src/bench.vhd is generated from that drawing');
   assert.match((await ok('convert_module', { project: 'fpga2', module: 'timer', to: 'schematic' })).text, /^'timer' converted to the schematic basys2\/src\/timer\.sch\.json/);
 });

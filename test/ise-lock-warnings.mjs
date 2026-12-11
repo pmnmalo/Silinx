@@ -1,6 +1,7 @@
-// The warnings ISE 14.7's own project flow gives on the lock example (#6622): its sync circuit's 74175 with its Q̅
-// outputs open, as on a breadboard, which XST of the Spartan-3E reports (Xst:753; that of the Spartan-6, none). Silinx's
-// ISE flow leaves them out (core/circuit-xst.js, #4020), ISE's project flow on the exported .xise does not. Shared by
+// The warnings ISE 14.7's own project flow gave on the lock example (#6622) while its sync was a circuit (lock-fpga's
+// till #8042, a schematic since; the circuit lock-circuit's, its sync.vhd the same): its 74175 with its Q̅ outputs
+// open, as on a breadboard, which XST of the Spartan-3E reports (Xst:753; that of the Spartan-6, none). Silinx's ISE
+// flow leaves them out (core/circuit-xst.js, #4020), ISE's project flow on the exported .xise does not. Shared by
 // test/ise/xise-interop.test.js and test/circuit-xst.test.js (that Silinx's flow leaves out each of them).
 
 /** On the Spartan-3E: XST's; srcDir, the folder ISE read sync.vhd from ('/work/src'); line, its chip's instance. */
