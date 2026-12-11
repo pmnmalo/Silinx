@@ -15,6 +15,7 @@ import { partPins, CLOCK_HZ, partDefOf, chipType } from './circuit-parts.js';
 import { circuitNets } from './circuit-net.js';
 import { setGenericDefaults, topFileOf } from './board-generics.js';
 import { hdlLanguageOf } from './preferred-language.js';
+import { defaultPins, packagePins, boardClockPin } from './package-pins.js';
 
 const CLOCK = /^(m?clk|clock|sys_?clk|clk_?in|osc)$/i;
 const BUTTON = /^(btn|buttons?|keys?|push|rst|reset)/i;
@@ -121,8 +122,9 @@ export function chipBench(pj, chip, ports, constraints, sources = []) {
 }
 
 /** What a bench made around a chip holds, said (the console's line, the MCP's): its chip, its parts on the top's ports,
- *  those not wired to it (their pins not its: why, and what to do, #8049), its pins chosen by Silinx when its
- *  constraints' text `constraints` says so (#8049); null for a bench with no chip. */
+ *  those not wired to it (their pins not its: why, and what to do, #8049; its pins chosen by Silinx, the pins it knows of
+ *  the package all taken, #8120), its pins chosen by Silinx when its constraints' text `constraints` says so (#8049);
+ *  null for a bench with no chip. */
 export function chipBenchLine(m, constraints = null) {
   const chip = m?.parts?.find((p) => partDefOf(p)?.kind === 'chip');
   if (!chip) return null;
@@ -130,11 +132,14 @@ export function chipBenchLine(m, constraints = null) {
   const onChip = new Set(nets.map((n, i) => (n.pins.some((q) => q.part === chip.id) ? i : -1)).filter((i) => i >= 0));
   const placed = m.parts.filter((p) => p !== chip && p.label);
   const unwired = placed.filter((p) => ![...pinNet].some(([k, i]) => k.startsWith(`${p.id}.`) && onChip.has(i))).map((p) => p.label);
+  const chosen = String(constraints ?? '').includes(CHOSEN), known = chosen && unwired.length ? knownPins(chip) : null;
   return `its bench bench.circ.json: the ${title} and around it ${placed.length} part(s) on its ports, as a board would give them`
     // (why, and what to do, #8049: its constraints' pins another package's, an example's its own board's device's, on a
     // package whose free I/O pins Silinx knows not, core/package-pins.js)
-    + (unwired.length ? `; not wired, its constraints placing them on no pin of the ${title} (an example's pins are its own board's device's): ${unwired.join(', ')}; place them in I/O Pin Planning, then wire them to the chip's pins` : '')
-    + (String(constraints ?? '').includes(CHOSEN) ? `; its pins chosen by Silinx among the ${title}'s free I/O pins (the example's are its own board's device's), written to its constraints: change them in I/O Pin Planning` : '');
+    + (!unwired.length ? ''
+      : known ? `; not wired, the ${known.count} pin(s) Silinx knows of the ${title} (${known.from === 'description' ? 'its device description\'s' : known.from === 'package file' ? 'its package file\'s' : `those the ${known.from} wires`}) all taken: ${unwired.join(', ')}; place them in I/O Pin Planning, then wire them to the chip's pins`
+        : `; not wired, its constraints placing them on no pin of the ${title} (an example's pins are its own board's device's): ${unwired.join(', ')}; place them in I/O Pin Planning, then wire them to the chip's pins`)
+    + (chosen ? `; its pins chosen by Silinx among the ${title}'s free I/O pins (the example's are its own board's device's), written to its constraints: change them in I/O Pin Planning` : '');
 }
 
 /**
@@ -175,7 +180,7 @@ async function chosenPins(pj, from, ports, text) {
   const bits = ports.filter((p) => p.dir === 'in' || p.dir === 'out')
     .flatMap((p) => portBits(p).map((b) => ({ key: b.key, dir: p.dir, clock: p.dir === 'in' && CLOCK.test(p.name) && !(p.width > 1) })));
   const on = new Set(partPins({ type: chipType(pj.device.part, pj.device.package) }).map((q) => String(q.name).toUpperCase()));
-  const d = (await import('./package-pins.js')).defaultPins(pj.device, bits, { on });
+  const d = defaultPins(pj.device, bits, { on });
   if (!d) return null;
   const { readPins, writePins } = await import('./constraints-format.js');
   let before = { assignments: {}, clocks: [] };
@@ -187,4 +192,12 @@ async function chosenPins(pj, from, ports, text) {
   const clocks = (before.clocks ?? []).filter((c) => assignments[c.net]);
   const header = `${CHOSEN} for top '${pj.top}' on the ${String(pj.device.part).toUpperCase()} ${String(pj.device.package).toUpperCase()} with no board: the package's free I/O pins (#8049); change them in I/O Pin Planning`;
   return { constraints: { assignments, clocks }, text: writePins(pj.device, { assignments, clocks, header }) };
+}
+
+// the pins Silinx knows of a placed chip's package, those its part draws (#8120): { count, from (packagePins's) }, or null
+function knownPins(chip) {
+  const m = /^chip:(.+)-([^-]+)$/.exec(chip.type ?? ''), device = m && { part: m[1], package: m[2] }, p = device && packagePins(device);
+  if (!p) return null;
+  const on = new Set(partPins({ type: chip.type }).map((q) => String(q.name).toUpperCase()));
+  return { count: new Set([...p.io, ...p.input, ...p.clock, boardClockPin(device)].filter((x) => x && on.has(x))).size, from: p.from };
 }

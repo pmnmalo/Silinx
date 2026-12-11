@@ -32,7 +32,8 @@
 //     (scripts/install-adepttool.sh), the Silinx commit nextpnr-spartan's chip databases are built from
 //     (scripts/nextpnr-update-report.mjs), the Docker images' bases and tools (docker/ise/Dockerfile,
 //     scripts/vitis-hls-image/Dockerfile, scripts/hls-vitis.mjs, core/xc16-compile.js: reported only), ngspice's
-//     eecircuit-engine (server/ngspice.js: its version on npm, its tarball's SHA-256)
+//     eecircuit-engine (server/ngspice.js: its version on npm, its tarball's SHA-256), Xilinx's Spartan-6 package
+//     files (scripts/gen-package-io-s6.mjs: reported only, #8120)
 // What is behind becomes one issue, "Pinned sources: newer versions available" (labels enhancement and
 // tests & CI), opened or updated (its text replaced); none when all are current, and the issue is closed
 // when they become so. As scripts/report-failure.mjs (#251), the issue is written by the workflow.
