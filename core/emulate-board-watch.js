@@ -48,6 +48,8 @@ export class BoardReader {
     this.decoder = this.w.uartTx ? new UartDecoder((this.baudBit ?? 1e12 / 9600) / this.period) : null;
     this.edges = [];
   }
+  /** Whether the constraints wire its LCD (its E watched). */
+  get hasLcd() { return this.w.watch.edges.length > 0; }
   /** What the board shows after the window [t0, t1] (boardOutputs), from what the cycles in it counted. */
   outputs(t0, t1, prev = null) {
     const { counts, edges } = this.cs.take();

@@ -333,6 +333,8 @@ export const CONSOLE_PT_PATTERNS = [
   [/^more than one clock on the board \((.+)\)$/, 'mais de um relógio na placa ($1)'],
   [/^(?:\d+ processor cores?|[\d.]+ GB of memory)(?:, (?:\d+ processor cores?|[\d.]+ GB of memory))*$/,
     (m) => m.replace(/(\d+) processor cores?/g, (x, n) => `${n} núcleo${n === '1' ? '' : 's'} de processador`).replace(/([\d.]+) GB of memory/g, '$1 GB de memória')],
+  [/^([A-Za-z]\w*): its timing generics divided by (\S+) \((.+)\), so that its counters advance at Try it's speed; the design is not changed\.$/,
+    '$1: os seus genéricos de temporização divididos por $2 ($3), para que os seus contadores avancem à velocidade do Experimentar; o projeto não muda.'],
   [/^the timing generics divided by (\S+) so that counters, dividers and debouncers advance at the emulator's speed \(about 10\^5 clock cycles per second instead of 50 MHz\)\. The design and the bitstream are not changed\.$/,
     'os genéricos de temporização divididos por $1 para que os contadores, divisores e filtros de ressaltos avancem à velocidade do emulador (cerca de 10^5 ciclos de relógio por segundo em vez de 50 MHz). O projeto e o bitstream não mudam.'],
   [/^the timing generics at their real values: the compiled engine runs the design at up to the board's clock rate\.$/,
