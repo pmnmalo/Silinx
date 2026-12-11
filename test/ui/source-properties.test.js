@@ -37,7 +37,7 @@ uiTest('#2254 #2255 Source Properties: a drawn source\'s language: its own kept 
   await page.openProject('SrcLang');
   const exists = (rel) => fs.existsSync(path.join(env.server.workspace, 'SrcLang', rel));
   await linked(page, 'basys2/src/traffic.vhd');
-  const OPTIONS = ['Project Preferred Language', 'VHDL-93', 'VHDL-2008', 'Verilog'];   // (a drawing's four, #6801; a VHDL file's five, #8034)
+  const OPTIONS = ['Project Preferred Language', 'VHDL-93', 'VHDL-2008', 'Verilog', 'SystemVerilog'];   // (#6801; SystemVerilog a drawing's and a VHDL file's fifth, #8034)
   // a drawing's HDL file: the choice, following the project
   await open(page, 'basys2/src/traffic.vhd');
   await page.waitDialog('Source Properties - basys2/src/traffic.vhd');
@@ -49,7 +49,7 @@ uiTest('#2254 #2255 Source Properties: a drawn source\'s language: its own kept 
   await open(page, 'basys2/src/top.vhd');
   await page.waitDialog('Source Properties - basys2/src/top.vhd');
   assert.deepEqual(await labels(page), ['File:', 'Language:']);
-  assert.deepEqual(await langField(page), { value: '', options: [...OPTIONS, 'SystemVerilog'] });
+  assert.deepEqual(await langField(page), { value: '', options: OPTIONS });
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay option[value="verilog"]').disabled), true);
   await page.dialogButton('OK');
   await page.waitNoDialog();
