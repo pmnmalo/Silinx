@@ -164,6 +164,20 @@ const benchText = a => `${a.circuit} (${a.node}): ${a.devices.join(', ')}`;
 // (a sub-circuit's device: where it is, #7716, as its row's meta)
 const nodeText = n => `${n.id} (${[n.kind, n.board, n.within && `in ${n.within}`].filter(Boolean).join(', ')}${n.module ? `: module ${n.module}` : ''}${n.files.length ? `: ${n.files.join(', ')}` : ''}${n.folder ? `; ${n.folder}/: ${n.inFolder.length} file(s)` : ''})`;
 
+
+// a chip's device for new_project_from_example's board none (#8049): its part (list_devices), package and speed, each one
+// it has (by default its first plain speed grade, -1 or -4, not a low-power -1L)
+async function chipDevice(part, pkg, speed) {
+  const { findPart } = await import('../core/devices.js');
+  const p = part ? findPart(String(part).toLowerCase()) : null;
+  if (!p) throw toolError(`part: ${part ? `unknown device '${part}'` : 'give the device'} (list_devices)`);
+  const k = String(pkg ?? '').toLowerCase();
+  if (!p.packages?.[k]) throw toolError(`package: ${pkg ? `the ${p.part} has no package '${pkg}'` : 'give its package'}: ${Object.keys(p.packages ?? {}).join(', ')}`);
+  const speeds = p.speeds ?? [], plain = speeds.find((x) => /^-\d$/.test(x)) ?? speeds[0];
+  if (speed && speeds.length && !speeds.includes(String(speed))) throw toolError(`speed: the ${p.part} has no speed grade '${speed}': ${speeds.join(', ')}`);
+  return { family: p.family, part: p.part, package: k, ...(speed ?? plain ? { speed: String(speed ?? plain) } : {}) };
+}
+
 export const PROJECT_TOOLS = [
   {
     name: 'list_examples', title: 'List the example projects',
@@ -212,10 +226,10 @@ export const PROJECT_TOOLS = [
   {
     name: 'new_project_from_example', title: 'New project from an example',
     description: 'Make a new project in the workspace from an example (list_examples), optionally for another board (list_devices: basys2, nexys2, basys3…): its pins are then the board\'s. A processor board\'s: on a board of its type.',
-    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), example: STR('The example (list_examples).'), start: { type: 'string', enum: START_IDS, description: 'Its start (list_examples).' }, board: STR('The board (list_devices; default: the example\'s), or none: its chip, wired to parts for its ports.'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'),
+    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), example: STR('The example (list_examples).'), start: { type: 'string', enum: START_IDS, description: 'Its start (list_examples).' }, board: STR('The board (list_devices; default: the example\'s), or none: its chip, wired to parts for its ports.'), part: STR('With board none: the chip\'s device, e.g. xc6slx9 (default: the example\'s; on another package, its pins Silinx\'s free I/O pins when it knows the package\'s).'), package: STR('With board none and part: its package, e.g. tqg144.'), speed: STR('With board none and part: its speed grade, e.g. -2.'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'),
       language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'An FPGA example\'s Preferred Language, as New Project\'s: vhdl-93, vhdl-2008, verilog or systemverilog (default: the example\'s own); its drawings made again in it, its HDL written by hand kept as it is.' } }, required: ['name', 'example'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ name, example: asked, board, variant, start, language: askedLanguage }) {
+    async run({ name, example: asked, board, variant, start, language: askedLanguage, part = null, package: pkg = null, speed = null }) {
       // (the language chosen kept, the example made in it, #7930: core/example-language.js, New Project's too)
       const language = askedLanguage === undefined ? null : parseLanguage(askedLanguage);   // (its enum checked first)
       const example = exampleName(asked);   // (an example's old name, #5894)
@@ -246,7 +260,10 @@ export const PROJECT_TOOLS = [
       if (none) {
         if (variant) throw toolError('board none: no board, so no variant');
         board = null;
-      } else if (board || variant) {
+        // (another chip, #8049: its part, package and speed, as change_device's)
+        if (part || pkg || speed) device = await chipDevice(part, pkg, speed);
+      } else if (part || pkg || speed) throw toolError('part, package and speed: with board none (a board\'s device is its own)');
+      else if (board || variant) {
         const ex = JSON.parse(fs.readFileSync(path.join(dir, example, 'silinx.json'), 'utf8'));
         ({ board, device } = await boardDevice(board || ex.board, variant));
       }
@@ -254,7 +271,8 @@ export const PROJECT_TOOLS = [
       const inLanguage = language ? await (await import('../core/example-language.js')).exampleInLanguage(P, name, language, { example }) : { lines: [], warnings: [] };
       const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: noDevice(pj) });
       // (no board: its bench's chip and the parts around it said, #6898)
-      const chip = none ? (await import('../core/chip-bench.js')).chipBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null'))) : null;
+      // (its pins chosen by Silinx on another package, #8049: its constraints' header says so)
+      const chip = none ? (await import('../core/chip-bench.js')).chipBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null')), pj.constraints ? await P.readFile(name, pj.constraints).catch(() => null) : null) : null;
       return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}${inLanguage.lines.map((l) => `\n${l}`).join('')}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, language: languageOf(pj), warnings: inLanguage.warnings, opens, trusted: false } };
     },
   },

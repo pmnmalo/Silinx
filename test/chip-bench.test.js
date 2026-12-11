@@ -139,27 +139,45 @@ test('#6898 the browser edition\'s New Project: the same bench and top as the se
 
 // #8049 (Pedro: "gates-fpga with some FPGA is not creating the wiring"): a bare chip's bench wires each switch and LED to
 // the pin the project's constraints give it, the LEDs' cathodes on GND; on the example's own device (XC3S250E CP132) every
-// part wired; on another family's package (XC6SLX4 CPG196) the example's pins (the Basys2's) are not its, so its parts are
-// placed, none wired but the LEDs' GND, and the line says why and what to do; with constraints of its own package, wired
+// part wired; on another package whose pins Silinx knows (XC6SLX9 TQG144: its device description's; XC6SLX4 CPG196: its
+// board's, the Cmod S6's) Silinx chooses free I/O pins, writes them to its constraints and wires them (Pedro: "Make the
+// default pin assignment on packages Silinx knows"); on a package it knows not (XC3S250E PQ208) the example's pins (the
+// Basys2's) are not its, so its parts are placed, none wired but the LEDs' GND, and the line says why and what to do
 const SW_LED = ['S1.1', 'S2.1', 'S3.1', 'S4.1', 'D1.1', 'D2.1'];
-test('#8049 a bare chip\'s bench: wired from its constraints on the example\'s device; another family\'s package said, then wired from its own', async () => {
+test('#8049 a bare chip\'s bench: wired from its constraints on the example\'s device, from Silinx\'s pins on a package it knows, said on one it knows not', async () => {
   const { pj, files } = example('gates-fpga'), ucf = locsOf(files[pj.constraints]);
   const cp = JSON.parse((await exampleChipBench(pj, files, { from: pj.device })).text);
   const pins = chipPinsOf(cp);
   assert.deepEqual(SW_LED.map((k) => pins[k]), [ucf['sw<0>'], ucf['sw<1>'], ucf['sw<2>'], ucf['sw<3>'], ucf['led<0>'], ucf['led<1>']]);
   // (each LED's cathode on the supply's GND)
   for (const d of ['D1', 'D2']) assert.ok(netOf(cp, `${d}.2`).includes('P1.-'), netOf(cp, `${d}.2`).join());
-  // another family's chip: the example's pins not its package's
-  const s6 = { ...pj, device: { family: 'spartan6', part: 'xc6slx4', package: 'cpg196', speed: '-2' } };
+  // a package Silinx knows: its pins chosen, written to the constraints (the example's path, in the device's format), wired
+  for (const [device, want] of [
+    [{ family: 'spartan6', part: 'xc6slx9', package: 'tqg144', speed: '-2' }, ['P1', 'P2', 'P5', 'P6', 'P7', 'P8']],
+    [{ family: 'spartan6', part: 'xc6slx4', package: 'cpg196', speed: '-2' }, ['P8', 'P9', 'N3', 'N4', 'P3', 'P4']],
+  ]) {
+    const r = await exampleChipBench({ ...pj, device }, files, { from: pj.device }), m = JSON.parse(r.text);
+    const title = `${device.part.toUpperCase()} ${device.package.toUpperCase()}`;
+    assert.deepEqual([m.parts[0].type, r.unwired], [`chip:${device.part}-${device.package}`, []]);
+    assert.deepEqual(SW_LED.map((k) => chipPinsOf(m)[k]), want);
+    assert.equal(r.constraints.path, pj.constraints);
+    assert.deepEqual(locsOf(r.constraints.text), { 'sw<0>': want[0], 'sw<1>': want[1], 'sw<2>': want[2], 'sw<3>': want[3], 'led<0>': want[4], 'led<1>': want[5] });
+    assert.match(r.constraints.text, new RegExp(`^# Pins chosen by Silinx for top 'gates' on the ${title} with no board`));
+    assert.equal(r.line, `its bench bench.circ.json: the ${title} and around it 6 part(s) on its ports, as a board would give them; its pins chosen by Silinx among the ${title}'s free I/O pins (the example's are its own board's device's), written to its constraints: change them in I/O Pin Planning`);
+    assert.deepEqual(checkCircuit(m), []);
+  }
+  // a package Silinx knows not: the example's pins not its package's
+  const s6 = { ...pj, device: { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' } };
   const r = await exampleChipBench(s6, files, { from: pj.device }), m = JSON.parse(r.text);
-  assert.equal(m.parts[0].type, 'chip:xc6slx4-cpg196');
-  assert.deepEqual([chipPinsOf(m), r.unwired], [{}, ['sw[0]', 'sw[1]', 'sw[2]', 'sw[3]', 'led[0]', 'led[1]']]);
+  assert.equal(m.parts[0].type, 'chip:xc3s250e-pq208');
+  assert.deepEqual([chipPinsOf(m), r.unwired, r.constraints], [{}, ['sw[0]', 'sw[1]', 'sw[2]', 'sw[3]', 'led[0]', 'led[1]'], undefined]);
   for (const d of ['D1', 'D2']) assert.ok(netOf(m, `${d}.2`).includes('P1.-'));
-  assert.equal(r.line, 'its bench bench.circ.json: the XC6SLX4 CPG196 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC6SLX4 CPG196 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins');
-  // its own package's constraints: wired to them
+  assert.equal(r.line, 'its bench bench.circ.json: the XC3S250E PQ208 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC3S250E PQ208 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins');
+  // its own package's constraints (the CPG196's): wired to them
+  const s4 = { ...pj, device: { family: 'spartan6', part: 'xc6slx4', package: 'cpg196', speed: '-2' } };
   const own = { 'sw<0>': 'C1', 'sw<1>': 'D1', 'sw<2>': 'E1', 'sw<3>': 'F1', 'led<0>': 'N4', 'led<1>': 'P4' };
   const ports = [{ name: 'sw', dir: 'in', width: 4, msb: 3, lsb: 0 }, { name: 'led', dir: 'out', width: 2, msb: 1, lsb: 0 }];
-  const w = chipBench(s6, fpgaBenchPart(null, s6.device), ports, { assignments: Object.fromEntries(Object.entries(own).map(([k, loc]) => [k, { loc }])) });
+  const w = chipBench(s4, fpgaBenchPart(null, s4.device), ports, { assignments: Object.fromEntries(Object.entries(own).map(([k, loc]) => [k, { loc }])) });
   assert.deepEqual(w.unwired, []);
   assert.deepEqual(SW_LED.map((k) => chipPinsOf(JSON.parse(w.text))[k]), Object.values(own));
   assert.deepEqual(checkCircuit(JSON.parse(w.text)), []);

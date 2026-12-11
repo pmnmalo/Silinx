@@ -11,7 +11,7 @@
 // levels follow the parts, active high (BTN_LOW, SW_LOW, AN_LOW false: core/board-generics.js). Shared by the server's
 // New Project (server/projects.js), the browser edition's (web/js/project-store.js) and so the MCP's. Isomorphic module.
 import { normalizeCircuit } from './circuit.js';
-import { partPins, CLOCK_HZ, partDefOf } from './circuit-parts.js';
+import { partPins, CLOCK_HZ, partDefOf, chipType } from './circuit-parts.js';
 import { circuitNets } from './circuit-net.js';
 import { setGenericDefaults, topFileOf } from './board-generics.js';
 import { hdlLanguageOf } from './preferred-language.js';
@@ -22,6 +22,8 @@ const SEGMENTS = /^(seg|sseg|segs|segments)$/i, DOT = /^dp$/i, DIGITS = /^(an|an
 // a 7-segment display's pins (core/circuit-parts.js sevenSeg): a…g, DP, its common
 const SEG_PIN = { a: 7, b: 6, c: 4, d: 2, e: 1, f: 9, g: 10, dp: 5 };
 const COM = 8;
+// (the header that says a constraints file's pins Silinx's default ones, #8049)
+const CHOSEN = 'Pins chosen by Silinx';
 /** The levels of a bench's parts, active high, as the top's generics' defaults (core/board-generics.js). */
 export const BENCH_LEVELS = Object.freeze({ BTN_LOW: false, SW_LOW: false, AN_LOW: false });
 
@@ -119,8 +121,9 @@ export function chipBench(pj, chip, ports, constraints, sources = []) {
 }
 
 /** What a bench made around a chip holds, said (the console's line, the MCP's): its chip, its parts on the top's ports,
- *  those not wired to it (their pins not its: why, and what to do, #8049); null for a bench with no chip. */
-export function chipBenchLine(m) {
+ *  those not wired to it (their pins not its: why, and what to do, #8049), its pins chosen by Silinx when its
+ *  constraints' text `constraints` says so (#8049); null for a bench with no chip. */
+export function chipBenchLine(m, constraints = null) {
   const chip = m?.parts?.find((p) => partDefOf(p)?.kind === 'chip');
   if (!chip) return null;
   const { nets, pinNet } = circuitNets(m), title = partDefOf(chip)?.title ?? chip.type;
@@ -128,14 +131,16 @@ export function chipBenchLine(m) {
   const placed = m.parts.filter((p) => p !== chip && p.label);
   const unwired = placed.filter((p) => ![...pinNet].some(([k, i]) => k.startsWith(`${p.id}.`) && onChip.has(i))).map((p) => p.label);
   return `its bench bench.circ.json: the ${title} and around it ${placed.length} part(s) on its ports, as a board would give them`
-    // (why, and what to do, #8049: its constraints' pins another package's, an example's its own board's device's; Silinx
-    // knows no package's free I/O pins to choose others)
-    + (unwired.length ? `; not wired, its constraints placing them on no pin of the ${title} (an example's pins are its own board's device's): ${unwired.join(', ')}; place them in I/O Pin Planning, then wire them to the chip's pins` : '');
+    // (why, and what to do, #8049: its constraints' pins another package's, an example's its own board's device's, on a
+    // package whose free I/O pins Silinx knows not, core/package-pins.js)
+    + (unwired.length ? `; not wired, its constraints placing them on no pin of the ${title} (an example's pins are its own board's device's): ${unwired.join(', ')}; place them in I/O Pin Planning, then wire them to the chip's pins` : '')
+    + (String(constraints ?? '').includes(CHOSEN) ? `; its pins chosen by Silinx among the ${title}'s free I/O pins (the example's are its own board's device's), written to its constraints: change them in I/O Pin Planning` : '');
 }
 
 /**
  * chipBench for a project `pj` (its silinx.json, no board) of these files ({ path: text }: its HDL, its constraints):
- * its top elaborated for its ports, its constraints read (when its package is that of `from`, the example's device);
+ * its top elaborated for its ports, its constraints read (when its package is that of `from`, the example's device; else
+ * its pins Silinx's default ones on a package it knows, #8049: `constraints` { path, text } the file to write then);
  * null when there is nothing to place (no chip for its device,
  * a top that does not elaborate).
  */
@@ -151,9 +156,35 @@ export async function exampleChipBench(pj, files, { from = null } = {}) {
   let ports;
   try { ports = elaborate(compile([...primitiveSources(sources), ...sources]), pj.top)?.top?.ports.map(ucfPort); } catch { return null; }
   // (its pins the example's when its package is the example's device's, `from`: another's are not its)
-  const text = pj.constraints && (!from || String(from.package).toLowerCase() === String(pj.device?.package).toLowerCase()) ? files[pj.constraints] : null;
+  const own = !from || String(from.package).toLowerCase() === String(pj.device?.package).toLowerCase();
+  const text = pj.constraints && own ? files[pj.constraints] : null;
   const format = P.CONSTRAINTS_FORMATS.find((f) => String(pj.constraints || '').toLowerCase().endsWith(f.ext));
   // (its format's reader: UCF, PCF, LPF, CST, CCF, XDC, QSF, its names the top's ports')
   const constraints = text && P[format?.label] ? P.readConstraints(P[format.label], text)?.forPorts(ports) : null;
-  return chipBench(pj, chip, ports, constraints, sources);
+  // (another package's: its pins Silinx's default ones when it knows the package's, #8049, its constraints written so)
+  const chosen = !own && pj.constraints ? await chosenPins(pj, from, ports, files[pj.constraints]) : null;
+  const r = chipBench(pj, chip, ports, chosen?.constraints ?? constraints, sources);
+  return r && chosen ? { ...r, constraints: { path: pj.constraints, text: chosen.text }, line: chipBenchLine(JSON.parse(r.text), chosen.text) } : r;
+}
+
+
+// the default pins of the top's `ports` on the project's device (core/package-pins.js), the example's other attributes
+// kept (its I/O standards, its clocks' periods: `text` its constraints, on its device `from`): { constraints (as
+// readConstraints gives them), text (the constraints file's, in the device's format) }, or null: its package not known
+async function chosenPins(pj, from, ports, text) {
+  const bits = ports.filter((p) => p.dir === 'in' || p.dir === 'out')
+    .flatMap((p) => portBits(p).map((b) => ({ key: b.key, dir: p.dir, clock: p.dir === 'in' && CLOCK.test(p.name) && !(p.width > 1) })));
+  const on = new Set(partPins({ type: chipType(pj.device.part, pj.device.package) }).map((q) => String(q.name).toUpperCase()));
+  const d = (await import('./package-pins.js')).defaultPins(pj.device, bits, { on });
+  if (!d) return null;
+  const { readPins, writePins } = await import('./constraints-format.js');
+  let before = { assignments: {}, clocks: [] };
+  try { if (text && from) before = readPins(from, text, { ports }); } catch { /* not read: its pins alone */ }
+  const assignments = Object.fromEntries(Object.entries(d.locs).map(([k, loc]) => {
+    const { loc: _, ...rest } = before.assignments?.[k] ?? {};
+    return [k, { ...rest, loc }];
+  }));
+  const clocks = (before.clocks ?? []).filter((c) => assignments[c.net]);
+  const header = `${CHOSEN} for top '${pj.top}' on the ${String(pj.device.part).toUpperCase()} ${String(pj.device.package).toUpperCase()} with no board: the package's free I/O pins (#8049); change them in I/O Pin Planning`;
+  return { constraints: { assignments, clocks }, text: writePins(pj.device, { assignments, clocks, header }) };
 }

@@ -14,7 +14,7 @@ const E = () => env;
 // a field of the wizard's page by its label: its select's index among the page's
 const wizSelect = (page, label) => page.eval((l) => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .wiz-main label')].find((x) => x.textContent === l)?.nextElementSibling), label);
 const wizFill = async (page, label, value) => page.fill('.dlg-overlay .wiz-main select', value, { index: await wizSelect(page, label) });
-async function newProject(page, name, template, pkg = null) {
+async function newProject(page, name, template, pkg = null, { family = null, part = null } = {}) {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA)
@@ -23,6 +23,8 @@ async function newProject(page, name, template, pkg = null) {
   await page.fill('.dlg-overlay .wiz-main select', template, { index: 0 });
   // (None Specified: no board; the example leaves it as the user set it, #7930)
   await wizFill(page, 'Evaluation Development Board:', '');
+  if (family) await wizFill(page, 'Family:', family);
+  if (part) await wizFill(page, 'Device:', part);
   if (pkg) await wizFill(page, 'Package:', pkg);
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -52,4 +54,16 @@ uiTest('#6898 the same on another package: the parts placed, not wired, said as 
   await newProject(page, 'ChipUiPq', 'gates-fpga', 'pq208');
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes('ChipUiPq: its bench')), [], { what: 'the console\'s line' });
   assert.deepEqual(await problems(page), ['WARNING: ChipUiPq: its bench bench.circ.json: the XC3S250E PQ208 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC3S250E PQ208 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins.']);
+});
+
+// #8049 (Pedro: "Make the default pin assignment on packages Silinx knows"): another family's package whose pins Silinx
+// knows (the XC6SLX9 TQG144's): the parts wired to pins Silinx chose, written to the constraints, said (no warning)
+uiTest('#8049 another package Silinx knows: its pins chosen, the parts wired, said', E, async (page) => {
+  await newProject(page, 'ChipUiTq', 'gates-fpga', 'tqg144', { family: 'spartan6', part: 'xc6slx9' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes('ChipUiTq: its bench')), [], { what: 'the console\'s line' });
+  assert.ok((await consoleLines(page)).includes('ChipUiTq: its bench bench.circ.json: the XC6SLX9 TQG144 and around it 6 part(s) on its ports, as a board would give them; its pins chosen by Silinx among the XC6SLX9 TQG144\'s free I/O pins (the example\'s are its own board\'s device\'s), written to its constraints: change them in I/O Pin Planning.'));
+  assert.deepEqual(await problems(page), []);
+  const ucf = await page.eval(() => fetch(`/api/projects/ChipUiTq/file?path=${encodeURIComponent(window.Silinx.project.constraints)}`).then((r) => r.text()));
+  assert.match(ucf, /^# Pins chosen by Silinx for top 'gates' on the XC6SLX9 TQG144 with no board/);
+  assert.match(ucf, /NET "sw<0>"\s+LOC = "P1"/);
 });

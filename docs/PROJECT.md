@@ -446,9 +446,17 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   Specified in New Project, the MCP's `new_project_from_example` board `none`, gets around its chip the parts its top needs,
   a clock, switches, buttons, LEDs, 7-segment displays, each wired to the pin the example's constraints give it when its
   package is the example's, its top's levels active high, #6898: `core/chip-bench.js`; on another package, another
-  family's too, the example's pins (its board's device's) are not its own and Silinx knows no package's free I/O pins to
-  choose others: its parts are placed, the LEDs' cathodes on GND, none wired to the chip, and the console's warning says
-  why and what to do, its pins placed in I/O Pin Planning, then wired, #8049);
+  family's too, the example's pins (its board's device's) are not its own: on a package whose pins Silinx knows
+  (`core/package-pins.js`, #8049: every bonded user I/O of a package it ships a device description of, XC3S100E/250E
+  CP132, XC3S500E/1200E FG320, XC6SLX9/16/45 CSG324, XC6SLX9 TQG144; else the pins a board of that device wires, its
+  resources', for every board's device; the others, #8057) Silinx chooses its pins: a clock on a board's oscillator pin,
+  the other inputs on input-only pins first, the outputs on I/O pins, each in the pins' natural order and only pins the
+  chip is drawn with; they are written to its constraints file, in the device's format with the example's I/O standards
+  and clocks kept, its header saying so, its parts wired to them, and the console says so, to change them in I/O Pin
+  Planning (a port given none, a clock with no oscillator pin known, stays unwired, said); on a package it knows not,
+  its parts are placed, the LEDs' cathodes on GND, none wired to the chip, and the console's warning says why and what to
+  do, its pins placed in I/O Pin Planning, then wired, #8049; the MCP's `new_project_from_example` takes the chip with
+  board `none` and its `part`, `package` and `speed`, a plain speed grade by default);
   a multi-device project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
   too: New Project from an example opens its bench first, a processor board's over its program, else its top's circuit,
   else a Circuit project's first, else its Design Summary, #6786, `core/first-document.js`; the MCP's
