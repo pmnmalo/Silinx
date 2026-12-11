@@ -30,7 +30,7 @@ the code and the lessons learnt.
   (`docs/user/`) follows it, but is not the specification.
 - **Tests assert the warnings too**: the exact expected warnings of every flow (Check Syntax,
   simulation, synthesis, implementation, ISE), or an explicit "no warnings", never only "no errors".
-- **The examples are the test designs**: gates-fpga, breadboard-fpga, traffic-fpga, blinky-fpga, pong-fpga,
+- **The examples are the test designs**: gates-fpga, traffic-fpga, blinky-fpga, pong-fpga,
   stopwatch-fpga, clock-fpga, vga-fpga, isqrt-fpga, uart-fpga, micro80-fpga, lock-fpga, selftest-fpga (`examples/`, in that order; the
   FPGA boards' named with -fpga, as the processor boards' with their board's suffix, #6180). Each must run on every device of the Silinx toolchain
   (Basys2-100/250, Nexys2-500/1200 and the Spartan-6's Nexys3, Atlys, Mimas V2, EDGE Spartan 6: `TARGETS` in
