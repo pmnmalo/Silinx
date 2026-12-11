@@ -211,8 +211,10 @@ export const withProjectStandard = (pj, m) => (m?.lang !== 'verilog' && language
 /** A drawing read from its HDL (its text `source`, in `lang`): { vhdlStandard: '2008' } when it is VHDL-2008's, a process
  *  (all) in it (#6841: the examples' drawings in VHDL-2008, read back from their HDL); { verilogStandard: 'sv' } when it is
  *  SystemVerilog's, an always_ff, always_comb or logic in it (#8034); else the previous drawing's. */
+// (a Verilog source's code: its comments and strings out, a generator's "next-state logic" comment not SystemVerilog's)
+const verilogCode = (src) => String(src).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"/g, ' ');
 export const sourceStandard = (lang, source, previous = null) => (lang === 'verilog'
-  ? (/\b(always_ff|always_comb|logic)\b/.test(String(source)) ? { verilogStandard: 'sv' } : modelStandard(previous))
+  ? (/\b(always_ff|always_comb|logic)\b/.test(verilogCode(source)) ? { verilogStandard: 'sv' } : modelStandard(previous))
   : /\bprocess\s*\(\s*all\s*\)/i.test(String(source)) ? { vhdlStandard: '2008' } : modelStandard(previous));
 
 /** A drawing's choice now (Source Properties' and its Properties' value): its own when it is in it, else '' when its

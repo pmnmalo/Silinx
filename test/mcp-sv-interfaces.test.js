@@ -1,0 +1,86 @@
+// Copyright 2026 Pedro Maló
+// SPDX-License-Identifier: AGPL-3.0-only
+// SystemVerilog's interfaces through the MCP (#8034, phase 6, the maintainer's D6): a project whose modules talk through
+// an interface's modports, checked with no warning, simulated (its test bench's prints), its pins assigned and built by
+// the Silinx toolchain to its bitstream with no warning; a class (SystemVerilog's verification language) refused by
+// Check Syntax with its message.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { scratchEnv } from './server-helpers.js';
+import { unlabelled } from './mcp-label.js';
+import { refusedMessage } from '../packages/silinx-hdl/src/verilog/parser-refuse.js';
+
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-mcp-sv-interfaces-'); });
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const { handle } = await import('../server/mcp.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
+}
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+
+const FILES = {
+  'basys2/src/bus_if.sv': `interface bus_if #(parameter W = 8) (input logic clk);
+  logic [W-1:0] data;
+  logic valid, ready;
+  modport master (output data, valid, input ready, clk);
+  modport slave (input data, valid, clk, output ready);
+endinterface
+`,
+  'basys2/src/parts.sv': `module producer (bus_if.master b, input logic rst);
+  always_ff @(posedge b.clk)
+    if (rst) begin b.data <= '0; b.valid <= 1'b0; end
+    else if (b.ready) begin b.data <= b.data + 1; b.valid <= 1'b1; end
+endmodule
+module consumer (bus_if.slave b, output logic [7:0] last);
+  assign b.ready = 1'b1;
+  always_ff @(posedge b.clk) if (b.valid) last <= b.data;
+endmodule
+`,
+  'basys2/src/top.sv': `module top (input logic clk, input logic rst, output logic [7:0] led);
+  bus_if bus (.clk(clk));
+  producer p (.b(bus), .rst(rst));
+  consumer c (.b(bus.slave), .last(led));
+endmodule
+`,
+  'basys2/sim/tb.sv': `module tb;
+  logic clk = 0, rst = 1;
+  logic [7:0] led;
+  always #5 clk = ~clk;
+  top dut (.clk(clk), .rst(rst), .led(led));
+  initial begin
+    #12 rst = 0;
+    repeat (3) begin @(negedge clk); $display("led=%0d", led); end
+    $finish;
+  end
+endmodule
+`,
+};
+
+test('#8034 an interface\'s project: checked with no warning, simulated, built to its bitstream with no warning', { timeout: 600000 }, async () => {
+  await ok('new_project', { name: 'ifc', board: 'basys2', language: 'systemverilog' });
+  for (const [path, text] of Object.entries(FILES)) await ok('write_file', { project: 'ifc', path, text });
+  await ok('set_top', { project: 'ifc', top: 'top', sim_top: 'tb' });
+  assert.equal((await ok('check_syntax', { project: 'ifc' })).text, 'Process "Check Syntax" of <top> completed successfully (7 signals, 4 processes).');
+  const sim = await ok('simulate', { project: 'ifc', time_ns: 200, signals: [] });
+  assert.deepEqual([sim.data.failed, sim.data.warnings], [false, []]);
+  assert.match(sim.text, /led=x\n[\s\S]*led=1\n[\s\S]*led=2\n/);
+  await ok('pin_planning', { project: 'ifc', auto: true });
+  const r = await ok('run_process', { project: 'ifc', process: 'bitstream' });
+  const lines = r.text.split('\n');
+  assert.deepEqual(lines.filter(l => /WARNING|ERROR/.test(l)), []);
+  assert.ok(lines.includes('All signals are completely routed.'), r.text.slice(-2000));
+  assert.match(r.text, /Bitstream: build\/top\.bit \(\d+ bytes, every feature in the bit database\)/);
+  assert.match(r.text, /Number of Slice Flip Flops: 17 out of 4896/);
+});
+
+test('#8034 a class in a source: Check Syntax\'s error, its message', async () => {
+  await ok('write_file', { project: 'ifc', path: 'basys2/src/stim.sv', text: 'class stim;\n  rand bit [7:0] v;\nendclass\n' });
+  const r = await call('check_syntax', { project: 'ifc' });
+  assert.equal(r.text, [`ERROR:HDLCompiler - "basys2/src/stim.sv" Line 1: ${refusedMessage('class')}`,
+    'Process "Check Syntax" of <top> failed (1 error(s), 0 warning(s)).'].join('\n'));
+});

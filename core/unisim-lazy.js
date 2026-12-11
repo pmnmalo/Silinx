@@ -4,12 +4,17 @@
 // viewers, the labs' checks…); a call before that says so. What only needs the UNISIM primitives' names: core/unisim-names.js.
 // Isomorphic (the server's callers await it too).
 
+import { loadInterfaces } from '../packages/silinx-hdl/src/verilog/sv-interfaces-lazy.js';
+
 // (the libraries held by the page, not by this module: a bundle may hold two copies of it, reached by two paths, '/core/…'
 // and './…' through a symbolic link (the standalone build's root), or run its body after loadPrimitives(), esbuild's lazy init)
 const KEY = Symbol.for('silinx.primitives');
 
 /** Load the primitives' libraries (once): core/unisim.js's module. */
 export async function loadPrimitives() {
+  // (SystemVerilog's interfaces' flattening with them, #8034: what compiles awaits this, packages/silinx-hdl's
+  // verilog/sv-interfaces-lazy.js)
+  await loadInterfaces();
   return (globalThis[KEY] ??= await import('./unisim.js'));
 }
 

@@ -35,7 +35,7 @@ export function splitChain(conds, bodies, el, ind) {
 /** { stmt } of toVerilog. */
 // a unique, unique0 or priority case's attributes for Yosys (IEEE 1800-2017 12.5.3, #8034): unique full and parallel,
 // unique0 parallel, priority full (its values matching no item don't cares, its items' order not kept)
-const CASE_ATTRS = { unique: '(* full_case, parallel_case *) ', unique0: '(* parallel_case *) ', priority: '(* full_case *) ' };
+const CASE_ATTRS = Object.assign(Object.create(null), { unique: '(* full_case, parallel_case *) ', unique0: '(* parallel_case *) ', priority: '(* full_case *) ' });
 const caseAttrs = s => CASE_ATTRS[s.q] ?? '';
 
 export function mountStatements(ctx) {

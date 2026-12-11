@@ -48,6 +48,14 @@ The warning is given at the end of the time step, so a value seen for a moment w
 In synthesis, a `unique` case is a full and parallel one, a `unique0` case a parallel one and a `priority` case a full
 one: the values it never takes, or the items' order, are left to the synthesis.
 
+## SystemVerilog's interfaces
+
+A `.sv` source's interfaces and modports are simulated and synthesized: an interface instance `bus` is its signals, seen
+in the waveforms as `bus.data`, `bus.valid`…; a module's port `bus_if.master b` takes the modport's signals, connected by
+name, `.b(bus)` or `.b(bus.slave)`. SystemVerilog's verification language (classes, randomization, covergroups, program
+blocks, mailboxes, semaphores, DPI) is not supported: Check Syntax says so at its line; write the test bench as a module
+with `initial` blocks, tasks and `$display`.
+
 ## After the synthesis
 
 The same test bench can run on what the tools built: the post-synthesis, post-translate, post-map and
