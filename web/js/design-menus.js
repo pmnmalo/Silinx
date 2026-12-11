@@ -126,7 +126,7 @@ const versionsItem = file => (following() ? null : { label: 'Versions…', actio
 // a file the user's editor opens as text (#4017): not a drawing, a symbol, an image
 const textFile = file => !/\.(json|png|jpe?g|gif|bmp|svg|pdf|zip|bit|bin|wcfg|xise)$/i.test(file);
 /** A file's menu (`files`: the Files page's, its Add to Project… and Add Copy to Project… too, #5939). */
-export function fileContextMenu(e, file, { files = false } = {}) {
+export function fileContextMenu(e, file, { files = false, open = null } = {}) {
   if (!filesState.fileTree.includes(file)) {   // a file of the folder that is not in the project
     popupMenu([
       { label: 'Add to Project', action: () => addToProject(file).then(added => added !== false && uiLog(addedMessage(file, added), 'ok')) },
@@ -140,7 +140,8 @@ export function fileContextMenu(e, file, { files = false } = {}) {
     return;
   }
   popupMenu([
-    { label: 'Open', action: () => openFile(file) },
+    // (a constraints file's row in the Design pane: opened in I/O Pin Planning, #8069)
+    { label: open ? 'Open in I/O Pin Planning' : 'Open', action: () => (open ? open() : openFile(file)) },
     textFile(file) ? editorItem(file) : null,   // (#4017)
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)

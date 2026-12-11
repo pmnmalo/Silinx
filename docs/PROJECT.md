@@ -197,7 +197,11 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
     a double-click opening `bench.circ.json`, a multi-device project's Implement / Check / Try it in its menu; *not yet implemented*: Emulate Bench
     still there until #8051 retires it),
-    each device's row (its top's tree, then its modules no top instantiates, greyed; its menu Open, Add Source…,
+    each device's row (its top's tree, then its modules no top instantiates, greyed, then its constraints files, #8069: a
+    single device's the project's, a multi-device project's FPGA node's in its folder, a processor's none; a constraints
+    file's row opened, double-clicked or by its menu's first item, Open in I/O Pin Planning, in I/O Pin Planning on the
+    Design page, its Table, Board and Text views; the rest of its menu the file's; the MCP's `project_info` lists them in
+    `instances`, `{ kind: 'constraints', file }`, last in their device's row; its menu Open, Add Source…,
     Properties… with Change… beside it, Delete, then its processes, each group separated, #7606; double-clicked, or its
     Properties…, the bench's Circuit editor opened on its part, selected and in view, its Properties panel shown,
     unfolded, #7569, #7568: `web/js/device-menu.js` deviceProperties), the bench's own rows (its virtual

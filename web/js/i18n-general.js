@@ -59,7 +59,7 @@ export const PT = {
   'Design Properties…': 'Propriedades do Desenho…', 'Properties…': 'Propriedades…',
   'Implement Top Module': 'Implementar Módulo de Topo', 'Run': 'Executar', 'Check Syntax': 'Verificar Sintaxe',
   'Simulate Behavioral Model': 'Simular Modelo Comportamental', 'ASM State Machine Editor…': 'Editor de Máquinas de Estados ASM…',
-  'I/O Pin Planning': 'Planeamento de Pinos de E/S', 'Pins not set': 'Pinos por definir',
+  'I/O Pin Planning': 'Planeamento de Pinos de E/S', 'Open in I/O Pin Planning': 'Abrir no Planeamento de Pinos de E/S', 'Pins not set': 'Pinos por definir',
   "The design's pins are not set yet: no port is placed on a pin of the board.": 'Os pinos do projeto ainda não estão definidos: nenhuma porta está ligada a um pino da placa.',
   'Set them before you program the board.': 'Defina-os antes de programar a placa.', 'Set them before you emulate the design.': 'Defina-os antes de emular o projeto.', 'iMPACT (Configure Target Device)': 'iMPACT (Configurar Dispositivo)',
   'RTL Schematic': 'Esquemático RTL', 'Toolchain Settings…': 'Definições da Toolchain…',
