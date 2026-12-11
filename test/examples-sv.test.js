@@ -23,7 +23,7 @@ const BASYS2 = { board: 'basys2', variant: '250' };
 // each example's own Preferred Language, and its drawings' HDL (the files New Project makes again in SystemVerilog)
 const OWN = { 'pong-fpga': 'Verilog', 'clock-fpga': 'Verilog', 'selftest-fpga': 'VHDL-93' };
 const DRAWN = {
-  'gates-fpga': ['src/gates.sv'], 'breadboard-fpga': ['src/breadboard.sv'], 'traffic-fpga': ['src/lamps.sv', 'src/traffic.sv'],
+  'gates-fpga': ['src/gates.sv'], 'traffic-fpga': ['src/lamps.sv', 'src/traffic.sv'],
   'blinky-fpga': ['src/speed_ctrl.sv'], 'lock-fpga': ['src/alarm.sv', 'src/control.sv', 'src/digit_ok.sv', 'src/lock.sv', 'src/sync.sv', 'src/timer.sv'],
 };
 
