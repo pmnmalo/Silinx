@@ -67,7 +67,7 @@ export async function projectTestbench(sources, simTop, until) {
 
 /** The examples whose drawings make HDL (their HDL in SystemVerilog differs from their Verilog's); the others' HDL is all
  *  written by hand, the same in either language (examples-sv.test.js checks both lists). */
-export const DRAWN_EXAMPLES = ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'lock-fpga'];
+export const DRAWN_EXAMPLES = ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'lock-fpga'];
 
 /** An example's HDL sources (its files' entries in .v or .sv) of a project made by exampleProjectIn. */
 export const hdlFiles = project => project.files.map(f => f.path).filter(p => /\.s?v$/.test(p)).sort();
