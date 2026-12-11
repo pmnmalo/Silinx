@@ -1,6 +1,6 @@
 // UI (#5613): the System Emulator's toolbar, the Board Emulator's controls that a System has, as docs/UI-GUIDELINES.md
 // lays a toolbar out: its first line (no bar above it), Run / Pause, Step (one clock cycle of its one FPGA node: 20 ns on
-// the Basys2), Power cycle (back to time 0), its rate against real time (1/100: about 20 ms in 2 s), its ⋮ menu at its
+// the Basys2), Power cycle (back to time 0), its rate against real time (the list of #8051's D2: Real time, Max speed, 1/2 … 1/1000; at 1/100 about 20 ms in 2 s), its ⋮ menu at its
 // right end (When hidden: Pause, Keep running), no Undo / Redo / Print; its status line its last line: the time and its
 // FPGA node's model. Portuguese. No warnings. Both interfaces.
 import { before, after } from 'node:test';
@@ -33,7 +33,7 @@ uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power 
   assert.deepEqual(await page.eval((e) => [...document.querySelectorAll(`${e} .asm-toolbar button`)].filter((b) => b.getClientRects().length).map((b) => b.textContent.trim() || b.getAttribute('aria-label')), EMU),
     ['▶ Run', '⏭ Step', '⟲ Power cycle', 'When hidden']);
   assert.equal(await page.eval((e) => { const bar = document.querySelector(`${e} .asm-toolbar`); return bar.lastElementChild.lastElementChild.contains(bar.querySelector('.tb-more-btn')); }, EMU), true, 'the ⋮ menu at its right end');
-  assert.deepEqual(await page.eval((e) => [...document.querySelector(`${e} .sysemu-speed`).options].map((o) => o.textContent), EMU), ['Real time', '1/10 of real time', '1/100 of real time', '1/1000 of real time']);
+  assert.deepEqual(await page.eval((e) => [...document.querySelector(`${e} .sysemu-speed`).options].map((o) => o.textContent), EMU), ['Real time', 'Max speed', '1/2 of real time', '1/10 of real time', '1/100 of real time', '1/1000 of real time']);
   // Step: one clock cycle of its one FPGA node (the Basys2's 50 MHz: 20 ns), twice
   await page.click(`${EMU} .sysemu-step`);
   await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.now === 20000, [], { what: 'one step' });
@@ -61,7 +61,7 @@ uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power 
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-step`)?.textContent === '⏭ Passo', [EMU], { what: 'Portuguese' });
   assert.deepEqual(await page.eval((e) => [document.querySelector(`${e} .sysemu-restart`).textContent, [...document.querySelector(`${e} .sysemu-speed`).options].map((o) => o.textContent)], EMU),
-    ['⟲ Desligar/ligar', ['Tempo real', '1/10 do tempo real', '1/100 do tempo real', '1/1000 do tempo real']]);
+    ['⟲ Desligar/ligar', ['Tempo real', 'Velocidade máxima', '1/2 do tempo real', '1/10 do tempo real', '1/100 do tempo real', '1/1000 do tempo real']]);
   assert.ok((await status(page)).includes('fpga: Comportamental (RTL)'), (await status(page)).join());
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l))), []);
