@@ -30,7 +30,7 @@ test('lab: the gates example\'s first steps listed, shown, checked step by step 
   assert.equal(list.text, ['gates-first-steps: "First steps" (Silinx\'s, for the gates-fpga example), 0 of 5 step(s) done',
     'traffic-state-machine: "A state machine" (Silinx\'s, for the traffic-fpga example), 0 of 4 step(s) done',
     'blinky-clock-board: "The clock and the board" (Silinx\'s, for the blinky-fpga example), 0 of 6 step(s) done',
-    'stopwatch-emulator: "The emulator" (Silinx\'s, for the stopwatch-fpga example), 0 of 5 step(s) done'].join('\n'));
+    'stopwatch-emulator: "Try it on the board" (Silinx\'s, for the stopwatch-fpga example), 0 of 5 step(s) done'].join('\n'));
   assert.deepEqual(list.data.labs[0], { id: LAB, title: 'First steps', source: 'silinx', example: 'gates-fpga', steps: 5, done: 0, step: 1 });
   assert.deepEqual(list.data.problems, []);
   assert.equal((await lab({ action: 'list', language: 'pt' })).data.labs[0].title, 'Primeiros passos');
@@ -111,10 +111,10 @@ test('lab: a process\'s step on the last run: not run, run (run_process), the so
 
 test('#3179 a link that opens a lab: project_link\'s lab, open_link\'s; a lab the project has not', async () => {
   await ok('new_project_from_example', { name: 'stopwatch', example: 'stopwatch-fpga' });
-  const l = await ok('link', { action: 'make', project: 'stopwatch', view: 'emulate', lab: 'stopwatch-emulator' });
-  assert.match(l.data.link, /&view=emulate&lab=stopwatch-emulator$/);
+  const l = await ok('link', { action: 'make', project: 'stopwatch', view: 'try', lab: 'stopwatch-emulator' });
+  assert.match(l.data.link, /&view=try&lab=stopwatch-emulator$/);
   assert.equal(l.data.lab, 'stopwatch-emulator');
-  assert.match(l.text, /\nThe link of 'stopwatch', opening the board emulator, with the lab 'stopwatch-emulator' \(\d+ characters\):\n/);
+  assert.match(l.text, /\nThe link of 'stopwatch', opening Try it, with the lab 'stopwatch-emulator' \(\d+ characters\):\n/);
   const bad = await call('link', { action: 'make', project: 'stopwatch', lab: 'nope' });
   assert.equal(bad.isError, true);
   assert.match(bad.text, /lab: no lab 'nope' in the project 'stopwatch' \(stopwatch-emulator, gates-first-steps, traffic-state-machine, blinky-clock-board\)$/);

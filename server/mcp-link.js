@@ -18,8 +18,8 @@ import { projectNameError } from '../core/project-name.js';
 import { QR_MAX_BYTES, qrSvg } from '../core/qr.js';
 import { BOARD_RE, MODULE_RE, LINK_LIMITS, LINK_VIEWS, SITE_URL, decodeDesign, encodeDesign, makeLink, parseLink, sameFiles, viewProblem } from '../core/design-link.js';
 
-const VIEW_NAMES = { try: 'Try it', simulate: 'the simulation', emulate: 'the board emulator' };
-const NEXT = { simulate: 'simulate runs its test bench', emulate: 'run_process bitstream builds it for the board', try: 'Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation' };
+const VIEW_NAMES = { try: 'Try it', simulate: 'the simulation' };
+const NEXT = { simulate: 'simulate runs its test bench', try: 'Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation, an HDL top module\'s on its board (try_it device)' };
 const text = d => (typeof d === 'string' ? d : Buffer.from(d).toString('utf8'));
 
 // a project's files as { path: text } (silinx.json left out)
@@ -44,9 +44,9 @@ const accountLine = a => `Signed in to GitHub as ${a.login || '?'}; ${!a.reposit
 const LINK_ACTIONS = [
   {
     name: 'project_link', title: 'A project\'s link (Share Project…, a copy)',
-    description: `The link that opens a project in Silinx, as Share Project… with A copy (Share Module… with top), for slides: the whole project compressed in the link, opening in view try (live simulation), simulate or emulate. Over ${LINK_LIMITS.slides} characters some slide tools cut it; over ${LINK_LIMITS.maxEncoded} it cannot be made (export_project kind silinx, hosted, opened by #open=<its https address>). Anyone with the link has the whole project, comments included.`,
+    description: `The link that opens a project in Silinx, as Share Project… with A copy (Share Module… with top), for slides: the whole project compressed in the link, opening in view try (live simulation; an HDL top on its board) or simulate. Over ${LINK_LIMITS.slides} characters some slide tools cut it; over ${LINK_LIMITS.maxEncoded} it cannot be made (export_project kind silinx, hosted, opened by #open=<its https address>). Anyone with the link has the whole project, comments included.`,
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, view: { type: 'string', enum: LINK_VIEWS, description: 'What the link opens: try, simulate or emulate (default: the project only).' },
+      project: PROJECT, view: { type: 'string', enum: LINK_VIEWS, description: 'What the link opens: try or simulate (default: the project only).' },
       top: STR('The module to open (default: the project\'s top); with view simulate, the test bench (default: the project\'s).'),
       base: STR(`The address of Silinx the link opens (default ${SITE_URL}; e.g. http://localhost:3000/).`),
       lab: STR('A guided lab of the project to open beside it (its id: lab action list).'),
@@ -217,6 +217,6 @@ const LINK_ACTIONS = [
 const ACTION = Object.fromEntries(LINK_ACTIONS.map(t => [t.name, t]));
 export const LINK_TOOLS = [actionTool({
   name: 'link', title: 'A design\'s link (Share Project…, a copy; Short Links…)',
-  description: 'A Silinx link, for slides. action: make (the project\'s link, as Share Project… with A copy: the whole project compressed in it, opening in view try, simulate or emulate; top, lab, base; qr: its QR code; short: a #gist= link, the project encrypted in a secret gist of the server\'s GH_TOKEN account, expires_days; over 2000 characters some slide tools cut it, over 64000 none is made), open (a project made from a link: #design=, #gist=, #open=example:<name>; name; one of that name with other files never replaced), list (the account\'s short links), delete (short links: gists, expired or all; only Silinx\'s). Anyone with a link has the whole project.',
+  description: 'A Silinx link, for slides. action: make (the project\'s link, as Share Project… with A copy: the whole project compressed in it, opening in view try or simulate; top, lab, base; qr: its QR code; short: a #gist= link, the project encrypted in a secret gist of the server\'s GH_TOKEN account, expires_days; over 2000 characters some slide tools cut it, over 64000 none is made), open (a project made from a link: #design=, #gist=, #open=example:<name>; name; one of that name with other files never replaced), list (the account\'s short links), delete (short links: gists, expired or all; only Silinx\'s). Anyone with a link has the whole project.',
   actions: { make: ACTION.project_link, open: ACTION.open_link, list: ACTION.short_links, delete: ACTION.delete_short_link },
 })];

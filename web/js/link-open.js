@@ -10,14 +10,14 @@ import { confirmDlg, dialog, h } from './ui.js';
 import { S, app } from './app.js';
 import { applyViewState } from './view-state.js';
 import { applyLayout } from './tasks.js';
-import { TRY_DRAWING, decodeDesign, decodeUi, designZip, freeName, parseLink, sameFiles, tryBench, tryDrawing, viewProblem } from '/core/design-link.js';
+import { TRY_DRAWING, decodeDesign, decodeUi, designZip, freeName, onBoard, parseLink, sameFiles, tryBench, tryDrawing, viewProblem } from '/core/design-link.js';
 import { browserCodec, textOf } from '/core/zip.js';
 import { gateMessages, gateZip } from '/core/import-gate.js';
 import { filesState } from './state-files.js';
 
 /** The most a zip at an address may be (bytes). */
 const LINK_ZIP_MAX = 16 << 20;
-const VIEWS = { try: 'Try it', simulate: 'the simulation', emulate: 'the board emulator' };
+const VIEWS = { try: 'Try it', simulate: 'the simulation' };
 const fail = msg => Object.assign(new Error(msg), { linkError: true });
 const texts = entries => Object.fromEntries(entries.map(e => [e.path, typeof e.data === 'string' ? e.data : textOf(e)]));
 
@@ -158,10 +158,12 @@ export async function openFromLink(opts, { prepare = null } = {}) {
 }
 
 // the link's view of the project now open: Try it (a schematic or a circuit opened, its live simulation started; a state diagram or
-// a Petri net opened, its Simulate panel shown, #2869), the test bench's simulation, the board emulator
+// a Petri net opened, its Simulate panel shown, #2869; the top module not drawn on its board, its device's Try it, #8051),
+// the test bench's simulation
 async function openView(view, module, files) {
   if (view === 'simulate') return app.runSimulation(module === S.project.top ? S.project.simTop : module);   // (the link's test bench, else the project's, #2878)
-  if (view === 'emulate') { const { openEmulator } = await import('./viewers.js'); return openEmulator(S.project.top); }   // (the top's, #2884)
+  // (the top module, an HDL one, on its board: its device's Try it, the emulate view of before, #2884, #8051 phase 5)
+  if (module && !tryDrawing(files || {}, module) && onBoard(S.project, module)) return (await import('./try-it.js')).tryIt();
   // (a design with no top module, a circuit project's: its bench, where the project now has it, #8053)
   const tree = Object.fromEntries((filesState.fileTree || []).map(p => [p, '']));
   const path = module ? tryDrawing(files || {}, module) : tryBench(tree) || tryBench(files);

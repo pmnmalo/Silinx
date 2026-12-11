@@ -1,5 +1,5 @@
-// A design opened from a link (#2826): a teacher's slide links to Silinx on a design, straight into Try it, the
-// simulation or the board emulator. The link's options are in its hash (no server needed: the same fragment works on
+// A design opened from a link (#2826): a teacher's slide links to Silinx on a design, straight into Try it or the
+// simulation. The link's options are in its hash (no server needed: the same fragment works on
 // the Pages site and on a local server):
 //   #design=<the project, inside the link>   its files (as a Silinx export's: silinx.json and every project file) as
 //                                            JSON, deflate-raw compressed, base64url; the HDL a drawing makes again
@@ -7,9 +7,10 @@
 //   #open=<url of a .zip>                    a Silinx (or Xilinx ISE) project's zip hosted elsewhere (https, not
 //                                            this computer nor a local network: #2829), fetched once the user agrees
 //   #open=example:<name>                     one of the examples
-//   &view=try|simulate|emulate               Try it (a schematic's, a state diagram's, a Petri net's, an ASM chart's or a circuit's: #2869, #3287, #3295, #4119),
-//                                            the test bench's simulation, the board emulator
-//   &top=<module>  &board=<board>            the module to open, the board to emulate
+//   &view=try|simulate                       Try it (a schematic's, a state diagram's, a Petri net's, an ASM chart's or a circuit's: #2869, #3287, #3295, #4119;
+//                                            an HDL top module's, its device's on its board: #8051, the emulate view of before, gone
+//                                            with Emulate, its old links refused), the test bench's simulation
+//   &top=<module>  &board=<board>            the module to open, its board
 // A link comes from anywhere: everything here is untrusted input, sizes capped (the link, the design inflated, its
 // files), paths checked again by the import (a design becomes a Silinx zip, imported as one).
 // Isomorphic: the codec is the browser's CompressionStream (in Node too), or one given.
@@ -26,7 +27,7 @@ import { toBase64url, fromBase64url } from './base64.js';
  *  the length above which some slide tools cut a link (it is still made, with a warning). */
 export const LINK_LIMITS = Object.freeze({ maxEncoded: 64000, maxInflated: 4 << 20, maxFiles: 400, slides: 2000 });
 /** The views a link opens. */
-export const LINK_VIEWS = Object.freeze(['try', 'simulate', 'emulate']);
+export const LINK_VIEWS = Object.freeze(['try', 'simulate']);
 const FORMAT = 1;
 const NAME_RE = PROJECT_NAME_RE;   // (a project's: core/project-name.js, #3538)
 export const MODULE_RE = /^[A-Za-z_][\w$]{0,127}$/;
@@ -231,8 +232,8 @@ export function tryBench(files) {
 
 /**
  * Whether a design has what a link's view opens (null: it has; else the message): Try it a schematic's, a state
- * diagram's, a Petri net's, an ASM chart's or a circuit's (the module's drawn as one: top, else the project's top), the simulation a test bench (the project's), the emulator a board and a
- * top. files: { path: text } of the project's files (silinx.json's project given apart).
+ * diagram's, a Petri net's, an ASM chart's or a circuit's (the module's drawn as one: top, else the project's top), or its top module on its board (its device's Try it), the simulation
+ * a test bench (the project's). files: { path: text } of the project's files (silinx.json's project given apart).
  */
 export function viewProblem(project, files, { view, top } = {}) {
   const module = top || project?.top || '';
@@ -243,17 +244,15 @@ export function viewProblem(project, files, { view, top } = {}) {
   if (view !== 'simulate' && bench) return `'${top}' is a test bench: a link opens it in the simulation`;
   if (view === 'try') {
     if (!module) return tryBench(files) ? null : 'Try it: the design has no top module (give top)';
-    if (!tryDrawing(files, module)) return `Try it: '${module}' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit`;
+    // (the top module on its board, an HDL one too: its device's Try it, #8051 phase 5, the emulate view of before)
+    if (!tryDrawing(files, module) && !onBoard(project, module)) return `Try it: '${module}' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit`;
   }
   if (view === 'simulate' && !top && !project?.simTop) return 'the design has no test bench to simulate';
-  if (view === 'emulate') {
-    if (!project?.board) return 'the design has no board to emulate it on';
-    if (!project?.top) return 'the design has no top module to emulate';
-    // (the emulator's pins are the constraints', the top's ports: #2884)
-    if (top && top.toLowerCase() !== String(project.top).toLowerCase()) return `the board emulator emulates the top module, '${project.top}', not '${top}'`;
-  }
   return null;
 }
+/** Whether a link's Try it of `module` is its device's on its board (#8051 phase 5): the design's top module, on a board
+ *  (its pins the constraints', its ports the top's, #2884). */
+export const onBoard = (project, module) => !!project?.board && !!project?.top && String(module).toLowerCase() === String(project.top).toLowerCase();
 /** The design's test benches (#2878): the modules of its files with the Simulation association (silinx.json's role
  *  'sim'), in lower case. */
 export function benchNames(project, files) {

@@ -21,7 +21,7 @@ circuit opens on its Design Summary.
 
 An example also opens from a link, with nothing to create or import: `…/Silinx/#open=example:gates&view=try` opens
 the gates-fpga example in Try it, `#open=example:traffic&top=traffic&view=try` the traffic-fpga example's state diagram;
-`view=simulate` runs its test bench, `view=emulate` its board emulator. A teacher puts such a link on a slide
+`view=simulate` runs its test bench, and `view=try` on an HDL top module runs it on its board. A teacher puts such a link on a slide
 ([a design in a link](features.md#a-design-in-a-link-for-lecture-slides)).
 
 ## The Circuit examples

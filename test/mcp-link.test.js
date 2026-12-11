@@ -38,14 +38,14 @@ test('project_link / open_link: gates (a schematic) round trip into Try it, the 
   assert.deepEqual(r.data.left, ['basys2/src/gates.vhd']);
   // into a new project: every file as it was
   const o = await ok('link', { action: 'open', link, name: 'gates_link' });
-  assert.equal(o.text, 'Opened the link as the new project \'gates_link\': top gates, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
+  assert.equal(o.text, 'Opened the link as the new project \'gates_link\': top gates, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation, an HDL top module\'s on its board (try_it device)).');
   assert.deepEqual(o.data, { project: 'gates_link', created: true, view: 'try', top: null, board: 'basys2', warnings: [] });
   assert.deepEqual(await files('gates_link'), await files('gates'));
   const c = await ok('check_syntax', { project: 'gates_link' });
   assert.doesNotMatch(c.text, /WARNING|ERROR/);
   // opened again: the same project, kept
   const again = await ok('link', { action: 'open', link, name: 'gates_link' });
-  assert.equal(again.text, 'The link\'s design is the project \'gates_link\' already (unchanged): top gates, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
+  assert.equal(again.text, 'The link\'s design is the project \'gates_link\' already (unchanged): top gates, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation, an HDL top module\'s on its board (try_it device)).');
   assert.equal(again.data.created, false);
   // changed: never replaced (#2829)
   await P.writeFile('gates_link', 'basys2/sim/tb_gates.vhd', '-- the student\'s work\n');
@@ -65,14 +65,14 @@ test('#4119 regression: project_link with view try on a circuit (the breadboard 
   assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'breadboard', opening Try it of bench (${link.length} characters):\n${link}`);
   assert.deepEqual(r.data.left, []);
   const o = await ok('link', { action: 'open', link, name: 'breadboard_link' });
-  assert.equal(o.text, 'Opened the link as the new project \'breadboard_link\': top (none), no board; the link opens Try it of bench (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
+  assert.equal(o.text, 'Opened the link as the new project \'breadboard_link\': top (none), no board; the link opens Try it of bench (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation, an HDL top module\'s on its board (try_it device)).');
   assert.deepEqual(o.data, { project: 'breadboard_link', created: true, view: 'try', top: 'bench', board: null, warnings: [] });
   assert.deepEqual(await files('breadboard_link'), await files('breadboard'));
 });
 
 test('#8053 regression: link of a Circuit example with view try: made and opened (its bench, no top module)', async () => {
   const o = await ok('link', { action: 'open', link: 'http://localhost:3000/#open=example:breadboard-circuit&view=try', name: 'bb_circuit' });
-  assert.equal(o.text, 'Opened the link as the new project \'bb_circuit\': top (none), no board; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
+  assert.equal(o.text, 'Opened the link as the new project \'bb_circuit\': top (none), no board; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation, an HDL top module\'s on its board (try_it device)).');
   assert.deepEqual(o.data, { project: 'bb_circuit', created: true, view: 'try', top: null, board: null, warnings: [] });
   const r = await ok('link', { action: 'make', project: 'bb_circuit', view: 'try', base: 'http://localhost:3000/' });
   assert.match(r.data.link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&view=try$/);
@@ -105,20 +105,21 @@ test('link: the views a design has, the default base, the errors', async () => {
   assert.doesNotMatch(e.data.link, /view=|top=/);
   // a state diagram's module (traffic's FSM, #2869): its Simulate
   assert.match((await ok('link', { action: 'make', project: 'traffic', view: 'try', top: 'traffic' })).data.link, /#design=[A-Za-z0-9_-]+&top=traffic&view=try$/);
-  await fails('link', { action: 'make', project: 'traffic', view: 'try' }, 'Try it: \'top\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit');
+  // (its HDL top module: its device's Try it on its board, #8051 phase 5; a module not the top nor a drawing: none)
+  assert.match((await ok('link', { action: 'make', project: 'traffic', view: 'try' })).data.link, /#design=[A-Za-z0-9_-]+&view=try$/);
+  await fails('link', { action: 'make', project: 'traffic', view: 'try', top: 'timer' }, 'Try it: \'timer\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit');
   await fails('link', { action: 'make', project: 'traffic', top: 'nothere' }, 'the design has no module \'nothere\'');
   // the simulation's top= a test bench; the other views', a design module (#2878)
   assert.match((await ok('link', { action: 'make', project: 'traffic', view: 'simulate', top: 'tb_traffic' })).data.link, /&top=tb_traffic&view=simulate$/);
   await fails('link', { action: 'make', project: 'traffic', view: 'simulate', top: 'timer' }, '\'timer\' is not a test bench of the design');
   await fails('link', { action: 'make', project: 'traffic', top: 'tb_traffic' }, '\'tb_traffic\' is a test bench: a link opens it in the simulation');
-  await fails('link', { action: 'make', project: 'traffic', view: 'run' }, 'view: one of try, simulate, emulate');
+  await fails('link', { action: 'make', project: 'traffic', view: 'run' }, 'view: one of try, simulate');
   await fails('link', { action: 'make', project: 'traffic', base: 'javascript:alert(1)' }, 'base: \'javascript:alert(1)\' is not an http(s) address');
   await fails('link', { action: 'make', project: 'traffic', base: 'nope' }, 'base: \'nope\' is not an address');
   await fails('link', { action: 'make', project: 'nothere' }, 'no project \'nothere\' in the workspace');
   await ok('new_project', { name: 'empty' });
-  await fails('link', { action: 'make', project: 'empty', view: 'emulate' }, 'the design has no board to emulate it on');
-  // (the top module only, #2884)
-  await fails('link', { action: 'make', project: 'traffic', view: 'emulate', top: 'timer' }, 'the board emulator emulates the top module, \'top\', not \'timer\'');
+  // (the board emulator's view, gone with Emulate, #8051 phase 5)
+  await fails('link', { action: 'make', project: 'traffic', view: 'emulate' }, 'view: one of try, simulate');
   await fails('link', { action: 'make', project: 'empty', view: 'simulate' }, 'the design has no test bench to simulate');
 });
 
@@ -131,9 +132,10 @@ test('link: a project too large for a link', async () => {
   assert.match(r.text, /^link: the design is too large for a link \(\d+ characters, at most 64000\): export it as a \.zip \(Export Project \(\.zip\)…, Silinx\) and link to that$/);
 });
 
-test('link: an example, on its board and on another (its pins the board\'s), in the emulator', async () => {
-  const r = await ok('link', { action: 'open', link: 'https://pmnmalo.github.io/Silinx/#open=example:pong-fpga&view=emulate' });
-  assert.equal(r.text, 'Opened the link as the new project \'pong-fpga\': top pong, basys2; the link opens the board emulator (run_process bitstream builds it for the board).');
+test('link: an example, on its board and on another (its pins the board\'s), in its Try it (#8051 phase 5: the board emulator\'s view of before refused)', async () => {
+  const r = await ok('link', { action: 'open', link: 'https://pmnmalo.github.io/Silinx/#open=example:pong-fpga&view=try' });
+  assert.equal(r.text, 'Opened the link as the new project \'pong-fpga\': top pong, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation, an HDL top module\'s on its board (try_it device)).');
+  assert.match((await call('link', { action: 'open', link: '#open=example:pong-fpga&view=emulate' })).text, /the link's view 'emulate' is not one of try, simulate/);
   const n = await ok('link', { action: 'open', link: '#open=example:blinky-fpga&board=nexys2', name: 'blinky_n2' });
   assert.equal(n.data.board, 'nexys2');
   assert.equal((await P.readProject('blinky_n2')).device.part, 'xc3s500e');
@@ -174,7 +176,7 @@ test('#2894 project_link / open_link of every example with constraints: the same
     // the project only, and a module's link (the top's first other module; Share Module…)
     const mod = (await Promise.all(src.files.filter(f => f.role !== 'basys2/sim').map(f => P.readFile(o, f.path)))).join('\n')
       .match(/^\s*(?:entity|module)\s+(\w+)/gim).map(m => m.trim().split(/\s+/)[1]).find(m => m.toLowerCase() !== src.top.toLowerCase());
-    for (const [args, as] of [[{}, l], [{ top: mod }, `${l}m`], [{ view: 'emulate' }, `${l}e`]]) {
+    for (const [args, as] of [[{}, l], [{ top: mod }, `${l}m`], [{ view: 'try' }, `${l}e`]]) {
       const r = await ok('link', { action: 'open', link: (await ok('link', { action: 'make', project: o, ...args })).data.link, name: as });
       assert.deepEqual(r.data.warnings, [], `${as}`);
       const got = await P.readProject(as);

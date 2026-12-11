@@ -50,7 +50,7 @@ programs: in the interface, on the command line for a whole class, or as a GitHu
 ## Sharing
 
 - **A design in a link**, for the slides: *Share Project…* makes a link that opens Silinx on the design, straight in
-  Try it, the simulation or the board emulator, the whole project inside the link. Or a QR code.
+  Try it (a drawing's, or the top module on its board) or the simulation, the whole project inside the link. Or a QR code.
 - **Live**: share the project as you work; the class follows read only, or edits with you. From the site, your
   followers connect to you directly; [a relay of your own](live-relay.md), free on Cloudflare, finds them and carries
   the messages of those whose network blocks a direct path. Reloading the page, yours or a follower's, resumes it:

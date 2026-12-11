@@ -2015,9 +2015,17 @@ each FPGA that runs through its Check Syntax first, its errors the tool's ("Try 
 constraints are a single device's own FPGA's only (a bench's FPGA's pins are its constraints file's, their problems the
 run's warnings, as before); the run again is said in the console. **Not yet implemented** (#8051's phases): the engine
 not kept in Try it Properties… yet; the Emulate task (its tree, Emulate, Emulate Node, Emulate Bench, its menu items),
-Tools ▸ Board Emulator, the flow step and the toolbar's Emulate, the Emulation Properties (Try it Properties' name), a
-design link's `emulate` view, the labs' `emulate` step and the MCP's `simulate` "as Emulate Bench" are
-still there until its phase 5 retires them.
+Tools ▸ Board Emulator, the flow step and the toolbar's Emulate, the Emulation Properties (Try it Properties' name) are
+still there until its phase 5b retires them.
+
+**Emulate retired, its links and labs** (#8051's phase 5a, #7927's answers 2, 3 and 6): a design link has no `emulate`
+view any more (`core/design-link.js` `LINK_VIEWS`: `try`, `simulate`; an old link with `view=emulate` refused as any
+unknown view, "the link's view 'emulate' is not one of try, simulate", no mapping kept); its `view=try` on the top
+module, an HDL one too, on a board is the device's Try it on its board (`onBoard`; another module not a drawing refused
+as before); Share Project…'s Open in lists the project only, Try it and Simulation. The stopwatch lab
+(`stopwatch-emulator`, its id kept: links and progress name it) is "Try it on the board", its step `try` (the device's
+row ▸ Try it). The MCP's `link` the same (`view`: try or simulate); a System run with controls and no name of its own is
+named Try it's ("Try it: bench", "Try it: a, b"), the MCP's `simulate` having no controls (`try_it` runs the bench).
 
 The Board Emulator has a mode for the bench:
 
