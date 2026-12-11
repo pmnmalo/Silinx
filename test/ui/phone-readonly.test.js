@@ -1,6 +1,7 @@
 // UI: a phone's editors (#5121, web/js/phone-readonly.js): under 600 px (375 × 812 and 430 × 932, with touch) every
 // editor opens read only, as a followed project's: the HDL and constraints text, the schematic, the state diagram, the
-// ASM chart, the Petri net, the truth table, the circuit (the lock example has one of each). Its read-only notice,
+// ASM chart, the Petri net, the truth table (the lock example has one of each), the circuit (lock-circuit's: an FPGA
+// takes none, #8042, #8082). Its read-only notice,
 // "Read-only on a phone", at the right end of its toolbar, its tip saying where to edit it; its editing tools hidden
 // (the ASM chart's and the circuit's too, which were shown on every screen, #5228; the schematic's Add Graphics and a
 // drawing's Check, #5248); its view, its Try it kept. At 768 px (a tablet) the same documents edit, with no notice (the
@@ -15,6 +16,8 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
+// (the circuit: lock-circuit's, on its own project)
+const CIRCUIT = { template: 'lock-circuit', file: 'src/sync.circ.json' };
 const FILES = ['basys2/src/top.vhd', 'basys2/constraints/lock.ucf', 'basys2/src/control.sch.json', 'basys2/src/lock.fsm.json', 'basys2/src/timer.asm.json', 'basys2/src/alarm.pn.json', 'basys2/src/digit_ok.bool.json', 'basys2/src/sync.sch.json'];   // (sync a schematic, #8042)
 // the tools that change a document (their tips' beginnings): add, draw, delete, turn, fill, the language's templates, the
 // schematic's graphics; and a drawing's Check (a read-only view is not checked, #5248)
@@ -59,6 +62,13 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
     // nothing changed, nothing to save
     assert.deepEqual(await page.eval(() => window.Silinx.docs.filter((d) => d.dirty).map((d) => d.path)), []);
     await noWarnings(page);
+    // the circuit
+    await makeProject(env, { name: `PhoneRoC_${w}`, template: CIRCUIT.template });
+    await page.openProject(`PhoneRoC_${w}`);
+    await open(page, CIRCUIT.file);
+    assert.deepEqual(await docState(page), { notices: [['Read-only on a phone', 'Edit it on a tablet or a computer', true]], tools: [], textRo: null }, CIRCUIT.file);
+    assert.deepEqual(await page.eval(() => window.Silinx.docs.filter((d) => d.dirty).map((d) => d.path)), []);
+    await noWarnings(page);
   }, { tablet: 'portrait', timeout: 180000 });
 }
 
@@ -81,6 +91,13 @@ uiTest('#5121 a tablet (768 px): the same editors edit, no phone notice', E, asy
     ...['D1', 'D2', 'D3'].flatMap((st, i) => [both(st, ['D0', 'clear'], ['FAIL', 'enter && !ok'], 'enter=1, clear=1, ok=0'), both(st, ['D0', 'clear'], [['D2', 'D3', 'OPEN'][i], 'enter && ok'], 'enter=1, clear=1, ok=1')]),
     both('HOLD', ['ALARM', 'alarm'], ['D0', 'done'], 'done=1, alarm=1')]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+  // the circuit
+  await makeProject(env, { name: 'PhoneRoTabC', template: CIRCUIT.template });
+  await page.openProject('PhoneRoTabC');
+  await open(page, CIRCUIT.file);
+  const c = await docState(page);
+  assert.deepEqual(c.notices, [], CIRCUIT.file);
+  assert.ok(c.tools.length > 0, `${CIRCUIT.file}: its editing tools`);
 }, { tablet: 'portrait', timeout: 180000 });
 
 uiTest('#5121 phone: the read-only notice in Portuguese', E, async (page) => {

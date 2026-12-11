@@ -1,6 +1,6 @@
 // Usability (#5206, phase 2): a project's lifecycle as a person goes through it: File ▸ New Project… (its wizard, the
 // Basys2 chosen, VHDL), Project ▸ New Source… of each kind it offers (two VHDL modules with their ports, the project's language, none asked, #7592, #7615,
-// a schematic, a state diagram, an ASM chart, a Boolean algebra, a Petri net, a circuit, a test bench of the VHDL
+// a schematic, a state diagram, an ASM chart, a Boolean algebra, a Petri net, a circuit (the bench's, #8042), a test bench of the VHDL
 // module, a memory file (no constraints file since #5873: I/O Pin Planning makes it), a C and a C++ function, a guided lab; the Clocking Wizard and the Block
 // Memory through their wizards), the top set from a module's row, one removed (Undo, Redo), one opened and renamed (its
 // file and the test bench that uses it), the top changed, File ▸ Export Project (.zip)…, Import Project… of that zip as
@@ -40,7 +40,8 @@ const SOURCES = [
   { type: 'Algorithmic State Machine (ASM)', kind: 'asm', name: 'seq', lines: [made('basys2/src/seq.vhd', 'basys2/src/seq.asm.json'), "Created Algorithmic State Machine (ASM) 'basys2/src/seq.asm.json'."] },
   { type: 'Boolean Algebra', kind: 'tt', name: 'dec', lines: [made('basys2/src/dec.vhd', 'basys2/src/dec.bool.json'), "Created Boolean Algebra 'basys2/src/dec.bool.json'."] },
   { type: 'Petri Net', kind: 'pn', name: 'net', lines: [made('basys2/src/net.vhd', 'basys2/src/net.pn.json'), "Created Petri Net 'basys2/src/net.pn.json'."] },
-  { type: 'Digital Electronic Circuit', kind: 'circ', name: 'board', lines: [made('basys2/src/board.vhd', 'basys2/src/board.circ.json'), "Created Digital Electronic Circuit 'basys2/src/board.circ.json'."] },
+  // (on the bench, from its row: a circuit no source of an FPGA, #8042)
+  { type: 'Digital Electronic Circuit', kind: 'circ', name: 'board', bench: true, lines: [made('src/board.vhd', 'src/board.circ.json'), "Created Digital Electronic Circuit 'src/board.circ.json'."] },
   // (the bench simulated)
   { type: 'Test Bench', kind: 'tb', name: 'tb_alu', lang: 'vhdl', uut: 'alu', lines: ["Created Test Bench (VHDL-93) 'basys2/sim/tb_alu.vhd'.", "Top-level simulation module set to 'tb_alu'."] },
   { type: 'Memory Initialization File (.mem)', kind: 'mem', name: 'rom', lines: ["Created Memory Initialization File (.mem) 'basys2/src/rom.mem'."] },

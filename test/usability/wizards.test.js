@@ -1,6 +1,6 @@
 // Usability (#5148, part 5): the New Source wizards as a student goes through them, one after the other in a new
-// project: Project ▸ New Source…, a type, its name, Wizard >, two inputs and an output added on its Inputs and
-// Outputs page, its own pages with what they propose (Next > to Finish). Each source made: in the project, the HDL it is
+// project: Project ▸ New Source… (a circuit: the bench row's Add Source, #8042), a type, its name, Wizard >, two inputs
+// and an output added on its Inputs and Outputs page, its own pages with what they propose (Next > to Finish). Each source made: in the project, the HDL it is
 // (or its drawing makes) compiled and elaborated in VHDL with no warnings, its drawing's check exactly (lib/draw-kit.js,
 // the circuit's, the schematic's netlist: what is still to draw), and no warning in the console all along. In both interfaces
 // (SILINX_UI_INTERFACE=ise) and in Portuguese (SILINX_USABILITY_LANG=pt).
@@ -33,7 +33,8 @@ const TYPES = [
   { type: 'Algorithmic State Machine (ASM)', wizard: 'ASM Wizard', name: 'm_asm', file: 'xc3s250e/src/m_asm.asm.json', kind: 'asm', check: [] },
   { type: 'Boolean Algebra', wizard: 'Boolean Algebra Wizard', name: 'm_tt', file: 'xc3s250e/src/m_tt.bool.json', kind: 'tt', check: [] },
   { type: 'Petri Net', wizard: 'Petri Net Wizard', name: 'm_pn', file: 'xc3s250e/src/m_pn.pn.json', kind: 'pn', check: [] },
-  { type: 'Digital Electronic Circuit', wizard: 'Digital Electronic Circuit Wizard', name: 'm_circ', file: 'xc3s250e/src/m_circ.circ.json', kind: 'circ', check: [] },
+  // (a circuit the bench's, from its row's Add Source: no source of an FPGA, #8042)
+  { type: 'Digital Electronic Circuit', wizard: 'Digital Electronic Circuit Wizard', name: 'm_circ', file: 'src/m_circ.circ.json', kind: 'circ', check: [], bench: true },
 ];
 
 const tr = (page, list) => page.eval(async (l) => { const { t } = await import('/js/i18n.js'); return l.map((x) => t(x)); }, list);
@@ -53,7 +54,8 @@ uiTest('usability: wizards: a source of each kind made with its wizard: in the p
   const [menuL, itemL, dialogL, nextL, wizardL, finishL] = await tr(page, ['Project', 'Add Source…', 'Add Source', 'Next >', 'Wizard >', 'Finish']);
   for (const T of TYPES) {
     const [typeL, wizL] = await tr(page, [T.type, T.wizard]);
-    await page.menu(menuL, itemL);
+    if (T.bench) await page.click('#hier .row[data-key="project"] .row-tag[data-tag=add]');
+    else await page.menu(menuL, itemL);
     await page.waitDialog(dialogL);
     await pickSourceType(page, typeL);
     await page.fill('.dlg-overlay .wiz-main input[type=text]', T.name);

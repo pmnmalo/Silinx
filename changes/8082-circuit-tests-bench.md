@@ -1,0 +1,4 @@
+In detail:
+
+- **The phone's read-only circuit checked again (#8082):** `test/ui/phone-readonly.test.js` lost its circuit when lock-fpga's synchroniser became a schematic (#8042). It now opens lock-circuit's `src/sync.circ.json` too: read only on both phone sizes, its notice at its toolbar's end and its editing tools hidden; on a tablet, editable with no notice.
+- **The usability tests' circuit on the bench (#8083):** the project model (`test/usability/lib/project-model.js`) put a circuit in the Basys2's folder, a place an FPGA no longer takes since #8042. Its circuit is now the bench's (the root's `src/`), made from the bench row's Add Source, and its row is the bench's: after the device's, with no language badge. This covers the lifecycle (`project-lifecycle`) and the wizards (`wizards`), in English and Portuguese.
