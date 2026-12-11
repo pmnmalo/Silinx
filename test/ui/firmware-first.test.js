@@ -23,11 +23,11 @@ const emulate = (page) => page.eval(async () => (await import('/js/system-emu-op
 // (the page's own write: its file cache follows, as an edit in its editor)
 const edit = (page, more) => page.eval(async (m) => { const { api } = await import('/js/api.js'); const { S } = await import('/js/app.js'); await api.writeFile(S.project.name, 'uno/hello.asm', `${await api.readFile(S.project.name, 'uno/hello.asm')}${m}`); }, more);
 // (uno alone: its serial link's other end, the FPGA, not run: the terminal here, the run's one warning)
-const WARNINGS = ['WARNING: Emulate Node uno: link serial: fpga is not run, its end uno.Serial is the terminal serial here (9600 baud, 8N1)'];
+const WARNINGS = ['WARNING: Try it: uno: link serial: fpga is not run, its end uno.Serial is the terminal serial here (9600 baud, 8N1)'];
 const FIRST = 'Building uno\'s firmware first (no uno/build/hello.hex yet)';
 const DONE = 'Process "Build (System node uno)" completed successfully';
 
-uiTest('#7787 Emulate Node builds a node\'s missing firmware first, then runs it, its one warning; the browser edition the same, an edited .asm built again; Portuguese', E, async (page) => {
+uiTest('#7787 Try it builds a node\'s missing firmware first, then runs it, its one warning; the browser edition the same, an edited .asm built again; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'FwFirst', template: 'uart-avr' });
   const dir = path.join(env.server.workspace, 'FwFirst');
   fs.rmSync(path.join(dir, 'uno/build/hello.hex'), { force: true });

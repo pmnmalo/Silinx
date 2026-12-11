@@ -119,12 +119,12 @@ uiTest('#5874 New Project from uart-pico: the Pico with its shield (the project 
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#6171 #6172 New Project from uart-arduino: the Uno with its shield, its sketch opened; Emulate Node: its USB serial terminal there with the shield, a line typed echoed, LD0..LD7 its last character', E, async (page) => {
+uiTest('#6171 #6172 New Project from uart-arduino: the Uno with its shield, its sketch opened; Try it: its USB serial terminal there with the shield, a line typed echoed, LD0..LD7 its last character', E, async (page) => {
   const r = await make(page, { name: 'UartUno', example: 'uart-arduino', tab: 'uart.ino', type: 'avr' });
   assert.deepEqual([r.project.board, r.project.system], ['arduino-uno', { simulate: { stimulus: 'uart.stim.json', ms: 600 } }]);
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Emulate Node'), [], { what: 'its processes' });
-  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(x => x.querySelector('.lbl')?.textContent.trim() === 'Emulate Node').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Try it'), [], { what: 'its processes' });
+  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(x => x.querySelector('.lbl')?.textContent.trim() === 'Try it').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   const EMU = '.doc:not([hidden]) .sys-emu', term = `${EMU} .sys-term-out[data-term="uno.usb"]`;
   await page.waitFor((e, t) => document.querySelector(`${e} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(t), [EMU, term], { what: 'running, its terminal', timeout: 60000 });
   assert.equal(await page.eval(t => document.querySelector(t).closest('.sys-term').querySelector('.sys-term-cap span').textContent, term), 'uno · Serial (USB) · 9600 8N1');

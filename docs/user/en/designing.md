@@ -70,7 +70,7 @@ The Design pane shows the project as its bench holds it:
 
 - **the project's row**, on top, is its **bench** (`bench.circ.json`: hover the row to see its file). A double-click
   opens it in the Circuit editor; its menu has a multi-device project's bench processes (**Implement Bench**, **Check
-  Bench**, **Emulate Bench**: on this row alone), Add Source…, the project's properties, versions, git and Rename
+  Bench**, **Try it**: on this row alone), Add Source…, the project's properties, versions, git and Rename
   Project…;
 - **a row per device** under it (its name, its language, its board, or a bare chip's part and package; a device inside a
   circuit the bench holds says where it is, `U1_uno (Arduino Uno, in U1)`): a double-click opens the bench with that device
@@ -148,8 +148,8 @@ one question:
 - **Try it**: does this piece do what I think, and what does it look like on the real board? A drawing's component
   tried at once, its inputs set by hand; a device tried on its board, from its row's menu, the board drawn, running,
   its buttons and switches clicked; the whole bench, every board on it, from the bench. Try it is the only way to run a
-  design on its board: there is no Emulate (being retired: Emulate, Emulate Node and Emulate Bench are still in the
-  menus for now, and do what Try it does).
+  design on its board: there is no Emulate (being retired: Emulate is still in the
+  menus of a single device's project for now, and does what Try it does).
 - **Simulate**: how does it behave over time, under a stimulus I wrote? An FPGA's test bench and its waves.
 - **Implement**: put it on the hardware. An FPGA's Synthesize, Implement Design and Generate Programming File, then the
   board programmed, with their reports. A processor's (an Arduino's, the Explorer 16/32's PIC24, a Pico's, an ESP32's)

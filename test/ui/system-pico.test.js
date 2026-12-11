@@ -4,7 +4,7 @@
 // has it; Simulate Bench runs its .py on MicroPython's firmware (rp2040js): the program's bytes in the terminal, its REPL's
 // console a terminal of its own, a line typed to the terminal echoed back in upper case; no warnings. Its Python firmware
 // CircuitPython (#5697): chosen in its Properties, saved; Simulate Bench runs its program as code.py with its folder's lib/
-// on CircuitPython's firmware, its console CircuitPython's. Emulate Bench draws a Pico and a Pico W (#5909). Portuguese.
+// on CircuitPython's firmware, its console CircuitPython's. the whole bench's Try it draws a Pico and a Pico W (#5909). Portuguese.
 // The firmware's files from the tests' shared folder (SILINX_RP2040_CACHE).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { tryWholeBench } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { benchSaved } from './system-helpers.js';
 
@@ -203,16 +204,16 @@ uiTest('#5697 the Pico\'s Python firmware CircuitPython in its Properties: saved
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-// (#5909) a Pico and a Pico W in Emulate Bench: each its board drawn (none before), its pads' levels (26: GP25 is the LED's,
+// (#5909) a Pico and a Pico W in Try it: bench: each its board drawn (none before), its pads' levels (26: GP25 is the LED's,
 // no pad), the Pico's LED lit by GP25
 const BLINK = ['from machine import Pin', 'import time', 'Pin(25, Pin.OUT).value(1)', 'Pin(2, Pin.OUT).value(1)', 'Pin(3, Pin.OUT).value(0)', 'while True:', '    time.sleep_ms(1)', ''].join('\n');
-uiTest('#5909 regression: Emulate Bench draws a Pico and a Pico W, each pad its level (GP2 high, GP3 low), the Pico\'s LED lit by GP25; Portuguese', E, async (page) => {
+uiTest('#5909 regression: the whole bench\'s Try it (#8051) draws a Pico and a Pico W, each pad its level (GP2 high, GP3 low), the Pico\'s LED lit by GP25; Portuguese', E, async (page) => {
   const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'pico', nodes: [
     { id: 'pico', kind: 'mcu', board: 'pico', lang: 'micropython', firmware: 'pico/main.py', interfaces: [], x: 0, y: 0 },
     { id: 'picow', kind: 'mcu', board: 'pico-w', lang: 'micropython', firmware: 'picow/main.py', interfaces: [], x: 0, y: 200 }], links: [] }, null, 2);
   await systemProject('PicoEmu', { [DOC]: sys, 'pico/main.py': BLINK, 'picow/main.py': BLINK });
   await page.openProject('PicoEmu');
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryWholeBench(page);
   const EMU = '.doc:not([hidden]) .sys-emu';
   await page.waitFor((e) => document.querySelector(`${e} [data-node=pico] .emu-pcb`) && document.querySelector(`${e} [data-node=picow] .emu-pcb`), [EMU], { what: 'the boards', timeout: 120000 });
   assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench.circ.json');

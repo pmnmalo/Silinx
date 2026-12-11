@@ -66,7 +66,7 @@ test('#5898 the refusals: the Explorer 16/32 (its own buttons and display), an F
   const { pj, sys } = fresh('pico'), once = addShield(pj, sys);
   assert.deepEqual(addShield(pj, once.writes[1]), { error: 't has a bench already: bench.circ.json' });
   assert.deepEqual(['arduino-uno', 'arduino-nano', 'pico', 'pico-w', 'pico2', 'esp32-devkitc', 'explorer-1632', 'basys2'].map(shieldable), [true, true, true, true, true, true, false, false]);
-  assert.equal(shieldText('t', 'pico', SHIELD_PATH), 't: a bench for its Raspberry Pi Pico, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.');
+  assert.equal(shieldText('t', 'pico', SHIELD_PATH), 't: a bench for its Raspberry Pi Pico, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; its Try it runs the board with it.');
 });
 
 test('#5898 the Pico as a circuit\'s part: its 40 pins as the board\'s (1–20 along its bottom, 21–40 back along its top, 0.7 inch above), its supplies, its GPIOs the node\'s; the Pico 2\'s the same pinout (#6644)', () => {
@@ -154,7 +154,7 @@ test('#6539 run_process add_bench on a bench-only single device project (its boa
   // (a new one: bench only, its board alone on its bench, #7735; one of before is moved onto it as it opens, #6494)
   await ok('new_project', { name: 'bo', board: 'arduino-uno' });
   const r = await ok('run_process', { project: 'bo', process: 'add_bench' });
-  assert.ok(lines(r.text).includes('bo: a bench for its Arduino Uno, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.'), r.text);
+  assert.ok(lines(r.text).includes('bo: a bench for its Arduino Uno, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; its Try it runs the board with it.'), r.text);
   assert.deepEqual(JSON.parse(await P.readFile('bo', BENCH_PATH)).parts.map(p => p.type), ['breadboard-half', 'supply', 'arduino-uno']);
   assert.deepEqual((await P.fileTree('bo')).filter(f => /\.(sys|circ)\.json$/.test(f)), [BENCH_PATH]);
   const again = await call('run_process', { project: 'bo', process: 'add_bench' });
@@ -163,7 +163,7 @@ test('#6539 run_process add_bench on a bench-only single device project (its boa
 
 test('#5898 a Pico on its shield (MicroPython on its own firmware): the switch on GP6 read, GP7 lighting the LED; checked, no warning', async () => {
   const s = await wired('pk', 'pico', 'GP6', 'GP7', 'from machine import Pin\nimport time\nb = Pin(6, Pin.IN)\nled = Pin(7, Pin.OUT)\nwhile True:\n    led.value(b.value())\n    time.sleep_ms(1)\n');
-  assert.deepEqual(lines(s.text).slice(0, 1), ['pk: a bench for its Raspberry Pi Pico, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.']);
+  assert.deepEqual(lines(s.text).slice(0, 1), ['pk: a bench for its Raspberry Pi Pico, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; its Try it runs the board with it.']);
   assert.deepEqual([s.data.process, s.data.ok, s.data.errors, s.data.warnings], ['add_bench', true, [], []]);
   assert.equal((await ok('project_info', { project: 'pk' })).data.devices.length, 1);
   assert.deepEqual(await run('pk', false), [{ S1: false }, { D1: 'off' }]);
@@ -187,7 +187,7 @@ test('#6590 run_process add_bench: the bench made, its text the bench\'s line th
   }
   assert.deepEqual(await P.fileTree('ak'), before, 'nothing written');
   const r = await ok('run_process', { project: 'ak', process: 'add_bench' });
-  assert.deepEqual(lines(r.text), ['ak: a bench for its Arduino Uno, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.',
+  assert.deepEqual(lines(r.text), ['ak: a bench for its Arduino Uno, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; its Try it runs the board with it.',
     'Process "Check Bench" of bench.circ.json completed successfully.']);
   const { untrusted, ...data } = r.data;
   assert.deepEqual([data, untrusted.content], [{ project: 'ak', process: 'add_bench', ok: true, errors: [], warnings: [] }, 'the System\'s names and its problems, which quote them']);

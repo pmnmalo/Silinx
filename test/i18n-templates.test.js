@@ -87,12 +87,12 @@ const EXAMPLES = {
   '${NAME()}: paused at ${runTimeText(report.now)}.': 'Simulate Bench: paused at 100 ms.',
   '${NAME()}: compiling…': 'Simulate Node uno: compiling…',   // (#6256)
   "${NAME()}: ${r.nodes.join(', ')} ready, ${r.wires.length} wire(s).": 'Simulate Node uno: uno, fpga ready, 2 wire(s).',
-  // (the System Emulator's view's, its run's name: Emulate Bench, Try it: bench, #7785)
+  // (the System Emulator's view's, its run's name: Try it: bench, a device's Try it: fpga1, #7785, #8051)
   '${NAME}: compiling…': 'Try it: bench: compiling…',
-  '${NAME}: paused at ${runTimeText(report.now)}.': 'Emulate Bench: paused at 2 ms.',
+  '${NAME}: paused at ${runTimeText(report.now)}.': 'Try it: bench: paused at 2 ms.',
   'WARNING: ${NAME}: ${slowWarning(devices(), rate, { browser: !!api.standalone })}': 'WARNING: Try it: bench: the emulation runs at 0.38× real time (2 devices), slowed down to keep up',
-  'ERROR: ${NAME}: ${r.error}': "ERROR: Emulate Bench: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad)",
-  'ERROR: ${NAME}: ${e.message}': 'ERROR: Emulate Bench: paused at 1 ms.',
+  'ERROR: ${NAME}: ${r.error}': "ERROR: Try it: bench: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad)",
+  'ERROR: ${NAME}: ${e.message}': 'ERROR: Try it: fpga1: paused at 1 ms.',
   'ERROR: Serial terminal ${id}: ${missing}.': "ERROR: Serial terminal term: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad).",
   'ERROR: Serial terminal ${id}: ${e.message}': "ERROR: Serial terminal term: the serial port did not close: x",
   "ERROR: Serial terminal ${id}: ${serialPortText(port.getInfo?.())} did not open: ${e.message}": 'ERROR: Serial terminal term: USB 2341:0043 did not open: x',
@@ -100,7 +100,7 @@ const EXAMPLES = {
     "Logic analyzer: u_knight.count, u_knight.dir; 1024 samples on the board's clock mclk (B8, 20 ns). Implement the design and program the board to capture them.",
   "Logic analyzer: ${capture.depth} samples of ${capture.probes.map(p => p.path).join(', ')}, the trigger at sample ${capture.trigger} (${capture.takenAt}).":
     'Logic analyzer: 1024 samples of u_knight.count, the trigger at sample 512 (2026-11-29T10:00:00.000Z).',
-  "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.": "Emulate Bench: fpga1's post-map model is not made yet: its flow makes it first.",
+  "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.": "Try it: bench: fpga1's post-map model is not made yet: its flow makes it first.",
   'WARNING: the ${name.toLowerCase()} model is older than the sources (run "${EXTRA_STEPS[step]}" again to update it).': 'WARNING: the post-map model is older than the sources (run "Generate Post-Map Simulation Model" again to update it).',
   'ERROR: ${kindName} schematic of ${inst.module}: ${e.message}': 'ERROR: RTL schematic of counter: no module',
   '${doc.path || doc.title} could not be saved. Close it and lose the unsaved changes?': 'src/top.vhd could not be saved. Close it and lose the unsaved changes?',
@@ -109,8 +109,8 @@ const EXAMPLES = {
   'Generated from the ${noun}': 'Generated from the state machine',   // (a CPU node's drawing's badge, #5487)
   'Rename ${what}…': 'Rename Output…', 'Delete ${what}': 'Delete Output',   // (a truth table column's menu, Input or Output, #5863, #5887)
   // (the System Emulator's models of a node, #5652: its title and the model's name)
-  "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model could not be made": "Emulate Bench: fpga1's post-synthesis model could not be made",
-  "${name}: ${id}'s flow made no ${MODEL_NAMES[m].toLowerCase()} model": "Emulate Node fpga1: fpga1's flow made no post-place & route model",
+  "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model could not be made": "Try it: fpga1: fpga1's post-synthesis model could not be made",
+  "${name}: ${id}'s flow made no ${MODEL_NAMES[m].toLowerCase()} model": "Try it: fpga1, uno: fpga1's flow made no post-place & route model",
   // (Program All / Program Node refused, #5652)
   '${name}: the System is not open': 'Program All: the System is not open',
   "${name}: no node '${node}' to program in the System": "Program Node: no node 'fpga1' to program in the System",

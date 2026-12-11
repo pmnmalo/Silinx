@@ -1,10 +1,11 @@
 // UI (#5347): the servo SG90. The Circuit editor: its row in the Parts panel's Outputs, placed from it, drawn with its
-// arm at 90°; Check says its signal is driven by nothing; its Part info; Portuguese. Emulate Bench: an Arduino Uno's
+// arm at 90°; Check says its signal is driven by nothing; its Part info; Portuguese. Try it: bench: an Arduino Uno's
 // Timer1 PWM on D9 (2 ms pulses every 20 ms) on a multi-device project's bench, the arm drawn moving to 135° in the System
 // Emulator.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryWholeBench } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { newCircuit } from '../../core/circuit.js';
 import { PARTS } from '../../core/circuit-parts.js';
@@ -58,11 +59,11 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/servo.hex', interfaces: [], x: 0, y: 0 },
   { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
-uiTest('#5347 Emulate Bench: an Arduino\'s Timer1 PWM moving a circuit node\'s servo to 135°, its arm drawn', E, async (page) => {
+uiTest('#5347 Try it: bench: an Arduino\'s Timer1 PWM moving a circuit node\'s servo to 135°, its arm drawn', E, async (page) => {
   await makeProject(env, { name: 'CoServo', template: 'uart-fpga', files: { 'emu.sys.json': SYS, [BENCH]: JSON.stringify(CIRC, null, 2), 'fw/servo.hex': intelHex(avrAssemble(PROG)) } });
   oldSystemProject(env, 'CoServo');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoServo');
-  await page.eval(() => import('/js/system-emulate-ui.js').then((m) => m.emulateSystem()));
+  await tryWholeBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=M1] .circ-servo-arm`), [EMU], { what: 'the circuit', timeout: 60000 });
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
   await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=M1] .circ-servo-arm`)?.dataset.angle === '135', [EMU], { what: 'the arm at 135°', timeout: 60000 });

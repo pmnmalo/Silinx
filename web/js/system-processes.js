@@ -1,20 +1,19 @@
-// The Processes pane of a multi-device project's rows (#5414, #5416's phase 2): its System's row (View/Edit, Check, Emulate
-// System, as the row's menu) and each node's (its bench; an FPGA node's module checked and its RTL
+// The Processes pane of a multi-device project's rows (#5414, #5416's phase 2): its System's row (View/Edit, Check, Try it,
+// as the row's menu) and each node's (its bench; an FPGA node's module checked and its RTL
 // schematic; its Synthesize, Implement Design and Generate Programming File on its own board, #5446), and its FPGA nodes'
 // modules' (#5443: the same, no flow on the project's default device); the System's Implement Bench; a processor node's
 // Build, View Memory Report and Program (#5503, #6542: web/js/system-implement-tree.js's); the System's Build Plan and Build All
 // (#5489: the nodes not up to date built, the FPGAs first), Connected Boards and Program All; an FPGA node's
-// Program Node (#5489's part 3, #5447: on its board, matched by its USB id). Emulate Bench runs the nodes its Emulation
-// Properties tick, a node's Emulate Node that node alone (#5581), a processor board's with its bench (#5898). A Board
+// Program Node (#5489's part 3, #5447: on its board, matched by its USB id). The bench's Try it runs the devices its Try it
+// Properties tick, a device's Try it that device alone (#5581, #8051), a processor board's with its bench (#5898). A Board
 // project's rows have no View/Edit Bench (#6322: its System is its storage), its Bench's row its bench and the board's
-// Simulate Node and Emulate Node.
+// Try it and Simulate Node.
 import { S, openFile } from './app.js';
 import { isSystemFile } from '/core/system-doc.js';
 import { systemTop, shownSystem } from './design-system.js';
 import { openView } from './drawings.js';
 import { RUN_KINDS } from '/core/system-alone.js';
 import { nodeConstraintsProcs } from './system-constraints-ui.js';
-import { nodeModelProcs } from './system-emulate-ui.js';
 import { buildRow, canBuild, programRow, unprogrammed, planEntry } from './system-implement-tree.js';
 import { psProcesses } from './zynq-ps-ui.js';
 import { nodeStepReports, nodeSummaryRow } from './system-node-reports.js';
@@ -25,7 +24,7 @@ import { canAddShield, addShieldUi } from './processor-shield-ui.js';
 
 // the node of a node's row, as its System describes it
 const nodeOf = sel => shownSystem()?.system?.nodes.find(n => n.id === sel.node) || { id: sel.node, kind: sel.kind, board: sel.board, lang: sel.lang };
-// the nodes a node's Emulate Node and Simulate Node run: a processor board's with its shield (#5898), any other alone
+// the nodes a node's Simulate Node runs: a processor board's with its shield (#5898), any other alone
 const runIds = sel => (shownSystem()?.system ? withShield(shownSystem().system, sel.node) : [sel.node]);
 
 // a node's (or the System's, '*') implementation on its own board, #5446: web/js/system-implement-ui.js
@@ -41,25 +40,22 @@ const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'ci
 const boardProject = () => !!processorBoardOf(S.project);
 // a device's Try it (#7785): the device on its board, on one of its models (an FPGA's: its RTL, those its board's
 // toolchain makes, #5612), as its menu's (web/js/device-try.js)
-const DEVICE_KINDS = ['fpga', 'mcu'];
+export const DEVICE_KINDS = ['fpga', 'mcu'];
 const tryIt = (sel, model) => async () => (await import('./device-try.js')).tryDevice(nodeOf(sel), { model });
 // (the models a device is tried on, by its kind: an FPGA's, #5612)
 const TRY_MODELS = { fpga: sel => ['rtl', ...nodeModels({ id: sel.node, kind: sel.kind, board: sel.board, variant: sel.variant })] };
-const deviceTry = sel => {
+export const deviceTry = sel => {
   const models = TRY_MODELS[sel.kind]?.(sel) ?? [];
   return { id: 'node-try', label: 'Try it', ico: 'board', run: tryIt(sel, null),
     ...(models.length ? { children: models.map(m => ({ id: `node-try-${m}`, label: m === 'rtl' ? 'Behavioral Model (RTL)' : `${MODEL_NAMES[m]} Model`, ico: 'board', run: tryIt(sel, m) })) } : {}) };
 };
-// a node's Try it, Simulate Node and Emulate Node (`sel` its row's selection): the node with its bench, a processor board's
+// a node's Try it and Simulate Node (`sel` its row's selection): the node with its bench, a processor board's
 const runProcs = sel => [
   // (its Try it, #7785: a device's, the device on its board (web/js/device-try.js), an FPGA's models under it (#5612); a
   // circuit's, its circuit's live simulation, #6651: web/js/node-try-ui.js)
   ...(DEVICE_KINDS.includes(sel.kind) ? [deviceTry(sel)] : RUN_KINDS.includes(sel.kind) ? [{ id: 'node-try', label: 'Try it', ico: 'sim', run: async () => (await import('./node-try-ui.js')).tryNode(nodeOf(sel)) }] : []),
   // (the node alone in its Simulate document, #5581)
   ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-simulate', label: 'Simulate Node', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateNodes(sel.file, runIds(sel)) }] : []),
-  // (an FPGA node's models under it, #5612: web/js/system-emulate-ui.js nodeModelProcs; a terminal runs with what it is
-  // linked to)
-  ...(RUN_KINDS.includes(sel.kind) ? [{ ...(sel.kind === 'fpga' ? { children: nodeModelProcs(sel.file, { id: sel.node, kind: sel.kind, board: sel.board, variant: sel.variant }) } : {}), id: 'node-emulate', label: 'Emulate Node', ico: 'emulate', run: async () => (await import('./system-emu-open.js')).openSystemEmulator(sel.file, null, { nodes: runIds(sel) }) }] : []),
 ];
 
 /** The processes of the selection `sel` if it is a System's row or a node's ({ type: 'file', system } or { type:
@@ -80,9 +76,8 @@ export function systemProcesses(sel, view, { check, rtl }) {
     // (the nodes its Simulation Properties tick, for their time, their stimulus file applied, #5581: web/js/system-simulate-ui.js)
     { id: 'sys-simulate', label: 'Simulate Bench', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateSystem() },
     { id: 'sys-sim-props', label: 'Simulation Properties…', ico: 'process', run: async () => (await import('./system-simulate-ui.js')).simulationProperties() },
-    // (the nodes its Emulation Properties tick, #5581: web/js/system-emulate-ui.js)
-    { id: 'sys-emulate', label: 'Emulate Bench', ico: 'emulate', run: async () => (await import('./system-emulate-ui.js')).emulateSystem() },
-    { id: 'sys-emu-props', label: 'Emulation Properties…', ico: 'process', run: async () => (await import('./system-emulate-ui.js')).emulationProperties() },
+    // (the devices its Try it runs, each FPGA's model, #5581, #8051: web/js/system-emulate-ui.js; Emulate Bench gone, phase 5)
+    { id: 'sys-emu-props', label: 'Try it Properties…', ico: 'process', run: async () => (await import('./system-emulate-ui.js')).tryProperties() },
     { id: 'sys-impl', label: 'Implement Bench', ico: 'process', run: impl('*', FLOW[2][2], 'Implement Bench') },
     // (its build plan and Build All, the FPGA nodes first, #5489: web/js/system-build-ui.js)
     { id: 'sys-plan', label: 'Build Plan', ico: 'process', run: async () => (await import('./system-build-ui.js')).runBuildPlan() },

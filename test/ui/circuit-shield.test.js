@@ -64,12 +64,12 @@ uiTest('#6321 Circuit editor: the Multi-function Shield on the Uno: the Parts pa
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
-uiTest('#6321 Emulate Node: the Uno and its Multi-function Shield in the System Emulator, a button pressed there', E, async (page) => {
+uiTest('#6321 Try it: the Uno and its Multi-function Shield in the System Emulator, a button pressed there', E, async (page) => {
   await open(page, 'ShieldEmu');
   await page.leftTab('design');
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Emulate Node'), [], { what: 'its processes' });
-  await page.treeRow('#procs', 'Emulate Node', { exact: true, dbl: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Try it'), [], { what: 'its processes' });
+  await page.treeRow('#procs', 'Try it', { exact: true, dbl: true });
   // (the Silinx interface: the emulator on the Emulate page)
   await page.click('#task-switch .task-btn[data-task="emu"]');
   const EMU = '.doc:not([hidden]) .sys-emu-circuit[data-node="bench"]';

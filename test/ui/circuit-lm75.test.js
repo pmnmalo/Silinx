@@ -1,11 +1,12 @@
 // UI (#5342): the temperature sensor LM75. The Circuit editor: its row in the Parts panel's Inputs; a circuit with the
 // LM75 at 79 °C, an LED from + to its OS (pulled up): Try it, its + clicked twice (81 °C, over TOS: OS active, the LED lit),
 // its − clicked down to 76 °C (still lit: THYST 75 °C) and 74 °C (dark); its Properties' Temperature saved; Check with
-// no warnings; Portuguese. Emulate Bench: the circuit a multi-device project's bench, its + clicked in the System Emulator, the
+// no warnings; Portuguese. Try it: bench: the circuit a multi-device project's bench, its + clicked in the System Emulator, the
 // temperature the run's.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryWholeBench } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 
 let env;
@@ -67,11 +68,11 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
   { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
-uiTest('#5342 Emulate Bench: a circuit node\'s LM75, its + clicked, its temperature the run\'s', E, async (page) => {
+uiTest('#5342 Try it: bench: a circuit node\'s LM75, its + clicked, its temperature the run\'s', E, async (page) => {
   await makeProject(env, { name: 'CoTemp', template: 'uart-fpga', files: { 'emu.sys.json': SYS, [BENCH]: JSON.stringify(CIRC, null, 2) } });
   oldSystemProject(env, 'CoTemp');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoTemp');
-  await page.eval(() => import('/js/system-emulate-ui.js').then((m) => m.emulateSystem()));
+  await tryWholeBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=U1] .circ-temp`), [EMU], { what: 'the circuit', timeout: 60000 });
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
   await page.eval((e) => document.querySelector(`${e} [data-node=bench]`).scrollIntoView({ block: 'center' }), EMU);

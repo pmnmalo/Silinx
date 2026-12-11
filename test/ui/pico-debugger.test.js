@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { escRegExp } from '../../core/escape.js';
 import { setupUi, uiTest } from './harness.js';
+import { tryDevice } from './try-device.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let env;
@@ -96,20 +97,20 @@ uiTest('#6649 a Pico\'s MicroPython: a breakpoint on its line; Simulate Node sto
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 300000 });
 
-uiTest('#6649 Emulate\'s Pause on a Pico: its program stopped on its line, its call stack and variables in the side panel, Step Into, Run on; Portuguese', E, async (page) => {
+uiTest('#6649 #8051 Try it\'s Pause on a Pico: its program stopped on its line, its call stack and variables in the side panel, Step Into, Run on; Portuguese', E, async (page) => {
   const file = await picoProject(page, 'PicoEmu');
   const top = file.split('/').pop().replace(/\.py$/, ''), node = file.split('/')[0];
   await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-emu-tree .row .lbl')].some((l) => l.textContent.trim() === 'Emulate Node'), [], { what: 'Emulate Node' });
-  await page.eval(() => [...document.querySelectorAll('.task-emu-tree .row')].find((r) => r.querySelector('.lbl').textContent.trim() === 'Emulate Node').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  // (its Try it, the device's: Emulate Node's before #8051 phase 5)
+  await tryDevice(page, node);
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent.includes('⏸'), [], { what: 'running', timeout: 120000 });
   // (its program under way, its MicroPython started, so that Pause finds it running)
   await new Promise((r) => setTimeout(r, 3000));
-  const EMU = /^Emulate Bench: Call stack: /;
+  const EMU = new RegExp(`^Try it: ${node}: Call stack: `);
   await page.click(`${D} .sysemu-run`);
   await page.waitFor((re) => [...document.querySelectorAll('#console-log .ln')].some((l) => new RegExp(re).test(l.textContent)), [EMU.source], { what: 'stopped by Pause', timeout: 60000 });
-  const said = (await lines(page)).find((l) => new RegExp(`^Emulate Bench: ${node} stopped at `).test(l));
-  assert.match(said, new RegExp(`^Emulate Bench: ${node} stopped at ${escRegExp(file)}:(7|8|10|11|12|14|15), at .+\\.$`));
+  const said = (await lines(page)).find((l) => new RegExp(`^Try it: ${node}: ${node} stopped at `).test(l));
+  assert.match(said, new RegExp(`^Try it: ${node}: ${node} stopped at ${escRegExp(file)}:(7|8|10|11|12|14|15), at .+\\.$`));
   assert.match((await stacks(page, EMU))[0], new RegExp(`${top} \\(${escRegExp(file)}:(14|15)\\)\\.$`));
   await page.waitFor((d) => !document.querySelector(`${d} .sysemu-dbg-cap`).hidden && !!document.querySelector(`${d} .sysemu-dbg .sys-frame`) && !document.querySelector(`${d} .sys-step`).hidden, [D], { what: 'its panels and steps' });
   assert.match(await count(page, `${D} .sysemu-dbg`), /^count = \d+$/);

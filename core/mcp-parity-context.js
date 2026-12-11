@@ -24,7 +24,6 @@ const VERSIONS = ['versions list', 'versions diff', 'versions restore'];
 const BENCH = {
   'Implement Bench': ['run_process'],
   'Check Bench': ['check_drawing'],
-  'Emulate Bench': ['simulate'],
   'Try it': ['try_it'],   // (the bench's run in place, #7785; a device's on its board)
 };
 // a Zynq's PS program (#4687): compiled by run_process' process ps, loaded and run by program_board
@@ -50,7 +49,7 @@ const SOURCE = {
 /**
  * The context menus' items, by their path: 'Row > <its kind> > <item>' a Design pane row's (its kind: Project, Library,
  * Device — a single device's row and a multi-device project's node's —, Module, File — a device's file —, PS — a Zynq's
- * PS), a submenu's 'Row > Module > Move to > *' (a place's name, `*`); 'Part > <item>' the bench's part menu in the
+ * PS, uc — a device's constraints file, #8069 —), a submenu's 'Row > Module > Move to > *' (a place's name, `*`); 'Part > <item>' the bench's part menu in the
  * Circuit editor. Each: its tools, or { view }, { editor } or { exception } with the tools that read its state (`tools`), as
  * core/mcp-parity.js's MENU_PARITY. The paths in English, the interface's own labels.
  */
@@ -109,6 +108,17 @@ export const CONTEXT_PARITY = {
   }).map(([k, v]) => [`Row > Module > ${k}`, v])),
   // (a device's file that is no module: a program, a firmware's, a PS program's)
   ...Object.fromEntries(Object.entries(SOURCE).map(([k, v]) => [`Row > File > ${k}`, v])),
+  // (a device's constraints file, #8069: opened in I/O Pin Planning, checked by Check Syntax, as the MCP's pin_planning and
+  // check_constraints, #8115)
+  ...Object.fromEntries(Object.entries({
+    'Open in I/O Pin Planning': ['pin_planning'],
+    'Rename…': ['rename_file'],
+    'Duplicate…': ['rename_file'],
+    'Remove': ['remove_from_project'],
+    'Check Syntax': ['check_constraints'],
+    'Versions…': VERSIONS,
+    'Source Properties…': ['set_source_properties'],
+  }).map(([k, v]) => [`Row > uc > ${k}`, v])),
   // (the bench's part menu, #7570: its Properties panel, a device's Change…, Delete)
   'Part > Properties…': ['edit_circuit'],
   'Part > Change…': ['change_device'],

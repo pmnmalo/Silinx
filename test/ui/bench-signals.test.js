@@ -112,5 +112,5 @@ uiTest('#8070 the Board Emulator and the System Emulator\'s FPGA board: their pa
   // (LD7, SW7 … LD0, SW0; AN3…AN0; BTN3…BTN0: its one-bit btn named by its port, as the emulator's wiring names it)
   assert.deepEqual(sys, ['led<7>', '—', 'led<6>', '—', 'led<5>', '—', 'led<4>', '—', 'led<3>', '—', 'led<2>', '—', 'led<1>', '—', 'led<0>', '—', 'an<3>', 'an<2>', 'an<1>', 'an<0>', '—', '—', '—', 'btn']);
   // (the FPGA alone, as asked: the link to the Arduino a terminal, said)
-  assert.deepEqual(await bad(page), ['WARNING: Emulate Node fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)']);
+  assert.deepEqual(await bad(page), ['WARNING: Try it: fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)']);
 }, { timeout: 240000 });

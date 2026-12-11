@@ -1,6 +1,6 @@
 // UI (#7785, phase 3 of its plan: the bench's Try it on its own drawing; before, #7550, its boards were skipped and the
 // console sent the user to Emulate Bench): Try it on a bench that holds boards (a multi-device project's, uart-fpga-pico: a
-// Pico and a Basys2 joined by a cable) runs the whole bench on the bench's drawing, as Emulate Bench runs it: the Pico
+// Pico and a Basys2 joined by a cable) runs the whole bench on the bench's drawing, as Emulate Bench ran it: the Pico
 // sends its line to the FPGA, whose LEDs show its last byte (\n, 0x0A: LD1 and LD3) on the Basys2 drawn on the bench; its
 // BTN0 pressed on the drawing (the FPGA sends its own message back); the run's time in the status line; stopped, its
 // LEDs dark. Its console lines named Try it: bench. A circuit with no board runs alone (gates-circuit), nothing said of a
@@ -40,7 +40,6 @@ uiTest('#7785 Try it on a bench with boards runs the whole bench on its drawing:
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((x) => /Try it: bench: pico, fpga(, \S+)* ready, \d board\(s\)\.$/.test(x.textContent)), [], { what: 'the bench ready', timeout: 120000 });
   await page.waitFor((ed, x) => document.querySelectorAll(`${ed} [data-kind="part"][data-id="${x}"] .circ-bd-led.circ-bd-on`).length === 2, [ED, fpga], { what: 'LD1 and LD3 lit', timeout: 60000 });
   assert.match(await page.eval((ed) => document.querySelector(`${ed} .circ-time`)?.textContent ?? '', ED), /^t = \d+ ns$/);
-  assert.equal(await said(page, /run in Emulate Bench/), 0);
   // (its BTN0 on the drawing: a press, held while the mouse is down)
   await page.eval((ed, x) => { const b = document.querySelector(`${ed} [data-kind="part"][data-id="${x}"] [data-input="bd-btn"][data-lever="0"]`); const r = b.getBoundingClientRect(); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0 })); }, ED, fpga);
   await page.waitFor((ed, x) => !!document.querySelector(`${ed} [data-kind="part"][data-id="${x}"] .circ-bd-pressed`), [ED, fpga], { what: 'BTN0 pressed' });

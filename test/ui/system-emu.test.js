@@ -1,5 +1,5 @@
 // UI (#5212): the System Emulator. A multi-device project (the uart example's module on its Basys2, its UCF's pins; a
-// serial terminal; an Arduino Uno lighting its LED L, migrated onto its bench): Emulate Bench opens the System's boards
+// serial terminal; an Arduino Uno lighting its LED L, migrated onto its bench): the whole bench's Try it opens the System's boards
 // side by side in a document of their own (the Basys2 as the Board Emulator draws it, the Uno Silinx's own); Run: the
 // terminal's line reaches the FPGA (its LEDs the last byte), BTN0 clicked on the drawn board sends the FPGA's message to
 // the terminal, the Uno's LED L lit and its D13 high; Pause and the console's lines. Portuguese.
@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryWholeBench } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
 import { ROOT } from '../examples-lib.mjs';
@@ -25,10 +26,10 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/l.hex', interfaces: [], x: 0, y: 200 },
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
 const BLINK = ['ldi r16, 0x20', 'out 0x04, r16', 'out 0x05, r16', 'loop:', 'rjmp loop'];
-// Emulate Bench (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
+// the whole bench's Try it (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
 const emulateBench = async (page) => {
   await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryWholeBench(page);
 };
 const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state() ?? null);
 
@@ -62,20 +63,20 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   await page.click(`${EMU} .sysemu-run`);
   await page.waitFor(() => !window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state().running, [], { what: 'paused' });
   // (said once the frame in flight landed, at its time, #6254)
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Emulate Bench: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Try it: bench: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said' });
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(lines.includes('Emulate Bench: fpga, uno, term ready, 2 board(s).'), lines.join('\n'));
-  assert.ok(lines.indexOf('Emulate Bench: compiling…') >= 0 && lines.indexOf('Emulate Bench: compiling…') < lines.indexOf('Emulate Bench: fpga, uno, term ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Try it: bench: fpga, uno, term ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.indexOf('Try it: bench: compiling…') >= 0 && lines.indexOf('Try it: bench: compiling…') < lines.indexOf('Try it: bench: fpga, uno, term ready, 2 board(s).'), lines.join('\n'));
   assert.equal(await page.eval(() => window.__sawCompiling), false);
-  assert.ok(lines.some((l) => /^Emulate Bench: paused at \d/.test(l)), lines.join('\n'));
+  assert.ok(lines.some((l) => /^Try it: bench: paused at \d/.test(l)), lines.join('\n'));
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '▶ Executar' && document.querySelector(`${e} .sysemu-restart`)?.textContent === '⟲ Desligar/ligar', [EMU], { what: 'Portuguese' });
-  assert.deepEqual(await page.eval((e) => [document.querySelector(`${e} .asm-side .asm-cap`).textContent.replace(/\s+$/, ''), [...document.querySelectorAll('.tlabel')].map((t) => t.textContent).find((t) => /^Emul/.test(t))], EMU), ['Terminais', 'Emular (emu)']);
+  assert.deepEqual(await page.eval((e) => [document.querySelector(`${e} .asm-side .asm-cap`).textContent.replace(/\s+$/, ''), [...document.querySelectorAll('.tlabel')].map((t) => t.textContent).find((t) => /^Experimentar/.test(t))], EMU), ['Terminais', 'Experimentar (emu)']);
   // (the run's console lines drawn in Portuguese too, #6274: before, its views logged them as they came, in English)
   const pt = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(pt.includes('Emular a Bancada: fpga, uno, term pronto(s), 2 placa(s).'), pt.join('\n'));
-  assert.ok(pt.some((l) => /^Emular a Bancada: em pausa a \d/.test(l)), pt.join('\n'));
+  assert.ok(pt.includes('Experimentar: bancada: fpga, uno, term pronto(s), 2 placa(s).'), pt.join('\n'));
+  assert.ok(pt.some((l) => /^Experimentar: bancada: em pausa a \d/.test(l)), pt.join('\n'));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

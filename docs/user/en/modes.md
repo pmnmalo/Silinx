@@ -63,12 +63,12 @@ no menu to change it.
   it, and Implement's **Build** makes it again with Silinx's avr-gcc (downloaded on first use; arduino-cli when Toolchain
   Settings name it). Its uart runs on its USB serial port's terminal.
 
-  Select the board's row in the Design pane for its **Emulate Node**,
+  Select the board's row in the Design pane for its **Try it**,
   **Simulate Node**, and Implement's **Build** (its **View Memory Report** under it: its flash and RAM against the
   device's) and **Program** ([the four steps](designing.md#the-steps-try-it-simulate-implement)). An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:
   its row's menu's **Add Bench** (a right-click on the board's row) puts a bench around it (`bench.circ.json`, as a multi-device project's: a breadboard, its supply and the
   board), the Design pane's **Bench**, where its buttons, switches, 7-segment displays, LCD and LEDs are wired to its
-  pins, or a shield placed on it (the Multi-function Shield on an Uno); its row's and the Bench's Emulate Node and
+  pins, or a shield placed on it (the Multi-function Shield on an Uno); its row's and the Bench's Try it and
   Simulate Node then run the board with its bench. In the emulator, an Arduino's `Serial` and the Explorer's USB-UART
   are a terminal of their own (a Pico's and an ESP32's console is their REPL's), and a click on a header pin no shield
   uses holds it at 0 or 1 or makes it a push button.

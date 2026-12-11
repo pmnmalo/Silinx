@@ -67,7 +67,7 @@ uiTest('#8074 the Board Emulator, I/O Pin Planning\'s Board view and the System 
   const EMU = `${ED} .sys-emu [data-node=fpga]`;
   await waitPins(page, EMU, 'the System Emulator\'s Pmods');
   assert.deepEqual(await pinSignals(page, EMU), UART);
-  assert.deepEqual(await bad(page), ['WARNING: Emulate Node fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)']);
+  assert.deepEqual(await bad(page), ['WARNING: Try it: fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)']);
 }, { timeout: 240000 });
 
 // the Arty A7's: x on JA, y on JB (its .xdc)

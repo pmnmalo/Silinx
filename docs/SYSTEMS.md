@@ -21,13 +21,13 @@ network), any node to any node:
 node's id), its **cables** the links, drawn with the Cable tool; a part's Properties hold its node's settings and
 interfaces, a cable's its wiring pin by pin; the editor's **component view** draws the bench as blocks and links. Its
 processes are Check Bench, Simulate Bench, Try it, Implement Bench, Build All and Program All (#7927, #8051: there is no
-Emulate; *not yet implemented*: Emulate Bench is still there, below, Emulation). The circuits the
+Emulate, Emulate Bench nor Emulate Node: the bench's Try it and each device's). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are nodes of the System as the bench's own are,
 their cables its links; a Library circuit placed several times gives each placement its own devices, named after it
 (`U1_uno`, its folder `U1_uno/`; nested, `U1_U3_uno`), one of the project's own is placed once, and a device's circuit
 holds none. Each such node carries its placement (`within`: `U1`, `U1/U3`), which the Design pane's row and
-`project_info` say: `U1_uno (Arduino Uno, in U1)`. The bench's run (its Try it, Emulate Bench, the MCP's `try_it` and `simulate`) runs them too (#7852): the bench read with the project's circuits, its circuit node's circuit the flattened bench (`flattenBench`: their device parts and cables on it), so their links are the bench's. The bench itself is never a module (#7780): no circuit holds it. There is no System
+`project_info` say: `U1_uno (Arduino Uno, in U1)`. The bench's run (its Try it, the MCP's `try_it` and `simulate`) runs them too (#7852): the bench read with the project's circuits, its circuit node's circuit the flattened bench (`flattenBench`: their device parts and cables on it), so their links are the bench's. The bench itself is never a module (#7780): no circuit holds it. There is no System
 document and no System editor any more (#6678); an old project's System document (`.sys.json`) is migrated onto its
 bench when it opens (#6477). Where this document says "the System", it is the one made from the bench
 (`core/bench-system.js`), in the model `core/system-doc.js` describes.
@@ -279,7 +279,7 @@ drawing with errors leaves its C as it was, said. Its code carries a `silinx-syn
 in C and C++, `#` in MicroPython; `core/hdl-cache.js`): a change by hand is kept in a version and the code made again
 from the drawing, with the HDL's warning; a layout change leaves it. Its code deleted stays deleted as the project is
 read, its badge marked not made (#7708): the badge clicked makes and opens it, and the check before a flow (Simulate /
-Emulate Bench, a node's Build, Check Syntax, the MCP's flows) makes it first, said (`core/drawing-sync.js`; the MCP's
+the bench's Try it, a node's Build, Check Syntax, the MCP's flows) makes it first, said (`core/drawing-sync.js`; the MCP's
 `make_target`). A drawing whose HDL file was made before its node's language was C
 gets its C instead, its HDL file removed (and one whose sketch of its own, `<module>.ino`, was made before, #5486's
 first form: its unit). The pins of its ports are its
@@ -895,7 +895,7 @@ device's folder (`basys2`), where its files are. The MCP's `project_info` gives 
   hierarchy, its folder's other modules, drawings and packages (its constraints file on Implement's and Emulate's Files
   page, #6316); a microcontroller's drawings, their last badge its base language's (`[C]`, no schematic: hardware), its
   firmware, then its folder's sources; each module's row as anywhere (its drawing's badge first, its HDL's last). The
-  project's row's menu: Open, **Check Bench**, **Emulate Bench**, and the processes no task's tree shows (#6423:
+  project's row's menu: Open, **Check Bench**, **Try it**, and the processes no task's tree shows (#6423:
   Implement Bench). Add Source puts a source at the place of the `[Add Source]` tag clicked (the project's row, each
   device's, the Library's: #7593), else of the selected row, else the default, in that place's language, never asked
   (#7592, #7615; PROJECT.md's two scopes); the MCP's `new_source` its `node` or `location`. A node's sub-folders (a Zynq's PL and PS,
@@ -1065,7 +1065,7 @@ console when a run stops. The **regs-avr** example (step 3) shows it: the Arduin
 **Simulate Bench** (#4701) runs the System made from the bench in a document of its own (`syssim:`, #5581; a panel of
 the System editor before #6678): the page compiles each FPGA node's module (Yosys) and reads the firmware (`core/system-run.js` systemInputs), a Web Worker builds and runs the System (`core/system-host.js`,
 `core/system-build.js`: an FPGA node at its board's clock (a combinational top, no clock input, run by its board's
-clock's steps as the Board Emulator runs it, #7808: systemPlan, `fpgaClock`'s virtual clock; Emulate Bench, a device's
+clock's steps as the Board Emulator runs it, #7808: systemPlan, `fpgaClock`'s virtual clock; the bench's Try it, a device's
 Try it and the MCP's `try_it` alike; an FPGA with no top module is not run, its error saying what to do,
 "<device>: no top module (Set as Top Module on one of its modules)": the user sets one, a board placed on an empty bench
 too (the maintainer's decision, #7925)), its UART's RX idle at 1 when no link drives it (a UART link takes 1 when its source
@@ -1081,7 +1081,7 @@ circuit's file beside it), its boards under it, the other nodes under the projec
 no row of its shield. One description makes them all (`core/project-nodes.js` `systemTree`, the MCP's `project_info`'s
 `tree` too). Each task puts its own runs under those rows; a node with none in a task (a terminal, a circuit in Implement)
 keeps its row, disabled, its tip why. A single device project keeps under its top only Simulation Properties…, Build Plan and
-Connected Boards: its board's own Simulate Node, Emulate Node, Build and Program run the whole project with its bench.
+Connected Boards: its board's own Try it, Simulate Node, Build and Program run the whole project with its bench.
 
 **Try it a processor's routine** (#6577, #6541's phase 3a, `core/try-routine.js`, `web/js/try-routine-ui.js`): the code
 editor of an Arduino's `.asm` or a PIC24's `.s` / `.asm` has **Try it**, the green Try it panel under the code: a routine
@@ -1106,8 +1106,8 @@ message, the interface's and the MCP's (`bareChipRefusal`, `core/project-system.
 circuit node's Try it now.
 
 **The bench's Try it** (#7785, phase 3, `web/js/circuit-try-bench.js`): Try it on a System project's bench drawing (its
-toolbar's, the Bench's menu's and Processes' Try it, `tryBench`) runs the whole bench on that drawing, as Emulate Bench:
-the same run (`prepareBenchRun` in `web/js/system-emu-open.js`: built first, the Emulation Properties' nodes and models)
+toolbar's, the Bench's menu's and Processes' Try it, `tryBench`) runs the whole bench on that drawing, as Emulate Bench did
+before #8051 retired it: the same run (`prepareBenchRun` in `web/js/system-emu-open.js`: built first, the Try it Properties' nodes and models)
 in the System Emulator's worker, its view mounted headless (`mountSystemEmulator` with `headless`, `name: 'Try it:
 bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from its own simulation (`benchFace`: the
 bench's circuit node's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
@@ -1126,7 +1126,7 @@ System Emulator's terminal panel's. A circuit that is not the bench says its boa
 (`boardsNote`; on their device's Try it where Systems are off), Emulate Bench no longer named.
 
 **Try it a node from the bench** (#6651, #6541's "On the bench", `core/node-try.js`, `web/js/node-try-ui.js`): a node's
-row in the Design pane has Try it among its processes (before Simulate Node and Emulate Node; its board part's
+row in the Design pane has Try it among its processes (before Simulate Node; its board part's
 Properties no Try it button since #7594). `nodeTry` picks the file: a processor's
 program (its firmware's .py, else main.py, code.py, the first .py; its assembly program as its build picks it; its
 sketch's main .ino; a PIC24's assembly, else its C), opened with the code editor's Try it panel; an FPGA or design node's
@@ -1221,7 +1221,7 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
   - the nodes Simulate Bench runs, cut as Emulate's are, each open end said (`WARNING: Simulate Node fpga: link serial:
     …`);
   - the run's time, 100 ms by default (the view's `Run 100 ms`): more than 0 and at most 10000 ms (10 s), and at least
-    one node chosen; the Simulation and Emulation Properties, the project's settings and the MCP's `simulate` refuse the
+    one node chosen; the Simulation and Try it Properties, the project's settings and the MCP's `simulate` refuse the
     rest with the same check and words (#6257, `core/system-alone.js` runTimeRefusal, runRefusal);
   - its stimulus file.
 - **The stimulus file** (`<name>.stim.json`, `core/system-stimulus.js`) makes a run repeatable:
@@ -1457,7 +1457,7 @@ wire of 1 µs each way. The check says a board that names no node or a node of a
 pin both a cable's and a wire's, and a 5 V Arduino pin on one net with a 3.3 V FPGA input. A run says each circuit's
 lamps (lit at the end, the times each lit) and a short. Its clocks tick at their frequency. A bench holding boards alone
 (no wire) is left out of the run (`core/circuit-cables.js` `withoutBareBenches`), and a bench is not run on its own (no
-Simulate Node, Emulate Node nor a row in the Simulation and Emulation Properties' nodes: `core/system-alone.js`
+Simulate Node, its own Try it nor a row in the Simulation and Try it Properties' nodes: `core/system-alone.js`
 `runnableNodes`): it runs with its boards. The System Emulator draws it beside the boards as the Circuit editor draws it
 (#5322): its LEDs lit from the run, a click on a switch or a DIP switch's lever turning it, a button held down while
 pressed; the MCP's `try_it` takes its switches and buttons as controls (`S1`, a lever `DIP1:2`) and says which of its
@@ -1500,7 +1500,7 @@ breadboard, its supply and the board below it). A new single device project open
 board's part and its settings kept (#6539). The project stays a single device project: its bench has no cables and no component
 view, its Design pane's top row is its Bench (#6314: the shield's circuit, the bench), the board under it and the
 board's program under the board, the board's double-click opening the bench, its part selected (#7569; its program
-opened by its own row); the board's Emulate Node
+opened by its own row); the board's Try it
 and Simulate Node, and the Simulate and Emulate pages' ones, run the board with its bench (`withShield`); the mode
 changes keep it (up, a circuit node of the System; down to the board, its shield with it). The Explorer 16/32 has its
 own buttons and display, and no part for a circuit: no shield. A real shield that plugs onto the board's headers (the
@@ -1529,7 +1529,7 @@ answer; their Properties dialogs and the MCP's texts too).
 | --- | --- | --- |
 | Check | **Check Bench**: the bench as a circuit and the System made from it (#4697) | its module's Check Syntax; its firmware read |
 | Simulate | **Simulate Bench**: every node simulated together (#4701) | **Simulate Node**; an FPGA node's test bench |
-| Try it (the emulation, #7927, #8051) | **Try it** on the bench: everything on it emulated, every board drawn (*not yet implemented*: Emulate Bench still there) | the device's **Try it** on its board (*not yet implemented*: Emulate Node still there) |
+| Try it (the emulation, #7927, #8051) | **Try it** on the bench: everything on it emulated, every board drawn | the device's **Try it** on its board |
 | Implement | **Implement Bench** (every FPGA node implemented), **Build All** (every node not up to date built); with no device chosen, Build builds every device (#7925, the maintainer's decision: the MCP's `run_process` synthesize, implement or bitstream with no `node` on a bench of devices each in its folder runs them on every FPGA, as `node` `*`) | Implement Design for its board; a processor's **Build** |
 | Program | **Program All**: every board programmed, one after another, the explicit choice of every device; Program with no device chosen programs the one alone on the bench and asks which when there are several, never taking one on its own (#7925: the MCP's `program_board` with no `node` refuses and lists them) | **Program Node**; the AVR over Web Serial |
 
@@ -1553,8 +1553,8 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
 - The compiler's errors and warnings go to the console as `ERROR: uno/blink.ino:12:3: …` lines, by the project's file
   and line, and the Errors and Warnings tabs' rows open the file there. gcc's notes and quoted lines are left out.
 - The `.hex` is written to the node's folder: over the node's firmware when that is a `.hex`, else to
-  `<id>/build/<sketch>.hex`, which becomes the node's firmware. Emulate Bench runs it on avr8js.
-- **Built first** (#7787): Emulate Bench, Emulate Node, Simulate Bench and the MCP's `simulate` build a microcontroller
+  `<id>/build/<sketch>.hex`, which becomes the node's firmware. the bench's Try it runs it on avr8js.
+- **Built first** (#7787): the bench's Try it, a device's Try it, Simulate Bench and the MCP's `simulate` build a microcontroller
   node's firmware before they run it when it is not built yet, or out of date by the record of its last build
   (`build/nodes/<id>/firmware/built-from.json`, kept by the browser edition too), saying so first: `Building uno's
   firmware first (uno/blink.ino changed since its last build)`. A build that fails stops the run, its last line
@@ -1656,7 +1656,7 @@ those of Microchip's own `.inc` and `.gld`).
   of: RA0, RA1, RA4 and RA5, the LEDs D3, D4, D7 and D8, are then the JTAG port's, not the program's. The emulator
   drives none of them, as the board does, and says so once a pin.
 - The `.hex` is written over the node's firmware when that is a `.hex`, else to `<id>/build/<id>.hex`, which becomes the
-  node's firmware; Emulate Bench runs it on silinx-pic24. The build plan's XC16 step is the same (Build All).
+  node's firmware; the bench's Try it runs it on silinx-pic24. The build plan's XC16 step is the same (Build All).
 - The MCP's `run_process` process `firmware` with the node's id; the browser edition builds a node's C by Silinx's XC16
   in the page (#7813), as it assembles its assembly.
 - **A drawing's C** (#5552, `core/reactive-c-pic24.js`): a state diagram, an ASM chart, a Petri net or a truth table in
@@ -1917,8 +1917,8 @@ browser edition sees only a board it was given, when it programs it.
 is no Emulate. Try it on the bench runs everything on it, its boards drawn and run in real time with their programs,
 instruments and cables; a device's Try it runs that device alone on its board (#7785). Every Try it of an FPGA is the
 same, from the Design pane's rows, the bench, its toolbar, the Processes and the MCP's `try_it`: one engine, the bench's
-co-simulation scheduler (`core/system-sim.js`), a device alone a bench of one. This section's Emulate Bench is the
-bench's Try it, Emulate Node a device's Try it.
+co-simulation scheduler (`core/system-sim.js`), a device alone a bench of one. Emulate Bench and Emulate Node, this
+section's runs before, are retired (#8051's phase 5): the bench's Try it and a device's Try it are them.
 
 **An FPGA in Try it** has the board a lone board's Try it had (the Board Emulator, #8051):
 
@@ -2015,9 +2015,10 @@ each FPGA that runs through its Check Syntax first, its errors the tool's ("Try 
 (check_syntax): …"). Decided at night (#8051, for the maintainer to revisit): the pins' alert and the other board's
 constraints are a single device's own FPGA's only (a bench's FPGA's pins are its constraints file's, their problems the
 run's warnings, as before); the run again is said in the console. **Not yet implemented** (#8051's phases): the engine
-not kept in Try it Properties… yet; the Emulate task (its tree, Emulate, Emulate Node, Emulate Bench, its menu items),
-Tools ▸ Board Emulator, the flow step and the toolbar's Emulate, the Emulation Properties (Try it Properties' name) are
-still there until its phase 5b retires them.
+not kept in Try it Properties… yet; the Emulate task (its tree, its Emulate rows of a single device's), Tools ▸ Board
+Emulator, the flow step and the toolbar's Emulate are still there until its phase 5's last parts retire them (#8051:
+Emulate Bench, Emulate Node, the Emulation Properties, a design link's `emulate` view and the labs' `emulate` step are
+retired).
 
 **Emulate retired, its links and labs** (#8051's phase 5a, #7927's answers 2, 3 and 6): a design link has no `emulate`
 view any more (`core/design-link.js` `LINK_VIEWS`: `try`, `simulate`; an old link with `view=emulate` refused as any
@@ -2197,25 +2198,28 @@ change is said in the console. The Explorer's are its buttons, and its port pins
 
 **The nodes it runs** (#5581, `core/system-alone.js`). There is one System Emulator, and it runs the nodes chosen:
 
-- **Emulate Bench** runs the nodes the project's **Emulation Properties** tick (`silinx.json`'s `system.emulate.nodes`; every
-  node when none is ticked off).
-- A node's **Emulate Node** runs that node alone, in the same document, its tab saying which (`Emulate (uart_avr: fpga)`).
+- The bench's **Try it** runs the devices the project's **Try it Properties** tick (`silinx.json`'s `system.emulate.nodes`,
+  its key kept, #8051's D5; every device when none is ticked off), on the bench's drawing (an old project's System
+  document's Try it in the System Emulator's document, as before). Its lines say `Try it: bench: …`.
+- A device's **Try it** runs that device alone (a processor board with its bench, #5898), in the System Emulator's document,
+  its tab saying which (`Try it (uart_avr: fpga)`), its lines `Try it: fpga: …` (#8051: Emulate Node's before, its lines
+  `Emulate Bench: …`).
 - The System is cut to those nodes. A link to a node that does not run has its open end replaced:
   - a UART's end becomes a serial terminal named after the link, at its baud and frame;
   - a GPIO input is held at 0; a GPIO output, an SPI or an I²C end is left open;
   - a circuit whose boards do not all run is not run;
   - a terminal runs with the nodes it is linked to.
 - Each replaced end is a warning in the console:
-  `WARNING: Emulate Node fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)`.
+  `WARNING: Try it: fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)`.
 
-**The Emulate task** (goes with #7927: its rows' commands become the bench's and the devices' Try it) of a multi-device
+**The Emulate task** (#8051's phase 5 retires it last; its rows' commands are the bench's and the devices' Try it) of a multi-device
 project shows the System's tree in its panel
 (`web/js/system-emulate-ui.js`), its rows the Design pane's (#6537, #7660: the top row the bench's, named after the
 project, its `[Circuit]` badge; each node's row its name, its board or part as meta), its emulation's options and runs
 alone (#5597: no firmware file, no Build or Compile Firmware):
 
-- the project's row: Emulation Properties… and Emulate Bench (no button bar, #5939: its commands in the rows' menus);
-- each node's row: Emulate Node; an FPGA node's User Constraints and I/O Pin Planning too (#5611, its `[I/O Pins]` tag).
+- the project's row: Try it Properties… and Try it, the bench's (no button bar, #5939: its commands in the rows' menus);
+- each node's row: its Try it; an FPGA node's I/O Pin Planning too (#5611, its `[I/O Pins]` tag).
 
 Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660).
 
@@ -2236,15 +2240,15 @@ says:
 its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as an FPGA project's Emulate on
 Board is.
 
-- Its Emulate Node has them under it, in the Emulate tree.
-- The Emulation Properties choose each FPGA node's model for Emulate Bench (`silinx.json`'s `system.emulate.models`).
+- Its Try it has them under it, in the Emulate tree (`Post-Synthesis Model`…: its Try it on that model).
+- The Try it Properties choose each FPGA node's model for the bench's Try it (`silinx.json`'s `system.emulate.models`).
 - A model is read from its node's build (`build/nodes/<id>/build/reports.json`), made first by the node's flow when it is
   not there. Its netlist runs with the device's primitives in place of the node's RTL.
 - The MCP: `set_process_properties`' `try_nodes` takes `fpga@postsynth`; `try_it` with `device` or `bench` runs the
   models; `run_process`' models take a `node`.
 
-**Its view** (#5212, `web/js/system-emu-view.js`): a document of its own, `sysemu:<file>`, opened by Emulate Bench (the
-Bench row's menu, the Emulate task's tree). An FPGA board is mounted with the Board Emulator's parts
+**Its view** (#5212, `web/js/system-emu-view.js`): a document of its own, `sysemu:<file>`, opened by a device's Try it
+(and an old project's System document's). An FPGA board is mounted with the Board Emulator's parts
 (`mountBoardParts`), a button held down until the design saw a real press (`pressHolds`). An Arduino is drawn by
 `web/js/emulator-arduino.js`, Silinx's own, an Explorer 16/32 by `web/js/emulator-explorer.js`. The terminals are in the side panel. The run follows real time, at most 50
 ms a run, the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's

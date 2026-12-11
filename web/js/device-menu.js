@@ -111,7 +111,7 @@ async function newBench(node) {
 
 /** A task's own items of its hierarchy's project and device rows (#5939: its bar's above the tree before): Implement's I/O
  *  Pin Planning and Program FPGA (a System's Build All and Program All), Emulate's I/O Pin Planning and Emulate (a System's
- *  Emulate Bench), Simulate's New Test Bench… and Import Test Bench… (a System's node's in its folder; a design project's
+ *  Try it, #8051), Simulate's New Test Bench… and Import Test Bench… (a System's node's in its folder; a design project's
  *  New Test Bench… only). `pins` false: no I/O Pin Planning (a device's row has its own); `system` a System's row's. */
 export function taskItems(task, { node = null, pins = true, system = false } = {}) {
   const top = S.project?.top;
@@ -119,7 +119,7 @@ export function taskItems(task, { node = null, pins = true, system = false } = {
     ? [{ label: 'Build All', action: () => import('./system-implement-tree.js').then(m => m.buildAll()) }, { label: 'Program All', action: () => import('./system-implement-tree.js').then(m => m.programAll()) }]
     : [pins ? pinsItem() : null, { label: 'Program FPGA', action: programFpga }].filter(Boolean);
   if (task === 'emu') return system
-    ? [{ label: 'Emulate Bench', action: () => import('./system-emulate-ui.js').then(m => m.emulateSystem()) }]
+    ? [{ label: 'Try it', action: () => import('./try-it.js').then(m => m.tryIt({ bench: true })) }]
     : [pins ? pinsItem() : null, { label: 'Emulate', disabled: !top, action: () => top && import('./viewers.js').then(m => m.openEmulator(top)) }].filter(Boolean);
   if (task === 'sim') return [{ label: 'New Test Bench…', action: () => newBench(node) },
     noDevice(S.project) ? null : { label: 'Import Test Bench…', action: wizard('addSourceDialog', { role: 'sim', title: 'Import Test Bench', node: node?.id ?? null }) }].filter(Boolean);

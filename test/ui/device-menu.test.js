@@ -114,7 +114,7 @@ uiTest('#5878 #5939 #7606 a System: each node\'s device items in its menu (an FP
   await page.leftTab('design');
   // (the nodes' and the project's, its bench's own [Add Source], #7593)
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes' });
-  // (#7606: Open first (the bench; its Check Bench and Emulate Bench on its own row alone, #7567), its device's items, its
+  // (#7606: Open first (the bench; its Check Bench on its own row alone, #7567), its device's items, its
   // processes in no task's tree last (#6423: its module's Check Syntax and View RTL Schematic))
   // (no I/O Pin Planning in the Design pane, #6808: the tasks' trees')
   // (its Delete, the Design pane's, #7570)
@@ -135,9 +135,9 @@ uiTest('#5878 #5939 #7606 a System: each node\'s device items in its menu (an FP
   await runItem(page, '#task-emu-panel', fpga, 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins:fpga' && document.documentElement.dataset.task === 'edit', [], { what: 'the node\'s I/O Pin Planning on the Design page' });
   await go(page, 'emu');
-  // (the System's row, the bench's, named as the Design pane's top row, #7660: Emulate Bench; Simulate's FPGA node its test
-  // benches', in its folder)
-  assert.deepEqual(await rowMenu(page, '#task-emu-panel', 'DevSys'), ['Emulate Bench']);
+  // (the System's row, the bench's, named as the Design pane's top row, #7660: its Try it, Emulate Bench's before #8051 phase 5;
+  // Simulate's FPGA node its test benches', in its folder)
+  assert.deepEqual(await rowMenu(page, '#task-emu-panel', 'DevSys'), ['Try it']);
   await go(page, 'sim');
   await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => l.textContent === 'fpga' && l.getClientRects().length), [], { what: 'Simulate\'s nodes' });
   assert.deepEqual(await rowMenu(page, '#task-sim-panel', fpga), ['New Test Bench…', 'Import Test Bench…', 'Try it', 'Add Source…', 'I/O Pin Planning', 'Properties…']);

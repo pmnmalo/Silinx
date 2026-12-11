@@ -1,12 +1,13 @@
 // UI (#5484): the System Emulator's Explorer 16/32. A multi-device project with a PIC24 node (its firmware made by the tests'
 // assembler: the LCD's two rows written, then S3 lighting D3, RD13 to RA1, RD8's inverse on RA2; migrated onto its
-// bench): Emulate Bench draws the board as Silinx's own (its LCD, its LEDs D3 to D10, its buttons S3 to S6, R6, the
+// bench): the whole bench's Try it draws the board as Silinx's own (its LCD, its LEDs D3 to D10, its buttons S3 to S6, R6, the
 // TC1047A); Run: the LCD shows its rows, D4 and D5 lit, S3 held down lights D3, let go turns it off; R6's slider and the
 // temperature set on the board's model; no warnings. Portuguese. The uart-fpga-pic24 example emulated: the PIC24's hello
 // echoed by the FPGA on the LCD, then BTN0's message; the LEDs the last byte.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryWholeBench } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { explorerHex, buttonsHex } from '../pic24-node-lib.mjs';
 
@@ -17,10 +18,10 @@ const E = () => env;
 const EMU = '.doc:not([hidden]) .sys-emu';
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'pic', nodes: [
   { id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: 'pic/explorer.hex', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
-// Emulate Bench (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
+// the whole bench's Try it (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
 const emulateBench = async (page) => {
   await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryWholeBench(page);
 };
 const state = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state() ?? null);
 const press = (page, part, type) => page.eval((e, p, t) => document.querySelector(`${e} [data-node=pic] .sys-exp-btn[data-part=${p}]`).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1 })), EMU, part, type);
@@ -84,7 +85,7 @@ uiTest('#5484 Emulate: the Explorer 16/32 drawn, its LCD\'s rows, S3 held lights
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(lines.includes('Emulate Bench: pic ready, 1 board(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Try it: bench: pic ready, 1 board(s).'), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -110,7 +111,7 @@ uiTest('#5484 the uart-fpga-pic24 example emulated: the PIC24\'s hello echoed by
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(lines.includes('Emulate Bench: pic, fpga ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Try it: bench: pic, fpga ready, 2 board(s).'), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

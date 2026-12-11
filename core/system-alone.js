@@ -118,7 +118,7 @@ export function withEmulateNodes(pj, sys, ids) {
 }
 
 /** What a run of the nodes `ids` (null: every node) is called, as the console says it: `<verb> Bench`, or `<verb> Node
- *  <id>` for one node alone (`verb`: Emulate, Simulate). */
+ *  <id>` for one node alone (`verb`: Simulate; Emulate's runs are Try it's since #8051: `Try it: bench`, `Try it: <ids>`). */
 export const runName = (verb, ids) => (ids?.length === 1 ? `${verb} Node ${ids[0]}` : `${verb} Bench`);
 
 /** A System's run time by default (ms): Simulate Bench's, the MCP simulate's. */
