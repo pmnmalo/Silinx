@@ -1,6 +1,6 @@
 // A design opened from a link at start-up (#2826): the address's hash (core/design-link.js parseLink) names the design
 // (inside the link, an example, a zip at an https address, an encrypted secret gist: #3223) and what it opens: Try it (a schematic's), the test bench's
-// simulation, the board emulator. A link comes from anywhere (#2829): a zip at an address is fetched only once the
+// simulation, the device's Try it (#8051). A link comes from anywhere (#2829): a zip at an address is fetched only once the
 // user agrees (its address shown), with no credentials nor referrer, its size capped; the design is imported as a
 // Silinx zip (the import's checks); the student's work is kept: a project of that name with the same files is opened
 // as it is, one that differs is replaced only when the user says so. Every message in the console.

@@ -93,9 +93,11 @@ whose question it answers, never under a name of its own.
   Try it runs that device alone on its board. Every Try it of an FPGA is the same, from the Design pane, the bench, its
   toolbar and the MCP's `try_it`, on one engine (docs/SYSTEMS.md, Emulation): a device alone is a bench of one.
   Its properties are **Try it Properties…** (which devices run, each FPGA's model, engine and rate). It has no keyboard
-  shortcut of its own. *Not yet implemented* (#8051's phases): the Emulate task and its tree, Emulate, Tools ▸ Board
-  Emulator and the flow step and toolbar button Emulate are still there (Emulate Bench, Emulate Node and the Emulation
-  Properties retired), and a single device's Try it still runs on the Board Emulator's engine of before.
+  shortcut of its own. The main toolbar's Try it (its button, and its design flow's step "Try it: the design on its
+  board") is the project's: its device's, a bench of several devices' whole bench's; a device's Processes have Try it where
+  Emulate was. *Not yet implemented* (#8051's phases): the Emulate task and its tree are still there (Emulate Bench,
+  Emulate Node, the Emulation Properties, the Tools menu's Board Emulator, the toolbar's and the flow's Emulate and a single
+  device's Emulate rows retired).
 - On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
   device and cable on one time scale, Implement building every device (Build), and Program asking which device (#7925).
 - **I/O Pin Planning is the design's, on the Design page** (#8085, the maintainer's decision): it opens there from every

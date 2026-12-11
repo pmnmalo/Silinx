@@ -10,6 +10,7 @@ import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { newCircuit } from '../../core/circuit.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -83,7 +84,7 @@ uiTest('#6639 the Board Emulator: the OrangeCrab drawn as the real board, its br
   await page.openProject('EmuCrab');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/crab.vhd'));
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
   const g = await geometry(page);
   await page.screenshot(`${env.shotDir}/orangecrab-emulator.png`);
@@ -131,7 +132,7 @@ uiTest('#6639 the Board Emulator: the OrangeCrab + VGA, its buttons over J1, the
   await page.openProject('EmuCrabVga');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/crabvga.vhd'));
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
   const g = await geometry(page);
   await page.screenshot(`${env.shotDir}/orangecrab-vga-emulator.png`);

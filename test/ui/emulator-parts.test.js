@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, chromeOnly } from './harness.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -33,7 +34,7 @@ end rtl;
 const emu = (page, prop) => page.eval((p) => p.split('.').reduce((o, k) => o?.[k], window.SilinxApp.findDoc('emulator').view), prop);
 const stat = (page) => page.eval(() => document.querySelector('.emu .stat').textContent);
 async function openEmulator(page) {
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
 }
 // the board's time, once the run in flight (the compiled engine's worker) is in

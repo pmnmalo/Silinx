@@ -129,7 +129,6 @@ export const MENU_PARITY = {
   'Tools > I/O Pin Planning': ['pin_planning', 'check_constraints'],
   'Tools > Implemented Design (FPGA View)': { view: VIEW, tools: ['timing_paths'] },
   // (a device tried on its board, its controls set at their times, #7785)
-  'Tools > Board Emulator': ['try_it'],
   'Tools > iMPACT (Configure Target Device)': ['program_board', 'program_prom', 'jtag_scan', 'bitstream_info'],
   // (its This project the project's device's, #6800: set_design_properties toolchain, set_process_properties programmer_tool
   // and cable, the same as Design Properties' and Process Properties')

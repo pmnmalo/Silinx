@@ -9,7 +9,7 @@ screen's width, and its switches and buttons are repeated under it, large enough
 
 ![The stopwatch-fpga example on an emulated Basys2](../../images/emulator-basys2.webp)
 
-**Try it** on the device's row runs the project's top module on its board, in the same view as a bench's Try it (a
+**Try it** on the device's row (or in its Processes, or the toolbar's Try it) runs the project's top module on its board, in the same view as a bench's Try it (a
 bench of one board): Try it is the one way to run a design on its board, the same for a board alone and for every
 board of a bench (the *Emulate* task, which still opens the Board Emulator, is being retired). It checks the design
 first (Check Syntax, the pins) and runs it again when you save a change. Emulate's side panel shows the project, its device and its top

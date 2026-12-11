@@ -7,6 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -36,7 +37,7 @@ uiTest('#5383 the Board Emulator\'s oscilloscope: a signal\'s trace, its frequen
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.setView('impl');
   await page.treeRow('#hier', 'tick8');
-  await page.treeRow('#procs', 'Emulate', { dbl: true, exact: true });
+  await openBoardEmulator(page);
   await page.waitFor((d) => window.Silinx.active?.id === 'emulator' && document.querySelector(d), [D], { what: 'the scope box' });
   assert.equal(await page.eval((d) => document.querySelector(`${d} h4`).textContent, D), 'Oscilloscope');
   // the Watch first, the scope right after it (#1399, #5671)
@@ -76,7 +77,7 @@ uiTest('#6256 the compiled engine: the scope\'s channels disabled, why in their 
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.setView('impl');
   await page.treeRow('#hier', 'tick8');
-  await page.treeRow('#procs', 'Emulate', { dbl: true, exact: true });
+  await openBoardEmulator(page);
   await page.waitFor((d) => window.Silinx.active?.id === 'emulator' && document.querySelector(d), [D], { what: 'the scope box', timeout: 120000 });
   // (nothing said at its opening, #6400: the compiled engine is the default; said once the box is used)
   await page.waitFor((d) => [...document.querySelectorAll(`${d} select`)].every((s) => s.disabled), [D], { what: 'the channels disabled', timeout: 120000 });

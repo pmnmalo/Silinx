@@ -5,6 +5,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -82,7 +83,7 @@ for (const board of Object.keys(PCB)) {
 
     // the Board Emulator alone
     await page.eval(() => window.SilinxApp.openFile('src/blink.vhd'));
-    await page.menu('Tools', 'Board Emulator');
+    await openBoardEmulator(page);
     await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
     await check(1, 'the emulator alone');
     // Pin Planning's Board view too
@@ -106,7 +107,7 @@ for (const board of Object.keys(PCB)) {
     await page.waitFor(() => !window.SilinxApp.findDoc('emulator'), [], { what: 'the emulator closed' });
     await check(1, 'the planner alone');
     await page.eval(() => window.SilinxApp.openFile('src/blink.vhd'));
-    await page.menu('Tools', 'Board Emulator');
+    await openBoardEmulator(page);
     await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running again' });
     await check(2, 'the emulator opened again');
     await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('pins'), { force: true }));

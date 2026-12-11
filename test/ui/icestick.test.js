@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -31,7 +32,7 @@ async function emulatorOn(page, board, name) {
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/stick.vhd'));
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
 }
 /** The board's parts ([data-part]) in the board's own units: { W, H, name: { x, y, w, h } } (x, y: the centre). */

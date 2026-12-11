@@ -52,9 +52,9 @@ uiTest('#3146 Design Properties: the Basys 3\'s synthesis tool, Vivado or Silinx
   for (const absent of ['Synthesize - Vivado', 'Synthesize - XST', 'Map', 'View Technology Schematic', 'Generate Text Power Report', 'View Implemented Design (FPGA)'])
     assert.ok(!labels.some(l => l.startsWith(absent)), `${absent}: ${labels}`);
   // Emulate (#3704): the HDL on the board's pins; its RTL model and its Post-Synthesis and Post-Place & Route models (#4362)
-  for (const present of ['Emulate', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Emulate Post-Place & Route Model'])
+  for (const present of ['Try it'])
     assert.ok(labels.includes(present), `${present}: ${labels}`);
-  for (const absent of ['Emulate Post-Translate Model', 'Emulate Post-Map Model']) assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
+  for (const absent of ['Emulate', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Behavioral Model (RTL)']) assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
 
   // its models (#4362): Simulate Post-Synthesis Model and Simulate Post-Place & Route Model in the Simulation view, no other;
   // Generate Post-Synthesis Simulation Model writes Yosys's netlist of the 7-series cells, no warning

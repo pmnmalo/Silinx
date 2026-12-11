@@ -4,6 +4,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -41,7 +42,7 @@ uiTest('board emulator: a design with a DCM and a block RAM runs on the compiled
   await makeProject(env, { name: 'EmuPrims', board: 'basys2', files: { 'src/prm.vhd': EMU_PRIMS }, top: 'prm' });
   await page.openProject('EmuPrims');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
   assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled', 'the DCM and the RAMB16 have models: the compiled engine runs it');
   // the ROM's first byte (FF: every LED on), then the next ones (02: LD1 only, then 04…) at 10 a second

@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env, handle, id = 0;
 before(async () => { env = await setupUi(); process.env.SILINX_WORKSPACE = env.server.workspace; ({ handle } = await import('../../server/mcp.js')); });
@@ -39,7 +40,7 @@ uiTest('#6816 the emulator\'s board fitted to its frame (wide, short, narrow), r
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.setView('impl');
   await page.treeRow('#hier', 'top');
-  await page.treeRow('#procs', 'Emulate', { dbl: true, exact: true });
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'the emulator', timeout: 120000 });
   // a short frame (Pedro's, the console open): the whole board in it, below the old 0.7
   const short = await settled(page, 'short');

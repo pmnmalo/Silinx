@@ -430,7 +430,7 @@ export const PT = {
   "The language a device takes when it is added to a bench, and New Project's. A device keeps its own: change it in its Properties.": 'A linguagem que um dispositivo toma quando é acrescentado a uma bancada, e a do Novo Projeto. Cada dispositivo guarda a sua: mude-a nas suas Propriedades.',
   'Schematic Symbols': 'Símbolos Esquemáticos', 'IEEE Std 91-1984 (distinctive shapes)': 'IEEE Std 91-1984 (formas distintivas)',
   'IEC 60617-12 (rectangular)': 'IEC 60617-12 (retangulares)',
-  'Implement': 'Implementar', 'Emulate': 'Emular', 'Design flow': 'Fluxo de projeto',
+  'Implement': 'Implementar', 'Emulate': 'Emular', 'Try it: the design on its board': 'Experimentar: o projeto na sua placa', 'Design flow': 'Fluxo de projeto',
   'Check Syntax of the selected module': 'Verificar a sintaxe do módulo selecionado',
   'Simulate Behavioral Model of the selected module': 'Simular o modelo comportamental do módulo selecionado',
   'Documents': 'Documentos', 'Panels': 'Painéis',

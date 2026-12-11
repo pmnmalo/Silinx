@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 import { BOARDS } from '../../server/devices.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -24,7 +25,7 @@ entity cnt is port (clk : in std_logic; led : out std_logic_vector(7 downto 0));
 architecture rtl of cnt is begin led <= (others => clk); end rtl;
 `;
 const open = async (page) => {
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
 };
 const forget = (page) => page.eval(async () => {

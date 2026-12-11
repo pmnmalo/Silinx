@@ -7,6 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -51,7 +52,7 @@ uiTest('#2846 the Board Emulator\'s ⋮ menu: menu items as the other viewers\',
   await page.eval(() => localStorage.removeItem('silinx.emulator.hidden'));
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('basys2/src/cnt.vhd'));
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await running(page, 'compiled');
 
   // menu items, never form fields: titles and checkable items, the current option checked

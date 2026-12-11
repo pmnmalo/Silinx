@@ -10,6 +10,7 @@ import { setupUi, uiTest, makeProject, writeWs } from './harness.js';
 import { emuNotes } from './emu-notes.js';
 import { ROOT } from '../examples-lib.mjs';
 import { TEXTS, untranslated } from './i18n-check.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -87,7 +88,7 @@ async function emulatorProject(page, name, board, files, top) {
   await makeProject(env, { name, board, files, top });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view && document.querySelector('.doc:not([hidden]) .emu-pcb'), [], { what: 'emulator open' });
   await page.waitFor(() => window.Silinx.active.view.outputs, [], { what: 'emulator running' });
 }
@@ -106,7 +107,7 @@ uiTest('board emulator: a manual clock on a button (BTN0) — the flip-flop take
   const fx = (f) => fs.readFileSync(path.join(ROOT, 'test/fixtures/open-flow/feat_manual_clock', f), 'utf8');
   await makeProject(env, { name: 'EmuManual', board: 'basys2', top: 'top', constraints: 'basys2/constraints/manual.ucf', files: { 'basys2/src/top.vhd': fx('top.vhd'), 'basys2/constraints/manual.ucf': fx('manual.ucf') } });
   await page.openProject('EmuManual');
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view && document.querySelector('.doc:not([hidden]) .emu-pcb'), [], { what: 'emulator open' });
   await page.waitFor(() => window.Silinx.active.view.outputs, [], { what: 'emulator running' });
   assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-board-note').textContent), /Manual clock clk \(BTN\): one edge per press/);
@@ -225,7 +226,7 @@ for (const [board, name] of [['basys2', 'Basys2'], ['nexys2', 'Nexys2']]) {
     await makeProject(env, { name: `EmuBlinky_${board}`, template: 'blinky-fpga', board });
     await page.openProject(`EmuBlinky_${board}`);
     assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-    await page.menu('Tools', 'Board Emulator');
+    await openBoardEmulator(page);
     await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
     assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
     // the four digits lit (the scan reached them all), counting from 0000
@@ -466,7 +467,7 @@ uiTest('board emulator: the VGA monitor draws the picture the design scans out, 
   const bars = fs.readFileSync(path.join(ROOT, 'test/fixtures/compiled-sim/vga_bars.vhd'), 'utf8');
   await makeProject(env, { name: 'EmuVga', board: 'basys2', top: 'vga_bars', constraints: 'basys2/constraints/vga.ucf', files: { 'basys2/src/vga_bars.vhd': bars, 'basys2/constraints/vga.ucf': VGA_UCF } });
   await page.openProject('EmuVga');
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
   assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
   const stat = () => page.eval(() => document.querySelector('.doc:not([hidden]) .emu-vga-stat').textContent);
@@ -529,7 +530,7 @@ end Structure;
   await page.eval(() => window.SilinxApp.regenerateUcf());
   await page.treeRow('#hier', 'top', { exact: true });   // (not its constraints' row, top.ucf, #8069)
   const emulate = async (answer) => {
-    await page.treeRow('#procs', 'Emulate Post-Synthesis Model', { dbl: true, exact: true });
+    await openBoardEmulator(page, 'postsynth');
     await page.waitDialog('Board Emulator');
     const text = await page.eval(() => document.querySelector('.dlg-overlay').innerText);
     assert.match(text, /1 elaboration error\(s\), 1 of them instances of cells or entities that have no model/);

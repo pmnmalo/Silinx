@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT, chromeOnly } from './harness.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 // (forced garbage collection and heap metrics: Chrome DevTools Protocol)
@@ -151,7 +152,7 @@ uiTest('memory: ISim and the board emulator, run and closed, leave nothing behin
   }, { warmUp: 12 });   // the simulator's and the parsers' code is compiled and optimised over its first runs (on CI: 50 KB / run after 3; 40 after 8 once the parsers grew, #189)
   await page.setView('impl');
   await noLeak(page, 'board emulator: run and close', 5, async () => {
-    await page.menu('Tools', 'Board Emulator');
+    await openBoardEmulator(page);
     await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
     await page.waitFor(() => window.Silinx.active.view.sim.now > 0, [], { what: 'emulator time advancing' });
     // the compiled engine in a worker of its own (#427), terminated with the document

@@ -7,6 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -29,7 +30,7 @@ const D = '.doc:not([hidden]) .emu-scope', W = '.doc:not([hidden]) .emu-watch';
 const open = async (page) => {
   await page.setView('impl');
   await page.treeRow('#hier', 'tick8');
-  await page.treeRow('#procs', 'Emulate', { dbl: true, exact: true });
+  await openBoardEmulator(page);
   await page.waitFor((d) => window.Silinx.active?.id === 'emulator' && document.querySelector(d), [D], { what: 'the scope box', timeout: 120000 });
 };
 const rows = (page) => page.eval((w) => [...document.querySelectorAll(`${w} tbody tr`)].map((r) => {

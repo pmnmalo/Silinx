@@ -6,6 +6,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { emuNotes, waitEmuNote } from './emu-notes.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -59,7 +60,7 @@ async function notesOf(page, name, src) {
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
   const got = {};
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await running(page, 'compiled');
   got.compiled = await waitEmuNote(page, /^the design is compiled/);
   await page.eval((s) => document.querySelector(s).click(), engineItem('event'));

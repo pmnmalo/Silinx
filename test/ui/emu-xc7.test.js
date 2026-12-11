@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { rowItems, runRowItem } from './row-menu.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -72,25 +73,25 @@ async function reacts(page) {
   await settled(page, { leds: LEDS(2, 4), digit: ZERO }, 'SW0 off: the digit 0');
 }
 
-uiTest('#3704 a Basys 3 project: Emulate (its RTL model only), the toolbar\'s Emulate; the emulator on the XDC\'s pins, reacting; in Portuguese', E, async (page) => {
+uiTest('#3704 a Basys 3 project: Try it (Emulate before #8051), the toolbar\'s Try it; the emulator on the XDC\'s pins, reacting; in Portuguese', E, async (page) => {
   await basys3(page, 'Emu7');
   await page.setView('impl');
   await page.treeRow('#hier', 'emu7');
   const labels = await page.eval(() => [...document.querySelectorAll('#procs .row')].map((x) => x.textContent.trim().replace(/^▾/, '')));
-  for (const present of ['Emulate', 'Emulate Behavioral Model (RTL)']) assert.ok(labels.includes(present), `${present}: ${labels}`);
+  for (const present of ['Try it']) assert.ok(labels.includes(present), `${present}: ${labels}`);
   assert.ok(!labels.some((l) => /^Emulate Post-/.test(l)), String(labels));
-  // (the Silinx interface's toolbar: its Emulate on)
+  // (the Silinx interface's toolbar: its Try it on, the Emulate task's step)
   if (await page.eval(() => !!document.querySelector('#toolbar .m-step[data-step="emulate"]'))) {
     assert.equal(await page.eval(() => document.querySelector('#toolbar .m-step[data-step="emulate"]').disabled), false);
   }
-  await page.treeRow('#procs', 'Emulate', { dbl: true, exact: true });
+  await openBoardEmulator(page);
   await reacts(page);
   // in Portuguese: the process's name
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.setView('impl');
   await page.treeRow('#hier', 'emu7');
   const pt = await page.eval(() => [...document.querySelectorAll('#procs .row')].map((x) => x.textContent.trim().replace(/^▾/, '')));
-  assert.ok(pt.includes('Emular') && pt.includes('Emular Modelo Comportamental (RTL)'), String(pt));
+  assert.ok(pt.includes('Experimentar') && !pt.includes('Emular'), String(pt));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await warnings(page);
 });

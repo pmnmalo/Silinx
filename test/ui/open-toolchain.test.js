@@ -14,6 +14,7 @@ import { emuNotes } from './emu-notes.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { DB_DIR } from '../../packages/silinx-fpga/src/fpga/bitdb-node.js';
 import { fileURLToPath } from 'node:url';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 // the server's bit database: the shipped one, plus the (empty) pads of the XC3S250E in the TQ144
@@ -650,7 +651,7 @@ uiTest('#878 open mode: the emulator\'s Model menu: a model not generated chosen
   await page.openProject('EmuMenu');
   await reloadToolchain(page);
   const start = (await page.consoleText()).length;
-  await page.treeRow('#procs', 'Emulate Behavioral Model (RTL)', { dbl: true, exact: true });
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { timeout: 60000, what: 'the emulator' });
   const menu = () => page.eval(() => { const s = document.querySelector('.doc:not([hidden]) .emu-bar select'); return { value: s.value, options: [...s.options].map((o) => [o.value, o.textContent, o.disabled]) }; });
   // (those not generated yet not marked: #1425)
@@ -685,7 +686,7 @@ uiTest('#490 open mode: Emulate Post-Synthesis Model with no model: "Generate an
   await page.openProject('GenAndEmu');
   await reloadToolchain(page);
   const start = (await page.consoleText()).length;
-  await page.treeRow('#procs', 'Emulate Post-Synthesis Model', { dbl: true, exact: true });
+  await openBoardEmulator(page, 'postsynth');
   await page.waitDialog('Emulate Post-Synthesis Model');
   assert.deepEqual(await modelDialog(page), { title: 'Emulate Post-Synthesis Model', buttons: ['Generate and Emulate', 'Cancel'], text: [
     "There is no post-synthesis simulation model of 'top' yet.",
@@ -716,7 +717,7 @@ uiTest('#490 open mode: Emulate Post-Synthesis Model with no model: "Generate an
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .emu-bar select option')].filter((o) => o.value === 'postsynth').map((o) => o.textContent)), ['Post-Synthesis netlist']);
   // #625: another model generated after it (another run of the flow, its report without this model), the model is
   // still there, the board's with it: no dialog, the same model on the board
-  await page.treeRow('#procs', 'Emulate Post-Translate Model', { dbl: true, exact: true });
+  await openBoardEmulator(page, 'posttrans');
   await page.waitDialog('Emulate Post-Translate Model');
   await page.dialogButton('Generate and Emulate');
   await page.waitNoDialog();
@@ -740,7 +741,7 @@ uiTest('#490 open mode: Emulate Post-Synthesis Model with no model: "Generate an
   const why = seen.size >= 2 ? '' : await page.eval(() => `${document.querySelector('.doc:not([hidden]) .emu .stat')?.textContent} · page ${document.visibilityState}`);
   assert.ok(seen.size >= 2, `the LEDs change: ${[...seen].join(' ')} (${why})`);
   const again = (await page.consoleText()).length;
-  await page.treeRow('#procs', 'Emulate Post-Synthesis Model', { dbl: true, exact: true });
+  await openBoardEmulator(page, 'postsynth');
   await page.waitFor(() => window.Silinx.active?.title === 'Board Emulator (top, Post-Synthesis)' && window.Silinx.active.view?.outputs, [], { timeout: 180000, what: 'the emulator again' });
   assert.equal(await page.dialogCount(), 0);
   const lines2 = (await page.consoleText()).slice(again).split('\n').map((l) => l.trim()).filter(Boolean);
@@ -757,7 +758,7 @@ uiTest('#561 open mode: the vga example\'s Post-Synthesis Model runs on the comp
   await page.openProject('VgaModel');
   await reloadToolchain(page);
   await page.treeRow('#hier', 'vga');
-  await page.treeRow('#procs', 'Emulate Post-Synthesis Model', { dbl: true, exact: true });
+  await openBoardEmulator(page, 'postsynth');
   await page.waitDialog('Emulate Post-Synthesis Model');
   await page.dialogButton('Generate and Emulate');
   await page.waitNoDialog();
@@ -790,7 +791,7 @@ uiTest('#695 #698 open mode: blinky\'s Post-Map Model on the event-driven engine
   await writeWs(env, 'EventModel', 'basys2/src/top.vhd', top.replace(/DIV {6}: integer := 0;/, 'DIV      : integer := 625;'));
   await page.openProject('EventModel');
   await reloadToolchain(page);
-  await page.treeRow('#procs', 'Emulate Post-Map Model', { dbl: true, exact: true });
+  await openBoardEmulator(page, 'postmap');
   await page.waitDialog('Emulate Post-Map Model');
   await page.dialogButton('Generate and Emulate');
   await page.waitNoDialog();

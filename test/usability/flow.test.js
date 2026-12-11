@@ -8,6 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
 import { SchSession, RUN } from './lib/session.js';
+import { openBoardEmulator } from '../ui/board-emulator.js';
 
 const FILE = 'test/usability/flow.test.js';
 let env;
@@ -60,7 +61,7 @@ uiTest('usability: flow: the Board Emulator on the gates example: every number o
   await makeProject(env, { name: 'UsabEmu', template: 'gates-fpga' });
   await page.openProject('UsabEmu');
   if (RUN.lang !== 'en') await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, RUN.lang);
-  await menu(page, 'Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'the emulator running', timeout: 60000 });
   // (the board's switches and LEDs as on the Basys2: SW7 … SW0 and LD7 … LD0 from the left; SW0 found by its tip)
   const swIndex = await page.eval(() => [0, 1, 2, 3].map((b) => [...document.querySelectorAll('.emu-sw')].findIndex((e) => e.title.startsWith(`SW${b} `))));

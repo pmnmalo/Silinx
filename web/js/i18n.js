@@ -89,8 +89,8 @@ const PT_PATTERNS = [
   // the HDL editor's banner of a file generated from a drawing, out of sync (#1176)
   [/^— the (schematic|state machine|Petri net) has errors: ([\s\S]*)$/, (m, w, why) => `— ${{ schematic: 'o esquemático tem', 'state machine': 'a máquina de estados tem', 'Petri net': 'a rede de Petri tem' }[w]} erros: ${why}`],
   // a process run on the top module while another module is selected (#223)
-  [/^(.+) (implements|synthesizes|emulates) the top module '(.+)', not the selected module '(.+)'\.$/,
-    (m, p, v, top, sel) => `${t(p)} ${{ implements: 'implementa', synthesizes: 'sintetiza', emulates: 'emula' }[v]} o módulo de topo '${top}', não o módulo selecionado '${sel}'.`],
+  [/^(.+) (implements|synthesizes|emulates|runs) the top module '(.+)', not the selected module '(.+)'\.$/,
+    (m, p, v, top, sel) => `${t(p)} ${{ implements: 'implementa', synthesizes: 'sintetiza', emulates: 'emula', runs: 'executa' }[v]} o módulo de topo '${top}', não o módulo selecionado '${sel}'.`],
   // the browser edition's workspace folder (its name)
   [/^Reopen (.+)$/, 'Reabrir $1'], [/^In the folder (.+) on the disk\.$/, 'Na pasta $1 no disco.'], [/^Projects are kept in the folder (.+) on the disk \(File ▸ Open Workspace Folder… to change it\)\.$/, 'Os projetos ficam guardados na pasta $1 do disco (File ▸ Open Workspace Folder… para a mudar).'], [/^The browser has not answered about the workspace folder '(.+)' for (\d+) s: quit it completely \(Cmd\+Q on a Mac, ⋮ ▸ Exit on Windows and Linux; closing its window is not enough\) and open it again\.$/, "O navegador não respondeu sobre a pasta de trabalho '$1' durante $2 s: fecha-o por completo (Cmd+Q no Mac, ⋮ ▸ Sair no Windows e no Linux; fechar a janela não chega) e volta a abri-lo."],
   // schematic symbols: flip-flops (FD*, FT*, FJK*)
