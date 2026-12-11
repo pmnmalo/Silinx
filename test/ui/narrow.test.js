@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, chromeOnly } from './harness.js';
+import { runRowItem } from './row-menu.js';
 
 let env;
 
@@ -169,8 +170,8 @@ for (const [w, h] of [[1180, 820], [1400, 900]]) {
 }
 
 // a project opened (#1557): the side panel and the messages shown, whatever was left folded or maximized: every task's
-// side panel and messages open, no document maximized (Emulate's side panel there back to its default: folded once a board is open, the board its room,
-// #1463; with none open, shown, #5299)
+// side panel and messages open, no document maximized (Emulate's side panel, folded for its board on a narrow screen,
+// #1463, #5299, gone with its task, #8051)
 for (const [w, h] of [[1400, 900], [820, 1180]]) {
   uiTest(`${w}×${h}: a project opened shows the side panel and the messages, whatever was left folded (#1557)`, E, async (page) => {
     const pj = `Opened_${w}`;
@@ -178,13 +179,12 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
     await makeProject(env, { name: `${pj}_b`, template: 'blinky-fpga' });
     await page.setViewport(w, h);
     await page.openProject(pj);
-    const narrow = w < 1024;
     const task = (t) => page.eval((t) => [...document.querySelectorAll(`.task-btn[data-task="${t}"]`)].find((b) => b.getClientRects().length).click(), t);
     const arranged = () => page.eval(() => {
       const d = document.documentElement.dataset;
       return { task: d.task, side: d.side, console: d.console, max: d.max };
     });
-    const TASKS = ['edit', 'sim', 'emu', 'impl'];
+    const TASKS = ['edit', 'sim', 'impl'];   // (no Emulate since #8051)
     // every task: its side panel and messages folded, Design's and Implement's document maximized
     for (const t of TASKS) {
       await task(t);
@@ -194,8 +194,6 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
       if (t === 'edit' || t === 'impl') await page.click('#task-view [data-act="max"]');
       assert.deepEqual(await arranged(), { task: t, side: 'folded', console: 'folded', max: t === 'edit' || t === 'impl' ? 'on' : 'off' }, t);
     }
-    // (Emulate's on a narrow screen opened by the viewer: back to its default once a project opens)
-    if (narrow) { await task('emu'); await page.click('#task-view [data-act="side"]'); assert.equal((await arranged()).side, 'open'); }
     await page.openProject(`${pj}_b`);
     await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design in front' });
     for (const t of TASKS) {
@@ -267,34 +265,33 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
   });
 }
 
-// #5299: on a tablet in portrait Emulate's page with no board open shows its side panel, Emulate in it (the Silinx
-// interface: it was folded, the page with nothing to start the emulator); the board opened folds it (its room, #1463), the
-// board closed shows it again
-uiTest('narrow screen 820×1180: Emulate with no board shows Emulate; the board folds the side panel, closed shows it (#5299)', E, async (page) => {
+// #5299, #8051: on a tablet in portrait Try it's board opens in the Design task, which folds its side panel for the board
+// (its room, as Emulate's did, #1463); the board closed shows it again, the Design pane in it
+uiTest('narrow screen 820×1180: Try it\'s board in Design folds the side panel; closed, the Design pane shown again (#5299, #8051)', E, async (page) => {
   await makeProject(env, { name: 'Narrow_emu', template: 'blinky-fpga' });
   await page.setViewport(820, 1180);
   await page.openProject('Narrow_emu');
   const from = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
-  // (its tree's Emulate: a bar's button above it before #5939)
-  const start = '#task-emu-panel li[data-proc="emulate"] > .row';
-  await page.eval(() => [...document.querySelectorAll('.task-btn[data-task="emu"]')].find((b) => b.getClientRects().length).click());
-  await page.waitFor(() => document.documentElement.dataset.task === 'emu', [], { what: 'Emulate' });
+  assert.equal(await page.eval(() => document.querySelector('.task-btn[data-task="emu"]')), null, 'no Emulate task');
   assert.equal(await page.eval(() => document.documentElement.dataset.side), 'open');
-  assert.ok(await shown(page, start), 'Emulate shown');
-  await page.dblclick(start);
-  await page.waitFor(() => window.SilinxApp.findDoc('emulator')?.view?.outputs, [], { what: 'the emulator', timeout: 60000 });
+  // the device's Try it, its row's menu's in the Design pane
+  await page.leftTab('design');
+  const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
+  await runRowItem(page, '#hier', dev, 'Try it');
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state()?.running, [], { what: 'Try it\'s board', timeout: 60000 });
   await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded for the board' });
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
+  assert.deepEqual(await noSideScroll(page), { page: true, over: [] });
   await page.click('#doc-tabs > .tab.active .tclose');
-  await page.waitFor(() => !window.SilinxApp.findDoc('emulator'), [], { what: 'the emulator closed' });
+  await page.waitFor(() => !window.SilinxApp.findDoc('sysemu:bench.circ.json'), [], { what: 'the board closed' });
   await page.waitFor(() => document.documentElement.dataset.side === 'open', [], { what: 'the side panel shown again' });
-  assert.ok(await shown(page, start), 'Emulate shown again');
+  assert.ok(await shown(page, '#hier'), 'the Design pane shown again');
   const log = await page.eval((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).map((l) => l.textContent).filter((t) => t.trim()), from);
-  // the console: the Check Syntax and the emulator's lines, nothing else
+  // the console: the Check Syntax and Try it's lines, nothing else
   assert.deepEqual(log, ['Started : "Check Syntax".', ...['v:counter', 'vhd:knight', 'vhd:speed_ctrl', 'vhd:bcd_counter', 'v:sevenseg', 'vhd:top'].map((f) => {
     const [x, n] = f.split(':');
     return x === 'v' ? `Analyzing Verilog file "basys2/src/${n}.v" into library work` : `Parsing VHDL file "basys2/src/${n}.vhd" into library work`;
   }), 'Elaborating top module <top>: 53 signals, 26 processes.', 'Process "Check Syntax" completed successfully',
-  "Board Emulator: 'top' (RTL, compiled) on Digilent Basys2 — 27 port bit(s) on board resources.",
-  "Board Emulator: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board."]);
+  'Try it: top on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).']);
   await noWarnings(page);
 });

@@ -96,7 +96,7 @@ export const SYSTEM_PT = {
   'Simulate Bench': 'Simular a Bancada', 'Simulate Node': 'Simular o Nó', 'Simulation Properties…': 'Propriedades da Simulação…',
   'Simulation Properties': 'Propriedades da Simulação', 'The nodes Simulate Bench runs:': 'Os nós que Simular a Bancada corre:',
   'Run time (ms):': 'Tempo de execução (ms):', 'Stimulus file:': 'Ficheiro de estímulos:',
-  // (the Emulate task's tree of a System, #5581, its Try it Properties, #8051: web/js/system-emulate-ui.js)
+  // (a System's bench rows, #5581, its Try it Properties, #8051: web/js/system-emulate-ui.js)
   'Open Bench': 'Abrir a Bancada', 'Add Bench': 'Criar Bancada', 'Try it Properties…': 'Propriedades do Experimentar…', 'Try it Properties': 'Propriedades do Experimentar',
   'The devices Try it runs:': 'Os dispositivos que o Experimentar corre:',
   'the project has no bench of devices': 'o projeto não tem uma bancada de dispositivos',

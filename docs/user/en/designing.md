@@ -124,11 +124,11 @@ one Undo takes it back. A project of before whose devices listed modules from el
 opens. The MCP's `project_info` reports the same modules and uses, and `move_module`, `move_to_library` and
 `make_local_copy` move them.
 
-Implement and Emulate have a Files tab beside their processes' tab, with the constraints file and the memory images
-under the top module (on their own when the project has no top). The side panels of Implement, Emulate and Simulate
+Implement has a Files tab beside its processes' tab, with the constraints file and the memory images
+under the top module (on their own when the project has no top). The side panels of Implement and Simulate
 start with the same hierarchy as the Design pane, their rows drawn as its rows: the bench (the project's name and its
 [Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design
-pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then Implement's and Emulate's top module with their processes
+pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then Implement's top module with its processes
 under it, or Simulate's test benches, each with its objects (the unit under test, its submodules) under it. Sources are
 added in the Design pane: these trees have no [Add].
 
@@ -148,8 +148,7 @@ one question:
 - **Try it**: does this piece do what I think, and what does it look like on the real board? A drawing's component
   tried at once, its inputs set by hand; a device tried on its board, from its row's menu, the board drawn, running,
   its buttons and switches clicked; the whole bench, every board on it, from the bench. Try it is the only way to run a
-  design on its board: there is no Emulate (being retired: Emulate is still in the
-  menus of a single device's project for now, and does what Try it does).
+  design on its board: there is no Emulate. Its board opens in the Design task, beside the design.
 - **Simulate**: how does it behave over time, under a stimulus I wrote? An FPGA's test bench and its waves.
 - **Implement**: put it on the hardware. An FPGA's Synthesize, Implement Design and Generate Programming File, then the
   board programmed, with their reports. A processor's (an Arduino's, the Explorer 16/32's PIC24, a Pico's, an ESP32's)

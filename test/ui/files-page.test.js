@@ -55,7 +55,7 @@ uiTest('#7387 no Libraries tab nor page in the side panel, in English and in Por
   await page.openProject('NoLibs');
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'NoLibs' && window.SilinxApp.S.modules?.length, [], { what: 'the project' });
   const side = () => page.eval(() => ({
-    tabs: [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p)),
+    tabs: [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => p !== 'procs'),
     labels: [...document.querySelectorAll('#left-tabs .tab .tab-lbl')].map((l) => l.textContent),
     pages: [...document.querySelectorAll('.left-page')].map((p) => p.dataset.page),
     libs: !!document.querySelector('#libs-page'),

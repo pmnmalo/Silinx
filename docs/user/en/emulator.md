@@ -11,9 +11,8 @@ screen's width, and its switches and buttons are repeated under it, large enough
 
 **Try it** on the device's row (or in its Processes, or the toolbar's Try it) runs the project's top module on its board, in the same view as a bench's Try it (a
 bench of one board): Try it is the one way to run a design on its board, the same for a board alone and for every
-board of a bench (the *Emulate* task, which still opens the Board Emulator, is being retired). It checks the design
-first (Check Syntax, the pins) and runs it again when you save a change. Emulate's side panel shows the project, its device and its top
-module, with the emulation's processes under it: I/O Pin Planning, and Emulate with its models.
+board of a bench. It checks the design first (Check Syntax, the pins) and runs it again when you save a change. The
+board opens in the *Design* task, beside your sources; its messages are in the console there.
 
 ## Boards
 

@@ -83,7 +83,7 @@ const LAB_TASKS = [
   // (the first task is Design, its id 'edit' kept: the kept state, the documents; 'Projetar' in Portuguese, #1046, #4953)
   { id: 'edit', label: 'Design', step: 'check', action: 'Check', hint: 'Open a source from the Design panel.', dots: ['check'] },   // (no Check here: Check Design is under the tree, #1349)
   { id: 'sim', label: 'Simulate', step: 'simulate', action: 'Simulate', hint: 'Simulate the design: its waves open here.', dots: ['sim-check'] },
-  { id: 'emu', label: 'Emulate', step: 'emulate', action: 'Emulate', hint: 'Emulate the design on the board: the board opens here.', dots: [] },
+  // (Emulate a task no more, #8051: Try it runs a design on its board, from the Design pane, its toolbar and the bench)
   { id: 'impl', label: 'Implement', step: 'implement', action: 'Implement', hint: 'Implement the design: synthesis, place & route and the programming file.', dots: ['synth', 'translate', 'map', 'par', 'bitgen'] },
 ];
 
@@ -324,7 +324,7 @@ export const SILINX_MACHXO2 = {
 };
 
 /** An experimental family's (#3142): its constraints (XDC) and the design's checks, no implementation, no programming yet:
- *  no step, no report, and the tasks without Implement; Emulate, which needs no flow (the HDL on the board's pins, #3704). */
+ *  no step, no report, and the tasks without Implement; Try it, which needs no flow (the HDL on the board's pins, #3704). */
 export const NO_FLOW = {
   id: 'no-flow', name: 'No implementation flow yet (experimental family)', open: false,
   steps: [], reports: [],

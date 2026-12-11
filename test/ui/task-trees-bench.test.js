@@ -1,4 +1,4 @@
-// UI (#7660, the maintainer's): the Simulate, Emulate and Implement trees' top row is the bench, as the Design pane's
+// UI (#7660, the maintainer's): the Simulate and Implement trees' (Emulate's too until its task went, #8051) top row is the bench, as the Design pane's
 // (#7593): the project's name, the circuit's icon, its [Circuit] badge (it opens the bench); their rows drawn as the
 // Design pane's (web/js/tree-badges.js): a device's name then its meta ("Basys2" "(xc3s250e-4-cp132)", "uno" "(Arduino
 // Uno)"), no status slot before a hierarchy's row's icon; each row's height, its icon's place at each level and its
@@ -12,7 +12,7 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const PANEL = { sim: '#task-sim-panel', emu: '#task-emu-panel', impl: '#procs' };
+const PANEL = { sim: '#task-sim-panel', impl: '#procs' };
 
 // the rows of the tree `sel` shown: [label, icon, badges, meta, height, the icon's x from the tree's left, the badge's x
 // from the name's right end]
@@ -25,7 +25,7 @@ const rows = (page, sel) => page.eval((s) => {
   });
 }, sel);
 const row = (list, label) => list.find((r) => r[0] === label);
-// a task in front (its button, #task-switch): edit (Design), sim, emu, impl
+// a task in front (its button, #task-switch): edit (Design), sim, impl
 const go = async (page, t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t]); };
 async function view(page, v) {
   await go(page, v);
@@ -41,7 +41,7 @@ uiTest('#7660 a single FPGA project: each task\'s tree\'s top row the bench, its
   const design = await rows(page, '#hier');
   const top = row(design, 'TreeLock'), dev = row(design, 'Basys2');
   assert.deepEqual(top.slice(1, 3), ['circuit', ['Circuit']]);
-  for (const v of ['sim', 'emu', 'impl']) {
+  for (const v of ['sim', 'impl']) {
     const t = await view(page, v);
     // (the bench at the top: its name, icon, badge, row height, icon's place and badge's offset the Design pane's)
     assert.deepEqual(t[0], top, `${v}: the top row`);
@@ -65,7 +65,7 @@ uiTest('#7660 a multi-device project: the bench the top row of each task\'s tree
   const design = await rows(page, '#hier');
   const top = row(design, 'TreeUart'), uno = row(design, 'uno');
   assert.deepEqual(top.slice(1, 3), ['circuit', ['Circuit']]);
-  for (const v of ['sim', 'emu', 'impl']) {
+  for (const v of ['sim', 'impl']) {
     const t = await view(page, v);
     assert.deepEqual(t[0], top, `${v}: the top row`);
     assert.ok(!t.some((r) => /^Bench \(/.test(r[0]) || r[0] === 'TreeUart' && r !== t[0]), `${v}: no Bench row under the project's`);
@@ -77,7 +77,7 @@ uiTest('#7660 a multi-device project: the bench the top row of each task\'s tree
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor((s) => document.querySelector(`${s} .row .badge`)?.textContent === 'Circuito', [PANEL.impl], { what: 'Circuito' });
-    for (const v of ['sim', 'emu']) {
+    for (const v of ['sim', 'impl']) {
       const t = await view(page, v);
       assert.deepEqual([t[0][0], t[0][2]], ['TreeUart', ['Circuito']], v);
     }

@@ -1,5 +1,5 @@
 // UI (#8085): I/O Pin Planning opens on the Design page from every way in, whatever page it is opened from: the Design
-// pane's constraints row (#8069), Implement's tree, Emulate's tree and its device's [I/O Pins] tag, the pins asked for
+// pane's constraints row (#8069), Implement's tree (Emulate's and its [I/O Pins] tag gone with its task, #8051), the pins asked for
 // before Try it ("Pins not set"), a constraints file opened as text; a multi-device project's FPGA node's from
 // Implement's tree. No warnings.
 import { before, after } from 'node:test';
@@ -36,7 +36,7 @@ const opened = (page, id) => page.waitFor((x) => {
 const closeFront = (page) => page.eval(async () => { const a = await import('/js/app.js'); await a.closeDoc(window.Silinx.active); });
 const ON_DESIGN = { task: 'edit', tab: true };
 
-uiTest('#8085 I/O Pin Planning opens on the Design page from the Design pane, Implement, Emulate, the pins asked for before Try it, and its file as text', E, async (page) => {
+uiTest('#8085 I/O Pin Planning opens on the Design page from the Design pane, Implement (no Emulate, #8051), the pins asked for before Try it, and its file as text', E, async (page) => {
   await makeProject(env, { name: 'PinsDesign', top: 'top', board: 'basys2', constraints: 'basys2/constraints/top.ucf', files: { 'basys2/src/top.v': TOP, 'basys2/constraints/top.ucf': UCF } });
   await page.setViewport(1680, 1050);
   await tasksInterface(page);
@@ -51,17 +51,8 @@ uiTest('#8085 I/O Pin Planning opens on the Design page from the Design pane, Im
   await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
   assert.deepEqual(await opened(page, 'pins'), ON_DESIGN, 'Implement\'s tree');
   await closeFront(page);
-  // Emulate's tree, and its device's [I/O Pins] tag (until #8051 retires Emulate)
-  await toTask(page, 'emu');
-  await page.waitFor(() => !!document.querySelector('#task-emu-panel .row-tag[data-tag=pins]') && document.querySelectorAll('#task-emu-panel .task-emu-tree li').length, [], { what: 'Emulate\'s processes' });
-  await page.eval(() => [...document.querySelectorAll('#task-emu-panel .task-emu-tree .row')].find((x) => x.querySelector('.lbl').textContent === 'I/O Pin Planning')
-    .dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
-  assert.deepEqual(await opened(page, 'pins'), ON_DESIGN, 'Emulate\'s tree');
-  await closeFront(page);
-  await toTask(page, 'emu');
-  await page.click('#task-emu-panel .row-tag[data-tag=pins]');
-  assert.deepEqual(await opened(page, 'pins'), ON_DESIGN, 'the [I/O Pins] tag');
-  await closeFront(page);
+  // (Emulate's tree and its device's [I/O Pins] tag gone with its task, #8051)
+  assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), document.querySelectorAll('.row-tag[data-tag=pins]').length]), [false, 0]);
   // its constraints file opened as text, from Implement: on the Design page too
   await toTask(page, 'impl');
   await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));

@@ -17,6 +17,8 @@ import { emuActions, displayText } from './lib/emu-actions.js';
 import { consoleCount } from './lib/project-actions.js';
 import { sameLines } from './lib/hier-kit.js';
 import { tr } from './lib/hdl-actions.js';
+import { openBoardEmulator } from '../ui/board-emulator.js';
+import { runRowItem } from '../ui/row-menu.js';
 
 const FILE = 'test/usability/tablet.test.js';
 let env;
@@ -132,10 +134,9 @@ const hundredths = (t) => Number(t.replace(/[^\d]/g, '') || 0);
 
 uiTest('usability: tablet: the stopwatch on the Board Emulator by taps: Engine ▸ Compiled, its ☰ Properties, started, stopped (the time kept), cleared', E, async (page) => {
   const { T, lines } = await tabletProject(page, 'stopwatch', 'UsabTabletSw');
-  // Emulate: the Silinx interface's task, its side panel (shown with no board open, #5299) and Emulate in it
-  await T.tap(`${await page.eval(() => (document.getElementById('task-tabs')?.getClientRects().length ? '#task-tabs' : '#task-switch'))} .task-btn[data-task="emu"]`);
-  await page.waitFor(() => document.documentElement.dataset.task === 'emu', [], { what: 'Emulate' });
-  await T.doubleTap('#task-emu-panel li[data-proc="emulate"] > .row');   // (its tree's Emulate: a bar's button above it before #5939)
+  // the Board Emulator, in Design (its Emulate task's tree tapped before #8051, which retired the task: Try it's board in
+  // its place, below)
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'the emulator', timeout: 120000 });
   await sleep(1500);
   await lines(SW_EVENT);
@@ -187,16 +188,17 @@ uiTest('usability: tablet: the stopwatch on the Board Emulator by taps: Engine �
 }, { tablet: 'portrait', timeout: 180000 });
 
 // (#5299: on a tablet in portrait the Silinx interface's Emulate page showed nothing to start the emulator, its side
-// panel folded)
-uiTest('usability: tablet: Emulate tapped: a way to start the emulator shown (#5299)', E, async (page) => {
-  const { T, lines } = await tabletProject(page, 'stopwatch', 'UsabTabletEmuStart');
-  await T.tap(`${await page.eval(() => (document.getElementById('task-tabs')?.getClientRects().length ? '#task-tabs' : '#task-switch'))} .task-btn[data-task="emu"]`);
-  await page.waitFor(() => document.documentElement.dataset.task === 'emu', [], { what: 'Emulate' });
-  // (its side panel shown, no board open yet; the board opened folds it, its room)
-  assert.equal(await page.eval(() => document.documentElement.dataset.side), 'open');
-  await T.doubleTap('#task-emu-panel li[data-proc="emulate"] > .row');   // (its tree's Emulate: a bar's button above it before #5939)
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'the emulator', timeout: 120000 });
+// panel folded; #8051: Try it in its place, the device's, its board in Design, which folds its side panel for the board)
+uiTest('usability: tablet: Try it tapped: the board on the screen, in Design (#5299, #8051)', E, async (page) => {
+  const { lines } = await tabletProject(page, 'stopwatch', 'UsabTabletEmuStart');
+  assert.equal(await page.eval(() => document.querySelector('.task-btn[data-task="emu"]')), null, 'no Emulate task');
+  // (the device's Try it, its Design row's menu: the Tasks interface hides the main toolbar's steps)
+  await page.leftTab('design');
+  const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
+  await runRowItem(page, '#hier', dev, (await tr(page, ['Try it']))[0]);
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state()?.running, [], { what: 'Try it\'s board', timeout: 120000 });
   await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded for the board' });
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   await sleep(1500);
-  await lines(SW_EVENT);
+  await lines([...SW_CHECK, 'Try it: stopwatch on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).']);
 }, { tablet: 'portrait', timeout: 120000 });

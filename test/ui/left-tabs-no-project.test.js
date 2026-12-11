@@ -20,7 +20,7 @@ async function noWarnings(page) {
 // the side panel as shown: its tab row (the tabs one can see, the active one) and its page
 const side = (page) => page.eval(() => {
   const row = document.getElementById('left-tabs');
-  const tabs = [...row.querySelectorAll('.tab[data-page]')].filter((t) => t.getClientRects().length).map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p));
+  const tabs = [...row.querySelectorAll('.tab[data-page]')].filter((t) => t.getClientRects().length).map((t) => t.dataset.page).filter((p) => p !== 'procs');
   return { row: row.getClientRects().length > 0, tabs, active: row.querySelector('.tab.active')?.dataset.page || null,
     pages: [...document.querySelectorAll('.left-page')].filter((p) => !p.hidden).map((p) => p.dataset.page) };
 });

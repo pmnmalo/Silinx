@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -65,8 +66,8 @@ for (const theme of ['light', 'dark']) {
     await page.click('#task-sim-panel .task-sim-bench .row');
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim-toolbar')?.getClientRects().length > 0, [], { what: 'the simulation', timeout: 60000 });
     bars.ssim = await toolbar(page);
-    await go(page, 'emu');
-    await page.dblclick('#task-emu-panel li[data-proc="emulate"] > .row');   // (its tree's Emulate: a bar's before #5939)
+    await go(page, 'edit');
+    await openBoardEmulator(page);   // (the Board Emulator, in Design since the Emulate task went, #8051)
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .emu-bar')?.getClientRects().length > 0, [], { what: 'the emulator', timeout: 60000 });
     bars.emulator = await toolbar(page);
     await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-bar .btn')?.click());   // (paused)

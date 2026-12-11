@@ -1,41 +1,14 @@
-// The bench's Try it Properties (#5581, #8051: the Emulation Properties before; docs/SYSTEMS.md, Emulation) and the Emulate
-// task's tree of a multi-device project, until the task goes (#8051 phase 5; web/js/processes.js draws it, as an FPGA
-// project's I/O Pin Planning): the System's row, its Try it Properties (the nodes that run: silinx.json's
-// system.emulate.nodes, core/system-alone.js, the key kept, #8051's D5) and its Try it (the ticked nodes); then a row per
-// node, its I/O Pin Planning and its Try it (on its models, an FPGA's, #5612; a processor board with its bench, #6322); a
-// terminal runs with what it is linked to. Emulate Bench and Emulate Node are gone (#8051 phase 5: the bench's and the
-// devices' Try it).
+// The bench's Try it Properties (#5581, #8051: the Emulation Properties before; docs/SYSTEMS.md, Emulation): the nodes the
+// bench's Try it runs (silinx.json's system.emulate.nodes, core/system-alone.js, the key kept, #8051's D5) and each FPGA's
+// model (#5612); an old System document's Try it. The Emulate task's tree of a multi-device project, Emulate Bench and
+// Emulate Node are gone (#8051 phase 5: the bench's and the devices' Try it, in the Design pane and their Processes).
 import { S } from './app.js';
 import { h, dialog } from './ui.js';
 import { logError, log } from './console.js';
-import { nodeNamed, shownSystem, systemTaskTree } from './design-system.js';
+import { shownSystem } from './design-system.js';
 import { saveProjectJson } from './design.js';
-import { nodeConstraintsProcs } from './system-constraints-ui.js';
-import { deviceMenu, pinsTags } from './device-menu.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, runRefusal } from '/core/system-alone.js';
 import { MODEL_NAMES, nodeModels, emulateModelsOf, withEmulateModels } from '/core/system-models.js';
-import { deviceTry, DEVICE_KINDS } from './system-processes.js';
-
-// a node's rows in the Emulate task: its I/O Pin Planning (an FPGA's, #5642) and its Try it, as its Processes' (#7785;
-// web/js/system-processes.js deviceTry)
-function nodeProcesses(n) {
-  const kids = [...(n.kind === 'fpga' ? [nodeConstraintsProcs(n)] : []), ...(DEVICE_KINDS.includes(n.kind) ? [deviceTry({ node: n.id, kind: n.kind, board: n.board, variant: n.variant })] : [])];
-  // (its device's menu and its [I/O Pins], as an FPGA project's device's row, #5878)
-  return { id: `emu-n-${n.id}`, ...nodeNamed(n), ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
-    menu: e => deviceMenu(e, { node: n, task: 'emu' }), tags: pinsTags({ node: n }) };
-}
-
-/** The Emulate panel's tree of the open multi-device project, or null (no System read): the Design pane's rows (#6537,
- *  web/js/system-task-tree.js). */
-export function systemEmulateProcesses() {
-  const s = shownSystem();
-  if (!s?.system) return null;
-  const run = runnableNodes(s.system);
-  return systemTaskTree('emu', { menu: e => import('./device-menu.js').then(m => m.systemTaskMenu(e, 'emu')), runs: [
-    { id: 'emu-props', label: 'Try it Properties…', ico: 'process', run: () => tryProperties() },
-    { id: 'emu-system-run', label: 'Try it', ico: 'board', run: async () => (await import('./try-it.js')).tryIt({ bench: true }) },
-  ], node: n => (run.includes(n.id) ? nodeProcesses(n) : n.kind === 'terminal' ? 'runs with the nodes it is linked to' : 'has nothing to run') });
-}
 
 /** An old System document's Try it (not a bench, #6678): the System Emulator on the nodes its Try it Properties tick (every
  *  node when none is ticked off), its drawings' missing code made first (#7708). */

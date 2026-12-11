@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, TABLET, chromeOnly } from './harness.js';
+import { runRowItem } from './row-menu.js';
 
 let env;
 
@@ -30,7 +31,7 @@ async function tapAction(page) {
   // (the task's page; its document open (Implement's Design Summary): its design-flow button, no action button in the
   // task's bar since #1292)
   if (await page.eval(() => !!document.getElementById('task-sim-panel')?.getClientRects().length)) await page.tap('#task-sim-panel .task-sim-bench .row.sel');   // (Simulate's side panel, #1376)
-  else await page.eval(() => document.querySelector(`#toolbar .m-step[data-step="${{ sim: 'simulate', emu: 'emulate', impl: 'implement' }[document.documentElement.dataset.task]}"]`).click());
+  else await page.eval(() => document.querySelector(`#toolbar .m-step[data-step="${{ sim: 'simulate', impl: 'implement' }[document.documentElement.dataset.task]}"]`).click());
 }
 // a box on the screen, wholly (a button a finger reaches)
 const onScreen = (page, sel) => page.eval((s) => {
@@ -70,7 +71,7 @@ for (const orientation of ['landscape', 'portrait']) {
     assert.deepEqual(await fits(page), { page: true, over: [] }, 'a file open');
   }, { tablet: orientation });
 
-  uiTest(`#1130 tablet in ${orientation}: Simulate, Emulate (the switch and the LEDs), Implement and the board's programming by taps on the tasks`, E, async (page) => {
+  uiTest(`#1130 #8051 tablet in ${orientation}: Simulate, Try it (the switch and the LEDs), Implement and the board's programming by taps on the tasks`, E, async (page) => {
     await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
     try {
       await makeProject(env, { name: `TabFlow${orientation}`, template: 'blinky-fpga' });
@@ -80,18 +81,24 @@ for (const orientation of ['landscape', 'portrait']) {
       await tapAction(page);
       await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim'), [], { what: 'the simulator', timeout: 60000 });
       assert.deepEqual(await fits(page), { page: true, over: [] }, 'the simulator');
-      // the Board Emulator: sw(3) inverts the LEDs; tapped, they change
-      await tapTask(page, 'emu');
-      await tapAction(page);
-      await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'the emulator', timeout: 60000 });
-      assert.deepEqual(await fits(page), { page: true, over: [] }, 'the emulator');
-      const before = await page.eval(() => window.Silinx.active.view.outputs.leds.map((v) => (v > 0.5 ? 1 : 0)).join(''));
-      // (SW3, by the start of its tooltip "SW3 = sw<3> (pin …)")
-      const sw3 = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) [title]')].findIndex((e) => e.title.startsWith('SW3 = ')));
+      // Try it, the device's in its Design row's menu (the Emulate task's Emulate before #8051): its board in Design;
+      // sw(3) inverts the LEDs; tapped, they change
+      await tapTask(page, 'edit');
+      await page.leftTab('design');
+      const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
+      await runRowItem(page, '#hier', dev, 'Try it');
+      const leds = () => page.eval(() => window.Silinx.active?.emulator?.state()?.boards && Object.values(window.Silinx.active.emulator.state().boards)[0]?.leds?.map((v) => (v > 0.5 ? 1 : 0)).join(''));
+      await page.waitFor(() => window.Silinx.active?.id === 'sysemu:bench.circ.json' && window.Silinx.active.emulator?.state()?.running, [], { what: 'Try it\'s board', timeout: 60000 });
+      await page.waitFor(() => window.Silinx.active.emulator.state()?.boards && Object.values(window.Silinx.active.emulator.state().boards)[0]?.leds, [], { what: 'its LEDs' });
+      assert.deepEqual(await fits(page), { page: true, over: [] }, 'Try it\'s board');
+      const before = await leds();
+      // (SW3, by the start of its tooltip: "SW3: …" in the System Emulator's board, "SW3 = sw<3> (pin …)" in the Board
+      // Emulator's before #8051)
+      const sw3 = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) [title]')].findIndex((e) => e.title.startsWith('SW3:')));
       assert.ok(sw3 >= 0, 'SW3 on the board');
       assert.equal(await page.eval((i) => { const r = document.querySelectorAll('.doc:not([hidden]) [title]')[i].getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }, sw3), true, 'SW3 on the screen');
       await page.tap('.doc:not([hidden]) [title]', { index: sw3 });
-      await page.waitFor((b) => window.Silinx.active.view.outputs.leds.map((v) => (v > 0.5 ? 1 : 0)).join('') !== b, [before], { what: 'the LEDs inverted', timeout: 10000 });
+      await page.waitFor((b) => Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => (v > 0.5 ? 1 : 0)).join('') !== b, [before], { what: 'the LEDs inverted', timeout: 10000 });
       // Implement (the Silinx toolchain): the bitstream
       await tapTask(page, 'impl');
       await tapAction(page);
@@ -117,7 +124,7 @@ for (const orientation of ['landscape', 'portrait']) {
     await page.openProject(`TabTasks${orientation}`);
     assert.deepEqual(await fits(page), { page: true, over: [] });
     const bar = orientation === 'portrait' ? '#task-tabs' : '#task-switch';
-    for (const task of ['sim', 'emu', 'impl', 'edit']) {
+    for (const task of ['sim', 'impl', 'edit']) {   // (no Emulate since #8051)
       await page.tap(`${bar} .task-btn[data-task="${task}"]`);
       await page.waitFor((t) => document.documentElement.dataset.task === t, [task], { what: `task ${task}` });
       assert.deepEqual(await fits(page), { page: true, over: [] }, task);

@@ -100,8 +100,8 @@ uiTest('#6649 a Pico\'s MicroPython: a breakpoint on its line; Simulate Node sto
 uiTest('#6649 #8051 Try it\'s Pause on a Pico: its program stopped on its line, its call stack and variables in the side panel, Step Into, Run on; Portuguese', E, async (page) => {
   const file = await picoProject(page, 'PicoEmu');
   const top = file.split('/').pop().replace(/\.py$/, ''), node = file.split('/')[0];
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  // (its Try it, the device's: Emulate Node's before #8051 phase 5)
+  await page.click('#task-switch .task-btn[data-task="edit"]');
+  // (its Try it, the device's, in Design: Emulate Node's, in the Emulate task, before #8051 phase 5)
   await tryDevice(page, node);
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent.includes('⏸'), [], { what: 'running', timeout: 120000 });
   // (its program under way, its MicroPython started, so that Pause finds it running)

@@ -1,9 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// Implement's and Emulate's Files page (#4609): a tab beside the task's own (Implementation, Emulate), as Simulate's Files
+// Implement's Files page (#4609; Emulate's too until #8051): a tab beside the task's own (Implementation), as Simulate's Files
 // beside Simulation (#1395, web/js/tasks-sim-files.js), listing the files of that flow beside the design (#4622; the
 // sources are the Design page's): the project's constraints and the memory images (core/flow-files.js), under the top
 // module when the project has one (#4651). A double-click
-// opens a file, its menu is the file's. The page in front is the same in both tasks. The ISE style interface has none:
+// opens a file, its menu is the file's. The ISE style interface has none:
 // its Implementation view lists them under the top (#4591).
 
 import { h } from './ui.js';
@@ -18,7 +18,7 @@ let page = 'procs';   // ('procs': the task's processes; 'files')
 let app = null;
 let fileMenu = null;   // (design.js's fileContextMenu, once loaded)
 
-/** The Files tab in `tabs` (#left-tabs: after Implement's and Emulate's, the same page; its lists the panels' .task-flow-files). */
+/** The Files tab in `tabs` (#left-tabs: after Implement's; its lists the panels' .task-flow-files). */
 export function mountFlowFiles(a, { tabs }) {
   app = a;
   // (design.js loaded now, not imported: tasks.js loads in Node too, test/tool-descriptors.test.js, #4843; the menu then
@@ -27,7 +27,7 @@ export function mountFlowFiles(a, { tabs }) {
   const tab = h('div', { id: 'task-flow-files-tab', class: 'tab', role: 'tab', 'data-flow-page': 'files', title: 'Files' },
     h('span', { class: 'ico-inline tab-ico', html: icons.mFiles }), h('span', { class: 'tab-lbl' }, 'Files'));
   tabs.append(tab);
-  for (const t of [...tabs.querySelectorAll('#task-procs-tab, #task-emu-tab')]) t.dataset.flowPage = 'procs';
+  for (const t of [...tabs.querySelectorAll('#task-procs-tab')]) t.dataset.flowPage = 'procs';
   tabs.addEventListener('click', e => { const t = e.target.closest('.tab[data-flow-page]'); if (t) show(t.dataset.flowPage); });
   apply();
 }

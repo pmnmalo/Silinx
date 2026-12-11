@@ -300,7 +300,7 @@ it, each of its pins the port its constraints place there.
 A Terminal on the bench shows its last lines on its screen; click the screen to type a line, which Enter sends (Escape
 closes it). A circuit that is not the bench runs its own parts only: its boards run on the bench's Try it.
 
-Try it is the only way to run the bench. A device's **Try it** (its row's, in the Design pane or the Emulate task)
+Try it is the only way to run the bench. A device's **Try it** (its row's, in the Design pane)
 runs that device alone in the System Emulator, in a tab of its own (a processor board with its bench), and **Try it
 Properties…** (the bench's row) chooses the devices the bench's Try it runs and each FPGA's model:
 

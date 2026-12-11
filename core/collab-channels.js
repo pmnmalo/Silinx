@@ -40,4 +40,4 @@ export function activityLines(get) {
   if (design?.sel) out.push(`Selected in their Design pane: ${design.sel}.`);
   return out;
 }
-const TASK_NAMES = { edit: 'Design', sim: 'Simulate', emu: 'Emulate', impl: 'Implement' };
+const TASK_NAMES = { edit: 'Design', sim: 'Simulate', impl: 'Implement' };

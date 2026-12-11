@@ -94,7 +94,7 @@ html[data-no-project] #left-tabs .tab:not([data-page="start"], [data-page="colla
 /* (and both whole, sharing the row, where their names fit: web/js/left-tabs-fit.js, #4625; the Silinx interface's
    inactive tab's name shown, tasks.css hiding it) */
 html[data-no-project] #left #left-tabs[data-fit] .tab:not([hidden]) { flex: 1 1 0; justify-content: center; }
-html[data-no-project] #left #left-tabs[data-fit] .tab:not(.active, #task-procs-tab, #task-emu-tab) .tab-lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+html[data-no-project] #left #left-tabs[data-fit] .tab:not(.active, #task-procs-tab) .tab-lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 .bottom-tabs .tab .tclose { width: 14px; height: 14px; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #666; }
 .bottom-tabs .tab .tclose:hover { background: #e81123; color: #fff; }
 .bottom-tabs .tab.dirty .tlabel::after { content: '*'; }

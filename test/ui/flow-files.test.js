@@ -1,6 +1,6 @@
 // UI (#4591): the files the implementation and the Board Emulator read beside the HDL (core/flow-files.js: the project's
-// constraints, then the memory images), where the flow is: the Silinx interface's Implement and Emulate, a Files tab
-// after theirs (#4609), as Simulate's, its page the constraints and the memory images (not the design's sources, #4622),
+// constraints, then the memory images), where the flow is: the Silinx interface's Implement (Emulate's too until its task
+// went, #8051), a Files tab after its own (#4609), as Simulate's, its page the constraints and the memory images (not the design's sources, #4622),
 // under the top module's row or, with no top, on their own (#4651), opened from there, the file's menu; the Design page
 // with its constraints alone (#8069, #1250 before); in Portuguese; on a board of each family's format (UCF, PCF, LPF, CST, XDC).
 // No warnings.
@@ -54,7 +54,7 @@ const FILES = ['moduleTop top — basys2/src/top.vhd', '  ucf top.ucf — basys2
 // (with no top module: on their own, #4651)
 const NO_TOP = ['ucf top.ucf — basys2/constraints/top.ucf', 'srcMem rom.mem — basys2/src/rom.mem'];
 
-uiTest('#4609 Silinx ▸ Implement and Emulate: a Files tab after theirs, the constraints and the memory images (not the sources, #4622), under the top module or on their own with no top (#4651), opened from there, the file\'s menu; the processes back under the task\'s tab; the Design page with its constraints only (#8069); in Portuguese', E, async (page) => {
+uiTest('#4609 #8051 Silinx ▸ Implement: a Files tab after its own, the constraints and the memory images (not the sources, #4622), under the top module or on their own with no top (#4651), opened from there, the file\'s menu; the processes back under the task\'s tab; the Design page with its constraints only (#8069); in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'FF_tasks', template: 'blinky-fpga', files: { 'basys2/src/rom.mem': '00\n01\n' } });
   await page.setViewport(1680, 1050);
   await page.openProject('FF_tasks');
@@ -62,10 +62,12 @@ uiTest('#4609 Silinx ▸ Implement and Emulate: a Files tab after theirs, the co
   // (its constraints file the device's last row since #8069, opened in I/O Pin Planning)
   assert.deepEqual((await rows(page, '#hier')).filter((r) => /ucf/.test(r)), ['    ucf top.ucf']);
   assert.equal(await page.eval(() => document.getElementById('task-flow-files-tab').getClientRects().length), 0);
-  for (const [task, tab, list, procs] of [['impl', 'Implementation', '#task-impl-files', '#procs'], ['emu', 'Emulate', '#task-emu-files', '#task-emu-panel .task-emu-tree']]) {
+  // (Implement's alone: Emulate's tree, its tab and its Files gone with its task, #8051)
+  assert.deepEqual(await page.eval(() => ['task-emu-tab', 'task-emu-panel', 'task-emu-files'].map((id) => !!document.getElementById(id))), [false, false, false]);
+  for (const [task, tab, list, procs] of [['impl', 'Implementation', '#task-impl-files', '#procs']]) {
     await page.click(`#task-switch .task-btn[data-task="${task}"]`);
     // the task's tab in front, its processes; the Files tab after it, its icon only
-    await page.click(`#left-tabs #${task === 'impl' ? 'task-procs-tab' : 'task-emu-tab'}`);
+    await page.click('#left-tabs #task-procs-tab');
     assert.deepEqual(await shownTabs(page), [tab, 'Files (icon)'], task);
     assert.deepEqual(await filesRows(page, list), [], task);
     assert.ok(await page.eval((s) => document.querySelector(s).getClientRects().length > 0, procs), `${task}: its processes`);
@@ -84,9 +86,9 @@ uiTest('#4609 Silinx ▸ Implement and Emulate: a Files tab after theirs, the co
     await page.waitFor(() => window.SilinxApp.S.active?.title === 'rom.mem', [], { what: `${task}: the memory image opened` });
     await page.click(`#task-switch .task-btn[data-task="${task}"]`);
   }
-  // the page in front the same in both tasks: back to the processes from Emulate's tab, Implement's too
-  await page.click('#left-tabs #task-emu-tab');
+  // the processes back under the task's tab
   await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.click('#left-tabs #task-procs-tab');
   assert.deepEqual(await shownTabs(page), ['Implementation', 'Files (icon)']);
   // in Portuguese
   await page.click('#task-flow-files-tab');
@@ -102,12 +104,10 @@ uiTest('#4609 Silinx ▸ Implement and Emulate: a Files tab after theirs, the co
   await page.click('#task-impl-files .top-mod .twisty');
   assert.deepEqual(await filesRows(page, '#task-impl-files'), FILES.slice(0, 1));
   await page.click('#task-impl-files .top-mod .twisty');
-  // no top module (Unset as Top Module): the files on their own, in both tasks
+  // no top module (Unset as Top Module): the files on their own
   await page.eval(async () => (await import('/js/design.js')).unsetTop());
   await page.waitFor(() => !document.querySelector('#task-impl-files .top-mod'), [], { what: 'no top row' });
   assert.deepEqual(await filesRows(page, '#task-impl-files'), NO_TOP);
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  assert.deepEqual(await filesRows(page, '#task-emu-files'), NO_TOP);
   await noWarnings(page);
 }, { ui: 'silinx' });
 

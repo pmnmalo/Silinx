@@ -9,6 +9,7 @@
 // No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { runRowItem } from './row-menu.js';
 import { setupUi, uiTest } from './harness.js';
 
 let env;
@@ -126,14 +127,14 @@ uiTest('#5898 #6322 #6466 in Portuguese: an Arduino\'s Add Bench (Criar Bancada)
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#6322 the Emulate page\'s Try it of a board with its bench: the board and its bench run (the Silinx interface\'s)', E, async (page) => {
+uiTest('#6322 #8051 the board row\'s Try it of a board with its bench (the Emulate page\'s before #8051): the board and its bench run, in Design', E, async (page) => {
   await made(page, 'PicoE', 'pico');
   await boardRow(page, 'pico', 'Add Bench');
   await page.treeRow('#procs', 'Add Bench', { exact: true, dbl: true });
   await page.waitConsole(/PicoE: a bench for its Raspberry Pi Pico/);
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.waitFor(() => [...document.querySelectorAll('#task-emu-panel .row')].some(r => r.querySelector('.lbl')?.textContent.trim() === 'pico'), [], { what: 'the Emulate page' });
-  await page.eval(() => { const node = [...document.querySelectorAll('#task-emu-panel li')].find(li => li.querySelector(':scope > .row .lbl')?.textContent.trim() === 'pico'); node.querySelector(':scope > ul .row').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
+  // (its row's menu's Try it, in the Design pane)
+  await runRowItem(page, '#hier', 'pico', 'Try it');
   await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="bench"]'), [], { what: 'the bench emulated', timeout: 60000 });
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   assert.deepEqual(await warnings(page), []);
 });

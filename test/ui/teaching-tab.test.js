@@ -36,7 +36,7 @@ uiTest('#3533 #3699 #4257 #4322 the Teaching tab: the labs and the exercises (no
   // here: hidden in every build until it is mature, #7391, test/ui/teaching-hidden.test.js)
   await makeProject(env, { name: 'TeachTab', template: 'gates-fpga' });
   await page.openProject('TeachTab');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p))),
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => p !== 'procs')),
     ['start', 'design', 'files', 'collab', 'teaching']);
   assert.deepEqual(await page.eval(() => { const t = document.querySelector('#left-tabs .tab[data-page=teaching]'); return [t.querySelector('.tab-lbl').textContent, !!t.querySelector('.tab-ico svg')]; }), ['Teaching', true]);
   await page.leftTab('teaching');

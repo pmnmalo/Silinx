@@ -25,7 +25,7 @@ import { backAnnotatePins, checkUcfFile, postParTiming, runImpl, stopProcesses,
 import { isAsm, isFsm, isPn, isTt, openAsm, openFsm, openPetri, openSch, openTt } from './drawings.js';
 import { inView, setTop, testBench } from './design.js';
 import { openWizardModule, wizardProcessOf } from './wizard-modules.js';
-import { openEmulator, openSchematic, openTechSchematic, runSimulation } from './viewers.js';
+import { openSchematic, openTechSchematic, runSimulation } from './viewers.js';
 import { cProcesses, cpuDiagnostics, cpuName, cpuOf, cpuOfFile, failedCDiags, isC } from './c-source.js';
 import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
@@ -37,7 +37,6 @@ import { cState } from './state-c.js';
 import { runState } from './state-run.js';
 import { systemProcesses } from './system-processes.js';
 import { psProcesses } from './zynq-ps-ui.js';
-import { systemEmulateProcesses } from './system-emulate-ui.js';
 import { systemSimulateProcesses } from './system-simulate-ui.js';
 import { systemImplementProcesses } from './system-implement-tree.js';
 import { systemTop, shownSystem } from './design-system.js';
@@ -48,7 +47,6 @@ import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 import { hierarchyDefs, topDef } from './task-hierarchy.js';
 import { withMenus } from './device-menu-rows.js';
-import { pinsTags } from './device-menu.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 
 export { EXTRA_STEPS, IMPL_IDS } from './tool-descriptors.js';
@@ -90,9 +88,10 @@ function processDefs(sel, view) {
   return defs.some(p => p.id === 'summary') ? defs : [SUMMARY_PROC, ...defs.filter(p => p.id !== 'none')];
 }
 // a row's processes that no task's tree shows (#6423): the Silinx interface offers them in the row's menu (a board's
-// Add Bench, a Zynq's PS program's, an FPGA node's Check Syntax and View RTL Schematic, the System's Implement Bench;
-// the Design Summary of a System with no FPGA node, whose Implement shows none)
-const MENU_PROCS = new Set(['node-shield', 'check', 'rtl', 'ps-compile', 'ps-run', 'sys-impl']);
+// Add Bench, a Zynq's PS program's, an FPGA node's Check Syntax and View RTL Schematic, the System's Implement Bench and
+// its Try it Properties…, #8051: Emulate's tree's before; the Design Summary of a System with no FPGA node, whose Implement
+// shows none)
+const MENU_PROCS = new Set(['node-shield', 'check', 'rtl', 'ps-compile', 'ps-run', 'sys-impl', 'sys-emu-props']);
 // (no node with a module to implement: its Implement shows no Design Summary)
 const noFpgaSummary = sel => (sel.type === 'node' || sel.system) && !shownSystem()?.system?.nodes.some(n => n.module);
 /** The menu items of the row selected as `sel` (the Processes pane's selection) for its processes no task's tree shows,
@@ -168,28 +167,13 @@ function selectionProcesses(sel, view) {
   ];
 }
 
-// the constraints of module `mod` (Implement's, and Emulate's, #1204): I/O Pin Planning alone, its views the table, the
+// the constraints of module `mod` (Implement's, #1204): I/O Pin Planning alone, its views the table, the
 // board and the text (Edit Constraints (Text) of before), its Check Check Constraints (#5642); opened on the Design page
 // from either tree (#8085)
 const constraintsProcs = mod => ({ id: 'pins', label: 'I/O Pin Planning', ico: 'pins', run: () => openPinPlanner(mod) });
-// Emulate (Emulate on Board before #5789) and its models, of the top module `top` (onTop: what it does to the top, said
-// when another module is selected; none in Emulate's own list, which is the top's); the models the project's tool
-// generates (#3704)
-const emulateProcs = (top, onTop) => ({ id: 'emulate', label: 'Emulate', ico: 'board', onTop, run: () => openEmulator(top), children: [
-  { id: 'emulate-rtl', label: 'Emulate Behavioral Model (RTL)', ico: 'board', onTop, run: () => openEmulator(top) },
-  ...Object.entries(SIM_MODEL_NAMES).filter(([step]) => simModelsOf(projectTool()).includes(step)).map(([step, name]) => ({ id: `emulate-${step}`, label: `Emulate ${name} Model`, ico: 'board', onTop, run: () => openEmulator(top, { model: step }) })),
-] });
 // Try it (Emulate and its models before #8051 phase 5b): the project's own device on its board, its top module's (onTop,
 // as Emulate's); on its behavioral model, as the MCP's try_it: its netlist models are simulated (Simulate Post-… Model)
 const tryProcs = (top, onTop) => ({ id: 'try', label: 'Try it', ico: 'board', onTop, run: async () => (await import('./try-it.js')).tryIt() });
-/** The processes of the Tasks interface's Emulate (#1204): the top module's I/O Pin Planning and Emulate; under the
- *  design's hierarchy as the Design pane shows it (#5789, web/js/task-hierarchy.js): the project, its device, its top
- *  module (no source's badge). */
-function emulateProcesses() {
-  const pj = S.project, top = pj?.top;
-  return top ? withMenus(hierarchyDefs(pj, [topDef(top, [constraintsProcs(top), emulateProcs(top)], 'emu')], 'emu'), 'emu', { tags: pinsTags() }) : [];
-}
-
 // (drawn again whenever a process's state changes: said, for the toolbar's steps to follow it, #4764)
 export function renderProcesses() {
   drawProcesses();
@@ -209,16 +193,10 @@ function drawProcesses() {
   renderProcessTree(host, implSys || (implTop() && defs.length ? withMenus(hierarchyDefs(S.project, [topDef(S.project.top, defs, 'impl')], 'impl'), 'impl') : defs));
   if (noTop) host.append(noTopNote());
   // (Build All and Program All, the System's, #5581's part 4: its row's menu, a bar above the tree before #5939)
-  // (Emulate's list in the Tasks interface: the states and the selection the same, #1204)
-  // (with no top module, why the list is empty and Set Top Module…, as Implement's, #1422)
-  // (a multi-device project's: its System's and its nodes' tree, #5581: web/js/system-emulate-ui.js)
-  const sys = systemTop() ? systemEmulateProcesses() : null;
-  for (const el of document.querySelectorAll('.task-emu-tree')) { renderProcessTree(el, sys || emulateProcesses()); if (!sys && S.project && !S.project.top) el.append(noTopNote()); }
+  // (Emulate's list, the Tasks interface's, #1204, #5581: gone with the task, #8051)
   // (Simulate's, a multi-device project's, #5581: web/js/system-simulate-ui.js)
   const simSys = systemTop() ? systemSimulateProcesses() : null;
   for (const el of document.querySelectorAll('.task-sim-system')) { if (simSys) renderProcessTree(el, simSys); else el.replaceChildren(); }
-  // (Emulate Bench: its row's menu; I/O Pin Planning a node's, in its row of the tree, #5581's part 2, #5642; a bar above
-  // the tree before #5939)
 }
 
 function noTopNote() {

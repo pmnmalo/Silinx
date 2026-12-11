@@ -67,7 +67,7 @@ test('#2302 the ECP5: the iCE40\'s tree (Emulate there, #3704; its simulation mo
   for (const r of SILINX_ECP5.reports) assert.ok(SILINX_ECP5.steps.find(s => s.id === r.step).produces.includes(r.file), r.id);
   assert.deepEqual(SILINX_ECP5.constraints, { format: 'lpf', ext: '.lpf', label: 'LPF' });
   assert.deepEqual(SILINX_ECP5.program, { process: 'config', page: 'program-open', title: 'Program FPGA', target: 'sram', file: '{top}.bit' });
-  assert.deepEqual(SILINX_ECP5.tasks.map(t => t.id), ['edit', 'sim', 'emu', 'impl']);
+  assert.deepEqual(SILINX_ECP5.tasks.map(t => t.id), ['edit', 'sim', 'impl']);
   assert.ok(!TOOLS.includes(SILINX_ECP5) && SILINX_ECP5.tasks.every(t => allTasks().includes(t)), 'its tasks the others\'');
   assert.equal(SILINX_ECP5.messages.line, MESSAGE_LINE);
 });
@@ -87,7 +87,7 @@ test('#2303 the Gowin: the ECP5\'s tree, its post-synthesis and post-place & rou
   for (const r of SILINX_GOWIN.reports) assert.ok(SILINX_GOWIN.steps.find(s => s.id === r.step).produces.includes(r.file), r.id);
   assert.deepEqual(SILINX_GOWIN.constraints, { format: 'cst', ext: '.cst', label: 'CST' });
   assert.deepEqual(SILINX_GOWIN.program, { process: 'config', page: 'program-open', title: 'Program FPGA', target: 'sram', file: '{top}.fs' });
-  assert.deepEqual(SILINX_GOWIN.tasks.map(t => t.id), ['edit', 'sim', 'emu', 'impl']);
+  assert.deepEqual(SILINX_GOWIN.tasks.map(t => t.id), ['edit', 'sim', 'impl']);
 });
 
 test('#2431 the GateMate: the Gowin\'s tree, its post-synthesis model only, no Configure Target Device (its board openFPGALoader\'s, outside Silinx); its steps (gmpack\'s .bit), reports, CCF', () => {
@@ -104,7 +104,7 @@ test('#2431 the GateMate: the Gowin\'s tree, its post-synthesis model only, no C
   for (const r of SILINX_GATEMATE.reports) assert.ok(SILINX_GATEMATE.steps.find(s => s.id === r.step).produces.includes(r.file), r.id);
   assert.deepEqual(SILINX_GATEMATE.constraints, { format: 'ccf', ext: '.ccf', label: 'CCF' });
   assert.equal(SILINX_GATEMATE.program, null);
-  assert.deepEqual(SILINX_GATEMATE.tasks.map(t => t.id), ['edit', 'sim', 'emu', 'impl']);
+  assert.deepEqual(SILINX_GATEMATE.tasks.map(t => t.id), ['edit', 'sim', 'impl']);
 });
 
 test('#6184 #6200 the MachXO2 and MachXO3: no simulation models, Configure Target Device its SRAM\'s; its steps (ecppack\'s .bit), reports, LPF', () => {
@@ -218,7 +218,7 @@ test('#3142 an experimental family\'s tool: no step, no report, nothing to progr
   assert.equal(toolOf({ part: 'xc7v585t' }, false, { iseOnly: true }).id, 'no-flow');
   assert.deepEqual([NO_FLOW.steps, NO_FLOW.reports, NO_FLOW.program, NO_FLOW.open], [[], [], null, false]);
   assert.deepEqual(built(NO_FLOW).map(shape), ['summary', 'constraints', 'rtl', 'check', 'emulate']);   // (#3704: Emulate needs no flow)
-  assert.deepEqual(NO_FLOW.tasks.map(t => t.id), ['edit', 'sim', 'emu']);
+  assert.deepEqual(NO_FLOW.tasks.map(t => t.id), ['edit', 'sim']);
   assert.ok(!TOOLS.includes(NO_FLOW) && NO_FLOW.tasks.every(t => allTasks().includes(t)), 'its tasks the others\'');
   assert.equal(hasTask(NO_FLOW, 'impl'), false);
   assert.equal(NO_FLOW.messages.line, MESSAGE_LINE);
@@ -231,7 +231,8 @@ test('#3780 a design and simulation project\'s tool: Check Syntax alone (#7892),
   assert.equal(DESIGN_ONLY.tree[0].label, 'Check Syntax');
   assert.deepEqual(DESIGN_ONLY.tasks.map(t => t.id), ['edit', 'sim']);
   assert.ok(!TOOLS.includes(DESIGN_ONLY) && DESIGN_ONLY.tasks.every(t => allTasks().includes(t)), 'its tasks the others\'');
-  assert.deepEqual(['emu', 'impl'].map(id => hasTask(DESIGN_ONLY, id)), [false, false]);
+  assert.equal(hasTask(DESIGN_ONLY, 'impl'), false);
+  assert.ok(!DESIGN_ONLY.tree.some(n => n.part === 'emulate'), 'no Try it');
   assert.equal(DESIGN_ONLY.messages.line, MESSAGE_LINE);
 });
 
@@ -268,20 +269,21 @@ test('#2311 each descriptor\'s programming: its process in its tree, the file it
   assert.match(read('web/js/impl-views.js'), /projectTool\(\)\.program\?\.title \|\| 'iMPACT' : 'iMPACT'/);
 });
 
-test('#2311 the task list: every tool has the four tasks of a lab session, each with its button and its dot', () => {
-  assert.deepEqual(allTasks().map(t => t.id), ['edit', 'sim', 'emu', 'impl']);
+// (#8051: no Emulate task, Try it the Design pane's, the bench's and the toolbar's)
+test('#2311 the task list: every tool has the three tasks of a lab session, each with its button and its dot', () => {
+  assert.deepEqual(allTasks().map(t => t.id), ['edit', 'sim', 'impl']);
   for (const tool of TOOLS) {
-    assert.deepEqual(tool.tasks.map(t => [t.id, t.label, t.step]), [['edit', 'Design', 'check'], ['sim', 'Simulate', 'simulate'], ['emu', 'Emulate', 'emulate'], ['impl', 'Implement', 'implement']], tool.id);
-    for (const id of ['edit', 'sim', 'emu', 'impl']) assert.ok(hasTask(tool, id), `${tool.id} ${id}`);
-    assert.equal(hasTask(tool, 'prog'), false);
+    assert.deepEqual(tool.tasks.map(t => [t.id, t.label, t.step]), [['edit', 'Design', 'check'], ['sim', 'Simulate', 'simulate'], ['impl', 'Implement', 'implement']], tool.id);
+    for (const id of ['edit', 'sim', 'impl']) assert.ok(hasTask(tool, id), `${tool.id} ${id}`);
+    for (const id of ['prog', 'emu']) assert.equal(hasTask(tool, id), false, `${tool.id} ${id}`);
   }
 });
 
 test('#2311 a tool without a task does not have it; the list of all keeps every tool\'s, in their order', async () => {
-  const noEmu = { ...SILINX, id: 'no-emu', tasks: SILINX.tasks.filter(t => t.id !== 'emu') };
-  assert.equal(hasTask(noEmu, 'emu'), false);
-  assert.deepEqual(allTasks([noEmu]).map(t => t.id), ['edit', 'sim', 'impl']);
-  assert.deepEqual(allTasks([noEmu, SILINX]).map(t => t.id), ['edit', 'sim', 'impl', 'emu']);
+  const noSim = { ...SILINX, id: 'no-sim', tasks: SILINX.tasks.filter(t => t.id !== 'sim') };
+  assert.equal(hasTask(noSim, 'sim'), false);
+  assert.deepEqual(allTasks([noSim]).map(t => t.id), ['edit', 'impl']);
+  assert.deepEqual(allTasks([noSim, SILINX]).map(t => t.id), ['edit', 'impl', 'sim']);
   globalThis.addEventListener ??= () => {};
   globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
   const T = await import('../web/js/tasks.js');
@@ -290,7 +292,7 @@ test('#2311 a tool without a task does not have it; the list of all keeps every 
   assert.equal(T.taskDot('impl', { map: 'err' }, SILINX), 'err');
   const noMap = { ...SILINX, tasks: SILINX.tasks.map(t => (t.id === 'impl' ? { ...t, dots: ['par'] } : t)) };
   assert.equal(T.taskDot('impl', { map: 'err' }, noMap), null);
-  assert.equal(T.taskDot('emu', { map: 'err' }, noEmu), null);
+  assert.equal(T.taskDot('sim', { 'sim-check': 'err' }, noSim), null);
 });
 
 test('#2311 the marks kept: every process of a run in IMPL_IDS, for every tool', () => {
@@ -324,8 +326,7 @@ test('#1649 AMD Vivado on the Artix-7 (the local server): ISE\'s step names, Viv
   for (const r of VIVADO.reports) assert.ok(VIVADO.steps.find(s => s.id === r.step).produces.includes(r.file), r.id);
   assert.deepEqual([VIVADO.constraints.format, VIVADO.program.file, VIVADO.program.prom, VIVADO.open], ['xdc', '{top}.bit', undefined, false]);
   assert.ok(find(VIVADO.tree, VIVADO.program.process));
-  assert.deepEqual(VIVADO.tasks.map(x => x.id), ['edit', 'sim', 'emu', 'impl']);
-  assert.equal(hasTask(VIVADO, 'emu'), true);
+  assert.deepEqual(VIVADO.tasks.map(x => x.id), ['edit', 'sim', 'impl']);
   assert.ok(VIVADO.tasks.every(x => allTasks().includes(x)), 'its tasks the others\'');
   assert.equal(VIVADO.messages.line, MESSAGE_LINE);
   // the run of each node: the chain up to its step
@@ -394,15 +395,12 @@ test('#3146 the Silinx toolchain on the Artix-7 (the project\'s synthesis tool S
   assert.ok(SILINX_XC7.tasks.every(x => allTasks().includes(x)), 'its tasks the others\'');
   assert.deepEqual(SILINX_XC7.reports.map(r => r.label), ['Synthesis Report (Yosys)', 'Routed Design (FASM)', 'Static Timing Report']);
   assert.deepEqual([SILINX_XC7.constraints.format, SILINX_XC7.program.file, SILINX_XC7.program.page, SILINX_XC7.open], ['xdc', '{top}.bit', 'impact', true]);
-  assert.deepEqual(SILINX_XC7.tasks.map(x => x.id), ['edit', 'sim', 'emu', 'impl']);
+  assert.deepEqual(SILINX_XC7.tasks.map(x => x.id), ['edit', 'sim', 'impl']);
   assert.equal(SILINX_XC7.messages.line, MESSAGE_LINE);
 });
 
-test('#3704 Emulate in every flow, on the HDL and the board\'s pins; its models the ones the tool generates (#2299, #4362: the iCE40\'s, ECP5\'s, Gowin\'s and 7-series\' two)', () => {
-  for (const tool of [...TOOLS, SILINX_XC7, VIVADO, SILINX_ECP5, SILINX_GOWIN, NO_FLOW]) {
-    assert.ok(hasTask(tool, 'emu'), `${tool.id}: the Emulate task`);
-    assert.ok(tool.tree.some(n => n.part === 'emulate'), `${tool.id}: Emulate`);
-  }
+test('#3704 Try it (Emulate before #8051) in every flow, on the HDL and the board\'s pins; the models the ones the tool generates (#2299, #4362: the iCE40\'s, ECP5\'s, Gowin\'s and 7-series\' two)', () => {
+  for (const tool of [...TOOLS, SILINX_XC7, VIVADO, SILINX_ECP5, SILINX_GOWIN, NO_FLOW]) assert.ok(tool.tree.some(n => n.part === 'emulate'), `${tool.id}: Try it`);
   assert.deepEqual(simModelsOf(SILINX), ['postsynth', 'posttrans', 'postmap', 'postpar']);
   assert.deepEqual(simModelsOf(SILINX), ['postsynth', 'posttrans', 'postmap', 'postpar']);
   for (const tool of [SILINX_ICE40, SILINX_ECP5, SILINX_GOWIN, SILINX_XC7]) assert.deepEqual(simModelsOf(tool), ['postsynth', 'postpar'], tool.id);

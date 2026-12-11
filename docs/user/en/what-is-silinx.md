@@ -46,7 +46,7 @@ need nothing else installed. Who started it and why: [the history of Silinx](../
 
 ![The Silinx interface](../../images/hero.webp)
 
-Its tasks (*Design*, *Simulate*, *Emulate*, *Implement*) are in the header, one at a time, beside the search (the command
+Its tasks (*Design*, *Simulate*, *Implement*) are in the header, one at a time, beside the search (the command
 palette, Ctrl+K / Cmd+K) and *Settings* (⚙). The side panel has the project's tabs (*Start*, *Design*, *Files*,
 *Teaching*, *Collaboration*), and a right-click on a Design-pane row shows what it can do. It began as ISE's
 Project Navigator; its ISE style interface was retired.

@@ -26,7 +26,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/l.hex', interfaces: [], x: 0, y: 200 },
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
 const BLINK = ['ldi r16, 0x20', 'out 0x04, r16', 'out 0x05, r16', 'loop:', 'rjmp loop'];
-// the whole bench's Try it (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
+// the whole bench in the System Emulator (test/ui/try-device.js; the Emulate task's tree's before #8051) once its System is read
 const emulateBench = async (page) => {
   await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
   await tryWholeBench(page);
@@ -43,8 +43,8 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   // its document: the Basys2 drawn as the Board Emulator's, the Uno's pins, the terminal
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} [data-node=uno] .sys-pin`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the boards', timeout: 60000 });
   assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench.circ.json');
-  // (in the Emulate task, as the Board Emulator, #5337)
-  assert.equal(await page.eval(() => document.documentElement.dataset.task ?? null), 'emu');
+  // (in the Design task, as the Board Emulator: the Emulate task's, #5337, until it went, #8051)
+  assert.equal(await page.eval(() => document.documentElement.dataset.task ?? null), 'edit');
   assert.deepEqual(await page.eval((e) => [document.querySelectorAll(`${e} [data-node=fpga] .emu-led`).length, document.querySelectorAll(`${e} [data-node=uno] .sys-pin`).length], EMU), [8, 20]);
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
   await page.click(`${EMU} .sys-term-in`);

@@ -80,12 +80,13 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
   }, { tablet: 'portrait', timeout: 180000 });
 }
 
-uiTest('#5121 phone: Emulate with no board open starts on its side panel; at 768 px Simulate as before', E, async (page) => {
+uiTest('#5121 #8051 phone: no Emulate tab (Try it\'s board Design\'s), Design with no document open on its side panel; at 768 px Simulate as before', E, async (page) => {
   await page.setViewport(390, 844);
   await makeProject(env, { name: 'PhoneEmu', template: 'gates-fpga' });
   await page.openProject('PhoneEmu');
-  await page.tap('#task-tabs .task-btn[data-task="emu"]');
-  await page.waitFor(() => document.documentElement.dataset.task === 'emu', [], { what: 'Emulate' });
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-tabs .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'impl']);
+  await page.tap('#task-tabs .task-btn[data-task="edit"]');
+  await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
   assert.deepEqual(await pane(page), ['side', ['side', 'doc', 'console']]);
   assert.ok((await box(page, '#left')).w === 390);
   // a tablet: Simulate's panel beside its page, at most 45 % of the width, no bar of panes

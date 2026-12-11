@@ -892,7 +892,7 @@ device's folder (`basys2`), where its files are. The MCP's `project_info` gives 
 - **The Design pane** (#5488, #6537, the one tree of [PROJECT.md](PROJECT.md), #7429): the project's row on top, which
   is the bench's (#7642, #7593: its `[Circuit]` badge opening `bench.circ.json`, no file named, its path the row's tip;
   no Bench row under it), and under it one branch per board with its folder's rows: an FPGA node's module and its
-  hierarchy, its folder's other modules, drawings and packages (its constraints file on Implement's and Emulate's Files
+  hierarchy, its folder's other modules, drawings and packages (its constraints file on Implement's Files
   page, #6316); a microcontroller's drawings, their last badge its base language's (`[C]`, no schematic: hardware), its
   firmware, then its folder's sources; each module's row as anywhere (its drawing's badge first, its HDL's last). The
   project's row's menu: Open, **Check Bench**, **Try it**, and the processes no task's tree shows (#6423:
@@ -990,8 +990,8 @@ are:
 - The file is in the node's folder, in its board's family's format: `fpga/uart.ucf`, a 7-series' `.xdc`, an iCE40's
   `.pcf`. The node's `constraints` names it; without one, it is `<id>/<module><ext>`. A System may have several FPGA
   nodes, each with its own file.
-- Its **I/O Pin Planning** edits it: from its row in the Design pane, its device's menu, and Implement's and Emulate's
-  trees, always opened on the Design page (#8085).
+- Its **I/O Pin Planning** edits it: from its row in the Design pane, its device's menu, and Implement's
+  tree, always opened on the Design page (#8085).
   - Its Table and Board views show its module's ports on its board, and write the file.
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
   - Its Check button checks the file against its module and its board (Check Constraints).
@@ -1076,7 +1076,7 @@ run what is new since the last (each wire's bytes decoded since, each terminal's
 `core/system-report-delta.js`), and the page keeps each wire's last 200 bytes and each terminal's last 20 000
 characters, so a long run (the System Emulator has no end) costs the same at each frame.
 
-**The Simulate, Emulate and Implement tasks draw the Design pane's rows** (#6537): the project, its **Bench** (its
+**The Simulate and Implement tasks draw the Design pane's rows** (#6537; Emulate's too until #8051 retired the task): the project, its **Bench** (its
 circuit's file beside it), its boards under it, the other nodes under the project, in the System's order; a processor board's single device project its Bench (or its board) under the project, with no System row and
 no row of its shield. One description makes them all (`core/project-nodes.js` `systemTree`, the MCP's `project_info`'s
 `tree` too). Each task puts its own runs under those rows; a node with none in a task (a terminal, a circuit in Implement)
@@ -2010,15 +2010,13 @@ regeneration offered); then the firmware and the models made, as before. It runs
 source saved with a change, a drawing, its pins): "Try it: the design changed: run again." (the bench's "Try it: bench:
 …"), its checks first and quietly, its engines and its rate kept, the document in front kept in front; a netlist model's
 run is not, said once ("the design changed — the <model> model tried is the one before; try it again to update it.").
-After it the Board Emulator's view (`openEmulator`) has no caller but the Emulate task's. The MCP's `try_it` checks the same:
+After it the Board Emulator's view (`openEmulator`) has no caller in the interface (engine A's, removed by #8051's phase 6;
+the tests reach it through `test/ui/board-emulator.js`). The MCP's `try_it` checks the same:
 each FPGA that runs through its Check Syntax first, its errors the tool's ("Try it: basys2: top has 5 error(s)
 (check_syntax): …"). Decided at night (#8051, for the maintainer to revisit): the pins' alert and the other board's
 constraints are a single device's own FPGA's only (a bench's FPGA's pins are its constraints file's, their problems the
 run's warnings, as before); the run again is said in the console. **Not yet implemented** (#8051's phases): the engine
-not kept in Try it Properties… yet; the Emulate task (its tree, its rows) is still there until its phase 5's last part
-retires it (#8051: Emulate Bench, Emulate Node, the Emulation Properties, a design link's `emulate` view, the labs'
-`emulate` step, the Tools menu's Board Emulator, the toolbar's and the flow's Emulate and a single device's Emulate rows are
-retired).
+not kept in Try it Properties… yet.
 
 **A single device's Emulate rows, the toolbar's and the flow's Emulate, the Tools menu's Board Emulator retired** (#8051's phase
 5b, its second part): a single device's Processes (the Design pane's, Implement's) have **Try it** where Emulate and its
@@ -2029,8 +2027,26 @@ single device's own device on its board, a bench of several devices' whole bench
 hidden in a project with no device, as before. The Tools menu has no Board Emulator (Try it is the device's row's, the
 Processes' and the toolbar's), and the MCP's parity with it. Decided at night (#8051, for the maintainer to revisit): a
 single device's Try it runs its behavioral model only, as the MCP's `try_it` already did (its netlist models simulated:
-Simulate Post-… Model); its netlist models in Try it are #8118. The flow step keeps its key, `emulate` (the Emulate
-task's main action, `core/tool-descriptors.js`), until the task goes.
+Simulate Post-… Model); its netlist models in Try it are #8118. The flow step's key is `try` (`emulate` before, the
+Emulate task's main action, until the task went: its phase 5b-3).
+
+**The Emulate task retired** (#8051's phase 5b, its third part): the tasks are Design, Simulate and Implement
+(`core/tool-descriptors.js`; a tool's tasks, and `hasTask`, no `emu`), the task switcher's and the narrow screen's tab bar's
+three buttons. Its parts are gone: its tab and its side panel (a single device's tree, its I/O Pin Planning and its Emulate
+with its models; a multi-device project's tree, its bench's Try it Properties… and Try it, a node's I/O Pin Planning and
+Try it), its Files tab, a device's menu's Emulate, its rows' `[I/O Pins]` tag, its console's filter and its kept state (a
+viewer's Emulate in front reopens on Design). Each is elsewhere: Try
+it (a device's row, its Processes with its models, the bench's row and Processes, the toolbar), Try it Properties… (the
+bench's Processes and row menu), I/O Pin Planning (the Design page, #8085), the constraints and memory images (Implement's
+Files). Try it's board (`sysemu:…`) and the Board Emulator's (`emulator`) are the Design task's documents
+(`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room, as
+Emulate's did (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes,
+`arrangement`'s `board`), fitted to their room as before (`web/js/tasks-emu.js`), the Design task's console filter
+showing the emulation's lines with the design's checks (`web/js/messages.js`). A design link's layout naming the Emulate
+task (`t: 'emu'`) opens on Design (`core/design-link.js` `decodeUi`); the collaboration's follower is never told of it
+(`core/collab-channels.js`). The MCP had no Emulate task tool (its runs are `try_it`'s); `project_info`'s tree is the Design
+pane's and Simulate's and Implement's. Decided at night (#8051, for the maintainer to revisit): Try it's board opens in the Design task (not a task of
+its own); on a narrow screen Design's side panel folds for the board, as Emulate's did; Design's console filter shows the emulation's lines (not a filter of their own for the board).
 
 **Emulate retired, its links and labs** (#8051's phase 5a, #7927's answers 2, 3 and 6): a design link has no `emulate`
 view any more (`core/design-link.js` `LINK_VIEWS`: `try`, `simulate`; an old link with `view=emulate` refused as any
@@ -2252,7 +2268,8 @@ says:
 its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as an FPGA project's Emulate on
 Board is.
 
-- Its Try it has them under it, in the Emulate tree (`Post-Synthesis Model`…: its Try it on that model).
+- Its Try it has them under it, in its Processes (`Post-Synthesis Model`…: its Try it on that model; the Emulate tree's
+  before #8051).
 - The Try it Properties choose each FPGA node's model for the bench's Try it (`silinx.json`'s `system.emulate.models`).
 - A model is read from its node's build (`build/nodes/<id>/build/reports.json`), made first by the node's flow when it is
   not there. Its netlist runs with the device's primitives in place of the node's RTL.

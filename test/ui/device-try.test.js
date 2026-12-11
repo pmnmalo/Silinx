@@ -40,7 +40,7 @@ uiTest('#7785 a single FPGA project\'s device: its Try it on the board; Portugue
   await close(page, SYS);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.leftTab('design');   // (its board opened in the Emulate task)
+    await page.leftTab('design');   // (the Design pane's page again, its board in front)
     await runItem(page, dev, 'Experimentar');
     await page.waitFor((d) => window.Silinx.active?.id === d, [SYS], { what: 'its board again', timeout: 120000 });
     await page.waitFor((t) => window.Silinx.active?.tab?.querySelector('.tlabel')?.textContent === `Experimentar (${t})`, [top], { what: 'its tab in Portuguese' });

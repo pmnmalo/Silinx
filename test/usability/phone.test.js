@@ -19,6 +19,7 @@ import { boardReference, displayOf, serialOf, serialFrames } from './lib/board-r
 import { consoleCount } from './lib/project-actions.js';
 import { sameLines, diskFiles } from './lib/hier-kit.js';
 import { tr } from './lib/hdl-actions.js';
+import { openBoardEmulator } from '../ui/board-emulator.js';
 import { serialText } from '../../core/uart.js';
 
 const FILE = 'test/usability/phone.test.js';
@@ -122,10 +123,8 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
   await T.pane('console');
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, document.getElementById('err-count').textContent]), ['', '']);
 
-  // the board emulated: the Silinx interface's Emulate (its side panel: Emulate)
-  await T.tap('#task-tabs .task-btn[data-task="emu"]');
-  await page.waitFor(() => document.documentElement.dataset.pane === 'side', [], { what: 'Emulate\'s side panel' });
-  await T.doubleTap('#task-emu-panel li[data-proc="emulate"] > .row');   // (its tree's Emulate: a bar's button above it before #5939)
+  // the board emulated: the Board Emulator, in Design (the Silinx interface's Emulate task's tree tapped before #8051)
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs && document.documentElement.dataset.pane === 'doc', [], { what: 'the emulator running, the Document pane', timeout: 120000 });
   await sleep(1500);
   await lines(UART_EVENT);

@@ -279,19 +279,20 @@ export function setupToolbar() {
     step('mCheck', 'Check', 'Check Syntax of the selected module', () => checkSyntax(mod(), designState.view === 'sim'), () => !!S.project && !!mod()),
     step('mWave', 'Simulate', 'Simulate Behavioral Model of the selected module', () => runSimulation(mod()), () => !!S.project && !!mod()),
     step('mBolt', 'Implement', 'Implement Top Module', async () => await topConfirmed('Implement', 'implements') && runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen']), () => !!S.project?.top && !procState.busy && toolHas('impl')),
-    step('mBoard', 'Try it', 'Try it: the design on its board', async () => await topConfirmed('Try it', 'runs') && tryProject(), canTry, 'emulate'),   // (the Emulate task's step, its key, until the task goes: #8051 phase 5b)
+    step('mBoard', 'Try it', 'Try it: the design on its board', async () => await topConfirmed('Try it', 'runs') && tryProject(), canTry, 'try'),   // (the Emulate task's step before #8051)
     step('mUpload', 'Program', 'Configure Target Device (iMPACT)', () => openImpact(), () => !S.project || !!projectTool().program),
   ));
   refreshSteps();
 }
 
-// the project's tool has this task (an experimental family's no Implement, no Emulate, nothing to program: #3142)
+// the project's tool has this task (an experimental family's no Implement, nothing to program: #3142)
 const toolHas = task => !S.project || hasTask(projectTool(), task);
-// the project's Try it (web/js/try-it.js): a device with its top module, or a bench of several devices
+// the project's Try it (web/js/try-it.js): a device with its top module, or a bench of several devices (none with no device:
+// hidden, FLOW_STEPS)
 const tryProject = async () => (await import('./try-it.js')).tryProject();
-const canTry = () => (!!S.project?.top || systemTop()) && toolHas('emu');
+const canTry = () => !!S.project?.top || !!systemTop();
 
-const FLOW_STEPS = ['implement', 'emulate', 'program'];
+const FLOW_STEPS = ['implement', 'try', 'program'];
 // enable / disable the labelled buttons of the Silinx toolbar (cheap: run on clicks and changes)
 // a label written only when its English text changes (#4764): written again, the translator would translate it again
 function setText(el, key, text, write = t => { el[key] = t; }) {
@@ -302,7 +303,7 @@ function setText(el, key, text, write = t => { el[key] = t; }) {
 export function refreshSteps() {
   for (const b of document.querySelectorAll('#toolbar .m-step')) {
     b.disabled = !b._enabled();
-    // (a design and simulation project, #3780: no Implement, Emulate or Program; Check is Check Design)
+    // (a design and simulation project, #3780: no Implement, Try it or Program; Check is Check Design)
     b.hidden = FLOW_STEPS.includes(b.dataset.step) && noDevice(S.project);
     if (b.dataset.step === 'check') setText(b, 'title', 'Check Syntax of the selected module');
   }

@@ -39,7 +39,7 @@ async function noWarnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, ...[...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)]), ['']);
 }
-const shownTabs = (page) => page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].filter((t) => t.getClientRects().length).map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p)));
+const shownTabs = (page) => page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].filter((t) => t.getClientRects().length).map((t) => t.dataset.page).filter((p) => p !== 'procs'));
 // the Collaboration page as shown: each box's heading and entries (an entry's parts joined by a space, "(disabled)" after
 // a command that cannot be clicked)
 const collabPage = (page) => page.eval(() => [...document.querySelectorAll('#collab-page .start-box')].map((b) => [b.querySelector('h3').textContent,
