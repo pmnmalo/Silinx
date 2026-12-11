@@ -306,6 +306,9 @@ its own (a board's **Emulate Node** that board alone):
   the bench runs again on it) and its timing generics, divided on the event-driven engine;
 - an FPGA board's rotary encoder turns with ⟲ / ⟳, its **Power** switch turns it off and on (its design starts again),
   and its serial terminal sends the line you type to its RX pin (Enter or **Send**);
+- each FPGA board's box has its **Watch** (add a signal of its design: its value after each run), its **Oscilloscope**
+  (on the event-driven engine: pick a signal for CH1 or CH2, or a Watch row's CH1 / CH2) and, when its design uses an
+  XADC, its **Analog inputs (XADC)**, as the Board Emulator's side panel; the project keeps its Watch and its scope;
 - click a switch or a button on an FPGA board: its module sees it as on the real board;
 - an FPGA board's LEDs and displays light as its module drives them; its LCD shows its text, its VGA monitor the picture
   its module scans out, and its serial terminal what its module sends on the board's serial port (choose the baud rate

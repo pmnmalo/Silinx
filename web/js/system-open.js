@@ -83,7 +83,10 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   sys = inputs.system;   // (its benches' cables among its links, #6328)
   // (the System Emulator's: its boards too, and the inputs it draws them from, #5212)
   const r = await (await import('./system-remote.js')).startSystemRun(sys, inputs, { emulate, stimulus });   // (its stimulus file's, #5581)
-  return r.error ? r : Object.assign(r, { inputs, system: sys, timing });   // (the System run: its nodes' pins read, #5581)
+  // (each FPGA's design and its Watch and scope as the project keeps them, its side panel's, #8051 phase 3d)
+  const looks = Object.fromEntries(sys.nodes.filter(n => n.module && designs[n.module]).map(n => [n.id, { design: designs[n.module],
+    view: { module: String(n.module), project: () => S.project, setProject: pj => { S.project = pj; import('./design.js').then(m => m.saveProjectJson()); } } }]));
+  return r.error ? r : Object.assign(r, { inputs, system: sys, timing, looks });   // (the System run: its nodes' pins read, #5581)
 }
 
 /** A System's simulation view (Simulate Bench and Simulate Node's document, #5581:

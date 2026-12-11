@@ -1,10 +1,11 @@
 // Silinx - a System's controls (#5602, moved from server/mcp-system-sim.js for #5581's stimulus file): the MCP simulate's
 // `controls` ([{ node, control, on | value, at_ns }]) resolved against the System's emulated boards (core/system-emu.js
 // emulationBoards): an FPGA board's switch or button (its rotary encoder's detents, `rot`, the line sent to its serial
-// port's RX, `rx`, its power switch, `power`, #8051 phase 3c: core/system-emu-fpga-io.js), a circuit's switch, button or sensor (#5322, #5342, #5456), an
+// port's RX, `rx`, its power switch, `power`, #8051 phase 3c: core/system-emu-fpga-io.js; its XADC's inputs, `xadc`, phase 3d), a circuit's switch, button or sensor (#5322, #5342, #5456), an
 // Explorer 16/32's button, R6 or TC1047A (#5484), a processor board's header pin (#5885), a micro:bit's sensor (#6646). Isomorphic module (browser + Node).
 import { knobSteps, rxSteps } from './system-emu-fpga-io.js';
 import { BAUDS } from './uart.js';
+import { setXadcInput } from './emulate-xadc.js';
 import { pinOf } from './system-emu.js';
 import { partDef } from './circuit-parts.js';
 import { pinLevel } from './system-emu-pins.js';
@@ -14,7 +15,8 @@ import { senseValue } from './microbit-sense.js';
  *  board's levels in time) | { t, b, power }], each set at t as its click does
  *  (core/system-emu.js setBoardInput); `end` the run's time (ps). Throws an Error naming the control that cannot be. */
 // an FPGA board's rot (value: its detents, clockwise above 0), rx (value: a line, sent with a CR at baud, 9600 by default)
-// or power (on) control: { seq } | { power }, or null (a switch's or a button's)
+// power (on) or xadc (input: temp, vp, vaux0..15; value °C or V; instance: its path, when the design has several, #8051
+// phase 3d) control: { seq } | { power } | { xadc }, or null (a switch's or a button's)
 function fpgaControl(b, c, i) {
   const what = String(c.control ?? '').toLowerCase(), pin = res => b.inputs.find(x => x.res === res)?.pin;
   if (what === 'rot') {
@@ -29,6 +31,12 @@ function fpgaControl(b, c, i) {
     try { return { seq: rxSteps(b, c.value, baud) }; } catch (e) { throw new Error(`controls[${i}]: ${e.message}`); }
   }
   if (what === 'power') return { power: !!c.on };
+  if (what === 'xadc') {
+    // (its input and value checked as the Board Emulator's are, on an XADC of every input: core/emulate-xadc.js)
+    try { setXadcInput({ temp: {}, vp: {}, vaux: Array.from({ length: 16 }, () => ({})) }, String(c.input ?? ''), c.value, () => {}); }
+    catch (e) { throw new Error(`controls[${i}]: xadc's ${e.message.replace(/^no XADC input .*$/, 'input: temp, vp or vaux0 to vaux15')}`); }
+    return { xadc: { inst: c.instance ?? null, what: String(c.input), value: Number(c.value) } };
+  }
   return null;
 }
 

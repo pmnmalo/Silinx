@@ -1989,8 +1989,16 @@ headers (#5641) drawn and driven as the Board Emulator's. The MCP's `try_it` (an
 FPGA board's `rot` (`value`: detents, clockwise above 0), `rx` (`value`: a line sent with a CR, `baud`, 9600 by default)
 and `power` (`on`); a board switched off said "power off". Decided (#8051, for the maintainer to revisit): phase 3c in
 two parts, 3c the inputs above, 3d the XADC, Watch and the oscilloscope (the worker reading a design's own signals).
-**Not yet implemented** (#8051's phases): the System Emulator's FPGA box has no Watch, oscilloscope or XADC yet (nor
-the MCP's XADC); the engine not kept in Try it Properties… yet, its rates 1 to 1/1000 of real time, with no checks or run again on a
+Phase 3d: each FPGA's box has its Watch (the design's signals by their names from the top, their values after each run
+on either engine), its oscilloscope (two channels, a one-bit signal or a vector's bit each, from the event-driven engine's
+waveforms, what changed since the last state; disabled on the compiled engine, which keeps none, its tip why) and, a design
+with an XADC, its analog inputs (its die temperature, VP / VN and VAUX0..15: the event-driven engine's, the compiled one
+has no model of it), as the Board Emulator's side panel has them; the Watch and the scope kept in the project as the
+Board Emulator keeps them (`emulator: { <module>: … }`), shown again when the bench runs again. The worker reads them
+(`core/system-emu-watch.js`; `core/system-host.js`' `watch`, `scope`, each state's `looks`, and `xadc`). The MCP's `try_it`
+takes `watch` (`{ id: [signal] }`: their values at the end, its text's "<id>'s Watch: …" line, `data.watch`) and an
+`xadc` control (`input`: temp, vp or vaux0..15, `value` °C or V, `instance` when the design has several); the oscilloscope's
+waveforms are the view's (simulate gives a run's waves). **Not yet implemented** (#8051's phases): the engine not kept in Try it Properties… yet, its rates 1 to 1/1000 of real time, with no checks or run again on a
 change; a single device's Try it runs on the Board Emulator's view of before
 (`openEmulator`, `web/js/viewers.js`); the Emulate task (its tree, Emulate, Emulate Node, Emulate Bench, its menu items),
 Tools ▸ Board Emulator, the flow step and the toolbar's Emulate, the Emulation Properties (Try it Properties' name), a

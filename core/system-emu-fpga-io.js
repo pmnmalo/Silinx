@@ -9,6 +9,7 @@ import { engineOf } from './system-contract.js';
 import { lcdState } from './emulate.js';
 import { setBoardInput } from './system-emu.js';
 import { textBytes, uartFrames, uartPins } from './uart.js';
+import { setXadc } from './system-emu-watch.js';
 
 /** A detent's quarter (ps): the time each of its four quadrature states lasts, the Board Emulator's 1000 cycles at 50 MHz. */
 const QUARTER_PS = 20e6;
@@ -33,6 +34,7 @@ export function rxSteps(b, text, baud = 9600) {
 export function applyControl(sim, c) {
   if (c.seq) c.b.seqEnd = sequenceInputs(sim, c.b, c.seq, c.b.seqEnd ?? 0);
   else if (c.power != null) setPower(sim, c.b, c.power);
+  else if (c.xadc) setXadc(sim, c.b.id, c.xadc.inst, c.xadc.what, c.xadc.value);   // (#8051 phase 3d)
   else setBoardInput(sim, c.b, c.pin, c.on);
 }
 

@@ -34,6 +34,8 @@ import { constraintsTexts } from './system-constraints.js';
 import { isRegmapFile, regmapFor, hierModules } from '../core/regmap.js';
 import { controlSteps } from '../core/system-controls.js';
 import { applyControl } from '../core/system-emu-fpga-io.js';
+import { watchValues } from '../core/system-emu-watch.js';
+import { watchChoices, watchText } from '../core/emulator-view.js';
 import { vgaSummary, vgaPng } from './mcp-vga.js';
 
 // the circuit nodes' circuits ({ path: circuit }: their boards, which run); one not read left out
@@ -95,11 +97,12 @@ async function mapTexts(name) {
   return out;
 }
 
-export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {} } = {}) {
+export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {}, watch = {} } = {}) {
   const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system, engines });   // (a Pico's program hooked to be paused, #6649)
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
-  try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
+  const looks = watchedSignals(sys, r.designs, watch);   // (each FPGA's Watch, #8051 phase 3d)
+  try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage, looks }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
 }
 
 /**
@@ -180,7 +183,26 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;
   const ready = emu ? emu.ready : await prepareSystem(sys, { ...how, record: true });   // (its FPGA nodes' every output, #6651)
   said.push(...(emu?.notes ?? []).map(n => `WARNING: ${run}: ${n}`));
-  return { file: at, sys, ready, emu, stimulus, set, ms, said, ids, run };
+  return { file: at, sys, ready, emu, stimulus, set, ms, said, ids, run, designs };
+}
+
+// try_it's `watch` ({ id: [name] }, #8051 phase 3d) against the run's FPGAs' designs: { id: [{ name, w, sig }] } (sig:
+// as the worker names it, core/system-emu-watch.js), each signal by its name from the top (core/emulator-view.js)
+function watchedSignals(sys, designs, watch) {
+  if (watch == null || typeof watch !== 'object' || Array.isArray(watch)) throw toolError('watch: { id: [signal by its name from the top] }');
+  const fpgas = sys.nodes.filter(n => n.module && designs[n.module]);   // (its FPGAs: a node with a module)
+  return Object.fromEntries(Object.entries(watch).map(([id, names]) => {
+    const n = fpgas.find(x => x.id === id);
+    if (!n) throw toolError(`watch: '${id}' is not an FPGA of the run (${fpgas.map(x => x.id).join(', ') || 'none'})`);
+    if (!Array.isArray(names)) throw toolError(`watch: ${id}: a list of its signals' names`);
+    const d = designs[n.module], all = watchChoices(d), pre = `${d.top.path || d.top.name}.`;
+    return [id, names.map((name) => {
+      const c = all.find(x => x.name === String(name));
+      if (!c) throw toolError(`watch: ${id}'s design has no signal '${name}' (by its name from the top: ${all.slice(0, 8).map(x => x.name).join(', ')}${all.length > 8 ? '…' : ''})`);
+      const path = c.s.path || c.s.name;
+      return { name: c.name, w: c.s.t?.w ?? 1, sig: { path, net: path.startsWith(pre) ? path.slice(pre.length) : c.s.name, w: c.s.t?.w ?? 1 } };
+    })];
+  }));
 }
 
 // each FPGA's timing generics for its engine (`engines`: try_it's, #8051 phase 3b): divided on the event-driven one, its
@@ -198,7 +220,7 @@ async function engineGenerics(sys, designs, engines, run, said) {
 }
 
 // the System built, run and said
-async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [], vgaImage = null }) {
+async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [], vgaImage = null, looks = {} }) {
   let steps = [];   // (a step after the run's end: not reached)
   try { steps = stimulus ? stimulusSteps(stimulus, { boards: emu?.boards ?? [], terminals: [...ready.terminals.keys()], nodes: ready.sim.nodes }) : []; }
   catch (e) { throw toolError(`${set.stimulus}: ${e.message}`); }
@@ -220,14 +242,19 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   const stopped = end?.stopped ?? null;
   // (an assertion after the run's end: not checked, said, #6555)
   for (const s of steps.filter(x => x.expect)) said.push(`WARNING: ${run}: stimulus: expect[${s.expect.i}] at ${nsText(s.expect.ns)}, after the run's end: not checked`);
+  // (each FPGA's Watch at the end, as its side panel's, #8051 phase 3d)
+  const watched = Object.fromEntries(Object.entries(looks).map(([id, l]) => {
+    const v = watchValues(ready.sim, id, l.map(x => x.sig));
+    return [id, Object.fromEntries(l.map((x, k) => [x.name, watchText(v[k], x.w)]))];
+  }));
   const rep = systemReport(ready);
   // (a Try it's run its own name: Try it: fpga, #7785)
   if (/^Try it/.test(run)) rep.lines[0] = rep.lines[0].replace(/^Simulate Bench:/, `${run}:`);
   const vcd = `build/${sys.name}.vcd`;
   await P.writeFile(name, vcd, systemVcd(ready.sim, { name: sys.name, frames: wireFrames(ready.wires) }));
   const bytes = t => t.bytes.map(b => ({ t: b.t, byte: b.byte, ...(b.error ? { error: b.error } : {}) }));
-  return { text: [...said, ...rep.lines, ...(shown ? boardLines(shown, emu.boards) : []), `The waves: ${vcd}.`].join('\n'), isError: false,
-    data: { project: name, file, ...(stimulus ? { stimulus: set.stimulus } : {}), time: runTimeText(rep.now), traffic: rep.traffic.map(t => ({ wire: t.wire, link: t.link, from: t.from, to: t.to, bytes: bytes(t) })), spi: rep.spi.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, mode: x.mode, transfers: x.transfers })), i2c: rep.i2c.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, transfers: x.transfers })), regs: rep.regs.map(x => ({ link: x.link, map: x.map, accesses: x.accesses.map(({ text, ...y }) => y) })), terminals: rep.terminals, ...(rep.mqtt ? { mqtt: rep.mqtt } : {}), ...(Object.keys(rep.circuits).length ? { circuits: rep.circuits } : {}), warnings: [...said.filter(l => /^WARNING/.test(l)), ...rep.warnings], errors: rep.errors, ...(stopped ? { stopped: { node: stopped.node, file: stopped.file ?? null, line: stopped.line ?? null, time: nsText(stopped.t / 1e3), pc: stopped.pc, ...(rep.debug ? { stack: rep.debug.stack, memory: memoryText(rep.debug.memory), ...(rep.debug.vars ? { vars: rep.debug.vars } : {}) } : {}) } } : {}), ...(dbg.stops.length > 1 ? { stops: dbg.stops.map(s => ({ node: s.node, file: s.file ?? null, line: s.line ?? null, time: nsText(s.t / 1e3), stack: s.stack })) } : {}), ...(Object.keys(rep.registers).length ? { registers: rep.registers } : {}), ...(stimulus?.expect?.length ? { assertions: { passed: rep.asserts.filter(a => a.ok).map(a => a.text), failed: rep.asserts.filter(a => !a.ok).map(a => a.text) } } : {}), vcd, ...(ids ? { nodes: sys.nodes.map(n => n.id) } : {}), ...(shown ? { boards: shown } : {}) },
+  return { text: [...said, ...rep.lines, ...(shown ? boardLines(shown, emu.boards) : []), ...Object.entries(watched).map(([id, w]) => `${id}'s Watch: ${Object.entries(w).map(([k, v]) => `${k} = ${v}`).join('; ')}.`), `The waves: ${vcd}.`].join('\n'), isError: false,
+    data: { project: name, file, ...(stimulus ? { stimulus: set.stimulus } : {}), time: runTimeText(rep.now), traffic: rep.traffic.map(t => ({ wire: t.wire, link: t.link, from: t.from, to: t.to, bytes: bytes(t) })), spi: rep.spi.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, mode: x.mode, transfers: x.transfers })), i2c: rep.i2c.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, transfers: x.transfers })), regs: rep.regs.map(x => ({ link: x.link, map: x.map, accesses: x.accesses.map(({ text, ...y }) => y) })), terminals: rep.terminals, ...(rep.mqtt ? { mqtt: rep.mqtt } : {}), ...(Object.keys(rep.circuits).length ? { circuits: rep.circuits } : {}), ...(Object.keys(watched).length ? { watch: watched } : {}), warnings: [...said.filter(l => /^WARNING/.test(l)), ...rep.warnings], errors: rep.errors, ...(stopped ? { stopped: { node: stopped.node, file: stopped.file ?? null, line: stopped.line ?? null, time: nsText(stopped.t / 1e3), pc: stopped.pc, ...(rep.debug ? { stack: rep.debug.stack, memory: memoryText(rep.debug.memory), ...(rep.debug.vars ? { vars: rep.debug.vars } : {}) } : {}) } } : {}), ...(dbg.stops.length > 1 ? { stops: dbg.stops.map(s => ({ node: s.node, file: s.file ?? null, line: s.line ?? null, time: nsText(s.t / 1e3), stack: s.stack })) } : {}), ...(Object.keys(rep.registers).length ? { registers: rep.registers } : {}), ...(stimulus?.expect?.length ? { assertions: { passed: rep.asserts.filter(a => a.ok).map(a => a.text), failed: rep.asserts.filter(a => !a.ok).map(a => a.text) } } : {}), vcd, ...(ids ? { nodes: sys.nodes.map(n => n.id) } : {}), ...(shown ? { boards: shown } : {}) },
     untrusted: 'the System\'s names and the bytes its nodes sent' };
 }
 
@@ -252,7 +279,7 @@ async function runControls(sim, boards, controls, end) {
   // (core/system-controls.js, #5602: its error the tool's)
   try { list = controlSteps(boards, controls, end); } catch (e) { throw toolError(e.message); }
   const go = t => (sim.async ? sim.runAsync(t) : sim.run(t));
-  for (const c of list) { await go(c.t); applyControl(sim, c); }   // (an FPGA board's encoder, RX and power too, #8051 phase 3c)
+  for (const c of list) { await go(c.t); try { applyControl(sim, c); } catch (e) { throw toolError(`controls: ${e.message}`); } }   // (an FPGA board's encoder, RX and power too, #8051 phase 3c)
   const from = Math.max(sim.now, end - 10e9);
   await go(from);
   const before = boardStates(sim, boards, 0, from, {}, { more: true });

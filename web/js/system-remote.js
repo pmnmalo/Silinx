@@ -36,10 +36,14 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
       if (m.type === 'ready') {
         ready = { nodes: m.nodes, wires: m.wires, terminals: m.terminals, boards: m.boards, engines: m.engines ?? {},
           // (each state's report what is new since the last, merged into the run's, #6247)
-          run: (until, { vga = false } = {}) => ask({ type: 'run', until, vga }).then((m) => ({ ...m, report: (report = mergeReport(report, m.report)) })), waves: () => ask({ type: 'waves' }),
+          run: (until, { vga = false } = {}) => ask({ type: 'run', until, vga }).then((m) => { report = mergeReport(report, m.report); if (m.looks) ready.onLooks?.(m.looks, report.now); return { ...m, report }; }), waves: () => ask({ type: 'waves' }),
           send: (node, bytes) => w.postMessage({ type: 'send', node, bytes }), baud: (node, baud) => w.postMessage({ type: 'baud', node, baud }), set: (node, pin, value) => w.postMessage({ type: 'set', node, pin, value }),
           // (an FPGA board's levels in time, its power switch -> { restarted }, #8051 phase 3c)
           sequence: (node, steps) => w.postMessage({ type: 'sequence', node, steps }), power: (node, on) => ask({ type: 'power', node, on }),
+          // (an FPGA's design looked into, #8051 phase 3d: its Watch's signals, its scope's channels, each state's `looks`;
+          // an XADC input -> { error })
+          watch: (node, sigs) => w.postMessage({ type: 'watch', node, sigs }), scope: (node, sigs) => w.postMessage({ type: 'scope', node, sigs }),
+          xadc: (node, inst, what, value) => ask({ type: 'xadc', node, inst, what, value }),
           // (a processor stopped at a breakpoint on again, or one instruction of it, #6565)
           // (a step, Run to Cursor, #6609: { mode, line } -> { error }; Pause: a processor stopped -> { node })
           resume: (o = {}) => ask({ type: 'resume', ...(typeof o === 'boolean' ? { step: o } : o) }), pause: () => ask({ type: 'pause' }),

@@ -103,7 +103,8 @@ uiTest('#8051 phase 3b the System Emulator\'s side panel: an FPGA\'s model and e
   await page.openProject('EmuSide');
   const id = await emulate(page);
   const box = `${EMU} .sysemu-fpga[data-node="${id}"]`;
-  assert.deepEqual(await page.eval((b) => { const x = document.querySelector(b); return [x.querySelector('h4').textContent, x.querySelector('.sysemu-model').textContent, x.querySelector('.sysemu-engine').value, !!x.querySelector('table')]; }, box),
+  // (no timing generics' table of its own: the Watch's is its look's, #8051 phase 3d)
+  assert.deepEqual(await page.eval((b) => { const x = document.querySelector(b); return [x.querySelector('h4').textContent, x.querySelector('.sysemu-model').textContent, x.querySelector('.sysemu-engine').value, !!x.querySelector(':scope > table')]; }, box),
     [id, 'Model: Behavioral (RTL)', 'compiled', false]);
   assert.deepEqual(await page.eval((e) => [...document.querySelector(`${e} .sysemu-speed`).options].map((o) => [o.value, o.textContent]), EMU), [
     ['1', 'Real time'], ['max', 'Max speed'], ['0.5', '1/2 of real time'], ['0.1', '1/10 of real time'], ['0.01', '1/100 of real time'], ['0.001', '1/1000 of real time'],
@@ -168,5 +169,40 @@ uiTest('#8051 phase 3c the System Emulator\'s FPGA board: a line typed to its RX
   assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-serial-in`).placeholder, B), 'Escreva uma linha; Enter envia-a com CR');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+}, { timeout: 300000 });
+
+// (#8051 phase 3d) an FPGA's design looked into from its side panel's box: its Watch (uart-fpga's display multiplexer's
+// `sel`, its value after each run, changing), kept in the project and so shown again after the bench runs again on the
+// event-driven engine; its oscilloscope's channels disabled on the compiled engine, on the event-driven one `sel(0)`'s
+// trace drawn from the worker's waveform; Portuguese
+uiTest('#8051 phase 3d an FPGA\'s Watch and oscilloscope in the System Emulator, on both engines; Portuguese', E, async (page) => {
+  await benchOf('EmuLook', 'uart-fpga');
+  await page.setViewport(1440, 900);
+  await page.openProject('EmuLook');
+  const id = await emulate(page);
+  const box = `${EMU} .sysemu-fpga[data-node="${id}"]`;
+  // the Watch: `sel` added, its values (two bits and their hex) changing from run to run
+  const name = await page.eval((b) => { const s = document.querySelector(`${b} .emu-watch-add`); const o = [...s.options].find((x) => /\.sel$/.test(x.textContent)); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); return o.textContent; }, box);
+  await page.waitFor((b) => { const v = document.querySelector(`${b} .emu-watch-val`)?.textContent; if (/^[01]{2} \([0-3]h\)$/.test(v ?? '')) (window.__seen ??= new Set()).add(v); return (window.__seen?.size ?? 0) >= 2; }, [box], { what: 'sel\'s values, changing', timeout: 60000 });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-watch-name`).textContent, box), name);
+  // the compiled engine: the scope's channels disabled, its tip why
+  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .emu-scope select`)].map((s) => [s.disabled, s.title]), box),
+    [0, 1].map(() => [true, 'The oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.']));
+  // the event-driven engine: run again, the Watch the project's again; `sel(0)` on CH1, its trace drawn
+  await page.eval((b) => { const s = document.querySelector(`${b} .sysemu-engine`); s.value = 'event'; s.dispatchEvent(new Event('change', { bubbles: true })); }, box);
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Emulate Bench: .+ ready, /.test(l.textContent)).length === 2, [], { what: 'run again on the event-driven engine', timeout: 90000 });
+  await page.waitFor((b) => /^[01]{2} \([0-3]h\)$/.test(document.querySelector(`${b} .emu-watch-val`)?.textContent ?? ''), [box], { what: 'the Watch again, its value', timeout: 60000 });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-watch-name`).textContent, box), name);
+  await page.eval((b, n) => { const s = document.querySelector(`${b} .emu-scope-ch1`); s.value = [...s.options].find((o) => o.textContent === `${n}(0)`).value; s.dispatchEvent(new Event('change', { bubbles: true })); }, box, name);
+  await page.waitFor((b) => (document.querySelector(`${b} .emu-scope-svg .circ-scope-trace.circ-scope-ch1`)?.getAttribute('d') ?? '').length > 0, [box], { what: 'CH1\'s trace', timeout: 60000 });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-scope-ch1`).disabled, box), false);
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)),
+    [`WARNING: Emulate Bench: ${id}: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).`], 'the event-driven engine\'s alone');
+  // in Portuguese
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.waitFor((b) => document.querySelector(`${b} .emu-watch h4`)?.textContent === 'Observar', [box], { what: 'Portuguese' });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-scope h4`).textContent, box), 'Osciloscópio');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
