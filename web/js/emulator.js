@@ -133,6 +133,8 @@ export function injectStyle() {
 .emu.off .emu-pcb { filter: saturate(.85) brightness(.92); }
 .emu-port { color: #ffcf66; font: 9px var(--mono, monospace); white-space: nowrap; max-width: 50px; overflow: hidden; text-overflow: ellipsis; }
 .emu-port.nc { color: #8090bb; }
+.bd-pin-ports { position: absolute; left: 0; top: 0; pointer-events: none; }
+.bd-pin-port { font: 9px var(--mono, monospace); fill: #ffcf66; stroke: #1c1c1c; stroke-width: 2.4px; stroke-linejoin: round; paint-order: stroke; }
 .b2-led { width: 16px; height: 10px; border-radius: 2px; border: 1px solid #0a0a0a; background: #1b3a23; }
 .b2-sw { width: 22px; height: 44px; border-radius: 3px; background: #111; border: 1px solid #000; position: relative; cursor: pointer; }
 .b2-sw::after { content: ''; position: absolute; left: 3px; right: 3px; height: 17px; bottom: 3px; background: #e6e6e6; border-radius: 2px; transition: bottom .08s; }

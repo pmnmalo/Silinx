@@ -8,6 +8,7 @@ import { pressEnd } from '/core/emulate-press.js';
 import { ledNumbers } from '/core/emulate.js';
 import { mountTouchControls } from './emulator-touch.js';
 import { noMenu } from './emulator-pcb.js';
+import { headerSignalsOn } from './board-header-signals.js';
 
 /** { digits, leds, powerSwitches, vgaWired } of mountEmulator (compiled(), knobEnd(), lcdView(), powered(), running(): its current values;
  *  vgaDrawn(): whether its VGA monitor is drawn, its pins then not listed as not emulated, compiled() by default: the System
@@ -127,8 +128,12 @@ export function mountBoardParts(ctx) {
     + (notEmulated.length ? ` · not emulated: ${notEmulated.join(', ')}` : '');
 
   const layout = BOARD_LAYOUTS[board.id];
-  if (layout) main.append(layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkLcd, mkRotary, turnKnob, mkPower }));
-  else {
+  if (layout) {
+    const el = layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkLcd, mkRotary, turnKnob, mkPower });
+    // (the design's signals at its connectors' pins, its Pmods', #8074)
+    headerSignalsOn(el.querySelector('.emu-pcb'), board.id, (loc) => wiring.bits.find((b) => String(b.loc ?? '').toUpperCase() === loc)?.bit ?? null);
+    main.append(el);
+  } else {
     // generic board: rows of displays, LEDs, switches and buttons
     const boardEl = h('div', { class: 'emu-board' }, h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' } },
       h('h3', { style: { margin: 0 } }, `${board.name}${title ? ` — ${title}` : ''}`), h('span', { class: 'emu-silk' }, 'POWER'), mkPower()));

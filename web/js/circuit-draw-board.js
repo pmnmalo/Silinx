@@ -31,6 +31,7 @@ import { basys2Art, basys2Places } from './emulator-basys2.js';
 import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
 import { makeDigit } from './emulator.js';
 import { resourceSignal } from '/core/bench-signals.js';
+import { headerSignals } from './board-header-signals.js';
 
 const P = 20;
 const FPGA = { basys2: [basys2Art, basys2Places], nexys2: [nexys2Art, nexys2Places] };
@@ -97,10 +98,42 @@ export const boardArtLoaded = (d) => { const id = d.art ?? d.board; return !LAZY
 export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }
 /** What showed a part not loaded yet drawn again (a microcontroller chip's pins loaded, #7662), as a board's drawing. */
 export function drawnAgain() { for (const fn of [...waiting]) fn(); }
+const loads = new Map();
 function loadArt(id) {
-  if (loading.has(id)) return;
-  loading.add(id);
-  LAZY[id]().then((art) => { FPGA[id] = art; for (const fn of [...waiting]) fn(); });
+  if (!loads.has(id)) loads.set(id, LAZY[id]().then((art) => { FPGA[id] = art; for (const fn of [...waiting]) fn(); }));
+  return loads.get(id);
+}
+
+// what a board's drawing shows that a connector pin's signal must not cover (#8074): its silkscreen's texts and its
+// parts (its LEDs, switches, buttons, digits, their names and their signals' places), boxes { l, t, r, b } in its
+// drawing's coordinates, measured once in the page (none where there is no page)
+const obstacles = new Map();
+/** The boxes a board part `d`'s connector signals keep off (its drawing's), or null while its drawing is not loaded. */
+export function boardObstacles(d) {
+  const id = d.art ?? d.board;
+  if (obstacles.has(id)) return obstacles.get(id);
+  const fpga = FPGA[id];
+  if (!fpga || typeof document === 'undefined') return null;
+  const a = BOARD_ART[id], board = BOARDS.find((b) => b.id === d.board);
+  const s = sv('svg', { width: a.w, height: a.h, class: 'circuit-editor', style: 'position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none' });
+  const art = sv('g', {});
+  art.append(svgEl(a.w, a.h, fpga[0](board)));
+  // (a part's signal's place: the emulator's label, 50 pixels at most)
+  for (const q of fpga[1](board)) if (q.kind === 'port') art.append(sv('rect', { x: q.x - 25, y: q.y, width: 50, height: 11 })); else placed(art, q);
+  s.append(art);
+  document.body.append(s);
+  const o = s.getBoundingClientRect();
+  const els = [...art.querySelectorAll('.emu-pcb-art text'), ...[...art.children].slice(1)].filter((e) => e.tagName !== 'text' || e.textContent.trim());
+  const boxes = els.map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => ({ l: r.left - o.left, t: r.top - o.top, r: r.right - o.left, b: r.bottom - o.top }));
+  s.remove();
+  obstacles.set(id, boxes);
+  return boxes;
+}
+/** boardObstacles' once the board's drawing is loaded (the Board Emulator's, I/O Pin Planning's). */
+export async function boardObstaclesSoon(d) {
+  const id = d.art ?? d.board;
+  if (LAZY[id] && !FPGA[id]) await loadArt(id);
+  return boardObstacles(d);
 }
 
 /** The body of a board part, appended to g (its pins are circuit-draw.js's); `sig` the design's signals at its package
@@ -125,6 +158,8 @@ export function drawBoard(g, p, d, live = null, sig = null) {
     const places = fpga[1](board), ink = places.some((q) => q.kind === 'silk' && q.ink);
     for (const q of places) placed(art, q, live);
     if (sig) for (const q of places.filter((x) => x.kind === 'port')) signalAt(art, q, resourceSignal(board, sig, q.res, q.k), ink);
+    // (and at its connectors' pins, its Pmods' JA1…, #8074)
+    if (sig) art.append(...headerSignals(d, (loc) => sig[loc] ?? null, boardObstacles(d)));
   } else if (d.board === 'explorer-1632') {
     // (the Explorer 16/32's: the System Emulator's drawing, #5484; its LEDs, buttons and LCD the emulator's alone)
     art.append(svgEl(a.w, a.h, explorerArt()));
