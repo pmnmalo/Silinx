@@ -21,6 +21,7 @@
 import { h } from './ui.js';
 import { mountBoardParts } from './emulator-board.js';
 import { fpgaPeripherals } from './system-emu-fpga.js';
+import { fpgaSideBoxes, rateSelect } from './system-emu-side.js';
 import { injectStyle } from './emulator.js';
 import { ledLook } from './emulator-paint.js';
 import { arduinoLayout } from './emulator-arduino.js';
@@ -56,8 +57,6 @@ const OWN_LAYOUTS = { nrf52: (o) => microbitLayout(o), stm32: (o) => stm32Layout
 
 const MAX_STEP = 50e9;     // the most one run goes ahead (ps): 50 ms
 const STEP_PS = 100e6;     // Step in a System of several FPGA nodes or none: one step of its scheduler (ps), 100 µs
-// its rates against real time (#5613)
-const RATES = [[1, 'Real time'], [0.1, '1/10 of real time'], [0.01, '1/100 of real time'], [0.001, '1/1000 of real time']];
 const BEHIND = 200e9;      // behind real time by more (ps): the backlog dropped
 
 export function mountSystemEmulator(host, opts) {
@@ -71,6 +70,7 @@ export function mountSystemEmulator(host, opts) {
   // (its devices, the bench's boards; its slowness watched, #7199)
   const slow = slowWatch(), devices = () => boards.filter(b => b.board).length;   // (a device: a board; a circuit none)
   let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, said = new Map(), factor = 1, preparing = null, pausedSay = false, flight = null;   // (factor: the run's rate against real time, #5613)
+  let max = false; const engines = {};   // (Max speed: the run unpaced; each FPGA's engine, its side panel's: #8051 phase 3b)
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (a button let go held down until the design saw a real press, as the Board Emulator's, #3109; the boards' time)
   const holds = pressHolds(), clock = { now: 0, busy: false };
@@ -80,8 +80,7 @@ export function mountSystemEmulator(host, opts) {
   const runBtn = btn('▶ Run', 'Run the bench at its rate until Pause', () => (running ? D.pauseHere() : run()), 'sysemu-run');
   const stepBtn = btn('⏭ Step', 'Advance one clock cycle of its FPGA board (a bench of several boards: one step of its scheduler, 100 µs)', () => step(), 'sysemu-step');
   const resetBtn = btn('⟲ Power cycle', 'Power-cycle the boards: restart the bench from time 0 (its modules compiled again)', () => restart(), 'sysemu-restart');
-  const speedSel = h('select', { class: 'sysemu-speed', title: 'The emulation\'s rate against real time', onchange: e => setFactor(Number(e.target.value)) },
-    ...RATES.map(([v, l]) => h('option', { value: String(v), selected: v === 1 }, l)));
+  const rates = rateSelect(o => setRate(o));   // (its options its bench's: a lone FPGA's clock's rates too, #8051 phase 3b)
   const more = toolbarMenu(menuChoice('When hidden', [{ value: 'pause', label: 'Pause' }, { value: 'run', label: 'Keep running' }], {
     value: hiddenPref(), title: 'What the emulator and every Try it do while not seen (another browser tab, a minimised window, another document tab): pause, and go on where they were when shown again, or keep running',
     onChange: v => setHiddenPref(v) }), { title: 'When hidden', btnClass: 'asm-btn' });
@@ -93,9 +92,10 @@ export function mountSystemEmulator(host, opts) {
   // (its processor's debugger, #6627: web/js/system-emu-debug.js; its steps and panels shown while it is stopped)
   const D = mountEmuDebugger({ btn, say, opts, get: () => ({ ready, report, busy, running, flight }), set: o => ({ report, shown, busy } = { report, shown, busy, ...o }),
     pause: () => pause(), run: () => run(), paint: () => paint(), boards: () => shown, clock });
-  const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Terminals'), terms, D.cap, D.el);
+  const fpgaBoxes = h('div', { class: 'sysemu-fpgas' });   // (each FPGA's box, #8051 phase 3b)
+  const side = h('aside', { class: 'asm-side' }, fpgaBoxes, h('div', { class: 'asm-cap' }, 'Terminals'), terms, D.cap, D.el);
   const info = statusLine();
-  root.append(h('div', { class: 'asm-toolbar' }, h('div', { class: 'asm-group' }, runBtn, stepBtn, resetBtn), h('div', { class: 'asm-group' }, ...D.steps), h('div', { class: 'asm-group' }, 'Rate:', speedSel),
+  root.append(h('div', { class: 'asm-toolbar' }, h('div', { class: 'asm-group' }, runBtn, stepBtn, resetBtn), h('div', { class: 'asm-group' }, ...D.steps), h('div', { class: 'asm-group' }, 'Rate:', rates.el),
     h('div', { class: 'asm-spacer' }), h('div', { class: 'asm-group' }, panelToggle(root, btn('☰ Terminals', 'Show / hide the terminals panel'), { key: PROPS_KEY }), more.el)),
   h('div', { class: 'asm-body' }, h('div', { class: 'asm-main sys-emu-main' }, boardsEl), side), info.el);
   host.replaceChildren(root);
@@ -126,7 +126,7 @@ export function mountSystemEmulator(host, opts) {
       // (what the System Emulator does not have yet: the rotary encoder, the power switch, a manual clock)
       holds, sim: clock, compiled: () => false, vgaDrawn: p.vgaDrawn, running: () => running,
       // (its speed for a press's length, #5619: real time, else its rate's cycles a second, as the Board Emulator's set speeds)
-      refresh() {}, after() {}, runCycles() {}, speed: () => (factor === 1 ? 'real' : factor * 1e12 / period), hasLcd: p.hasLcd, lcdView: p.lcdView, setLcdView: p.setLcdView, knobEnd: () => 0,
+      refresh() {}, after() {}, runCycles() {}, speed: () => (max ? 'max' : factor === 1 ? 'real' : factor * 1e12 / period), hasLcd: p.hasLcd, lcdView: p.lcdView, setLcdView: p.setLcdView, knobEnd: () => 0,
       setKnobEnd() {}, inVal: new Map(), manual: [], powered: () => true, setPower() {},
     });
     p.mount(main);
@@ -196,6 +196,8 @@ export function mountSystemEmulator(host, opts) {
       return [b.id, { el: h('div', { class: 'sys-emu-board', 'data-node': b.id }, a.wrap), paint: a.paint }];
     }));
     boardsEl.replaceChildren(...[...views.values()].map(v => v.el));
+    fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; restart(); } }));
+    rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period);
     terms.replaceChildren(...ready.terminals.map(id => {
       const u = opts.system().nodes.find(n => n.id === id)?.interfaces[0];
       const out = h('pre', { class: 'sys-term-out', 'data-term': id });
@@ -236,7 +238,7 @@ export function mountSystemEmulator(host, opts) {
   }
   async function start() {
     info.set([]); say(`${NAME}: compiling…`);   // (in the console; the status line empty until the time is known, #6256)
-    const r = await opts.prepare(opts.system());
+    const r = await opts.prepare(opts.system(), { engines });
     if (destroyed) { r.close?.(); return null; }
     if (r.error) { say(`ERROR: ${NAME}: ${r.error}`, 'error'); info.set([]); return null; }
     ready = r; boards = emulationBoards(r.system ?? opts.system(), r.inputs); said = new Map(); clock.now = 0;   // (its nodes' pins read, #5581)
@@ -250,8 +252,10 @@ export function mountSystemEmulator(host, opts) {
   // a frame: the run ahead to real time (at most MAX_STEP a run, one at a time), what the boards showed painted
   async function frame() {
     if (!running || busy || destroyed || seen.held()) return;
-    const target = sim0 + (performance.now() - wall0) * 1e9 * factor;
-    if (target - report.now > BEHIND) { sim0 = report.now; wall0 = performance.now(); }   // (too slow: the backlog dropped)
+    const target = max ? report.now + MAX_STEP : sim0 + (performance.now() - wall0) * 1e9 * factor;   // (Max speed: unpaced)
+    if (!max && target - report.now > BEHIND) { sim0 = report.now; wall0 = performance.now(); }   // (too slow: the backlog dropped)
+    // (ahead of its rate, a frame of a faster rate landed after it changed, #8051 phase 3b: paced from where it is)
+    if (!max && target < report.now) { sim0 = report.now; wall0 = performance.now(); }
     busy = true; clock.busy = true;
     // (its landing awaited by a Step clicked meanwhile, #6254: not dropped because a frame was still in flight)
     let landed;
@@ -275,7 +279,7 @@ export function mountSystemEmulator(host, opts) {
     if (wall - rateAt.wall > 500) {
       rate = (report.now - rateAt.sim) / 1e9 / (wall - rateAt.wall); rateAt = { wall, sim: report.now };
       // (slowed down to keep up, said once, #7199: never refused)
-      if (slow.feed(rate / factor, wall)) say(`WARNING: ${NAME}: ${slowWarning(devices(), rate, { browser: !!api.standalone })}`, 'warn');
+      if (!max && slow.feed(rate / factor, wall)) say(`WARNING: ${NAME}: ${slowWarning(devices(), rate, { browser: !!api.standalone })}`, 'warn');
     }
     paint();
     if (st.finished) { pause(); return; }
@@ -297,9 +301,9 @@ export function mountSystemEmulator(host, opts) {
     else if (report) say(`${NAME}: paused at ${runTimeText(report.now)}.`);
     paint();
   }
-  // its rate against real time changed: from now on
-  function setFactor(f) {
-    factor = f > 0 ? f : 1;
+  // its rate changed (rateSelect's: Max speed, else its factor against real time): from now on
+  function setRate(o) {
+    ({ max, factor } = o);
     if (running && report) { wall0 = performance.now(); sim0 = report.now; rateAt = { wall: wall0, sim: sim0 }; rate = null; }
     slow.reset();
   }
@@ -330,7 +334,7 @@ export function mountSystemEmulator(host, opts) {
   prepare().then(r => { if (r && !destroyed && !running) run(); });
 
   return {
-    run, pause, step, restart, rate: f => { speedSel.value = String(f); setFactor(f); },
+    run, pause, step, restart, rate: f => rates.set(f),
     /** Pause with its processor stopped where it runs, its panels shown (#6627); a step of it. */
     pauseHere: () => D.pauseHere(), stepDebug: mode => D.stepDebug(mode),
     /** A board's switch or button set as its click does (res, idx: its resource and index; on: pressed or on). */

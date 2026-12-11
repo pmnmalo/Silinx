@@ -50,11 +50,14 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   }
   // (each FPGA's engine and timing, #8051: core/system-engines.js; `engines`, `scales`: Try it's, by node)
   const { nodeTiming } = await import('/core/system-engines.js');
-  const generics = {};
+  const generics = {}, timing = {};   // (timing: each FPGA's timing generics and their scale, its side panel's, #8051 phase 3b)
   for (const n of sys.nodes.filter(x => x.module && designs[x.module])) {   // (its FPGAs: a node with a module)
     const t = nodeTiming(designs[n.module].top.params, { engine: engines[n.id] ?? 'compiled', scale: scales[n.id] ?? null });
+    if (t.gens.length) timing[n.id] = { gens: t.gens.map(g => ({ name: g.name, value: g.value })), scale: t.scale, used: { ...t.generics } };
     if (t.scale > 1) { generics[n.id] = t.generics; uiLog(`${n.id}: its timing generics divided by ${t.scale.toLocaleString()} (${t.gens.map(g => g.name).join(', ')}), so that its counters advance at Try it's speed; the design is not changed.`); }
   }
+  // (an event-driven FPGA's sources, chosen or Try it's fallback, with the primitives': their libraries loaded first, #7107)
+  if (emulate || Object.values(engines).includes('event')) await (await import('/core/unisim-lazy.js')).loadPrimitives();
   const { netlistOf } = await import('/core/compiled-sim.js');
   const { emulatorYosys } = await import('./emulator.js');
   const run = await emulatorYosys(api.standalone);
@@ -80,7 +83,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   sys = inputs.system;   // (its benches' cables among its links, #6328)
   // (the System Emulator's: its boards too, and the inputs it draws them from, #5212)
   const r = await (await import('./system-remote.js')).startSystemRun(sys, inputs, { emulate, stimulus });   // (its stimulus file's, #5581)
-  return r.error ? r : Object.assign(r, { inputs, system: sys });   // (the System run: its nodes' pins read, #5581)
+  return r.error ? r : Object.assign(r, { inputs, system: sys, timing });   // (the System run: its nodes' pins read, #5581)
 }
 
 /** A System's simulation view (Simulate Bench and Simulate Node's document, #5581:

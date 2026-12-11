@@ -94,8 +94,8 @@ async function mapTexts(name) {
   return out;
 }
 
-export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null } = {}) {
-  const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system });   // (a Pico's program hooked to be paused, #6649)
+export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {} } = {}) {
+  const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system, engines });   // (a Pico's program hooked to be paused, #6649)
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
   try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
@@ -106,9 +106,11 @@ export async function simulateSystem(name, top, { ms, type = {}, controls = null
  * modules, firmware, stimulus; the boards emulated with controls): { file, sys, ready (prepareSystem's: { sim,
  * terminals… } or { error }), emu, stimulus, set, ms, said, ids, run }. The caller runs it, then disposeSystem(ready).
  * try_it's (#7785): `models` its FPGA nodes' models ({ id: model }, the Emulation Properties' else), `as` its messages'
- * name (Try it: uno), `system` a single device project's own System ({ file, system }: its project file's, no bench).
+ * name (Try it: uno), `system` a single device project's own System ({ file, system }: its project file's, no bench),
+ * `engines` its FPGAs' engines ({ id: 'compiled' | 'event' }, #8051: the event-driven one's timing generics divided, as
+ * the page's Try it divides them).
  */
-export async function systemRun(name, top, { ms, controls = null, debug = false, models: chosen = null, as = null, system = null } = {}) {
+export async function systemRun(name, top, { ms, controls = null, debug = false, models: chosen = null, as = null, system = null, engines = {} } = {}) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate Bench's: the Emulation Properties' nodes;
   // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
@@ -139,6 +141,7 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   said.unshift(...first.lines);
   const sys = { ...cut.system, nodes: cut.system.nodes.map(n => (first.firmware[n.id] && !n.firmware ? { ...n, firmware: first.firmware[n.id] } : n)) };
   const { ports, designs } = await modulesOf(name, sys);
+  const generics = await engineGenerics(sys, designs, engines, run, said);
   // (Emulate Bench's: each FPGA node's model, its Emulation Properties', #5612; read from its node's build)
   const models = controls ? await modelNetlists(name, sys, chosen ?? emulateModelsOf(pj, sys)) : {};
   const { netlistOf } = await import('../core/compiled-sim.js');
@@ -157,7 +160,7 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
     debug,   // (a run paused with no breakpoint: a Pico's MicroPython hooked, #6649)
     // (Try it's, #8051: an FPGA whose module the compiled engine cannot compile run on the event-driven one, from its
     // sources, its warning saying why, as the page's Try it)
-    fallback: !!controls,
+    fallback: !!controls, engines, generics,
     rtl: async (m, id) => {
       if (models[id]) return { top: m, sources: [...primitiveSources([models[id]]), models[id]] };
       const srcs = await viewSourcesOf(name, pj, false);
@@ -177,6 +180,20 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   const ready = emu ? emu.ready : await prepareSystem(sys, { ...how, record: true });   // (its FPGA nodes' every output, #6651)
   said.push(...(emu?.notes ?? []).map(n => `WARNING: ${run}: ${n}`));
   return { file: at, sys, ready, emu, stimulus, set, ms, said, ids, run };
+}
+
+// each FPGA's timing generics for its engine (`engines`: try_it's, #8051 phase 3b): divided on the event-driven one, its
+// line said as the page's Try it says it; an engine of no FPGA of the run refused
+async function engineGenerics(sys, designs, engines, run, said) {
+  const { nodeTiming } = await import('../core/system-engines.js');
+  const fpgas = sys.nodes.filter(n => n.module);   // (its FPGAs: a node with a module)
+  for (const id of Object.keys(engines)) if (!fpgas.some(n => n.id === id)) throw toolError(`engines: '${id}' is not an FPGA of the run (${fpgas.map(n => n.id).join(', ') || 'none'})`);
+  const generics = {};
+  for (const n of fpgas.filter(x => designs[x.module])) {
+    const t = nodeTiming(designs[n.module].top.params, { engine: engines[n.id] ?? 'compiled' });
+    if (t.scale > 1) { generics[n.id] = t.generics; said.push(`${run}: ${n.id}: its timing generics divided by ${t.scale.toLocaleString()} (${t.gens.map(g => g.name).join(', ')}), so that its counters advance at Try it's speed; the design is not changed.`); }
+  }
+  return generics;
 }
 
 // the System built, run and said

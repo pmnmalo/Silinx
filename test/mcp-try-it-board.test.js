@@ -112,3 +112,37 @@ test('#8051 set_process_properties: try_nodes, emulate_nodes no more', async () 
   const r = await call('set_process_properties', { project: 'un', emulate_nodes: ['fpga'] });
   assert.equal(r.isError, true);
 });
+
+// an FPGA's engine chosen (#8051 phase 3b, as its side panel chooses it): a blinker counting HALF = 25 000 000 cycles (half
+// a second at 50 MHz) on the event-driven engine, its timing generic divided by 10 000 (said: HALF → 2 500), its LED
+// blinking within 1 ms; on the compiled engine, not divided: its LED still off; an engine of no FPGA of the run refused
+const BLINK = `library ieee; use ieee.std_logic_1164.all;
+entity blink is
+  generic (HALF : integer := 25000000);
+  port (clk : in std_logic; led : out std_logic_vector(0 downto 0));
+end blink;
+architecture rtl of blink is
+  signal n : integer range 0 to HALF - 1 := 0;
+  signal q : std_logic := '0';
+begin
+  process (clk) begin
+    if rising_edge(clk) then
+      if n = HALF - 1 then n <= 0; q <= not q; else n <= n + 1; end if;
+    end if;
+  end process;
+  led(0) <= q;
+end rtl;
+`;
+const BLINK_UCF = 'NET "clk" LOC = "B8";\nNET "led<0>" LOC = "M5";\n';
+
+test('#8051 try_it engines: an FPGA on the event-driven engine, its timing generics divided; an engine of no FPGA refused', async () => {
+  assert.equal((await call('new_project', { name: 'bl', board: 'basys2' })).isError, false);
+  for (const [f, text] of [['basys2/src/blink.vhd', BLINK], ['basys2/constraints/top.ucf', BLINK_UCF]]) assert.equal((await call('write_file', { project: 'bl', path: f, text })).isError, false, f);
+  assert.equal((await call('set_top', { project: 'bl', top: 'blink' })).isError, false);
+  const ev = await ok({ project: 'bl', device: 'basys2', time_ns: 1e6, engines: { basys2: 'event' } });
+  assert.equal(ev.text.split('\n')[0], 'Try it: basys2: basys2: its timing generics divided by 10,000 (half), so that its counters advance at Try it\'s speed; the design is not changed.');
+  assert.deepEqual([ev.data.boards.basys2.leds, ev.data.warnings], [[0.5], []], 'blinking every 2 500 cycles: lit half the time');
+  const co = await ok({ project: 'bl', device: 'basys2', time_ns: 1e6 });
+  assert.deepEqual([co.text.split('\n')[0], co.data.boards.basys2.leds, co.data.warnings], ['Try it: basys2: 1 ms simulated.', [0], []], 'compiled, not divided: still off');
+  assert.equal(await err({ project: 'bl', device: 'basys2', time_ns: 1e6, engines: { nexys2: 'event' } }), "try_it: engines: 'nexys2' is not an FPGA of the run (basys2)");
+});

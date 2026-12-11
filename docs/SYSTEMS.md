@@ -1955,9 +1955,18 @@ rate chosen, 9600 at first, Clear; its pins in the console), from what the worke
 with the compiled engine only, the console saying so on the event-driven one, as the Board Emulator's. Decided at night
 (#8051, for the maintainer to revisit): phase 3 in three parts, 3a the board's LCD, VGA monitor and serial terminal, 3b
 each FPGA's side panel (Watch, the scope, its model, its engine, its timing's scale) and the rates, 3c the encoder, the
-XADC, the modules, the power switch and the line typed to the serial port's RX (their core with them). **Not yet
-implemented** (#8051's phases): the System Emulator's view has no side panel of an FPGA's yet, nor its encoder, XADC,
-modules, power switch or the line typed to its serial port; the engine not chosen in
+XADC, the modules, the power switch and the line typed to the serial port's RX (their core with them). Phase 3b: the
+System Emulator's side panel has each FPGA's box (`web/js/system-emu-side.js`): its model, its engine (Compiled, or
+Event-driven: the bench run again on it, its timing generics divided and said; the VGA monitor and serial terminal not run
+there, said) and its timing generics (their values, and divided their values in the run); its rates the one list (Real
+time, Max speed: the run unpaced, 1/2 … 1/1000 of real time; a bench of one FPGA and no processor its clock's too, 100 kHz
+… 1 Hz: its clock slowed to that many cycles a second), a rate changed paced from where the run is. The MCP's `try_it`
+takes `engines` (`{ id: 'compiled' | 'event' }`, an engine of no FPGA of the run refused), the event-driven FPGA's timing
+generics divided and said as the page says them. Decided at night (#8051, for the maintainer to revisit): Watch and the
+oscilloscope go with 3c (the worker reading a node's own signals); an FPGA's engine chosen in its box is kept while the
+view is open (Try it Properties… keep it with phase 5). **Not yet implemented** (#8051's phases): the System Emulator's
+FPGA box has no Watch or oscilloscope yet, nor its encoder, XADC, modules, power switch or the line typed to its serial
+port; the engine not kept in
 Try it Properties… yet, its encoder, XADC, header modules, power switch and serial port's RX not
 driven (nor its XADC and modules said by the MCP), its rates 1 to 1/1000 of real time, with no checks or run again on a
 change; a single device's Try it runs on the Board Emulator's view of before

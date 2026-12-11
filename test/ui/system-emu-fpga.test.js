@@ -93,3 +93,46 @@ uiTest('#8051 phase 3a the System Emulator\'s FPGA board: its VGA monitor (vga-f
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 240000 });
+
+// (#8051 phase 3b) the side panel's FPGA box: its model, its engine (the event-driven one chosen: the bench run again on it,
+// its serial terminal's warning), its rates: a bench of one FPGA and no processor its clock's too (1 kHz: its clock slowed
+// to a thousand cycles a second), Max speed further than that; Portuguese
+uiTest('#8051 phase 3b the System Emulator\'s side panel: an FPGA\'s model and engine, its rates (Max speed, its clock\'s); Portuguese', E, async (page) => {
+  await benchOf('EmuSide', 'uart-fpga', { uart: true });
+  await page.setViewport(1440, 900);
+  await page.openProject('EmuSide');
+  const id = await emulate(page);
+  const box = `${EMU} .sysemu-fpga[data-node="${id}"]`;
+  assert.deepEqual(await page.eval((b) => { const x = document.querySelector(b); return [x.querySelector('h4').textContent, x.querySelector('.sysemu-model').textContent, x.querySelector('.sysemu-engine').value, !!x.querySelector('table')]; }, box),
+    [id, 'Model: Behavioral (RTL)', 'compiled', false]);
+  assert.deepEqual(await page.eval((e) => [...document.querySelector(`${e} .sysemu-speed`).options].map((o) => [o.value, o.textContent]), EMU), [
+    ['1', 'Real time'], ['max', 'Max speed'], ['0.5', '1/2 of real time'], ['0.1', '1/10 of real time'], ['0.01', '1/100 of real time'], ['0.001', '1/1000 of real time'],
+    ['hz:100000', '100 kHz'], ['hz:10000', '10 kHz'], ['hz:1000', '1 kHz'], ['hz:100', '100 Hz'], ['hz:10', '10 Hz'], ['hz:1', '1 Hz']]);
+  // (its time over two seconds of the wall's at a rate)
+  const pick = (v) => page.eval((e, x) => { const s = document.querySelector(`${e} .sysemu-speed`); s.value = x; s.dispatchEvent(new Event('change', { bubbles: true })); }, EMU, v);
+  // (from half a second after the rate is chosen: a frame in flight at the rate before lands first)
+  const over = async () => { await new Promise((r) => setTimeout(r, 500)); const a = await page.eval(() => [performance.now(), window.Silinx.active.emulator.state().now]); await new Promise((r) => setTimeout(r, 2000)); const b = await page.eval(() => [performance.now(), window.Silinx.active.emulator.state().now]); return (b[1] - a[1]) / ((b[0] - a[0]) / 1000); };
+  await pick('hz:1000');
+  const period = 20000;   // (the Basys2's 50 MHz)
+  const slow = await over();
+  assert.ok(slow > 0.5 * 1000 * period && slow < 1.5 * 1000 * period, `1 kHz: ${slow} ps a second`);
+  await pick('max');
+  const fast = await over();
+  assert.ok(fast > 10 * slow, `Max speed: ${fast} ps a second, 1 kHz's ${slow}`);
+  // the event-driven engine chosen: the bench run again on it, its serial terminal not run (said)
+  await page.eval((b) => { const s = document.querySelector(`${b} .sysemu-engine`); s.value = 'event'; s.dispatchEvent(new Event('change', { bubbles: true })); }, box);
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Emulate Bench: .+ ready, /.test(l.textContent)).length === 2, [], { what: 'run again on the event-driven engine', timeout: 90000 });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .sysemu-engine`).value, box), 'event');
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)),
+    [`WARNING: Emulate Bench: ${id}: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).`]);
+  assert.equal(await page.eval((e) => document.querySelector(`${e} .sysemu-speed`).value, EMU), 'max', 'its rate kept');
+  // in Portuguese
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-model`)?.textContent === 'Modelo: Comportamental (RTL)', [box], { what: 'Portuguese' });
+  assert.deepEqual(await page.eval((e) => [...document.querySelector(`${e} .sysemu-speed`).options].slice(0, 3).map((o) => o.textContent), EMU), ['Tempo real', 'Velocidade máxima', '1/2 do tempo real']);
+  assert.deepEqual(await page.eval((b) => [document.querySelector(`${b} .sysemu-engine-row span`).textContent, [...document.querySelector(`${b} .sysemu-engine`).options].map((o) => o.textContent)], box),
+    ['Motor', ['Compilado (velocidade real)', 'Por eventos (depuração)']]);
+  assert.ok((await lines(page)).includes(`WARNING: Emular a Bancada: ${id}: o terminal série precisa do motor compilado (o por eventos é demasiado lento para uma trama).`), (await lines(page)).join('\n'));
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+}, { timeout: 300000 });

@@ -91,7 +91,8 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
   const run = { model, sys, nodes, mods, nets };
   return { ...run, said, run: () => run,
     system() { const { model: m, sys: s, nodes: ns } = this.run(); const all = m?.() || s; return runningSystem(all, ns, { circuits: circuitsOf(all) }).system || all; },
-    prepare(system) { return prepareHere(system, { emulate: true, models: this.run().nets }); },
+    // (`engines`: each FPGA's engine its side panel chose, #8051 phase 3b)
+    prepare(system, { engines = {} } = {}) { return prepareHere(system, { emulate: true, models: this.run().nets, engines }); },
     models() { return Object.fromEntries(Object.entries(this.run().mods).map(([id, m]) => [id, MODEL_NAMES[m]])); } };
 }
 
@@ -120,7 +121,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
       d.run = { model, sys, nodes, mods, nets };
       // (the System as it is now, cut to the nodes that run: the document's run, a second one's after a restart)
       const run = Object.assign(Object.create(R), { run: () => d.run });
-      const v = mountSystemEmulator(el, { system: () => run.system(), prepare: s => run.prepare(s), onMessage: (text, level) => uiLog(text, level),   // (#6274)
+      const v = mountSystemEmulator(el, { system: () => run.system(), prepare: (s, o) => run.prepare(s, o), onMessage: (text, level) => uiLog(text, level),   // (#6274)
         models: () => run.models(),
         // (Run to Cursor's line, #6627: the cursor's of the file's editor, when it is open)
         cursor: file => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; } });
