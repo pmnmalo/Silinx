@@ -28,11 +28,11 @@ const inside = (page) => page.eval((ed) => {
 uiTest('#4505 Show inside: the 4023\'s gates, 1C crossing 1Y as the wires cross (a hop-over or plain); the latches\' symbol; Portuguese', () => env, async (page) => {
   const m = icBench('4023', { name: 'nand3' });
   assert.deepEqual(checkCircuit(m).map((x) => `${x.severity}: ${x.message}`), []);
-  await makeProject(env, { name: 'CrossPj', top: '', files: { 'xc3s250e/src/nand3.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'CrossPj', kind: 'design', top: '', files: { 'src/nand3.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CrossPj');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.circuit.hops', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/nand3.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/nand3.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1]`), [ED], { what: 'the circuit editor' });
   await page.click(`${ED} .circ-inside`);
   await page.waitFor((ed) => document.querySelectorAll(`${ed} [data-id=U1] .circ-gate-ieee`).length === 3, [ED], { what: 'the 4023\'s gates' });

@@ -41,10 +41,10 @@ const info = (page) => page.eval((ed) => {
 const centre = (page, sel) => page.eval((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
 
 uiTest('Circuit editor, phase 2\'s parts: a DIP switch, a display, an LED bar, a clock, a slide switch; tried live; the library and the properties; Portuguese', () => env, async (page) => {
-  await makeProject(env, { name: 'PartsPj', top: '', files: { 'xc3s250e/src/panel.circ.json': JSON.stringify(panel(), null, 2) } });
+  await makeProject(env, { name: 'PartsPj', kind: 'design', top: '', files: { 'src/panel.circ.json': JSON.stringify(panel(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('PartsPj');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/panel.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/panel.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=DS1] .circ-seg`), [ED], { what: 'the display drawn' });
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .doc-status .ds-f`)].map((f) => f.textContent), ED), ['0 IC(s) · 3 input(s) · 2 display(s) · 17 wire(s)']);
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} [data-id=S1] .circ-dip-lever`).length, ED), 4);
@@ -67,10 +67,11 @@ uiTest('Circuit editor, phase 2\'s parts: a DIP switch, a display, an LED bar, a
   await page.waitFor((ed) => document.querySelectorAll(`${ed} [data-id=D2] .circ-bar`)[1].classList.contains('lit'), [ED], { what: 'the slide switch on: light 2' });
   await page.click(`${ED} .circ-sim-btn`);
   // the library: the 74LS and the 4000 gates; a 4001 placed, its pinout
-  // (the Parts panel's categories, #4062: a title, then its parts; a circuit not its project's bench, no board, shield nor
-  // instrument, #6809; the project's own modules first, each a part, its one module here)
+  // (the Parts panel's categories, #4062: a title, then its parts; a circuit of a Circuit project, the bench's (an FPGA
+  // takes none, #8042): its boards, chips (folded, none drawn), instruments and shields too, #7716; the project's own
+  // modules first, each a part, its one module here)
   const groups = await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title > span:first-child`)].map((g) => [g.textContent, document.querySelectorAll(`${ed} .circ-lib-part[data-group="${g.textContent}"]`).length]), ED);
-  assert.deepEqual(groups, [['Project modules', 1], ['Breadboards', 2], ['Power', 3], ['Inputs', 13], ['Outputs', 11], ['Analog', 12], ['Gates (74LS)', 50], ['Gates (4000)', 17], ['MSI (74LS, 4000)', 40], ['Sequential (74LS, 4000)', 71], ['Project parts', 0], ['KiCad catalogue', 0]]);   // (the KiCad catalogue folded at first, #4305; the project's part packages with their Import Part… and New Part…, #6394; the Shields, #6321; a System's Instruments, #6433)
+  assert.deepEqual(groups, [['Project modules', 1], ['Breadboards', 2], ['Power', 3], ['Boards', 67], ['Chips', 0], ['Instruments', 2], ['Shields', 1], ['Inputs', 13], ['Outputs', 11], ['Analog', 12], ['Gates (74LS)', 50], ['Gates (4000)', 17], ['MSI (74LS, 4000)', 40], ['Sequential (74LS, 4000)', 71], ['Project parts', 0], ['KiCad catalogue', 0]]);   // (the KiCad catalogue folded at first, #4305; the project's part packages with their Import Part… and New Part…, #6394; the Shields, #6321; a System's Instruments, #6433)
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="4001"]`).scrollIntoView({ block: 'center' }), ED);   // (the library scrolls)
   await page.click(`${ED} .circ-lib-part[data-part="4001"]`);
   const free = await page.eval((ed) => { const r = document.querySelector(`${ed} .circ-canvas`).getBoundingClientRect(); return { x: r.left + r.width * 0.75, y: r.top + 24 }; }, ED);
@@ -97,9 +98,9 @@ uiTest('Circuit editor, phase 2\'s parts: a DIP switch, a display, an LED bar, a
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=S1] .circ-dip-lever[data-lever="2"]`).classList.contains('on'), [ED], { what: 'lever 3 on' });
   await page.eval(() => window.SilinxApp.saveAll());
   await page.waitFor(() => !window.Silinx.active?.dirty, [], { what: 'saved' });
-  const m = JSON.parse(await readWs(env, 'PartsPj', 'xc3s250e/src/panel.circ.json'));
+  const m = JSON.parse(await readWs(env, 'PartsPj', 'src/panel.circ.json'));
   assert.deepEqual([m.parts.find((p) => p.id === 'CK1').hz, m.parts.find((p) => p.id === 'S1').on], [2.5, [false, false, true, false]]);
-  assert.match(await readWs(env, 'PartsPj', 'xc3s250e/src/panel.vhd'), /^    sw_1 : in std_logic;$/m);
+  assert.match(await readWs(env, 'PartsPj', 'src/panel.vhd'), /^    sw_1 : in std_logic;$/m);
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title > span:first-child`)].some((t) => t.textContent === 'Portas (4000)'), [ED], { what: 'the library in Portuguese' });
@@ -111,10 +112,10 @@ uiTest('Circuit editor, phase 2\'s parts: a DIP switch, a display, an LED bar, a
 }, { timeout: 120000 });
 
 uiTest('Circuit editor, the MSI ICs (#3900): a 7447 from the library\'s MSI group placed, its pinout with its active low pins barred; Portuguese', () => env, async (page) => {
-  await makeProject(env, { name: 'MsiPj', top: '', files: { 'xc3s250e/src/m.circ.json': JSON.stringify(newCircuit('m'), null, 2) } });
+  await makeProject(env, { name: 'MsiPj', kind: 'design', top: '', files: { 'src/m.circ.json': JSON.stringify(newCircuit('m'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('MsiPj');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/m.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/m.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="7447"]`), [ED], { what: 'the library' });
   const group = (title) => page.eval((ed, t) => [...document.querySelectorAll(`${ed} .circ-lib-part[data-group="${t}"]`)].map((b) => b.dataset.part), ED, title);
   assert.deepEqual(await group('MSI (74LS, 4000)'), ['7447', '7448', '74138', '74139', '74151', '74153', '74157', '7483', '74283', '7485',

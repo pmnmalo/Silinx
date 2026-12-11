@@ -51,11 +51,11 @@ const blocks = (page, id) => page.eval((ed, u) => {
 uiTest('#4508 Show inside: the 7474\'s flip-flops and the 74161\'s counter as their datasheets draw them, IEEE and IEC, Portuguese', () => env, async (page) => {
   const m = circuit();
   assert.deepEqual(checkCircuit(m).map((x) => `${x.severity}: ${x.message}`), []);
-  await makeProject(env, { name: 'BlocksPj', top: '', files: { 'xc3s250e/src/ffs.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'BlocksPj', kind: 'design', top: '', files: { 'src/ffs.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('BlocksPj');
   await page.eval(() => { for (const k of ['silinx.circuit.inside', 'silinx.symbols']) try { localStorage.removeItem(k); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/ffs.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/ffs.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U2]`), [ED], { what: 'the circuit editor' });
   // inside hidden: no boxes, the ICs' names
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .circ-block`).length, ED), 0);

@@ -30,7 +30,7 @@ const setField = (page, sel, value) => page.eval((d, s, v) => { const i = docume
 
 uiTest('#6394 the Part editor: pins on the footprint, named and directed, the table following; saved, refused, undone; rows; drawn only; JSON; Portuguese', E, async (page) => {
   const m = newCircuit('pc', 'vhdl');
-  await makeProject(env, { name: 'PartEd', top: '', files: { [PATH]: MAJ3, 'xc3s250e/src/pc.circ.json': JSON.stringify(m, null, 2) } });
+  await makeProject(env, { name: 'PartEd', kind: 'design', top: '', files: { [PATH]: MAJ3, 'src/pc.circ.json': JSON.stringify(m, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('PartEd');
   await page.eval((p) => window.SilinxApp.openFile(p), PATH);
@@ -91,7 +91,7 @@ uiTest('#6394 the Part editor: pins on the footprint, named and directed, the ta
   assert.deepEqual((await panel(page)).status, ['7 pino(s) · 3 entrada(s) · 2 saída(s) · 6 linha(s)']);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // the Parts panel's New Part…: its id asked, the part made and opened here
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/pc.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/pc.circ.json'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .circuit-editor .circ-new-part'), [], { what: 'the circuit editor' });
   await page.click('.doc:not([hidden]) .circuit-editor .circ-new-part');
   await page.waitDialog('New Part');
@@ -113,7 +113,7 @@ const MODULE = { format: 'silinx-part', version: 1, id: 'mod', name: 'A module',
 const MOD = 'parts/mod.silinx-part.json';
 
 uiTest('#6394 the Part editor\'s bits and tests: an LED and a switch placed by their tools, set, dragged; test steps run, their outcome; saved; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PartBits', top: '', files: { [MOD]: JSON.stringify(MODULE, null, 2) } });
+  await makeProject(env, { name: 'PartBits', kind: 'design', top: '', files: { [MOD]: JSON.stringify(MODULE, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('PartBits');
   await page.eval((p) => window.SilinxApp.openFile(p), MOD);
@@ -185,7 +185,7 @@ const CHIP = { format: 'silinx-part', version: 1, id: 'tg', name: 'Toggle', numb
 const TG = 'parts/tg.silinx-part.json';
 
 uiTest('#6394 the Part editor\'s state machine and module of HDL: built, its deeper check, tried; a drawing imported; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PartLogic', top: '', files: { [TG]: JSON.stringify(CHIP, null, 2) } });
+  await makeProject(env, { name: 'PartLogic', kind: 'design', top: '', files: { [TG]: JSON.stringify(CHIP, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('PartLogic');
   await page.eval((p) => window.SilinxApp.openFile(p), TG);

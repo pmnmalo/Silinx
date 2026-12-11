@@ -21,10 +21,10 @@ const at = (page, x, y) => page.eval((ed, gx, gy) => {
 }, ED, x, y);
 
 uiTest('#5347 Circuit editor: a servo placed from the Parts panel\'s Outputs, its arm at 90°, Check, Part info; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircServo', top: '', files: { 'xc3s250e/src/s.circ.json': JSON.stringify(newCircuit('s'), null, 2) } });
+  await makeProject(env, { name: 'CircServo', kind: 'design', top: '', files: { 'src/s.circ.json': JSON.stringify(newCircuit('s'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircServo');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/s.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/s.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="servo-sg90"]`), [ED], { what: 'the Parts panel' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="servo-sg90"]`).dataset.group, ED), 'Outputs');
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="servo-sg90"]`).scrollIntoView({ block: 'center' }), ED);

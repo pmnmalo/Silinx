@@ -25,10 +25,10 @@ async function draw(page, ...pts) {
 }
 
 uiTest('#4083 Circuit editor: a wire from A to B in its style: Orthogonal routed, Direct through a point, Curved; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircDraw', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify({ ...halfAdder(), wireStyle: 'orthogonal' }, null, 2) } });
+  await makeProject(env, { name: 'CircDraw', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify({ ...halfAdder(), wireStyle: 'orthogonal' }, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircDraw');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=BB1]`), [ED], { what: 'the circuit editor' });
   const n0 = (await page.eval(() => window.Silinx.active.circuitEditor.getModel().wires.length));
   // Orthogonal: a3, then the pointer on a8: the draft routed; a click there: the wire

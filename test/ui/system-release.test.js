@@ -42,13 +42,15 @@ uiTest('#5202 a release: New Project\'s System card disabled with its reason, no
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
-uiTest('#5215 a release: the Circuit editor\'s Parts panel has no Boards (the Systems\')', E, async (page) => {
-  await makeProject(env, { name: 'CircRel', top: '', files: { 'xc3s250e/src/c.circ.json': JSON.stringify(newCircuit('c'), null, 2) } });
+// (#5215's circuit was a device's, which offers no board, #6809; an FPGA takes no circuit since #8042: a circuit of the
+// bench's offers them, in a release too, #7716, #7726)
+uiTest('#5215 #7716 a release: a bench circuit\'s Parts panel has the Boards', E, async (page) => {
+  await makeProject(env, { name: 'CircRel', kind: 'design', top: '', files: { 'src/c.circ.json': JSON.stringify(newCircuit('c'), null, 2) } });
   await page.openProject('CircRel');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
   const ed = '.doc:not([hidden]) .circuit-editor';
   await page.waitFor((e) => document.querySelector(`${e} .circ-lib-part[data-part="supply"]`), [ed], { what: 'the Parts panel' });
-  assert.deepEqual(await page.eval((e) => [document.querySelectorAll(`${e} .circ-lib-part[data-group="Boards"]`).length, [...document.querySelectorAll(`${e} .circ-lib-title > span:first-child`)].map((t) => t.textContent).includes('Boards')], ed), [0, false]);
+  assert.deepEqual(await page.eval((e) => [document.querySelectorAll(`${e} .circ-lib-part[data-group="Boards"]`).length, [...document.querySelectorAll(`${e} .circ-lib-title > span:first-child`)].map((t) => t.textContent).includes('Boards')], ed), [67, true]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
