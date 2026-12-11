@@ -10,7 +10,7 @@ import { confirmDlg, dialog, h } from './ui.js';
 import { S, app } from './app.js';
 import { applyViewState } from './view-state.js';
 import { applyLayout } from './tasks.js';
-import { TRY_DRAWING, decodeDesign, decodeUi, designZip, freeName, parseLink, sameFiles, tryDrawing, viewProblem } from '/core/design-link.js';
+import { TRY_DRAWING, decodeDesign, decodeUi, designZip, freeName, parseLink, sameFiles, tryBench, tryDrawing, viewProblem } from '/core/design-link.js';
 import { browserCodec, textOf } from '/core/zip.js';
 import { gateMessages, gateZip } from '/core/import-gate.js';
 import { filesState } from './state-files.js';
@@ -162,7 +162,9 @@ export async function openFromLink(opts, { prepare = null } = {}) {
 async function openView(view, module, files) {
   if (view === 'simulate') return app.runSimulation(module === S.project.top ? S.project.simTop : module);   // (the link's test bench, else the project's, #2878)
   if (view === 'emulate') { const { openEmulator } = await import('./viewers.js'); return openEmulator(S.project.top); }   // (the top's, #2884)
-  const path = tryDrawing(files || {}, module);
+  // (a design with no top module, a circuit project's: its bench, where the project now has it, #8053)
+  const tree = Object.fromEntries((filesState.fileTree || []).map(p => [p, '']));
+  const path = module ? tryDrawing(files || {}, module) : tryBench(tree) || tryBench(files);
   if (!path) throw fail(`Try it: '${module}' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit`);
   // (its drawing's Try it: web/js/try-drawing-open.js, a bench node's too, #6651)
   return (await import('./try-drawing-open.js')).openTryDrawing(path, p => app.log(`Open from a link: ${p} opened; the ASM chart's simulation is not in this version yet.`, 'info'));

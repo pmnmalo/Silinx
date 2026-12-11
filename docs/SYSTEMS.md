@@ -1132,6 +1132,9 @@ sketch's main .ino; a PIC24's assembly, else its C), opened with the code editor
 top module's drawing (core/design-link.js tryDrawing among its folder's drawings) or a circuit node's circuit, opened with
 its live simulation (`web/js/try-drawing-open.js`, a link's view=try's). An HDL top is refused, said: Simulate Node runs
 it. (The MCP's `try_routine` took `node` before #7785; `try_it` takes the program's `file`.)
+A link's view=try of a design with no top module, a circuit project's (its bench chips and breadboards, no device), opens
+its bench, `bench.circ.json`, with its live simulation (#8053, `core/design-link.js` tryBench: an example's at
+`bench/bench.circ.json` till it opens); with no bench either, the link is refused (the design has no top module).
 
 **Try it a C function of an Arduino's sketch** (#6592, #6541's phase 3b, `core/try-c.js`, `core/try-c-build.js`): the
 editor of a sketch's `.ino`, `.c` or `.cpp` offers its file's functions of scalar parameters and result, their arguments

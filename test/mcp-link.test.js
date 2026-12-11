@@ -57,8 +57,8 @@ test('project_link / open_link: gates (a schematic) round trip into Try it, the 
 
 test('#4119 regression: project_link with view try on a circuit (the breadboard example\'s, breadboard-circuit\'s bench, #8041): its link, opened back into a project of the same files', async () => {
   await ok('new_project_from_example', { name: 'breadboard', example: 'breadboard-circuit' });
-  // (a Circuit project has no top: Try it of its bench by its name)
-  await fails('link', { action: 'make', project: 'breadboard', view: 'try', base: 'http://localhost:3000/' }, 'Try it: the design has no top module (give top)');
+  // (a Circuit project has no top: Try it of its bench, with no top too, #8053, or by its name)
+  assert.match((await ok('link', { action: 'make', project: 'breadboard', view: 'try', base: 'http://localhost:3000/' })).data.link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&view=try$/);
   const r = await ok('link', { action: 'make', project: 'breadboard', view: 'try', top: 'bench', base: 'http://localhost:3000/' });
   const link = r.data.link;
   assert.match(link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&top=bench&view=try$/);
@@ -68,6 +68,14 @@ test('#4119 regression: project_link with view try on a circuit (the breadboard 
   assert.equal(o.text, 'Opened the link as the new project \'breadboard_link\': top (none), no board; the link opens Try it of bench (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
   assert.deepEqual(o.data, { project: 'breadboard_link', created: true, view: 'try', top: 'bench', board: null, warnings: [] });
   assert.deepEqual(await files('breadboard_link'), await files('breadboard'));
+});
+
+test('#8053 regression: link of a Circuit example with view try: made and opened (its bench, no top module)', async () => {
+  const o = await ok('link', { action: 'open', link: 'http://localhost:3000/#open=example:breadboard-circuit&view=try', name: 'bb_circuit' });
+  assert.equal(o.text, 'Opened the link as the new project \'bb_circuit\': top (none), no board; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
+  assert.deepEqual(o.data, { project: 'bb_circuit', created: true, view: 'try', top: null, board: null, warnings: [] });
+  const r = await ok('link', { action: 'make', project: 'bb_circuit', view: 'try', base: 'http://localhost:3000/' });
+  assert.match(r.data.link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&view=try$/);
 });
 
 test('#4573 regression: project_link of a project whose imported KiCad libraries made its link too long: the parts no drawing uses left out, said; opened back with the parts it uses', async () => {

@@ -76,8 +76,19 @@ uiTest('#2881 view=try on an ASM chart: blinky\'s speed_ctrl opened, its simulat
   assert.deepEqual(await consoleWarnings(page), []);
 });
 
+uiTest('#8053 regression, view=try on a Circuit example: its bench opened in its Try it (no top module)', E, async (page) => {
+  await openLink(page, 'open=example:breadboard-circuit&view=try', 'circ8053=1');
+  await linkOpened(page);
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.simulating(), [], { what: 'the bench\'s Try it running', timeout: 60000 });
+  assert.equal(await page.eval(() => window.Silinx.active?.id), 'circ:bench.circ.json');
+  await page.waitConsole(/Opened 'breadboard-circuit' from a link \(a new project\): Try it\./);
+  assert.doesNotMatch(await page.consoleText(), /ERROR/);
+  assert.deepEqual(await consoleWarnings(page), []);
+  assert.deepEqual(warnings(page), []);
+});
+
 // (the circuit: breadboard-circuit's, a module in a Circuit project's src/, since the FPGA example whose top was a
-// circuit, breadboard-fpga, went, #8041; a bench is no module, a link's Try it needs one)
+// circuit, breadboard-fpga, went, #8041; a link's Try it of the bench itself, the test above, #8053)
 uiTest('#4119 regression, view=try on a circuit: Share Module… chooses Try it; the link opens the circuit in its Try it (its bar, the simulation running)', E, async (page) => {
   const ED = '.doc:not([hidden]) .circuit-editor';
   const circ = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/breadboard-circuit/bench/bench.circ.json'), 'utf8'));
