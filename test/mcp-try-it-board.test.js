@@ -232,3 +232,18 @@ test('#8051 phase 3d try_it: an FPGA\'s Watch and its XADC\'s input (xadc contro
   const fb = await ok({ project: 'xw', device: d, time_ns: 1e5, controls: [{ node: d, control: 'xadc', input: 'temp', value: 30 }] });
   assert.deepEqual([fb.data.warnings, fb.data.errors], [[`WARNING: Try it: ${d}: ${d}: the event-driven engine runs it: its module adcled does not compile for the compiled engine (the compiled simulator has no model of XADC)`], []]);
 });
+
+test('#8051 phase 4 try_it: each FPGA that runs through its Check Syntax first, its errors the tool\'s (a single device\'s, a bench\'s)', async () => {
+  // (before: "Cannot read properties of null (reading 'ports')")
+  assert.equal((await call('new_project_from_example', { example: 'blinky-fpga', name: 'se' })).isError, false);
+  const top = 'basys2/src/top.vhd';
+  const text = (await call('read_file', { project: 'se', path: top })).content[0].text;
+  assert.equal((await call('write_file', { project: 'se', path: top, text: text.replace(/\bbegin\b/i, '@@@ begin') })).isError, false);
+  assert.match(await err({ project: 'se', device: 'basys2', time_ns: 1e5 }), /^try_it: Try it: basys2: top has \d+ error\(s\) \(check_syntax\): basys2\/src\/top\.vhd:\d+ unexpected '@'/);
+  assert.match(await err({ project: 'se', bench: true, time_ns: 1e5 }), /^try_it: Try it: bench: top has \d+ error\(s\) \(check_syntax\): basys2\/src\/top\.vhd:\d+ unexpected '@'/);
+  // (mended: it runs, no warnings)
+  assert.equal((await call('write_file', { project: 'se', path: top, text })).isError, false);
+  const r = await ok({ project: 'se', device: 'basys2', time_ns: 1e5 });
+  assert.match(r.text, /^Try it: basys2: 0\.1 ms simulated\.$/m);
+  assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
+});

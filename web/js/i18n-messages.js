@@ -69,6 +69,13 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Cannot simulate the design: ([\s\S]*)$/, (m, e) => `Não foi possível simular o projeto: ${tr(e)}`],
   [/^'(.+)' cannot be shown as an ASM chart: ([\s\S]*)$/, (m, n, e) => `'${n}' não pode ser representado como fluxograma ASM: ${tr(e)}`],
   // (an editor's message, #4747: the command's name, then its error)
+  // (Try it's one front door, #8051 phase 4: web/js/try-it.js, web/js/system-emu-open.js, web/js/circuit-try-bench.js)
+  [/^Try it: (bench: )?the design changed: run again\.$/, (m, b) => `Experimentar: ${b ? 'bancada: ' : ''}o projeto mudou: corre de novo.`],
+  [/^the design changed: run again\.$/, 'o projeto mudou: corre de novo.'],
+  [/^Try it: the design changed — the (.+) model tried is the one before; try it again to update it\.$/, (m, x) => `Experimentar: o projeto mudou — o modelo ${tr(x)} experimentado é o anterior; experimente-o de novo para o atualizar.`],
+  [/^Try it: (\S+): its board is not on its bench \(View\/Edit Bench\)$/, 'Experimentar: $1: a sua placa não está na sua bancada (Ver/Editar Bancada)'],
+  [/^Try it: (\S+) uses (\d+) pin\(s\) that are not on the (.+) \(constraints made for another board\): (.+)$/, 'Experimentar: $1 usa $2 pino(s) que não existem na $3 (restrições feitas para outra placa): $4'],
+  [/^Try it: not run: (\S+) is another board's; regenerate it for the (.+) \(Update Constraints\) or set its pins in I\/O Pin Planning\.$/, 'Experimentar: não corre: $1 é de outra placa; regenere-o para a $2 (Atualizar Restrições) ou defina os seus pinos no Planeamento de Pinos de E/S.'],
   [/^Try it: node (\S+): (\S+)$/, 'Experimentar: nó $1: $2'],   // (a bench node's Try it, #6651: web/js/node-try-ui.js)
   // (a device's Try it, #7785: web/js/device-try.js)
   [/^Try it: (\S+) on its board$/, 'Experimentar: $1 na sua placa'],

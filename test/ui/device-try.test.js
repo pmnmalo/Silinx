@@ -1,5 +1,6 @@
 // UI (#7785: Try it runs whatever it is started on; a device's, the device on its board, as Emulate did): a single FPGA
-// project's device row's Try it opens its top on the board (the Board Emulator's view, titled Try it); a bench's devices
+// project's device row's Try it opens its top on the board (its bench of one in the System Emulator's view since #8051
+// phase 4, titled Try it); a bench's devices
 // (uart-avr: an Uno and an FPGA): the Uno's row's Try it, in its menu and in the Processes, opens the bench's emulator
 // with the Uno (and its bench), titled Try it; the FPGA's has its models under it (Behavioral Model (RTL), the Silinx
 // toolchain's), one run; what ran said in the console. In Portuguese: the menu's and the Processes' rows, the tab's title,
@@ -33,15 +34,15 @@ uiTest('#7785 a single FPGA project\'s device: its Try it on the board; Portugue
   const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
   const top = await page.eval(() => window.Silinx.project.top);
   await runItem(page, dev, 'Try it');
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator', [], { what: 'its board', timeout: 120000 });
+  await page.waitFor((d) => window.Silinx.active?.id === d, [SYS], { what: 'its board', timeout: 120000 });
   assert.equal(await title(page), `Try it (${top})`);
   await page.waitConsole(new RegExp(`^Try it: ${top} on its board$`, 'm'));
-  await close(page, 'emulator');
+  await close(page, SYS);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.leftTab('design');   // (its board opened in the Emulate task)
     await runItem(page, dev, 'Experimentar');
-    await page.waitFor(() => window.Silinx.active?.id === 'emulator', [], { what: 'its board again', timeout: 120000 });
+    await page.waitFor((d) => window.Silinx.active?.id === d, [SYS], { what: 'its board again', timeout: 120000 });
     await page.waitFor((t) => window.Silinx.active?.tab?.querySelector('.tlabel')?.textContent === `Experimentar (${t})`, [top], { what: 'its tab in Portuguese' });
     await page.waitConsole(new RegExp(`^Experimentar: ${top} na sua placa$`, 'm'));
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }

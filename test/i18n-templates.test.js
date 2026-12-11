@@ -43,6 +43,10 @@ const sampled = (tpl) => SAMPLES.some((s) => [0, 1].some((k) => { const x = fill
 
 // a template whose samples do not fit its translation (a closed set of values, a name's form): a real text of it
 const EXAMPLES = {
+  // (Try it's one front door, #8051 phase 4: its name `name` / `as`, the Board Emulator's or Try it)
+  'WARNING: ${name}: ${pj.constraints} uses ${bad.length} pin(s) that are not on the ${board.name} (constraints made for another board): ${list}': 'WARNING: Try it: basys2.ucf uses 2 pin(s) that are not on the Digilent Basys2 (constraints made for another board): led<0>=U16, led<1>=E19',
+  "${name}: not run: ${pj.constraints} is another board's; regenerate it for the ${board.name} (Update Constraints) or set its pins in I/O Pin Planning.": "Try it: not run: basys2.ucf is another board's; regenerate it for the Digilent Basys2 (Update Constraints) or set its pins in I/O Pin Planning.",
+  'WARNING: ${as}: the design changed — the ${netlist} model tried is the one before; try it again to update it.': 'WARNING: Try it: the design changed — the Post-Synthesis model tried is the one before; try it again to update it.',
   // (a device deleted from the bench, #7570: core/device-remove.js removedText)
   'Delete: ${removedText(x)}.': 'Delete: fpga: its sources fpga/uart.vhd leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back).',
   // (a micro:bit's buttons, #6646)

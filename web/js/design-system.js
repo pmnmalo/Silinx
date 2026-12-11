@@ -39,7 +39,7 @@ const systemContextMenu = async (e, file, items = []) => (await import('./ui.js'
   { label: 'Open', action: () => openBench(file) },
   { label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(file) },
   // (its Try it on its own drawing, #7785: web/js/circuit-try-bench.js)
-  { label: 'Try it', action: async () => (await import('./circuit-try-bench.js')).tryBench() },
+  { label: 'Try it', action: async () => (await import('./try-it.js')).tryIt({ bench: true }) },
   { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() },
 ], e.clientX, e.clientY);
 // (a bench's circuit, #6314: drawings.js's, loaded when first used)
@@ -310,7 +310,7 @@ function systemRow(treeItem, select, project = null) {
   const singleAssembly = rows.kind === 'bench' ? assemblies.find(a => a.node === rows.node) : null;
   // (the project its bench, #6834: its row the project's, the System's items in its menu)
   const systemItems = () => [{ label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(f) },
-    { label: 'Try it', action: async () => (await import('./circuit-try-bench.js')).tryBench() },   // (#7785)
+    { label: 'Try it', action: async () => (await import('./try-it.js')).tryIt({ bench: true }) },   // (#7785)
     { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() }];
   // (its [Add Source] the bench's own modules', as a single device project's, #7593)
   const item = singleAssembly && project ? projectRow(treeItem, project, singleAssembly.circuit, { tags: singleAssembly.circuit === BENCH_PATH ? sourceTags({ bench: true }, 'bench') : [], extra: !single && rows.system ? systemItems : [],
