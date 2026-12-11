@@ -6,6 +6,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { emuNotes } from './emu-notes.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -39,7 +40,7 @@ const slowDevice = (page) => page.eval(() => {
 const running = (page, engine) => page.waitFor((e) => window.SilinxApp.findDoc('emulator')?.view?.outputs && window.SilinxApp.findDoc('emulator').view.engine === e,
   [engine], { what: `the emulator on the ${engine} engine`, timeout: 30000 });
 async function openEmulator(page, engine) {
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await running(page, engine);
 }
 const closeEmulator = (page) => page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));

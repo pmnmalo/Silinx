@@ -2010,15 +2010,27 @@ regeneration offered); then the firmware and the models made, as before. It runs
 source saved with a change, a drawing, its pins): "Try it: the design changed: run again." (the bench's "Try it: bench:
 …"), its checks first and quietly, its engines and its rate kept, the document in front kept in front; a netlist model's
 run is not, said once ("the design changed — the <model> model tried is the one before; try it again to update it.").
-After it the Board Emulator's view (`openEmulator`) has no caller but Emulate's. The MCP's `try_it` checks the same:
+After it the Board Emulator's view (`openEmulator`) has no caller but the Emulate task's. The MCP's `try_it` checks the same:
 each FPGA that runs through its Check Syntax first, its errors the tool's ("Try it: basys2: top has 5 error(s)
 (check_syntax): …"). Decided at night (#8051, for the maintainer to revisit): the pins' alert and the other board's
 constraints are a single device's own FPGA's only (a bench's FPGA's pins are its constraints file's, their problems the
 run's warnings, as before); the run again is said in the console. **Not yet implemented** (#8051's phases): the engine
-not kept in Try it Properties… yet; the Emulate task (its tree, its Emulate rows of a single device's), Tools ▸ Board
-Emulator, the flow step and the toolbar's Emulate are still there until its phase 5's last parts retire them (#8051:
-Emulate Bench, Emulate Node, the Emulation Properties, a design link's `emulate` view and the labs' `emulate` step are
+not kept in Try it Properties… yet; the Emulate task (its tree, its rows) is still there until its phase 5's last part
+retires it (#8051: Emulate Bench, Emulate Node, the Emulation Properties, a design link's `emulate` view, the labs'
+`emulate` step, the Tools menu's Board Emulator, the toolbar's and the flow's Emulate and a single device's Emulate rows are
 retired).
+
+**A single device's Emulate rows, the toolbar's and the flow's Emulate, the Tools menu's Board Emulator retired** (#8051's phase
+5b, its second part): a single device's Processes (the Design pane's, Implement's) have **Try it** where Emulate and its
+models were, its top module's (another module selected: "Try it runs the top module '<top>', not the selected module
+'<sel>'.", OK or Cancel, as Emulate's). The main toolbar's Emulate Behavioral Model is **Try it**, and its design flow's
+step Emulate is **Try it** ("Try it: the design on its board"): the project's Try it (`web/js/try-it.js` `tryProject`), a
+single device's own device on its board, a bench of several devices' whole bench; enabled with a top module or a bench,
+hidden in a project with no device, as before. The Tools menu has no Board Emulator (Try it is the device's row's, the
+Processes' and the toolbar's), and the MCP's parity with it. Decided at night (#8051, for the maintainer to revisit): a
+single device's Try it runs its behavioral model only, as the MCP's `try_it` already did (its netlist models simulated:
+Simulate Post-… Model); its netlist models in Try it are #8118. The flow step keeps its key, `emulate` (the Emulate
+task's main action, `core/tool-descriptors.js`), until the task goes.
 
 **Emulate retired, its links and labs** (#8051's phase 5a, #7927's answers 2, 3 and 6): a design link has no `emulate`
 view any more (`core/design-link.js` `LINK_VIEWS`: `try`, `simulate`; an old link with `view=emulate` refused as any

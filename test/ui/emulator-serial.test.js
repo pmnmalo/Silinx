@@ -9,6 +9,7 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 import { emuNotes, waitEmuNote } from './emu-notes.js';
 import { TEXTS, untranslated } from './i18n-check.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -22,7 +23,7 @@ NET "led<4>" LOC = "E17"; NET "led<5>" LOC = "P15"; NET "led<6>" LOC = "F4"; NET
 `;
 const DOC = '.doc:not([hidden])';
 const open = async (page) => {
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
 };
 const out = (page) => page.eval((d) => document.querySelector(`${d} .emu-serial-out`).textContent, DOC);

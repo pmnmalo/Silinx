@@ -25,8 +25,8 @@ import { hasTask } from './tool-descriptors.js';
 import { flowOnly } from './design-only.js';
 import { noDevice } from '/core/project-devices.js';
 import { addFromFolderDialog, setTop, unsetTop } from './design.js';
-import { isDeviceTop } from './design-system.js';
-import { openEmulator, openSchematic, runSimulation } from './viewers.js';
+import { isDeviceTop, systemTop } from './design-system.js';
+import { openSchematic, runSimulation } from './viewers.js';
 import { hasGit, hookGitStatus, openFromRepositoryDialog, gitMenuItems } from './git.js';
 import { besideItems, splitState, toggleSplit } from './split-view.js';
 import { openFocused } from './doc-focus.js';   // (a file opened from the palette takes the keyboard, #5300)
@@ -199,8 +199,8 @@ export function setupMenus() {
       { label: 'FSM State Diagram Editor…', icon: icon('fsm'), action: () => wiz.newSourceWizard({ type: 'fsm' }), disabled: hasPj },
       { label: 'Petri Net Editor…', icon: icon('petri'), action: () => wiz.newSourceWizard({ type: 'petri' }), disabled: hasPj },
       ...flowOnly({ label: 'I/O Pin Planning', icon: icon('pins'), action: () => openPinPlanner(panes.sel?.module), disabled: hasPj },
-        { label: 'iMPACT (Configure Target Device)', icon: icon('impact'), action: () => openImpact() },
-        { label: 'Board Emulator', icon: icon('board'), action: () => openEmulator(S.project.top), disabled: hasPj }),
+        { label: 'iMPACT (Configure Target Device)', icon: icon('impact'), action: () => openImpact() }),
+      // (Board Emulator gone with Emulate, #8051 phase 5b: the device's Try it, its row's and the toolbar's)
       // (a project with no device's: its RTL schematic (#7892), no FPGA view nor toolchain, #3891)
       { label: 'RTL Schematic', icon: icon('schematic'), action: () => panes.sel?.module && openSchematic(panes.sel.module), disabled: () => !panes.sel?.module },
       ...flowOnly({ label: 'Implemented Design (FPGA View)', icon: icon('chip'), action: () => openFpgaView(), disabled: () => !S.project?.top },
@@ -258,16 +258,17 @@ export function setupToolbar() {
     btn('run', 'Implement Top Module', () => S.project?.top && !procState.busy && runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen'])),
     btn('stop', 'Stop the running process', () => stopProcesses()),
     btn('wave', 'Simulate Behavioral Model', () => panes.sel?.module && runSimulation(panes.sel.module)),
-    // the Processes pane's Emulate ▸ Emulate Behavioral Model (RTL), named without its "(RTL)": the top module's, enabled as it is (#5114)
-    btn('board', 'Emulate Behavioral Model', () => openEmulator(S.project.top), () => !!S.project?.top && toolHas('emu')),
+    // the project's Try it (#8051 phase 5b; Emulate Behavioral Model before, #5114): its device on its board, a bench of several
+    // devices' whole bench
+    btn('board', 'Try it', () => tryProject(), canTry),
     btn('impact', 'Configure Target Device (iMPACT)', () => openImpact()),
     h('div', { class: 'tb-sep' }),
     btn('gear', 'Toolchain Settings', () => wiz.toolchainDialog()),
     btn('help', 'About', () => wiz.aboutDialog()),
   );
   // the Silinx interface: the main steps of the design flow as labelled buttons
-  const step = (ico, label, title, fn, enabled) => {
-    const b = h('button', { class: 'm-step', title, 'data-step': label.toLowerCase(), onclick: () => enabled() && fn() }, h('span', { class: 'ico-inline', html: icons[ico] }), h('span', {}, label));
+  const step = (ico, label, title, fn, enabled, key = label.toLowerCase()) => {
+    const b = h('button', { class: 'm-step', title, 'data-step': key, onclick: () => enabled() && fn() }, h('span', { class: 'ico-inline', html: icons[ico] }), h('span', {}, label));
     b._enabled = enabled;
     return b;
   };
@@ -278,7 +279,7 @@ export function setupToolbar() {
     step('mCheck', 'Check', 'Check Syntax of the selected module', () => checkSyntax(mod(), designState.view === 'sim'), () => !!S.project && !!mod()),
     step('mWave', 'Simulate', 'Simulate Behavioral Model of the selected module', () => runSimulation(mod()), () => !!S.project && !!mod()),
     step('mBolt', 'Implement', 'Implement Top Module', async () => await topConfirmed('Implement', 'implements') && runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen']), () => !!S.project?.top && !procState.busy && toolHas('impl')),
-    step('mBoard', 'Emulate', 'Board Emulator', async () => await topConfirmed('Emulate', 'emulates') && openEmulator(S.project.top), () => !!S.project?.top && toolHas('emu')),
+    step('mBoard', 'Try it', 'Try it: the design on its board', async () => await topConfirmed('Try it', 'runs') && tryProject(), canTry, 'emulate'),   // (the Emulate task's step, its key, until the task goes: #8051 phase 5b)
     step('mUpload', 'Program', 'Configure Target Device (iMPACT)', () => openImpact(), () => !S.project || !!projectTool().program),
   ));
   refreshSteps();
@@ -286,6 +287,9 @@ export function setupToolbar() {
 
 // the project's tool has this task (an experimental family's no Implement, no Emulate, nothing to program: #3142)
 const toolHas = task => !S.project || hasTask(projectTool(), task);
+// the project's Try it (web/js/try-it.js): a device with its top module, or a bench of several devices
+const tryProject = async () => (await import('./try-it.js')).tryProject();
+const canTry = () => (!!S.project?.top || systemTop()) && toolHas('emu');
 
 const FLOW_STEPS = ['implement', 'emulate', 'program'];
 // enable / disable the labelled buttons of the Silinx toolbar (cheap: run on clicks and changes)

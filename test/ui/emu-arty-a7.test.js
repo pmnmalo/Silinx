@@ -11,6 +11,7 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { exampleUcf } from '../examples-lib.mjs';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -39,7 +40,7 @@ async function emulatorOn(page, name, part) {
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/aa.vhd'));
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
 }
 /** The board's parts ([data-part]) in the board's own units (the view may scale it): { W, H, name: { x, y, w, h } }. */
@@ -138,7 +139,7 @@ uiTest('#6635 stopwatch on the Arty A7: its display and LD4..LD7 on a breadboard
   fs.writeFileSync(path.join(env.server.workspace, pname, pj.constraints), exampleUcf('stopwatch-fpga', { board: 'arty-a7' }).text);
   await page.openProject(pname);
   await page.eval(() => window.SilinxApp.openFile(window.SilinxApp.S.project.files.find((f) => /\.(vhd|v)$/.test(f.path)).path));
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
   const g = await geometry(page);
   assert.equal(g.W, 903);

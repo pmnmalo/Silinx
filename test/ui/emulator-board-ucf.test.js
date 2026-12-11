@@ -7,6 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { emuNotes, waitEmuNote } from './emu-notes.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -41,7 +42,7 @@ uiTest('#3742 the Board Emulator on another board\'s constraints: said, their re
   await makeProject(env, { name: 'EmuOtherBoard', board: 'mimas-v2', top: 'top', constraints: 'mimas_v2/constraints/top.ucf', files: { 'mimas_v2/src/top.vhd': RTL, 'mimas_v2/constraints/top.ucf': BASYS2 } });
   await page.openProject('EmuOtherBoard');
   // declined: said in the console, not run
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   assert.equal(await page.waitDialog(TITLE), TITLE);
   assert.match(await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop().textContent),
     /constraints\/top\.ucf assigns 4 pin\(s\) that do not exist on the Numato Mimas V2 \(sw<0>=P11, sw<1>=L3, led<0>=M5, led<1>=M11\)\.\s*Regenerate the constraints from the Numato Mimas V2 pin table now\?/);
@@ -57,7 +58,7 @@ uiTest('#3742 the Board Emulator on another board\'s constraints: said, their re
   assert.equal(await emulator(page), false);
   assert.equal(await readUcf('EmuOtherBoard'), BASYS2);
   // accepted: regenerated from the Mimas V2's pin table, then run on it, every port on a resource, no serial terminal
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitDialog(TITLE);
   await page.dialogButton('Yes');
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running', timeout: 60000 });
@@ -79,7 +80,7 @@ uiTest('#3742 an input on the board\'s serial TX pin is not the serial terminal\
   const ucf = 'NET "clk" LOC = "V10";\nNET "sw<0>" LOC = "B8";\nNET "sw<1>" LOC = "C18";\nNET "led<0>" LOC = "P15";\nNET "led<1>" LOC = "P16";\n';
   await makeProject(env, { name: 'EmuTxInput', board: 'mimas-v2', top: 'top', constraints: 'mimas_v2/constraints/top.ucf', files: { 'mimas_v2/src/top.vhd': RTL, 'mimas_v2/constraints/top.ucf': ucf } });
   await page.openProject('EmuTxInput');
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running', timeout: 60000 });
   await waitEmuNote(page, /^the design is compiled/);
   // (the old code: "the serial terminal: TX: not connected in the UCF · RX: sw<0> (pin B8)." and a terminal)

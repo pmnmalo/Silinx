@@ -151,7 +151,7 @@ function selectionProcesses(sel, view) {
     ] : []),
     ...(sel.wizard ? [{ id: 'wiz-open', label: wizardProcessOf(sel.file), ico: 'template', run: () => openWizardModule(sel.file) }] : []),
     ...buildProcesses(projectTool(), {
-      parts: { summary: SUMMARY_PROC, constraints: constraintsProcs(mod), emulate: emulateProcs(top, 'emulates') },
+      parts: { summary: SUMMARY_PROC, constraints: constraintsProcs(mod), emulate: tryProcs(top, 'runs') },
       runFlow: steps => runImpl(top, steps),
       actions: {
         rtl: () => openSchematic(mod), tech: () => openTechSchematic(top), check: () => checkSyntax(mod),
@@ -179,6 +179,9 @@ const emulateProcs = (top, onTop) => ({ id: 'emulate', label: 'Emulate', ico: 'b
   { id: 'emulate-rtl', label: 'Emulate Behavioral Model (RTL)', ico: 'board', onTop, run: () => openEmulator(top) },
   ...Object.entries(SIM_MODEL_NAMES).filter(([step]) => simModelsOf(projectTool()).includes(step)).map(([step, name]) => ({ id: `emulate-${step}`, label: `Emulate ${name} Model`, ico: 'board', onTop, run: () => openEmulator(top, { model: step }) })),
 ] });
+// Try it (Emulate and its models before #8051 phase 5b): the project's own device on its board, its top module's (onTop,
+// as Emulate's); on its behavioral model, as the MCP's try_it: its netlist models are simulated (Simulate Post-… Model)
+const tryProcs = (top, onTop) => ({ id: 'try', label: 'Try it', ico: 'board', onTop, run: async () => (await import('./try-it.js')).tryIt() });
 /** The processes of the Tasks interface's Emulate (#1204): the top module's I/O Pin Planning and Emulate; under the
  *  design's hierarchy as the Design pane shows it (#5789, web/js/task-hierarchy.js): the project, its device, its top
  *  module (no source's badge). */

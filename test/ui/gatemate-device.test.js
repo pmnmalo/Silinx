@@ -64,7 +64,7 @@ uiTest('#2431 a GateMate project: its processes, its constraints CCF, Generate P
     assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
   }
   // Emulate (#3704): the HDL on the board's pins, its RTL model, its Post-Synthesis model too (#2299)
-  for (const present of ['Emulate', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Generate Post-Place & Route Static Timing']) assert.ok(labels.includes(present), `${present}: ${labels}`);
+  for (const present of ['Try it', 'Generate Post-Place & Route Static Timing']) assert.ok(labels.includes(present), `${present}: ${labels}`);
 
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
   await page.waitConsole(/Process "Generate Programming File" (completed successfully|failed)/, { timeout: 120000 }).catch(async (e) => { throw new Error(`${e.message}\n${(await page.consoleText()).slice(-2500)}`); });

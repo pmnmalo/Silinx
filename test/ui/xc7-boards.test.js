@@ -62,7 +62,7 @@ uiTest('#3142 #1649 Design Properties: the Basys 3, experimental; the pins as an
   for (const present of ['I/O Pin Planning', 'Synthesize - Vivado', 'View RTL Schematic', 'Check Syntax', 'Implement Design', 'Map', 'Place & Route', 'Generate Post-Place & Route Static Timing', 'Generate Programming File', 'Configure Target Device'])
     assert.ok(labels.includes(present), `${present}: ${labels}`);
   // Emulate (#3704): the HDL on the board's pins; its RTL model only (the flow makes no simulation model)
-  for (const present of ['Emulate', 'Emulate Behavioral Model (RTL)']) assert.ok(labels.includes(present), `${present}: ${labels}`);
+  for (const present of ['Try it']) assert.ok(labels.includes(present), `${present}: ${labels}`);
   assert.ok(!labels.some(l => /^Emulate Post-/.test(l)), String(labels));
   // the Silinx toolbar's steps (the Silinx interface's): every one on, Emulate too (#3704)
   const steps = await page.eval(() => { window.SilinxApp.select?.(window.Silinx.sel); return Object.fromEntries([...document.querySelectorAll('#toolbar .m-step')].map(b => [b.dataset.step, b.disabled])); });

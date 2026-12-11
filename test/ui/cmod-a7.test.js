@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
 import { resolveBoard } from '../../core/devices.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -83,7 +84,7 @@ uiTest('#6636 the Board Emulator: the Cmod A7 drawn as the real board, its LEDs,
   await page.openProject('EmuCmodA7');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('cmod_a7/src/cmod.vhd'));
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
   // (its 12 MHz, its period 83.33 ns rounded, #6670)
   assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-board-note').textContent), /· Clock clk: 12 MHz on the board$/);

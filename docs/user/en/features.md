@@ -402,7 +402,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   toolchain's routing, or from ISE's `xdl`): sites coloured by module, LUT equations and flip-flops of each site, I/O pads, nets
   and their routing, the clock network; selecting a module in the Design hierarchy shows it on
   the chip and the other way round.
-- **Board emulator** (*Emulate ▸ Emulate Behavioral Model (RTL)*): the design runs on a drawing of the real kit
+- **Board emulator** (*Try it*, the device's row's, its Processes' or the toolbar's): the design runs on a drawing of the real kit
   (Digilent Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Arty A7, Cmod A7, Zybo Z7 and Arty Z7, Spartan-3E Starter Kit, 1BitSquared
   iCEBreaker, the ULX3S, the Tang Nano 9K, the Tang Primer 20K and 25K, the GateMate evaluation board, Terasic's boards…; a generic panel for the other boards),
   wired by the constraints (UCF, XDC, PCF, LPF or CST): click the slide switches, press the buttons, watch the LEDs and the

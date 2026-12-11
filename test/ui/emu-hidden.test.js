@@ -5,6 +5,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
+import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -35,7 +36,7 @@ const hiddenItems = '.doc:not([hidden]) .emu-bar .tb-more-menu [role=menuitemrad
 const hiddenValue = (page) => page.eval((s) => document.querySelector(`${s}[aria-checked=true]`).dataset.value, hiddenItems);
 const chooseHidden = (page, v) => page.eval((s, x) => document.querySelector(`${s}[data-value="${x}"]`).click(), hiddenItems, v);
 async function openEmulator(page) {
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
 }
 // the board's time, once the run in flight (the compiled engine's worker) is in

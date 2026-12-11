@@ -1,7 +1,7 @@
 // Share Project… and Share Module…'s copy (#2826, #3628, #3698: web/js/share-how.js): the link that opens the project
 // in Silinx (for lecture slides), the whole project inside it
 // (core/design-link.js encodeDesign), and what it opens: the project only, Try it (a schematic's), the simulation (the
-// test bench), the board emulator; the module; the current view (#2886). The link is made as the choices change, its
+// test bench); the module; the current view (#2886). The link is made as the choices change, its
 // length with it, made by Generate and hidden (#3995, #4073, link-field.js: Generate, Copy, Show, Show QR Code); one too large for a link (a zip hosted
 // elsewhere then: red, above the link's box, and an ERROR in the console, #4573) or a view the design does not have is
 // said in the dialog, each copy in the console; the KiCad part files no drawing uses are left out (core/link-parts.js). Anyone with the

@@ -35,6 +35,7 @@ import { normalizeSystem } from '../../core/system-doc.js';
 import { intelHex, echoProgram } from '../avr-asm.mjs';
 import { echoHex } from '../pic24-node-lib.mjs';
 import { MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
+import { openBoardEmulator } from './board-emulator.js';
 // (an AVR and a terminal linked by UART, as the System's worker takes them, #4701)
 const SYSTEM_RUN = (() => {
   const system = normalizeSystem({ format: 'silinx-system', version: 2, name: 'hi', links: [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'term.serial' }], nodes: [
@@ -539,7 +540,7 @@ uiTest('browser edition: a simulation model stays generated after another run of
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Models' && window.Silinx.project.top);
   await page.setView('impl');
-  await page.treeRow('#procs', 'Emulate Post-Synthesis Model', { dbl: true, exact: true });
+  await openBoardEmulator(page, 'postsynth');
   await page.waitDialog('Emulate Post-Synthesis Model');
   await page.dialogButton('Generate and Emulate');
   await page.waitNoDialog();
@@ -549,7 +550,7 @@ uiTest('browser edition: a simulation model stays generated after another run of
   await page.waitFor(() => !window.Silinx.busy, [], { what: 'flow finished', timeout: 30000 });
   // the model is still there, and its board's: no dialog
   const start = (await page.consoleText()).length;
-  await page.treeRow('#procs', 'Emulate Post-Synthesis Model', { dbl: true, exact: true });
+  await openBoardEmulator(page, 'postsynth');
   await page.waitFor(() => window.Silinx.active?.title === 'Board Emulator (top, Post-Synthesis)' && window.Silinx.active.view?.outputs && window.Silinx.active.view.sim.now > 0, [], { timeout: 180000, what: 'the emulator again' });
   assert.equal(await page.dialogCount(), 0);
   // (its line waited for: the first run's emulator, still open with the same title, may meet the wait above before the
@@ -579,7 +580,7 @@ uiTest('standalone edition (file://): the Board Emulator runs blinky on the comp
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'SoloEmu' && window.Silinx.project.top);
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running', timeout: 120000 });
   assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
   assert.deepEqual((await emuNotes(page)).filter((t) => /^(not compiled|compiled engine:|the event-driven engine by default)/.test(t)), []);
@@ -685,7 +686,7 @@ uiTest('standalone edition (file://) in a user\'s browser (Chrome without --allo
   for (const re of [/=== SILINX STEP synth ===/, /=== SILINX STEP bitgen ===/, /Bitstream: build\/top\.bit/, /=== SILINX DONE ===/]) assert.match(log, re);
   assert.ok((await fs.readFile(await waitDownload(page, 'top.bit'))).length > 100_000, 'top.bit downloaded');
   // the Board Emulator: the compiled engine in its worker, Yosys in its own
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running', timeout: 120000 });
   assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
   assert.deepEqual((await emuNotes(page)).filter((t) => /^(not compiled|compiled engine:|the event-driven engine by default)/.test(t)), [], 'no reason, no warning');
@@ -763,7 +764,7 @@ uiTest('browser edition: the Board Emulator runs blinky on the compiled engine, 
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'WebEmu' && window.Silinx.project.top);
-  await page.menu('Tools', 'Board Emulator');
+  await openBoardEmulator(page);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running', timeout: 120000 });
   assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
   assert.deepEqual((await emuNotes(page)).filter((t) => /^(not compiled|compiled engine:|the event-driven engine by default)/.test(t)), [], 'no reason, no warning');

@@ -49,6 +49,13 @@ export async function tryIt(target = {}, { quiet = false } = {}) {
   return tryOwn(quiet);
 }
 
+/** The project's Try it (the toolbar's and the flow's, #8051 phase 5b: Emulate's before): a bench of several devices' the
+ *  whole bench's, else its own device's. Whether it opened. */
+export async function tryProject() {
+  const { systemTop } = await import('./design-system.js');
+  return tryIt(systemTop() ? { bench: true } : {});
+}
+
 // whether a bench's node (`n`: { kind }) is tried on its board: a device (an FPGA, a microcontroller); a circuit's is its
 // circuit's (web/js/node-try-ui.js)
 const TRIED = ['fpga', 'mcu'];
