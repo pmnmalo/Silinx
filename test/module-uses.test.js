@@ -59,14 +59,14 @@ test('#7198 the MCP\'s project_info: the modules with their uses, the instances 
     const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
     await call('new_project_from_example', { name: 'pp', example: 'pong-fpga' });
     const r = await call('project_info', { project: 'pp' });
-    // (pong the device's top: used there, #7531)
+    // (pong the device's top: used there, #7531; its constraints file a row of the device, #8069)
     assert.deepEqual(r.data.modules.map((m) => [m.name, m.uses.length]), [['debounce', 4], ['pong', 1], ['sevenseg', 1]]);
     assert.deepEqual(r.data.modules.find((m) => m.name === 'pong').uses, [{ in: 'basys2', instance: null, top: true }]);
     const lines = r.text.split('\n');
     assert.ok(lines.includes('  modules (their uses): debounce (debounce.v) ×4; pong (pong.v) ×1; sevenseg (sevenseg.v) ×1'), lines.join('\n'));
     const at = lines.indexOf('  instances (the Design pane\'s Hierarchy):');
-    assert.deepEqual(lines.slice(at + 1, at + 10), ['    pp (bench.circ.json)', '      Basys2 (xc3s250e-4-cp132)', '        pong (top)', '          db1 : debounce', '          db2 : debounce',
-      '          dbL : debounce', '          dbR : debounce', '          display : sevenseg', '  stored in the folder <workspace>/pp on the disk; last back-up: none recorded']);
+    assert.deepEqual(lines.slice(at + 1, at + 11), ['    pp (bench.circ.json)', '      Basys2 (xc3s250e-4-cp132)', '        pong (top)', '          db1 : debounce', '          db2 : debounce',
+      '          dbL : debounce', '          dbR : debounce', '          display : sevenseg', '        top.ucf (constraints: I/O Pin Planning)', '  stored in the folder <workspace>/pp on the disk; last back-up: none recorded']);
     assert.deepEqual(r.data.instances.children[0].children[0].children.map((x) => `${x.instance}:${x.module}`), ['db1:debounce', 'db2:debounce', 'dbL:debounce', 'dbR:debounce', 'display:sevenseg']);
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });

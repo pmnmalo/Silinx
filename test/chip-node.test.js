@@ -68,7 +68,8 @@ test('#7189 the MCP: an FPGA example with no board, its chip\'s settings set by 
   const part = JSON.parse(await P.readFile('Chip', BENCH_PATH)).parts[0];
   assert.deepEqual([part.module, part.lang], ['top', 'vhdl']);
   const check = await call('check_drawing', { project: 'Chip', file: BENCH_PATH });
-  assert.equal(check.text, 'Process "Check Circuit" of bench.circ.json completed successfully.');
+  // (the design's signals at the chip's pins first, #8070)
+  assert.equal(check.text, 'Signals at xc3s250e (XC3S250E CP132): an<0> at F12, an<1> at J12, an<2> at M13, an<3> at K14, btn<0> at G12, btn<1> at C11, clk at B8, dp at N13, led<0> at M5, led<1> at M11, led<2> at P7, led<3> at P6, led<4> at N5, led<5> at N4, led<6> at P4, led<7> at G1, seg<0> at L14, seg<1> at H12, seg<2> at N14, seg<3> at N11, seg<4> at P12, seg<5> at L13, seg<6> at M12, sw<0> at P11, sw<1> at L3, sw<2> at K3, sw<3> at B4\nProcess "Check Circuit" of bench.circ.json completed successfully.');
   // (its project as it was: its top, its simulation)
   const sim = await call('simulate', { project: 'Chip' });
   assert.equal(sim.isError, false, sim.text);
