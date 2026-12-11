@@ -63,9 +63,10 @@ A circuit is a module like every drawing: its switches and buttons are its input
 and its VHDL or Verilog is generated from it, each chip an entity of its own. Its test bench and the waveforms are those
 of any module ([simulating](simulating.md)).
 
-A circuit can be an FPGA project's top: its switches, buttons and clock are the board's, its LEDs the board's LEDs.
-Synthesis builds a digital model of it, the simulation keeps the chips' delays, and the student's breadboard runs on
-the board ([a circuit on the FPGA](circuits-reference.md#a-circuit-on-the-fpga)).
+A circuit belongs on the bench, in the Library or in a Circuit project, never inside an FPGA's design: Add Source does not
+offer *Digital Electronic Circuit* on an FPGA, and moving or importing one into it is refused. A project made before
+with a circuit in an FPGA's folder opens with a warning: move it to the bench with its row's **Move to ▸ Bench**
+([a circuit and the FPGA](circuits-reference.md#a-circuit-and-the-fpga)).
 
 A virtual chip on the bench (a chip of one of the project's own modules: a state diagram's, a truth table's, a module of yours) can be moved
 into a device with **Implement in…** in its side panel: its wires to the board's pins become the device's constraints

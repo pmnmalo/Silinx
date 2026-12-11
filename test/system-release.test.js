@@ -105,8 +105,9 @@ test('#5202 the MCP server in a release: new_project kind system, the System exa
     assert.equal((await call('circuit_parts', { type: 'arduino-uno' })).isError, true);
     // (the other projects as before)
     assert.equal((await call('new_project', { name: 'f1' })).isError, false);
-    assert.equal((await call('new_source', { project: 'f1', type: 'circuit', name: 'c' })).isError, false);
-    const added = await call('edit_circuit', { project: 'f1', path: 'xc3s250e/src/c.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 30] }] });
+    // (a circuit on the bench, not in the FPGA's folder, #8042)
+    assert.equal((await call('new_source', { project: 'f1', type: 'circuit', name: 'c', node: 'bench' })).isError, false);
+    const added = await call('edit_circuit', { project: 'f1', path: 'src/c.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 30] }] });
     assert.deepEqual([added.isError, added.text.includes(`arduino-uno: ${OFF}`)], [true, true], added.text);
   } finally { setBuildChannel('dev'); }
   const c = await call('check_drawing', { project: 'ua', file: 'bench.circ.json' });

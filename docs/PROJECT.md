@@ -111,8 +111,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   board where one differs (an FPGA's constraints its family's alone; a Zynq's PS's `ps/` its `.c`, `.h`, `.s`, `.S`,
   `.ld`; XADC on the 7-series, the PS on a Zynq):
   * an FPGA: HDL (`.v`, `.sv`, `.vh`, `.vhd`, `.vhdl`), its constraints file, `.mem` / `.hex`, Silinx HLS's C / C++ and
-    their headers, every drawing (schematic, state diagram, ASM chart, Petri net, truth table, circuit, register map), a
-    guided lab, the wizards' IP;
+    their headers, the drawings (schematic, state diagram, ASM chart, Petri net, truth table, register map), a guided lab,
+    the wizards' IP; never a Digital Electronic Circuit (#8042, the maintainer's): a circuit is the bench's (its own or a
+    sub-circuit), the Library's or a Circuit project's, never inside an FPGA's design, so Add Source does not offer it on
+    an FPGA, and Implement in… of a bench's circuit into an FPGA is refused;
   * a project with no device: the bench's (#7892: its HDL, generated and written, shown and taken as any project's);
   * the bench (the root's `src/`, `sim/`): HDL and the drawings but register maps (its virtual chips, its sub-circuits);
   * the Library (`lib/`): HDL and the drawings a device shares (schematics, state diagrams, ASM charts, Petri nets, truth
@@ -130,12 +132,15 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   wizards, Add Source / Import Source, Move to ▸ and a row dragged in the Design pane (`core/module-moves.js`), Move to
   Library and Make Local Copy (`core/library-moves.js`), a device's Modules listing a Library drawing
   (`core/module-drop.js`), Rename, Rename Folder and Duplicate (a name's end changed, a copy or a folder into another
-  device), Add to Project, and the MCP's `new_source`, `import_source`, `move_module`, `move_to_library`,
-  `make_local_copy`, `rename_file`, `write_file` (a new file) and `add_to_project`. A refusal changes nothing (the
+  device), Add to Project, Import Files (a drawing judged by its kind too, `importFileRefusal`), Implement in… (a
+  circuit into an FPGA refused before anything is written), and the MCP's `new_source`, `import_source`, `move_module`,
+  `move_to_library`, `make_local_copy`, `rename_file`, `write_file` (a new file), `add_to_project` and `implement_in`. A refusal changes nothing (the
   editors open stay as they were, the one tried still in front, #7885) and says why in the console, the interface's words the MCP's: `pic/blk.sch.json: a schematic is not a source of a PIC24: it
   takes .c, .h, .s, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables`. A project opened with a file
   its device does not take (put there by hand, or by a Silinx of before) is said in the console, Open Project's warning
-  (the MCP's `project_info` its `WARNING:` lines and `misplaced`), its files left as they are: neither moved nor removed;
+  (the MCP's `project_info` its `WARNING:` lines and `misplaced`), its files left as they are: neither moved nor removed
+  (a circuit in an FPGA's folder, of a project made before #8042, its warning saying how: `… (left as it is: move it to
+  the bench (its row's Move to ▸ Bench), or remove it from the project)`; its HDL still built with the FPGA's until then);
   a followed project's not said to its follower, who cannot move them (its owner's, #7887).
   A drawing's generated file (its HDL, its C) and `build/` are not judged.
 * **Reserved names** (#7426): `src`, `sim`, `lib` and `constraints` are the project root's own folders (the bench's sources

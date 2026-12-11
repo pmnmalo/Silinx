@@ -11,7 +11,7 @@ import { THIRD_PARTY } from '/core/third-party.js';
 import { systemsOn } from '/core/build-channel.js';
 import { drawnHdlPath, isView } from '/core/view-hdl.js';
 import { assignImported, importSourceFile, deviceDir, libraryModules } from '/core/import-source.js';
-import { importAcceptOf, importRefusal } from '/core/source-types.js';
+import { importAcceptOf } from '/core/source-types.js';
 import { reservedNameDiags } from './processes.js';
 import { countEvent, siteCounts } from './analytics.js';
 import { confirmDeviceChange, folderWithBoard } from './device-change.js';
@@ -484,10 +484,11 @@ export async function importSources(files, { role: first = 'design', title = 'Ad
   // (the Library's modules: a copy declaring one's name refused, #7732; its HDL files' modules as compiled, its drawings')
   const library = [...(designState.modules || []).filter(m => /^lib\//i.test(m.file || '')).map(m => ({ name: m.name, file: m.file })),
     ...libraryModules(tree.filter(f => /^lib\//i.test(f) && /\.json$/i.test(f)).map(path => ({ path })))];
+  const { importFileRefusal } = await import('/core/source-guard.js');   // (a drawing judged by its kind too, #8042)
   for (const f of files) {
     // through the import gate (#2830): a file it refuses is not added, said in the console; a drawing named with a
     // reserved word refused (#679) (core/import-source.js)
-    const why = ps ? Z.psImportRefusal(f.name) : importRefusal(device, f.name, part);
+    const why = ps ? Z.psImportRefusal(f.name) : importFileRefusal(device, f.name, part);
     if (why) { commandError(title, why); continue; }
     const c = importSourceFile(f.name, new Uint8Array(await f.arrayBuffer()), role.value, at?.node, { ps, device: deviceDir(S.project), library });   // (a device's folder, #7013)
     if (c.refused === 'gate') { appLog(`WARNING: ${c.message}`, 'warn'); continue; }

@@ -183,7 +183,7 @@ const EXPECTED = {
   'isqrt-fpga': { chains: 1, registers: 1, cells: [353, 300] },
   'uart-fpga': { chains: 3, registers: 3, cells: [588, 445] },
   'micro80-fpga': { chains: 2, registers: 2, cells: [764, 630] },
-  'lock-fpga': { chains: 4, registers: 4, cells: [681, 397] },   // (#5654: typed.cpp's 12-bit register; #5841: penalty's table constants, typed's arguments not latched: 735, 451 before; #5698: its comparisons as logic, 679, 395 before)
+  'lock-fpga': { chains: 4, registers: 4, cells: [679, 395] },   // (#5654: typed.cpp's 12-bit register; #5841: penalty's table constants, typed's arguments not latched: 735, 451 before; #5698: its comparisons as logic, 679, 395 before; #8042: its sync a schematic's flip-flops, not a circuit's 74175, 681, 397 before)
   'selftest-fpga': { chains: 2, registers: 2, cells: [318, 180] },
 };
 // (#659, #670: the equalities with a constant; the tables (their inputs at most, their words, their outputs), the
@@ -199,7 +199,7 @@ const TABLES = {
   'isqrt-fpga': [1, { tables: 35, inputs: 12, words: 22512, outputs: 78, cells: [296, 131] }, 5],
   'uart-fpga': [5, { tables: 50, inputs: 11, words: 23536, outputs: 97, cells: [433, 219] }, 6],
   'micro80-fpga': [2, { tables: 119, inputs: 10, words: 50088, outputs: 199, cells: [619, 440] }, 5],
-  'lock-fpga': [4, { tables: 65, inputs: 12, words: 18168, outputs: 97, cells: [373, 191] }, 5],   // (#5654: typed.cpp's 12-bit register; #5841: 5, 76 tables, 426 / 231 cells, 9 before; #5698: its comparisons as logic, 64 tables, 21192 words, 371 / 194 cells before)
+  'lock-fpga': [4, { tables: 65, inputs: 12, words: 18168, outputs: 97, cells: [371, 191] }, 5],   // (#5654: typed.cpp's 12-bit register; #5841: 5, 76 tables, 426 / 231 cells, 9 before; #5698: its comparisons as logic, 64 tables, 21192 words, 371 / 194 cells before; #8042: its sync a schematic's flip-flops, 373 / 191 cells before)
   'selftest-fpga': [3, { tables: 13, inputs: 12, words: 14424, outputs: 56, cells: [172, 65] }, 2],
 };
 // (#670: the part of its operations a step evaluates at most, as the profile estimates it: clock's and vga's models,

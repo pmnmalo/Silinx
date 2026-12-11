@@ -133,11 +133,12 @@ test('#4020 the ISE run\'s log: the circuit\'s chips\' warnings left out and cou
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-// (#6622) the lock example's warnings in ISE's project flow, which the nightly expects there: its sync circuit's 74175
-// instanced on the line they name with those outputs open, and Silinx's ISE flow leaves out every one (so ISE's build of
-// lock-fpga by Silinx expects no warning, test/ise/examples.test.js)
-test('#6622 lock-fpga\'s Xst:753 in ISE\'s project flow: its circuit chip\'s open outputs on the line named, each left out by Silinx\'s flow', () => {
-  const text = fs.readFileSync(path.join(import.meta.dirname, '../examples/lock-fpga/src/sync.vhd'), 'utf8');
+// (#6622) the lock example's sync circuit's warnings in ISE's project flow, which ISE gave on lock-fpga while the circuit
+// was its source (#8042: no circuit in an FPGA, lock-fpga's sync a schematic since; the circuit lock-circuit's, its HDL
+// the same file): its 74175 instanced on the line they name with those outputs open, and Silinx's ISE flow leaves out
+// every one
+test('#6622 the lock example\'s sync circuit\'s Xst:753 in ISE\'s project flow: its chip\'s open outputs on the line named, each left out by Silinx\'s flow', () => {
+  const text = fs.readFileSync(path.join(import.meta.dirname, '../examples/lock-circuit/src/sync.vhd'), 'utf8');
   const line = text.split('\n').findIndex(l => /^ {2}d_U1 : entity work\.sync_sn74ls175 port map/.test(l)) + 1;
   const warnings = lockS3eProjectFlowWarnings('/work/src', line);
   assert.deepEqual(warnings, lockS3eProjectFlowWarnings('/work/src'), `the chip's instance moved to line ${line}`);

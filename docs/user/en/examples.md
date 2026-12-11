@@ -60,7 +60,7 @@ LEDs and the 4-digit display are the design's.
 | **isqrt-fpga** | C (Silinx HLS), VHDL | a C function made into hardware: the integer square root, its loop a state machine ([C and C++ to hardware](c-to-hdl.md)) |
 | **uart-fpga** | VHDL, a UART | serial communication with a terminal, 9600 baud, 8N1: each character received sent back and shown |
 | **micro80-fpga** | VHDL, a block RAM, a microprocessor | an Intel 8080 compatible processor (light8080) running a hand-assembled program from its memory: two numbers' product on the display |
-| **lock-fpga** | VHDL, Verilog, a schematic, a state diagram, a truth table, a Petri net, an ASM chart, a digital circuit, C and C++ | a combination lock made of every kind of source at once: the code 2 0 2 6, a penalty after a wrong digit, the alarm after the third |
+| **lock-fpga** | VHDL, Verilog, schematics, a state diagram, a truth table, a Petri net, an ASM chart, C and C++ | a combination lock made of every kind of source at once: the code 2 0 2 6, a penalty after a wrong digit, the alarm after the third |
 | **selftest-fpga** | VHDL | the board itself checked: each switch on its LED, every LED and segment lit, then one at a time, the digits counting 0 to F; the buttons choose the test |
 
 They run on every board of the Silinx toolchain: the Basys2-100 / 250 and Nexys2-500 / 1200 (Spartan-3E), the Nexys3

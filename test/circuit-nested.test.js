@@ -78,7 +78,7 @@ test('#7195 the MCP: try_it of a circuit holding a circuit holding an HDL module
     const { handle } = await import('../server/mcp.js');
     let id = 0;
     const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
-    await call('new_project', { name: 'n', board: 'basys2' });
+    await call('new_project', { name: 'n', start: 'circuit' });
     await call('write_file', { project: 'n', path: G.path, text: G.text });
     await call('add_to_project', { project: 'n', path: G.path });
     for (const m of [holder('leaf', 'g'), holder('mid', 'leaf')]) {

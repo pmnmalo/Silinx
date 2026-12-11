@@ -9,10 +9,10 @@
 --   BTN1 (btn(1)) : Clear: the code started again (and the lock closed)
 --   BTN2 (btn(2)) : reset
 --   LD0 / LD1 / LD2 : open / alarm / locked out
---   LD7..LD4        : the digit, as the flip-flops of the circuit sync hold it
+--   LD7..LD4        : the digit, as the flip-flops of the schematic sync hold it
 --   display         : the digits typed (the last on the right), or the seconds left of a lock-out
 -- The design, each part in the style that suits it best:
---   sync.circ.json     : the digit's switches synchronised to the clock, a 74175 on a breadboard (a digital circuit)
+--   sync.sch.json      : the digit's switches synchronised to the clock, a 4-bit register (a schematic)
 --   debounce.vhd       : the buttons made clean (VHDL, the stopwatch example's)
 --   control.sch.json   : the controller's parts wired together (a schematic):
 --     lock.fsm.json      : the controller, a state diagram (a Moore machine: one state per digit right)

@@ -563,10 +563,19 @@ The circuit's HDL file (VHDL or Verilog, the circuit's language) is one module n
 It is regenerated as every drawing's (on save, after an edit through the MCP server), with its header "generated from
 …, do not edit". The HDL does not flow back into the circuit.
 
-## A circuit on the FPGA
+## A circuit and the FPGA
 
-A circuit can be an FPGA project's top (#3901): its switches, buttons and clock the board's, its LEDs the board's LEDs.
-Its HDL file holds two models of it, one for the simulation and one for synthesis, and nothing else changes for the user:
+A circuit is never a source of an FPGA (#8042, the maintainer's; it replaces #3901's circuit as an FPGA project's top): it
+is the bench's (its own, or a sub-circuit placed on it as a chip), the Library's or a Circuit project's. Add Source does
+not offer *Digital Electronic Circuit* on an FPGA, and every other way a circuit would go into an FPGA's folder is
+refused with the source guard's message, the interface's and the MCP's alike (`basys2/src/c.circ.json: a circuit is not
+a source of an FPGA: it takes …`): Move to ▸ and a row dragged, Import Files, Add to Project, Rename and Duplicate,
+Implement in… of a bench's circuit chip, and the MCP's `new_source`, `write_file`, `add_to_project`, `move_module`,
+`import_source`, `rename_file` and `implement_in`. A project made before, with a circuit in an FPGA's folder, opens with
+a warning saying how to fix it, `… (left as it is: move it to the bench (its row's Move to ▸ Bench), or remove it from the
+project)`; until it is moved, its HDL is built with the FPGA's, as follows.
+
+A circuit's HDL file holds two models of it, one for the simulation and one for synthesis:
 
 - **the simulation's model**, as above (the chips' delays, `'Z'`, `'X'`, the power), behind
   `-- synthesis translate_off` … `-- synthesis translate_on`: XST skips it, and so does the Silinx toolchain's front end
@@ -595,9 +604,9 @@ several ports (a DIP switch, a display: their ports are `<label>_<k>`).
 **The example** `breadboard-circuit` (its bench): 74LS chips on a full breadboard, a button's presses counted by a
 74161 on LD3..LD0, up to 15 (the button synchronised by a 74194 shift register, its four stages on LD4..LD7, its
 rising edge `QB and (QB xor QC)` by a 7486 and a 7408, whose other gates stop the count at the 74161's RCO), SW0 clearing
-them. Its FPGA version, breadboard-fpga, was removed (#8041, the maintainer's).
+them. Its FPGA version, breadboard-fpga, was removed with #8042 (#8041).
 
-What differs on the FPGA:
+What differs on the FPGA, for a project made before #8042 whose FPGA still holds a circuit:
 
 - the clock is the board's (50 MHz on the Basys2), not the circuit's clock source's rate; a button is not debounced
   by the board (synchronise it with a clocked chip, as the example does);
@@ -632,7 +641,6 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
   rotate (a breadboard with its parts; `keep: false`, the editor's Keep connections off), copy (the editor's Copy and
   Paste), wires (direct, orthogonal or curved, the editor's ⋮ Wires), delete, wire two points (holes, pins `U1.3`, `S1.out`, grid points; in the circuit's style, routed when orthogonal, #4083), set a part's label (a bus's bit,
   `led[0]`) or colour, a wire's colour;
-- `run_process`: a circuit as a project's top synthesized, implemented and its bitstream made, as any top;
 - `check_drawing`: the circuit's check (its errors and warnings, as the console's);
 - `try_it`: a sequence of steps, each setting switches and buttons and running until quiet (or a given time),
   answering the LEDs, the nets asked for, the time and the warnings (a short, an oscillation); with `ngspice: true`, an
@@ -676,8 +684,8 @@ line.
    the 4000 gates.
 3. **MSI and sequential ICs:** decoders, multiplexers, adders, comparators, flip-flops, counters, shift registers; a
    logic probe.
-4. **The circuit in the rest of Silinx:** a circuit as an FPGA project's top (its switches and LEDs on the board's),
-   with an example (4a, #3901: the two models, the buses, `breadboard`); Convert to Schematic (the ICs as symbols); edited live in a shared project, its git merge; labs and
+4. **The circuit in the rest of Silinx:** a circuit as an FPGA project's top (4a, #3901: the two models, the buses; no
+   longer a source of an FPGA since #8042); Convert to Schematic (the ICs as symbols); edited live in a shared project, its git merge; labs and
    grading; print and export as SVG.
 5. **Sensors, actuators and displays** (digital interfaces, each with its protocol simulated): a rotary encoder, a
    keypad matrix, a buzzer, a servo (PWM), a stepper and its driver, an ultrasonic range sensor, a PIR sensor, a

@@ -44,8 +44,10 @@ test('#6567 exportProjectZip: lock-fpga\'s HLS sources as their HDL; imported ba
   await P.createProject({ name: 'lock', template: 'lock-fpga' });
   const project = await P.readProject('lock');
   const x = await exportProjectZip(P, 'lock');
-  // (the export's notes: the schematic's blocks that are the project's own modules, as the ISE test expects them)
-  assert.deepEqual(x.warnings, ['digit_ok', 'lock', 'alarm', 'timer'].map(m => `basys2/src/control.sch: '${m}': project module — ISE uses its HDL source and the ${m}.sym symbol (or regenerate it with Create Schematic Symbol)`));
+  // (the export's notes: the schematic's blocks that are the project's own modules, as the ISE test expects them; the
+  // synchroniser's schematic, its 4-bit FD not a symbol of the Xilinx library's, #8042)
+  assert.deepEqual(x.warnings, [...['digit_ok', 'lock', 'alarm', 'timer'].map(m => `basys2/src/control.sch: '${m}': project module — ISE uses its HDL source and the ${m}.sym symbol (or regenerate it with Create Schematic Symbol)`),
+    'basys2/src/sync.sch: ISE symbols not in the Xilinx library: xl_fd_i0_w4 — add the returned HDL (.vhd) and .sym files to the ISE project']);
   const n = await names(x.zip);
   assert.ok(n.includes('basys2/src/penalty.c.vhd') && n.includes('basys2/src/typed.cpp.vhd'), n.join());
   assert.ok(!n.includes('basys2/src/penalty.c') && !n.includes('basys2/src/typed.cpp'), n.join());
@@ -54,7 +56,8 @@ test('#6567 exportProjectZip: lock-fpga\'s HLS sources as their HDL; imported ba
   const b = await importProjectEntries(P, 'lock_x', await gateZip(x.zip, NODE_CODEC), m => new Error(m));
   assert.deepEqual([b.project.top, b.missing, b.warnings], [project.top, [], []]);
   const list = files => files.map(f => `${f.path} ${f.lang} ${f.role}`).sort();
-  assert.deepEqual(list(b.project.files), list([...project.files, ...['basys2/src/penalty.c.vhd', 'basys2/src/typed.cpp.vhd'].map(p => ({ path: p, lang: 'vhdl', role: 'design' }))]));
+  // (the 4-bit FD's HDL, written by the export for ISE, back as a design source too)
+  assert.deepEqual(list(b.project.files), list([...project.files, ...['basys2/src/penalty.c.vhd', 'basys2/src/typed.cpp.vhd', 'basys2/src/xl_fd_i0_w4.vhd'].map(p => ({ path: p, lang: 'vhdl', role: 'design' }))]));
   const tree = await P.fileTree('lock_x');
   assert.ok(!tree.includes('basys2/src/penalty.c') && !tree.includes('basys2/src/typed.cpp'), tree.join());
 });

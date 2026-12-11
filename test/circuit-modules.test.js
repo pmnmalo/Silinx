@@ -69,17 +69,17 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 before(async () => {
   tmp = await scratchEnv('silinx-circuit-modules-');
   await ok('new_project', { name: 'p', board: 'basys2' });
-  await ok('new_source', { project: 'p', type: 'circuit', name: 'disp', template: 'seg7' });
+  await ok('new_source', { project: 'p', type: 'circuit', name: 'disp', template: 'seg7', node: 'bench' });
 });
 
 test('the MCP server: a circuit\'s ICs no modules of the project (the wizards\' module, rename_module, convert_module, the schematic\'s modules)', async () => {
   const info = await ok('project_info', { project: 'p' });
-  assert.deepEqual([info.data.files.map((f) => f.path), info.data.roots ?? info.data.hierarchy], [['basys2/src/disp.vhd'], { implementation: ['disp'], simulation: ['disp'] }]);
+  assert.deepEqual([info.data.files.map((f) => f.path), info.data.roots ?? info.data.hierarchy], [['src/disp.vhd'], { implementation: ['disp'], simulation: ['disp'] }]);
   // the Test Bench Wizard's module to test: the circuit (its file's first module is the 7447's)
   const tb = await ok('test_bench_wizard', { project: 'p' });
   assert.match(read(tb.data.path), /\bdisp\b/);
   assert.doesNotMatch(read(tb.data.path), /sn74ls47/);
-  assert.equal(tb.data.path, 'basys2/sim/tb_disp.vhd');
+  assert.equal(tb.data.path, 'sim/tb_disp.vhd');
   await fails('test_bench_wizard', { project: 'p', module: 'disp_sn74ls47', name: 'tb_x' }, "no design module 'disp_sn74ls47' in the project");
   // rename_module and convert_module: a part is no module of the project; its name taken all the same
   await fails('rename_module', { project: 'p', module: 'disp_sn74ls47', to: 'dec' }, "no module 'disp_sn74ls47' in the project's HDL files (a drawing with no HDL file: write_file its name)");

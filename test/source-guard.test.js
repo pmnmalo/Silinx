@@ -30,7 +30,8 @@ test('#7863 a file\'s kind: a drawing by its drawing, else by its end; a file th
 test('#7863 what each kind of device takes, said from the one table', () => {
   const said = Object.fromEntries(Object.keys(DEVICE_SOURCES).map(k => [k, takesText(k)]));
   assert.deepEqual(said, {
-    fpga: 'it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits, register maps and guided labs',
+    // (no circuit: a circuit is the bench's, the Library's or a Circuit project's, #8042)
+    fpga: 'it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, register maps and guided labs',
     design: 'it takes .v, .sv, .vh, .vhd, .vhdl, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits and guided labs',   // (the bench's, #7892)
     bench: 'it takes .v, .sv, .vh, .vhd, .vhdl, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits and guided labs',
     library: 'it takes .v, .sv, .vh, .vhd, .vhdl, schematics, state diagrams, ASM charts, Petri nets, truth tables and circuits',
@@ -68,6 +69,9 @@ test('#7863 the refusals: their words; a case of the end kept (an AVR\'s .S, not
   assert.match(sourceRefusal('avr', 'uno/main.py', { lang: 'c' }), /^uno\/main\.py: a \.py file is not a source of an AVR/);
   assert.match(sourceRefusal('esp32', 'e/main.c'), /^e\/main\.c: a \.c file is not a source of an ESP32/);
   assert.equal(sourceRefusal('library', 'lib/b.circ.json'), null);   // (a bench's sub-circuit, #7716)
+  // (a circuit not an FPGA's: the bench's, #8042)
+  assert.equal(sourceRefusal('fpga', 'basys2/src/c.circ.json', { device: S3E }), 'basys2/src/c.circ.json: a circuit is not a source of an FPGA: it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, register maps and guided labs');
+  assert.equal(sourceRefusal('bench', 'src/c.circ.json'), null);
   assert.match(sourceRefusal('library', 'lib/r.regs.json'), /^lib\/r\.regs\.json: a register map is not a source of the Library/);
   assert.match(sourceRefusal('bench', 'src/r.regs.json'), /^src\/r\.regs\.json: a register map is not a source of the bench/);
   assert.equal(sourceRefusal('fpga', 'src/a.ucf', { device: S3E }), null);

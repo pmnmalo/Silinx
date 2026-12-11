@@ -195,7 +195,7 @@ export const TRANSFER_TOOLS = [
       if (!files.length) throw toolError('files: the files to copy, in the exchange folder');
       const { importSourceFile, assignImported } = await import('../core/import-source.js');
       // (the device's files only, in its node's folder, #5873: core/source-types.js)
-      const [{ sourceDevice }, { importRefusal }] = await Promise.all([import('./mcp-new-source.js'), import('../core/source-types.js')]);
+      const [{ sourceDevice }, { importFileRefusal }] = await Promise.all([import('./mcp-new-source.js'), import('../core/source-guard.js')]);
       const { place, kind, device } = await sourceDevice(name, before, { node });
       const at = place?.node ?? null;
       // (a Zynq's PS program's files, into its ps/, #6100: core/zynq-ps.js)
@@ -206,7 +206,7 @@ export const TRANSFER_TOOLS = [
       for (const f of files) {
         const full = await exchangePath(f, 'files');
         if (!(await fsp.stat(full).catch(() => null))?.isFile()) throw toolError(`files: no file '${full}'`);
-        const why = ps ? Z.psImportRefusal(path.basename(full)) : importRefusal(kind, path.basename(full), device);
+        const why = ps ? Z.psImportRefusal(path.basename(full)) : importFileRefusal(kind, path.basename(full), device);
         if (why) throw toolError(`files: ${why}`);
         srcs.push(full);
       }
