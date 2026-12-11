@@ -1,8 +1,8 @@
-// The menu of a device's row (#5878, #5939): the same in the Design pane and in the Tasks interface's Implement, Emulate
+// The menu of a device's row (#5878, #5939): the same in the Design pane and in the Tasks interface's Implement
 // and Simulate trees, each action where it applies: Try it (#7785: the device on its board, web/js/device-try.js), New Source… and Import Source… for the device (core/source-types.js,
 // a System node's in its folder, #5873), its I/O Pin Planning (an FPGA's: the project's top on its board, a System's FPGA
 // node's), Check Design (the top module's Check Syntax, its whole hierarchy; a multi-device project's row: Check Bench),
-// Design Properties…; and its [I/O Pins] tag (Emulate's: the same I/O Pin Planning, beside the top's row's process).
+// Design Properties… (its [I/O Pins] tag, Emulate's, gone with the task, #8051).
 import { popupMenu } from './ui.js';
 import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
@@ -46,7 +46,7 @@ const groups = (...gs) => gs.map((g) => g.filter(Boolean)).filter((g) => g.lengt
  *  task's own first (taskItems); `open` the Design pane's Open first, `processes` its processes (a node's module's Check
  *  Syntax and View RTL Schematic) last, with the device's Check Design (#7606); `pins` false: no I/O Pin Planning (the
  *  Design pane's rows, #6808: the Processes pane's User Constraints and the Tasks' trees have it). */
-export function deviceItems({ node = null, task, extra = [], open = null, processes = [], pins = true, remove = false } = {}) {
+export function deviceItems({ node = null, extra = [], open = null, processes = [], pins = true, remove = false } = {}) {
   const n = node ?? implicitNode(), kind = deviceKind(n), at = node ? node.id : null;
   const bench = !noDevice(S.project) && (filesState.fileTree || []).includes(BENCH_PATH);
   // (its Try it, #7785: the device on its board, right after its Open)
@@ -110,17 +110,12 @@ async function newBench(node) {
 }
 
 /** A task's own items of its hierarchy's project and device rows (#5939: its bar's above the tree before): Implement's I/O
- *  Pin Planning and Program FPGA (a System's Build All and Program All), Emulate's I/O Pin Planning and Emulate (a System's
- *  Try it, #8051), Simulate's New Test Bench… and Import Test Bench… (a System's node's in its folder; a design project's
- *  New Test Bench… only). `pins` false: no I/O Pin Planning (a device's row has its own); `system` a System's row's. */
+ *  Pin Planning and Program FPGA (a System's Build All and Program All), Simulate's New Test Bench… and Import Test Bench… (a System's node's in its folder; a design project's
+ *  New Test Bench… only; Emulate's gone with its task, #8051). `pins` false: no I/O Pin Planning (a device's row has its own); `system` a System's row's. */
 export function taskItems(task, { node = null, pins = true, system = false } = {}) {
-  const top = S.project?.top;
   if (task === 'impl') return system
     ? [{ label: 'Build All', action: () => import('./system-implement-tree.js').then(m => m.buildAll()) }, { label: 'Program All', action: () => import('./system-implement-tree.js').then(m => m.programAll()) }]
     : [pins ? pinsItem() : null, { label: 'Program FPGA', action: programFpga }].filter(Boolean);
-  if (task === 'emu') return system
-    ? [{ label: 'Try it', action: () => import('./try-it.js').then(m => m.tryIt({ bench: true })) }]
-    : [pins ? pinsItem() : null, { label: 'Emulate', disabled: !top, action: () => top && import('./viewers.js').then(m => m.openEmulator(top)) }].filter(Boolean);
   if (task === 'sim') return [{ label: 'New Test Bench…', action: () => newBench(node) },
     noDevice(S.project) ? null : { label: 'Import Test Bench…', action: wizard('addSourceDialog', { role: 'sim', title: 'Import Test Bench', node: node?.id ?? null }) }].filter(Boolean);
   return [];
@@ -136,11 +131,5 @@ export function systemTaskMenu(e, task) {
 export function deviceMenu(e, opts) {
   e.preventDefault?.();
   popupMenu(deviceItems(opts), e.clientX, e.clientY);
-}
-
-/** The [I/O Pins] tag of a device's row (Emulate's, #5878), or none: a device with no pins to plan. */
-export function pinsTags(opts) {
-  const it = pinsItem(opts);
-  return it ? [{ id: 'pins', text: 'I/O Pins', title: 'I/O Pin Planning', run: it.action }] : [];
 }
 

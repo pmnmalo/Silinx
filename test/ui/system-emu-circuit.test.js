@@ -22,7 +22,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
   { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 300, y: 200 },
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
-// the whole bench's Try it (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
+// the whole bench in the System Emulator (test/ui/try-device.js; the Emulate task's tree's before #8051) once its System is read
 const emulateBench = async (page) => {
   await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
   await tryWholeBench(page);

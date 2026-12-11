@@ -21,7 +21,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   bench, a full breadboard and its 5 V supply wired to its rails (#7745), and a processor board's starts with its starter
   program, a template that is yours (#7735).
 - **The interface**: a header with search (the command palette, Ctrl+K / Cmd+K), the tasks (*Design*, *Simulate*,
-  *Emulate*, *Implement*, one at a time) and *Settings* (⚙); the side panel's tabs, document tabs, labelled
+  *Implement*, one at a time) and *Settings* (⚙); the side panel's tabs, document tabs, labelled
   design-flow buttons, light and dark themes that follow the system.
 - **Seasonal skins** (*Settings ▸ Skin*, #6347): a look for the time of year on the window's frame only (the top bar,
   the side panel, the documents' tabs, the logo), over light and dark: Winter Holidays in December, New Year from 31
@@ -467,7 +467,7 @@ On a phone (a screen under 600 px wide) Silinx is for reading, simulating and em
 tablet's and a computer's (#5121).
 
 - **One pane at a time**, the whole screen: the side panel (Start, Design, Files…; Simulate's test benches, its
-  Instances and Objects; Emulate's processes), the document, or the console, switched by the bar at the bottom:
+  Instances and Objects; Implement's processes), the document, or the console, switched by the bar at the bottom:
   *Panels*, *Document*, *Console*. A new error or warning puts a dot on *Console*.
 - **The main toolbar** keeps *Open Project*, *Undo*, *Redo* and *Find in Project*; the other tools are in its
   *More tools* (⋯) menu. Menus take the whole width, dialogs and wizards the whole screen.

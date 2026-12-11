@@ -1,7 +1,7 @@
 // UI: the Board Emulator's engine by default (#952): on a slow device (a phone or tablet, few cores) it starts on
 // the event-driven engine, at once, and says why; the Engine selector still offers the compiled one; the user's
-// choice is remembered and wins over the default; a desktop starts compiled. Also in the Tasks interface's
-// Emulate task, and in Portuguese.
+// choice is remembered and wins over the default; a desktop starts compiled. Also in the Tasks interface (its Design
+// task, the Emulate task's before #8051), and in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -92,16 +92,16 @@ uiTest('board emulator: a desktop starts compiled; a tablet event-driven, and sa
   assert.deepEqual(page.dialogs, []);
 });
 
-uiTest('Tasks ▸ Emulate on a tablet: the event-driven engine, switched to compiled from its Engine selector (#952)', E, async (page) => {
+uiTest('Tasks (Design, #8051) on a tablet: the event-driven engine, switched to compiled from its Engine selector (#952)', E, async (page) => {
   await makeProject(env, { name: 'EmuEngineTasks', template: 'blinky-fpga' });
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
   await page.booted({ startup: true });
   await slowDevice(page);
   await page.openProject('EmuEngineTasks');
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.dblclick('#task-emu-panel .row .lbl', { text: 'Emulate Behavioral Model (RTL)' });
+  await openBoardEmulator(page);   // (in Design: the Emulate task's tree's Emulate Behavioral Model (RTL) before #8051)
   await running(page, 'event');
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   await page.waitConsole(/Board Emulator: 'top' \(RTL, event-driven\)/);
   const ui = await engineUi(page);
   assert.deepEqual({ ...ui, hint: !!ui.hint }, { value: 'event', enabled: ['compiled', 'event'], hint: true, saved: null });

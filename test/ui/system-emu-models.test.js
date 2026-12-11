@@ -1,5 +1,5 @@
-// UI (#5612, #8051): a System's FPGA node tried on its models. Its Try it in the Emulate tree (the Silinx interface) has
-// its RTL and the four models its Basys2's toolchain makes under it; its Post-Synthesis Model makes the model first (its
+// UI (#5612, #8051): a System's FPGA node tried on its models. Its Try it in its Processes (the Design pane's, the node's
+// row selected; the Emulate task's tree's before #8051) has its RTL and the four models its Basys2's toolchain makes under it; its Post-Synthesis Model makes the model first (its
 // node's flow, its run's lines) and runs the node alone on it: its tab and its status line name the model, a byte typed
 // comes back and its LEDs show it as the RTL's. Try it Properties… chooses each FPGA node's model (silinx.json), the bench's
 // Try it runs it. Portuguese.
@@ -14,15 +14,21 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
-const BOX = '#task-emu-panel';
 const EMU = '.doc:not([hidden]) .sys-emu';
 const MODELS = ['Behavioral Model (RTL)', 'Post-Synthesis Model', 'Post-Translate Model', 'Post-Map Model', 'Post-Place & Route Model'];
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
-// a process run: the Emulate tree's
-async function run(page, label) {
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.waitFor((b, l) => [...document.querySelectorAll(`${b} .task-emu-tree .row .lbl`)].some((x) => x.textContent === l), [BOX, label], { what: label });
-  await page.eval((b, l) => [...document.querySelectorAll(`${b} .task-emu-tree .row`)].find((x) => x.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), BOX, label);
+// the Processes of the Design pane's row `row` (the FPGA node's, the project's: the bench's), its labels
+async function procsOf(page, row, label) {
+  await page.click('#task-switch .task-btn[data-task="edit"]');
+  await page.leftTab('design');
+  await page.treeRow('#hier', row, { exact: true });
+  await page.waitFor((l) => [...document.querySelectorAll('#procs .row .lbl')].some((x) => x.textContent === l), [label], { what: label });
+  return page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((x) => x.textContent));
+}
+// a process of the row `row` run (double-clicked)
+async function run(page, row, label) {
+  await procsOf(page, row, label);
+  await page.eval((l) => [...document.querySelectorAll('#procs .row')].find((x) => x.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), label);
 }
 
 uiTest('#5612 an FPGA node emulated on its models: listed under its Try it; Post-Synthesis made first and run (its tab, its status line, a byte echoed); the Try it Properties\' model; Portuguese', E, async (page) => {
@@ -33,11 +39,11 @@ uiTest('#5612 an FPGA node emulated on its models: listed under its Try it; Post
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await page.openProject('SysModels');
   // its models under its Try it (#8051: Emulate Node's before)
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.waitFor((b) => [...document.querySelectorAll(`${b} .task-emu-tree .row .lbl`)].some((x) => x.textContent === 'Post-Map Model'), [BOX], { what: 'its models' });
-  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .task-emu-tree .row .lbl`)].map((x) => x.textContent).slice(-6), BOX), ['Try it', ...MODELS]);
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes' });
+  const procs = await procsOf(page, 'fpga', 'Post-Map Model');
+  assert.deepEqual(procs.slice(procs.indexOf('Try it'), procs.indexOf('Try it') + 6), ['Try it', ...MODELS]);
   // its Post-Synthesis Model: made first by its node's flow, then the node alone on it
-  await run(page, 'Post-Synthesis Model');
+  await run(page, 'fpga', 'Post-Synthesis Model');
   await page.waitConsole(/^Process "Generate Post-Synthesis Simulation Model \(System node fpga\)" completed successfully$/m, { timeout: 180000 });
   assert.ok((await lines(page)).includes('Try it: fpga: fpga\'s post-synthesis model is not made yet: its flow makes it first.'));
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the node on its model', timeout: 120000 });
@@ -51,7 +57,7 @@ uiTest('#5612 an FPGA node emulated on its models: listed under its Try it; Post
   await page.waitFor((e) => document.querySelector(`${e} .sys-term-out`)?.textContent === 'A\n', [EMU], { what: 'the echo', timeout: 60000 });
   await page.click(`${EMU} .sysemu-run`);
   // the Try it Properties: its Post-Map model
-  await page.click('#task-switch .task-btn[data-task="emu"]'); await page.eval((b) => [...document.querySelectorAll(`${b} .task-emu-tree .row`)].find((x) => x.querySelector('.lbl').textContent === 'Try it Properties…').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), BOX);
+  await run(page, 'SysModels', 'Try it Properties…');   // (the bench's Processes')
   await page.waitFor(() => document.querySelector('.dlg .sys-emu-model'), [], { what: 'its model\'s choice' });
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg .sys-emu-model').options].map((o) => o.textContent)), ['Behavioral (RTL)', 'Post-Synthesis', 'Post-Translate', 'Post-Map', 'Post-Place & Route']);
   await page.eval(() => { document.querySelector('.dlg .sys-emu-model').value = 'postmap'; [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click(); });
@@ -61,8 +67,7 @@ uiTest('#5612 an FPGA node emulated on its models: listed under its Try it; Post
   assert.deepEqual(json().system, { emulate: { models: { fpga: 'postmap' } } });
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.waitFor((b) => [...document.querySelectorAll(`${b} .task-emu-tree .row .lbl`)].some((x) => x.textContent === 'Modelo Pós-Síntese'), [BOX], { what: 'Portuguese' });
+  await procsOf(page, 'fpga', 'Modelo Pós-Síntese');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l) && !/^WARNING: Try it: fpga: link serial:/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

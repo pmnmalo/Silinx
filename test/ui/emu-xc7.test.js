@@ -1,5 +1,6 @@
-// UI: the Board Emulator on the 7-series' boards (#3704): a Basys 3 project has Emulate (Emulate on Board before #5789) in its processes (its RTL
-// model only: the flow makes no simulation model), the Silinx toolbar's Emulate and the Tasks interface's Emulate task; the
+// UI: the Board Emulator on the 7-series' boards (#3704): a Basys 3 project has Try it (Emulate, Emulate on Board before
+// #5789, its RTL model only: the flow makes no simulation model) in its processes, the Silinx toolbar's Try it and, in the
+// Tasks interface, Implement's tree's (the Emulate task's before #8051); the
 // emulator opens on the board drawn as the real one (#3706), its pins the XDC's, and reacts: the
 // switches and the centre button drive the LEDs, SW0 the digit. In Portuguese; both interfaces and the Tasks interface. Its warnings Check Syntax's only.
 import { before, after } from 'node:test';
@@ -80,9 +81,9 @@ uiTest('#3704 a Basys 3 project: Try it (Emulate before #8051), the toolbar\'s T
   const labels = await page.eval(() => [...document.querySelectorAll('#procs .row')].map((x) => x.textContent.trim().replace(/^▾/, '')));
   for (const present of ['Try it']) assert.ok(labels.includes(present), `${present}: ${labels}`);
   assert.ok(!labels.some((l) => /^Emulate Post-/.test(l)), String(labels));
-  // (the Silinx interface's toolbar: its Try it on, the Emulate task's step)
-  if (await page.eval(() => !!document.querySelector('#toolbar .m-step[data-step="emulate"]'))) {
-    assert.equal(await page.eval(() => document.querySelector('#toolbar .m-step[data-step="emulate"]').disabled), false);
+  // (the Silinx interface's toolbar: its Try it on, the Emulate step's before #8051)
+  if (await page.eval(() => !!document.querySelector('#toolbar .m-step[data-step="try"]'))) {
+    assert.equal(await page.eval(() => document.querySelector('#toolbar .m-step[data-step="try"]').disabled), false);
   }
   await openBoardEmulator(page);
   await reacts(page);
@@ -96,30 +97,32 @@ uiTest('#3704 a Basys 3 project: Try it (Emulate before #8051), the toolbar\'s T
   await warnings(page);
 });
 
-uiTest('#3704 the Tasks interface: a Basys 3 project has the Emulate task; Emulate opens the emulator, which reacts; in Portuguese', E, async (page) => {
+uiTest('#3704 #8051 the Tasks interface: a Basys 3 project, no Emulate task: Implement\'s tree has the top\'s Try it, its device\'s menu too; the emulator reacts; in Portuguese', E, async (page) => {
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
   await page.booted({ startup: true });
   await page.setViewport(1680, 1050);
   await basys3(page, 'Emu7Tasks');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'emu', 'impl']);
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  // its processes: the top's I/O Pin Planning (no User Constraints folder, #5642) and Emulate, its RTL model only; under
-  // the project, the device and the top module (#5789)
-  await page.waitFor(() => document.querySelectorAll('#task-emu-panel .task-emu-tree li').length > 0, [], { what: 'Emulate\'s Processes' });
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'impl']);
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  // Implement's processes: under the project, the device and the top module (#5789), the top's I/O Pin Planning (no User
+  // Constraints folder, #5642) and its Try it (Emulate and its RTL model in the Emulate task's tree before #8051)
+  await page.waitFor(() => document.querySelector('#procs li[data-proc="try"]')?.getClientRects().length > 0, [], { what: 'Implement\'s Try it' });
   // (the device's row: its board's name, its device beside it as its meta, #6895, #7660)
   const dev = 'Basys 3';
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-emu-panel .task-emu-tree .row .lbl')].map((x) => x.textContent)),
-    ['Emu7Tasks', dev, 'emu7', 'I/O Pin Planning', 'Emulate', 'Emulate Behavioral Model (RTL)']);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-emu-panel .task-emu-tree .meta')].map((x) => x.textContent)),
-    [await page.eval(() => { const d = window.Silinx.project.device; return `(${d.part}${d.speed}-${d.package})`; })]);
-  // (Emulate: the device's menu's, a bar above the tree before #5939; its Try it after it, #7785)
-  assert.deepEqual((await rowItems(page, '#task-emu-panel', dev)).slice(0, 3), ['Emulate', 'Try it', 'Add Source…']);
-  await runRowItem(page, '#task-emu-panel', dev, 'Emulate');
+  const rows = await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((x) => x.textContent));
+  assert.deepEqual(rows.slice(0, 3), ['Emu7Tasks', dev, 'emu7']);
+  assert.ok(rows.includes('I/O Pin Planning') && rows.includes('Try it') && !rows.some((l) => /^Emulate/.test(l)), String(rows));
+  // (the device's menu: Implement's own, then its Try it, #7785)
+  assert.deepEqual((await rowItems(page, '#procs', dev)).slice(0, 3), ['Program FPGA', 'Try it', 'Add Source…']);
+  // the Board Emulator (its view, until it is retired), in Design
+  await openBoardEmulator(page);
   await reacts(page);
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="emu"]')?.textContent.includes('Emular'), [], { what: 'Portuguese' });
-  assert.equal((await rowItems(page, '#task-emu-panel', dev))[0], 'Emular');
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.waitFor(() => document.querySelector('#procs li[data-proc="try"] > .row .lbl')?.textContent === 'Experimentar', [], { what: 'Portuguese' });
+  assert.deepEqual((await rowItems(page, '#procs', dev)).slice(0, 2), ['Programar FPGA', 'Experimentar']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await page.eval(() => localStorage.removeItem('silinx.ui'));
   await warnings(page);

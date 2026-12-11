@@ -40,11 +40,11 @@ const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'ci
 const boardProject = () => !!processorBoardOf(S.project);
 // a device's Try it (#7785): the device on its board, on one of its models (an FPGA's: its RTL, those its board's
 // toolchain makes, #5612), as its menu's (web/js/device-try.js)
-export const DEVICE_KINDS = ['fpga', 'mcu'];
+const DEVICE_KINDS = ['fpga', 'mcu'];
 const tryIt = (sel, model) => async () => (await import('./device-try.js')).tryDevice(nodeOf(sel), { model });
 // (the models a device is tried on, by its kind: an FPGA's, #5612)
 const TRY_MODELS = { fpga: sel => ['rtl', ...nodeModels({ id: sel.node, kind: sel.kind, board: sel.board, variant: sel.variant })] };
-export const deviceTry = sel => {
+const deviceTry = sel => {
   const models = TRY_MODELS[sel.kind]?.(sel) ?? [];
   return { id: 'node-try', label: 'Try it', ico: 'board', run: tryIt(sel, null),
     ...(models.length ? { children: models.map(m => ({ id: `node-try-${m}`, label: m === 'rtl' ? 'Behavioral Model (RTL)' : `${MODEL_NAMES[m]} Model`, ico: 'board', run: tryIt(sel, m) })) } : {}) };

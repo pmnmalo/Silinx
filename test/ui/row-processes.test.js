@@ -1,10 +1,10 @@
 // UI (#6423): every process of a Design pane's row is reachable in the Silinx interface, whose Processes pane (#procs, the
-// ISE-style interface's, #6331) is not shown: in a task's tree (Simulate, Emulate, Implement), in the row's menu
-// (web/js/processes.js rowMenuProcesses: a board's Add Bench, a Zynq's PS program's, an FPGA node's Check Syntax
+// ISE-style interface's, #6331) is not shown: in a task's tree (Simulate, Implement; Emulate's until #8051), in the row's menu
+// (web/js/processes.js rowMenuProcesses: a board's Add Bench, a Zynq's PS program's, a System's Try it Properties…, an FPGA node's Check Syntax
 // and View RTL Schematic, a System's Implement Bench, a System's with no FPGA node Design Summary), or by the row's
 // double-click (its View/Edit … or Open Bench, #6466: the drawing, the System, the bench opened); the project's Design Summary, on every
 // row, by one of them; a device's Try it's models (#7785: an FPGA's, its Processes row's children) by the row's Try it,
-// its view's Model selector (#7785's decision 5; the Emulate task's models meanwhile). Swept over every row of an FPGA example,
+// its view's Model selector (#7785's decision 5). Swept over every row of an FPGA example,
 // the System examples (with an Arduino and an FPGA, with a Zynq and a terminal), the processor boards' examples and an
 // Arduino's new single device project. No warnings.
 import { before, after } from 'node:test';
@@ -24,7 +24,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 async function unreachable(page, name) {
   await page.openProject(name);
   const tasks = new Set();
-  for (const t of ['sim', 'emu', 'impl']) {
+  for (const t of ['sim', 'impl']) {   // (no Emulate task since #8051)
     await page.click(`#task-switch .task-btn[data-task="${t}"]`);
     await page.waitFor((x) => document.documentElement.dataset.task === x, [t], { what: `the ${t} task` });
     await pause(1000);   // (its tree drawn)

@@ -1,19 +1,20 @@
-// UI (#1204): Tasks ▸ Emulate has its Processes at the top of its side column, under a tab named Emulate (#1212): the top
-// module's I/O Pin Planning (alone since #5642: no User Constraints folder, its Text view and Check button instead of
-// Edit Constraints (Text) and Check Constraints; opened in Emulate) and Emulate (Emulate on Board before #5789) with
-// its models, the same as Implement's (web/js/processes.js emulateProcesses), each run by a double-click, its state
-// the Processes panel's; under the design's hierarchy (#5789): the project, its device, its top module, no source's
-// badge, their names not translated; in Portuguese; folded with the side panel. No warnings.
+// UI (#1204, #8051): a single device's Try it in the Tasks interface, where Tasks ▸ Emulate's Processes were (its tab named
+// Emulate, #1212: the top module's I/O Pin Planning and Emulate with its models, under the design's hierarchy, #5789) until
+// the Emulate task was retired (#8051): no Emulate task, tab, panel nor tree; Implement's tree has the top's Try it beside
+// its I/O Pin Planning (#5642: its Text view and Check button), no Emulate nor its models (web/js/processes.js tryProcs),
+// run by a double-click, its board (Try it's, sysemu:…) in the Design task; the toolbar's flow step Try it the same; I/O
+// Pin Planning opened on the Design page (#8085); in Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { rowItems, runRowItem } from './row-menu.js';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { BENCH_PATH } from '../../core/system-doc.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
+const SYS = `sysemu:${BENCH_PATH}`;
 
 async function tasksInterface(page) {
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
@@ -24,84 +25,55 @@ async function noWarnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, ...[...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)]), ['']);
 }
-const BOX = '#task-emu-panel';   // (the task's side panel, as Implement's, #1399)
-// Emulate's Processes as shown: the tab, the rows (their depth), whether they are shown, in the side panel (#left)
-const procs = (page) => page.eval((b) => {
-  const box = document.querySelector(b);
-  if (!box) return null;
-  const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p; p = p.parentElement.closest('li')) d++; return d; };
-  return {
-    shown: box.getClientRects().length > 0, side: !!box.closest('#left'),
-    tab: [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length).map((t) => t.querySelector('.tab-lbl').textContent).join(),
-    rows: [...box.querySelectorAll('.task-emu-tree li')].map((li) => `${'  '.repeat(depth(li))}${li.querySelector(':scope > .row .lbl').textContent}`),
-  };
-}, BOX);
-const row = (page, label) => page.eval((b, l) => {
-  const r = [...document.querySelectorAll(`${b} .task-emu-tree .row`)].find((x) => x.querySelector('.lbl').textContent === l);
-  r.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-}, BOX, label);
-// (the project, the blinky template's Basys2's device, its top module, then the processes, #5789)
-const HIER = ['EmuProcs', '  Basys2', '    top'];   // (the device's name, its part its meta, #7660)
-const EN = [...HIER, '      I/O Pin Planning', '      Emulate',
-  '        Emulate Behavioral Model (RTL)', '        Emulate Post-Synthesis Model', '        Emulate Post-Translate Model', '        Emulate Post-Map Model',
-  '        Emulate Post-Place & Route Model'];
+// Implement's tree: its rows' labels, shown
+const implRows = (page) => page.eval(() => [...document.querySelectorAll('#procs li')].filter((li) => li.getClientRects().length).map((li) => li.querySelector(':scope > .row .lbl').textContent));
+const go = async (page, t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t]); };
+// Try it's board opened, in front, in the Design task; closed
+async function tried(page, what) {
+  await page.waitFor((d) => window.Silinx.active?.id === d, [SYS], { what, timeout: 120000 });
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit', `${what}: in Design`);
+  await page.eval((d) => window.SilinxApp.closeDoc(window.SilinxApp.findDoc(d)), SYS);
+}
 
-uiTest('#1204 #5642 #5789 Tasks ▸ Emulate: the project, its device, its top (no badge), then its I/O Pin Planning and Emulate, run from there; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EmuProcs', template: 'blinky-fpga' });
-  await page.setViewport(1680, 1050);   // (the side panel, the board and the Watch side by side, #1399)
+uiTest('#1204 #5642 #8051 Tasks: no Emulate; the top\'s Try it in Implement\'s tree beside its I/O Pin Planning and the toolbar\'s, run from there, its board in Design; in Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'TryProcs', template: 'blinky-fpga' });
+  await page.setViewport(1680, 1050);
   await tasksInterface(page);
-  await page.openProject('EmuProcs');
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  // its page: its text, no button: the emulation from the side panel (#1420)
-  assert.equal(await page.eval(() => [...document.querySelectorAll('#task-empty button')].filter((b) => b.getClientRects().length).length), 0);
-  // I/O Pin Planning and Emulate: the project's and the device's menus (a bar above its processes before #5939, #1424, #5789)
-  await page.waitFor((b) => [...document.querySelectorAll(`${b} .row .lbl`)].some((l) => l.textContent === 'Basys2'), [BOX], { what: 'the device' });
-  assert.deepEqual(await page.eval(() => document.getElementById('task-emu-bar')), null);
-  assert.deepEqual((await rowItems(page, BOX, 'EmuProcs')).slice(0, 2), ['I/O Pin Planning', 'Emulate']);
-  assert.deepEqual((await rowItems(page, BOX, 'Basys2'))[0], 'Emulate');
-  await runRowItem(page, BOX, 'Basys2', 'Emulate');
-  await page.waitConsole(/Board Emulator: 'top'/, { timeout: 30000 });
-  await page.waitFor((b) => document.querySelectorAll(`${b} .task-emu-tree li`).length > 0, [BOX], { what: 'Emulate\'s Processes' });
-  assert.deepEqual(await procs(page), { shown: true, side: true, tab: 'Emulate,Files', rows: EN });   // (its Files tab after it, #4609)
-  // (the hierarchy's rows: the Design pane's icons, no source's badge, no state; nothing run by a double-click, #5789; the
-  // bench's [Circuit] badge and the device's meta, as the Design pane's, #7660)
-  assert.deepEqual(await page.eval((b) => ({
-    icons: [...document.querySelectorAll(`${b} .task-emu-tree li`)].slice(0, 3).map((li) => !!li.querySelector(':scope > .row > .ico')?.innerHTML),
-    badges: [...document.querySelectorAll(`${b} .task-emu-tree .badge`)].map((x) => x.textContent).join('|'),
-    meta: [...document.querySelectorAll(`${b} .task-emu-tree .meta`)].map((x) => x.textContent).join('|'),
-  }), BOX), { icons: [true, true, true], badges: 'Circuit', meta: '(xc3s250e-4-cp132)' });
-  const docs = await page.eval(() => window.SilinxApp.S.docs.length);
-  for (const r of ['EmuProcs', 'Basys2', 'top']) await row(page, r);
-  assert.equal(await page.eval(() => window.SilinxApp.S.docs.length), docs, 'the hierarchy\'s rows run nothing');
-  // the side panel as Implement's (its width, its tab's icon, #1399); the Watch beside the board, as before
-  const emuSide = await page.eval(() => [Math.round(document.getElementById('left').getBoundingClientRect().width), !!document.querySelector('#task-emu-tab .tab-ico svg')]);
-  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-side .emu-box h4')?.textContent), 'Watch');
-  await page.waitFor(() => { const w = document.querySelector('.doc:not([hidden]) .emu-side').getBoundingClientRect(), b = document.querySelector('.doc:not([hidden]) .emu-board-wrap').getBoundingClientRect(); return w.left >= b.right - 1; }, [], { what: 'the Watch beside the board' });
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  assert.deepEqual(emuSide, [await page.eval(() => Math.round(document.getElementById('left').getBoundingClientRect().width)), true], 'Implement\'s width');
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  // a state: the Processes panel's, drawn in Emulate too
-  await page.eval(() => { window.SilinxApp.S.status.pins = 'ok'; window.SilinxApp.renderProcesses(); });
-  assert.ok(await page.eval((b) => !!document.querySelector(`${b} li[data-proc="pins"] > .row .status svg`), BOX), 'I/O Pin Planning\'s state');
-  assert.deepEqual((await procs(page)).rows, EN, 'redrawn the same');
-  // I/O Pin Planning: opened on the Design page, brought forward (#8085; in Emulate before, #5642, Implement's before that)
-  await row(page, 'I/O Pin Planning');
+  await page.openProject('TryProcs');
+  // no Emulate task, nor its tab, panel and tree (#8051): Design, Simulate, Implement
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'impl']);
+  assert.deepEqual(await page.eval(() => [...['task-emu-tab', 'task-emu-panel', 'task-emu-files', 'task-emu-bar'].map((id) => !!document.getElementById(id)), document.querySelectorAll('.task-emu-tree').length]),
+    [false, false, false, false, 0]);
+  // Implement's tree: the top's I/O Pin Planning and Try it, no Emulate nor its models
+  await go(page, 'impl');
+  await page.waitFor(() => document.querySelector('#procs li[data-proc="try"]')?.getClientRects().length > 0, [], { what: 'Implement\'s Try it' });
+  const rows = await implRows(page);
+  assert.ok(rows.includes('I/O Pin Planning') && rows.includes('Try it'), rows.join(', '));
+  for (const p of ['Emulate', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Behavioral Model (RTL)']) assert.ok(!rows.includes(p), `${p} in Implement`);
+  // (its icon the board's)
+  assert.equal(await page.eval(() => document.querySelector('#procs li[data-proc="try"] > .row .ico')?.dataset.ico), 'board');
+  // Try it double-clicked: the top on its board, in Design, said
+  await page.dblclick('#procs li[data-proc="try"] > .row');
+  await tried(page, 'Try it from Implement');
+  await page.waitConsole(/^Try it: top on its board$/m);
+  // the toolbar's flow step: Try it, the same
+  assert.deepEqual(await page.eval(() => { const b = document.querySelector('#toolbar .m-step[data-step="try"]'); return [b?.textContent.trim(), b?.title]; }), ['Try it', 'Try it: the design on its board']);
+  assert.equal(await page.eval(() => document.querySelector('#toolbar .m-step[data-step="emulate"]')), null, 'no Emulate step');
+  await page.eval(() => document.querySelector('#toolbar .m-step[data-step="try"]').click());
+  await tried(page, 'Try it from the toolbar');
+  // I/O Pin Planning from Implement: on the Design page, brought forward (#8085)
+  await go(page, 'impl');
+  await page.dblclick('#procs li[data-proc="pins"] > .row');
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins', [], { what: 'the pin planner' });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
-  // in Portuguese
-  await page.click('#task-switch .task-btn[data-task="emu"]');
+  // in Portuguese: Implement's row, the toolbar's step
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => document.querySelector('#task-emu-tab .tab-lbl')?.textContent === 'Emular', [], { what: 'Portuguese' });
-  assert.deepEqual((await procs(page)).rows.slice(0, 5), [...HIER, '      Planeamento de Pinos de E/S', '      Emular']);
-  assert.deepEqual((await rowItems(page, BOX, 'EmuProcs')).slice(0, 2), ['Planeamento de Pinos de E/S', 'Emular']);
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // (the Board Emulator in front again: I/O Pin Planning is Emulate's document too, #5642, in front since)
-  await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('emulator')));
-  // folded with the side panel, the Watch kept (#1399)
-  await page.click('#task-view [data-act="side"]');
-  assert.equal((await procs(page)).shown, false, 'folded');
-  assert.ok(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-side')?.getClientRects().length > 0), 'the Watch kept');
-  await page.click('#task-view [data-act="side"]');
-  assert.equal((await procs(page)).shown, true);
+  try {
+    await go(page, 'impl');
+    await page.waitFor(() => document.querySelector('#procs li[data-proc="try"] > .row .lbl')?.textContent === 'Experimentar', [], { what: 'Portuguese' });
+    assert.equal(await page.eval(() => document.querySelector('#procs li[data-proc="pins"] > .row .lbl').textContent), 'Planeamento de Pinos de E/S');
+    assert.equal(await page.eval(() => document.querySelector('#toolbar .m-step[data-step="try"]').title), 'Experimentar: o projeto na sua placa');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .lbl')].map((l) => l.textContent)), ['Projetar', 'Simular', 'Implementar']);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await noWarnings(page);
-}, { build: DEV });
+}, { build: DEV, timeout: 300000 });

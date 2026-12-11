@@ -66,13 +66,14 @@ uiTest('#5118 the emulator\'s board fitted to the window, at the largest zoom in
     if (w === 2560) assert.equal(silinx.zoom, 1.5, what);
     else assert.ok(silinx.zoom >= 0.5 && silinx.zoom < 1, what);
   }
-  // the window made smaller while the HDL file is in front: the emulator fitted again once Emulate is chosen again
+  // the window made smaller while the HDL file is in front: the emulator fitted again once its tab is in front again (in
+  // Design, the Emulate task gone, #8051)
   await page.setViewport(2560, 1600);
   await fitted(page, 'a large window');
   await page.eval(() => window.SilinxApp.openFile('basys2/src/blink.vhd'));
   await page.waitFor(() => window.Silinx.active?.id !== 'emulator', [], { what: 'the HDL file in front' });
   await page.setViewport(1400, 900);
-  await page.click('#task-switch .task-btn[data-task="emu"]');
+  await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('emulator')));
   await page.waitFor(() => window.Silinx.active?.id === 'emulator', [], { what: 'the emulator in front' });
   assert.ok((await fitted(page, 'smaller again')).zoom < 1);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);

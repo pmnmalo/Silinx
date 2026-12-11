@@ -53,7 +53,7 @@ export function projectNodes(pj, { files = [], texts = {} } = {}) {
 }
 
 // The rows of a multi-device project's hierarchy, as every view draws them (#6537): the Design pane (web/js/design-system.js),
-// the Simulate, Emulate and Implement panels (web/js/system-task-tree.js) and the MCP's project_info (`tree`), from one
+// the Simulate and Implement panels (web/js/system-task-tree.js) and the MCP's project_info (`tree`), from one
 // description, so that they cannot drift apart. A multi-device project's top is its System; a processor board's single device project's
 // (#5756) its board's bench (#6314, #6466: a shield, #5898), else its board. Under it each bench (a circuit node holding
 // boards, core/project-assembly.js) where its circuit node is, its devices under it; the other nodes under the top, in

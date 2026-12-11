@@ -378,7 +378,7 @@ function systemRow(treeItem, select, project = null) {
 // a module's file (its drawing's, when it is drawn), or null
 const moduleFile = name => designState.modules?.find(m => m.name === name)?.file ?? null;
 
-// The tree of a multi-device project's Simulate, Emulate and Implement panels, and a processor board's single device project's (#6537):
+// The tree of a multi-device project's Simulate and Implement panels, and a processor board's single device project's (#6537):
 // the Design pane's rows (shownTree: the System, or a single device project's Bench or board; its benches; its nodes, in the same
 // order and nesting) under the project's row, each with the task's own runs: the System's under its row (a Board
 // project's, those that are not the whole System's, under its top: its board's own run it with its bench), a node's under
@@ -389,7 +389,7 @@ const moduleFile = name => designState.modules?.find(m => m.name === name)?.file
 export const nodeNamed = n => ({ label: n.id, ...(n.board || n.within ? { meta: metaOf(n.board ? boardName(n) : '', n) } : {}), hier: true });
 
 /**
- * The tree of the task `task` ('sim', 'emu', 'impl') of the open project, or null (no System read): `runs` the System
+ * The tree of the task `task` ('sim', 'impl') of the open project, or null (no System read): `runs` the System
  * row's own, `boardRuns` those a single device project keeps under its top, `menu` the System row's menu; `node(n)` a node's def
  * ({ children, menu, tags, status, title }: its runs) or a string, why it has nothing to run in this task.
  */

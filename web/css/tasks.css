@@ -69,7 +69,6 @@ html[data-layout="tasks"] #task-doc:not([hidden]) { display: inline-flex; align-
 /* ------------------------------------------------------------------ the current task's documents only */
 html[data-layout="tasks"][data-task="edit"] :is(#workspace > .doc, #doc-tabs .tab):not([data-task="edit"]),
 html[data-layout="tasks"][data-task="sim"] :is(#workspace > .doc, #doc-tabs .tab):not([data-task="sim"]),
-html[data-layout="tasks"][data-task="emu"] :is(#workspace > .doc, #doc-tabs .tab):not([data-task="emu"]),
 html[data-layout="tasks"][data-task="impl"] :is(#workspace > .doc, #doc-tabs .tab):not([data-task="impl"]) { display: none !important; }
 /* a task with no document: what it does and its action */
 html[data-layout="tasks"] #task-empty:not([hidden]) { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center;
@@ -187,10 +186,10 @@ html[data-layout="tasks"] .isim-toolbar .isim-model { height: var(--m-tool-h); m
   html[data-layout="tasks"] #topbar #task-doc .task-doc-mod { flex-shrink: 0.1; }   /* (the model shortened first) */
 }
 
-/* ------------------------------------------------------------------ Emulate (#801, web/js/tasks-emu.js) */
+/* ------------------------------------------------------------------ Try it's board (#801, web/js/tasks-emu.js) */
 /* the board gets the screen at its proper size at least (zoomed up by tasks-emu.js, never down: #1021); its side
    panel (Watch, timing generics) at its right (#1020, #2666), the VGA monitor beside the board or, when the width runs
-   short, below it, the board's area scrolling; the task's side panel its Processes, as Implement's (#1399) */
+   short, below it, the board's area scrolling (the Emulate task's until #8051, in Design since) */
 html[data-layout="tasks"] .emu-main { flex-wrap: wrap; align-items: flex-start; }
 html[data-layout="tasks"] .emu-board-wrap { flex: none; }
 
@@ -201,8 +200,6 @@ html[data-layout="tasks"][data-task="impl"] #proc-panel { display: flex; flex: 1
 /* no top module: why the list is empty, and Set Top Module… (#1224) */
 html[data-layout="tasks"] .task-no-top { margin: 8px 10px; padding: 10px 12px; border: 1px solid var(--m-border); border-radius: 8px; background: var(--m-surface-2); color: var(--m-fg); font-size: 12px; }
 html[data-layout="tasks"] .task-no-top p { margin: 0 0 8px; }
-/* (Emulate is the Emulate task's, not Implement's: #923; Configure Target Device Implement's, #1172) */
-html[data-layout="tasks"][data-task="impl"] #procs li[data-proc="emulate"] { display: none; }
 /* (nor the top's drawing to view or edit: Design's, #1160) */
 html[data-layout="tasks"][data-task="impl"] #procs li:is([data-proc="sch-open"], [data-proc="wiz-open"]) { display: none; }
 /* its page: the Design Summary as cards */
@@ -239,10 +236,10 @@ html[data-layout="tasks"] .doc.task-impact > .page:not(.settings-open) > .imp-se
 /* ------------------------------------------------------------------ the activity bar is Edit's (#876) */
 /* Start, Design, Files and Libraries are Edit's pages: Simulate and Emulate have their document's own side panel,
    Program none (no left column); Implement its Processes, whichever page Edit left in front */
-html[data-layout="tasks"]:not([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs { display: none; }
+html[data-layout="tasks"]:not([data-task="edit"], [data-task="impl"]) #left-tabs { display: none; }
 html[data-layout="tasks"][data-task="sim"] :is(#left, #v-split) { display: none !important; }
-html[data-layout="tasks"]:is([data-task="impl"], [data-task="emu"]) .left-page[data-page="design"] { display: flex !important; }
-html[data-layout="tasks"]:is([data-task="impl"], [data-task="emu"]) .left-page:not([data-page="design"]) { display: none !important; }
+html[data-layout="tasks"][data-task="impl"] .left-page[data-page="design"] { display: flex !important; }
+html[data-layout="tasks"][data-task="impl"] .left-page:not([data-page="design"]) { display: none !important; }
 
 /* ------------------------------------------------------------------ Edit's pages: tabs at the top of its side panel (#984) */
 /* no column of their own: a row above the hierarchy (the open page's icon and name, the others' icon, their name the
@@ -252,40 +249,33 @@ html[data-layout="tasks"] #left-pages .ise-panel > .caption { display: none; }
 html[data-layout="tasks"]:not([data-task="impl"]) #task-procs-tab { display: none; }
 html[data-layout="tasks"][data-task="impl"] #left-tabs .tab:not(#task-procs-tab, #task-flow-files-tab) { display: none; }
 html[data-layout="tasks"][data-task="impl"] #left-tabs #task-procs-tab { flex: 1 1 auto; justify-content: flex-start; background: var(--m-accent-soft); color: var(--m-accent); font-weight: 600; }
-/* Emulate's Processes: the side panel as Implement's, under its own tab, Emulate (#1399) */
-#task-emu-panel { display: none; }
-html[data-layout="tasks"]:not([data-task="emu"]) #task-emu-tab { display: none; }
-html[data-layout="tasks"][data-task="emu"] #left-tabs .tab:not(#task-emu-tab, #task-flow-files-tab) { display: none; }
-html[data-layout="tasks"][data-task="emu"] #left-tabs #task-emu-tab { flex: 1 1 auto; justify-content: flex-start; background: var(--m-accent-soft); color: var(--m-accent); font-weight: 600; }
-html[data-layout="tasks"][data-task="emu"] :is(#design-panel, #proc-panel) { display: none; }
-html[data-layout="tasks"][data-task="emu"] #task-emu-panel { display: flex; flex: 1; }
-/* Implement's and Emulate's Files, a tab after theirs (#4609, web/js/tasks-flow-files.js): shown in those two tasks only;
+/* Implement's Files, a tab after its Processes (#4609, web/js/tasks-flow-files.js; Emulate's too until #8051): shown in Implement only;
    its page in front (#left's data-flow-page) the task's tab plain, the Files tab marked and named, the panel its list */
-html[data-layout="tasks"]:not([data-task="impl"], [data-task="emu"]) #task-flow-files-tab { display: none; }
-html[data-layout="tasks"] #left[data-flow-page="files"] #left-tabs :is(#task-procs-tab, #task-emu-tab) { flex: 0 0 auto; background: none; color: var(--m-muted); font-weight: 500; cursor: pointer; }
-html[data-layout="tasks"] #left[data-flow-page="files"] #left-tabs :is(#task-procs-tab, #task-emu-tab) .tab-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-layout="tasks"]:not([data-task="impl"]) #task-flow-files-tab { display: none; }
+html[data-layout="tasks"] #left[data-flow-page="files"] #left-tabs #task-procs-tab { flex: 0 0 auto; background: none; color: var(--m-muted); font-weight: 500; cursor: pointer; }
+html[data-layout="tasks"] #left[data-flow-page="files"] #left-tabs #task-procs-tab .tab-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html[data-layout="tasks"] #left[data-flow-page="files"] #left-tabs #task-flow-files-tab { flex: 1 1 auto; justify-content: flex-start; background: var(--m-accent-soft); color: var(--m-accent); font-weight: 600; }
 html[data-layout="tasks"] #left[data-flow-page="files"] #left-tabs #task-flow-files-tab .tab-lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 html[data-layout="tasks"] #left-tabs #task-flow-files-tab { cursor: pointer; }
 .task-flow-files { display: none; }
-html[data-layout="tasks"] #left[data-flow-page="files"] :is(#proc-panel, #task-emu-panel) > :not(.task-flow-files) { display: none !important; }
-html[data-layout="tasks"] #left[data-flow-page="files"] :is(#proc-panel, #task-emu-panel) > .task-flow-files { display: block; flex: 1; min-height: 0; overflow: auto; padding: 4px 0; margin: 0; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left { flex-direction: column; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs { order: -1; flex: none; flex-direction: row; align-items: stretch; width: auto; height: var(--m-tabs-h);
+html[data-layout="tasks"] #left[data-flow-page="files"] #proc-panel > :not(.task-flow-files) { display: none !important; }
+html[data-layout="tasks"] #left[data-flow-page="files"] #proc-panel > .task-flow-files { display: block; flex: 1; min-height: 0; overflow: auto; padding: 4px 0; margin: 0; }
+html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left { flex-direction: column; }
+html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs { order: -1; flex: none; flex-direction: row; align-items: stretch; width: auto; height: var(--m-tabs-h);
   padding: 4px 6px; gap: 2px; border-right: none; border-bottom: 1px solid var(--m-border); }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs .tab { flex: 0 0 auto; flex-direction: row; gap: 6px; padding: 0 9px; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs .tab.active { flex: 1 1 auto; justify-content: flex-start; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs .tab-ico, html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs .tab-ico svg { width: 17px; height: 17px; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs .tab-lbl { max-width: none; font-size: 12px; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs .tab:not(.active, #task-procs-tab, #task-emu-tab) .tab-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"])[data-side="folded"] #left { display: none; }
+html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab { flex: 0 0 auto; flex-direction: row; gap: 6px; padding: 0 9px; }
+html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab.active { flex: 1 1 auto; justify-content: flex-start; }
+html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab-ico, html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab-ico svg { width: 17px; height: 17px; }
+html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab-lbl { max-width: none; font-size: 12px; }
+html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab:not(.active, #task-procs-tab) .tab-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"])[data-side="folded"] #left { display: none; }
 /* a narrow screen (an iPad in portrait): the side panel docked beside the document as on a wide one (its width as the
    viewer resized it, at most 45 % of the window, as Simulate's, #1463) */
 @media (max-width: 1023px) {
-  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left { width: min(var(--left-w, 344px), 45%) !important; min-width: 0; z-index: auto; }
-  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-pages { display: flex; position: static; width: auto; border-right: none; box-shadow: none; }
-  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs .tab.active { background: var(--m-accent-soft); color: var(--m-accent); font-weight: 600; }
-  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #v-split { display: block; }
+  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left { width: min(var(--left-w, 344px), 45%) !important; min-width: 0; z-index: auto; }
+  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-pages { display: flex; position: static; width: auto; border-right: none; box-shadow: none; }
+  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab.active { background: var(--m-accent-soft); color: var(--m-accent); font-weight: 600; }
+  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #v-split { display: block; }
 }
 
 

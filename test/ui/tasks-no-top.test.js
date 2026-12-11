@@ -4,6 +4,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, chromeOnly } from './harness.js';
+import { rowItems } from './row-menu.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -60,26 +61,29 @@ uiTest('#1224 Tasks ▸ Implement with no top module: said so, Set Top Module…
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV });
 
-// #1422: Emulate with no top module: its side panel says so and offers Set Top Module…, as Implement's; the top set, its
-// processes
-uiTest('#1422 Tasks ▸ Emulate with no top module: said so in its side panel, Set Top Module… chooses one', E, async (page) => {
+// #1422, #8051: with no top module nothing to try: the device's Try it off (Emulate's side panel said so before, with Set
+// Top Module…, until the Emulate task went, #8051: Implement's says it, above); Implement's Set Top Module… chooses one,
+// its Try it then on, in Implement's tree too
+uiTest('#1422 #8051 Tasks: no Emulate task; with no top module the device\'s Try it is off, Set Top Module… turns it on', E, async (page) => {
   await makeProject(env, { name: 'NoTopEmu', top: '', files: { 'src/inv.vhd': INV, 'src/top.vhd': TOP } });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('NoTopEmu');
   await page.eval(async () => { window.SilinxApp.S.project.top = ''; await window.SilinxApp.saveProjectJson(); window.SilinxApp.renderProcesses(); });
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  const emuNote = () => page.eval(() => { const n = document.querySelector('#task-emu-panel .task-no-top'); return n && n.getClientRects().length ? { text: n.querySelector('p').textContent, button: n.querySelector('button').textContent } : null; });
-  await page.waitFor(() => !!document.querySelector('#task-emu-panel .task-no-top')?.getClientRects().length, [], { what: 'the note' });
-  assert.deepEqual(await emuNote(), { text: 'No top module is set: the design is implemented from its top module, so set one to see its processes.', button: 'Set Top Module…' });
-  // (no bar above the tree since #5939, its I/O Pin Planning and Emulate off before, #1424: nothing to run with no top)
-  assert.equal(await page.eval(() => document.getElementById('task-emu-bar')), null);
-  await page.click('#task-emu-panel .task-no-top button');
+  assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), !!document.getElementById('task-emu-panel')]), [false, false]);
+  await page.leftTab('design');
+  const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
+  assert.equal((await rowItems(page, '#hier', dev))[0], 'Try it (disabled)');
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.waitFor(() => !!document.querySelector('#procs .task-no-top')?.getClientRects().length, [], { what: 'the note' });
+  await page.click('#procs .task-no-top button');
   await page.waitDialog('Set Top Module');
   await page.eval(() => { document.querySelector('.dlg-overlay select').value = 'top'; });
   await page.dialogButton('OK');
-  await page.waitFor(() => window.Silinx.project.top === 'top' && [...document.querySelectorAll('#task-emu-panel .lbl')].some((e) => e.textContent === 'Emulate'), [], { what: 'its processes' });
-  assert.equal(await emuNote(), null, 'no note with a top');
+  await page.waitFor(() => window.Silinx.project.top === 'top' && document.querySelector('#procs li[data-proc="try"]')?.getClientRects().length > 0, [], { what: 'its processes, its Try it' });
+  await page.click('#task-switch .task-btn[data-task="edit"]');
+  await page.leftTab('design');
+  assert.equal((await rowItems(page, '#hier', dev))[0], 'Try it');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV });
 

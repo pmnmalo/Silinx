@@ -1,4 +1,4 @@
-// UI (#6537): the Simulate, Emulate and Implement panels draw a project's hierarchy (core/project-nodes.js systemTree,
+// UI (#6537): the Simulate and Implement panels (Emulate's too until its task went, #8051) draw a project's hierarchy (core/project-nodes.js systemTree,
 // web/js/design-system.js shownTree and systemTaskTree, web/js/task-hierarchy.js) as the Design pane does (#7660): the
 // project its bench (#6834), its device under it (an FPGA project's), its Design (a Circuit project's, in the tasks' trees),
 // its board (a processor board's single device project's: no shield row), its boards (a multi-device project's, in the
@@ -13,7 +13,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const TREES = { sim: '#task-sim-panel', emu: '#task-emu-panel .task-emu-tree', impl: '#procs' };
+const TREES = { sim: '#task-sim-panel', impl: '#procs' };
 // the Design pane's rows down to the nodes (the project, its device or Design, a System, a bench, a node), each
 // 'label meta' indented by its depth; a System's row named as a task's tree names it (its badge its "(System)")
 const designRows = (page) => page.eval(() => {
@@ -29,10 +29,10 @@ const designRows = (page) => page.eval(() => {
 // 'label meta' indented by its depth, as the Design pane's (#7660)
 const taskRows = (page, sel) => page.eval((s) => {
   const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p; p = p.parentElement.closest('li')) d++; return d; };
-  return [...document.querySelectorAll(`${s} li`)].filter((li) => li.getClientRects().length && /^(sim|emu|impl)-(project|device|system|bench-.+|n-.+)$/.test(li.dataset.proc ?? ''))
+  return [...document.querySelectorAll(`${s} li`)].filter((li) => li.getClientRects().length && /^(sim|impl)-(project|device|system|bench-.+|n-.+)$/.test(li.dataset.proc ?? ''))
     .map((li) => { const r = li.querySelector(':scope > .row'), meta = r.querySelector('.meta')?.textContent.trim(); return `${'  '.repeat(depth(li))}${r.querySelector('.lbl').textContent.trim()}${meta ? ` ${meta}` : ''}`; });
 }, sel);
-const allLabels = (page) => page.eval(() => [...document.querySelectorAll('#hier .lbl, #task-sim-panel .lbl, #task-emu-panel .lbl, #procs .lbl')].map((l) => l.textContent.trim()));
+const allLabels = (page) => page.eval(() => [...document.querySelectorAll('#hier .lbl, #task-sim-panel .lbl, #procs .lbl')].map((l) => l.textContent.trim()));
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l.trim()));
 
 // the project `name` (of the example `template`) opened: its Design pane's rows `want`, then each task's of `tasks` `tree`
@@ -46,7 +46,7 @@ async function sameTrees(page, { name, template, want, tree, tasks }) {
   for (const t of tasks) {
     await page.click(`#task-switch .task-btn[data-task="${t}"]`);
     // (drawn once its benches are known, its plan read)
-    await page.waitFor((s, w) => { const r = [...document.querySelectorAll(`${s} li`)].filter((li) => li.getClientRects().length && /^(sim|emu|impl)-(project|device|system|bench-.+|n-.+)$/.test(li.dataset.proc ?? '')); return r.length === w.length; }, [TREES[t], tree], { what: `${name}'s ${t} tree` }).catch(() => null);
+    await page.waitFor((s, w) => { const r = [...document.querySelectorAll(`${s} li`)].filter((li) => li.getClientRects().length && /^(sim|impl)-(project|device|system|bench-.+|n-.+)$/.test(li.dataset.proc ?? '')); return r.length === w.length; }, [TREES[t], tree], { what: `${name}'s ${t} tree` }).catch(() => null);
     assert.deepEqual(await taskRows(page, TREES[t]), tree, `${name}: ${t}`);
   }
   await page.click('#task-switch .task-btn[data-task="edit"]');
@@ -62,17 +62,17 @@ async function everyMode(page, pt) {
   const D = 'Design';
   const p = (n) => `${n}${pt ? 'P' : ''}`;
   const own = (n) => `${p(n)}`;   // (the project its bench, #6834; its file its tip, #7593; the tasks' trees' too, #7660)
-  await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [own('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tree: [p('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tasks: ['sim', 'emu', 'impl'] });
+  await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [own('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tree: [p('VtFpga'), '  Basys2 (xc3s250e-4-cp132)'], tasks: ['sim', 'impl'] });
   // (a Circuit project: its modules under the project's row, no Design row)
   await sameTrees(page, { name: p('VtCircuit'), template: 'traffic-circuit', want: [own('VtCircuit')], tree: [p('VtCircuit'), `  ${D}`], tasks: ['sim'] });
   // (a single device project: its shield its Bench, the board under it; no System row, no shield row)
-  await sameTrees(page, { name: p('VtBoard'), template: 'blinky-arduino', want: [own('VtBoard'), '  uno (Arduino Uno)'], tree: [p('VtBoard'), '  uno (Arduino Uno)'], tasks: ['sim', 'emu', 'impl'] });
+  await sameTrees(page, { name: p('VtBoard'), template: 'blinky-arduino', want: [own('VtBoard'), '  uno (Arduino Uno)'], tree: [p('VtBoard'), '  uno (Arduino Uno)'], tasks: ['sim', 'impl'] });
   // (a System: its Bench the top, no System row (#6633), its boards on it in its order, the Pico first)
-  await sameTrees(page, { name: p('VtSystem'), template: 'uart-fpga-pico', want: [own('VtSystem'), '  pico (Raspberry Pi Pico)', '  fpga (Digilent Basys2)'], tree: [p('VtSystem'), '  pico (Raspberry Pi Pico)', '  fpga (Digilent Basys2)'], tasks: ['sim', 'emu', 'impl'] });
+  await sameTrees(page, { name: p('VtSystem'), template: 'uart-fpga-pico', want: [own('VtSystem'), '  pico (Raspberry Pi Pico)', '  fpga (Digilent Basys2)'], tree: [p('VtSystem'), '  pico (Raspberry Pi Pico)', '  fpga (Digilent Basys2)'], tasks: ['sim', 'impl'] });
   assert.ok(!(await allLabels(page)).some((l) => /^shield\b/.test(l)), 'no shield row');
 }
 
-uiTest('#6537 every mode\'s project: Simulate, Emulate and Implement draw the Design pane\'s hierarchy (there the project its bench, #6834), no shield row', E, async (page) => {
+uiTest('#6537 every mode\'s project: Simulate and Implement draw the Design pane\'s hierarchy (there the project its bench, #6834), no shield row', E, async (page) => {
   await everyMode(page, false);
   assert.deepEqual(await warnings(page), []);
 });

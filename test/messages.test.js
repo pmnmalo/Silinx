@@ -92,9 +92,9 @@ test('filterSources: a picked filter, All, or the task\'s own sources (Implement
   assert.deepEqual(['all', ...M.SOURCES].map((s) => M.SOURCE_LABEL[s]), ['All', 'Design', 'Simulation', 'Emulation', 'Implementation']);
   assert.equal(M.filterSources('all', 'sim'), null);
   assert.deepEqual(M.filterSources('emu', 'sim'), ['emu']);
-  assert.deepEqual(M.filterSources(null, 'edit'), ['check']);
+  assert.deepEqual(M.filterSources(null, 'edit'), ['check', 'emu']);   // (Try it's board opens in Design, #8051: the Emulate task gone)
   assert.deepEqual(M.filterSources(null, 'sim'), ['sim']);
-  assert.deepEqual(M.filterSources(null, 'emu'), ['emu']);
+  assert.equal(M.filterSources(null, 'emu'), null);   // (no Emulate task since #8051: every source)
   assert.deepEqual(M.filterSources(null, 'impl'), ['impl']);
   assert.deepEqual(M.filterSources(null, 'prog'), ['impl']);
   assert.equal(M.filterSources('bogus', 'nothing'), null);
@@ -103,7 +103,7 @@ test('filterSources: a picked filter, All, or the task\'s own sources (Implement
 test('#1852 filterForProcess: a process started whose source the viewer\'s filter hides turns it to its source; one shown, or the task\'s filter, left', () => {
   assert.equal(M.filterForProcess('sim', 'check', null), 'sim');   // (Design picked: a C Simulation shown)
   assert.equal(M.filterForProcess('impl', 'sim', 'impl'), 'impl');
-  assert.equal(M.filterForProcess('check', null, 'emu'), null);    // (the task's filter stays the task's: a Check Syntax while emulating)
+  assert.equal(M.filterForProcess('emu', null, 'edit'), null);     // (the task's filter stays the task's: Try it's lines in Design, #8051)
   assert.equal(M.filterForProcess('sim', 'all', null), 'all');
   assert.equal(M.filterForProcess('sim', null, null), null);       // (no task, nothing picked: every source)
   assert.equal(M.filterForProcess('check', 'check', 'sim'), 'check');
@@ -192,7 +192,7 @@ test('#4729 lineSource: the lines after a process\'s result are the application\
 });
 
 test('#4729 isShown: the application\'s lines under every filter and task; the others under theirs only', () => {
-  for (const task of [null, 'edit', 'sim', 'emu', 'impl', 'prog']) {
+  for (const task of [null, 'edit', 'sim', 'impl', 'prog']) {
     for (const filter of [null, 'all', ...M.SOURCES]) {
       const set = M.filterSources(filter, task);
       assert.equal(M.isShown(set, 'app'), true, `${filter} ${task}`);

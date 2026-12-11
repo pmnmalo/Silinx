@@ -1,8 +1,8 @@
 // UI (#5878, #5939): a device's row's menu (web/js/device-menu.js), the same in the Design pane and in the Tasks
-// interface's Implement, Emulate and Simulate trees: Add Source… (#6417), I/O Pin Planning (a device with pins to
-// plan; the tasks' trees' only since #6808), Check Design, Design Properties…; the project's row's Check Design (a System's Check Bench); Emulate's device
-// row's [I/O Pins] (a System's FPGA node's, an Arduino's none), opening I/O Pin Planning beside the top's process. An FPGA
-// project, a Circuit project, a System. In Portuguese. No warnings.
+// interface's Implement and Simulate trees: Try it, Add Source… (#6417), I/O Pin Planning (a device with pins to
+// plan; the tasks' trees' only since #6808), Check Design, Design Properties…; the project's row's Check Design (a System's
+// Check Bench). No Emulate tree, nor its device rows' [I/O Pins] tag (#8051: the Emulate task retired). An FPGA project, a
+// Circuit project, a System. In Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -32,7 +32,7 @@ const tagsOf = (page, host) => page.eval((h) => [...document.querySelectorAll(`$
 const go = async (page, t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t]); };
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 
-uiTest('#5878 #5939 #7606 an FPGA project: the device\'s menu in Design, Implement, Emulate and Simulate; Check Design in the project\'s; Emulate\'s [I/O Pins]; Portuguese', E, async (page) => {
+uiTest('#5878 #5939 #7606 #8051 an FPGA project: the device\'s menu in Design, Implement and Simulate; Check Design in the project\'s; no Emulate; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'DevMenu', template: 'gates-fpga' });
   await page.openProject('DevMenu');
   await page.leftTab('design');
@@ -53,11 +53,11 @@ uiTest('#5878 #5939 #7606 an FPGA project: the device\'s menu in Design, Impleme
     assert.ok((await rowMenu(page, '#hier', 'DevMenu')).includes('Propriedades do Projeto…'));
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // the tasks' trees: the same device's menu, each task's own items first (its bar's before #5939: the project's its I/O Pin
-  // Planning too), the project's with its Check Design; Emulate's device its [I/O Pins]
+  // Planning too), the project's with its Check Design; no row's tag (Emulate's [I/O Pins] gone with its task, #8051)
   // (the tasks' trees name it as the Design pane's row: its name, its part its meta, #6895, #7660)
   const tdev = dev;
-  const OWN = { impl: ['Program FPGA'], emu: ['Emulate'], sim: ['New Test Bench…', 'Import Test Bench…'] };
-  for (const [t, host] of [['impl', '#procs'], ['emu', '#task-emu-panel'], ['sim', '#task-sim-panel']]) {
+  const OWN = { impl: ['Program FPGA'], sim: ['New Test Bench…', 'Import Test Bench…'] };
+  for (const [t, host] of [['impl', '#procs'], ['sim', '#task-sim-panel']]) {
     await go(page, t);
     await page.waitFor((h, d) => [...document.querySelectorAll(`${h} .row .lbl`)].some((l) => l.textContent === d && l.getClientRects().length), [host, tdev], { what: `${t}'s device` });
     assert.deepEqual(await rowMenu(page, host, tdev), [...OWN[t], ...DEVICE], t);
@@ -71,21 +71,10 @@ uiTest('#5878 #5939 #7606 an FPGA project: the device\'s menu in Design, Impleme
     const pj = await rowMenu(page, host, 'DevMenu');
     assert.deepEqual(pj.slice(0, OWN[t].length + (t === 'sim' ? 0 : 1)), [...(t === 'sim' ? [] : ['I/O Pin Planning']), ...OWN[t]], `${t}: the project's own`);
     assert.ok(pj.includes('Check Design'), `${t}: the project's`);
-    assert.deepEqual(await tagsOf(page, host), t === 'emu' ? [[tdev, ['I/O Pins']]] : [], t);
+    assert.deepEqual(await tagsOf(page, host), [], t);
   }
-  // Emulate's [I/O Pins]: I/O Pin Planning, opened on the Design page (#8085; in Emulate before, #5642); the top's process
-  // kept beside it
-  await go(page, 'emu');
-  assert.ok(await page.eval(() => [...document.querySelectorAll('#task-emu-panel .row .lbl')].some((l) => l.textContent === 'I/O Pin Planning')), 'the top\'s process');
-  await page.click('#task-emu-panel .row-tag[data-tag=pins]');
-  await page.waitFor(() => window.Silinx.active?.id === 'pins', [], { what: 'I/O Pin Planning from the tag' });
-  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
-  await go(page, 'emu');
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  try {
-    await page.waitFor(() => document.querySelector('#task-emu-panel .row-tag')?.title === 'Planeamento de Pinos de E/S', [], { what: 'the tag in Portuguese' });
-    assert.equal(await page.eval(() => document.querySelector('#task-emu-panel .row-tag').textContent), 'Pinos de E/S');
-  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  // no Emulate task, its tree, nor its [I/O Pins] (#8051)
+  assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), !!document.getElementById('task-emu-panel'), document.querySelectorAll('.row-tag[data-tag=pins]').length]), [false, false, 0]);
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -108,7 +97,7 @@ uiTest('#5878 #5939 #6834 a Circuit project: its project\'s row\'s menu (no Desi
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5878 #5939 #7606 a System: each node\'s device items in its menu (an FPGA node\'s I/O Pin Planning, an Arduino\'s none); Check Bench in the project\'s; Emulate\'s [I/O Pins] on the FPGA node only; Portuguese', E, async (page) => {
+uiTest('#5878 #5939 #7606 #8051 a System: each node\'s device items in its menu (an FPGA node\'s I/O Pin Planning, an Arduino\'s none); Check Bench in the project\'s; no [I/O Pins]; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'DevSys', template: 'uart-avr' });
   await page.openProject('DevSys');
   await page.leftTab('design');
@@ -125,19 +114,16 @@ uiTest('#5878 #5939 #7606 a System: each node\'s device items in its menu (an FP
     assert.deepEqual(await rowMenu(page, '#hier', 'fpga', { seps: true }), ['Abrir', '—', 'Experimentar', '—', 'Adicionar Fonte…', 'Propriedades…', 'Alterar…', 'Apagar', '—', 'Verificar Sintaxe', 'Ver Esquemático RTL']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.ok((await rowMenu(page, '#hier', 'DevSys')).includes('Check Bench'), 'the project\'s Check Bench');
-  await go(page, 'emu');
-  await page.waitFor(() => [...document.querySelectorAll('#task-emu-panel .row .lbl')].some((l) => l.textContent === 'fpga'), [], { what: 'Emulate\'s nodes' });
-  const tags = await tagsOf(page, '#task-emu-panel');
-  assert.deepEqual(tags.map(([l, t]) => [l.split(' ')[0], t]), [['fpga', ['I/O Pins']]]);
-  const fpga = tags[0][0];
-  assert.deepEqual(await rowMenu(page, '#task-emu-panel', fpga), ['Try it', 'Add Source…', 'I/O Pin Planning', 'Properties…']);
-  // the FPGA node's I/O Pin Planning: its own, on the Design page (#8085); Emulate again
-  await runItem(page, '#task-emu-panel', fpga, 'I/O Pin Planning');
+  // Implement's FPGA node: its menu's device items, its I/O Pin Planning its own, on the Design page (#8085; Emulate's
+  // tree's, its [I/O Pins] tag too, before #8051); no row's tag in any tree
+  await go(page, 'impl');
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.startsWith('fpga') && l.getClientRects().length), [], { what: 'Implement\'s nodes' });
+  const fpga = await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].find((l) => l.textContent.startsWith('fpga')).textContent.trim());
+  assert.deepEqual((await rowMenu(page, '#procs', fpga)).slice(-4), ['Try it', 'Add Source…', 'I/O Pin Planning', 'Properties…']);
+  assert.deepEqual(await tagsOf(page, '#procs'), []);
+  await runItem(page, '#procs', fpga, 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins:fpga' && document.documentElement.dataset.task === 'edit', [], { what: 'the node\'s I/O Pin Planning on the Design page' });
-  await go(page, 'emu');
-  // (the System's row, the bench's, named as the Design pane's top row, #7660: its Try it, Emulate Bench's before #8051 phase 5;
-  // Simulate's FPGA node its test benches', in its folder)
-  assert.deepEqual(await rowMenu(page, '#task-emu-panel', 'DevSys'), ['Try it']);
+  // (Simulate's FPGA node its test benches', in its folder)
   await go(page, 'sim');
   await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => l.textContent === 'fpga' && l.getClientRects().length), [], { what: 'Simulate\'s nodes' });
   assert.deepEqual(await rowMenu(page, '#task-sim-panel', fpga), ['New Test Bench…', 'Import Test Bench…', 'Try it', 'Add Source…', 'I/O Pin Planning', 'Properties…']);

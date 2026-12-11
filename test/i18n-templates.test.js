@@ -164,7 +164,6 @@ const EXAMPLES = {
   "I/O Pin Planning: ${msg.join('; ')}.": 'I/O Pin Planning: 4 I/Os assigned from Digilent Basys2.',
   'cannot parse ${pj.constraints}: ${e.message}': 'cannot parse constraints/top.ucf: line 3',
   "${title} ${verb} the top module '${top}', not the selected module '${sel}'.": "Implement Design implements the top module 'a', not the selected module 'b'.",
-  'Emulate ${name} Model': 'Emulate Post-Map Model',
   'Simulate ${name} Model': 'Simulate Post-Map Model',
   "${flash ? 'Programming the SPI flash' : 'Programming the FPGA'} failed: ${e.message}": 'Programming the FPGA failed: no cable',
   "${flash ? 'Programming the SPI flash' : 'Programming the FPGA'} failed: ${r.error || 'see log'}": 'Programming the SPI flash failed: see log',

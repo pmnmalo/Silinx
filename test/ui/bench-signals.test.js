@@ -104,7 +104,7 @@ uiTest('#8070 the Board Emulator and the System Emulator\'s FPGA board: their pa
   // the System Emulator's FPGA board (uart-avr's): the same labels
   await makeProject(env, { name: 'SigSysEmu', template: 'uart-avr' });
   await page.openProject('SigSysEmu');
-  await page.click('#task-switch .task-btn[data-task="emu"]');   // (its documents shown, #5276)
+  await page.click('#task-switch .task-btn[data-task="edit"]');   // (its documents shown, #5276: Design's since #8051)
   await page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'] }));
   const EMU = `${ED} .sys-emu [data-node=fpga]`;
   await page.waitFor((s) => document.querySelectorAll(`${s} .emu-port`).length > 0, [EMU], { what: 'the System Emulator', timeout: 60000 });

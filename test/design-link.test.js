@@ -406,7 +406,9 @@ test('#2886 decodeUi: a hostile view is left out, said; a broken one refused (#2
   assert.deepEqual(r.dropped, ["a document 'file:../../etc/passwd'", "a document 'file:/abs.vhd'", "a document 'sch:.git/config'", "a document 'javascript:alert(1)'",
     "a document 'rtl:<img>'", "a document 'isim:tb_a@x y'", "a document 'rtl:top@synth'", "a document '42'", "'z'"]);
   // a layout's fields: booleans only (else false)
-  assert.deepEqual(decodeUi(b64({ o: [], t: 'emu', s: 1, c: 'true', m: true })).layout, { task: 'emu', side: false, console: false, max: true });
+  assert.deepEqual(decodeUi(b64({ o: [], t: 'sim', s: 1, c: 'true', m: true })).layout, { task: 'sim', side: false, console: false, max: true });
+  // (an older link's Emulate task, #8051: Design's, where Try it's board opens)
+  assert.deepEqual(decodeUi(b64({ o: [], t: 'emu', s: true })).layout, { task: 'edit', side: true, console: false, max: false });
   // capped
   const many = Array.from({ length: UI_LIMITS.maxOpen + 5 }, (_, i) => `file:src/f${i}.vhd`);
   const capped = decodeUi(b64({ o: many }));

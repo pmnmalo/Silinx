@@ -12,7 +12,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const side = (page) => page.eval(() => ({
-  shown: [...document.querySelectorAll('#left-tabs .tab[data-page]')].filter((t) => t.getClientRects().length).map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p)),
+  shown: [...document.querySelectorAll('#left-tabs .tab[data-page]')].filter((t) => t.getClientRects().length).map((t) => t.dataset.page).filter((p) => p !== 'procs'),
   labels: [...document.querySelectorAll('#left-tabs .tab .tab-lbl')].filter((l) => l.getClientRects().length).map((l) => l.textContent) }));
 
 uiTest('#7391 no Teaching tab, the development build\'s too, in English and in Portuguese; its page asked for opens the Design page', E, async (page) => {

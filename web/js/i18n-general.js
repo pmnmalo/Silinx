@@ -170,7 +170,7 @@ export const PT = {
   'Implementation Constraints File': 'Ficheiro de Restrições de Implementação', 'Memory Initialization File (.mem)': 'Ficheiro de Inicialização de Memória (.mem)',
   'Enter a valid file name (letters, digits, _ and -).': 'Indique um nome de ficheiro válido (letras, dígitos, _ e -).', 'Invalid location.': 'Localização inválida.',
   'Invalid module name.': 'Nome de módulo inválido.', 'Duplicate port names.': 'Nomes de portos repetidos.', 'Select a module.': 'Selecione um módulo.',
-  'No design modules in the project.': 'Não há módulos de projeto.', 'Add Copy of Source': 'Adicionar Cópia de Fonte', 'Project:': 'Projeto:', 'Check for Updates…': 'Procurar Atualizações…', 'Emulate Behavioral Model (RTL)': 'Emular Modelo Comportamental (RTL)', 'Behavioral Model (RTL)': 'Modelo Comportamental (RTL)', 'Post-Synthesis Model': 'Modelo Pós-Síntese', 'Post-Translate Model': 'Modelo Pós-Translate', 'Post-Map Model': 'Modelo Pós-Map', 'Post-Place & Route Model': 'Modelo Pós-Place & Route', 'the device has no top module (its Top module, in its Properties)': 'o dispositivo não tem módulo de topo (o seu Módulo de topo, nas suas Propriedades)', 'the project has no bench': 'o projeto não tem bancada', 'Emulate Behavioral Model': 'Emular Modelo Comportamental',
+  'No design modules in the project.': 'Não há módulos de projeto.', 'Add Copy of Source': 'Adicionar Cópia de Fonte', 'Project:': 'Projeto:', 'Check for Updates…': 'Procurar Atualizações…', 'Behavioral Model (RTL)': 'Modelo Comportamental (RTL)', 'Post-Synthesis Model': 'Modelo Pós-Síntese', 'Post-Translate Model': 'Modelo Pós-Translate', 'Post-Map Model': 'Modelo Pós-Map', 'Post-Place & Route Model': 'Modelo Pós-Place & Route', 'the device has no top module (its Top module, in its Properties)': 'o dispositivo não tem módulo de topo (o seu Módulo de topo, nas suas Propriedades)', 'the project has no bench': 'o projeto não tem bancada', 'Emulate Behavioral Model': 'Emular Modelo Comportamental',
   'Emulate Post-Synthesis Model': 'Emular Modelo Pós-Síntese', 'Emulate Post-Translate Model': 'Emular Modelo Pós-Translate',
   'Emulate Post-Map Model': 'Emular Modelo Pós-Map', 'Emulate Post-Place & Route Model': 'Emular Modelo Pós-Place & Route',
   'View Technology Schematic': 'Ver Esquemático Tecnológico',
@@ -372,7 +372,6 @@ export const PT = {
   'Show or hide the messages': 'Mostrar ou esconder as mensagens', 'Maximize the document (double-click its tab)': 'Maximizar o documento (duplo clique no separador)',
   'Open a source from the Design panel.': 'Abra uma fonte no painel Projeto.',
   'Simulate the design: its waves open here.': 'Simule o projeto: as formas de onda abrem aqui.',
-  'Emulate the design on the board: the board opens here.': 'Emule o projeto na placa: a placa abre aqui.',
   'Implement the design: synthesis, place & route and the programming file.': 'Implemente o projeto: síntese, place & route e o ficheiro de programação.',
   // a task's dot, its button's tooltip (#991): "<task> — <state>"
   'done, no warnings': 'concluído, sem avisos', 'done with warnings': 'concluído com avisos', 'errors': 'erros',

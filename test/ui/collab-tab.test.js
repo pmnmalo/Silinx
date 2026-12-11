@@ -129,7 +129,7 @@ uiTest('#4215 #4257 #4322 #4581 #4619 the Collaboration tab: shown with no proje
   await page.waitNoDialog();
   await waitLog(page, /Project 'collab1' opened from the GitHub repository test\/collab1\./);
   // the tab after Files, before Teaching (#4577; Libraries removed, #7387), its label and icon
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p))),
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => p !== 'procs')),
     ['start', 'design', 'files', 'collab', 'teaching']);
   assert.deepEqual(await page.eval(() => { const t = document.querySelector('#left-tabs .tab[data-page=collab]'); return [t.querySelector('.tab-lbl').textContent, !!t.querySelector('.tab-ico svg'), t.hidden]; }), ['Collaboration', true, false]);
   // (every tab in the row, none cut: the Silinx interface's icons)

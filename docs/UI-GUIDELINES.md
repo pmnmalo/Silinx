@@ -95,15 +95,15 @@ whose question it answers, never under a name of its own.
   Its properties are **Try it Properties…** (which devices run, each FPGA's model, engine and rate). It has no keyboard
   shortcut of its own. The main toolbar's Try it (its button, and its design flow's step "Try it: the design on its
   board") is the project's: its device's, a bench of several devices' whole bench's; a device's Processes have Try it where
-  Emulate was. *Not yet implemented* (#8051's phases): the Emulate task and its tree are still there (Emulate Bench,
-  Emulate Node, the Emulation Properties, the Tools menu's Board Emulator, the toolbar's and the flow's Emulate and a single
-  device's Emulate rows retired).
+  Emulate was. There is no Emulate task (#8051): the tasks are Design, Simulate and Implement, and Try it's board opens in
+  the Design task, beside the design, its console's filter showing the design's checks and the emulation's lines; on a
+  narrow screen Design's side panel folds while a board is open (its room, #5299) and shows again once it closes.
 - On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
   device and cable on one time scale, Implement building every device (Build), and Program asking which device (#7925).
 - **I/O Pin Planning is the design's, on the Design page** (#8085, the maintainer's decision): it opens there from every
   way in, its Table, Board and Text views with it: the Design pane's constraints rows (#8069), a device's menu and its
   `[I/O Pins]` tag, the Processes, Implement's tree (its I/O Pin Planning row kept, ISE's User Constraints, a way in that
-  brings the Design page forward), Emulate's tree until #8051 retires it, the pins asked for before Try it or before
+  brings the Design page forward), the pins asked for before Try it or before
   programming, the toolbar's, a constraints file opened as text. A document's page is its kind's
   (`web/js/tasks.js` `taskOfDoc`), never the page it was opened from.
 
@@ -191,17 +191,17 @@ viewer of its own:
   kind's icon (VHD, V, UCF, C, C++, H, INO, ASM, LD, PY, HEX, MEM, DAT…), its tip its kind in Add Source's words (#6126).
 - A row's **tags** are commands, set apart from the modules' badges (#6155): in capitals and bold, the theme's text colour
   their background (`web/css/theme.css` `.tree .row-tag`), where badges are outlined. The project's row, each device's
-  and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place); Emulate's device row
-  `[I/O Pins]` (#5939; *not yet implemented*: Emulate's tree goes with its task, #7927, #8051).
+  and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place; Emulate's device row's `[I/O Pins]`,
+  #5939, went with its task, #8051).
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
   project's and the device's rows; New Project… and Open Project… heading Project Commands). A device's row has one menu
-  in the Design pane and in Implement and Simulate (#5878; *not yet implemented*: Emulate's too until #8051 retires it), each task's own items first.
+  in the Design pane and in Implement and Simulate (#5878), each task's own items first.
 - A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a System's bench) is never
   Assembly (#6466, which is assembly language's). The tree shows what is built, not the folders it is kept in. Every
   project is its bench (#6834, #7642): the top row is the project's, named after it, its bench's `[Circuit]` badge opening
   the bench (no file named, #7593: `bench.circ.json` its tip) and its menu the project's; a Circuit project's modules
   under it (no Design device), an FPGA single device project's device row under it, a multi-device project's boards
-  under it. The Simulate and Implement trees' (and Emulate's until #8051 retires it) top row is the bench too (#7660), a device's or node's row its
+  under it. The Simulate and Implement trees' top row is the bench too (#7660), a device's or node's row its
   name then its board or part as meta, their rows drawn by the Design pane's badge and meta function
   (`web/js/tree-badges.js`), one row height and indent.
 - A project with no device on its bench (its bench's devices asked, #7892: `core/project-devices.js`, not its profile;

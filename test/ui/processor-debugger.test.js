@@ -206,7 +206,7 @@ uiTest('#6619 an ESP32\'s MicroPython: a breakpoint on its line; Simulate Node s
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 300000 });
 
-uiTest('#6627 Emulate\'s Pause: the processor stopped where it runs, its panels in the side panel, Step Into, Run on; Portuguese', E, async (page) => {
+uiTest('#6627 #8051 Try it\'s Pause: the processor stopped where it runs, its panels in the side panel, Step Into, Run on; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
@@ -221,8 +221,8 @@ uiTest('#6627 Emulate\'s Pause: the processor stopped where it runs, its panels 
     await api.writeFile('UnoEmu', 'uno/blink.hex', hex);
     await app.reloadProject();
   }, AVR.join('\n'), avrAssemble(AVR).hex);
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  // (its Try it, the device's: Emulate Node's before #8051 phase 5)
+  await page.click('#task-switch .task-btn[data-task="edit"]');
+  // (its Try it, the device's, in Design: Emulate Node's, in the Emulate task, before #8051 phase 5)
   await tryDevice(page, 'uno');
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent.includes('⏸'), [], { what: 'running', timeout: 60000 });
   // Pause: stopped where it runs, said; its panels and its steps

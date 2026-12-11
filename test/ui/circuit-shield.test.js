@@ -1,7 +1,7 @@
 // UI (#6321, core/circuit-shields.js, web/js/circuit-draw-shield.js): the Multi-function Shield on an Arduino Uno in a
 // single device project's assembly. The Circuit editor: the Parts panel's Shields list it; drawn over the Uno (its PCB, its
 // display's 4 digits, its LEDs D1–D4, its buttons S1–S3); Check says nothing; Try it: a button held while the pointer is
-// down (its cap down, its input on), released when it is up; its Part info. Emulate Node runs the Uno with it: drawn in
+// down (its cap down, its input on), released when it is up; its Part info. The Uno's Try it runs it with it: drawn in
 // the System Emulator, a button pressed there. In Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,8 +70,8 @@ uiTest('#6321 Try it: the Uno and its Multi-function Shield in the System Emulat
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Try it'), [], { what: 'its processes' });
   await page.treeRow('#procs', 'Try it', { exact: true, dbl: true });
-  // (the Silinx interface: the emulator on the Emulate page)
-  await page.click('#task-switch .task-btn[data-task="emu"]');
+  // (the emulator in the Design task, where Try it was run: the Emulate task's before #8051)
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   const EMU = '.doc:not([hidden]) .sys-emu-circuit[data-node="bench"]';
   await page.waitFor((e) => document.querySelector(`${e} [data-id=SH1] .circ-sh-pcb`), [EMU], { what: 'the shield emulated', timeout: 60000 });
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent.includes('⏸'), [], { what: 'running', timeout: 60000 });

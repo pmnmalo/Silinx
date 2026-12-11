@@ -409,7 +409,7 @@ export const PROJECT_TOOLS = [
         ...(flow.length ? [`  implementation and emulation files: ${flow.map(f => `${f.path} (${f.kind})`).join(', ')}`] : []),
         ...(devicesApart(pj) ? [`  nodes: ${nodes.map(nodeText).join('; ') || '(none)'}`] : []),
         ...(benches.length ? [`  benches: ${benches.map(benchText).join('; ')}`] : []),
-        ...(tree ? ['  tree (the rows of the Design pane and of Simulate, Emulate and Implement):', ...treeLines(tree, name)] : []),
+        ...(tree ? ['  tree (the rows of the Design pane and of Simulate and Implement):', ...treeLines(tree, name)] : []),
         // (the Library's modules apart, its row's in the Design pane, #7429; the devices' and the bench's own)
         ...(views.modules.some((u) => u.library) ? [`  library (lib/, its modules' uses): ${views.modules.filter((u) => u.library).map(usesLine).join('; ')}`] : []),
         ...(views.modules.some((u) => u.bench) ? [`  bench (src/, its own modules' uses): ${views.modules.filter((u) => u.bench).map(usesLine).join('; ')}`] : []),

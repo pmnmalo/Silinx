@@ -428,7 +428,7 @@ export function makeLink(base, { design, example, zip, gist, view, top, board, u
 export const UI_LIMITS = Object.freeze({ maxEncoded: 4000, maxOpen: 40 });
 const PATH_KEY = /^(file|sch|asm|tt|ttsch|fsm|pn|chdl):(.+)$/;
 const MODULE_KEY = /^(rtl|isim|emulator):([A-Za-z_][\w$]{0,127})(@\w{1,32})?$/;
-const PAGES = ['design', 'files', 'libs'], DESIGN_VIEWS = ['sim', 'impl'], TASK_IDS = ['edit', 'sim', 'emu', 'impl'];
+const PAGES = ['design', 'files', 'libs'], DESIGN_VIEWS = ['sim', 'impl'], TASK_IDS = ['edit', 'sim', 'impl'];
 const reopenKeyOk = k => typeof k === 'string' && k.length <= 300 && (['summary', 'pins', 'impact'].includes(k)
   || (MODULE_KEY.test(k) && !(k.startsWith('rtl:') && k.includes('@')))
   || (PATH_KEY.test(k) && safePath(PATH_KEY.exec(k)[2])));
@@ -461,7 +461,9 @@ export function decodeUi(text) {
   if (raw.length > UI_LIMITS.maxOpen) dropped.push(`${raw.length - UI_LIMITS.maxOpen} document(s) over ${UI_LIMITS.maxOpen}`);
   const view = { open, active: open.includes(st.a) ? st.a : null, split: Array.isArray(st.b) ? { b: st.b.filter(k => open.includes(k)) } : null,
     page: PAGES.includes(st.p) ? st.p : null, view: DESIGN_VIEWS.includes(st.v) ? st.v : null };
-  const layout = TASK_IDS.includes(st.t) ? { task: st.t, side: st.s === true, console: st.c === true, max: st.m === true } : null;
+  // (an older link's Emulate task, retired by #8051: Design's, where Try it's board opens)
+  const task = st.t === 'emu' ? 'edit' : st.t;
+  const layout = TASK_IDS.includes(task) ? { task, side: st.s === true, console: st.c === true, max: st.m === true } : null;
   const known = new Set(['o', 'a', 'b', 'p', 'v', 't', 's', 'c', 'm']);
   for (const k of Object.keys(st)) if (!known.has(k)) dropped.push(`'${k.slice(0, 32)}'`);
   return { view, layout, dropped };

@@ -18,7 +18,7 @@ const E = () => env;
 const EMU = '.doc:not([hidden]) .sys-emu';
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'pic', nodes: [
   { id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: 'pic/explorer.hex', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
-// the whole bench's Try it (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
+// the whole bench in the System Emulator (test/ui/try-device.js; the Emulate task's tree's before #8051) once its System is read
 const emulateBench = async (page) => {
   await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
   await tryWholeBench(page);

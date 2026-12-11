@@ -400,8 +400,8 @@ uiTest('#918 board emulator: its status line whole at every window width (a row 
   await emulatorProject(page, 'EmuStat', 'basys2', { 'src/cnt.vhd': EMU_COUNT }, 'cnt');
   await page.waitFor(() => /^t = .* cycles .* kHz \(.*% of real time\)$/.test(document.querySelector('.doc:not([hidden]) .emu .stat')?.textContent || ''), [], { what: 'the status line' });
   const cut = [];
-  // (the Silinx interface: the Tasks one, its Emulate, #1149)
-  await page.click('#task-switch .task-btn[data-task="emu"]');
+  // (the Silinx interface: the Tasks one, #1149; its board Design's, the Emulate task's before #8051)
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   for (let w = 600; w <= 1920; w += 20) {
     await page.setViewport(w, 900);
     await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));

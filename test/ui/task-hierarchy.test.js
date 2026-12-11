@@ -1,8 +1,9 @@
-// UI (#5789): the Tasks interface's Implement, Emulate and Simulate side panels, one layout (web/js/task-hierarchy.js):
-// the project, its device (a Circuit project's Design, #6537), then the task's own rows: Implement's and Emulate's, the top
-// module (no source's badge) and its processes; Simulate's, each test bench with its objects under it (its unit under
-// test, their submodules), or with none the module and model prompts under the device. The hierarchy's names not
-// translated, no process's menu on them; in Portuguese. No warnings. (Emulate's own: test/ui/tasks-emu-procs.test.js.)
+// UI (#5789): the Tasks interface's Implement and Simulate side panels (Emulate's too until #8051), one layout
+// (web/js/task-hierarchy.js): the project, its device (a Circuit project's Design, #6537), then the task's own rows:
+// Implement's, the top module (no source's badge) and its processes; Simulate's, each test bench with its objects under
+// it (its unit under test, their submodules), or with none the module and model prompts under the device. The
+// hierarchy's names not translated, no process's menu on them; in Portuguese. No warnings. (Try it's place in
+// Implement's: test/ui/tasks-emu-procs.test.js.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';

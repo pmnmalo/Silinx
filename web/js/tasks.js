@@ -1,5 +1,5 @@
 // The Tasks interface (#782, #804), which became the Silinx one (#1149): the Silinx interface's layout, organised
-// around the five tasks of a lab session: Edit, Simulate, Emulate, Implement, Program. It has the Silinx
+// around the tasks of a lab session: Design, Simulate, Implement (Program in Implement, #1172; Emulate retired, #8051). It has the Silinx
 // look (<html data-ui="silinx">) and a layout of its own (data-layout="tasks", web/css/tasks.css):
 // - a task switcher in the header (a tab bar at the bottom of a narrow screen, NARROW_QUERY), each task
 //   with a state dot from its processes' status; its labels give way when the header is short of room
@@ -12,11 +12,12 @@
 //   following the task;
 // - Simulate (web/js/tasks-sim.js, #800): the waves get the screen, its side panel SSim's Instances and Objects;
 //   it runs the test bench with the model chosen in the task's bar, as soon as either is chosen (no Simulate button, #1018);
-// - Emulate (web/js/tasks-emu.js, #801): the board at its proper size or larger (#1021), its side panel the emulator's Watch;
+// - Try it's board (web/js/tasks-emu.js, #801; the Emulate task's until #8051, Design's since): at its proper size or
+//   larger (#1021), its side panel the emulator's Watch;
 // - Implement (web/js/tasks-impl.js, #802): its side panel the top's Processes, its page the Design Summary as cards;
 // - Implement programs the board too (#1172: no Program task): iMPACT, arranged by web/js/tasks-prog.js (#803), opens
 //   there, its Processes' Configure Target Device and the Design Summary's Program the board… open it;
-// - a task whose document is single by nature (Simulate: SSim; Emulate: the board; Program: iMPACT, one each,
+// - a task whose document is single by nature (Simulate: SSim; Program: iMPACT, one each,
 //   web/js/viewers.js) shows no tab bar: what the tab said (the module, the model) and its close are in the task's
 //   bar (#854);
 // - the task's bar (the toolbar's right end): the fold and maximize buttons and the task's main action
@@ -62,7 +63,7 @@ const HINT = taskField('hint');
 const L = body => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICON = {
   edit: L('<path d="M4 20l1.2-4.8L15.5 4.9a2.1 2.1 0 0 1 3 3L8.2 18.2z"/><path d="M14 6.5l3.5 3.5"/>'),
-  sim: icons.mWave, emu: icons.mBoard, impl: icons.mBolt,
+  sim: icons.mWave, impl: icons.mBolt,
   max: L('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   side: icons.mPanel,
   msgs: L('<path d="M4 4h16v12H9l-5 4z"/>'),
@@ -75,7 +76,6 @@ export const DESIGN_ICON = ICON.edit;
 const DEFAULTS = {
   edit: { side: true, console: true },
   sim: { side: true, console: true },   // (its side panel shown, the Simulation tree with a simulation open too: #1408; the messages, #1429)
-  emu: { side: true, console: true },   // (its side panel, its Processes, #1399; the messages, as every task's, #1429)
   impl: { side: true, console: true },
 };
 
@@ -83,14 +83,15 @@ const DEFAULTS = {
  *  id's. */
 const taskOf = d => d.task || taskOfDoc(d.id);
 
+/** Whether a document is a board run: Try it's (sysemu:) or the Board Emulator's. */
+export const isBoardDoc = id => id === 'emulator' || String(id || '').startsWith('sysemu:');
+
 /** The task a document belongs to, by its id (web/js/app.js openDoc and its callers). */
 export function taskOfDoc(id) {
   const s = String(id || '');
   if (/^isim(:|$)/.test(s)) return 'sim';   // (one per module and model, #1161)
-  if (s === 'emulator') return 'emu';
-  // (a System's waves and its emulator, #5337: as a module's waves and the Board Emulator)
+  // (a System's waves, #5337: as a module's; Try it's board, sysemu:, and the Board Emulator's, Design's since #8051 retired Emulate)
   if (s.startsWith('syswaves:') || s.startsWith('syssim:')) return 'sim';   // (a System simulated, #5581)
-  if (s.startsWith('sysemu:')) return 'emu';
   // (a build file: a report, #802; the RTL Schematic, Synthesize's view, as the Technology one, #1063; iMPACT, #1172; the
   // logic analyzer's capture, Configure Target Device's, #3327)
   // (I/O Pin Planning, pins and a System's FPGA node's pins:<node>, and the constraints files: Design's, from wherever they
@@ -107,35 +108,31 @@ export function readState(raw) {
   // (the Program task of before, #1172: Implement)
   const task = v?.task === 'prog' ? 'impl' : v?.task;
   const out = { task: TASKS.includes(task) ? task : 'edit', tasks: {} };
-  // (kept before the side panels of Simulate and Emulate changed (#1376, #1399, #1408): their side's state dropped, once,
+  // (kept before the side panels of Simulate and Emulate changed (#1376, #1399, #1408): Simulate's side's state dropped, once,
   // the panels open, #1415; kept since, the version STATE_V)
   const before = !(v?.v >= STATE_V);
   for (const t of TASKS) {
     const k = v?.tasks?.[t] || {}, a = {};
-    for (const f of ['side', 'narrowSide', 'console', 'max']) if (typeof k[f] === 'boolean' && !(before && f === 'side' && (t === 'sim' || t === 'emu'))) a[f] = k[f];
+    for (const f of ['side', 'narrowSide', 'console', 'max']) if (typeof k[f] === 'boolean' && !(before && f === 'side' && t === 'sim')) a[f] = k[f];
     if (typeof k.doc === 'string') a.doc = k.doc;
     out.tasks[t] = a;
   }
   return out;
 }
 
-// the tasks whose side panel is their document's own: SSim's Instances and Objects (#800); Emulate's, its Processes, as
-// Implement's (#1399)
+// the tasks whose side panel is their document's own: SSim's Instances and Objects (#800)
 export const OWN_SIDE = ['sim'];
-// the tasks whose side panel is folded on a narrow screen at first, their document needing the room (Emulate's board), the
-// viewer's choice there kept apart (narrowSide); none of their documents open, it is shown (its Emulate, #5299)
-export const FOLDED_NARROW = ['emu'];
 /** A task's arrangement: what the viewer left, else its defaults; on a narrow screen too the side panel docked beside
- *  the document, not a drawer (#1463), FOLDED_NARROW's folded at first (`empty`: none of the task's documents open, the
- *  side panel shown, #5299). */
-export function arrangement(task, kept = {}, narrow = false, empty = false) {
+ *  the document, not a drawer (#1463); Design's folded there at first when a board is open (`board`, #5299: the Emulate
+ *  task's before #8051), the board its room, the viewer's choice there kept apart (narrowSide). */
+export function arrangement(task, kept = {}, narrow = false, board = false) {
   const a = { ...DEFAULTS[task], max: false, ...kept };
-  if (narrow && FOLDED_NARROW.includes(task)) a.side = kept.narrowSide ?? empty;
+  if (narrow && board && task === 'edit') a.side = kept.narrowSide ?? false;
   return a;
 }
 /** The kept state once a project is opened (#1557): every task's side panel and messages open, no document maximized,
- *  whatever the viewer left; Emulate's side panel on a narrow screen back to its default (folded, the board its room,
- *  #1463); the task in front and each task's document kept. */
+ *  whatever the viewer left; Design's side panel on a narrow screen with a board back to its default (folded, the board
+ *  its room, #1463); the task in front and each task's document kept. */
 export function openedState(st) {
   const tasks = {};
   for (const t of TASKS) {
@@ -150,8 +147,8 @@ export function closedState(st) {
   return { ...st, tasks: { ...st.tasks, edit: { ...(st.tasks.edit || {}), side: true, max: false } } };
 }
 
-// the tasks whose document is single by nature: a new emulation replaces the old one
-export const SINGLE = [];   // (none: Simulate its tabs, several simulations open, #1161; Emulate its tab, its title not in the header, #1426)
+// the tasks whose document is single by nature: a new one replaces the old one
+export const SINGLE = [];   // (none: Simulate its tabs, several simulations open, #1161; Emulate's board its tab, #1426, Design's since #8051)
 /** What a document's title says of it: "SSim (top, Post-Synthesis)" → { module: 'top', model: 'Post-Synthesis' }
  *  (a behavioural model: null); a title with no module (iMPACT): { module: null, model: null }. */
 export function docDetail(title) {
@@ -176,16 +173,17 @@ export const taskTitle = (t, dot) => dot ? `${TASK_LABEL[t]} — ${DOT_TEXT[dot]
 const root = () => document.documentElement;
 const on = () => root().dataset.layout === 'tasks';
 let app = null, state = readState(null), lastActive = null, shownTask = null, fitSoon = () => {}, simPanel = null;
-let docsShown = { t: null, n: 0 };   // (the current task's documents when tagDocs last ran)
+let docsShown = { t: null, n: 0, b: 0 };   // (the current task's documents when tagDocs last ran, b: its boards)
 
 function keep() { try { localStorage.setItem(TASKS_KEY, JSON.stringify({ ...state, v: STATE_V })); } catch { /* storage unavailable */ } }
 function load() { try { state = readState(localStorage.getItem(TASKS_KEY)); } catch { state = readState(null); } }
 const current = () => state.task;
 // a design link's layout (#2886): over the kept arrangement, in this page only, until the viewer changes it
 let linkLayout = {};
-const arr = (t = current()) => ({ ...arrangement(t, state.tasks[t], isNarrow(), !docsState.docs.some(d => taskOf(d) === t)), ...(linkLayout[t] || {}) });
-// the field the side button sets: the narrow screen's own for a task folded there at first
-const sideKey = () => (isNarrow() && FOLDED_NARROW.includes(current()) ? 'narrowSide' : 'side');
+const boardOpen = () => docsState.docs.some(d => isBoardDoc(d.id) && taskOf(d) === 'edit');
+const arr = (t = current()) => ({ ...arrangement(t, state.tasks[t], isNarrow(), boardOpen()), ...(linkLayout[t] || {}) });
+// the field the side button sets: the narrow screen's own while a board is open in Design (#5299)
+const sideKey = () => (isNarrow() && current() === 'edit' && boardOpen() ? 'narrowSide' : 'side');
 /** Changes the current task's arrangement (`patch`: side, console, max), kept. */
 function arrange(patch) {
   // (a link's layout shown: the viewer's change keeps it with theirs, #2886)
@@ -268,21 +266,21 @@ function tagDocs() {
   const S = app?.S;
   if (!S) return;
   placeSimToolbar(on(), S, app.projectTool?.());   // (SSim's toolbar in its wave window's line: #1026; its model, #1353)
-  let mine = 0, only = null;
+  let mine = 0, only = null, boards = 0;
   for (const d of docsState.docs) {
     const t = taskOf(d);
     if (d.el.dataset.task !== t) d.el.dataset.task = t;
     if (d.tab.dataset.task !== t) d.tab.dataset.task = t;
-    if (t === current()) { mine++; only = d; }
+    if (t === current()) { mine++; only = d; if (isBoardDoc(d.id)) boards++; }
   }
   // (the task's last document closed while maximized: maximize left, the side panel and the messages shown again, kept,
   // #1564)
   const was = docsShown;
-  docsShown = { t: current(), n: mine };
+  docsShown = { t: current(), n: mine, b: boards };
   if (on() && !mine && was.t === current() && was.n > 0 && arr().max) { arrange({ max: false }); return; }
-  // (Emulate on a narrow screen: its side panel folded once its board opens, shown again once it is closed, #5299)
-  if (on() && isNarrow() && FOLDED_NARROW.includes(current()) && was.t === current() && !was.n !== !mine) {
-    if (!mine) { delete state.tasks[current()].narrowSide; keep(); }
+  // (a board on a narrow screen, #5299: Design's side panel folded once one opens, shown again once the last is closed)
+  if (on() && isNarrow() && current() === 'edit' && was.t === 'edit' && !was.b !== !boards) {
+    if (!boards) { delete state.tasks.edit.narrowSide; keep(); }
     apply(); return;
   }
   placeSimSide(S, on() && current() === 'sim');   // (a source in front: the simulation's side panel beside it, #1343)
@@ -400,8 +398,8 @@ function taskButton(t) {
 
 // the task switchers, the task's bar and the page of a task with no document: there in the Tasks interface
 // only (the other interfaces' pages, their tests and their translations do not have them)
-const PARTS = ['task-switch', 'task-tabs', 'task-bar', 'task-empty', 'task-sim-panel', 'task-sim-split', 'task-procs-tab', 'task-emu-tab', 'task-emu-panel', 'task-view', 'task-impl-files', 'task-flow-files-tab'];   // (their ids)
-const PAGE_NAME = { start: 'Start', design: 'Design', test: 'Test', files: 'Files', teaching: 'Teaching', collab: 'Collaboration', procs: 'Implementation', emu: 'Emulate' };
+const PARTS = ['task-switch', 'task-tabs', 'task-bar', 'task-empty', 'task-sim-panel', 'task-sim-split', 'task-procs-tab', 'task-view', 'task-impl-files', 'task-flow-files-tab'];   // (their ids)
+const PAGE_NAME = { start: 'Start', design: 'Design', test: 'Test', files: 'Files', teaching: 'Teaching', collab: 'Collaboration', procs: 'Implementation' };
 function build() {
   const $ = id => document.getElementById(id);
   if ($('task-bar')) return;
@@ -439,16 +437,9 @@ function build() {
   // Implement's side panel, its Processes, under a tab as Edit's pages (#1160: shown in Implement only, web/css/tasks.css)
   $('left-tabs').append(h('div', { id: 'task-procs-tab', class: 'tab', 'data-page': 'procs', role: 'tab', 'aria-selected': 'true' },
     h('span', { class: 'ico-inline tab-ico', html: icons.mBolt }), h('span', { class: 'tab-lbl' }, 'Implementation')));   // (#1207, #1257)
-  // Emulate's: its Processes as Implement's, under its tab (#1399; web/js/processes.js draws every .task-emu-tree)
-  $('left-tabs').append(h('div', { id: 'task-emu-tab', class: 'tab', 'data-page': 'emu', role: 'tab', 'aria-selected': 'true' },
-    h('span', { class: 'ico-inline tab-ico', html: icons.mBoard }), h('span', { class: 'tab-lbl' }, 'Emulate')));
-  // (I/O Pin Planning and Emulate: the project's and the device's menus, web/js/device-menu.js; a bar above them before
-  // #5939, #1424)
-  $('proc-panel').after(h('div', { class: 'ise-panel', id: 'task-emu-panel' },
-    h('div', { class: 'body task-emu-tree' }),
-    h('ul', { id: 'task-emu-files', class: 'tree task-flow-files', 'aria-label': 'Files' })));
+  // (Emulate's Processes and Files, under a tab of their own, #1399, #4609: gone with the task, #8051)
   for (const t of $('left-tabs').querySelectorAll('.tab')) t.title = PAGE_NAME[t.dataset.page];
-  // Implement's and Emulate's Files, a tab after theirs, as Simulate's (#4609, web/js/tasks-flow-files.js; Implement's page
+  // Implement's Files, a tab after its Processes, as Simulate's (#4609, web/js/tasks-flow-files.js; Implement's page
   // in its Processes panel, below)
   mountFlowFiles(app, { tabs: $('left-tabs') });
   // (the Design page's Add Source (New Source and Import Source, #6417): each device's row's [Add Source], #5873, web/js/design-system.js;
@@ -459,7 +450,7 @@ function build() {
   $('procs').after(h('ul', { id: 'task-impl-files', class: 'tree task-flow-files', 'aria-label': 'Files' }));
   // (the Files page's Add to Project and Add Copy to Project, #1214: its files' and folders' menus, a bar above it before #5939)
   app.renderHierarchy();   // (one tree, no views: #799)
-  app.renderProcesses();   // (and Emulate's Processes, #1399)
+  app.renderProcesses();
   refreshDots();
 }
 // The header's room (#839): every label of the switcher if they fit, else the current task's only, else none,
@@ -504,7 +495,7 @@ export function initTasks(a) {
   load();
   startTask = state.task;   // (the task in front when the page was left: back to it once the project reopens, #1337)
   initMessages(app);   // (the message centre: every interface's, #925)
-  fitSoon = initEmulate(() => !on() || current() === 'emu');   // (the ISE style interface's emulators too, #5118)
+  fitSoon = initEmulate(() => true);   // (a board fitted wherever it opens: Design's since #8051; the ISE style interface's, #5118)
   initProgram(() => arrangeProgram(on()));
   // (its Errors, else Warnings tab in front, #2803: console.js, imported when used, as tasks.js is in node's tests)
   initCheckMessages((diags) => { import('./console.js').then((c) => c.showProblems(diags)); if (on() && !arr().console) arrange({ console: true }); }, (...a) => app.log(...a));

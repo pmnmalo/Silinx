@@ -1,4 +1,4 @@
-// UI: every task's side panel resized by dragging its right edge (#4627): Design's, Implement's and Emulate's (#left,
+// UI: every task's side panel resized by dragging its right edge (#4627): Design's and Implement's (#left,
 // its splitter #v-split) and Simulate's, with nothing simulated (#task-sim-panel) and with a simulation open (SSim's
 // Instances and Objects), by the same splitter (web/js/ui.js splitter, LEFT_SPLIT; Simulate's handle
 // web/js/tasks-sim-split.js): one width for every task, between 180 px and 700 px (at most 45 % of the work area),
@@ -68,7 +68,7 @@ uiTest('#4627 Tasks: every task\'s side panel resized by its edge, Simulate\'s t
   await page.openProject('TasksSideResize');
   // each task in turn: its panel as wide as the last one left it, dragged wider
   let w = null;
-  for (const t of ['edit', 'impl', 'emu', 'sim', 'edit']) {
+  for (const t of ['edit', 'impl', 'sim', 'edit']) {   // (Emulate's gone with its task, #8051)
     await task(page, t);
     const g = await side(page);
     if (w != null) assert.ok(near(g.width, w), `${t}: the width the other task left ${g.width} ${w}`);

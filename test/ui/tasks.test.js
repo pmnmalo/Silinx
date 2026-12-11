@@ -8,6 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { rowItems, runRowItem } from './row-menu.js';
 import { setupUi, uiTest, makeProject, chromeOnly, tick } from './harness.js';
+import { openBoardEmulator } from './board-emulator.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
@@ -65,7 +66,7 @@ uiTest('the Silinx interface: the task switcher in the header, the task\'s bar; 
     view: [...document.querySelectorAll('#task-view [title]')].map((b) => b.title),
   }));
   assert.deepEqual(L, {
-    ui: 'silinx', tasks: ['Design', 'Simulate', 'Emulate', 'Implement'],   // (no Program: Implement's, #1172)
+    ui: 'silinx', tasks: ['Design', 'Simulate', 'Implement'],   // (no Program: Implement's, #1172; no Emulate: Try it's, in Design, #8051)
     bar: ['Close'],   // (Close: a single document's, #854; Simulate's choices on its page, #1291; no action button, #1292)
     // (in the header, #1218; the Split button before Maximize, #1652, #1657)
     view: ['Show or hide the side panel', 'Show or hide the messages', 'Split the editor: two documents side by side, each side with its tabs', 'Maximize the document (double-click its tab)'],
@@ -229,8 +230,8 @@ uiTest('Tasks in Portuguese: the switcher, the task\'s bar and its page translat
   await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="sim"] .lbl').textContent === 'Simular', [], { what: 'Portuguese' });
   const pt = await texts();
   assert.deepEqual(untranslated(en, pt), [], 'the Design task too: Projetar, its text and its tooltip (#4953)');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .lbl')].map((l) => l.textContent)), ['Projetar', 'Simular', 'Emular', 'Implementar']);   // (Projetar: not "Projeto", the Design pane's, #4953)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.title)), ['Projetar', 'Simular', 'Emular', 'Implementar'], 'the tooltips');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .lbl')].map((l) => l.textContent)), ['Projetar', 'Simular', 'Implementar']);   // (Projetar: not "Projeto", the Design pane's, #4953; no Emular, #8051)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.title)), ['Projetar', 'Simular', 'Implementar'], 'the tooltips');
   assert.equal(await page.eval(() => document.querySelector('#task-empty h2').textContent), 'Projetar', 'the task\'s page: its name as its button\'s');
   assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent), 'Abra uma fonte no painel Projeto.');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mc-filters .filt')].map((b) => b.textContent)),
@@ -264,7 +265,7 @@ uiTest('#839 Tasks in a development build: with the Development menu, in Portugu
     };
   });
   // English, a lab desktop's width: every label
-  assert.deepEqual(await fit(page), { fit: '', labels: ['edit', 'sim', 'emu', 'impl'], inside: true });
+  assert.deepEqual(await fit(page), { fit: '', labels: ['edit', 'sim', 'impl'], inside: true });
   assert.deepEqual(await noOverflow(page), { page: true, over: [] });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.documentElement.lang === 'pt', [], { what: 'Portuguese' });
@@ -277,7 +278,7 @@ uiTest('#839 Tasks in a development build: with the Development menu, in Portugu
     // with their tips: with no project chip, #1042, the current label may still fit)
     if (w >= 1180) assert.ok(f.labels.includes('edit'), `${w} px: the current task's label`);
     // (#1217: with no Project, Process and Tools menus every label may fit there too)
-    else assert.ok((f.fit === '' && f.labels.length === 4) || (['current', 'icons', 'tight'].includes(f.fit) && f.labels.length <= 1), `${w} px: every label, or the current label at most (${f.fit}; how short the header is depends on the system's fonts)`);
+    else assert.ok((f.fit === '' && f.labels.length === 3) || (['current', 'icons', 'tight'].includes(f.fit) && f.labels.length <= 1), `${w} px: every label, or the current label at most (${f.fit}; how short the header is depends on the system's fonts)`);
     assert.deepEqual(await noOverflow(page), { page: true, over: [] }, `${w} px`);
   }
   // narrower: the other tasks' labels give way; their names in their tips (the width it happens at depends on the
@@ -293,26 +294,27 @@ uiTest('#839 Tasks in a development build: with the Development menu, in Portugu
   // #3716)
   const last = await fit(page);
   if (current && last.fit === 'current') assert.deepEqual(last.labels, ['edit']);
-  else assert.deepEqual(last.labels, ['edit', 'sim', 'emu', 'impl'], current ? `back to every label at ${current} px` : 'every label down to 1040 px');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.title)), ['Projetar', 'Simular', 'Emular', 'Implementar']);
+  else assert.deepEqual(last.labels, ['edit', 'sim', 'impl'], current ? `back to every label at ${current} px` : 'every label down to 1040 px');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.title)), ['Projetar', 'Simular', 'Implementar']);
   // with room again (a lab desktop): every label
   await page.setViewport(1920, 1080);
   await page.waitFor(() => document.getElementById('topbar').dataset.fit === '', [], { what: 'every label' });
-  assert.deepEqual((await fit(page)).labels, ['edit', 'sim', 'emu', 'impl']);
+  assert.deepEqual((await fit(page)).labels, ['edit', 'sim', 'impl']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await makeProject(env, { name: 'TasksDev', template: 'gates-fpga' });
   await page.openProject('TasksDev');
   await noWarnings(page);
 }, { build: FULL });
 
-// #854: Emulate has one document (a new one replaces the old; Simulate its tabs, #1161; iMPACT Implement's, #1172); its tab,
-// as the other tasks', no document's title in the task's bar (#1426); Edit keeps its tabs
+// #854: the Board Emulator has one document (a new one replaces the old; Simulate its tabs, #1161; iMPACT Implement's,
+// #1172); its tab, Design's since the Emulate task went (#8051), beside the sources', no document's title in the task's bar
+// (#1426); Edit keeps its tabs
 const docInfo = (page) => page.eval(() => {
   const vis = (e) => !!e && e.getClientRects().length > 0;
   const i = document.getElementById('task-doc');
   return { tabs: vis(document.getElementById('doc-tabs')), info: vis(i) ? [...i.querySelectorAll('span')].filter(vis).map((x) => x.textContent) : null };
 });
-uiTest('#854 #1161 #1426 Tasks: Emulate\'s document in its tab, no title in the task\'s bar; Simulate its tabs', E, async (page) => {
+uiTest('#854 #1161 #1426 #8051 Tasks: the Board Emulator in its tab in Design, no title in the task\'s bar; Simulate its tabs', E, async (page) => {
   await makeProject(env, { name: 'TasksSingle', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -327,27 +329,24 @@ uiTest('#854 #1161 #1426 Tasks: Emulate\'s document in its tab, no title in the 
   await page.click('#task-sim-panel .task-sim-bench .row.sel');
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim'), [], { what: 'ISim', timeout: 30000 });
   assert.deepEqual(await docInfo(page), { tabs: true, info: null });
-  // Emulate: the board, RTL
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.dblclick('#task-emu-panel .row .lbl', { text: 'Emulate Behavioral Model (RTL)' });
+  // the Board Emulator, RTL: Design in front, its tab beside the source's
+  await openBoardEmulator(page);
   await page.waitConsole(/Board Emulator: 'top'/, { timeout: 30000 });
+  assert.equal((await state(page)).task, 'edit');
   assert.deepEqual(await docInfo(page), { tabs: true, info: null });
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.textContent)), ['Board Emulator (top)✕']);
-  // its tab's close: the emulator closes, the task's page again
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.textContent)), ['VHDtop.vhd✕', 'Board Emulator (top)✕']);   // (the source's tab its language's badge first)
+  // its tab's close: the emulator closes, the source in front again, its tabs
   await page.click('#doc-tabs > .tab.active .tclose');
   await page.waitFor(() => !window.SilinxApp.findDoc('emulator'), [], { what: 'the emulator closed' });
-  assert.deepEqual(await docInfo(page), { tabs: false, info: null });
-  assert.ok(await shown(page, '#task-empty'));
-  // back to Edit: its tabs
-  await page.click('#task-switch .task-btn[data-task="edit"]');
   assert.deepEqual(await docInfo(page), { tabs: true, info: null });
+  assert.ok(await shown(page, '.doc:not([hidden]) .cm-editor'));
   await noWarnings(page);
 }, { build: DEV });
 
 // #799: Edit's Design pane is one tree, no views: the design, then the constraints; the test benches are Simulate's
 // (its Simulation and Instances, #1161); Check checks the selected module
 // the task's action, as its design-flow button runs it (no button in the task's bar: #1292)
-const STEP = { edit: 'check', sim: 'simulate', emu: 'emulate', impl: 'implement' };
+const STEP = { edit: 'check', sim: 'simulate', impl: 'implement' };
 const taskAction = (page) => page.eval((m) => document.querySelector(`#toolbar .m-step[data-step="${m[document.documentElement.dataset.task]}"]`).click(), STEP);
 const hierRows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.getClientRects().length)
   .map((r) => [r.querySelector('.lbl').textContent, ...[...r.querySelectorAll('.badge')].map((b) => b.textContent)].join(' ')));
@@ -388,10 +387,10 @@ uiTest('#991 Tasks: a task\'s dot explained by its button\'s tooltip; in Portugu
   await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
   await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="edit"] .task-dot').dataset.state === 'ok', [], { what: 'Edit\'s dot' });
   assert.equal(await tip('edit'), 'Design — done, no warnings');
-  assert.equal(await tip('emu'), 'Emulate', 'no dot: the task\'s name');
+  assert.equal(await tip('sim'), 'Simulate', 'no dot: the task\'s name');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="edit"]').title === 'Projetar — concluído, sem avisos', [], { what: 'Portuguese' });
-  assert.equal(await tip('emu'), 'Emular');
+  assert.equal(await tip('sim'), 'Simular');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await noWarnings(page);
 }, { build: DEV });
@@ -513,9 +512,9 @@ uiTest('#800 Tasks ▸ Simulate: the waves get the screen; Simulate runs the tes
   await noWarnings(page);
 }, { build: DEV });
 
-// #801: Emulate gives the board the screen: zoomed to fit, its switches and buttons inside the window with no scrolling
-// (a laptop, a tablet in portrait, a lab desktop); its Watch the task's side panel, beside the board or, narrow, over it
-// behind the emulator's ☰ Properties (#2713)
+// #801: the Board Emulator gives the board the screen: zoomed to fit, its switches and buttons inside the window with no
+// scrolling (a laptop, a tablet in portrait, a lab desktop); its Watch beside the board or, narrow, over it behind the
+// emulator's ☰ Properties (#2713); in Design since the Emulate task went (#8051), beside the Design pane
 const boardFit = (page) => page.eval(() => {
   const emu = document.querySelector('.doc:not([hidden]) .emu'), wrap = emu.querySelector('.emu-board-wrap');
   const ctrls = [...emu.querySelectorAll('.emu-btn, .emu-sw')];
@@ -527,16 +526,15 @@ const boardFit = (page) => page.eval(() => {
   return { zoom: +wrap.style.zoom || 1, controls: ctrls.length, inside, aim, noScroll: emu.scrollHeight <= emu.clientHeight + 1,
     side: side.getClientRects().length ? (sr.left >= wr.right - 1 ? 'beside' : sr.top >= wr.bottom - 1 ? 'below' : 'over') : 'folded' };
 });
-uiTest('#801 #2713 Tasks ▸ Emulate: the board fits, its switches and buttons on screen; its Watch beside the board or over it behind ☰ Properties', E, async (page) => {
+uiTest('#801 #2713 #8051 Tasks: the Board Emulator in Design: the board fits, its switches and buttons on screen; its Watch beside the board or over it behind ☰ Properties', E, async (page) => {
   await makeProject(env, { name: 'TasksEmu', template: 'blinky-fpga' });
   await page.setViewport(1680, 1050);   // (a laptop: the side panel, the board and the Watch side by side, #1399)
   await tasksInterface(page);
   await page.openProject('TasksEmu');
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.dblclick('#task-emu-panel .row .lbl', { text: 'Emulate Behavioral Model (RTL)' });
+  await openBoardEmulator(page);
   await page.waitConsole(/Board Emulator: 'top'/, { timeout: 30000 });
   await page.waitFor(() => +document.querySelector('.doc:not([hidden]) .emu-board-wrap')?.style.zoom > 0, [], { what: 'the board zoomed' });
-  assert.ok(!(await shown(page, '#design-panel')) && await shown(page, '#task-emu-panel'), 'no Design pane in Emulate: its Processes (#1399)');
+  assert.ok((await state(page)).task === 'edit' && await shown(page, '#hier'), 'in Design, beside the Design pane (#8051)');
   // the emulator's Watch, shown at first (#1020), beside the board; the board still fits
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .emu-side')?.getClientRects().length > 0, [], { what: 'Watch' });
   await page.waitFor(() => new Promise((r) => requestAnimationFrame(() => r(true))));
@@ -581,13 +579,12 @@ const emuLayout = (page) => page.eval(() => {
     watch: where(emu.querySelector('.emu-side')), vga: where(emu.querySelector('.emu-vga')),
     scrollsDown: scrolls('Height'), scrollsAcross: scrolls('Width') };
 });
-uiTest('#1021 #1999 #2666 #2713 Tasks ▸ Emulate: the board fits the window; the VGA monitor wraps below it, scrolling down; the Watch at its right, behind ☰ Properties when narrow', E, async (page) => {
+uiTest('#1021 #1999 #2666 #2713 #8051 Tasks: the Board Emulator in Design: the board fits the window; the VGA monitor wraps below it, scrolling down; the Watch at its right, behind ☰ Properties when narrow', E, async (page) => {
   await makeProject(env, { name: 'TasksWrap', template: 'vga-fpga' });
   await page.setViewport(1280, 800);
   await tasksInterface(page);
   await page.openProject('TasksWrap');
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.dblclick('#task-emu-panel .row .lbl', { text: 'Emulate Behavioral Model (RTL)' });
+  await openBoardEmulator(page);   // (in Design, #8051)
   await page.waitConsole(/Board Emulator: 'vga'/, { timeout: 60000 });
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .emu-vga'), [], { what: 'the VGA monitor' });
   const at = async (w, hgt) => {
@@ -596,7 +593,7 @@ uiTest('#1021 #1999 #2666 #2713 Tasks ▸ Emulate: the board fits the window; th
     return emuLayout(page);
   };
   // a laptop: the board a little larger, the Watch beside it, the VGA monitor below (scrolled to); a smaller one, the
-  // Emulate side panel beside them (#1399): the Watch below too
+  // Design pane beside them (#8051; Emulate's Processes before, #1399): the Watch below too
   let L = await at(1680, 1050);
   assert.ok(L.zoom >= 1, JSON.stringify(L));
   assert.deepEqual({ ...L, zoom: undefined }, { zoom: undefined, proper: true, watch: 'beside', vga: 'below', scrollsDown: true, scrollsAcross: false });
@@ -612,9 +609,11 @@ uiTest('#1021 #1999 #2666 #2713 Tasks ▸ Emulate: the board fits the window; th
   L = await at(1024, 768);
   fits(L, 'a tablet in landscape');
   assert.equal(await barAbove(), true, 'the bar above the board');
-  assert.equal(await page.eval(() => document.getElementById('task-emu-panel').getClientRects().length > 0), true, 'docked');
-  // a tablet in portrait: the board smaller, the area scrolling down only, not the page
+  assert.equal(await page.eval(() => document.getElementById('hier').getClientRects().length > 0), true, 'docked');
+  // a tablet in portrait (Design's side panel folded for the board, its room, as Emulate's was, #5299, #8051): the board
+  // smaller, the area scrolling down only, not the page
   L = await at(768, 1024);
+  assert.equal(await page.eval(() => document.documentElement.dataset.side), 'folded', 'folded for the board');
   fits(L, 'a tablet in portrait');
   assert.equal(await barAbove(), true, 'the bar above the board');
   assert.deepEqual(await noOverflow(page), { page: true, over: [] });
@@ -642,13 +641,12 @@ const emuStatus = (page) => page.eval(() => {
 });
 const STAT_EN = /^t = .* · \d{1,3}(,\d{3})+ cycles · [\d.]+ k?Hz \([\d.]+% of real time\)$/;
 const STAT_PT = /^t = .* · \d{1,3}(\u00a0\d{3})+ ciclos · [\d.]+ k?Hz \([\d.]+% do tempo real\)$/;
-uiTest('#3920 Tasks ▸ Emulate: the emulation\'s time, cycles and rate in the emulator\'s status line at its bottom, as the design editors\'; the board\'s line below the board; in Portuguese', E, async (page) => {
+uiTest('#3920 #8051 Tasks: the Board Emulator in Design: the emulation\'s time, cycles and rate in the emulator\'s status line at its bottom, as the design editors\'; the board\'s line below the board; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksStat', template: 'blinky-fpga' });
   await page.setViewport(1280, 800);
   await tasksInterface(page);
   await page.openProject('TasksStat');
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.dblclick('#task-emu-panel .row .lbl', { text: 'Emulate Behavioral Model (RTL)' });
+  await openBoardEmulator(page);   // (in Design, #8051)
   await page.waitConsole(/Board Emulator: 'top'/, { timeout: 30000 });
   // (the messages folded: the board's room on this screen, #1429)
   await page.click('#task-view [data-act="console"]');
@@ -669,27 +667,26 @@ uiTest('#3920 Tasks ▸ Emulate: the emulation\'s time, cycles and rate in the e
   await noWarnings(page);
 }, { build: DEV });
 
-// #1020: Emulate opens with its Watch shown (the task's side panel open), the design's signals to add; folded by the
-// viewer, it stays folded
-uiTest('#1020 #1399 Tasks ▸ Emulate: the Watch shown at first; the side panel folded, it stays folded, the Watch kept', E, async (page) => {
+// #1020: the Board Emulator opens with its Watch shown (the task's side panel open: Design's since #8051), the design's
+// signals to add; the side panel folded by the viewer stays folded, the Watch kept
+uiTest('#1020 #1399 #8051 Tasks: the Board Emulator in Design: the Watch shown at first; the side panel folded, it stays folded, the Watch kept', E, async (page) => {
   await makeProject(env, { name: 'TasksWatch', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksWatch');
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.dblclick('#task-emu-panel .row .lbl', { text: 'Emulate Behavioral Model (RTL)' });
+  await openBoardEmulator(page);   // (in Design, #8051)
   await page.waitConsole(/Board Emulator: 'top'/, { timeout: 30000 });
   const watch = () => page.eval(() => {
     const side = document.querySelector('.doc:not([hidden]) .emu-side');
     return { side: document.documentElement.dataset.side ?? null, pressed: document.querySelector('#task-view [data-act="side"]')?.getAttribute('aria-pressed') ?? null,
-      panel: !!document.getElementById('task-emu-panel')?.getClientRects().length, shown: !!side && side.getClientRects().length > 0, title: side?.querySelector('.emu-box h4')?.textContent, add: side?.querySelector('select option')?.textContent };
+      panel: !!document.getElementById('hier')?.getClientRects().length, shown: !!side && side.getClientRects().length > 0, title: side?.querySelector('.emu-box h4')?.textContent, add: side?.querySelector('select option')?.textContent };
   });
   assert.deepEqual(await watch(), { side: 'open', pressed: 'true', panel: true, shown: true, title: 'Watch', add: 'Add a signal to watch…' });
-  // the side panel folded by the viewer (its Processes, the Watch kept, #1399): folded again when Emulate comes back to the
+  // the side panel folded by the viewer (the Design pane, the Watch kept, #1399): folded again when Design comes back to the
   // front
   await page.click('#task-view [data-act="side"]');
+  await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.click('#task-switch .task-btn[data-task="edit"]');
-  await page.click('#task-switch .task-btn[data-task="emu"]');
   assert.deepEqual(await watch(), { side: 'folded', pressed: 'false', panel: false, shown: true, title: 'Watch', add: 'Add a signal to watch…' });
   await noWarnings(page);
 }, { build: DEV });
@@ -862,9 +859,8 @@ uiTest('#876 Tasks: the activity bar in Edit only; Implement\'s Processes whatev
   assert.deepEqual(await L(), { bar: false, left: false, side: true, procs: false, files: false }, 'sim');
   // (the workspace from the window's left edge: no empty column)
   assert.ok(await page.eval(() => document.getElementById('workspace').getBoundingClientRect().left) < 4, 'sim: no empty column');
-  // Emulate: its Processes, as Implement's, under their tab (#1399)
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  assert.deepEqual(await L(), { bar: true, left: true, side: true, procs: false, files: false }, 'emu');
+  // (no Emulate task since #8051)
+  assert.equal(await page.eval(() => document.querySelector('#task-switch .task-btn[data-task="emu"]')), null, 'no Emulate');
   await page.click('#task-switch .task-btn[data-task="impl"]');
   assert.deepEqual(await L(), { bar: true, left: true, side: true, procs: true, files: false }, 'Implement: its Processes (under their tab, #1160), not the Files page');
   // back to Edit: its Files page as it was left
@@ -890,7 +886,7 @@ uiTest('#984 Tasks ▸ Edit: its pages are tabs at the top of the side panel; fo
       titles: [...document.querySelectorAll('#left-tabs .tab')].map((b) => b.title),
     };
   });
-  assert.deepEqual(await T(), { row: true, names: ['design'], titles: ['Start', 'Design', 'Files', 'Collaboration', 'Teaching', 'Implementation', 'Emulate', 'Files'] });   // (no Test: Simulate's benches, #1161; Implement's tab, #1160, #1207; Emulate's, #1399; their Files, #4609)
+  assert.deepEqual(await T(), { row: true, names: ['design'], titles: ['Start', 'Design', 'Files', 'Collaboration', 'Teaching', 'Implementation', 'Files'] });   // (no Test: Simulate's benches, #1161; Implement's tab, #1160, #1207, its Files, #4609; Emulate's gone with its task, #8051)
   // (no column of its own: the hierarchy from the window's left edge)
   assert.ok(await page.eval(() => document.querySelector('#hier').getBoundingClientRect().left) < 12);
   await page.click('#left-tabs .tab[data-page="files"]');
@@ -918,7 +914,7 @@ uiTest('#984 Tasks ▸ Edit: its pages are tabs at the top of the side panel; fo
   await page.setViewport(1366, 768);
   // Portuguese: the tooltips
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  assert.deepEqual((await T()).titles, ['Início', 'Projeto', 'Ficheiros', 'Colaboração', 'Ensino', 'Implementação', 'Emular', 'Ficheiros']);
+  assert.deepEqual((await T()).titles, ['Início', 'Projeto', 'Ficheiros', 'Colaboração', 'Ensino', 'Implementação', 'Ficheiros']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await noWarnings(page);
 }, { build: DEV });
@@ -1007,7 +1003,7 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
   await noWarnings(page);
 }, { build: DEV });
 
-// #923: Implement lists the implementation's processes only (Emulate is the Emulate task's; Configure Target
+// #923: Implement lists the implementation's processes only (no Emulate: Try it's, #8051; Configure Target
 // Device Implement's since #1172, no Program task); the Design Summary's cards, their captions with them, never overlap
 const procRows = (page) => page.eval(() => [...document.querySelectorAll('#procs .lbl')].filter((l) => l.getClientRects().length).map((l) => l.textContent));
 uiTest('#923 #1172 Tasks ▸ Implement: no Emulate processes, Configure Target Device there; the Design Summary\'s cards do not overlap', E, async (page) => {
@@ -1071,7 +1067,7 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   await page.waitFor(() => document.querySelector('#toolbar .m-step[data-step="check"]')._enabled(), [], { what: 'Check enabled' });
   await taskAction(page);
   await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
-  assert.deepEqual(await pressed(page), ['check']);
+  assert.deepEqual(await pressed(page), ['check', 'emu']);   // (Design's: Check's and the emulation's, Try it's board Design's, #8051)
   let lines = await shownLines(page);
   assert.ok(lines.filter(([src]) => src === 'check').length >= 4 && lines.every(([src]) => src === 'check' || src === 'app'), JSON.stringify(lines));
   assert.ok(lines.some(([, t]) => t === 'Started : "Check Syntax".'));
@@ -1107,14 +1103,14 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   assert.ok(await shown(page, '#mc-last'));
   assert.equal(await page.eval(() => document.getElementById('mc-last').textContent), last);
   assert.ok(!(await shown(page, '#mc-cmd')) && !(await shown(page, '#mc-filters')));
-  // Emulate: the emulator's line under Emulator; its Messages box is not in its window
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.dblclick('#task-emu-panel .row .lbl', { text: 'Emulate Behavioral Model (RTL)' });
+  // the Board Emulator, Design's since the Emulate task went (#8051): its line under Design's filter, with Check's; its
+  // Messages box is not in its window
+  await openBoardEmulator(page);
   await page.waitConsole(/Board Emulator: 'top'/, { timeout: 30000 });
-  // (its messages shown at first, #1429)
-  assert.deepEqual(await pressed(page), ['emu']);
+  assert.equal((await state(page)).task, 'edit');
+  assert.deepEqual(await pressed(page), ['check', 'emu']);
   lines = await shownLines(page);
-  assert.ok(lines.length && lines.every(([src]) => src === 'emu' || src === 'app') && lines.some(([, t]) => /^Board Emulator: 'top'/.test(t)), JSON.stringify(lines));
+  assert.ok(lines.length && lines.every(([src]) => ['check', 'emu', 'app'].includes(src)) && lines.some(([src, t]) => src === 'emu' && /^Board Emulator: 'top'/.test(t)), JSON.stringify(lines));
   assert.ok(!(await shown(page, '.doc:not([hidden]) .emu-log')), 'the emulator\'s Messages box hidden');
   // Implement: Synthesis and Implementation; the command line outside ISim: the command palette
   await page.click('#task-switch .task-btn[data-task="impl"]');
@@ -1180,7 +1176,7 @@ uiTest('#2451 #6331 a stored modern, ise or classic opens the Silinx interface, 
   await noWarnings(page);
 });
 
-uiTest('#882 Tasks: Simulate and Emulate, their side panel open or folded, have no empty column where the Design pane is', E, async (page) => {
+uiTest('#882 Tasks: Simulate, its side panel open or folded, has no empty column where the Design pane is', E, async (page) => {
   await makeProject(env, { name: 'TasksLeft', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -1205,18 +1201,7 @@ uiTest('#882 Tasks: Simulate and Emulate, their side panel open or folded, have 
     assert.deepEqual({ open, ...await gap() }, { open, left: 0, doc: 0 }, 'Simulate');
     assert.equal(await shown(page, '.isim .isim-left'), open, 'ISim\'s Instances and Objects: the side panel');
   }
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.dblclick('#task-emu-panel .row .lbl', { text: 'Emulate Behavioral Model (RTL)' });
-  await page.waitConsole(/Board Emulator: 'top'/, { timeout: 30000 });
-  // (Emulate: its Processes the side panel, as Implement's, #1399: the board from its edge, or the window's, folded)
-  for (const open of [true, false]) {
-    await sideOpen(open);
-    await page.waitFor((o) => document.documentElement.dataset.side === (o ? 'open' : 'folded'), [open]);
-    assert.deepEqual({ open, ...await page.eval(() => {
-      const l = document.getElementById('left'), d = document.querySelector('#workspace > .doc:not([hidden])').getBoundingClientRect();
-      return { doc: Math.round(d.left - (l.getClientRects().length ? l.getBoundingClientRect().right : 0)) };
-    }) }, { open, doc: open ? 1 : 0 }, 'Emulate');   // (the panel's border)
-  }
+  // (no Emulate task since #8051: its board Design's)
   // Edit: the Design pane, its width as left
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await sideOpen(true);
@@ -1596,13 +1581,14 @@ uiTest('#1218 Tasks: the layout buttons at the top right, after the theme button
   await noWarnings(page);
 }, { build: DEV });
 
-// #1260: no project open, Design only (its Start page): Simulate, Emulate and Implement off; a project closed brings Design back
-uiTest('#1260 Tasks: with no project, Simulate, Emulate and Implement are off and Design is in front; a project closed while Simulate is in front brings Design back', E, async (page) => {
+// #1260: no project open, Design only (its Start page): Simulate and Implement off (no Emulate since #8051); a project closed
+// brings Design back
+uiTest('#1260 Tasks: with no project, Simulate and Implement are off and Design is in front; a project closed while Simulate is in front brings Design back', E, async (page) => {
   await page.eval(() => localStorage.setItem('silinx.tasks', JSON.stringify({ task: 'sim' })));   // (a task kept from before)
   await tasksInterface(page);
   const btns = () => page.eval(() => Object.fromEntries([...document.querySelectorAll('#task-switch .task-btn')].map((b) => [b.dataset.task, !b.disabled])));
   await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design in front' });
-  assert.deepEqual(await btns(), { edit: true, sim: false, emu: false, impl: false });
+  assert.deepEqual(await btns(), { edit: true, sim: false, impl: false });
   // (drawn once the projects are listed: waited for, #1272)
   await page.waitFor(() => { const e = document.querySelector('#start-page .start-box'); return !!e && e.getClientRects().length > 0; }, [], { what: 'the Start page' });
   // a click on an off task does nothing
@@ -1618,7 +1604,7 @@ uiTest('#1260 Tasks: with no project, Simulate, Emulate and Implement are off an
   await page.eval(() => window.SilinxApp.closeProject());
   await page.waitFor(() => !window.Silinx.project && document.documentElement.dataset.task === 'edit', [], { what: 'Design after the close' });
   await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="sim"]').disabled, [], { what: 'Simulate off' });
-  assert.deepEqual(await btns(), { edit: true, sim: false, emu: false, impl: false });
+  assert.deepEqual(await btns(), { edit: true, sim: false, impl: false });
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1666,7 +1652,7 @@ uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in th
 // row (as high as the documents' tabs beside it) and label, the bar above the tree and its buttons, the tree's rows and
 // how far in its first row starts; Simulate's with a simulation as with none; the Start page's buttons a bar as the
 // others', its commands' icons shown; the Files page's rows as the trees'
-for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side panels of Design, Simulate, Emulate and Implement alike (width, background, text, tabs, bars, rows)`, E, async (page) => {
+for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side panels of Design, Simulate and Implement alike (width, background, text, tabs, bars, rows)`, E, async (page) => {
   await makeProject(env, { name: `TasksAlike-${theme}`, template: 'blinky-fpga' });
   await page.setViewport(1440, 900);
   await page.eval((t) => localStorage.setItem('silinx.theme', t), theme);
@@ -1696,15 +1682,13 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side 
   assert.equal(await docTabs(), impl.tabs, 'the documents\' tabs as high as the side panel\'s');
   await go('edit');
   const edit = await look('#left', '#left-tabs', '#left-tabs .tab.active .tab-lbl', '#left .left-page:not([hidden]) > .task-bar', '#left .left-page:not([hidden]) > .task-bar .btn', '#hier .row');   // (no bar, #5939)
-  await go('emu');
-  const emu = await look('#left', '#left-tabs', '#task-emu-tab .tab-lbl', '#task-emu-bar', '#task-emu-bar .btn', '#task-emu-panel .row');
   await go('sim');
   await page.waitFor(() => document.getElementById('task-sim-panel')?.getClientRects().length > 0, [], { what: 'Simulate\'s panel' });
   const sim = await look('#task-sim-panel', '#task-sim-panel .task-sim-tabs', '#task-sim-panel .task-sim-tabs .tab.active .tab-lbl', '#task-sim-panel .task-sim-src-bar', '#task-sim-panel .task-sim-src-bar .btn', '#task-sim-panel .row');
   assert.equal(impl.width, 380);
   // (no task's side panel has a bar since #5939: its commands its rows' menus)
   assert.deepEqual([impl.tabs, impl.bar, impl.button, impl.row, impl.indent, impl.inset], [38, null, null, '26 13px', 8, 6]);
-  for (const [name, x] of Object.entries({ edit, sim, emu })) assert.deepEqual(x, impl, `${name} as Implement's`);
+  for (const [name, x] of Object.entries({ edit, sim })) assert.deepEqual(x, impl, `${name} as Implement's`);
   // a simulation: its side panel as with none (its width, tabs, bar, rows), its tabs as high as the documents' beside it
   await page.click('#task-sim-panel .task-sim-bench .row');
   await page.waitFor(() => [...document.querySelectorAll('.doc .isim-left .isim-tree .row')].some((r) => r.getClientRects().length), [], { what: 'the simulation', timeout: 60000 });
@@ -1765,13 +1749,12 @@ uiTest('#1564 Tasks: the last document of a maximized task closed shows the side
   await maximize();
   await closeTab();
   await restored('impl');
-  // Emulate: the board maximized, closed
-  await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.dblclick('#task-emu-panel .row .lbl', { text: 'Emulate Behavioral Model (RTL)' });
+  // the Board Emulator (Design's since #8051): the board maximized, closed
+  await openBoardEmulator(page);
   await page.waitConsole(/Board Emulator: 'top'/, { timeout: 30000 });
   await maximize();
   await closeTab();
-  await restored('emu');
+  await restored('edit');
   await noWarnings(page);
 }, { build: DEV });
 
