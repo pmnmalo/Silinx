@@ -76,7 +76,7 @@ export function systemProcesses(sel, view, { check, rtl }) {
     editSystem(sel.file),
     { id: 'sys-check', label: 'Check Bench', ico: 'process', run: async () => (await import('./system-open.js')).checkBench(sel.file) },
     // (its Try it on its own drawing, #7785: web/js/circuit-try-bench.js)
-    { id: 'sys-try', label: 'Try it', ico: 'board', run: async () => (await import('./circuit-try-bench.js')).tryBench() },
+    { id: 'sys-try', label: 'Try it', ico: 'board', run: async () => (await import('./try-it.js')).tryIt({ bench: true }) },
     // (the nodes its Simulation Properties tick, for their time, their stimulus file applied, #5581: web/js/system-simulate-ui.js)
     { id: 'sys-simulate', label: 'Simulate Bench', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateSystem() },
     { id: 'sys-sim-props', label: 'Simulation Properties…', ico: 'process', run: async () => (await import('./system-simulate-ui.js')).simulationProperties() },

@@ -11,21 +11,11 @@
 import { S, findDoc } from './app.js';
 import { api } from './api.js';
 import { uiLog, logError } from './console.js';
+import { designState } from './state-design.js';
 import { partDefOf, sensePin } from '/core/circuit-parts.js';
 import { emulateNodesOf } from '/core/system-alone.js';
 import { isSystemFile, BENCH_PATH } from '/core/system-doc.js';
 import { singleBenchSystem, bareChipRefusal } from '/core/project-system.js';
-
-// a single FPGA project's bench's System with its board's pins, its constraints file's (not among the texts a System's
-// nodes' pins are read from: core/system-constraints.js withNodePins), each node then its pins alone (as a document of
-// before's, read again as they are)
-async function withOwnPins(sys) {
-  const { withNodePins, constraintsPaths } = await import('/core/system-constraints.js');
-  const texts = {};
-  for (const p of constraintsPaths(sys)) { try { texts[p] = await api.readFile(S.project.name, p); } catch { /* none yet: said by the run */ } }
-  const r = withNodePins(sys, texts).system;
-  return { ...r, nodes: r.nodes.map((n) => (n.constraints ? { ...n, constraints: null } : n)) };
-}
 
 /** The run's name in the console (as the MCP's try_it says it). */
 const BENCH_RUN = 'Try it: bench';
@@ -36,20 +26,42 @@ const BENCH_RUN = 'Try it: bench';
  * console). Its drawings saved first, its microcontrollers' firmware built first, as Emulate Bench's.
  */
 export async function startBenchTry({ path, root, render, model, single = null }) {
-  await (await import('./drawing-check.js')).drawingsBeforeFlow();
+  const { tryChecks, withOwnPins } = await import('./try-it.js');
   const { shownSystem } = await import('./design-system.js');
   // (a single FPGA project's bench: its own System, `single`, its board's node the project's device; every node runs)
   const s = single ? { file: path, system: await withOwnPins(single) } : shownSystem();
   if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return null; }
+  const nodes = single ? null : emulateNodesOf(S.project, s.system);
+  // (Try it's checks first, #8051 phase 4: its documents saved, its drawings' code made, each FPGA that runs checked)
+  if (!await tryChecks(s.system.nodes.filter((n) => !nodes || nodes.includes(n.id)).map((n) => n.module))) return null;
   const pj = S.project?.name;
-  const R = await (await import('./system-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes: single ? null : emulateNodesOf(S.project, s.system), as: 'Try it', reopen: false });
+  const R = await (await import('./system-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes, as: 'Try it', reopen: false });
   if (!R || S.project?.name !== pj) return null;
   const { mountSystemEmulator } = await import('./system-emu-view.js');
   const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x) => R.prepare(x), models: () => R.models(),
     onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render() });
   // (its circuit node: the bench's)
   const id = () => R.system().nodes.find((n) => n.circuit === path)?.id;
-  return { sim: benchFace(v, model, id), stop: () => v.destroy() };
+  const stopAgain = runAgain(v);
+  return { sim: benchFace(v, model, id), stop: () => { stopAgain(); v.destroy(); } };
+}
+
+// the bench's run `v` run again when the design changes (#8051 phase 4, as a device's Try it: a source saved, a drawing):
+// its devices compiled again, the bench's drawing as it is; what stops it
+function runAgain(v) {
+  const now = () => JSON.stringify(designState.sources.map((x) => [x.path, x.text]));
+  let ran = now(), soon = null;
+  const changed = () => {
+    clearTimeout(soon);
+    soon = setTimeout(() => {
+      if (now() === ran) return;
+      ran = now();
+      uiLog(`${BENCH_RUN}: the design changed: run again.`);
+      v.restart();
+    }, 800);
+  };
+  addEventListener('silinx:design-changed', changed);
+  return () => { clearTimeout(soon); removeEventListener('silinx:design-changed', changed); };
 }
 
 // the circuit editor's simulation's face of the run `v` (`model()` the bench's circuit, `id()` its node's): what it draws

@@ -258,6 +258,13 @@ Processes: **Behavioral Model (RTL)** and those its board's toolchain makes (Pos
 Post-Place & Route), each made first when it is not made yet. A single device project's device has the same Try it in
 its row's menu. A program's routine or function is tried in its code editor, by the editor's own **Try it** (above); a
 drawing by its editor's.
+
+Every Try it of a device or of the bench checks the design first: it saves what is open, makes the drawings' code, and
+runs **Check Syntax** on each FPGA that runs (its errors in the console and the Errors tab, and nothing runs until they
+are fixed). A single device's FPGA also needs its pins set ("Pins not set" offers **I/O Pin Planning**) and its
+constraints made for its board. While Try it is open, saving a change to the design runs it again (the console says
+"Try it: the design changed: run again."), keeping its engine and its rate; a model of the flow (Post-Synthesis…) is
+not run again: try it again to update it.
 The AI assistant does the same with the MCP server's `try_it`: `device` the device on its board, its `controls` (a
 switch, a button, a pin) set at their times and what its board shows; `bench` the whole bench.
 

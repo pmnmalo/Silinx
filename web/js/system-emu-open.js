@@ -8,6 +8,8 @@ import { api } from './api.js';
 import { S, activateDoc, findDoc, openDoc } from './app.js';
 import { logError, uiLog } from './console.js';
 import { designState } from './state-design.js';
+import { filesState } from './state-files.js';
+import { docsState } from './state-docs.js';
 import { readSystem, isSystemFile, isNodePart } from '/core/system-doc.js';
 import { withCableLinks } from '/core/circuit-cables.js';
 import { partDef } from '/core/circuit-parts.js';
@@ -96,29 +98,42 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
     models() { return Object.fromEntries(Object.entries(this.run().mods).map(([id, m]) => [id, MODEL_NAMES[m]])); } };
 }
 
+// the design as a run reads it (#1401, as the Board Emulator's): its sources (HDL, drawings' code, firmware), its circuits
+// and its constraints
+const designNow = () => JSON.stringify([designState.sources.map(s => [s.path, s.text]), Object.entries(designState.viewTexts || {}), filesState.ucfText || '']);
+
 /** The System of `path` emulated (`model()`: the System to run; else as saved); `nodes`: the ids of the
- *  nodes that run (null: every node); `as`: its title's process ('Try it': a device's Try it, #7785). */
-export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Emulate' } = {}) {
+ *  nodes that run (null: every node); `as`: its title's process ('Try it': a device's Try it, #7785), `title` its tab's
+ *  title (else the System's and its nodes'); `again()`: its run again when the design changes (#8051 phase 4: Try it's,
+ *  its settings kept; its `netlist` model's said instead, as the Board Emulator's), `quiet`: such a run, the document in
+ *  front kept in front. */
+export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Emulate', title = null, again = null, netlist = null, quiet = false } = {}) {
   const id = `sysemu:${path}`;
   const pj = S.project.name;
   const R = await prepareBenchRun(path, model, { nodes, models, as });
   if (!R) return;
   const { sys, mods, nets } = R;
+  const name = title ?? docTitle(sys, nodes, mods, as);
   const open = findDoc(id);
   if (open) {
     open.run = { model, sys, nodes, mods, nets };
-    open.title = docTitle(sys, nodes, mods, as);
+    open.title = name;
+    open.again = again;
+    open.ran = designNow();
     const label = open.tab?.querySelector('.tlabel');
     if (label) label.textContent = open.title;
     open.emulator?.restart();
-    return activateDoc(open);
+    return quiet ? open : activateDoc(open);
   }
+  if (quiet) return;   // (closed meanwhile)
   const { mountSystemEmulator } = await import('./system-emu-view.js');
   if (S.project?.name !== pj) return;   // another project opened meanwhile (#1231)
   openDoc({
-    id, title: docTitle(sys, nodes, mods, as), icon: 'system',
+    id, title: name, icon: 'system',
     create(el, d) {
       d.run = { model, sys, nodes, mods, nets };
+      d.again = again;
+      d.ran = designNow();
       // (the System as it is now, cut to the nodes that run: the document's run, a second one's after a restart)
       const run = Object.assign(Object.create(R), { run: () => d.run });
       const v = mountSystemEmulator(el, { system: () => run.system(), prepare: (s, o) => run.prepare(s, o), onMessage: (text, level) => uiLog(text, level),   // (#6274)
@@ -126,7 +141,29 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
         // (Run to Cursor's line, #6627: the cursor's of the file's editor, when it is open)
         cursor: file => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; } });
       d.emulator = v;
-      return { destroy: () => v.destroy() };
+      // the design changed (a source saved, a drawing, its pins): Try it's run again, its checks first, quietly; a
+      // netlist model's said instead (#8051 phase 4, as the Board Emulator's, #1401)
+      let soon = null, said = false, closed = false;
+      const changed = () => {
+        clearTimeout(soon);
+        soon = setTimeout(async () => {
+          if (closed || !d.again) return;
+          const { loadUcfText } = await import('./processes.js');
+          await loadUcfText();
+          if (closed || designNow() === d.ran) return;
+          if (netlist) {
+            if (!said) { said = true; uiLog(`WARNING: ${as}: the design changed — the ${netlist} model tried is the one before; try it again to update it.`, 'warn'); }
+            return;
+          }
+          d.ran = designNow();
+          uiLog(`${as}: the design changed: run again.`);
+          const front = docsState.active;
+          await d.again();
+          if (front && front !== docsState.active && docsState.docs.includes(front)) activateDoc(front, { background: true });
+        }, 800);
+      };
+      addEventListener('silinx:design-changed', changed);
+      return { destroy: () => { closed = true; clearTimeout(soon); removeEventListener('silinx:design-changed', changed); v.destroy(); } };
     },
   });
 }

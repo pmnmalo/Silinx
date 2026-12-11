@@ -191,9 +191,10 @@ async function checkConstraints(warnings = null) {
  * Constraints made for another board (#3742: Implement's check, and the Board Emulator's before it runs): their pins
  * that are not on the board said in the console, and their regeneration from the board's pin table offered. True when
  * the pins are the board's (or there are no constraints) or the constraints were regenerated (Implement: with every port); false
- * when declined. emulate: the Board Emulator's (a warning, its own words); quiet: said, not asked (false).
+ * when declined. emulate: the Board Emulator's or Try it's (a warning, its own words; `name` its name, #8051 phase 4); quiet:
+ * said, not asked (false).
  */
-export async function boardConstraints(board, { emulate = false, quiet = false } = {}) {
+export async function boardConstraints(board, { emulate = false, quiet = false, name = 'Board Emulator' } = {}) {
   const pj = S.project;
   if (!board || !pj.constraints || !filesState.fileTree.includes(pj.constraints)) return true;
   const { locsNotOnBoard } = await import('/packages/silinx-fpga/src/parts.js');
@@ -202,12 +203,12 @@ export async function boardConstraints(board, { emulate = false, quiet = false }
   try { bad = locsNotOnBoard(readPins(pj.device, await api.readFile(pj.name, pj.constraints), { ports: topUcfPorts() }).assignments, board); } catch { return true; }
   if (!bad.length) return true;
   const list = bad.slice(0, 8).map(b => `${b.net}=${b.loc}`).join(', ') + (bad.length > 8 ? ', …' : '');
-  if (emulate) uiLog(`WARNING: Board Emulator: ${pj.constraints} uses ${bad.length} pin(s) that are not on the ${board.name} (constraints made for another board): ${list}`, 'warn');
+  if (emulate) uiLog(`WARNING: ${name}: ${pj.constraints} uses ${bad.length} pin(s) that are not on the ${board.name} (constraints made for another board): ${list}`, 'warn');
   else uiLog(`ERROR: ${pj.constraints} uses ${bad.length} pin(s) that are not on the ${board.name}: ${list}`, 'err');
   const fix = !quiet && await confirmDlg('Constraints do not match the board',
     `${pj.constraints} assigns ${bad.length} pin(s) that do not exist on the ${board.name} (${list}).\n\nRegenerate the constraints from the ${board.name} pin table now? (ports are matched by name: clk, led, sw, btn, seg, an…)`);
   if (!fix) {
-    if (emulate) uiLog(`Board Emulator: not run: ${pj.constraints} is another board's; regenerate it for the ${board.name} (Update Constraints) or set its pins in I/O Pin Planning.`, 'warn');
+    if (emulate) uiLog(`${name}: not run: ${pj.constraints} is another board's; regenerate it for the ${board.name} (Update Constraints) or set its pins in I/O Pin Planning.`, 'warn');
     return false;
   }
   const all = await regenerateUcf(board);

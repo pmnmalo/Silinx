@@ -1094,8 +1094,8 @@ memory it changed (its stack's left out; by its `.dseg` / `.bss` label), the boa
 **A device's Try it** (#7785, `web/js/device-try.js`): a device's row's Try it (its menu, and the Processes of a bench's
 device, an FPGA's models under it) runs the device on its board: the bench's run with the node alone (a processor
 board's with its bench, `withShield`), titled Try it, on the one engine of every Try it (below, Emulation, #8051); a
-single device project's device the same, a bench of one. *Not yet implemented* (#8051's phases 3–4): a single device
-project's device still runs on the Board Emulator's view of before (`openEmulator`). The MCP's `try_it` with `device` runs it the same (`server/mcp-try-it.js`: the bench's
+single device project's device the same, a bench of one (#8051's phase 4: its bench, `bench.circ.json`, its board's
+node the project's device, in the System Emulator, titled "Try it (<top>)"). The MCP's `try_it` with `device` runs it the same (`server/mcp-try-it.js`: the bench's
 emulation with that device alone, `controls` set at their times; a single device project's own System), `bench` the
 whole bench. A device with no board, its own chip on the bench (#8049), is tried as its chip there: its Try it, from
 its row, the bench's toolbar or the MCP's `try_it` (`device`, `bench` or the bench's file) alike, is the bench's Try it
@@ -1998,9 +1998,23 @@ Board Emulator keeps them (`emulator: { <module>: … }`), shown again when the 
 (`core/system-emu-watch.js`; `core/system-host.js`' `watch`, `scope`, each state's `looks`, and `xadc`). The MCP's `try_it`
 takes `watch` (`{ id: [signal] }`: their values at the end, its text's "<id>'s Watch: …" line, `data.watch`) and an
 `xadc` control (`input`: temp, vp or vaux0..15, `value` °C or V, `instance` when the design has several); the oscilloscope's
-waveforms are the view's (simulate gives a run's waves). **Not yet implemented** (#8051's phases): the engine not kept in Try it Properties… yet, its rates 1 to 1/1000 of real time, with no checks or run again on a
-change; a single device's Try it runs on the Board Emulator's view of before
-(`openEmulator`, `web/js/viewers.js`); the Emulate task (its tree, Emulate, Emulate Node, Emulate Bench, its menu items),
+waveforms are the view's (simulate gives a run's waves).
+
+**Try it's one front door** (#8051's phase 4, `web/js/try-it.js` `tryIt`): every Try it of a device or of the bench (a
+device's row, the Processes' Try it and its models, the bench's row, its toolbar's Try it) checks first as the Board
+Emulator did: the open documents saved, the drawings' missing code made, each FPGA that runs through its Check Syntax
+(its hierarchy's errors in the console and the Errors tab, nothing run); a single device's own FPGA also its pins
+("Pins not set", I/O Pin Planning one click away) and its constraints its board's (another board's: said, their
+regeneration offered); then the firmware and the models made, as before. It runs again when the design changes (a
+source saved with a change, a drawing, its pins): "Try it: the design changed: run again." (the bench's "Try it: bench:
+…"), its checks first and quietly, its engines and its rate kept, the document in front kept in front; a netlist model's
+run is not, said once ("the design changed — the <model> model tried is the one before; try it again to update it.").
+After it the Board Emulator's view (`openEmulator`) has no caller but Emulate's. The MCP's `try_it` checks the same:
+each FPGA that runs through its Check Syntax first, its errors the tool's ("Try it: basys2: top has 5 error(s)
+(check_syntax): …"). Decided at night (#8051, for the maintainer to revisit): the pins' alert and the other board's
+constraints are a single device's own FPGA's only (a bench's FPGA's pins are its constraints file's, their problems the
+run's warnings, as before); the run again is said in the console. **Not yet implemented** (#8051's phases): the engine
+not kept in Try it Properties… yet; the Emulate task (its tree, Emulate, Emulate Node, Emulate Bench, its menu items),
 Tools ▸ Board Emulator, the flow step and the toolbar's Emulate, the Emulation Properties (Try it Properties' name), a
 design link's `emulate` view, the labs' `emulate` step and the MCP's `simulate` "as Emulate Bench" are
 still there until its phase 5 retires them.

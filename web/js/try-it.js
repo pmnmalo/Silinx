@@ -1,0 +1,105 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Try it's one front door (#8051 phase 4): every Try it of a device or of the bench goes through tryIt, the Board
+// Emulator's checks first (the open documents saved, the drawings' code made, each FPGA that runs its Check Syntax; a
+// single device's own FPGA its pins set and its constraints its board's), then the System Emulator (a single device's
+// bench of one, a bench's device with what it needs, web/js/system-emu-open.js; the bench on its own drawing,
+// web/js/circuit-try-bench.js), run again when the design changes (its settings kept). The MCP's try_it runs the same
+// System (server/mcp-try-it.js). Loaded when it runs (the menus' and the Processes rows' actions).
+import { S, app, projectBoard } from './app.js';
+import { uiLog, logError } from './console.js';
+import { MODEL_NAMES } from '/core/system-models.js';
+import { withShield } from '/core/processor-shield.js';
+import { deviceDir } from '/core/import-source.js';
+import { BENCH_PATH } from '/core/system-doc.js';
+
+/** Its name, in its titles and its messages. */
+const AS = 'Try it';
+
+/** The checks before a run (the Board Emulator's, #8051 phase 4): the open documents saved, the drawings' missing code
+ *  made, each module of `modules` (the FPGAs that run) through its Check Syntax (its errors said there). Whether it runs. */
+export async function tryChecks(modules) {
+  const { saveAll, checkSyntax } = await import('./processes.js');
+  if (!await saveAll()) return false;
+  await (await import('./drawing-check.js')).drawingsBeforeFlow();
+  for (const m of new Set(modules.filter(Boolean))) if (!await checkSyntax(m, false, { hierarchy: true })) return false;
+  return true;
+}
+
+// a single FPGA project's bench's System with its board's pins, its constraints file's (not among the texts a System's
+// nodes' pins are read from: core/system-constraints.js withNodePins), each node then its pins alone (as a document of
+// before's, read again as they are)
+export async function withOwnPins(sys) {
+  const { api } = await import('./api.js');
+  const { withNodePins, constraintsPaths } = await import('/core/system-constraints.js');
+  const texts = {};
+  for (const p of constraintsPaths(sys)) { try { texts[p] = await api.readFile(S.project.name, p); } catch { /* none yet: said by the run */ } }
+  const r = withNodePins(sys, texts).system;
+  return { ...r, nodes: r.nodes.map((n) => (n.constraints ? { ...n, constraints: null } : n)) };
+}
+
+/**
+ * Try it on `target`: { node, model } a bench's device on its board (an FPGA's on `model`: 'rtl', null, or one its
+ * toolchain makes; a processor board's with its bench), { bench: true } the whole bench on its drawing, else the project's
+ * own device (a single device project's). `quiet`: run again on a change of the design (no dialog, the document in front
+ * kept in front). Whether it opened.
+ */
+export async function tryIt(target = {}, { quiet = false } = {}) {
+  if (target.bench) { await (await import('./circuit-try-bench.js')).tryBench(); return true; }
+  if (target.node) return tryNode(target.node, target.model ?? null, quiet);
+  return tryOwn(quiet);
+}
+
+// whether a bench's node (`n`: { kind }) is tried on its board: a device (an FPGA, a microcontroller); a circuit's is its
+// circuit's (web/js/node-try-ui.js)
+const TRIED = ['fpga', 'mcu'];
+const triesDevice = (n) => !!n && TRIED.includes(n.kind);
+
+// a bench's device on its board, with what it needs (its processor board's bench)
+async function tryNode(n, model, quiet) {
+  const { shownSystem } = await import('./design-system.js');
+  const s = shownSystem();
+  if (!s?.system) { logError(`Try it: ${n?.id ?? 'the device'}: ${s ? `${s.file} is not read` : 'the project has no bench'}`); return false; }
+  const node = s.system.nodes.find((x) => x.id === n.id) ?? n;
+  if (!triesDevice(node)) { logError(`Try it: ${node.id}: a ${node.kind} has no Try it of its own (its circuit's)`); return false; }
+  // (a device's own chip, no board, #8049: its Try it the bench's, its pins wired there)
+  if (!node.board && node.chip) return tryIt({ bench: true });
+  const nodes = withShield(s.system, node.id);
+  if (!await tryChecks(s.system.nodes.filter((x) => nodes.includes(x.id)).map((x) => x.module))) return false;
+  if (!quiet) uiLog(`Try it: ${node.id} on its board${model && model !== 'rtl' ? `, its ${MODEL_NAMES[model]} model` : ''}`);
+  await (await import('./system-emu-open.js')).openSystemEmulator(s.file, null, { nodes, models: model ? { [node.id]: model } : null, as: AS, quiet,
+    again: () => tryNode(n, model, true), netlist: model && model !== 'rtl' ? MODEL_NAMES[model] : null });
+  return true;
+}
+
+// the project's own device on its board (a single FPGA project's: its top), its bench of one (#8051 phase 4: the System
+// Emulator's, as a bench's device; the Board Emulator's before)
+async function tryOwn(quiet) {
+  const top = S.project?.top;
+  if (!top) { logError(`Try it: the device has no top module (its Top module, in its Properties)`); return false; }
+  // (a device with no board, #8049: its own chip on the bench, tried there with the circuit around it, as the bench's Try it)
+  if (!S.project.board) return (await import('./circuit-try-bench.js')).tryChipBench(deviceDir(S.project) ?? 'fpga');
+  if (!await tryChecks([top])) return false;
+  const { loadUcfText } = await import('./processes.js');
+  const ucf = await loadUcfText();
+  // (no pins set: said first, I/O Pin Planning one click away; a run again on a change says nothing, as the Board
+  // Emulator's, #1508)
+  if (!quiet && !await (await import('./pins-check.js')).pinsReady(ucf, 'emulate', () => app.openPinPlanner(top), S.project.device)) return false;
+  // (constraints made for another board: said, their regeneration offered, #3742)
+  if (!await (await import('./implement.js')).boardConstraints(projectBoard(), { emulate: true, quiet, name: AS })) return false;
+  const sys = await ownSystem();
+  if (!sys) { logError(`Try it: ${top}: its board is not on its bench (View/Edit Bench)`); return false; }
+  if (!quiet) uiLog(`Try it: ${top} on its board`);
+  await (await import('./system-emu-open.js')).openSystemEmulator(BENCH_PATH, () => sys, { as: AS, title: `${AS} (${top})`, quiet, again: () => tryOwn(true) });
+  return true;
+}
+
+// a single FPGA project's bench as its System, its board's node the project's device, its pins its constraints file's;
+// null: its board is not on it
+async function ownSystem() {
+  const { api } = await import('./api.js');
+  const { singleBenchSystem } = await import('/core/project-system.js');
+  let m = null;
+  try { m = JSON.parse(await api.readFile(S.project.name, BENCH_PATH)); } catch { return null; }
+  const sys = singleBenchSystem(S.project, m, BENCH_PATH);
+  return sys ? withOwnPins(sys) : null;
+}

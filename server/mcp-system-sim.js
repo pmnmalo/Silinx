@@ -97,12 +97,23 @@ async function mapTexts(name) {
   return out;
 }
 
-export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {}, watch = {} } = {}) {
-  const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system, engines });   // (a Pico's program hooked to be paused, #6649)
+export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {}, watch = {}, check = false } = {}) {
+  const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system, engines, check });   // (a Pico's program hooked to be paused, #6649)
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
   const looks = watchedSignals(sys, r.designs, watch);   // (each FPGA's Watch, #8051 phase 3d)
   try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage, looks }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
+}
+
+// each FPGA of the System `sys` that runs through its Check Syntax (its hierarchy's errors, as the interface's Try it,
+// #8051 phase 4: web/js/try-it.js tryChecks): its errors refused, `run` the run's name
+async function checkFpgas(name, sys, run) {
+  const { elaborateView } = await import('./mcp-util.js');
+  for (const mod of new Set(sys.nodes.filter(n => n.module).map(n => n.module))) {
+    const v = await elaborateView(name, { top: mod, hierarchy: true, lint: false });
+    const errs = v.diags.filter(d => d.severity === 'error');
+    if (errs.length || !v.design?.top) throw toolError(`${run}: ${mod} has ${errs.length || 1} error(s) (check_syntax): ${errs.slice(0, 3).map(e => `${e.file}:${e.line} ${e.message}`).join('; ') || `'${mod}' does not elaborate`}`);
+  }
 }
 
 /**
@@ -112,9 +123,10 @@ export async function simulateSystem(name, top, { ms, type = {}, controls = null
  * try_it's (#7785): `models` its FPGA nodes' models ({ id: model }, the Emulation Properties' else), `as` its messages'
  * name (Try it: uno), `system` a single device project's own System ({ file, system }: its project file's, no bench),
  * `engines` its FPGAs' engines ({ id: 'compiled' | 'event' }, #8051: the event-driven one's timing generics divided, as
- * the page's Try it divides them).
+ * the page's Try it divides them), `check` each FPGA that runs through its Check Syntax first (#8051 phase 4: Try it's, as
+ * the interface's), its errors the tool's.
  */
-export async function systemRun(name, top, { ms, controls = null, debug = false, models: chosen = null, as = null, system = null, engines = {} } = {}) {
+export async function systemRun(name, top, { ms, controls = null, debug = false, models: chosen = null, as = null, system = null, engines = {}, check = false } = {}) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate Bench's: the Emulation Properties' nodes;
   // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
@@ -138,6 +150,7 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   const cut = runningSystem(pinned.system, ids, { circuits: await circuitsOf(name, r.system, texts) });
   if (cut.error) throw toolError(`top: ${cut.error}`);
   const run = as ?? runName(controls ? 'Emulate' : 'Simulate', ids);
+  if (check) await checkFpgas(name, cut.system, run);
   const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${run}: ${w}`);
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)
   const first = await (await import('./firmware-first.js')).buildFirmwareFirst(name, cut.system, ids);
