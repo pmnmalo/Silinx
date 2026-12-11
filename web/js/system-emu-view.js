@@ -2,7 +2,7 @@
 // together in real time by the co-simulation scheduler in its Web Worker (web/js/system-remote.js, `emulate`: core/
 // system-emu.js). An FPGA node's board is the Board Emulator's drawing and parts (web/js/emulator-board.js
 // mountBoardParts: its switches and buttons set the node's pins, its LEDs and digits painted from what the worker says
-// they showed); an Arduino's is Silinx's own (web/js/emulator-arduino.js), an Explorer 16/32's too (web/js/emulator-explorer.js, #5484); a serial terminal per terminal node in the
+// they showed; its LCD, VGA monitor and serial terminal the Board Emulator's too, web/js/system-emu-fpga.js, #8051); an Arduino's is Silinx's own (web/js/emulator-arduino.js), an Explorer 16/32's too (web/js/emulator-explorer.js, #5484); a serial terminal per terminal node in the
 // side panel; a circuit node's circuit as the Circuit editor draws it (#5322: its LEDs lit from the run, a click on a
 // switch or a DIP switch's lever turning it, a button held down while pressed). its toolbar the Board Emulator's controls a System has (#5613: Run / Pause, Step, Power cycle, its rate against real time;
 // its ⋮ menu what it does while hidden); its status line the time, the rate against real time and each FPGA node's model; the
@@ -20,6 +20,7 @@
 // web/js/when-hidden.js, its When hidden setting), and on in real time when seen again, the time held not caught up.
 import { h } from './ui.js';
 import { mountBoardParts } from './emulator-board.js';
+import { fpgaPeripherals } from './system-emu-fpga.js';
 import { injectStyle } from './emulator.js';
 import { ledLook } from './emulator-paint.js';
 import { arduinoLayout } from './emulator-arduino.js';
@@ -115,18 +116,24 @@ export function mountSystemEmulator(host, opts) {
     const tip = (res, k = 0) => { const x = bitFor(res, k); return x ? `${res.toUpperCase()}${k}: ${x.bit} (${x.loc})` : `${res.toUpperCase()}${k}: not connected`; };
     const period = ready.inputs.plan.fpga.find(f => f.id === b.id)?.clock.period ?? 20000;
     const main = h('div', { class: 'sys-emu-board', 'data-node': b.id });
+    // (its LCD, VGA monitor and serial terminal, the Board Emulator's, #8051 phase 3a: web/js/system-emu-fpga.js)
+    const engine = ready.inputs.plan.fpga.find(f => f.id === b.id)?.engine;
+    const p = fpgaPeripherals({ b, compiled: engine !== 'event', setBaud: baud => ready?.baud?.(b.id, baud),
+      say: (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level) });
     const { leds, digits } = mountBoardParts({
       board: { ...b.board.board, resources: b.board.resources }, title: b.id, main, wiring: b.wiring, period, bitFor, resOf, tip, resLabel: {},
       setInputBit: (x, level) => ready?.set(b.id, pinOf(x), level !== !!x.res.extra?.activeLow ? 1 : 0),
-      // (what the System Emulator does not have: the LCD, the rotary encoder, the power switch, a manual clock)
-      holds, sim: clock, compiled: () => false, running: () => running,
+      // (what the System Emulator does not have yet: the rotary encoder, the power switch, a manual clock)
+      holds, sim: clock, compiled: () => false, vgaDrawn: p.vgaDrawn, running: () => running,
       // (its speed for a press's length, #5619: real time, else its rate's cycles a second, as the Board Emulator's set speeds)
-      refresh() {}, after() {}, runCycles() {}, speed: () => (factor === 1 ? 'real' : factor * 1e12 / period), hasLcd: false, lcdView: () => null, setLcdView() {}, knobEnd: () => 0,
+      refresh() {}, after() {}, runCycles() {}, speed: () => (factor === 1 ? 'real' : factor * 1e12 / period), hasLcd: p.hasLcd, lcdView: p.lcdView, setLcdView: p.setLcdView, knobEnd: () => 0,
       setKnobEnd() {}, inVal: new Map(), manual: [], powered: () => true, setPower() {},
     });
-    return { el: main, paint(s) {
+    p.mount(main);
+    return { el: main, wantsVga: p.wantsVga, paint(s) {
       leds.forEach((l, k) => Object.assign(l.style, ledLook(s?.leds[k] ?? 0, l.dataset.colour)));
       digits.forEach((d, k) => d && d.set(s?.digits[k] ?? null));
+      p.paint(s);
     } };
   }
   // a circuit node: its circuit drawn, its lamps and inputs painted from what the worker says (#5322)
@@ -206,6 +213,8 @@ export function mountSystemEmulator(host, opts) {
     }));
     paint();
   }
+  // (whether a run brings the FPGA boards' VGA frames: one of them draws one, at most 30 times a second; a step always, #8051)
+  function wantsVga(always = false) { let w = false; for (const v of views.values()) if (v.wantsVga?.() || (always && v.wantsVga)) w = true; return w; }
   function paint() {
     for (const [id, v] of views) v.paint(shown[id]);
     for (const [id, text] of Object.entries(report?.terminals || {})) { if (reals.get(id)?.connected()) continue; const el = terms.querySelector(`[data-term="${CSS.escape(id)}"]`); if (el && el.textContent !== text) { el.textContent = text; el.scrollTop = el.scrollHeight; } }
@@ -252,7 +261,7 @@ export function mountSystemEmulator(host, opts) {
   async function frameRun(target) {
     const was = ready;
     let st;
-    try { st = await was.run(Math.min(Math.max(target, report.now), report.now + MAX_STEP)); } catch (e) { if (ready !== was) return; say(`ERROR: ${NAME}: ${e.message}`, 'error'); busy = false; pause(); return; }
+    try { st = await was.run(Math.min(Math.max(target, report.now), report.now + MAX_STEP), { vga: wantsVga() }); } catch (e) { if (ready !== was) return; say(`ERROR: ${NAME}: ${e.message}`, 'error'); busy = false; pause(); return; }
     if (ready !== was) return;   // (power-cycled meanwhile: the old run's answer dropped)
     busy = false; clock.busy = false;
     if (destroyed) return;
@@ -303,7 +312,7 @@ export function mountSystemEmulator(host, opts) {
     const dt = fpga.length === 1 ? fpga[0].clock.period : STEP_PS;
     busy = true;
     let st;
-    try { st = await ready.run(report.now + dt); } catch (e) { say(`ERROR: ${NAME}: ${e.message}`, 'error'); return; } finally { busy = false; }
+    try { st = await ready.run(report.now + dt, { vga: wantsVga(true) }); } catch (e) { say(`ERROR: ${NAME}: ${e.message}`, 'error'); return; } finally { busy = false; }
     report = st.report; shown = st.boards || shown; clock.now = report.now;
     holds.tick(clock.now, { settled: true });
     paint();

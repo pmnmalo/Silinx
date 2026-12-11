@@ -1,7 +1,7 @@
 // A System's run in a Web Worker (#4701, core/system-host.js): started from its file on the local server
 // (web/js/system-worker.js, a module worker), from its embedded text in the browser edition (a Blob, a classic worker:
 // a file:// page cannot start a module one, #512), as the Board Emulator's engine (web/js/emulator.js). The page drives it
-// by messages, each answered: { nodes, wires, terminals, boards, run(until) -> { report, finished, boards }, resume(o),
+// by messages, each answered: { nodes, wires, terminals, boards, run(until, { vga }) -> { report, finished, boards } (vga: an FPGA board's VGA frame too), resume(o),
 // pause() (#6609), send(node,
 // bytes), set(node, pin, value) (a board's switch or button, the System Emulator's, #5212), waves() -> { design, now },
 // close() }, or { error }.
@@ -36,8 +36,8 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
       if (m.type === 'ready') {
         ready = { nodes: m.nodes, wires: m.wires, terminals: m.terminals, boards: m.boards, engines: m.engines ?? {},
           // (each state's report what is new since the last, merged into the run's, #6247)
-          run: (until) => ask({ type: 'run', until }).then((m) => ({ ...m, report: (report = mergeReport(report, m.report)) })), waves: () => ask({ type: 'waves' }),
-          send: (node, bytes) => w.postMessage({ type: 'send', node, bytes }), set: (node, pin, value) => w.postMessage({ type: 'set', node, pin, value }),
+          run: (until, { vga = false } = {}) => ask({ type: 'run', until, vga }).then((m) => ({ ...m, report: (report = mergeReport(report, m.report)) })), waves: () => ask({ type: 'waves' }),
+          send: (node, bytes) => w.postMessage({ type: 'send', node, bytes }), baud: (node, baud) => w.postMessage({ type: 'baud', node, baud }), set: (node, pin, value) => w.postMessage({ type: 'set', node, pin, value }),
           // (a processor stopped at a breakpoint on again, or one instruction of it, #6565)
           // (a step, Run to Cursor, #6609: { mode, line } -> { error }; Pause: a processor stopped -> { node })
           resume: (o = {}) => ask({ type: 'resume', ...(typeof o === 'boolean' ? { step: o } : o) }), pause: () => ask({ type: 'pause' }),

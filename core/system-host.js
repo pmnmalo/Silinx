@@ -4,7 +4,7 @@
 // netlists, the firmware) and drives the run by messages; the host builds it (systemFromInputs) and answers each with
 // the run as it is then (systemReport).
 //
-// The messages, page -> host: init { system, inputs, emulate, stimulus, esp32, jspi } (esp32: an ESP32's back end forced, #5658; jspi: where its JSPI build is, the page's address of it, #7784) (its stimulus file's, #5581: core/system-stimulus.js), run { id, until } (ps), send { node, bytes } (a
+// The messages, page -> host: init { system, inputs, emulate, stimulus, esp32, jspi } (esp32: an ESP32's back end forced, #5658; jspi: where its JSPI build is, the page's address of it, #7784) (its stimulus file's, #5581: core/system-stimulus.js), run { id, until, vga } (ps; vga: an FPGA board's VGA frame too), baud { node, baud } (an FPGA board's serial port's, #8051), send { node, bytes } (a
 // terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), resume { id, mode, step, line } (#6565, #6609: a step, Run to Cursor), pause { id } (#6609), waves { id }; host ->
 // page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658; a Pico 2's { backend, name }, #6644) or failed { error }, state { id, report (what is new since the last state, #6247: core/system-report-delta.js), finished, stopped (a processor at a breakpoint, #6565), boards }, waves
 // { id, design } (core/system-waves.js), error { id, message }. emulate: the boards emulated too (core/system-emu.js,
@@ -45,11 +45,11 @@ export function hostSystemRun(port) {
         boards: boards && boards.map(b => (b.kind === 'circuit' ? { id: b.id, kind: b.kind, inputs: b.inputs, outputs: [] }
           : { id: b.id, kind: b.kind, board: b.kind === 'fpga' ? b.board.board.id : b.board.id, variant: b.board.variant?.id ?? null, inputs: b.inputs ?? [], outputs: b.outputs })) });
     },
-    async run({ id, until }) {
+    async run({ id, until, vga = false }) {
       if (!run) throw new Error('no System: init first');
       const f = await runSteps(run, steps, until);   // (its stimulus's steps due on the way, #5581; awaited: an ESP32 on JSPI, #5658)
-      // (an FPGA board's LCD and serial port too, #8051)
-      const shows = boards ? (prev = boardStates(run.sim, boards, shown, run.sim.now, prev, { more: true })) : undefined;
+      // (an FPGA board's LCD and serial port too, #8051; its VGA monitor's frame when the page asks it: shown, #8051 phase 3a)
+      const shows = boards ? (prev = boardStates(run.sim, boards, shown, run.sim.now, prev, { more: true, vga })) : undefined;
       shown = run.sim.now;
       // (what is new since the last state alone, #6247: web/js/system-remote.js merges it)
       post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows });
@@ -64,6 +64,8 @@ export function hostSystemRun(port) {
     resume({ id, mode, step = false, line = null }) { const r = run?.sim.resume({ mode, step, line }); post({ type: 'resumed', id, error: r?.error ?? null }); },
     // (Pause, #6609: a processor stopped before its next instruction, in the run's next window)
     pause({ id }) { post({ type: 'paused', id, node: run?.sim.pause() ?? null }); },
+    // (an FPGA board's serial terminal's baud rate, #8051 phase 3a: its decoder's)
+    baud({ node, baud }) { engineOf(run?.sim.nodes.get(node))?.board?.setBaud?.(baud); },
     send({ node, bytes }) {
       const t = run?.terminals.get(node);
       if (!t) throw new Error(`no terminal '${node}'`);

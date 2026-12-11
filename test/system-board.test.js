@@ -19,6 +19,7 @@ import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } 
 import { systemPlan } from '../core/system-build.js';
 import { systemFromInputs } from '../core/system-run.js';
 import { normalizeSystem } from '../core/system-doc.js';
+import { hostSystemRun } from '../core/system-host.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 
 // the two on `board`, its pins the UCF's: the Board Emulator's compiled board and the System's node, on one netlist
@@ -160,4 +161,34 @@ test('#8051 a lone Basys2 on its bench: the System\'s run shows what the Board E
     assert.deepEqual(['lcd', 'vga', 'serial'].filter((k) => k in prev.fpga), [], 'no LCD, VGA or serial port of its');
   }
   assert.ok(digits.size > 1, `the display changed: ${digits.size} patterns`);
+});
+
+// the Starter Kit's LCD on its bench through the System Emulator's worker (core/system-host.js, #8051 phase 3a): each state
+// its rows' character codes and its CGRAM (its custom characters' dots), as the System Emulator draws them; a VGA frame
+// asked of a board with no VGA connector: none; a baud rate for a board with no serial port: nothing to set, no error
+test('#8051 phase 3a the host: the Starter Kit\'s LCD in its states (rows, CGRAM), no VGA frame where no connector, a baud for no serial port ignored', async () => {
+  const design = designOf([{ path: 's3e.vhd', lang: 'vhdl', role: 'design', text: S3E }], 's3e');
+  const pins = Object.fromEntries([...S3E_UCF.matchAll(/NET "([^"]+)"\s+LOC = "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+  const sys = normalizeSystem({ format: 'silinx-system', version: 2, name: 'lcd', nodes: [{ id: 'fpga', kind: 'fpga', module: 's3e', board: 's3e-starter', pins, interfaces: [] }], links: [] });
+  const ports = { s3e: design.top.ports.map((p) => ({ name: p.name, dir: p.dir, width: p.sig.t.w })) };
+  const ins = { plan: systemPlan(sys, { ports }), netlists: { fpga: await netlistOf(design, { run: yosysNode }) }, firmware: {} };
+  const { port1, port2 } = new MessageChannel();
+  hostSystemRun(port2);
+  const got = [];
+  port1.onmessage = (e) => got.push(e.data);
+  const next = () => new Promise((ok) => { const t = setInterval(() => { if (got.length) { clearInterval(t); ok(got.shift()); } }, 5); });
+  try {
+    port1.postMessage({ type: 'init', system: sys, inputs: ins, emulate: true });
+    const ready = await next();
+    assert.equal(ready.type, 'ready', JSON.stringify(ready));
+    port1.postMessage({ type: 'baud', node: 'fpga', baud: 19200 });
+    port1.postMessage({ type: 'run', id: 1, until: 50 * ins.plan.fpga[0].clock.period, vga: true });
+    let s = await next();
+    assert.deepEqual([s.type, ['lcd', 'cgram', 'vga', 'serial'].filter((k) => k in s.boards.fpga), s.boards.fpga.cgram.length], ['state', ['lcd', 'cgram'], 64]);
+    const sw = ready.boards[0].inputs.find((x) => x.res === 'sw' && x.idx === 0);
+    port1.postMessage({ type: 'set', node: 'fpga', pin: sw.pin, value: 1 });
+    port1.postMessage({ type: 'run', id: 2, until: 200 * ins.plan.fpga[0].clock.period });
+    s = await next();
+    assert.deepEqual(s.boards.fpga.lcd.map((r) => String.fromCharCode(...r).trimEnd()), ['HI', '']);
+  } finally { port1.close(); }
 });
