@@ -27,7 +27,7 @@ import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
 import { firstDocument, opensText } from '../core/first-document.js';
 import { isSystemSource, systemFileOf, BENCH_PATH } from '../core/system-doc.js';
-import { projectNodes, systemTree, treeText } from '../core/project-nodes.js';
+import { projectNodes, systemTree, treeRows, treeText } from '../core/project-nodes.js';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectSystem } from '../core/project-system.js';
 import { toolError, clip, projectPath, readProject, cpuRefusal, viewSourcesOf, STR, PROJECT, deviceName, boardDevice, redactor } from './mcp-util.js';
@@ -133,6 +133,7 @@ async function moduleViews(name, pj, nodes, tree) {
   for (const f of files) if (inLibrary(f) && VIEW_RE.test(f)) libNames.add(f.split('/').pop().replace(VIEW_RE, '').toLowerCase());
   const listedOf = (id) => (circuits[BENCH_PATH]?.parts ?? []).filter((p) => String(p.label || p.id) === id).flatMap((p) => p.modules ?? []).filter((m) => libNames.has(String(m).toLowerCase()));
   const instances = tree ? U.withInstances(tree, lib, { topOf, chipsOf: (c) => U.chipsOfCircuit(circuits[c]), listedOf }) : null;
+  if (instances) withConstraints(instances, flowFiles(pj, (await P.fileTree(name)).filter((f) => !/^build\//.test(f))));
   // (a device's top used there, #7531: one use per device)
   return { modules: U.moduleUses(lib, { modules: mods, circuits, used, tops: U.deviceTops(nodes, own) }).map(withSource), instances, libNames };
 }
@@ -144,12 +145,22 @@ export async function moduleUsesOf(name, module) {
   const { modules } = await moduleViews(name, pj, nodes, tree);
   return modules.find((m) => String(m.name).toLowerCase() === String(module).toLowerCase())?.uses ?? [];
 }
+// each device's constraints files in its row, after its modules (#8069: the Design pane's, opened in I/O Pin Planning):
+// a multi-device project's FPGA node's in its folder, a single device's the project's
+function withConstraints(top, flow) {
+  const rows = treeRows(top).map((r) => r.row).filter((r) => r.kind === 'node');
+  for (const f of flow.filter((x) => x.kind === 'constraints')) {
+    const row = f.node ? rows.find((r) => r.node === f.node) : rows.length === 1 ? rows[0] : null;
+    row?.children.push({ kind: 'constraints', file: f.path, children: [] });
+  }
+}
 // its instances' tree said: a device's row as the tree's, an instance `name : module`, a virtual chip's `[virtual]` (#7198,
 // #7418)
 // (a Library module's rows said so, where it is used, #7492; one a device lists, not instantiated, its name alone)
 const instanceLines = (top, name, lib = new Set()) => treeText(top, (r) => {
   const tag = ['instance', 'chip', 'listed'].includes(r.kind) && lib.has(String(r.module).toLowerCase()) ? ' [Library]' : '';
   if (r.kind === 'chip') return `${r.instance} : ${r.module} [virtual]${tag}`;
+  if (r.kind === 'constraints') return `${r.file.split('/').pop()} (constraints: I/O Pin Planning)`;
   if (r.kind === 'listed') return `${r.module}${tag}`;
   if (r.kind === 'instance') return `${r.top ? `${r.module} (top)` : `${r.instance} : ${r.module}`}${tag}`;
   return r === top && r.kind === 'bench' ? `${name} (${r.circuit.split('/').pop()})` : treeLabel(r);

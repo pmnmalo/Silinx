@@ -62,6 +62,9 @@ async function recordConstraints(id, path, title) {
 // the node `id` of the open System, as its document says it
 const nodeOf = id => projectSystemDoc()?.system.nodes.find(x => x.id === id && x.kind === 'fpga') ?? null;
 
+/** The id of the FPGA node whose constraints file is `path` (#8069: its row in the Design pane), or null. */
+export const constraintsNode = path => projectSystemDoc()?.system.nodes.find(x => x.module && nodeConstraintsPath(x) === path)?.id ?? null;
+
 /** I/O Pin Planning of the FPGA node `id`: its module's ports on its board, written to its constraints file; `task`: the
  *  Tasks interface's task it is shown in (Emulate's when run from there, #5642), `view`: the view shown first. */
 export async function openNodePins(id, { task, view } = {}) {

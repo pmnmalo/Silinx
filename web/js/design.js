@@ -39,6 +39,7 @@ import { inBench, inLibrary } from '/core/system-layout.js';
 import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/system-doc.js';
 import { treeName } from './i18n.js';
+import { constraintRows } from './design-constraints.js';
 const $ = id => document.getElementById(id);
 // (the context menus, web/js/design-menus.js, #7198: loaded once the pane is drawn, not at the page's start-up)
 // (loaded once the Design pane is drawn, kept: a menu then opened in its right-click's own handler, as before, #7274)
@@ -50,8 +51,8 @@ export const fileContextMenu = viaMenus('fileContextMenu');
 export const projectContextMenu = viaMenus('projectContextMenu');
 export const addFromFolderDialog = viaMenus('addFromFolderDialog');
 // the Silinx interface (#799): one tree, no views: the design (as the Implementation view shows it); the test
-// benches Simulate's (its Simulation, #1161); no constraints (#1250: the Files page, Implement's and Emulate's Files
-// pages have them, #4609)
+// benches Simulate's (its Simulation, #1161); each device's constraints files under it, opened in I/O Pin Planning
+// (#8069: web/js/design-constraints.js; none before, #1250, the Files pages', #4609)
 
 export function renderHierarchy() {
   const host = $('hier');
@@ -254,6 +255,8 @@ export function renderHierarchy() {
       onSelect: () => select({ type: 'file', file: p.file }), onOpen: () => (drawn ? openView(drawn) : openFile(p.file, u.loc?.line)), onContext: e => fileContextMenu(e, p.file) });
     it.setLeaf(); under(p.file).append(it.li);
   }
+  // (each device's constraints files, after its modules, #8069)
+  constraintRows({ treeItem, select, ulOf: under, mark: gitMark, menu: (e, f, o) => fileContextMenu(e, f, o) });
   sysRow?.finish();   // (a node's branch with no row: a leaf, #5488)
   if (libRow) root.ul.append(libRow.li);   // (the Library's row last, #7516)
   host.append(tree);

@@ -351,7 +351,7 @@ const STEP = { edit: 'check', sim: 'simulate', emu: 'emulate', impl: 'implement'
 const taskAction = (page) => page.eval((m) => document.querySelector(`#toolbar .m-step[data-step="${m[document.documentElement.dataset.task]}"]`).click(), STEP);
 const hierRows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.getClientRects().length)
   .map((r) => [r.querySelector('.lbl').textContent, ...[...r.querySelectorAll('.badge')].map((b) => b.textContent)].join(' ')));
-uiTest('#799 Tasks ▸ Edit: one design tree (the design, no constraints: #1250), no views; Check of the selected module', E, async (page) => {
+uiTest('#799 Tasks ▸ Edit: one design tree (the design, its constraints file last: #8069), no views; Check of the selected module', E, async (page) => {
   await makeProject(env, { name: 'TasksTree', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -364,7 +364,8 @@ uiTest('#799 Tasks ▸ Edit: one design tree (the design, no constraints: #1250)
   assert.ok(at('TasksTree') === 0 && at('Basys2') === 1 && at('top') === 2, rows.join(' | '));
   assert.ok(rows.includes('u_speed : speed_ctrl ASM VHDL-2008'), 'a drawing\'s badge first, its HDL last');
   assert.ok(at('Test Benches') === -1 && at('tb_top') === -1, rows.join(' | '));   // (Simulate's, #1161)
-  assert.ok(at('Constraints') === -1 && !rows.some((r) => /\.ucf\b/.test(r)), rows.join(' | '));   // (#1250)
+  // (no Constraints folder, #1250; its constraints file the device's last row, #8069)
+  assert.ok(at('Constraints') === -1 && rows.filter((r) => /\.ucf\b/.test(r)).join() === 'top.ucf' && at('top.ucf') === rows.length - 1, rows.join(' | '));
   // Check of the selected module, no error
   await page.treeRow('#hier', 'top', { exact: true });
   await taskAction(page);
