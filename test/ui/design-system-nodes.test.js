@@ -41,7 +41,7 @@ uiTest('#5414 a multi-device project\'s nodes as the Design pane\'s branches, ea
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'the nodes' });
   const b = await branches(page);
-  assert.deepEqual(b.map(([l, m]) => [l, m]), [['uno', '(Arduino Uno)'], ['fpga', '(Digilent Basys2)'], ['term', ''], ['bench', '']]);
+  assert.deepEqual(b.map(([l, m]) => [l, m]), [['uno', '(Arduino Uno)'], ['fpga', '(Digilent Basys2)'], ['term', ''], ['bench', ''], ['top.ucf', '']]);   // (the project's constraints, in no device's folder: under the System, #8069)
   assert.deepEqual(b[0][2], ['hello.hex']);
   assert.equal(b[1][2][0], 'uart');
   assert.deepEqual(b[2][2], []);

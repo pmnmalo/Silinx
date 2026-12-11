@@ -30,7 +30,7 @@ uiTest('#7575 the bench\'s row: its virtual chips tagged Virtual, its own module
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-module="helper"]'), [], { what: 'the bench\'s module', timeout: 30000 });
   // (helper the bench's: under its row, after the device's, its Verilog alone, no VHDL-2008 of the device's)
-  assert.deepEqual(await rows(page), ['BenchRows [Circuit, Add]', '  Basys2 [VHDL-2008, Add]', '    gates [Schematic, VHDL-2008]', '  helper [Verilog]', '  Library [Add]', '    shared [Verilog, Library]']);
+  assert.deepEqual(await rows(page), ['BenchRows [Circuit, Add]', '  Basys2 [VHDL-2008, Add]', '    gates [Schematic, VHDL-2008]', '    gates.ucf []', '  helper [Verilog]', '  Library [Add]', '    shared [Verilog, Library]']);
   await drop(page, 'helper', '#hier .row[data-key="project"]');
   await page.waitConsole(/^helper: its virtual chip U1 placed on the bench$/m);
   // (a Library module's: its chip at once too, no menu, #7801; its file left in lib/)
@@ -43,7 +43,7 @@ uiTest('#7575 the bench\'s row: its virtual chips tagged Virtual, its own module
     ['WARNING:Silinx - "lib/shared.v" Line 1: The module name \'shared\' is a reserved word of VHDL: rename it (Rename in the Design pane), or its HDL may not compile.']);
   // (its chips, each its row; helper used by one, no row of its own then)
   await page.waitFor(() => document.querySelector('#hier .row[data-key="m:chip:U2"]') && !document.querySelector('#hier .row[data-key="m:bench:helper"]'), [], { what: 'the chips\' rows' });
-  assert.deepEqual(await rows(page), ['BenchRows [Circuit, Add]', '  Basys2 [VHDL-2008, Add]', '    gates [Schematic, VHDL-2008]', '  U1 : helper [Verilog, Virtual]', '  U2 : shared [Verilog, Library, Virtual]', '  Library [Add]', '    shared [Verilog, Library]']);
+  assert.deepEqual(await rows(page), ['BenchRows [Circuit, Add]', '  Basys2 [VHDL-2008, Add]', '    gates [Schematic, VHDL-2008]', '    gates.ucf []', '  U1 : helper [Verilog, Virtual]', '  U2 : shared [Verilog, Library, Virtual]', '  Library [Add]', '    shared [Verilog, Library]']);
   assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="m:chip:U1"] .row-tag').title), 'A virtual chip of the bench: its module simulated on the bench, no device\'s');
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

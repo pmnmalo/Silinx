@@ -68,6 +68,7 @@ const EXAMPLES = {
       'circuit H_gates-fpga [Circuit*]',
       '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
       '    moduleTop gates [Schematic*] [VHDL-2008]',
+      '    ucf gates.ucf',   // (its constraints, last, #8069)
     ],
     tips: ['H_gates-fpga: Circuit (Open)', 'Basys2: VHDL-2008 (Its language: change it in its Properties, on the bench)', 'gates: Schematic (Base: its HDL is generated from it) VHDL-2008 (Generated from the schematic)'],
   },
@@ -80,6 +81,7 @@ const EXAMPLES = {
       '      fsm u_fsm : traffic [FSM*] [Schematic] [VHDL-2008]',
       '      algebra u_lamps : lamps [Algebra*] [Schematic] [VHDL-2008]',
       '      vhdl u_timer : timer [VHDL-2008*]',
+      '    ucf traffic.ucf',   // (its constraints, last, #8069)
     ],
     tips: [
       'H_traffic-fpga: Circuit (Open)',   // (the project's row: its bench, #6834)
@@ -101,6 +103,7 @@ const EXAMPLES = {
       '      vhdl u_knight : knight [VHDL-2008*]',
       '      verilog u_pre : prescaler [Verilog*] [VHDL-2008]',
       '      asm u_speed : speed_ctrl [ASM*] [VHDL-2008]',
+      '    ucf top.ucf',   // (its constraints, last, #8069)
     ],
     tips: [
       'H_blinky-fpga: Circuit (Open)',   // (the project's row: its bench, #6834)
@@ -484,6 +487,7 @@ uiTest('drawings whose base was their HDL (before #220) that cannot be made agai
     'circuit H_mig_sch [Circuit*]',
     '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
     '    moduleTop gates [VHDL-2008*]',
+    '    ucf gates.ucf',
   ]);
   await page.openProject('H_mig_sch');
   assert.deepEqual(await consoleAfterOpen(page), []);
@@ -515,6 +519,7 @@ end architecture rtl;
     '      vhdl u_fsm : traffic [VHDL-2008*]',
     '      algebra u_lamps : lamps [Algebra*] [Schematic] [VHDL-2008]',
     '      vhdl u_timer : timer [VHDL-2008*]',
+    '    ucf traffic.ucf',
   ]);
 });
 
