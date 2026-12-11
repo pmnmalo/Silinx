@@ -11,7 +11,7 @@ import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInput
 import './rp2040-firmware.js';   // (a Pico's firmware read from the local server's copy, #5494)
 import './esp32-spawn.js';   // (an ESP32's MicroPython in a Node Worker, #5495)
 import './zynq-ps-spawn.js';   // (a Zynq PS's program in a Node Worker, #4689)
-import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/system-emu.js';
+import { emulationBoards, withBoards, watchBoards, boardStates } from '../core/system-emu.js';
 import { recordNodes, systemVcd } from '../core/system-waves.js';
 import { wireFrames } from '../core/system-build.js';
 import { ucfPort } from '../core/board-constraints.js';
@@ -33,6 +33,7 @@ import { withNodePins } from '../core/system-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
 import { isRegmapFile, regmapFor, hierModules } from '../core/regmap.js';
 import { controlSteps } from '../core/system-controls.js';
+import { applyControl } from '../core/system-emu-fpga-io.js';
 import { vgaSummary, vgaPng } from './mcp-vga.js';
 
 // the circuit nodes' circuits ({ path: circuit }: their boards, which run); one not read left out
@@ -251,7 +252,7 @@ async function runControls(sim, boards, controls, end) {
   // (core/system-controls.js, #5602: its error the tool's)
   try { list = controlSteps(boards, controls, end); } catch (e) { throw toolError(e.message); }
   const go = t => (sim.async ? sim.runAsync(t) : sim.run(t));
-  for (const c of list) { await go(c.t); setBoardInput(sim, c.b, c.pin, c.on); }
+  for (const c of list) { await go(c.t); applyControl(sim, c); }   // (an FPGA board's encoder, RX and power too, #8051 phase 3c)
   const from = Math.max(sim.now, end - 10e9);
   await go(from);
   const before = boardStates(sim, boards, 0, from, {}, { more: true });
@@ -287,7 +288,7 @@ const LED_NAMES = { D13: 'LED L', GP25: 'LED (GP25)' };
 const ledText = (b, s) => (s.lights ? `LEDs ${Object.entries(s.lights).filter(([, v]) => v > 0.5).map(([n]) => n).join(', ') || 'off'}; `   // (a board of several, by their names: an MSP430 LaunchPad's, #6648)
   : b?.led && s.led != null ? `${LED_NAMES[b.led] ?? `LED (${b.led})`} ${s.led > 0.5 ? 'on' : 'off'}; ` : '');
 // what the boards show, a line each (boards: emulationBoards')
-const boardLines = (shown, boards = []) => Object.entries(shown).map(([id, s]) => (s.held ? explorerLine(id, s) : s.brightness ? microbitLine(id, s) : s.inputs && s.lit ? `${id}'s circuit: lit ${s.lit.join(' ') || 'none'}${Object.entries(s.sensors || {}).map(([k, x]) => `; ${k} ${x.temp.toFixed(1)} °C`).join('')}${Object.entries(s.servos || {}).map(([k, x]) => `; ${k} at ${Math.round(x.angle)}°`).join('')}${Object.entries(s.buzzers || {}).map(([k, x]) => `; ${k} ${x.sounding ? `${x.hz} Hz` : 'silent'}`).join('')}${Object.entries(s.steppers || {}).map(([k, x]) => `; ${k} at ${x.angle}°`).join('')}${Object.entries(s.sds || {}).map(([k, x]) => `; ${k} ${x.stage}, ${x.written.length} block(s) written`).join('')}${Object.entries(s.sonars || {}).map(([k, x]) => `; ${k} ${x.cm} cm`).join('')}${Object.entries(s.pirs || {}).map(([k, x]) => `; ${k} OUT ${x.out ? 1 : 0}`).join('')}${Object.entries(s.dhts || {}).map(([k, x]) => `; ${k} ${x.temp} °C ${x.hum} %`).join('')}.` : s.leds
+const boardLines = (shown, boards = []) => Object.entries(shown).map(([id, s]) => (s.off ? `${id}'s board: power off.` : s.held ? explorerLine(id, s) : s.brightness ? microbitLine(id, s) : s.inputs && s.lit ? `${id}'s circuit: lit ${s.lit.join(' ') || 'none'}${Object.entries(s.sensors || {}).map(([k, x]) => `; ${k} ${x.temp.toFixed(1)} °C`).join('')}${Object.entries(s.servos || {}).map(([k, x]) => `; ${k} at ${Math.round(x.angle)}°`).join('')}${Object.entries(s.buzzers || {}).map(([k, x]) => `; ${k} ${x.sounding ? `${x.hz} Hz` : 'silent'}`).join('')}${Object.entries(s.steppers || {}).map(([k, x]) => `; ${k} at ${x.angle}°`).join('')}${Object.entries(s.sds || {}).map(([k, x]) => `; ${k} ${x.stage}, ${x.written.length} block(s) written`).join('')}${Object.entries(s.sonars || {}).map(([k, x]) => `; ${k} ${x.cm} cm`).join('')}${Object.entries(s.pirs || {}).map(([k, x]) => `; ${k} OUT ${x.out ? 1 : 0}`).join('')}${Object.entries(s.dhts || {}).map(([k, x]) => `; ${k} ${x.temp} °C ${x.hum} %`).join('')}.` : s.leds
   ? `${id}'s board: LEDs ${s.leds.map((v, k) => [v, k]).filter(([v]) => v > 0.5).map(([, k]) => `LD${k}`).join(' ') || 'off'}${s.digits?.some(Boolean) ? `; display ${s.digits.map(d => (d ? digitText(d) : ' ')).reverse().join('')}` : ''}${fpgaMore(s)}.`
   : `${id}'s board: ${ledText(boards.find(b => b.id === id), s)}pins high ${Object.entries(s.pins).filter(([, v]) => v === 1).map(([p]) => p).join(' ') || 'none'}${pinsInText(s)}.`));
 // an FPGA board's other peripherals (#8051): its LCD's rows, the bytes its serial port sent, its VGA monitor's frame

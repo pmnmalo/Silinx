@@ -87,6 +87,8 @@ export function mountBoardParts(ctx) {
     const seq = dir > 0 ? [[0, 1], [0, 0], [1, 0], [1, 1]] : [[1, 0], [0, 0], [0, 1], [1, 1]];   // clockwise: A leads
     // turns queue up: a click while the previous detent is still being played (the emulator is
     // slower than the clicks) must not interleave the two quadrature sequences
+    // (the System Emulator's: the levels to its worker, which queues them in the run's time, #8051 phase 3c)
+    if (ctx.turn) { ctx.turn(seq.map(([va, vb], k) => ({ dt: (k + 1) * QUAD_CYCLES * period, a: va, b: vb })), a, b); return; }
     const t0 = Math.max(sim.now, knobEnd());
     if (compiled()) {
       // (the worker sets the bits, from its own time: the page's may be a run behind; data, not a function;

@@ -131,7 +131,7 @@ export const TRY_IT_TOOLS = [
       registers: { type: 'object', description: 'A routine\'s input registers: { r24: 200 } (AVR), { W0: 5 } (PIC24), { R12: 5 } (MSP430), { r0: 5 } (STM32).' },
       max_cycles: { type: 'integer', description: `Most cycles (default ${TRY_CYCLES}).` },
       max_ms: { type: 'integer', description: `A .py function's most ms (default ${TRY_PY_MS}).` },
-      controls: { type: 'array', items: { type: 'object' }, description: '[{ node, control (btn0, sw3, S1, U1 °C, R6 0-1, D2 0|1|z, micro:bit ACCEL_X mg, MAG_X nT, SHAKE, LOGO, LIGHT, SOUND, TEMP), on | value, at_ns }].' },
+      controls: { type: 'array', items: { type: 'object' }, description: '[{ node, control (btn0, sw3, S1, U1 °C, R6 0-1, D2 0|1|z, micro:bit ACCEL_X mg, MAG_X nT, SHAKE, LOGO, LIGHT, SOUND, TEMP; an FPGA board\'s rot: value detents, + clockwise; rx: value a line sent with CR, baud; power: on), on | value, at_ns }].' },
       type: { type: 'object', description: 'Terminals\' text typed at the start: { terminal: text }.' },
       time_ns: { type: 'number', description: 'The run, in ns (default 100 ms).' },
       pause: { type: 'boolean', description: 'Paused at the end: a processor\'s call stack, memory.' },

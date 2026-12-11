@@ -304,6 +304,8 @@ its own (a board's **Emulate Node** that board alone):
   speed** (as fast as your computer goes), and a bench of one FPGA board at its clock's rates too (100 kHz … 1 Hz);
 - the side panel has a box for each FPGA board: its model, its **Engine** (Compiled, or Event-driven for debugging:
   the bench runs again on it) and its timing generics, divided on the event-driven engine;
+- an FPGA board's rotary encoder turns with ⟲ / ⟳, its **Power** switch turns it off and on (its design starts again),
+  and its serial terminal sends the line you type to its RX pin (Enter or **Send**);
 - click a switch or a button on an FPGA board: its module sees it as on the real board;
 - an FPGA board's LEDs and displays light as its module drives them; its LCD shows its text, its VGA monitor the picture
   its module scans out, and its serial terminal what its module sends on the board's serial port (choose the baud rate

@@ -10,7 +10,7 @@
 //
 // Its steps are set in the run as it goes (runSteps): the run to each step's time, the step, then on. Isomorphic module.
 import { controlSteps } from './system-controls.js';
-import { setBoardInput } from './system-emu.js';
+import { applyControl } from './system-emu-fpga-io.js';
 import { checkExpect, expectSteps } from './system-expect.js';
 
 export { STIMULUS_FORMAT, isStimulusFile, newStimulus, readStimulus, setsControls } from './system-stimulus-file.js';
@@ -22,7 +22,7 @@ export { STIMULUS_FORMAT, isStimulusFile, newStimulus, readStimulus, setsControl
  * Error naming the step that cannot be.
  */
 export function stimulusSteps(s, { boards = [], terminals = [], nodes = new Map(), end = Infinity } = {}) {
-  const sets = controlSteps(boards, s?.controls, end).map(c => ({ t: c.t, set: { b: c.b, pin: c.pin, on: c.on } }));
+  const sets = controlSteps(boards, s?.controls, end).map(({ t, ...c }) => ({ t, set: c }));
   const types = (s?.type || []).map((x, i) => {
     if (!terminals.includes(x?.terminal)) throw new Error(`type[${i}]: no terminal '${x?.terminal}' in the System (${terminals.join(', ') || 'none'})`);
     if (typeof x.text !== 'string') throw new Error(`type[${i}]: its text, a string`);
@@ -58,7 +58,7 @@ async function runStepsAsync(run, steps, until) {
 
 // a step done now: a control set, a terminal's text typed, an assertion checked
 function step(run, s) {
-  if (s.set) setBoardInput(run.sim, s.set.b, s.set.pin, s.set.on);
+  if (s.set) applyControl(run.sim, s.set);   // (an FPGA board's encoder, RX and power too, #8051 phase 3c)
   else if (s.type) run.terminals.get(s.type.node).send(s.type.bytes);
   else checkExpect(run, s.expect);
 }

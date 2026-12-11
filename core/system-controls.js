@@ -1,14 +1,37 @@
 // Silinx - a System's controls (#5602, moved from server/mcp-system-sim.js for #5581's stimulus file): the MCP simulate's
 // `controls` ([{ node, control, on | value, at_ns }]) resolved against the System's emulated boards (core/system-emu.js
-// emulationBoards): an FPGA board's switch or button, a circuit's switch, button or sensor (#5322, #5342, #5456), an
+// emulationBoards): an FPGA board's switch or button (its rotary encoder's detents, `rot`, the line sent to its serial
+// port's RX, `rx`, its power switch, `power`, #8051 phase 3c: core/system-emu-fpga-io.js), a circuit's switch, button or sensor (#5322, #5342, #5456), an
 // Explorer 16/32's button, R6 or TC1047A (#5484), a processor board's header pin (#5885), a micro:bit's sensor (#6646). Isomorphic module (browser + Node).
+import { knobSteps, rxSteps } from './system-emu-fpga-io.js';
+import { BAUDS } from './uart.js';
 import { pinOf } from './system-emu.js';
 import { partDef } from './circuit-parts.js';
 import { pinLevel } from './system-emu-pins.js';
 import { senseValue } from './microbit-sense.js';
 
-/** The controls' steps, by time: [{ t (ps), b (the board), pin, on (its level or value) }], each set at t as its click does
+/** The controls' steps, by time: [{ t (ps), b (the board), pin, on (its level or value) } | { t, b, seq } (an FPGA
+ *  board's levels in time) | { t, b, power }], each set at t as its click does
  *  (core/system-emu.js setBoardInput); `end` the run's time (ps). Throws an Error naming the control that cannot be. */
+// an FPGA board's rot (value: its detents, clockwise above 0), rx (value: a line, sent with a CR at baud, 9600 by default)
+// or power (on) control: { seq } | { power }, or null (a switch's or a button's)
+function fpgaControl(b, c, i) {
+  const what = String(c.control ?? '').toLowerCase(), pin = res => b.inputs.find(x => x.res === res)?.pin;
+  if (what === 'rot') {
+    if (!pin('rot_a') || !pin('rot_b')) throw new Error(`controls[${i}]: ${b.id}'s board has no rotary encoder linked to its module`);
+    if (!Number.isInteger(c.value) || !c.value || Math.abs(c.value) > 100) throw new Error(`controls[${i}]: rot's value: its detents, clockwise above 0, from -100 to 100, not 0`);
+    return { seq: knobSteps(c.value, pin('rot_a'), pin('rot_b')) };
+  }
+  if (what === 'rx') {
+    if (typeof c.value !== 'string') throw new Error(`controls[${i}]: rx's value: the line sent (a CR after it)`);
+    const baud = c.baud ?? 9600;
+    if (!BAUDS.includes(baud)) throw new Error(`controls[${i}]: rx's baud: ${BAUDS.join(', ')}`);
+    try { return { seq: rxSteps(b, c.value, baud) }; } catch (e) { throw new Error(`controls[${i}]: ${e.message}`); }
+  }
+  if (what === 'power') return { power: !!c.on };
+  return null;
+}
+
 export function controlSteps(boards, controls, end) {
   return (Array.isArray(controls) ? controls : []).map((c, i) => {
     const t = Number(c?.at_ns ?? 0) * 1e3;
@@ -66,6 +89,9 @@ export function controlSteps(boards, controls, end) {
     }
     const b = boards.find(x => x.id === c?.node && x.kind === 'fpga');
     if (!b) throw new Error(`controls[${i}]: no FPGA node '${c?.node}' with a board, a circuit nor an Explorer 16/32, in the System`);
+    // (its rotary encoder's detents, the line sent to its serial port's RX, its power switch, #8051 phase 3c)
+    const io = fpgaControl(b, c, i);
+    if (io) { if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`); return { t, b, ...io }; }
     const m = /^([a-z_]+?)(\d+)$/i.exec(String(c.control ?? ''));
     const x = m && b.wiring.bits.find(y => y.res.name === m[1].toLowerCase() && y.idx === Number(m[2]));
     if (!x || !b.inputs.some(i2 => i2.pin === pinOf(x))) throw new Error(`controls[${i}]: no switch or button '${c.control}' of ${b.id}'s board linked to its module (${b.inputs.map(i2 => `${i2.res}${i2.idx}`).join(', ') || 'none'})`);

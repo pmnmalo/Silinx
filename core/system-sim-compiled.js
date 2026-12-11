@@ -106,6 +106,16 @@ export class CompiledNode {
     return Number(bit == null ? v : (v >> BigInt(bit)) & 1n);
   }
 
+  /** Its design started again from now (its board's power switch on, #8051 phase 3c): its registers as after its
+   *  configuration, its inputs where they are, its time going on; what its board read before forgotten. */
+  restart() {
+    this.collect();
+    const at = this.cs.cycles;
+    this.cs.reset();
+    this.cs.cycles = at;
+    this.board?.reset();
+  }
+
   /** An input pin from now on (unknown, null, as 0: the compiled engine has two states). */
   setPin(name, value) {
     const { port, bit } = parsePin(name);

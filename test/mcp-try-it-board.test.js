@@ -146,3 +146,63 @@ test('#8051 try_it engines: an FPGA on the event-driven engine, its timing gener
   assert.deepEqual([co.text.split('\n')[0], co.data.boards.basys2.leds, co.data.warnings], ['Try it: basys2: 1 ms simulated.', [0], []], 'compiled, not divided: still off');
   assert.equal(await err({ project: 'bl', device: 'basys2', time_ns: 1e6, engines: { nexys2: 'event' } }), "try_it: engines: 'nexys2' is not an FPGA of the run (basys2)");
 });
+
+// (#8051 phase 3c) an FPGA board's rotary encoder, serial port's RX and power switch by try_it's controls: on the Starter
+// Kit, a design counting ROT_A's rising edges (LD3..LD0) and RX's falling edges (LD7..LD4)
+const IO = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity io is port (clk, rot_a, rot_b, rx : in std_logic; led : out std_logic_vector(7 downto 0)); end;
+architecture rtl of io is
+  signal a0, r0 : std_logic := '1';
+  signal na, nr : unsigned(3 downto 0) := (others => '0');
+begin
+  process (clk) begin
+    if rising_edge(clk) then
+      a0 <= rot_a; r0 <= rx;
+      if a0 = '0' and rot_a = '1' then na <= na + 1; end if;
+      if r0 = '1' and rx = '0' then nr <= nr + 1; end if;
+    end if;
+  end process;
+  led <= std_logic_vector(nr & na);
+end;`;
+const IO_UCF = 'NET "clk" LOC = "C9";\nNET "rot_a" LOC = "K18";\nNET "rot_b" LOC = "G18";\nNET "rx" LOC = "R7";\n'
+  + ['F12', 'E12', 'E11', 'F11', 'C11', 'D11', 'E9', 'F9'].map((p, k) => `NET "led<${k}>" LOC = "${p}";\n`).join('');
+const counted = (leds) => { const v = leds.reduce((n, x, k) => n | (x > 0.5 ? 1 << k : 0), 0); return [v & 15, v >> 4]; };
+
+test('#8051 phase 3c try_it controls: an FPGA board\'s rotary encoder (rot), a line on its RX (rx), its power switch; refusals', async () => {
+  assert.equal((await call('new_project', { name: 'io', board: 's3e-starter' })).isError, false);
+  for (const [f, text] of [['s3e_starter/src/io.vhd', IO], ['s3e_starter/constraints/top.ucf', IO_UCF]]) assert.equal((await call('write_file', { project: 'io', path: f, text })).isError, false, f);
+  assert.equal((await call('set_top', { project: 'io', top: 'io' })).isError, false);
+  const d = 's3e_starter';
+  // two detents clockwise, then one back (queued after them): three rising edges of ROT_A; the line "A" at 115200 baud
+  // with its CR: as many falling edges of RX as its frames have (counted from their bits: 'A' 0x41 and CR 0x0D, 8N1)
+  const falls = [0x41, 0x0d].reduce((n, byte) => { let lv = 1, f = 0; for (const bit of [0, ...Array.from({ length: 8 }, (_, k) => (byte >> k) & 1), 1]) { if (lv && !bit) f++; lv = bit; } return n + f; }, 0);
+  const r = await ok({ project: 'io', device: d, time_ns: 12e6, controls: [{ node: d, control: 'rot', value: 2, at_ns: 1e5 }, { node: d, control: 'rot', value: -1, at_ns: 1e5 }, { node: d, control: 'rx', value: 'A', baud: 115200, at_ns: 1e6 }] });
+  assert.deepEqual(counted(r.data.boards[d].leds), [3, falls]);
+  assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
+  // the power switch off: the board dark; off and on again: its design started again, a detent after it counted from 0
+  const off = await ok({ project: 'io', device: d, time_ns: 12e6, controls: [{ node: d, control: 'rot', value: 1, at_ns: 1e5 }, { node: d, control: 'power', on: false, at_ns: 5e5 }] });
+  assert.deepEqual([off.data.boards[d].off, off.data.boards[d].leds], [true, []]);
+  assert.equal(boardLine(off.text, d), `${d}'s board: power off.`);
+  const again = await ok({ project: 'io', device: d, time_ns: 12e6, controls: [{ node: d, control: 'rot', value: 1, at_ns: 1e5 }, { node: d, control: 'rot', value: 1, at_ns: 2e5 },
+    { node: d, control: 'power', on: false, at_ns: 5e5 }, { node: d, control: 'power', on: true, at_ns: 6e5 }, { node: d, control: 'rot', value: 1, at_ns: 7e5 }] });
+  assert.deepEqual(counted(again.data.boards[d].leds), [1, 0]);
+  // refusals
+  assert.equal(await err({ project: 'io', device: d, time_ns: 1e6, controls: [{ node: d, control: 'rot', value: 0 }] }), "try_it: controls[0]: rot's value: its detents, clockwise above 0, from -100 to 100, not 0");
+  assert.equal(await err({ project: 'io', device: d, time_ns: 1e6, controls: [{ node: d, control: 'rx', value: 'A', baud: 1234 }] }), `try_it: controls[0]: rx's baud: ${(await import('../core/uart.js')).BAUDS.join(', ')}`);
+  assert.equal(await err({ project: 'io', device: d, time_ns: 1e6, controls: [{ node: d, control: 'rx', value: 7 }] }), "try_it: controls[0]: rx's value: the line sent (a CR after it)");
+});
+
+// (#8051 phase 3c) the modules on a board's headers (core/emulate-headers.js, #5641) on try_it's board: stopwatch-fpga on the
+// Arty S7, which has no display: its display a module on its Pmods, its BTN0 (start) and SW0 (reset) where its
+// constraints put them; started, its display counts
+test('#8051 phase 3c try_it: the modules on a board\'s headers (stopwatch-fpga on the Arty S7: its display on the Pmods)', async () => {
+  assert.equal((await call('new_project_from_example', { name: 'sa', example: 'stopwatch-fpga', board: 'arty-s7' })).isError, false);
+  const info = (await call('project_info', { project: 'sa' })).structuredContent;
+  const d = info.nodes.find((n) => n.board)?.id;
+  const still = await ok({ project: 'sa', device: d, time_ns: 2e6 });
+  const going = await ok({ project: 'sa', device: d, time_ns: 400e6, controls: [{ node: d, control: 'btn0', on: true, at_ns: 1e6 }, { node: d, control: 'btn0', on: false, at_ns: 60e6 }] });
+  const shown = (r) => /; display (.*?)\.?$/.exec(boardLine(r.text, d))?.[1];
+  assert.equal(shown(still), ' 000', 'its display on the Pmods, stopped at 0');
+  assert.notEqual(shown(going), shown(still), 'started by BTN0 (a module\'s button): counting');
+  assert.deepEqual([going.data.warnings, going.data.errors], [[], []]);
+});

@@ -3,27 +3,34 @@
 // its board's layout, web/js/emulator-board.js mkLcd, its custom characters too), its VGA monitor (640×480) and its serial
 // terminal (what its TX pin sent, at the baud rate chosen), painted from what the System's worker says the board showed
 // (core/system-emu.js boardStates': lcd, cgram, vga, serial). The VGA monitor and the serial terminal with the compiled
-// engine only, as the Board Emulator's; what they have to say in the console. The line typed to its RX pin, the rotary
-// encoder, the XADC and the modules are a later phase's.
+// engine only, as the Board Emulator's; what they have to say in the console. Phase 3c: the line typed to its RX pin
+// (UART frames at the baud rate chosen), its rotary encoder's turns (ROT_A / ROT_B in quadrature) and its power switch
+// (off: dark; on: its design started again), each to the worker (core/system-host.js `sequence`, `power`: in the run's
+// time, queued). Its XADC, Watch and oscilloscope are a later phase's.
 //
-//   const p = fpgaPeripherals({ b, compiled, say, setBaud });
-//   mountBoardParts({ …, hasLcd: p.hasLcd, lcdView: p.lcdView, setLcdView: p.setLcdView, vgaDrawn: p.vgaDrawn });
+//   const p = fpgaPeripherals({ b, compiled, say, setBaud, sequence, power });
+//   mountBoardParts({ …, hasLcd: p.hasLcd, lcdView: p.lcdView, setLcdView: p.setLcdView, vgaDrawn: p.vgaDrawn, turn: p.turn,
+//     powered: p.powered, setPower: p.setPower });
 //   p.mount(main); p.wantsVga(); p.paint(shown); p.reset();
 import { h } from './ui.js';
 import { vgaPins, vgaPixels } from '/core/vga.js';
-import { BAUDS, serialText, uartPins } from '/core/uart.js';
+import { BAUDS, serialText, textBytes, uartFrames, uartPins } from '/core/uart.js';
+import { pinOf } from '/core/system-emu.js';
 
 const MAX_TEXT = 20000;   // (the characters the terminal keeps, as the Board Emulator's)
 const VGA_EVERY = 33;     // (ms: 30 pictures a second at most)
 
 /** The FPGA node `b`'s peripherals (core/system-emu.js emulationBoards' board); compiled: whether its engine is the
- *  compiled one; say(text, level): a message in the console (level 'warn': a warning); setBaud(baud): its serial port's baud rate to the worker. */
-export function fpgaPeripherals({ b, compiled, say, setBaud }) {
+ *  compiled one; say(text, level): a message in the console (level 'warn': a warning); setBaud(baud): its serial port's
+ *  baud rate to the worker; sequence(steps): levels on its pins in time ([{ dt, pin, level }]); power(on): its power
+ *  switch, a promise of { restarted }. */
+export function fpgaPeripherals({ b, compiled, say, setBaud, sequence, power }) {
   const wiring = b.wiring, board = b.board.board;
   const hasLcd = wiring.bits.some(x => x.res.name === 'lcd_e');
   const vgaWired = !!vgaPins(wiring, board);
   const uart = uartPins(wiring);
-  let lcdView = null, vga = null, serial = null, last = null;
+  let lcdView = null, vga = null, serial = null, last = null, on = true;
+  const switches = () => [...document.querySelectorAll(`.sys-emu-board[data-node="${b.id}"] .emu-power`)];
 
   // the VGA monitor: the picture the design scans out, as a monitor finds it in the sync pulses (core/vga.js)
   function mountVga(main) {
@@ -56,10 +63,21 @@ export function fpgaPeripherals({ b, compiled, say, setBaud }) {
   // the serial terminal: what the design sent on the board's serial port (its TX pin), as text
   function mountSerial(main) {
     const out = h('pre', { class: 'emu-serial-out' });
-    const baudSel = h('select', { title: 'The baud rate (8 data bits, no parity, 1 stop bit)', onchange: e => setBaud(Number(e.target.value)) },
+    let baud = 9600;
+    // (the line typed and a CR, frame after frame on its RX pin, #8051 phase 3c: the Board Emulator's)
+    const line = h('input', { type: 'text', class: 'emu-serial-in', placeholder: 'Type a line, Enter sends it with CR', spellcheck: false });
+    const send = () => {
+      const steps = uartFrames(textBytes(`${line.value}\n`), 1e12 / baud).map(f => ({ dt: f.dt, pin: pinOf(uart.rx), level: f.level ? 1 : 0 }));
+      line.value = '';
+      sequence(steps);
+    };
+    const sendBtn = h('button', { class: 'btn', onclick: send }, 'Send');
+    line.disabled = sendBtn.disabled = !compiled || !uart.rx;
+    line.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+    const baudSel = h('select', { title: 'The baud rate (8 data bits, no parity, 1 stop bit)', onchange: e => { baud = Number(e.target.value); setBaud(baud); } },
       ...BAUDS.map(b => h('option', { value: b, selected: b === 9600 }, `${b} baud`)));
     const clearBtn = h('button', { class: 'btn', onclick: () => { out.textContent = ''; } }, 'Clear');
-    main.append(h('div', { class: 'emu-box emu-serial', 'data-module': 'serial' }, h('h4', {}, 'Serial terminal'), h('div', { class: 'emu-serial-bar' }, baudSel, clearBtn), out));
+    main.append(h('div', { class: 'emu-box emu-serial', 'data-module': 'serial' }, h('h4', {}, 'Serial terminal'), h('div', { class: 'emu-serial-bar' }, baudSel, clearBtn), out, h('div', { class: 'emu-serial-bar' }, line, sendBtn)));
     const pin = x => (x ? `${x.bit} (pin ${x.loc})` : 'not connected in the UCF');
     if (compiled) say(`${b.id}: the serial terminal: TX: ${pin(uart.tx)} · RX: ${pin(uart.rx)}.`);
     else say(`${b.id}: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).`, 'warn');
@@ -79,6 +97,18 @@ export function fpgaPeripherals({ b, compiled, say, setBaud }) {
 
   return {
     hasLcd, lcdView: () => lcdView, setLcdView: v => { lcdView = v; }, vgaDrawn: () => vgaWired,
+    /** Its rotary encoder's turn (web/js/emulator-board.js turnKnob's: [{ dt, a, b }], its ROT_A and ROT_B bits). */
+    turn: (seq, a, rb) => sequence(seq.flatMap(s => [{ dt: s.dt, pin: pinOf(a), level: s.a }, { dt: s.dt, pin: pinOf(rb), level: s.b }])),
+    /** Its power switch: whether it is on; turned on or off (the console saying what it did). */
+    powered: () => on,
+    async setPower(v) {
+      if (v === on) return;
+      on = v;
+      for (const el of switches()) { el.classList.toggle('on', on); el.setAttribute('aria-checked', String(on)); }
+      const r = await power(on);
+      if (!on) { vga?.reset(); return; }
+      if (!r?.restarted) say(`${b.id}: its design not started again: the event-driven engine cannot (the toolbar's Reset does).`, 'warn');
+    },
     /** Its VGA monitor and serial terminal under its board (`main`), when its constraints wire them. */
     mount(main) {
       if (vgaWired) vga = mountVga(main);
@@ -91,6 +121,7 @@ export function fpgaPeripherals({ b, compiled, say, setBaud }) {
       if (s === last) return;   // (each state painted once: its serial bytes are what came since the last)
       last = s;
       if (lcdView && s && 'lcd' in s) lcdView.set(s.lcd, { cgram: s.cgram ?? [] });
+      if (lcdView && s?.off) lcdView.set(null);   // (its power switch off: blank)
       vga?.paint(s?.vga);
       serial?.paint(s?.serial);
     },

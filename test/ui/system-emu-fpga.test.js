@@ -136,3 +136,37 @@ uiTest('#8051 phase 3b the System Emulator\'s side panel: an FPGA\'s model and e
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
+
+// (#8051 phase 3c) the line typed to an FPGA board's serial port (uart-fpga, its board's own terminal: no link on its UART):
+// sent on RX, its echo shown, the last byte (the CR) on its LEDs; its power switch off: the board dark; on: its design
+// started again, its LEDs off; Portuguese
+uiTest('#8051 phase 3c the System Emulator\'s FPGA board: a line typed to its RX (echoed), its power switch; Portuguese', E, async (page) => {
+  await benchOf('EmuRx', 'uart-fpga');
+  await page.setViewport(1440, 900);
+  await page.openProject('EmuRx');
+  const id = await emulate(page);
+  const B = `${EMU} [data-node="${id}"]`;
+  const leds = () => page.eval((n) => (window.Silinx.active.emulator.state()?.boards?.[n]?.leds ?? []).map((x) => (x > 0.5 ? 1 : 0)).join(''), id);
+  assert.deepEqual(await page.eval((b) => [document.querySelector(`${b} .emu-serial-in`).disabled, document.querySelector(`${b} .emu-serial .emu-serial-bar:last-child .btn`).textContent], B), [false, 'Send']);
+  await page.fill(`${B} .emu-serial-in`, 'Z');
+  await page.key('Enter');
+  await page.waitFor((b) => document.querySelector(`${b} .emu-serial-out`)?.textContent.startsWith('Z'), [B], { what: 'its echo', timeout: 60000 });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-serial-in`).value, B), '', 'the line sent, emptied');
+  // (the CR, 0x0D, the last byte on its LEDs: LD0, LD2, LD3)
+  await page.waitFor((n) => (window.Silinx.active.emulator.state()?.boards?.[n]?.leds ?? []).map((x) => (x > 0.5 ? 1 : 0)).join('') === '10110000', [id], { what: 'the CR on its LEDs', timeout: 30000 });
+  // its power switch off: dark; on: started again, its LEDs off
+  await page.click(`${B} .emu-power`);
+  await page.waitFor((n) => window.Silinx.active.emulator.state()?.boards?.[n]?.off === true, [id], { what: 'off', timeout: 30000 });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-power`).getAttribute('aria-checked'), B), 'false');
+  assert.equal(await leds(), '');
+  await page.click(`${B} .emu-power`);
+  await page.waitFor((n) => { const s = window.Silinx.active.emulator.state()?.boards?.[n]; return s && !s.off && s.leds.length === 8 && s.leds.every((x) => x < 0.5); }, [id], { what: 'on again, its LEDs off', timeout: 30000 });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-power`).getAttribute('aria-checked'), B), 'true');
+  // in Portuguese
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.waitFor((b) => document.querySelector(`${b} .emu-serial .emu-serial-bar:last-child .btn`)?.textContent === 'Enviar', [B], { what: 'Portuguese' });
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-serial-in`).placeholder, B), 'Escreva uma linha; Enter envia-a com CR');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+}, { timeout: 300000 });
