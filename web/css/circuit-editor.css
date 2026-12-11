@@ -104,6 +104,8 @@
 .circuit-editor .circ-bd-port.nc { fill: #8090bb; }
 .circuit-editor .circ-bd-port-dark { fill: #8a5a00; }
 .circuit-editor .circ-bd-port-dark.nc { fill: #6a78a8; }
+/* the design's signal at a board's connector pin (#8074, web/js/board-header-signals.js): yellow, outlined, over its connector */
+.circuit-editor .bd-pin-port { font: 9px var(--asm-mono, monospace); fill: #ffcf66; stroke: #1c1c1c; stroke-width: 2.4px; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
 /* a shield (#6321): the Multi-function Shield's blue PCB, its headers, its silkscreen, its trimmer */
 .circuit-editor .circ-sh-pcb { fill: #1f4f9a; stroke: #12305e; stroke-width: 1.4; }
 .circuit-editor .circ-sel > .circ-sh-pcb { stroke: var(--asm-accent); stroke-width: 2.4; }

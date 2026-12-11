@@ -303,11 +303,13 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
       sv('text', { x: box.x0 - P * 1.55, y: box.y0 + 4, 'text-anchor': 'middle', class: 'circ-supply-text' }, '+5V'),
       sv('text', { x: box.x0 - P * 1.55, y: box.y1 + 4, 'text-anchor': 'middle', class: 'circ-supply-text' }, 'GND'));
   }
-  // the pins (their levels while simulating), an IC's numbered on hover (their names in the tip)
+  // the pins (their levels while simulating), an IC's numbered on hover (their names in the tip; a board's or a chip's, the
+  // design's signal there, #8074: the one a pin with no room for it shows)
+  const portOf = (q) => (sig ? sig[String((d.kind === 'chip' ? q.name : d.pins.find((x) => x.n === q.n)?.loc) ?? '').toUpperCase()] ?? null : null);
   for (const q of pins) {
-    const lv = levels?.(p.id, q.n);
+    const lv = levels?.(p.id, q.n), port = portOf(q);
     g.append(sv('circle', { cx: px(q.x), cy: px(q.y), r: ['ic', 'drawn', 'model'].includes(d.kind) ? 3.4 : 3, class: `circ-pin${lv ? ` ${LEVEL_CLS[lv]}` : ''}` },
-      sv('title', {}, `${p.id} pin ${q.n}${String(q.n) === q.name ? '' : ` (${q.name})`}${lv ? `: ${lv}` : ''}`)));
+      sv('title', {}, `${p.id} pin ${q.n}${String(q.n) === q.name ? '' : ` (${q.name})`}${port ? ` = ${port}` : ''}${lv ? `: ${lv}` : ''}`)));
   }
   return turnWhole(g, turned, true);
 }

@@ -1375,7 +1375,12 @@ always, in design and in Try it alike (#8070), as the Board Emulator, I/O Pin Pl
 Emulator's boards do: under each of its parts the emulator labels (its LEDs, switches, buttons, digits: its layout's `port`
 places, under their silkscreen, never over it), the port its device's constraints put on that part's pin (`led<1>`,
 `sw<0>`) in the emulator's yellow (dark on a white board, a `vport`'s written downwards), a dash, dimmed, where none is
-(`drawBoard`'s `sig`, `web/js/circuit-draw-board.js`); a device's own chip shows them at its pins (`drawChip`'s `sig`). Its
+(`drawBoard`'s `sig`, `web/js/circuit-draw-board.js`); and at its connectors' pins (#8074: its Pmods' and headers', the
+board part's pins with a package pin), the port on each, outlined in the same yellow, by the pin toward the board's nearest
+edge over the connector's body, else away from it or along its row, cut shorter where it would cover the silkscreen, a part
+of the board or another label (a pin with no room for three characters written in its tip alone: `F1 pin 2 (JA2) = tx`),
+the same in the Board Emulator, I/O Pin Planning's Board view and the System Emulator, an SVG over their drawing
+(`web/js/board-header-signals.js`); a device's own chip shows them at its pins (`drawChip`'s `sig`). Its
 node's pins are read from its constraints file (`core/bench-signals.js` partSignals: a System's FPGA node by its part's
 label, a single device's bench's own System, `singleBenchSystem`), again when a part of the bench changes and when a file
 is saved or changed on disk (I/O Pin Planning, its text editor, the MCP; `web/js/circuit-signals.js`). The MCP's

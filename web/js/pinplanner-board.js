@@ -5,6 +5,7 @@
 import { h } from './dom.js';
 import { BOARD_LAYOUTS } from './emulator-layouts.js';
 import { pinLabels } from '/core/pin-board.js';
+import { headerSignalsOn } from './board-header-signals.js';
 
 /**
  * ctx: { host, board, title, assignments() (the planner's, read at each drawing), pinMenu(event, pin) (the menu of a
@@ -12,11 +13,11 @@ import { pinLabels } from '/core/pin-board.js';
  */
 export function mountPinBoard({ host, board, title, assignments, pinMenu, emulator }) {
   emulator.injectStyle();
+  // (the port on a package pin)
+  const portOn = (L) => Object.entries(assignments()).find(([, a]) => String(a?.loc || '').toUpperCase() === L)?.[0] || null;
   const at = (res, k) => {
     const loc = res?.pins[k];
-    if (!loc) return null;
-    const L = loc.toUpperCase();
-    return Object.entries(assignments()).find(([, a]) => String(a?.loc || '').toUpperCase() === L)?.[0] || null;
+    return loc ? portOn(loc.toUpperCase()) : null;
   };
   const resOf = (name) => board.resources.find((r) => r.name === name);
   const bitFor = (res, k = 0) => at(resOf(res), k);
@@ -62,6 +63,8 @@ export function mountPinBoard({ host, board, title, assignments, pinMenu, emulat
     const drawing = layout
       ? layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote: 'Drag a port onto a part of the board', mkLcd, mkRotary, turnKnob: () => {}, mkPower })
       : rows();
+    // (the ports at its connectors' pins, its Pmods', #8074)
+    if (layout) headerSignalsOn(drawing.querySelector('.emu-pcb'), board.id, portOn);
     // the parts as drop targets, those with a port on them marked
     for (const el of drawing.querySelectorAll('[data-part]')) {
       const t = target(el.dataset.part);
