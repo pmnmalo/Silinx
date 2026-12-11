@@ -46,7 +46,6 @@ import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
-import { CONSTRAINTS_FILE } from '../../core/flow-files.js';
 
 // the tasks, from the tools' descriptors (#2311; a tool shows its own: refreshDots)
 const TASK_DEFS = allTasks();
@@ -94,10 +93,9 @@ export function taskOfDoc(id) {
   if (s.startsWith('sysemu:')) return 'emu';
   // (a build file: a report, #802; the RTL Schematic, Synthesize's view, as the Technology one, #1063; iMPACT, #1172; the
   // logic analyzer's capture, Configure Target Device's, #3327)
-  // (a System's FPGA node's I/O Pin Planning, pins:<node>, #5581)
-  if (/^(summary|pins|fpgaview|impact|capture)$/.test(s) || /^(text|tech|rtl|pins):/.test(s) || s.startsWith('file:build/')) return 'impl';
-  // (the constraints file, as I/O Pin Planning (#1265); opened from Emulate, I/O Pin Planning is Emulate's: its `task`, #5642)
-  if (/^file:./.test(s) && CONSTRAINTS_FILE.test(s)) return 'impl';
+  // (I/O Pin Planning, pins and a System's FPGA node's pins:<node>, and the constraints files: Design's, from wherever they
+  // are opened, #8085; Implement's before, #1265, #5581, and Emulate's when opened there, #5642)
+  if (/^(summary|fpgaview|impact|capture)$/.test(s) || /^(text|tech|rtl):/.test(s) || s.startsWith('file:build/')) return 'impl';
   return 'edit';
 }
 

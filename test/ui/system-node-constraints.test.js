@@ -1,7 +1,7 @@
 // UI (#5581's part 2): a System's FPGA node's constraints file. A System document of before (its FPGA node's pins in it)
 // has them moved into the node's constraints file when its project opens, said in the console (the file the uart-avr
-// example's, line for line); the node's I/O Pin Planning (the Silinx interface's Emulate tree, opened in Emulate;
-// alone since #5642, no User Constraints folder): its board, its module's ports, a pin changed written
+// example's, line for line); the node's I/O Pin Planning (the Silinx interface's Emulate tree, opened on the Design
+// page, #8085; alone since #5642, no User Constraints folder): its board, its module's ports, a pin changed written
 // to its file; its Check, Check Constraints (its module, its board); its Text view (the file; a node with none: the
 // table's text, the file made by its Check, the node told it; Edit Constraints (Text) of before); its board
 // part on the bench names the file (the System editor gone, #6678; not in its Properties since #7594); in Portuguese. The
@@ -46,7 +46,7 @@ const tasks = async (page) => {
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
 };
 
-uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved into it; its I/O Pin Planning (in Emulate), its Check, its board part\'s field; Portuguese', E, async (page) => {
+uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved into it; its I/O Pin Planning (on the Design page, #8085), its Check, its board part\'s field; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysPins', template: 'uart-avr', files: { 'uart_avr.sys.json': oldDoc() } });
   fs.rmSync(file('SysPins', 'fpga/uart.ucf'));
   await page.setViewport(1680, 1050);
@@ -67,11 +67,11 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   // drawn after it)
   const at = rows.indexOf('  fpga (Digilent Basys2)');
   assert.deepEqual(rows.slice(at, at + 3), ['  fpga (Digilent Basys2)', '    I/O Pin Planning', '    Emulate Node']);
-  // I/O Pin Planning: its board, its module, its file (in Emulate, the Silinx interface's, #5642)
+  // I/O Pin Planning: its board, its module, its file (on the Design page, #8085; in Emulate before, #5642)
   await run(page, 'I/O Pin Planning');
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins:fpga' && document.querySelector('.doc:not([hidden]) .pin-planner .pp-table'), [], { what: 'the node\'s pin planner' });
   assert.equal(await page.eval(() => window.SilinxApp.S.active.title), 'I/O Pin Planning (fpga)');
-  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'emu');
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   // its Check: its module's ports, its board's pins
   await page.click('.doc:not([hidden]) .pp-check');
   await page.waitConsole(/^Process "Check Constraints" completed successfully$/m);

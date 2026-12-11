@@ -990,7 +990,8 @@ are:
 - The file is in the node's folder, in its board's family's format: `fpga/uart.ucf`, a 7-series' `.xdc`, an iCE40's
   `.pcf`. The node's `constraints` names it; without one, it is `<id>/<module><ext>`. A System may have several FPGA
   nodes, each with its own file.
-- Its **I/O Pin Planning** edits it: in the Emulate task's tree (opened in Emulate) and in Implement's.
+- Its **I/O Pin Planning** edits it: from its row in the Design pane, its device's menu, and Implement's and Emulate's
+  trees, always opened on the Design page (#8085).
   - Its Table and Board views show its module's ports on its board, and write the file.
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
   - Its Check button checks the file against its module and its board (Check Constraints).

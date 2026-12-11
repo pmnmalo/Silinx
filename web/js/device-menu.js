@@ -30,12 +30,13 @@ export function checkItem({ system = null } = {}) {
   return { label: 'Check Design', disabled: !S.project?.top, action: () => S.project?.top && import('./processes.js').then(p => p.checkSyntax(S.project.top)) };
 }
 
-/** I/O Pin Planning of a device (`node`: a System's node, { id, kind, module }; else the project's), opened in `task`: its
- *  menu item, or null when the device has no pins to plan (no FPGA, no top module, a node with no module). */
-function pinsItem({ node = null, task } = {}) {
-  if (node) return node.kind === 'fpga' && node.module ? { label: 'I/O Pin Planning', action: () => import('./system-constraints-ui.js').then(m => m.openNodePins(node.id, { task })) } : null;
+/** I/O Pin Planning of a device (`node`: a System's node, { id, kind, module }; else the project's), opened on the Design
+ *  page from any task's tree (#8085): its menu item, or null when the device has no pins to plan (no FPGA, no top module,
+ *  a node with no module). */
+function pinsItem({ node = null } = {}) {
+  if (node) return node.kind === 'fpga' && node.module ? { label: 'I/O Pin Planning', action: () => import('./system-constraints-ui.js').then(m => m.openNodePins(node.id)) } : null;
   if (deviceKind(implicitNode()) !== 'fpga' || !S.project?.top) return null;
-  return { label: 'I/O Pin Planning', action: () => app.openPinPlanner(undefined, { task }) };
+  return { label: 'I/O Pin Planning', action: () => app.openPinPlanner() };
 }
 
 // menu groups, the empty ones left out, a separator between two
@@ -52,7 +53,7 @@ export function deviceItems({ node = null, task, extra = [], open = null, proces
   return groups(extra, [open], [noDevice(S.project) ? null : deviceTryItem(node)], [
     // (New Source… and Import Source… in one, #6417: its New Source tab first, else its Import Files')
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
-    pins ? pinsItem({ node, task }) : null,
+    pins ? pinsItem({ node }) : null,
     // (its Properties, #7522: its name and its language, its bench part's in the Circuit editor's side panel; a project with
     // a bench, not a processor board's before its Add Bench)
     bench ? { label: 'Properties…', action: () => deviceProperties(node) } : null,
@@ -116,10 +117,10 @@ export function taskItems(task, { node = null, pins = true, system = false } = {
   const top = S.project?.top;
   if (task === 'impl') return system
     ? [{ label: 'Build All', action: () => import('./system-implement-tree.js').then(m => m.buildAll()) }, { label: 'Program All', action: () => import('./system-implement-tree.js').then(m => m.programAll()) }]
-    : [pins ? pinsItem({}) : null, { label: 'Program FPGA', action: programFpga }].filter(Boolean);
+    : [pins ? pinsItem() : null, { label: 'Program FPGA', action: programFpga }].filter(Boolean);
   if (task === 'emu') return system
     ? [{ label: 'Emulate Bench', action: () => import('./system-emulate-ui.js').then(m => m.emulateSystem()) }]
-    : [pins ? pinsItem({ task: 'emu' }) : null, { label: 'Emulate', disabled: !top, action: () => top && import('./viewers.js').then(m => m.openEmulator(top)) }].filter(Boolean);
+    : [pins ? pinsItem() : null, { label: 'Emulate', disabled: !top, action: () => top && import('./viewers.js').then(m => m.openEmulator(top)) }].filter(Boolean);
   if (task === 'sim') return [{ label: 'New Test Bench…', action: () => newBench(node) },
     noDevice(S.project) ? null : { label: 'Import Test Bench…', action: wizard('addSourceDialog', { role: 'sim', title: 'Import Test Bench', node: node?.id ?? null }) }].filter(Boolean);
   return [];

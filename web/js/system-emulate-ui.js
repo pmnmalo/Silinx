@@ -36,10 +36,10 @@ function nodeProcesses(file, n) {
   // (an FPGA node's models under its Emulate Node, as an FPGA project's under Emulate, #5612: the node run on
   // that one; Emulate Node, on the Emulation Properties')
   const models = n.kind === 'fpga' ? nodeModelProcs(file, n) : [];
-  const kids = [...(n.kind === 'fpga' ? [nodeConstraintsProcs(n, 'emu')] : []), { id: `emu-node-${n.id}`, label: 'Emulate Node', ico: 'emulate', run: () => emulate(file, withShield(shownSystem()?.system ?? { nodes: [] }, n.id)), ...(models.length ? { children: models } : {}) }];
+  const kids = [...(n.kind === 'fpga' ? [nodeConstraintsProcs(n)] : []), { id: `emu-node-${n.id}`, label: 'Emulate Node', ico: 'emulate', run: () => emulate(file, withShield(shownSystem()?.system ?? { nodes: [] }, n.id)), ...(models.length ? { children: models } : {}) }];
   // (its device's menu and its [I/O Pins], as an FPGA project's device's row, #5878)
   return { id: `emu-n-${n.id}`, ...nodeNamed(n), ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
-    menu: e => deviceMenu(e, { node: n, task: 'emu' }), tags: pinsTags({ node: n, task: 'emu' }) };
+    menu: e => deviceMenu(e, { node: n, task: 'emu' }), tags: pinsTags({ node: n }) };
 }
 
 /** The Emulate panel's tree of the open multi-device project, or null (no System read): the Design pane's rows (#6537,

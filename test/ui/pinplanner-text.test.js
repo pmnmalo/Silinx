@@ -116,7 +116,7 @@ const emuRow = (page, label) => page.eval((l) => {
   r.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
 }, label);
 
-uiTest('#5642 #5878 Tasks ▸ Emulate: I/O Pin Planning (its device\'s [I/O Pins], its tree\'s) opens in Emulate, not in Implement; from Implement, in Implement; its Text view there', E, async (page) => {
+uiTest('#5642 #5878 #8085 Tasks ▸ Emulate: I/O Pin Planning (its device\'s [I/O Pins], its tree\'s) opens on the Design page, as from Implement; its Text view there', E, async (page) => {
   await makeProject(env, { name: 'PinEmu', top: 'top', board: 'basys2', constraints: 'basys2/constraints/top.ucf', files: { 'basys2/src/top.v': TOP, 'basys2/constraints/top.ucf': UCF } });
   await page.setViewport(1680, 1050);
   await tasksInterface(page);
@@ -126,25 +126,25 @@ uiTest('#5642 #5878 Tasks ▸ Emulate: I/O Pin Planning (its device\'s [I/O Pins
   // its tree: I/O Pin Planning alone before Emulate, under the top module (#5789)
   assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#task-emu-panel .task-emu-tree li')].find((li) => li.querySelector(':scope > .row .lbl').textContent === 'top')
     .querySelectorAll(':scope > ul > li > .row .lbl')].map((e) => e.textContent)), ['I/O Pin Planning', 'Emulate']);
-  // its device's [I/O Pins] (a bar's button before #5939): in Emulate
+  // its device's [I/O Pins] (a bar's button before #5939): on the Design page (#8085; in Emulate before)
   await page.click('#task-emu-panel .row-tag[data-tag=pins]');
   await page.waitFor((d) => window.Silinx.active?.id === 'pins' && document.querySelectorAll(`${d} .pp-table tr`).length > 1, [D], { what: 'I/O Pin Planning' });
-  assert.deepEqual(await where(page), { task: 'emu', active: 'pins', tab: true });
-  // its Text view in Emulate
+  assert.deepEqual(await where(page), { task: 'edit', active: 'pins', tab: true });
+  // its Text view there
   await page.click(`${D} .pp-view[data-view=text]`);
   await page.waitFor(() => window.Silinx.active.pinText()?.getValue() === 'NET "led" LOC = "M5" ;\n', [], { what: 'the Text view' });
-  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'emu');
-  // Implement: not its tab there; its tree's I/O Pin Planning, Implement's
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
+  // Implement: not its tab there; its tree's I/O Pin Planning brings the Design page forward
   await page.click('#task-switch .task-btn[data-task="impl"]');
   assert.equal((await where(page)).tab, false, 'not in Implement');
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent === 'I/O Pin Planning' && e.getClientRects().length), [], { what: 'Implement\'s processes' });
   await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
-  await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.documentElement.dataset.task === 'impl', [], { what: 'in Implement' });
-  assert.deepEqual(await where(page), { task: 'impl', active: 'pins', tab: true });
-  // Emulate's tree's: in Emulate again
+  await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'on the Design page' });
+  assert.deepEqual(await where(page), { task: 'edit', active: 'pins', tab: true });
+  // Emulate's tree's: on the Design page again
   await page.click('#task-switch .task-btn[data-task="emu"]');
   await emuRow(page, 'I/O Pin Planning');
-  await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.documentElement.dataset.task === 'emu' && window.Silinx.active.task === 'emu', [], { what: 'in Emulate' });
-  assert.deepEqual(await where(page), { task: 'emu', active: 'pins', tab: true });
+  await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'on the Design page' });
+  assert.deepEqual(await where(page), { task: 'edit', active: 'pins', tab: true });
   noWarnings(page);
 });
