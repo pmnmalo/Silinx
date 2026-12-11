@@ -761,9 +761,12 @@ uiTest('#802 Tasks ▸ Implement: the top\'s Processes, the Design Summary as ca
   const cards = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table')].map((t) => Math.round(t.getBoundingClientRect().top)));
   assert.ok(cards.length >= 3 && new Set(cards).size < cards.length, `cards in rows: ${cards}`);
   // Implement (the task's action): when it ends, the Design Summary in front, its programming file and the link to Program
-  // (another of Implement's documents in front meanwhile: I/O Pin Planning, from its process)
+  // (another document opened from Implement meanwhile: I/O Pin Planning, from its process, on the Design page since #8085;
+  // Implement brought back)
   await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
-  await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins', [], { what: 'I/O Pin Planning in front' });
+  await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'I/O Pin Planning in front' });
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.waitFor(() => document.documentElement.dataset.task === 'impl', [], { what: 'Implement again' });
   await taskAction(page);
   await page.waitConsole(/Process "Generate Programming File" (completed successfully|failed)/, { timeout: 120000 });
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'summary', [], { what: 'the summary come forward', timeout: 10000 });
@@ -1507,7 +1510,7 @@ uiTest('#1289 Tasks: no tab bar while the task has no document open (Simulate wi
 
 // #1265: Implement's processes: no Generate Post-… Simulation Model (Simulate generates them); the constraints' text in
 // Implement (I/O Pin Planning's Text view since #5642, Edit Constraints (Text) of before)
-uiTest('#1265 #5642 Tasks ▸ Implement: no Generate Post-… Simulation Model processes; I/O Pin Planning\'s Text view, the UCF, in Implement', E, async (page) => {
+uiTest('#1265 #5642 #8085 Tasks ▸ Implement: no Generate Post-… Simulation Model processes; I/O Pin Planning\'s Text view, the UCF, on the Design page', E, async (page) => {
   await makeProject(env, { name: 'TasksImplProcs', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -1519,15 +1522,15 @@ uiTest('#1265 #5642 Tasks ▸ Implement: no Generate Post-… Simulation Model p
   assert.deepEqual(all.filter((l) => /Simulation Model/.test(l)), [], all.join(' | '));
   for (const l of ['I/O Pin Planning', 'Generate Text Power Report', 'Generate Post-Place & Route Static Timing', 'Back-annotate Pin Locations']) assert.ok(all.includes(l), l);
   assert.deepEqual(all.filter((l) => /^(User Constraints|Edit Constraints \(Text\)|Check Constraints)$/.test(l)), [], 'no User Constraints, #5642');
-  // I/O Pin Planning's Text view: the UCF in Implement, its tab there
+  // I/O Pin Planning's Text view: the UCF, on the Design page (#8085; Implement's before), its tab there
   await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelector('.doc:not([hidden]) .pp-view[data-view=text]'), [], { what: 'I/O Pin Planning' });
   await page.click('.doc:not([hidden]) .pp-view[data-view=text]');
   await page.waitFor(() => /NET "clk"/.test(document.querySelector('.doc:not([hidden]) .pp-text .cm-content')?.textContent || ''), [], { what: 'the UCF\'s text' });
-  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'impl');
-  assert.ok(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].some((t) => t.getClientRects().length && /I\/O Pin Planning/.test(t.textContent))), 'its tab in Implement');
-  // in Design: not its tab
-  await page.click('#task-switch .task-btn[data-task="edit"]');
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
+  assert.ok(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].some((t) => t.getClientRects().length && /I\/O Pin Planning/.test(t.textContent))), 'its tab in Design');
+  // in Implement: not its tab
+  await page.click('#task-switch .task-btn[data-task="impl"]');
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].some((t) => t.getClientRects().length && /I\/O Pin Planning/.test(t.textContent)))));
   await noWarnings(page);
 }, { build: DEV });
@@ -1635,7 +1638,9 @@ uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in th
   const own = await rowItems(page, '#procs', dev);
   assert.deepEqual([own[0], own.includes('I/O Pin Planning')], ['Program FPGA', true]);
   await runRowItem(page, '#procs', 'TasksImplBar', 'I/O Pin Planning');
-  await page.waitFor(() => window.Silinx.active?.id === 'pins', [], { what: 'I/O Pin Planning' });
+  await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'I/O Pin Planning, on the Design page (#8085)' });
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.waitFor(() => document.documentElement.dataset.task === 'impl', [], { what: 'Implement again' });
   // Program FPGA: iMPACT opened beside, its Program FPGA run: not implemented yet, offered first
   await runRowItem(page, '#procs', dev, 'Program FPGA');
   await page.waitDialog('Program FPGA');
@@ -1821,7 +1826,7 @@ async function holdSummaryJs(page) {
 const front = (page) => page.eval(() => ({ task: document.documentElement.dataset.task, active: window.Silinx.active?.id,
   shown: [...document.querySelectorAll('#workspace > .doc')].filter((d) => d.getClientRects().length).length }));
 // (the constraints opened by I/O Pin Planning, Edit Constraints (Text) gone from the tree, #5642)
-uiTest('#4021 Tasks: the Design Summary loaded late opens behind I/O Pin Planning opened meanwhile in Implement', E, async (page) => {
+uiTest('#4021 #8085 Tasks: the Design Summary loaded late takes no one back to Implement: I/O Pin Planning opened meanwhile from Implement stays in front, on the Design page', E, async (page) => {
   await makeProject(env, { name: 'TasksLateSummaryUcf', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -1834,9 +1839,10 @@ uiTest('#4021 Tasks: the Design Summary loaded late opens behind I/O Pin Plannin
   await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && window.Silinx.active.pinPlanner, [], { what: 'I/O Pin Planning' });
   await hold.release();
-  assert.deepEqual(await front(page), { task: 'impl', active: 'pins', shown: 1 });
+  assert.deepEqual(await front(page), { task: 'edit', active: 'pins', shown: 1 });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.querySelector('.tlabel').textContent).sort()),
-    ['Design Summary', 'I/O Pin Planning'], 'the summary behind, its tab');
+    ['I/O Pin Planning'], 'the summary in Implement, behind');
+  assert.ok(await page.eval(() => window.Silinx.docs.some((d) => d.id === 'summary')), 'the summary opened');
   await noWarnings(page);
 }, { build: DEV, skip: chromeOnly });
 uiTest('#4021 Tasks: the Design Summary loaded late takes no one back to Implement: the simulation started meanwhile stays in front', E, async (page) => {

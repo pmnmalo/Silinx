@@ -15,7 +15,8 @@ the test bench's unit under test), and **Wizard >** opens the kind's wizard (a m
 states…). Its *Import Files* tab copies files in, only those the place takes: an FPGA's HDL, drawings, wizards
 and C / C++ for Silinx HLS; an Arduino's sketch, C, C++ and assembly; a Pico's or an ESP32's Python; a PIC24's .hex. A
 constraints file is not a new source: I/O Pin Planning makes it. Once it exists, it is shown in the Design pane under its
-device, after its modules: double-click it to open I/O Pin Planning (its Table, Board and Text views).
+device, after its modules: double-click it to open I/O Pin Planning (its Table, Board and Text views). I/O Pin Planning
+always opens on the Design page, also from Implement's processes and when Try it asks for the pins.
 
 ## VHDL and Verilog
 

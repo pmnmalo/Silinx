@@ -99,15 +99,14 @@ export async function openSummary({ background = false, wanted, node = null } = 
 }
 export function refreshSummary() { const d = findDoc('summary'); d?.refresh?.(); }
 
-// (task: the Tasks interface's task it is shown in, Emulate's when run from there, else Implement's, #5642; view: the
-// view shown first, its table's else)
-export async function openPinPlanner(mod, { task, view } = {}) {
+// (on the Design page, from wherever it is opened, #8085; view: the view shown first, its table's else)
+export async function openPinPlanner(mod, { view } = {}) {
   const { mountPinPlanner } = await import('./pinplanner.js');
   const top = mod || S.project.top;
   if (!top) { commandWarning('I/O Pin Planning', 'Select a top-level module first.'); return; }
   const old = findDoc('pins');
   if (old) await closeDoc(old);
-  openDoc({ id: 'pins', title: 'I/O Pin Planning', icon: 'pins', task, create: (el, d) => mountPinPlanner(el, d, top, null, { view }) });
+  openDoc({ id: 'pins', title: 'I/O Pin Planning', icon: 'pins', create: (el, d) => mountPinPlanner(el, d, top, null, { view }) });
 }
 
 export async function openImpact() {

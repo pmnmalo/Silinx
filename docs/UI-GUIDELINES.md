@@ -98,6 +98,12 @@ whose question it answers, never under a name of its own.
   there, and a single device's Try it still runs on the Board Emulator's engine of before.
 - On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
   device and cable on one time scale, Implement building every device (Build), and Program asking which device (#7925).
+- **I/O Pin Planning is the design's, on the Design page** (#8085, the maintainer's decision): it opens there from every
+  way in, its Table, Board and Text views with it: the Design pane's constraints rows (#8069), a device's menu and its
+  `[I/O Pins]` tag, the Processes, Implement's tree (its I/O Pin Planning row kept, ISE's User Constraints, a way in that
+  brings the Design page forward), Emulate's tree until #8051 retires it, the pins asked for before Try it or before
+  programming, the toolbar's, a constraints file opened as text. A document's page is its kind's
+  (`web/js/tasks.js` `taskOfDoc`), never the page it was opened from.
 
 ## The status line
 

@@ -65,9 +65,9 @@ const nodeOf = id => projectSystemDoc()?.system.nodes.find(x => x.id === id && x
 /** The id of the FPGA node whose constraints file is `path` (#8069: its row in the Design pane), or null. */
 export const constraintsNode = path => projectSystemDoc()?.system.nodes.find(x => x.module && nodeConstraintsPath(x) === path)?.id ?? null;
 
-/** I/O Pin Planning of the FPGA node `id`: its module's ports on its board, written to its constraints file; `task`: the
- *  Tasks interface's task it is shown in (Emulate's when run from there, #5642), `view`: the view shown first. */
-export async function openNodePins(id, { task, view } = {}) {
+/** I/O Pin Planning of the FPGA node `id`: its module's ports on its board, written to its constraints file, on the
+ *  Design page (#8085); `view`: the view shown first. */
+export async function openNodePins(id, { view } = {}) {
   const title = 'I/O Pin Planning', n = nodeOf(id);
   if (!n?.module) return commandError(title, `${id}: an FPGA node with no module`);
   const board = nodeBoard(n);
@@ -76,15 +76,15 @@ export async function openNodePins(id, { task, view } = {}) {
   const { mountPinPlanner } = await import('./pinplanner.js');
   const old = findDoc(docId);
   if (old) await closeDoc(old);
-  openDoc({ id: docId, title: `I/O Pin Planning (${id})`, icon: 'pins', task, create: (el, d) => mountPinPlanner(el, d, n.module, {
+  openDoc({ id: docId, title: `I/O Pin Planning (${id})`, icon: 'pins', create: (el, d) => mountPinPlanner(el, d, n.module, {
     board: n.board, device: board.device, constraints: path,
     saved: async () => { await recordConstraints(id, path, title); await app.reloadProject(); },
   }, { view }) });
 }
 
-/** The constraints of the FPGA node `n`: its I/O Pin Planning alone (#5642: its User Constraints folder before), opened in
- *  `task` (Emulate's tree's: Emulate's). */
-export const nodeConstraintsProcs = (n, task) => ({ id: `uc-pins-${n.id}`, label: 'I/O Pin Planning', ico: 'pins', run: () => openNodePins(n.id, { task }) });
+/** The constraints of the FPGA node `n`: its I/O Pin Planning alone (#5642: its User Constraints folder before), opened
+ *  on the Design page from any tree (#8085). */
+export const nodeConstraintsProcs = n => ({ id: `uc-pins-${n.id}`, label: 'I/O Pin Planning', ico: 'pins', run: () => openNodePins(n.id) });
 
 /** A System document of before (its FPGA nodes' pins in it) made one of now as the project opens: the pins moved into
  *  the nodes' constraints files, said in the console. Whether it changed anything. */

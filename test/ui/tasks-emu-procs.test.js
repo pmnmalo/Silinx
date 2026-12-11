@@ -84,10 +84,10 @@ uiTest('#1204 #5642 #5789 Tasks ▸ Emulate: the project, its device, its top (n
   await page.eval(() => { window.SilinxApp.S.status.pins = 'ok'; window.SilinxApp.renderProcesses(); });
   assert.ok(await page.eval((b) => !!document.querySelector(`${b} li[data-proc="pins"] > .row .status svg`), BOX), 'I/O Pin Planning\'s state');
   assert.deepEqual((await procs(page)).rows, EN, 'redrawn the same');
-  // I/O Pin Planning: opened in Emulate, which stays in front (#5642: Implement's before)
+  // I/O Pin Planning: opened on the Design page, brought forward (#8085; in Emulate before, #5642, Implement's before that)
   await row(page, 'I/O Pin Planning');
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins', [], { what: 'the pin planner' });
-  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'emu');
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   // in Portuguese
   await page.click('#task-switch .task-btn[data-task="emu"]');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

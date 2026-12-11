@@ -205,7 +205,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     each device's row (its top's tree, then its modules no top instantiates, greyed, then its constraints files, #8069: a
     single device's the project's, a multi-device project's FPGA node's in its folder, a processor's none; a constraints
     file's row opened, double-clicked or by its menu's first item, Open in I/O Pin Planning, in I/O Pin Planning on the
-    Design page, its Table, Board and Text views; the rest of its menu the file's; the MCP's `project_info` lists them in
+    Design page, its Table, Board and Text views (I/O Pin Planning is the Design page's from every way in, #8085:
+    Implement's tree, the pins asked for before Try it, the toolbar's alike; docs/UI-GUIDELINES.md); the rest of its menu the file's; the MCP's `project_info` lists them in
     `instances`, `{ kind: 'constraints', file }`, last in their device's row; its menu Open, Add Source…,
     Properties… with Change… beside it, Delete, then its processes, each group separated, #7606; double-clicked, or its
     Properties…, the bench's Circuit editor opened on its part, selected and in view, its Properties panel shown,

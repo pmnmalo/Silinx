@@ -169,9 +169,9 @@ function selectionProcesses(sel, view) {
 }
 
 // the constraints of module `mod` (Implement's, and Emulate's, #1204): I/O Pin Planning alone, its views the table, the
-// board and the text (Edit Constraints (Text) of before), its Check Check Constraints (#5642); opened in the task it is
-// run from (`task`: Emulate's, else Implement's)
-const constraintsProcs = (mod, task) => ({ id: 'pins', label: 'I/O Pin Planning', ico: 'pins', run: () => openPinPlanner(mod, { task }) });
+// board and the text (Edit Constraints (Text) of before), its Check Check Constraints (#5642); opened on the Design page
+// from either tree (#8085)
+const constraintsProcs = mod => ({ id: 'pins', label: 'I/O Pin Planning', ico: 'pins', run: () => openPinPlanner(mod) });
 // Emulate (Emulate on Board before #5789) and its models, of the top module `top` (onTop: what it does to the top, said
 // when another module is selected; none in Emulate's own list, which is the top's); the models the project's tool
 // generates (#3704)
@@ -184,7 +184,7 @@ const emulateProcs = (top, onTop) => ({ id: 'emulate', label: 'Emulate', ico: 'b
  *  module (no source's badge). */
 function emulateProcesses() {
   const pj = S.project, top = pj?.top;
-  return top ? withMenus(hierarchyDefs(pj, [topDef(top, [constraintsProcs(top, 'emu'), emulateProcs(top)], 'emu')], 'emu'), 'emu', { tags: pinsTags({ task: 'emu' }) }) : [];
+  return top ? withMenus(hierarchyDefs(pj, [topDef(top, [constraintsProcs(top), emulateProcs(top)], 'emu')], 'emu'), 'emu', { tags: pinsTags() }) : [];
 }
 
 // (drawn again whenever a process's state changes: said, for the toolbar's steps to follow it, #4764)
