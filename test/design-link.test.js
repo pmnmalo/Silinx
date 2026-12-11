@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { EXAMPLE_ORDER } from '../core/examples.js';
-import { UI_LIMITS, benchNames, decodeUi, encodeUi, freeName, LINK_LIMITS, LINK_TESTING, TRY_DRAWING, tryDrawing, viewProblem, decodeDesign, designZip, encodeDesign, makeLink, parseLink, privateHost, sameFiles } from '../core/design-link.js';
+import { UI_LIMITS, benchNames, decodeUi, encodeUi, freeName, LINK_LIMITS, LINK_TESTING, TRY_DRAWING, tryBench, tryDrawing, viewProblem, decodeDesign, designZip, encodeDesign, makeLink, parseLink, privateHost, sameFiles } from '../core/design-link.js';
 import { readZip, textOf } from '../core/zip.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 
@@ -249,6 +249,22 @@ test('sameFiles: silinx.json left out, any other difference counts', () => {
   assert.equal(textOf({ data: new TextEncoder().encode('ok') }), 'ok');
 });
 
+test('#8053 regression: viewProblem / tryBench: Try it of a design with no top module is its bench\'s (a circuit project\'s, at the root or in bench/); with none, refused', () => {
+  const bench = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [] });
+  const pj = { name: 'c', top: '', files: [] };
+  assert.equal(tryBench({ 'bench.circ.json': bench }), 'bench.circ.json');
+  assert.equal(tryBench({ 'bench/bench.circ.json': bench }), 'bench/bench.circ.json');
+  assert.equal(tryBench({ 'bench.circ.json': bench, 'bench/bench.circ.json': bench }), 'bench.circ.json');
+  assert.equal(tryBench({ 'src/bench.circ.json': bench }), null);
+  assert.equal(tryBench({}), null);
+  assert.equal(viewProblem(pj, { 'bench.circ.json': bench }, { view: 'try' }), null);
+  assert.equal(viewProblem(pj, { 'bench/bench.circ.json': bench }, { view: 'try' }), null);
+  assert.equal(viewProblem(pj, {}, { view: 'try' }), 'Try it: the design has no top module (give top)');
+  // (a top given is still the module's own Try it)
+  assert.equal(viewProblem(pj, { 'bench.circ.json': bench }, { view: 'try', top: 'zz' }), 'the design has no module \'zz\'');
+  assert.equal(viewProblem(pj, { 'bench.circ.json': bench }, { view: 'emulate' }), 'the design has no board to emulate it on');
+});
+
 test('viewProblem / tryDrawing: Try it is a schematic\'s, a state diagram\'s or a Petri net\'s Simulate (#2869); the other views', () => {
   const files = {
     'src/g.sch.json': JSON.stringify({ name: 'g' }), 'src/m.fsm.json': JSON.stringify({ name: 'm' }), 'src/n.pn.json': JSON.stringify({ name: 'n' }),
@@ -296,7 +312,7 @@ test('#4119 regression: Try it is a circuit\'s too (the breadboard example\'s, b
   assert.equal(name, 'bench');
   assert.equal(tryDrawing({ ...files, 'bench.circ.json': JSON.stringify({ ...unnamed, generatedFile: 'bench.vhd' }) }, 'bench'), 'bench.circ.json');   // (by its HDL's module)
   assert.equal(tryDrawing({ ...files, 'bench.circ.json': JSON.stringify(unnamed) }, 'bench'), null);   // (no name, no HDL of its own)
-  assert.equal(viewProblem(project, files, { view: 'try' }), 'Try it: the design has no top module (give top)');   // (a Circuit project: no top)
+  assert.equal(viewProblem(project, files, { view: 'try' }), null);   // (a Circuit project: no top, its bench's Try it, #8053)
   assert.equal(viewProblem(project, files, { view: 'try', top: 'bench' }), null);
   assert.equal(viewProblem({ ...project, top: 'bench' }, files, { view: 'try' }), null);
   assert.equal(viewProblem(project, files, { view: 'try', top: 'tb_bench' }), '\'tb_bench\' is a test bench: a link opens it in the simulation');

@@ -221,6 +221,14 @@ export function tryDrawing(files, module) {
   }) || null;
 }
 
+/** The bench a link's `view=try` opens when the design has no top module (#8053): a circuit project's (its bench holds
+ *  chips and breadboards, no device), its path in files ({ path: text }), or null. At the project's root, else in its
+ *  folder bench/ (an example's, format 3, moved to the root as it opens: core/system-doc.js BENCH_PATH,
+ *  FOLDER_BENCH_PATH). */
+export function tryBench(files) {
+  return ['bench.circ.json', 'bench/bench.circ.json'].find(p => typeof files?.[p] === 'string') || null;
+}
+
 /**
  * Whether a design has what a link's view opens (null: it has; else the message): Try it a schematic's, a state
  * diagram's, a Petri net's, an ASM chart's or a circuit's (the module's drawn as one: top, else the project's top), the simulation a test bench (the project's), the emulator a board and a
@@ -234,7 +242,7 @@ export function viewProblem(project, files, { view, top } = {}) {
   if (view === 'simulate' && top && !bench) return `'${top}' is not a test bench of the design`;
   if (view !== 'simulate' && bench) return `'${top}' is a test bench: a link opens it in the simulation`;
   if (view === 'try') {
-    if (!module) return 'Try it: the design has no top module (give top)';
+    if (!module) return tryBench(files) ? null : 'Try it: the design has no top module (give top)';
     if (!tryDrawing(files, module)) return `Try it: '${module}' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit`;
   }
   if (view === 'simulate' && !top && !project?.simTop) return 'the design has no test bench to simulate';
