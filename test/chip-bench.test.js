@@ -141,7 +141,7 @@ test('#6898 the browser edition\'s New Project: the same bench and top as the se
 // the pin the project's constraints give it, the LEDs' cathodes on GND; on the example's own device (XC3S250E CP132) every
 // part wired; on another package whose pins Silinx knows (XC6SLX9 TQG144: its device description's; XC6SLX4 CPG196: its
 // board's, the Cmod S6's) Silinx chooses free I/O pins, writes them to its constraints and wires them (Pedro: "Make the
-// default pin assignment on packages Silinx knows"); on a package it knows not (XC3S250E PQ208) the example's pins (the
+// default pin assignment on packages Silinx knows"; the CPG196's its package file's since #8120); on a package it knows not (XC3S250E PQ208) the example's pins (the
 // Basys2's) are not its, so its parts are placed, none wired but the LEDs' GND, and the line says why and what to do
 const SW_LED = ['S1.1', 'S2.1', 'S3.1', 'S4.1', 'D1.1', 'D2.1'];
 test('#8049 a bare chip\'s bench: wired from its constraints on the example\'s device, from Silinx\'s pins on a package it knows, said on one it knows not', async () => {
@@ -154,7 +154,7 @@ test('#8049 a bare chip\'s bench: wired from its constraints on the example\'s d
   // a package Silinx knows: its pins chosen, written to the constraints (the example's path, in the device's format), wired
   for (const [device, want] of [
     [{ family: 'spartan6', part: 'xc6slx9', package: 'tqg144', speed: '-2' }, ['P1', 'P2', 'P5', 'P6', 'P7', 'P8']],
-    [{ family: 'spartan6', part: 'xc6slx4', package: 'cpg196', speed: '-2' }, ['P8', 'P9', 'N3', 'N4', 'P3', 'P4']],
+    [{ family: 'spartan6', part: 'xc6slx4', package: 'cpg196', speed: '-2' }, ['A2', 'A3', 'A4', 'A5', 'A6', 'A7']],
   ]) {
     const r = await exampleChipBench({ ...pj, device }, files, { from: pj.device }), m = JSON.parse(r.text);
     const title = `${device.part.toUpperCase()} ${device.package.toUpperCase()}`;
@@ -181,4 +181,32 @@ test('#8049 a bare chip\'s bench: wired from its constraints on the example\'s d
   assert.deepEqual(w.unwired, []);
   assert.deepEqual(SW_LED.map((k) => chipPinsOf(JSON.parse(w.text))[k]), Object.values(own));
   assert.deepEqual(checkCircuit(JSON.parse(w.text)), []);
+});
+
+// #8120 (Pedro: lock-fpga on a bare XC6SLX4 CPG196: its inputs wired to the chip, its 8 LEDs and four digits not): the
+// package's six pins Silinx knew (the Cmod S6's) taken by the inputs, the outputs had none; now every port on a pin of the
+// chip, the clock on the Cmod S6's oscillator's pin; a package whose known pins run out said so, not its constraints
+test('#8120 lock-fpga on a bare XC6SLX4 CPG196: every part on its ports wired to the chip; pins run out said as such', async () => {
+  const { pj, files } = example('lock-fpga');
+  const device = { family: 'spartan6', part: 'xc6slx4', package: 'cpg196', speed: '-2' };
+  const r = await exampleChipBench({ ...pj, device }, files, { from: pj.device }), m = JSON.parse(r.text);
+  assert.deepEqual(r.unwired, []);
+  const on = chipPinsOf(m), locs = locsOf(r.constraints.text);
+  // (each LED's anode and each digit's common on the chip's pin its constraints give its port)
+  for (let i = 0; i < 8; i++) assert.equal(on[`D${i + 1}.1`], locs[`led<${i}>`], `led<${i}>`);
+  for (let k = 0; k < 4; k++) assert.equal(on[`DS${k + 1}.8`], locs[`an<${k}>`], `an<${k}>`);
+  assert.equal(on['DS1.7'], locs['seg<0>']);
+  assert.equal(locs.clk, 'N8');
+  assert.equal(Object.keys(locs).length, 28);
+  assert.equal(new Set(Object.values(locs)).size, 28);
+  assert.deepEqual(checkCircuit(m), []);
+  assert.doesNotMatch(r.line, /not wired/);
+  // (a package whose known pins run out, its pins chosen by Silinx: the line says so, and which pins Silinx knows; the
+  // constraints' text tells it, as the wizard and the MCP read it again)
+  const bare = { ...m, wires: [] };
+  assert.match(chipBenchLine(bare, r.constraints.text), /; not wired, the 106 pin\(s\) Silinx knows of the XC6SLX4 CPG196 \(its package file's\) all taken: clk, sw\[0\], .*; its pins chosen by Silinx/);
+  const ice = JSON.parse(chipBench({ device: { part: 'ice40up5k', package: 'sg48' }, top: 'top' }, { id: 'U1', type: 'chip:ice40up5k-sg48', x: 0, y: 0 }, [{ name: 'led', dir: 'out', width: 1 }], null).text);
+  assert.match(chipBenchLine(ice, '# Pins chosen by Silinx for top'), /not wired, the 34 pin\(s\) Silinx knows of the ICE40UP5K SG48 \(those the 1BitSquared iCEBreaker wires\) all taken: led;/);
+  // (not chosen by Silinx: its constraints' pins not the chip's, as before)
+  assert.match(chipBenchLine(bare), /not wired, its constraints placing them on no pin of the XC6SLX4 CPG196/);
 });

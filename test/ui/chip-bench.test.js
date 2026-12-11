@@ -1,6 +1,6 @@
 // UI: New Project from an FPGA example with no evaluation board (#6898, core/chip-bench.js): its bench the device's chip
 // and around it the parts its top needs (a clock, switches, buttons, LEDs, displays), each wired to its pin, opened
-// first; the console says what is on it (None Specified: no board, kept when the example is chosen, #7930); with another package, its parts not wired, said as a warning. No other warning.
+// first; the console says what is on it (None Specified: no board, kept when the example is chosen, #7930); with another package, its parts not wired, said as a warning; a Spartan-6 package's every pin known, lock-fpga's every part wired (#8120). No other warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -66,4 +66,23 @@ uiTest('#8049 another package Silinx knows: its pins chosen, the parts wired, sa
   const ucf = await page.eval(() => fetch(`/api/projects/ChipUiTq/file?path=${encodeURIComponent(window.Silinx.project.constraints)}`).then((r) => r.text()));
   assert.match(ucf, /^# Pins chosen by Silinx for top 'gates' on the XC6SLX9 TQG144 with no board/);
   assert.match(ucf, /NET "sw<0>"\s+LOC = "P1"/);
+});
+
+// #8120 (Pedro: lock-fpga on a bare XC6SLX4 CPG196, its inputs wired to the chip, its LEDs and digits not): the bench
+// drawn with every part on its ports wired to the chip, the package's pins Silinx's from Xilinx's package file; no warning
+uiTest('#8120 lock-fpga on a bare XC6SLX4 CPG196: every LED and digit wired to the chip, no warning', E, async (page) => {
+  await newProject(page, 'ChipUiLock', 'lock-fpga', 'cpg196', { family: 'spartan6', part: 'xc6slx4' });
+  await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench opened' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes('ChipUiLock: its bench')), [], { what: 'the console\'s line' });
+  assert.deepEqual(await problems(page), []);
+  // (each labelled part, but the chip, has a pin on a net of the chip's: the drawn bench's model)
+  const unwired = await page.eval(async () => {
+    const { circuitNets } = await import('/core/circuit-net.js');
+    const m = window.Silinx.active.circuitEditor.getModel(), chip = m.parts.find((p) => p.type.startsWith('chip:'));
+    const { nets, pinNet } = circuitNets(m), onChip = new Set(nets.flatMap((n, i) => (n.pins.some((q) => q.part === chip.id) ? [i] : [])));
+    return m.parts.filter((p) => p !== chip && p.label && ![...pinNet].some(([k, i]) => k.startsWith(`${p.id}.`) && onChip.has(i))).map((p) => p.label);
+  });
+  assert.deepEqual(unwired, []);
+  const labels = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.filter((p) => p.label).map((p) => p.label));
+  assert.deepEqual(labels.filter((l) => /^(led|digit)/.test(l)), ['led[0]', 'led[1]', 'led[2]', 'led[3]', 'led[4]', 'led[5]', 'led[6]', 'led[7]', 'digit0', 'digit1', 'digit2', 'digit3']);
 });
