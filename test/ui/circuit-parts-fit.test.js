@@ -31,11 +31,12 @@ const FITS = {
 uiTest('#7611 a circuit opened: its Parts panel\'s previews measured together, not one by one; each one\'s fit as before', E, async (page) => {
   await makeProject(env, { name: 'PartsFit', template: 'adc-pmod' });
   await page.openProject('PartsFit');
+  // (the bench's board's own measure, where its connector pins' signals go, #8074, not the panel's: not counted)
   // (the measures counted from here: each a hidden drawing appended to the page, then removed; their count as each board's
   // drawing loads, before the panel draws it again)
   await page.eval(async () => {
     window.__measures = 0; window.__arts = [];
-    new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.localName === 'svg' && n.style?.visibility === 'hidden') window.__measures++; })
+    new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.localName === 'svg' && n.style?.visibility === 'hidden' && !n.classList.contains('bd-pin-measure')) window.__measures++; })
       .observe(document.body, { childList: true });
     (await import('/js/circuit-draw-board.js')).onBoardArt(() => window.__arts.push(window.__measures));
   });
