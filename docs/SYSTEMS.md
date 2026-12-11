@@ -1370,7 +1370,17 @@ and JAB's 6 pins; their 3V3 and GND the breadboard's power), each
 as large as the board and with its real pins, drawn as
 the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards', the Tang Nano 20K's, the OrangeCrab's and the Colorlight i5's, the Tang Primer Docks' and RealDigital's, their LEDs, switches, buttons and digits where it
 puts them; the System Emulator's Uno, Nano and DevKitC; `BOARD_ART` gives each drawing's size, pitch and pin 1, the part's body
-on the grid; the Pmods 0.9 inch apart, the Uno's headers where the real ones are). An
+on the grid; the Pmods 0.9 inch apart, the Uno's headers where the real ones are). An FPGA board shows the design's signals
+always, in design and in Try it alike (#8070), as the Board Emulator, I/O Pin Planning's Board view and the System
+Emulator's boards do: under each of its parts the emulator labels (its LEDs, switches, buttons, digits: its layout's `port`
+places, under their silkscreen, never over it), the port its device's constraints put on that part's pin (`led<1>`,
+`sw<0>`) in the emulator's yellow (dark on a white board, a `vport`'s written downwards), a dash, dimmed, where none is
+(`drawBoard`'s `sig`, `web/js/circuit-draw-board.js`); a device's own chip shows them at its pins (`drawChip`'s `sig`). Its
+node's pins are read from its constraints file (`core/bench-signals.js` partSignals: a System's FPGA node by its part's
+label, a single device's bench's own System, `singleBenchSystem`), again when a part of the bench changes and when a file
+is saved or changed on disk (I/O Pin Planning, its text editor, the MCP; `web/js/circuit-signals.js`). The MCP's
+`check_drawing` of a bench says them before its check's lines, a line each board or chip (`signalLines`: `Signals at fpga (Digilent Basys2):
+led<0> at LED0 (M5), …, x<0> at JA1 (B2)`), and in its data's `signals` ({ part: { package pin: port } }). An
 Arduino's pins are its board's (`MCU_BOARDS`: D0…D13, A0…; the Uno's SDA and SCL joined to A4 and A5 inside it; the
 Nano a DIP-30 across a breadboard's channel; the DevKitC's J2 and J3 1 inch apart, its flash's pins and EN not connected); an FPGA board's are its Pmod connectors' (JA1…, each with its package pin
 from `core/boards.js`: the Basys2's JA2 and JA3 its UART's). A board powers the breadboard: its 5V, 3V3 and GND drive a

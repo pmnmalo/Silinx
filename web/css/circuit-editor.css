@@ -48,6 +48,9 @@
 .circuit-editor .circ-chip-mark { font-family: var(--asm-mono, monospace); font-weight: bold; fill: #eee; pointer-events: none; }
 .circuit-editor .circ-chip-maker { letter-spacing: 2px; }
 .circuit-editor .circ-chip-grid { font: 8px var(--asm-mono, monospace); fill: var(--fg-mute, #888); pointer-events: none; }
+/* the design's signal at a chip's pin (#8070): the Board Emulator's yellow, outlined to be read on the canvas; a ball's small, under it */
+.circuit-editor .circ-chip-port { font: 9px var(--asm-mono, monospace); fill: #ffcf66; stroke: #1c1c1c; stroke-width: 2.4px; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
+.circuit-editor .circ-chip-port-ball { font-size: 8px; stroke-width: 2px; }
 .circuit-editor .circ-pin { fill: #c9c9c9; stroke: #666; stroke-width: .8; }
 .circuit-editor .circ-pin.lv1 { fill: var(--circ-lv1); }
 .circuit-editor .circ-pin.lv0 { fill: var(--circ-lv0); }
@@ -96,6 +99,11 @@
 .circuit-editor .circ-bd-silk { font: bold 8px Arial, sans-serif; fill: #e8edf7; }
 /* (a white board's names, the Arty S7's, #6750) */
 .circuit-editor .circ-bd-silk-dark { fill: #141414; }
+/* the design's signal at a board's part (#8070): the Board Emulator's yellow, a part no port is on dimmed; dark on a white board */
+.circuit-editor .circ-bd-port { font: 9px var(--asm-mono, monospace); fill: #ffcf66; pointer-events: none; }
+.circuit-editor .circ-bd-port.nc { fill: #8090bb; }
+.circuit-editor .circ-bd-port-dark { fill: #8a5a00; }
+.circuit-editor .circ-bd-port-dark.nc { fill: #6a78a8; }
 /* a shield (#6321): the Multi-function Shield's blue PCB, its headers, its silkscreen, its trimmer */
 .circuit-editor .circ-sh-pcb { fill: #1f4f9a; stroke: #12305e; stroke-width: 1.4; }
 .circuit-editor .circ-sel > .circ-sh-pcb { stroke: var(--asm-accent); stroke-width: 2.4; }

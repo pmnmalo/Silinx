@@ -97,9 +97,12 @@ export async function checkBench(name, file, { boards = false } = {}) {
   const { withCableLinks } = await import('../core/circuit-cables.js');
   const { partDef } = await import('../core/circuit-parts.js');
   const ran = withCableLinks(system, Object.fromEntries(system.nodes.filter(n => n.circuit && byPath[n.circuit]).map(n => [n.id, byPath[n.circuit]])), { isBoard: t => isNodePart(partDef(t)) });   // (a Terminal's and a broker's parts too, #6477)
+  // (the design's signals at its boards' parts and its chips' pins, as its drawing shows them, #8070: before its check's lines)
+  const { partSignals, signalLines } = await import('../core/bench-signals.js');
+  const signals = byPath[file] ? partSignals(system, byPath[file]) : {};
   // (its wires: the editor's Wiring view, a line each, after the System described, #5216)
-  return { text: [...describeSystem(ran), ...wiringLines(wires), ...lines].join('\n'),
-    data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
+  return { text: [...describeSystem(ran), ...wiringLines(wires), ...(byPath[file] ? signalLines(byPath[file], signals) : []), ...lines].join('\n'),
+    data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, ...(byPath[file] ? { signals } : {}), plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
     untrusted: 'the System\'s names and its problems, which quote them' };
 }
 

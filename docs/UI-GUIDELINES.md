@@ -233,6 +233,9 @@ I/O Pin Planning's Board view draws them too) are **as faithful to the real boar
   logo;
 - what the board lacks and an example needs (a display, LEDs, switches) on the connectors the board's data puts them
   on, drawn beside the board (a Pmod's module, a breadboard on its header), not on it.
+- the design's signals always shown (#8070), wherever the board is drawn (the Board Emulator, I/O Pin Planning, the
+  bench in design and in Try it, the System Emulator): under each part, the port its constraints put on its pin, in
+  yellow (`led<1>`), a dimmed dash where none is; a chip's at its pins; beside the silkscreen, never over it.
 
 A board with no drawing yet is drawn as rows of parts (`web/js/emulator-board.js`) until it has one; a new board's
 drawing comes with a UI test of its size, its parts and their places (`test/ui/emu-boards.test.js`).

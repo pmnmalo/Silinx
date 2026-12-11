@@ -12,8 +12,9 @@ import { drawnAgain } from './circuit-draw-board.js';
 const P = 20;
 const txt = (x, y, s, cls) => sv('text', { x, y, 'text-anchor': 'middle', class: cls, 'data-no-i18n': 'true' }, s);
 
-/** The body of a device's chip appended to g (its pins' places `pins`, turned: partPins'), false for another part. */
-export function drawChip(g, p, box, pins) {
+/** The body of a device's chip appended to g (its pins' places `pins`, turned: partPins'), false for another part; `sig`
+ *  the design's signals at its pins (core/bench-signals.js partSignals', #8070), each written at its pin. */
+export function drawChip(g, p, box, pins, sig = null) {
   const d = partDefOf(p);
   if (d?.kind !== 'chip') return false;
   // (a microcontroller's chip whose pins are not loaded yet, #7662: its outline, drawn again once they are)
@@ -53,5 +54,25 @@ export function drawChip(g, p, box, pins) {
   if (!qfp && !p.rot) {
     for (let k = 0; k < d.grid; k++) g.append(txt((p.x + k) * P, body.y - P * 0.2, String(k + 1), 'circ-chip-grid'), txt(body.x - P * 0.45, (p.y + k) * P + 3, bgaRow(k), 'circ-chip-grid'));
   }
+  if (sig) chipSignals(g, d, pins, sig, qfp);
   return true;
+}
+
+// the design's signal at each of a chip's pins a port is on (#8070): a QFP's out of its lead, along it (its top and bottom
+// sides' upright); a BGA's under its ball, small, a long name cut (the whole one in its tip); a DIP's under its pin
+function chipSignals(g, d, pins, sig, qfp) {
+  const side = new Map(d.pins.map((q) => [q.n, q.side]));
+  for (const q of pins) {
+    const s = sig[String(q.name).toUpperCase()];
+    if (!s) continue;
+    const x = q.x * P, y = q.y * P, at = qfp ? side.get(q.n) : null, D = P * 0.4;
+    const pos = at === 'left' ? { x: x - D, y: y + 3, 'text-anchor': 'end' } : at === 'right' ? { x: x + D, y: y + 3, 'text-anchor': 'start' }
+      : at === 'top' ? { x: x + 3, y: y - D, 'text-anchor': 'start', transform: `rotate(-90 ${x + 3} ${y - D})` }
+        : at === 'bottom' ? { x: x + 3, y: y + D, 'text-anchor': 'end', transform: `rotate(-90 ${x + 3} ${y + D})` }
+          : { x, y: y + P * 0.5, 'text-anchor': 'middle' };
+    const short = !at && s.length > 7;
+    const t = sv('text', { ...pos, class: `circ-chip-port${at ? '' : ' circ-chip-port-ball'}`, 'data-no-i18n': 'true', 'data-pin': q.name }, short ? `${s.slice(0, 6)}…` : s);
+    if (short) t.append(sv('title', {}, s));
+    g.append(t);
+  }
 }

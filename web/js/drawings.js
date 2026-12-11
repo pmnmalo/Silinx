@@ -493,7 +493,8 @@ export async function openCircuit(path) {
         foldedParts: path === BENCH_PATH && oneDevice(S.project) && model.parts?.some((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)) ? ['Boards'] : [],
         // (a multi-device project's bench: drawn as its components at first, #6590)
         componentView: severalDevices(S.project) && shownSystem()?.file === path,
-        bench: () => ({ path, system: shownSystem()?.system ?? null, project: S.project, texts: designState.viewTexts, own: ownBench(),   // (its nodes renamed, #6683)
+        bench: () => ({ path, system: shownSystem()?.system ?? null, project: S.project, texts: designState.viewTexts, own: ownBench(),
+          read: (f) => api.readFile(S.project.name, f),   // (its devices' constraints files, #8070: the signals at its boards and chips)   // (its nodes renamed, #6683)
           // (a single device's part renamed, its folder with it, #7529: its label its folder's)
           deviceRename: oneDevice(S.project) && path === BENCH_PATH ? (p) => (deviceDir(S.project) && String(p.label) === deviceDir(S.project) ? (to) => import('./device-rename.js').then((m) => m.renameSingleDevice(p, to)) : null) : null,
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;
