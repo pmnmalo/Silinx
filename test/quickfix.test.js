@@ -487,7 +487,7 @@ test('the examples: every end, endcase, endmodule… and every ";" at the end of
     "traffic-fpga/sim/tb_traffic.vhd:69: unexpected 'process' in sequential statement",
     "uart-fpga/src/uart.vhd:110: unexpected 'entity' in sequential statement",
     "uart-fpga/sim/tb_uart.vhd:71: unexpected 'process' in sequential statement",
-    "vga-fpga/sim/tb_vga.vhd:75: unexpected 'process' in sequential statement"]);
+    "vga-fpga/sim/tb_vga.vhd:76: unexpected 'process' in sequential statement"]);
 });
 
 test('VHDL: a vector of another width -> zeros / resize / the low bits', () => {

@@ -430,7 +430,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **An FPGA example's project follows the device and the design flow chosen** (#7930, replacing #6270's and #6898's
   example's own): in New Project, choosing an example (before or after the board, the device or the Preferred Language)
   changes none of them; the project is made for the board and device the user set (None Specified: no board, its chip
-  on its bench), its pins the board's and its top's generics the board's clock and levels (#36, #3710), and in the
+  on its bench), its pins the board's and its top's generics the board's clock and levels (#36, #3710; its test bench
+  sets in its instance the clock it gives, CLK_HZ, and the levels it drives and reads, BTN_LOW, SW_LOW, AN_LOW, so it
+  passes whatever the board's or the bench's, #8122), and in the
   Preferred Language the user set (by default Settings ▸ Device Languages' FPGA one, #7192): its drawings follow it, their
   HDL made again in it, its HDL written by hand stays as the example has it, a VHDL file in the example's own standard
   (its files entry's `vhdlStandard`, #6801), and the console says it (`core/example-language.js` exampleInLanguage:

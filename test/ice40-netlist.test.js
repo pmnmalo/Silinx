@@ -8,6 +8,7 @@ import { compile, elaborate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
 import { flowFrontEnd } from '../core/synth-front.js';
 import { dutGenerics } from '../core/sim-model.js';
+import { withParameters } from '../core/netlist-verilog.js';
 import { Simulator } from '../core/simulator.js';
 import { ICE40 } from '../packages/silinx-fpga/src/open-flow-ice40.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
@@ -40,8 +41,7 @@ for (const name of EXAMPLES) {
     assert.deepEqual(fe.errors, [], name);
     const r = await ICE40.synth(fe.input(), { run: yosysNode });
     for (const c of Object.keys(r.cells)) cellsSeen.add(c);
-    const gens = Object.entries(g.generics);
-    const net = r.files[`${r.top}_yosys.v`].replace(/^(module [^;]*;\n)/m, `$1${gens.map(([k, v]) => `  parameter ${k} = ${v};\n`).join('')}`);
+    const net = withParameters(r.files[`${r.top}_yosys.v`], g.generics);
     const netlist = { path: `${top}_ice40.v`, lang: 'verilog', text: net };
     assert.deepEqual(primitiveSources([netlist]).map((s) => s.path), ['<silinx>/ice40.vhd'], name);
     const log = run([netlist, ...sim], ex.project.simTop);

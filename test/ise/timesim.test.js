@@ -40,11 +40,11 @@ before(() => {
 test('ISE\'s post-place & route model of blinky with its SDF: the test bench passes, no timing violation, no warning', { skip, timeout: 30 * 60000 }, async () => {
   const { createJob } = await import('../../server/jobs.js');
   const { runImplementation } = await import('../../server/ise.js');
-  // the generics the test bench gives the top (DIV = 2, DEBOUNCE = 2, REFRESH = 4), to XST
+  // the generics the test bench gives the top (DIV = 2, DEBOUNCE = 2, REFRESH = 4; its levels, booleans, #8122), to XST
   const ex = example('blinky-fpga');
   const tbLib = compile([...primitiveSources(ex.sources), ...ex.sources]);
   const { generics } = dutGenerics(elaborate(tbLib, ex.project.simTop), ex.project.top);
-  assert.deepEqual(generics, { div: 2, debounce: 2, refresh: 4 });
+  assert.deepEqual(generics, { div: 2, debounce: 2, refresh: 4, btn_low: false, sw_low: false, an_low: true });
   const { dir, project } = exampleProject('blinky-fpga', { board: 'basys2', variant: '250' }, tmp);
   project.impl = { ...project.impl, xstOptions: { generics: `{${Object.entries(generics).map(([k, v]) => `${k}=${v}`).join(' ')}}` } };
   const job = createJob('timesim', j => runImplementation(j, { project, projectDir: dir, steps: ['synth', 'translate', 'map', 'par', 'trce', 'postpar'] }));
@@ -61,7 +61,7 @@ test('ISE\'s post-place & route model of blinky with its SDF: the test bench pas
   assert.equal(a.annotated, sdf.cells.size);
   assert.deepEqual(a.missing, []);
   const at = a.text.search(/\nentity top is\n/i) + '\nentity top is\n'.length;
-  const model = `${a.text.slice(0, at)}  generic (\n${Object.entries(generics).map(([k, v]) => `    ${k} : integer := ${v}`).join(';\n')}\n  );\n${a.text.slice(at)}`;
+  const model = `${a.text.slice(0, at)}  generic (\n${Object.entries(generics).map(([k, v]) => `    ${k} : ${typeof v === 'boolean' ? 'boolean' : 'integer'} := ${v}`).join(';\n')}\n  );\n${a.text.slice(at)}`;
   const net = { path: m.path, lang: 'vhdl', text: scalarizeNetlist(model) };
   const all = [...ex.sim, net];
   const lib = compile([...primitiveSources(all), ...all]);

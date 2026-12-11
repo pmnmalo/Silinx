@@ -18,7 +18,7 @@ module tb_pong;
     localparam [6:0] SEG0 = 7'b1000000, SEG1 = 7'b1111001, SEG2 = 7'b0100100, SEGDASH = 7'b0111111, SEGBLANK = 7'b1111111;
     reg  [7:0] snap;
 
-    pong #(.TICK(32), .STABLE(2), .REFRESH(2), .WIN(2)) uut (
+    pong #(.TICK(32), .STABLE(2), .REFRESH(2), .WIN(2), .BTN_LOW(0), .SW_LOW(0), .AN_LOW(1)) uut (
         .clk(clk), .sw(sw), .btn(btn), .led(led), .seg(seg), .an(an), .dp(dp));
 
     always #10 clk = ~clk;                    // 50 MHz

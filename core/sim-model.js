@@ -23,8 +23,8 @@ import * as V from './values.js';
 export const SIM_PRIMITIVES = new Set([...UNISIM_SOURCE.text.matchAll(/^\s*entity\s+(\w+)\s+is/gim)].map(m => m[1].toUpperCase()));
 
 /**
- * The generics a test bench gives its instance of the top: { generics: { NAME: integer }, skipped:
- * [names not integers], instance: its path } or null when the test bench has no instance of the top.
+ * The generics a test bench gives its instance of the top: { generics: { NAME: integer | boolean }, skipped:
+ * [names neither integers nor booleans], instance: its path } or null when the test bench has no instance of the top.
  * simDesign: the elaborated test bench.
  */
 export function dutGenerics(simDesign, top) {
@@ -42,10 +42,13 @@ export function dutGenerics(simDesign, top) {
   const generics = {}, skipped = [];
   for (const p of inst.params || []) {
     if (!p.given) continue;
-    if (p.t?.kind === 'int' && p.value && !Array.isArray(p.value) && p.value.x === 0n) {
+    const known = p.value && !Array.isArray(p.value) && p.value.x === 0n;
+    if (p.t?.kind === 'int' && known) {
       const n = Number(V.toNum(p.value));
       if (Number.isSafeInteger(n)) { generics[p.name] = n; continue; }
     }
+    // (a boolean: a test bench's levels, BTN_LOW, AN_LOW, #8122)
+    if (p.t?.kind === 'bool' && known) { generics[p.name] = Number(V.toNum(p.value)) !== 0; continue; }
     skipped.push(p.name);
   }
   return { generics, skipped, instance: inst.path || inst.name };
@@ -92,6 +95,9 @@ function tieLutramDataVerilog(v) {
   });
 }
 
+// a model's entity's generics, those it was synthesized with ([[name, integer | boolean]]): their VHDL declarations
+const genericDecls = (gens) => gens.map(([k, v]) => `    ${k} : ${typeof v === 'boolean' ? 'boolean' : 'integer'} := ${v}`).join(';\n');
+
 /**
  * The models from the synthesis's result (core/synth-front.js synthesizeOpen: its files):
  * { vhdl, verilog, cells, unknown: [cell types with no simulation model] }.
@@ -121,8 +127,8 @@ export function postSynthesisModels(synth, { top, part = '', generics = {}, test
   if (gens.length) {
     // (the top's entity: the last one, after the stubs of cells Silinx has no model of)
     const at = body.lastIndexOf('\nentity '), eol = body.indexOf('\n', at + 1) + 1;
-    body = `${body.slice(0, eol)}  generic (\n${gens.map(([k, v]) => `    ${k} : integer := ${v}`).join(';\n')}\n  );\n${body.slice(eol)}`;
-    vlog = vlog.replace(/^(module [^;]*;\n)/m, `$1${gens.map(([k, v]) => `  parameter ${k} = ${v};\n`).join('')}`);
+    body = `${body.slice(0, eol)}  generic (\n${genericDecls(gens)}\n  );\n${body.slice(eol)}`;
+    vlog = vlog.replace(/^(module [^;]*;\n)/m, `$1${gens.map(([k, v]) => `  parameter ${k} = ${typeof v === 'boolean' ? Number(v) : v};\n`).join('')}`);
   }
   const vhdl = `${head('--')}\n${body}`;
   const verilog = `${head('//')}\n${vlog}`;
@@ -266,7 +272,7 @@ use SIMPRIM.VCOMPONENTS.ALL;
 use SIMPRIM.VPACKAGE.ALL;
 
 entity ${this.name} is
-${gens.length ? `  generic (\n${gens.map(([k, v]) => `    ${k} : integer := ${v}`).join(';\n')}\n  );\n` : ''}  port (
+${gens.length ? `  generic (\n${genericDecls(gens)}\n  );\n` : ''}  port (
 ${this.ports.map(portDecl).join(';\n')}
   );
 end ${this.name};
@@ -286,7 +292,7 @@ end STRUCTURE;
     });
     return `${head}
 module ${this.name} (${this.ports.map(p => p.ident).join(', ')});
-${gens.map(([k, v]) => `  parameter ${k} = ${v};\n`).join('')}${this.ports.map(portDecl).join('\n')}
+${gens.map(([k, v]) => `  parameter ${k} = ${typeof v === 'boolean' ? Number(v) : v};\n`).join('')}${this.ports.map(portDecl).join('\n')}
 ${this.signals.map(s => `  wire ${s};`).join('\n')}
 ${body.join('\n')}
 endmodule

@@ -37,6 +37,7 @@ architecture behavior of tb_vga is
     signal timing_errors : integer := 0;
 begin
     uut: entity work.vga
+        generic map ( CLK_HZ => 50_000_000, BTN_LOW => false, SW_LOW => false )
         port map ( clk => clk, sw => sw, btn => btn, vga_red => vga_red, vga_green => vga_green, vga_blue => vga_blue,
                    vga_hsync => vga_hsync, vga_vsync => vga_vsync );
 

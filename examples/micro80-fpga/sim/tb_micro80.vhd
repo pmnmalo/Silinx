@@ -42,7 +42,7 @@ architecture behavior of tb_micro80 is
     end function;
 begin
     uut: entity work.micro80_top
-        generic map ( TICK => TICK, REFRESH => 2 )
+        generic map ( TICK => TICK, REFRESH => 2, SW_LOW => false, AN_LOW => true )
         port map ( clk => clk, sw => sw, led => led, seg => seg, dp => dp, an => an );
 
     clk <= not clk after clk_period / 2 when running else '0';
