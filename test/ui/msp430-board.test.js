@@ -1,6 +1,6 @@
 // UI: the MSP430 LaunchPads (#6648, phase 4b). New Project's Board Type MSP430 LaunchPad, its two boards (the
 // MSP-EXP430G2ET, the MSP-EXP430FR2433), its summary (its starter's main.c, its .hex its Build's); Finish: its Board
-// project opened, its main.c open, the console's line, in English and in Portuguese. Emulate Bench (its firmware built by
+// project opened, its main.c open, the console's line, in English and in Portuguese. Its Try it (its firmware built by
 // msp430-elf-gcc, as the browser edition and the local server build it) draws the G2ET (its header pins, its LEDs, S1 and
 // its note) and runs its program: D1 blinks; a program that lights D1 while S1 is pressed, S1 held lights it. The Circuit
 // editor's parts, each pin on the drawing's. Portuguese. No warnings.
@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
+import { tryDevice } from './try-device.js';
 import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
 import { nodeMsp430 } from '../../core/system-plan.js';
@@ -87,11 +88,11 @@ uiTest('#6648 New Project in Portuguese: an MSP-EXP430FR2433\'s Board project, i
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#6648 Emulate Bench: the G2ET drawn, D1 blinking; S1 held read by the program; Portuguese', E, async (page) => {
+uiTest('#6648 #8051 Try it: the G2ET drawn, D1 blinking; S1 held read by the program; Portuguese', E, async (page) => {
   const STARTER = (await import('../../core/processor-board.js')).msp430Starter('msp-exp430g2et');
   await buildHex('LpG', 'g2et', 'msp-exp430g2et', STARTER);
   await page.openProject('LpG');
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryDevice(page);
   await page.waitFor((b) => !!document.querySelector(`${b} .emu-pcb`), [BOARD], { what: 'the board', timeout: 120000 });
   const drawn = await page.eval((b) => { const e = document.querySelector(b); return [e.querySelectorAll('.sys-pin').length, [...e.querySelectorAll('.sys-mb-btn')].map(x => x.dataset.button), [...e.querySelectorAll('[data-led]')].map(x => x.dataset.led), e.querySelector('.emu-board-note').textContent]; }, BOARD);
   assert.deepEqual(drawn, [16, ['S1'], ['D1', 'D2', 'D3 red', 'D3 green', 'D3 blue'], 'MSP-EXP430G2ET — g2et · MSP430G2553, its program on silinx-msp430']);
@@ -103,7 +104,7 @@ uiTest('#6648 Emulate Bench: the G2ET drawn, D1 blinking; S1 held read by the pr
   // (a program that lights D1 while S1 is pressed)
   await buildHex('LpG', 'g2et', 'msp-exp430g2et', '#include <msp430.h>\nint main(void) {\n    WDTCTL = WDTPW | WDTHOLD;\n    P1DIR |= BIT0;\n    for (;;) P1OUT = (P1IN & BIT3) ? 0 : BIT0;\n}\n');
   await page.openProject('LpG');
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryDevice(page);
   await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-btn[data-button=S1]`), [BOARD], { what: 'the board again', timeout: 120000 });
   if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
   await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=P1_0]`).classList.contains('low'), [BOARD], { what: 'D1 off, S1 released', timeout: 120000 });

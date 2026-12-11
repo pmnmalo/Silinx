@@ -64,7 +64,7 @@ export function mountSystemEmulator(host, opts) {
   injectStyle();
   // (its messages' name, Emulate Bench's; `headless`: no boards nor terminals drawn, what it shows painted by `onFrame`
   // from state(), `seen` the element whose sight holds it: the bench's Try it on its own drawing, #7785)
-  const NAME = opts.name ?? 'Emulate Bench';
+  const NAME = opts.name ?? 'Try it: bench';
   let ready = null, boards = [], views = new Map(), shown = {}, report = null, running = false, busy = false, destroyed = false;
   const reals = new Map();   // (each terminal's Real Board, #5449)
   const pinsOf = new Map();  // (each processor board's header pins as inputs, #5885)
@@ -192,7 +192,7 @@ export function mountSystemEmulator(host, opts) {
             : OWN_LAYOUTS[b.board.arch] ? OWN_LAYOUTS[b.board.arch]({ h, emu: b, title: b.id, set: (pin, v) => ready?.set(b.id, pin, v) }) : arduinoLayout({ h, board: b.board, title: b.id });
       // (its header pins no wire uses driven from outside, #5885; the Explorer's are its buttons')
       if (!b.header) return [b.id, { el: h('div', { class: 'sys-emu-board', 'data-node': b.id }, a.wrap), paint: a.paint }];
-      const pins = headerPins({ wrap: a.wrap, board: b, set: (pin, v) => ready?.set(b.id, pin, v), say });
+      const pins = headerPins({ wrap: a.wrap, board: b, set: (pin, v) => ready?.set(b.id, pin, v), say, name: NAME });
       pinsOf.set(b.id, pins);
       return [b.id, { el: h('div', { class: 'sys-emu-board', 'data-node': b.id }, a.wrap), paint: a.paint }];
     }));

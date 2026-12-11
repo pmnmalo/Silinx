@@ -1,11 +1,12 @@
 // UI (#5336): the graphic OLED 128×64 (SSD1306, I²C). A System: an Arduino Uno on its bench (the Uno, labelled uno, the
 // OLED on its A5 and A4, a pull-up on each line; the project's System document of before moved onto it when it opens,
-// #6477), the Uno's firmware writing to the OLED over its TWI; Emulate Bench: the bench drawn, the OLED's pixels lit as
+// #6477), the Uno's firmware writing to the OLED over its TWI; Try it: bench: the bench drawn, the OLED's pixels lit as
 // the Uno writes them, no warnings. The bench in the Circuit editor (its parts view): the OLED's row in the Parts panel's
 // Outputs, drawn dark (not simulated), its Part info; Check with no warnings; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryWholeBench } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { PARTS } from '../../core/circuit-parts.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
@@ -33,7 +34,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'oled', 
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/oled.hex', interfaces: [], x: 0, y: 0 },
   { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
-uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in Emulate Bench, its pixels lit; its row, Part info, Check; Portuguese', E, async (page) => {
+uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in the whole bench\'s Try it (#8051), its pixels lit; its row, Part info, Check; Portuguese', E, async (page) => {
   // (its bench written once it is a System: an FPGA project's bench holding the Uno alone, opened, would be a single
   // device's, its files moved into the Uno's folder, #7013)
   await makeProject(env, { name: 'CoOled', template: 'uart-fpga', files: { 'oled.sys.json': SYS, 'fw/oled.hex': intelHex(avrAssemble(PROG)) } });
@@ -41,7 +42,7 @@ uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in Emulate Benc
   await env.server.api('PUT', `/api/projects/CoOled/file?path=${encodeURIComponent(BENCH)}`, JSON.stringify(CIRC, null, 2));
   await page.setViewport(1440, 900);
   await page.openProject('CoOled');
-  await page.eval(() => import('/js/system-emulate-ui.js').then((m) => m.emulateSystem()));
+  await tryWholeBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] .sys-emu-circ [data-id=OLED1] .circ-oled-glass`), [EMU], { what: 'the circuit drawn', timeout: 60000 });
   // (no "dark before the run": the System Emulator runs as soon as it is ready, #5619)
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });

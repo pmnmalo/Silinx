@@ -16,7 +16,7 @@ const toolsOf = (e) => (Array.isArray(e) ? e : e?.tools || []);
 
 test('#7729 every tool the context menus\' table names is one of the server\'s; every entry tools or one reason', () => {
   for (const [path, e] of Object.entries(CONTEXT_PARITY)) {
-    assert.match(path, /^(Row > (Project|Device|PS|Module|File) |Part )> \S/, path);
+    assert.match(path, /^(Row > (Project|Device|PS|Module|File|uc) |Part )> \S/, path);
     if (Array.isArray(e)) assert.ok(e.length, path);
     else {
       assert.equal(['view', 'editor', 'exception'].filter((k) => e[k]).length, 1, `${path}: one reason`);
@@ -28,6 +28,9 @@ test('#7729 every tool the context menus\' table names is one of the server\'s; 
   assert.deepEqual(CONTEXT_PARITY['Row > Device > Change…'], ['change_device']);
   assert.deepEqual(CONTEXT_PARITY['Part > Change…'], ['change_device']);
   assert.deepEqual(CONTEXT_PARITY['Row > Module > Move to > *'], ['move_module']);
+  // (#8115: a device's constraints file's row, #8069: I/O Pin Planning and its check)
+  assert.deepEqual(CONTEXT_PARITY['Row > uc > Open in I/O Pin Planning'], ['pin_planning']);
+  assert.deepEqual(CONTEXT_PARITY['Row > uc > Check Syntax'], ['check_constraints']);
   assert.deepEqual(CONTEXT_PARITY['Row > Module > Move to Library'], ['move_to_library']);
   assert.deepEqual(CONTEXT_PARITY['Row > Module > Remove'], ['remove_from_project']);
   assert.deepEqual(CONTEXT_PARITY['Row > Module > Eject'], ['eject']);

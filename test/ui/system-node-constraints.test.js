@@ -66,7 +66,7 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   // (the node's rows, on its Bench as the Design pane's, #6537, #7660: its name and meta; its Emulate Node's models may be
   // drawn after it)
   const at = rows.indexOf('  fpga (Digilent Basys2)');
-  assert.deepEqual(rows.slice(at, at + 3), ['  fpga (Digilent Basys2)', '    I/O Pin Planning', '    Emulate Node']);
+  assert.deepEqual(rows.slice(at, at + 3), ['  fpga (Digilent Basys2)', '    I/O Pin Planning', '    Try it']);
   // I/O Pin Planning: its board, its module, its file (on the Design page, #8085; in Emulate before, #5642)
   await run(page, 'I/O Pin Planning');
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins:fpga' && document.querySelector('.doc:not([hidden]) .pin-planner .pp-table'), [], { what: 'the node\'s pin planner' });

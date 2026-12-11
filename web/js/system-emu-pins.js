@@ -14,7 +14,7 @@ const PIN_MODES = ['float', 'low', 'high', 'press-low', 'press-high'];
 
 /** The header pins of `wrap` (their dots, `.sys-pin[data-pin]`) of the emulated board `board` (emulationBoards': its
  *  inputs the pins that can be driven) made inputs; set(pin, 0 | 1 | null) drives one. */
-export function headerPins({ wrap, board, set, say = () => {} }) {
+export function headerPins({ wrap, board, set, say = () => {}, name = 'Try it: bench' }) {
   const free = new Set((board.inputs || []).filter(x => x.kind === 'pin').map(x => x.pin));
   const modes = new Map(), dots = new Map();
   const vio = `${board.board.vio} V`;
@@ -28,7 +28,7 @@ export function headerPins({ wrap, board, set, say = () => {} }) {
     set(pin, level(m));
     const d = dots.get(pin);
     d?.classList.toggle('sys-pin-in', m !== 'float'); d?.classList.toggle('sys-pin-btn', m.startsWith('press'));
-    say(`Emulate Bench: ${board.id}'s ${pin} ${m === 'float' ? 'not driven: floating' : m.startsWith('press') ? `a push button to ${m === 'press-low' ? '0' : '1'}` : `held at ${level(m)}`}.`);
+    say(`${name}: ${board.id}'s ${pin} ${m === 'float' ? 'not driven: floating' : m.startsWith('press') ? `a push button to ${m === 'press-low' ? '0' : '1'}` : `held at ${level(m)}`}.`);
   }
   const menu = (pin, e) => popupMenu(PIN_MODES.map(m => ({ label: label(m), checked: (modes.get(pin) ?? 'float') === m, action: () => mode(pin, m) })), e.clientX, e.clientY);
   for (const dot of wrap.querySelectorAll('.sys-pin[data-pin]')) {

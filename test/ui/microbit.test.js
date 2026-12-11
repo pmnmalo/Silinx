@@ -1,5 +1,5 @@
 // UI: a BBC micro:bit v2 (#6646). New Project's Board Type micro:bit, its one board, its summary; Finish: its single device project
-// opened, its starter main.py, the console's line. Emulate Bench draws it (its edge's pins, its display, buttons A and B,
+// opened, its starter main.py, the console's line. Its Try it draws it (its edge's pins, its display, buttons A and B,
 // its note) and runs its MicroPython: the heart lit on its display; button A held drives P5 to 0, the program shows A; let
 // go, the heart again. Its sensors' controls (phase 2): the accelerometer tilts it left, the touch logo held; its colours.
 // The Circuit editor's part on its breakout, its pins on the drawing's, its Part info. Its sound level, speaker and radio
@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
+import { tryDevice } from './try-device.js';
 import { newCircuit } from '../../core/circuit.js';
 
 let env;
@@ -49,11 +50,11 @@ uiTest('#6646 New Project: the micro:bit\'s Board Type, its board, its summary; 
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#6646 Emulate Bench: the micro:bit drawn, its heart beating on its display, button A pressed on P5; Portuguese', E, async (page) => {
+uiTest('#6646 #8051 Try it: the micro:bit drawn, its heart beating on its display, button A pressed on P5; Portuguese', E, async (page) => {
   // (the project New Project made, its program the heart, and A while button A is pressed)
   await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    if button_a.is_pressed():\n        display.show("A")\n    else:\n        display.show(Image.HEART)\n    sleep(20)\n');
   await page.openProject('MbB');
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryDevice(page);
   await page.waitFor((b) => !!document.querySelector(`${b} .emu-pcb`), [BOARD], { what: 'the board', timeout: 120000 });
   const drawn = await page.eval((b) => { const e = document.querySelector(b); return [e.querySelectorAll('.sys-pin').length, e.querySelectorAll('.sys-mb-led').length, [...e.querySelectorAll('.sys-mb-btn')].map(x => x.dataset.button), e.querySelector('.emu-board-note').textContent]; }, BOARD);
   assert.deepEqual(drawn, [19, 25, ['A', 'B'], 'BBC micro:bit v2 — microbit · nRF52833, MicroPython (behavioural)']);
@@ -86,12 +87,12 @@ uiTest('#6646 Emulate Bench: the micro:bit drawn, its heart beating on its displ
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-// (#6646's phase 2) its sensors in Emulate Bench: the accelerometer's slider tilts it (its gesture said, the program's
+// (#6646's phase 2) its sensors in its Try it: the accelerometer's slider tilts it (its gesture said, the program's
 // arrow), its touch logo held; the board's colours its theme's variables; Portuguese
-uiTest('#6646 Emulate Bench: its sensors\' controls (the accelerometer tilts it left, its gesture; the touch logo held), its colours; Portuguese', E, async (page) => {
+uiTest('#6646 #8051 Try it: its sensors\' controls (the accelerometer tilts it left, its gesture; the touch logo held), its colours; Portuguese', E, async (page) => {
   await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    if accelerometer.current_gesture() == "left":\n        display.show(Image.ARROW_W)\n    elif pin_logo.is_touched():\n        display.show(Image.YES)\n    else:\n        display.show(Image.HEART)\n    sleep(20)\n');
   await page.openProject('MbB');
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryDevice(page);
   await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
   // (its PCB the theme's black, its rings the gold: the drawing's colours CSS variables)
   assert.deepEqual(await page.eval((b) => { const art = document.querySelector(`${b} .emu-pcb svg`); const f = (sel) => getComputedStyle(art.querySelector(sel)).fill; return [f('path'), f('circle')]; }, BOARD), ['rgb(22, 22, 22)', 'rgb(201, 165, 74)']);
@@ -151,10 +152,10 @@ uiTest('#6646 Circuit editor: the micro:bit on its breakout, its pins on the dra
 });
 
 // (#6646's phase 3) its microphone's slider, its speaker and its radio said under the board; Portuguese
-uiTest('#6646 Emulate Bench: the sound level\'s slider makes it loud, the program\'s pitch on its speaker; its radio on, its packet sent; Portuguese', E, async (page) => {
+uiTest('#6646 #8051 Try it: the sound level\'s slider makes it loud, the program\'s pitch on its speaker; its radio on, its packet sent; Portuguese', E, async (page) => {
   await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nimport music, radio\nradio.on()\nradio.send("hi")\nwhile True:\n    if microphone.was_event(SoundEvent.LOUD):\n        music.pitch(440)\n    sleep(20)\n');
   await page.openProject('MbB');
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryDevice(page);
   await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
   if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
   await page.waitFor((b) => document.querySelector(`${b} .sys-mb-radio`).textContent === 'channel 7, group 0: 1 sent, 0 received', [BOARD], { what: 'its radio', timeout: 120000 });
@@ -173,10 +174,10 @@ uiTest('#6646 Emulate Bench: the sound level\'s slider makes it loud, the progra
 }, { timeout: 300000 });
 
 // (#7097) its compass's sliders turn it to the east: its heading said under the board, the program's arrow; Portuguese
-uiTest('#7097 Emulate Bench: the compass\'s sliders turn it east, its heading said, the program\'s arrow; Portuguese', E, async (page) => {
+uiTest('#7097 #8051 Try it: the compass\'s sliders turn it east, its heading said, the program\'s arrow; Portuguese', E, async (page) => {
   await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    h = compass.heading()\n    display.show(Image.ARROW_E if 45 <= h < 135 else Image.ARROW_N)\n    sleep(20)\n');
   await page.openProject('MbB');
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryDevice(page);
   await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
   assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-mb-heading`).textContent, BOARD), '0°');
   if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
@@ -200,10 +201,10 @@ uiTest('#7097 Emulate Bench: the compass\'s sliders turn it east, its heading sa
 }, { timeout: 300000 });
 
 // (#7098) audio's sounds on its speaker: the sound playing said with its tone under the board; Portuguese
-uiTest('#7098 Emulate Bench: a built-in sound on its speaker, its name with its tone; Portuguese', E, async (page) => {
+uiTest('#7098 #8051 Try it: a built-in sound on its speaker, its name with its tone; Portuguese', E, async (page) => {
   await writeWs(env, 'MbB', 'microbit/main.py', 'from microbit import *\nwhile True:\n    if button_a.was_pressed():\n        audio.play(Sound.SOARING, wait=False)\n    sleep(20)\n');
   await page.openProject('MbB');
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryDevice(page);
   await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-sensors`), [BOARD], { what: 'the board and its sensors', timeout: 120000 });
   if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
   await page.waitFor((b) => document.querySelector(`${b} .sys-mb-speaker`).textContent === 'no tone', [BOARD], { what: 'no tone', timeout: 120000 });

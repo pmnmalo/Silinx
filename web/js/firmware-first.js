@@ -1,4 +1,4 @@
-// A microcontroller's firmware built before it runs, from the interface (#7787): Emulate Bench, Emulate Node and Simulate
+// A microcontroller's firmware built before it runs, from the interface (#7787): Try it (the bench's, a device's) and Simulate
 // Bench run a node's .hex, a build's output, not a file of the project's (the examples ship none): each node that runs
 // whose firmware is not built or out of date (core/system-plan.js firmwareFirst, by the record of its last build) is built
 // first by its Build (web/js/system-firmware-ui.js runNodeFirmware: the local server's job, or the page's own build in

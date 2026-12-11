@@ -35,7 +35,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   (`project_info` the same). The bench's Try it runs them with the rest of the bench, through their cables.
 - **The Design pane**: the project's row on top is the bench, each board under it with its files (an FPGA board with
   its module's hierarchy, an Arduino with its firmware), and the Library, `lib/`, last. Right-click the project's row for
-  **Implement Bench**, **Check Bench** and **Emulate Bench** (a device's row does not have them); double-click it to open
+  **Implement Bench**, **Check Bench** and **Try it** (a device's row does not have them); double-click it to open
   the bench. A board's row opens the bench with that board selected (a double-click, or **Open** in its menu); select it
   for its own processes (an FPGA's Check Syntax, RTL schematic, and Synthesize, Implement Design and Generate
   Programming File on its own board, built in `build/nodes/<id>/`, #5446). Each row's **[Add]** adds a source there: the
@@ -290,7 +290,7 @@ bench checks a design.
 ## Try it on the bench
 
 **Try it** on the bench (its toolbar's Try it, or Try it in the Bench's menu and in its Processes) runs the whole bench
-on the bench's own drawing: its boards, their devices and the chips on it together, as Emulate Bench runs them. The
+on the bench's own drawing: its boards, their devices and the chips on it together. The
 boards drawn on the bench light their LEDs and digits as the real ones would; click a board's switch or press its button
 there. The status line shows the run's time and its load (the devices and the rate it keeps up with), and the console
 its messages (Try it: bench). A single FPGA project's bench runs so too: its board on the bench runs the project's
@@ -300,9 +300,9 @@ it, each of its pins the port its constraints place there.
 A Terminal on the bench shows its last lines on its screen; click the screen to type a line, which Enter sends (Escape
 closes it). A circuit that is not the bench runs its own parts only: its boards run on the bench's Try it.
 
-Try it is the only way to run the bench: Emulate is being retired. Until it is, **Emulate Bench** (in the Emulate
-task, or in the Bench's menu in the Design pane) opens the System Emulator in a tab of
-its own (a board's **Emulate Node** that board alone):
+Try it is the only way to run the bench. A device's **Try it** (its row's, in the Design pane or the Emulate task)
+runs that device alone in the System Emulator, in a tab of its own (a processor board with its bench), and **Try it
+Properties…** (the bench's row) chooses the devices the bench's Try it runs and each FPGA's model:
 
 ![The System Emulator: the uart-avr example's Arduino Uno and Basys2 side by side, running](../../images/system-emulator.webp)
 

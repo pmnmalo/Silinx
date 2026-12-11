@@ -42,12 +42,12 @@ uiTest('#6274 a System\'s own error texts in the console in Portuguese: a run\'s
   await page.eval(async () => {
     const c = await import('/js/console.js');
     c.uiLog("ERROR: Simulate Bench: fpga: its module counter does not compile: no module 'counter' that elaborates (Check Syntax says why)", 'err');
-    c.uiLog("ERROR: Emulate Bench: no link 'serial' in the System", 'err');
+    c.uiLog("ERROR: Try it: bench: no link 'serial' in the System", 'err');
   });
   await setLang(page, 'pt');
   assert.deepEqual((await lines(page)).slice(-2), [
     "ERROR: Simular a Bancada: fpga: o seu módulo counter não compila: nenhum módulo 'counter' que elabore (Verificar Sintaxe diz porquê)",
-    "ERROR: Emular a Bancada: nenhuma ligação 'serial' no Sistema"]);
+    "ERROR: Experimentar: bancada: nenhuma ligação 'serial' no Sistema"]);
   await setLang(page, 'en');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

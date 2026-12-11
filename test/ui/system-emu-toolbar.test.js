@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryWholeBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -21,7 +22,7 @@ uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power 
   await page.setViewport(1680, 1050);
   await page.openProject('SysEmuBar');
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'SysEmuBar' && window.SilinxApp.S.modules?.length, [], { what: 'the project' });
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryWholeBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`), [EMU], { what: 'the boards', timeout: 60000 });
   // (running once ready, #5619: paused and power-cycled, from time 0)
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready', timeout: 60000 });
@@ -74,7 +75,7 @@ uiTest('#7546 the System Emulator\'s toolbar on a tablet and at 768 px: ☰ Term
   await makeProject(env, { name: 'SysEmuNarrow', template: 'uart-avr' });
   await page.openProject('SysEmuNarrow');
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'SysEmuNarrow' && window.SilinxApp.S.modules?.length, [], { what: 'the project' });
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryWholeBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`), [EMU], { what: 'the boards', timeout: 60000 });
   const rects = () => page.eval((e) => {
     const bar = document.querySelector(`${e} .asm-toolbar`), more = bar.querySelector('.tb-more-btn').getBoundingClientRect();

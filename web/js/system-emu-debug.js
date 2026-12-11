@@ -15,7 +15,7 @@ const PAUSE_PS = 1e9;
  *  set({ report, shown, busy }), pause(), run(), paint(), clock): { steps, cap, el, stopped(), pauseHere(), showStop(s),
  *  hideStop(), stepDebug(mode) }. */
 export function mountEmuDebugger(ctx) {
-  const NAME = ctx.opts?.name ?? 'Emulate Bench';   // (its messages' name: the bench's Try it's in place, #7785)
+  const NAME = ctx.opts?.name ?? 'Try it: bench';   // (its messages' name: the bench's Try it's, #7785, #8051)
   let stopped = null;   // (its processor stopped by Pause or a step: { node, file, line, … })
   const { buttons: steps, show: showSteps } = stepButtons(ctx.btn, mode => stepDebug(mode));
   const cap = h('div', { class: 'asm-cap sysemu-dbg-cap', hidden: true }, 'Debugger'), el = h('div', { class: 'sys-dbg sysemu-dbg' });

@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest } from './harness.js';
+import { tryDevice } from './try-device.js';
 import { avrAssemble } from '../../core/avr-asm.js';
 import { AVR_GCC } from '../../core/avr-gcc-pin.js';
 import { elfText } from '../../core/c-debug.js';
@@ -221,21 +222,21 @@ uiTest('#6627 Emulate\'s Pause: the processor stopped where it runs, its panels 
     await app.reloadProject();
   }, AVR.join('\n'), avrAssemble(AVR).hex);
   await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.waitFor(() => [...document.querySelectorAll('.task-emu-tree .row .lbl')].some((l) => l.textContent.trim() === 'Emulate Node'), [], { what: 'Emulate Node' });
-  await page.eval(() => [...document.querySelectorAll('.task-emu-tree .row')].find((r) => r.querySelector('.lbl').textContent.trim() === 'Emulate Node').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  // (its Try it, the device's: Emulate Node's before #8051 phase 5)
+  await tryDevice(page, 'uno');
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent.includes('⏸'), [], { what: 'running', timeout: 60000 });
   // Pause: stopped where it runs, said; its panels and its steps
   const n = (await stacks(page)).length;
   await page.click(`${D} .sysemu-run`);
-  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Emulate Bench: Call stack: /.test(l.textContent)).length > 0, [n], { what: 'stopped by Pause', timeout: 30000 });
-  assert.match((await lines(page)).find((l) => /^Emulate Bench: uno stopped at /.test(l)), /^Emulate Bench: uno stopped at uno\/blink\.asm:(11|12|13|14|15|16|17|18|19|20), at .+\.$/);
+  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: uno: Call stack: /.test(l.textContent)).length > 0, [n], { what: 'stopped by Pause', timeout: 30000 });
+  assert.match((await lines(page)).find((l) => /^Try it: uno: uno stopped at /.test(l)), /^Try it: uno: uno stopped at uno\/blink\.asm:(11|12|13|14|15|16|17|18|19|20), at .+\.$/);
   await page.waitFor((d) => !document.querySelector(`${d} .sysemu-dbg-cap`).hidden && !!document.querySelector(`${d} .sysemu-dbg .sys-frame`) && !document.querySelector(`${d} .sys-step`).hidden, [D], { what: 'its panels and steps' });
   assert.equal(await page.eval((d) => document.querySelector(`${d} .sysemu-dbg .sys-mem-row[data-addr="256"] .sys-mem-labels`)?.textContent.trim(), D), 'cnt+0 buf+1');
   assert.ok(await page.eval((d) => !!document.querySelector(`${d} .sysemu-dbg .sys-reg-v[data-reg="PC"]`), D));
   // Step Into: one line on, stopped again
-  const k = (await lines(page)).filter((l) => /^Emulate Bench: Call stack: /.test(l)).length;
+  const k = (await lines(page)).filter((l) => /^Try it: uno: Call stack: /.test(l)).length;
   await page.click(`${D} .sys-step`);
-  await page.waitFor((j) => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Emulate Bench: Call stack: /.test(l.textContent)).length > j, [k], { what: 'a step', timeout: 30000 });
+  await page.waitFor((j) => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: uno: Call stack: /.test(l.textContent)).length > j, [k], { what: 'a step', timeout: 30000 });
   // Run: on in real time, its panels gone
   await page.click(`${D} .sysemu-run`);
   await page.waitFor((d) => document.querySelector(`${d} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(`${d} .sysemu-dbg-cap`).hidden, [D], { what: 'running again' });

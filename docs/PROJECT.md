@@ -200,8 +200,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     node) is not moved with it but removed, and its own made where it goes, an FPGA's, the bench's or the Library's HDL
     or another microcontroller's code, said in the console (`core/moved-code.js`).
   - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
-    a double-click opening `bench.circ.json`, a multi-device project's Implement / Check / Try it in its menu; *not yet implemented*: Emulate Bench
-    still there until #8051 retires it),
+    a double-click opening `bench.circ.json`, a multi-device project's Implement / Check / Try it in its menu, #8051: no Emulate Bench),
     each device's row (its top's tree, then its modules no top instantiates, greyed, then its constraints files, #8069: a
     single device's the project's, a multi-device project's FPGA node's in its folder, a processor's none; a constraints
     file's row opened, double-clicked or by its menu's first item, Open in I/O Pin Planning, in I/O Pin Planning on the

@@ -1,11 +1,12 @@
 // UI (#5322): a circuit node in the System Emulator. A multi-device project (the uart example's module on its Basys2, its
 // btn on JB1 and its led<0> on JB3; a serial terminal; a circuit, the Basys2's JB1 driven by a logic switch S1, its JB3
 // lighting the LED D2, in bench.circ.json: its System document migrated onto that bench, the terminal's part T1
-// added): Emulate Bench draws the circuit beside the board as the Circuit editor draws it; Run: S1 clicked in it presses
+// added): the whole bench's Try it draws the circuit beside the board as the Circuit editor draws it; Run: S1 clicked in it presses
 // the FPGA's button (its message in the terminal), the LED D2 lit as LD0; the console's lines, no warnings. Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryWholeBench } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 
 let env;
@@ -21,10 +22,10 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
   { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 300, y: 200 },
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
-// Emulate Bench (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
+// the whole bench's Try it (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
 const emulateBench = async (page) => {
   await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryWholeBench(page);
 };
 const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state() ?? null);
 
@@ -54,7 +55,7 @@ uiTest('#5322 Emulate: a circuit node drawn beside the board, its switch clicked
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(lines.includes('Emulate Bench: fpga, term, bench ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Try it: bench: fpga, term, bench ready, 2 board(s).'), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   // in Portuguese: the emulator's labels, the circuit's ids as they are
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

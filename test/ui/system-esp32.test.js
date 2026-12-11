@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { tryWholeBench } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { benchSaved } from './system-helpers.js';
 
@@ -251,10 +252,10 @@ uiTest('#5495 the uart-fpga-esp32 example: Simulate Bench, its hello echoed by t
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-uiTest('#5495 Emulate Bench: the ESP32 DevKitC drawn, its headers\' pins each its level (its program\'s GPIO2 high, its UART\'s TX idle high), its power LED; Portuguese', E, async (page) => {
+uiTest('#5495 Try it: bench: the ESP32 DevKitC drawn, its headers\' pins each its level (its program\'s GPIO2 high, its UART\'s TX idle high), its power LED; Portuguese', E, async (page) => {
   const EMU = '.doc:not([hidden]) .sys-emu';
   await benchProject(page, 'EspEmu', ['from machine import Pin, UART', 'import time', 'u = UART(2, 9600)', 'Pin(2, Pin.OUT).value(1)', 'Pin(4, Pin.OUT).value(0)', 'while True:', '    time.sleep_ms(1)', '    u.any()', ''].join('\n'));
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await tryWholeBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=esp32] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the board', timeout: 60000 });
   assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench.circ.json');
   assert.deepEqual(await page.eval((e) => { const b = document.querySelector(`${e} [data-node=esp32]`), r = b.querySelector('.emu-pcb').getBoundingClientRect(), svg = b.querySelector('.emu-pcb svg').innerHTML;

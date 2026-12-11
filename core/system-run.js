@@ -39,9 +39,9 @@ import { displayText } from './circuit-shields.js';
 export { esp32EngineText };   // (the views' console lines, #5658)
 
 /** A run's time as Simulate Bench says it: ms or s. */
-/** Emulate Bench's ready line: the System's nodes the scheduler runs, not a board's own USB serial terminal (a node
+/** The bench's Try it's ready line: the System's nodes the scheduler runs, not a board's own USB serial terminal (a node
  *  of the scheduler, `<id>_usb`, #5885, #6201), and the boards drawn; `name` the run's (the bench's Try it's, #7785). */
-export function readyText(nodes, sys, boards, name = 'Emulate Bench') {
+export function readyText(nodes, sys, boards, name = 'Try it: bench') {
   const ids = new Set((sys?.nodes || []).map(nd => nd.id));
   return `${name}: ${nodes.filter(id => ids.has(id)).join(', ')} ready, ${boards} board(s).`;
 }

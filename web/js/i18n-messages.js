@@ -83,8 +83,8 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Try it: (\S+): a device with no board is tried as its chip on its bench, with the circuit around it, and its bench holds no chip of it: place its chip on the bench, or choose its board \(Design Properties\)$/, 'Experimentar: $1: um dispositivo sem placa é experimentado como o seu chip na sua bancada, com o circuito à sua volta, e a sua bancada não tem nenhum chip dele: coloque o seu chip na bancada, ou escolha a sua placa (Propriedades do Desenho)'],
   [/^Try it: (\S+) on its board, its (.+) model$/, (m, d, x) => `Experimentar: ${d} na sua placa, o seu modelo ${tr(x)}`],
   [/^Try it: (\S+): a (\S+) has no Try it of its own \(its circuit's\)$/, 'Experimentar: $1: um $2 não tem Experimentar próprio (é o do seu circuito)'],
-  [/^Try it: (?!bench: )([A-Za-z]\w*(?:, [A-Za-z]\w*)*): ([\s\S]+)$/, (m, ids, e) => `Experimentar: ${ids}: ${tr(e)}`],   // (its devices' messages; the bench's run's, i18n-system.js)
-  [/^(Save PNG|Try it): (?!bench: )([\s\S]*)$/, (m, w, e) => `${tr(w)}: ${tr(e)}`],
+  [/^Save PNG: ([\s\S]*)$/, (m, e) => `${tr('Save PNG')}: ${tr(e)}`],
+  [/^Try it: (?![\w$]+(?:, [\w$]+)*: )([\s\S]*)$/, (m, e) => `${tr('Try it')}: ${tr(e)}`],   // (a run's devices' lines: i18n-system.js)
   [/^Cannot save the stimuli: ([\s\S]*)$/, (m, e) => `Não foi possível guardar os estímulos: ${tr(e)}`],
   // (iMPACT's and Program's jobs, web/js/impact.js, program-open.js)
   [/^(Programming|Verifying|Erasing|Backing up) (.+?) failed: ([\s\S]*)$/, (m, w, x, e) => `${{ Programming: 'A programação', Verifying: 'A verificação', Erasing: 'O apagamento', 'Backing up': 'A cópia de segurança' }[w]} ${of(x)} falhou: ${failure(e)}`],

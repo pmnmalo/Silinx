@@ -6,7 +6,7 @@
 // on its board, its controls set at their times, what its board shows said (server/mcp-system-sim.js, as the device's
 // Try it opens it: web/js/device-try.js, a processor board's with its bench); the whole bench (`bench`, or its file: the
 // bench's Try it on its drawing runs it whole, its devices too, #7785: web/js/circuit-try-bench.js), every device the
-// Emulation Properties tick.
+// Try it Properties tick.
 import { toolError, PROJECT, STR } from './mcp-util.js';
 import * as P from './projects.js';
 import { MAX_CYCLES, tryDrawing } from './mcp-simulate-drawing.js';

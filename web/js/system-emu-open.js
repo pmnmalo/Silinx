@@ -1,7 +1,7 @@
 // The System Emulator opened (#5212): a multi-device project's System emulated in a document of its own, `sysemu:<file>`
-// (the Board Emulator's is its one 'emulator'), from the
-// System row's Emulate Bench (its System as saved). One emulator runs every node, or the nodes chosen (#5581: the Emulation
-// Properties' ticked ones, a node's Emulate Node), the System cut to them (core/system-alone.js runningSystem), each
+// (the Board Emulator's is its one 'emulator'), from Try it (web/js/try-it.js: a device's on its board, a single device's
+// bench of one; an old System document's, its System as saved). One emulator runs every node, or the nodes chosen (#5581:
+// the Try it Properties' ticked ones, a device alone), the System cut to them (core/system-alone.js runningSystem), each
 // link's open end said in the console; a second run of another choice restarts it with that one. Systems not in a release
 // yet (#5202): said in the console, nothing opened.
 import { api } from './api.js';
@@ -15,7 +15,7 @@ import { withCableLinks } from '/core/circuit-cables.js';
 import { partDef } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { flattenBench } from '/core/bench-flatten.js';
-import { runningSystem, runName } from '/core/system-alone.js';
+import { runningSystem } from '/core/system-alone.js';
 import { MODEL_NAMES, emulateModelsOf, modelSteps, nodeModelFile, nodeReportsPath } from '/core/system-models.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 
@@ -33,7 +33,7 @@ export function circuitsOf(sys) {
 }
 
 // (its tab: the System's name, the node alone's, its model when it runs on one: #5612)
-const docTitle = (sys, nodes, models, as = 'Emulate') => (nodes?.length === 1 ? `${as} (${sys.name}: ${nodes[0]}${models?.[nodes[0]] ? `, ${MODEL_NAMES[models[nodes[0]]]}` : ''})` : `${as} (${sys.name})`);
+const docTitle = (sys, nodes, models, as = 'Try it') => (nodes?.length === 1 ? `${as} (${sys.name}: ${nodes[0]}${models?.[nodes[0]] ? `, ${MODEL_NAMES[models[nodes[0]]]}` : ''})` : `${as} (${sys.name})`);
 
 // the FPGA nodes' models that run (`models`: { id: model }), each read from its node's build ({ id: { path, lang, text } });
 // one not made yet made first by its node's flow (#5612, as Generate and Emulate does), or null (one could not be)
@@ -64,7 +64,7 @@ async function modelNetlists(sys, models, name) {
  *  name; `reopen` false: the document `path` not opened again after its firmware is built first), or null, said in the console: { sys, nodes, mods, nets, said, system() (the System as it is now, cut to the
  *  nodes that run; `run()` what it reads), prepare(system), models() }. Opened by the System Emulator, and by the bench's
  *  Try it on its own drawing (#7785, web/js/circuit-try-bench.js). */
-export async function prepareBenchRun(path, model = null, { nodes = null, models = null, as = 'Emulate', reopen = true } = {}) {
+export async function prepareBenchRun(path, model = null, { nodes = null, models = null, as = 'Try it', reopen = true } = {}) {
   if (!systemsOn()) { logError(`cannot emulate ${path}: ${SYSTEMS_OFF}`); return null; }
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none; the bench's
   // Try it's drawing not opened again, `reopen` false: its editor is the one trying it)
@@ -81,8 +81,8 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
     if (!isSystemFile(path)) sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(flattenBench(normalizeCircuit(JSON.parse(text)), benchCircuits()).model) }, { isBoard: t => isNodePart(partDef(t)) });
   }
   const cut = runningSystem(sys, nodes, { circuits: circuitsOf(sys) });
-  // (its messages' name: Emulate Bench's, Emulate Node's; a device's Try it's, its nodes', #7785)
-  const said = as === 'Emulate' ? runName('Emulate', nodes) : `${as}: ${nodes?.join(', ') ?? sys.name}`;
+  // (its messages' name: the bench's Try it's, its devices' (#7785; Emulate Bench's, Emulate Node's before #8051 phase 5)
+  const said = `${as}: ${nodes?.join(', ') ?? 'bench'}`;
   if (cut.error) { logError(`${said}: ${cut.error}`); return null; }
   for (const w of cut.warnings) uiLog(`WARNING: ${said}: ${w}`, 'warn');
   // (its FPGA nodes' models: those asked for, else the Emulation Properties'; each read, made first if need be, #5612)
@@ -107,7 +107,7 @@ const designNow = () => JSON.stringify([designState.sources.map(s => [s.path, s.
  *  title (else the System's and its nodes'); `again()`: its run again when the design changes (#8051 phase 4: Try it's,
  *  its settings kept; its `netlist` model's said instead, as the Board Emulator's), `quiet`: such a run, the document in
  *  front kept in front. */
-export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Emulate', title = null, again = null, netlist = null, quiet = false } = {}) {
+export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Try it', title = null, again = null, netlist = null, quiet = false } = {}) {
   const id = `sysemu:${path}`;
   const pj = S.project.name;
   const R = await prepareBenchRun(path, model, { nodes, models, as });
@@ -136,7 +136,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
       d.ran = designNow();
       // (the System as it is now, cut to the nodes that run: the document's run, a second one's after a restart)
       const run = Object.assign(Object.create(R), { run: () => d.run });
-      const v = mountSystemEmulator(el, { system: () => run.system(), prepare: (s, o) => run.prepare(s, o), onMessage: (text, level) => uiLog(text, level),   // (#6274)
+      const v = mountSystemEmulator(el, { name: R.said, system: () => run.system(), prepare: (s, o) => run.prepare(s, o), onMessage: (text, level) => uiLog(text, level),   // (#6274; its messages' name the run's, #8051)
         models: () => run.models(),
         // (Run to Cursor's line, #6627: the cursor's of the file's editor, when it is open)
         cursor: file => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; } });

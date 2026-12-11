@@ -77,7 +77,7 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   // (its firmware open; its board's row: its processes)
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
   await page.treeRow('#hier', 'pico');
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(e => e.textContent === 'Emulate Node'), [], { what: 'its processes' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(e => e.textContent === 'Try it'), [], { what: 'its processes' });
   assert.ok((await page.consoleText()).includes('Single device project \'PicoB\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.'));
   assert.deepEqual(await warnings(page), []);
 });

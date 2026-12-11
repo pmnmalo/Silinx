@@ -1,6 +1,6 @@
 // UI (#6433, the bench-only design #6431's phase 1): a bench-only multi-device project, uart-avr (its System on its bench since
 // #6477). The Design pane shows its System from its bench (its rows as from its document, its System's name kept), Check Bench says what it says from its document,
-// Emulate Bench runs its boards. Portuguese: Check Bench's line. Its warning the document's (the Uno's 5 V into the FPGA).
+// its Try it runs its boards on its drawing (Emulate Bench's before #8051 phase 5). Portuguese: Check Bench's line. Its warning the document's (the Uno's 5 V into the FPGA).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -13,7 +13,7 @@ const E = () => env;
 const WARN = "WARNING: serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 // the item `item` of the row `label`'s menu run (test/ui/device-menu.test.js's)
-// (the bench's row, the project's: its Check Bench and Emulate Bench, a device's row none, #7567)
+// (the bench's row, the project's: its Check Bench and Try it, #7567)
 const benchRow = (page) => page.eval(() => window.Silinx.project.name);
 async function runItem(page, label, item) {
   await page.rightClick('#hier .row .lbl', { text: label });
@@ -26,7 +26,7 @@ const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row
   return '  '.repeat(d) + `${r.querySelector('.lbl')?.textContent.trim()} ${r.querySelector('.meta')?.textContent.trim() || ''}`.trim();
 }));
 
-uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check Bench and Emulate Bench; Portuguese', E, async (page) => {
+uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check Bench and its Try it; Portuguese', E, async (page) => {
   // (the reference: uart-avr from its System document)
   await makeProject(env, { name: 'FromDoc', template: 'uart-avr' });
   await page.setViewport(1440, 900);
@@ -60,10 +60,9 @@ uiTest('#6433 a bench-only multi-device project: its nodes from its bench, Check
   // (its one warning, the document's too: the Uno's 5 V into the FPGA's 3.3 V input)
   assert.deepEqual(await problems(page), [WARN]);
   assert.deepEqual(mine[0], 'Started : "Check Bench" of bench.circ.json.');
-  // Emulate Bench from its bench: the boards drawn and running
-  await runItem(page, await benchRow(page), 'Emulate Bench');
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) [data-node=fpga] .emu-pcb') && document.querySelector('.doc:not([hidden]) [data-node=uno] .sys-pin'), [], { what: 'the boards', timeout: 60000 });
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent === '⏸ Pause', [], { what: 'running', timeout: 60000 });
+  // its Try it from its bench's row: the boards running on its drawing
+  await runItem(page, await benchRow(page), 'Try it');
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.simulating(), [], { what: 'its Try it', timeout: 90000 });
   assert.deepEqual([...new Set(await problems(page))], [WARN]);
   // (the reference's Check Bench: the same lines but its file)
   await page.openProject('FromDoc');

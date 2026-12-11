@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A microcontroller's firmware built before it runs (#7787): Emulate Bench, Emulate Node and Simulate Bench run a node's
+// A microcontroller's firmware built before it runs (#7787): Try it (the bench's, a device's) and Simulate Bench run a node's
 // .hex, a build's output, not a file of the project's: the MCP's simulate (server/mcp-system-sim.js systemRun) builds
 // first each node that runs whose firmware is not built or out of date (core/system-plan.js firmwareFirst, by the record
 // of its last build), as its Build does, a console line saying so. What runs in its sandbox needs no trust: an AVR's
