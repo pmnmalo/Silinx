@@ -42,7 +42,7 @@ architecture behavior of tb_stopwatch is
     end function;
 begin
     uut: entity work.stopwatch
-        generic map ( CS => CS, STABLE => 2, REFRESH => 2 )
+        generic map ( CS => CS, STABLE => 2, REFRESH => 2, BTN_LOW => false, SW_LOW => false, AN_LOW => true )
         port map ( clk => clk, sw => sw, btn => btn, led => led, seg => seg, dp => dp, an => an );
 
     clk <= not clk after clk_period / 2;

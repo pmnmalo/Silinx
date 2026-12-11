@@ -43,7 +43,8 @@ and *View Implemented Design (FPGA)* shows the routed design; *Back-annotate Pin
 pads the placer chose to the UCF and *View Technology Schematic* draws the netlist of its synthesis
 (Yosys's LUTs, flip-flops, carry chains, block RAMs…, by instance of the design); *Generate
 Post-Synthesis Simulation Model* writes that netlist as a VHDL model of UNISIM primitives (and in
-Verilog), synthesized with the generics the test bench gives the design, for *Simulate
+Verilog), synthesized with the generics the test bench gives the design (its integers and its booleans,
+as the levels of the buttons, switches and digit enables an example's test bench drives and reads), for *Simulate
 Post-Synthesis Model*; *Generate Post-Translate* and *Post-Map Simulation Model* write, as ISE's
 netgen does, models of SIMPRIM primitives in VHDL and Verilog: the translated netlist, and the packed
 design with each slice as the elements its configuration uses (LUTs, F5 / FX multiplexers, the carry

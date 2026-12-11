@@ -28,7 +28,7 @@ architecture behavior of tb_selftest is
         "1111111", "1101111", "1110111", "1111100", "0111001", "1011110", "1111001", "1110001" ); -- 8 .. F
 begin
     uut: entity work.selftest
-        generic map ( TICK => 40, REFRESH => 2 )
+        generic map ( TICK => 40, REFRESH => 2, BTN_LOW => false, SW_LOW => false, AN_LOW => true )
         port map ( clk => clk, sw => sw, btn => btn, led => led, seg => seg, dp => dp, an => an );
 
     clk <= not clk after clk_period / 2;

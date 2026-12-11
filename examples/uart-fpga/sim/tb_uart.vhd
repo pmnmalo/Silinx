@@ -50,7 +50,7 @@ begin
     clk <= not clk after clk_period / 2 when not done;
 
     uut : entity work.uart
-        generic map ( CLK_HZ => 50_000_000, BAUD => 1_000_000, STABLE => 2, REFRESH => 2 )
+        generic map ( CLK_HZ => 50_000_000, BAUD => 1_000_000, STABLE => 2, REFRESH => 2, BTN_LOW => false, AN_LOW => true )
         port map ( clk => clk, rx => rx, tx => tx, btn => btn, led => led, seg => seg, dp => dp, an => an );
 
     -- the terminal's receiver: each frame on tx, sampled in the middle of its bits

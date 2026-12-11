@@ -205,8 +205,9 @@ export function elaborate(lib, topName, opts = {}) {
   }
   const ctx = { design, lib, pkgScopes: new Map() };
   try {
-    // opts.generics: { NAME: integer } overrides the top module's generics / parameters
-    const ov = new Map(Object.entries(opts.generics || {}).flatMap(([k, v]) => { const e = { val: V.fromInt(v, 32, true), t: INT }; return [[k, e], [k.toLowerCase(), e]]; }));
+    // opts.generics: { NAME: integer | boolean } overrides the top module's generics / parameters (a boolean: a VHDL
+    // boolean generic's, a test bench's levels given its top, #8122)
+    const ov = new Map(Object.entries(opts.generics || {}).flatMap(([k, v]) => { const e = typeof v === 'boolean' ? { val: v ? V.ONE : V.ZERO, t: BOOL } : { val: V.fromInt(v, 32, true), t: INT }; return [[k, e], [k.toLowerCase(), e]]; }));
     design.top = elabInstance(ctx, top, top.name, top.name, ov, new Map(), null, 0);
   } catch (e) {
     if (!(e instanceof ElabError)) throw e;

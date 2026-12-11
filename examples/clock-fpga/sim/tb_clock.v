@@ -15,7 +15,7 @@ module tb_clock;
     wire       dp;
     integer    errors = 0, k;
 
-    digital_clock #(.TICK(T), .STABLE(2), .REFRESH(2)) uut (
+    digital_clock #(.TICK(T), .STABLE(2), .REFRESH(2), .BTN_LOW(0), .SW_LOW(0), .AN_LOW(1)) uut (
         .clk(clk), .sw(sw), .btn(btn), .led(led), .seg(seg), .an(an), .dp(dp));
 
     always #10 clk = ~clk;

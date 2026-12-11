@@ -37,11 +37,39 @@ function reports(bench, file, text) {
   return s.log.map(e => e.text).filter(t => /^q = /.test(t));
 }
 
-test('dutGenerics: the generics the test bench gives its instance of the top (inside a block too), integers only', () => {
+test('dutGenerics: the generics the test bench gives its instance of the top (inside a block too), integers (and booleans, #8122)', () => {
   const d = elaborate(compile([...src, ...tb]), 'tb');
   assert.deepEqual(dutGenerics(d, 'cnt'), { generics: { n: 3 }, skipped: [], instance: dutGenerics(d, 'cnt').instance });
   assert.match(dutGenerics(d, 'CNT').instance, /u$/);
   assert.equal(dutGenerics(d, 'other'), null);
+});
+
+// #8122: a test bench gives its top the levels it drives and reads (BTN_LOW => false, AN_LOW => true, booleans): the model
+// is synthesized with them (they were skipped, with a warning, the model synthesized with the board's), its entity declaring
+// them, a Verilog model's as 0 / 1; the synthesis's elaboration takes a boolean generic
+const LVL = `library IEEE; use IEEE.STD_LOGIC_1164.ALL;
+entity lvl is generic ( LOW : boolean := true; N : integer := 2 ); port ( a : in std_logic; y : out std_logic ); end;
+architecture a of lvl is begin y <= not a when LOW else a; end;`;
+const LVL_TB = `library IEEE; use IEEE.STD_LOGIC_1164.ALL;
+entity tb is end; architecture t of tb is signal a : std_logic := '1'; signal y : std_logic;
+begin u: entity work.lvl generic map (LOW => false, N => 3) port map (a => a, y => y);
+process begin wait for 10 ns; report "y = " & std_logic'image(y); wait; end process; end;`;
+test('#8122 dutGenerics: a boolean generic given, the model synthesized with it and declaring it', async () => {
+  const lvl = [{ path: 'lvl.vhd', lang: 'vhdl', text: LVL }], ltb = [{ path: 'tb.vhd', lang: 'vhdl', text: LVL_TB }];
+  const g = dutGenerics(elaborate(compile([...lvl, ...ltb]), 'tb'), 'lvl');
+  assert.deepEqual([g.generics, g.skipped], [{ low: false, n: 3 }, []]);
+  // (the elaboration with it: y follows a; with its default, y = not a)
+  const r = await synthesizeOpen(elaborate(compile(lvl), 'lvl', { generics: g.generics }), { family: 'spartan3e', run: yosysNode });
+  const m = postSynthesisModels(r, { top: 'lvl', generics: g.generics, testbench: 'tb' });
+  assert.match(m.vhdl, /^-- Synthesized with the generics the test bench 'tb' gives: low = false, n = 3\.$/m);
+  assert.match(m.vhdl, /^entity lvl is\n {2}generic \(\n {4}low : boolean := false;\n {4}n : integer := 3\n {2}\);$/m);
+  assert.match(m.verilog, /^module lvl\(.*\);\n {2}parameter low = 0;\n {2}parameter n = 3;$/m);
+  const y = (file, text) => { const all = [...ltb, { path: file, lang: file.endsWith('.v') ? 'verilog' : 'vhdl', text: file.endsWith('.v') ? text : scalarizeNetlist(text) }];
+    const s = new Simulator(elaborate(compile([...primitiveSources(all), ...all]), 'tb')); s.run(2e4); return s.log.map((e) => e.text); };
+  assert.deepEqual(y('lvl_synth.vhd', m.vhdl), ["y = '1'"]);
+  assert.deepEqual(y('lvl_synth.v', m.verilog), ["y = '1'"]);
+  const own = await synthesizeOpen(elaborate(compile(lvl), 'lvl'), { family: 'spartan3e', run: yosysNode });
+  assert.deepEqual(y('lvl_own.vhd', postSynthesisModels(own, { top: 'lvl', generics: g.generics, testbench: 'tb' }).vhdl), ["y = '0'"]);
 });
 
 test('postSynthesisModels: VHDL of UNISIM primitives with the top\'s ports and the generics it was synthesized with, Verilog, the header', async () => {

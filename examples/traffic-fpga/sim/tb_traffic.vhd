@@ -58,7 +58,7 @@ ARCHITECTURE behavior OF tb_traffic IS
    end function;
 BEGIN
    uut: entity work.top
-      generic map ( TICK => T, REFRESH => 1 )
+      generic map ( TICK => T, REFRESH => 1, BTN_LOW => false, SW_LOW => false, AN_LOW => true )
       port map ( clk => clk, sw => sw, btn => btn, led => led, seg => seg, dp => dp, an => an );
 
    clk_process : process

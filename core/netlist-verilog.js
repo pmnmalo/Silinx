@@ -21,7 +21,7 @@ const text = (v) => (typeof v === 'string' ? v : new TextDecoder().decode(v));
 export function withParameters(verilog, generics = {}) {
   const gens = Object.entries(generics);
   if (!gens.length) return verilog;
-  return verilog.replace(/^(module [^;]*;\n)/m, `$1${gens.map(([k, v]) => `  parameter ${k} = ${v};\n`).join('')}`);
+  return verilog.replace(/^(module [^;]*;\n)/m, `$1${gens.map(([k, v]) => `  parameter ${k} = ${typeof v === 'boolean' ? Number(v) : v};\n`).join('')}`);
 }
 
 const PAD_PINS = /\.(PACKAGE_PIN|PACKAGEPIN|B|IO)\((\\?[A-Za-z_][\w$.]*)\s*(?:\[(\d+)\]\s*)?\)/g;

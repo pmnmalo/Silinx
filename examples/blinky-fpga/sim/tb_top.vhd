@@ -24,7 +24,7 @@ ARCHITECTURE behavior OF tb_top IS
    constant clk_period : time := 20 ns;
 BEGIN
    uut: entity work.top
-      generic map ( DIV => 2, DEBOUNCE => 2, REFRESH => 4 )
+      generic map ( DIV => 2, DEBOUNCE => 2, REFRESH => 4, BTN_LOW => false, SW_LOW => false, AN_LOW => true )
       port map ( clk => clk, sw => sw, btn => btn, led => led, seg => seg, dp => dp, an => an );
 
    clk_process : process

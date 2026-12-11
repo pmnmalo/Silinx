@@ -39,7 +39,7 @@ architecture behavior of tb_isqrt is
     end function;
 begin
     uut: entity work.isqrt_top
-        generic map ( REFRESH => 2 )
+        generic map ( REFRESH => 2, SW_LOW => false, AN_LOW => true )
         port map ( clk => clk, sw => sw, led => led, seg => seg, dp => dp, an => an );
 
     clk <= not clk after clk_period / 2 when running else '0';
