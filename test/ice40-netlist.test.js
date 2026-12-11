@@ -51,5 +51,6 @@ for (const name of EXAMPLES) {
 }
 
 test('the examples\' netlists: the iCE40 cells they are made of, each simulated above', () => {
-  assert.deepEqual([...cellsSeen].sort(), ['SB_CARRY', 'SB_DFF', 'SB_DFFE', 'SB_DFFER', 'SB_DFFESR', 'SB_DFFESS', 'SB_DFFR', 'SB_DFFSR', 'SB_DFFSS', 'SB_LUT4', 'SB_RAM40_4K']);
+  // (SB_DFFER, SB_DFFR no longer: breadboard-fpga's 74LS chips' asynchronous clears made them, the example removed, #8041)
+  assert.deepEqual([...cellsSeen].sort(), ['SB_CARRY', 'SB_DFF', 'SB_DFFE', 'SB_DFFESR', 'SB_DFFESS', 'SB_DFFSR', 'SB_DFFSS', 'SB_LUT4', 'SB_RAM40_4K']);
 });
