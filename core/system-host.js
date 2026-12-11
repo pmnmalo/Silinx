@@ -5,7 +5,7 @@
 // the run as it is then (systemReport).
 //
 // The messages, page -> host: init { system, inputs, emulate, stimulus, esp32, jspi } (esp32: an ESP32's back end forced, #5658; jspi: where its JSPI build is, the page's address of it, #7784) (its stimulus file's, #5581: core/system-stimulus.js), run { id, until, vga } (ps; vga: an FPGA board's VGA frame too), baud { node, baud } (an FPGA board's serial port's, #8051), send { node, bytes } (a
-// terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), sequence { node, steps: [{ dt, pin, level }] } (an FPGA board's levels in time after its last sequence: its rotary encoder's turn, its serial port's RX, #8051 phase 3c), power { id, node, on } (an FPGA board's power switch, answered by power { id, node, on, restarted }), resume { id, mode, step, line } (#6565, #6609: a step, Run to Cursor), pause { id } (#6609), waves { id }; host ->
+// terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), sequence { node, steps: [{ dt, pin, level }] } (an FPGA board's levels in time after its last sequence: its rotary encoder's turn, its serial port's RX, #8051 phase 3c), power { id, node, on } (an FPGA board's power switch, answered by power { id, node, on, restarted }), watch / scope { node, sigs: [{ path, net, w }] } (an FPGA's Watch's signals, its oscilloscope's channels: each state's looks { node: { values, waves } }, #8051 phase 3d), xadc { id, node, inst, what, value } (an XADC's input, answered by xadc { id, error }), resume { id, mode, step, line } (#6565, #6609: a step, Run to Cursor), pause { id } (#6609), waves { id }; host ->
 // page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658; a Pico 2's { backend, name }, #6644) or failed { error }, state { id, report (what is new since the last state, #6247: core/system-report-delta.js), finished, stopped (a processor at a breakpoint, #6565), boards }, waves
 // { id, design } (core/system-waves.js), error { id, message }. emulate: the boards emulated too (core/system-emu.js,
 // #5212): `ready`'s boards, each state's what they show since the last.
@@ -20,10 +20,11 @@ import { engineOf } from './system-contract.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './system-emu.js';
 import { setsControls, stimulusSteps, runSteps } from './system-stimulus.js';
 import { sequenceInputs, setPower } from './system-emu-fpga-io.js';
+import { watchValues, scopeWaves, setXadc } from './system-emu-watch.js';
 
 /** The host: a System's run driven by the messages of `port` (a worker's self, a MessagePort). */
 export function hostSystemRun(port) {
-  let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [], since = reportState(), seqEnd = {};
+  let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [], since = reportState(), seqEnd = {}, looks = {};
   const post = m => port.postMessage(m);
   const fpgaBoard = node => { const b = boards?.find(x => x.id === node && x.wiring); if (!b) throw new Error(`no FPGA board '${node}'`); return b; };
   const handle = {
@@ -35,7 +36,7 @@ export function hostSystemRun(port) {
       if (r.error) { run = null; post({ type: 'failed', error: r.error }); return; }
       try { steps = stimulus ? stimulusSteps(stimulus, { boards: boards || [], terminals: [...r.terminals.keys()], nodes: r.sim.nodes }) : []; }
       catch (e) { run = null; post({ type: 'failed', error: `its stimulus file: ${e.message}` }); return; }
-      run = r; name = system.name; shown = 0; prev = {}; since = reportState(); seqEnd = {};
+      run = r; name = system.name; shown = 0; prev = {}; since = reportState(); seqEnd = {}; looks = {};
       if (boards) watchBoards(r.sim, boards);
       // (a Simulate run, which ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651;
       // an Emulate run has no end)
@@ -52,9 +53,12 @@ export function hostSystemRun(port) {
       const f = await runSteps(run, steps, until);   // (its stimulus's steps due on the way, #5581; awaited: an ESP32 on JSPI, #5658)
       // (an FPGA board's LCD and serial port too, #8051; its VGA monitor's frame when the page asks it: shown, #8051 phase 3a)
       const shows = boards ? (prev = boardStates(run.sim, boards, shown, run.sim.now, prev, { more: true, vga })) : undefined;
+      // (each FPGA's watched signals' values, its oscilloscope's channels since the last state, #8051 phase 3d)
+      const looked = Object.entries(looks).map(([node, l]) => [node, { values: watchValues(run.sim, node, l.watch ?? []), waves: scopeWaves(run.sim, node, l.scope ?? [], shown) }]);
       shown = run.sim.now;
       // (what is new since the last state alone, #6247: web/js/system-remote.js merges it)
-      post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows });
+      post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows,
+        ...(looked.length ? { looks: Object.fromEntries(looked) } : {}) });
     },
     set({ node, pin, value }) {
       const b = boards?.find(x => x.id === node);
@@ -66,6 +70,12 @@ export function hostSystemRun(port) {
     // after its last sequence)
     sequence({ node, steps: s }) { seqEnd[node] = sequenceInputs(run.sim, fpgaBoard(node), s, seqEnd[node] ?? 0); },
     // (an FPGA board's power switch, #8051 phase 3c: `power` { node, restarted } said back)
+    // (an FPGA's design looked into, #8051 phase 3d: its Watch's signals, its oscilloscope's channels; an XADC input set)
+    watch({ node, sigs }) { fpgaBoard(node); (looks[node] ??= {}).watch = sigs; },
+    scope({ node, sigs }) { fpgaBoard(node); (looks[node] ??= {}).scope = sigs; },
+    xadc({ id, node, inst = '', what, value }) {
+      try { setXadc(run.sim, fpgaBoard(node).id, inst, what, value); post({ type: 'xadc', id, error: null }); } catch (e) { post({ type: 'xadc', id, error: e.message }); }
+    },
     power({ id, node, on }) { post({ type: 'power', id, node, on: !!on, restarted: setPower(run.sim, fpgaBoard(node), !!on) }); },
     // (a processor stopped at a breakpoint on again, or one instruction of it then stopped, #6565)
     resume({ id, mode, step = false, line = null }) { const r = run?.sim.resume({ mode, step, line }); post({ type: 'resumed', id, error: r?.error ?? null }); },

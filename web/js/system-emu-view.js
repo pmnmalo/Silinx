@@ -22,6 +22,7 @@ import { h } from './ui.js';
 import { mountBoardParts } from './emulator-board.js';
 import { fpgaPeripherals } from './system-emu-fpga.js';
 import { fpgaSideBoxes, rateSelect } from './system-emu-side.js';
+import { lookInto } from './system-emu-look.js';
 import { injectStyle } from './emulator.js';
 import { ledLook } from './emulator-paint.js';
 import { arduinoLayout } from './emulator-arduino.js';
@@ -197,6 +198,7 @@ export function mountSystemEmulator(host, opts) {
     }));
     boardsEl.replaceChildren(...[...views.values()].map(v => v.el));
     fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; restart(); } }));
+    lookInto(fpgaBoxes, ready, (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level));   // (each FPGA's Watch, oscilloscope and XADC, #8051 phase 3d)
     rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period);
     terms.replaceChildren(...ready.terminals.map(id => {
       const u = opts.system().nodes.find(n => n.id === id)?.interfaces[0];

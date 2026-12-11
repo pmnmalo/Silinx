@@ -3,7 +3,7 @@
 // Emulator's side panel has it, its model, its engine (compiled, or event-driven: chosen here, the bench run again with
 // it) and its timing generics (divided on the event-driven engine, as the Board Emulator's); one list of rates for every
 // Try it: Real time, Max speed (the run unpaced), 1/2 … 1/1000 of real time, and a bench of one FPGA and no processor its
-// clock's rates (100 kHz … 1 Hz, the Board Emulator's). Its Watch and oscilloscope are a later phase's.
+// clock's rates (100 kHz … 1 Hz, the Board Emulator's). Its Watch, oscilloscope and XADC: web/js/system-emu-look.js (phase 3d).
 //
 //   const els = fpgaSideBoxes({ ready, boards, model(id), onEngine(id, engine) });
 //   const r = rateSelect(onRate({ max, factor })); r.el; r.fill(boards, period); r.set(value)
