@@ -1,0 +1,45 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The design's signals a bench's FPGA boards and chips show (#8070, core/bench-signals.js partSignals): the circuit
+// editor's bench (`bench()`: { path, system, project, read(file) }, web/js/drawings.js) read as a System, a single
+// device's its own (core/project-system.js singleBenchSystem), its FPGA nodes' pins read from their constraints files;
+// read again when a part of the bench changes and when a file is saved or changed on disk (I/O Pin Planning, its text
+// editor, the MCP server), the editor drawn again when they change. In design and while trying it alike.
+import { partDefOf } from '/core/circuit-parts.js';
+import { partSignals } from '/core/bench-signals.js';
+import { BENCH_PATH } from '/core/system-doc.js';
+import { singleBenchSystem } from '/core/project-system.js';
+import { constraintsPaths, withNodePins } from '/core/system-constraints.js';
+
+const EVENTS = ['silinx:doc-saved', 'silinx:disk-changes', 'silinx:design-changed'];
+
+/** ctx: { bench() (the editor's opts.bench, or none), M() (its circuit), render() }. Returns { shown() (partSignals', or
+ *  null), refresh() (a cheap check, from each drawing: read again only when its devices changed), destroy() }. */
+export function mountCircuitSignals({ bench, M, render }) {
+  let shown = null, key = null, sys0 = null, turn = 0;
+  const show = (s) => { if (JSON.stringify(s) !== JSON.stringify(shown)) { shown = s; render(); } };
+  async function read(force = false) {
+    const b = bench?.();
+    const parts = (M().parts ?? []).filter((p) => ['board', 'chip'].includes(partDefOf(p)?.kind)).map((p) => [p.id, p.label ?? null, p.type]);
+    const k = JSON.stringify([b?.path ?? null, parts]);
+    if (!force && k === key && (b?.system ?? null) === sys0) return;
+    key = k; sys0 = b?.system ?? null;
+    const my = ++turn;
+    if (!b || !parts.length) { show(null); return; }
+    const sys = b.system ?? (b.path === BENCH_PATH && b.project ? singleBenchSystem(b.project, M(), b.path) : null);
+    if (!sys) { show(null); return; }
+    const texts = {};
+    for (const f of constraintsPaths(sys)) {
+      const t = b.read ? await b.read(f).catch(() => null) : null;
+      if (t != null) texts[f] = t; else if (b.texts?.[f] != null) texts[f] = b.texts[f];
+    }
+    if (my !== turn) return;   // (a later read under way)
+    show(partSignals(withNodePins(sys, texts).system, M()));
+  }
+  const again = () => { read(true).catch(() => {}); };
+  for (const e of EVENTS) addEventListener(e, again);
+  return {
+    shown: () => shown,
+    refresh: () => { read().catch(() => {}); },
+    destroy: () => { for (const e of EVENTS) removeEventListener(e, again); },
+  };
+}

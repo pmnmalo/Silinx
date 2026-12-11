@@ -46,10 +46,25 @@ async function isBench(name, file) {
   return (await import('../core/project-kind.js')).isSystemProject(await readProject(name));
 }
 
+// the signals at a single device's bench's board or chip (#8070, core/bench-signals.js): { signals, lines }, or null (not its
+// bench, no device on it)
+async function benchSignals(name, file, m) {
+  const { singleBenchSystem } = await import('../core/project-system.js');
+  const { normalizeCircuit } = await import('../core/circuit.js');
+  const c = normalizeCircuit(m), sys = singleBenchSystem(await readProject(name), c, file);
+  if (!sys) return null;
+  const { withNodePins } = await import('../core/system-constraints.js');
+  const { constraintsTexts } = await import('./system-constraints.js');
+  const { partSignals, signalLines } = await import('../core/bench-signals.js');
+  const P = await import('./projects.js');
+  const signals = partSignals(withNodePins(sys, await constraintsTexts(name, sys, await P.fileTree(name))).system, c);
+  return { signals, lines: signalLines(c, signals) };
+}
+
 export const CHECK_TOOLS = [
   {
     name: 'check_drawing', title: 'Check a drawing',
-    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires), a register map (.regs.json) or a schematic (.sch.json: its netlist\'s and its HDL generation\'s) as its editor\'s Check: its errors, warnings and their items. A multi-device project\'s bench: Check Bench\'s, its System described and checked, its build plan.',
+    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires), a register map (.regs.json) or a schematic (.sch.json: its netlist\'s and its HDL generation\'s) as its editor\'s Check: its errors, warnings and their items. A multi-device project\'s bench: Check Bench\'s, its System described and checked, its build plan. A bench: first, the design\'s signals at its FPGA boards\' parts and chips\' pins, as its drawing shows them (Signals at …).',
     inputSchema: { type: 'object', properties: { project: PROJECT, file: STR('The drawing (e.g. src/ctl.pn.json).'),
       boards: { type: 'boolean', description: 'A System\'s bench: its nodes\' connected boards by USB id, as Connected Boards.' } }, required: ['project', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: true },
@@ -72,7 +87,9 @@ export const CHECK_TOOLS = [
         ctx = await (await import('./drawing-sync.js')).projectHdl(P, name);   // (its modules and their live models, #4283, #4284)
       }
       const { lines, errors, warnings } = await checkDrawing(file, m, ctx);
-      return { text: lines.join('\n'), data: { project: name, file, ok: !errors.length, errors, warnings }, isError: false,
+      // (a single device's bench: the design's signals at its board's parts or its chip's pins, as its drawing shows them, #8070)
+      const sig = /\.circ\.json$/i.test(file) ? await benchSignals(name, file, m) : null;
+      return { text: [...(sig?.lines ?? []), ...lines].join('\n'), data: { project: name, file, ok: !errors.length, errors, warnings, ...(sig ? { signals: sig.signals } : {}) }, isError: false,
         untrusted: errors.length || warnings.length ? 'the drawing\'s problems, which quote its names' : undefined };
     },
   },

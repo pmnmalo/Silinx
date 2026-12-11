@@ -30,6 +30,7 @@ import { explorerArt } from './emulator-explorer.js';
 import { basys2Art, basys2Places } from './emulator-basys2.js';
 import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
 import { makeDigit } from './emulator.js';
+import { resourceSignal } from '/core/bench-signals.js';
 
 const P = 20;
 const FPGA = { basys2: [basys2Art, basys2Places], nexys2: [nexys2Art, nexys2Places] };
@@ -102,8 +103,9 @@ function loadArt(id) {
   LAZY[id]().then((art) => { FPGA[id] = art; for (const fn of [...waiting]) fn(); });
 }
 
-/** The body of a board part, appended to g (its pins are circuit-draw.js's). */
-export function drawBoard(g, p, d, live = null) {
+/** The body of a board part, appended to g (its pins are circuit-draw.js's); `sig` the design's signals at its package
+ *  pins (core/bench-signals.js partSignals', #8070), each drawn at its part as the Board Emulator does. */
+export function drawBoard(g, p, d, live = null, sig = null) {
   // (a board with a VGA module on a header, #6749: its base board's drawing, the module over the pins it covers)
   const id = d.art ?? d.board, a = BOARD_ART[id], k = P / a.pitch;
   const ox = p.x * P - a.pin1[0] * k, oy = p.y * P - a.pin1[1] * k, w = a.w * k, ht = a.h * k;
@@ -119,7 +121,10 @@ export function drawBoard(g, p, d, live = null) {
   if (fpga) {
     const board = BOARDS.find((b) => b.id === d.board);
     art.append(svgEl(a.w, a.h, fpga[0](board)));
-    for (const q of fpga[1](board)) placed(art, q, live);
+    // (its silkscreen dark on a white board, its signals too)
+    const places = fpga[1](board), ink = places.some((q) => q.kind === 'silk' && q.ink);
+    for (const q of places) placed(art, q, live);
+    if (sig) for (const q of places.filter((x) => x.kind === 'port')) signalAt(art, q, resourceSignal(board, sig, q.res, q.k), ink);
   } else if (d.board === 'explorer-1632') {
     // (the Explorer 16/32's: the System Emulator's drawing, #5484; its LEDs, buttons and LCD the emulator's alone)
     art.append(svgEl(a.w, a.h, explorerArt()));
@@ -183,6 +188,18 @@ function placed(art, q, live = null) {
   } else if (q.kind === 'power' && q.flat) art.append(sv('rect', { x: x - 31, y, width: 62, height: 20, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x + 2, y: y + 2, width: 26, height: 16, rx: 1, class: 'circ-bd-pow-knob' }));
   else if (q.kind === 'power' && q.round) art.append(sv('circle', { cx: x, cy: y + 13, r: 13, class: 'circ-bd-pow-red' }));
   else if (q.kind === 'power') art.append(sv('rect', { x: x - 8, y, width: 16, height: 36, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x - 7, y: y + 2, width: 14, height: 15, rx: 1, class: 'circ-bd-pow-knob' }));
+}
+
+// the design's signal at a board's part where the Board Emulator writes it (its `port` place, under the part's silkscreen,
+// #8070): the port its constraints put there, a dash where none is (dimmed), the emulator's yellow (dark on a white board)
+function signalAt(art, q, s, ink) {
+  // (written downwards where the emulator writes it so, a `vport`'s: the DE10-Nano's LEDs, the Elbert V2's)
+  const down = /vport/.test(q.wrap ?? '');
+  const t = sv('text', { x: q.x, y: down ? q.y + 2 : q.y + 8, 'text-anchor': down ? 'start' : 'middle', class: `circ-bd-port${s === '—' ? ' nc' : ''}${ink ? ' circ-bd-port-dark' : ''}`,
+    'data-port': `${q.res}${q.k ?? 0}`, ...(down ? { transform: `rotate(90 ${q.x} ${q.y + 2})`, 'dominant-baseline': 'central' } : {}) }, s);
+  // (as wide as the emulator's label at most, 50 px: a longer name cut, the whole one in its tip)
+  if (s.length > 9) { t.textContent = `${s.slice(0, 8)}…`; t.append(sv('title', {}, s)); }
+  art.append(t);
 }
 
 // a bench's instruments that are a System's nodes (#6433, core/circuit-boards.js INSTRUMENTS): a Terminal, a computer's
