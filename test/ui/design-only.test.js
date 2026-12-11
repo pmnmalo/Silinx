@@ -19,13 +19,17 @@ const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.f
 // what the interface shows of the open project: the Design pane's rows and badges, the Files tab, the menus, the toolbars, the tasks
 const shown = page => page.eval(() => {
   const S = window.SilinxApp.S;
-  const items = m => S.menus.find(x => x.label === m).items().filter(x => x && x !== '-').map(x => x.label);
+  const all = m => S.menus.find(x => x.label === m).items().filter(x => x && x !== '-');
+  const items = m => all(m).map(x => x.label);
+  const off = x => (typeof x.disabled === 'function' ? x.disabled() : !!x.disabled);
   const visible = el => !el.hidden && getComputedStyle(el).display !== 'none';
   return {
     rows: [...document.querySelectorAll('#hier .row')].map(r => [r.querySelector('.lbl')?.textContent, [...r.querySelectorAll('.badge')].map(b => b.textContent)]),
     files: [...document.querySelectorAll('#files-page tr[data-file]')].map(r => r.dataset.file),
     process: items('Process'), tools: items('Tools'), view: items('View'),
     steps: [...document.querySelectorAll('#toolbar .m-step')].filter(b => !b.hidden).map(b => b.dataset.step),
+    stepsOff: [...document.querySelectorAll('#toolbar .m-step')].filter(b => b.disabled).map(b => [b.dataset.step, b.title]),
+    menuOff: ['Process', 'Tools', 'View'].flatMap(m => all(m).filter(x => off(x) && x.title).map(x => [x.label, x.title])),
     buttons: [...document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=run], [data-cmd=impact])')].filter(b => !b.hidden).map(b => b.dataset.cmd),
     tasks: [...new Set([...document.querySelectorAll('.task-btn')].filter(visible).map(b => b.dataset.task))],
     kind: document.documentElement.dataset.projectKind || null,
@@ -33,7 +37,7 @@ const shown = page => page.eval(() => {
 });
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 
-uiTest('#3780 New Project: Design and simulation only, no board, no device, its HDL shown (#7892); the flow left out', E, async (page) => {
+uiTest('#3780 New Project: Design and simulation only, no board, no device, its HDL shown (#7892); the flow shown, disabled with the reason (#8129)', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   // (its kind first, #5041: Digital Logic, #5133; then its name and its examples, #5757: no Project Mode field)
@@ -62,11 +66,14 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, its 
   // (the project's row its bench, its modules under it, no Design row, #6834)
   assert.deepEqual(s.rows.slice(0, 2), [['Drawn', ['Circuit']], ['top', ['Schematic', 'VHDL-93']]]);   // (its HDL's badge, #7892)
   assert.ok(s.files.includes('src/top.sch.json') && s.files.includes('src/top.vhd') && !s.files.some(f => /\.ucf$/.test(f)), String(s.files));
-  assert.ok(s.process.includes('Check Syntax') && !s.process.includes('Implement Top Module') && !s.process.includes('Check Design'), String(s.process));
-  for (const absent of ['I/O Pin Planning', 'iMPACT (Configure Target Device)', 'Board Emulator', 'Implemented Design (FPGA View)']) assert.ok(!s.tools.includes(absent), absent);
-  assert.ok(!s.view.includes('Design Summary'), String(s.view));
-  assert.deepEqual([s.steps, s.buttons, s.kind], [['check', 'simulate'], [], 'design']);
-  assert.deepEqual(s.tasks, ['edit', 'sim']);
+  // (the flow's items shown, disabled with the reason, #8129: before, left out)
+  assert.ok(s.process.includes('Check Syntax') && s.process.includes('Implement Top Module') && !s.process.includes('Check Design'), String(s.process));
+  for (const tool of ['I/O Pin Planning', 'iMPACT (Configure Target Device)', 'Implemented Design (FPGA View)', 'Toolchain Settings…']) assert.ok(s.tools.includes(tool), tool);
+  const why = 'Place an FPGA on the bench to implement or program it';
+  assert.deepEqual(s.menuOff, [['Implement Top Module', why], ['I/O Pin Planning', why], ['iMPACT (Configure Target Device)', why], ['Implemented Design (FPGA View)', why], ['Design Summary', why]]);
+  // (every step of the toolbar shown, #8129: Simulate and Try it enabled, Implement and Program disabled with the reason)
+  assert.deepEqual([s.steps, s.stepsOff, s.buttons, s.kind], [['check', 'simulate', 'implement', 'try', 'program'], [['implement', why], ['program', why]], ['run', 'impact'], 'design']);
+  assert.deepEqual(s.tasks, ['edit', 'sim', 'impl']);   // (every task, #8129)
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -112,7 +119,7 @@ uiTest('#7892 a project with no device: its HDL opened and added as any project\
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#7892 regression: a single device\'s board deleted from its bench: the flow hidden at once (its profile still FPGA); placed again, back; no warnings', E, async (page) => {
+uiTest('#7892 regression: a single device\'s board deleted from its bench: the flow off at once (its profile still FPGA), shown disabled (#8129); placed again, back; no warnings', E, async (page) => {
   await makeProject(env, { name: 'OffBench', template: 'blinky-fpga' });
   await page.openProject('OffBench');
   await page.waitFor(() => window.Silinx.project?.name === 'OffBench' && document.querySelector('#hier .row.top-mod'), [], { what: 'OffBench open' });
@@ -129,8 +136,8 @@ uiTest('#7892 regression: a single device\'s board deleted from its bench: the f
   await page.waitFor(() => document.documentElement.dataset.projectKind === 'design', [], { what: 'no device on its bench' });
   s = await shown(page);
   // (no device on its bench: no flow, whatever it was, #7925 A3)
-  assert.deepEqual([s.steps.includes('implement'), s.buttons, await page.eval(() => window.Silinx.project.onBench)], [false, [], []]);
-  assert.ok(!s.process.includes('Implement Top Module'), JSON.stringify(s.process));
+  assert.deepEqual([s.steps.includes('implement'), s.stepsOff.map(x => x[0]), s.buttons, await page.eval(() => window.Silinx.project.onBench)], [true, ['check', 'implement', 'program'], ['run', 'impact'], []]);
+  assert.ok(s.menuOff.some(x => x[0] === 'Implement Top Module'), JSON.stringify(s.menuOff));
   // placed again in the Circuit editor: the flow back
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor(() => { const d = window.SilinxApp.findDoc('circ:bench.circ.json'); return !d?.dirty && d?.circuitEditor && !d.circuitEditor.getModel().parts.some(p => p.type === 'fpga-basys2'); }, [], { what: 'the bench without its board' });
@@ -139,6 +146,6 @@ uiTest('#7892 regression: a single device\'s board deleted from its bench: the f
     d.circuitEditor.applyModel({ ...m, parts: [...m.parts, b] }, { mine: true });
     await (await import('/js/app.js')).flushDoc(d);
   }, board);
-  await page.waitFor(() => !document.documentElement.dataset.projectKind && [...document.querySelectorAll('#toolbar .m-step')].some(b => b.dataset.step === 'implement' && !b.hidden), [], { what: 'the flow back' });
+  await page.waitFor(() => !document.documentElement.dataset.projectKind && [...document.querySelectorAll('#toolbar .m-step')].some(b => b.dataset.step === 'implement' && !b.disabled), [], { what: 'the flow back' });
   assert.deepEqual(await warnings(page), []);
 });

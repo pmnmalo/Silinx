@@ -332,12 +332,15 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **The devices on its bench** (#7892, `core/project-devices.js`): a project read (the local server's, the browser
   edition's store, an import's, a link's) carries its bench's devices (`onBench`: each FPGA board, FPGA chip, processor
   board and instrument part, `{ id, kind, board, type }`), read from `bench.circ.json` and never written to silinx.json.
-  What depends on the devices asks them, not the profile: with **no device on the bench** the project has no flow
-  (Implement, Try it on a board, Program, Design Summary, I/O Pin Planning, the Toolchain, Design Properties; the local server's
-  and the MCP's flow refused: "has no device on its bench: place a board or a device on it…"), its drawings and
-  circuits simulated, its HDL shown as any project's; with **exactly one FPGA** (a board's or a chip's) and nothing else,
-  that FPGA's Toolchain and programmer are the project's. The last device taken off the bench hides the flow at once,
-  one placed again shows it (the project read again); no file is deleted, and the project is what its bench then holds
+  What depends on the devices asks them, not the profile, nor how the project was started (#8129: nothing is limited by
+  its start): with **no device on the bench** the project has no FPGA flow (Implement, Program, Design Summary, I/O Pin
+  Planning, Design Properties: in the interface shown, disabled with the reason; the local server's and the MCP's flow
+  refused: "has no device on its bench: place a board or a device on it…"), its drawings and circuits simulated, its HDL
+  shown as any project's; its Simulate and Try it are the toolbar's as any project's, its bench's circuit run on its
+  drawing when no module is selected (the MCP's `try_it bench` steps it, by `cycles`), the Toolchain Settings
+  always there; with **exactly one FPGA** (a board's or a chip's) and nothing else,
+  that FPGA's Toolchain and programmer are the project's. The last device taken off the bench turns the flow off at once,
+  one placed again turns it on (the project read again); no file is deleted, and the project is what its bench then holds
   (format 6, #7925).
   `project_info` and `list_projects` say them (`devices`). The System of a project that is not multi-device
   (`core/project-system.js`, one node) is read from its bench too: with no device on it, its node is a design one

@@ -180,3 +180,11 @@ test('#7892 regression: a single device whose board is taken off its bench has n
   assert.deepEqual((await ok('project_info', { project: 'b7892' })).data.devices.map(d => d.kind), ['fpga']);
   assert.equal(await call('run_process', { project: 'b7892', process: 'synthesize' }).then(r => r.text.includes('has no device on its bench')), false);
 });
+
+test('#8129 regression: try_it bench on a bench with no device steps its circuit, as the interface\'s Try it runs it (before: "has no device to try")', async () => {
+  await ok('new_project', { name: 'd8129', start: 'circuit' });
+  const r = await ok('try_it', { project: 'd8129', bench: true, cycles: [{}] });
+  assert.equal(r.text, 'bench.circ.json from time 0, 1 step(s):\nstart: t = 0 ns; LEDs none\nstep 0: inputs none; t = 0 ns; LEDs none');
+  await fails('try_it', { project: 'd8129', bench: true }, 'cycles: the bench\'s inputs, one object per step (its bench holds no device: its circuit is stepped)');
+  await fails('try_it', { project: 'd8129', bench: true, cycles: [{}], time_ns: 10 }, 'time_ns: not a bench with no device\'s (its circuit is stepped: cycles)');
+});

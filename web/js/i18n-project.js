@@ -52,6 +52,9 @@ const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1
 export const PROJECT_PT_PATTERNS = [
   // a project opened (web/js/project.js)
   [/^Project "(.+)" opened \(no device on its bench\)\.$/, 'Projeto "$1" aberto (nenhum dispositivo na sua bancada).'],
+  // (the flow's items and steps on a bench with no device, #8129: shown, disabled with the reason)
+  [/^Place an FPGA on the bench to implement or program it$/, 'Coloque uma FPGA na bancada para a implementar ou programar'],
+  [/^Try it: the bench$/, 'Experimentar: a bancada'],
   [/^Project "(.+)" opened \((\S+)\)\.$/, 'Projeto "$1" aberto ($2).'],
   [/^Project "(.+)" opened \(the (.+) board\)\.$/, 'Projeto "$1" aberto (a placa $2).'],   // (a processor board's, #5756)
   // (a device in a sub-circuit of the bench, its row's meta, #7716: (Arduino Uno, in U1); not git's (in conflict), #7869)

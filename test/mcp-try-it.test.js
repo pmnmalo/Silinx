@@ -95,7 +95,9 @@ test('#7785 try_it: a drawing, a program\'s routine, a bench\'s devices, the ben
   assert.equal(await err({ project: 'tg', device: dev, model: 'postsynth' }), 'try_it: model: a single device project\'s device is tried on its behavioral model (rtl); its Post-Synthesis model by simulate\'s model');
   // (its board taken off its bench: no device to try, its drawings by their file, #7892: a project is what its bench holds)
   assert.equal((await call('write_file', { project: 'tg', path: 'bench.circ.json', text: JSON.stringify({ format: 'silinx-circuit', name: 'bench', parts: [], wires: [] }) })).isError, false);
-  for (const a of [{ bench: true }, { device: dev }]) assert.equal(await err({ project: 'tg', ...a }), 'try_it: the project \'tg\' has no device to try: its drawings are tried by their file', JSON.stringify(a));
+  assert.equal(await err({ project: 'tg', device: dev }), 'try_it: the project \'tg\' has no device to try: its drawings are tried by their file');
+  // (its bench, #8129: its circuit stepped, as the interface's Try it runs it; its cycles asked)
+  assert.equal(await err({ project: 'tg', bench: true }), 'try_it: cycles: the bench\'s inputs, one object per step (its bench holds no device: its circuit is stepped)');
 });
 
 // #8049: a device with no board (gates-fpga made with board none, #6898: its own chip on its bench, switches and LEDs wired to
