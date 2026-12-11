@@ -527,7 +527,7 @@ end Structure;
 `);
   await page.openProject('NetPj');
   await page.eval(() => window.SilinxApp.regenerateUcf());
-  await page.treeRow('#hier', 'top');
+  await page.treeRow('#hier', 'top', { exact: true });   // (not its constraints' row, top.ucf, #8069)
   const emulate = async (answer) => {
     await page.treeRow('#procs', 'Emulate Post-Synthesis Model', { dbl: true, exact: true });
     await page.waitDialog('Board Emulator');
@@ -549,7 +549,7 @@ end Structure;
   await waitLed(page, 0, true);
   // the simulation of the same netlist asks too
   await page.setView('sim');
-  await page.treeRow('#hier', 'top');
+  await page.treeRow('#hier', 'top', { exact: true });
   await page.treeRow('#procs', 'Simulate Post-Synthesis Model', { dbl: true, exact: true });
   await page.waitDialog('Simulate Post-Synthesis Model');
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay').innerText), /Run anyway\?/);
@@ -581,7 +581,7 @@ endmodule
   // the project's modules are its own: the primitives are not listed as modules
   await page.waitFor(() => (window.Silinx.modules || []).length > 0, [], { what: 'modules compiled' });
   assert.deepEqual(await page.eval(() => window.Silinx.modules.map((m) => m.name).sort()), ['tb_top', 'top']);
-  await page.treeRow('#hier', 'top');
+  await page.treeRow('#hier', 'top', { exact: true });
   await page.treeRow('#procs', 'Check Syntax', { dbl: true, exact: true });
   await page.waitFor(() => /Process "Check Syntax" (completed successfully|failed)/.test(window.__console()), [], { what: 'Check Syntax done' });
   const log = await page.eval(() => window.__console().split('Started : "Check Syntax"').pop());

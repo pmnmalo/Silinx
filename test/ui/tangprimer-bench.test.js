@@ -33,7 +33,7 @@ async function placed(page, type, title, name) {
   await reopened(page, async () => page.click(await at(page, 20, 20)));
   await page.waitFor((t) => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === t), [type], { what: `${type} placed` });
   await page.key('Escape');
-  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === type), [{ id: 'F1', type, x: 20, y: 20, label: type.slice(5).replace(/-/g, '_'), module: '', constraints: `${type.slice(5).replace(/-/g, '_')}/constraints/top.cst`, lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
+  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === type), [{ id: 'F1', type, x: 20, y: 20, label: type.slice(5).replace(/-/g, '_'), constraints: `${type.slice(5).replace(/-/g, '_')}/constraints/top.cst`, lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
   // (the circuit's first device: a single device, its settings on its part, its folder its label's, format 6, #7925)
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
