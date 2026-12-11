@@ -1928,9 +1928,14 @@ bench's Try it, Emulate Node a device's Try it.
   no format change, a project of before read as it is); the MCP's `set_process_properties` sets them by `try_nodes` (no
   `emulate_nodes`). No keyboard shortcut runs Try it.
 - **The MCP's `try_it`** with a device or the bench says every peripheral after its run: the LEDs, the digits, the LCD's
-  text, the board's terminal's output, a VGA frame (its size and checksum, the image to the exchange folder), the XADC,
-  the modules; its `controls` set the encoder, the terminal's input and the power switch as well as the switches and
-  buttons.
+  rows (`lcd`, null when it is off; a character code that is not ASCII's as `?`), the bytes the board's serial port sent
+  over the whole run (`serial`), its VGA monitor (`vga`: its timing's summary and warnings, the colours of its last frame
+  and the frame's checksum, its pixels' CRC-32; `vga_image` writes the frame as a PNG to the exchange folder, a new file
+  as an export's: `server/mcp-vga.js`), the XADC, the modules; its `controls` set the encoder, the terminal's input and
+  the power switch as well as the switches and buttons. Decided at night (#8051, for the maintainer to revisit): the
+  frame's image only when `vga_image` names it (no file written in the user's Downloads by every run);
+  `set_process_properties`' result keys follow `try_nodes`: `tryNodes`, `tryModels` (`emulateNodes`, `emulateModels`
+  before), its text "The bench's Try it runs …".
 
 **Built** (#8051's phase 1a): a bench's FPGA node is compiled with what its board shows watched, as the Board Emulator's
 compiled board (`core/emulate-board-watch.js`: `boardWatch`, `BoardReader`, shared by `core/emulate-compiled.js` and
@@ -1941,14 +1946,15 @@ per FPGA (`core/system-engines.js`: `ENGINES`, `nodeTiming`; compiled by default
 reading its board as the Board Emulator's event-driven engine does (its LEDs, digits and LCD; no VGA nor serial port, as
 there), its timing generics divided as the Board Emulator's (`autoTimeScale`, the console saying so) on the event-driven
 engine only; a module that does not compile for the compiled engine runs on the event-driven one, with a warning in the
-console that says why (`systemInputs`' `fallback`, the page's Try it). **Not yet implemented** (#8051's
+console that says why (`systemInputs`' `fallback`, the page's Try it and the MCP's `try_it`). Phase 2: the MCP's `try_it`
+says an FPGA's LCD, serial port and VGA monitor; `try_nodes`. **Not yet implemented** (#8051's
 phases): the System Emulator's view draws only an FPGA's switches, buttons, LEDs and digits; the engine not chosen in
 Try it Properties… yet, its encoder, XADC, header modules, power switch and serial port's RX not
-driven, its rates 1 to 1/1000 of real time, with no checks or run again on a change, and the MCP says only its LEDs and
-digits; a single device's Try it runs on the Board Emulator's view of before
+driven (nor its XADC and modules said by the MCP), its rates 1 to 1/1000 of real time, with no checks or run again on a
+change; a single device's Try it runs on the Board Emulator's view of before
 (`openEmulator`, `web/js/viewers.js`); the Emulate task (its tree, Emulate, Emulate Node, Emulate Bench, its menu items),
 Tools ▸ Board Emulator, the flow step and the toolbar's Emulate, the Emulation Properties (Try it Properties' name), a
-design link's `emulate` view, the labs' `emulate` step, the MCP's `emulate_nodes` and `simulate` "as Emulate Bench" are
+design link's `emulate` view, the labs' `emulate` step and the MCP's `simulate` "as Emulate Bench" are
 still there until its phase 5 retires them.
 
 The Board Emulator has a mode for the bench:
@@ -2163,7 +2169,7 @@ Board is.
 - The Emulation Properties choose each FPGA node's model for Emulate Bench (`silinx.json`'s `system.emulate.models`).
 - A model is read from its node's build (`build/nodes/<id>/build/reports.json`), made first by the node's flow when it is
   not there. Its netlist runs with the device's primitives in place of the node's RTL.
-- The MCP: `set_process_properties`' `emulate_nodes` takes `fpga@postsynth`; `try_it` with `device` or `bench` runs the
+- The MCP: `set_process_properties`' `try_nodes` takes `fpga@postsynth`; `try_it` with `device` or `bench` runs the
   models; `run_process`' models take a `node`.
 
 **Its view** (#5212, `web/js/system-emu-view.js`): a document of its own, `sysemu:<file>`, opened by Emulate Bench (the
@@ -2329,7 +2335,7 @@ Every action is a tool (#2674), through the same functions as the interface:
 | `run_process` `add_bench` | a processor board's bench made, as Add Bench (#6590) |
 | `check_drawing` on the bench (Check Bench; `check_system`, #4700, removed with no alias, #7925) | describes the system and runs the check, as Check Bench |
 | `simulate` (a System) | the existing tool: `top` the bench (a multi-device project's by default) runs it for a time and returns each wire's bytes, the terminals' text and the warnings; the VCD in `build/<name>.vcd` (#4701); `#a,b` its nodes a and b alone, and with `controls` the Emulation Properties' nodes (#5581) |
-| `set_process_properties` `emulate_nodes` | the nodes Emulate Bench runs, the Emulation Properties (#5581) |
+| `set_process_properties` `try_nodes` | the nodes the bench's Try it runs, the Try it Properties (#5581; `emulate_nodes` before #8051, no alias) |
 | `run_process` `firmware` | compiles an Arduino node's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 node's C with XC16 |
 | `run_process` `build`, `check_drawing`'s `plan` | the System's build plan, its nodes not up to date built (#5489) |
 | `check_drawing` with `boards` | the connected boards matched to the nodes by USB id, as Connected Boards (#5489) |

@@ -90,7 +90,7 @@ test('#7785 try_it: a drawing, a program\'s routine, a bench\'s devices, the ben
   assert.equal(await err({ project: 'tb', device: 'nope' }), 'try_it: device: no device \'nope\' in the project \'tb\' (uno, fpga)');
   assert.equal(await err({ project: 'tb', device: 'bench' }), 'try_it: device: bench is a circuit, no device: its Try it is its file\'s (try_it file)');
   assert.equal(await err({ project: 'tb', device: 'uno', model: 'postsynth' }), 'try_it: model: uno\'s models are rtl');
-  assert.equal(await err({ project: 'tb', bench: true, model: 'rtl' }), 'try_it: model: a device\'s (device), each bench\'s FPGA its Emulation Properties\' (set_process_properties emulate_nodes)');
+  assert.equal(await err({ project: 'tb', bench: true, model: 'rtl' }), 'try_it: model: a device\'s (device), each bench\'s FPGA its Try it Properties\' (set_process_properties try_nodes)');
   // (a single device project's Post-Synthesis model: simulate's)
   assert.equal(await err({ project: 'tg', device: dev, model: 'postsynth' }), 'try_it: model: a single device project\'s device is tried on its behavioral model (rtl); its Post-Synthesis model by simulate\'s model');
   // (its board taken off its bench: no device to try, its drawings by their file, #7892: a project is what its bench holds)

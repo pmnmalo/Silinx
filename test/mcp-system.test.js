@@ -228,7 +228,7 @@ test('#5212 simulate of a System with controls (Emulate Bench): BTN0 pressed on 
   assert.equal(r.data.terminals.term, 'AHello from Silinx!\r\n');
   assert.deepEqual(r.data.boards.fpga.leds, [1, 0, 0, 0, 0, 0, 1, 0], 'the last byte received: A');
   const lines = r.text.split('\n');
-  assert.equal(lines.at(-2), 'fpga\'s board: LEDs LD0 LD6; display 0141.');
+  assert.equal(lines.at(-2), 'fpga\'s board: LEDs LD0 LD6; display 0141; serial "AHello from Silinx!\\r\\n".');
   assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
   // (with no controls: no board emulated, as before)
   assert.equal((await ok('simulate', { project: 'u', top: 'emu.sys.json', time_ns: 2e6 })).data.boards, undefined);
@@ -294,7 +294,7 @@ test('#5322 simulate with controls on a circuit node: its switch S1 set at 5 ms 
   const r = await ok('try_it', { project: 'u', bench: 'emuc.sys.json', time_ns: 60e6, type: { term: 'A' }, controls: [{ node: 'bench', control: 'S1', on: true, at_ns: 5e6 }] });
   assert.equal(r.data.terminals.term, 'AHello from Silinx!\r\n');
   assert.deepEqual(r.data.boards.bench, { leds: { D2: 'on' }, lcds: {}, oleds: {}, sensors: {}, servos: {}, buzzers: {}, shields: {}, steppers: {}, sds: {}, sonars: {}, pirs: {}, dhts: {}, serials: {}, inputs: { S1: true }, lit: ['D2'] }, 'LD0: the last byte\'s bit 0 (no LCD, OLED, sensor, servo, buzzer, shield, stepper, SD card, ultrasonic, motion, DHT sensor nor serial display: #5345, #5371, #5454, #5456, #5463, #5470, #5476, #5477, #6321, #6504)');
-  assert.deepEqual(r.text.split('\n').slice(-3, -1), ['fpga\'s board: LEDs off.', 'bench\'s circuit: lit D2.'], r.text);
+  assert.deepEqual(r.text.split('\n').slice(-3, -1), ['fpga\'s board: LEDs off; serial "AHello from Silinx!\\r\\n".', 'bench\'s circuit: lit D2.'], r.text);
   assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
   const x = await call('try_it', { project: 'u', bench: 'emuc.sys.json', time_ns: 2e6, controls: [{ node: 'bench', control: 'S9', on: true }] });
   assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: no switch or button \'S9\' in the circuit bench (S1)']);

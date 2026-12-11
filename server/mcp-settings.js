@@ -50,10 +50,10 @@ async function setProgrammer(name, pj, { tool, cable }) {
 
 
 // the device database (server/devices.js) and the toolchain package's checks, loaded on first use
-// a multi-device project's Emulation and Simulation Properties (#5581, core/system-alone.js): the nodes Emulate Bench runs (none:
+// a multi-device project's Try it and Simulation Properties (#5581, #8051, core/system-alone.js): the nodes the bench's Try it runs (none:
 // every node); Simulate Bench's nodes, run time and stimulus file; in its silinx.json, as their dialogs write them
 async function systemProperties(name, pj, { nodes, simulation }, others) {
-  const what = nodes !== undefined ? 'emulate_nodes' : 'simulation';
+  const what = nodes !== undefined ? 'try_nodes' : 'simulation';
   // (another project's Simulate: its breakpoints alone, on its VHDL and Verilog lines, #6650)
   if (!isSystemProject(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => k === 'breakpoints')) return hdlBreakpoints(name, pj, simulation.breakpoints, others);
   if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a multi-device project${what === 'simulation' ? ' (another project\'s: { breakpoints } alone)' : ''}`);
@@ -66,7 +66,7 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   const ids = (nodes || []).map(x => String(x).split('@')[0]);
   if (nodes !== undefined) next = withEmulateNodes(next, r.system, ids.length ? ids : null);
   if (nodes !== undefined && !next.error) next = withEmulateModels(next, r.system, Object.fromEntries((nodes || []).map(x => String(x).split('@')).filter(([id, m]) => m !== undefined || r.system.nodes.some(n => n.id === id && n.kind === 'fpga')).map(([id, m]) => [id, m ?? 'rtl'])));
-  if (next.error) throw toolError(`emulate_nodes: ${next.error}`);
+  if (next.error) throw toolError(`try_nodes: ${next.error}`);
   if (simulation !== undefined) {
     const s = simulation && typeof simulation === 'object' && !Array.isArray(simulation) ? simulation : null;
     const bad = s ? Object.keys(s).filter(k => !['nodes', 'ms', 'stimulus', 'breakpoints'].includes(k)) : ['?'];
@@ -77,9 +77,9 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   await P.updateProject(name, () => next);
   // (what was given said)
   const on = emulateNodesOf(next, r.system), mods = emulateModelsOf(next, r.system), sim = simulateSettingsOf(next, r.system), said = [];
-  if (nodes !== undefined) said.push(`Emulate Bench runs ${on ? on.join(', ') : 'every node'}${Object.entries(mods).map(([id, m]) => `, ${id} on its ${MODEL_NAMES[m]} model`).join('')}`);
+  if (nodes !== undefined) said.push(`The bench's Try it runs ${on ? on.join(', ') : 'every node'}${Object.entries(mods).map(([id, m]) => `, ${id} on its ${MODEL_NAMES[m]} model`).join('')}`);
   if (simulation !== undefined) said.push(`Simulate Bench runs ${sim.nodes ? sim.nodes.join(', ') : 'every node'} for ${sim.ms} ms${sim.stimulus ? `, its stimulus ${sim.stimulus}` : ''}${sim.breakpoints.length ? `, its breakpoints ${sim.breakpoints.map(b => `${b.file}:${b.line}`).join(', ')}` : ''}`);
-  return { text: `${name}: ${said.join('; ')}.`, data: { project: name, ...(nodes !== undefined ? { emulateNodes: on ?? runnableNodes(r.system), emulateModels: mods } : {}),
+  return { text: `${name}: ${said.join('; ')}.`, data: { project: name, ...(nodes !== undefined ? { tryNodes: on ?? runnableNodes(r.system), tryModels: mods } : {}),
     ...(simulation !== undefined ? { simulation: { nodes: sim.nodes ?? runnableNodes(r.system), ms: sim.ms, stimulus: sim.stimulus, ...(sim.breakpoints.length ? { breakpoints: sim.breakpoints } : {}) } } : {}) } };
 }
 
@@ -336,7 +336,7 @@ export const SETTINGS_TOOLS = [
   },
   {
     name: 'set_process_properties', title: 'Process Properties',
-    description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); a System\'s (emulate_nodes, simulation); the Board Emulator\'s Watch and oscilloscope (emulator).',
+    description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); a System\'s (try_nodes: Try it Properties; simulation); the Board Emulator\'s Watch and oscilloscope (emulator).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       optimization: { type: 'string', enum: OPTIMIZATIONS, description: 'The Optimization.' },
@@ -345,23 +345,23 @@ export const SETTINGS_TOOLS = [
       xc7_seeds: { type: 'integer', enum: XC7_SEEDS, description: 'A 7-series\' Place & Route: 1 seed (the default) or the best of 3.' },
       programmer_tool: STR('The programmer of its board or device (toolchain_info with project lists them; empty: the board\'s default).'),
       cable: STR('The programmer\'s cable (empty: the board\'s default).'),
-      emulate_nodes: { type: 'array', items: { type: 'string' }, description: 'The nodes Emulate Bench runs (id@model; []: all).' },
+      try_nodes: { type: 'array', items: { type: 'string' }, description: 'Try it Properties\': the devices the bench\'s Try it runs (id@model; []: all).' },
       emulator: { type: 'object', description: 'The Board Emulator\'s Watch and oscilloscope for a module (the top by default): { module, watch: [led, u_u1.q], scope: { ch1, ch2 (led(0); null: none), tdiv, vdiv, source, level, edge, mode } }.' },
       simulation: { type: 'object', description: 'Simulate Bench\'s { nodes, ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints } (its VHDL and Verilog lines\').' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, emulate_nodes: nodes, simulation, emulator }) {
+    async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, try_nodes: nodes, simulation, emulator }) {
       const pj = await readProject(name);
       // (the Board Emulator's Watch and oscilloscope, #6812)
       if (emulator !== undefined) return emulatorProperties(name, pj, emulator, { optimization, clock, map, seeds, tool, cable, nodes, simulation });
-      // (a multi-device project's Emulation and Simulation Properties, #5581: the nodes Emulate Bench runs; Simulate Bench's
+      // (a multi-device project's Try it and Simulation Properties, #5581, #8051: the nodes the bench's Try it runs; Simulate Bench's
       // nodes, time and stimulus file)
       if (nodes !== undefined || simulation !== undefined) return systemProperties(name, pj, { nodes, simulation }, { optimization, clock, map, seeds });
       if (tool !== undefined || cable !== undefined) {
         if (optimization || clock || map || seeds !== undefined) throw toolError('programmer_tool, cable: give them alone');
         return setProgrammer(name, pj, { tool, cable });
       }
-      if (!optimization && !clock && !map && seeds === undefined) throw toolError('give optimization, startup_clock, s6_map, xc7_seeds, programmer_tool, cable, emulate_nodes or emulator');
+      if (!optimization && !clock && !map && seeds === undefined) throw toolError('give optimization, startup_clock, s6_map, xc7_seeds, programmer_tool, cable, try_nodes or emulator');
       const { familyProfile } = await import('../core/family-profile.js');
       const s6 = !!familyProfile((await parts()).deviceFamily(pj.device)).mapChoice;   // (a Spartan-6's Map, as Process Properties shows it)
       if (map && !S6_MAPS.includes(map)) throw toolError(`s6_map: one of ${S6_MAPS.join(', ')}`);

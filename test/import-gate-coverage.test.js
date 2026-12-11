@@ -35,6 +35,7 @@ const ALLOW = {
   'web/js/merge-dialog.js': { why: 'Merge Contribution… (#4206): the folder or .zip picked goes to api.mergePreview / mergeContribution, gated by the server (server/merge-routes.js) or the browser edition (web/js/api-local.js)', via: 'server/merge-routes.js' },
   'web/js/impact.js': { why: 'a bitstream programmed into a board, never kept in a project' },
   'server/mcp-hdl.js': { why: 'simulate writes a VCD into the exchange folder: an output, nothing read' },
+  'server/mcp-system-sim.js': { why: 'try_it writes a VGA frame (vga_image, #8051) into the exchange folder: an output, nothing read' },
   'server/mcp-grade.js': { why: 'grade\'s submissions of the exchange folder are read by server/grade.js, through the gate; its CSV, student\'s copy and template are outputs; a class\'s results file (results, #3864) is read as data, checked by core/grade-class.js parseResults, never kept in a project', via: 'server/grade.js' },
   'core/kicad-pcm.js': { why: 'a KiCad package\'s zip (#4285): only its entries named as KiCad\'s symbols/ and footprints/ are inflated, a path out of it refused; core/kicad-import.js gates each file it writes into parts/ (gateFile)', via: 'core/kicad-import.js' },
   'web/js/part-editor.js': { why: 'Import Drawing…\'s SVG (#6394 phase 4c): over 16 KB refused unread, its text the draft\'s drawing, rebuilt by core/skin-svg.js before it is shown and by core/part-check.js before it is saved; the package written through core/part-package.js, which gates it', via: 'core/part-package.js' },
