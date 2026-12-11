@@ -3,13 +3,14 @@
 // widths) and files (the firmware), its problems in the console's Errors and Warnings, as the MCP server's check_drawing on the bench
 // says them; its simulation (mountSimulation) and its run made ready (prepareHere). The System editor is gone (#6678).
 import { api } from './api.js';
-import { S, findDoc, openFile } from './app.js';
+import { S, findDoc, openFile, withPrimitives } from './app.js';
 import { logError, uiLog } from './console.js';
 import { editorProblems } from './editor-problems.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { compile, elaborate } from '/core/compile.js';
 import { primitiveSources } from '/core/unisim.js';
+import { hierarchySources } from '/core/top-hierarchy.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { isSystemFile, readSystem } from '/core/system-doc.js';
@@ -39,7 +40,7 @@ function projectModules(sys) {
 // the System made ready to run (core/system-run.js systemInputs): its FPGA nodes' modules compiled by Yosys (the Board
 // Emulator's: the page's workers, the browser edition's own), its firmware read (a .hex's text, an .elf's bytes, #5198:
 // as the MCP's simulate of a System); then run in its Web Worker (system-remote.js), where the compiled engine may make its code
-export async function prepareHere(sys, { emulate = false, stimulus = null, models = null, breakpoints = [] } = {}) {
+export async function prepareHere(sys, { emulate = false, stimulus = null, models = null, breakpoints = [], engines = {}, scales = {} } = {}) {
   sys = nodePinsHere(sys).system;   // (each FPGA node's pins its constraints file's, #5581)
   const lib = designState.lib;
   if (!lib) return { error: 'the project does not compile: Check Syntax says why' };
@@ -47,13 +48,23 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   for (const m of new Set(sys.nodes.filter(n => n.kind === 'fpga' && n.module).map(n => String(n.module)))) {
     try { designs[m] = elaborate(lib, m); ports[m] = designs[m].top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* said below */ }
   }
+  // (each FPGA's engine and timing, #8051: core/system-engines.js; `engines`, `scales`: Try it's, by node)
+  const { nodeTiming } = await import('/core/system-engines.js');
+  const generics = {};
+  for (const n of sys.nodes.filter(x => x.module && designs[x.module])) {   // (its FPGAs: a node with a module)
+    const t = nodeTiming(designs[n.module].top.params, { engine: engines[n.id] ?? 'compiled', scale: scales[n.id] ?? null });
+    if (t.scale > 1) { generics[n.id] = t.generics; uiLog(`${n.id}: its timing generics divided by ${t.scale.toLocaleString()} (${t.gens.map(g => g.name).join(', ')}), so that its counters advance at Try it's speed; the design is not changed.`); }
+  }
   const { netlistOf } = await import('/core/compiled-sim.js');
   const { emulatorYosys } = await import('./emulator.js');
   const run = await emulatorYosys(api.standalone);
   const inputs = await systemInputs(sys, {
     ports,
     // (an FPGA node's model, #5612: its netlist compiled with the device's primitives, in place of its module's RTL)
-    netlist: (m, id) => { if (models?.[id]) return netlistOf(modelDesign(models[id], m), { run }); if (!designs[m]) throw new Error(`no module '${m}' that elaborates (Check Syntax says why)`); return netlistOf(designs[m], { run }); },
+    netlist: (m, id, gen) => { if (models?.[id]) return netlistOf(modelDesign(models[id], m), { run }); if (!designs[m]) throw new Error(`no module '${m}' that elaborates (Check Syntax says why)`); return netlistOf(gen ? elaborate(lib, m, { generics: gen }) : designs[m], { run }); },
+    // (an event-driven FPGA's sources, #8051: its model's netlist, else its top's hierarchy, with the primitives)
+    engines, generics, fallback: emulate,
+    rtl: (m, id) => ({ top: m, sources: models?.[id] ? [...primitiveSources([models[id]]), models[id]] : withPrimitives(hierarchySources([...(designState.sources || []), ...(designState.viewSources || [])].filter(x => x.lang === 'vhdl' || x.lang === 'verilog'), m).sources).map(x => ({ path: x.path, lang: x.lang, text: x.text })) }),
     firmware: async p => (/\.elf$/i.test(p) ? api.readFileBytes(S.project.name, p) : api.readFile(S.project.name, p)),   // (an .elf's bytes, #5198)
     circuit: p => designState.viewTexts?.[p] ?? api.readFile(S.project.name, p),   // (a circuit node's, #5215)
     nodeFiles: id => (filesState.fileTree || []).filter(f => relInNode(f, id) != null),   // (a CircuitPython node's drive's, #5697)
@@ -65,6 +76,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     chips: () => ({ hdl: [...(designState.sources || []), ...(designState.viewSources || [])].map(x => ({ path: x.path, text: x.text })), drawings: { ...(designState.viewTexts || {}) } }),
   });
   if (inputs.error) return inputs;
+  for (const n of inputs.notes) uiLog(`WARNING: ${n}`, 'warn');
   sys = inputs.system;   // (its benches' cables among its links, #6328)
   // (the System Emulator's: its boards too, and the inputs it draws them from, #5212)
   const r = await (await import('./system-remote.js')).startSystemRun(sys, inputs, { emulate, stimulus });   // (its stimulus file's, #5581)

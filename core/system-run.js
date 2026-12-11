@@ -6,6 +6,7 @@
 // Isomorphic ES module, no DOM.
 import { systemPlan, buildSystem, wireFrames } from './system-build.js';
 import { compiledNodeModel, recordedPins } from './system-sim-compiled.js';
+import { eventDesign } from './system-engines.js';
 import { isUsbTerminal, usbSerialOf, usbCaption } from './system-usb-serial.js';
 import { BrokerNode, messageText } from './system-mqtt.js';
 import { CircuitNode } from './system-sim-circuit.js';
@@ -59,7 +60,7 @@ export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : 
  * firmware's `vars`, `debug` and `breaks`, #6558, #6565); breakpoints: the Simulation Properties' [{ file, line }]; debug:
  * a run that may be paused with no breakpoint (Emulate Bench's, the MCP's pause or steps: a Pico's MicroPython hooked, #6649).
  */
-export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, projectFiles = null, breakpoints = [], debug: pausable = false, chips = null }) {
+export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, projectFiles = null, breakpoints = [], debug: pausable = false, chips = null, engines = {}, generics = {}, rtl = null, fallback = false }) {
   let circuits = {};
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && x.circuit)) {
     try { circuits[n.id] = normalizeCircuit(JSON.parse(await circuit(n.circuit))); } catch (e) { return { error: `${n.id}: its circuit ${n.circuit} cannot be read: ${e.message}` }; }
@@ -84,10 +85,20 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     const data = await chips();
     for (const c of plan.circuits) if (c.model.parts.some((p) => /^module:/.test(p.type))) c.chips = data;
   }
-  const netlists = {}, fw = {};
+  const netlists = {}, fw = {}, designs = {}, notes = [];
   for (const f of plan.fpga) {
-    // (the node's id too: its model's netlist, its RTL's else, #5612)
-    try { netlists[f.id] = await netlist(f.module, f.id); } catch (e) { return { error: `${f.id}: its module ${f.module} does not compile: ${e.message}` }; }
+    // (its engine, #8051: the event-driven one chosen, or with `fallback` (Try it's) the compiled one's netlist not made; its timing
+    // generics, `generics`, divided: core/system-engines.js nodeTiming)
+    const gen = generics[f.id] && Object.keys(generics[f.id]).length ? generics[f.id] : null;
+    if (engines[f.id] !== 'event') {
+      // (the node's id too: its model's netlist, its RTL's else, #5612)
+      try { netlists[f.id] = await netlist(f.module, f.id, gen); continue; } catch (e) {
+        if (!rtl || !fallback) return { error: `${f.id}: its module ${f.module} does not compile: ${e.message}` };
+        notes.push(`${f.id}: the event-driven engine runs it: its module ${f.module} does not compile for the compiled engine (${e.message})`);
+      }
+    }
+    try { designs[f.id] = { ...await rtl(f.module, f.id), generics: gen }; } catch (e) { return { error: `${f.id}: its module ${f.module} does not elaborate: ${e.message}` }; }
+    f.engine = 'event';
   }
   for (const n of sys.nodes.filter(x => x.kind === 'mcu')) {
     try { fw[n.id] = { name: n.firmware, data: await firmware(n.firmware) }; } catch (e) { return { error: `${n.id}: its firmware ${n.firmware} cannot be read: ${e.message}` }; }
@@ -120,16 +131,23 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   }
   const regmaps = {};
   for (const f of plan.fpga) { const m = regmap ? await regmap(f.module) : null; if (m) regmaps[f.id] = m; }
-  return { system: sys, plan, netlists, firmware: fw, regmaps };
+  return { system: sys, plan, netlists, firmware: fw, regmaps, designs, notes };
 }
 
 /** The run built from its inputs (systemInputs'), where it runs (a Web Worker, the MCP server): { plan, sim, terminals,
  *  wires }, or { error }. `record`: a Simulate run's, its FPGA nodes' every output watched for its waves (#6651:
  *  recordedPins), not only those its links read. */
-export function systemFromInputs(sys, { system = null, plan, netlists, firmware, regmaps = {} }, { record = false } = {}) {
+export function systemFromInputs(sys, { system = null, plan, netlists, firmware, regmaps = {}, designs = {} }, { record = false } = {}) {
   sys = system ?? sys;   // (the System run: its benches' cables among its links, #6328)
   const fpga = {};
   for (const f of plan.fpga) {
+    // (an event-driven node's design, elaborated here from its sources, a new one for each engine: #8051)
+    if (f.engine === 'event') {
+      const d = designs[f.id];
+      const pins = record ? [...new Set([...f.pins, ...eventOutputs(eventDesign(d), f.clock.port)])] : f.pins;
+      fpga[f.id] = { design: () => eventDesign(d), pins, board: f.board ? { assignments: f.board.assignments, res: f.board.res } : null };
+      continue;
+    }
     const n = netlists[f.id];
     const pins = record ? recordedPins(n.json, n.top, f.pins, f.clock.port) : f.pins;
     try { fpga[f.id] = compiledNodeModel(n.json, { top: n.top, clock: f.clock.port, pins, board: f.board ?? null }); } catch (e) { return { error: `${f.id}: ${e.message}` }; }
@@ -138,6 +156,9 @@ export function systemFromInputs(sys, { system = null, plan, netlists, firmware,
   if (record && firmware) firmware = Object.fromEntries(Object.entries(firmware).map(([id, f]) => [id, f?.vars?.length && /\.py$/i.test(String(f.name ?? '')) ? { ...f, watch: true } : f]));
   try { return { plan, regmaps, ...buildSystem(sys, plan, { fpga, firmware }) }; } catch (e) { return { error: e.message }; }
 }
+
+// an event-driven node's every output bit but its clock ('led[3]'), as recordedPins' (#6651)
+const eventOutputs = (d, clock) => d.top.ports.filter(p => p.dir !== 'in' && p.name !== clock).flatMap(p => (p.sig.t.w === 1 ? [p.name] : Array.from({ length: p.sig.t.w }, (_, i) => `${p.name}[${i}]`)));
 
 /** The engines of the System `sys` loaded here (avr8js for an Arduino; rp2040js and MicroPython's or CircuitPython's
  *  firmware for a Pico, #5494, #5697; an ESP32's MicroPython, #5495; a Zynq PS's Worker, #4689): each node kind's `load`

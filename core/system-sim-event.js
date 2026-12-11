@@ -12,6 +12,10 @@ import { Simulator } from './simulator.js';
 import * as V from './values.js';
 import { parsePin } from './system-sim.js';
 import { ContractNode } from './system-contract.js';
+import { boardWiring, boardOutputs, lcdFeed } from './emulate.js';
+
+// the changes of a board's signal kept while it is shown (#8051): those of a window, cut at its next one's start
+const BOARD_TAIL = 1 << 20;
 
 const allX = (v) => v && !Array.isArray(v) && v.w > 0 && v.x === V.mask(v.w);
 // (as web/js/emulator.js powerUpZero; the waveform's value at 0 too, so that a pin starts at its value)
@@ -33,9 +37,12 @@ function pinValue(val, bit) {
 export class EventNode {
   /**
    * design: the elaborated design (its top's ports); clocks: [{ port, period (ps) }]; pins: the outputs the links read;
-   * sim: the simulator's options (waveTail…); powerUp: 'zero' (the registers with no initial value at 0) or 'x'.
+   * sim: the simulator's options (waveTail…); powerUp: 'zero' (the registers with no initial value at 0) or 'x'. board:
+   * { assignments, res } (its pins on its board, the board's resources): what its board shows read from its waveforms, as
+   * the Board Emulator's event-driven engine reads it (#8051: `board`, EventBoard), only its pins' and its board's
+   * signals recorded (a run with no end).
    */
-  constructor({ design, clocks = [], pins = [], sim = {}, powerUp = 'zero' }) {
+  constructor({ design, clocks = [], pins = [], sim = {}, powerUp = 'zero', board = null }) {
     this.design = design;
     this.ports = new Map(design.top.ports.map((p) => [p.name, p]));
     const clockPorts = this.clocks = new Set(clocks.map((c) => c.port));
@@ -51,6 +58,7 @@ export class EventNode {
     this.inputs = design.top.ports.filter((p) => p.dir !== 'out' && !clockPorts.has(p.name))
       .flatMap((p) => (p.sig.t.w === 1 ? [p.name] : [p.name, ...Array.from({ length: p.sig.t.w }, (_, i) => `${p.name}[${i}]`)]));
     this.pending = [];
+    if (board) sim = { waveTail: () => BOARD_TAIL, ...sim };
     this.sim = new Simulator(design, { ...sim, onLog: (e) => { if (e.kind !== 'print') this.pending.push({ kind: e.kind, text: e.text, time: e.time }); } });
     if (powerUp === 'zero') powerUpZero(design);
     for (const c of clocks) this.sim.addClock(this.ports.get(c.port).sig, { period: c.period, offset: c.period / 2 });
@@ -58,6 +66,7 @@ export class EventNode {
     // read from the waveform's entry at 0)
     this.sim.run(0);
     this.out = this.outputs.map((p) => ({ pin: p, ...parsePin(p), sig: this.ports.get(parsePin(p).port).sig, next: 0 }));
+    this.board = board ? new EventBoard(this, board) : null;
     for (const o of this.out) o.last = pinValue(o.sig.val, o.bit);
     this.events = [];
     this.now = 0;
@@ -124,6 +133,42 @@ export class EventNode {
   }
 
   messages() { return this.pending.splice(0); }
+}
+
+/** What an event-driven node's board shows (#8051), as the Board Emulator's event-driven engine reads it
+ *  (web/js/emulator.js): from the waveforms of its board's signals (core/emulate.js boardOutputs, lcdFeed); no VGA monitor
+ *  nor serial port of its (the compiled engine's only, as the Board Emulator's). Only its pins' and its board's signals
+ *  are recorded, each cut at a window's start to its value then. */
+class EventBoard {
+  constructor(node, { assignments, res }) {
+    this.node = node;
+    this.wiring = boardWiring({ ports: node.design.top.ports, assignments, board: res });
+    const keep = new Set([...this.wiring.bits.filter((b) => b.dir !== 'in').map((b) => b.sig), ...node.out.map((o) => o.sig)]);
+    for (const s of node.design.signals) if (!keep.has(s) && s.wave) s.wave = null;
+    this.sigs = [...keep].filter((s) => s.wave && !node.out.some((o) => o.sig === s));
+    this.hasLcd = this.wiring.bits.some((b) => b.res?.name === 'lcd_e' && b.dir !== 'in');
+    this.decoder = null;
+    this.span = [0, 0];
+  }
+  // each board signal's waveform from t on: its value then, the changes after (a link's pin keeps its own, read by changes())
+  cut(t) {
+    for (const s of this.sigs) {
+      const w = s.wave;
+      let i = 0;
+      while (i + 1 < w.t.length && w.t[i + 1] <= t) i++;
+      if (i) { w.t.splice(0, i); w.v.splice(0, i); w.dropped = (w.dropped || 0) + i; }
+    }
+  }
+  /** What the board shows after the window [t0, t1] (boardOutputs). */
+  outputs(t0, t1, prev = null) {
+    this.cut(this.span[0]);
+    this.span = [t0, t1];
+    return boardOutputs(this.wiring, t0, t1, prev);
+  }
+  /** The LCD's transfers in the last window (lcdFeed): true when there were some. */
+  lcd(st) { return lcdFeed(st, this.wiring, this.span[0], this.span[1]); }
+  vga() { return null; }
+  serial() { return []; }
 }
 
 /** What the event-driven simulator models and what it does not (the node contract's fidelity notes, #5499). */

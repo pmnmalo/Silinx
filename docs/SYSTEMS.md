@@ -1932,9 +1932,14 @@ bench's Try it, Emulate Node a device's Try it.
 compiled board (`core/emulate-board-watch.js`: `boardWatch`, `BoardReader`, shared by `core/emulate-compiled.js` and
 `core/system-sim-compiled.js`): its LEDs and digits counted cycle by cycle, its LCD's transfers, its serial port's TX
 decoded, its VGA monitor's frame (`core/system-emu.js` `fpgaShows`: `{ leds, digits, lcd, serial, vga }`, the frame only
-where it is asked for); its clock its board's, at its period, as the Board Emulator's. **Not yet implemented** (#8051's
-phases): the System Emulator's view draws only an FPGA's switches, buttons, LEDs and digits; an FPGA on a bench runs only
-compiled, its timing generics not scaled, its encoder, XADC, header modules, power switch and serial port's RX not
+where it is asked for); its clock its board's, at its period, as the Board Emulator's. Phase 1b: an FPGA's engine chosen
+per FPGA (`core/system-engines.js`: `ENGINES`, `nodeTiming`; compiled by default), the event-driven one an `EventNode`
+reading its board as the Board Emulator's event-driven engine does (its LEDs, digits and LCD; no VGA nor serial port, as
+there), its timing generics divided as the Board Emulator's (`autoTimeScale`, the console saying so) on the event-driven
+engine only; a module that does not compile for the compiled engine runs on the event-driven one, with a warning in the
+console that says why (`systemInputs`' `fallback`, the page's Try it). **Not yet implemented** (#8051's
+phases): the System Emulator's view draws only an FPGA's switches, buttons, LEDs and digits; the engine not chosen in
+Try it Properties… yet, its encoder, XADC, header modules, power switch and serial port's RX not
 driven, its rates 1 to 1/1000 of real time, with no checks or run again on a change, and the MCP says only its LEDs and
 digits; a single device's Try it runs on the Board Emulator's view of before
 (`openEmulator`, `web/js/viewers.js`); the Emulate task (its tree, Emulate, Emulate Node, Emulate Bench, its menu items),

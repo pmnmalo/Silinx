@@ -14,6 +14,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { boardWiring, lcdState, lcdText } from './emulate.js';
+import { eventDesign } from './system-engines.js';
 import { resolveBoard } from './devices.js';
 import { mcuBoard } from './system-doc.js';
 import { partInputs } from './circuit-io.js';
@@ -29,6 +30,8 @@ function portsOf(netlist) {
   const ports = netlist?.json?.modules?.[netlist.top]?.ports || {};
   return Object.entries(ports).map(([name, p]) => ({ name, dir: p.direction === 'input' ? 'in' : p.direction === 'output' ? 'out' : 'inout', width: p.bits.length }));
 }
+// an event-driven node's top's ports (#8051), its design elaborated once for its board (its engine elaborates its own)
+const designPorts = (inputs, id) => eventDesign(inputs.designs[id]).top.ports.map(p => ({ name: p.name, dir: p.dir, width: p.sig.t.w })).map(portOf);
 // a port as boardWiring reads it (its bits by position, the last at the left)
 const portOf = p => ({ name: p.name, dir: p.dir, sig: { t: { w: p.width, left: p.width - 1, right: 0, desc: true, kind: 'logic', scalar: p.width === 1 } } });
 // a wiring bit's pin of the node (core/system-sim.js's names: 'tx', 'led[3]')
@@ -96,15 +99,17 @@ const EMU_BOARDS = {
   'mcu:rp2350': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: b.led ?? null }; },
   'mcu:rp2040': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: b.id === 'pico' ? 'GP25' : null }; },
   fpga(n, { inputs, driven }) {
-    if (!n.board || !inputs.netlists[n.id]) return null;
+    // (its ports its netlist's, an event-driven node's its design's, #8051)
+    const ports = inputs.netlists[n.id] ? portsOf(inputs.netlists[n.id]).map(portOf) : inputs.designs?.[n.id] ? designPorts(inputs, n.id) : null;
+    if (!n.board || !ports) return null;
     const r = resolveBoard(n.board, { variant: n.variant });
     if (!r) return null;
     const assignments = Object.fromEntries(Object.entries(n.pins || {}).map(([k, loc]) => [k, { loc }]));
-    const wiring = boardWiring({ ports: portsOf(inputs.netlists[n.id]).map(portOf), assignments, board: r });
+    const wiring = boardWiring({ ports, assignments, board: r });
     const ins = wiring.bits.filter(b => b.dir === 'in' && (b.kind === 'sw' || b.kind === 'btn') && !driven.has(`${n.id}.${pinOf(b)}`) && !driven.has(`${n.id}.${b.port}`));
     // (what it shows counted by its node's compiled engine as the Board Emulator counts it, #8051: its LEDs, digits, LCD,
     // VGA and serial port, core/emulate-board-watch.js; its pins not watched for it)
-    return { id: n.id, kind: 'fpga', board: wiring.board, wiring, res: r, lcd: lcdState(),
+    return { id: n.id, kind: 'fpga', board: wiring.board, wiring, res: r, assignments, lcd: lcdState(),
       inputs: ins.map(b => ({ pin: pinOf(b), kind: b.kind, res: b.res.name, idx: b.idx, activeLow: !!b.res.extra?.activeLow })),
       outputs: [] };
   },
@@ -114,7 +119,7 @@ const EMU_BOARDS = {
  *  builds them so, #8051). */
 export function withBoards(inputs, boards) {
   const fb = new Map(boards.filter(b => b.kind === 'fpga').map(b => [b.id, b]));
-  return { ...inputs, plan: { ...inputs.plan, fpga: inputs.plan.fpga.map(f => (fb.has(f.id) ? { ...f, board: { wiring: fb.get(f.id).wiring, res: fb.get(f.id).res } } : f)) } };
+  return { ...inputs, plan: { ...inputs.plan, fpga: inputs.plan.fpga.map(f => (fb.has(f.id) ? { ...f, board: { wiring: fb.get(f.id).wiring, res: fb.get(f.id).res, assignments: fb.get(f.id).assignments } } : f)) } };
 }
 
 /** The boards' outputs watched by the scheduler, and each FPGA board's switches and buttons at their resting level. */
@@ -175,8 +180,8 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
   return out;
 }
 
-/** What an FPGA board shows over [t0, t1] (its node's engine's board, `board`: core/emulate-board-watch.js BoardReader,
- *  #8051): { leds, digits } (boardOutputs'); with `more`, its LCD's text when its constraints wire one, `lcd: [row, row]`
+/** What an FPGA board shows over [t0, t1] (its node's engine's board, `board`: core/emulate-board-watch.js BoardReader, an
+ *  event-driven node's core/system-sim-event.js EventBoard, #8051): { leds, digits } (boardOutputs'); with `more`, its LCD's text when its constraints wire one, `lcd: [row, row]`
  *  (its character codes; null: off), the bytes its serial port sent since the last, `serial: [{ byte, error }]`, and with
  *  `vga` its VGA monitor's frame, `vga: { fb, palette, status }` (a frame copied only where it is drawn). Its LCD and
  *  serial port read every time (what its cycles recorded not left to pile up). */
@@ -184,7 +189,7 @@ function fpgaShows(engine, b, t0, t1, prev = null, { more = false, vga = false }
   const r = engine?.board;
   if (!r) return { leds: [], digits: [] };
   const out = r.outputs(t0, t1, prev);
-  const lcd = r.w.watch.edges.length ? (r.lcd(b.lcd), lcdText(b.lcd)) : undefined;
+  const lcd = r.hasLcd ? (r.lcd(b.lcd), lcdText(b.lcd)) : undefined;
   const serial = r.decoder ? r.serial() : undefined;
   if (!more) return out;
   if (lcd !== undefined) out.lcd = lcd;
