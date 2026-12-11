@@ -11,15 +11,17 @@ import { compileNetlist, CompiledSim, portBit } from './compiled-sim.js';
 import { splitPads } from './compiled-inout.js';
 import { parsePin } from './system-sim.js';
 import { ContractNode } from './system-contract.js';
+import { boardWatch, BoardReader } from './emulate-board-watch.js';
 
 /**
  * The model of an FPGA node: the word-level netlist (netlistOf's json and top) compiled with its output pins watched.
  * pins: the outputs the links read (their names: 'tx', 'led[3]'); clock: the main clock's port. A pin of a pad (an inout
  * port, an output driven with 'Z', #4709) is what the design drives on it: its level where it drives it, null where it
  * does not (its enable 0: an I²C peripheral's SDA released, #5214), from its value and its enable (watched both: `index`,
- * each pin's watched bits).
+ * each pin's watched bits). board: { wiring, res } (boardWiring's, its board's resources): what its board shows watched
+ * too, as the Board Emulator's (core/emulate-board-watch.js, #8051: its LEDs, digits, LCD, VGA and serial port), `bw`.
  */
-export function compiledNodeModel(json, { top, clock = null, pins = [] }) {
+export function compiledNodeModel(json, { top, clock = null, pins = [], board = null }) {
   const mod = json.modules[top];
   const { mod: split } = mod ? splitPads(mod) : { mod };
   const net = split === mod ? json : { ...json, modules: { ...json.modules, [top]: split } };
@@ -33,7 +35,8 @@ export function compiledNodeModel(json, { top, clock = null, pins = [] }) {
     bits.push(portBit(net, top, dir === 'inout' ? `${port}:out` : port, bit ?? 0));
     if (en) bits.push(portBit(net, top, `${port}:en`, bit ?? 0));
   }
-  return { model: compileNetlist(net, { top, clock: clock || false, watch: { pins: bits } }), pins: [...pins], index };
+  const bw = board ? boardWatch(net, top, board.wiring, board.res) : null;
+  return { model: compileNetlist(net, { top, clock: clock || false, watch: { ...bw?.spec, pins: bits } }), pins: [...pins], index, ...(bw ? { bw, wiring: board.wiring } : {}) };
 }
 
 /** An FPGA node's pins in a Simulate run (#6651: its waves the whole top's, as a processor's pins, #6550): `pins` (its
@@ -46,12 +49,14 @@ export function recordedPins(json, top, pins = [], clock = null) {
 }
 
 export class CompiledNode {
-  /** model, pins, index: compiledNodeModel's; period: the main clock's (ps). */
-  constructor({ model, pins, index = null, period }) {
+  /** model, pins, index (bw, wiring: its board's): compiledNodeModel's; period: the main clock's (ps). */
+  constructor({ model, pins, index = null, period, bw = null, wiring = null }) {
     if (!(period > 0)) throw new Error('a node\'s clock period (ps) above 0');
     this.model = model;
     this.period = period;
     this.cs = new CompiledSim(model);
+    // (what its board shows, as the Board Emulator reads it, #8051)
+    this.board = bw ? new BoardReader(this.cs, bw, period, wiring) : null;
     this.clock = model.clock?.port ?? null;
     this.ports = new Map(model.inputs.filter((p) => p.name !== this.clock).map((p) => [p.name, p]));
     this.outputs = [...pins];

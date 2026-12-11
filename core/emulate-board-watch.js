@@ -1,0 +1,80 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// What a board shows, counted by the compiled engine (#418; one engine for every Try it, #8051): the board's LEDs and
+// digits (core/emulate.js outputWatch), its LCD's transfers, its VGA monitor (core/vga.js) and its serial port's TX
+// (core/uart.js), as compileNetlist's watch (core/compiled-sim.js) and as read from a CompiledSim after its cycles. The
+// Board Emulator's compiled board (core/emulate-compiled.js) and a bench's FPGA node (core/system-sim-compiled.js) read
+// their boards so.
+//
+//   const w = boardWatch(json, top, wiring, board);    // w.spec: compileNetlist's watch (its `pins` added by a node)
+//   const r = new BoardReader(cs, w, period);           // cs: the CompiledSim of a model compiled with w.spec
+//   r.outputs(t0, t1, prev); r.lcd(st); r.vga(); r.serial();
+//
+// Isomorphic ES module (browser + Node), no DOM.
+import { portBit } from './compiled-sim.js';
+import { outputWatch, boardOutputsFromCounts, lcdFeedEdges } from './emulate.js';
+import { vgaPins, vgaPalette, vgaStatus } from './vga.js';
+import { uartPins, UartDecoder } from './uart.js';
+
+/** A board's watch (`wiring`: boardWiring's; `board`: its resources, the VGA connector's widths): { watch (outputWatch's),
+ *  spec (compileNetlist's watch; null with no netlist, `json` null: a model compiled already, the Board Emulator's worker's),
+ *  vgaPins, palette, uartTx }. */
+export function boardWatch(json, top, wiring, board = null) {
+  const watch = outputWatch(wiring);
+  const bit = (b) => (b ? portBit(json, top, b.port, b.pos) : '0');
+  // the VGA monitor, when the constraints wire the board's VGA connector; the serial terminal, its serial port's TX (#2536)
+  const vga = vgaPins(wiring, board);
+  const uartTx = uartPins(wiring)?.tx || null;
+  return {
+    watch, vgaPins: vga, palette: vga ? vgaPalette(vga.widths) : null, uartTx,
+    spec: json && {
+      levels: watch.levels.map((l) => ({ bit: bit(l.b), on: l.on })),
+      pairs: watch.pairs.map(([a, b]) => [{ bit: bit(a.b), on: a.on }, { bit: bit(b.b), on: b.on }]),
+      edges: watch.edges.map((e) => ({ bit: bit(e.b), capture: e.capture.map(bit) })),
+      uart: uartTx && { tx: bit(uartTx) },
+      vga: vga && { hs: bit(vga.hs), vs: bit(vga.vs), rgb: [...vga.red, ...vga.green, ...vga.blue].map(bit) },
+    },
+  };
+}
+
+/** What a board shows, read from the CompiledSim `cs` of a model compiled with `w`.spec (`w`: boardWatch's; `period`: the
+ *  main clock's, ps). */
+export class BoardReader {
+  constructor(cs, w, period, wiring) {
+    Object.assign(this, { cs, w, period, wiring });
+    this.reset();
+  }
+  /** Back to the start (its serial decoder at its baud rate, no edge kept). */
+  reset() {
+    this.decoder = this.w.uartTx ? new UartDecoder((this.baudBit ?? 1e12 / 9600) / this.period) : null;
+    this.edges = [];
+  }
+  /** What the board shows after the window [t0, t1] (boardOutputs), from what the cycles in it counted. */
+  outputs(t0, t1, prev = null) {
+    const { counts, edges } = this.cs.take();
+    for (let i = 1; i < edges.length; i += 2) this.edges.push(edges[i]);
+    return boardOutputsFromCounts(this.wiring, this.w.watch, counts, this.period, t0, t1, prev);
+  }
+  /** The LCD's transfers since the last call (lcdFeed): true when there were some. */
+  lcd(st) {
+    const fed = lcdFeedEdges(st, this.w.watch, this.edges);
+    this.edges = [];
+    return fed;
+  }
+  /** The VGA monitor: { fb (the rgb bits' value of each pixel), palette, status: vgaStatus's } or null (no VGA connector). */
+  vga() {
+    const v = this.cs.vga;
+    return v ? { fb: v.fb, palette: this.w.palette, status: vgaStatus(v.state, this.period) } : null;
+  }
+  /** The serial terminal's baud rate (9600 at first). */
+  setBaud(baud) {
+    this.baudBit = 1e12 / baud;
+    if (this.decoder) this.decoder.bit = this.baudBit / this.period;
+  }
+  /** The bytes the design sent on the serial port's TX since the last call ([{ byte, error }]: UartDecoder's), [] without one. */
+  serial() {
+    if (!this.decoder) return [];
+    this.decoder.feed(this.cs.uart.take());
+    this.decoder.flush(this.cs.cycles);
+    return this.decoder.bytes();
+  }
+}
