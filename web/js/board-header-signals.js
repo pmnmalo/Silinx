@@ -58,7 +58,7 @@ export function headerSignals(d, portAt, keep = null) {
 }
 
 /** The board `id`'s bench part (its connectors' pins), or null. */
-export const boardPartOf = (id) => BOARD_PARTS.find((x) => x.type === `fpga-${id}`) ?? null;
+const boardPartOf = (id) => BOARD_PARTS.find((x) => x.type === `fpga-${id}`) ?? null;
 
 /** The signals at the connector pins of the board `id` over its drawing `pcb` (the Board Emulator's or I/O Pin Planning's
  *  frame), once its boxes to keep off are measured (web/js/circuit-draw-board.js boardObstaclesSoon). */
@@ -74,7 +74,7 @@ export function headerSignalsOn(pcb, id, portAt) {
 
 /** An SVG over a board's drawing (its Board Emulator's or I/O Pin Planning's frame, as large as its BOARD_ART's drawing)
  *  with the signals at its connector pins (headerSignals', `keep` its boxes to keep off), or null. */
-export function headerSignalsOver(id, portAt, keep = null) {
+function headerSignalsOver(id, portAt, keep = null) {
   const d = boardPartOf(id), a = BOARD_ART[id];
   const texts = d && a ? headerSignals(d, portAt, keep) : [];
   if (!texts.length) return null;
