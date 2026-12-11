@@ -487,7 +487,7 @@ tablet's and a computer's (#5121).
 do, and *Check Step* checks it on the project (a file, a module's ports, Check Syntax with exactly the expected
 warnings, the simulation's values at given times, a drawing's check, a port's pin, a process run on the sources as
 they are), ticking it in the Steps panel, or giving its hint and the reasons in the console. Silinx ships "First steps"
-on the gates-fpga example, "A state machine" on traffic, "The clock and the board" on blinky and "The emulator" on stopwatch
+on the gates-fpga example, "A state machine" on traffic, "The clock and the board" on blinky and "Try it on the board" on stopwatch
 (in English and Portuguese); a teacher writes a lab as a `labs/<name>.lab.json` file of a project (*Add Source ▸
 Guided Lab* starts one from a template; its format: `core/labs.js`), checked as it is edited (each save, and its Check
 Syntax, say its problems), and shares it with the project. A link opens a lab beside the project (`lab=<its id>`, e.g.
@@ -496,7 +496,7 @@ Syntax, say its problems), and shares it with the project. A link opens a lab be
 
 ## A design in a link (for lecture slides)
 
-A link opens Silinx on a design, straight in Try it, the simulation or the board emulator, with no project to create
+A link opens Silinx on a design, straight in Try it or the simulation, with no project to create
 or import: **Share Project…** (the project's right-click menu in the Design pane, the Start page, the ISE
 style's File menu) makes it, **A copy** chosen in its window, the view and the module (or a test bench) chosen there, the link made by *Generate* and hidden until *Show* (*Copy* copies it all the same, *Show QR
 Code* shows its QR code, as large as the window) (its other way, **Live**, shares the project as you work: your name on
@@ -526,8 +526,8 @@ choose (the header's check box selects them all), or the expired ones. Some slid
 000 characters: a larger project goes as a zip hosted elsewhere (*Export Project (.zip)…* to Silinx, then
 `…/Silinx/#open=https://…/lecture3.zip&view=simulate`), and an example by its name
 (`…/Silinx/#open=example:gates&view=try`; `#open=example:traffic&top=traffic&view=try` its state diagram). `view=`
-is `try` (the Try it of a schematic, a state diagram, a Petri net, an ASM chart or a circuit; a Circuit project's bench, `#open=example:breadboard-circuit&view=try`), `simulate` (the test bench) or
-`emulate` (the board emulator); `top=` names the module (with `simulate`, the test bench). Opening a link makes a project named after the design;
+is `try` (the Try it of a schematic, a state diagram, a Petri net, an ASM chart or a circuit; a Circuit project's bench, `#open=example:breadboard-circuit&view=try`; an HDL top module on its board, its device's Try
+it) or `simulate` (the test bench); a link of before with `view=emulate` is refused; `top=` names the module (with `simulate`, the test bench). Opening a link makes a project named after the design;
 clicked again, that project is opened as it is when it has the same files, and one the student changed is replaced
 only when they say so. A zip from another site is fetched only once you agree (its address shown), and only from an
 https address that is not of this computer or a local network, the zip's own (a redirection is not followed); a

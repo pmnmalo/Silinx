@@ -31,7 +31,8 @@ import { designState } from './state-design.js';
 
 // (the link's box at most so many lines, scrolled beyond: a full link is thousands of characters, #4612)
 const LINK_LINES = 8;
-const VIEWS = [['', 'Open the project only'], ['try', 'Try it (a drawing\'s simulation)'], ['simulate', 'Simulation'], ['emulate', 'Board Emulator']];
+// (Try it: a drawing's simulation, the top module's on its board; the Board Emulator's view gone with Emulate, #8051)
+const VIEWS = [['', 'Open the project only'], ['try', 'Try it'], ['simulate', 'Simulation']];
 /** The address of this app, the base of its links (its hash, a token or a link, left out). */
 const linkBase = () => location.origin + location.pathname;
 
@@ -61,12 +62,10 @@ export async function copyLinkDialog({ module = null, view = null, shown = null 
   if (givenBench && !view) viewSel.value = 'simulate';
   let chosen = { design: givenBench ? pj.top : module || pj.top, bench: givenBench || pj.simTop };
   const isSim = () => viewSel.value === 'simulate';
-  // (the board emulator emulates the top module, its pins the constraints': the list disabled on it, #2884)
-  const isEmu = () => viewSel.value === 'emulate';
   const fillModules = () => {
-    const [list, sel, mark, tag] = isSim() ? [benches, chosen.bench, pj.simTop, 'the project\'s'] : [isEmu() ? designMods.slice(0, 1) : designMods, isEmu() ? pj.top : chosen.design, pj.top, 'top'];
+    const [list, sel, mark, tag] = isSim() ? [benches, chosen.bench, pj.simTop, 'the project\'s'] : [designMods, chosen.design, pj.top, 'top'];
     modSel.replaceChildren(...list.map(m => h('option', { value: m, selected: m === sel }, m === mark ? `${m} (${tag})` : m)));
-    modSel.disabled = isEmu() || (!viewSel.value && !module);
+    modSel.disabled = !viewSel.value && !module;
   };
   fillModules();
   const info = h('div', { class: 'hint link-info' });
@@ -161,7 +160,7 @@ export async function copyLinkDialog({ module = null, view = null, shown = null 
     // Copy…, the project then opened on it, #2871; a test bench when it is not the project's, #2878)
     // (Open the project only, from the project's Share Project…: no module, the project opened with no source in
     // front, #3230; a module's Share Module… keeps its module, #2871)
-    const top = !modSel.value || isEmu() || (!viewSel.value && !module) ? null : isSim() ? (givenBench || modSel.value !== pj.simTop ? modSel.value : null) : ((module && !givenBench) || modSel.value !== pj.top ? modSel.value : null);
+    const top = !modSel.value || (!viewSel.value && !module) ? null : isSim() ? (givenBench || modSel.value !== pj.simTop ? modSel.value : null) : ((module && !givenBench) || modSel.value !== pj.top ? modSel.value : null);
     const problem = viewProblem(S.project, files, { view: viewSel.value || null, top });
     if (problem) { err.textContent = `${problem[0].toUpperCase()}${problem.slice(1)}.`; return; }
     opts = { view: viewSel.value || null, top, ui: withView.checked ? ui : null };
@@ -178,7 +177,7 @@ export async function copyLinkDialog({ module = null, view = null, shown = null 
   expiry.addEventListener('change', update);
   full.addEventListener('change', update);
   withView.addEventListener('change', update);
-  modSel.addEventListener('change', () => { if (!isEmu()) chosen = { ...chosen, [isSim() ? 'bench' : 'design']: modSel.value }; update(); });
+  modSel.addEventListener('change', () => { chosen = { ...chosen, [isSim() ? 'bench' : 'design']: modSel.value }; update(); });
   update();
   // (a copy, or live: the window's Share: row, #3698, below what the window does, #3995)
   const how = howRow('copy', { module, view, close: () => closeIt?.() });

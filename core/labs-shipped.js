@@ -203,10 +203,10 @@ const STOPWATCH_EMULATOR = {
   silinxLab: 1,
   id: 'stopwatch-emulator',
   example: 'stopwatch-fpga',
-  title: { en: 'The emulator', pt: 'O emulador' },
+  title: { en: 'Try it on the board', pt: 'Experimentar na placa' },
   intro: {
-    en: 'The stopwatch example counts seconds and hundredths on the Basys2\'s display, and keeps the laps in a block RAM. Before a design goes into the FPGA, the Board Emulator runs it on a drawing of the board: its switches and buttons are clicked, its LEDs and display light as the board\'s would. In this lab you try the stopwatch in the emulator, test it, and move its reset to another switch. Press Check Step when a step is done.',
-    pt: 'O exemplo stopwatch conta segundos e centésimos no mostrador da Basys2, e guarda as voltas numa block RAM. Antes de um projeto ir para a FPGA, o Board Emulator corre-o num desenho da placa: clica-se nos seus interruptores e botões, e os LEDs e o mostrador acendem como os da placa. Neste laboratório experimenta o cronómetro no emulador, testa-o, e passa o seu reset para outro interruptor. Carregue em Verificar Passo quando acabar um passo.',
+    en: 'The stopwatch example counts seconds and hundredths on the Basys2\'s display, and keeps the laps in a block RAM. Before a design goes into the FPGA, Try it runs it on a drawing of the board: its switches and buttons are clicked, its LEDs and display light as the board\'s would. In this lab you try the stopwatch on the board, test it, and move its reset to another switch. Press Check Step when a step is done.',
+    pt: 'O exemplo stopwatch conta segundos e centésimos no mostrador da Basys2, e guarda as voltas numa block RAM. Antes de um projeto ir para a FPGA, o Experimentar corre-o num desenho da placa: clica-se nos seus interruptores e botões, e os LEDs e o mostrador acendem como os da placa. Neste laboratório experimenta o cronómetro na placa, testa-o, e passa o seu reset para outro interruptor. Carregue em Verificar Passo quando acabar um passo.',
   },
   steps: [
     {
@@ -220,20 +220,20 @@ const STOPWATCH_EMULATOR = {
       checks: [{ check: 'project', top: 'stopwatch', simTop: 'tb_stopwatch', board: 'basys2' }, { check: 'pins', pins: [{ port: 'sw<0>', loc: 'P11' }, { port: 'btn<0>', loc: 'G12' }] }],
     },
     {
-      id: 'emulate',
-      title: { en: 'The Board Emulator', pt: 'O emulador da placa' },
+      id: 'board',
+      title: { en: 'Try it', pt: 'Experimentar' },
       text: {
-        en: 'Open **Tools ▸ Board Emulator**. Press BTN0: the display counts the time; BTN1 stores a lap (the LEDs count the laps); BTN0 again stops it, and BTN2 then clears it; BTN3 shows the laps one after the other. SW0 up holds it in reset. Then press Check Step: this step only asks you to try it.',
-        pt: 'Abra **Tools ▸ Board Emulator**. Carregue em BTN0: o mostrador conta o tempo; BTN1 guarda uma volta (os LEDs contam as voltas); BTN0 de novo para-o, e BTN2 depois limpa-o; BTN3 mostra as voltas uma a uma. SW0 para cima mantém-no em reset. Depois carregue em Verificar Passo: este passo só lhe pede que o experimente.',
+        en: 'In the Design pane, right-click the device\'s row (Basys2) and choose **Try it**: the top module runs on the board. Press BTN0: the display counts the time; BTN1 stores a lap (the LEDs count the laps); BTN0 again stops it, and BTN2 then clears it; BTN3 shows the laps one after the other. SW0 up holds it in reset. Then press Check Step: this step only asks you to try it.',
+        pt: 'No painel Projeto, clique com o botão direito na linha do dispositivo (Basys2) e escolha **Experimentar**: o módulo de topo corre na placa. Carregue em BTN0: o mostrador conta o tempo; BTN1 guarda uma volta (os LEDs contam as voltas); BTN0 de novo para-o, e BTN2 depois limpa-o; BTN3 mostra as voltas uma a uma. SW0 para cima mantém-no em reset. Depois carregue em Verificar Passo: este passo só lhe pede que o experimente.',
       },
-      hint: { en: 'The emulator runs the design as it is saved: Check Syntax first if it does not start.', pt: 'O emulador corre o projeto tal como está guardado: verifique a sintaxe primeiro se ele não arrancar.' },
+      hint: { en: 'Try it checks the design first: if it does not start, the console and the Errors tab say why.', pt: 'O Experimentar verifica o projeto primeiro: se não arrancar, a consola e o separador Erros dizem porquê.' },
     },
     {
       id: 'simulate',
       title: { en: 'The test bench', pt: 'A bancada de teste' },
       text: {
-        en: 'The emulator shows what the board would do; the test bench checks it. In the Simulation view, run **Simulate Behavioral Model** on `tb_stopwatch` to its end, about 70 µs (it gives the design a fast hundredth, 2 clock cycles): it presses the buttons and checks the display and the LEDs. The console ends with "Simulation finished OK".',
-        pt: 'O emulador mostra o que a placa faria; a bancada de teste verifica-o. Na vista de simulação, execute **Simulate Behavioral Model** em `tb_stopwatch` até ao fim, cerca de 70 µs (dá ao projeto um centésimo rápido, 2 ciclos de relógio): carrega nos botões e verifica o mostrador e os LEDs. A consola acaba com "Simulation finished OK".',
+        en: 'Try it shows what the board would do; the test bench checks it. In the Simulation view, run **Simulate Behavioral Model** on `tb_stopwatch` to its end, about 70 µs (it gives the design a fast hundredth, 2 clock cycles): it presses the buttons and checks the display and the LEDs. The console ends with "Simulation finished OK".',
+        pt: 'O Experimentar mostra o que a placa faria; a bancada de teste verifica-o. Na vista de simulação, execute **Simulate Behavioral Model** em `tb_stopwatch` até ao fim, cerca de 70 µs (dá ao projeto um centésimo rápido, 2 ciclos de relógio): carrega nos botões e verifica o mostrador e os LEDs. A consola acaba com "Simulation finished OK".',
       },
       hint: { en: 'An error in the console says what the test bench expected and what the design did.', pt: 'Um erro na consola diz o que a bancada de teste esperava e o que o projeto fez.' },
       checks: [{ check: 'simulate', time_ns: 70000, messages: ['Simulation finished OK'] }],
@@ -252,10 +252,10 @@ const STOPWATCH_EMULATOR = {
       id: 'try',
       title: { en: 'Try it again', pt: 'Experimentar de novo' },
       text: {
-        en: 'Open the Board Emulator again: SW7 now resets the stopwatch, and SW0 does nothing. The design did not change, only where its port is on the board.',
-        pt: 'Abra de novo o Board Emulator: agora é o SW7 que faz o reset do cronómetro, e o SW0 não faz nada. O projeto não mudou, só o lugar do seu porto na placa.',
+        en: 'Try it again: SW7 now resets the stopwatch, and SW0 does nothing. The design did not change, only where its port is on the board.',
+        pt: 'Experimente de novo: agora é o SW7 que faz o reset do cronómetro, e o SW0 não faz nada. O projeto não mudou, só o lugar do seu porto na placa.',
       },
-      hint: { en: 'The emulator reads the constraints when it opens: close it and open it again.', pt: 'O emulador lê as restrições quando abre: feche-o e abra-o de novo.' },
+      hint: { en: 'Try it runs again when the pins change: if it shows the old ones, close it and try it again.', pt: 'O Experimentar corre de novo quando os pinos mudam: se mostrar os antigos, feche-o e experimente de novo.' },
       checks: [{ check: 'pins', pins: [{ port: 'sw<0>', loc: 'N3' }] }],
     },
   ],

@@ -149,7 +149,8 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   const pinned = withNodePins(r.system, await constraintsTexts(name, r.system, await P.fileTree(name)));
   const cut = runningSystem(pinned.system, ids, { circuits: await circuitsOf(name, r.system, texts) });
   if (cut.error) throw toolError(`top: ${cut.error}`);
-  const run = as ?? runName(controls ? 'Emulate' : 'Simulate', ids);
+  // (its name: try_it's, `as`; Try it's with controls, Emulate gone, #8051 phase 5; else Simulate Bench's, Simulate Node's)
+  const run = as ?? (controls ? `Try it: ${only != null ? ids.join(', ') : 'bench'}` : runName('Simulate', ids));
   if (check) await checkFpgas(name, cut.system, run);
   const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${run}: ${w}`);
   // (its microcontrollers' firmware built first when not built or out of date, #7787: the examples ship none)

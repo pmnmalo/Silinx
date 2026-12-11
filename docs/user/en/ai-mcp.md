@@ -56,7 +56,7 @@ folder copied into a project, as *Add Source*'s *Import Files* / *Add Copy to Pr
 a System's node by `node`, in its folder), `find_in_project` (*Find in
 Project*: every source's lines and every drawing's texts; its Replace All), `open_in_editor` (*Open in VS Code*: a file at a
 line, or the project's folder, in the user's editor on this computer), `link` (by `action`: `make` and `open`, a project's
-link, the project inside it, opening Try it, the simulation or the board emulator, for slides; a project made from such a link
+link, the project inside it, opening Try it or the simulation, for slides; a project made from such a link
 or from an example's, one that differs never replaced; `list` and `delete`, *File ▸ Short Links…*: the
 server's GitHub account's short links listed, and deleted: some, the expired ones or all), `grade` (*silinx grade* and the
 Exercise document: an exercise's tests run on the project or on submissions, its problems, its ports and reference),

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { EXAMPLE_ORDER } from '../core/examples.js';
-import { UI_LIMITS, benchNames, decodeUi, encodeUi, freeName, LINK_LIMITS, LINK_TESTING, TRY_DRAWING, tryBench, tryDrawing, viewProblem, decodeDesign, designZip, encodeDesign, makeLink, parseLink, privateHost, sameFiles } from '../core/design-link.js';
+import { UI_LIMITS, benchNames, decodeUi, encodeUi, freeName, LINK_LIMITS, LINK_TESTING, onBoard, TRY_DRAWING, tryBench, tryDrawing, viewProblem, decodeDesign, designZip, encodeDesign, makeLink, parseLink, privateHost, sameFiles } from '../core/design-link.js';
 import { readZip, textOf } from '../core/zip.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 
@@ -150,7 +150,9 @@ test('parseLink: the options of a link', () => {
   assert.equal(parseLink('#'), null);
   assert.equal(parseLink('#token=abc'), null);
   assert.deepEqual(parseLink('#open=example:traffic-fpga&view=try'), { source: { kind: 'example', name: 'traffic-fpga' }, view: 'try', top: null, board: null });
-  assert.deepEqual(parseLink('#design=AbC-_9&top=counter&view=emulate'), { source: { kind: 'design', design: 'AbC-_9' }, view: 'emulate', top: 'counter', board: null });
+  assert.deepEqual(parseLink('#design=AbC-_9&top=counter&view=try'), { source: { kind: 'design', design: 'AbC-_9' }, view: 'try', top: 'counter', board: null });
+  // (the board emulator's view of before, gone with Emulate: its old links refused, no mapping kept, #8051 phase 5)
+  throws(() => parseLink('#design=AbC-_9&top=counter&view=emulate'), 'the link\'s view \'emulate\' is not one of try, simulate');
   assert.deepEqual(parseLink('open=https://example.org/c/lecture3.zip&board=basys2&view=simulate'), { source: { kind: 'zip', url: 'https://example.org/c/lecture3.zip' }, view: 'simulate', top: null, board: 'basys2' });
   assert.deepEqual(parseLink('#open=https%3A%2F%2Fraw.githubusercontent.com%2Fu%2Fr%2Fmain%2Fa%20b.zip'), { source: { kind: 'zip', url: 'https://raw.githubusercontent.com/u/r/main/a%20b.zip' }, view: null, top: null, board: null });
   // the token is not one of the link's options (api.js reads it), and no link sets it (#2829)
@@ -175,7 +177,7 @@ test('parseLink: a broken or hostile link is refused (#2829)', () => {
     ['https://router/a.zip', 'router'], ['https://100.101.102.103/a.zip', '100.101.102.103']]) {
     throws(() => parseLink(`#open=${u}`), `the link's open= is an address of this computer or of a local network ('${host}')`);
   }
-  throws(() => parseLink('#open=example:gates-fpga&view=run'), 'the link\'s view \'run\' is not one of try, simulate, emulate');
+  throws(() => parseLink('#open=example:gates-fpga&view=run'), 'the link\'s view \'run\' is not one of try, simulate');
   throws(() => parseLink('#open=example:gates-fpga&top=%3Cscript%3E'), 'the link\'s top \'<script>\' is not a module name');
   throws(() => parseLink('#open=example:gates-fpga&board=%22%3E%3Cimg%3E'), 'the link\'s board \'"><img>\' is not a board name');
   throws(() => parseLink(`#design=${'a'.repeat(LINK_LIMITS.maxEncoded + 1100)}`), 'the link is too long');
@@ -219,23 +221,23 @@ test('makeLink: the link of a design, an example, a zip; parseLink reads it back
   const base = 'https://pmnmalo.github.io/Silinx/#token=x';
   assert.equal(makeLink(base, { example: 'traffic-fpga', view: 'try' }), 'https://pmnmalo.github.io/Silinx/#open=example:traffic-fpga&view=try');
   const { design } = await encodeDesign(exampleEntries('gates-fpga'));
-  const l = makeLink('http://localhost:3000/', { design, top: 'gates', board: 'nexys2', view: 'emulate' });
-  assert.deepEqual(parseLink(new URL(l).hash), { source: { kind: 'design', design }, view: 'emulate', top: 'gates', board: 'nexys2' });
+  const l = makeLink('http://localhost:3000/', { design, top: 'gates', board: 'nexys2', view: 'try' });
+  assert.deepEqual(parseLink(new URL(l).hash), { source: { kind: 'design', design }, view: 'try', top: 'gates', board: 'nexys2' });
   const z = makeLink(base, { zip: 'https://example.org/a b.zip?x=1&y=2#z' });
   assert.equal(z, 'https://pmnmalo.github.io/Silinx/#open=https://example.org/a%20b.zip?x=1%26y=2%23z');
   assert.equal(parseLink(new URL(z).hash).source.url, 'https://example.org/a%20b.zip?x=1&y=2#z');
   throws(() => makeLink(base, {}), 'a link has one design: design, example, zip or gist');
   throws(() => makeLink(base, { example: 'a', design: 'b' }), 'a link has one design: design, example, zip or gist');
-  throws(() => makeLink(base, { example: 'a', view: 'x' }), 'view: one of try, simulate, emulate');
+  throws(() => makeLink(base, { example: 'a', view: 'x' }), 'view: one of try, simulate');
   throws(() => makeLink(base, { example: 'a', top: '1x' }), 'top: \'1x\' is not a module name');
   throws(() => makeLink(base, { example: 'a', board: 'a b' }), 'board: \'a b\' is not a board name');
   throws(() => makeLink(base, { example: 'a/b' }), 'example: \'a/b\' is not an example\'s name');
 });
 
 test('#3179 a link that opens a guided lab: lab=<its id>, made and read back; one that is not a lab\'s id refused', () => {
-  const l = makeLink('https://pmnmalo.github.io/Silinx/', { example: 'stopwatch-fpga', view: 'emulate', lab: 'stopwatch-emulator' });
-  assert.equal(l, 'https://pmnmalo.github.io/Silinx/#open=example:stopwatch-fpga&view=emulate&lab=stopwatch-emulator');
-  assert.deepEqual(parseLink(new URL(l).hash), { source: { kind: 'example', name: 'stopwatch-fpga' }, view: 'emulate', top: null, board: null, lab: 'stopwatch-emulator' });
+  const l = makeLink('https://pmnmalo.github.io/Silinx/', { example: 'stopwatch-fpga', view: 'try', lab: 'stopwatch-emulator' });
+  assert.equal(l, 'https://pmnmalo.github.io/Silinx/#open=example:stopwatch-fpga&view=try&lab=stopwatch-emulator');
+  assert.deepEqual(parseLink(new URL(l).hash), { source: { kind: 'example', name: 'stopwatch-fpga' }, view: 'try', top: null, board: null, lab: 'stopwatch-emulator' });
   assert.equal(parseLink('#open=example:gates-fpga&lab=').lab, undefined, 'an empty lab= is none');
   throws(() => parseLink('#open=example:gates-fpga&lab=%3Cscript%3E'), 'the link\'s lab \'<script>\' is not a lab\'s id');
   throws(() => parseLink('#open=example:gates-fpga&lab=a&lab=b'), 'the link has two lab=');
@@ -262,7 +264,6 @@ test('#8053 regression: viewProblem / tryBench: Try it of a design with no top m
   assert.equal(viewProblem(pj, {}, { view: 'try' }), 'Try it: the design has no top module (give top)');
   // (a top given is still the module's own Try it)
   assert.equal(viewProblem(pj, { 'bench.circ.json': bench }, { view: 'try', top: 'zz' }), 'the design has no module \'zz\'');
-  assert.equal(viewProblem(pj, { 'bench.circ.json': bench }, { view: 'emulate' }), 'the design has no board to emulate it on');
 });
 
 test('viewProblem / tryDrawing: Try it is a schematic\'s, a state diagram\'s or a Petri net\'s Simulate (#2869); the other views', () => {
@@ -283,10 +284,6 @@ test('viewProblem / tryDrawing: Try it is a schematic\'s, a state diagram\'s or 
   assert.equal(viewProblem(pj, files, { view: 'try', top: 'zz' }), 'the design has no module \'zz\'');
   assert.equal(viewProblem(pj, files, { view: 'simulate' }), null);
   assert.equal(viewProblem({ top: 'g' }, files, { view: 'simulate' }), 'the design has no test bench to simulate');
-  assert.equal(viewProblem(pj, files, { view: 'emulate', top: 'n' }), 'the board emulator emulates the top module, \'g\', not \'n\'');
-  assert.equal(viewProblem(pj, files, { view: 'emulate', top: 'G' }), null);
-  assert.equal(viewProblem({ top: 'g' }, files, { view: 'emulate' }), 'the design has no board to emulate it on');
-  assert.equal(viewProblem({ board: 'basys2' }, files, { view: 'emulate' }), 'the design has no top module to emulate');
 });
 
 test('freeName: the first free <name>_N (#2875), the case ignored, within 64 characters', () => {
@@ -352,7 +349,7 @@ test('#2878 viewProblem: the simulation\'s top= a test bench, the other views\' 
   assert.equal(viewProblem(project, files, { view: 'simulate', top: 'top' }), '\'top\' is not a test bench of the design');
   assert.equal(viewProblem({ ...project, simTop: '' }, files, { view: 'simulate', top: 'tb_other' }), null);
   assert.equal(viewProblem({ ...project, simTop: '' }, files, { view: 'simulate' }), 'the design has no test bench to simulate');
-  for (const view of [null, 'try', 'emulate']) assert.equal(viewProblem(project, files, { view, top: 'tb_other' }), '\'tb_other\' is a test bench: a link opens it in the simulation', view);
+  for (const view of [null, 'try']) assert.equal(viewProblem(project, files, { view, top: 'tb_other' }), '\'tb_other\' is a test bench: a link opens it in the simulation', view);
   assert.equal(viewProblem(project, files, { view: 'try', top: 'g' }), null);
   assert.equal(viewProblem(project, files, { top: 'top' }), null);
 });
@@ -364,19 +361,23 @@ test('#2882 regression: a C source\'s module (its top function\'s) is one of the
   const files = { 'src/fir.c': c, 'src/broken.c': 'int x( {' };
   assert.equal(viewProblem(project, files, { top: 'fir' }), null);
   assert.equal(viewProblem(project, files, { top: 'FIR' }), null);
-  assert.equal(viewProblem(project, files, { view: 'emulate', top: 'fir' }), null);
-  assert.equal(viewProblem(project, files, { view: 'try', top: 'fir' }), 'Try it: \'fir\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit');
+  // (its top on its board: its device's Try it, #8051 phase 5; a module not the top, not a drawing: none)
+  assert.equal(viewProblem(project, files, { view: 'try', top: 'fir' }), null);
+  assert.equal(viewProblem({ ...project, board: null }, files, { view: 'try', top: 'fir' }), 'Try it: \'fir\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit');
   assert.equal(viewProblem(project, files, { top: 'broken' }), 'the design has no module \'broken\'');
 });
 
-test('#2884 regression: the board emulator emulates the top module, a link\'s other top= refused', () => {
+test('#2884, #8051 phase 5: a link\'s Try it of an HDL module is its device\'s on its board, the top module\'s only (the board emulator\'s view of before)', () => {
   const project = { top: 'top', board: 'basys2', files: [] };
   const files = { 'src/top.vhd': 'entity top is end;\n', 'src/timer.vhd': 'entity timer is end;\n' };
-  assert.equal(viewProblem(project, files, { view: 'emulate' }), null);
-  assert.equal(viewProblem(project, files, { view: 'emulate', top: 'top' }), null);
-  assert.equal(viewProblem(project, files, { view: 'emulate', top: 'timer' }), 'the board emulator emulates the top module, \'top\', not \'timer\'');
-  assert.equal(viewProblem({ board: 'basys2' }, files, { view: 'emulate', top: 'timer' }), 'the design has no top module to emulate');
-  // (the project only and the simulation are not the emulator's)
+  assert.equal(viewProblem(project, files, { view: 'try' }), null);
+  assert.equal(viewProblem(project, files, { view: 'try', top: 'TOP' }), null);
+  assert.ok(onBoard(project, 'Top') && !onBoard(project, 'timer') && !onBoard({ top: 'top' }, 'top') && !onBoard({ board: 'basys2' }, 'top'));
+  const no = 'Try it: \'timer\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit';
+  assert.equal(viewProblem(project, files, { view: 'try', top: 'timer' }), no);
+  assert.equal(viewProblem({ board: 'basys2' }, files, { view: 'try', top: 'timer' }), no);
+  assert.equal(viewProblem({ top: 'top' }, files, { view: 'try' }), 'Try it: \'top\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit');
+  // (the project only is not Try it's)
   assert.equal(viewProblem(project, files, { top: 'timer' }), null);
 });
 

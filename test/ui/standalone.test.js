@@ -1892,7 +1892,7 @@ uiTest('#2894 regression, browser edition (the Pages site): a link opened in a n
   const pj = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/pong-fpga/silinx.json'), 'utf8'));
   await page.goto(`${siteUrl}?l=1#open=example:pong-fpga`);
   await boot();
-  // Share Project…'s links: the project only, a module's (debounce, chosen in its window), the board emulator
+  // Share Project…'s links: the project only, a module's (debounce, chosen in its window), Try it (its top on its board, #8051 phase 5)
   const copy = async (view, module) => {
     // (a module's link: Share Project…'s window with the module chosen, its Share Module… out of its menu since #5897)
     await page.menu('File', 'Share Project…');
@@ -1904,7 +1904,7 @@ uiTest('#2894 regression, browser edition (the Pages site): a link opened in a n
     await page.waitNoDialog();
     return link;
   };
-  const links = { only: await copy(''), module: await copy('', 'debounce'), emulate: await copy('emulate') };
+  const links = { only: await copy(''), module: await copy('', 'debounce'), try: await copy('try') };
   // each opened in a browser that has none of it (a student's): imported, its constraints with it
   let n = 2;
   for (const [what, link] of Object.entries(links)) {
@@ -1915,10 +1915,8 @@ uiTest('#2894 regression, browser edition (the Pages site): a link opened in a n
     const got = await page.eval(() => ({ constraints: window.Silinx.project.constraints, board: window.Silinx.project.board, device: window.Silinx.project.device, top: window.Silinx.project.top, ucf: window.Silinx.fileTree.includes('basys2/constraints/top.ucf') }));
     assert.deepEqual(got, { constraints: 'basys2/constraints/top.ucf', board: pj.board, device: pj.device, top: pj.top, ucf: true }, what);
   }
-  // the emulator's: every top port on its pin, the .ucf's text
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.wiring, [], { what: 'the emulator', timeout: 120000 });
-  assert.deepEqual(await page.eval(() => window.Silinx.active.view.wiring.unmapped), []);
-  assert.ok(await page.eval(() => window.Silinx.active.view.wiring.bits.length) > 20);
+  // Try it's: the device on its board, every top port on its pin (no warning of a port with none), the .ucf's text
+  await page.waitFor(() => window.Silinx.active?.id === 'sysemu:bench.circ.json', [], { what: 'its Try it', timeout: 120000 });
   assert.equal(await page.eval(() => window.Silinx.ucfText), ucf);
   // implemented to the bitstream, its pins the .ucf's
   await page.setView('impl');
@@ -1927,7 +1925,8 @@ uiTest('#2894 regression, browser edition (the Pages site): a link opened in a n
   await page.waitFor((b) => /Process "Generate Programming File" (completed successfully|failed)/.test(window.__console().slice(b)), [before], { what: 'the flow', timeout: 180000 });
   const log = (await page.consoleText()).slice(before);
   assert.match(log, /Process "Generate Programming File" completed successfully(?! with)/);
-  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
+  // (Try it's run slowed down to keep up, #7199: the machine's load, not the design's; the rest none)
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l) && !/: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up/.test(l)), []);
 }, { url: () => 'about:blank', timeout: 360000 });
 
 uiTest('#2320 browser edition: Export Project (.zip)… to Xilinx ISE writes a C source as its HDL, in the zip and the .xise, not the C', E, async (page) => {

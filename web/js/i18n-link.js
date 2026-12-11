@@ -25,7 +25,7 @@ export const LINK_PT = {
     'Uma ligação curta, com cerca de 140 carateres: o projeto cifrado neste navegador e guardado num gist secreto da sua conta do GitHub quando a gera; só a ligação o abre. As suas ligações são os seus gists, que lista e apaga no GitHub.',
   'A short link needs your GitHub sign-in: sign in, or choose the full link.': 'Uma ligação curta precisa da sua sessão no GitHub: inicie-a, ou escolha a ligação completa.',
   'A short link needs a GitHub token on the Silinx server (GH_TOKEN): choose the full link, or start the server with one.': 'Uma ligação curta precisa de um token do GitHub no servidor do Silinx (GH_TOKEN): escolha a ligação completa, ou inicie o servidor com um.',
-  'Open in:': 'Abrir em:', 'Open the project only': 'Abrir só o projeto', 'Try it': 'Experimentar', 'Try it (a drawing\'s simulation)': 'Experimentar (a simulação de um desenho)', 'Simulation': 'Simulação', 'Board Emulator': 'Emulador da Placa',
+  'Open in:': 'Abrir em:', 'Open the project only': 'Abrir só o projeto', 'Try it': 'Experimentar', 'Simulation': 'Simulação', 'Board Emulator': 'Emulador da Placa',
   'Keep Mine': 'Manter o Meu', 'Open': 'Abrir', 'Save and Open': 'Guardar e Abrir',
   'Include the current view: the open tabs, the split, the panels': 'Incluir a vista atual: os separadores abertos, a divisão, os painéis',
   'Lab:': 'Laboratório:',
@@ -81,9 +81,6 @@ export const LINK_PT_PATTERNS = [
   [/^'(.+)' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit\.$/, '\'$1\' não é um esquemático, um diagrama de estados, uma rede de Petri, um fluxograma ASM nem um circuito.'],
   [/^The design has no module '(.+)'\.$/, 'O circuito não tem o módulo \'$1\'.'],
   [/^The design has no test bench to simulate\.$/, 'O circuito não tem test bench para simular.'],
-  [/^The design has no board to emulate it on\.$/, 'O circuito não tem placa onde o emular.'],
-  [/^The design has no top module to emulate\.$/, 'O circuito não tem módulo de topo para emular.'],
-  [/^The board emulator emulates the top module, '(.+)', not '(.+)'\.$/, 'O emulador da placa emula o módulo de topo, \'$1\', não \'$2\'.'],
   [/^the design is too large for a link \((\d+) characters, at most (\d+)\): export it as a \.zip \(Export Project \(\.zip\)…, Silinx\) and link to that$/,
     'o circuito é grande demais para uma ligação ($1 caracteres, no máximo $2): exporte-o como .zip (Exportar Projeto (.zip)…, Silinx) e ligue para esse'],
 ];

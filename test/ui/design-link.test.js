@@ -149,8 +149,10 @@ uiTest('#2826 Copy Link…: the project\'s and a module\'s menus, the File menu,
   assert.match(plain, new RegExp(`^${env.server.url.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}/#design=[A-Za-z0-9_-]+(&ui=[A-Za-z0-9_-]+)?$`));
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .link-info').textContent), /^\d+ characters: some slide tools cut a link longer than 2000 \(export the project as a \.zip, host it, and link to it with #open=\)\.$/);
   // a view the design does not have: said in the dialog, no link
+  // (the top on its board is its device's Try it, #8051 phase 5: another HDL module has none)
   await page.eval(() => { const s = document.querySelector('.dlg-overlay select[data-field=view]'); s.value = 'try'; s.dispatchEvent(new Event('change')); });
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .link-error').textContent), 'Try it: \'top\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit.');
+  await page.eval(() => { const s = document.querySelector('.dlg-overlay select[data-field=module]'); s.value = 'timer'; s.dispatchEvent(new Event('change')); });
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .link-error').textContent), 'Try it: \'timer\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit.');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .link-out').value), '');
   await page.eval(() => { const s = document.querySelector('.dlg-overlay select[data-field=view]'); s.value = 'simulate'; s.dispatchEvent(new Event('change')); });
   const link = await page.waitFor(() => /&view=simulate(&ui=[A-Za-z0-9_-]+)?$/.test((document.querySelector('.dlg-overlay .link-generate:not(:disabled)')?.click(), document.querySelector('.dlg-overlay .link-out').value)) && (document.querySelector('.dlg-overlay .link-generate:not(:disabled)')?.click(), document.querySelector('.dlg-overlay .link-out').value), [], { what: 'the simulation\'s link' });
@@ -244,8 +246,9 @@ uiTest('#2878 Copy Link…: the Module list follows Open in: Simulation the test
   await page.waitDialog('Share Project');
   const options = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay select[data-field=module] option')].map((o) => `${o.textContent}${o.selected ? ' *' : ''}`));
   const setView = (v) => page.eval((x) => { const s = document.querySelector('.dlg-overlay select[data-field=view]'); s.value = x; s.dispatchEvent(new Event('change')); }, v);
-  // the project only, Try it, the emulator: no test bench
-  for (const v of ['', 'try', 'emulate']) { await setView(v); assert.deepEqual(await options(), ['inv (top) *'], v); }
+  // the project only, Try it: no test bench (the emulator's view gone with Emulate, #8051 phase 5)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay select[data-field=view] option')].map((o) => o.value)), ['', 'try', 'simulate']);
+  for (const v of ['', 'try']) { await setView(v); assert.deepEqual(await options(), ['inv (top) *'], v); }
   // the simulation: the test benches, the project's first and chosen
   await setView('simulate');
   assert.deepEqual(await options(), ["tb_a (the project's) *", 'tb_b']);
@@ -320,32 +323,34 @@ uiTest('#2883 a test bench\'s Share Module (no longer in the Simulation hierarch
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'isim:tb_b'), [], { what: 'tb_b simulated', timeout: 60000 });
 });
 
-uiTest('#2884 regression, Board Emulator: the Module list disabled on the top, the link names no module; a link\'s other top= refused; Portuguese', E, async (page) => {
+uiTest('#2884, #8051 phase 5: a link\'s Try it of an HDL top module is its device\'s on its board; another module refused; the board emulator\'s old links refused; Portuguese', E, async (page) => {
   await openLink(page, 'open=example:traffic-fpga');
   await linkOpened(page);
   const row = await page.waitFor(() => { const i = [...document.querySelectorAll('#hier .row')].findIndex((r) => r.dataset.module === 'timer'); return i >= 0 ? i : null; }, [], { what: 'timer\'s row' });
   await shareModule(page, row);
   await page.waitDialog('Share Module');
-  await page.eval(() => { const v = document.querySelector('.dlg-overlay select[data-field=view]'); v.value = 'emulate'; v.dispatchEvent(new Event('change')); });
-  const state = () => page.eval(() => { const m = document.querySelector('.dlg-overlay select[data-field=module]'); return { disabled: m.disabled, options: [...m.options].map((o) => `${o.textContent}${o.selected ? ' *' : ''}`) }; });
-  assert.deepEqual(await state(), { disabled: true, options: ['top (top) *'] });
-  assert.match(await genLink(page), /#design=[A-Za-z0-9_-]+&view=emulate(&ui=[A-Za-z0-9_-]+)?$/);
-  // back to the project only: timer again, the list enabled
-  await page.eval(() => { const v = document.querySelector('.dlg-overlay select[data-field=view]'); v.value = ''; v.dispatchEvent(new Event('change')); });
-  assert.equal((await state()).disabled, false);
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay select[data-field=module]').value), 'timer');
+  // (no Board Emulator among the views any more)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay select[data-field=view] option')].map((o) => o.textContent)), ['Open the project only', 'Try it', 'Simulation']);
   await page.dialogButton('Close');
   await page.waitNoDialog();
-  // a link that would emulate another module: refused, the reason in the console
-  await openLink(page, 'open=example:traffic-fpga&top=timer&view=emulate', 'emu=1');
+  // the top module's Try it: its device's, on its board
+  await openLink(page, 'open=example:traffic-fpga&view=try', 'try=1');
   await linkOpened(page);
-  await page.waitConsole(/ERROR: Open from a link: the board emulator emulates the top module, 'top', not 'timer'\./);
+  await page.waitConsole(/Opened 'traffic-fpga' from a link: Try it\./);
+  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'sysemu:bench.circ.json'), [], { what: 'its Try it on its board', timeout: 120000 });
+  // a module not the top, not a drawing: refused, the reason in the console
+  await openLink(page, 'open=example:traffic-fpga&top=timer&view=try', 'try=2');
+  await linkOpened(page);
+  await page.waitConsole(/ERROR: Open from a link: Try it: 'timer' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit\./);
+  // the board emulator's link of before: refused
+  await openLink(page, 'open=example:traffic-fpga&view=emulate', 'emu=1');
+  await page.waitConsole(/ERROR: Open from a link: the link's view 'emulate' is not one of try, simulate\./);
   assert.equal(await page.eval(() => window.Silinx.docs.some((d) => d.id === 'emulator')), false);
-  // in Portuguese, the dialog's refusal
+  // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    const { t } = await page.eval(async () => ({ t: (await import('/js/i18n.js')).t('The board emulator emulates the top module, \'top\', not \'timer\'.') }));
-    assert.equal(t, 'O emulador da placa emula o módulo de topo, \'top\', não \'timer\'.');
+    const t = await page.eval(async () => (await import('/js/i18n.js')).t('Open from a link: the link\'s view \'emulate\' is not one of try, simulate.'));
+    assert.doesNotMatch(t, /^Open from a link/);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
 });
 
@@ -450,7 +455,7 @@ uiTest('#2826 #2875 a changed project: replaced only when the user says so; or t
   await linkOpened(page);
   const name = (await fs.readdir(path.join(env.server.workspace, 'blinky-fpga', 'basys2', 'sim')))[0];
   await writeWs(env, 'blinky-fpga', `basys2/sim/${name}`, '-- the student\'s work\n');
-  await openLink(page, 'open=example:blinky-fpga&view=emulate', 'l=2');
+  await openLink(page, 'open=example:blinky-fpga&view=try', 'l=2');
   assert.equal(await page.waitDialog('Open from a Link'), 'Open from a Link');
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), /^A project named 'blinky-fpga' already exists, with changes of its own\.\s+Replace it with the link's design\? The existing project is moved to the workspace \.trash folder\. Or open the link's design as a new project, 'blinky-fpga_2', yours kept as it is\.$/);
   // (the one that loses nothing first, the primary: Enter's)
@@ -472,13 +477,13 @@ uiTest('#2826 #2875 a changed project: replaced only when the user says so; or t
   }
   assert.equal(await readWs(env, 'blinky-fpga', `basys2/sim/${name}`), '-- the student\'s work\n');
   assert.deepEqual(await consoleWarnings(page), []);
-  // Replace: the example's again, in the board emulator
-  await openLink(page, 'open=example:blinky-fpga&view=emulate', 'l=3');
+  // Replace: the example's again, its top on its board (its device's Try it, #8051 phase 5)
+  await openLink(page, 'open=example:blinky-fpga&view=try', 'l=3');
   await page.waitDialog('Open from a Link');
   await page.dialogButton('Replace');
   await linkOpened(page);
-  await page.waitConsole(/Opened 'blinky-fpga' from a link: the board emulator\./);
-  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'emulator'), [], { what: 'the emulator open', timeout: 60000 });
+  await page.waitConsole(/Opened 'blinky-fpga' from a link: Try it\./);
+  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'sysemu:bench.circ.json'), [], { what: 'its Try it open', timeout: 120000 });
   assert.notEqual(await readWs(env, 'blinky-fpga', `basys2/sim/${name}`), '-- the student\'s work\n');
 });
 
@@ -558,7 +563,7 @@ uiTest('#2826 in Portuguese: Copy Link… and the replace question', E, async (p
   assert.equal(await page.waitDialog('Partilhar Projeto'), 'Partilhar Projeto');
   await genLink(page);
   const t = await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').innerText);
-  for (const s of ['Abrir em:', 'Abrir só o projeto', 'Experimentar (a simulação de um desenho)', 'Incluir a vista atual: os separadores abertos, a divisão, os painéis', 'Módulo:', 'Vista:', 'Uma cópia', 'Uma ligação com o projeto lá dentro', 'Em direto', 'Os outros seguem-no enquanto trabalha', 'Uma ligação que abre o projeto no Silinx', 'caracteres']) assert.ok(t.includes(s), `${s} in:\n${t}`);
+  for (const s of ['Abrir em:', 'Abrir só o projeto', 'Experimentar', 'Incluir a vista atual: os separadores abertos, a divisão, os painéis', 'Módulo:', 'Vista:', 'Uma cópia', 'Uma ligação com o projeto lá dentro', 'Em direto', 'Os outros seguem-no enquanto trabalha', 'Uma ligação que abre o projeto no Silinx', 'caracteres']) assert.ok(t.includes(s), `${s} in:\n${t}`);
   for (const s of ['Placa:', 'Laboratório:']) assert.ok(!t.includes(s), `${s} (#3995: no Board, no Lab) in:\n${t}`);
   // the simulation's Module list: the test bench, marked the project's (#2878)
   await page.eval(() => { const v = document.querySelector('.dlg-overlay select[data-field=view]'); v.value = 'simulate'; v.dispatchEvent(new Event('change')); });
