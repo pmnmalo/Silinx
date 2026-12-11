@@ -273,24 +273,24 @@ test('#5581 uart-avr\'s nodes run alone with the MCP server: the FPGA with a ter
   // (both: the System as it is, no warning)
   const b = await ok('simulate', { project: 'un', top: '#uno,fpga', time_ns: 30e6 });
   assert.deepEqual([b.data.nodes, b.data.terminals, b.data.warnings], [['uno', 'fpga'], {}, []]);
-  // the Emulation Properties: the FPGA alone, in silinx.json; the emulation (controls) runs it, the simulation every node
-  const p = await ok('set_process_properties', { project: 'un', emulate_nodes: ['fpga'] });
-  assert.deepEqual([p.text, p.data], ['un: Emulate Bench runs fpga.', { project: 'un', emulateNodes: ['fpga'], emulateModels: {} }]);
+  // the Try it Properties: the FPGA alone, in silinx.json; the emulation (controls) runs it, the simulation every node
+  const p = await ok('set_process_properties', { project: 'un', try_nodes: ['fpga'] });
+  assert.deepEqual([p.text, p.data], ['un: The bench\'s Try it runs fpga.', { project: 'un', tryNodes: ['fpga'], tryModels: {} }]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'un', 'silinx.json'), 'utf8')).system, { emulate: { nodes: ['fpga'] } });
   const e = await ok('try_it', { bench: true, project: 'un', time_ns: 20e6, controls: [] });
   assert.deepEqual([e.data.nodes, Object.keys(e.data.boards), e.data.warnings], [['fpga', 'serial'], ['fpga'], [`WARNING: Try it: bench: ${warnF}`]]);
   const s = await ok('simulate', { project: 'un', time_ns: 1e6 });
   assert.deepEqual([s.data.nodes, s.data.warnings], [undefined, []]);
-  const all = await ok('set_process_properties', { project: 'un', emulate_nodes: [] });
-  assert.deepEqual([all.text, all.data], ['un: Emulate Bench runs every node.', { project: 'un', emulateNodes: ['uno', 'fpga'], emulateModels: {} }]);
+  const all = await ok('set_process_properties', { project: 'un', try_nodes: [] });
+  assert.deepEqual([all.text, all.data], ['un: The bench\'s Try it runs every node.', { project: 'un', tryNodes: ['uno', 'fpga'], tryModels: {} }]);
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'un', 'silinx.json'), 'utf8')).system, undefined);
   // refused
   const no = async (name, args, text) => { const r = await call(name, args); assert.deepEqual([r.isError, r.text], [true, text]); };
   await no('simulate', { project: 'un', top: '#x', time_ns: 1e6 }, 'simulate: top: x: no such node to run in uart_avr (its nodes: uno, fpga)');
-  await no('set_process_properties', { project: 'un', emulate_nodes: ['x'] }, 'set_process_properties: emulate_nodes: x: no such node to run in uart_avr (its nodes: uno, fpga)');
-  await no('set_process_properties', { project: 'un', emulate_nodes: ['fpga'], optimization: 'area' }, 'set_process_properties: emulate_nodes: a System\'s, given alone (its FPGA nodes\' properties are not the project\'s)');
+  await no('set_process_properties', { project: 'un', try_nodes: ['x'] }, 'set_process_properties: try_nodes: x: no such node to run in uart_avr (its nodes: uno, fpga)');
+  await no('set_process_properties', { project: 'un', try_nodes: ['fpga'], optimization: 'area' }, 'set_process_properties: try_nodes: a System\'s, given alone (its FPGA nodes\' properties are not the project\'s)');
   await ok('new_project_from_example', { name: 'ug', example: 'gates-fpga' });
-  await no('set_process_properties', { project: 'ug', emulate_nodes: ['fpga'] }, 'set_process_properties: emulate_nodes: the project \'ug\' is not a multi-device project');
+  await no('set_process_properties', { project: 'ug', try_nodes: ['fpga'] }, 'set_process_properties: try_nodes: the project \'ug\' is not a multi-device project');
   await no('simulate', { project: 'ug', top: '#fpga', time_ns: 1e6 }, 'simulate: top: #fpga: the project \'ug\' is not a multi-device project');
 });
 
@@ -342,8 +342,8 @@ test('#5581 Simulate Bench with the MCP server: the Simulation Properties (the F
 
 test('#5612 an FPGA node emulated on its Post-Synthesis model with the MCP server: refused before it is made (said how), made by run_process with its node, then its LEDs the byte typed as the RTL\'s; refusals', async () => {
   await ok('new_project_from_example', { name: 'um', example: 'uart-avr' });
-  const p = await ok('set_process_properties', { project: 'um', emulate_nodes: ['fpga@postsynth'] });
-  assert.deepEqual([p.text, p.data.emulateNodes, p.data.emulateModels], ['um: Emulate Bench runs fpga, fpga on its Post-Synthesis model.', ['fpga'], { fpga: 'postsynth' }]);
+  const p = await ok('set_process_properties', { project: 'um', try_nodes: ['fpga@postsynth'] });
+  assert.deepEqual([p.text, p.data.tryNodes, p.data.tryModels], ['um: The bench\'s Try it runs fpga, fpga on its Post-Synthesis model.', ['fpga'], { fpga: 'postsynth' }]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'um', 'silinx.json'), 'utf8')).system, { emulate: { nodes: ['fpga'], models: { fpga: 'postsynth' } } });
   // (not made yet: refused, said how)
   const no = await call('try_it', { bench: true, project: 'um', time_ns: 20e6, type: { serial: 'A\n' }, controls: [] });
@@ -353,12 +353,12 @@ test('#5612 an FPGA node emulated on its Post-Synthesis model with the MCP serve
   // (its LEDs the last byte it received, LF, as the RTL's)
   const e = await ok('try_it', { bench: true, project: 'um', time_ns: 20e6, type: { serial: 'A\n' }, controls: [] });
   assert.deepEqual([e.data.nodes, e.data.terminals, e.data.boards.fpga.leds, e.data.errors], [['fpga', 'serial'], { serial: 'A\n' }, [0, 1, 0, 1, 0, 0, 0, 0], []]);
-  const bad = async (emulate_nodes, text) => { const x = await call('set_process_properties', { project: 'um', emulate_nodes }); assert.deepEqual([x.isError, x.text], [true, `set_process_properties: ${text}`]); };
-  await bad(['fpga@nope'], 'emulate_nodes: fpga: no model \'nope\' (its board\'s toolchain makes rtl, postsynth, posttrans, postmap, postpar)');
-  await bad(['uno@postsynth'], 'emulate_nodes: uno: only an FPGA node has models');
+  const bad = async (try_nodes, text) => { const x = await call('set_process_properties', { project: 'um', try_nodes }); assert.deepEqual([x.isError, x.text], [true, `set_process_properties: ${text}`]); };
+  await bad(['fpga@nope'], 'try_nodes: fpga: no model \'nope\' (its board\'s toolchain makes rtl, postsynth, posttrans, postmap, postpar)');
+  await bad(['uno@postsynth'], 'try_nodes: uno: only an FPGA node has models');
   // (the node named alone: its RTL again)
-  const r = await ok('set_process_properties', { project: 'um', emulate_nodes: ['fpga'] });
-  assert.deepEqual(r.data.emulateModels, {});
+  const r = await ok('set_process_properties', { project: 'um', try_nodes: ['fpga'] });
+  assert.deepEqual(r.data.tryModels, {});
 });
 
 test('#5697 uart-fpga-pico: uart-avr\'s System with a Pico on CircuitPython; made with the MCP server, checked (no warning: 3.3 V on both sides), simulated (the Pico\'s hello echoed, its console the echo; the byte the FPGA read while the Pico booted) and emulated (BTN0\'s message on its console)', async () => {

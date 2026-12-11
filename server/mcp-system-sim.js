@@ -2,8 +2,9 @@
 // document (server/mcp-hdl.js; `<file>#a,b` its nodes a and b alone, #5581: core/system-alone.js), runs the System as Simulate Bench does (core/system-run.js): each FPGA node's module elaborated and compiled (Yosys, the compiled engine), each
 // microcontroller's firmware read, the terminals' text typed at the start, run for a time; each wire's decoded bytes, the
 // terminals' text, the warnings, and the System's waves written as a VCD (build/<name>.vcd).
+import fsp from 'node:fs/promises';
 import * as P from './projects.js';
-import { toolError, projectText, elaborateView, systemFileArg } from './mcp-util.js';
+import { toolError, projectText, elaborateView, systemFileArg, viewSourcesOf } from './mcp-util.js';
 import { readSystem, isSystemSource } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/system-run.js';
@@ -32,6 +33,7 @@ import { withNodePins } from '../core/system-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
 import { isRegmapFile, regmapFor, hierModules } from '../core/regmap.js';
 import { controlSteps } from '../core/system-controls.js';
+import { vgaSummary, vgaPng } from './mcp-vga.js';
 
 // the circuit nodes' circuits ({ path: circuit }: their boards, which run); one not read left out
 async function circuitsOf(name, sys, texts = null) {
@@ -92,11 +94,11 @@ async function mapTexts(name) {
   return out;
 }
 
-export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null } = {}) {
+export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null } = {}) {
   const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system });   // (a Pico's program hooked to be paused, #6649)
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
-  try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
+  try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug, vgaImage }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
 }
 
 /**
@@ -153,6 +155,14 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
     regmap: async m => regmapFor(await mapTexts(name), designs[m] ? hierModules(designs[m].top) : [m]),   // (a module made from a register map, or one instancing it: its accesses, #5288)
     breakpoints: set?.breakpoints ?? [],   // (its processors' programs', #6565: the run stops at the first reached)
     debug,   // (a run paused with no breakpoint: a Pico's MicroPython hooked, #6649)
+    // (Try it's, #8051: an FPGA whose module the compiled engine cannot compile run on the event-driven one, from its
+    // sources, its warning saying why, as the page's Try it)
+    fallback: !!controls,
+    rtl: async (m, id) => {
+      if (models[id]) return { top: m, sources: [...primitiveSources([models[id]]), models[id]] };
+      const srcs = await viewSourcesOf(name, pj, false);
+      return { top: m, sources: [...primitiveSources(srcs), ...srcs] };
+    },
     // (its bench's chips of the project's modules, #7194: the project's HDL and drawings)
     chips: async () => {
       const files = await P.fileTree(name);
@@ -165,11 +175,12 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;
   const ready = emu ? emu.ready : await prepareSystem(sys, { ...how, record: true });   // (its FPGA nodes' every output, #6651)
+  said.push(...(emu?.notes ?? []).map(n => `WARNING: ${run}: ${n}`));
   return { file: at, sys, ready, emu, stimulus, set, ms, said, ids, run };
 }
 
 // the System built, run and said
-async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [] }) {
+async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids, run, pause = false, debug = [], vgaImage = null }) {
   let steps = [];   // (a step after the run's end: not reached)
   try { steps = stimulus ? stimulusSteps(stimulus, { boards: emu?.boards ?? [], terminals: [...ready.terminals.keys()], nodes: ready.sim.nodes }) : []; }
   catch (e) { throw toolError(`${set.stimulus}: ${e.message}`); }
@@ -180,7 +191,7 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   }
   // (a run that ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651)
   recordNodes(ready.sim, sys);
-  const shown = controls ? await runControls(ready.sim, emu.boards, controls, ms * 1e9) : null;
+  const shown = controls ? await saidShown(await runControls(ready.sim, emu.boards, controls, ms * 1e9), vgaImage) : null;
   let end = controls ? null : await runSteps(ready, steps, ms * 1e9);
   // (a processor stopped at a breakpoint, #6565: the run ends there, said; paused at its end, then its steps, each stop
   // said with its call stack, #6609)
@@ -205,18 +216,19 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
 // the System built with its boards emulated (core/system-emu.js): { ready, boards }
 async function emulated(sys, how) {
   const inputs = await systemInputs(sys, how);
-  if (inputs.error) return { ready: inputs };
+  if (inputs.error) return { ready: inputs, notes: [] };
   sys = inputs.system;   // (its benches' cables among its links, #6328)
-  try { await loadEngines(sys); } catch (e) { return { ready: { error: e.message } }; }
+  try { await loadEngines(sys); } catch (e) { return { ready: { error: e.message }, notes: [] }; }
   const boards = emulationBoards(sys, inputs);
   const ready = systemFromInputs(sys, withBoards(inputs, boards));
   if (!ready.error) watchBoards(ready.sim, boards);
-  return { ready, boards };
+  return { ready, boards, notes: inputs.notes ?? [] };
 }
 
 // the controls set at their times (as the System Emulator's clicks), the run to `end` (ps); what each board shows over
-// its last 10 ms: { node: { leds, digits } | { pins, led } | { leds, inputs, lit } (a circuit's, #5322) }; the run
-// awaited (an ESP32's JSPI back end, #5658)
+// its last 10 ms: { node: { leds, digits, lcd, serial, vga } (an FPGA's, every peripheral its board has, #8051) | { pins,
+// led } | { leds, inputs, lit } (a circuit's, #5322) }, an FPGA's serial bytes those of the whole run; the run awaited (an
+// ESP32's JSPI back end, #5658)
 async function runControls(sim, boards, controls, end) {
   let list;
   // (core/system-controls.js, #5602: its error the tool's)
@@ -225,9 +237,32 @@ async function runControls(sim, boards, controls, end) {
   for (const c of list) { await go(c.t); setBoardInput(sim, c.b, c.pin, c.on); }
   const from = Math.max(sim.now, end - 10e9);
   await go(from);
-  boardStates(sim, boards, 0, from);
+  const before = boardStates(sim, boards, 0, from, {}, { more: true });
   await go(end);
-  return boardStates(sim, boards, from, end);
+  const shown = boardStates(sim, boards, from, end, {}, { more: true, vga: true });
+  for (const [id, s] of Object.entries(shown)) if (s.serial) s.serial = [...(before[id]?.serial ?? []), ...s.serial];
+  return shown;
+}
+
+// an FPGA board's LCD and VGA monitor as said (#8051): its LCD's rows as text (a character code that is not ASCII's: ?), its
+// VGA frame as its summary, its colours and its checksum; the first frame drawn written to the exchange folder as a PNG
+// with `image` (a new file, as an export: never one replaced)
+async function saidShown(shown, image = null) {
+  let written = !image;
+  for (const [id, s] of Object.entries(shown)) {
+    if (s.lcd) s.lcd = s.lcd.map(row => (typeof row === 'string' ? row : String.fromCharCode(...row.map(c => (c >= 0x20 && c < 0x7f ? c : 0x3f)))));
+    if (!s.vga) continue;
+    const v = vgaSummary(s.vga);
+    if (v.signal && !written) {
+      const { exchangePath } = await import('./mcp-transfer.js');
+      const file = await exchangePath(image, 'vga_image');
+      try { await fsp.writeFile(file, vgaPng(s.vga), { flag: 'wx' }); } catch (e) { throw toolError(e.code === 'EEXIST' ? `vga_image: '${file}' exists: a frame does not replace a file (give another path)` : e.message); }
+      v.image = file; written = true;
+    }
+    s.vga = v;
+  }
+  if (!written) throw toolError(`vga_image: no FPGA board drew a VGA frame`);
+  return shown;
 }
 
 // a microcontroller's LED of its program's by its pin (an Arduino's L, a Pico's on GP25); an ESP32 DevKitC has none (#5882)
@@ -235,9 +270,13 @@ const LED_NAMES = { D13: 'LED L', GP25: 'LED (GP25)' };
 const ledText = (b, s) => (s.lights ? `LEDs ${Object.entries(s.lights).filter(([, v]) => v > 0.5).map(([n]) => n).join(', ') || 'off'}; `   // (a board of several, by their names: an MSP430 LaunchPad's, #6648)
   : b?.led && s.led != null ? `${LED_NAMES[b.led] ?? `LED (${b.led})`} ${s.led > 0.5 ? 'on' : 'off'}; ` : '');
 // what the boards show, a line each (boards: emulationBoards')
-const boardLines = (shown, boards = []) => Object.entries(shown).map(([id, s]) => (s.lcd ? explorerLine(id, s) : s.brightness ? microbitLine(id, s) : s.inputs && s.lit ? `${id}'s circuit: lit ${s.lit.join(' ') || 'none'}${Object.entries(s.sensors || {}).map(([k, x]) => `; ${k} ${x.temp.toFixed(1)} °C`).join('')}${Object.entries(s.servos || {}).map(([k, x]) => `; ${k} at ${Math.round(x.angle)}°`).join('')}${Object.entries(s.buzzers || {}).map(([k, x]) => `; ${k} ${x.sounding ? `${x.hz} Hz` : 'silent'}`).join('')}${Object.entries(s.steppers || {}).map(([k, x]) => `; ${k} at ${x.angle}°`).join('')}${Object.entries(s.sds || {}).map(([k, x]) => `; ${k} ${x.stage}, ${x.written.length} block(s) written`).join('')}${Object.entries(s.sonars || {}).map(([k, x]) => `; ${k} ${x.cm} cm`).join('')}${Object.entries(s.pirs || {}).map(([k, x]) => `; ${k} OUT ${x.out ? 1 : 0}`).join('')}${Object.entries(s.dhts || {}).map(([k, x]) => `; ${k} ${x.temp} °C ${x.hum} %`).join('')}.` : s.leds
-  ? `${id}'s board: LEDs ${s.leds.map((v, k) => [v, k]).filter(([v]) => v > 0.5).map(([, k]) => `LD${k}`).join(' ') || 'off'}${s.digits?.some(Boolean) ? `; display ${s.digits.map(d => (d ? digitText(d) : ' ')).reverse().join('')}` : ''}.`
+const boardLines = (shown, boards = []) => Object.entries(shown).map(([id, s]) => (s.held ? explorerLine(id, s) : s.brightness ? microbitLine(id, s) : s.inputs && s.lit ? `${id}'s circuit: lit ${s.lit.join(' ') || 'none'}${Object.entries(s.sensors || {}).map(([k, x]) => `; ${k} ${x.temp.toFixed(1)} °C`).join('')}${Object.entries(s.servos || {}).map(([k, x]) => `; ${k} at ${Math.round(x.angle)}°`).join('')}${Object.entries(s.buzzers || {}).map(([k, x]) => `; ${k} ${x.sounding ? `${x.hz} Hz` : 'silent'}`).join('')}${Object.entries(s.steppers || {}).map(([k, x]) => `; ${k} at ${x.angle}°`).join('')}${Object.entries(s.sds || {}).map(([k, x]) => `; ${k} ${x.stage}, ${x.written.length} block(s) written`).join('')}${Object.entries(s.sonars || {}).map(([k, x]) => `; ${k} ${x.cm} cm`).join('')}${Object.entries(s.pirs || {}).map(([k, x]) => `; ${k} OUT ${x.out ? 1 : 0}`).join('')}${Object.entries(s.dhts || {}).map(([k, x]) => `; ${k} ${x.temp} °C ${x.hum} %`).join('')}.` : s.leds
+  ? `${id}'s board: LEDs ${s.leds.map((v, k) => [v, k]).filter(([v]) => v > 0.5).map(([, k]) => `LD${k}`).join(' ') || 'off'}${s.digits?.some(Boolean) ? `; display ${s.digits.map(d => (d ? digitText(d) : ' ')).reverse().join('')}` : ''}${fpgaMore(s)}.`
   : `${id}'s board: ${ledText(boards.find(b => b.id === id), s)}pins high ${Object.entries(s.pins).filter(([, v]) => v === 1).map(([p]) => p).join(' ') || 'none'}${pinsInText(s)}.`));
+// an FPGA board's other peripherals (#8051): its LCD's rows, the bytes its serial port sent, its VGA monitor's frame
+const fpgaMore = s => (s.lcd !== undefined ? `; LCD ${s.lcd ? s.lcd.map(r => `"${r.trimEnd()}"`).join(' / ') : 'off'}` : '')
+  + (s.serial ? `; serial ${s.serial.length ? JSON.stringify(s.serial.map(b => String.fromCharCode(b.byte)).join('')) : 'nothing sent'}` : '')
+  + (s.vga ? `; VGA ${s.vga.signal ? `${s.vga.summary}, ${s.vga.colours} colour${s.vga.colours === 1 ? '' : 's'}, frame ${s.vga.checksum}${s.vga.image ? ` (${s.vga.image})` : ''}` : 'no signal'}${s.vga.warnings?.length ? ` (${s.vga.warnings.join('; ')})` : ''}` : '');
 // a processor board's header pins held from outside (#5885): `; D2 held at 0`
 const pinsInText = s => (s.pinsIn ? `; ${Object.entries(s.pinsIn).map(([p, v]) => `${p} held at ${v}`).join(', ')}` : '');
 // an Explorer 16/32's (#5484): its LEDs lit, its buttons held, R6, the temperature, the LCD's rows
