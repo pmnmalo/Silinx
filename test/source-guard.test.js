@@ -99,7 +99,8 @@ test('#7863 a path\'s place: a device\'s folder, the bench, the Library; a proje
   assert.equal(placeOfPath(up.pj, 'fpga/x.vhd', up).kind, 'fpga');
   assert.equal(placeOfPath(up.pj, 'src/x.vhd', up).kind, 'bench');
   assert.equal(placeOfPath(up.pj, 'lib/sim/tb.vhd', up).kind, 'library');
-  assert.equal(placeOfPath(up.pj, 'bench/bench.circ.json', up), null);
+  // (the bench's own document the bench's, never a device's, #8042)
+  assert.deepEqual(['bench/bench.circ.json', 'bench.circ.json'].map((f) => placeOfPath(up.pj, f, up)?.kind), ['bench', 'bench']);
   assert.equal(placeOfPath(up.pj, 'notes/x.vhd', up), null);
   assert.equal(pathRefusal(up.pj, 'pic/x.vhd', up), `pic/x.vhd: a .vhd file is not a source of a PIC24: ${PIC24}`);
   // a single FPGA in its folder (an example made a project, #7013): the root's src/ the bench's

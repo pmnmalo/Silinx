@@ -48,6 +48,7 @@ for (const name of EXAMPLES) {
 
 test('the examples\' 7-series netlists: the cells they are made of, each simulated above', () => {
   // (FDCE no longer: breadboard-fpga's 74LS chips' asynchronous clears made it, the example removed, #8041)
+  // (MUXF8 no longer: lock-fpga's synchroniser, a circuit, made one; a schematic's register now, #8042)
   assert.deepEqual([...cellsSeen].sort(), ['BUFG', 'CARRY4', 'DSP48E1', 'FDRE', 'FDSE', 'IBUF', 'INV', 'LUT1', 'LUT2', 'LUT3', 'LUT4', 'LUT5', 'LUT6',
-    'MUXF7', 'MUXF8', 'OBUF', 'RAM32M', 'RAMB18E1', 'SRL16E']);   // (SRL16E: stopwatch's, #4877)
+    'MUXF7', 'OBUF', 'RAM32M', 'RAMB18E1', 'SRL16E']);   // (SRL16E: stopwatch's, #4877)
 });

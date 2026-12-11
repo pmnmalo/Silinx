@@ -1,8 +1,8 @@
 // UI (#5276): every running Try it held while it is not seen, as the Board Emulator (#719, web/js/when-hidden.js):
 // the state diagram's, the ASM chart's and the Petri net's Run, the circuit's clock source and the schematic's clock
-// (the lock example's drawings). Running, behind another document tab: it stands still, and goes on when its tab is
-// active again; the page hidden (another browser tab): the same; with the Board Emulator's When hidden setting on
-// Keep running, it runs on in both. No warnings.
+// (the lock example's drawings; the circuit lock-circuit's, a circuit no FPGA's source, #8042). Running, behind another
+// document tab: it stands still, and goes on when its tab is active again; the page hidden (another browser tab): the
+// same; with the Board Emulator's When hidden setting on Keep running, it runs on in both. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -40,7 +40,7 @@ const TRIES = [
     await page.click(`${DOC} .try-btn`);
     await page.click(`${DOC} .asm-codebar .asm-btn`, { text: '▶▶ Run' });
   } },
-  { what: 'the circuit\'s clock source', file: 'basys2/src/sync.circ.json', ed: 'circuitEditor', ms: 500, async start(page) {
+  { what: 'the circuit\'s clock source', template: 'lock-circuit', file: 'src/sync.circ.json', other: 'src/lock.vhd', ed: 'circuitEditor', ms: 500, async start(page) {
     await page.click(`${DOC} .try-btn`);
   } },
   { what: 'the schematic\'s clock', file: 'basys2/src/control.sch.json', ed: 'schEditor', ms: 100, async start(page) {
@@ -53,13 +53,14 @@ const TRIES = [
 for (const T of TRIES) {
   uiTest(`#5276 ${T.what}'s Try it: held behind another document tab and while the page is hidden, on again when seen; Keep running runs on`, E, async (page) => {
     const name = `Hid_${T.ed}`;
-    await makeProject(env, { name, template: 'lock-fpga' });
+    const otherFile = T.other ?? 'basys2/src/top.vhd';
+    await makeProject(env, { name, template: T.template ?? 'lock-fpga' });
     await page.openProject(name);
-    await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
+    await page.eval((f) => window.SilinxApp.openFile(f), otherFile);
     await page.eval((f) => window.SilinxApp.openFile(f), T.file);
     await page.waitFor((e) => window.Silinx.active?.[e], [T.ed], { what: 'the editor', timeout: 20000 });
     const id = await page.eval(() => window.Silinx.active.id);
-    const other = await page.eval(() => window.SilinxApp.S.docs.find((d) => d.path === 'basys2/src/top.vhd').id);
+    const other = await page.eval((f) => window.SilinxApp.S.docs.find((d) => d.path === f).id, otherFile);
     // its steps (the schematic's: its simulated time, its clock's cycles are not steps of its own)
     const steps = () => page.eval((i, e) => {
       const ed = window.SilinxApp.S.docs.find((d) => d.id === i)[e];

@@ -23,7 +23,7 @@ const INC2 = 'library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.
 const EMPTY = (name) => `${JSON.stringify({ format: 'silinx-circuit', version: 1, name, lang: 'vhdl', parts: [], wires: [] }, null, 2)}\n`;
 
 test('#6839 circuit_parts lists a project\'s modules as parts; edit_circuit places one; check_drawing: no warning; its own module refused', async () => {
-  await ok('new_project', { name: 'mp', board: 'basys2' });
+  await ok('new_project', { name: 'mp', start: 'circuit' });   // (a Circuit project: a circuit is no FPGA's source, #8042)
   await ok('write_file', { project: 'mp', path: 'src/inc2.vhd', text: INC2 });
   await ok('write_file', { project: 'mp', path: 'src/lab.circ.json', text: EMPTY('lab') });
   // (the part: its module, its file, its pins a bit each, inputs then outputs)
