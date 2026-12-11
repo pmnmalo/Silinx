@@ -115,7 +115,7 @@ export function boardObstacles(d) {
   const fpga = FPGA[id];
   if (!fpga || typeof document === 'undefined') return null;
   const a = BOARD_ART[id], board = BOARDS.find((b) => b.id === d.board);
-  const s = sv('svg', { width: a.w, height: a.h, class: 'circuit-editor', style: 'position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none' });
+  const s = sv('svg', { width: a.w, height: a.h, class: 'circuit-editor bd-pin-measure', style: 'position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none' });
   const art = sv('g', {});
   art.append(svgEl(a.w, a.h, fpga[0](board)));
   // (a part's signal's place: the emulator's label, 50 pixels at most)
