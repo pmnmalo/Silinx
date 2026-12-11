@@ -73,9 +73,11 @@ export function projectActions(page, env) {
     /** Project ▸ New Source…: the type and its file name on its one panel (#7615), then Next > through a module's and a test
      *  bench's pages (a module's ports typed in the blank row; a test bench's unit under test clicked), Finish; the file in
      *  the project. No language asked (#7592, #7615): the place's; `lang` the language it is in. */
-    async newSource({ type, name, lang, ports = [], uut, file, wizard }) {
+    async newSource({ type, name, lang, ports = [], uut, file, wizard, bench }) {
       const [projL, itemL, dlgL, nextL, finishL, typeL, uutL, wizL, wizardL] = await L(['Project', 'Add Source…', 'Add Source', 'Next >', 'Finish', type, 'Associate Source', 'Wizard >', wizard || 'Wizard']);
-      await page.menu(projL, itemL);
+      // (the bench's source, a circuit, #8042: its row's Add Source)
+      if (bench) await page.click('#hier .row[data-key="project"] .row-tag[data-tag=add]');
+      else await page.menu(projL, itemL);
       await page.waitDialog(dlgL);
       await pickSourceType(page, typeL);
       await page.fill('.dlg-overlay .add-source-name input[type=text]', name);

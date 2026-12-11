@@ -20,7 +20,9 @@ const KINDS = {
   sch: { file: (n) => `${D}src/${n}.sch.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Schematic*', 'VHDL-93'], doc: 'sch' },
   tt: { file: (n) => `${D}src/${n}.bool.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Algebra*', 'Schematic', 'VHDL-93'], doc: 'tt' },
   pn: { file: (n) => `${D}src/${n}.pn.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Petri*', 'FSM', 'VHDL-93'], doc: 'pn' },
-  circ: { file: (n) => `${D}src/${n}.circ.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Circuit*', 'Schematic', 'VHDL-93'], doc: 'circ' },
+  // (a circuit the bench's, the root's src/: no source of an FPGA, #8042; its row the bench's, after the device's, no
+  // language badge)
+  circ: { file: (n) => `src/${n}.circ.json`, made: (n) => `src/${n}.vhd`, badges: ['Circuit*', 'Schematic'], doc: 'circ', bench: true },
   // (an empty state diagram or ASM chart: its module from the start, its HDL made from it, #7839, #7944)
   // (their emptiness not an error while they open, #7540: listed once checked, which these scenarios do not)
   fsm: { file: (n) => `${D}src/${n}.fsm.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['FSM*', 'Schematic', 'VHDL-93'], doc: 'fsm' },
@@ -108,9 +110,11 @@ export class ProjectModel {
   /** The modules the HDL files on disk hold (silinx.json's), sorted. */
   modules() { return this.sources.filter((s) => !s.removed && ProjectModel.hdlOf(s)).map((s) => s.name).sort(); }
 
-  /** The Design pane's rows under the device's (as lib/project-actions.js designRows reads them, in English). */
+  /** The Design pane's rows under the device's, then the bench's (as lib/project-actions.js designRows reads them, in
+   *  English). */
   rows() {
-    const live = this.sources.filter((s) => !s.removed), top = this.top;
+    const all = this.sources.filter((s) => !s.removed), top = this.top;
+    const live = all.filter((s) => !KINDS[s.kind].bench), bench = all.filter((s) => KINDS[s.kind].bench).sort((a, b) => natural(a.name, b.name));
     const mods = live.filter((s) => KINDS[s.kind].badges).sort((a, b) => (b.name === top) - (a.name === top) || natural(a.name, b.name));
     const lone = live.filter((s) => KINDS[s.kind].lone).sort((a, b) => KINDS[a.kind].lone - KINDS[b.kind].lone || natural(a.name, b.name));
     const row = (s) => {
@@ -118,7 +122,7 @@ export class ProjectModel {
       // (its file in its tip, not on the row, #7576)
       return [`${s.name === top ? '▲' : ''}${s.name} ${k.badges.map((b) => `[${b}]`).join(' ')}`, ...(k.kids || []).map((x) => `  ${x}`)];
     };
-    return [...mods.flatMap(row), ...lone.map((s) => base(ProjectModel.fileOf(s)))];
+    return [...mods.flatMap(row), ...lone.map((s) => base(ProjectModel.fileOf(s))), ...bench.flatMap(row)];
   }
   /** The errors the open drawings' checks give, in their documents' order: [its tag and file, its message]. */
   errors() {
