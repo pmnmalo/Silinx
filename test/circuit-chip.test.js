@@ -113,6 +113,34 @@ test('#6898 New Project from an example with no board: its bench the chip and th
   assert.deepEqual([v.isError, v.text], [true, 'new_project_from_example: board none: no board, so no variant']);
 });
 
+// #8049 (Pedro: "Make the default pin assignment on packages Silinx knows"): an example with no board on another package
+// whose pins Silinx knows (the XC6SLX9 TQG144's, its device description's): its pins chosen among the package's free I/O
+// pins, written to its constraints (the device's format), its bench wired, said; from the MCP (board none, part, package,
+// speed) as from the server; its arguments checked
+test('#8049 an example with no board on a package Silinx knows: its pins chosen, written, wired, said', async () => {
+  const r = await call('new_project_from_example', { name: 'ChipGatesTq', example: 'gates-fpga', board: 'none', part: 'xc6slx9', package: 'tqg144', speed: '-2' });
+  assert.equal(r.isError, false, r.text);
+  assert.match(r.text, /^Project 'ChipGatesTq' made from the example gates-fpga: top gates, no board \(xc6slx9tqg144-2\)\. Its bench bench\.circ\.json: the XC6SLX9 TQG144 and around it 6 part\(s\) on its ports, as a board would give them; its pins chosen by Silinx among the XC6SLX9 TQG144's free I\/O pins \(the example's are its own board's device's\), written to its constraints: change them in I\/O Pin Planning\./);
+  const pj = await P.readProject('ChipGatesTq');
+  assert.deepEqual(pj.device, { family: 'spartan6', part: 'xc6slx9', package: 'tqg144', speed: '-2' });
+  const ucf = await P.readFile('ChipGatesTq', pj.constraints);
+  assert.deepEqual([...ucf.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map((m) => `${m[1]}=${m[2]}`), ['led<0>=P7', 'led<1>=P8', 'sw<0>=P1', 'sw<1>=P2', 'sw<2>=P5', 'sw<3>=P6']);
+  const c = await call('check_drawing', { project: 'ChipGatesTq', file: 'bench.circ.json' });
+  assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
+  // (check_constraints: every pin the package's, none twice)
+  const k = await call('check_constraints', { project: 'ChipGatesTq' });
+  assert.equal(k.isError, false, k.text);
+  // (its speed by default a plain grade; the arguments checked)
+  assert.equal((await call('new_project_from_example', { name: 'ChipGatesTq2', example: 'gates-fpga', board: 'none', part: 'xc6slx9', package: 'tqg144' })).isError, false);
+  assert.equal((await P.readProject('ChipGatesTq2')).device.speed, '-2');
+  for (const [args, text] of [
+    [{ board: 'basys2', part: 'xc6slx9' }, 'new_project_from_example: part, package and speed: with board none (a board\'s device is its own)'],
+    [{ board: 'none', part: 'xc9zz' }, 'new_project_from_example: part: unknown device \'xc9zz\' (list_devices)'],
+    [{ board: 'none', part: 'xc6slx9', package: 'fg320' }, 'new_project_from_example: package: the xc6slx9 has no package \'fg320\': cpg196, tqg144, csg225, ftg256, csg324'],
+    [{ board: 'none', part: 'xc6slx9', package: 'tqg144', speed: '-7' }, 'new_project_from_example: speed: the xc6slx9 has no speed grade \'-7\': -1L, -2, -3, -3N'],
+  ]) assert.deepEqual(await call('new_project_from_example', { name: 'ChipBad', example: 'gates-fpga', ...args }).then((x) => [x.isError, x.text]), [true, text]);
+});
+
 test('#6898 an example with no board on another package: its parts placed, not wired (their pins not the package\'s), each said', async () => {
   await P.createProject({ name: 'ChipGatesPq', template: 'gates-fpga', board: null, device: PQ208 });
   const bench = JSON.parse(await P.readFile('ChipGatesPq', 'bench.circ.json'));

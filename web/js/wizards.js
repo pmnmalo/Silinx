@@ -328,7 +328,8 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (api.standalone && tplSel.value !== 'empty' && !asSystem) await app.boardUcf();   // (the chosen board's pins, as the server's, #2430)
     // (an example with no board: its bench the chip and the parts around it, said, #6898)
     if (tplSel.value !== 'empty' && !design && !asSystem && !pj.board) {
-      const line = (await import('/core/chip-bench.js')).chipBenchLine(JSON.parse(await api.readFile(pj.name, 'bench.circ.json').catch(() => 'null')));
+      // (its pins chosen by Silinx on another package, #8049: its constraints' header says so)
+      const line = (await import('/core/chip-bench.js')).chipBenchLine(JSON.parse(await api.readFile(pj.name, 'bench.circ.json').catch(() => 'null')), pj.constraints ? await api.readFile(pj.name, pj.constraints).catch(() => null) : null);
       if (line) { const warn = / not wired/.test(line); appLog(`${warn ? 'WARNING: ' : ''}${pj.name}: ${line}.`, warn ? 'warn' : 'info'); }
     }
     app.showLeftPage('design');

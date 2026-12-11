@@ -1,0 +1,78 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A package's pins as Silinx knows them (#8049): the bonded user I/O of each package it ships a device description of
+// (core/package-io.js, generated), else the pins a board of that device wires (its resources': LEDs, switches, buttons,
+// connectors, every family's boards, core/boards*.js), each a user I/O by its board's use; and a default pin for each of
+// a top's port bits on a bare chip of such a package, when the pins it was given are another package's (an FPGA example
+// made on another device with no board): a clock on the oscillator's pin of a board of that device (a global clock's
+// pin), the other inputs on the input-only pins first, then on the I/O pins, the outputs on the I/O pins, each in the
+// pins' natural order. Isomorphic module.
+import { PACKAGE_IO } from './package-io.js';
+import { BOARDS, resolveBoard } from './devices.js';
+
+const lc = (s) => String(s ?? '').toLowerCase();
+const list = (s) => (s ? s.split(' ') : []);
+// a pin's natural order: its letters, then its number (A2 before A10; PIN_A8)
+const key = (p) => { const m = /^(.*?)(\d+)$/.exec(p); return m ? [m[1], Number(m[2])] : [p, 0]; };
+const natural = (a, b) => { const x = key(a), y = key(b); return x[0].length - y[0].length || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0) || x[1] - y[1]; };
+
+// the boards of the device (its part and package), each as its variant resolves it ({ board, device, resources })
+function* boardsOf(device, boards = BOARDS) {
+  for (const b of boards) {
+    for (const v of [undefined, ...(b.variants ?? []).map((x) => x.id)]) {
+      const r = resolveBoard(b.id, { variant: v, boards });
+      if (r && lc(r.device?.part) === lc(device?.part) && lc(r.device?.package) === lc(device?.package)) yield r;
+    }
+  }
+}
+
+/** The pins Silinx knows of the device's package (`device`: { part, package }): { io: [pin], input: [pin], from: its
+ *  device description's ('description') or its board's (its name: the pins it wires) }, or null. */
+export function packagePins(device) {
+  const r = PACKAGE_IO[`${lc(device?.part)}-${lc(device?.package)}`];
+  if (r) return { io: list(r.io), input: list(r.input), from: 'description' };
+  // (a board's: its resources' pins but its clocks', an input's input only, the others both ways)
+  const io = new Set(), input = new Set(), clocks = new Set();
+  let from = null;
+  for (const b of boardsOf(device)) {
+    from ??= b.board.name;
+    for (const x of b.resources) for (const p of x.pins ?? []) (x.group === 'Clock' ? clocks : x.dir === 'in' ? input : io).add(String(p).toUpperCase());
+  }
+  // (a pin both ways on one board, input only on another: both ways; an oscillator's on any board: none)
+  for (const p of io) input.delete(p);
+  for (const p of clocks) { io.delete(p); input.delete(p); }
+  return from && io.size + input.size ? { io: [...io].sort(natural), input: [...input].sort(natural), from } : null;
+}
+
+/** The oscillator's pin of a board of the device `device` (its part and package; any variant's), or null: a global
+ *  clock's pin. */
+export function boardClockPin(device) {
+  for (const r of boardsOf(device)) {
+    const clk = r.resources.find((x) => x.group === 'Clock' && x.dir === 'in' && x.pins?.length);
+    if (clk) return String(clk.pins[0]).toUpperCase();
+  }
+  return null;
+}
+
+/**
+ * The default pins of a top's port bits `bits` ([{ key ('sw<0>'), dir ('in' | 'out'), clock }]) on the device `device`:
+ * { locs: { key: pin }, missing: [key] (no pin for it: a clock with no board's oscillator pin known, or the package's
+ * pins all taken), from (packagePins's) }, or null when Silinx knows not the device's package; `on` (a Set of pin names,
+ * upper case): the pins it may take, those its chip part draws (a package drawn with fewer pins than it has).
+ */
+export function defaultPins(device, bits, { on = null } = {}) {
+  const known = packagePins(device);
+  if (!known) return null;
+  const drawn = (l) => (on ? l.filter((x) => on.has(x)) : l);
+  const pins = { io: drawn(known.io), input: drawn(known.input), from: known.from };
+  const board = boardClockPin(device), clock = board && (!on || on.has(board)) ? board : null, used = new Set(clock ? [clock] : []), locs = {}, missing = [];
+  const take = (pool) => { const p = pool.find((x) => !used.has(x)); if (p) used.add(p); return p ?? null; };
+  // (the clocks first, then the other inputs, then the outputs)
+  const order = [...bits.filter((b) => b.clock), ...bits.filter((b) => !b.clock && b.dir === 'in'), ...bits.filter((b) => b.dir === 'out')];
+  let clockTaken = false;
+  for (const b of order) {
+    const p = b.clock ? (clockTaken || !clock ? null : clock) : take(b.dir === 'in' ? [...pins.input, ...pins.io] : pins.io);
+    if (b.clock && p) clockTaken = true;
+    if (p) locs[b.key] = p; else missing.push(b.key);
+  }
+  return { locs, missing, from: pins.from };
+}

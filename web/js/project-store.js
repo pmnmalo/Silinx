@@ -747,7 +747,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         // server's, #6898: core/chip-bench.js)
         if (!json.board) {
           const c = await (await import('../../core/chip-bench.js')).exampleChipBench(json, files, { from: ex.json.device });
-          if (c) { files['bench.circ.json'] = c.text; if (c.top) files[c.top.path] = c.top.text; }
+          if (c) { files['bench.circ.json'] = c.text; if (c.top) files[c.top.path] = c.top.text; if (c.constraints) files[c.constraints.path] = c.constraints.text; }   // (its pins chosen by Silinx, #8049)
         }
         // (in its device's folder, #7063, as the server's: its files moved, its bench's part named by the folder)
         let made = { json, files: await withBench(json, files) };

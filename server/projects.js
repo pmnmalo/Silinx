@@ -576,6 +576,12 @@ async function writeChipBench(dir, pj, from) {
   await fs.mkdir(path.dirname(safeJoin(dir, BENCH_PATH)), { recursive: true });
   await fs.writeFile(safeJoin(dir, BENCH_PATH), r.text);
   if (r.top) await fs.writeFile(safeJoin(dir, r.top.path), r.top.text);
+  // (its pins chosen by Silinx on another package it knows, #8049: its constraints written with them)
+  if (r.constraints) {
+    // (another family's: its constraints file, which the example has not, made, #8049)
+    await fs.mkdir(path.dirname(safeJoin(dir, r.constraints.path)), { recursive: true });
+    await fs.writeFile(safeJoin(dir, r.constraints.path), r.constraints.text);
+  }
 }
 
 // (a Circuit example's copy, #7044: its bench its top module as a chip on a breadboard, its ports on switches, buttons,
