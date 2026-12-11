@@ -31,6 +31,9 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
+// the design's signals at the bench's Zybo, said by check_drawing before its check's lines (#8070)
+const SIG_ZYBO = 'Signals at zybo (Digilent Zybo Z7): clk at CLK (K17), led<0> at LED0 (M14), led<1> at LED1 (M15), led<2> at LED2 (G14), led<3> at LED3 (D18), sw<0> at SW0 (G15), sw<1> at SW1 (P15), sw<2> at SW2 (W13)';
+
 test('#4687 uart-zynq\'s files as Silinx makes them: the node\'s XDC (nodeConstraints), its PS program (the starter)', () => {
   // (its Zybo's node, its pins its constraints file's)
   const n = withNodePins(exampleSystem('uart-zynq').system, exampleFiles('uart-zynq').texts).system.nodes[0];
@@ -49,7 +52,7 @@ test('#4687 uart-zynq made with the MCP server: checked (no warning), simulated 
     'node zybo: FPGA, module leds on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz',
     '  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port',
     'node term: Serial terminal', '  serial: UART 115200 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link serial: UART zybo.PS_UART1 ↔ term.serial',
-    'No wires: no link joins two resolved interfaces.', 'Process "Check Bench" of bench.circ.json completed successfully.']);
+    'No wires: no link joins two resolved interfaces.', SIG_ZYBO, 'Process "Check Bench" of bench.circ.json completed successfully.']);
   const s = await ok('simulate', { project: 'uz', time_ns: 5e6 });
   // (its PS's program run, #4689: its hello on the terminal, 46 bytes at 115200 baud in 4 ms)
   assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals], [[], [], { term: 'Hello from the Cortex-A9 of Digilent Zybo Z7\r\n' }]);
@@ -70,7 +73,7 @@ test('#4687 MCP: edit_circuit adds a Zynq node\'s PS UART (ps), its cable to a t
   assert.deepEqual(e.text.split('\n'), ['F1 (node zybo): zybo.PS_UART1 added', 'c1: a cable from zybo.PS_UART1 to term.serial', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const d = await ok('check_drawing', { project: 'ue', file: BENCH });
   assert.ok(d.text.split('\n').includes('  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port'), d.text);
-  assert.deepEqual(d.text.split('\n').slice(-3), ['link c1: UART zybo.PS_UART1 ↔ term.serial', 'No wires: no link joins two resolved interfaces.', 'Process "Check Bench" of bench.circ.json completed successfully.']);
+  assert.deepEqual(d.text.split('\n').slice(-4), ['link c1: UART zybo.PS_UART1 ↔ term.serial', 'No wires: no link joins two resolved interfaces.', SIG_ZYBO, 'Process "Check Bench" of bench.circ.json completed successfully.']);
   const bad = await call('edit_circuit', { project: 'ue', path: BENCH, operations: [{ op: 'interface', id: 'T1', add: { kind: 'uart', ps: true } }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (interface): term: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7) (nothing written)']);
 });
