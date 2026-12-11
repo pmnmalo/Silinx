@@ -45,9 +45,9 @@ uiTest('#6658 a System bench\'s SPI clock in its Properties: set, saved, its def
 }, { timeout: 180000 });
 
 uiTest('#6658 a circuit of no System: no SPI clock in its Properties', E, async (page) => {
-  await makeProject(env, { name: 'NoSpi', top: '', files: { 'xc3s250e/src/c.circ.json': JSON.stringify(newCircuit('c'), null, 2) } });
+  await makeProject(env, { name: 'NoSpi', kind: 'design', top: '', files: { 'src/c.circ.json': JSON.stringify(newCircuit('c'), null, 2) } });
   await page.openProject('NoSpi');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/c.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-circuit input`), [ED], { what: 'its Properties' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-spi-hz`), ED), null);
 }, { timeout: 120000 });

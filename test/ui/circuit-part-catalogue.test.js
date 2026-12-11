@@ -24,11 +24,11 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const shown = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .part-cat-row')].map((r) => [r.dataset.part, r.textContent]));
 
 uiTest('#6563 Parts Catalogue…: its parts searched, one read and shown, added to the project and to your library; bytes not the pinned ones refused; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircCat', top: '', files: { 'xc3s250e/src/cc.circ.json': JSON.stringify(newCircuit('cc', 'vhdl'), null, 2) } });
+  await makeProject(env, { name: 'CircCat', kind: 'design', top: '', files: { 'src/cc.circ.json': JSON.stringify(newCircuit('cc', 'vhdl'), null, 2) } });
   await page.setViewport(1440, 900);
   await page.eval(() => localStorage.removeItem('silinx.parts.library'));
   await page.openProject('CircCat');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/cc.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/cc.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-part-catalogue`), [ED], { what: 'the Parts panel' });
   // (GitHub's raw files: the catalogue at its pinned commit; each URL asked for kept)
   await page.eval((web) => { window.__web = web; window.__asked = []; const orig = window.fetch; window.fetch = (u, o) => { const k = String(u); if (!k.startsWith('https://raw.githubusercontent.com/')) return orig(u, o); window.__asked.push(k); return Promise.resolve(k in window.__web ? new Response(window.__web[k]) : new Response('', { status: 404 })); }; }, WEB);

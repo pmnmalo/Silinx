@@ -20,11 +20,11 @@ const ED = '.doc:not([hidden]) .circuit-editor';
 const rows = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-part[data-part]`)].map((b) => b.dataset.part).filter((t) => !t.startsWith('module:')), ED);
 
 uiTest('Circuit editor: the Parts panel on the left, its drawings, search, categories; a part placed; folded, remembered; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircParts', top: '', files: { 'xc3s250e/src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
+  await makeProject(env, { name: 'CircParts', kind: 'design', top: '', files: { 'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircParts');
   await page.eval(() => { try { localStorage.removeItem('silinx.circuit.parts.folded'); } catch { /* none */ } });
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/half_adder.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part`), [ED], { what: 'the parts' });
   // (#6526) no part in your library: the panel reads none and is not drawn again later on its own (a redraw under a click
   // loses it: its rows the same elements a while after)
@@ -37,13 +37,16 @@ uiTest('Circuit editor: the Parts panel on the left, its drawings, search, categ
     return { parts: x('.circ-parts-side').right <= x('.circ-canvas').left + 1, props: x('.asm-side').left >= x('.circ-canvas').right - 1, inProps: document.querySelectorAll(`${ed} .asm-side .circ-lib-part`).length };
   }, ED);
   assert.deepEqual(sides, { parts: true, props: true, inProps: 0 });
-  assert.equal((await rows(page)).length, 220 - 1);   // (a circuit not its project's bench: no board, shield (the Multi-function Shield) nor instrument, #6809; a single device project's bench its boards, #6590)   // (the Multi-function Shield, #6321; the boards, BOARDS: the ESP32 DevKitC, #5495, the Picos, #5898; a generator, an LM393, the DA2 and AD1, #5384; the oscilloscope, #5383; the 7 analog parts, #5382; the SD card, #5477; the stepper, #5476; the DHT11 and DHT22, #5470; the PIR, #5463; the HC-SR04, #5456; the buzzer, #5454; the encoder, #5451; the keypad, #5364; the servo, #5347; the LM75, #5342; the OLED, #5336; the LCD, #5330; the 4 boards, #5215; 30 more gates, 11 three-state buffers, 3 transceivers, 23 flip-flops, latches and registers, 20 counters, 8 shift registers, 18 decoders, drivers and encoders, 12 multiplexers, ALUs…, 5 memories…, #4397)
+  // (a circuit of a Circuit project, the bench's: its boards, chips, shields and instruments too, #7716; an FPGA takes no
+  // circuit, #8042)
+  assert.equal((await rows(page)).length, 289);
   // the drawings: a gate IC's its gate's schematic symbol, an MSI's its block's, a breadboard's and an LED's their own
   assert.deepEqual(await page.eval((ed) => ['7400', '74138', 'breadboard-half', 'led'].map((t) => document.querySelector(`${ed} .circ-lib-part[data-part="${t}"] svg`).classList.contains('circ-pv-sym')), ED), [true, true, false, false]);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="7400"] svg .gate`) !== null, ED), true);
   // (#4124) every other part's drawing fitted to its box: centred, filling its width or its height (a small one magnified
-  // 1.2 times at most); its marks kept (the supply's +5V and GND, a pull's arrow), its name not
-  const fit = await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-part svg.circ-pv:not(.circ-pv-sym)`)].map((s) => {
+  // 1.2 times at most); its marks kept (the supply's +5V and GND, a pull's arrow), its name not (a board away from the
+  // Parts list's view not drawn yet, #7616: its own tests)
+  const fit = await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-part svg.circ-pv:not(.circ-pv-sym)`)].filter((s) => s.querySelector('g')).map((s) => {
     const r = s.getBoundingClientRect(), g = s.querySelector('g').getBoundingClientRect(), k = Number(/scale\(([\d.]+)\)/.exec(s.querySelector('g').getAttribute('transform'))[1]);
     const centred = Math.abs((g.left + g.right) / 2 - (r.left + r.right) / 2) < 1.5 && Math.abs((g.top + g.bottom) / 2 - (r.top + r.bottom) / 2) < 1.5;
     const fills = g.width >= r.width - 10 || g.height >= r.height - 10 || k === 1.2;   // (its border, its margin)

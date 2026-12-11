@@ -48,13 +48,13 @@ const near = (a, b) => ['x0', 'x1', 'y0', 'y1'].every((s) => Math.abs(a[s] - b[s
 const sortPts = (ps) => ps.map(([x, y]) => [Math.round(x * 10) / 10 + 0, Math.round(y * 10) / 10 + 0]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 
 uiTest('#4114 Circuit editor: every kind of part turned 90°, 180° and 270° drawn as the unturned part turned, its texts upright', E, async (page) => {
-  await makeProject(env, { name: 'CircTurn', top: '', files: {
-    'xc3s250e/src/turned.circ.json': JSON.stringify(circuit(), null, 2),
-    'xc3s250e/src/one.circ.json': JSON.stringify({ ...circuit(), name: 'one', parts: [{ id: 'U1', type: '7400', x: 10, y: 10, rot: 3 }] }, null, 2),
+  await makeProject(env, { name: 'CircTurn', kind: 'design', top: '', files: {
+    'src/turned.circ.json': JSON.stringify(circuit(), null, 2),
+    'src/one.circ.json': JSON.stringify({ ...circuit(), name: 'one', parts: [{ id: 'U1', type: '7400', x: 10, y: 10, rot: 3 }] }, null, 2),
   } });
   await page.setViewport(1440, 900);
   await page.openProject('CircTurn');
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/turned.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/turned.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=P0_3]`), [ED], { what: 'the circuit editor' });
   const m = await measure(page);
   const bad = [];
@@ -70,7 +70,7 @@ uiTest('#4114 Circuit editor: every kind of part turned 90°, 180° and 270° dr
   });
   assert.deepEqual(bad, []);
   // a 7400 turned three quarters, turned once more by the toolbar's Turn: back unturned, drawn as the unturned one was
-  await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/one.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('src/one.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1]`), [ED], { what: 'the second circuit' });
   // (its view fitted to it first, and settled: the IC where the click lands)
   await page.waitFor((ed) => {
