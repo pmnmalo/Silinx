@@ -1,6 +1,6 @@
 // The MCP server in a project with no device (#3780, core/project-kind.js): what the interface hides there, its tools
 // refuse, with the interface's messages: the flow (implementation, its reports, the board, the logic analyzer, the
-// constraints, the device's wizards, Silinx HLS) and ISE's export; its HDL is the bench's, as any project's (#7892).
+// constraints, the device's wizards; Silinx HLS no more, the bench's, #8132) and ISE's export; its HDL is the bench's, as any project's (#7892).
 // server/mcp.js asks before every call.
 import * as P from './projects.js';
 import { DESIGN_ONLY_MESSAGES as M } from '../core/project-kind.js';
@@ -9,7 +9,7 @@ import { toolError } from './mcp-util.js';
 
 // the tools of the flow: none runs in a design project
 const FLOW_TOOLS = new Set(['run_process', 'get_report', 'timing_paths', 'program_board', 'capture_settings', 'capture', 'check_constraints',
-  'pin_planning', 'constraints_wizard', 'clock_manager', 'block_memory', 'xadc_wizard', 'set_process_properties', 'c_simulation', 'c_cosimulation', 'c_synthesis_report', 'c_generated']);
+  'pin_planning', 'constraints_wizard', 'clock_manager', 'block_memory', 'xadc_wizard', 'set_process_properties']);   // (Silinx HLS's the bench's too, #8132)
 /** Why the call of `tool` with `args` is refused in a design project (a message), or null: the project is not one, or
  *  the call is one of its tools. */
 function designOnlyRefusal(tool, args, pj) {

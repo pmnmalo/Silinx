@@ -32,8 +32,8 @@ test('#7863 what each kind of device takes, said from the one table', () => {
   assert.deepEqual(said, {
     // (no circuit: a circuit is the bench's, the Library's or a Circuit project's, #8042)
     fpga: 'it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, register maps and guided labs',
-    design: 'it takes .v, .sv, .vh, .vhd, .vhdl, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits and guided labs',   // (the bench's, #7892)
-    bench: 'it takes .v, .sv, .vh, .vhd, .vhdl, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits and guided labs',
+    design: 'it takes .v, .sv, .vh, .vhd, .vhdl, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits, register maps and guided labs',   // (the bench's, #7892)
+    bench: 'it takes .v, .sv, .vh, .vhd, .vhdl, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits, register maps and guided labs',   // (HLS, register maps, memory files: #8132)
     library: 'it takes .v, .sv, .vh, .vhd, .vhdl, schematics, state diagrams, ASM charts, Petri nets, truth tables and circuits',
     avr: 'it takes .ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, state diagrams, ASM charts, Petri nets and truth tables',
     rp2040: 'it takes .py, .toml, .txt, .csv, state diagrams, ASM charts, Petri nets and truth tables',
@@ -73,13 +73,16 @@ test('#7863 the refusals: their words; a case of the end kept (an AVR\'s .S, not
   assert.equal(sourceRefusal('fpga', 'basys2/src/c.circ.json', { device: S3E }), 'basys2/src/c.circ.json: a circuit is not a source of an FPGA: it takes .v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, register maps and guided labs');
   assert.equal(sourceRefusal('bench', 'src/c.circ.json'), null);
   assert.match(sourceRefusal('library', 'lib/r.regs.json'), /^lib\/r\.regs\.json: a register map is not a source of the Library/);
-  assert.match(sourceRefusal('bench', 'src/r.regs.json'), /^src\/r\.regs\.json: a register map is not a source of the bench/);
+  assert.equal(sourceRefusal('bench', 'src/r.regs.json'), null);   // (the bench's, #8132: refused before)
+  assert.equal(sourceRefusal('bench', 'src/f.cpp'), null);
+  assert.match(sourceRefusal('bench', 'src/main.py'), /^src\/main\.py: a \.py file is not a source of the bench/);
   assert.equal(sourceRefusal('fpga', 'src/a.ucf', { device: S3E }), null);
   assert.match(sourceRefusal('fpga', 'src/a.xdc', { device: S3E }), /^src\/a\.xdc: a \.xdc file is not a source of an FPGA/);
   // (a Zynq's ps/: its PS program's files)
   assert.equal(sourceRefusal('fpga', 'zybo/ps/boot.ld', { ps: true }), null);
   assert.equal(sourceRefusal('design', 'src/tb_x.vhd'), null);
-  assert.match(sourceRefusal('design', 'src/x.c'), /a \.c file is not a source of the bench/);
+  assert.equal(sourceRefusal('design', 'src/x.c'), null);   // (Silinx HLS's, #8132)
+  assert.match(sourceRefusal('design', 'src/x.ucf'), /a \.ucf file is not a source of the bench/);
   assert.equal(sourceRefusal('pic24', 'pic/README.md'), null);
   assert.equal(sourceRefusal(null, 'x.vhd'), null);
 });

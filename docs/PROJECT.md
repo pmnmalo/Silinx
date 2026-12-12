@@ -152,7 +152,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **The two scopes of modules** (#7189, phases #7426–#7431): a module is a device's or the project's.
   - **The project's root** (format 4, #7426): its bench `bench.circ.json`; the bench's own modules in `src/`, their test
     benches in `sim/` (#7427: the project's row's Add Source, the MCP's `new_source` node `bench`; the bench takes
-    drawings, HDL modules, sub-circuits and test benches, not C, constraints or a program, #7484); the **Library** in
+    drawings, HDL modules, sub-circuits and test benches, and Silinx HLS's C and C++, register maps and memory files,
+    simulated there (#8132, the maintainer's decision: in every project, a project with no device's too); not constraints,
+    IP (a clock manager, a block memory, an XADC, a Zynq's PS program) or a program, a device's, #7484); the **Library** in
     `lib/`, its test benches in `lib/sim/` (#7428); each device's folder (`basys2/`, a System's node's id). A project of
     format 3 has its bench, `bench/bench.circ.json`, moved to the root as it opens (`core/project-open.js`), and a single
     device's root `src/`, `sim/` and `constraints/` moved into its folder; in format 4 a root `src/` is the bench's.

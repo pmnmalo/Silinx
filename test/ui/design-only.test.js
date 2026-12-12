@@ -91,7 +91,7 @@ uiTest('#7074 a top drawing added through the API while the project is still ope
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#7892 a project with no device: its HDL opened and added as any project\'s, New Source\'s drawings and HDL with a Language', E, async (page) => {
+uiTest('#7892 a project with no device: its HDL opened and added as any project\'s, New Source\'s drawings and HDL with a Language; HLS\'s C, register maps and memory files (#8132), in Portuguese too', E, async (page) => {
   await makeProject(env, { name: 'DrawnFsm', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnFsm');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json', [], { what: 'the drawing\'s HDL' });
@@ -107,9 +107,22 @@ uiTest('#7892 a project with no device: its HDL opened and added as any project\
   page.eval(async () => (await import('/js/new-source.js')).newSourceWizard()).catch(() => {});
   await page.waitDialog('Add Source');
   const types = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map(e => e.lastChild.textContent));
-  assert.deepEqual(types, ['Boolean Algebra', 'Digital Electronic Circuit', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Test Bench', 'Guided Lab']);
+  // (Silinx HLS's C and C++, register maps and memory files the bench's too, #8132: left out before)
+  assert.deepEqual(types, ['Boolean Algebra', 'Digital Electronic Circuit', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Register Map', 'Test Bench', 'Memory Initialization File (.mem)', 'Guided Lab', 'C Function (HLS)', 'C++ Function (HLS)']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  try {
+    page.eval(async () => (await import('/js/new-source.js')).newSourceWizard()).catch(() => {});
+    await page.waitFor(() => !!document.querySelector('.dlg-overlay .src-types .st'), [], { what: 'Add Source in Portuguese' });
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map(e => e.lastChild.textContent)), ['Álgebra Booleana', 'Circuito Eletrónico Digital',
+      'Módulo (HDL)', 'Esquemático', 'Máquina de Estados Finitos (FSM)', 'Máquina de Estados Algorítmica (ASM)', 'Rede de Petri', 'Mapa de Registos', 'Bancada de Teste',
+      'Ficheiro de Inicialização de Memória (.mem)', 'Laboratório Guiado', 'Função C (HLS)', 'Função C++ (HLS)']);
+    await page.eval(() => document.querySelector('.dlg-overlay .dlg-buttons button:last-child')?.click());
+    await page.waitNoDialog();
+  } finally {
+    await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  }
   // Source Properties of the drawing: its file and its language
   page.eval(async () => (await import('/js/wizards.js')).sourceProperties('src/traffic.fsm.json')).catch(() => {});
   await page.waitDialog('Source Properties');
