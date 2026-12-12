@@ -20,7 +20,7 @@ const E = () => env;
 const FPGA = ['Boolean Algebra', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net',
   'Register Map', 'Clock Manager (DCM / PLL)', 'Block Memory', 'Test Bench', 'Memory Initialization File (.mem)', 'Guided Lab', 'C Function (HLS)', 'C++ Function (HLS)'];
 // (the bench's own modules, #7427)
-const BENCH = ['Boolean Algebra', 'Digital Electronic Circuit', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Test Bench', 'Guided Lab'];
+const BENCH = ['Boolean Algebra', 'Digital Electronic Circuit', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Register Map', 'Test Bench', 'Memory Initialization File (.mem)', 'Guided Lab', 'C Function (HLS)', 'C++ Function (HLS)'];   // (register maps, memory files and HLS on the bench too, #8133)
 const AVR = ['Arduino Sketch', 'C Source', 'C++ Source', 'Assembly', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Boolean Algebra'];
 
 // each row's tags: [its label, [its tags' texts], [their tips]]
@@ -128,7 +128,7 @@ uiTest('#5873 #6417 #6834 #7892 a Circuit project: its project\'s row\'s [Add So
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
   assert.deepEqual(await tags(page), [['TagsCircuit', ['Add'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'TagsCircuit'), { list: BENCH });   // (its sources the bench's, HDL among them, #7892)
-  assert.deepEqual((await importOf(page, 'TagsCircuit')).accept, '.v,.sv,.vh,.vhd,.vhdl,.json');
+  assert.deepEqual((await importOf(page, 'TagsCircuit')).accept, '.v,.sv,.vh,.vhd,.vhdl,.mem,.hex,.c,.cpp,.h,.hpp,.json');   // (memory files and HLS's C and C++, #8132)
   assert.deepEqual(await lines(page), []);
 });
 

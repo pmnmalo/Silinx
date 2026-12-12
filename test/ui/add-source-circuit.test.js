@@ -26,7 +26,7 @@ async function typesOf(page, key, cancel = 'Cancel') {
 const FPGA = ['Boolean Algebra', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net',
   'Register Map', 'Clock Manager (DCM / PLL)', 'Block Memory', 'Test Bench', 'Memory Initialization File (.mem)', 'Guided Lab', 'C Function (HLS)', 'C++ Function (HLS)'];
 const BENCH = ['Boolean Algebra', 'Digital Electronic Circuit', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)',
-  'Petri Net', 'Test Bench', 'Guided Lab'];
+  'Petri Net', 'Register Map', 'Test Bench', 'Memory Initialization File (.mem)', 'Guided Lab', 'C Function (HLS)', 'C++ Function (HLS)'];   // (register maps, memory files and HLS on the bench too, #8133)
 const FPGA_PT = ['Álgebra Booleana', 'Módulo (HDL)', 'Esquemático', 'Máquina de Estados Finitos (FSM)', 'Máquina de Estados Algorítmica (ASM)', 'Rede de Petri',
   'Mapa de Registos', 'Gestor de Relógio (DCM / PLL)', 'Memória de Bloco', 'Bancada de Teste', 'Ficheiro de Inicialização de Memória (.mem)', 'Laboratório Guiado', 'Função C (HLS)', 'Função C++ (HLS)'];
 
