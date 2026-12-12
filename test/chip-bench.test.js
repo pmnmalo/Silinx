@@ -210,3 +210,21 @@ test('#8120 lock-fpga on a bare XC6SLX4 CPG196: every part on its ports wired to
   // (not chosen by Silinx: its constraints' pins not the chip's, as before)
   assert.match(chipBenchLine(bare), /not wired, its constraints placing them on no pin of the XC6SLX4 CPG196/);
 });
+
+// #8077 / #8123: blinky on a bare XC7A35T CPG236 (the Basys 3's package): its clock was unwired, the chip drawn as a 16 by
+// 16 grid with no W5; now drawn with its own balls, its pins Xilinx's package file's, its clock on the Basys 3's W5
+test('#8077 blinky on a bare XC7A35T CPG236: its clock wired to W5, every part on its ports wired, its XDC Silinx\'s pins', async () => {
+  const { pj, files } = example('blinky-fpga');
+  const device = { family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' };
+  const r = await exampleChipBench({ ...pj, device }, files, { from: pj.device }), m = JSON.parse(r.text);
+  assert.deepEqual(r.unwired, []);
+  const on = chipPinsOf(m), id = (label) => m.parts.find((p) => p.label === label).id;
+  assert.equal(on[`${id('clk')}.1`], 'W5');
+  const { readPins } = await import('../core/constraints-format.js');
+  const locs = Object.fromEntries(Object.entries(readPins(device, r.constraints.text).assignments).map(([k, v]) => [k, v.loc]));
+  assert.equal(locs.clk, 'W5');
+  assert.equal(new Set(Object.values(locs)).size, Object.keys(locs).length);
+  assert.equal(on[`${id('led[0]')}.1`], locs['led<0>']);
+  assert.deepEqual(checkCircuit(m), []);
+  assert.doesNotMatch(r.line, /not wired/);
+});

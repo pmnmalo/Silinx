@@ -15,6 +15,8 @@ import { newProjectJson } from '../core/project-defaults.js';
 import { partInfo } from '../core/circuit-part-info.js';
 import { scratchEnv } from './server-helpers.js';
 import { PARTS } from '../core/devices.js';
+import { PACKAGE_BALLS } from '../core/package-balls.js';
+import { readPackageFile, ballGrid } from '../scripts/gen-package-io-xc7.mjs';
 
 let tmp, P, handle;
 before(async () => { tmp = await scratchEnv('silinx-circuit-chip-'); P = await import('../server/projects.js'); ({ handle } = await import('../server/mcp.js')); });
@@ -153,13 +155,14 @@ test('#6898 an example with no board on another package: its parts placed, not w
 });
 
 test('#6901 every device\'s package has its chip: the Spartan-7\'s, the Zynq\'s, the Virtex\'s, the large 7-series\', ECP5 TQFP144, GateMate, iCE40 SWG16TR, Intel\'s by its size', () => {
-  // (every pair of the device database: its chip, its pins' count its name's number, but Intel's sized ones)
+  // (every pair of the device database: its chip, its pins' count its name's number, but Intel's sized ones and those
+  // whose balls Silinx knows, #8123: their own)
   const SIZED = { f17: 256, f23: 484, f29: 780, f31: 896, u23: 672 }, none = [];
   for (const p of PARTS) {
     for (const pkg of Object.keys(p.packages || {})) {
-      const d = partDef(chipType(p.part, pkg));
+      const d = partDef(chipType(p.part, pkg)), own = PACKAGE_BALLS[`${p.part}-${pkg}`];
       if (!d) { none.push(`${p.part} ${pkg}`); continue; }
-      assert.equal(d.pins.length, SIZED[pkg] ?? Number(/(\d+)[a-z]*$/.exec(pkg)[1]), `${p.part} ${pkg}`);
+      assert.equal(d.pins.length, own ? own.grid ** 2 - own.absent.split(' ').filter(Boolean).length : SIZED[pkg] ?? Number(/(\d+)[a-z]*$/.exec(pkg)[1]), `${p.part} ${pkg}`);
       assert.equal(new Set(d.pins.map((q) => q.name)).size, d.pins.length, `${p.part} ${pkg}: its pins' names`);
     }
   }
@@ -212,4 +215,36 @@ test('#6876 an Intel device with no board: its chip by the package its part name
   assert.equal(partInfo('chip:xc3s250e-cp132').about, 'The XILINX XC3S250E in its CP132 package (its ball grid seen from above): a device with no board on its bench; Try it runs its top on it, its pins those its constraints place, wired to the circuit around it.');
   // (a project with the device and no board: its bench its chip)
   assert.equal(fpgaBenchPart(null, { family: 'cyclone5', part: '5ceba4', package: 'f23', speed: 'c7' })?.type, 'chip:5ceba4-f23');
+});
+
+// #8123 (and #8077): the XC7A35T CPG236 was drawn as a 16 by 16 grid of 236 balls, rows A–R, its Basys 3's clock ball W5
+// not among them; a package whose balls Silinx knows (Xilinx's package files, core/package-balls.js) is drawn with its
+// own: the CPG236 a 19 by 19 grid, rows A–W, depopulated, its 238 balls
+test('#8123 a 7-series package drawn with its own balls: the CPG236 19 by 19, rows A–W, depopulated, W5 drawn; every 7-series and Zynq package known', () => {
+  const d = chipPart('xc7a35t', 'cpg236');
+  assert.deepEqual([d.form, d.grid, d.count, d.size], ['bga', 19, 238, { x0: -1, y0: -1, x1: 19, y1: 19 }]);
+  assert.deepEqual([at(d, 'A1'), at(d, 'W5'), at(d, 'W19'), at(d, 'U12')], [[0, 0], [4, 18], [18, 18], [11, 16]]);
+  assert.deepEqual([at(d, 'D4'), at(d, 'E5'), at(d, 'Y1'), at(d, 'H8')], [null, null, null, [7, 7]]);   // (its depopulated places, its centre's balls; no row Y)
+  // (the Basys 3's and the Cmod A7's balls all drawn)
+  const balls = new Set(d.pins.map((q) => q.name));
+  for (const b of ['W5', 'U16', 'V17', 'U2', 'W7', 'L17', 'A18', 'B18', 'J1']) assert.ok(balls.has(b), b);
+  // (every 7-series and Zynq package of the device database known; a CLG485 its 484 balls, a full 22 by 22)
+  const xc7 = PARTS.filter((p) => ['artix7', 'spartan7', 'kintex7', 'zynq'].includes(p.family)).flatMap((p) => Object.keys(p.packages).map((k) => `${p.part}-${k}`));
+  assert.deepEqual(Object.keys(PACKAGE_BALLS).sort(), xc7.sort());
+  assert.deepEqual([chipPart('xc7z015', 'clg485').grid, chipPart('xc7z015', 'clg485').count], [22, 484]);
+  // (another family's still by its count)
+  assert.deepEqual([chipPart('xc3s250e', 'cp132').grid, chipPart('xc3s250e', 'cp132').count], [14, 132]);
+});
+
+test('#8123 a 7-series package file read: its balls, its HR / HP I/O pins (not a Zynq\'s PS_MIO), its clock-capable pins MRCC P first; its grid', () => {
+  const head = 'Device/Package xc7z010clg400 10/25/2013\n\nPin  Pin Name  Memory Byte Group  Bank  VCCAUX Group  Super Logic Region  I/O Type  No-Connect\n';
+  const rows = [['A1', 'GND', 'NA', 'NA', 'NA', 'NA', 'NA', 'NA'], ['B2', 'IO_L1N_T0_34', '0', '34', 'NA', 'NA', 'HR', 'NA'],
+    ['A2', 'IO_L12N_T1_MRCC_34', '1', '34', 'NA', 'NA', 'HR', 'NA'], ['B1', 'IO_L12P_T1_MRCC_34', '1', '34', 'NA', 'NA', 'HR', 'NA'],
+    ['C1', 'IO_L11P_T1_SRCC_35', '1', '35', 'NA', 'NA', 'HP', 'NA'], ['C2', 'PS_MIO0_500', 'NA', '500', 'NA', 'NA', 'MIO', 'NA'],
+    ['C3', 'DONE_0', 'NA', '0', 'NA', 'NA', 'CONFIG', 'NA']];
+  const r = readPackageFile(head + rows.map((x) => x.join('  ')).join('\n') + '\n\nTotal Number of Pins, 7\n');
+  assert.deepEqual(r, { balls: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'], io: ['A2', 'B1', 'B2', 'C1'], clock: ['B1', 'A2', 'C1'] });
+  assert.deepEqual(ballGrid(r.balls), { grid: 3, absent: ['A3', 'B3'] });
+  assert.throws(() => ballGrid(['A1', 'Y2']), /balls outside a 2 by 2 grid: Y2/);
+  assert.deepEqual(readPackageFile(''), { balls: [], io: [], clock: [] });
 });
