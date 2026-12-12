@@ -402,7 +402,7 @@ export const PT = {
   // a single document's module and model in the task's bar (#854)
   'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route',
   // its message centre (web/js/messages.js, #798)
-  'Emulator': 'Emulador', 'Emulation': 'Emulação', 'Synthesis': 'Síntese', 'Messages from': 'Mensagens de', 'Command line': 'Linha de comandos',
+  'Emulator': 'Emulador', 'Synthesis': 'Síntese', 'Messages from': 'Mensagens de', 'Command line': 'Linha de comandos',
   'Show it in the drawing': 'Mostrar no desenho',   // a schematic's Check's line in the console below (#993)
   'Open the file at this line': 'Abrir o ficheiro nesta linha',   // an HDL error's line in the console (#5221)
   'Type an SSim command (help)': 'Escreva um comando do SSim (help)', 'Type a command or a file name': 'Escreva um comando ou o nome de um ficheiro',

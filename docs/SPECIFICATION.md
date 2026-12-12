@@ -2080,7 +2080,8 @@ click on its board is browsing alone. A design link's layout naming the old Emul
 task (`t: 'emu'`) opens on Design (`core/design-link.js` `decodeUi`); the collaboration's follower is never told of it
 (`core/collab-channels.js`). The MCP's runs are `try_it`'s; `project_info`'s tree is the Design
 pane's and Simulate's and Implement's. Decided at night (#8051, for the maintainer to revisit): Try it's board opens in the Design task (not a task of
-its own); on a narrow screen Design's side panel folds for the board; Design's console filter shows the emulation's lines (not a filter of their own for the board).
+its own); on a narrow screen Design's side panel folds for the board; Design's console filter shows Try it's lines (not a filter of their own for the board); the console's filter of Try it's
+lines is named Try it (Emulation before, the maintainer's decision, #7925).
 
 **Try it's links and labs** (#8051's phase 5a, #7927's answers 2, 3 and 6): a design link has no `emulate`
 view any more (`core/design-link.js` `LINK_VIEWS`: `try`, `simulate`; an old link with `view=emulate` refused as any

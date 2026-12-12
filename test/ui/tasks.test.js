@@ -226,6 +226,9 @@ uiTest('Tasks in Portuguese: the switcher, the task\'s bar and its page translat
   await page.eval(TEXTS);
   const texts = () => page.eval(() => ['task-switch', 'task-bar', 'task-empty', 'mc-filters', 'mc-cmd'].flatMap((id) => window.__uiTexts(document.getElementById(id))));
   const en = await texts();
+  // the console's filters: Try it's lines its own (Emulation's before, #7925)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mc-filters .filt')].map((b) => b.textContent)),
+    ['All', 'Design', 'Simulation', 'Try it', 'Implementation']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="sim"] .lbl').textContent === 'Simular', [], { what: 'Portuguese' });
   const pt = await texts();
@@ -235,7 +238,7 @@ uiTest('Tasks in Portuguese: the switcher, the task\'s bar and its page translat
   assert.equal(await page.eval(() => document.querySelector('#task-empty h2').textContent), 'Projetar', 'the task\'s page: its name as its button\'s');
   assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent), 'Abra uma fonte no painel Projeto.');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mc-filters .filt')].map((b) => b.textContent)),
-    ['Todas', 'Projeto', 'Simulação', 'Emulação', 'Implementação']);   // (the console's filter: Projeto, not the task, #4716)
+    ['Todas', 'Projeto', 'Simulação', 'Experimentar', 'Implementação']);   // (the console's filter: Projeto, not the task, #4716)
   // the longer labels (the menus too) fit the header: a laptop, a tablet in landscape (the switcher's labels giving
   // way once the header has measured itself, #839)
   for (const [w, hgt] of [[1280, 800], [1180, 820], [1025, 768]]) {

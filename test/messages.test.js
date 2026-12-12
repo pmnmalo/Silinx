@@ -94,7 +94,7 @@ test('sourceOf: the processes\' headers', () => {
 // (#1173: synthesis, implementation and the board's lines one filter, Implementation; Emulation)
 test('filterSources: a picked filter, All, or the task\'s own sources (Implement: Implementation)', () => {
   assert.deepEqual(M.SOURCES, ['check', 'sim', 'emu', 'impl']);
-  assert.deepEqual(['all', ...M.SOURCES].map((s) => M.SOURCE_LABEL[s]), ['All', 'Design', 'Simulation', 'Emulation', 'Implementation']);
+  assert.deepEqual(['all', ...M.SOURCES].map((s) => M.SOURCE_LABEL[s]), ['All', 'Design', 'Simulation', 'Try it', 'Implementation']);
   assert.equal(M.filterSources('all', 'sim'), null);
   assert.deepEqual(M.filterSources('emu', 'sim'), ['emu']);
   assert.deepEqual(M.filterSources(null, 'edit'), ['check', 'emu']);   // (Try it's board opens in Design, #8051: the Emulate task gone)

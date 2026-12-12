@@ -26,7 +26,7 @@ import { h } from './ui.js';
 
 export const SOURCES = ['check', 'sim', 'emu', 'impl'];
 export const SOURCE_LABEL = { all: 'All', check: 'Design',   // (the design's checks: Check Syntax, Check Schematic, #994; a UCF's are Implementation's, #2692)
-  sim: 'Simulation', emu: 'Emulation', impl: 'Implementation' };   // (Implementation: synthesis, implementation and the board's, #1173)
+  sim: 'Simulation', emu: 'Try it', impl: 'Implementation' };   // (Implementation: synthesis, implementation and the board's, #1173)
 // the sources a task shows when the viewer has not picked a filter
 // (Design's the emulation's too, #8051: Try it's board opens there, the Emulate task retired)
 const TASK_SOURCES = { edit: ['check', 'emu'], sim: ['sim'], impl: ['impl'], prog: ['impl'] };
