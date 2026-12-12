@@ -49,7 +49,8 @@ export function sourceOf(line, cur = 'app') {
     return 'app';
   }
   if (/^=== SILINX STEP \w+/.test(s)) return 'impl';
-  if (/^(ERROR: )?Board Emulator:/.test(s)) return 'emu';
+  // (Try it's board's lines too, its warnings with them: the emulation's, #8134)
+  if (/^(ERROR: )?Board Emulator:|^((ERROR|WARNING): )?Try it:/.test(s)) return 'emu';
   if (/^(Scanning JTAG chain|Programming |Verifying |Erasing |Backing up |Reloading the FPGA from the PROM)\S*.*\.\.\.$/.test(s)) return 'impl';   // (the board's: Implementation's, #1173)
   if (/^Project ".*" (opened|closed)|^Toolchain: |^Programmers found: |^Silinx \S+ (is up to date|Project Navigator)|^Browser edition: /.test(s)) return 'app';
   return cur;

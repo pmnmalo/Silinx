@@ -57,6 +57,18 @@ import { loadText, slowWarning, slowWatch } from '/core/emulation-load.js';
 const OWN_LAYOUTS = { nrf52: (o) => microbitLayout(o), stm32: (o) => stm32Layout(o), msp430: (o) => msp430Layout(o) };
 
 const MAX_STEP = 50e9;     // the most one run goes ahead (ps): 50 ms
+// (a run's length in board time from how long the last one took: a run of about RUN_MS of the user's time, so that a press
+// is seen at once on a slow engine, the event-driven one, as the Board Emulator's slices were; at least MIN_STEP, #8134)
+const MIN_STEP = 10e6, RUN_MS = 50;
+function runLength() {
+  let ps = MIN_STEP, t0 = 0, at = 0;
+  return {
+    /** How far a run from `now` goes (ps), its start noted. */
+    from(now) { t0 = performance.now(); at = now; return ps; },
+    /** The run over at `now`: the next one's length from its pace (at most four times this one's). */
+    done(now) { if (now > at) ps = Math.min(MAX_STEP, Math.max(MIN_STEP, Math.min(4 * ps, (now - at) * RUN_MS / Math.max(1, performance.now() - t0)))); },
+  };
+}
 const STEP_PS = 100e6;     // Step in a System of several FPGA nodes or none: one step of its scheduler (ps), 100 µs
 const BEHIND = 200e9;      // behind real time by more (ps): the backlog dropped
 
@@ -71,7 +83,7 @@ export function mountSystemEmulator(host, opts) {
   // (its devices, the bench's boards; its slowness watched, #7199)
   const slow = slowWatch(), devices = () => boards.filter(b => b.board).length;   // (a device: a board; a circuit none)
   let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, said = new Map(), factor = 1, preparing = null, pausedSay = false, flight = null;   // (factor: the run's rate against real time, #5613)
-  let max = false; const engines = {};   // (Max speed: the run unpaced; each FPGA's engine, its side panel's: #8051 phase 3b)
+  let max = false; const engines = {}, pace = runLength();   // (Max speed: the run unpaced; each FPGA's engine, its side panel's: #8051 phase 3b)
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (a button let go held down until the design saw a real press, as the Board Emulator's, #3109; the boards' time)
   const holds = pressHolds(), clock = { now: 0, busy: false };
@@ -126,8 +138,8 @@ export function mountSystemEmulator(host, opts) {
       setInputBit: (x, level) => ready?.set(b.id, pinOf(x), level !== !!x.res.extra?.activeLow ? 1 : 0),
       // (its rotary encoder and power switch the worker's, #8051 phase 3c; what the System Emulator has not: a manual clock)
       holds, sim: clock, compiled: () => false, vgaDrawn: p.vgaDrawn, running: () => running,
-      // (its speed for a press's length, #5619: real time, else its rate's cycles a second, as the Board Emulator's set speeds)
-      refresh() {}, after() {}, runCycles() {}, speed: () => (max ? 'max' : factor === 1 ? 'real' : factor * 1e12 / period), hasLcd: p.hasLcd, lcdView: p.lcdView, setLcdView: p.setLcdView, knobEnd: () => 0,
+      // (its speed for a press's length, #5619: real time, else its rate's cycles a second, as the Board Emulator's set speeds; its rate measured, #8134)
+      refresh() {}, after() {}, runCycles() {}, speed: () => (max ? 'max' : factor === 1 ? 'real' : factor * 1e12 / period), rate: () => (rate != null && running ? rate * 1e12 / period : 0), hasLcd: p.hasLcd, lcdView: p.lcdView, setLcdView: p.setLcdView, knobEnd: () => 0,
       setKnobEnd() {}, inVal: new Map(), manual: [], turn: p.turn, powered: p.powered, setPower: v => p.setPower(v),
     });
     p.mount(main);
@@ -251,7 +263,7 @@ export function mountSystemEmulator(host, opts) {
     layout();
     return r;
   }
-  // a frame: the run ahead to real time (at most MAX_STEP a run, one at a time), what the boards showed painted
+  // a frame: the run ahead to real time (at most `pace`'s length a run, one at a time), what the boards showed painted
   async function frame() {
     if (!running || busy || destroyed || seen.held()) return;
     const target = max ? report.now + MAX_STEP : sim0 + (performance.now() - wall0) * 1e9 * factor;   // (Max speed: unpaced)
@@ -267,11 +279,11 @@ export function mountSystemEmulator(host, opts) {
   async function frameRun(target) {
     const was = ready;
     let st;
-    try { st = await was.run(Math.min(Math.max(target, report.now), report.now + MAX_STEP), { vga: wantsVga() }); } catch (e) { if (ready !== was) return; say(`ERROR: ${NAME}: ${e.message}`, 'error'); busy = false; pause(); return; }
+    try { st = await was.run(Math.min(Math.max(target, report.now), report.now + pace.from(report.now)), { vga: wantsVga() }); } catch (e) { if (ready !== was) return; say(`ERROR: ${NAME}: ${e.message}`, 'error'); busy = false; pause(); return; }
     if (ready !== was) return;   // (power-cycled meanwhile: the old run's answer dropped)
     busy = false; clock.busy = false;
     if (destroyed) return;
-    report = st.report; shown = st.boards || shown; clock.now = report.now;
+    report = st.report; shown = st.boards || shown; clock.now = report.now; pace.done(report.now);
     holds.tick(clock.now, { settled: true });
     // (its processor stopped, a step's end, #6627: paused there, its panels shown)
     if (st.stopped) { pause(); D.showStop(st.stopped); return; }

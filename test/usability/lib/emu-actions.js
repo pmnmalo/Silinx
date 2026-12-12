@@ -1,10 +1,12 @@
-// Usability tests (#5206, phase 5): the Board Emulator as a person uses it (Tools ▸ Board Emulator; ⏸ Pause and
+// Usability tests (#5206, phase 5): the Board Emulator as a person uses it (opened as Tools ▸ Board Emulator did, the
+// menu's item gone with #8051's phase 5b: test/ui/board-emulator.js, until phase 6 ports these to Try it; ⏸ Pause and
 // ▶ Run; a switch clicked; a button clicked, or Shift+clicked to keep it pressed and Shift+clicked again to let it go;
 // a line typed in the Serial terminal and Enter; BTN0…) and what they read off it: the LEDs lit, the 7-segment
 // display's segments, the Serial terminal's text, the VGA monitor's picture and the line under it, the board's time.
 // The board's time of what the person did (the cycle an input changed) is read from the emulator itself (its
 // simulator's time: what its status line writes), for the reference (lib/board-ref.js) to be given the same inputs.
 import { tr } from './hdl-actions.js';
+import { openBoardEmulator } from '../../ui/board-emulator.js';
 
 const DOC = '.doc:not([hidden]) .emu';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,11 +21,10 @@ export const displayText = (digits) => [...digits].reverse().map((d) => (d ? `${
 export function emuActions(page) {
   const view = (fn, ...a) => page.eval(fn, ...a);
   const a = {
-    /** Tools ▸ Board Emulator: its document in front, the design running on the compiled engine; the console's lines
-     *  it said (its first, then its notes) once they stop coming. */
+    /** The Board Emulator (Tools ▸ Board Emulator's before #8051): its document in front, the design running on the
+     *  compiled engine. */
     async open() {
-      const [toolsL, emuL] = await tr(page, ['Tools', 'Board Emulator']);
-      await page.menu(toolsL, emuL);
+      await openBoardEmulator(page);
       await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'the emulator running', timeout: 120000 });
       if (await view(() => window.Silinx.active.view.engine) !== 'compiled') throw new Error('the emulator is not on its compiled engine');
     },
