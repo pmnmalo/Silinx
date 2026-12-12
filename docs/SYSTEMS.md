@@ -1981,7 +1981,9 @@ each FPGA's side panel (Watch, the scope, its model, its engine, its timing's sc
 XADC, the modules, the power switch and the line typed to the serial port's RX (their core with them). Phase 3b: the
 System Emulator's side panel has each FPGA's box (`web/js/system-emu-side.js`): its model, its engine (Compiled, or
 Event-driven: the bench run again on it, its timing generics divided and said; the VGA monitor and serial terminal not run
-there, said) and its timing generics (their values, and divided their values in the run); its rates the one list (Real
+there, said) and its timing generics (their values, and divided their values in the run) with their divider, the Board
+Emulator's Timing list (#8135: real (÷1), ÷10 … ÷100000; chosen, the bench run again with it, said; not chosen, the
+engine's: real on the compiled one, `autoTimeScale`'s on the event-driven one; the MCP's `try_it` `timing`, { id: k }); its rates the one list (Real
 time, Max speed: the run unpaced, 1/2 … 1/1000 of real time; a bench of one FPGA and no processor its clock's too, 100 kHz
 … 1 Hz: its clock slowed to that many cycles a second), a rate changed paced from where the run is. The MCP's `try_it`
 takes `engines` (`{ id: 'compiled' | 'event' }`, an engine of no FPGA of the run refused), the event-driven FPGA's timing
