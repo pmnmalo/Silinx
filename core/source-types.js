@@ -17,9 +17,10 @@ export const DEVICE_SOURCES = {
   // inside an FPGA's design)
   fpga: ['boolean', 'module', 'schematic', 'fsm', 'asm', 'petri', 'regmap', 'clock_manager', 'block_memory', 'xadc', 'test_bench', 'mem', 'lab', 'c', 'cpp', 'ps', 'package'],   // (ps: a Zynq board's PS program, #4686)
   // (a project with no device: its sources the bench's, HDL too, #7892)
-  design: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package', 'lab'],
-  // (the bench's own modules, #7427: a virtual chip's, HDL or drawn; their test benches; no constraints, IP nor C, a device's)
-  bench: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package', 'lab'],
+  design: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'regmap', 'test_bench', 'mem', 'package', 'lab', 'c', 'cpp'],
+  // (the bench's own modules, #7427: a virtual chip's, HDL or drawn; their test benches; Silinx HLS's C and C++, register
+  // maps and memory files too, simulated there, #8132, the maintainer's; no constraints nor IP, a device's)
+  bench: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'regmap', 'test_bench', 'mem', 'package', 'lab', 'c', 'cpp'],
   // (the Library's modules, #7428: shared by the devices and the bench, HDL or drawn; their test benches; its circuits, the
   // benches' sub-circuits, #7716)
   library: ['boolean', 'circuit', 'module', 'schematic', 'fsm', 'asm', 'petri', 'test_bench', 'package'],
@@ -45,8 +46,9 @@ const CONSTRAINTS = CONSTRAINTS_EXTS;   // (the formats' registry's, #6071)
 export const DEVICE_IMPORTS = {
   // (Silinx HLS's C and C++ and their headers, #6097)
   fpga: [...HDL, ...CONSTRAINTS, '.mem', '.hex', '.c', '.cpp', '.h', '.hpp', ...DRAWING],
-  design: [...HDL, ...DRAWING],   // (#7892: HDL too)
-  bench: [...HDL, ...DRAWING],   // (#7427)
+  // (#7892: HDL too; Silinx HLS's C and C++ and their headers, memory files, #8132)
+  design: [...HDL, '.mem', '.hex', '.c', '.cpp', '.h', '.hpp', ...DRAWING],
+  bench: [...HDL, '.mem', '.hex', '.c', '.cpp', '.h', '.hpp', ...DRAWING],   // (#7427, #8132)
   library: [...HDL, ...DRAWING],   // (#7428)
   // (what arduino-cli compiles of a sketch's folder, core/avr-compile.js firmwareSources, #6094)
   avr: ['.ino', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.S', '.asm', '.hex', ...DRAWING],
@@ -118,7 +120,7 @@ export function sourceTypeRefusal(kind, type, label = type) {
   return `${label}: not a source of ${what(kind)}${TYPES_NOTE[kind] ?? ''}`;
 }
 // what a kind's refusal adds (#7484: the bench's types, agreed on #7189)
-const TYPES_NOTE = { bench: ': its drawings and HDL modules (virtual chips), sub-circuits and test benches; C, constraints and programs are a device\'s' };
+const TYPES_NOTE = { bench: ': its drawings and HDL modules (virtual chips), Silinx HLS\'s C and C++, register maps, memory files, sub-circuits and test benches; constraints, IP and programs are a device\'s' };   // (#8132)
 
 /** Why Import Source copies no file named `name` for the kind of device `kind` (an FPGA's `device`: importsOf's), or null. */
 export function importRefusal(kind, name, device = null) {
