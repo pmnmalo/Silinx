@@ -67,7 +67,11 @@ export const FSM_PT = {
   'Correct the errors of the diagram first': 'Corrija primeiro os erros do diagrama',
   // simulation
   'Simulation': 'Simulação', 'Correct the errors of the diagram to simulate it.': 'Corrija os erros do diagrama para o simular.',
-  'Click to toggle the input': 'Clique para trocar a entrada', '■ Stop': '■ Parar', '▶ Run': '▶ Correr', 'Apply a clock edge every second': 'Aplicar um flanco de relógio a cada segundo',
+  'Click to toggle the input': 'Clique para trocar a entrada',
+  // (Try it's inputs' controls, every editor's: sim-panel.js, #8214)
+  'Press and hold to press the button': 'Carregue e mantenha para carregar no botão', 'Click for one clock cycle': 'Clique para um ciclo de relógio',
+  'Click: driven 0, driven 1, released (Z) in turn': 'Clique: forçado a 0, forçado a 1, libertado (Z), à vez',
+  'A clock source: its level changes by itself': 'Uma fonte de relógio: o seu nível muda sozinho', '■ Stop': '■ Parar', '▶ Run': '▶ Correr', 'Apply a clock edge every second': 'Aplicar um flanco de relógio a cada segundo',
   '⟲ Reset': '⟲ Reiniciar', 'Back to the initial state': 'Voltar ao estado inicial', 'Clock ↑': 'Relógio ↑',
   // the ASM chart's Simulate panel (#2880, asm-sim.js; its other labels the state diagram's)
   'Step through the chart: set the inputs, apply clock edges, see the state, the path taken and the outputs': 'Percorrer o fluxograma passo a passo: definir as entradas, aplicar flancos de relógio, ver o estado, o caminho seguido e as saídas',
@@ -174,6 +178,7 @@ export const FSM_PT_PATTERNS = [
   [/^next clock edge → (.+)$/, 'próximo flanco de relógio → $1'],
   [/^held in the reset state by (.+)$/, 'mantida no estado de reset por $1'],
   [/^Moore output \(state (.+)\)$/, 'Saída de Moore (estado $1)'],
+  [/^(\d+) bits: hex 0x1F, binary 0b101 or decimal; ↑ \/ ↓ add \/ subtract 1$/, '$1 bits: hex 0x1F, binário 0b101 ou decimal; ↑ / ↓ somam / subtraem 1'],
   [/^The reset \(active-(high|low), (synchronous|asynchronous)\): click to toggle it$/, (m, a, s) => `O reset (ativo a ${a === 'high' ? '1' : '0'}, ${s === 'synchronous' ? 'síncrono' : 'assíncrono'}): clique para o trocar`],
   [/^no transition is true: stays in (.+)$/, 'nenhuma transição é verdadeira: fica em $1'],
   [/^— the diagram cannot show it: ([\s\S]*)$/, '— o diagrama não o consegue representar: $1'],

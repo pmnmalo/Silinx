@@ -34,14 +34,14 @@ uiTest('Petri net editor: new net, a place added and undone, the token game and 
   await page.click(`${ED} [data-act=select]`);
   await page.click(`${ED} .pn-tab-btn`, { text: 'Try it' });
   await page.waitFor((ed) => document.querySelector(`${ed} .pn-trans[data-id=t1]`)?.classList.contains('enabled'), [ED], { what: 'start enabled, guard false' });
-  await page.click(`${ED} .pn-sim-ins input[type=checkbox]`);
+  await page.click(`${ED} .pn-sim-ins .fsm-bit`);
   await page.waitFor((ed) => document.querySelector(`${ed} .pn-trans[data-id=t1]`).classList.contains('ready'), [ED], { what: 'start ready' });
   const at = await page.eval((ed) => { const r = document.querySelector(`${ed} .pn-trans[data-id=t1] rect`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, ED);
   await page.click({ x: at.x, y: at.y });
   await page.waitFor((ed) => document.querySelector(`${ed} .pn-marking`)?.textContent === 'idle=0  work=1', [ED], { what: 'start fired' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .pn-outs-now`).textContent, ED), 'busy=1');
   // go off, a clock step: done fires, back to idle
-  await page.click(`${ED} .pn-sim-ins input[type=checkbox]`);
+  await page.click(`${ED} .pn-sim-ins .fsm-bit`);
   await page.click(`${ED} .asm-codebar .asm-btn`, { text: '⏭ Clock step' });
   await page.waitFor((ed) => document.querySelector(`${ed} .pn-marking`)?.textContent === 'idle=1  work=0', [ED], { what: 'done fired at the clock step' });
   assert.match(await page.eval((ed) => document.querySelector(`${ed} .pn-log`).textContent, ED), /clock: done/);
@@ -210,7 +210,7 @@ uiTest('Petri net editor: Random, Run / Stop, Reset; PNML export and import (und
   // Random: go off, nothing can fire; go on: start fires
   await page.click(`${ED} .asm-codebar .asm-btn`, { text: '🎲 Random' });
   await page.waitConsole(/\nctl\.pn\.json: No transition is enabled with these inputs/);   // (the simulation's: a note)
-  await page.click(`${ED} .pn-sim-ins input[type=checkbox]`);
+  await page.click(`${ED} .pn-sim-ins .fsm-bit`);
   await page.click(`${ED} .asm-codebar .asm-btn`, { text: '🎲 Random' });
   await page.waitFor((ed) => document.querySelector(`${ed} .pn-marking`)?.textContent === 'idle=0  work=1', [ED], { what: 'start fired at random' });
   // Reset: back to the initial marking, the log empty
@@ -231,8 +231,8 @@ uiTest('Petri net editor: Random, Run / Stop, Reset; PNML export and import (und
     await page.waitFor((ed, k) => document.querySelectorAll(`${ed} .pn-log li`).length > k, [ED, n], { what: 'a clock step while the button is pressed' });
     await page.mouse('mouseReleased', x, y);
   };
-  await slowClick(`${ED} .pn-sim-ins input[type=checkbox]`);
-  await page.waitFor((ed) => document.querySelector(`${ed} .pn-sim-ins input[type=checkbox]`).checked === false, [ED], { what: 'go off' });
+  await slowClick(`${ED} .pn-sim-ins .fsm-bit`);
+  await page.waitFor((ed) => document.querySelector(`${ed} .pn-sim-ins .fsm-bit`).classList.contains('on') === false, [ED], { what: 'go off' });
   await page.waitFor((ed) => document.querySelector(`${ed} .pn-marking`)?.textContent === 'idle=1  work=0', [ED], { what: 'done fired while running' });
   await slowClick(`${ED} .asm-codebar .asm-btn`, '■ Stop');
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .asm-codebar .asm-btn`)].some((b) => b.textContent === '▶▶ Run'), [ED], { what: 'stopped' });

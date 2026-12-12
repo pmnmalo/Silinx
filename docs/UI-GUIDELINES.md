@@ -86,6 +86,17 @@ answer here.
      source's Try it shows, its inputs, its outputs, its marking, its time. The Petri net's panel is the reference. No
      hint line in it (the maintainer's decision, 2026-12-12): what a click does is a tip (the Petri net's transitions')
      and the Help's.
+  6. Only Try it's own panel is green (#8213, the maintainer's decision, 2026-12-12): the side panels (Properties, Parts,
+     Symbols…) keep their own look while it runs, the schematic's and the circuit's Properties too.
+  7. The inputs are changed in its body too, not only on the drawing (#8214, the maintainer's decision, 2026-12-12), by one
+     control in every editor (`simInputControls` of `web/js/sim-panel.js`), each doing what the drawing's control does:
+     a bit is a button `name = 1`, green while 1, a click toggling it (as its switch, its marker or its pin); a push
+     button's is pressed while it is held; a clock source's level is shown, disabled (it changes by itself), the
+     schematic's clock marker's button gives one clock cycle; a bus is `name =` and a field with its value (in the
+     schematic, in its Buses' format), a value typed (hex `0x1F`, binary `0b101` or decimal) set by Enter or by leaving
+     the field, ↑ / ↓ adding / subtracting 1, one that does not fit refused (the field red, the input as it was); a
+     bidirectional bus released by `Z` or an empty field. A processor's program's routine takes its arguments by Call…,
+     not here.
 
   The state diagram's Tables and the Petri net's Analysis share that panel, plain (not green), titled with their name.
   The console's messages and the MCP tool keep the process's name (Try it).

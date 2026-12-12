@@ -422,7 +422,7 @@ folder, with `libraries` to choose among them.
 - **An IC is powered** when its VCC pin's net is 1 and its GND pin's net is 0; an unpowered IC drives nothing (its
   outputs float).
 - **Live:** Try it starts it (its bar's Reset starts it again from time 0, its ✕ or Esc ends it); a click on a logic switch flips it, a press on a button holds it while pressed (a long
-  press on a touch screen); the simulation runs until the circuit is quiet. The LEDs light, each pin and wire is
+  press on a touch screen), on the drawing or by its button in Try it's panel (#8214); the simulation runs until the circuit is quiet. The LEDs light, each pin and wire is
   coloured by its level (0, 1, Z, X), the status line says the simulated time. A circuit still changing after 1 µs of
   simulated time (a ring oscillator, a latch's race) is said to oscillate, in the console, its oscillating nets marked.
 - **The logic probe** shows its tip's level while trying it (H, L, open, X); it is no port of the HDL, but the net it

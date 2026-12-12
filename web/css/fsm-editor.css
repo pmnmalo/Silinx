@@ -83,11 +83,8 @@
 .asm-editor .fsm-sim-trace:empty { display: none; }
 .asm-editor .fsm-sim-row > .asm-label { width: 60px; margin: 0; }
 .asm-editor .fsm-sim-state { font-size: 15px; color: var(--asm-sim-hot); }
-.asm-editor .fsm-sim-inputs, .asm-editor .fsm-sim-outputs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.asm-editor .fsm-bit { font-family: var(--asm-mono); min-width: 64px; }
-.asm-editor .asm-btn.fsm-bit.on, .asm-editor .asm-btn.fsm-bit.on:hover { background: #2e9d5b; border-color: #2e9d5b; color: #fff; }
-.asm-editor .fsm-bus { width: 80px; display: inline-block; }
-.asm-editor .fsm-busl { font-family: var(--asm-mono); font-size: 12px; }
+.asm-editor .fsm-sim-outputs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+/* (the inputs' controls, every Try it panel's: try-panel.css, #8214) */
 .asm-editor .fsm-led { font: 12px var(--asm-mono); padding: 3px 8px; border-radius: 10px; border: 1px solid var(--asm-border); }
 .asm-editor .fsm-led.on { background: color-mix(in srgb, var(--asm-ok) 75%, transparent); color: #fff; border-color: var(--asm-ok); }
 

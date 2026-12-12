@@ -78,7 +78,7 @@ export function mountCircuitEditor(container, opts = {}) {
   });
   // the Try it bar (#4067, as the schematic's): above the canvas while trying it, its Reset (from time 0) and Stop (Esc);
   // its time in the status line
-  const simBar = circuitSimBar({ btn, reset: () => { if (tryIt.sim()) startSim(); }, ngspice: () => tryIt.ngspice(), stop: () => stopSim() });
+  const simBar = circuitSimBar({ btn, reset: () => { if (tryIt.sim()) startSim(); }, ngspice: () => tryIt.ngspice(), stop: () => stopSim(), input: (...a) => tryIt.setInput(...a) });
   const world = sv('g', { class: 'circ-world' });
   const svg = sv('svg', { class: 'asm-canvas circ-canvas' }, world);
   // (a selection of several items, #7518: circuit-select.js)
@@ -172,7 +172,6 @@ export function mountCircuitEditor(container, opts = {}) {
     simBtn.classList.toggle('active', !!sim);
     simBar.show(sim, M, !!sim?.analog && !!opts.ngspice);   // (ngspice: an analog circuit, on the local server, #5386)
     root.classList.toggle('circ-simulating', !!sim);
-    side.classList.toggle('try-it-body', !!sim);   // (tried out: its Properties the Try it's body, a lighter green, #3924)
     showCables(); compBtn.classList.toggle('active', !!cv);
     tools.wire.disabled = simBtn.disabled = !!cv; if (cv) rotBtn.disabled = true;   // (the parts' tools: the parts view's)
     info.set(cv ? cv.counts : [circuitCounts(M), sim ? { text: `t = ${sim.time} ns`, cls: 'circ-time', noI18n: true } : null, sim?.load?.() ? { text: sim.load(), cls: 'circ-load' } : null].filter(Boolean));

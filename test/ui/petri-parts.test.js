@@ -51,7 +51,7 @@ uiTest('#405 Petri net editor parts: the drawing, the side panel, the simulation
   // ---- the simulation: the marking, go on and a clock step: start fires (idle 3 -> 2, work 1), busy
   await page.click(`${ED} .pn-tab-btn`, { text: 'Try it' });
   await page.waitFor((ed) => document.querySelector(`${ed} .pn-marking`)?.textContent === 'idle=3  work=0', [ED], { what: 'the initial marking' });
-  await page.click(`${ED} .pn-sim-ins input[type=checkbox]`);
+  await page.click(`${ED} .pn-sim-ins .fsm-bit`);
   await page.click(`${ED} .asm-codebar .asm-btn`, { text: '⏭ Clock step' });
   await page.waitFor((ed) => document.querySelector(`${ed} .pn-marking`)?.textContent === 'idle=2  work=1', [ED], { what: 'start fired' });
   assert.equal(await ev((ed) => document.querySelector(`${ed} .pn-log`).textContent), 'clock: start');

@@ -18,6 +18,7 @@
 import { h } from './ui.js';
 import { sv } from './dom.js';
 import { statusLine } from './status-line.js';
+import { simInputControls } from './sim-panel.js';
 import { toolWide, toolIcon } from './editor-icons.js';
 import { pressTool } from './editor-tools.js';
 import { bitMark, bitSection, testsSection } from './part-editor-bits.js';
@@ -71,8 +72,9 @@ export function mountPartEditor(container, opts = {}) {
     h('span', { class: 'asm-spacer' }), ...(readOnly ? [] : [more.el, pick]), ...(opts.banner ? [opts.banner] : []));
   // ---------------------------------------------------------------- canvas and side panel
   const svg = sv('svg', { class: 'asm-canvas part-canvas' });
-  // (Try it's panel below the part, #8138: web/js/try-panel.js; its body the inputs' and the outputs' levels)
-  const tryIns = h('span', { class: 'mono part-try-ins', 'data-no-i18n': '' }), tryOuts = h('span', { class: 'mono part-try-outs', 'data-no-i18n': '' });
+  // (Try it's panel below the part, #8138: web/js/try-panel.js; its body the inputs, a click on one's button toggling it
+  // as on its pin, #8214, and the outputs' levels)
+  const tryIns = h('span', { class: 'mono part-try-ins' }), tryOuts = h('span', { class: 'mono part-try-outs', 'data-no-i18n': '' });
   const tp = tryPanel({ close: () => { if (trying) toggleTry(); }, cls: 'part-try-panel', tools: [
     tryBtn('Reset', 'Every input back to 0', () => { if (!trying) return; for (const k of Object.keys(trying.levels)) trying.levels[k] = '0'; stepTry(); }, 'asm-small part-try-reset')],
   body: [h('div', { class: 'try-row' }, h('b', {}, 'Inputs:'), tryIns), h('div', { class: 'try-row' }, h('b', {}, 'Outputs:'), tryOuts)] });
@@ -197,7 +199,9 @@ export function mountPartEditor(container, opts = {}) {
     tp.panel.hidden = !trying;
     if (trying) {
       const lv = (o) => Object.entries(o ?? {}).map(([k, v]) => `${k}=${v}`).join('  ') || t('none');
-      tryIns.textContent = lv(trying.levels); tryOuts.textContent = lv(trying.outs);
+      const el = Object.keys(trying.levels).length ? tryControls() : null;
+      if (!el) tryIns.textContent = t('none'); else if (tryIns.firstChild !== el) tryIns.replaceChildren(el);
+      tryOuts.textContent = lv(trying.outs);
     }
     deepCheck();
   }
@@ -213,6 +217,9 @@ export function mountPartEditor(container, opts = {}) {
     trying = { step, levels: Object.fromEntries((M.pins ?? []).filter((p) => p.dir === 'in').map((p) => [p.name, '0'])) };
     stepTry();
   }
+  const flipInput = (name) => { trying.levels[name] = trying.levels[name] === '1' ? '0' : '1'; stepTry(); };
+  const tryControls = simInputControls({ values: () => ({}), changed: () => {}, inputs: () => Object.keys(trying?.levels ?? {}).map((name) => ({
+    name, width: 1, text: () => trying.levels[name], on: () => trying.levels[name] === '1', toggle: () => flipInput(name) })) });
   function stepTry() {
     try { trying.outs = trying.step(trying.levels); } catch (e) { opts.onMessage?.(`it stopped: ${e.message}`); trying = null; }
     render();
@@ -231,7 +238,7 @@ export function mountPartEditor(container, opts = {}) {
   }
   function selectPin(n) {
     // (while trying it: an input's level changed)
-    if (trying) { const p = M.pins?.find((x) => x.n === n); if (p?.dir === 'in') { trying.levels[p.name] = trying.levels[p.name] === '1' ? '0' : '1'; stepTry(); } return; }
+    if (trying) { const p = M.pins?.find((x) => x.n === n); if (p?.dir === 'in') flipInput(p.name); return; }
     sel = n; selBit = null; props.scrollTop = side.scrollTop = 0; render();
   }
   function setTool(t) { tool = t; pressTool(tools, t, svg, 'part-adding'); }

@@ -6,6 +6,7 @@ import { clockStep, enabledTransitions, fire, initialMarking, isDeadlock, output
 import { h } from './ui.js';
 import { inputValues } from '/core/collab-try.js';
 import { intervalWhileSeen } from './when-hidden.js';
+import { simInputControls } from './sim-panel.js';
 
 /** { analysis, envOf, fireOne, renderPanel, resetSim, togglePanel, tryState, setTryState } of mountPetriEditor (M(), destroyed(), panel(), sim(): its current values). */
 export function mountPetriSim(ctx) {
@@ -68,26 +69,13 @@ export function mountPetriSim(ctx) {
     btn('🎲 Random', 'Fire one enabled transition at random (the token game)', () => randomFire()), runBtn,
     btn('⟲ Reset', 'Back to the initial marking', () => { sim().inputs = sim().inputs || {}; resetSim(); })];
   const simLive = h('div', { class: 'pn-sim-live' });
-  let simIns = null;   // { key: the inputs (names, widths), row, set(): the controls show sim.inputs }
+  // (its inputs' controls, every Try it panel's: sim-panel.js, #8214; made once and kept, #240)
+  const simCtl = simInputControls({ inputs: () => M().inputs, values: () => sim().inputs, changed: () => render() });
+  let simIns = null;   // { el: the controls, row }
   function simInputs() {
-    const key = JSON.stringify(M().inputs.map(i => [i.name, i.width]));
-    if (simIns?.key !== key) {
-      const sets = [];
-      const ins = h('div', { class: 'pn-sim-ins' }, ...M().inputs.map(i => {
-        if (i.width === 1) {
-          const c = h('input', { type: 'checkbox' });
-          c.addEventListener('change', () => { sim().inputs[i.name] = c.checked ? 1 : 0; render(); });
-          sets.push(() => { c.checked = !!sim().inputs[i.name]; });
-          return h('label', { class: 'asm-check' }, c, ` ${i.name}`);
-        }
-        const n = h('input', { type: 'number', class: 'asm-input pn-num', min: '0', max: String((1 << i.width) - 1) });
-        n.addEventListener('change', () => { sim().inputs[i.name] = Math.max(0, Math.min((1 << i.width) - 1, +n.value || 0)); render(); });
-        sets.push(() => { if (document.activeElement !== n) n.value = String(sim().inputs[i.name] ?? 0); });
-        return h('label', { class: 'asm-field pn-inline' }, h('span', { class: 'asm-label' }, i.name), n);
-      }));
-      simIns = { key, row: h('div', { class: 'pn-sim-row' }, h('b', {}, 'Inputs: '), M().inputs.length ? ins : h('span', {}, 'none')), set: () => sets.forEach(f => f()) };
-    }
-    simIns.set();
+    if (!M().inputs.length) { if (simIns?.el !== null) simIns = { el: null, row: h('div', { class: 'pn-sim-row' }, h('b', {}, 'Inputs: '), h('span', {}, 'none')) }; return simIns.row; }
+    const el = simCtl();
+    if (simIns?.el !== el) simIns = { el, row: h('div', { class: 'pn-sim-row' }, h('b', {}, 'Inputs: '), h('span', { class: 'pn-sim-ins' }, el)) };
     return simIns.row;
   }
   function renderPanel() {

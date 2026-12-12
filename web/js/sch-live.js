@@ -4,6 +4,7 @@
 // buses carry their value, outputs light up, registers show what they store, hovering shows values.
 // The model is core/schlive.js; sch-editor.js owns the drawing and calls this module.
 import { buildLiveSim, level, fmtValue, DEC_RADIXES } from '/core/schlive.js';
+import { mountLivePanel } from './sch-live-panel.js';
 import { symbolPins, symbolBox, SYMBOLS } from '/core/schdoc.js';
 import { alongMarker, valueBoxAt } from '/core/sch-live-place.js';
 import { formatTime } from '/core/interp.js';
@@ -39,13 +40,18 @@ export function startLiveSim(ctx) {
   return { ok: true, warnings: r.warnings, ctl: liveController(ctx, r.live) };
 }
 
-// Try it's body (#8138, web/js/try-panel.js): the ports' values and the time; the function that shows them now
-function liveBody(h, body, tEl, errEl) {
-  const ins = h('span', { class: 'mono lv-ins', 'data-no-i18n': '' }), outs = h('span', { class: 'mono lv-outs', 'data-no-i18n': '' });
+// Try it's body (#8138, web/js/try-panel.js): the inputs, each changed there too (#8214: `inputs()` their controls,
+// sim-panel.js's), the outputs' values and the time; the function that shows them now
+function liveBody(h, body, tEl, errEl, inputs) {
+  const ins = h('span', { class: 'mono lv-ins' }), outs = h('span', { class: 'mono lv-outs', 'data-no-i18n': '' });
   body.replaceChildren(h('div', { class: 'try-row' }, h('b', { text: 'Inputs:' }), ins), h('div', { class: 'try-row' }, h('b', { text: 'Outputs:' }), outs),
     h('div', { class: 'try-row' }, h('b', { text: 'Time:' }), tEl, errEl));
   const text = (live, doc, radix, dirs) => doc.ports.filter(p => dirs.includes(p.dir)).map(p => { const v = live.portValue(p.id); return `${p.name}=${v == null ? '?' : shown(v, radix)}`; }).join('  ') || t('none');
-  return (live, doc, radix) => { ins.textContent = text(live, doc, radix, ['in', 'inout']); outs.textContent = text(live, doc, radix, ['out']); };
+  return (live, doc, radix) => {
+    const el = doc.ports.some(p => p.dir !== 'out') ? inputs() : null;
+    if (!el) ins.textContent = t('none'); else if (ins.firstChild !== el) ins.replaceChildren(el);
+    outs.textContent = text(live, doc, radix, ['out']);
+  };
 }
 
 function liveController(ctx, live) {
@@ -116,7 +122,10 @@ function liveController(ctx, live) {
     ...(clocks.length ? [h('span', { class: 'lv-sep' }), h('span', { class: 'lv-lbl', text: 'Clock:' }), ...clockBoxes.map(b => b.box)] : []),
     h('span', { class: 'lv-sep' }), h('label', { class: 'lv-lbl', text: 'Buses:' }), radixSel,
   );
-  const showPorts = liveBody(h, bar.body, tEl, errEl);
+  // (the inputs clicked on their markers or in Try it's panel: sch-live-panel.js, #8214)
+  const { clickInput, panelInputs } = mountLivePanel({ live, doc, act: (f) => act(f), radix: () => radix, update: () => update(), ticked, TICK_MS,
+    openEditor: (id) => openEditor(id), stopClock: (id) => stopClock(id) });
+  const showPorts = liveBody(h, bar.body, tEl, errEl, panelInputs());
   // ------------------------------------------------------------------ tooltip and bus editor
   const tip = h('div', { class: 'lv-tip', hidden: true, 'data-no-i18n': '' });
   canvas.append(tip);
@@ -256,25 +265,7 @@ function liveController(ctx, live) {
   function pointerDown(e, item) {
     const ctl = e.target.closest?.('[data-lv]');
     const portId = ctl?.dataset.port || (item?.kind === 'port' ? item.id : null);
-    if (portId) {
-      const bd = live.bidir?.(portId);
-      if (bd) {   // released -> 0 -> 1 -> released (1 bit); a bus opens the value editor
-        if (bd.width === 1) act(() => live.drive(portId, bd.value == null ? 0n : bd.value === 0n ? 1n : null));
-        else openEditor(portId);
-        return true;
-      }
-      const inp = live.input(portId);
-      if (!inp) return false;
-      if (inp.clock) {
-        stopClock(portId);
-        ticked.set(portId, performance.now() + TICK_MS);
-        act(() => live.cycle(portId));
-        setTimeout(() => update(), TICK_MS + 20);   // (green no more)
-      }
-      else if (inp.width === 1) act(() => live.toggle(portId));
-      else openEditor(portId);
-      return true;
-    }
+    if (portId) return clickInput(portId);
     closeEditor();
     if (item?.kind === 'sym') { selSym = doc.symbols.find(s => s.id === item.id) || null; renderInstance(); return false; }
     return false;

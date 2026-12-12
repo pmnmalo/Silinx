@@ -147,7 +147,8 @@ Every device, an FPGA board, a processor board or a bench of several devices, go
 one question:
 
 - **Try it**: does this piece do what I think, and what does it look like on the real board? A drawing's component
-  tried at once, its inputs set by hand; a device tried on its board, from its row's menu, the board drawn, running,
+  tried at once, its inputs set by hand, on the drawing or in Try it's panel below it (a bit's button toggles it, a bus's
+  field takes a value in hex `0x1F`, binary `0b101` or decimal, ↑ / ↓ add or subtract 1); a device tried on its board, from its row's menu, the board drawn, running,
   its buttons and switches clicked; the whole bench, every board on it, from the bench. Try it is the only way to run a
   design on its board: there is no Emulate. Its board opens in the Design task, beside the design.
 - **Simulate**: how does it behave over time, under a stimulus I wrote? An FPGA's test bench and its waves.

@@ -28,9 +28,7 @@
 .petri-editor .pn-panel-tools { display: inline-flex; gap: 4px; margin-left: 8px; }
 .petri-editor .pn-panel-body { padding: 6px 10px; overflow: auto; color: var(--asm-fg); }
 .petri-editor .pn-sim-row { margin: 3px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.petri-editor .pn-sim-ins { display: inline-flex; gap: 12px; flex-wrap: wrap; }
-.petri-editor .pn-inline { display: inline-flex; gap: 4px; align-items: center; }
-.petri-editor .pn-num { width: 70px; }
+/* (its inputs' controls, every Try it panel's: try-panel.css, #8214) */
 .petri-editor .pn-dead { color: var(--asm-danger); font-weight: 700; }
 .petri-editor .pn-log { margin: 4px 0 0 18px; padding: 0; font: 11px var(--asm-mono); color: var(--asm-muted); }
 

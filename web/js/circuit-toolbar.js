@@ -10,6 +10,8 @@ import { t } from './i18n.js';
 import { toolIcon, toolWide, zoomTools } from './editor-icons.js';
 import { panelToggle, PROPS_KEY, CIRCUIT_PARTS_KEY } from './narrow.js';
 import { statusLine } from './status-line.js';
+import { simInputControls } from './sim-panel.js';
+import { partDefOf } from '/core/circuit-parts.js';
 
 /** { tools, delBtn, rotBtn, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar } of mountCircuitEditor. */
 export function mountCircuitToolbar(ctx) {
@@ -52,11 +54,12 @@ export function mountCircuitToolbar(ctx) {
 }
 
 /** Try it's panel (#4067; moved from mountCircuitEditor as it was, #7521; web/js/try-panel.js's, below the canvas, #8138):
- *  its Reset (from time 0) and ngspice, its ✕ (Esc too); its body the inputs' and the outputs' levels; its time in the
- *  status line. { panel, bar, tools, body, host(canvas, { root, parts, side, fold }) (the canvas and the panel below it, the
- *  side panels collapsed while it runs: the Parts disabled, the Properties of use), show(sim, M, ngspice), destroy() }. */
-export function circuitSimBar({ btn, reset, ngspice, stop }) {
-  const ins = h('span', { class: 'mono circ-try-ins', 'data-no-i18n': '' }), outs = h('span', { class: 'mono circ-try-outs', 'data-no-i18n': '' });
+ *  its Reset (from time 0) and ngspice, its ✕ (Esc too); its body the inputs, changed there too (#8214: `input(id, level,
+ *  lever)`, Try it's setInput, as a click on the part), and the outputs' levels; its time in the status line. { panel,
+ *  bar, tools, body, host(canvas, { root, parts, side, fold }) (the canvas and the panel below it, the side panels
+ *  collapsed while it runs: the Parts disabled, the Properties of use), show(sim, M, ngspice), destroy() }. */
+export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
+  const ins = h('span', { class: 'mono circ-try-ins' }), outs = h('span', { class: 'mono circ-try-outs', 'data-no-i18n': '' });
   const p = tryPanel({ btn, close: () => stop(), cls: 'circ-simbar', closeCls: 'circ-stop', closeTitle: 'Stop trying it out and go back to editing the circuit (Esc)', tools: [
     btn('Reset', 'Start the simulation again from time 0', () => reset(), 'asm-small circ-reset'),
     // (ngspice, #5386: an analog circuit's run so far, on the local server; its lines in the console)
@@ -78,10 +81,27 @@ export function circuitSimBar({ btn, reset, ngspice, stop }) {
     p.panel.hidden = !sim;
     p.panel.querySelector('.circ-ngspice').hidden = !spice;
     if (!sim) return;
-    const name = (id) => M.parts.find((x) => x.id === id)?.label ?? id;
-    ins.textContent = text(Object.fromEntries(Object.entries(sim.inputs?.() ?? {}).map(([k, v]) => [name(k), v])));
+    now = { sim, M };
+    const el = controls();
+    if (!el) ins.textContent = t('none'); else if (ins.firstChild !== el) ins.replaceChildren(el);
     outs.textContent = text(sim.outputs?.());
   }
+  // (each part's inputs, by its label, a lever's by its number: a switch's or a lever's button toggling it, a push
+  // button's pressed while held, a clock source's level shown, #8214)
+  let now = null;
+  const level = (id, k) => { const v = now.sim.inputs?.()[id]; return Array.isArray(v) ? v[k] : v; };
+  const inputs = () => Object.entries(now.sim.inputs?.() ?? {}).flatMap(([id, v]) => {
+    const p = now.M.parts.find((x) => x.id === id), kinds = partDefOf(p)?.inputs ?? [], n = Array.isArray(v) ? v.length : 1;
+    return Array.from({ length: n }, (_, k) => {
+      const kind = kinds[k]?.kind ?? 'level', name = n > 1 ? `${p?.label ?? id}.${kinds[k]?.k ?? k + 1}` : p?.label ?? id;
+      const it = { name, width: 1, text: () => (level(id, k) ? '1' : '0'), on: () => !!level(id, k) };
+      if (kind === 'clock') return { ...it, fixed: true, title: 'A clock source: its level changes by itself' };
+      if (kind === 'momentary') return { ...it, press: (down) => input(id, down, k) };
+      return { ...it, toggle: () => input(id, !level(id, k), k) };
+    });
+  });
+  const made = simInputControls({ inputs, values: () => ({}), changed: () => {} });
+  const controls = () => (inputs().length ? made() : null);
   return { ...p, host, show, destroy: () => dock?.destroy() };
 }
 

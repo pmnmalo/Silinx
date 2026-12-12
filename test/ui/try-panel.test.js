@@ -3,7 +3,8 @@
 // bar a green dot and "Try it", its buttons, ⇆ and ✕ last; every side panel collapsed, one of no use disabled (inert,
 // dimmed), one of use expanded again by a click; the view (its pan and its zoom, the code's scroll) as it was.
 // Ended: each side panel as it was before, expanded or collapsed. ⇆ moves the panel to the left for that Try it; the next
-// one starts at the bottom again. In Portuguese too. No message in the console.
+// one starts at the bottom again. Only Try it's panel green, never a side panel (#8213). In Portuguese too. No message in
+// the console.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -85,6 +86,12 @@ const foldAll = (page, ed) => page.eval((doc, e) => {
   for (const [s, cls] of e.sides) if (!root.classList.contains(cls)) root.querySelector(s).querySelector('.asm-cap .asm-fold, .se-cap .se-fold').click();
   return e.sides.map(([, cls]) => root.classList.contains(cls));
 }, DOC, ed);
+/** The side panels' elements green while Try it runs (#8213): Try it's body's class, or its colour, on one or within it. */
+const greenSides = (page, ed) => page.eval((doc, e) => {
+  const root = document.querySelector(`${doc} ${e.root}`), green = getComputedStyle(root.querySelector(`${e.panel} > .try-body`)).backgroundColor;
+  return e.sides.flatMap(([s]) => { const el = root.querySelector(s); return [el, ...el.querySelectorAll('*')]; })
+    .filter((x) => x.classList.contains('try-it-body') || getComputedStyle(x).backgroundColor === green).map((x) => x.className.baseVal ?? x.className);
+}, DOC, ed);
 const messages = (page) => page.eval(() => ['#console-errors', '#console-warnings'].map((s) => [...document.querySelectorAll(`${s} .diag`)].map((r) => r.textContent)));
 
 uiTest('#8138 Try it\'s panel the same in the schematic, circuit, FSM, ASM, Petri net and part editors: at the bottom, ⇆ and ✕; the side panels collapsed and put back; the view kept; Portuguese', E, async (page) => {
@@ -119,6 +126,8 @@ uiTest('#8138 Try it\'s panel the same in the schematic, circuit, FSM, ASM, Petr
       assert.equal((await look(page, ed)).sides[i].folded, false, `${ed.kind}: side ${i} expanded`);
     }
     assert.equal((await look(page, ed)).view, view, `${ed.kind}: the view kept as a panel expands`);
+    // (#8213: only Try it's panel green; its side panels, the Properties expanded too, their own look)
+    assert.deepEqual(await greenSides(page, ed), [], `${ed.kind}: no side panel green`);
     // ⇆: on the left, for this Try it
     await page.click(`${DOC} ${ed.root} ${ed.panel} .dock-btn`);
     assert.equal((await look(page, ed)).place, 'left', `${ed.kind}: ⇆ to the left`);

@@ -39,6 +39,19 @@ html[data-theme="dark"] .try-panel.try-it .try-title { color: var(--m-success, #
 .try-panel .asm-btn[hidden], .try-panel .dock-btn[hidden] { display: none; }
 .try-panel .asm-spacer { flex: 1; }
 
+/* its inputs' controls (#8214, sim-panel.js's simInputControls), the same in every editor: a bit's button, green while
+   1 (white on it 5.3:1), a held button's while held; a bus's field, red with a value that is none */
+.try-panel .fsm-sim-inputs { display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.try-panel .asm-btn.fsm-bit { font-family: var(--mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace); min-width: 64px; }
+.try-panel .asm-btn.fsm-bit.on, .try-panel .asm-btn.fsm-bit.on:hover, .try-panel .asm-btn.fsm-press.held { background: #1f7a44; border-color: #1f7a44; color: #fff; }
+.try-panel .fsm-busl { display: inline-flex; align-items: center; gap: 2px; font-family: var(--mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace); font-size: 12px; }
+.try-panel input.fsm-bus {
+  width: 80px; min-height: 22px; padding: 1px 4px; border: 1px solid var(--field-border, var(--asm-border)); border-radius: 4px;
+  background: var(--field-bg, var(--asm-panel)); color: var(--asm-fg); font: inherit; font-family: var(--mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+}
+.try-panel input.fsm-bus:focus { outline: 1px solid var(--asm-accent); outline-offset: -1px; }
+.try-panel input.fsm-bus.bad { border-color: var(--danger, #d0302d); background: var(--field-bad-bg, #fff0f0); }
+
 /* its host: what it tries out, then the panel below it (or on its left: .dock-left) */
 .try-host { display: flex; flex-direction: column; position: relative; min-width: 0; min-height: 0; }
 .try-host.dock-left { flex-direction: row; }
