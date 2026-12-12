@@ -248,3 +248,16 @@ test('#8123 a 7-series package file read: its balls, its HR / HP I/O pins (not a
   assert.throws(() => ballGrid(['A1', 'Y2']), /balls outside a 2 by 2 grid: Y2/);
   assert.deepEqual(readPackageFile(''), { balls: [], io: [], clock: [] });
 });
+
+// #8124: the GateMate's FBGA324 drawn by its balls' grid names (A1…), its pins named by function (IO_SB_A8) by its tools and
+// constraints: its I/O balls now named so, each where the package has it (Cologne Chip's pin lists), the others by their ball
+test('#8124 the GateMate\'s FBGA324: its I/O balls named by function where the package has them, its others by their ball', () => {
+  for (const part of ['ccgm1a1', 'ccgm1a2']) {
+    const d = chipPart(part, 'fbga324');
+    assert.deepEqual([d.form, d.grid, d.count], ['bga', 18, 324]);
+    // (the evaluation board's clock, IO_SB_A8, at N14; IO_EB_B1 at F15; a ground ball, A1, by its ball)
+    assert.deepEqual([at(d, 'IO_SB_A8'), at(d, 'IO_EB_B1'), at(d, 'A1'), at(d, 'N14'), at(d, 'IO_WA_B8')], [[13, 12], [14, 5], [0, 0], null, [3, 12]]);
+    assert.equal(d.pins.filter((q) => /^IO_/.test(q.name)).length, 162);
+    assert.equal(new Set(d.pins.map((q) => q.name)).size, 324);
+  }
+});

@@ -35,6 +35,7 @@ import { PMOD_DA2, PMOD_AD1 } from './circuit-pmod.js';
 import { systemsOn } from './build-channel.js';
 import { intelPackageName } from './devices-intel.js';
 import { PACKAGE_BALLS } from './package-balls.js';
+import { PACKAGE_BALLS_GATEMATE } from './package-balls-gatemate.js';
 
 // ------------------------------------------------------------------ the breadboards
 export const BB_COLS = 30;
@@ -304,7 +305,8 @@ export const partEntry = (d) => ({
 // grid seen from above, its rows lettered (A…, no I, O, Q, S, X, Z) and its columns numbered, a CP132's centre empty (14
 // by 14, its middle 8 by 8 without balls), an FG320's corners; a package whose balls Silinx knows (core/package-balls.js,
 // Xilinx's package files: the 7-series' and Zynq's, #8123) drawn with its own, the CPG236 a 19 by 19 grid, rows A–W,
-// depopulated, its 238 balls. Its pins one step of the bench's grid apart (0.1 inch), so
+// depopulated, its 238 balls; a GateMate's FBGA324 by Cologne Chip's pin lists, its I/O balls named by their function,
+// IO_SB_A8, as its tools and its constraints name them, #8124). Its pins one step of the bench's grid apart (0.1 inch), so
 // that a wire reaches each: the package's own pitch (0.5 mm, 1 mm) is not on it. Its pins are its top's in a run (#8049), the
 // bench's FPGA running its top module, its pins those its constraints place, as a board's.
 
@@ -376,14 +378,17 @@ export function chipPart(part, pkg) {
     return { ...base, form: 'qfp', count: f.count, pins, size: { x0: 0, y0: 0, x1: s + 1, y1: s + 1 } };
   }
   // (its own balls where Silinx knows them, #8123; else a grid by its count)
-  const own = PACKAGE_BALLS[`${String(part).toLowerCase()}-${String(pkg).toLowerCase()}`], absent = new Set(own?.absent.split(' '));
+  // (a GateMate's I/O balls named by their function, IO_SB_A8, as its tools and constraints name them, #8124)
+  const id = `${String(part).toLowerCase()}-${String(pkg).toLowerCase()}`, own = PACKAGE_BALLS[id] ?? PACKAGE_BALLS_GATEMATE[id], absent = new Set(own?.absent.split(' '));
+  const named = new Map((own?.names ?? '').split(' ').filter(Boolean).map((x) => x.split(':')));
   const g = own ? { n: own.grid, missing: (r, k) => absent.has(`${bgaRow(r)}${k + 1}`) } : bgaGrid(f.count);
   let i = 0;
   for (let r = 0; r < g.n; r++) {
     for (let k = 0; k < g.n; k++) {
       if (g.missing(r, k, i)) continue;
       // (an Intel ball named as Quartus names it, PIN_A8: a QSF's, #6876)
-      pins.push({ n: i + 1, name: `${maker === 'INTEL' ? 'PIN_' : ''}${bgaRow(r)}${k + 1}`, dir: 'nc', dx: k, dy: r });
+      const ball = `${bgaRow(r)}${k + 1}`;
+      pins.push({ n: i + 1, name: named.get(ball) ?? `${maker === 'INTEL' ? 'PIN_' : ''}${ball}`, dir: 'nc', dx: k, dy: r });
       i++;
     }
   }
