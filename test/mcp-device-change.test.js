@@ -88,7 +88,9 @@ test('#7604 change_device: none for a board, a device on its own chip; its langu
   await ok('new_project_from_example', { example: 'uart-fpga-pico', name: 'Mc' });
   const r = await ok('change_device', { project: 'Mc', device: 'fpga', board: 'none', part: 'xc3s500e', package: 'fg320', speed: '-4' });
   assert.equal(r.text, ['fpga: its Digilent Basys2 the XC3S500E FG320 now, where it was', 'WARNING: fpga: its uart removed, no connector of the XC3S500E FG320 has its pins, and its cable serial',
-    'WARNING: check the pin locations in fpga/uart.ucf — they must exist on the FG320 package.'].join('\n'));
+    // (another package, whose pins Silinx knows: its pins chosen by Silinx, #8078)
+    'fpga: fpga/uart.ucf written for the XC3S500E FG320: 24 I/O(s) on pins chosen by Silinx among its free I/O pins (its pins of before another package\'s); change them in I/O Pin Planning'].join('\n'));
+  assert.match(await P.readFile('Mc', 'fpga/uart.ucf'), /^# Pins chosen by Silinx for top 'uart' on the XC3S500E FG320 with no board/);
   assert.equal((await bench('Mc')).parts.find((p) => p.label === 'fpga').type, 'chip:xc3s500e-fg320');
   // (its language alone: Verilog, on the same chip)
   const l = await ok('change_device', { project: 'Mc', device: 'fpga', preferred_language: 'verilog' });
@@ -171,4 +173,37 @@ test('#7657 change_device to a device\'s own chip in a multi-device project: its
   const b = await ok('change_device', { project: 'Ch', device: 'fpga', board: 'basys2', variant: '250' });
   assert.match(b.text, /^fpga: its XC3S250E CP132 the Digilent Basys2 \(250\) now, where it was\n/);
   assert.deepEqual([(await node()).board, (await node()).chip], ['basys2', undefined]);
+});
+
+// #8078: Change… to a bare chip of another package, its pins chosen by Silinx as New Project chooses them (#8049): the
+// Basys2's pins of gates-fpga are the CP132's, not the TQG144's; on the same package, or one whose pins Silinx knows not,
+// kept, its pins to check, as before
+test('#8078 change_device to a bare chip of another package: its pins chosen by Silinx; the same package, or one not known, kept', async () => {
+  await ok('new_project_from_example', { example: 'gates-fpga', name: 'Gp' });
+  const r = await ok('change_device', { project: 'Gp', board: 'none', part: 'xc6slx9', package: 'tqg144', speed: '-2' });
+  assert.equal(r.text, ['basys2: its Digilent Basys2 the XC6SLX9 TQG144 now, where it was', 'Its device\'s folder basys2/ renamed xc6slx9/ with its device.',
+    'Device set to xc6slx9-2-tqg144; synthesis tool of Toolchain Settings.',
+    'xc6slx9: xc6slx9/constraints/gates.ucf written for the XC6SLX9 TQG144: 6 I/O(s) on pins chosen by Silinx among its free I/O pins (its pins of before another package\'s); change them in I/O Pin Planning'].join('\n'));
+  assert.deepEqual(r.data.warnings, []);
+  const pj = await P.readProject('Gp'), text = await P.readFile('Gp', pj.constraints);
+  assert.equal(pj.constraints, 'xc6slx9/constraints/gates.ucf');
+  assert.match(text, /^# Pins chosen by Silinx for top 'gates' on the XC6SLX9 TQG144 with no board/);
+  assert.deepEqual(locs(pj.device, text), { 'sw<0>': 'P1', 'sw<1>': 'P2', 'sw<2>': 'P5', 'sw<3>': 'P6', 'led<0>': 'P7', 'led<1>': 'P8' });
+  // (its own package: the Basys2's XC3S250E CP132, its pins kept, to check)
+  await ok('new_project_from_example', { example: 'gates-fpga', name: 'Gs' });
+  const s = await ok('change_device', { project: 'Gs', board: 'none', part: 'xc3s250e', package: 'cp132', speed: '-4' });
+  assert.deepEqual(s.data.warnings, ['WARNING: check the pin locations in xc3s250e/constraints/gates.ucf — they must exist on the CP132 package.']);
+  assert.equal(locs({ family: 'spartan3e', part: 'xc3s250e', package: 'cp132' }, await P.readFile('Gs', 'xc3s250e/constraints/gates.ucf'))['sw<0>'], 'P11');
+  // (a package whose pins Silinx knows not: the XC3S250E PQ208, kept, to check)
+  await ok('new_project_from_example', { example: 'gates-fpga', name: 'Gq' });
+  const q = await ok('change_device', { project: 'Gq', board: 'none', part: 'xc3s250e', package: 'pq208', speed: '-4' });
+  assert.deepEqual(q.data.warnings, ['WARNING: check the pin locations in xc3s250e/constraints/gates.ucf — they must exist on the PQ208 package.']);
+  // (a multi-device project's FPGA from its own chip to a chip of another package: chosen again, its clock on a global
+  // clock's pin of the TQG144)
+  await ok('new_project_from_example', { example: 'uart-fpga-pic24', name: 'Gm' });
+  await ok('change_device', { project: 'Gm', device: 'fpga', board: 'none', part: 'xc3s500e', package: 'fg320', speed: '-4' });
+  const m = await ok('change_device', { project: 'Gm', device: 'fpga', board: 'none', part: 'xc6slx9', package: 'tqg144', speed: '-2' });
+  assert.match(m.text, /\nfpga: fpga\/uart\.ucf written for the XC6SLX9 TQG144: 24 I\/O\(s\) on pins chosen by Silinx among its free I\/O pins/);
+  assert.deepEqual(m.data.warnings, []);
+  assert.equal(locs({ family: 'spartan6', part: 'xc6slx9', package: 'tqg144' }, await P.readFile('Gm', 'fpga/uart.ucf')).clk, 'P84');
 });

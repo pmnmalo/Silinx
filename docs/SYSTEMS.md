@@ -887,7 +887,12 @@ device's folder (`basys2`), where its files are. The MCP's `project_info` gives 
   Change…, the MCP's `change_device`, `core/device-change.js`): its part replaced in place, its interfaces on the same
   connectors (else the first free Pmod, else removed with their cables), its wires on the pins of the same names, its
   constraints remapped by its pins' names and Auto-assign, in the new format; a name that is the old board's default
-  following the new one, its folder with it. A folder is a path's, in every store (git's and a zip's too): a new node has none
+  following the new one, its folder with it. Changed for its own chip (board none: a part, a package): on another
+  package than its device's of before, one whose pins Silinx knows, its constraints' pins chosen by Silinx among the
+  package's free I/O pins as New Project chooses them on a bare chip ([PROJECT.md](PROJECT.md), #8049; `core/chip-bench.js`
+  chosenPins, the same function, #8078), written in the device's format with their I/O standards and clocks kept, its
+  header saying so, and the console's line saying how many and to change them in I/O Pin Planning (a port with no pin a
+  warning); on the same package, or one Silinx knows not, its constraints kept and the warning to check its pins. A folder is a path's, in every store (git's and a zip's too): a new node has none
   until its first file. An FPGA node is built from its folder alone (`build/nodes/<id>/`).
 - **The Design pane** (#5488, #6537, the one tree of [PROJECT.md](PROJECT.md), #7429): the project's row on top, which
   is the bench's (#7642, #7593: its `[Circuit]` badge opening `bench.circ.json`, no file named, its path the row's tip;

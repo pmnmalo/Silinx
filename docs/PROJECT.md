@@ -481,7 +481,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   console says which pins it knows, how many and whence, all taken, #8120); on a package it knows not,
   its parts are placed, the LEDs' cathodes on GND, none wired to the chip, and the console's warning says why and what to
   do, its pins placed in I/O Pin Planning, then wired, #8049; the MCP's `new_project_from_example` takes the chip with
-  board `none` and its `part`, `package` and `speed`, a plain speed grade by default);
+  board `none` and its `part`, `package` and `speed`, a plain speed grade by default; Change… a device to its own chip
+  of another package chooses its pins the same way, #8078, [SYSTEMS.md](SYSTEMS.md));
   a multi-device project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
   too: New Project from an example opens its bench first, a processor board's over its program, else its top's circuit,
   else a Circuit project's first, else its Design Summary, #6786, `core/first-document.js`; the MCP's

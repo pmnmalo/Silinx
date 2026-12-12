@@ -173,10 +173,11 @@ export async function exampleChipBench(pj, files, { from = null } = {}) {
 }
 
 
-// the default pins of the top's `ports` on the project's device (core/package-pins.js), the example's other attributes
-// kept (its I/O standards, its clocks' periods: `text` its constraints, on its device `from`): { constraints (as
-// readConstraints gives them), text (the constraints file's, in the device's format) }, or null: its package not known
-async function chosenPins(pj, from, ports, text) {
+/** The default pins of the top's `ports` on the project's device (core/package-pins.js; `pj` { device, top }), the
+ *  example's other attributes kept (its I/O standards, its clocks' periods: `text` its constraints, on its device
+ *  `from`): { constraints (as readConstraints gives them), text (the constraints file's, in the device's format), missing
+ *  (the bits on no pin) }, or null: its package not known. New Project's on a bare chip (#8049) and Change…'s (#8078). */
+export async function chosenPins(pj, from, ports, text) {
   const bits = ports.filter((p) => p.dir === 'in' || p.dir === 'out')
     .flatMap((p) => portBits(p).map((b) => ({ key: b.key, dir: p.dir, clock: p.dir === 'in' && CLOCK.test(p.name) && !(p.width > 1) })));
   const on = new Set(partPins({ type: chipType(pj.device.part, pj.device.package) }).map((q) => String(q.name).toUpperCase()));
@@ -191,7 +192,7 @@ async function chosenPins(pj, from, ports, text) {
   }));
   const clocks = (before.clocks ?? []).filter((c) => assignments[c.net]);
   const header = `${CHOSEN} for top '${pj.top}' on the ${String(pj.device.part).toUpperCase()} ${String(pj.device.package).toUpperCase()} with no board: the package's free I/O pins (#8049); change them in I/O Pin Planning`;
-  return { constraints: { assignments, clocks }, text: writePins(pj.device, { assignments, clocks, header }) };
+  return { constraints: { assignments, clocks }, text: writePins(pj.device, { assignments, clocks, header }), missing: d.missing };
 }
 
 // the pins Silinx knows of a placed chip's package, those its part draws (#8120): { count, from (packagePins's) }, or null

@@ -250,6 +250,15 @@ export function remapConstraints({ text = null, fromDevice = null, from = null, 
 export const chipConstraintsLine = (label, oldPath, path, device) => (oldPath === path ? `WARNING: check the pin locations in ${path} — they must exist on the ${UP(device.package)} package.`
   : `WARNING: ${label}: ${oldPath} not converted to ${path} (I/O Pin Planning)`);
 
+/** A device made its own chip's pins chosen by Silinx (#8078, core/chip-bench.js chosenPins' `c`: { constraints, missing }),
+ *  said: its file `path` (`oldPath` before) written for the chip `device`, the bits left on no pin a WARNING. */
+export function chipPinsLines(label, path, c, device, oldPath = path) {
+  const title = `${UP(device.part)} ${UP(device.package)}`, n = Object.keys(c.constraints.assignments).length;
+  return [`${label}: ${path} written for the ${title}: ${n} I/O(s) on pins chosen by Silinx among its free I/O pins (its pins of before another package's); change them in I/O Pin Planning`,
+    ...(c.missing.length ? [`WARNING: ${label}: no pin Silinx knows of the ${title} for ${c.missing.join(', ')} (I/O Pin Planning)`] : []),
+    ...(oldPath !== path ? [`${label}: ${oldPath} kept, no longer its constraints file`] : [])];
+}
+
 /** What remapConstraints did, said: its lines (the bits left on no pin a WARNING). */
 export function constraintsLines(name, path, r, boardName) {
   return [`${name}: ${path} written for the ${boardName}: ${r.kept.length} I/O(s) on the pins of the same names, ${r.auto.length} by Auto-assign from Board`,
