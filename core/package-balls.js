@@ -13,4 +13,6 @@ export const PACKAGE_BALLS = Object.fromEntries([
   ['xc5vlx50t-ff1136', { grid: 34, absent: 'A1,4,5,10,34 E1 F1 L1 M1 U1 V1 AC1 AD1 AJ1 AK1 AP1,4,5,10,34' }],
   ['xc7a15t-cpg236 xc7a35t-cpg236', { grid: 19, absent: 'D4-16 E4-16 F4-16 G4-6,14-16 H4-6,14-16 J4-6,14-16 K4-6,9-11,14-16 L4-6,14-16 M4-6,14-16 N4-6,14-16 P4-16 R4-16 T4-16' }],
   ['xc7z012s-clg485 xc7z015-clg485 xc7z030-sbg485', { grid: 22, absent: '' }],
+  ['xc3s500e-fg320 xc3s1200e-fg320 xc3s1600e-fg320 xc3s400-fg320 xc3s1000-fg320 xc3s1500-fg320 xc3s1000l-fg320 xc3s1500l-fg320 xc3s200a-fg320 xc3s400a-fg320', { grid: 18, absent: 'J9,10 K9,10' }],
+  ['xc3s400-fg456 xc3s1000-fg456 xc3s1500-fg456 xc3s1000l-fg456 xc3s1500l-fg456', { grid: 22, absent: 'H8-15 J8,15 K8,15 L8,15 M8,15 N8,15 P8,15 R8-15' }],
 ].flatMap(([ks, balls]) => ks.split(' ').map((k) => [k, balls])));

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// Writes core/package-io-xc7.js, core/package-io-virtex.js and core/package-balls.js (#8057, #8212): the user I/O pins of
-// every 7-series, Zynq-7000 and Virtex-4, -5 and -6 package Silinx offers (core/devices.js PARTS: the Artix-7's,
-// Spartan-7's, Kintex-7's, Zynq's and Virtex's), and the balls each
+// Writes core/package-io-xc7.js, core/package-io-virtex.js, core/package-io-s3.js and core/package-balls.js (#8057,
+// #8212): the user I/O pins of every 7-series, Zynq-7000, Virtex-4, -5, -6 and Spartan-3, -3E, -3A, -3AN and -3A DSP
+// package Silinx offers (core/devices.js PARTS: the Artix-7's, Spartan-7's, Kintex-7's, Zynq's, Virtex's and
+// Spartan-3's), and the balls each
 // package has, read from Xilinx's package files (one text file per part and package, public on xilinx.com: each ball, its
 // name, its bank, its I/O type), so that New Project gives every port of an example a free pin on a bare chip of a
 // package Silinx ships no bit database of, and the chip part draws the package's own balls (#8123: the CPG236 a 19 by 19
@@ -11,17 +12,25 @@
 // name says MRCC or SRCC (clock-capable: its MRCC P pins first, an example's clock placed there). Each list in the pins'
 // natural order. A Virtex's package file is older (#8212: each ball, its bank and its name; a Virtex-4's with its pad's and
 // slice's places first): a pin is a user I/O when its name starts with IO_, a global clock's when its name says GC (its P
-// pins first). Each file is checked against its SHA-256 (FILES) before it is read.
+// pins first). A Spartan-3's (#8212) is a table of Xilinx's pinout zips (s3_pin.zip, s3e_pin.zip, s3a_pin.zip,
+// s3adsp_pin.zip: one comma-separated table per package, a column of names per part, the Spartan-3's and -3E's; per part
+// and package, the -3A's and -3A DSP's), which xilinx.com no longer serves: the Web Archive's copies of its links (S3),
+// each checked by its SHA-256 as a package file is. A pin is a user I/O when its name starts with IO, an input-only one
+// when with IP (the datasheet's user I/O both); a global clock's when its name says GCLK (its P pins first). A -3AN's
+// pins are its -3A's (the same die, its package Pb-free: FTG256 the FT256's), a Spartan-3L's its Spartan-3's, the
+// XC3S500E VQ100's the XC3S250E's (the 3E's tables, of 2007, have no column of it; its footprint the same, its
+// Papilio One's pins among them). Each file is checked against its SHA-256 (FILES, S3) before it is read.
 //
 //   node scripts/gen-package-io-xc7.mjs [folder]      (folder: the package files already downloaded, <part><package>.txt;
-//                                                     a Virtex-5's taken out of v5all.zip, <part><package>_asciipintable.txt)
+//                                                     a Virtex-5's taken out of v5all.zip, <part><package>_asciipintable.txt;
+//                                                     the Spartan-3's zips, s3_pin.zip…)
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { PARTS } from '../core/devices.js';
 import { readZip } from '../core/zip.js';
-import { bgaRow, countGrid } from '../core/circuit-parts.js';
+import { bgaRow, countGrid, packageForm } from '../core/circuit-parts.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const URL = 'https://www.xilinx.com/support/packagefiles/';
@@ -32,9 +41,28 @@ const VIRTEX = {
   virtex5: (n) => `v5packages/v5all.zip#${n}_asciipintable.txt`,
   virtex6: (n) => `v6packages/${n}pkg.txt`,
 };
+// the Spartan-3's pinout zips (#8212): each one's Web Archive copy (its time and xilinx.com's link), its SHA-256 and
+// its tables' place by part and package (a -3AN, its package Pb-free, the -3A's table)
+const S3_ARCHIVE = 'https://web.archive.org/web/';
+const S3 = {
+  spartan3: { file: 's3_pin.zip', at: '20220121103953id_/http://www.xilinx.com/support/documentation/data_sheets/s3_pin.zip',
+    sha256: '33403a62e9d350b729a91b278e3aba65eee4d8eeccc9c29141d8597ddd14c4f8', table: (part, pkg) => `tables/${pkg}_table.csv` },
+  spartan3e: { file: 's3e_pin.zip', at: '20220121103149id_/http://www.xilinx.com/support/documentation/data_sheets/s3e_pin.zip',
+    sha256: 'f0da60e13d8572caeeaf9361492d57698426113d8aae18fe0f1064d95b404477', table: (part, pkg) => `tables/${pkg}_pinout.csv` },
+  spartan3a: { file: 's3a_pin.zip', at: '20220119214025id_/http://www.xilinx.com/support/documentation/data_sheets/s3a_pin.zip',
+    sha256: '0bb0e30151a269703f62d08f4c7fbb00b587a5c7262949cedab7b2a57fe02aee', table: (part, pkg) => `tables/${part.toUpperCase()}${pkg.toUpperCase().replace(/^(..)G/, '$1')}.csv` },
+  spartan3adsp: { file: 's3adsp_pin.zip', at: '20220122165637id_/https://www.xilinx.com/support/documentation/data_sheets/s3adsp_pin.zip',
+    sha256: '658ac368529eccbeb3d17a88971b906b685aab80c9a984908e29a5b2e1c3a609', table: (part, pkg) => `tables/${part.toUpperCase()}${pkg.toUpperCase()}.csv` },
+};
+// a part read as another's (its table's column): a -3AN as its -3A, a Spartan-3L as its Spartan-3, the XC3S500E VQ100 as
+// the XC3S250E's
+const s3As = (part, pkg) => (part === 'xc3s500e' && pkg === 'vq100' ? 'xc3s250e' : part.replace(/^(xc3s\d+a)n$/, '$1').replace(/^(xc3s\d+)l$/, '$1'));
+
 /** Xilinx's package files: each one's SHA-256 (2026-12-12), their place said (scripts/check-pins.mjs). */
 export const PINNED = [{ kind: 'reported', name: 'Xilinx\'s 7-series and Zynq-7000 package files (core/package-io-xc7.js)', current: 'a7/s7/k7/z7packages (2026-12-12)',
   note: `${URL}{a7,s7,k7,z7}packages/<part><package>pkg.txt, each checked by its SHA-256 (scripts/gen-package-io-xc7.mjs FILES); a new package: node scripts/gen-package-io-xc7.mjs` },
+{ kind: 'reported', name: 'Xilinx\'s Spartan-3 pinout zips, the Web Archive\'s copies (core/package-io-s3.js)', current: 's3/s3e/s3a/s3adsp_pin.zip (Web Archive, 2022-01)',
+  note: 'web.archive.org/web/<time>id_/…/data_sheets/{s3,s3e,s3a,s3adsp}_pin.zip, each checked by its SHA-256 (scripts/gen-package-io-xc7.mjs S3); Spartan-3 is in its last version, its pinouts do not change' },
 { kind: 'reported', name: 'Xilinx\'s Virtex-4, -5 and -6 package files (core/package-io-virtex.js)', current: 'v4/v5/v6packages (2026-12-12)',
   note: `${URL}v4packages/<part><package>.txt, v5packages/v5all.zip, v6packages/<part><package>pkg.txt (<part> without xc), each checked by its SHA-256 (scripts/gen-package-io-xc7.mjs FILES); a new package: node scripts/gen-package-io-xc7.mjs` }];
 // each package file's SHA-256, by <part><package>
@@ -140,6 +168,35 @@ export function readVirtexFile(text) {
   return { balls: [...new Set(rows.map((r) => r[0]))].sort(natural), io: io.map((r) => r[0]).sort(natural), clock: clock.map((r) => r[0]) };
 }
 
+/** A comma-separated line's cells, each trimmed (a quoted one's commas its own: a Spartan-3 table's "0,1"). */
+export const csvCells = (line) => {
+  const out = [];
+  let cur = '', quoted = false;
+  for (const c of String(line)) {
+    if (c === '"') quoted = !quoted;
+    else if (c === ',' && !quoted) { out.push(cur.trim()); cur = ''; } else cur += c;
+  }
+  return [...out, cur.trim()];
+};
+
+/** A Spartan-3 pinout table's text read for its part `part` (#8212): its pins' column (PIN_NUMBER, PIN), its part's
+ *  column of names (XC3S200, XC3S250E_PIN, XC3S700AFG484: the 3E's tables name an E part without its E at times,
+ *  XC3S1200_PIN), its pins by their names: { balls, io: [pin] (IO…), input: [pin] (IP…, input only), clock: [pin] (GCLK,
+ *  its P pins first) }, each in natural order, or null (no column of its part). */
+export function readS3Table(text, part) {
+  const rows = String(text).split(/\r?\n/).map(csvCells), h = rows[0], P = part.toUpperCase();
+  const pin = h.findIndex((x) => x === 'PIN_NUMBER' || x === 'PIN'), name = (x) => x.replace(/_PIN$/, '');
+  const its = (x) => [P, P.replace(/E$/, '')].some((p) => name(x) === p || (name(x).startsWith(p) && /^[A-Z]{2}\d+$/.test(name(x).slice(p.length))));
+  const c = h.findIndex((x, i) => i !== pin && !/_TYPE$/.test(x) && its(x));
+  if (pin < 0 || c < 0) return null;
+  const pins = rows.slice(1).filter((r) => /^[A-Z]+\d+$/.test(r[pin] ?? '')).map((r) => [r[pin], r[c] ?? '']);
+  const io = pins.filter(([, n]) => /^IO(_|\/|$)/.test(n)), input = pins.filter(([, n]) => /^IP(_|\/|$)/.test(n));
+  const p = ([, n]) => (/_L\d+P_/.test(n) ? 0 : 1);
+  const clock = [...io, ...input].filter(([, n]) => /GCLK\d+/.test(n)).sort((a, b) => p(a) - p(b) || natural(a[0], b[0]));
+  const sorted = (l) => l.map((x) => x[0]).sort(natural);
+  return { balls: [...new Set(pins.map((x) => x[0]))].sort(natural), io: sorted(io), input: sorted(input), clock: clock.map((x) => x[0]) };
+}
+
 /** A package file's bytes, downloaded from Xilinx (`where`: its place under URL; a file in a zip, zip#file, in its zips
  *  too). */
 async function download(where) {
@@ -195,7 +252,7 @@ export function ballsTable(balls) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const dir = process.argv[2] ?? null, io = {}, virtex = {}, balls = {};
+  const dir = process.argv[2] ?? null, io = {}, virtex = {}, s3 = {}, balls = {};
   for (const part of PARTS.filter((x) => DIRS[x.family] || VIRTEX[x.family])) {
     for (const pkg of Object.keys(part.packages ?? {})) {
       const name = `${part.part}${pkg}`, v = VIRTEX[part.family];
@@ -207,6 +264,25 @@ if (process.argv[1] === import.meta.filename) {
       if (r.io.length !== part.packages[pkg].userIo) throw new Error(`${name}: ${r.io.length} I/O pins read, its datasheet's ${part.packages[pkg].userIo}`);
       (v ? virtex : io)[`${part.part}-${pkg}`] = r;
       balls[`${part.part}-${pkg}`] = ballGrid(r.balls);
+    }
+  }
+  // (the Spartan-3's: its zips, each checked by its SHA-256, read once)
+  const codec = { inflate: (d) => zlib.inflateRawSync(d) }, zips = new Map();
+  for (const part of PARTS.filter((x) => S3[x.family])) {
+    const z = S3[part.family];
+    if (!zips.has(z.file)) {
+      const bytes = dir ? fs.readFileSync(path.join(dir, z.file)) : Buffer.from(await (await fetch(`${S3_ARCHIVE}${z.at}`)).arrayBuffer());
+      const sha = crypto.createHash('sha256').update(bytes).digest('hex');
+      if (sha !== z.sha256) throw new Error(`${z.file}: SHA-256 ${sha}, not ${z.sha256} (S3)`);
+      zips.set(z.file, await readZip(new Uint8Array(bytes), codec));
+    }
+    for (const pkg of Object.keys(part.packages ?? {})) {
+      const as = s3As(part.part, pkg), t = z.table(as, pkg), e = zips.get(z.file).find((x) => x.path.endsWith(t));
+      const r = e && readS3Table(Buffer.from(e.data).toString('latin1'), as);
+      if (!r) throw new Error(`${part.part} ${pkg}: no column of ${as} in ${z.file}'s ${t}`);
+      if (r.io.length + r.input.length !== part.packages[pkg].userIo) throw new Error(`${part.part} ${pkg}: ${r.io.length} + ${r.input.length} I/O pins read, its datasheet's ${part.packages[pkg].userIo}`);
+      s3[`${part.part}-${pkg}`] = r;
+      if (packageForm(pkg)?.form === 'bga') balls[`${part.part}-${pkg}`] = ballGrid(r.balls);
     }
   }
   // (the generated modules' exports, written so that this script seems to export nothing more itself)
@@ -230,6 +306,15 @@ ${EXPORT('PACKAGE_IO_VIRTEX')} = {
 ${table(virtex)}
 };
 `);
+  fs.writeFileSync(path.join(ROOT, 'core/package-io-s3.js'), `// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// GENERATED by scripts/gen-package-io-xc7.mjs from Xilinx's Spartan-3, -3E, -3A and -3A DSP pinout tables (#8212): do not
+// edit. The user I/O pins of each such package Silinx offers (a -3AN's its -3A's), by <part>-<package>: \`io\` its inputs
+// and outputs (its IO pins), \`input\` its input-only pins (IP), in the pins' natural order, \`clock\` its global clocks'
+// (GCLK), their P pins first; space-separated. Read by core/package-pins.js.
+${EXPORT('PACKAGE_IO_S3')} = {
+${Object.entries(s3).map(([k, v]) => `  '${k}': {\n    io: '${v.io.join(' ')}',\n    input: '${v.input.join(' ')}',\n    clock: '${v.clock.join(' ')}',\n  },`).join('\n')}
+};
+`);
   fs.writeFileSync(path.join(ROOT, 'core/package-balls.js'), `// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // GENERATED by scripts/gen-package-io-xc7.mjs from Xilinx's package files (#8123, #8212): do not edit. The balls of each BGA
 // package whose balls Silinx knows, by <part>-<package>: \`grid\` its side (its rows JEDEC's, A…, no I, O, Q, S, X, Z; its
@@ -238,5 +323,5 @@ ${table(virtex)}
 // count (a full grid, its corners empty) left out, #8159. Read by core/circuit-parts.js chipPart.
 ${EXPORT('PACKAGE_BALLS')} = ${ballsTable(balls)};
 `);
-  console.log(Object.entries({ ...io, ...virtex }).map(([k, v]) => `${k}: ${v.io.length} I/O, ${v.clock.length} clock, ${v.balls.length} balls`).join('\n'));
+  console.log(Object.entries({ ...io, ...virtex, ...s3 }).map(([k, v]) => `${k}: ${v.io.length} I/O${v.input ? `, ${v.input.length} input` : ''}, ${v.clock.length} clock, ${v.balls.length} balls`).join('\n'));
 }

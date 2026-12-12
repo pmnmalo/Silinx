@@ -1,7 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A package's pins as Silinx knows them (#8049): the bonded user I/O of each package it ships a device description of
-// (core/package-io.js, generated), else of each Spartan-6 package by Xilinx's package files (core/package-io-s6.js,
-// generated, #8120: with its global clocks' pins), else of each 7-series and Zynq-7000 package by Xilinx's package files
+// (core/package-io.js, generated), else of each Spartan-3, -3E, -3A, -3AN and -3A DSP package by Xilinx's pinout tables
+// (core/package-io-s3.js, generated, #8212: with its input-only pins and its global clocks' pins), else of each
+// Spartan-6 package by Xilinx's package files (core/package-io-s6.js, generated, #8120: with its global clocks' pins), else of each 7-series and Zynq-7000 package by Xilinx's package files
 // (core/package-io-xc7.js, generated, #8057: with its clock-capable pins), else of each Virtex-4, -5 and -6 package by
 // them (core/package-io-virtex.js, generated, #8212: with its global clocks' pins), else of each GateMate package by Cologne
 // Chip's pin lists (core/package-io-gatemate.js, generated, #8124: its pins named by function, IO_SB_A8, as its chip part
@@ -17,11 +18,13 @@
 // switches, buttons, connectors, every family's boards, core/boards*.js), each a user I/O by its board's use; and a
 // default pin for each of a top's port bits on a bare chip of such a package, when the pins it was given are another
 // package's (an FPGA example made on another device with no board): a clock on the oscillator's pin of a board of that
-// device (a global clock's pin), else on the package's first global clock's P pin (#8120; a Virtex's first GC P pin,
+// device (a global clock's pin), else on the package's first global clock's P pin (#8120; a Spartan-3's first GCLK P
+// pin, #8212; a Virtex's first GC P pin,
 // #8212; a 7-series package's first MRCC P pin, #8057; a GateMate's CLK0's, #8124; a Gowin's first GCLKT pin; an ECP5's or a MachXO's first PCLKT pin; an iCE40's first GBIN pad; an Intel's first clock input's P pin), the other inputs on the
 // input-only pins first, then on the I/O pins, the outputs on the I/O pins, each in the pins' natural order.
 // Isomorphic module.
 import { PACKAGE_IO } from './package-io.js';
+import { PACKAGE_IO_S3 } from './package-io-s3.js';
 import { PACKAGE_IO_S6 } from './package-io-s6.js';
 import { PACKAGE_IO_XC7 } from './package-io-xc7.js';
 import { PACKAGE_IO_VIRTEX } from './package-io-virtex.js';
@@ -51,15 +54,16 @@ function* boardsOf(device, boards = BOARDS) {
 
 /** The pins Silinx knows of the device's package (`device`: { part, package }): { io: [pin], input: [pin], clock: [pin]
  *  (its global clocks', when its package file says them), from: its device description's ('description'), its package
- *  file's ('package file') or its board's (its name: the pins it wires) }, or null. */
-export function packagePins(device) {
-  const k = `${lc(device?.part)}-${lc(device?.package)}`, r = PACKAGE_IO[k], s6 = PACKAGE_IO_S6[k] ?? PACKAGE_IO_XC7[k] ?? PACKAGE_IO_VIRTEX[k] ?? PACKAGE_IO_GATEMATE[k] ?? PACKAGE_IO_GOWIN[k] ?? PACKAGE_IO_ECP5[k] ?? PACKAGE_IO_MACHXO[k] ?? PACKAGE_IO_ICE40[k] ?? PACKAGE_IO_INTEL[k];
+ *  file's ('package file') or its board's (its name: the pins it wires) }, or null. `boards`: the boards it looks in
+ *  (every board's device has a package file since #8212: another list tests a board's alone). */
+export function packagePins(device, { boards = BOARDS } = {}) {
+  const k = `${lc(device?.part)}-${lc(device?.package)}`, r = PACKAGE_IO[k], s6 = PACKAGE_IO_S3[k] ?? PACKAGE_IO_S6[k] ?? PACKAGE_IO_XC7[k] ?? PACKAGE_IO_VIRTEX[k] ?? PACKAGE_IO_GATEMATE[k] ?? PACKAGE_IO_GOWIN[k] ?? PACKAGE_IO_ECP5[k] ?? PACKAGE_IO_MACHXO[k] ?? PACKAGE_IO_ICE40[k] ?? PACKAGE_IO_INTEL[k];
   if (r) return { io: list(r.io), input: list(r.input), clock: list(s6?.clock), from: 'description' };
   if (s6) return { io: list(s6.io), input: list(s6.input), clock: list(s6.clock), from: 'package file' };
   // (a board's: its resources' pins but its clocks', an input's input only, the others both ways)
   const io = new Set(), input = new Set(), clocks = new Set();
   let from = null;
-  for (const b of boardsOf(device)) {
+  for (const b of boardsOf(device, boards)) {
     from ??= b.board.name;
     for (const x of b.resources) for (const p of x.pins ?? []) (x.group === 'Clock' ? clocks : x.dir === 'in' ? input : io).add(String(p).toUpperCase());
   }

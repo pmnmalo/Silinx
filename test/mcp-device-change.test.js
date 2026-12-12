@@ -194,10 +194,12 @@ test('#8078 change_device to a bare chip of another package: its pins chosen by 
   const s = await ok('change_device', { project: 'Gs', board: 'none', part: 'xc3s250e', package: 'cp132', speed: '-4' });
   assert.deepEqual(s.data.warnings, ['WARNING: check the pin locations in xc3s250e/constraints/gates.ucf — they must exist on the CP132 package.']);
   assert.equal(locs({ family: 'spartan3e', part: 'xc3s250e', package: 'cp132' }, await P.readFile('Gs', 'xc3s250e/constraints/gates.ucf'))['sw<0>'], 'P11');
-  // (a package whose pins Silinx knows not: the XC3S250E PQ208, kept, to check)
+  // (a package whose pins Silinx knows not: the XC4VLX15 FF676, of which Xilinx publishes no package file, kept, to
+  // check; the XC3S250E PQ208 one until #8212)
   await ok('new_project_from_example', { example: 'gates-fpga', name: 'Gq' });
-  const q = await ok('change_device', { project: 'Gq', board: 'none', part: 'xc3s250e', package: 'pq208', speed: '-4' });
-  assert.deepEqual(q.data.warnings, ['WARNING: check the pin locations in xc3s250e/constraints/gates.ucf — they must exist on the PQ208 package.']);
+  const q = await ok('change_device', { project: 'Gq', board: 'none', part: 'xc4vlx15', package: 'ff676', speed: '-10' });
+  assert.deepEqual(q.data.warnings, ['WARNING: the Silinx toolchain does not implement the XC4VLX15 (Virtex-4), which only Xilinx ISE\'s XST did, and Silinx no longer runs it: a project on it is for design and simulation, with no implementation.',
+    'WARNING: check the pin locations in xc4vlx15/constraints/gates.ucf — they must exist on the FF676 package.']);
   // (a multi-device project's FPGA from its own chip to a chip of another package: chosen again, its clock on a global
   // clock's pin of the TQG144)
   await ok('new_project_from_example', { example: 'uart-fpga-pic24', name: 'Gm' });

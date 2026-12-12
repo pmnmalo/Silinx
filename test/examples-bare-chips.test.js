@@ -2,7 +2,8 @@
 // device"): New Project from the example with no board (the MCP's new_project_from_example, board none, as the wizard's
 // None Specified) on a chip of each family that has one, then, as the interface and the MCP do it:
 //   - its bench (core/chip-bench.js): every part on the top's ports wired to the chip (a pin of the chip on its net), on
-//     a package whose pins Silinx knows (core/package-pins.js); on one it knows not (the XC3S250E PQ208, #8057) none,
+//     a package whose pins Silinx knows (core/package-pins.js); on one it knows not (the XC4VLX15 FF676, of which Xilinx
+//     publishes no package file; the XC3S250E PQ208 until #8212) none,
 //     each input's part joining nothing, and New Project's line says why and what to do;
 //   - Check Bench (check_drawing of bench.circ.json): no error, and exactly those warnings (none on a known package);
 //   - the example's test bench (simulate): "Simulation finished OK", no ERROR, on the bare XC6SLX4 (#8122: its levels,
@@ -14,7 +15,8 @@
 // them too (the LCMXO3-4300's CABGA400 by Lattice's pinout file, #8212), every iCE40's by nextpnr's chip databases (#8057),
 // every Intel package's by Intel's pin-out files (#8057); a CB132, a QN84's two rows of pads and a U23 drawn as their
 // vendors' pinout files give them (#8159); every Virtex's by Xilinx's package files (#8212: an SF363 drawn with its own
-// balls, its centre empty).
+// balls, its centre empty); every Spartan-3's by Xilinx's pinout tables (#8212: the PQ208's inputs on its input-only pins,
+// an FG456 drawn with its own balls, a ring empty).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -40,9 +42,10 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const CHIPS = [['xc3s250e', 'cp132'], ['xc3s500e', 'fg320'], ['xc6slx4', 'cpg196'], ['xc6slx9', 'tqg144'], ['xc3s200', 'ft256'],
   ['ice40up5k', 'sg48'], ['lfe5u-85f', 'cabga381'], ['gw1nr-9c', 'qn88'], ['lcmxo2-1200hc', 'mg132'], ['10m50da', 'f484'],
   ['5ceba4', 'f23'], ['ep4ce22', 'f17'], ['xc7a35t', 'cpg236'], ['xc7s6', 'cpga196'], ['xc7z010', 'clg225'], ['ccgm1a1', 'fbga324'], ['gw1nz-1', 'qn48'], ['gw5a-25a', 'mg121'], ['lfe5u-25f', 'tqfp144'], ['lfe5um-45f', 'csfbga285'], ['lcmxo2-1200hc', 'tg100'],
-  ['lcmxo3lf-6900e', 'mg256'], ['ice40hx8k', 'ct256'], ['ice40hx1k', 'cb132'], ['ep4ce115', 'f29'], ['5cseba6', 'u23'], ['ice40lp1k', 'qn84'], ['xc4vlx25', 'sf363'], ['lcmxo3l-4300c', 'bg400']];
+  ['lcmxo3lf-6900e', 'mg256'], ['ice40hx8k', 'ct256'], ['ice40hx1k', 'cb132'], ['ep4ce115', 'f29'], ['5cseba6', 'u23'], ['ice40lp1k', 'qn84'], ['xc4vlx25', 'sf363'], ['lcmxo3l-4300c', 'bg400'],
+  ['xc3s250e', 'pq208'], ['xc3s400', 'fg456']];
 // and one whose pins Silinx knows not
-const UNKNOWN = ['xc3s250e', 'pq208'];
+const UNKNOWN = ['xc4vlx15', 'ff676'];
 const SIM_CHIP = 'xc6slx4-cpg196';
 
 // the bench's parts on the top's ports (labelled, but the chip) and those of them on no net of the chip's
@@ -91,7 +94,7 @@ for (const ex of EXAMPLES) {
     const made = await ok('new_project_from_example', { example: ex, name, board: 'none', part, package: pkg });
     const m = JSON.parse(await P.readFile(name, 'bench.circ.json')), { placed, unwired } = benchParts(m);
     assert.deepEqual(unwired, placed);
-    assert.match(made.text, new RegExp(`not wired, its constraints placing them on no pin of the XC3S250E PQ208 \\(an example's pins are its own board's device's\\): ${placed.map((p) => p.label.replace(/[[\]]/g, '\\$&')).join(', ')}; place them in I/O Pin Planning`));
+    assert.match(made.text, new RegExp(`not wired, its constraints placing them on no pin of the XC4VLX15 FF676 \\(an example's pins are its own board's device's\\): ${placed.map((p) => p.label.replace(/[[\]]/g, '\\$&')).join(', ')}; place them in I/O Pin Planning`));
     // (each input's part, but a button's on its supply and pull-down, joins nothing: a warning each; none else)
     const inputs = placed.filter((p) => p.type === 'clock' || p.type === 'logic-switch');
     const c = await ok('check_drawing', { project: name, file: 'bench.circ.json' });

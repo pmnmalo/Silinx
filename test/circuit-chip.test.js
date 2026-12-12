@@ -30,6 +30,8 @@ let rpc = 0;
 const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent, isError: r.isError }; };
 
 const PQ208 = { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' };
+// a package whose pins Silinx knows not (#8212: Xilinx publishes no package file of it; the PQ208 one until then)
+const FF676 = { family: 'virtex4', part: 'xc4vlx15', package: 'ff676', speed: '-10' };
 const at = (d, name) => { const q = d.pins.find((x) => x.name === name); return q ? [q.dx, q.dy] : null; };
 
 test('a package\'s form and pins\' count by its name; a BGA\'s rows lettered without I, O, Q, S, X, Z', () => {
@@ -53,14 +55,16 @@ test('a QFP: its pins round its four sides, pin 1 at its left side\'s top, count
   assert.deepEqual([ice.maker, ice.pins[0].name, ice.pins.at(-1).name], ['LATTICE', '1', '48']);
 });
 
-test('a BGA: its ball grid from above, a CP132\'s centre empty, an FG320\'s corners, a CSG324 full', () => {
+test('a BGA: its ball grid from above, a CP132\'s centre empty, an FG320\'s centre\'s four, a CSG324 full', () => {
   const cp = chipPart('xc3s250e', 'cp132');
   assert.deepEqual([cp.form, cp.grid, cp.count], ['bga', 14, 132]);
   assert.deepEqual([at(cp, 'A1'), at(cp, 'C3'), at(cp, 'P14')], [[0, 0], [2, 2], [13, 13]]);
   assert.deepEqual([at(cp, 'D4'), at(cp, 'L11'), at(cp, 'D3')], [null, null, [2, 3]]);   // (its middle 8 by 8 empty)
   assert.ok(!cp.pins.some((q) => /^[IOQSXZ]/.test(q.name)));
+  // (an FG320's four places with no ball its centre's, J9 to K10, as Xilinx's pinout tables give them: its corners
+  // until #8212; the Nexys2's)
   const fg = chipPart('xc3s500e', 'fg320');
-  assert.deepEqual([fg.grid, fg.count, at(fg, 'A1'), at(fg, 'A2'), at(fg, 'V18'), at(fg, 'V17')], [18, 320, null, [1, 0], null, [16, 17]]);
+  assert.deepEqual([fg.grid, fg.count, at(fg, 'A1'), at(fg, 'V18'), at(fg, 'J9'), at(fg, 'K10'), at(fg, 'H8'), at(fg, 'L11')], [18, 320, [0, 0], [17, 17], null, null, [7, 7], [10, 10]]);
   const csg = chipPart('xc6slx16', 'csg324');
   assert.deepEqual([csg.grid, csg.count, at(csg, 'A1'), at(csg, 'V18')], [18, 324, [0, 0], [17, 17]]);
   // (partDef makes it from its type, once)
@@ -149,11 +153,11 @@ test('#8049 an example with no board on a package Silinx knows: its pins chosen,
 });
 
 test('#6898 an example with no board on another package: its parts placed, not wired (their pins not the package\'s), each said', async () => {
-  await P.createProject({ name: 'ChipGatesPq', template: 'gates-fpga', board: null, device: PQ208 });
+  await P.createProject({ name: 'ChipGatesPq', template: 'gates-fpga', board: null, device: FF676 });
   const bench = JSON.parse(await P.readFile('ChipGatesPq', 'bench.circ.json'));
-  assert.equal(bench.parts[0].type, 'chip:xc3s250e-pq208');
+  assert.equal(bench.parts[0].type, 'chip:xc4vlx15-ff676');
   assert.deepEqual(bench.wires.map((w) => w.color), ['black', 'black']);
-  assert.equal((await import('../core/chip-bench.js')).chipBenchLine(bench), 'its bench bench.circ.json: the XC3S250E PQ208 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC3S250E PQ208 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins');
+  assert.equal((await import('../core/chip-bench.js')).chipBenchLine(bench), 'its bench bench.circ.json: the XC4VLX15 FF676 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC4VLX15 FF676 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins');
   // (Check Circuit: the switches joining nothing; the LEDs on GND)
   const c = await call('check_drawing', { project: 'ChipGatesPq', file: 'bench.circ.json' });
   assert.deepEqual([c.data.errors, c.data.warnings.map((w) => w.message)], [[], [1, 2, 3, 4].map((i) => `S${i} (Logic switch) joins nothing`)]);

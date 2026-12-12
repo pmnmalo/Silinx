@@ -304,8 +304,9 @@ export const partEntry = (d) => ({
 // top, numbered counter-clockwise (a Xilinx package's P1…, another's 1…); a BGA (CP132, FT256, FG320, CSG324, the
 // Spartan-7's CPGA196, the Zynq's CLG400, Intel's F17 by its size: every device's, #6901) its ball
 // grid seen from above, its rows lettered (A…, no I, O, Q, S, X, Z) and its columns numbered, a CP132's centre empty (14
-// by 14, its middle 8 by 8 without balls), an FG320's corners; a package whose balls Silinx knows (core/package-balls.js,
-// Xilinx's package files: the 7-series' and Zynq's, #8123) drawn with its own, the CPG236 a 19 by 19 grid, rows A–W,
+// by 14, its middle 8 by 8 without balls); a package whose balls Silinx knows (core/package-balls.js,
+// Xilinx's package files: the 7-series' and Zynq's, #8123; the Virtex's and the Spartan-3's, an FG320's middle four
+// without balls, an FG456's ring, #8212) drawn with its own, the CPG236 a 19 by 19 grid, rows A–W,
 // depopulated, its 238 balls; a GateMate's FBGA324 by Cologne Chip's pin lists, its I/O balls named by their function,
 // IO_SB_A8, as its tools and its constraints name them, #8124; an ECP5's by Lattice's pinout files, its CABGA554's rows G
 // and Y with no ball, #8153). Its pins one step of the bench's grid apart (0.1 inch), so
