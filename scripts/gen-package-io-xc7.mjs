@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Writes core/package-io-xc7.js and core/package-balls.js (#8057): the user I/O pins of every 7-series and Zynq-7000
+// package Silinx offers (core/devices.js PARTS: the Artix-7's, Spartan-7's, Kintex-7's and Zynq's), and the balls each
+// package has, read from Xilinx's package files (one text file per part and package, public on xilinx.com: each ball, its
+// name, its bank, its I/O type), so that New Project gives every port of an example a free pin on a bare chip of a
+// package Silinx ships no bit database of, and the chip part draws the package's own balls (#8123: the CPG236 a 19 by 19
+// grid, rows A–W, depopulated, not 16 by 16). A pin is a user I/O when its name starts with IO_ and its I/O type is HR or
+// HP (a bank of the programmable logic's: a Zynq's PS_MIO pins are its processor's, not the FPGA's); a clock's when its
+// name says MRCC or SRCC (clock-capable: its MRCC P pins first, an example's clock placed there). Each list in the pins'
+// natural order. Each file is checked against its SHA-256 (FILES) before it is read.
+//
+//   node scripts/gen-package-io-xc7.mjs [folder]      (folder: the package files already downloaded, <part><package>.txt)
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { PARTS } from '../core/devices.js';
+import { bgaRow } from '../core/circuit-parts.js';
+
+const ROOT = path.join(import.meta.dirname, '..');
+const URL = 'https://www.xilinx.com/support/packagefiles/';
+const DIRS = { artix7: 'a7packages', spartan7: 's7packages', kintex7: 'k7packages', zynq: 'z7packages' };
+/** Xilinx's package files: each one's SHA-256 (2026-12-12), their place said (scripts/check-pins.mjs). */
+export const PINNED = [{ kind: 'reported', name: 'Xilinx\'s 7-series and Zynq-7000 package files (core/package-io-xc7.js)', current: 'a7/s7/k7/z7packages (2026-12-12)',
+  note: `${URL}{a7,s7,k7,z7}packages/<part><package>pkg.txt, each checked by its SHA-256 (scripts/gen-package-io-xc7.mjs FILES); a new package: node scripts/gen-package-io-xc7.mjs` }];
+// each package file's SHA-256, by <part><package>
+const FILES = {
+  xc7a100tcsg324: 'ee3a8ab8660fbc5faa779283346e98fd01310d0c24ca879851c392672bfd0b72',
+  xc7a100tfgg484: 'b7036db5975987b1e11754079ede2f9b0a51cadb9dcaaf510d73ea7db4760f86',
+  xc7a100tfgg676: 'eb5b25dbb10592bd6313501458f8b0f0e2867297130f9ab6f0431aa2a4796f6a',
+  xc7a100tftg256: 'c505b0863da312ea46043aa58591ae5d581ea07c27bf06c0896c9de6ce25bce1',
+  xc7a15tcpg236: 'f52386b6553346e6028eb73a42853452cf3e37bae12212fac75bca37f8f4dee9',
+  xc7a15tcsg324: '2de5a586c4470f5e048dfe371f33e3f5e3c3490037c7d0d1541a76918752fdab',
+  xc7a15tfgg484: '5daa965c286b84e4476092b91abaa5fe98b65f60648c52d2ec5ee8fe1f3aab2a',
+  xc7a15tftg256: 'd4b72802f5ad7506fcd625f1e4bba780997a04f9aba8e05f295cfb0787ef5f60',
+  xc7a200tfbg484: '3b6f5c5f33b0f57322c2a80f97e2fd47f5301a435545b8e6de453989cbe84c7e',
+  xc7a200tfbg676: '0f7597595a2d295ce1966fa3d204135d0ec5ad5a8690cec7e6394ff92d0c8f32',
+  xc7a200tffg1156: 'cad866f65e2705a7371443d9d340835de860fd49c0f83de719b44a4f217e6e83',
+  xc7a200tsbg484: '2ab0c7887838b6c6f79f78e02cfdeb517207330240bf6ee0cbe9fa30ee2000a0',
+  xc7a35tcpg236: '0411b6f086f93d471bb4456a18ed4447a1c89515a60ad9cf74801945659c9f98',
+  xc7a35tcsg324: '547d150450dcabed4f46c4be8fb479e8c583acf4b59c9dec1cd378b0d33f328b',
+  xc7k160tfbg484: 'f33cdf6c76a2d73aac59b39fd708a0736416b9874f5435303a8a41faa7c1dea2',
+  xc7k160tfbg676: '9d749e1a2c49409a57b75a9dd2ec25bc1c65d6a884b00c0435f9a77f66f00aeb',
+  xc7k160tffg676: '4d806ea876d39792d2f9bb088978c85c071378033150ec0c90f64d3ca97449f2',
+  xc7k70tfbg484: '5358bbcbbd1b5a62dc07374075a279d0a90d23698b5330444c22a7a43fa61fac',
+  xc7k70tfbg676: '27da20c1451a414cd927c8df6b84d69309ec9eb8e048ba4a36e058e2b7ea8da4',
+  xc7s100fgga484: '36a05c0b03bb2ce371fc62b09906296f0c40a82631c85515fad9bf2b9504f510',
+  xc7s100fgga676: 'ae357f0c8616f5584ac49ce28132553e3f96c67820c176a8c0afb43074d9238b',
+  xc7s15cpga196: 'c6cbad5a1d5bf38b5f49f46ee58b7c73149a6e6b1acb790e087aa69ed3133b6d',
+  xc7s15csga225: '253cc3b78c54b7a5ebde1d8cad430cafde6eb40f42f6813e0117a1b387d455cb',
+  xc7s15ftgb196: '154beea76bfdee4bb5aeb4887351de62060fdd7f30f718abf5af6068fd7f01ba',
+  xc7s25csga225: 'ca5abdbf3c66f84e2972fe2a35f7a9e92fca0b08037bd27ef384686d1e74a919',
+  xc7s25csga324: 'eb69072d77d8086fb5b9dbb23b683651cef97387d266898efd85fe6ae8b0fd08',
+  xc7s25ftgb196: '2824004602325212c5dfd0b594e8fc3e30bb9ee47592609131bbf5ae36a98cf6',
+  xc7s50csga324: 'ed69a1b859a04209af64ca852b50565e7ba352ef3d1a95e13eed2d47d53d6e52',
+  xc7s50fgga484: '9d4f50e55b9548a97bcfe8789a29bc32604141a30aedc5067e7a403f07f181ff',
+  xc7s50ftgb196: 'f24c18c61cbccddfd8645d09337d5288d95422d4472b7aa710b282d8238210ae',
+  xc7s6cpga196: 'b36cc2d87d4dc13b3818a061ccfc4cfd06a533fb112932a5fa532c914d95c853',
+  xc7s6csga225: '109158ad0e429c770efdb70dcc63767720e0707bc7803fb511ff98292ed7a419',
+  xc7s6ftgb196: 'bc5af60f230f0feafba00d454d67e0bdbaa75522cc0bb238c1cb153a36d9e174',
+  xc7s75fgga484: '7fb2a597fb2c0b03ba9e96c54c02235652daf409046de73d551fa1671db04258',
+  xc7s75fgga676: '4453349a5669cdec35bc1a57b899153a798330cb6610b9e8bebb051945254aec',
+  xc7z007sclg225: '7215b2927bfdc9b6f3d5c3da7c82da56d283ee59c78e6ebddf26b9e94adeaebd',
+  xc7z007sclg400: 'fb2eb35be72a29a6fa28796916ca87f17f516efef4d878a08ccb8277b3a1dbb2',
+  xc7z010clg225: 'c1583efbe95d26a800bb122f21decd1dc4af759c9685db559a7fa6c62d7914fe',
+  xc7z010clg400: 'c40e04844e7144e0318a7fa8904f028c9699ffc153ca6f3170d04f025012cf68',
+  xc7z012sclg485: 'dbc8f3631c18324304e0acddb47a1dcd1d7c1130c56236e2979c708642386859',
+  xc7z014sclg400: 'f51a3c05caa121a515fee4a087fac4916ba6402b52fac9dd12cd7d65e1753de9',
+  xc7z014sclg484: '9e46cfd42470a83d2af15e8579354f35b84899d140e0f5cc538de52ad74f0bf5',
+  xc7z015clg485: '254d5d67a54583d0316a08930cc62daf6e6cfd8be219add1a5aacf08f7c758ac',
+  xc7z020clg400: '1bb5ed0955b2a11d3f13f194b4598eabccfe6d4caecb8f5d0a20f39c6024d446',
+  xc7z020clg484: '96b5298e018e4338b43e623c86ef0f7b3483c390821b1e92d7c92028a37097a1',
+  xc7z030fbg484: '8dc0096002e6e21b6e2f6ab864cf21c9c48616bf4656b9ed7aa27068551556fa',
+  xc7z030fbg676: 'dbe80e7ab6fdd2e73f86aaf0a7d94cd1691f38df53850b1df9bad1ab3d265615',
+  xc7z030ffg676: '09ddd24e04aa0e04aa1fccaf370c4e1cbc0e02b4419d38dbf58750ff6e6eff96',
+  xc7z030sbg485: '49868fbff0817c2fae4d71e4573b0259ea207797b18ce2cc70fcdae94a37ce61',
+};
+
+// a pin's natural order: its letters, then its number
+const key = (p) => { const m = /^([A-Z]*)(\d+)$/.exec(p); return m ? [m[1].length, m[1], Number(m[2])] : [9, p, 0]; };
+const natural = (a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0) || x[2] - y[2]; };
+
+/** A package file's text read: { balls: [ball] (every one, its power's and ground's too), io: [pin], clock: [pin]
+ *  (clock-capable: MRCC before SRCC, P before N) }, each in natural order. */
+export function readPackageFile(text) {
+  const rows = String(text).split('\n').map((l) => l.trim().split(/\s+/)).filter((r) => r.length >= 7 && /^[A-Z]+\d+$/.test(r[0]));
+  const io = rows.filter((r) => /^IO_/.test(r[1]) && /^(HR|HP)$/.test(r[6]));
+  const rank = (r) => (/_MRCC_/.test(r[1]) ? 0 : 2) + (/^IO_L\d+P_/.test(r[1]) ? 0 : 1);
+  const clock = io.filter((r) => /_[MS]RCC_/.test(r[1])).sort((a, b) => rank(a) - rank(b) || natural(a[0], b[0]));
+  return { balls: [...new Set(rows.map((r) => r[0]))].sort(natural), io: io.map((r) => r[0]).sort(natural), clock: clock.map((r) => r[0]) };
+}
+
+/** A package's balls as a grid: { grid (its side), absent: [ball] (the places of its grid with no ball) }, its rows
+ *  JEDEC's (core/circuit-parts.js bgaRow); an Error when they are not. */
+export function ballGrid(balls) {
+  const n = Math.max(...balls.map((b) => Number(/\d+$/.exec(b)[0]))), have = new Set(balls), absent = [];
+  for (let r = 0; r < n; r++) for (let k = 1; k <= n; k++) if (!have.delete(`${bgaRow(r)}${k}`)) absent.push(`${bgaRow(r)}${k}`);
+  if (have.size) throw new Error(`balls outside a ${n} by ${n} grid: ${[...have].join(' ')}`);
+  return { grid: n, absent };
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const dir = process.argv[2] ?? null, io = {}, balls = {};
+  for (const part of PARTS.filter((x) => DIRS[x.family])) {
+    for (const pkg of Object.keys(part.packages ?? {})) {
+      const name = `${part.part}${pkg}`;
+      const bytes = dir ? fs.readFileSync(path.join(dir, `${name}.txt`)) : Buffer.from(await (await fetch(`${URL}${DIRS[part.family]}/${name}pkg.txt`)).arrayBuffer());
+      const sha = crypto.createHash('sha256').update(bytes).digest('hex');
+      if (sha !== FILES[name]) throw new Error(`${name}: SHA-256 ${sha}, not ${FILES[name] ?? 'declared'} (FILES)`);
+      const r = readPackageFile(bytes.toString('utf8'));
+      if (r.io.length !== part.packages[pkg].userIo) throw new Error(`${name}: ${r.io.length} I/O pins read, its datasheet's ${part.packages[pkg].userIo}`);
+      io[`${part.part}-${pkg}`] = r;
+      balls[`${part.part}-${pkg}`] = ballGrid(r.balls);
+    }
+  }
+  // (the generated modules' exports, written so that this script seems to export nothing more itself)
+  const EXPORT = (n) => ['export', `const ${n}`].join(' ');
+  fs.writeFileSync(path.join(ROOT, 'core/package-io-xc7.js'), `// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// GENERATED by scripts/gen-package-io-xc7.mjs from Xilinx's 7-series and Zynq-7000 package files (#8057): do not edit. The
+// user I/O pins of each such package Silinx offers, by <part>-<package>: \`io\` its inputs and outputs (its banks' HR and
+// HP pins), in the pins' natural order, \`clock\` its clock-capable pins' (MRCC, then SRCC; P pins first); space-separated.
+// Read by core/package-pins.js.
+${EXPORT('PACKAGE_IO_XC7')} = {
+${Object.entries(io).map(([k, v]) => `  '${k}': {\n    io: '${v.io.join(' ')}',\n    clock: '${v.clock.join(' ')}',\n  },`).join('\n')}
+};
+`);
+  fs.writeFileSync(path.join(ROOT, 'core/package-balls.js'), `// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// GENERATED by scripts/gen-package-io-xc7.mjs from Xilinx's package files (#8123): do not edit. The balls of each BGA
+// package whose balls Silinx knows, by <part>-<package>: \`grid\` its side (its rows JEDEC's, A…, no I, O, Q, S, X, Z; its
+// columns 1…), \`absent\` the places of its grid with no ball, space-separated. Read by core/circuit-parts.js chipPart.
+${EXPORT('PACKAGE_BALLS')} = {
+${Object.entries(balls).map(([k, v]) => `  '${k}': { grid: ${v.grid}, absent: '${v.absent.join(' ')}' },`).join('\n')}
+};
+`);
+  console.log(Object.entries(io).map(([k, v]) => `${k}: ${v.io.length} I/O, ${v.clock.length} clock, ${v.balls.length} balls`).join('\n'));
+}
