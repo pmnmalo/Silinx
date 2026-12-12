@@ -205,8 +205,11 @@ test('#8120 lock-fpga on a bare XC6SLX4 CPG196: every part on its ports wired to
   // constraints' text tells it, as the wizard and the MCP read it again)
   const bare = { ...m, wires: [] };
   assert.match(chipBenchLine(bare, r.constraints.text), /; not wired, the 106 pin\(s\) Silinx knows of the XC6SLX4 CPG196 \(its package file's\) all taken: clk, sw\[0\], .*; its pins chosen by Silinx/);
+  // (a package Silinx knows by its board only, the Papilio One's VQ100: the iCEBreaker's SG48 was one until #8057)
+  const vq = JSON.parse(chipBench({ device: { part: 'xc3s500e', package: 'vq100' }, top: 'top' }, { id: 'U1', type: 'chip:xc3s500e-vq100', x: 0, y: 0 }, [{ name: 'led', dir: 'out', width: 1 }], null).text);
+  assert.match(chipBenchLine(vq, '# Pins chosen by Silinx for top'), /not wired, the 51 pin\(s\) Silinx knows of the XC3S500E VQ100 \(those the Gadget Factory Papilio One wires\) all taken: led;/);
   const ice = JSON.parse(chipBench({ device: { part: 'ice40up5k', package: 'sg48' }, top: 'top' }, { id: 'U1', type: 'chip:ice40up5k-sg48', x: 0, y: 0 }, [{ name: 'led', dir: 'out', width: 1 }], null).text);
-  assert.match(chipBenchLine(ice, '# Pins chosen by Silinx for top'), /not wired, the 34 pin\(s\) Silinx knows of the ICE40UP5K SG48 \(those the 1BitSquared iCEBreaker wires\) all taken: led;/);
+  assert.match(chipBenchLine(ice, '# Pins chosen by Silinx for top'), /not wired, the 39 pin\(s\) Silinx knows of the ICE40UP5K SG48 \(its package file's\) all taken: led;/);
   // (not chosen by Silinx: its constraints' pins not the chip's, as before)
   assert.match(chipBenchLine(bare), /not wired, its constraints placing them on no pin of the XC6SLX4 CPG196/);
 });
