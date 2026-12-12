@@ -428,9 +428,11 @@ export function makeLink(base, { design, example, zip, gist, view, top, board, u
 export const UI_LIMITS = Object.freeze({ maxEncoded: 4000, maxOpen: 40 });
 const PATH_KEY = /^(file|sch|asm|tt|ttsch|fsm|pn|chdl):(.+)$/;
 const MODULE_KEY = /^(rtl|isim|emulator):([A-Za-z_][\w$]{0,127})(@\w{1,32})?$/;
+// (Try it's board, #8135: the project's own device's, a bench's device's, on its model: web/js/try-it.js reopenKey)
+const TRY_KEY = /^try:(?:[A-Za-z_][\w$]{0,127}(?:@\w{1,32})?)?$/;
 const PAGES = ['design', 'files', 'libs'], DESIGN_VIEWS = ['sim', 'impl'], TASK_IDS = ['edit', 'sim', 'impl'];
 const reopenKeyOk = k => typeof k === 'string' && k.length <= 300 && (['summary', 'pins', 'impact'].includes(k)
-  || (MODULE_KEY.test(k) && !(k.startsWith('rtl:') && k.includes('@')))
+  || (MODULE_KEY.test(k) && !(k.startsWith('rtl:') && k.includes('@'))) || TRY_KEY.test(k)
   || (PATH_KEY.test(k) && safePath(PATH_KEY.exec(k)[2])));
 
 /** The view state ({ open, active, split, page, view } of view-state.js, and a layout { task, side, console, max } or

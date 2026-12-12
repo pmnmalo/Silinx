@@ -2065,7 +2065,11 @@ Board Emulator's #2522, `web/js/emulator-modules.js`), the Design task's console
 showing the emulation's lines with the design's checks (`web/js/messages.js`). A reload comes back to Try it's board,
 run again, as the Board Emulator's did (#163, #8135): its key in the view kept is `try:` (the project's own device),
 `try:<node>` (a bench's device), `try:<node>@<model>` on a netlist model (`web/js/try-it.js` `reopenKey`,
-`web/js/view-state.js`); a device no longer on the bench is not reopened, and nothing is said. A design link's layout naming the Emulate
+`web/js/view-state.js`); a device no longer on the bench is not reopened, and nothing is said. A shared project's
+follower follows the owner's Try it as it did the Board Emulator (#4002, #8135): its view opens it (its key in a design
+link's view, `core/design-link.js`), the owner's switches and buttons, running or paused and rate (a factor of real time,
+`f:0.01`, or a clock's rate in Hz) are put on it (`core/collab-emu.js`, `web/js/collab-emu.js`), and the follower's own
+click on its board is browsing alone. A design link's layout naming the Emulate
 task (`t: 'emu'`) opens on Design (`core/design-link.js` `decodeUi`); the collaboration's follower is never told of it
 (`core/collab-channels.js`). The MCP had no Emulate task tool (its runs are `try_it`'s); `project_info`'s tree is the Design
 pane's and Simulate's and Implement's. Decided at night (#8051, for the maintainer to revisit): Try it's board opens in the Design task (not a task of

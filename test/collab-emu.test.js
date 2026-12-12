@@ -34,3 +34,11 @@ test('the emulators in words', () => {
   assert.deepEqual(emuLines(v({ inputs: [], powered: false })), ['Their Board Emulator top: powered off, 0 of 0 switches and buttons on.']);
   assert.deepEqual(emuLines(null), []);
 });
+
+test('#8135 Try it\'s boards: their documents (try:…) sent and taken back; their rate a factor of real time or a clock\'s; in words', () => {
+  const v = emuActivity([['try:', { inputs: [true, false], powered: true, running: true, speed: 'f:0.01' }], ['try:fpga@postsynth', { powered: true, speed: 1000 }], ['try:../x', {}], ['try:a b', {}]]);
+  assert.deepEqual(Object.keys(v.docs), ['try:', 'try:fpga@postsynth']);
+  assert.deepEqual(followedEmu(v), v);
+  for (const bad of ['f:', 'f:1', 'f:-0.1', 'f:0.5x', 'f:0.0000001', 'f:0.0']) assert.equal(emuDocActivity({ speed: bad }).speed, 'real', bad);
+  assert.deepEqual(emuLines(v), ['Their Try it: running at 0.01 of real time, 1 of 2 switches and buttons on.', 'Their Try it fpga@postsynth: paused, 0 of 0 switches and buttons on.']);
+});
