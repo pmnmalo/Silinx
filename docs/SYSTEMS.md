@@ -2289,7 +2289,9 @@ Board is.
 
 **Its view** (#5212, `web/js/system-emu-view.js`): a document of its own, `sysemu:<file>`, opened by a device's Try it
 (and an old project's System document's). An FPGA board is mounted with the Board Emulator's parts
-(`mountBoardParts`), a button held down until the design saw a real press (`pressHolds`), at most a second of the user's
+(`mountBoardParts`; a switch or button no port is wired to does nothing when clicked, as the Board Emulator's, #8144;
+Print prints its boards as shown, its side panel and its time, `web/js/emulator-print.js` `sysEmuPrintView`, #8135), a
+button held down until the design saw a real press (`pressHolds`), at most a second of the user's
 time at the rate the board runs, measured (#5849, #8134: on the event-driven engine 100 ms of the board's time is a minute
 or more). An Arduino is drawn by
 `web/js/emulator-arduino.js`, Silinx's own, an Explorer 16/32 by `web/js/emulator-explorer.js`. The terminals are in the side panel. The run follows real time, a run going

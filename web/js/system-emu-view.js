@@ -136,7 +136,7 @@ export function mountSystemEmulator(host, opts) {
       say: (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level) });
     const { leds, digits } = mountBoardParts({
       board: { ...b.board.board, resources: b.board.resources }, title: b.id, main, wiring: b.wiring, period, bitFor, resOf, tip, resLabel: {},
-      setInputBit: (x, level) => ready?.set(b.id, pinOf(x), level !== !!x.res.extra?.activeLow ? 1 : 0),
+      setInputBit: (x, level) => x && ready?.set(b.id, pinOf(x), level !== !!x.res.extra?.activeLow ? 1 : 0),
       // (its rotary encoder and power switch the worker's, #8051 phase 3c; what the System Emulator has not: a manual clock)
       holds, sim: clock, compiled: () => false, vgaDrawn: p.vgaDrawn, running: () => running,
       // (its speed for a press's length, #5619: real time, else its rate's cycles a second, as the Board Emulator's set speeds; its rate measured, #8134)
