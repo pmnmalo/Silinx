@@ -23,15 +23,31 @@ const named = (p) => String(p.label || p.id);
 const boardOf = (p) => (C.partBoard(p) ? C.resolveTarget({ board: C.partBoard(p), variant: p.variant ?? null }).board : null);
 
 // its constraints after the change (`r` changedBenchPart's), at `path`, said: remapped onto its new board; its language
-// alone changed, none; a device on its own chip, kept, its pins to check (a board's names mean nothing there)
-async function constraints(P, name, r, { text, fromDevice, from, top, path, oldPath, label }, H) {
+// alone changed, none; a device on its own chip of another package whose pins Silinx knows, its pins chosen by Silinx as
+// New Project chooses them (#8078, core/chip-bench.js chosenPins); else kept, its pins to check (a board's names mean
+// nothing there)
+async function constraints(P, name, r, { text, fromDevice, wasDevice = fromDevice, from, top, path, oldPath, label }, H) {
   if (r.same) return;
-  if (!r.target.board) { if (text != null) H.say(C.chipConstraintsLine(label, oldPath, path, r.target.device)); return; }
+  if (!r.target.board) { if (text != null) H.say(...await chipConstraints(P, name, r.target.device, { text, fromDevice: wasDevice, top, path, oldPath, label }, H)); return; }
   const q = await H.ports(top, label);
   if (!q.ports) { H.say(q.line); return; }
   const c = C.remapConstraints({ text, fromDevice, from, to: r.target.board, connectors: r.interfaces.connectors, top, ports: q.ports });
   await P.writeFile(name, path, c.text);
   H.say(...C.constraintsLines(label, path, c, r.target.board.name), ...(text != null && oldPath !== path ? [`${label}: ${oldPath} kept, no longer its constraints file`] : []));
+}
+
+// a device made its own chip's constraints (#8078): on a package other than its device's of before, its pins chosen by
+// Silinx among the package's free I/O pins (as New Project's on a bare chip, #8049), written at `path`, said; on the same
+// package, or one whose pins Silinx knows not, or a top whose ports cannot be read, kept, its pins to check: its lines
+async function chipConstraints(P, name, device, { text, fromDevice, top, path, oldPath, label }, H) {
+  const kept = C.chipConstraintsLine(label, oldPath, path, device);
+  if (!fromDevice || String(fromDevice.package).toLowerCase() === String(device.package).toLowerCase() || !top) return [kept];
+  const q = await H.ports(top, label);
+  if (!q.ports) return [kept];
+  const c = await (await import('./chip-bench.js')).chosenPins({ device, top }, fromDevice, q.ports, text);
+  if (!c) return [kept];
+  await P.writeFile(name, path, c.text);
+  return C.chipPinsLines(label, path, c, device, oldPath);
 }
 
 /** A multi-device project's FPGA device's part `p` (on the bench `m`) changed as `r` (changedBenchPart's): { device (its
@@ -55,7 +71,8 @@ export async function changeNode(P, name, m, p, r, H) {
   if (to !== label) H.say(...await H.moveFolder(label, to));
   const now = model.parts.find((x) => x.id === p.id), at = (f) => (to !== label && f.startsWith(`${label}/`) ? to + f.slice(label.length) : f);
   const path = at(C.constraintsFor(now.constraints ?? oldPath, r.target.device)), from = boardOf(p);
-  await constraints(P, name, r, { text, fromDevice: from?.device ?? null, from, top: now.module, path, oldPath: at(oldPath), label: to }, H);
+  // (its device of before: its board's, or its own chip's, #8078)
+  await constraints(P, name, r, { text, fromDevice: from?.device ?? null, wasDevice: from?.device ?? C.ownTarget(p).device ?? null, from, top: now.module, path, oldPath: at(oldPath), label: to }, H);
   // (its drawings' HDL in its new language, as its Properties' language does, #7192)
   if (r.lang) H.say(...await H.afterLanguage(model, p.id));
   return { device: to, constraints: path };

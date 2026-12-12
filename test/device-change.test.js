@@ -171,3 +171,12 @@ test('#7604 its refusals: no such part, no FPGA, the board it is, no FPGA board,
   assert.deepEqual(C.changedBenchPart(m, 'F1', { board: 'pico' }), { error: '\'pico\' is no FPGA board (list_devices)' });
   assert.deepEqual(C.changedBenchPart(m, 'F1', { board: 'nexys2', variant: '9' }), { error: 'the Digilent Nexys2 has no variant \'9\' (500, 1200)' });
 });
+
+// #8078: a device made its own chip's pins chosen by Silinx, said: its file written, the bits on no pin a warning, its file
+// of before kept when the new one is another's
+test('#8078 chipPinsLines: its pins chosen by Silinx, said; the bits left on no pin a warning; its old file kept', () => {
+  const device = { part: 'xc6slx9', package: 'tqg144' }, c = { constraints: { assignments: { a: { loc: 'P1' }, b: { loc: 'P2' } } }, missing: [] };
+  assert.deepEqual(C.chipPinsLines('fpga', 'fpga/top.ucf', c, device), ['fpga: fpga/top.ucf written for the XC6SLX9 TQG144: 2 I/O(s) on pins chosen by Silinx among its free I/O pins (its pins of before another package\'s); change them in I/O Pin Planning']);
+  assert.deepEqual(C.chipPinsLines('fpga', 'fpga/top.pcf', { ...c, missing: ['q<0>', 'q<1>'] }, device, 'fpga/top.ucf').slice(1), [
+    'WARNING: fpga: no pin Silinx knows of the XC6SLX9 TQG144 for q<0>, q<1> (I/O Pin Planning)', 'fpga: fpga/top.ucf kept, no longer its constraints file']);
+});

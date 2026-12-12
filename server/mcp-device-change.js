@@ -47,14 +47,16 @@ function hooks(name, lines) {
     moveFolder: async (from, to) => (await import('./system-folders.js')).applyNodeFolders(name, { renames: [{ from, to }], removed: [] }),
     afterLanguage: async (model, id) => (await import('./mcp-circuit.js')).drawingsAfterLanguage(name, model, id),
     // (its board or device, toolchain and language as Design Properties sets them, its folder renamed with its board, #7410;
-    // its constraints' lines its own: Design Properties' of a file not converted left out)
+    // its constraints' lines its own: Design Properties' of a file not converted, or of a chip's pins to check, left out)
     async setSingle(r) {
       const t = r.target, { SETTINGS_TOOLS } = await import('./mcp-settings.js');
       const set = await SETTINGS_TOOLS.find((x) => x.name === 'set_design_properties').run({ project: name,
         ...(r.same ? {} : t.board ? { board: t.board.id, ...(t.variant ? { variant: t.variant } : {}) } : { board: 'none', part: t.device.part, package: t.device.package, ...(t.device.speed ? { speed: t.device.speed } : {}) }),
         ...(r.lang ? { preferred_language: r.lang } : {}) });
-      return set.text.split('\n').filter((l) => l && !(t.board && /was not converted\.$/.test(l)));
+      // (a device on its own chip: its pins' line the change's, #8078: chosen by Silinx, or kept to check)
+      return set.text.split('\n').filter((l) => l && !(t.board && /was not converted\.$/.test(l)) && !(!t.board && /^WARNING: check the pin locations in /.test(l)));
     },
+    chipLine: true,
   };
 }
 

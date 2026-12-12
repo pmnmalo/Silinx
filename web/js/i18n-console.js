@@ -76,6 +76,9 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): (\d+) wire\(s\) removed, the (.+) has no pin of their names$/, '$1: $2 fio(s) removido(s), a $3 não tem pino com os seus nomes'],
   [/^its constraints remapped onto the (.+)'s pins by their names, the others by Auto-assign from Board$/, 'as suas restrições passadas para os pinos da $1 pelos seus nomes, as outras pela Atribuição Automática da Placa'],
   [/^(\S+): (\S+) written for the (.+): (\d+) I\/O\(s\) on the pins of the same names, (\d+) by Auto-assign from Board$/, '$1: $2 escrito para a $3: $4 E/S nos pinos de mesmo nome, $5 pela Atribuição Automática da Placa'],
+  // (a device made its own chip's: its pins chosen by Silinx, #8078)
+  [/^(\S+): (\S+) written for the (.+): (\d+) I\/O\(s\) on pins chosen by Silinx among its free I\/O pins \(its pins of before another package's\); change them in I\/O Pin Planning$/, '$1: $2 escrito para o $3: $4 E/S em pinos escolhidos pelo Silinx entre os seus pinos de E/S livres (os seus pinos de antes eram de outro encapsulamento); altere-os no Planeamento de Pinos de E/S'],
+  [/^(\S+): no pin Silinx knows of the (.+) for (.+) \(I\/O Pin Planning\)$/, '$1: nenhum pino que o Silinx conheça do $2 para $3 (Planeamento de Pinos de E/S)'],
   [/^(\S+): no pin of the (.+) for (.+) \(I\/O Pin Planning\)$/, '$1: nenhum pino da $2 para $3 (Planeamento de Pinos de E/S)'],
   [/^(\S+): (\S+) kept, no longer its constraints file$/, '$1: $2 mantido, já não é o seu ficheiro de restrições'],
   [/^(\S+): its constraints not written: (.+) \(I\/O Pin Planning\)$/, (m, id, why) => `${id}: as suas restrições não escritas: ${why.replace(/^no top module$/, 'sem módulo de topo').replace(/^the ports of (\S+) cannot be read$/, 'as portas de $1 não podem ser lidas')} (Planeamento de Pinos de E/S)`],
