@@ -20,6 +20,8 @@ import { packagePinsOf, apyculaPackage } from '../scripts/gen-package-io-gowin.m
 import { PACKAGE_IO_ECP5 } from '../core/package-io-ecp5.js';
 import { PACKAGE_IO_MACHXO } from '../core/package-io-machxo.js';
 import { iodbPins } from '../scripts/gen-package-io-trellis.mjs';
+import { PACKAGE_IO_ICE40 } from '../core/package-io-ice40.js';
+import { chipdbPackages } from '../scripts/gen-package-io-ice40.mjs';
 import { PARTS } from '../core/devices.js';
 import { readPackageFile } from '../scripts/gen-package-io-s6.mjs';
 import { packagePins, boardClockPin, defaultPins } from '../core/package-pins.js';
@@ -44,9 +46,10 @@ test('#8049 every package known: its bonded user I/O the datasheet\'s count, eac
 });
 
 test('#8049 a package of a board only: the pins its board wires, its inputs\' input only, none of its clock\'s', () => {
-  const sg48 = packagePins(dev('ice40up5k', 'sg48'));
-  assert.deepEqual([sg48.from, sg48.io.length, sg48.input, sg48.clock], ['1BitSquared iCEBreaker', 27, ['6', '10', '15', '18', '19', '43'], []]);
-  assert.ok(!sg48.io.includes('35') && !sg48.input.includes('35'));   // (its oscillator's pin)
+  // (the Papilio One's Spartan-3E VQ100; the iCEBreaker's iCE40 SG48 was one until #8057 read every iCE40 package)
+  const vq = packagePins(dev('xc3s500e', 'vq100'));
+  assert.deepEqual([vq.from, vq.io.length, vq.input, vq.clock], ['Gadget Factory Papilio One', 49, ['P88'], []]);
+  assert.ok(!vq.io.includes('P89') && !vq.input.includes('P89'));   // (its oscillator's pin)
   // (every board's device known so; its pins the drawn chip's but where the chip is drawn with fewer: defaultPins's `on`)
   for (const b of BOARDS) {
     const p = packagePins(b.device);
@@ -79,9 +82,10 @@ test('#8049 the default pins: the clock on the oscillator\'s pin, inputs on inpu
   // (only the pins the chip draws: `on`; a clock whose pin it draws not, missing)
   const [a, b] = packagePins(dev('xc3s250e', 'cp132')).io;
   assert.deepEqual(defaultPins(dev('xc3s250e', 'cp132'), bits, { on: new Set([a, b]) }), { locs: { 'sw<0>': a, 'sw<1>': b }, missing: ['clk', 'led<0>'], from: 'description' });
-  // (a board's package: the iCEBreaker's, its chip's pins all drawn)
+  // (a board's package: the iCEBreaker's, its chip's pins all drawn; its clock on the oscillator's pin, the rest on the
+  // package's I/O pins, #8057)
   const ice = new Set(partPins({ type: chipType('ice40up5k', 'sg48') }).map((q) => q.name.toUpperCase()));
-  assert.deepEqual(defaultPins(dev('ice40up5k', 'sg48'), bits, { on: ice }).locs, { clk: '35', 'sw<0>': '6', 'sw<1>': '10', 'led<0>': '2' });
+  assert.deepEqual(defaultPins(dev('ice40up5k', 'sg48'), bits, { on: ice }).locs, { clk: '35', 'sw<0>': '2', 'sw<1>': '3', 'led<0>': '4' });
   // (a Spartan-6 package of its package file: the Cmod S6's oscillator's pin, else its first global clock's P pin)
   const cmod = new Set(partPins({ type: chipType('xc6slx4', 'cpg196') }).map((q) => q.name.toUpperCase()));
   assert.deepEqual(defaultPins(dev('xc6slx4', 'cpg196'), bits, { on: cmod }).locs, { clk: 'N8', 'sw<0>': 'A2', 'sw<1>': 'A3', 'led<0>': 'A4' });
@@ -286,4 +290,37 @@ test('#8057 a Trellis iodb read with the configuration last: its JTAG and SPI pi
       { row: 3, col: 0, pio: 'A', function: 'MCLK/CCLK' }, { row: 4, col: 0, pio: 'A', function: 'PCLKT1_0' }] };
   assert.deepEqual(iodbPins(iodb, 'QFN32', { configLast: true }), { io: ['2', '4', '1', '3'], clock: ['2', '4'] });
   assert.deepEqual(iodbPins(iodb, 'QFN32'), { io: ['1', '2', '3', '4'], clock: ['2', '4'] });
+});
+
+// #8057: the iCE40 packages, Silinx knew only the pins their boards wire (the iCEstick's, the iCEBreaker's…), none of the
+// 31 others; every one now by nextpnr's chip databases (YoWASP's nextpnr-ice40: no download)
+test('#8057 every iCE40 package by nextpnr\'s chipdb: the datasheet\'s user I/O, its boards\' pins among them, its GBIN pads', () => {
+  const e = PARTS.filter((p) => p.family === 'ice40').flatMap((p) => Object.keys(p.packages).map((k) => [p.part, k]));
+  assert.deepEqual(Object.keys(PACKAGE_IO_ICE40).sort(), e.map(([a, b]) => `${a}-${b}`).sort());
+  for (const [part, pkg] of e) {
+    const k = `${part}-${pkg}`, io = PACKAGE_IO_ICE40[k].io.split(' '), clock = PACKAGE_IO_ICE40[k].clock.split(' ');
+    assert.equal(io.length, findPart(part).packages[pkg].userIo, k);
+    assert.equal(new Set(io).size, io.length, k);
+    assert.ok(clock.length >= 4 && clock.every((c) => io.includes(c)), k);
+    assert.equal(packagePins(dev(part, pkg)).from, 'package file', k);
+  }
+  for (const b of BOARDS.filter((x) => x.device.family === 'ice40')) {
+    const io = new Set(PACKAGE_IO_ICE40[`${b.device.part}-${b.device.package}`].io.split(' '));
+    for (const r of b.resources) for (const p of r.pins ?? []) assert.ok(io.has(String(p).toUpperCase()), `${b.id}: ${p}`);
+  }
+  // (an HX4K's TQFP144 its own, of the 8K's die: 107 I/O, the HX1K's 96; the iCEstick's clock, 21, a GBIN pad)
+  assert.deepEqual([PACKAGE_IO_ICE40['ice40hx4k-tq144'].io.split(' ').length, PACKAGE_IO_ICE40['ice40hx1k-tq144'].clock.split(' ').includes('21')], [107, true]);
+});
+
+test('#8057 nextpnr\'s iCE40 chipdb read: its packages\' pins by their bels, the GBIN pads by the global buffer\'s number', () => {
+  // (a blob: its ChipInfoPOD's relative pointer; the chip info, two bels, one package of three pins, two global networks)
+  const b = new Uint8Array(512), v = new DataView(b.buffer), w = (o, x) => v.setInt32(o, x, true), p = (o, to) => w(o, to - o);
+  const s = (o, t) => { b.set(new TextEncoder().encode(t), o); return o; };
+  const C = 16, BELS = 120, PKG = 200, PINS = 220, GN = 260, STR = 300;
+  p(0, C); w(C, 3); w(C + 4, 3); p(C + 12, BELS); w(C + 16, 3); p(C + 56, PKG); w(C + 60, 1); p(C + 72, GN); w(C + 76, 2);
+  [[1, 0, 0], [2, 0, 1], [0, 1, 1]].forEach(([x, y, z], i) => { b[BELS + 20 * i + 16] = x; b[BELS + 20 * i + 17] = y; b[BELS + 20 * i + 18] = z; });
+  p(PKG, s(STR, 'tq144')); p(PKG + 4, PINS); w(PKG + 8, 3);
+  ['21', '3', '10'].forEach((n, i) => { p(PINS + 8 * i, s(STR + 10 + 4 * i, n)); w(PINS + 8 * i + 4, i); });
+  b.set([0, 0, 0, 1, 1], GN); b.set([0, 0, 1, 0, 0], GN + 12);
+  assert.deepEqual(chipdbPackages(b), { tq144: { io: ['3', '10', '21'], clock: ['10', '21'] } });
 });
