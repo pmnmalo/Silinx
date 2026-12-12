@@ -188,8 +188,8 @@ uiTest('usability: project: the console\'s lines of New Source, Remove, Undo / R
   const n = await consoleCount(page);
   await a.newSource({ type: 'Schematic', name: 'sheet', file: 'basys2/src/sheet.sch.json' });
   await a.remove('sheet');
-  // (Undo right after the removal, New Source's end may still be running: it waits for the removal, #5263; each one's
-  // line written, the page settled, before the next)
+  // (New Source's command ended before the Remove, else the Remove joins its step, #8087; Undo right after the removal
+  // waits for it, #5263; each one's line written, the page settled, before the next)
   const step = async (which, line) => { await a.editMenu(which); await page.waitFor((l) => [...document.querySelectorAll('#console-log .ln')].some((x) => x.textContent === l), [line], { what: `${which}'s line` }); await pageState(page); };
   await step('Undo', 'Anular: Remover.');
   await step('Redo', 'Refazer: Remover.');
