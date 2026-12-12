@@ -10,6 +10,7 @@ import { logError, uiLog } from './console.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
+import { sysEmuPrintView } from './emulator-print.js';
 import { readSystem, isSystemFile, isNodePart } from '/core/system-doc.js';
 import { withCableLinks } from '/core/circuit-cables.js';
 import { partDef } from '/core/circuit-parts.js';
@@ -142,6 +143,8 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
         // (Run to Cursor's line, #6627: the cursor's of the file's editor, when it is open)
         cursor: file => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; } });
       d.emulator = v;
+      // (its print view: its boards as shown, its side panel, its time, #8135)
+      d.printView = () => sysEmuPrintView(el.querySelector('.sys-emu'));
       // the design changed (a source saved, a drawing, its pins): Try it's run again, its checks first, quietly; a
       // netlist model's said instead (#8051 phase 4, as the Board Emulator's, #1401)
       let soon = null, said = false, closed = false;
