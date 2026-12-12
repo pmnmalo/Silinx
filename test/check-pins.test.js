@@ -259,9 +259,9 @@ test('check-pins: the pins declared in the repository, each read with what its k
   for (const p of chipdbs) assert.deepEqual([p.repo, p.branch, p.watch[0]], ['pmnmalo/Silinx', 'main', 'packages/silinx-fpga/devices']);
   // reported only: the Docker images' bases, the tools whose installers are not public, OR-Tools installed by hand (#6623),
   // Xilinx's Spartan-6 package files (#8120), its 7-series and Zynq-7000 package files (#8057), Cologne Chip's GateMate
-  // pin lists (#8124)
+  // pin lists (#8124), Intel's pin-out files (#8057)
   assert.deepEqual(pins.filter(p => p.kind === 'reported').map(p => p.current.split('@')[0]).sort(),
-    ['9.15.6755', 'a7/s7/k7/z7packages (2026-12-12)', 'ds1001 attachment (2024-04-16)', 's6packages (2010)', 'silinx/arm-none-eabi:12.2', 'silinx/xc16:2.10', 'ubuntu:14.04', 'ubuntu:22.04', 'xilinx/vitis-hls:2025.2']);
+    ['9.15.6755', 'Cyclone IV, Cyclone V, MAX 10 pin-outs (2026-12-12)', 'a7/s7/k7/z7packages (2026-12-12)', 'ds1001 attachment (2024-04-16)', 's6packages (2010)', 'silinx/arm-none-eabi:12.2', 'silinx/xc16:2.10', 'ubuntu:14.04', 'ubuntu:22.04', 'xilinx/vitis-hls:2025.2']);
 });
 
 test('check-pins: a declared pin\'s kinds and what each needs; a tag\'s shape; abbreviated commits', () => {
