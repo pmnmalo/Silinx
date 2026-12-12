@@ -1070,7 +1070,9 @@ console when a run stops. The **regs-avr** example (step 3) shows it: the Arduin
 **Simulate Bench** (#4701) runs the System made from the bench in a document of its own (`syssim:`, #5581; a panel of
 the System editor before #6678): the page compiles each FPGA node's module (Yosys) and reads the firmware (`core/system-run.js` systemInputs), a Web Worker builds and runs the System (`core/system-host.js`,
 `core/system-build.js`: an FPGA node at its board's clock (a combinational top, no clock input, run by its board's
-clock's steps as the Board Emulator runs it, #7808: systemPlan, `fpgaClock`'s virtual clock; the bench's Try it, a device's
+clock's steps as the Board Emulator runs it, #7808: systemPlan, `fpgaClock`'s virtual clock; an input named clk on a
+button's or a switch's pin, not a clock's, a manual clock, never driven, one edge per press, its board saying so, as the
+Board Emulator's #347, #8135; the bench's Try it, a device's
 Try it and the MCP's `try_it` alike; an FPGA with no top module is not run, its error saying what to do,
 "<device>: no top module (Set as Top Module on one of its modules)": the user sets one, a board placed on an empty bench
 too (the maintainer's decision, #7925)), its UART's RX idle at 1 when no link drives it (a UART link takes 1 when its source

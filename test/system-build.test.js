@@ -35,6 +35,17 @@ test('#4701 an FPGA node\'s clock: the input on a clock pin of its board, else c
   assert.deepEqual(fpgaClock(fpgaNode({ board: 'nexys3' }), [{ name: 'a', dir: 'in' }], { virtual: true }), { port: null, period: 10000, hz: 100e6 });
 });
 
+test('#8135 an FPGA node\'s clk on a button\'s pin (not a clock\'s): a manual clock, never driven; a clk on no pin still the board\'s', () => {
+  const ports = [{ name: 'clk', dir: 'in', width: 1 }, { name: 'd', dir: 'in', width: 1 }, { name: 'q', dir: 'out', width: 1 }];
+  // (test/fixtures/open-flow/feat_manual_clock: clk on BTN0, G12)
+  const manual = fpgaNode({ pins: { clk: 'G12', d: 'P11', q: 'M5' } });
+  assert.equal(fpgaClock(manual, ports), null);
+  assert.deepEqual(fpgaClock(manual, ports, { virtual: true }), { port: null, period: 20000, hz: 50e6 });
+  // (on the board's clock pin, B8: driven; on no pin: assumed the board's, as before)
+  assert.deepEqual(fpgaClock(fpgaNode({ pins: { clk: 'B8', d: 'P11', q: 'M5' } }), ports), { port: 'clk', period: 20000, hz: 50e6 });
+  assert.deepEqual(fpgaClock(fpgaNode({ pins: { d: 'P11', q: 'M5' } }), ports), { port: 'clk', period: 20000, hz: 50e6 });
+});
+
 test('#4701 the plan: the FPGA node\'s module, clock and pins; a UART link\'s two wires; the RX no link drives idle; GPIO wires', () => {
   const p = systemPlan(system([fpgaNode(), uno, term], [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }]), { ports: PORTS });
   assert.deepEqual(p.errors, []);
