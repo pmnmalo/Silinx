@@ -65,9 +65,9 @@ async function checkSystemFile(name, file, text) {
 // a System document of the project read: { text, system }, or the tool's error (not a System, unreadable)
 async function readSystemFile(name, file) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
-  if (!isSystemSource(file)) throw toolError(`'${file}' is not a System's bench (bench.circ.json) nor a System document of before (.sys.json)`);
   file = await systemFileArg(name, file);   // (a multi-device project of before migrated onto its bench first, #6477)
-  const text = await projectText(name, file, `no System '${file}' in the project '${name}'`);
+  if (!isSystemSource(file)) throw toolError(`'${file}' is not the project's bench (bench.circ.json)`);
+  const text = await projectText(name, file, `no bench '${file}' in the project '${name}'`);
   const r = readSystem(text, { path: file, project: name });
   if (r.error) throw toolError(`${file}: ${r.error}`);
   return { text, system: r.system, file };

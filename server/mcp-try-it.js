@@ -15,7 +15,7 @@ import { TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
 import { isSystemProject } from '../core/project-kind.js';
 import { noDevice } from '../core/project-devices.js';
-import { BENCH_PATH, systemFileOf, isSystemFile, isNodePart } from '../core/system-doc.js';
+import { BENCH_PATH, systemFileOf, isNodePart } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { MODEL_NAMES, nodeModels } from '../core/system-models.js';
 import { bareChipRefusal } from '../core/project-system.js';
@@ -55,7 +55,7 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
   if (!Array.isArray(controls)) throw toolError('controls: a list of { node, control, on | value, at_ns }');
   const ms = timeNs != null ? timeNs / 1e6 : undefined;
   const { simulateSystem } = await import('./mcp-system-sim.js');
-  // (a System document of before, .sys.json, by its file: run as it is)
+  // (the bench by its file; a System document of before is no bench: only its migration reads it, #7925)
   if (typeof bench === 'string') {
     if (model != null) throw toolError('model: a device\'s (device), each bench\'s FPGA its Try it Properties\' (set_process_properties try_nodes)');
     return simulateSystem(name, bench, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, as: 'Try it: bench' });
@@ -107,7 +107,7 @@ async function singleBench(name) {
 // whether `file` is the bench of the project's System holding its devices: its Try it runs the whole bench (#7785), as the
 // interface's on its drawing (web/js/circuit-try.js benchRuns)
 async function benchFile(name, file) {
-  if (!/\.circ\.json$/i.test(file) || isSystemFile(file)) return false;
+  if (!/\.circ\.json$/i.test(file)) return false;
   const pj = await P.readProject(name).catch(() => null);
   if (pj && file === BENCH_PATH && (!isSystemProject(pj) || pj.top)) return !!await singleBench(name);   // (a single FPGA project's)
   if (!pj || !isSystemProject(pj) || pj.top || systemFileOf(await P.fileTree(name)) !== file) return false;
@@ -124,7 +124,7 @@ export const TRY_IT_TOOLS = [
       project: PROJECT,
       file: STR('A drawing (.asm.json, .fsm.json, .sch.json, .circ.json) or a processor\'s program (.asm, .s, .c, .ino, .cpp, .py).'),
       device: STR('A device\'s id (an FPGA, a microcontroller), run on its board.'),
-      bench: { type: ['boolean', 'string'], description: 'The whole bench (true, or an old .sys.json); one with no device, its circuit stepped by cycles.' },
+      bench: { type: ['boolean', 'string'], description: 'The whole bench (true, or its file, bench.circ.json); one with no device, its circuit stepped by cycles.' },
       cycles: { type: 'array', maxItems: MAX_CYCLES, items: { type: 'object', additionalProperties: { type: ['integer', 'string'] } }, description: 'A drawing\'s inputs per clock cycle (a circuit: per step): { name: value }, an integer or binary digits; a circuit\'s 0 or 1, a sensor by id, after_us.' },
       ngspice: { type: 'boolean', description: 'A circuit\'s analog parts run by ngspice too.' },
       routine: STR('A program\'s routine label or function name.'),

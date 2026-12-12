@@ -8,8 +8,7 @@
 // Properties tick, a device's Try it that device alone (#5581, #8051), a processor board's with its bench (#5898). A Board
 // project's rows have no View/Edit Bench (#6322: its System is its storage), its Bench's row its bench and the board's
 // Try it and Simulate Node.
-import { S, openFile } from './app.js';
-import { isSystemFile } from '/core/system-doc.js';
+import { S } from './app.js';
 import { systemTop, shownSystem } from './design-system.js';
 import { openView } from './drawings.js';
 import { RUN_KINDS } from '/core/system-alone.js';
@@ -34,8 +33,8 @@ const FLOW = [['node-synth', 'Synthesize', ['synth']], ['node-impl', 'Implement 
 // a node's (or every node's, '*') Program on its board, #5489: web/js/system-program-ui.js
 const program = node => async () => (await import('./system-program-ui.js')).runProgramNodes(node);
 
-// (View/Edit Bench, #6633: the bench, the System's storage; an old System document, not migrated yet, as a text file, #6678)
-const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => (isSystemFile(file) ? openFile(file) : openView(file)) });
+// (View/Edit Bench, #6633: the bench; a System document of before is read only by its migration, #7925)
+const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => openView(file) });
 // (a single device project's: none, #6322)
 const boardProject = () => !!processorBoardOf(S.project);
 // a device's Try it (#7785): the device on its board, on one of its models (an FPGA's: its RTL, those its board's

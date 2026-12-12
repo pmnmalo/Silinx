@@ -16,11 +16,16 @@ export async function tryDevice(page, id = null, { model = null } = {}) {
   }, id, model);
 }
 
-/** The whole bench in the System Emulator, every device its Try it Properties tick, as an old System document's Try it
- *  opens it (web/js/system-emulate-ui.js trySystemDocument; a bench's own Try it runs on its drawing). */
+/** The whole bench in the System Emulator, every device its Try it Properties tick (web/js/system-emu-open.js
+ *  openSystemEmulator; a bench's own Try it runs on its drawing, an old System document's Try it gone with it, #7925). */
 export async function tryWholeBench(page) {
   await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the bench\'s System', timeout: 60000 });
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).trySystemDocument((await import('/js/design-system.js')).shownSystem()));
+  await page.eval(async () => {
+    const s = (await import('/js/design-system.js')).shownSystem();
+    const { emulateNodesOf } = await import('/core/system-alone.js');
+    await (await import('/js/drawing-check.js')).drawingsBeforeFlow();
+    await (await import('/js/system-emu-open.js')).openSystemEmulator(s.file, null, { nodes: emulateNodesOf((await import('/js/app.js')).S.project, s.system) });
+  });
 }
 
 // ---- the project's own device in Try it (#8051 phase 6b: the Board Emulator's tests moved to Try it)

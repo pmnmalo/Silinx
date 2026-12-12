@@ -6,12 +6,12 @@
 // circuit its drawing, a terminal none; the rows in no node's folder under the System. A project with one node (an FPGA or a design project) is drawn as before: its node implicit, no branch.
 // Its text is read with the project's drawings (project.js's viewTexts).
 import { benchBadge } from './task-hierarchy.js';
-import { S, openFile } from './app.js';
+import { S } from './app.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { readAsSystem } from '/core/project-kind.js';
 import { systemsOn } from '/core/build-channel.js';
-import { mcuBoard, BENCH_PATH, isSystemFile } from '/core/system-doc.js';
+import { mcuBoard, BENCH_PATH } from '/core/system-doc.js';
 import { inLibrary, LIBRARY_NODE } from '/core/system-layout.js';
 import { boardShortName } from '/core/devices.js';
 import { projectSystem } from '/core/project-system.js';
@@ -30,7 +30,7 @@ import { projectNodes, systemTree } from '/core/project-nodes.js';
 
 // (a multi-device project's bench opened, #6633: its System's storage; an old System document's, not migrated yet, as a text
 // file, #6678)
-const openBench = f => (isSystemFile(f) ? openFile(f) : openCircuit(f));
+const openBench = f => openCircuit(f);
 // the System's row's menu: its processes (`items`), Open (its bench), Check Bench (its lines in the Console), Emulate Bench
 // (its check and run, web/js/system-open.js, loaded when first used, #5093); a node's row's its device's (nodeMenu, #7567:
 // the bench's Check and Try it its own row's)
@@ -314,7 +314,7 @@ function systemRow(treeItem, select, project = null) {
   const item = singleAssembly && project ? projectRow(treeItem, project, singleAssembly.circuit, { tags: singleAssembly.circuit === BENCH_PATH ? sourceTags({ bench: true }, 'bench') : [], extra: !single && rows.system ? systemItems : [],
     sel: !single && rows.system ? { type: 'file', file: f, system: true } : { type: 'circ', file: singleAssembly.circuit, node: singleAssembly.node } })
     : singleAssembly ? assemblyRow(singleAssembly, 'top-mod', !single && !!rows.system) : single ? nodeRow(single, 'top-mod') : treeItem({ label: sys?.name || f.split('/').pop(), ico: 'system', open: true, key: `sys:${f}`, cls: 'top-mod',
-    badges: [{ text: 'System', base: true, title: 'Open', open: () => openBench(f), context: menu }],
+    badges: [{ text: 'Bench', base: true, title: 'Open', open: () => openBench(f), context: menu }],
     onSelect: () => select({ type: 'file', file: f, system: true }), onOpen: () => openBench(f), onContext: menu });
   const ids = nodes.map(n => n.id), branches = new Map();   // node id -> its branch's item
   // (a microcontroller's folder's sources, its firmware's first: its .asm, .c, .py, #5488; an FPGA node's are modules)

@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { projectNodes } from '../core/project-nodes.js';
-import { writeSystem, newSystem } from '../core/system-doc.js';
+import { writeSystem, newSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { partDef } from '../core/circuit-parts.js';
 import { EXAMPLE_ORDER, SYSTEM_ORDER } from '../core/examples.js';
 
 const example = name => {
@@ -41,30 +42,35 @@ test('#5414 a design and simulation project: one node, no board, no device; no f
   assert.equal(projectNodes({ name: 'f', preferredLanguage: 'verilog' }).nodes[0].lang, 'verilog');
 });
 
-test('#5414 a multi-device project: its System document\'s nodes, each with its files; a shared file owned once', () => {
+test('#5414 a multi-device project: its bench\'s nodes, each with its files; a shared file owned once (#7925: a System document of before its migration\'s alone)', () => {
   const sys = { ...newSystem('lab'), nodes: [
     { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/a.hex' },
     { id: 'nano', kind: 'mcu', board: 'arduino-nano', firmware: 'fw/a.hex' },
     { id: 'f1', kind: 'fpga', module: 'top', board: 'basys2', variant: '250' },
-    { id: 'bb', kind: 'circuit', circuit: 'src/bb.circ.json' },
     { id: 'term', kind: 'terminal' },
     { id: 'none', kind: 'mcu', board: 'arduino-uno' }] };
-  const r = projectNodes({ name: 'lab', kind: 'system' }, { files: ['src/top.vhd', 'lab.sys.json', 'fw/a.hex'], texts: { 'lab.sys.json': writeSystem(sys) } });
-  assert.equal(r.system, 'lab.sys.json');
+  const bench = systemFileText(BENCH_PATH, sys, '', { defOf: partDef });
+  const r = projectNodes({ name: 'lab', kind: 'system' }, { files: ['src/top.vhd', BENCH_PATH, 'fw/a.hex'], texts: { [BENCH_PATH]: bench } });
+  assert.equal(r.system, BENCH_PATH);
+  // (its boards first, its instruments, then the bench, its circuit node: its file its own)
   assert.deepEqual(short(r), [['uno', 'mcu', 'arduino-uno', null, ['fw/a.hex']], ['nano', 'mcu', 'arduino-nano', null, ['fw/a.hex']],
-    ['f1', 'fpga', 'basys2', 'top', []], ['bb', 'circuit', null, null, ['src/bb.circ.json']], ['term', 'terminal', null, null, []], ['none', 'mcu', 'arduino-uno', null, []]]);
+    ['f1', 'fpga', 'basys2', 'top', []], ['none', 'mcu', 'arduino-uno', null, []], ['term', 'terminal', null, null, []], ['bench', 'circuit', null, null, [BENCH_PATH]]]);
   assert.equal(r.nodes[2].variant, '250');
-  assert.deepEqual(r.owned, ['fw/a.hex', 'src/bb.circ.json']);
+  assert.deepEqual(r.owned, ['fw/a.hex', BENCH_PATH]);
+  // (a System document of before beside it: not read, #7925)
+  assert.deepEqual(projectNodes({ name: 'lab', kind: 'system' }, { files: ['lab.sys.json', BENCH_PATH, 'fw/a.hex'], texts: { 'lab.sys.json': writeSystem(newSystem('lab')), [BENCH_PATH]: bench } }).nodes, r.nodes);
   // (the old kind id of #5411 no multi-device project's since #5440: an FPGA project's one node)
-  assert.deepEqual(short(projectNodes({ name: 'lab', kind: 'codesign' }, { files: ['lab.sys.json'], texts: { 'lab.sys.json': writeSystem(sys) } })), [['fpga', 'fpga', null, null, []]]);
+  assert.deepEqual(short(projectNodes({ name: 'lab', kind: 'codesign' }, { files: [BENCH_PATH], texts: { [BENCH_PATH]: bench } })), [['fpga', 'fpga', null, null, []]]);
 });
 
-test('#5414 a multi-device project with no System document, or one that cannot be read: no node, its error', () => {
+test('#5414 a multi-device project with no bench, or one that cannot be read: no node, its error; its System document of before none', () => {
   assert.deepEqual(projectNodes({ name: 's', kind: 'system' }, { files: ['src/a.vhd'] }), { system: null, nodes: [], owned: [], error: null });
-  assert.deepEqual(projectNodes({ name: 's', kind: 'system' }, { files: ['s.sys.json'], texts: { 's.sys.json': '{' } }).nodes, []);
-  assert.match(projectNodes({ name: 's', kind: 'system' }, { files: ['s.sys.json'], texts: { 's.sys.json': '{"format":"x"}' } }).error, /^not a System document/);
+  // (a System document of before, its migration refused: no System, nothing read from it, #7925)
+  assert.deepEqual(projectNodes({ name: 's', kind: 'system' }, { files: ['s.sys.json', 'src/a.vhd'], texts: { 's.sys.json': '{' } }), { system: null, nodes: [], owned: [], error: null });
+  assert.deepEqual(projectNodes({ name: 's', kind: 'system' }, { files: [BENCH_PATH], texts: { [BENCH_PATH]: '{' } }).nodes, []);
+  assert.match(projectNodes({ name: 's', kind: 'system' }, { files: [BENCH_PATH], texts: { [BENCH_PATH]: '{"format":"x"}' } }).error, /^not a System document/);
   // (its text not read yet: no node, an error, never a throw)
-  assert.match(projectNodes({ name: 's', kind: 'system' }, { files: ['s.sys.json'] }).error, /^not a System document/);
+  assert.match(projectNodes({ name: 's', kind: 'system' }, { files: [BENCH_PATH] }).error, /^not a System document/);
 });
 
 test('#5414 the examples: every FPGA example one node on its board (no implicit one, #7200\'s step 3); the System examples their nodes', () => {

@@ -57,7 +57,7 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   const sysText = () => readSystem(fs.readFileSync(path.join(P.projectDir('s2'), BENCH), 'utf8'), { path: BENCH }).system;
   // (before #5583: the project made an FPGA project, its System gone from its top)
   const r = await ok('set_top', { project: 's2', top: 'other' });
-  assert.deepEqual([r.text.split('\n')[0], unlabelled(r.data)], ['s2: \'other\' is now fpga\'s top module (the System uart_avr stays the project\'s top).', { project: 's2', top: BENCH, node: 'fpga', nodeTop: 'other', changed: true }]);
+  assert.deepEqual([r.text.split('\n')[0], unlabelled(r.data)], ['s2: \'other\' is now fpga\'s top module (the bench stays the project\'s top).', { project: 's2', top: BENCH, node: 'fpga', nodeTop: 'other', changed: true }]);
   let pj = await P.readProject('s2');
   assert.deepEqual([pj.onBench.length > 1, pj.board, pj.top || ''], [true, null, '']);   // (the example's: a multi-device project, as it was)
   assert.deepEqual(sysText().nodes.map(n => [n.id, n.module ?? null]), [['uno', null], ['fpga', 'other'], ['bench', null]]);
@@ -76,9 +76,14 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   assert.deepEqual([pj.onBench.length > 1, pj.top || '', sysText().nodes[1].module], [true, '', 'uart']);
   // (its System its top: as it is; its System its bench's, #6477)
   const b = await ok('set_top', { project: 's2', top: 'bench.circ.json' });
-  assert.deepEqual([b.text.split('\n')[0], 'kind' in b.data, b.data.system], ['s2: its System bench.circ.json its top.', false, 'bench.circ.json']);
+  assert.deepEqual([b.text.split('\n')[0], 'kind' in b.data, b.data.system], ['s2: its bench bench.circ.json its top.', false, 'bench.circ.json']);
   await fails('set_top', { project: 's2', top: 'x/other.circ.json' }, 'no entity or module \'x/other.circ.json\' in the project\'s design sources');
-  await fails('set_top', { project: 's2', top: 'none.sys.json' }, 'none.sys.json: no such file in the project \'s2\'');
+  // (a System document of before, there or not: no top, only its migration reads one, #7925; nothing changed)
+  await fails('set_top', { project: 's2', top: 'none.sys.json' }, '\'none.sys.json\' is not the project\'s bench (bench.circ.json)');
+  await ok('write_file', { project: 's2', path: 'lab.sys.json', text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [], links: [] }) });
+  const kept = await P.readProject('s2');
+  await fails('set_top', { project: 's2', top: 'lab.sys.json' }, '\'lab.sys.json\' is not the project\'s bench (bench.circ.json)');
+  assert.deepEqual(await P.readProject('s2'), kept, 'not changed');
 });
 
 test('#6477 set_top in a bench-only multi-device project: its FPGA board part\'s module, its bench still a circuit', async () => {
@@ -88,7 +93,7 @@ test('#6477 set_top in a bench-only multi-device project: its FPGA board part\'s
   const ent = n => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (clk : in std_logic; led : out std_logic);\nend ${n};\narchitecture rtl of ${n} is\nbegin\n  led <= clk;\nend rtl;\n`;
   await ok('write_file', { project: 'sb', path: 'fpga/other.vhd', text: ent('other') });
   const r = await ok('set_top', { project: 'sb', top: 'other' });
-  assert.deepEqual([r.text.split('\n')[0], r.data.top, r.data.changed], ['sb: \'other\' is now fpga\'s top module (the System uart_avr stays the project\'s top).', 'bench.circ.json', true]);
+  assert.deepEqual([r.text.split('\n')[0], r.data.top, r.data.changed], ['sb: \'other\' is now fpga\'s top module (the bench stays the project\'s top).', 'bench.circ.json', true]);
   const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('sb'), 'bench.circ.json'), 'utf8'));
   assert.deepEqual([bench.format, bench.parts.find(x => x.label === 'fpga').module, bench.cables.map(c => c.id)], ['silinx-circuit', 'other', ['serial']]);
   assert.deepEqual(fs.readdirSync(P.projectDir('sb')).filter(f => f.endsWith('.sys.json')), []);
@@ -138,7 +143,7 @@ test('#7533 unset_top of an FPGA board\'s top module in a multi-device project: 
   const tops = () => sysText().nodes.map(n => [n.id, n.module ?? n.firmware ?? null]);
   assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', 'uart'], ['bench', null]]);
   const r = await ok('unset_top', { project: 'u7533', top: 'UART' });
-  assert.deepEqual([r.text, unlabelled(r.data)], ['u7533: \'UART\' is no longer fpga\'s top module: fpga has none (Set as Top Module makes one; the System uart_avr stays the project\'s top).', { project: 'u7533', top: BENCH, node: 'fpga', unset: 'UART' }]);
+  assert.deepEqual([r.text, unlabelled(r.data)], ['u7533: \'UART\' is no longer fpga\'s top module: fpga has none (Set as Top Module makes one; the bench stays the project\'s top).', { project: 'u7533', top: BENCH, node: 'fpga', unset: 'UART' }]);
   assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', null], ['bench', null]]);
   const pj = await P.readProject('u7533');
   assert.deepEqual([pj.onBench.length > 1, pj.top || ''], [true, '']);

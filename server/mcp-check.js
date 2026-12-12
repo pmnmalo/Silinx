@@ -2,7 +2,7 @@
 // Validate (core/asm.js), a state diagram's Check (core/fsm.js validateFsm), a Petri net's Check (core/petri-analysis.js
 // checkPetri: its validation and its token game's transitions that never fire and deadlocks), a circuit's (core/circuit-check.js, #3897), a
 // schematic's (its netlist and its HDL generation, #6854).
-import { toolError, STR, PROJECT, projectText, readProject } from './mcp-util.js';
+import { toolError, STR, PROJECT, projectText, readProject, systemFileArg } from './mcp-util.js';
 
 const KINDS = [
   { re: /\.asm\.json$/i, what: 'Validate', check: async m => (await import('../core/asm.js')).validate(m) },
@@ -36,13 +36,13 @@ export async function checkDrawing(file, m, ctx = {}) {
   return { lines, errors: errors.map(json), warnings: warnings.map(json) };
 }
 
-// whether `file` is the project `name`'s System source checked as Check Bench checks it (#6590): a multi-device project's or a
-// processor board's bench (bench.circ.json as a System's, #6788), or a System document of before (migrated onto its
-// bench). The bench's own circuit check is edit_circuit's result's, as its editor's Check
+// whether `file` is the project `name`'s bench checked as Check Bench checks it (#6590): a bench of several devices' or a
+// processor board's (bench.circ.json, #6788); a System document of before named once its migration made its bench (only
+// the migration reads one, #7925). The bench's own circuit check is edit_circuit's result's, as its editor's Check
 async function isBench(name, file) {
   const D = await import('../core/system-doc.js');
-  if (!D.isSystemSource(file)) return false;
-  if (D.isSystemFile(file)) return true;
+  if (D.isSystemFile(file)) return true;   // (one not migrated refused by Check Bench: not the project's bench)
+  if (!D.isSystemSource(await systemFileArg(name, file))) return false;
   return (await import('../core/project-kind.js')).isSystemProject(await readProject(name));
 }
 

@@ -1,22 +1,17 @@
-// The MCP server's System as a project's top (#5402, core/system-top.js), as the interface's (web/js/system-top-ui.js):
-// set_top with its System (its bench) keeps a multi-device project's top its System; with a System document in a project that is
-// no multi-device project, refused (#6714: a multi-device project is made by set_design_properties mode system, its bench with it);
-// set_top with a module of a multi-device project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583). Off in a release, as Systems are.
+// The MCP server's bench as a project's top (#5402, core/system-top.js), as the interface's (web/js/system-top-ui.js):
+// set_top with its bench keeps the top of a bench of several devices its bench (a System document of before is no top: only
+// its migration reads it, #7925); set_top with a module of such a bench sets the top module of the FPGA whose folder holds it,
+// the bench staying the project's top (#5583). Off in a release, as a bench of several devices is.
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
-import { toolError, projectPath, readProject, deviceName } from './mcp-util.js';
-import { isSystemFile, isSystemSource, readSystem, writeSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { toolError, projectPath, readProject, deviceName, systemFileArg } from './mcp-util.js';
+import { isSystemSource, readSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
 import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop } from '../core/system-top.js';
 
-// the project's System document: the one at its root or in src/, else none
+// the project's bench (#6477: core/system-doc.js systemFileOf; a System document of before is read only by its migration,
+// #7925), else none
 async function projectSystem(name) {
-  for (const dir of ['', 'src']) {
-    const files = await fsp.readdir(dir ? path.join(P.projectDir(name), dir) : P.projectDir(name), { withFileTypes: true }).catch(() => []);
-    const f = files.find(e => e.isFile() && isSystemFile(e.name));
-    if (f) return dir ? `${dir}/${f.name}` : f.name;
-  }
-  // (else its bench, a bench-only project's System, #6477: core/system-doc.js systemFileOf)
   for (const f of [BENCH_PATH, 'shield/shield.circ.json']) if (await fsp.stat(path.join(P.projectDir(name), f)).catch(() => null)) return f;
   return null;
 }
@@ -28,14 +23,15 @@ export async function makeSystemTop(name, file = null) {
   const why = systemTopRefusal(pj);
   if (why) throw toolError(why);
   if (file) {
-    if (!isSystemSource(file)) throw toolError(`${file}: a System is a .sys.json or a bench (${BENCH_PATH})`);   // (a bench, #6477)
+    file = await systemFileArg(name, file);   // (a System document of before: its bench once migrated, #7925)
+    if (!isSystemSource(file)) throw toolError(`'${file}' is not the project's bench (${BENCH_PATH})`);   // (#6477)
     await fsp.access(await projectPath(name, file)).catch(() => { throw toolError(`${file}: no such file in the project '${name}'`); });
   }
   const sys = file || await projectSystem(name);
   if (!sys) throw toolError(`the multi-device project '${name}' has no bench (${BENCH_PATH})`);
   const r = toSystemTop(pj, sys);
   await P.updateProject(name, () => r.pj);
-  return { text: `${name}: its System ${r.file} its top.`,
+  return { text: `${name}: its bench ${r.file} its top.`,
     data: { project: name, top: r.file, system: r.file } };
 }
 
@@ -50,7 +46,7 @@ export async function makeNodeTop(name, mod, file) {
   const r = nodeTop(r0.system, mod, file);
   if (r.error) throw toolError(r.error);
   // (a bench-only project's: its FPGA part's module, #6477)
-  if (r.system) await fsp.writeFile(await projectPath(name, sys, 'write'), isSystemFile(sys) ? writeSystem(r.system) : systemFileText(sys, r.system, old));
+  if (r.system) await fsp.writeFile(await projectPath(name, sys, 'write'), systemFileText(sys, r.system, old));
   return { text: `${name}: ${r.text}.`, data: { project: name, top: sys, node: r.node, nodeTop: mod ?? file, ...(r.firmware ? { firmware: r.firmware } : {}), changed: !!r.system } };
 }
 
@@ -64,6 +60,6 @@ export async function unsetNodeTop(name, mod, file = null) {
   if (r0.error) throw toolError(`${sys}: ${r0.error}`);
   const r = nodeUntop(r0.system, mod, file);
   if (r.error) throw toolError(r.error);
-  await fsp.writeFile(await projectPath(name, sys, 'write'), isSystemFile(sys) ? writeSystem(r.system) : systemFileText(sys, r.system, old));
+  await fsp.writeFile(await projectPath(name, sys, 'write'), systemFileText(sys, r.system, old));
   return { text: `${name}: ${r.text}.`, data: { project: name, top: sys, node: r.node, unset: mod } };
 }

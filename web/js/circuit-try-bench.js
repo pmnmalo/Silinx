@@ -15,7 +15,7 @@ import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { partDefOf, sensePin } from '/core/circuit-parts.js';
 import { emulateNodesOf } from '/core/system-alone.js';
-import { isSystemFile, BENCH_PATH } from '/core/system-doc.js';
+import { BENCH_PATH } from '/core/system-doc.js';
 import { singleBenchSystem, bareChipRefusal } from '/core/project-system.js';
 
 /** The run's name in the console (as the MCP's try_it says it). */
@@ -119,8 +119,7 @@ export async function tryBench() {
   const { shownSystem } = await import('./design-system.js');
   const s = shownSystem();
   if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return; }
-  const path = isSystemFile(s.file) ? null : s.file;
-  if (!path) { await (await import('./system-emulate-ui.js')).trySystemDocument(s); return; }
+  const path = s.file;
   await (await import('./drawings.js')).openCircuit(path);
   const ed = findDoc(`circ:${path}`)?.circuitEditor;
   if (ed && !ed.simulating()) ed.toggleSim();

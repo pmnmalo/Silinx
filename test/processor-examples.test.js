@@ -19,7 +19,8 @@ import { createRefusal } from '../core/project-kind.js';
 import { oneDevice } from '../core/project-devices.js';
 import { BOARD_TYPES, boardType, processorBoardOf, processorExampleText } from '../core/processor-board.js';
 import { exampleOnBoard } from '../core/processor-example.js';
-import { readSystem, isSystemFile, writeSystem } from '../core/system-doc.js';
+import { readSystem, isSystemFile, systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { partDef } from '../core/circuit-parts.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-processor-examples-'); });
@@ -107,10 +108,11 @@ test('#5874 #7898 each example: a single device project of its board alone (its 
 });
 
 test('#5874 exampleOnBoard: an example on another board of its type (its node\'s board, its silinx.json\'s); its own board as it is; another type\'s refused', () => {
-  const sys = { path: 's.sys.json', text: writeSystem({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/x.hex', interfaces: [] }], links: [] }) };
+  // (its bench, its System's: a System document of before is its migration's alone, #7925)
+  const sys = { path: BENCH_PATH, text: systemFileText(BENCH_PATH, { format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/x.hex', interfaces: [] }], links: [] }, '', { defOf: partDef }) };
   const pj = { name: 'ex', board: 'arduino-uno', profile: 'embedded', top: '' };
   const r = exampleOnBoard(pj, sys, 'arduino-nano');
-  assert.deepEqual([r.project.board, r.writes.map(w => w.path), readSystem(r.writes[0].text).system.nodes.map(x => [x.id, x.board, x.firmware])], ['arduino-nano', ['s.sys.json'], [['uno', 'arduino-nano', 'uno/x.hex']]]);
+  assert.deepEqual([r.project.board, r.writes.map(w => w.path), readSystem(r.writes[0].text, { path: BENCH_PATH }).system.nodes.map(x => [x.id, x.board, x.firmware])], ['arduino-nano', [BENCH_PATH], [['uno', 'arduino-nano', 'uno/x.hex'], ['bench', undefined, undefined]]]);
   assert.deepEqual(exampleOnBoard(pj, sys, 'arduino-uno'), { project: pj, writes: [] });
   assert.deepEqual(exampleOnBoard(pj, sys, 'pico'), { error: '\'pico\' is not a board of its type, Arduino (arduino-uno, arduino-nano)' });
   assert.deepEqual(exampleOnBoard({ ...pj, board: 'explorer-1632' }, sys, 'basys2'), { error: '\'basys2\' is not a board of its type, PIC24 (explorer-1632)' });

@@ -372,7 +372,7 @@ export const CIRCUIT_TOOLS = [
       let circs = null;
       const circuitTexts = async () => (circs ??= S?.texts ?? await systemTexts(name, await P.fileTree(name), D.BENCH_PATH));
       // (a bench-only project's, #6477: a board's label its node's id, renamed with its folder; a board deleted, its node)
-      const benchOnly = bench && S.file === rel && !D.isSystemFile(S.file), renames = [];
+      const benchOnly = bench && S.file === rel, renames = [];
       // (a single device's renamed: its folder with it, #7529, as a node's)
       let singleMove = null;
       for (const [k, op] of operations.entries()) {
@@ -466,8 +466,6 @@ export const CIRCUIT_TOOLS = [
         const v = await (await import('./versions.js')).versionBefore(P, name, 'before-mode', { author: 'MCP' });
         if (v?.error) lines.push(`WARNING: no version of '${name}' kept before it: ${v.error}.`);
       }
-      // (a bench-only project's System its bench's, #6433: its new board's node the part itself, nothing else written)
-      if (sys !== before && D.isSystemFile(S?.file)) await P.writeFile(name, S.file, D.writeSystem(sys));
       // (its nodes' folders first, #5488, #6477: a node renamed its folder renamed, one deleted its folder kept or trashed; one
       // that cannot be renamed, the bench not written)
       if (benchOnly) {

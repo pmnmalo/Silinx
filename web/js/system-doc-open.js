@@ -3,10 +3,9 @@
 // Written by a command (a node's constraints, its top module, its firmware built), it is opened again on what was written.
 import { findDoc, closeDoc, activateDoc, openFile } from './app.js';
 import { docsState } from './state-docs.js';
-import { isSystemFile } from '/core/system-doc.js';
 
-/** The open document of the System file `file`, or null. */
-export const systemDocOf = file => findDoc(isSystemFile(file) ? `file:${file}` : `circ:${file}`);
+/** The open document of the bench `file` (#6678: a System document of before is read only by its migration, #7925), or null. */
+export const systemDocOf = file => findDoc(`circ:${file}`);
 
 /** The System file `file` written: its open document (one with no unsaved changes) opened again, the one in front kept. */
 export async function reopenSystemDoc(file) {

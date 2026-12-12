@@ -19,9 +19,9 @@ test('#5402 #6714 a System as the top: refused in a release, in a design project
   setBuildChannel('release');
   assert.equal(systemTopRefusal(fpga()), SYSTEMS_OFF);
   setBuildChannel('dev');
-  assert.equal(systemTopRefusal({ name: 'd', kind: 'design' }), 'the project \'d\' has no device on its bench: its top is a drawing, a System a multi-device project\'s (devices placed on its bench make it one)');
+  assert.equal(systemTopRefusal({ name: 'd', kind: 'design' }), 'the project \'d\' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)');
   // (#7892: its bench asked, not its kind: one with no device on it, its profile FPGA)
-  assert.equal(systemTopRefusal({ ...fpga(), onBench: [] }), 'the project \'p\' has no device on its bench: its top is a drawing, a System a multi-device project\'s (devices placed on its bench make it one)');
+  assert.equal(systemTopRefusal({ ...fpga(), onBench: [] }), 'the project \'p\' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)');
   // (#6714 regression: an FPGA project no longer made a multi-device project through a System document)
   assert.equal(systemTopRefusal(fpga()), 'the project \'p\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
   assert.equal(systemTopRefusal({ ...asSystemProject(fpga()), onBench: TWO }), null);
@@ -41,7 +41,7 @@ test('#5583 a module of a multi-device project as the top: its FPGA node\'s top 
     { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/a.hex', lang: 'c', interfaces: [] }] };
   // (another module of its folder: now its top, the document's only change)
   const a = nodeTop(sys, 'blinky', 'fpga/blinky.vhd');
-  assert.deepEqual([a.node, a.text, a.system.nodes[0].module, a.system.nodes.map((n) => n.id)], ['fpga', '\'blinky\' is now fpga\'s top module (the System lab stays the project\'s top)', 'blinky', ['fpga', 'uno']]);
+  assert.deepEqual([a.node, a.text, a.system.nodes[0].module, a.system.nodes.map((n) => n.id)], ['fpga', '\'blinky\' is now fpga\'s top module (the bench stays the project\'s top)', 'blinky', ['fpga', 'uno']]);
   assert.deepEqual({ ...a.system.nodes[0], module: 'Uart' }, { ...sys.nodes[0], x: 0, y: 0 });   // (normalized: its place)
   assert.equal(sys.nodes[0].module, 'Uart', 'the System given unchanged');
   // (its top already, whatever its case: nothing to write)
@@ -64,7 +64,7 @@ test('#7533 a device\'s top unset: the FPGA node whose folder holds it none then
   assert.deepEqual([nodesWithTop(sys, 'BOOL'), nodesWithTop(sys, 'other'), nodesWithTop(sys, 'none')], [['f1', 'f2'], ['f3'], []]);
   // (by its file: f2's bool, f1's kept)
   const a = nodeUntop(sys, 'bool', 'f2/bool.vhd');
-  assert.deepEqual([a.node, a.text, tops(a.system)], ['f2', '\'bool\' is no longer f2\'s top module: f2 has none (Set as Top Module makes one; the System lab stays the project\'s top)', ['Bool', null, 'other', 'uno/a.hex']]);
+  assert.deepEqual([a.node, a.text, tops(a.system)], ['f2', '\'bool\' is no longer f2\'s top module: f2 has none (Set as Top Module makes one; the bench stays the project\'s top)', ['Bool', null, 'other', 'uno/a.hex']]);
   assert.deepEqual(tops(sys), ['Bool', 'bool', 'other', 'uno/a.hex'], 'the System given unchanged');
   // (no file: the one node whose top it is; set again by nodeTop)
   const b = nodeUntop(sys, 'other');

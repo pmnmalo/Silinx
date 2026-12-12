@@ -46,6 +46,9 @@ async function systemProject(files = { 'zybo/ps/main.c': MAIN }) {
   const pj = JSON.parse(fs.readFileSync(at(name, 'silinx.json'), 'utf8'));
   fs.writeFileSync(at(name, 'silinx.json'), JSON.stringify({ ...pj, version: 5, profile: 'system', board: null, constraints: null, top: null }, null, 2));
   fs.rmSync(at(name, 'bench.circ.json'), { force: true });   // (a System of before has no bench: its description says what it is)
+  // (opened: its System document migrated onto its bench, the only reader of one, #7925)
+  const m = await (await import('../server/bench-migrate.js')).migrateOnOpen(P, name);
+  assert.deepEqual([m?.refused ?? null, fs.existsSync(at(name, 'zynq.sys.json')), fs.existsSync(at(name, 'bench.circ.json'))], [null, false, true]);
   return name;
 }
 const run = async (name, node) => waitJob(jobs, (await startPsCompile(name, node === undefined ? {} : { node })).id);

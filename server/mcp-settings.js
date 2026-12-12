@@ -57,9 +57,9 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   // (another project's Simulate: its breakpoints alone, on its VHDL and Verilog lines, #6650)
   if (!isSystemProject(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => k === 'breakpoints')) return hdlBreakpoints(name, pj, simulation.breakpoints, others);
   if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a multi-device project${what === 'simulation' ? ' (another project\'s: { breakpoints } alone)' : ''}`);
-  if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: a System's, given alone (its FPGA nodes' properties are not the project's)`);
+  if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: the bench's, given alone (its FPGAs' properties are not the project's)`);
   const files = await P.fileTree(name), f = systemFileOf(files);
-  const r = f ? readSystem(await P.readFile(name, f), { path: f, project: name }) : { error: 'no System document (.sys.json)' };
+  const r = f ? readSystem(await P.readFile(name, f), { path: f, project: name }) : { error: 'no bench (bench.circ.json)' };
   if (r.error) throw toolError(`${what}: ${f || name}: ${r.error}`);
   let next = pj;
   // (fpga@postsynth: the node and its model, #5612; a node named alone: its RTL)

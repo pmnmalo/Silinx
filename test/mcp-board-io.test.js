@@ -5,7 +5,10 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+import { systemFileText } from '../core/system-doc.js';
+import { partDef } from '../core/circuit-parts.js';
 import { intelHex, echoProgram } from './avr-asm.mjs';
 import { echoHex, buttonLedHex } from './pic24-node-lib.mjs';
 
@@ -22,7 +25,13 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 // the Explorer's single device project's System, its firmware `fw`
-const sysOf = fw => JSON.stringify({ format: 'silinx-system', version: 2, name: 'pio', nodes: [{ id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: fw, interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
+const P = await import('../server/projects.js');
+// the Explorer's firmware `fw` set on its bench's board (#7925: its System its bench's, a System document of before its migration's alone)
+const setFirmware = (fw) => {
+  const at = path.join(P.projectDir('pio'), 'bench.circ.json');
+  fs.writeFileSync(at, systemFileText('bench.circ.json', { format: 'silinx-system', version: 2, name: 'pio', nodes: [{ id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: fw, interfaces: [] }], links: [] },
+    fs.readFileSync(at, 'utf8'), { defOf: partDef }));
+};
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
 
 test('#5885 an Arduino Uno alone: its Serial the terminal uno.usb, a line typed echoed; D2 held at 0 by a control, copied on D7', async () => {
@@ -61,17 +70,17 @@ test('#6172 an Arduino Uno with its shield: its Serial the terminal uno.usb stil
 test('#5885 the Explorer 16/32 alone: its USB-UART the terminal pic.usb (UART2 through PPS), each character echoed; a port pin as a control', async () => {
   await ok('new_project', { name: 'pio', board: 'explorer-1632' });
   await ok('write_file', { project: 'pio', path: 'pic/echo.hex', text: echoHex() });
-  await ok('write_file', { project: 'pio', path: 'pio.sys.json', text: sysOf('pic/echo.hex') });
-  const s = await ok('simulate', { project: 'pio', top: 'pio.sys.json', time_ns: 20e6, type: { 'pic.usb': 'ok' } });
+  setFirmware('pic/echo.hex');
+  const s = await ok('simulate', { project: 'pio', top: 'bench.circ.json', time_ns: 20e6, type: { 'pic.usb': 'ok' } });
   assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'pic.usb': '>ok' }, [], []]);
   // (RD8 held at 1: RA2, its inverse, off; floating, read 0: D5 lit)
   await ok('write_file', { project: 'pio', path: 'pic/leds.hex', text: buttonLedHex() });
-  await ok('write_file', { project: 'pio', path: 'pio.sys.json', text: sysOf('pic/leds.hex') });
-  const on = await ok('try_it', { project: 'pio', bench: 'pio.sys.json', time_ns: 30e6, controls: [] });
-  const held = await ok('try_it', { project: 'pio', bench: 'pio.sys.json', time_ns: 30e6, controls: [{ node: 'pic', control: 'RD8', value: 1, at_ns: 0 }] });
+  setFirmware('pic/leds.hex');
+  const on = await ok('try_it', { project: 'pio', bench: 'bench.circ.json', time_ns: 30e6, controls: [] });
+  const held = await ok('try_it', { project: 'pio', bench: 'bench.circ.json', time_ns: 30e6, controls: [{ node: 'pic', control: 'RD8', value: 1, at_ns: 0 }] });
   assert.deepEqual([on.data.boards.pic.leds.D5 > 0.9, held.data.boards.pic.leds.D5 < 0.1, held.data.boards.pic.pinsIn], [true, true, { RD8: 1 }]);
   assert.ok(lines(held.text).some(l => /^pic's Explorer 16\/32: .*; RD8 held at 1\.$/.test(l)), held.text);
   // (RD6 is S3's: the button, not a pin; RF4 the USB-UART's)
-  await fails('try_it', { project: 'pio', bench: 'pio.sys.json', time_ns: 1e6, controls: [{ node: 'pic', control: 'RF4', on: true }] },
+  await fails('try_it', { project: 'pio', bench: 'bench.circ.json', time_ns: 1e6, controls: [{ node: 'pic', control: 'RF4', on: true }] },
     'controls[0]: no button, potentiometer nor temperature sensor \'RF4\' nor a free port pin on pic\'s Explorer 16/32 (S3, S4, S5, S6, R6, TC1047A, RA0…)');
 });

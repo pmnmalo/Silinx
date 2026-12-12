@@ -8,7 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { psOfBoard, psProgramPath, psProgramError, psProblems, psSummary, psStarter, psWrites, isPsPath, boardPsStarter, boardPsRefusal, withBoardPs, PS_IMPORTS, psImportRefusal } from '../core/zynq-ps.js';
 import { inCpuNode, hlsRefusal } from '../core/drawing-code.js';
 import { sourceText } from '../core/new-source-text.js';
-import { normalizeSystem } from '../core/system-doc.js';
+import { normalizeSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { partDef } from '../core/circuit-parts.js';
 import { changeNode, describeSystem } from '../core/system-edit.js';
 import { analyzeSystem } from '../core/system-check.js';
 import { fpgaSources } from '../core/system-plan.js';
@@ -125,7 +126,8 @@ test('#4686 a PS\'s C is not an HLS source: a single device project\'s ps/, a Sy
   assert.equal(inCpuNode({ ...pj, board: 'basys3' }, { files: ['ps/main.c'] })('ps/main.c'), false);
   const s = { format: 'silinx-system', version: 2, name: 's', nodes: [zybo, { ...zybo, id: 'b3', board: 'basys3', variant: undefined }], links: [] };
   const sp = { name: 'p', kind: 'system', top: '', files: [] };
-  const inSys = inCpuNode(sp, { files: ['s.sys.json', 'zybo/ps/main.c', 'b3/ps/main.c', 'zybo/hls.c'], texts: { 's.sys.json': JSON.stringify(s) } });
+  // (the System its bench's: a System document of before is its migration's alone, #7925)
+  const inSys = inCpuNode(sp, { files: [BENCH_PATH, 'zybo/ps/main.c', 'b3/ps/main.c', 'zybo/hls.c'], texts: { [BENCH_PATH]: systemFileText(BENCH_PATH, s, '', { defOf: partDef }) } });
   assert.deepEqual(['zybo/ps/main.c', 'b3/ps/main.c', 'zybo/hls.c'].map(inSys), ['ps', false, false]);
 });
 

@@ -21,9 +21,8 @@ import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
 import { systemProject, systemTop, shownSystem } from './design-system.js';
 import { checkItem } from './device-menu.js';
-import { isSystemFile, BENCH_PATH } from '/core/system-doc.js';
+import { BENCH_PATH } from '/core/system-doc.js';
 import { inCpuNode } from '/core/drawing-code.js';
-import { systemsOn } from '/core/build-channel.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { following } from './collab-state.js';
 import { filesPageItems, openModuleSource, removeFile, removeModule, saveProjectJson, serialOp, setTop, topMenuItem, viewOfModule } from './design.js';
@@ -130,7 +129,6 @@ export function fileContextMenu(e, file, { files = false, open = null } = {}) {
   if (!filesState.fileTree.includes(file)) {   // a file of the folder that is not in the project
     popupMenu([
       { label: 'Add to Project', action: () => addToProject(file).then(added => added !== false && uiLog(addedMessage(file, added), 'ok')) },
-      isSystemFile(file) && !systemProject() && systemsOn() ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeSystemTop(file) } : null,
       { label: 'Open', action: () => openFile(file) },
       textFile(file) ? editorItem(file) : null,
       '-',
@@ -146,8 +144,6 @@ export function fileContextMenu(e, file, { files = false, open = null } = {}) {
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
     ...removeItems((how) => removeFile(file, how)),   // (after Duplicate, #5897)
-    // (a System of an FPGA project: the project made a multi-device project, it its top, #5402)
-    isSystemFile(file) && !systemProject() && systemsOn() ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeSystemTop(file) } : null,
     // (a microcontroller's program source: its node's program, its top, #7197)
     systemProject() && /\.(ino|c|cpp|s|asm|py)$/i.test(file) && inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(file) === true
       ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeNodeTop(null, file) } : null,

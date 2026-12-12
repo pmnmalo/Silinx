@@ -39,7 +39,7 @@ uiTest('#7533 Unset as Top Module on a device\'s top: that board none, the other
   await page.closeMenus();
   assert.deepEqual(await rowMenu(page, 'uart'), ['Unset as Top Module']);
   await pick(page, 'Unset as Top Module');
-  await page.waitConsole(/^Unset as Top Module: 'uart' is no longer fpga's top module: fpga has none \(Set as Top Module makes one; the System uart_avr stays the project's top\)\.$/m);
+  await page.waitConsole(/^Unset as Top Module: 'uart' is no longer fpga's top module: fpga has none \(Set as Top Module makes one; the bench stays the project's top\)\.$/m);
   assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', null]]);
   await page.waitFor(() => !document.querySelector('#hier .row.top-mod[data-module]'), [], { what: 'no top marked' });
   assert.deepEqual(await page.eval(() => [window.Silinx.project.onBench.length, window.Silinx.project.top]), project, 'the System still the project\'s top');
@@ -57,7 +57,7 @@ uiTest('#7533 Unset as Top Module on a device\'s top: that board none, the other
   // (the console's lines in Portuguese, the first one's too: this one the second)
   for (let t0 = Date.now(); Date.now() - t0 < 10000 && tops()[1][1] !== null; await new Promise((r) => setTimeout(r, 100)));
   assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', null]]);
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Retirar como Módulo de Topo: \'uart\' deixou de ser o módulo de topo de fpga: fpga não tem nenhum (Definir como Módulo de Topo define um; o Sistema uart_avr continua o topo do projeto).').length === 2, [], { what: 'its line in Portuguese' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Retirar como Módulo de Topo: \'uart\' deixou de ser o módulo de topo de fpga: fpga não tem nenhum (Definir como Módulo de Topo define um; a bancada continua o topo do projeto).').length === 2, [], { what: 'its line in Portuguese' });
   assert.deepEqual(await rowMenu(page, 'uart'), ['Definir como Módulo de Topo']);
   await pick(page, 'Definir como Módulo de Topo');
   for (let t0 = Date.now(); Date.now() - t0 < 10000 && tops()[1][1] !== 'uart'; await new Promise((r) => setTimeout(r, 100)));

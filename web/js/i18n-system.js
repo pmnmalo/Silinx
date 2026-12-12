@@ -190,7 +190,6 @@ export const SYSTEM_PT_PATTERNS = [
     '$1: o servidor local lista as placas ligadas ao seu computador (a edição para browser só vê uma placa que lhe foi dada, quando a programa)'],
   [/^(.+): a System's boards are programmed by the local server for now \(the browser edition programs an FPGA project's board\)$/,
     '$1: por agora, as placas de um System são programadas pelo servidor local (a edição para browser programa a placa de um projeto FPGA)'],
-  [/^the multi-device project '(.+)' has no System document \(\.sys\.json\)$/, "o projeto System '$1' não tem documento System (.sys.json)"],
   // (the System Emulator's panel, web/js/system-emulate-ui.js)
   [/^Try it Properties: Try it runs (every device|.+?)(; (.+))?$/, (m, w, x, models) => `Propriedades do Experimentar: o Experimentar corre ${w === 'every device' ? 'todos os dispositivos' : w}${models ? `; ${models.replace(/(\S+) on its (.+?) model/g, (y, id, mo) => `${id} no seu modelo ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[mo] ?? mo}`)}` : ''}`],
   [/^Try it Properties: ([\s\S]+)$/, 'Propriedades do Experimentar: $1'],   // (after the specific one above, #6273)

@@ -361,11 +361,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   every file but the Library's; a folder of no device's is no place (a device's to be placed). Its kind of device
   (`benchKindOf`) is none for a circuit of the bench's, `design` for the bench's own modules, its device's in its folder
   (the sources' check and its refusals, the Design pane's views, the MCP's hardware views and conversions). A project
-  whose System document of before (`.sys.json`) is still there, or read without its bench, keeps the old reading till it
-  is gone: one whose migration refused it (a node's board with no part on the bench, a document of version 1) is read as a
-  bench of several devices while its description says so (its profile `system`, kept as stored till its document is on
-  its bench), whatever its bench holds: its old document's row in the Design pane, its reason said (`core/project-kind.js`
-  `readAsSystem`, #8045). Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
+  whose System document of before (`.sys.json`) is still there is read from its bench all the same: the document is read
+  only by the migration when the project opens (#6477, #7925). One whose migration refused it (a node's board with no part
+  on the bench, a document of version 1) keeps it as a file of the project, with no row of its own in the Design pane:
+  opened from the Files view as a text file, the console saying why; nothing runs from it (no Check Bench, Try it, build or
+  Set as Top Module of its own, nor the MCP's `check_drawing`, `simulate`, `try_it` or `set_top`, which refuse it: not the
+  project's bench). Its project is still read as a bench of several devices while its description says so (its profile
+  `system`, `core/project-kind.js` `readAsSystem`, #8045). Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
   bench's too (`benchLoneOf`): with no device on the bench, the bench's; with one FPGA alone and the project holding its
   constraints file, that FPGA's, its sources in its folder's `src/` (or at the root for a project of before); else the chosen or selected device's folder (the first FPGA's by default). Until #7925's A2 lays
   out every device alike, the lone FPGA's layout is told by its constraints file, not by the project's profile. The

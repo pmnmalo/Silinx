@@ -13,7 +13,7 @@ import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { sysEmuPrintView } from './emulator-print.js';
 import { tryEngine } from './system-emu-side.js';
-import { readSystem, isSystemFile, isNodePart } from '/core/system-doc.js';
+import { readSystem, isNodePart } from '/core/system-doc.js';
 import { withCableLinks } from '/core/circuit-cables.js';
 import { partDef } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
@@ -84,11 +84,11 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
   if (!sys) {
     let r;
     let text;
-    try { text = await api.readFile(pj, path); r = readSystem(text, { path, project: pj, circuits: isSystemFile(path) ? null : benchCircuits() }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return null; }
+    try { text = await api.readFile(pj, path); r = readSystem(text, { path, project: pj, circuits: benchCircuits() }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return null; }
     if (r.error) { logError(`cannot emulate ${path}: ${r.error}`); return null; }
     sys = r.system;
     // (a bench-only project's, its bench not open: its cables its links, from the bench just read, #6654)
-    if (!isSystemFile(path)) sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(flattenBench(normalizeCircuit(JSON.parse(text)), benchCircuits()).model) }, { isBoard: t => isNodePart(partDef(t)) });
+    sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(flattenBench(normalizeCircuit(JSON.parse(text)), benchCircuits()).model) }, { isBoard: t => isNodePart(partDef(t)) });
   }
   const cut = runningSystem(sys, nodes, { circuits: circuitsOf(sys) });
   // (its messages' name: the bench's Try it's, its devices' (#7785; Emulate Bench's, Emulate Node's before #8051 phase 5)

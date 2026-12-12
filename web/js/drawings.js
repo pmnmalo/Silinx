@@ -14,7 +14,7 @@ import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partRefusal, benchPlace } from '/core/mode-parts.js';
 import { subCircuitRefusal, benchDeviceCount, benchModule } from '/core/bench-flatten.js';
 import { systemsOn } from '/core/build-channel.js';
-import { writeSystem, isSystemFile, readSystem, BENCH_PATH } from '/core/system-doc.js';
+import { readSystem, BENCH_PATH } from '/core/system-doc.js';
 import { deviceDir } from '/core/import-source.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.js';
@@ -458,7 +458,7 @@ export async function openCircuit(path) {
   await K.loadCircuitParts();
   if (S.project?.name !== pj) return;   // another project opened meanwhile: not its drawing (#1231)
   // (a bench-only project's bench: its System itself, #6477)
-  const ownBench = () => { const s = shownSystem(); return severalDevices(S.project) && s?.file === path && !isSystemFile(s.file); };
+  const ownBench = () => { const s = shownSystem(); return severalDevices(S.project) && s?.file === path; };
   openDoc({
     id, path, title: path.split('/').pop(), icon: 'circuit',
     create(el, d) {
@@ -500,8 +500,7 @@ export async function openCircuit(path) {
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;
             // (a bench-only project's System its bench's, #6433: the board placed is its node, the bench saved now, as a
             // System document was written, so the Design pane has it, #6477)
-            if (isSystemFile(s.file)) await api.writeFile(S.project.name, s.file, writeSystem(sys));
-            else if (s.file === path) { if (!await writeBench(JSON.stringify(ed.getModel(), null, 2))) return; setDirty(d, false); }
+            if (s.file === path) { if (!await writeBench(JSON.stringify(ed.getModel(), null, 2))) return; setDirty(d, false); }
             await (await import('./project.js')).reloadProject(); },
           settled: () => import('./project.js').then((m) => m.currentProject()) }),   // (once the reloads asked are done, #7673)
         ngspice: api.standalone ? null : (netlist) => api.ngspice(netlist),   // (ngspice, #5386: the local server's)

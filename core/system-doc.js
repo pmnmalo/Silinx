@@ -320,10 +320,6 @@ export function linkEnd(end) {
   return i > 0 && i < s.length - 1 ? { node: s.slice(0, i), iface: s.slice(i + 1) } : null;
 }
 
-/** A new multi-device project's System document (#4702): its path, `<project>.sys.json` at the project's root, and its text
- *  (no node yet): a processor board's single device project's first step, an FPGA project made a multi-device project. */
-export const newSystemFile = name => ({ path: `${name}.sys.json`, text: writeSystem(newSystem(name)) });
-
 /** A project's bench's circuit (#6328's third step, the assembly model), its node's id `bench`, at the project's root (#7426). */
 export const BENCH_PATH = 'bench.circ.json';
 /** A project's bench of format 3 (#6477 to #7426), in its folder bench/: moved to the root (BENCH_PATH) as the project
@@ -504,16 +500,17 @@ function readBench(m, path, project) {
   return bad ? { error: nodeIdError(bad.id) } : { system };
 }
 
-/** Whether `path` is a System's source: a System document, or a bench-only project's bench (#6433). */
-export const isSystemSource = (path) => isSystemFile(path) || path === BENCH_PATH || path === FOLDER_BENCH_PATH || path === OLD_BENCH_PATH;
+/** Whether `path` is a project's bench (#6433; a System document of before is read only by its migration, #7925). */
+export const isSystemSource = (path) => path === BENCH_PATH || path === FOLDER_BENCH_PATH || path === OLD_BENCH_PATH;
 /** A processor board's single device project's bench of before (#5898, #6477): renamed bench.circ.json when the project
  *  opens (#6788, core/bench-migrate.js renameOldBench); read as its bench till then. */
 export const OLD_BENCH_PATH = 'shield/shield.circ.json';
 
-/** The System document's file of a project (`files` its paths): its `.sys.json`, else its bench (`bench.circ.json`):
- *  a bench-only project's System is its bench's (#6431, #6433), a processor board's single device project's the same (its bench
- *  of before, `shield/shield.circ.json`, #6477, till it opens, #6788); null when it has neither. */
-export const systemFileOf = (files = []) => files.find(isSystemFile) ?? [BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH].find((p) => files.includes(p)) ?? null;
+/** A project's bench (`files` its paths): `bench.circ.json` (#6431, #6433), a processor board's bench of before
+ *  (`shield/shield.circ.json`, #6477, till it opens, #6788); null when it has none. A System document of before
+ *  (`.sys.json`) is never it: only the migration reads one (core/bench-migrate.js, #7925), and one it refused is shown as
+ *  a file, nothing run from it. */
+export const systemFileOf = (files = []) => [BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH].find((p) => files.includes(p)) ?? null;
 
 /** A System's text as written to its file `path` (#6477): a System document's (writeSystem), or a bench-only project's
  *  bench's (`text` the bench's now; the System editor's save on it till it is retired): each node's settings written onto

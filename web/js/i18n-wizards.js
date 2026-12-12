@@ -160,14 +160,15 @@ export const WIZARDS_PT_PATTERNS = [
   [/^Silinx (.+) is the version this site serves\.$/, 'O Silinx $1 é a versão que este site serve.'],
   [/^Silinx (.+) is up to date \(latest release on GitHub: (.+)\)\.$/, 'O Silinx $1 está atualizado (última versão no GitHub: $2).'],
   // (a System as the top, #5402: web/js/system-top-ui.js)
-  [/^(\S+): its System (\S+) its top\.$/, '$1: o seu Sistema $2 é o topo.'],
+  [/^the project '(.+)' has no device on its bench: its top is a drawing \(devices placed on its bench make the bench its top\)$/, "o projeto '$1' não tem nenhum dispositivo na bancada: o seu topo é um desenho (dispositivos colocados na bancada fazem da bancada o seu topo)"],
   [/^the multi-device project '(.+)' has no bench \((\S+)\)$/, "o projeto multidispositivo '$1' não tem bancada ($2)"],
+  [/^the project '(.+)' has no bench \((\S+)\)$/, "o projeto '$1' não tem bancada ($2)"],
   // (Set as Top Module on a System document of a project that is no multi-device project, refused, #6714: core/system-top.js)
   [/^the project '(.+)' is no multi-device project: a multi-device project's top is its bench \((\S+)\), a second device placed on it makes it one \(#6906; the MCP's edit_circuit\)$/,
     "o projeto '$1' não é um projeto multidispositivo: o topo de um projeto multidispositivo é a sua bancada ($2), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)"],
   // (a module of a multi-device project: its FPGA node's top, #5583)
-  [/^(Set as Top Module: )?'(.+)' is now (\S+)'s top module \(the System (\S+) stays the project's top\)\.?$/,
-    (m, p, mod, n, sys) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' é agora o módulo de topo de ${n} (o Sistema ${sys} continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],
+  [/^(Set as Top Module: )?'(.+)' is now (\S+)'s top module \(the bench stays the project's top\)\.?$/,
+    (m, p, mod, n) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' é agora o módulo de topo de ${n} (a bancada continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],
   [/^(Set as Top Module: )?'(.+)' is already (\S+)'s top module\.?$/, (m, p, mod, n) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' já é o módulo de topo de ${n}${m.endsWith('.') ? '.' : ''}`],
   [/^'(.+)' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder$/,
     "'$1' não está na pasta de nenhuma placa da bancada: o topo de um projeto multidispositivo é a sua bancada, e o módulo de topo de uma placa FPGA é um módulo da sua pasta"],

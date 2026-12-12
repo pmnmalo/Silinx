@@ -2612,8 +2612,9 @@ changelog fragment.
   2026-11-30); its FPGA devices' tops are modules of that project. New Project's Start with Multi-device,
   `new_project start multi`: a project of the multi-device examples, or with none chosen an empty bench; the start is
   only how it begins, the project what its bench holds, no kind of its own (format 6, #7925, the maintainer's decision).
-  Set as Top Module on a System document of before (the MCP's `set_top`) still makes its FPGA a device of the bench,
-  its board kept in `fpga` (`core/system-top.js`, #5402). A top module is a device's, not the bench's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
+  Set as Top Module on the bench (the MCP's `set_top` with `bench.circ.json`) makes it the project's top again
+  (`core/system-top.js`, #5402); a System document of before is no top (#7925): only the migration reads it, and
+  `set_top` refuses one that was not migrated, as not the project's bench. A top module is a device's, not the bench's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
   module of an FPGA device's folder makes it that device's top module (its `module`, which Build Node, Implement and
   Program Node use), and the bench stays the project's top. A module in no device's folder, or in a microcontroller's, is
   refused. Unset as Top Module (`unset_top` with `top`, and its `path` when two boards have a module of that name) on an

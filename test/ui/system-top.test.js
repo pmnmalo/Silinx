@@ -1,8 +1,9 @@
-// UI (#5402): a System as the project's top. The Files view's Set as Top Module on a System document of an FPGA project is
-// refused (#6714: a multi-device project is made by a second device on its bench, #6906), the project unchanged,
-// in English and in Portuguese; Design Properties has no Top-Level Source Type since #5786. #5583: Set as Top Module on a
-// module of a multi-device project sets the top module of the FPGA node whose folder holds it (the Design pane marks it), the
-// System still the project's top; a module in no node's folder is refused. The console's lines; in Portuguese.
+// UI (#5402): the bench as the project's top. The Files view offers no Set as Top Module on a System document of before (#7925:
+// only the migration of a project of before reads one; #6714: a multi-device project is made by a second device on its bench,
+// #6906), the project unchanged, in English and in Portuguese; Design Properties has no Top-Level Source Type since #5786.
+// #5583: Set as Top Module on a module of a multi-device project sets the top module of the FPGA node whose folder holds it
+// (the Design pane marks it), the bench still the project's top; a module in no node's folder is refused. The console's
+// lines; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,23 +19,21 @@ const warnings = (page) => page.eval(() => [...document.querySelectorAll('#conso
 // (what its bench holds, #7925 A3: no profile)
 const project = (page) => page.eval(() => { const p = window.Silinx.project; return [(p.onBench ?? []).map((d) => d.kind).join(), p.board, p.top]; });
 
-const REFUSED = 'the project \'SysTop\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)';
-const REFUSED_PT = 'o projeto \'SysTop\' não é um projeto multidispositivo: o topo de um projeto multidispositivo é a sua bancada (bench.circ.json), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)';
-const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-uiTest('#5402 #6714 the Files view\'s Set as Top Module on a System document of an FPGA project: refused, said, in Portuguese too; Design Properties with no Top-Level Source Type (#5786)', E, async (page) => {
+uiTest('#5402 #6714 #7925 the Files view\'s menu of a System document of before in an FPGA project: no Set as Top Module, in Portuguese too; Design Properties with no Top-Level Source Type (#5786)', E, async (page) => {
   await makeProject(env, { name: 'SysTop', board: 'basys2', top: 'blink', files: { 'src/blink.vhd': BLINK, 'lab.sys.json': JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [], links: [] }) } });
   await page.openProject('SysTop');
   await page.waitFor(() => window.Silinx.modules.some((m) => m.name === 'blink'), [], { what: 'its module' });
   await page.leftTab('files');
   const before = await project(page);
-  for (const [lang, item, line] of [['en', 'Set as Top Module', `ERROR: Set as Top Module: ${REFUSED}`], ['pt', 'Definir como Módulo de Topo', null]]) {
+  for (const [lang, item, open] of [['en', 'Set as Top Module', 'Open'], ['pt', 'Definir como Módulo de Topo', 'Abrir']]) {
     await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, lang);
     const i = await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'lab.sys.json') + 1) - 1;
     await page.rightClick('#files-page tr', { index: i });
     await page.waitForSelector('body > .menu-popup');
-    await page.click('body > .menu-popup .mi', { text: item });
-    await page.waitConsole(line ? new RegExp(`^${escape(line)}$`, 'm') : new RegExp(`${escape(REFUSED_PT)}$`, 'm'));
+    const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((m) => m.textContent.trim()));
+    assert.deepEqual([items.includes(open), items.includes(item)], [true, false], items.join());
+    await page.key('Escape');
+    await page.waitFor(() => !document.querySelector('body > .menu-popup'), [], { what: 'the menu closed' });
   }
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // (#6714 regression: the project not made a multi-device project, nothing written)
@@ -50,7 +49,7 @@ uiTest('#5402 #6714 the Files view\'s Set as Top Module on a System document of 
     await page.waitNoDialog();
   }
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  assert.deepEqual(await warnings(page), [`ERROR: Set as Top Module: ${REFUSED}`, `ERROR: Set as Top Module: ${REFUSED}`]);   // (its two refusals, read in English)
+  assert.deepEqual(await warnings(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
@@ -72,7 +71,7 @@ uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Set as Top Module' });
   // (before #5583: an FPGA project again, the System gone from its top)
-  await page.waitConsole(/^Set as Top Module: 'other' is now fpga's top module \(the System uart_avr stays the project's top\)\.$/m);
+  await page.waitConsole(/^Set as Top Module: 'other' is now fpga's top module \(the bench stays the project's top\)\.$/m);
   assert.deepEqual(await project(page), before);
   assert.equal(nodeModule(), 'other');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row.top-mod[data-module]')].map((r) => r.dataset.module).join() === 'other', [], { what: 'other marked, uart not' });
@@ -84,7 +83,7 @@ uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node
   // in Portuguese: uart its top again
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.eval(() => window.SilinxApp.setTop('uart', false));
-  await page.waitConsole(/^Definir como Módulo de Topo: 'uart' é agora o módulo de topo de fpga \(o Sistema uart_avr continua o topo do projeto\)\.$/m);
+  await page.waitConsole(/^Definir como Módulo de Topo: 'uart' é agora o módulo de topo de fpga \(a bancada continua o topo do projeto\)\.$/m);
   assert.equal(nodeModule(), 'uart');
   await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.getModel().parts.find((p) => p.label === 'fpga')?.module === 'uart', [], { what: 'the bench open on it' });
   assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('circ:bench.circ.json').dirty), false);

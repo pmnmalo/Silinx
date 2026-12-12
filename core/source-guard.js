@@ -13,7 +13,7 @@ import { projectSystem } from './project-system.js';
 import { benchPlaceOf } from './bench-devices.js';
 import { nodeOfPath, relInNode, inLibrary, baseLang } from './system-layout.js';
 import { deviceDir } from './import-source.js';
-import { BENCH_PATH, FOLDER_BENCH_PATH, isSystemFile, mcuBoard, systemFileOf } from './system-doc.js';
+import { BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard, systemFileOf } from './system-doc.js';
 import { isPsPath, PS_IMPORTS } from './zynq-ps.js';
 
 // a drawing's file and its source type (New Source's name), its kind in a sentence and in a list
@@ -88,7 +88,7 @@ const implicitKind = (pj, node) => (deviceKind(node) === 'design' ? 'design' : m
 export function placeOfPath(pj, path, { files = [], texts = {} } = {}) {
   const p = String(path ?? '');
   // (the bench's own document, bench.circ.json: the bench's, never a device's, a single device's at the root too, #8042)
-  if (p === BENCH_PATH || p === FOLDER_BENCH_PATH || isSystemFile(p)) return { id: 'bench', kind: 'bench', device: null, ps: false };
+  if (p === BENCH_PATH || p === FOLDER_BENCH_PATH) return { id: 'bench', kind: 'bench', device: null, ps: false };
   // (by what its bench holds, #7925; a project read without its bench, as it was said to be)
   const at = benchPlaceOf(pj, p, { files, texts });
   if (at !== undefined) return at;

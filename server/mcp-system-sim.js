@@ -131,12 +131,12 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate Bench's: the Emulation Properties' nodes;
   // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
   const [file, only] = String(top).split('#');
-  if (!system && !isSystemSource(file)) throw toolError(`'${file}' is not a System's bench (bench.circ.json) nor a System document of before (.sys.json)`);
   const at = system ? system.file : await systemFileArg(name, file);   // (a multi-device project of before migrated onto its bench first: its bench's, #6477)
+  if (!system && !isSystemSource(at)) throw toolError(`'${file}' is not the project's bench (bench.circ.json)`);
   // (a bench's sub-circuits' devices its own, #7716, #7852: read with the project's circuits, its circuit node's the bench
   // flattened, their devices and cables in it)
   const texts = system || !CIRCUIT.test(at) ? null : await systemTexts(name, await P.fileTree(name), at);
-  const r = system ?? readSystem(texts?.[at] ?? await projectText(name, at, `no System '${file}' in the project '${name}'`), { path: at, project: name, circuits: texts });
+  const r = system ?? readSystem(texts?.[at] ?? await projectText(name, at, `no bench '${file}' in the project '${name}'`), { path: at, project: name, circuits: texts });
   if (r.error) throw toolError(`${at}: ${r.error}`);
   const pj = await P.readProject(name), set = controls ? null : simulateSettingsOf(pj, r.system);
   // (its circuit nodes' own parts, #6559: its part packages and KiCad parts, as try_it reads them)

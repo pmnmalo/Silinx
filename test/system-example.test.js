@@ -15,7 +15,7 @@ import { ROOT } from './examples-lib.mjs';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
 import { createRefusal, boardRefusal, asSystemProject, isSystemProject, SYSTEM_EXAMPLES } from '../core/project-kind.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { newSystemFile, readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/system-doc.js';
 import { benchLinks } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { exampleSystemText } from './example-system.mjs';
@@ -75,7 +75,6 @@ test('#4702 the kinds\' rules: a multi-device project empty or from a System exa
   // (no profile: its bench says what it is, empty until its devices are placed on it, #7925 A3)
   assert.deepEqual([j.kind, j.profile, j.onBench, j.board, j.constraints, j.top, isSystemProject(j)], [undefined, undefined, [], null, null, '', false]);
   assert.deepEqual(asSystemProject({ name: 'x', board: 'basys2', constraints: 'c.ucf', top: 'uart' }), { name: 'x', board: null, constraints: null, top: '' });
-  assert.deepEqual(newSystemFile('sys1'), { path: 'sys1.sys.json', text: '{\n  "format": "silinx-system",\n  "version": 2,\n  "name": "sys1",\n  "nodes": [],\n  "links": []\n}\n' });
 });
 
 test('#4702 uart-avr made with the MCP server: its System checked (the 5 V warning) and simulated (the Arduino\'s hello echoed)', async () => {
@@ -293,7 +292,7 @@ test('#5581 uart-avr\'s nodes run alone with the MCP server: the FPGA with a ter
   const no = async (name, args, text) => { const r = await call(name, args); assert.deepEqual([r.isError, r.text], [true, text]); };
   await no('simulate', { project: 'un', top: '#x', time_ns: 1e6 }, 'simulate: top: x: no such node to run in uart_avr (its nodes: uno, fpga)');
   await no('set_process_properties', { project: 'un', try_nodes: ['x'] }, 'set_process_properties: try_nodes: x: no such node to run in uart_avr (its nodes: uno, fpga)');
-  await no('set_process_properties', { project: 'un', try_nodes: ['fpga'], optimization: 'area' }, 'set_process_properties: try_nodes: a System\'s, given alone (its FPGA nodes\' properties are not the project\'s)');
+  await no('set_process_properties', { project: 'un', try_nodes: ['fpga'], optimization: 'area' }, 'set_process_properties: try_nodes: the bench\'s, given alone (its FPGAs\' properties are not the project\'s)');
   await ok('new_project_from_example', { name: 'ug', example: 'gates-fpga' });
   await no('set_process_properties', { project: 'ug', try_nodes: ['fpga'] }, 'set_process_properties: try_nodes: the project \'ug\' is not a multi-device project');
   await no('simulate', { project: 'ug', top: '#fpga', time_ns: 1e6 }, 'simulate: top: #fpga: the project \'ug\' is not a multi-device project');

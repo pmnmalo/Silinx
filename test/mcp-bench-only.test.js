@@ -1,8 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A bench-only multi-device project (#6433, the bench-only design #6431's phase 1): a multi-device project with no System document,
 // its System its bench's (core/system-doc.js readSystem of a bench, systemFileOf). The System examples made bench-only (their
-// System documents moved onto their bench, #6477; the reference their System as a document again) check, simulate and show their nodes as
-// they do from their System document (the reference): project_info's nodes, check_system's wires, errors and warnings,
+// System documents moved onto their bench, #6477; the reference their System as a document again, migrated onto the bench when
+// the project is read, #7925) check, simulate and show their nodes as they do from their System document (the reference):
+// project_info's nodes, check_drawing's wires, errors and warnings,
 // simulate's traffic, errors and warnings. Their System is not edited as a document: edit_system is gone (#6590).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { exampleSystemText } from './example-system.mjs';
 import { setBuildChannel } from '../core/build-channel.js';
-import { readSystem, BENCH_PATH, systemFileOf, isSystemSource, benchPartDef } from '../core/system-doc.js';
+import { readSystem, BENCH_PATH, systemFileOf, isSystemSource, benchPartDef, NODE_PROPS } from '../core/system-doc.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 
 let tmp;
@@ -30,26 +31,41 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.error, false, r.text); return r; };
 
-// the project `name` (made from `example`, bench-only since #6477) with its System as a document again, as before #6477:
-// the reference its bench-only runs are compared with; benchOnly() removes it
-function withDocument(name, example) {
-  const file = `${example.replace(/-/g, '_')}.sys.json`;
+// the project `name` (made from `example`, bench-only since #6477) made a multi-device project of before: its System a
+// document again, its bench's parts without their node settings (core/system-doc.js NODE_PROPS), trusted so that its migration
+// runs when it is next read (server/bench-migrate.js migrateOnOpen: only the migration reads a System document, #7925); the
+// reference its bench-only runs are compared with. benchOnly() puts the example's own bench back.
+const shipped = new Map();
+async function withDocument(name, example) {
+  const file = `${example.replace(/-/g, '_')}.sys.json`, at = path.join(P.projectDir(name), BENCH_PATH);
+  const bench = JSON.parse(fs.readFileSync(at, 'utf8'));
+  shipped.set(name, fs.readFileSync(at, 'utf8'));
+  const keys = new Set(Object.values(NODE_PROPS).flat());
+  bench.parts = bench.parts.map((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.has(k))));
+  delete bench.system;
+  fs.writeFileSync(at, JSON.stringify(bench));
   fs.writeFileSync(path.join(P.projectDir(name), file), exampleSystemText(example));
+  await P.trustProject(name);
   return file;
 }
-const benchOnly = (name) => { for (const f of fs.readdirSync(P.projectDir(name)).filter((x) => x.endsWith('.sys.json'))) fs.rmSync(path.join(P.projectDir(name), f)); };
+const benchOnly = (name) => {
+  for (const f of fs.readdirSync(P.projectDir(name)).filter((x) => x.endsWith('.sys.json'))) fs.rmSync(path.join(P.projectDir(name), f));
+  if (shipped.has(name)) fs.writeFileSync(path.join(P.projectDir(name), BENCH_PATH), shipped.get(name));
+};
 
 // what a System's check and run say, the parts compared
 const nodesOf = (d) => d.nodes.map((n) => `${n.id}:${n.kind}`).sort();
 const wiresOf = (d) => d.wires.map((w) => `${w.link} ${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`).sort();
 const trafficOf = (d) => (d.traffic ?? []).map((t) => `${t.link} ${t.from} ${t.to} ${(t.bytes ?? []).map((b) => b.byte).join(',')}`);
 
-test('#6433 a project\'s System file: its System document, else its bench; a bench part read without the parts\' library', () => {
-  assert.equal(systemFileOf(['a.sys.json', BENCH_PATH, 'x.vhd']), 'a.sys.json');
+test('#6433 a project\'s System file: its bench, never a System document of before (#7925); a bench part read without the parts\' library', () => {
+  // (a System document of before read by its migration alone, #7925: never the project's System, there with its bench or not)
+  assert.equal(systemFileOf(['a.sys.json', BENCH_PATH, 'x.vhd']), BENCH_PATH);
+  assert.equal(systemFileOf(['a.sys.json', 'x.vhd']), null);
   assert.equal(systemFileOf([BENCH_PATH, 'x.vhd']), BENCH_PATH);
   assert.equal(systemFileOf(['shield/shield.circ.json', 'x.vhd']), 'shield/shield.circ.json');   // (a single device project's assembly, #6477)
   assert.equal(systemFileOf(['other/o.circ.json', 'x.vhd']), null);
-  assert.deepEqual([isSystemSource('a.sys.json'), isSystemSource(BENCH_PATH), isSystemSource('shield/shield.circ.json'), isSystemSource('b/c.circ.json')], [true, true, true, false]);
+  assert.deepEqual([isSystemSource('a.sys.json'), isSystemSource(BENCH_PATH), isSystemSource('shield/shield.circ.json'), isSystemSource('b/c.circ.json')], [false, true, true, false]);
   // (the light definition agrees with the library's on every node part)
   for (const d of Object.values(BOARD_PARTS)) assert.deepEqual(benchPartDef(d.type), { kind: 'board', board: d.board }, d.type);
   assert.deepEqual([benchPartDef('terminal'), benchPartDef('mqtt-broker'), benchPartDef('led'), benchPartDef('7400')],
@@ -64,8 +80,10 @@ for (const [example, ns] of [['uart-avr', 30e6], ['spi-avr', 30e6], ['uart-fpga-
   test(`#6433 ${example} bench-only: its nodes, its check and its run as from its System document`, { timeout: 300000 }, async () => {
     const name = example.replace(/-/g, '_');
     await ok('new_project_from_example', { name, example });
-    const sysFile = withDocument(name, example);
+    const sysFile = await withDocument(name, example);
+    // (its System document migrated onto its bench when the project is read; its name, the bench's then)
     const info0 = await ok('project_info', { project: name }), check0 = await ok('check_drawing', { project: name, file: sysFile });
+    assert.deepEqual([fs.existsSync(path.join(P.projectDir(name), sysFile)), check0.data.file], [false, BENCH_PATH]);
     const run0 = await ok('simulate', { project: name, time_ns: ns });
     benchOnly(name);
     const info = await ok('project_info', { project: name });
@@ -104,7 +122,7 @@ test('#6433 a bench-only project\'s node settings set by edit_circuit on its par
 
 test('#6433 an FPGA board\'s interfaces on its pins: uart-avr\'s UART on JA2 and JA3, its ports found by its constraints; the same check and run', { timeout: 300000 }, async () => {
   await ok('new_project_from_example', { name: 'ua_pins', example: 'uart-avr' });
-  const sysFile = withDocument('ua_pins', 'uart-avr');
+  const sysFile = await withDocument('ua_pins', 'uart-avr');
   const check0 = await ok('check_drawing', { project: 'ua_pins', file: sysFile }), run0 = await ok('simulate', { project: 'ua_pins', time_ns: 30e6 });
   benchOnly('ua_pins');
   const r = await ok('edit_circuit', { project: 'ua_pins', path: BENCH_PATH, operations: [{ op: 'set', id: 'F1', interfaces: [{ name: 'uart', kind: 'uart', tx: 'JA2', rx: 'JA3', baud: 9600, frame: '8N1' }] }] });

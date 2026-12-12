@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { exampleSystemText } from '../example-system.mjs';
+import { exampleFiles } from '../example-system.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -19,12 +19,10 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SYS = JSON.parse(exampleSystemText('uart-fpga-esp32'));
-SYS.links = [];
-SYS.nodes.push({ id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 0, y: 300 });
-const BENCH = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',
-  parts: [{ id: 'E1', type: 'esp32-devkitc', x: 0, y: 0, label: 'esp' }, { id: 'B1', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }], wires: [],
-  cables: [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }] };
+// (the example's bench, its devices' settings on their parts (E1 the ESP32, B1 the Basys2), its cable c1: a System document of
+// before is its migration's alone, #7925)
+const EX = JSON.parse(exampleFiles('uart-fpga-esp32').texts['bench.circ.json']);
+const BENCH = { ...EX, parts: EX.parts.map((p) => ({ ...p, id: { esp: 'E1', fpga: 'B1' }[p.label] })), cables: [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }] };
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 const model = (page) => page.eval(() => window.Silinx.active.circuitEditor.getModel());
 // a pointer press on a part of the canvas (the Cable tool's click)
@@ -33,11 +31,14 @@ const menu = (page) => page.waitFor(() => { const m = document.querySelector('bo
 const choose = (page, label) => page.click('body > .menu-popup .mi', { text: label });
 
 async function openBench(page, name) {
-  await makeProject(env, { name, template: 'uart-fpga-esp32', files: { 'uart_fpga_esp32.sys.json': JSON.stringify(SYS, null, 2), 'bench.circ.json': JSON.stringify(BENCH, null, 2) } });
+  await makeProject(env, { name, template: 'uart-fpga-esp32', files: { 'bench.circ.json': JSON.stringify(BENCH, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject(name);
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
-  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=c1]`), [ED], { what: 'the cable drawn' });
+  // (the bench of several devices opens on its component view, #7925: waited for, then its parts view)
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-btn`)?.classList.contains('active'), [ED], { what: 'its component view' });
+  await page.click(`${ED} .circ-comp-btn`);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas .circ-cable[data-id=c1]`), [ED], { what: 'the cable drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
 }
 

@@ -1,5 +1,5 @@
-// UI (#5488): a multi-device project's nodes as folders: an old multi-device project (its document of version 1) said when it is
-// opened; the regs-avr example's register map's Header written in its microcontroller's folder. (A node renamed or
+// UI (#5488): a multi-device project's nodes as folders: an old multi-device project (its document of version 1) not read when
+// it is opened (its migration, the only reader of a System document, refused, #7925), said when its document is opened; the regs-avr example's register map's Header written in its microcontroller's folder. (A node renamed or
 // removed in the System editor, its folder following, went with the editor, #6678: the bench's Properties, #6683.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,12 +13,16 @@ const E = () => env;
 const consoleLines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const errors = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 
-uiTest('#5488 an old multi-device project (its System document of version 1): said when it is opened, not read', E, async (page) => {
+uiTest('#5488 an old multi-device project (its System document of version 1): not read when it is opened, said when its document is', E, async (page) => {
   const OLD = JSON.stringify({ format: 'silinx-system', version: 1, name: 'old', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'firmware/a.hex', interfaces: [] }], links: [] }, null, 2);
   await makeProject(env, { name: 'OldSys', template: 'uart-fpga', files: { 'old.sys.json': OLD } });
   oldSystemProject(env, 'OldSys');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('OldSys');
-  const said = 'ERROR: old.sys.json: a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again in a new multi-device project, each node\'s files in its folder';
+  await page.waitConsole(/^Project "OldSys" opened/m);
+  assert.deepEqual(await errors(page), []);   // (not read: no System from it, #7925)
+  // (its document opened: a text file, why it is not the bench said)
+  await page.eval(() => window.SilinxApp.openFile('old.sys.json'));
+  const said = 'WARNING: old.sys.json: opened as a text file, not migrated onto a bench: a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again in a new multi-device project, each node\'s files in its folder';
   await page.waitFor((s) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === s), [said], { what: 'the old System said' });
   assert.deepEqual((await consoleLines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), [said]);
 });

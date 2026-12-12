@@ -15,13 +15,14 @@ import { generateMicroPython } from '../core/reactive-py.js';
 import { viewHdl } from '../core/view-hdl.js';
 import { port, portsProblems } from '../core/system-ports.js';
 import { ROOT } from './reactive-lib.mjs';
-import { exampleSystemText } from './example-system.mjs';
+import { exampleFiles } from './example-system.mjs';
+import { BENCH_PATH } from '../core/system-doc.js';
 
 const TRAFFIC = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
-const SYS = exampleSystemText('uart-avr');
+const BENCH = exampleFiles('uart-avr').texts[BENCH_PATH];   // (its System its bench's: a System document of before is its migration's alone, #7925)
 const PJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/silinx.json'), 'utf8'));
-const files = ['uart_avr.sys.json', 'uno/traffic.fsm.json', 'fpga/traffic.fsm.json', 'fpga/uart.vhd'];
-const texts = { 'uart_avr.sys.json': SYS };
+const files = [BENCH_PATH, 'uno/traffic.fsm.json', 'fpga/traffic.fsm.json', 'fpga/uart.vhd'];
+const texts = { [BENCH_PATH]: BENCH };
 
 test('a drawing\'s node: its folder\'s, its base language; none at the root, nor in an FPGA project', () => {
   const uno = drawingNode(PJ, 'uno/traffic.fsm.json', { files, texts });
@@ -99,5 +100,5 @@ test('a path in a CPU node\'s folder: its board\'s program, not Silinx HLS\'s no
   assert.equal(hlsRefusal('src/f.c', cpu), null);
   const fpga = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/silinx.json'), 'utf8'));
   assert.equal(inCpuNode(fpga, { files: ['uno/f.c'] })('uno/f.c'), false);
-  assert.equal(inCpuNode(PJ, { files, texts: {} })('uno/f.c'), false);   // (its System document unread: no node)
+  assert.equal(inCpuNode(PJ, { files, texts: {} })('uno/f.c'), false);   // (its bench unread: no node)
 });

@@ -8,7 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import * as P from './projects.js';
 import { projectSystem } from '../core/project-system.js';
-import { systemFileOf, isSystemFile, isNodePart } from '../core/system-doc.js';
+import { systemFileOf, isNodePart } from '../core/system-doc.js';
 import { flattenBench } from '../core/bench-flatten.js';
 import { buildRecord, buildRecordPath, systemBuildPlan } from '../core/system-plan.js';
 import { withNodePins } from '../core/system-constraints.js';
@@ -70,7 +70,7 @@ export async function projectSystemOf(name) {
   const pinned = withNodePins(r.model, await constraintsTexts(name, r.model, files)).system;
   // (a bench-only project's: its bench's cables among its links, as it runs, #6477)
   let model = pinned;
-  if (file && !isSystemFile(file)) {
+  if (file) {
     const [{ withCableLinks }, { normalizeCircuit }, { partDef }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit.js'), import('../core/circuit-parts.js')]);
     const bench = pinned.nodes.find(n => n.circuit === file);
     // (its sub-circuits' cables too, #7716)

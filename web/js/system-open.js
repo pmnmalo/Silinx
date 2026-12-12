@@ -13,7 +13,7 @@ import { primitiveSources } from '/core/unisim.js';
 import { hierarchySources } from '/core/top-hierarchy.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { normalizeCircuit } from '/core/circuit.js';
-import { isSystemFile, readSystem } from '/core/system-doc.js';
+import { readSystem } from '/core/system-doc.js';
 import { relInNode } from '/core/system-layout.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 import { checkSystem } from '/core/system-check.js';
@@ -148,7 +148,7 @@ export async function checkBench(path) {
   try {
     const text = await api.readFile(pj, path);
     r = readSystem(text, { path, project: pj });
-    if (r.system && !isSystemFile(path)) r = { system: { ...r.system, links: [...benchLinks(r.system, JSON.parse(text)), ...r.system.links] } };
+    if (r.system) r = { system: { ...r.system, links: [...benchLinks(r.system, JSON.parse(text)), ...r.system.links] } };
   } catch (e) { logError(`cannot check ${path}: ${e.message}`); return; }
   if (r.error) { logError(`cannot check ${path}: ${r.error}`); return; }
   if (S.project?.name !== pj) return;

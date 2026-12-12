@@ -16,7 +16,7 @@ import { mcuBoard } from './system-doc.js';
 /** Why the project `pj` cannot have a System as its top, or null. */
 export function systemTopRefusal(pj) {
   if (!systemsOn()) return SYSTEMS_OFF;
-  if (noDevice(pj)) return `the project '${pj.name}' has no device on its bench: its top is a drawing, a System a multi-device project's (devices placed on its bench make it one)`;
+  if (noDevice(pj)) return `the project '${pj.name}' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)`;
   if (!isSystemProject(pj)) return `the project '${pj.name}' is no multi-device project: a multi-device project's top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP's edit_circuit)`;
   return null;
 }
@@ -36,7 +36,7 @@ const TOPS = {
   fpga: (sys, n, mod) => {
     if (String(n.module || '').toLowerCase() === String(mod).toLowerCase()) return { system: null, node: n.id, text: `'${mod}' is already ${n.id}'s top module` };
     const r = changeNode(sys, n.id, { module: mod });
-    return r.error ? r : { system: r.system, node: n.id, text: `'${mod}' is now ${n.id}'s top module (the System ${sys.name} stays the project's top)` };
+    return r.error ? r : { system: r.system, node: n.id, text: `'${mod}' is now ${n.id}'s top module (the bench stays the project's top)` };
   },
   mcu: (sys, n, mod, file) => {
     const fw = programFirmware(n, file);
@@ -88,7 +88,7 @@ export function nodeUntop(sys, mod, file = null) {
   if (!ids.length) return { error: `'${mod}' is the top module of no FPGA board of the bench: ${NODE_UNSET_REFUSAL}` };
   if (ids.length > 1) return { error: `'${mod}' is the top module of ${ids.join(', ')}: give its file, in the folder of the board whose top it is no longer` };
   const r = changeNode(sys, ids[0], { module: null });
-  return r.error ? r : { system: r.system, node: ids[0], text: `'${mod}' is no longer ${ids[0]}'s top module: ${ids[0]} has none (Set as Top Module makes one; the System ${sys.name} stays the project's top)` };
+  return r.error ? r : { system: r.system, node: ids[0], text: `'${mod}' is no longer ${ids[0]}'s top module: ${ids[0]} has none (Set as Top Module makes one; the bench stays the project's top)` };
 }
 
 /** What a multi-device project's Unset as Top Module unsets (#5583, #7533): a board's top module, never the project's top,
