@@ -120,7 +120,7 @@ async function readPinoutFile(name, bytes) {
 
 /** Each Intel part's packages read from its pin-out file (from `dir`, else downloaded), checked by its SHA-256:
  *  { <part>-<package>: readPinout's }. */
-async function intelPackages(dir = null) {
+export async function intelPackages(dir = null) {
   const out = {};
   for (const part of PARTS.filter((x) => FILES[x.part])) {
     const f = FILES[part.part];
