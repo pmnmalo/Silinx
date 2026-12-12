@@ -10,11 +10,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
-import { emuNotes } from './emu-notes.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { DB_DIR } from '../../packages/silinx-fpga/src/fpga/bitdb-node.js';
 import { fileURLToPath } from 'node:url';
-import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 // the server's bit database: the shipped one, plus the (empty) pads of the XC3S250E in the TQ144
@@ -643,179 +641,14 @@ uiTest('#490 open mode: Simulate Post-Synthesis Model with no model offers "Gene
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
 }, { timeout: 300000 });
 
-// #878: the emulator's Model menu offers every model, those not generated too (the Tasks interface's Emulate has no
-// Processes list): choosing one asks "Generate and Emulate"; cancelled, the emulator and its menu stay on the RTL
-uiTest('#878 open mode: the emulator\'s Model menu: a model not generated chosen asks to generate it; cancelled, the RTL stays', E, async (page) => {
-  await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'EmuMenu', template: 'blinky-fpga' });
-  await page.openProject('EmuMenu');
-  await reloadToolchain(page);
-  const start = (await page.consoleText()).length;
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { timeout: 60000, what: 'the emulator' });
-  const menu = () => page.eval(() => { const s = document.querySelector('.doc:not([hidden]) .emu-bar select'); return { value: s.value, options: [...s.options].map((o) => [o.value, o.textContent, o.disabled]) }; });
-  // (those not generated yet not marked: #1425)
-  assert.deepEqual(await menu(), { value: '', options: [['', 'Behavioral (RTL)', false], ['postsynth', 'Post-Synthesis netlist', false],
-    ['posttrans', 'Post-Translate netlist', false], ['postmap', 'Post-Map netlist', false], ['postpar', 'Post-Place & Route netlist', false]] });
-  const choose = (v) => page.eval((x) => { const s = document.querySelector('.doc:not([hidden]) .emu-bar select'); s.value = x; s.dispatchEvent(new Event('change', { bubbles: true })); }, v);
-  // chosen: the question of the process; cancelled: the emulator on the RTL, its menu too
-  await choose('postsynth');
-  await page.waitDialog('Emulate Post-Synthesis Model');
-  assert.deepEqual((await modelDialog(page)).buttons, ['Generate and Emulate', 'Cancel']);
-  await page.dialogButton('Cancel');
-  await page.waitNoDialog();
-  assert.equal(await page.eval(() => window.Silinx.active.title), 'Board Emulator (top)');
-  assert.equal((await menu()).value, '');
-  // chosen again and generated: the emulator on the model
-  await choose('postsynth');
-  await page.waitDialog('Emulate Post-Synthesis Model');
-  await page.dialogButton('Generate and Emulate');
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.title === 'Board Emulator (top, Post-Synthesis)' && window.Silinx.active.view?.outputs, [], { timeout: 180000, what: 'the emulator on the model' });
-  const m = await menu();
-  assert.deepEqual([m.value, m.options[1][1]], ['postsynth', 'Post-Synthesis netlist']);
-  const lines = (await page.consoleText()).slice(start).split('\n').map((l) => l.trim()).filter(Boolean);
-  assert.ok(lines.includes('Process "Generate Post-Synthesis Simulation Model" completed successfully'), lines.join('\n'));
-  assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/i.test(l)), []);
-  await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
-}, { timeout: 300000 });
+// #878: the Board Emulator's Model menu (a model not generated asked "Generate and Emulate"; cancelled, the RTL stayed):
+// Try it has no model menu, its models are its Processes' Try it rows and Try it Properties' (#8051 phase 6:
+// test/ui/system-emu-models.test.js "#5612 an FPGA node emulated on its models …", its model made first with no question)
 
-uiTest('#490 open mode: Emulate Post-Synthesis Model with no model: "Generate and Emulate" (pressed twice) generates it once and the emulator opens on it', E, async (page) => {
-  await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'GenAndEmu', template: 'blinky-fpga' });
-  await page.openProject('GenAndEmu');
-  await reloadToolchain(page);
-  const start = (await page.consoleText()).length;
-  await openBoardEmulator(page, 'postsynth');
-  await page.waitDialog('Emulate Post-Synthesis Model');
-  assert.deepEqual(await modelDialog(page), { title: 'Emulate Post-Synthesis Model', buttons: ['Generate and Emulate', 'Cancel'], text: [
-    "There is no post-synthesis simulation model of 'top' yet.",
-    'Generate it now with "Generate Post-Synthesis Simulation Model"? When it ends without errors, the emulator opens.'] });
-  // a double press: one run
-  await page.eval(() => { const b = document.querySelector('.dlg-overlay .dlg-buttons .btn.primary'); b.click(); b.click(); });
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { timeout: 180000, what: 'the emulator' });
-  assert.equal(await page.eval(() => window.Silinx.active.title), 'Board Emulator (top, Post-Synthesis)');
-  // on the compiled engine (#561: it had no model of the netlist's LUTs and flip-flops)
-  assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
-  const lines = (await page.consoleText()).slice(start).split('\n').map((l) => l.trim()).filter(Boolean);
-  assert.equal(lines.filter((l) => /^Started : "Generate Post-Synthesis Simulation Model"/.test(l)).length, 1, lines.join('\n'));
-  assert.ok(lines.includes('Process "Generate Post-Synthesis Simulation Model" completed successfully'), lines.join('\n'));
-  assert.ok(lines.some((l) => /^Board Emulator: 'top' \(Post-Synthesis netlist, compiled\) /.test(l)), lines.join('\n'));
-  assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/i.test(l)), []);
-  // #622: the board runs the model with the design's own generics, not the test bench's (DIV => 2, which made the
-  // LEDs change millions of times a second: each of them half lit at Real time); the LEDs on or off, but the two
-  // between which the light moved in the window shown (#627: 0.39 and 0.61)
-  assert.ok(lines.includes("The board runs the post-synthesis model with the design's own generics (build/netgen/synthesis/top_synthesis_board.vhd); the simulation's has the test bench 'tb_top''s."), lines.join('\n'));
-  const leds = [];
-  for (let k = 0; k < 20; k++) {
-    leds.push(await page.eval(() => window.Silinx.active.view.outputs.leds.slice()));
-    await new Promise((r) => setTimeout(r, 25));
-  }
-  for (const l of leds) assert.ok(l.filter((v) => v > 0.05 && v < 0.95).length <= 2, JSON.stringify(l));
-  // the emulator's model menu knows the model just generated
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .emu-bar select option')].filter((o) => o.value === 'postsynth').map((o) => o.textContent)), ['Post-Synthesis netlist']);
-  // #625: another model generated after it (another run of the flow, its report without this model), the model is
-  // still there, the board's with it: no dialog, the same model on the board
-  await openBoardEmulator(page, 'posttrans');
-  await page.waitDialog('Emulate Post-Translate Model');
-  await page.dialogButton('Generate and Emulate');
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.title === 'Board Emulator (top, Post-Translate)' && window.Silinx.active.view?.outputs, [], { timeout: 180000, what: 'the emulator' });
-  // #627: on the compiled engine (it had no SIMPRIM primitives: the event-driven engine, far too slow for the design's
-  // own divider, and blinky stood still), its LEDs on or off (but the two the light moved between in the window) and
-  // moving (blinky's: a step every 1/80 s or slower)
-  assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
-  // (blinky's first step comes 400 ms after the start, at 2.5 steps a second: watched until 1.2 s of simulated time, not
-  // a wall time, a slow runner's emulation far slower than real time, #908)
-  const seen = new Set();
-  const t0 = Date.now();
-  for (;;) {
-    const [l, now] = await page.eval(() => [window.Silinx.active.view.outputs.leds.slice(), window.Silinx.active.view.sim.now]);
-    assert.ok(l.filter((v) => v > 0.05 && v < 0.95).length <= 2, JSON.stringify(l));
-    seen.add(l.map((v) => (v > 0.5 ? 1 : 0)).join(''));
-    if (seen.size >= 2 || now >= 1.2e12 || Date.now() - t0 > 90000) break;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  // (a failure says what the emulator was doing: its status line, paused or its rate, and the page's visibility)
-  const why = seen.size >= 2 ? '' : await page.eval(() => `${document.querySelector('.doc:not([hidden]) .emu .stat')?.textContent} · page ${document.visibilityState}`);
-  assert.ok(seen.size >= 2, `the LEDs change: ${[...seen].join(' ')} (${why})`);
-  const again = (await page.consoleText()).length;
-  await openBoardEmulator(page, 'postsynth');
-  await page.waitFor(() => window.Silinx.active?.title === 'Board Emulator (top, Post-Synthesis)' && window.Silinx.active.view?.outputs, [], { timeout: 180000, what: 'the emulator again' });
-  assert.equal(await page.dialogCount(), 0);
-  const lines2 = (await page.consoleText()).slice(again).split('\n').map((l) => l.trim()).filter(Boolean);
-  assert.ok(lines2.includes("The board runs the post-synthesis model with the design's own generics (build/netgen/synthesis/top_synthesis_board.vhd); the simulation's has the test bench's."), lines2.join('\n'));
-  await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
-}, { timeout: 300000 });
-
-// #561: the vga example's Post-Synthesis Model on the Board Emulator: the compiled engine runs it (it had no model of
-// the netlist's LUTs, flip-flops, MUXCY / XORCY: the event-driven engine, and the VGA monitor said it needs the
-// compiled one), and the monitor draws the example's picture: the colour bars in a white frame, the square in the middle
-uiTest('#561 open mode: the vga example\'s Post-Synthesis Model runs on the compiled engine and the VGA monitor draws its picture', E, async (page) => {
-  await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'VgaModel', template: 'vga-fpga' });
-  await page.openProject('VgaModel');
-  await reloadToolchain(page);
-  await page.treeRow('#hier', 'vga');
-  await openBoardEmulator(page, 'postsynth');
-  await page.waitDialog('Emulate Post-Synthesis Model');
-  await page.dialogButton('Generate and Emulate');
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { timeout: 180000, what: 'the emulator' });
-  assert.equal(await page.eval(() => window.Silinx.active.title), 'Board Emulator (vga, Post-Synthesis)');
-  assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
-  assert.deepEqual((await emuNotes(page)).filter((t) => /^(not compiled|compiled engine:)/.test(t)), []);   // (in the console, #2718)
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .emu-vga-stat')?.textContent === '640×480 · 59.52 Hz · line 32.00 µs · 525 lines', [], { what: 'the monitor\'s timing', timeout: 60000 });
-  assert.deepEqual((await emuNotes(page)).filter((t) => t.startsWith('the VGA monitor')), []);
-  await page.waitFor(() => window.Silinx.active.view.sim.vga().status.frames >= 2, [], { what: 'two frames', timeout: 60000 });
-  await new Promise((r) => setTimeout(r, 100));   // (the next picture drawn: 30 a second)
-  const pixel = (x, y) => page.eval((px, py) => [...document.querySelector('.doc:not([hidden]) .emu-vga canvas').getContext('2d').getImageData(px, py, 1, 1).data.slice(0, 3)], x, y);
-  assert.deepEqual(await pixel(0, 200), [255, 255, 255], 'the white frame');
-  assert.deepEqual(await pixel(120, 100), [255, 255, 0], 'the yellow bar');
-  assert.deepEqual(await pixel(310, 240), [255, 0, 255], 'the square over the green bar, magenta');
-  assert.equal(await page.eval(() => { const e = document.querySelector('.doc:not([hidden]) .emu-vga-nosig'); return getComputedStyle(e).display !== 'none' && e.offsetHeight > 0; }), false, 'no "No signal" over the picture');
-  assert.deepEqual(page.dialogs, []);
-  await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
-}, { timeout: 300000 });
-
-// #695: a model on the event-driven engine ran 5 to 18 times slower per cycle than the RTL (each native primitive a
-// generator, a waiter allocated at every wake); #698: a reset (Power cycle) starts the primitives again from their
-// initial state (test/netlist.test.js). blinky with a divider of 625 (its light a step every 20 000 cycles): the
-// post-map model on the event-driven engine moves, and again after a Power cycle, from LD0
-uiTest('#695 #698 open mode: blinky\'s Post-Map Model on the event-driven engine: its LEDs move, and again after a Power cycle', E, async (page) => {
-  await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'EventModel', template: 'blinky-fpga' });
-  const top = await readWs(env, 'EventModel', 'basys2/src/top.vhd');
-  assert.match(top, /DIV {6}: integer := 0;/);   // (0: CLK_HZ / 80, 625 000 at 50 MHz, #3710)
-  await writeWs(env, 'EventModel', 'basys2/src/top.vhd', top.replace(/DIV {6}: integer := 0;/, 'DIV      : integer := 625;'));
-  await page.openProject('EventModel');
-  await reloadToolchain(page);
-  await openBoardEmulator(page, 'postmap');
-  await page.waitDialog('Emulate Post-Map Model');
-  await page.dialogButton('Generate and Emulate');
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.title === 'Board Emulator (top, Post-Map)' && window.Silinx.active.view?.outputs, [], { timeout: 180000, what: 'the emulator' });
-  assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
-  const start = (await page.consoleText()).length;
-  await page.eval(() => { document.querySelector('.doc:not([hidden]) .emu-bar .tb-more-menu [data-value=event]').click(); });
-  await page.waitFor(() => window.Silinx.active?.title === 'Board Emulator (top, Post-Map)' && window.Silinx.active.view?.engine === 'event' && window.Silinx.active.view.outputs, [], { timeout: 60000, what: 'the emulator on the event-driven engine' });
-  const lines = (await page.consoleText()).slice(start).split('\n').map((l) => l.trim()).filter(Boolean);
-  assert.ok(lines.some((l) => /^Board Emulator: 'top' \(Post-Map netlist, event-driven\) /.test(l)), lines.join('\n'));
-  assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/i.test(l)), []);
-  const leds = () => page.eval(() => window.Silinx.active.view.outputs.leds.map((v) => (v > 0.5 ? 1 : 0)).join(''));
-  const moving = async (what) => {
-    const seen = new Set();
-    for (let k = 0; k < 100 && seen.size < 3; k++) { seen.add(await leds()); await new Promise((r) => setTimeout(r, 100)); }
-    assert.ok(seen.size >= 3, `${what}: the LEDs move (${[...seen].join(' ')})`);
-  };
-  await moving('on the event-driven engine');
-  await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .emu-bar button')].find((b) => /Power cycle/.test(b.textContent)).click());
-  await page.waitFor(() => window.Silinx.active.view.outputs.leds.map((v) => (v > 0.5 ? 1 : 0)).join('') === '10000000', [], { timeout: 5000, what: 'LD0 after the power cycle' });
-  await moving('after the power cycle');
-  assert.deepEqual(page.dialogs, []);
-  await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
-}, { timeout: 300000 });
+// #490, #561, #695 #698: the Board Emulator on a single device's netlist models (Post-Synthesis made once and run, the
+// vga example's picture from its Post-Synthesis model, Post-Map on the event-driven engine): Try it runs a single
+// device's RTL only (the model choice is #8118's), a bench FPGA's models test/ui/system-emu-models.test.js's; removed
+// with the Board Emulator (#8051 phase 6), to come back with #8118
 
 // #280: Implement Design does not synthesize again while the synthesis is up to date (the design sources,
 // the top, the device the same): a change of the pins only starts at Translate, from the saved netlist, the

@@ -1,14 +1,15 @@
 // Usability (#5148, part 5): a design's whole flow as a student runs it, on the gates example (examples/gates-fpga) with the
 // Silinx toolchain (no ISE): Process ▸ Implement Top Module (synthesis to the bitstream), its processes all done and the
 // console's warnings exactly (none: the examples build clean); then the schematic edited (an inverter dragged, a net renamed: its HDL changed, saved by itself):
-// the processes' results out of date, and Implement Top Module again; the Board Emulator on the design: each of the
+// the processes' results out of date, and Implement Top Module again; Try it on the design (the Board Emulator's until
+// #8051 phase 6): each of the
 // switches' 16 numbers set, the LEDs read against the prime detector it is (2, 3, 5, 7, 11, 13). In both interfaces
 // (SILINX_UI_INTERFACE=ise) and in Portuguese (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
 import { SchSession, RUN } from './lib/session.js';
-import { openBoardEmulator } from '../ui/board-emulator.js';
+import { tryOwn } from '../ui/try-device.js';
 
 const FILE = 'test/usability/flow.test.js';
 let env;
@@ -57,14 +58,14 @@ uiTest('usability: flow: the gates example implemented, its schematic edited, im
   assert.deepEqual(warningsOf(again.text), [], 'no warnings');
 });
 
-uiTest('usability: flow: the Board Emulator on the gates example: every number of the switches, the LEDs the prime detector\'s', E, async (page) => {
+uiTest('usability: flow: Try it on the gates example: every number of the switches, the LEDs the prime detector\'s', E, async (page) => {
   await makeProject(env, { name: 'UsabEmu', template: 'gates-fpga' });
   await page.openProject('UsabEmu');
   if (RUN.lang !== 'en') await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, RUN.lang);
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'the emulator running', timeout: 60000 });
-  // (the board's switches and LEDs as on the Basys2: SW7 … SW0 and LD7 … LD0 from the left; SW0 found by its tip)
-  const swIndex = await page.eval(() => [0, 1, 2, 3].map((b) => [...document.querySelectorAll('.emu-sw')].findIndex((e) => e.title.startsWith(`SW${b} `))));
+  await tryOwn(page);
+  // (the board's switches and LEDs as on the Basys2: SW7 … SW0 and LD7 … LD0 from the left; SW0 found by its tip,
+  // "SW0: sw<0> (P11) — …"; Try it's board, .sys-emu-board, the Board Emulator's parts)
+  const swIndex = await page.eval(() => [0, 1, 2, 3].map((b) => [...document.querySelectorAll('.emu-sw')].findIndex((e) => e.title.startsWith(`SW${b}: `))));
   assert.deepEqual(swIndex, [7, 6, 5, 4]);
   const ledOf = (k) => 7 - k;
   const lit = () => page.eval((ix) => ix.map((i) => { const l = document.querySelectorAll('.emu-led')[i]; return !!l.style.boxShadow && l.style.boxShadow !== 'none'; }), [ledOf(0), ledOf(1)]);

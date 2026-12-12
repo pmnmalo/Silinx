@@ -6,7 +6,7 @@
 // engine's). The run's worker reads them (core/system-emu-watch.js: `watch`, `scope`, `xadc`); each state's `looks`
 // painted here. The Watch and the scope kept in the project as the Board Emulator keeps them (core/emulator-view.js).
 //
-//   lookInto(boxesEl, ready, say)   (each FPGA's box of boxesEl, web/js/system-emu-side.js', given its look; ready.onLooks set)
+//   const stop = lookInto(boxesEl, ready, say)   (each FPGA's box of boxesEl, web/js/system-emu-side.js', given its look; ready.onLooks set)
 import { h } from './ui.js';
 import { mountEmuScope } from './emulator-scope.js';
 import { mountEmuXadc } from './emulator-xadc.js';
@@ -20,7 +20,7 @@ const stubOf = (design, s) => {
 };
 /** An FPGA's look (its node `id`, its elaborated `design`, `compiled`: its engine the compiled one): { els, paint(looks,
  *  now) (a state's looks of it, its time, ps), stop() }. remote: the run's (web/js/system-remote.js watch, scope, xadc);
- *  note(text, kind): a console line; view: { module, project(), setProject(pj) }, the project's view of its module. */
+ *  note(text, kind): a console line (its node named by the caller, #8170); view: { module, project(), setProject(pj) }, the project's view of its module. */
 function fpgaLook({ id, design, compiled, remote, note, view = null }) {
   const side = h('div', { class: 'sysemu-look' });
   const watched = [], body = h('tbody');
@@ -57,14 +57,14 @@ function fpgaLook({ id, design, compiled, remote, note, view = null }) {
     const x = xs.find((i) => i.temp === sig || i.vp === sig || i.vaux.includes(sig));
     if (!x) return;
     const what = whatOf(x, sig), n = Number(BigInt.asIntN(32, val.v)) / 1000;
-    remote.xadc(id, x.path, what, n).then((r) => { if (r?.error) note(`${id}: ${r.error}`, 'warn'); }, () => {});
+    remote.xadc(id, x.path, what, n).then((r) => { if (r?.error) note(r.error.startsWith(`${id}: `) ? r.error.slice(id.length + 2) : r.error, 'warn'); }, () => {});
   } } });
   // (the project's Watch: its signals again, those no longer in the design said)
   const saved = view ? emulatorViewOf(view.project(), view.module) : {};
   if (saved.watch?.length) {
     const r = resolveEmulatorView({ watch: saved.watch }, design);
     r.watch.forEach(addWatch);
-    if (r.missing.length) note(`${id}: the Watch's signals ${r.missing.map((n) => `'${n}'`).join(', ')}: no longer in the design, left out.`, 'warn');
+    if (r.missing.length) note(`the Watch's signals ${r.missing.map((n) => `'${n}'`).join(', ')}: no longer in the design, left out.`, 'warn');
   }
   sendWatch();
   // (the scope's channels: the signals the worker records, sent again when they change; each one's waveform fed from
@@ -103,7 +103,7 @@ function fpgaLook({ id, design, compiled, remote, note, view = null }) {
 
 /** Each FPGA's box of `boxes` (web/js/system-emu-side.js fpgaSideBoxes', data-node its id) given its look, of the run
  *  `ready` (web/js/system-open.js prepareHere's `looks`: each FPGA's design and view); its states' looks painted
- *  (ready.onLooks); say(text, level): the console's. */
+ *  (ready.onLooks); say(text, level): the console's. Its stop (with the run's). */
 export function lookInto(boxes, ready, say) {
   const looks = new Map();
   for (const box of boxes.querySelectorAll('.sysemu-fpga')) {
@@ -115,4 +115,6 @@ export function lookInto(boxes, ready, say) {
     looks.set(id, look);
   }
   ready.onLooks = (m, now) => { for (const [id, l] of looks) l.paint(m[id], now); };
+  // (stopped with the run: the oscilloscope's timer and its language listener, which held the closed view, #8173)
+  return () => { for (const l of looks.values()) l.stop(); looks.clear(); };
 }

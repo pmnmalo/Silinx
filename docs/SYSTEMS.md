@@ -1970,9 +1970,11 @@ per FPGA (`core/system-engines.js`: `ENGINES`, `nodeTiming`; compiled by default
 reading its board as the Board Emulator's event-driven engine does (its LEDs, digits and LCD; no VGA nor serial port, as
 there), its timing generics divided as the Board Emulator's (`autoTimeScale`, the console saying so) on the event-driven
 engine only; a module that does not compile for the compiled engine runs on the event-driven one, with a warning in the
-console that says why (`systemInputs`' `fallback`, the page's Try it and the MCP's `try_it`); its module elaborated with
-its device's primitives (a DCM, a block RAM, a buffer: their cells in its netlist, as the Board Emulator's, the page's
-`prepareHere` and the MCP alike, #8167; an XADC's design so on the event-driven engine, its box shown, #8166). Phase 2: the MCP's `try_it`
+console that says why (`systemInputs`' `fallback`, the page's Try it and the MCP's `try_it`): its netlist not made, or made
+and refused by the compiled engine (a combinational loop: compiled once, checked only, before the run, #8172); its module
+elaborated with its device's primitives (a DCM, a block RAM, a buffer: their cells in its netlist, as the Board
+Emulator's, the page's `prepareHere` and the MCP alike, #8167; an XADC's design so on the event-driven engine, its box
+shown, #8166). Phase 2: the MCP's `try_it`
 says an FPGA's LCD, serial port and VGA monitor; `try_nodes`. Phase 3a: the System Emulator's view draws an FPGA's board
 with the Board Emulator's LCD (its custom characters too), VGA monitor (640×480, its timing's summary under it, the frame
 asked of the worker at most 30 times a second while it is drawn) and serial terminal (what its TX pin sent, at the baud
@@ -2020,7 +2022,8 @@ Emulator did: the open documents saved, the drawings' missing code made, each FP
 ("Pins not set", I/O Pin Planning one click away) and its constraints its board's (another board's: said, their
 regeneration offered); then the firmware and the models made, as before. It runs again when the design changes (a
 source saved with a change, a drawing, its pins): "Try it: the design changed: run again." (the bench's "Try it: bench:
-…"), its checks first and quietly, its engines and its rate kept, the document in front kept in front; a netlist model's
+…"), its checks first and quietly, its engines and its rate kept, the document in front kept in front (one the person brings
+forward while it runs stays there, #8175); a netlist model's
 run is not, said once ("the design changed — the <model> model tried is the one before; try it again to update it.").
 A netlist model with a cell or an entity that has no model (it would run as an empty black box) is said, each error an
 ERROR line of the console, and asked, as the Board Emulator asked (#8135, `core/model-errors.js`): "The design has N

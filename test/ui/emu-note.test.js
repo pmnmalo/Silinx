@@ -1,12 +1,12 @@
-// UI: the Board Emulator's note on its engine (#5292): the display's persistence (each digit keeps its last pattern
-// between its refreshes) said only for a design that drives the board's display (a digit's anode on a pin), on the
-// compiled engine and on the event-driven one; a design with no display wired (LEDs and switches only) has the note
-// without it. In Portuguese the whole line, its prefix and its note, in Portuguese (#6428: only the prefix was).
+// UI: Try it's note on its FPGA's engine (#5292; #8051 phase 6b: the Board Emulator's test moved to Try it): the
+// display's persistence (each digit keeps its last pattern between its refreshes) said only for a design that drives the
+// board's display (a digit's anode on a pin), on the compiled engine and on the event-driven one; a design with no display
+// wired (LEDs and switches only) has the note without it. In Portuguese the whole line, its prefix and its note, in
+// Portuguese (#6428: only the prefix was).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { emuNotes, waitEmuNote } from './emu-notes.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn, closeTry } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -43,47 +43,52 @@ const COMPILED = 'the design is compiled (its netlist, by Yosys) and runs at up 
 const EVENT = 'the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA';
 // (in Portuguese, #6428: web/js/i18n-console.js)
 const PT_PERSIST = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
-const PT_EVENT = 'Emulador da Placa: o projeto é simulado a partir do seu HDL (RTL comportamental) a um ritmo de relógio reduzido; os registos sem valor inicial começam a 0, como na FPGA';
-const ptNote = (digits) => `${PT_EVENT}${digits ? `; ${PT_PERSIST[0].toLowerCase()}${PT_PERSIST.slice(1)}` : '.'}`;
+const PT_EVENT = 'o projeto é simulado a partir do seu HDL (RTL comportamental) a um ritmo de relógio reduzido; os registos sem valor inicial começam a 0, como na FPGA';
+const ptNote = (node, digits) => `Experimentar: bancada: ${node}: ${PT_EVENT}${digits ? `; ${PT_PERSIST[0].toLowerCase()}${PT_PERSIST.slice(1)}` : '.'}`;
 const note = (engine, digits) => engine === 'compiled' ? `${COMPILED}${digits ? ` Each ${PERSIST}` : ''}` : `${EVENT}${digits ? `; each ${PERSIST}` : '.'}`;
 
-const engineItem = (v) => `.doc:not([hidden]) .emu-bar .tb-more-menu [role=menuitemradio][data-value=${v}]`;
-const running = (page, engine) => page.waitFor((e) => window.SilinxApp.findDoc('emulator')?.view?.outputs && window.SilinxApp.findDoc('emulator').view.engine === e,
-  [engine], { what: `the emulator on the ${engine} engine`, timeout: 60000 });
-const closeEmulator = (page) => page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+const EMU = '.doc:not([hidden]) .sys-emu';
+const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const setLang = (page, l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
+const forget = (page) => page.eval(async () => { const [{ prefKey }, { ENGINE_KEY }] = await Promise.all([import('/js/prefs.js'), import('/core/emulate-engine.js')]); localStorage.removeItem(prefKey(ENGINE_KEY)); });
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t)));
+/** Try it's note on its FPGA `node`'s engine (its line less "Try it: bench: <node>: "), the last one `re` matches. */
+async function waitNote(page, node, re, what) {
+  const pre = `Try it: bench: ${node}: `;
+  const line = await page.waitFor((p, src) => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).findLast((t) => t.startsWith(p) && new RegExp(src).test(t.slice(p.length))) ?? null,
+    [pre, re.source], { what, timeout: 120000 });
+  return line.slice(pre.length);
+}
 
-/** The emulator's notes on `design`'s project, compiled then event-driven: the first of each (its engine's). */
+/** Try it's notes on `design`'s project, compiled then event-driven: the first of each (its engine's). */
 async function notesOf(page, name, src) {
   await makeProject(env, { name, board: 'basys2', files: { 'src/top.vhd': src }, top: 'top' });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
+  await forget(page);
+  await page.eval(() => document.getElementById('console-log').replaceChildren());
   const got = {};
-  await openBoardEmulator(page);
-  await running(page, 'compiled');
-  got.compiled = await waitEmuNote(page, /^the design is compiled/);
-  await page.eval((s) => document.querySelector(s).click(), engineItem('event'));
-  await running(page, 'event');
-  got.event = await waitEmuNote(page, /^the design is simulated/);
-  // (in Portuguese, the whole line: its prefix and its note, #6428; the line that opened it too)
+  const node = await tryOwn(page);
+  assert.equal(await page.eval((e, n) => document.querySelector(`${e} .sysemu-fpga[data-node="${n}"] .sysemu-engine`).value, EMU, node), 'compiled');
+  got.compiled = await waitNote(page, node, /^the design is compiled/, 'the compiled engine\'s note');
+  // the event-driven engine chosen in its side panel: run again on it
+  await page.eval((e, n) => { const s = document.querySelector(`${e} .sysemu-fpga[data-node="${n}"] .sysemu-engine`); s.value = 'event'; s.dispatchEvent(new Event('change', { bubbles: true })); }, EMU, node);
+  got.event = await waitNote(page, node, /^the design is simulated/, 'the event-driven engine\'s note');
+  // (in Portuguese, the whole line: its prefix and its note, #6428)
   await setLang(page, 'pt');
-  const pt = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
-  assert.equal(pt.findLast((t) => /^Emulador da Placa: o projeto é simulado/.test(t)), ptNote(/Each|each/.test(got.event)));
-  assert.match(pt.findLast((t) => /^Emulador da Placa: '/.test(t)), /^Emulador da Placa: '\w+' \(RTL, por eventos\) na .+ — \d+ bit\(s\) de porta em recursos da placa\.$/);
+  const pt = await lines(page);
+  assert.equal(pt.findLast((t) => /^Experimentar: bancada: .+: o projeto é simulado/.test(t)), ptNote(node, /Each|each/.test(got.event)), pt.join('\n'));
   await setLang(page, 'en');
-  assert.equal((await emuNotes(page)).find((t) => /^the design is simulated/.test(t)), got.event, 'in English again');
-  await page.eval((s) => document.querySelector(s).click(), engineItem('compiled'));
-  await running(page, 'compiled');
-  await closeEmulator(page);
-  await page.eval(() => localStorage.removeItem('silinx.emulator.engine'));
+  assert.equal(await waitNote(page, node, /^the design is simulated/, 'in English again'), got.event, 'in English again');
+  await closeTry(page);
+  await forget(page);
   return got;
 }
 
-uiTest('#5292 the Board Emulator\'s note: the display\'s digits said for a design that drives the display, not for one with none', E, async (page) => {
+uiTest('#5292 Try it\'s note: the display\'s digits said for a design that drives the display, not for one with none', E, async (page) => {
   assert.deepEqual(await notesOf(page, 'EmuNoteDisplay', DISPLAY), { compiled: note('compiled', true), event: note('event', true) });
   assert.deepEqual(await notesOf(page, 'EmuNoteLeds', LEDS), { compiled: note('compiled', false), event: note('event', false) });
   // no warnings: every port on a board resource
   assert.deepEqual(await warnings(page), []);
   assert.deepEqual(page.dialogs, []);
-}, { timeout: 240000 });
+}, { timeout: 400000 });

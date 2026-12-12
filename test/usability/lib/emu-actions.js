@@ -1,14 +1,13 @@
-// Usability tests (#5206, phase 5): the Board Emulator as a person uses it (opened as Tools ▸ Board Emulator did, the
-// menu's item gone with #8051's phase 5b: test/ui/board-emulator.js, until phase 6 ports these to Try it; ⏸ Pause and
-// ▶ Run; a switch clicked; a button clicked, or Shift+clicked to keep it pressed and Shift+clicked again to let it go;
+// Usability tests (#5206, phase 5): Try it of the project's own device as a person uses it (the Board Emulator's until
+// #8051 phase 6: web/js/try-it.js tryIt, as the toolbar's Try it does; ⏸ Pause and ▶ Run; a switch clicked; a button clicked, or Shift+clicked to keep it pressed and Shift+clicked again to let it go;
 // a line typed in the Serial terminal and Enter; BTN0…) and what they read off it: the LEDs lit, the 7-segment
 // display's segments, the Serial terminal's text, the VGA monitor's picture and the line under it, the board's time.
-// The board's time of what the person did (the cycle an input changed) is read from the emulator itself (its
-// simulator's time: what its status line writes), for the reference (lib/board-ref.js) to be given the same inputs.
+// The board's time of what the person did (the cycle an input changed) is read from Try it itself (its state's time:
+// what its status line writes), for the reference (lib/board-ref.js) to be given the same inputs.
 import { tr } from './hdl-actions.js';
-import { openBoardEmulator } from '../../ui/board-emulator.js';
+import { tryOwn, TRY_DOC } from '../../ui/try-device.js';
 
-const DOC = '.doc:not([hidden]) .emu';
+const DOC = '.doc:not([hidden]) .sys-emu';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The digits a segment pattern ('abcdefg', '1' lit) shows: 0-9, A-F as the examples draw them, ' ' none. */
@@ -21,25 +20,24 @@ export const displayText = (digits) => [...digits].reverse().map((d) => (d ? `${
 export function emuActions(page) {
   const view = (fn, ...a) => page.eval(fn, ...a);
   const a = {
-    /** The Board Emulator (Tools ▸ Board Emulator's before #8051): its document in front, the design running on the
-     *  compiled engine. */
+    /** Try it (Tools ▸ Board Emulator's before #8051): its document in front, the design running on the compiled
+     *  engine. */
     async open() {
-      await openBoardEmulator(page);
-      await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'the emulator running', timeout: 120000 });
-      if (await view(() => window.Silinx.active.view.engine) !== 'compiled') throw new Error('the emulator is not on its compiled engine');
+      await tryOwn(page);
+      if (await view((d) => document.querySelector(`${d} .sysemu-engine`)?.value, DOC) !== 'compiled') throw new Error('Try it is not on its compiled engine');
     },
-    /** The board's time: its clock cycles (its simulator's time over the clock's period). */
-    cycle: () => view(() => { const v = window.Silinx.active.view; return Math.round(v.sim.now / (v.wiring.clocks[0]?.period || 20000)); }),
-    /** Whether it runs (its toolbar's first button ⏸ Pause). */
-    running: async () => (await view((d) => document.querySelector(`${d} .emu-bar .btn`).textContent, DOC)) === (await tr(page, ['⏸ Pause']))[0],
+    /** The board's time: its clock cycles (Try it's time over its FPGA's clock's period). */
+    cycle: () => view((d) => { const e = window.SilinxApp.findDoc(d).emulator, b = e.boards().find((x) => x.kind === 'fpga'); return Math.round(e.state().now / (b?.wiring?.clocks?.[0]?.period || 20000)); }, TRY_DOC),
+    /** Whether it runs (its toolbar's Run / Pause: ⏸ Pause). */
+    running: async () => (await view((d) => document.querySelector(`${d} .sysemu-run`).textContent, DOC)) === (await tr(page, ['⏸ Pause']))[0],
     /** ⏸ Pause: the run in flight over, the board's time still (the cycle it stopped at). */
     async pause() {
       const [pauseL] = await tr(page, ['⏸ Pause']);
-      await page.click(`${DOC} .emu-bar .btn`, { text: pauseL });
+      await page.click(`${DOC} .sysemu-run`, { text: pauseL });
       let c = -1;
       for (let k = 0; k < 100; k++) {
         await sleep(60);
-        const n = await view(() => (window.Silinx.active.view.sim.busy ? -1 : window.Silinx.active.view.sim.now));
+        const n = await view((d) => window.SilinxApp.findDoc(d).emulator.state()?.now ?? -1, TRY_DOC);
         if (n >= 0 && n === c) break;
         c = n;
       }
@@ -49,13 +47,13 @@ export function emuActions(page) {
     /** ▶ Run. */
     async run() {
       const [runL] = await tr(page, ['▶ Run']);
-      await page.click(`${DOC} .emu-bar .btn`, { text: runL });
+      await page.click(`${DOC} .sysemu-run`, { text: runL });
     },
     /** Run until the board's time is `cycles` on from now, then ⏸ Pause: the cycle it stopped at. */
     async runFor(cycles) {
       const until = (await a.cycle()) + cycles;
       await a.run();
-      await page.waitFor((u) => { const v = window.Silinx.active.view; return v.sim.now / (v.wiring.clocks[0]?.period || 20000) >= u; }, [until], { what: `the board's time at cycle ${until}`, timeout: 120000 });
+      await page.waitFor((d, u) => { const e = window.SilinxApp.findDoc(d).emulator, b = e.boards().find((x) => x.kind === 'fpga'); return e.state().now / (b?.wiring?.clocks?.[0]?.period || 20000) >= u; }, [TRY_DOC, until], { what: `the board's time at cycle ${until}`, timeout: 120000 });
       return a.pause();
     },
     /** A switch (SW`k`) clicked. */

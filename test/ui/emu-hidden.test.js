@@ -1,11 +1,13 @@
-// UI: the board emulator while it is not seen (#719): by default it pauses while the page is hidden and while its
-// document tab is not the active one, and goes on where it was when seen again; the "When hidden" selector keeps
-// it running (remembered); paused or powered off it schedules no timers; running, it draws at most once a frame.
+// UI: Try it while it is not seen (#719; #8051 phase 6b: the Board Emulator's test moved to Try it): running, it asks for
+// at most one animation frame a displayed frame and no timer; held (another document tab active, the page hidden) or
+// paused, it asks for none; its ⋮ menu's When hidden, in Portuguese. (Held and on again, Keep running:
+// test/ui/system-emu.test.js's #5276; its status line rewritten twice a second at most, #1106: test/ui/try-status.test.js.)
+// A paused Try it's page asks for no animation frame when the workspace is redrawn (#6228).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn, TRY_DOC } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -28,30 +30,21 @@ begin
 end rtl;
 `;
 
-// a property of the emulator's view ('sim.now', 'held', 'paints' …)
-const emu = (page, prop) => page.eval((p) => p.split('.').reduce((o, k) => o?.[k], window.SilinxApp.findDoc('emulator').view), prop);
-const stat = (page) => page.eval(() => document.querySelector('.emu .stat').textContent);
-// the When hidden choice: its items in the toolbar's menu (#2846), the one checked, one chosen
-const hiddenItems = '.doc:not([hidden]) .emu-bar .tb-more-menu [role=menuitemradio][title^="What the emulator and every Try it do while not seen"]';
-const hiddenValue = (page) => page.eval((s) => document.querySelector(`${s}[aria-checked=true]`).dataset.value, hiddenItems);
-const chooseHidden = (page, v) => page.eval((s, x) => document.querySelector(`${s}[data-value="${x}"]`).click(), hiddenItems, v);
-async function openEmulator(page) {
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
-}
-// the board's time, once the run in flight (the compiled engine's worker) is in
+const EMU = '.doc:not([hidden]) .sys-emu';
+const now = (page) => page.eval((d) => window.SilinxApp.findDoc(d).emulator.state().now, TRY_DOC);
+const held = (page) => page.eval((d) => window.SilinxApp.findDoc(d).emulator.held(), TRY_DOC);
+// the board's time, once the run in flight (its worker's) is in: the same twice, 300 ms apart
 async function settledNow(page) {
-  await page.waitFor(() => !window.SilinxApp.findDoc('emulator').view.sim.busy, [], { what: 'the last run in' });
-  return emu(page, 'sim.now');
+  for (let t = await now(page); ;) {
+    await new Promise((r) => setTimeout(r, 300));
+    const t2 = await now(page);
+    if (t2 === t) return t;
+    t = t2;
+  }
 }
 async function advances(page, what) {
-  const t = await emu(page, 'sim.now');
-  await page.waitFor((t0) => window.SilinxApp.findDoc('emulator').view.sim.now > t0 + 1e9, [t], { what });
-}
-async function standsStill(page, what) {
-  const t = await settledNow(page);
-  await new Promise((r) => setTimeout(r, 400));
-  assert.equal(await emu(page, 'sim.now'), t, what);
+  const t = await now(page);
+  await page.waitFor((d, t0) => window.SilinxApp.findDoc(d).emulator.state().now > t0 + 1e9, [TRY_DOC, t], { what, timeout: 30000 });
 }
 // the page hidden (another browser tab, a minimised window) or shown again
 const setHidden = (page, on) => page.eval((h) => {
@@ -59,9 +52,9 @@ const setHidden = (page, on) => page.eval((h) => {
   else delete document.hidden;
   document.dispatchEvent(new Event('visibilitychange'));
 }, on);
-// another document tab active (the HDL file's), or the emulator's again
-const activate = (page, id) => page.eval((i) => window.SilinxApp.S.docs.find((d) => (i ? d.id === i : d.id !== 'emulator')).tab
-  .dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })), id);
+// another document tab active (the HDL file's), or Try it's again
+const activate = (page, id) => page.eval((i, d) => window.SilinxApp.S.docs.find((x) => (i ? x.id === i : x.id !== d)).tab
+  .dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })), id, TRY_DOC);
 // the timers and animation frames the page asks for in `ms`
 const timers = (page, ms) => page.eval(async (t) => {
   const n = { timeout: 0, interval: 0, raf: 0 };
@@ -73,157 +66,86 @@ const timers = (page, ms) => page.eval(async (t) => {
   Object.assign(window, o);
   return n;
 }, ms);
-
-uiTest('board emulator: paused while hidden and while its document tab is not active, on again when seen; "Keep running" remembered; no timers paused (#719)', E, async (page) => {
-  await makeProject(env, { name: 'EmuHidden', board: 'basys2', files: { 'src/cnt.vhd': COUNTER }, top: 'cnt' });
-  await page.openProject('EmuHidden');
+/** The project's counter on the Basys2 in Try it, running (its source opened first, another document tab). */
+async function tryCounter(page, name) {
+  await makeProject(env, { name, board: 'basys2', files: { 'src/cnt.vhd': COUNTER }, top: 'cnt' });
+  await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
   await page.eval(() => window.SilinxApp.openFile('src/cnt.vhd'));
-  await openEmulator(page);
-  assert.equal(await emu(page, 'engine'), 'compiled');
-  assert.deepEqual(await page.eval((s) => { const e = [...document.querySelectorAll(s)]; return [e.map((b) => [b.textContent, b.getAttribute('aria-checked')]), e[0].previousElementSibling.textContent]; }, hiddenItems),
-    [[['✓Pause', 'true'], ['Keep running', 'false']], 'When hidden'], 'its items, under their title, next to the other settings; Pause by default');
+  await tryOwn(page);
   await advances(page, 'running');
+}
 
-  // running: at most one drawing per displayed frame (60 a second here), the frames by requestAnimationFrame, no timer
-  const p0 = await emu(page, 'paints');
+uiTest('Try it: at most one animation frame a displayed frame while running, no timer; none while held behind another document tab, hidden or paused; When hidden in Portuguese (#719)', E, async (page) => {
+  await page.eval(async () => (await import('/js/when-hidden.js')).setHiddenPref('pause'));
+  await tryCounter(page, 'EmuHidden');
+  // running: its frames by requestAnimationFrame (60 a second here), no interval, hardly a timer
   const run = await timers(page, 1000);
-  const paints = await emu(page, 'paints') - p0;
-  assert.ok(paints > 10 && paints <= 65, `${paints} drawings in 1 s`);
-  assert.ok(run.raf <= 130, `${run.raf} animation frames in 1 s`);
+  assert.ok(run.raf > 10 && run.raf <= 130, `${run.raf} animation frames in 1 s`);
   assert.equal(run.interval, 0);
   assert.ok(run.timeout <= 2, `${run.timeout} timers in 1 s`);
 
-  // its document tab not the active one: paused; active again: on from where it was (no backlog)
+  // its document tab not the active one: held, no timer; active again: on
   await activate(page, null);
-  await page.waitFor(() => window.SilinxApp.findDoc('emulator').view.held, [], { what: 'held behind another document tab' });
-  await standsStill(page, 'paused behind another document tab');
-  assert.match(await stat(page), /^t = .+ · [\d,]+ cycles · paused while hidden$/);
+  await page.waitFor((d) => window.SilinxApp.findDoc(d).emulator.held(), [TRY_DOC], { what: 'held behind another document tab' });
+  await settledNow(page);
   assert.deepEqual(await timers(page, 500), { timeout: 0, interval: 0, raf: 0 }, 'no timer while held');
-  const t1 = await emu(page, 'sim.now');
-  await activate(page, 'emulator');
-  await page.waitFor(() => !window.SilinxApp.findDoc('emulator').view.held, [], { what: 'on again' });
+  await activate(page, TRY_DOC);
+  await page.waitFor((d) => !window.SilinxApp.findDoc(d).emulator.held(), [TRY_DOC], { what: 'on again' });
   await advances(page, 'running again');
-  assert.ok(await emu(page, 'sim.now') - t1 < 5e12, 'the time it was held not caught up');
-  assert.match(await stat(page), /% of real time\)$/);
 
-  // the page hidden: paused; shown: on again
+  // the page hidden: held, no timer; shown: on again
   await setHidden(page, true);
-  await page.waitFor(() => window.SilinxApp.findDoc('emulator').view.held, [], { what: 'held while hidden' });
-  await standsStill(page, 'paused while the page is hidden');
-  assert.match(await stat(page), / · paused while hidden$/);
+  await page.waitFor((d) => window.SilinxApp.findDoc(d).emulator.held(), [TRY_DOC], { what: 'held while hidden' });
+  await settledNow(page);
   assert.deepEqual(await timers(page, 500), { timeout: 0, interval: 0, raf: 0 }, 'no timer while hidden');
   await setHidden(page, false);
   await advances(page, 'running when shown again');
 
-  // paused (Pause), and powered off: no timer
-  await page.click('.doc:not([hidden]) .emu-bar .btn', { text: '⏸ Pause' });
+  // paused (Pause): no timer
+  await page.click(`${EMU} .sysemu-run`, { text: '⏸ Pause' });
   await settledNow(page);
-  assert.doesNotMatch(await stat(page), /real time/, 'paused: no rate');
+  assert.equal(await held(page), false, 'paused, not held');
   assert.deepEqual(await timers(page, 500), { timeout: 0, interval: 0, raf: 0 }, 'no timer while paused');
-  await page.click('.doc:not([hidden]) .emu-power');
-  await page.waitFor(() => !window.SilinxApp.findDoc('emulator').view.powered, [], { what: 'power off' });
-  assert.deepEqual(await timers(page, 500), { timeout: 0, interval: 0, raf: 0 }, 'no timer while powered off');
-  await page.click('.doc:not([hidden]) .emu-power');
-  await advances(page, 'running after power on');
 
-  // "Keep running": it simulates on while not seen (drawing nothing), and the choice is remembered
-  await chooseHidden(page, 'run');
-  assert.equal(await hiddenValue(page), 'run', 'the ✓ follows');
-  assert.equal(await page.eval(() => localStorage.getItem('silinx.emulator.hidden')), 'run');
-  await activate(page, null);
-  await new Promise((r) => setTimeout(r, 200));
-  assert.equal(await emu(page, 'held'), false);
-  const p1 = await emu(page, 'paints');
-  await advances(page, 'running behind another document tab');
-  assert.equal(await emu(page, 'paints'), p1, 'nothing drawn while not seen');
-  await activate(page, 'emulator');
-  await setHidden(page, true);
-  await advances(page, 'running while the page is hidden');
-  assert.equal(await emu(page, 'held'), false);
-  await setHidden(page, false);
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
-  await openEmulator(page);
-  assert.equal(await hiddenValue(page), 'run', 'remembered');
-
-  // in Portuguese: the selector and the status line
-  await chooseHidden(page, 'pause');
-  await activate(page, null);
-  await page.waitFor(() => window.SilinxApp.findDoc('emulator').view.held, [], { what: 'held' });
-  await activate(page, 'emulator');
-  await page.click('.doc:not([hidden]) .emu-bar .btn', { text: '⏸ Pause' });
+  // in Portuguese: When hidden, in the toolbar's menu (opened, #2666)
   await page.eval(TEXTS);
-  // (the selector in the toolbar's menu, opened, #2666)
-  await page.click('.doc:not([hidden]) .emu-bar .tb-more-btn');
+  await page.click(`${EMU} .asm-toolbar .tb-more-btn`);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await setLang('en');
-  const en = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-bar')));
+  const en = await page.eval((e) => window.__uiTexts(document.querySelector(`${e} .asm-toolbar`)), EMU);
   await setLang('pt');
-  const pt = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-bar')));
+  const pt = await page.eval((e) => window.__uiTexts(document.querySelector(`${e} .asm-toolbar`)), EMU);
   for (const t of ['Quando oculto', 'Pausa', 'Continuar a executar', '@O que o emulador e cada Experimentar fazem enquanto não estão à vista (outro separador do navegador, uma janela minimizada, outro separador de documento): pausa, e continuam onde estavam quando voltam a ser mostrados, ou continuam a executar'])
     assert.ok(pt.includes(t), `${t}: ${pt.join(' | ')}`);
-  assert.deepEqual(untranslated(en, pt, [/^(cnt|real \(÷1\))\b/]), []);
-  await page.click('.doc:not([hidden]) .emu-bar .btn', { text: '▶ Executar' });
-  await setHidden(page, true);
-  await page.waitFor(() => / · em pausa enquanto oculto$/.test(document.querySelector('.emu .stat').textContent), [], { what: 'the status line in Portuguese' });
-  await setHidden(page, false);
+  assert.deepEqual(untranslated(en, pt, [/^\d+ k?Hz$/]), []);
+  await page.key('Escape');
   await setLang('en');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), [], 'no warnings');
   assert.deepEqual(page.dialogs, []);
-});
+}, { timeout: 240000 });
 
-uiTest('#1106 the status line while the emulator runs: rewritten twice a second at most (every frame, it flickered); at once when paused', E, async (page) => {
-  await makeProject(env, { name: 'EmuStat', board: 'basys2', files: { 'src/cnt.vhd': COUNTER }, top: 'cnt' });
-  await page.openProject('EmuStat');
-  // (its pins set: with none the emulator asks first, #1508)
-  assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-  await openEmulator(page);
-  await advances(page, 'running');
-  // the line's rewrites over 3 s, counted where the page writes them
-  const writes = await page.eval(async () => {
-    const el = document.querySelector('.emu .stat');
-    let n = 0;
-    const mo = new MutationObserver((ms) => { n += ms.length; });
-    mo.observe(el, { childList: true, characterData: true, subtree: true });
-    await new Promise((r) => setTimeout(r, 3000));
-    mo.disconnect();
-    return n;
-  });
-  assert.ok(writes >= 3 && writes <= 8, `${writes} rewrites in 3 s`);
-  assert.match(await stat(page), /^t = .+ · [\d,]+ cycles · [\d.]+ k?Hz \([\d.]+% of real time\)$/);
-  // Pause: the line at once, without the rate
-  await page.click('.doc:not([hidden]) .emu-bar .btn', { text: '⏸ Pause' });
-  await page.waitFor(() => !/of real time/.test(document.querySelector('.emu .stat').textContent), [], { what: 'the paused line', timeout: 2000 });
-  assert.match(await stat(page), /^t = .+ · [\d,]+ cycles$/);
-});
-
-uiTest('#6228 a paused emulator\'s page asks for no animation frame: the workspace\'s redraws (its status line, an element redrawn) ask for none, an added emulator log for one', E, async (page) => {
-  await makeProject(env, { name: 'EmuRaf', board: 'basys2', files: { 'src/cnt.vhd': COUNTER }, top: 'cnt' });
-  await page.openProject('EmuRaf');
-  assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-  await openEmulator(page);
-  await advances(page, 'running');
-  await page.click('.doc:not([hidden]) .emu-bar .btn', { text: '⏸ Pause' });
+uiTest('#6228 a paused Try it\'s page asks for no animation frame: the workspace\'s redraws (its status line, an element redrawn) ask for none', E, async (page) => {
+  await tryCounter(page, 'EmuRaf');
+  await page.click(`${EMU} .sysemu-run`, { text: '⏸ Pause' });
   await settledNow(page);
-  // the frames asked for while the workspace is redrawn as a paused emulator's page is (#6228: the message centre's)
-  const framesWhile = (what) => page.eval(async (w) => {
+  // the frames asked for while the workspace is redrawn as a paused Try it's page is (#6228: the message centre's)
+  const framesWhile = (what) => page.eval(async (w, e) => {
     let n = 0;
     const raf = window.requestAnimationFrame;
     window.requestAnimationFrame = function (...a) { n++; return raf.apply(this, a); };
-    const doc = document.querySelector('#workspace > .doc:not([hidden])');
+    const line = document.querySelector(`${e} > .doc-status`);
     for (let i = 0; i < 5; i++) {
-      if (w === 'text') doc.querySelector('.emu .stat').textContent += '';
-      else if (w === 'element') { const g = document.createElement('div'); doc.querySelector('.emu').append(g); await new Promise((r) => setTimeout(r, 20)); g.remove(); }
-      else if (w === 'log' && i === 0) doc.querySelector('.emu').append(Object.assign(document.createElement('div'), { className: 'emu-log' }));
+      if (w === 'text') line.textContent += '';
+      else { const g = document.createElement('span'); line.append(g); await new Promise((r) => setTimeout(r, 20)); g.remove(); }
       await new Promise((r) => setTimeout(r, 40));
     }
     window.requestAnimationFrame = raf;
-    doc.querySelectorAll('.emu > .emu-log:last-child').forEach((e) => e.remove());
     return n;
-  }, what);
+  }, what, EMU);
   assert.equal(await framesWhile('text'), 0, 'its status line rewritten: no frame');
   assert.equal(await framesWhile('element'), 0, 'an element redrawn: no frame');
-  assert.equal(await framesWhile('log'), 1, 'an emulator log added: one frame, to follow it');
   assert.deepEqual(await timers(page, 500), { timeout: 0, interval: 0, raf: 0 }, 'no timer while paused');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), [], 'no warnings');
   assert.deepEqual(page.dialogs, []);
-});
+}, { timeout: 240000 });

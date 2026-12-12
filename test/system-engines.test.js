@@ -146,6 +146,27 @@ test('#8051 the Starter Kit\'s LCD on the event-driven engine: HI once SW0 is on
   assert.equal('serial' in shown.fpga || 'vga' in shown.fpga, false, 'no serial port nor VGA of the event-driven engine\'s');
 });
 
+// (#8051 phase 6: a netlist made but refused by the compiled engine, a combinational loop's, as the Board Emulator did)
+const LOOP_VHD = `library ieee; use ieee.std_logic_1164.all;
+entity lp is port (clk : in std_logic; sw : in std_logic; led : out std_logic); end lp;
+architecture rtl of lp is signal a, b : std_logic; begin a <= sw and b; b <= a or sw; led <= a; end rtl;
+`;
+const LOOP_NETLIST = { json: { modules: { lp: { attributes: { top: 1 }, ports: { clk: { direction: 'input', bits: [5] }, sw: { direction: 'input', bits: [2] }, led: { direction: 'output', bits: [3] } },
+  cells: { a: { type: '$and', parameters: { A_WIDTH: 1, B_WIDTH: 1, Y_WIDTH: 1, A_SIGNED: 0, B_SIGNED: 0 }, connections: { A: [2], B: [4], Y: [3] } },
+    b: { type: '$or', parameters: { A_WIDTH: 1, B_WIDTH: 1, Y_WIDTH: 1, A_SIGNED: 0, B_SIGNED: 0 }, connections: { A: [3], B: [2], Y: [4] } } },
+  netnames: { a: { bits: [3], hide_name: 0 }, b: { bits: [4], hide_name: 0 }, clk: { bits: [5] }, sw: { bits: [2] }, led: { bits: [3] } } } } }, top: 'lp' };
+
+test('#8051 phase 6 the fallback: a netlist the compiled engine refuses (a combinational loop) runs on the event-driven engine in Try it, said; elsewhere left to the run', async () => {
+  const sys = normalizeSystem({ format: 'silinx-system', version: 2, name: 'loop', nodes: [{ id: 'fpga', kind: 'fpga', module: 'lp', board: 'basys2', variant: '250', pins: { clk: 'B8', sw: 'P11', led: 'M5' }, interfaces: [] }], links: [] });
+  const how = { ports: { lp: [{ name: 'clk', dir: 'in', width: 1 }, { name: 'sw', dir: 'in', width: 1 }, { name: 'led', dir: 'out', width: 1 }] }, netlist: async () => LOOP_NETLIST, firmware: () => '', rtl: () => ({ sources: [{ path: 'lp.vhd', text: LOOP_VHD }], top: 'lp' }) };
+  const tried = await systemInputs(sys, { ...how, fallback: true });
+  assert.deepEqual([tried.error, tried.notes, tried.plan.fpga[0].engine], [undefined, ["fpga: the event-driven engine runs it: its module lp does not compile for the compiled engine (combinational loop through 'a': not compiled)"], 'event']);
+  // (no fallback: the netlist taken as it is, the compiled engine's error said by the run)
+  const plain = await systemInputs(sys, how);
+  assert.deepEqual([plain.error, plain.notes, plain.netlists.fpga === LOOP_NETLIST], [undefined, [], true]);
+  assert.equal(systemFromInputs(plain.system, plain).error, "fpga: combinational loop through 'a': not compiled");
+});
+
 test('#8051 the fallback: a module the compiled engine cannot take runs on the event-driven engine in Try it, said; refused elsewhere', async () => {
   const ex = example('blinky-fpga');
   const { text } = exampleUcf('blinky-fpga', { board: 'basys2', variant: '250' });
