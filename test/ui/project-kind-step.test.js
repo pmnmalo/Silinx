@@ -2,9 +2,10 @@
 // with a drawing each: Circuit (the design and simulation project, #3780, #3891; no FPGA or HDL in its card, #5133), Board (the
 // default: an FPGA project) or System (#4702:
 // test/ui/system-new-project.test.js); with no FPGA, no example to start from. A project with no
-// FPGA made there shows nothing of an FPGA: no synthesis, implementation or bitstream process, task, menu item or toolbar
-// button, no board, device or constraints; its HDL shown as any project's (#7892). In English and in Portuguese, no
-// warnings.
+// FPGA made there shows nothing of an FPGA it could use: no synthesis, implementation or bitstream process or toolbar
+// button, no board, device or constraints; Implement's task and the flow's menu items there but every item disabled (#8129:
+// nothing limited by how a project was started); its HDL shown as any project's (#7892). In English and in Portuguese,
+// no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -55,25 +56,31 @@ const PT_CARDS = [
 ];
 
 // what of an FPGA the interface shows of the open project (none in a project with no FPGA; its HDL shown, #7892): the
-// Design pane's badges, the Files tab's constraints, the menus' items, the toolbar's buttons, the process tree, the tasks, the status line
+// Design pane's badges, the Files tab's constraints, the menus' items (live: those enabled), the toolbar's buttons, the process tree, the
+// tasks, the status line
 const FLOW = /synthe|sintet|implement|programming file|ficheiro de programa|bitstream|translate|place ?& ?route|configure target|impact|i\/o pin|pinos de e\/s|constraints|restrições|board emulator|emulador|fpga view|vista da fpga|timing|temporiza/i;
 const fpgaShown = page => page.eval((src) => {
   const re = new RegExp(src, 'i');
   const S = window.SilinxApp.S;
   const visible = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-  const items = S.menus.filter(m => ['Process', 'Tools', 'View', 'Processo', 'Ferramentas', 'Ver'].includes(m.label) || ['Process', 'Tools', 'View'].includes(m.id))
-    .flatMap(m => m.items().filter(x => x && x !== '-').map(x => x.label));
+  const all = S.menus.filter(m => ['Process', 'Tools', 'View', 'Processo', 'Ferramentas', 'Ver'].includes(m.label) || ['Process', 'Tools', 'View'].includes(m.id))
+    .flatMap(m => m.items().filter(x => x && x !== '-'));
+  const items = all.map(x => x.label), on = (x) => !(typeof x.disabled === 'function' ? x.disabled() : x.disabled);
   return {
     badges: [...document.querySelectorAll('#hier .badge')].map(b => b.textContent).filter(t => re.test(t)),
     files: [...document.querySelectorAll('#files-page tr[data-file]')].map(r => r.dataset.file).filter(f => /\.(ucf|xdc)$/.test(f)),
     menus: items.filter(t => re.test(t)),
+    live: all.filter(x => re.test(x.label) && on(x)).map(x => x.label),
     toolbar: [...document.querySelectorAll('#toolbar :is(.tb-btn, .m-step)')].filter(visible).map(b => b.title || b.textContent).filter(t => re.test(t)),
     procs: [...document.querySelectorAll('#procs .row .lbl')].filter(visible).map(e => e.textContent).filter(t => re.test(t)),
     tasks: [...document.querySelectorAll('.task-btn')].filter(visible).map(b => b.textContent.trim()).filter(t => re.test(t)),
     device: (() => { const d = S.project?.device; return d ? [...document.querySelectorAll('#hier .row')].map((e) => `${e.querySelector('.lbl')?.textContent ?? ''} ${e.querySelector('.meta')?.textContent ?? ''}`.trim()).find((t) => t.includes(d.part)) ?? '' : ''; })(),   // (the Design pane's device row: no status bar, #6413; its board's name, the device its meta, #6895)
   };
 }, FLOW.source);
-const NOTHING = { badges: [], files: [], menus: [], toolbar: [], procs: [], tasks: [], device: '' };
+// (a project with no FPGA: Implement's task and the flow's menu items shown, every item disabled with the reason, #8129)
+const FLOW_ITEMS = ['Implement Top Module', 'I/O Pin Planning', 'iMPACT (Configure Target Device)', 'Implemented Design (FPGA View)'];
+const NOTHING = { badges: [], files: [], menus: FLOW_ITEMS, live: [], toolbar: [], procs: [], tasks: ['Implement'], device: '' };
+const NOTHING_PT = { ...NOTHING, tasks: ['Implementar'] };
 
 // a project with no FPGA made through the kind page (`l`: its language's buttons), a state diagram its top (added after it)
 async function makeNoFpga(page, name, l) {
@@ -137,7 +144,7 @@ uiTest('#5041 a project with no FPGA made by New Project shows nothing of an FPG
   await page.waitFor(() => window.Silinx.hdlToSch?.['basys2/src/traffic.vhd'] === 'basys2/src/traffic.fsm.json', [], { what: 'its HDL' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some(b => b.textContent === 'VHDL-93'), [], { what: 'its VHDL badge' });
   const fpga = await fpgaShown(page);
-  assert.ok(fpga.menus.length && (fpga.procs.length || fpga.tasks.length) && fpga.device, JSON.stringify(fpga));
+  assert.ok(fpga.menus.length && fpga.live.length && (fpga.procs.length || fpga.tasks.length) && fpga.device, JSON.stringify(fpga));
 });
 
 uiTest('#5041 #5133 #5754 in Portuguese: New Project\'s mode, its cards (Circuito, Placa, Sistema); a project with no FPGA shows nothing of an FPGA', E, async (page) => {
@@ -150,7 +157,7 @@ uiTest('#5041 #5133 #5754 in Portuguese: New Project\'s mode, its cards (Circuit
     await page.dialogButton(L.pt.cancel);
     await page.waitNoDialog();
     await makeNoFpga(page, 'SemFpga', L.pt);
-    assert.deepEqual(await fpgaShown(page), NOTHING);
+    assert.deepEqual(await fpgaShown(page), NOTHING_PT);
     assert.deepEqual(await warnings(page), []);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
@@ -169,7 +176,7 @@ uiTest('#5757 New Project: a Circuit project from the gates example, no board, n
   await page.waitFor(() => window.Silinx.project?.name === 'GatesC' && window.Silinx.active?.id?.endsWith('bench.circ.json') && [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'GatesC'), [], { what: 'GatesC open on its bench, its row' });
   const pj = await page.eval(() => window.Silinx.project);
   // (its tasks drawn again once its design is read: a bench alone has no top module's row to wait for)
-  await page.waitFor(() => !document.querySelector('.task-btn[data-task=impl]')?.getClientRects().length, [], { what: 'its tasks, no Implement' });
+  await page.waitFor(() => document.querySelector('.task-btn[data-task=impl]')?.getClientRects().length, [], { what: 'its tasks, Implement among them (#8129)' });
   // (a circuit of chips alone, #7044: its bench its top, no module)
   assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top, pj.topSourceType], [[], null, null, '', undefined]);
   assert.deepEqual(await fpgaShown(page), NOTHING);
