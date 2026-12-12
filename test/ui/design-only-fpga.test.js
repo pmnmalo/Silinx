@@ -1,5 +1,5 @@
-// UI: no FPGA tool in a project with no device (#3891, after #3780): no Toolchain Settings (Settings, Tools, the toolbar's
-// gear), the view named Design for Implementation, Export Project with Silinx's alone, no Xilinx library equivalents in a
+// UI: a project with no device (#3891, after #3780): its Toolchain Settings there as any project's (Settings, Tools, the
+// toolbar's gear, #8129: nothing hidden by what the bench holds), the view named Design for Implementation, Export Project with Silinx's alone, no Xilinx library equivalents in a
 // symbol's Symbol Info; its HDL's as an FPGA project's (#7892): the Language column in Files, RTL Schematic, Design Checks
 // saying Check Syntax; in Portuguese; no warnings. An FPGA project keeps them all.
 import { before, after } from 'node:test';
@@ -26,7 +26,7 @@ const offered = (page) => page.eval(async () => {
     files: [...document.querySelectorAll('#files-page table tr:first-child th')].map((t) => t.textContent) };
 });
 
-uiTest('#3891 #7892 a project with no device: no Toolchain Settings, the Design view, Export Project with Silinx\'s alone, no Xilinx equivalents; its Language column, RTL Schematic; an FPGA project\'s', E, async (page) => {
+uiTest('#3891 #7892 a project with no device: its Toolchain Settings (#8129), the Design view, Export Project with Silinx\'s alone, no Xilinx equivalents; its Language column, RTL Schematic; an FPGA project\'s', E, async (page) => {
   const sch = newDoc('board', 'vhdl');
   sch.symbols.push({ id: 'S1', type: 'fdce', x: 400, y: 300, rot: 0, mirror: false, name: 'U1', params: { init: '0' } });
   await makeProject(env, { name: 'DrawnFpga', kind: 'design', files: { 'src/traffic.fsm.json': FSM, 'src/board.sch.json': JSON.stringify(sch) }, top: 'traffic' });
@@ -34,10 +34,10 @@ uiTest('#3891 #7892 a project with no device: no Toolchain Settings, the Design 
   await page.waitFor(() => document.documentElement.dataset.projectKind === 'design' && window.Silinx.modules.some((m) => m.name === 'traffic'), [], { what: 'the design project' });
   await page.eval(() => window.SilinxApp.renderFilesPage?.());
   const d = await offered(page);
-  assert.ok(!d.tools.includes('Toolchain Settings…') && !d.settings.includes('Toolchain Settings…'), 'Toolchain Settings…');
+  assert.ok(d.tools.includes('Toolchain Settings…') && d.settings.includes('Toolchain Settings…'), 'Toolchain Settings…');   // (#8129: hidden before)
   assert.ok(d.tools.includes('RTL Schematic'), d.tools.join());
   assert.ok(d.view.includes('Design') && !d.view.includes('Implementation'), d.view.join());
-  assert.equal(d.gear, false);
+  assert.equal(d.gear, true);
   assert.deepEqual(d.files, ['File Name', 'Association', 'Language']);
   // a module's menu: its View RTL Schematic
   await page.treeRow('#hier', 'traffic', { right: true });

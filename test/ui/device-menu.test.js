@@ -78,7 +78,7 @@ uiTest('#5878 #5939 #7606 #8051 an FPGA project: the device\'s menu in Design, I
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5878 #5939 #6834 a Circuit project: its project\'s row\'s menu (no Design row: the project is its bench), no I/O Pin Planning; Check Design', E, async (page) => {
+uiTest('#5878 #5939 #6834 a Circuit project: its project\'s row\'s menu (no Design row: the project is its bench), its Try it (#8129), no I/O Pin Planning; Check Design', E, async (page) => {
   await makeProject(env, { name: 'DevCircuit', template: 'traffic-circuit' });
   await page.openProject('DevCircuit');
   await page.leftTab('design');
@@ -87,13 +87,14 @@ uiTest('#5878 #5939 #6834 a Circuit project: its project\'s row\'s menu (no Desi
   // (no Design Properties…: no FPGA of its own, #6808; its name and mode the project's row's Project Properties…)
   // (the former Design row's items first, then the project's own)
   const pjMenu = await rowMenu(page, '#hier', 'DevCircuit');
-  assert.deepEqual(pjMenu.slice(0, 3), ['Add Source…', 'Check Design', 'Project Properties…']);
+  // (its Try it first, the bench's circuit run, #8129)
+  assert.deepEqual(pjMenu.slice(0, 4), ['Try it', 'Add Source…', 'Check Design', 'Project Properties…']);
   assert.ok(!pjMenu.includes('I/O Pin Planning') && !pjMenu.includes('Design Properties…'), pjMenu.join(', '));
-  // (Simulate's: no device row, the project's its New Test Bench…, no Import Test Bench…: no HDL, #3780)
+  // (Simulate's: no device row, the project's its New Test Bench… and Import Test Bench…, #8129: hidden before)
   await go(page, 'sim');
   await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => l.textContent === 'DevCircuit' && l.getClientRects().length), [], { what: 'Simulate\'s project' });
   assert.deepEqual((await rowMenu(page, '#task-sim-panel', 'DevCircuit'))[0], 'New Test Bench…');
-  assert.ok(!(await rowMenu(page, '#task-sim-panel', 'DevCircuit')).includes('Import Test Bench…'));
+  assert.ok((await rowMenu(page, '#task-sim-panel', 'DevCircuit')).includes('Import Test Bench…'));
   assert.deepEqual(await warnings(page), []);
 });
 
