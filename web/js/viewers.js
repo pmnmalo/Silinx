@@ -384,9 +384,8 @@ async function confirmElabErrors(title, lib, design) {
   // (listed in the Errors tab by setDiagnostics: not again, #4728)
   for (const d of errs.slice(0, 20)) log(`ERROR: ${d.file ? `${d.file}${d.line ? `:${d.line}` : ''}: ` : ''}${d.message}`, 'err', { diag: false });
   if (errs.length > 20) uiLog(`… ${errs.length - 20} more error(s) in the Errors tab.`, 'err', { diag: false });
-  const missing = errs.filter(d => /not found/.test(d.message)).length;
-  return !!await confirmDlg(title, `The design has ${errs.length} elaboration error(s)${missing ? `, ${missing} of them instances of cells or entities that have no model (they would do nothing)` : ''}:\n\n`
-    + `${errs.slice(0, 5).map(d => `• ${d.message}`).join('\n')}${errs.length > 5 ? '\n• …' : ''}\n\nThe results will not match the hardware. Run anyway?`);
+  const { runAnywayText } = await import('/core/model-errors.js');   // (lazily: the start-up's budget, #5093)
+  return !!await confirmDlg(title, runAnywayText(errs));
 }
 
 // ---- Board emulator: the design (behavioural RTL) on a virtual board, wired by the UCF

@@ -162,6 +162,12 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   const generics = await engineGenerics(sys, designs, engines, run, said);
   // (Emulate Bench's: each FPGA node's model, its Emulation Properties', #5612; read from its node's build)
   const models = controls ? await modelNetlists(name, sys, chosen ?? emulateModelsOf(pj, sys)) : {};
+  // (a model's cell with no model, an empty black box: the page's "Run anyway?" a warning here, #8135)
+  const { modelErrors, elabErrorsText } = await import('../core/model-errors.js');
+  for (const [id, net] of Object.entries(models)) {
+    const errs = modelErrors(net, sys.nodes.find(n => n.id === id).module);
+    if (errs.length) said.push(`WARNING: ${run}: ${id}'s ${MODEL_NAMES[net.netlist].toLowerCase()} model has ${elabErrorsText(errs)} (${errs.slice(0, 3).map(d => d.message).join('; ')}${errs.length > 3 ? '; …' : ''}): the results will not match the hardware`);
+  }
   const { netlistOf } = await import('../core/compiled-sim.js');
   const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');
   const how = {

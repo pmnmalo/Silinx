@@ -5,6 +5,7 @@
 // link's open end said in the console; a second run of another choice restarts it with that one. Systems not in a release
 // yet (#5202): said in the console, nothing opened.
 import { api } from './api.js';
+import { confirmDlg } from './ui.js';
 import { S, activateDoc, findDoc, openDoc } from './app.js';
 import { logError, uiLog } from './console.js';
 import { designState } from './state-design.js';
@@ -57,6 +58,13 @@ async function modelNetlists(sys, models, name) {
     // (single-bit nets: several times faster, as an FPGA project's model, web/js/viewers.js)
     const { scalarizeNetlist } = await import('/core/netlist-hier.js');
     out[id] = { path: file, lang: verilog ? 'verilog' : 'vhdl', text: verilog ? raw : scalarizeNetlist(raw), role: 'design', netlist: m };
+    // (a cell with no model, an empty black box: said, and asked, as the Board Emulator's "Run anyway?", #8135)
+    const { modelErrors, runAnywayText } = await import('/core/model-errors.js');
+    const errs = modelErrors(out[id], n.module);
+    if (errs.length) {
+      for (const d of errs.slice(0, 20)) logError(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model: ${d.file ? `${d.file}${d.line ? `:${d.line}` : ''}: ` : ''}${d.message}`);
+      if (!await confirmDlg(name, runAnywayText(errs))) { uiLog(`${name}: not run (${id}'s ${MODEL_NAMES[m].toLowerCase()} model has errors).`); return null; }
+    }
   }
   return out;
 }

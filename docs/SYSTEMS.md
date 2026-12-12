@@ -2017,6 +2017,10 @@ regeneration offered); then the firmware and the models made, as before. It runs
 source saved with a change, a drawing, its pins): "Try it: the design changed: run again." (the bench's "Try it: bench:
 …"), its checks first and quietly, its engines and its rate kept, the document in front kept in front; a netlist model's
 run is not, said once ("the design changed — the <model> model tried is the one before; try it again to update it.").
+A netlist model with a cell or an entity that has no model (it would run as an empty black box) is said, each error an
+ERROR line of the console, and asked, as the Board Emulator asked (#8135, `core/model-errors.js`): "The design has N
+elaboration error(s), … The results will not match the hardware. Run anyway?"; No: nothing runs ("Try it: <name>: not run
+(<id>'s <model> model has errors)."); the MCP's try_it runs it and says it in a WARNING line.
 After it the Board Emulator's view (`openEmulator`) has no caller in the interface (engine A's, removed by #8051's phase 6;
 the tests reach it through `test/ui/board-emulator.js`). The MCP's `try_it` checks the same:
 each FPGA that runs through its Check Syntax first, its errors the tool's ("Try it: basys2: top has 5 error(s)

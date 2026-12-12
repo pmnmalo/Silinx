@@ -246,6 +246,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): a MicroPython node is not programmed by Silinx yet: copy its \.py files with mpremote$/, '$1: um nó MicroPython ainda não é programado pelo Silinx: copie os seus ficheiros .py com o mpremote'],
   // (an FPGA node's model, #5612)
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} ainda não está feito: o seu fluxo fá-lo primeiro.`],
+  // (a model with a cell that has no model, not run, #8135)
+  [/^(Try it: [\w$]+(?:, [\w$]+)*): not run \((\S+)'s (.+) model has errors\)\.$/, (m, n, id, mo) => `${runName(n)}: não executado (o modelo ${mo} de ${id} tem erros).`],
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s (.+) model could not be made$/, (m, n, id, mo) => `${runName(n)}: o modelo ${mo} de ${id} não pôde ser feito`],
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): (\S+)'s flow made no (.+) model$/, (m, n, id, mo) => `${runName(n)}: o fluxo de ${id} não fez nenhum modelo ${mo}`],
   // (the emulation's load, #7199: core/emulation-load.js)
