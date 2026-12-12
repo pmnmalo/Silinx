@@ -14,8 +14,8 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, tick } from './harness.js';
+import { tryOwn } from './try-device.js';
 import { CONTRAST } from './contrast.js';
-import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -330,8 +330,7 @@ for (const theme of ['dark', 'light']) {
     await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'ISim', timeout: 30000 });
     await check('ISim');
     await page.setView('impl');
-    await openBoardEmulator(page);
-    await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'board emulator', timeout: 30000 });
+    await tryOwn(page);
     await check('board emulator');
     assert.deepEqual(bad, []);
   }, { timeout: 120000 });

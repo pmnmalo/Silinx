@@ -8,6 +8,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, writeWs } from './harness.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -93,14 +94,13 @@ uiTest('#8070 a bare chip (#8049): its balls\' signals, in design and in Try it'
   assert.deepEqual(await bad(page), []);
 }, { timeout: 240000 });
 
-uiTest('#8070 the Board Emulator and the System Emulator\'s FPGA board: their parts\' signals', E, async (page) => {
+uiTest('#8070 Try it\'s board of a single device and of a bench\'s FPGA: their parts\' signals', E, async (page) => {
   await makeProject(env, { name: 'SigEmu', template: 'gates-fpga' });
   await page.openProject('SigEmu');
-  await page.eval(async () => (await import('/js/viewers.js')).openEmulator('gates', { quiet: true }));
-  await page.waitFor(() => window.SilinxApp.findDoc('emulator')?.view?.outputs, [], { what: 'the Board Emulator', timeout: 60000 });
+  await tryOwn(page);
   const ports = (sel) => page.eval((s) => [...document.querySelectorAll(s)].map((e) => e.textContent), sel);
   // (LD7, SW7 … LD0, SW0; AN3…AN0; BTN3…BTN0)
-  assert.deepEqual(await ports('.emu-pcb .emu-port'), ['—', '—', '—', '—', '—', '—', '—', '—', '—', 'sw<3>', '—', 'sw<2>', 'led<1>', 'sw<1>', 'led<0>', 'sw<0>', '—', '—', '—', '—', '—', '—', '—', '—']);
+  assert.deepEqual(await ports('.doc:not([hidden]) .sys-emu .emu-pcb .emu-port'), ['—', '—', '—', '—', '—', '—', '—', '—', '—', 'sw<3>', '—', 'sw<2>', 'led<1>', 'sw<1>', 'led<0>', 'sw<0>', '—', '—', '—', '—', '—', '—', '—', '—']);
   // the System Emulator's FPGA board (uart-avr's): the same labels
   await makeProject(env, { name: 'SigSysEmu', template: 'uart-avr' });
   await page.openProject('SigSysEmu');

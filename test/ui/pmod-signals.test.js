@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -44,13 +45,11 @@ uiTest('#8074 the bench\'s Basys2: tx and rx at its Pmod JA\'s pins, in design a
   assert.deepEqual(await bad(page), []);
 }, { timeout: 240000 });
 
-uiTest('#8074 the Board Emulator, I/O Pin Planning\'s Board view and the System Emulator\'s FPGA board: tx and rx at JA', E, async (page) => {
+uiTest('#8074 Try it\'s board, I/O Pin Planning\'s Board view and the System Emulator\'s FPGA board: tx and rx at JA', E, async (page) => {
   await makeProject(env, { name: 'PmodEmu', template: 'uart-fpga' });
   await page.openProject('PmodEmu');
-  await page.eval(async () => (await import('/js/viewers.js')).openEmulator('uart', { quiet: true }));
-  await page.waitFor(() => window.SilinxApp.findDoc('emulator')?.view?.outputs, [], { what: 'the Board Emulator', timeout: 60000 });
-  await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('emulator')));
-  await waitPins(page, `${ED} .emu-pcb`, 'the Board Emulator\'s Pmods');
+  await tryOwn(page);
+  await waitPins(page, `${ED} .emu-pcb`, 'Try it\'s Pmods');
   assert.deepEqual(await pinSignals(page, `${ED} .emu-pcb`), UART);
   assert.deepEqual(await overlaps(page, `${ED} .emu-pcb`), []);
   // I/O Pin Planning's Board view

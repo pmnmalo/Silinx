@@ -3,8 +3,8 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs, chromeOnly, BROWSER, PageGoneError, toggleSplitEditor } from './harness.js';
+import { tryOwn } from './try-device.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { openBoardEmulator } from './board-emulator.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -785,7 +785,7 @@ uiTest('a reload comes back to where the user was: the open documents, the one i
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd', [], { what: 'top.vhd in front', timeout: 30000 });
 });
 
-uiTest('a reload comes back to the simulation (ISim) and the board emulator, run again for the same module (#163)', E, async (page) => {
+uiTest('a reload comes back to the simulation (ISim) and Try it, run again for the same module (#163, #8135)', E, async (page) => {
   await makeProject(env, { name: 'ViewSim', template: 'blinky-fpga' });
   await page.openProject('ViewSim');
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the project open', timeout: 30000 });
@@ -794,14 +794,13 @@ uiTest('a reload comes back to the simulation (ISim) and the board emulator, run
   await page.treeRow('#procs', 'Simulate Behavioral Model', { dbl: true, exact: true });
   await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'ISim', timeout: 30000 });
   await page.setView('impl');
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'board emulator', timeout: 30000 });
+  await tryOwn(page);
   const docs = () => page.eval(() => ({ docs: window.Silinx.docs.map((d) => `${d.id} ${d.title}`), active: window.Silinx.active?.id }));
   const before = await docs();
-  assert.deepEqual(before, { docs: ['summary Design Summary', 'isim:tb_top SSim (tb_top)', 'emulator Board Emulator (top)'], active: 'emulator' });
-  assert.deepEqual(await page.eval(() => JSON.parse(localStorage.getItem('silinx.view.ViewSim')).open), ['summary', 'isim:tb_top', 'emulator:top']);
+  assert.deepEqual(before, { docs: ['summary Design Summary', 'isim:tb_top SSim (tb_top)', 'sysemu:bench.circ.json Try it (top)'], active: 'sysemu:bench.circ.json' });
+  assert.deepEqual(await page.eval(() => JSON.parse(localStorage.getItem('silinx.view.ViewSim')).open), ['summary', 'isim:tb_top', 'try:']);
   await page.reload();
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs && window.Silinx.docs.find((d) => /^isim:/.test(d.id))?.view, [], { what: 'ISim and the emulator again', timeout: 60000 });
+  await page.waitFor(() => window.Silinx.active?.id === 'sysemu:bench.circ.json' && window.Silinx.active.emulator?.state()?.running && window.Silinx.docs.find((d) => /^isim:/.test(d.id))?.view, [], { what: 'ISim and Try it again', timeout: 60000 });
   assert.deepEqual(await docs(), before);
   // a netlist model that is gone: not reopened, no message
   await page.eval(() => { const k = 'silinx.view.ViewSim'; const v = JSON.parse(localStorage.getItem(k)); v.open = ['summary', 'isim:tb_top@postsynth']; v.active = 'isim:tb_top@postsynth'; localStorage.setItem(k, JSON.stringify(v)); });

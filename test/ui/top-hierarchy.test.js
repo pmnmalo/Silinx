@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
+import { tryOwn, TRY_DOC } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -52,8 +53,7 @@ uiTest('#4421 a broken module outside the top\'s hierarchy: Check Syntax says it
     'WARNING: basys2/src/broken.vhd is not in the hierarchy of the top module \'top\': left out, its 1 error not checked (Check Syntax shows them)']]);
   // the Board Emulator runs
   from = await lines(page);
-  await page.eval(async () => (await import('/js/viewers.js')).openEmulator('top', { quiet: true }));
-  await page.waitFor(() => window.SilinxApp.findDoc('emulator')?.view?.outputs, [], { what: 'the emulator running', timeout: 60000 });
+  await tryOwn(page);
   assert.deepEqual(await problems(page, from), [leftOut('top')]);
   // the test bench's simulation runs: its hierarchy, the test bench's
   from = await lines(page);
@@ -72,7 +72,7 @@ uiTest('#4421 a broken module inside the top\'s hierarchy still stops Synthesize
   assert.ok(synth.some(l => /^ERROR:HDLCompiler - "basys2\/src\/knight\.vhd" Line \d+: /.test(l)), synth.join('\n'));
   assert.ok(synth.includes(leftOut('top')) && !synth.includes(ERROR), synth.join('\n'));
   from = await lines(page);
-  await page.eval(async () => (await import('/js/viewers.js')).openEmulator('top', { quiet: true }));
+  await page.eval(async () => (await import('/js/try-it.js')).tryIt({}));
   await page.waitConsole(/Process "Check Syntax" failed/);
-  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('emulator')), false);
+  assert.equal(await page.eval((d) => !!window.SilinxApp.findDoc(d), TRY_DOC), false);
 });
