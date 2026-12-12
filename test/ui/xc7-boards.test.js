@@ -66,7 +66,7 @@ uiTest('#3142 #1649 Design Properties: the Basys 3, experimental; the pins as an
   assert.ok(!labels.some(l => /^Emulate Post-/.test(l)), String(labels));
   // the Silinx toolbar's steps (the Silinx interface's): every one on, Emulate too (#3704)
   const steps = await page.eval(() => { window.SilinxApp.select?.(window.Silinx.sel); return Object.fromEntries([...document.querySelectorAll('#toolbar .m-step')].map(b => [b.dataset.step, b.disabled])); });
-  assert.deepEqual(steps, { check: false, simulate: false, implement: false, emulate: false, program: false });
+  assert.deepEqual(steps, { check: false, simulate: false, implement: false, try: false, program: false });
   // Synthesize with no Vivado configured: said so, the scripts generated all the same (run.tcl and run.sh in build/)
   await page.eval(async () => (await import('/js/implement.js')).runImpl('top', ['synth']));
   await page.waitConsole(/AMD Vivado not available \(docker mode\): no Vivado docker image configured \(vivado\.image\)/);

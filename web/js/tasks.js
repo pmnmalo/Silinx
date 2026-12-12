@@ -83,8 +83,8 @@ const DEFAULTS = {
  *  id's. */
 const taskOf = d => d.task || taskOfDoc(d.id);
 
-/** Whether a document is a board run: Try it's (sysemu:) or the Board Emulator's. */
-export const isBoardDoc = id => id === 'emulator' || String(id || '').startsWith('sysemu:');
+/** Whether a document is a board run: Try it's (sysemu:). */
+export const isBoardDoc = id => String(id || '').startsWith('sysemu:');
 
 /** The task a document belongs to, by its id (web/js/app.js openDoc and its callers). */
 export function taskOfDoc(id) {

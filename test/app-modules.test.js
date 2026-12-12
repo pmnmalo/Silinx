@@ -52,7 +52,7 @@ const PARTS = {
   'menus.js': ['setupMenus', 'setupToolbar', 'refreshSteps', 'showPalette', 'printActive', 'exportProjectZip'],
   'viewers.js': ['netlistSources', 'SIM_MODEL_THEN', 'offerSimModel', 'isPrimitive', 'openTechSchematic',
     'openSilinxTechSchematic', 'openSchematic', 'readDataFiles', 'runSimulation', 'runSimulationInner',
-    'saveStimTestbench', 'confirmElabErrors', 'openEmulator'],
+    'saveStimTestbench', 'confirmElabErrors'],   // (openEmulator gone with the Board Emulator, #8051)
   'rename.js': ['renameSymbolIn', 'extOf', 'dirOf', 'renameDialog', 'renameSource'],
   // where the user was (#160, #163; moved as it was, #2886)
   'view-state.js': ['VIEW_KEY', 'inProject', 'REOPEN', 'reopenable', 'reopenKey', 'closeAllDocs', 'saveViewState', 'savedViewState', 'restoreViewState'],
@@ -183,9 +183,10 @@ test('#405 menus.js: the menu bar, the toolbar, the command palette, printing an
   for (const name of ['setupMenus', 'setupToolbar']) assert.match(app, new RegExp(`\\b${name}\\(\\)`), name);
 });
 
-test('#405 viewers.js: the RTL and technology schematics, ISim and the Board Emulator left app.js', () => {
+test('#405 viewers.js: the RTL and technology schematics and ISim left app.js (the Board Emulator gone, #8051)', () => {
   const code = read('viewers.js');
-  for (const s of ["import('./isim.js')", "import('./emulator.js')", 'function offerSimModel(']) assert.ok(code.includes(s) && !app.includes(s), s);
+  assert.ok(!code.includes("import('./emulator.js')"));
+  for (const s of ["import('./isim.js')", 'function offerSimModel(']) assert.ok(code.includes(s) && !app.includes(s), s);
   for (const name of ['runSimulation']) assert.match(app, new RegExp(`export const app = \\{[^}]*\\b${name}\\b`), name);
 });
 

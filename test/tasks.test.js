@@ -32,9 +32,9 @@ test('taskOfDoc: each kind of document belongs to one task (the editors and the 
   };
   for (const [id, task] of Object.entries(cases)) assert.equal(T.taskOfDoc(id), task, id);
   // (Try it's board and the Board Emulator's: Design's, #8051, the Emulate task's before; on a narrow screen they fold
-  // Design's side panel, #5299: isBoardDoc)
+  // Design's side panel, #5299: isBoardDoc; the Board Emulator's document, `emulator`, none since #8051 retired it)
   assert.deepEqual(['emulator', 'sysemu:bench.circ.json', 'sysemu:x.sys.json', 'syssim:bench.circ.json', 'circ:bench.circ.json', 'file:emulator', undefined].map(T.isBoardDoc),
-    [true, true, true, false, false, false, false]);
+    [false, true, true, false, false, false, false]);
   // (an unknown id, or none: Edit, where the documents of the design are)
   assert.equal(T.taskOfDoc('something-new'), 'edit');
   assert.equal(T.taskOfDoc(undefined), 'edit');

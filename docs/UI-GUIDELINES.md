@@ -255,8 +255,8 @@ viewer of its own:
 
 ## A board drawn
 
-The Board Emulator's boards (`web/js/emulator-<board>.js`, registered in `BOARD_LAYOUTS` of `web/js/emulator-layouts.js`;
-I/O Pin Planning's Board view draws them too) are **as faithful to the real board as they can be** (#5636):
+The boards (`web/js/emulator-<board>.js`, registered in `BOARD_LAYOUTS` of `web/js/emulator-layouts.js`; Try it's, I/O
+Pin Planning's Board view's and the bench's) are **as faithful to the real board as they can be** (#5636):
 
 - its PCB's colour (and its shade), its shape, its corners and its mounting holes, as on the board's photos;
 - every part where it is on the board, as it is turned, in proportion (the LEDs, the switches, the buttons, the displays,
@@ -266,8 +266,8 @@ I/O Pin Planning's Board view draws them too) are **as faithful to the real boar
   logo;
 - what the board lacks and an example needs (a display, LEDs, switches) on the connectors the board's data puts them
   on, drawn beside the board (a Pmod's module, a breadboard on its header), not on it.
-- the design's signals always shown (#8070), wherever the board is drawn (the Board Emulator, I/O Pin Planning, the
-  bench in design and in Try it, the System Emulator): under each part, the port its constraints put on its pin, in
+- the design's signals always shown (#8070), wherever the board is drawn (I/O Pin Planning, the bench in design and
+  in Try it): under each part, the port its constraints put on its pin, in
   yellow (`led<1>`), a dimmed dash where none is; a chip's at its pins; beside the silkscreen, never over it.
   Its connectors' pins too (#8074, its Pmods' and headers'): at each pin a port is on, that port, outlined, by the pin
   toward the board's nearest edge (a second row's toward the board, else along its row), over the connector, never over
@@ -292,7 +292,7 @@ drawing comes with a UI test of its size, its parts and their places (`test/ui/e
   width, a dialog the whole screen. An editor opened there is read only, with "Read-only on a phone" at the right end of
   its toolbar (`phoneOnly` / `phoneNotice` of `web/js/phone-readonly.js`): a new editor takes it as it takes a followed
   project's read-only mode. A side panel kept in the workspace (Simulate's) is the Panels pane too, its document the
-  Document pane. The Board Emulator's board is fitted to the width there, its switches and buttons repeated under it
+  Document pane. Try it's board is fitted to the width there, its switches and buttons repeated under it
   for a finger (`web/js/emulator-touch.js`).
 - **A drawing's view gestures are the Schematic editor's** (`web/js/view-gestures.js`, #4291): the wheel's and the
   pinch's smooth zoom about the pointer (Safari's pinch too: its gesture events, #4296), a trackpad's scroll pans, two fingers on a touch screen, the middle button and

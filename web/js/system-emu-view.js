@@ -25,7 +25,7 @@ import { mountEmuZoom } from './system-emu-zoom.js';
 import { fpgaPeripherals } from './system-emu-fpga.js';
 import { engineNotes, fpgaSideBoxes, rateSelect, setEnginePref, tryEngine } from './system-emu-side.js';
 import { lookInto } from './system-emu-look.js';
-import { injectStyle } from './emulator.js';
+import { injectStyle } from './emulator-style.js';
 import { ledLook } from './emulator-paint.js';
 import { arduinoLayout } from './emulator-arduino.js';
 import { explorerLayout } from './emulator-explorer.js';

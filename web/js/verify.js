@@ -117,7 +117,7 @@ async function verifyInner(mod, { reference = null, depth, timeLimit }) {
   setStatus(id, 'running');
   const srcs = verifySources();
   // (Yosys: the page's workers, or the browser edition's own, as the emulator's compiled engine runs it)
-  const run = await (await import('./emulator.js')).emulatorYosys(api.standalone);
+  const run = await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone);
   const r = reference ? await verifyEquivalence(srcs, { top: mod, reference, depth, timeLimit, run }) : await verifyAssertions(srcs, { top: mod, depth, timeLimit, run });
   const tb = benchName(r.top);
   const bench = r.status === 'failed' ? await writeBench(tb, inDevice(S.project, `sim/${tb}.${r.lang === 'vhdl' ? 'vhd' : 'v'}`), () => counterexampleBench(r, { name: tb })) : null;

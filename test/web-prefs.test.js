@@ -66,10 +66,10 @@ test('the constants that name the settings\' keys are made by prefKey', () => {
     for (const n of names) assert.match(src(f), new RegExp(`const ${n} = prefKey\\('silinx\\.`), `${f} ${n}`);
   }
   assert.match(src('api.js'), /const TOKEN_KEY = prefKey\('silinx-token'\)/, 'the server\'s token (#2597)');
-  // the parameters: the splitters' storageKey (ui.js), the viewers' engine (viewers.js), the narrow panels (narrow.js)
+  // the parameters: the splitters' storageKey (ui.js), Try it's engine (system-emu-side.js; viewers.js's before #8051), the narrow panels (narrow.js)
   assert.match(src('ui.js'), /getItem\(prefKey\(storageKey\)\)/);
   assert.match(src('ui.js'), /setItem\(prefKey\(storageKey\),/);
-  assert.match(src('viewers.js'), /getItem\(prefKey\(ENGINE_KEY\)\)/);
+  assert.match(src('system-emu-side.js'), /getItem\(prefKey\(ENGINE_KEY\)\)/);
   assert.match(src('view-state.js'), /const VIEW_KEY = name => prefKey\(`silinx\.view\.\$\{name\}`\);/);
   assert.match(src('editor-view.js'), /const EDITOR_VIEW_KEY = syntax => prefKey\(`silinx\.editor\.\$\{syntax\}\.view`\);/);   // (the text editor's view, #6468)
   assert.match(src('doc-cursor.js'), /const CURSOR_KEY = project => prefKey\(`silinx\.cursor\.\$\{project\}`\);/);   // (#1299)

@@ -1,6 +1,5 @@
 // The viewers of the design (#405: out of app.js): the RTL and technology schematics, the simulation in SSim (the
-// behavioural model or a netlist model, with its test bench and data files) and the Board Emulator.
-import { readPins } from './constraints-format.js';
+// behavioural model or a netlist model, with its test bench and data files). (The Board Emulator retired, #8051.)
 import { api } from './api.js';
 import { h, dialog, confirmDlg, promptDlg, toast } from './ui.js';
 import { compile, elaborate } from '/core/compile.js';
@@ -9,27 +8,21 @@ import { primitiveSources, loadPrimitives } from '/core/unisim-lazy.js';
 import { naturalCompare } from '/core/hier-order.js';
 import { hierarchySources } from '/core/top-hierarchy.js';
 import { Simulator } from '/core/simulator.js';
-import { ENGINE_KEY, defaultEngine } from '/core/emulate-engine.js';
-import { withHeaderModules } from '/core/emulate-headers.js';   // (the modules on the board's headers, #5641)
 import { modulesFromLibrary } from '/core/schdoc.js';
 import * as wiz from './wizards.js';
 import { countEvent } from './analytics.js';
-import { S, activateDoc, app, closeDoc, findDoc, moduleInfo, openDoc, openFile, projectBoard, withPrimitives } from './app.js';
+import { S, app, closeDoc, findDoc, moduleInfo, openDoc, openFile, withPrimitives } from './app.js';
 import { asSsim, benchItems, treeItems } from './tasks-sim-tree.js';
 import { mountSimPages } from './tasks-sim-files.js';
-import { appLog, commandError, commandInfo, log, logError, logInfo, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
+import { appLog, commandError, log, logError, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
 import { reloadProject } from './project.js';
-import { boardConstraints, generateSimModel, readBuildFile, runImpl } from './implement.js';
-import { ucfPort } from './drawings.js';
-import { EXTRA_STEPS, SIM_MODEL_NAMES, checkSyntax, diagsFor, loadUcfText, openMode, saveAll, setStatus } from './processes.js';
+import { generateSimModel, readBuildFile, runImpl } from './implement.js';
+import { EXTRA_STEPS, SIM_MODEL_NAMES, checkSyntax, diagsFor, openMode, saveAll, setStatus } from './processes.js';
 import { inView, moduleBadges, openModuleSource, saveProjectJson } from './design.js';
 import { wcfgFiles } from './sim-wcfg.js';
-import { prefKey } from './prefs.js';
-import { pinsReady } from './pins-check.js';
 import { isName } from '/core/ident.js';
 import { isHdlBadge } from './design-only.js';
 import { filesState } from './state-files.js';
-import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 
@@ -38,7 +31,7 @@ import { procState } from './state-proc.js';
 // Silinx primitive models, ready to compile. When it is not generated yet, the user is offered to
 // generate it (the process of the Processes pane, with the steps before it) and the caller goes on
 // with it (#490); null when it is not generated (cancelled, failed, or it cannot run here).
-// `action`: what the caller does with it ('Simulate', 'Emulate', 'Show'), `title` its dialog's title.
+// `action`: what the caller does with it ('Simulate', 'Show'), `title` its dialog's title.
 async function netlistSources(step, { hier = false, action = 'Simulate', title = `${action} ${SIM_MODEL_NAMES[step]} Model` } = {}) {
   await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
   const name = SIM_MODEL_NAMES[step];
@@ -54,11 +47,7 @@ async function netlistSources(step, { hier = false, action = 'Simulate', title =
   }
   const stage = { postsynth: 'synth', posttrans: 'translate', postmap: 'map', postpar: 'par' }[step];
   if (procState.status[stage] === 'stale' || procState.status[step] === 'stale') uiLog(`WARNING: the ${name.toLowerCase()} model is older than the sources (run "${EXTRA_STEPS[step]}" again to update it).`, 'warn');
-  // the Board Emulator runs the design's own model when the simulation's has the test bench's generics (#622:
-  // blinky's divider of 2 would make it blink millions of times a second)
-  const file = action === 'Emulate' && m.board?.path ? m.board.path : m.path;
-  if (file !== m.path) log(`The board runs the ${name.toLowerCase()} model with the design's own generics (${file}); the simulation's has ${m.testbench ? `the test bench '${m.testbench}''s` : "the test bench's"}.`);
-  let raw = await api.readFile(S.project.name, file);
+  let raw = await api.readFile(S.project.name, m.path);
   // the post-place & route model simulated with its timing (#122; ISE's, with netgen's SDF: #558): the delays and
   // setup checks of its SDF built in (core/sdf.js); the emulator runs it without
   if (m.sdf && action === 'Simulate') {
@@ -73,7 +62,7 @@ async function netlistSources(step, { hier = false, action = 'Simulate', title =
   // single-bit nets simulate several times faster than netgen's vector signals (same behaviour);
   // the technology schematic regroups the flat netlist by the design's own instances; a Verilog model (the iCE40's, ECP5's,
   // Gowin's: Yosys's netlists, #2299) as it is
-  const verilog = /\.v$/i.test(file);
+  const verilog = /\.v$/i.test(m.path);
   let text = verilog ? raw : scalarizeNetlist(raw);
   if (hier && !verilog) {
     try {
@@ -81,13 +70,13 @@ async function netlistSources(step, { hier = false, action = 'Simulate', title =
       text = regroupNetlist(raw, (design.top?.children || []).map(c => c.name)).text;
     } catch (e) { uiLog(`WARNING: technology schematic shown flat (${e.message})`, 'warn'); }
   }
-  const net = { path: file, lang: verilog ? 'verilog' : 'vhdl', text, role: 'design', netlist: step };
+  const net = { path: m.path, lang: verilog ? 'verilog' : 'vhdl', text, role: 'design', netlist: step };
   return [...primitiveSources([net]), net];
 }
 // The dialog of a model not generated yet (#490): "Generate and <action>" runs its process (the Silinx toolchain's, or
 // AMD Vivado's or Intel Quartus Prime's, which says itself when its tool is not available; the ISE mode with no ISE, which
 // said why here, is gone with XST, #6940). true when the process ran and ended without errors.
-const SIM_MODEL_THEN = { Simulate: 'the simulation starts', Emulate: 'the emulator opens', Show: 'the technology schematic opens' };
+const SIM_MODEL_THEN = { Simulate: 'the simulation starts', Show: 'the technology schematic opens' };
 async function offerSimModel(step, action, title) {
   const proc = EXTRA_STEPS[step];
   const p = (text, first) => h('div', { style: first ? {} : { marginTop: '8px' } }, text);
@@ -338,8 +327,6 @@ function markStopLine(s) {
   if (s) findDoc(`file:${s.file}`)?.editor?.markStop?.(s.line);
 }
 
-// (the emulator's lines Emulation's, said here, not read from their phrasing, #4749)
-const EMU = { src: 'emu' };
 
 // The stimuli drawn in SSim saved as a self-checking test bench (#336, core/stimuli.js -> core/testbench.js): next
 // to the module's file, in the project's language, a simulation source
@@ -386,126 +373,4 @@ async function confirmElabErrors(title, lib, design) {
   if (errs.length > 20) uiLog(`… ${errs.length - 20} more error(s) in the Errors tab.`, 'err', { diag: false });
   const { runAnywayText } = await import('/core/model-errors.js');   // (lazily: the start-up's budget, #5093)
   return !!await confirmDlg(title, runAnywayText(errs));
-}
-
-// ---- Board emulator: the design (behavioural RTL) on a virtual board, wired by the UCF
-// the engine the user chose last (#952: remembered, it wins over the default)
-const enginePref = () => { try { return localStorage.getItem(prefKey(ENGINE_KEY)); } catch { return null; } };
-const setEnginePref = (e) => { try { localStorage.setItem(prefKey(ENGINE_KEY), e); } catch { /* ignore */ } };
-// the design as the emulator runs it: its sources and its pins (#1401)
-const designNow = () => JSON.stringify([designState.sources.filter(s => s.lang === 'vhdl' || s.lang === 'verilog').map(s => [s.path, s.text]), filesState.ucfText || '']);
-// `quiet`: run again on a change of the design (#1401), behind the document in front, no dialog; `as`: its title's process
-// ('Try it': a device's Try it, #7785)
-export async function openEmulator(mod, { scale, model = null, engine = null, quiet = false, as = 'Board Emulator' } = {}) {
-  await loadPrimitives();   // (the primitives' libraries, loaded on first use, #7107)
-  if (!mod) { logInfo('Select the top module first'); return; }
-  if (!await saveAll()) return;
-  const board = projectBoard();
-  if (!board) { commandInfo('Board Emulator', 'The project has no board. Choose one in Project ▸ Design Properties (e.g. Digilent Basys2).'); return; }
-  if (!await checkSyntax(mod, false, { hierarchy: true })) return;
-  await loadUcfText();   // the pins as they are now (pin planner / editor changes)
-  // (no pins set: said first, I/O Pin Planning one click away; a re-run on a change says nothing, #1508)
-  // (I/O Pin Planning in Emulate, #5642)
-  if (!quiet && !await pinsReady(filesState.ucfText, 'emulate', () => app.openPinPlanner(mod), S.project.device)) return;
-  // (constraints made for another board: said, their regeneration offered, as Implement does; not run on their pins, #3742)
-  if (!await boardConstraints(board, { emulate: true, quiet })) return;
-  await loadUcfText();
-  // the design to run: the HDL (RTL) or a netlist generated by netgen (post-synthesis …)
-  // (the model first: it may be generated now, #490)
-  const net = model ? await netlistSources(model, { action: 'Emulate' }) : null;
-  if (model && !net) return;
-  let rep = null;
-  try { rep = await api.reports(S.project.name); } catch { /* standalone / no build */ }
-  const models = Object.keys(SIM_MODEL_NAMES).filter(k => rep?.simModels?.[k] && rep.top === mod);
-  // the implemented design (the top's hierarchy, #4421)
-  const srcs = net || hierarchySources(designState.sources.filter(s => (s.lang === 'vhdl' || s.lang === 'verilog') && inView(s.role, false)), mod).sources;
-  const { timingGenerics, autoTimeScale, scaledGenerics } = await import('/core/emulate.js');
-  let design, lib, gens = [];
-  try {
-    lib = compile(withPrimitives(srcs));
-    design = elaborate(lib, mod);
-    if (!design.top) throw new Error(design.diags.map(d => d.message).join('; ') || `cannot elaborate '${mod}'`);
-    gens = model ? [] : timingGenerics(design.top?.params);   // a netlist has its constants built in
-  } catch (e) { if (quiet) uiLog(`ERROR: Board Emulator: cannot build the design: ${e.message}`, 'err', EMU); else commandError('Board Emulator', `Cannot build the design: ${e.message}`); return; }
-  if (quiet ? diagsFor(lib, design).some(d => (d.severity || 'error') === 'error') : !await confirmElabErrors('Board Emulator', lib, design)) return;
-  const assignments = filesState.ucfText ? readPins(S.project.device, filesState.ucfText, { ports: design.top.ports.map(ucfPort) }).assignments : {};
-  if (!filesState.ucfText) uiLog('WARNING: the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).', 'warn');
-  const files = await readDataFiles();
-  const { mountEmulator, emulatorYosys } = await import('./emulator.js');
-  // the engine: the one asked for (the Engine selector), else the user's last choice, else the compiled one,
-  // or on a slow device (a phone, a tablet, few cores: #952) the event-driven one, which starts at once
-  const chosen = engine ? { engine, auto: null } : defaultEngine({ saved: enginePref() });
-  // the engine (#418): the design compiled (its netlist by Yosys, at the timing generics' real values unless
-  // divided), else (it cannot be, or the event-driven engine is chosen) the event-driven simulator, with the
-  // large timing generics (dividers, debouncers) divided so that the design visibly runs. The document opens
-  // at once, the board once the design is compiled (Yosys may take seconds to load the first time).
-  async function start() {
-    let netlist = null, reason = null, d = design, k = scale;
-    if (chosen.engine !== 'event') {
-      const s1 = k ?? 1;
-      const d1 = s1 > 1 && gens.length ? elaborate(lib, mod, { generics: scaledGenerics(gens, s1) }) : design;
-      try {
-        const { netlistOf } = await import('/core/compiled-sim.js');
-        netlist = await netlistOf(d1, { run: await emulatorYosys(api.standalone) });
-        d = d1;
-        k = s1;
-      } catch (e) { reason = e.message; }
-    }
-    k ??= autoTimeScale(gens);
-    if (!netlist && k > 1 && gens.length) d = elaborate(lib, mod, { generics: scaledGenerics(gens, k) });
-    return { netlist, reason, design: d, scale: k };
-  }
-  const id = 'emulator';
-  const old = findDoc(id), front = docsState.active;
-  if (old) await closeDoc(old);
-  const ran = designNow();
-  openDoc({
-    id, title: `${as} (${mod}${model ? `, ${SIM_MODEL_NAMES[model]}` : ''})`, icon: 'board', reopen: `emulator:${mod}${model ? `@${model}` : ''}`, background: quiet,
-    create(el, doc) {
-      let closed = false;
-      const wait = document.createElement('div');
-      wait.className = 'emu-hint';
-      wait.style.padding = '12px';
-      wait.textContent = chosen.engine === 'event' ? 'Starting the Board Emulator…' : 'Compiling the design for the Board Emulator (Yosys)…';
-      el.append(wait);
-      start().then((r) => {
-        if (closed) return;
-        wait.remove();
-        // (what the emulator says of the design, in the console after the line that opens it, #2718)
-        const notes = [];
-        let headed = false;   // (its first line written)
-        const onNote = (text, kind = '') => (headed ? uiLog(`Board Emulator: ${text}`, kind, EMU) : notes.push([text, kind]));
-        const view = mountEmulator(el, { onNote, design: r.design, board: withHeaderModules(board, r.design.top.ports, assignments), assignments, title: `${mod}${model ? ` — ${SIM_MODEL_NAMES[model]} netlist` : ''}`, files,
-          timing: { gens, scale: r.scale, onChange: (k) => setTimeout(() => openEmulator(mod, { scale: k, model, engine, as }), 0) },
-          model: { current: model, available: models, names: SIM_MODEL_NAMES,
-            onChange: (m) => setTimeout(() => openEmulator(mod, { model: m || null, engine, as }), 0) },
-          engine: { netlist: r.netlist, reason: r.reason, auto: chosen.auto, onChange: (e) => { setEnginePref(e); setTimeout(() => openEmulator(mod, { model, engine: e, as }), 0); } },
-          // (its Watch and its scope as the project keeps them, #6812)
-          view: { module: mod, project: () => S.project, setProject: (pj) => { S.project = pj; saveProjectJson(); } } });
-        doc.view = view;
-        doc.scale = r.scale;   // (kept when run again, #1401)
-        uiLog(`Board Emulator: '${mod}' (${model ? `${SIM_MODEL_NAMES[model]} netlist` : 'RTL'}, ${view.engine === 'compiled' ? 'compiled' : 'event-driven'}) on ${board.name} — ${view.wiring.bits.length} port bit(s) on board resources${view.wiring.unmapped.length ? `, ${view.wiring.unmapped.length} not connected` : ''}.`, 'ok', EMU);
-        headed = true;
-        for (const [t, k] of notes) onNote(t, k);
-      // (its error in the console only, its window left empty, #4747: no message in a viewer's window)
-      }).catch((e) => { if (!closed) { wait.textContent = ''; commandError('Board Emulator', `Cannot build the design: ${e.message}`); } });
-      // the design or its pins changed (a source saved, a drawing, I/O Pin Planning, the UCF): its RTL emulation run again,
-      // its settings kept, quietly; a netlist's says so instead (emulated again, the netlist is generated anew) (#1401)
-      let soon = null, said = false;
-      const changed = () => {
-        clearTimeout(soon);
-        soon = setTimeout(async () => {
-          if (closed) return;
-          await loadUcfText();
-          if (closed || designNow() === ran) return;
-          if (!model) { openEmulator(mod, { scale: doc.scale, model, engine, quiet: true, as }); return; }
-          if (!said) { said = true; uiLog(`Board Emulator: the design changed — the ${SIM_MODEL_NAMES[model]} netlist emulated is the one before; emulate it again to update it.`, 'warn', EMU); }
-        }, 800);
-      };
-      addEventListener('silinx:design-changed', changed);
-      return { destroy: () => { closed = true; clearTimeout(soon); removeEventListener('silinx:design-changed', changed); doc.view?.destroy(); }, onProject: changed };
-    },
-  });
-  // (run again behind the document in front: that one stays in front, and its task)
-  if (quiet && front && front !== docsState.active && docsState.docs.includes(front)) activateDoc(front, { background: true });
 }

@@ -50,17 +50,17 @@ export function sourceOf(line, cur = 'app') {
   }
   if (/^=== SILINX STEP \w+/.test(s)) return 'impl';
   // (Try it's board's lines too, its warnings with them: the emulation's, #8134)
-  if (/^(ERROR: )?Board Emulator:|^((ERROR|WARNING): )?Try it:/.test(s)) return 'emu';
+  if (/^((ERROR|WARNING): )?Try it:/.test(s)) return 'emu';
   if (/^(Scanning JTAG chain|Programming |Verifying |Erasing |Backing up |Reloading the FPGA from the PROM)\S*.*\.\.\.$/.test(s)) return 'impl';   // (the board's: Implementation's, #1173)
   if (/^Project ".*" (opened|closed)|^Toolchain: |^Programmers found: |^Silinx \S+ (is up to date|Project Navigator)|^Browser edition: /.test(s)) return 'app';
   return cur;
 }
 
 /** Whether a line ends its process (#4729): its result ("Process "…" completed successfully", "… failed", "… stopped"),
- *  the emulator's one line; the lines after it, until the next header, are the application's, not that process's. */
+ *  the lines after it, until the next header, are the application's, not that process's. */
 function endsProcess(line) {
   const s = String(line).trim();
-  return /^Process "[^"]*" (completed|failed|stopped)|^Process (failed|stopped)\b|^(ERROR: )?Board Emulator:/.test(s);
+  return /^Process "[^"]*" (completed|failed|stopped)|^Process (failed|stopped)\b/.test(s);
 }
 
 /** A line's source after the line whose source carried on was `cur`, and the source the line after it carries on:

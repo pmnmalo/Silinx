@@ -22,15 +22,14 @@ function tryView(d) {
     run(on) { if (on !== this.running) (on ? d.emulator.run() : d.emulator.pause()); },
   };
 }
-const emulators = () => docsState.docs.map(d => (/^emulator:/.test(viewKeyOf(d) || '') && d.view?.inputElements ? [d, d.view]
-  : /^try:/.test(viewKeyOf(d) || '') && d.emulator?.state ? [d, tryView(d)] : null)).filter(Boolean);
+const emulators = () => docsState.docs.map(d => (/^try:/.test(viewKeyOf(d) || '') && d.emulator?.state ? [d, tryView(d)] : null)).filter(Boolean);
 
-/** The owner's `emu` value: its open emulators (the Board Emulator's, Try it's). */
+/** The owner's `emu` value: its open Try it boards. */
 export const emuNow = () => emuActivity(emulators().map(([d, v]) => [viewKeyOf(d), { inputs: v.inputs, powered: v.powered, running: v.running, speed: v.speed }]));
 
 /** Calls soon() when the owner presses or lets go of a board's switch or button (its activity sent at once). */
 export function watchBoards(soon) {
-  const fn = e => { if (e.target.closest?.(':is(.emu, .sys-emu) :is(.emu-sw, .emu-btn)')) setTimeout(soon, 0); };
+  const fn = e => { if (e.target.closest?.('.sys-emu :is(.emu-sw, .emu-btn)')) setTimeout(soon, 0); };
   for (const t of ['pointerdown', 'pointerup', 'click']) document.addEventListener(t, fn, true);
   return () => { for (const t of ['pointerdown', 'pointerup', 'click']) document.removeEventListener(t, fn, true); };
 }

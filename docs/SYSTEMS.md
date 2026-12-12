@@ -2029,8 +2029,7 @@ A netlist model with a cell or an entity that has no model (it would run as an e
 ERROR line of the console, and asked, as the Board Emulator asked (#8135, `core/model-errors.js`): "The design has N
 elaboration error(s), … The results will not match the hardware. Run anyway?"; No: nothing runs ("Try it: <name>: not run
 (<id>'s <model> model has errors)."); the MCP's try_it runs it and says it in a WARNING line.
-After it the Board Emulator's view (`openEmulator`) has no caller in the interface (engine A's, removed by #8051's phase 6;
-the tests reach it through `test/ui/board-emulator.js`). The MCP's `try_it` checks the same:
+The MCP's `try_it` checks the same:
 each FPGA that runs through its Check Syntax first, its errors the tool's ("Try it: basys2: top has 5 error(s)
 (check_syntax): …"). Decided at night (#8051, for the maintainer to revisit): the pins' alert and the other board's
 constraints are a single device's own FPGA's only (a bench's FPGA's pins are its constraints file's, their problems the
@@ -2055,6 +2054,18 @@ single device's Try it runs its behavioral model only, as the MCP's `try_it` alr
 Simulate Post-… Model); its netlist models in Try it are #8118. The flow step's key is `try` (`emulate` before, the
 Emulate task's main action, until the task went: its phase 5b-3).
 
+**The Board Emulator removed** (#8051's phase 6b, engine A): its view (`openEmulator`, its module `emulator.js`, its toolbar,
+side panel, serial terminal and its compiled engine's worker, `emulate-remote.js`) is gone; every FPGA runs in Try it
+(engine B). What both used stays, in modules of its own: the boards' drawings and parts (`web/js/emulator-board.js`, the
+layouts), their style and 7-segment digit (`web/js/emulator-style.js`, I/O Pin Planning's Board view's too), the compiled
+engine's Yosys (`web/js/emulator-yosys.js`, Verify's and the exercises' too), the LEDs' look, the print view, the scope
+and the XADC panel. A view kept before (a reload, a design link's `ui=`, a followed owner's) with a Board Emulator's
+document (`emulator:<top>[@<model>]`) opens nothing in its place, without a message (its other documents open as before);
+a shared project's follower follows only Try it. The console's "Board Emulator:" lines are gone with it (Try it's are the
+Emulation filter's). Until #8118, a single device's netlist models run as waves only (Simulate Post-… Model), not on its
+board: the loss is written on #8118, with the tests to bring back with it. `core/emulate-compiled.js` stays: the
+examples' unit tests run their designs on it as a reference.
+
 **The Emulate task retired** (#8051's phase 5b, its third part): the tasks are Design, Simulate and Implement
 (`core/tool-descriptors.js`; a tool's tasks, and `hasTask`, no `emu`), the task switcher's and the narrow screen's tab bar's
 three buttons. Its parts are gone: its tab and its side panel (a single device's tree, its I/O Pin Planning and its Emulate
@@ -2063,7 +2074,7 @@ Try it), its Files tab, a device's menu's Emulate, its rows' `[I/O Pins]` tag, i
 viewer's Emulate in front reopens on Design). Each is elsewhere: Try
 it (a device's row, its Processes with its models, the bench's row and Processes, the toolbar), Try it Properties… (the
 bench's Processes and row menu), I/O Pin Planning (the Design page, #8085), the constraints and memory images (Implement's
-Files). Try it's board (`sysemu:…`) and the Board Emulator's (`emulator`) are the Design task's documents
+Files). Try it's board (`sysemu:…`) is a Design task's document
 (`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room, as
 Emulate's did (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes,
 `arrangement`'s `board`), fitted to their room (`web/js/tasks-emu.js`; Try it's boards since #8135, as the Board Emulator's

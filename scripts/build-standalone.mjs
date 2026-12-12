@@ -206,12 +206,6 @@ const workerRes = await esbuild.build({
   bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const workerJs = workerRes.outputFiles[0].text;
-// the Board Emulator's compiled engine's Web Worker (web/js/emulator-worker.js, #427), embedded the same way
-const emuWorkerRes = await esbuild.build({
-  entryPoints: [path.join(ROOT, 'web/js/emulator-worker.js')],
-  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
-});
-const emuWorkerJs = emuWorkerRes.outputFiles[0].text;
 // the check of an HDL file as one types (web/js/hdl-check-worker.js, #4773), embedded the same way
 const hdlWorkerRes = await esbuild.build({
   entryPoints: [path.join(ROOT, 'web/js/hdl-check-worker.js')],
@@ -264,7 +258,7 @@ html = html.replace(/<!-- the editor \(CodeMirror 6[\s\S]*?<script type="importm
 if (html.includes('importmap')) throw new Error('web/index.html: the import map was not removed');
 // replacer functions: the inserted code may contain `$'`, `$&`… which a replacement string would expand
 html = html.replace(APP_TAG,
-  () => `<script>window.SILINX_STANDALONE = true;\nwindow.SILINX_ASSET_LAYOUT = ${safeJs(JSON.stringify(LAYOUT))};\nwindow.SILINX_FLOW_WORKER_SRC = ${safeJs(JSON.stringify(workerJs))};\nwindow.SILINX_EMU_WORKER_SRC = ${safeJs(JSON.stringify(emuWorkerJs))};\nwindow.SILINX_HDL_WORKER_SRC = ${safeJs(JSON.stringify(hdlWorkerJs))};\nwindow.SILINX_SYSTEM_WORKER_SRC = ${safeJs(JSON.stringify(sysWorkerJs))};\nwindow.SILINX_AVRGCC_WORKER_SRC = ${safeJs(JSON.stringify(avrGccWorkerJs))};\nwindow.SILINX_MSP430GCC_WORKER_SRC = ${safeJs(JSON.stringify(msp430GccWorkerJs))};\nwindow.SILINX_XC16_WORKER_SRC = ${safeJs(JSON.stringify(xc16WorkerJs))};</script>\n<script type="module">${safeJs(appJs)}</script>`);
+  () => `<script>window.SILINX_STANDALONE = true;\nwindow.SILINX_ASSET_LAYOUT = ${safeJs(JSON.stringify(LAYOUT))};\nwindow.SILINX_FLOW_WORKER_SRC = ${safeJs(JSON.stringify(workerJs))};\nwindow.SILINX_HDL_WORKER_SRC = ${safeJs(JSON.stringify(hdlWorkerJs))};\nwindow.SILINX_SYSTEM_WORKER_SRC = ${safeJs(JSON.stringify(sysWorkerJs))};\nwindow.SILINX_AVRGCC_WORKER_SRC = ${safeJs(JSON.stringify(avrGccWorkerJs))};\nwindow.SILINX_MSP430GCC_WORKER_SRC = ${safeJs(JSON.stringify(msp430GccWorkerJs))};\nwindow.SILINX_XC16_WORKER_SRC = ${safeJs(JSON.stringify(xc16WorkerJs))};</script>\n<script type="module">${safeJs(appJs)}</script>`);
 const TITLE = '<title>Silinx</title>';
 if (!html.includes(TITLE)) throw new Error(`web/index.html: no ${TITLE} to mark (standalone)`);
 html = html.replace(TITLE, () => '<title>Silinx (standalone)</title>');

@@ -8,7 +8,6 @@ import { t } from './i18n.js';
 
 export const MESSAGES_PT = {
   // toasts (web/js/app.js, viewers.js)
-  'Select the top module first': 'Selecione primeiro o módulo de topo',
   // dialogs' titles (app.js, drawings.js, menus.js, wizards.js)
   'Undo / Redo': 'Anular / Refazer', 'Convert to State Machine': 'Converter para Máquina de Estados',
   'Open Project Bundle': 'Abrir Pacote do Projeto', 'Replace Project': 'Substituir Projeto',
@@ -63,7 +62,6 @@ export const MESSAGES_PT_PATTERNS = [
   [/^cannot emulate (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível emular ${p}: ${tr(e)}`],   // (the System Emulator, #5212)
   [/^Cannot open (.+) in (.+): ([\s\S]*)$/, (m, p, l, e) => `Não foi possível abrir ${p} em ${l}: ${tr(e)}`],
   [/^cannot parse (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível ler ${p}: ${tr(e)}`],
-  [/^Cannot build the design: ([\s\S]*)$/, (m, e) => `Não foi possível construir o projeto: ${tr(e)}`],
   // (SSim's Force dialog's note, #5034)
   [/^Time offsets are relative to the current simulation time \((.+)\); default unit is ns\.$/, 'Os desvios de tempo são relativos ao tempo de simulação atual ($1); a unidade por omissão é ns.'],
   [/^Cannot simulate the design: ([\s\S]*)$/, (m, e) => `Não foi possível simular o projeto: ${tr(e)}`],

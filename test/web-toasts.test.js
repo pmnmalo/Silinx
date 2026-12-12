@@ -81,7 +81,7 @@ test('#3591 no toast of kind error or warning is left: the errors, warnings and 
   assert.deepEqual(all.filter((x) => /'(error|warn\w*)'/.test(x.kind || '') || /\? '(error|warn\w*)'|'(error|warn\w*)' :/.test(x.kind || '')).map((x) => `${x.file}: toast(${x.msg}, ${x.kind})`), []);
   // the busy refusals, the menu action's error, Rename Symbol's refusals, the stimuli's save, the reference, the
   // commands that do nothing (no project, no top, no process running, no quick fix, no clipboard), Failed — see console
-  const msgs = /Another operation|already running|being implemented|Failed — see console|no other module|Cannot save the stimuli|res\.error|at\.error|err\.message|Open a project first|Select the top module first|no module that can be the top|No process is running|No quick fix here|Use Ctrl\+V|^p\.title$/;
+  const msgs = /Another operation|already running|being implemented|Failed — see console|no other module|Cannot save the stimuli|res\.error|at\.error|err\.message|Open a project first|no module that can be the top|No process is running|No quick fix here|Use Ctrl\+V|^p\.title$/;
   assert.deepEqual(all.filter((x) => msgs.test(x.msg)).map((x) => `${x.file}: toast(${x.msg})`), []);
   // the menu's error and the editor's quick fix through ui.js's message, the app's console
   const ui = fs.readFileSync(path.join(WEB, 'ui.js'), 'utf8');

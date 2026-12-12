@@ -212,8 +212,6 @@ Object.assign(PT, {
   'Real time': 'Tempo real', 'Compiled (real speed)': 'Compilado (velocidade real)', 'Event-driven (debugging)': 'Por eventos (depuração)',
   'The simulator that runs the design: compiled (its netlist, at the board\'s real speed) or event-driven (the behavioural RTL, with X values and the design\'s messages: for debugging)':
     'O simulador que corre o projeto: compilado (a sua netlist, à velocidade real da placa) ou por eventos (o RTL comportamental, com valores X e as mensagens do projeto: para depuração)',
-  'Compiling the design for the Board Emulator (Yosys)…': 'A compilar o projeto para o Emulador de Placa (Yosys)…',
-  'Starting the Board Emulator…': 'A iniciar o Emulador de Placa…',
   'VGA monitor (640×480)': 'Monitor VGA (640×480)', 'VGA monitor': 'Monitor VGA', 'Serial terminal': 'Terminal série', 'Send': 'Enviar',
   'Type a line, Enter sends it with CR': 'Escreva uma linha; Enter envia-a com CR', 'The baud rate (8 data bits, no parity, 1 stop bit)': 'A taxa de transmissão (8 bits de dados, sem paridade, 1 bit de paragem)',
   'Display': 'Mostrador', 'Switches': 'Interruptores', 'Modules on the headers': 'Módulos nos conectores',
@@ -225,8 +223,7 @@ Object.assign(PT, {
   'Max speed': 'Velocidade máxima', '▶ Run': '▶ Executar', '⏸ Pause': '⏸ Pausa', '⏭ Step': '⏭ Passo', '⟲ Power cycle': '⟲ Desligar/ligar',
   // (the board's zoom, #6816)
   'Zoom to Fit: the whole board in the window': 'Ajustar: a placa inteira na janela',
-  'Advance one clock cycle': 'Avançar um ciclo de relógio', 'Power-cycle the board: restart the design from time 0': 'Desligar e ligar a placa: reiniciar o projeto a partir do instante 0',
-  'Emulated clock rate': 'Frequência do relógio emulado', 'Model:': 'Modelo:', 'Clock:': 'Relógio:', 'Timing:': 'Temporização:',
+  'Advance one clock cycle': 'Avançar um ciclo de relógio', 'Model:': 'Modelo:', 'Clock:': 'Relógio:', 'Timing:': 'Temporização:',
   'When hidden': 'Quando oculto', 'Engine': 'Motor', 'Show': 'Mostrar',   // (the emulator's ⋮ menu's section titles, #2846)
   'Keep running': 'Continuar a executar', 'Engine, when hidden, modules shown': 'Motor, quando oculto, módulos mostrados',
   'What the emulator and every Try it do while not seen (another browser tab, a minimised window, another document tab): pause, and go on where they were when shown again, or keep running':

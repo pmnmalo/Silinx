@@ -24,7 +24,7 @@ const SESSION = [
   ['Simulation model ready: 49 signals, 19 processes. Launching SSim view.', 'sim'],
   ['Started : "Behavioral Check Syntax".', 'check'],
   ['Process "Check Syntax" completed successfully', 'check'],
-  ['Board Emulator: \'pong\' (RTL, compiled) on Digilent Basys2 — 27 port bit(s) on board resources.', 'emu'],
+  ['Try it: pong on its board', 'emu'],   // (the Board Emulator's line before #8051)
   ['Started : "Generate Programming File" (Silinx toolchain).', 'impl'],
   ['Silinx implementation with the Silinx toolchain (no ISE): pong top=pong device=xc3s250ecp132-4', 'impl'],
   ['=== SILINX STEP synth ===', 'impl'],
@@ -41,7 +41,7 @@ const SESSION = [
   ['Programming FPGA (SRAM)...', 'impl'],
   ['\'1\': Programmed successfully.', 'impl'],
   ['Programming XCF02S...', 'impl'],
-  ['ERROR: Board Emulator: cannot build the design', 'emu'],
+  ['ERROR: Try it: cannot build the design', 'emu'],
   // (Try it's board's lines, its warnings and errors: the emulation's, #8134)
   ['Try it: top on its board', 'emu'],
   ['Try it: bench: basys2 ready, 1 board(s).', 'emu'],
@@ -182,7 +182,7 @@ test('#4729 lineSource: the lines after a process\'s result are the application\
     ['WARNING:Xst:647 - Input <sw> is never used.', 'impl'],
     ['Process failed: see log', 'impl'],
     ['Merge Contribution: nothing differs.', 'app'],
-    ['Board Emulator: \'pong\' on Digilent Basys2', 'emu'],
+    ['Try it: pong on its board', 'emu'],
     ['Project "pong" opened (xc3s250e-4-cp132).', 'app'],
     ['Started : "Generate Programming File".', 'impl'],
     ['Process "Generate Programming File" completed successfully', 'impl'],

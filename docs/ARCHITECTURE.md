@@ -133,9 +133,10 @@ toolchain receives that, and reads no VHDL itself.
 - **The simulation models** after each step, post-synthesis to post-route, from either flow (`core/flow-models.js`):
   netgen-style netlists of the device's primitives (`core/unisim.js`, evaluated natively by `core/native.js`) and, after
   routing, their delays (`core/sdf.js`).
-- **The Board Emulator**: the design running on a picture of its board, its switches, buttons, LEDs, displays and VGA
-  monitor (`core/emulate.js`, `web/js/emulator.js`), on a compiled cycle simulator (`core/compiled-sim.js`) in a Web
-  Worker of its own (`web/js/emulator-worker.js`), or on the event-driven one.
+- **Try it**: the design running on a picture of its board, its switches, buttons, LEDs, displays and VGA monitor
+  (`core/emulate.js`, `core/system-emu.js`, `web/js/system-emu-view.js`; the Board Emulator's before #8051), on a compiled
+  cycle simulator (`core/compiled-sim.js`) in a Web Worker of its own (`web/js/system-worker.js`), or on the event-driven
+  one.
 
 ### Implementation: three flows
 

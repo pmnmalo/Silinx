@@ -9,7 +9,7 @@ import { headerSignalsOn } from './board-header-signals.js';
 
 /**
  * ctx: { host, board, title, assignments() (the planner's, read at each drawing), pinMenu(event, pin) (the menu of a
- * pin with a bit on it), emulator (the module emulator.js: its style and its 7-segment digit) }. Returns { render() }.
+ * pin with a bit on it), emulator (the module emulator-style.js: the boards' style and the 7-segment digit) }. Returns { render() }.
  */
 export function mountPinBoard({ host, board, title, assignments, pinMenu, emulator }) {
   emulator.injectStyle();
