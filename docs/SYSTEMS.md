@@ -1122,7 +1122,8 @@ and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the ru
 a bench with no device on it, keeps its own Try it. The MCP's `try_it` with the bench's file runs the bench (`bench`).
 A single FPGA project's bench (its board on it, or its device's own chip, #8049) runs the same, its System its bench's
 (`singleBenchSystem`, `core/project-system.js`: the board's or the chip's node the project's own device, its top module,
-device, variant and constraints; the bench's circuit node), its pins read from its constraints file (a chip's in its
+device, variant and constraints; the bench's circuit node; a board with no bench part, the iCEstick's, has its chip on its
+bench, tried on its board, #8174), its pins read from its constraints file (a chip's in its
 device's format, `nodeDevice` in `core/system-node.js`); a chip's package pins wired on the bench are its node's pins,
 each its top's port its constraints place there, as a board's header pins are (`circuitNodePins`,
 `core/system-circuit.js`; a chip is not implemented in a System, its check's warning says so); where Systems are on (`systemsOn`), else its own Try
@@ -2313,7 +2314,9 @@ Board is.
 **Its view** (#5212, `web/js/system-emu-view.js`): a document of its own, `sysemu:<file>`, opened by a device's Try it
 (and an old project's System document's). An FPGA board is mounted with the Board Emulator's parts
 (`mountBoardParts`; a switch or button no port is wired to does nothing when clicked, as the Board Emulator's, #8144;
-Print prints its boards as shown, its side panel and its time, `web/js/emulator-print.js` `sysEmuPrintView`, #8135), a
+Print prints its boards as shown, its side panel and its time, `web/js/emulator-print.js` `sysEmuPrintView`, #8135; its
+chip marked as its variant's, an Arty A7-100's XC7A100T, #8051 phase 6b; its switches' and buttons' tips, `SW0: sw<0> (P11)`,
+`SW7: not connected`, in Portuguese too, #8164), a
 button held down until the design saw a real press (`pressHolds`), at most a second of the user's
 time at the rate the board runs, measured (#5849, #8134: on the event-driven engine 100 ms of the board's time is a minute
 or more). An Arduino is drawn by

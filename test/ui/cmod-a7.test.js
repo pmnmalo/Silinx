@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
 import { resolveBoard } from '../../core/devices.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -84,8 +84,7 @@ uiTest('#6636 the Board Emulator: the Cmod A7 drawn as the real board, its LEDs,
   await page.openProject('EmuCmodA7');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('cmod_a7/src/cmod.vhd'));
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
   // (its 12 MHz, its period 83.33 ns rounded, #6670)
   assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-board-note').textContent), /· Clock clk: 12 MHz on the board$/);
   // its size (2.8" x 0.7", 360 px to the inch): LD1, LD2, the RGB LED's three, BTN0, BTN1, the power switch
@@ -104,14 +103,14 @@ uiTest('#6636 the Board Emulator: the Cmod A7 drawn as the real board, its LEDs,
   for (const t of ['CMOD A7', 'DIGILENT INC.', 'XILINX', 'ARTIX-7', 'XC7A35T', 'FTDI', 'BTN0', 'BTN1', 'LD0', 'LD1', 'LD2', 'DONE', 'JA', 'VU', 'GND', '1', '24', '25', '48']) assert.ok(texts.includes(t), t);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .emu-pcb .ca7-silk')].map((e) => e.textContent)), ['(B18)', '(A18)', '(A17)', '(C16)', '(C17 B16 B17)']);
   // BTN0 held: LD1 lit; let go: dark
-  const lit = () => page.eval(() => window.Silinx.active.view.outputs.leds[0] > 0.5);
+  const lit = () => page.eval(() => Object.values(window.Silinx.active.emulator.state().boards)[0].leds[0] > 0.5);
   const btn0 = await page.eval(() => { const r = document.querySelector('.doc:not([hidden]) .emu-pcb [data-part=btn0] .emu-btn').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   assert.equal(await lit(), false);
   await page.mouse('mouseMoved', btn0.x, btn0.y);
   await page.mouse('mousePressed', btn0.x, btn0.y);
-  await page.waitFor(() => window.Silinx.active.view.outputs.leds[0] > 0.5, [], { what: 'LD1 lit' });
+  await page.waitFor(() => Object.values(window.Silinx.active.emulator.state().boards)[0].leds[0] > 0.5, [], { what: 'LD1 lit' });
   await page.mouse('mouseReleased', btn0.x, btn0.y);
-  await page.waitFor(() => !(window.Silinx.active.view.outputs.leds[0] > 0.5), [], { what: 'LD1 dark' });
+  await page.waitFor(() => !(Object.values(window.Silinx.active.emulator.state().boards)[0].leds[0] > 0.5), [], { what: 'LD1 dark' });
   // in Portuguese: the buttons' tips translated, the silkscreen as on the board
   await setLang(page, 'pt');
   await page.waitFor(() => /carregue e mantenha/.test(document.querySelector('.doc:not([hidden]) .emu-pcb .emu-btn')?.title ?? ''), [], { what: 'the tips in Portuguese' });

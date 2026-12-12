@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -35,8 +35,7 @@ async function emulatorOn(page, board, name) {
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/primer.vhd'));
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
 }
 /** The board's parts ([data-part]) in the board's own units: { W, H, name: { x, y, w, h } } (x, y: the centre). */
 const geometry = (page) => page.eval(() => {
@@ -105,7 +104,7 @@ uiTest('#6642 the Tang Primer 25K drawn as the real board: the Dock\'s parts whe
 
 uiTest('#6642 the Tang Primer 25K emulated: the breadboard\'s buttons and SW0 on its LEDs, the keys S1 and S2 on READY and DONE (active high)', E, async (page) => {
   await emulatorOn(page, 'tangprimer25k', 'Emu-tp25-run');
-  const settled = (want) => page.waitFor((w) => JSON.stringify(window.Silinx.active.view.outputs.leds.slice(0, 10).map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.slice(0, 10).map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
   // (LD0..LD7 first, then READY and DONE: the keys released low (their pull-downs), the LEDs dark)
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   await page.click('[data-part="btn2"] .emu-btn', { modifiers: 8 });

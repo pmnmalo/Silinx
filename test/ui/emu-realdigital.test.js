@@ -9,7 +9,7 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { folderBase } from '../../core/import-source.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -49,8 +49,7 @@ async function emulatorOn(page, board, name) {
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval((f) => window.SilinxApp.openFile(f), file);
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
 }
 /** The board's parts ([data-part]) in the board's own units (the view may scale it): { W, H, name: { x, y, w, h } }. */
 const geometry = (page) => page.eval(() => {
@@ -176,7 +175,7 @@ uiTest('#6643 the Boolean and the Urbana in Portuguese: the controls\' tips tran
     assert.ok(pt.some((t) => /^@.* — (clique para comutar$|carregue e mantenha)/.test(t)), `${board}: ${pt.filter((t) => t.startsWith('@')).slice(0, 3)}`);
     assert.deepEqual(await artTexts(page), art, `${board}: the silkscreen`);
     await setLang('en');
-    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));
   }
   noWarnings(page);
 });

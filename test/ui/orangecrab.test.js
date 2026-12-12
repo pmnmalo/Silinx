@@ -10,7 +10,7 @@ import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { newCircuit } from '../../core/circuit.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -84,8 +84,7 @@ uiTest('#6639 the Board Emulator: the OrangeCrab drawn as the real board, its br
   await page.openProject('EmuCrab');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/crab.vhd'));
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
   const g = await geometry(page);
   await page.screenshot(`${env.shotDir}/orangecrab-emulator.png`);
   assert.deepEqual([Math.round(g.W), Math.round(g.H)], [1000, T + BH + 270]);
@@ -106,7 +105,7 @@ uiTest('#6639 the Board Emulator: the OrangeCrab drawn as the real board, its br
   assert.ok(!/not emulated/.test(await page.eval(() => document.querySelector('.emu-board-note').textContent)));
   // the design: LD0 follows SW0; BTN0 lights the RGB LED's red, the board's button its green (both active low); the LEDs'
   // numbers led's then rgb_n's
-  const settled = (want) => page.waitFor((w) => JSON.stringify(window.Silinx.active.view.outputs.leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
   await settled([0, 0, 0, 0, 0]);
   await page.click('[data-part="sw0"] .emu-sw');
   await page.click('[data-part="btn0"] .emu-btn', { modifiers: 8 });
@@ -132,8 +131,7 @@ uiTest('#6639 the Board Emulator: the OrangeCrab + VGA, its buttons over J1, the
   await page.openProject('EmuCrabVga');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/crabvga.vhd'));
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
   const g = await geometry(page);
   await page.screenshot(`${env.shotDir}/orangecrab-vga-emulator.png`);
   assert.ok(['btn0', 'btn1', 'sw0'].every((n) => g[n].y < T) && g.btn0.x < g.btn1.x && g.btn1.x < g.sw0.x, JSON.stringify([g.btn0, g.sw0]));

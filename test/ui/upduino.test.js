@@ -10,7 +10,7 @@ import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { newCircuit } from '../../core/circuit.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -61,8 +61,7 @@ uiTest('#6638 the Board Emulator: the UPduino v3 drawn as the real board, its br
   await page.openProject('EmuUp');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/up.vhd'));
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
   const g = await page.eval(() => {
     const pcb = document.querySelector('.emu-pcb'), r0 = pcb.getBoundingClientRect(), k = pcb.offsetWidth / r0.width;
     const out = { W: pcb.offsetWidth, H: pcb.offsetHeight };
@@ -84,7 +83,7 @@ uiTest('#6638 the Board Emulator: the UPduino v3 drawn as the real board, its br
   const art = await page.eval(() => [...document.querySelectorAll('.emu-pcb-art text')].map((t) => t.textContent));
   for (const t of ['UPduino 3.0', 'tinyvision.ai', 'iCE40UP5', 'FT232HQ', 'J2', 'J3', 'D3', 'D1', 'OSC', '12M', 'SS', 'R', 'G', 'B', 'VIO', 'BREADBOARD']) assert.ok(art.includes(t), t);
   // the design: LD0 follows SW0; BTN0 held lights the RGB LED's red (rgb_n<0>, active low), the LEDs' numbers led's then rgb_n's
-  const settled = (want) => page.waitFor((w) => JSON.stringify(window.Silinx.active.view.outputs.leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   await page.click('[data-part="sw0"] .emu-sw');
   await page.click('[data-part="btn0"] .emu-btn', { modifiers: 8 });

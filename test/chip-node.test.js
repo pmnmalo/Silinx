@@ -126,3 +126,18 @@ test('#8049 its device its chip\'s; its pins read from its constraints; the benc
   assert.equal(singleBenchSystem({ ...pj, device: { ...pj.device, package: 'vq100' } }, m, BENCH_PATH), null);
   assert.equal(singleBenchSystem(pj, { ...m, parts: m.parts.filter((p) => p.id !== 'U1') }, BENCH_PATH), null);
 });
+
+test('#8174 a board with no bench part (the iCEstick): its bench its chip, a single device\'s System its board on it; a board with one still needs it', async () => {
+  const { singleBenchSystem } = await import('../core/project-system.js');
+  const { missingBench } = await import('../core/project-bench.js');
+  const { resolveBoard } = await import('../core/devices.js');
+  const pj = { name: 'Stick', board: 'icestick', device: resolveBoard('icestick').device, top: 'stick', constraints: 'icestick/constraints/top.pcf', files: [] };
+  const m = JSON.parse(missingBench(pj).text);
+  assert.deepEqual(m.parts.map((p) => p.type), ['chip:ice40hx1k-tq144']);
+  const sys = singleBenchSystem(pj, m, BENCH_PATH);
+  const node = sys.nodes.find((n) => n.kind === 'fpga');
+  assert.deepEqual([node.board, 'chip' in node, node.module, node.device], ['icestick', false, 'stick', pj.device]);
+  // (the Basys2 has its bench part: a bench of its chip alone is not its bench)
+  const b2 = { ...pj, board: 'basys2', device: resolveBoard('basys2').device };
+  assert.equal(singleBenchSystem(b2, { ...m, parts: [{ ...m.parts[0], type: 'chip:xc3s100e-cp132' }] }, BENCH_PATH), null);
+});

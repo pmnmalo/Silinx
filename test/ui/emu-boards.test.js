@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard, BOARDS } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -79,8 +79,7 @@ async function emulatorOn(page, board, name, { files = DESIGNS[board]?.files ?? 
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval((f) => window.SilinxApp.openFile(f), Object.keys(files)[0]);
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
 }
 
 uiTest('#2478 the board layouts in a module of their own: emulator.js exports the same BOARD_LAYOUTS', E, async (page) => {
@@ -163,7 +162,7 @@ uiTest('#2478 the Spartan-3E Starter Kit drawn as the real board: its parts wher
   assert.ok(xs.VGA < xs['PS/2'] && xs['PS/2'] < xs['RS-232 DCE'] && xs['RS-232 DCE'] < xs['RS-232 DTE']);
   // it still works: the power switch turns the board off
   await page.eval(() => document.querySelector('.emu-power').click());
-  await page.waitFor(() => document.querySelector('.emu .stat').textContent === 'Power off', [], { what: 'Power off' });
+  await page.waitFor(() => Object.values(window.Silinx.active.emulator.state().boards)[0].off === true, [], { what: 'Power off' });
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
@@ -671,7 +670,7 @@ uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the M
     assert.ok(pt.some((t) => /^@.* — (clique para comutar$|carregue e mantenha)/.test(t)), `${board}: ${pt.filter((t) => t.startsWith('@')).slice(0, 3)}`);
     assert.deepEqual(await silkOf(page, cls), silk, `${board}: the silkscreen`);
     await setLang('en');
-    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));
   }
   noWarnings(page);
 });
@@ -712,7 +711,7 @@ uiTest('#6755 the DE10-Lite, the DE0-CV and the DE0-Nano drawn as the real board
   assert.ok(xs.JP1[1] < 60 && xs.HEX5[0] < xs.HEX0[0] && xs.HEX0[0] < g.sw9.x && xs.VGA[0] > 700, JSON.stringify([xs.JP1, xs.HEX0, xs.VGA]));
   Object.assign(xs0, xs);
   noWarnings(page);
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));
   // the DE0-CV: LEDR9..LEDR0 over SW9..SW0 under HEX5..HEX0, KEY3..KEY0 right of them; its red power button on its left
   // edge (the emulator's power switch); GPIO 0 and GPIO 1 upright on its right
   await emulatorOn(page, 'de0-cv', 'Emu-dcv-real');
@@ -727,7 +726,7 @@ uiTest('#6755 the DE10-Lite, the DE0-CV and the DE0-Nano drawn as the real board
   assert.ok(xs['GPIO 0'][0] < xs['GPIO 1'][0] && xs['GPIO 1'][0] > 850 && xs.VGA[1] < 150 && xs.HEX5[0] < xs.HEX0[0], JSON.stringify([xs['GPIO 0'], xs.VGA]));
   Object.assign(xs0, xs);
   noWarnings(page);
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));
   // the DE0-Nano: LED7..LED0 under JP1, KEY1 and KEY0 right of them; the DIP switch SW[3..0] bottom left, SW3 left; the
   // emulator's power switch by the mini USB
   await emulatorOn(page, 'de0-nano', 'Emu-dn-real');
@@ -784,8 +783,8 @@ uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, 
 
 uiTest('#2511 the iCEBreaker emulated: its PCF\'s pins, BTN_N active low, the red and green LEDs lit when low', E, async (page) => {
   await emulatorOn(page, 'icebreaker', 'Emu-icebreaker-run', { files: { 'src/ice.vhd': ICE }, top: 'ice' });
-  const leds = () => page.eval(() => window.Silinx.active.view.outputs.leds.map((v) => Math.round(v)));
-  const settled = (want) => page.waitFor((w) => JSON.stringify(window.Silinx.active.view.outputs.leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+  const leds = () => page.eval(() => Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => Math.round(v)));
+  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
   // at rest: BTN_N released (high), so LED1 and the red LED dark; Button 1 released, so the green LED dark
   await settled([0, 0, 0, 0, 0, 0, 0]);
   // BTN_N held (Shift+click keeps it): LED1 and the red LED (LEDR_N = BTN_N, low) lit

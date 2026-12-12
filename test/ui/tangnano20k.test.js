@@ -9,7 +9,7 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { newCircuit } from '../../core/circuit.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -60,8 +60,7 @@ uiTest('#6641 the Board Emulator: the Tang Nano 20K drawn as the real board, its
   await page.openProject('EmuTn20');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/tn.vhd'));
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
   const g = await page.eval(() => {
     const pcb = document.querySelector('.emu-pcb'), r0 = pcb.getBoundingClientRect(), k = pcb.offsetWidth / r0.width;
     const out = { W: pcb.offsetWidth, H: pcb.offsetHeight };
@@ -85,7 +84,7 @@ uiTest('#6641 the Board Emulator: the Tang Nano 20K drawn as the real board, its
   for (const t of ['TANG NANO', '[20K]', 'GW2AR-LV18', 'USB-C', 'HDMI', 'S1', 'S2', 'J5', 'J6', 'LED5', 'WS2812', 'UPDATE', 'LCD', 'BREADBOARD', 'CA(73)', 'DP(25)']) assert.ok(art.includes(t), t);
   assert.deepEqual(art.filter((t) => /sipeed/i.test(t)), []);
   // the design: LD0 follows SW0; S1 held lights LED0 (led_n<0>, active low; the LEDs' numbers led's then led_n's)
-  const settled = (want) => page.waitFor((w) => JSON.stringify(window.Silinx.active.view.outputs.leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   await page.click('[data-part="sw0"] .emu-sw');
   await page.click('[data-part="btn0"] .emu-btn', { modifiers: 8 });

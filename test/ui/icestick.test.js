@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -32,8 +32,7 @@ async function emulatorOn(page, board, name) {
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/stick.vhd'));
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
 }
 /** The board's parts ([data-part]) in the board's own units: { W, H, name: { x, y, w, h } } (x, y: the centre). */
 const geometry = (page) => page.eval(() => {
@@ -91,7 +90,7 @@ uiTest('#6637 the iCEstick drawn as the real board: a USB stick, its parts where
   // the LEDs' colours: D1..D4 red, D5 green (lit to be seen: SW0 and the buttons, held)
   await page.click('[data-part="sw0"] .emu-sw');
   for (const k of [0, 1, 2, 3]) await page.click(`[data-part="btn${k}"] .emu-btn`, { modifiers: 8 });
-  await page.waitFor(() => window.Silinx.active.view.outputs.leds.slice(0, 5).every((v) => Math.round(v) === 1), [], { what: 'the five LEDs lit' });
+  await page.waitFor(() => Object.values(window.Silinx.active.emulator.state().boards)[0].leds.slice(0, 5).every((v) => Math.round(v) === 1), [], { what: 'the five LEDs lit' });
   const colours = await page.eval(() => [0, 1, 2, 3, 4].map((k) => {
     const [r, gr] = getComputedStyle(document.querySelector(`[data-part="led${k}"] .emu-led`)).backgroundColor.match(/\d+/g).map(Number);
     return r > gr ? 'red' : 'green';
@@ -107,7 +106,7 @@ uiTest('#6637 the iCEstick drawn as the real board: a USB stick, its parts where
 
 uiTest('#6637 the iCEstick emulated: its PCF\'s pins, the buttons on LED1..LED4, SW0 on LED5', E, async (page) => {
   await emulatorOn(page, 'icestick', 'Emu-stick-run');
-  const settled = (want) => page.waitFor((w) => JSON.stringify(window.Silinx.active.view.outputs.leds.slice(0, 5).map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.slice(0, 5).map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
   await settled([0, 0, 0, 0, 0]);
   await page.click('[data-part="btn2"] .emu-btn', { modifiers: 8 });
   await settled([0, 0, 1, 0, 0]);
