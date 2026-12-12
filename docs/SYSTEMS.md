@@ -2287,7 +2287,8 @@ says:
 - its rate against real time: real time, 1/10, 1/100, 1/1000;
 - its ⋮ menu: what it does while hidden;
 - its status line: the time, its devices and its rate against real time (`6 devices: emulation at 0.3× real time`), each
-  FPGA node's model. One worker and one scheduler run every device (#7199, the maintainer's choice): a bench is never
+  FPGA node's model; while it runs, rewritten twice a second at most (the Board Emulator's #1106, #8135: every frame, its
+  figures changed too fast to be read), paused at once. One worker and one scheduler run every device (#7199, the maintainer's choice): a bench is never
   refused for its size, it is slowed down, and a run below half its chosen rate for 5 s is said once in the console, the
   browser edition's line suggesting Silinx on the user's computer (`core/emulation-load.js`).
 

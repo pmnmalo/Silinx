@@ -72,6 +72,13 @@ function runLength() {
     done(now) { if (now > at) ps = Math.min(MAX_STEP, Math.max(MIN_STEP, Math.min(4 * ps, (now - at) * RUN_MS / Math.max(1, performance.now() - t0)))); },
   };
 }
+// (the status line's rewrites while running: twice a second at most, the Board Emulator's #1106, #8135: every frame, its
+// figures changed too fast to be read; paused or stopped, at once)
+const STAT_MS = 500;
+function statusPace() {
+  let at = -Infinity;
+  return (now, fn) => { const t = performance.now(); if (now || t - at >= STAT_MS) { at = t; fn(); } };
+}
 const STEP_PS = 100e6;     // Step in a System of several FPGA nodes or none: one step of its scheduler (ps), 100 µs
 const BEHIND = 200e9;      // behind real time by more (ps): the backlog dropped
 
@@ -86,7 +93,7 @@ export function mountSystemEmulator(host, opts) {
   // (its devices, the bench's boards; its slowness watched, #7199)
   const slow = slowWatch(), devices = () => boards.filter(b => b.board).length;   // (a device: a board; a circuit none)
   let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, said = new Map(), factor = 1, preparing = null, pausedSay = false, flight = null;   // (factor: the run's rate against real time, #5613)
-  let max = false; const engines = {}, pace = runLength();   // (Max speed: the run unpaced; each FPGA's engine, its side panel's: #8051 phase 3b)
+  let max = false; const engines = {}, pace = runLength(), status = statusPace();   // (Max speed: the run unpaced; each FPGA's engine, its side panel's: #8051 phase 3b)
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (a button let go held down until the design saw a real press, as the Board Emulator's, #3109; the boards' time)
   const holds = pressHolds(), clock = { now: 0, busy: false };
@@ -224,8 +231,8 @@ export function mountSystemEmulator(host, opts) {
   function paint() {
     for (const [id, v] of views) v.paint(shown[id]);
     for (const [id, text] of Object.entries(report?.terminals || {})) { if (reals.get(id)?.connected()) continue; const el = terms.querySelector(`[data-term="${CSS.escape(id)}"]`); if (el && el.textContent !== text) { el.textContent = text; el.scrollTop = el.scrollHeight; } }
-    info.set([report && `t = ${runTimeText(report.now)}`, rate != null && running && { text: loadText(devices(), rate), cls: 'sysemu-rate' },   // (its load, #7199)
-      ...boards.filter(b => b.kind === 'fpga').map(b => ({ text: `${b.id}: ${modelName(b.id)}`, cls: 'sysemu-model' })), zoom.field()]);
+    status(!running, () => info.set([report && `t = ${runTimeText(report.now)}`, rate != null && running && { text: loadText(devices(), rate), cls: 'sysemu-rate' },   // (its load, #7199)
+      ...boards.filter(b => b.kind === 'fpga').map(b => ({ text: `${b.id}: ${modelName(b.id)}`, cls: 'sysemu-model' })), zoom.field()]));
     // (each line once: the report's lists rebuilt every time, a new one not always last, #6248)
     const lines = [...(report?.errors || []).map(e => ['ERROR', e, 'error']), ...(report?.warnings || []).map(w => ['WARNING', w, 'warn'])];
     for (const [tag, text, level] of unsaid(lines, said)) say(`${tag}: ${NAME}: ${text}`, level);
