@@ -76,3 +76,16 @@ uiTest('#6876 a Cyclone V with no board, the 5CEBA4 F23: its chip by its package
   assert.deepEqual([tips[0], tips[7], tips.at(-1)], ['U1 pin 1 (PIN_A1)', 'U1 pin 8 (PIN_A8)', 'U1 pin 484 (PIN_AB22)']);
   assert.deepEqual(await problems(page), []);
 });
+
+uiTest('#8159 an iCE40 UWG30 its 6 rows of 5 balls, rows A–F, columns 1–5; a QN84 its two rows of pads, 84 pins, A1 and B1 at its left side\'s top', E, async (page) => {
+  await openBench(page, 'ChipUwg30', 'uwg30', { family: 'ice40', part: 'ice40up5k', package: 'uwg30', speed: '' });
+  const u = await chip(page);
+  assert.deepEqual([u.marks, u.pins, u.leads, u.tip], [['LATTICE', 'ICE40UP5K', 'UWG30'], 30, 0, 'U1  ICE40UP5K UWG30']);
+  assert.deepEqual([u.grid.filter((t) => /^\d+$/.test(t)), u.grid.filter((t) => /^[A-Z]+$/.test(t))], [['1', '2', '3', '4', '5'], ['A', 'B', 'C', 'D', 'E', 'F']]);
+  await openBench(page, 'ChipQn84', 'qn84', { family: 'ice40', part: 'ice40lp1k', package: 'qn84', speed: '' });
+  const q = await chip(page);
+  assert.deepEqual([q.marks, q.pins, q.leads, q.grid, q.tip], [['LATTICE', 'ICE40LP1K', 'QN84'], 84, 1, [], 'U1  ICE40LP1K QN84']);
+  const tips = await page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id="U1"] .circ-pin title`)].map((t) => t.textContent), ED);
+  assert.deepEqual([tips[0], tips[47], tips[48], tips[83]], ['U1 pin 1 (A1)', 'U1 pin 48 (A48)', 'U1 pin 49 (B1)', 'U1 pin 84 (B36)']);
+  assert.deepEqual(await problems(page), []);
+});

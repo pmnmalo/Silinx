@@ -52,7 +52,9 @@ export function drawChip(g, p, box, pins, sig = null) {
   }
   // (a BGA's rows and columns named along its top and left edges, unturned)
   if (!qfp && !p.rot) {
-    for (let k = 0; k < d.grid; k++) g.append(txt((p.x + k) * P, body.y - P * 0.2, String(k + 1), 'circ-chip-grid'), txt(body.x - P * 0.45, (p.y + k) * P + 3, bgaRow(k), 'circ-chip-grid'));
+    // (its rows as many as its columns but an iCE40's UWG30's, 6 by 5, #8159)
+    for (let k = 0; k < d.grid; k++) g.append(txt((p.x + k) * P, body.y - P * 0.2, String(k + 1), 'circ-chip-grid'));
+    for (let k = 0; k < (d.rows ?? d.grid); k++) g.append(txt(body.x - P * 0.45, (p.y + k) * P + 3, bgaRow(k), 'circ-chip-grid'));
   }
   if (sig) chipSignals(g, d, pins, sig, qfp);
   return true;

@@ -357,6 +357,17 @@ function bgaGrid(count) {
   return { n, missing: (r, k, i) => i >= count };
 }
 
+/** A BGA's grid as its chip part draws it by its balls' count, when Silinx knows not its own: { grid, absent: [ball] },
+ *  or null (not a BGA). What a package's own balls (core/package-balls*.js) need not say again (#8159). */
+export function countGrid(pkg) {
+  const f = packageForm(pkg);
+  if (f?.form !== 'bga') return null;
+  const g = bgaGrid(f.count), absent = [];
+  let i = 0;
+  for (let r = 0; r < g.n; r++) for (let k = 0; k < g.n; k++) { if (g.missing(r, k, i)) absent.push(`${bgaRow(r)}${k + 1}`); else i++; }
+  return { grid: g.n, absent };
+}
+
 // a package's places with no ball, by their row (#8153): A1 B5, or a row's columns together, its runs as ranges, A1,6,12
 // G1-26 (Lattice's: its large packages' rows of empty places, a short text at start-up)
 function absentBalls(text) {
@@ -380,6 +391,26 @@ export function chipPart(part, pkg) {
   // (an Intel package's kind and balls, #6876: F23 an FBGA-484)
   const kind = maker === 'INTEL' ? intelPackageName(pkg) : null;
   const base = { type: chipType(part, pkg), title: `${P} ${K}`, kind: 'chip', device: P, package: K, maker, ...(kind ? { packageName: kind } : {}) };
+  // (its own balls or pads where Silinx knows them, #8123; else a grid by its count)
+  // (a GateMate's I/O balls named by their function, IO_SB_A8, as its tools and constraints name them, #8124)
+  const id = `${String(part).toLowerCase()}-${String(pkg).toLowerCase()}`, own = PACKAGE_BALLS[id] ?? PACKAGE_BALLS_GATEMATE[id] ?? PACKAGE_BALLS_PINOUTS[id];
+  // (a QFN of two rows of pads, an iCE40's QN84, #8159: its outer row A1…A48 on its four sides, its inner row B1…B36 a step
+  // inside, each counter-clockwise from its left side's top, as Lattice's pinout files name them; the inner pads under
+  // the body, no lead)
+  if (own?.pads) {
+    const [na, nb] = own.pads.split(' ').map(Number), s = na / 4, t = nb / 4;
+    for (let i = 0; i < na; i++) {
+      const side = Math.floor(i / s), j = i % s;
+      const [dx, dy] = [[0, 1 + j], [1 + j, s + 1], [s + 1, s - j], [s - j, 0]][side];
+      pins.push({ n: i + 1, name: `A${i + 1}`, dir: 'nc', dx, dy, side: ['left', 'bottom', 'right', 'top'][side] });
+    }
+    for (let i = 0; i < nb; i++) {
+      const side = Math.floor(i / t), j = i % t;
+      const [dx, dy] = [[1, 2 + j], [2 + j, s], [s, s - 1 - j], [s - 1 - j, 1]][side];
+      pins.push({ n: na + i + 1, name: `B${i + 1}`, dir: 'nc', dx, dy });
+    }
+    return { ...base, form: 'qfp', count: na + nb, pins, size: { x0: 0, y0: 0, x1: s + 1, y1: s + 1 } };
+  }
   if (f.form === 'qfp') {
     const s = f.count / 4;
     for (let i = 0; i < f.count; i++) {
@@ -390,13 +421,12 @@ export function chipPart(part, pkg) {
     }
     return { ...base, form: 'qfp', count: f.count, pins, size: { x0: 0, y0: 0, x1: s + 1, y1: s + 1 } };
   }
-  // (its own balls where Silinx knows them, #8123; else a grid by its count)
-  // (a GateMate's I/O balls named by their function, IO_SB_A8, as its tools and constraints name them, #8124)
-  const id = `${String(part).toLowerCase()}-${String(pkg).toLowerCase()}`, own = PACKAGE_BALLS[id] ?? PACKAGE_BALLS_GATEMATE[id] ?? PACKAGE_BALLS_PINOUTS[id], absent = absentBalls(own?.absent ?? '');
-  const named = new Map((own?.names ?? '').split(' ').filter(Boolean).map((x) => x.split(':')));
-  const g = own ? { n: own.grid, missing: (r, k) => absent.has(`${bgaRow(r)}${k + 1}`) } : bgaGrid(f.count);
+  // (a grid of other rows than columns, an iCE40's UWG30's 6 by 5, #8159)
+  const absent = absentBalls(own?.absent ?? ''), named = new Map((own?.names ?? '').split(' ').filter(Boolean).map((x) => x.split(':')));
+  const g = own ? { n: own.grid, rows: own.rows ?? own.grid, missing: (r, k) => absent.has(`${bgaRow(r)}${k + 1}`) } : { rows: null, ...bgaGrid(f.count) };
+  const rows = g.rows ?? g.n;
   let i = 0;
-  for (let r = 0; r < g.n; r++) {
+  for (let r = 0; r < rows; r++) {
     for (let k = 0; k < g.n; k++) {
       if (g.missing(r, k, i)) continue;
       // (an Intel ball named as Quartus names it, PIN_A8: a QSF's, #6876)
@@ -405,7 +435,7 @@ export function chipPart(part, pkg) {
       i++;
     }
   }
-  return { ...base, form: 'bga', count: pins.length, grid: g.n, pins, size: { x0: -1, y0: -1, x1: g.n, y1: g.n } };
+  return { ...base, form: 'bga', count: pins.length, grid: g.n, ...(rows !== g.n ? { rows } : {}), pins, size: { x0: -1, y0: -1, x1: g.n, y1: rows } };
 }
 
 const memo = new Map();

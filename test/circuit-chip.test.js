@@ -19,7 +19,9 @@ import { PACKAGE_BALLS } from '../core/package-balls.js';
 import { readPackageFile, ballGrid, absentText, ballsTable } from '../scripts/gen-package-io-xc7.mjs';
 import { PACKAGE_BALLS_PINOUTS } from '../core/package-balls-pinouts.js';
 import { PACKAGE_IO_ECP5 } from '../core/package-io-ecp5.js';
-import { readPinout } from '../scripts/gen-package-balls-pinouts.mjs';
+import { PACKAGE_IO_ICE40 } from '../core/package-io-ice40.js';
+import { PACKAGE_IO_INTEL } from '../core/package-io-intel.js';
+import { readPinout, readIce40Pinout, padRows } from '../scripts/gen-package-balls-pinouts.mjs';
 
 let tmp, P, handle;
 before(async () => { tmp = await scratchEnv('silinx-circuit-chip-'); P = await import('../server/projects.js'); ({ handle } = await import('../server/mcp.js')); });
@@ -159,19 +161,19 @@ test('#6898 an example with no board on another package: its parts placed, not w
 
 test('#6901 every device\'s package has its chip: the Spartan-7\'s, the Zynq\'s, the Virtex\'s, the large 7-series\', ECP5 TQFP144, GateMate, iCE40 SWG16TR, Intel\'s by its size', () => {
   // (every pair of the device database: its chip, its pins' count its name's number, but Intel's sized ones and those
-  // whose balls Silinx knows, #8123, #8153: their own, their places with no ball by row, A1,6 G1-26)
+  // whose balls Silinx knows, #8123, #8153, #8159: their own, their places with no ball by row, A1,6 G1-26; a QN84's pads)
   const absentCount = (t) => t.split(' ').filter(Boolean).flatMap((w) => w.replace(/^[A-Z]+/, '').split(',')).reduce((n, c) => { const [a, b = a] = c.split('-').map(Number); return n + b - a + 1; }, 0);
   const SIZED = { f17: 256, f23: 484, f29: 780, f31: 896, u23: 672 }, none = [];
   for (const p of PARTS) {
     for (const pkg of Object.keys(p.packages || {})) {
       const d = partDef(chipType(p.part, pkg)), own = PACKAGE_BALLS[`${p.part}-${pkg}`] ?? PACKAGE_BALLS_PINOUTS[`${p.part}-${pkg}`];
       if (!d) { none.push(`${p.part} ${pkg}`); continue; }
-      assert.equal(d.pins.length, own ? own.grid ** 2 - absentCount(own.absent) : SIZED[pkg] ?? Number(/(\d+)[a-z]*$/.exec(pkg)[1]), `${p.part} ${pkg}`);
+      assert.equal(d.pins.length, own?.pads ? own.pads.split(' ').reduce((a, n) => a + Number(n), 0) : own ? own.grid * (own.rows ?? own.grid) - absentCount(own.absent) : SIZED[pkg] ?? Number(/(\d+)[a-z]*$/.exec(pkg)[1]), `${p.part} ${pkg}`);
       assert.equal(new Set(d.pins.map((q) => q.name)).size, d.pins.length, `${p.part} ${pkg}: its pins' names`);
     }
   }
   assert.deepEqual(none, []);
-  // (their forms and grids: a full grid where the count is a square; Intel's F17 16 by 16; the U23 26 by 26, its corners empty)
+  // (their forms and grids: a full grid where the count is a square; Intel's F17 16 by 16; the U23 its own)
   const g = (part, pkg) => { const d = partDef(chipType(part, pkg)); return [d.form, d.grid ?? null, d.count]; };
   assert.deepEqual(g('xc7s6', 'cpga196'), ['bga', 14, 196]);
   assert.deepEqual(g('xc7s25', 'csga225'), ['bga', 15, 225]);
@@ -182,7 +184,7 @@ test('#6901 every device\'s package has its chip: the Spartan-7\'s, the Zynq\'s,
   assert.deepEqual(g('ccgm1a1', 'fbga324'), ['bga', 18, 324]);
   assert.deepEqual(g('ice40lp1k', 'swg16tr'), ['bga', 4, 16]);
   assert.deepEqual(g('ep4ce22', 'f17'), ['bga', 16, 256]);
-  assert.deepEqual(g('5cseba6', 'u23'), ['bga', 26, 672]);
+  assert.deepEqual(g('5cseba6', 'u23'), ['bga', 28, 672]);   // (by Intel's pin-out file, #8159: 28 by 28, its centre's ring and corners empty)
   assert.deepEqual([at(partDef(chipType('5cseba6', 'u23')), 'PIN_A1'), at(partDef(chipType('5cseba6', 'u23')), 'PIN_A2')], [null, [1, 0]]);
   assert.deepEqual([partDef('chip:xc7s6-cpga196').title, partDef('chip:ice40lp1k-swg16tr').title, partDef('chip:ep4ce22-f17').maker], ['XC7S6 CPGA196', 'ICE40LP1K SWG16TR', 'INTEL']);
   // (still none: a name with no count, one not a package's)
@@ -232,9 +234,10 @@ test('#8123 a 7-series package drawn with its own balls: the CPG236 19 by 19, ro
   // (the Basys 3's and the Cmod A7's balls all drawn)
   const balls = new Set(d.pins.map((q) => q.name));
   for (const b of ['W5', 'U16', 'V17', 'U2', 'W7', 'L17', 'A18', 'B18', 'J1']) assert.ok(balls.has(b), b);
-  // (every 7-series and Zynq package of the device database known; a CLG485 its 484 balls, a full 22 by 22)
-  const xc7 = PARTS.filter((p) => ['artix7', 'spartan7', 'kintex7', 'zynq'].includes(p.family)).flatMap((p) => Object.keys(p.packages).map((k) => `${p.part}-${k}`));
-  assert.deepEqual(Object.keys(PACKAGE_BALLS).sort(), xc7.sort());
+  // (the 7-series and Zynq packages its count draws not right only, #8159: the CPG236's, the CLG485 and SBG485 485 by their
+  // names, their 484 balls a full 22 by 22; the others by their count, a CSG324 18 by 18, an FFG1156 34 by 34)
+  assert.deepEqual(Object.keys(PACKAGE_BALLS).sort(), ['xc7a15t-cpg236', 'xc7a35t-cpg236', 'xc7z012s-clg485', 'xc7z015-clg485', 'xc7z030-sbg485']);
+  assert.deepEqual([chipPart('xc7a100t', 'csg324').grid, chipPart('xc7a100t', 'csg324').count, chipPart('xc7a200t', 'ffg1156').grid], [18, 324, 34]);
   assert.deepEqual([chipPart('xc7z015', 'clg485').grid, chipPart('xc7z015', 'clg485').count], [22, 484]);
   // (another family's still by its count)
   assert.deepEqual([chipPart('xc3s250e', 'cp132').grid, chipPart('xc3s250e', 'cp132').count], [14, 132]);
@@ -249,7 +252,9 @@ test('#8123 a 7-series package file read: its balls, its HR / HP I/O pins (not a
   const r = readPackageFile(head + rows.map((x) => x.join('  ')).join('\n') + '\n\nTotal Number of Pins, 7\n');
   assert.deepEqual(r, { balls: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'C3'], io: ['A2', 'B1', 'B2', 'C1'], clock: ['B1', 'A2', 'C1'] });
   assert.deepEqual(ballGrid(r.balls), { grid: 3, absent: ['A3', 'B3'] });
-  assert.throws(() => ballGrid(['A1', 'Y2']), /balls outside a 2 by 2 grid: Y2/);
+  // (its rows not as many as its columns: a UWG30's 6 by 5, #8159; a row no JEDEC one refused)
+  assert.deepEqual(ballGrid(['A1', 'A2', 'B1', 'B2', 'C2']), { grid: 2, rows: 3, absent: ['C1'] });
+  assert.throws(() => ballGrid(['A1', 'I2']), /I2: no JEDEC row I/);
   assert.deepEqual(readPackageFile(''), { balls: [], io: [], clock: [] });
 });
 
@@ -278,9 +283,10 @@ test('#8153 an ECP5 BGA drawn with its own balls: the CSFBGA285 18 by 18, the CA
   assert.deepEqual([b554.grid, b554.count, at(b554, 'G1'), at(b554, 'Y1'), at(b554, 'AF2'), at(b554, 'A25')], [26, 554, null, null, [1, 25], [24, 0]]);
   assert.deepEqual([chipPart('lfe5u-85f', 'cabga756').grid, chipPart('lfe5u-85f', 'cabga756').count], [32, 756]);
   assert.deepEqual([chipPart('lfe5u-12f', 'cabga256').grid, chipPart('lfe5u-12f', 'cabga256').count], [16, 256]);
-  // (every ECP5 BGA of the device database known; each I/O pin of Trellis's a ball drawn; the TQFP144 still a QFP)
+  // (every ECP5 BGA of the device database known but the CABGA256, a full 16 by 16 its count draws right (#8159); each I/O
+  // pin of Trellis's a ball drawn; the TQFP144 still a QFP)
   const bga = PARTS.filter((p) => p.family === 'ecp5').flatMap((p) => Object.keys(p.packages).filter((k) => k !== 'tqfp144').map((k) => `${p.part}-${k}`));
-  assert.deepEqual(Object.keys(PACKAGE_BALLS_PINOUTS).filter((k) => /^lfe5/.test(k)).sort(), bga.sort());
+  assert.deepEqual(Object.keys(PACKAGE_BALLS_PINOUTS).filter((k) => /^lfe5/.test(k)).sort(), bga.filter((k) => !/cabga256$/.test(k)).sort());
   for (const k of bga) {
     const [part, pkg] = [k.slice(0, k.lastIndexOf('-')), k.slice(k.lastIndexOf('-') + 1)], names = new Set(chipPart(part, pkg).pins.map((q) => q.name));
     const lost = (PACKAGE_IO_ECP5[k]?.io.split(' ') ?? []).filter((x) => !names.has(x));
@@ -305,4 +311,38 @@ test('#8153 the places with no ball written short: a row\'s columns together, it
   // (read back as one place by one: the CPG236's centre, K9-11 among its ring)
   const d = chipPart('xc7a35t', 'cpg236');
   assert.deepEqual([at(d, 'K8'), at(d, 'K9'), at(d, 'K11'), at(d, 'K12'), at(d, 'G7')], [[7, 9], null, null, [11, 9], [6, 6]]);
+});
+
+// #8159: an iCE40's QN84 drawn as pins 1–84 where its pads are A1–A48 and B1–B36 (two rows), a CB132 by its count without
+// 23 to 25 of its I/O balls, a UWG30 5 by 6 where it is 6 rows of 5; a Cyclone V SE's U23 26 by 26 where it is 28 by 28:
+// each now drawn as Lattice's and Intel's pinout files give it, every I/O pin Silinx knows of it drawn
+test('#8159 the iCE40\'s QN84 two rows of pads, its CB132 and UWG30 their own balls, the U23 28 by 28; every I/O pin drawn', () => {
+  const q = chipPart('ice40lp1k', 'qn84');
+  assert.deepEqual([q.form, q.count, q.size], ['qfp', 84, { x0: 0, y0: 0, x1: 13, y1: 13 }]);
+  // (its outer row round its four sides, A1 at its left side's top, A48 at its top's left; its inner row a step inside,
+  // B1 beside A1, B36 at its top's left; the inner pads no side, their signals under them)
+  assert.deepEqual([at(q, 'A1'), at(q, 'A12'), at(q, 'A13'), at(q, 'A48'), at(q, 'B1'), at(q, 'B9'), at(q, 'B10'), at(q, 'B36'), at(q, '1')],
+    [[0, 1], [0, 12], [1, 13], [1, 0], [1, 2], [1, 10], [2, 12], [3, 1], null]);
+  assert.deepEqual([q.pins.find((x) => x.name === 'A1').side, q.pins.find((x) => x.name === 'B1').side], ['left', undefined]);
+  assert.equal(new Set(q.pins.map((x) => `${x.dx},${x.dy}`)).size, 84);
+  const u = chipPart('ice40up5k', 'uwg30');
+  assert.deepEqual([u.grid, u.rows, u.count, u.size, at(u, 'F5'), at(u, 'A6')], [5, 6, 30, { x0: -1, y0: -1, x1: 5, y1: 6 }, [4, 5], null]);
+  const c = chipPart('ice40hx1k', 'cb132');
+  assert.deepEqual([c.grid, c.count, at(c, 'B2'), at(c, 'P14'), at(c, 'C3')], [14, 132, null, [13, 13], [2, 2]]);
+  const v = chipPart('5cseba6', 'u23');
+  assert.deepEqual([v.grid, v.count, at(v, 'PIN_AH28'), at(v, 'PIN_AH27'), at(v, 'PIN_F9')], [28, 672, null, [26, 27], null]);
+  // (every iCE40's and Intel package's I/O pins among its chip's pins)
+  for (const [k, io] of [...Object.entries(PACKAGE_IO_ICE40), ...Object.entries(PACKAGE_IO_INTEL)]) {
+    const i = k.lastIndexOf('-'), names = new Set(chipPart(k.slice(0, i), k.slice(i + 1)).pins.map((x) => x.name));
+    assert.deepEqual([...io.io.split(' '), ...(io.input ?? '').split(' ')].filter((x) => x && !names.has(x)), [], k);
+  }
+});
+
+test('#8159 an iCE40 pinout sheet read: each package\'s balls by its column\'s name; a QFN\'s two rows of pads', () => {
+  const rows = [['iCE40 Pinout LP1K'], ['Ball Function', 'Pin Type', 'Bank', '(SWG16)\n16-Ball WLCSP', '(QN84)\n84-Pin QFN', 'UWG30'],
+    ['IOL_1A', 'DPIO', '3', '-', 'A1', 'E5'], ['IOL_1B', 'DPIO', '3', 'B3', 'B1', '-'], ['GND', 'GND', '-', 'A1', 'A2', 'F1']];
+  assert.deepEqual(readIce40Pinout(rows), { swg16: ['B3', 'A1'], qn84: ['A1', 'B1', 'A2'], uwg30: ['E5', 'F1'] });
+  assert.throws(() => readIce40Pinout([['x']]), /no Bank header/);
+  const pads = [...Array.from({ length: 8 }, (_, i) => `A${i + 1}`), ...Array.from({ length: 4 }, (_, i) => `B${i + 1}`)];
+  assert.deepEqual([padRows(pads), padRows(pads.slice(1)), padRows(['1', '2', '3', '4'])], [[8, 4], null, null]);
 });
