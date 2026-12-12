@@ -2051,7 +2051,9 @@ Emulate's did (#1463, #5299: the viewer's choice kept while one is open, the pan
 fitted, never larger than drawn; its toolbar's Zoom In, Zoom Out and Zoom to Fit, its own zoom kept until Zoom to Fit;
 its status line's "Zoom 70 % (fit)", `web/js/system-emu-zoom.js`; on a phone, as the Board Emulator's #5121, each
 board's switches and buttons repeated under it for a finger, 44 px at their own size, its name and the design's bit,
-`web/js/emulator-touch.js`, `web/css/phone.css`), the Design task's console filter
+`web/js/emulator-touch.js`, `web/css/phone.css`; its modules outside the board, the VGA monitor and the serial terminal,
+shown or hidden from its toolbar's menu under "Show", the choice remembered per module and the design going on, as the
+Board Emulator's #2522, `web/js/emulator-modules.js`), the Design task's console filter
 showing the emulation's lines with the design's checks (`web/js/messages.js`). A reload comes back to Try it's board,
 run again, as the Board Emulator's did (#163, #8135): its key in the view kept is `try:` (the project's own device),
 `try:<node>` (a bench's device), `try:<node>@<model>` on a netlist model (`web/js/try-it.js` `reopenKey`,

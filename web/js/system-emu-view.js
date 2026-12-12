@@ -43,6 +43,7 @@ import { runTimeText, esp32EngineText, readyText } from '/core/system-run.js';
 import { unsaid } from '/core/system-said.js';
 import { nextFrame, watchSeen, hiddenPref, setHiddenPref } from './when-hidden.js';
 import { menuChoice, toolbarMenu } from './toolbar-menu.js';
+import { mountEmuModules } from './emulator-modules.js';
 import { sv } from './dom.js';
 import { drawCircuit } from './circuit-draw.js';
 import { encoderTurn } from '/core/circuit-encoder.js';
@@ -210,6 +211,7 @@ export function mountSystemEmulator(host, opts) {
       return [b.id, { el: h('div', { class: 'sys-emu-board', 'data-node': b.id }, a.wrap), paint: a.paint }];
     }));
     boardsEl.replaceChildren(...[...views.values()].map(v => v.el));
+    mountEmuModules({ main: boardsEl, menu: more.menu, changed: () => paint() });   // (its VGA monitor, serial terminal… shown or hidden, #8135)
     fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; restart(); } }));
     lookInto(fpgaBoxes, ready, (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level));   // (each FPGA's Watch, oscilloscope and XADC, #8051 phase 3d)
     rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period);
