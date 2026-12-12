@@ -6,8 +6,34 @@
 // clock's rates (100 kHz … 1 Hz, the Board Emulator's). Its Watch, oscilloscope and XADC: web/js/system-emu-look.js (phase 3d).
 //
 //   const els = fpgaSideBoxes({ ready, boards, model(id), onEngine(id, engine) });
+//   tryEngine(): { engine, auto }; setEnginePref(engine); engineNotes(ready, boards, name, auto): the console's lines
 //   const r = rateSelect(onRate({ max, factor })); r.el; r.fill(boards, period); r.set(value)
 import { h } from './ui.js';
+import { prefKey } from './prefs.js';
+import { ENGINE_KEY, defaultEngine } from '/core/emulate-engine.js';
+
+// the engine Try it starts each FPGA on (#952, the Board Emulator's, #8135): the user's last choice (remembered, it
+// wins), else the compiled one, or on a slow device (a phone, a tablet, few cores) the event-driven one, which starts
+// at once; { engine, auto: why the event-driven one by default | null }
+const enginePref = () => { try { return localStorage.getItem(prefKey(ENGINE_KEY)); } catch { return null; } };
+export const tryEngine = () => defaultEngine({ saved: enginePref() });
+export const setEnginePref = e => { try { localStorage.setItem(prefKey(ENGINE_KEY), e); } catch { /* ignore */ } };
+
+// the console's notes of each FPGA of a run (the Board Emulator's, #2718, #5292, in Try it: #8135): its engine and what
+// it does, the display's persistence when a digit's anode is on a pin, the event-driven engine by default and why
+const PERSIST = 'display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.';
+/** Each FPGA's notes of the run `ready` and its boards `boards`, by the name `name` ('Try it: bench'): its lines; `auto`
+ *  (tryEngine's) when its engine is the default one, chosen by no one. */
+export function engineNotes(ready, boards, name, auto = null) {
+  return ready.inputs.plan.fpga.flatMap(f => {
+    const digits = !!boards.find(b => b.id === f.id)?.wiring?.bits.some(x => x.kind === 'an'), event = f.engine === 'event';
+    const what = !event
+      ? 'the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; '
+        + `the event-driven engine shows X values and the design's messages.${digits ? ` Each ${PERSIST}` : ''}`
+      : 'the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA' + (digits ? `; each ${PERSIST}` : '.');
+    return [`${name}: ${f.id}: ${what}`, ...(event && auto ? [`${name}: ${f.id}: the event-driven engine by default on this device (${auto}): choose Engine ▸ Compiled to run the design at the board's real speed.`] : [])];
+  });
+}
 
 // the rates against real time (a factor), Max speed and a lone FPGA's clock's (Hz)
 const REAL = [['1', 'Real time'], ['max', 'Max speed'], ['0.5', '1/2 of real time'], ['0.1', '1/10 of real time'], ['0.01', '1/100 of real time'], ['0.001', '1/1000 of real time']];

@@ -23,7 +23,7 @@ import { mountBoardParts } from './emulator-board.js';
 import { manualClocks } from '/core/emulate.js';
 import { mountEmuZoom } from './system-emu-zoom.js';
 import { fpgaPeripherals } from './system-emu-fpga.js';
-import { fpgaSideBoxes, rateSelect } from './system-emu-side.js';
+import { engineNotes, fpgaSideBoxes, rateSelect, setEnginePref, tryEngine } from './system-emu-side.js';
 import { lookInto } from './system-emu-look.js';
 import { injectStyle } from './emulator.js';
 import { ledLook } from './emulator-paint.js';
@@ -213,7 +213,7 @@ export function mountSystemEmulator(host, opts) {
     }));
     boardsEl.replaceChildren(...[...views.values()].map(v => v.el));
     mountEmuModules({ main: boardsEl, menu: more.menu, changed: () => paint() });   // (its VGA monitor, serial terminal… shown or hidden, #8135)
-    fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; restart(); } }));
+    fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; setEnginePref(e); restart(); } }));
     lookInto(fpgaBoxes, ready, (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level));   // (each FPGA's Watch, oscilloscope and XADC, #8051 phase 3d)
     rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period);
     terms.replaceChildren(...terminalViews({ ready, opts, reals, say }));   // (its terminals: web/js/system-emu-terms.js)
@@ -248,6 +248,7 @@ export function mountSystemEmulator(host, opts) {
     ready = r; boards = emulationBoards(r.system ?? opts.system(), r.inputs); said = new Map(); clock.now = 0;   // (its nodes' pins read, #5581)
     say(readyText(r.nodes, r.system ?? opts.system(), boards.length, NAME));   // (not a board's USB terminal, #6201)
     for (const [id, b] of Object.entries(r.engines ?? {})) say(`${NAME}: ${esp32EngineText(id, b)}.`);   // (#5658)
+    for (const t of engineNotes(r, boards, NAME, Object.keys(engines).length ? null : tryEngine().auto)) say(t);   // (each FPGA's engine and why, #8135)
     const st = await r.run(0);
     report = st.report; shown = st.boards || {};
     layout();
