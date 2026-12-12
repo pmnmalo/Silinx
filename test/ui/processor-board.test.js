@@ -175,7 +175,7 @@ uiTest('#6104 #7896 New Project: an Explorer 16/32 alone, its starter main.c: th
 
 // #7631: Open Project's row of a processor board's single device project (its embedded profile a System's too): its board, no
 // FPGA device, not "Multi-device"
-uiTest('#7631 Open Project: a processor board\'s project its board, no device, not Multi-device', E, async (page) => {
+uiTest('#7631 #7925 Open Project: a processor board\'s project its board, no device, not its devices\' count', E, async (page) => {
   await makeProject(env, { name: 'PicoRow', template: 'blinky-pico' });
   const cells = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay tr[data-project="PicoRow"] td')].slice(1, 3).map((c) => c.textContent));
   await page.menu('File', 'Open Project…');

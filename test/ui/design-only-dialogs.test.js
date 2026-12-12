@@ -91,11 +91,24 @@ uiTest('#7892 a project with no device\'s drawn module: Rename…, Source Proper
   await page.waitConsole(/Project "DrawnDlg" opened/);
   assert.ok((await page.consoleText()).split('\n').includes('Project "DrawnDlg" opened (no device on its bench).'));
   assert.equal(await page.eval(() => { const d = window.SilinxApp.S.project.device; return !!d && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent.includes(d.part)); }), false);
-  page.eval(async () => (await import('/js/wizards.js')).openProjectDialog()).catch(() => {});
-  await page.waitDialog('Open Project');
-  const row = await page.eval(() => [...document.querySelectorAll('.dlg-overlay table tr')].map((r) => [...r.cells].map((c) => c.textContent)).find((c) => c[0] === 'DrawnDlg'));
-  assert.deepEqual(row.slice(0, 3), ['DrawnDlg', '', 'Digital Logic']);   // (no Top column, #4314)
-  await cancel(page);
+  // (Open Project's Board cell what its bench holds, #7925: no device, a board, two devices; no type of project; in Portuguese)
+  await makeProject(env, { name: 'BoardDlg', board: 'basys2' });
+  await makeProject(env, { name: 'TwoDlg', template: 'uart-avr' });
+  const rows = async () => {
+    page.eval(async () => (await import('/js/wizards.js')).openProjectDialog()).catch(() => {});
+    await page.waitFor(() => document.querySelectorAll('.dlg-overlay .open-project-list tr[data-project]').length >= 3, [], { what: 'Open Project\'s list' });
+    const r = await page.eval(() => Object.fromEntries([...document.querySelectorAll('.dlg-overlay .open-project-list tr[data-project]')]
+      .map((tr) => [tr.dataset.project, [...tr.cells].slice(0, 3).map((c) => c.textContent)])));   // (no Top column, #4314)
+    await cancel(page);
+    return ['DrawnDlg', 'BoardDlg', 'TwoDlg'].map((n) => r[n]);
+  };
+  assert.deepEqual(await rows(), [['DrawnDlg', '', 'no device'], ['BoardDlg', 'xc3s250e-4-cp132', 'basys2'], ['TwoDlg', '', '2 devices']]);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    assert.deepEqual(await rows(), [['DrawnDlg', '', 'nenhum dispositivo'], ['BoardDlg', 'xc3s250e-4-cp132', 'basys2'], ['TwoDlg', '', '2 dispositivos']]);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
   // its badge's tip
   assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent === 'traffic').querySelectorAll('.badge')].map((b) => [b.textContent, b.title])), [['FSM', 'Base: its HDL is generated from it'], ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates'], ['VHDL-93', 'Generated from the state diagram']]);
   // the Command Palette: its HDL file

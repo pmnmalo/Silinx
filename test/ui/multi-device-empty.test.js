@@ -40,11 +40,11 @@ uiTest('#7547 an empty multi-device project: one row, the project\'s, its bench\
   await reopen(page, 'Md7547');
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /opened \(on its bench: /.test(l.textContent)), [], { what: 'its devices said' });
   assert.match((await opened(page)).at(-1), /Project "Md7547" opened \(on its bench: fpga, uno\)\.$/);
-  // Open Project: no device of its own, its Board column "Multi-device"
+  // Open Project: no device of its own, its Board column what its bench holds, "2 devices" (#7925: no type of project)
   const cells = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay tr[data-project="Md7547"] td')].slice(1, 3).map((c) => c.textContent));
   await page.menu('File', 'Open Project…');
   await page.waitDialog('Open Project');
-  assert.deepEqual(await cells(), ['', 'Multi-device']);
+  assert.deepEqual(await cells(), ['', '2 devices']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // in Portuguese
@@ -53,7 +53,7 @@ uiTest('#7547 an empty multi-device project: one row, the project\'s, its bench\
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.endsWith('Projeto "Md7547" aberto (na sua bancada: fpga, uno).')), [], { what: 'the Portuguese line' });
   await page.menu('Ficheiro', 'Abrir Projeto…');
   await page.waitDialog('Abrir Projeto');
-  assert.deepEqual(await cells(), ['', 'Multidispositivo']);
+  assert.deepEqual(await cells(), ['', '2 dispositivos']);
   await page.dialogButton('Cancelar');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

@@ -80,8 +80,9 @@ export function settingsPart(m) {
 }
 
 // whether the project `pj`'s settings may be its single device's part's: a project of one device (not a multi-device
-// System's nor a processor board's; a circuit's that is given an FPGA too, #7892: the part, settingsPart, says it)
-const ownsDevice = (pj) => !isSystemProject(pj) && !mcuBoard(pj.board);
+// System's nor a processor board's; a circuit's that is given an FPGA too, #7892: the part, settingsPart, says it); a project
+// read without its bench's devices (one of before, its settings moved by its migration), as its description says (#7925)
+const ownsDevice = (pj) => (Array.isArray(pj[ON_BENCH]) ? !isSystemProject(pj) : !['mcu', 'multi'].includes(describedShape(pj))) && !mcuBoard(pj.board);
 
 /**
  * The project `pj` (its silinx.json, read) as the project is in memory: the settings its silinx.json has not (format 3) read

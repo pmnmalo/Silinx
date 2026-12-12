@@ -7,7 +7,8 @@
 // too (it opens). Isomorphic module (browser + Node).
 import { BENCH_PATH, mcuBoard } from './system-doc.js';
 import { isSystemProject } from './project-kind.js';
-import { noDevice } from './project-devices.js';
+import { noDevice, devicesOnBench } from './project-devices.js';
+import { describedShape } from './project-migrations.js';
 import { normalizeCircuit } from './circuit.js';
 import { circuitTemplate } from './circuit-templates.js';
 import { BOARD_PARTS } from './circuit-boards.js';
@@ -38,14 +39,19 @@ export function fpgaBenchPart(board, device = null) {
 
 /** Whether the project `pj` (its silinx.json) has a bench of this kind (#6834): a Circuit project, or a single device project on an
  *  FPGA board (a processor board's is its own, made by Add Bench: #6322). */
-export const benchedProject = (pj) => !!pj && !isSystemProject(pj) && !mcuBoard(pj.board);
+export const benchedProject = (pj) => !!pj && !mcuBoard(pj.board) && (devicesOnBench(pj) ? !isSystemProject(pj) : ['circuit', 'single'].includes(describedShape(pj)));
+
+/** Whether the bench made for the project `pj` holds no device: its bench's devices, or, read without its bench (a project
+ *  of before, an example's description: the bench this makes is its migration), as its description says (#7925: the
+ *  migration alone reads a stored kind or profile, core/project-migrations.js describedShape). */
+export const benchOfNone = (pj) => (devicesOnBench(pj) ? noDevice(pj) : describedShape(pj) === 'circuit');
 
 /** The bench a project `pj` (its silinx.json; `files` its paths) is missing (#6834): { path, text }, or null (one there
  *  already, or a project whose bench is made otherwise: a System's, a processor board's). */
 export function missingBench(pj, files = []) {
   if (!benchedProject(pj) || files.includes(BENCH_PATH)) return null;
   const lang = hdlLanguageOf(pj);
-  const part = !noDevice(pj) ? fpgaBenchPart(pj.board, pj.device) : null;
+  const part = !benchOfNone(pj) ? fpgaBenchPart(pj.board, pj.device) : null;
   // (named by its device's folder when the project has one, #7013: renaming it renames its folder)
   const dir = deviceDir(pj), board = part && dir ? { ...part, label: dir } : part;
   // (a Circuit project's: a full breadboard and its supply wired to its rails, #7745, the Parts panel's standard board, as
@@ -56,7 +62,7 @@ export function missingBench(pj, files = []) {
 
 /** What the bench made is, said (the console's line when a project opens with it, the MCP's new_project's text). */
 export function benchText(pj) {
-  const board = !noDevice(pj) ? partDef(fpgaBenchPart(pj.board, pj.device)?.type)?.title : null;
+  const board = !benchOfNone(pj) ? partDef(fpgaBenchPart(pj.board, pj.device)?.type)?.title : null;
   return board ? `its bench ${BENCH_PATH}: its ${board} on it, the parts around it placed and wired there`
     : `its bench ${BENCH_PATH}, its top: a breadboard and its supply, where its circuit is assembled and tested`;
 }

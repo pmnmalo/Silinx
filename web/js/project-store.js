@@ -24,7 +24,8 @@ import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js'
 import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, isSystemProject, newSystemKind } from '../../core/project-kind.js';
 import { ON_BENCH, noDevice } from '../../core/project-devices.js';
 import { exampleName } from '../../core/examples.js';
-import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../../core/system-doc.js';
+import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard } from '../../core/system-doc.js';
+import { describedShape } from '../../core/project-migrations.js';
 // (a single device's settings on its bench's part, #7191: loaded on first use, not at start-up, #5093)
 const deviceSettings = () => import('../../core/device-settings.js');
 
@@ -51,7 +52,6 @@ import { downgradeRefusal, migratingWrite, newerProjectRefusal } from '../../cor
 import { versionField } from '../../core/doc-envelope.js';
 import { changedMeanwhile, textTag } from '../../core/text-tag.js';
 import { migrateProject, olderProject, parseDescription, sameDescription } from '../../core/project-json.js';
-import { processorBoardOf } from '../../core/processor-board.js';
 import { newDeviceFolder } from '../../core/import-source.js';
 
 export const NAME_RE = PROJECT_NAME_RE;   // (core/project-name.js, #3538)
@@ -154,7 +154,10 @@ export function normalizeProjectJson(saved, name) {
   // (as its migration reads it: version 1's kind as its profile, none an FPGA's)
   const said = fromBench ? {} : migrateProject(saved);
   for (const k of ['profile', 'kind']) if (typeof said[k] === 'string') json[k] = said[k];
-  if ((!fromBench || 'board' in saved) && (noDevice(saved) || (isSystemProject(saved) && (saved.kind === SYSTEM_KIND || (!saved.top && !processorBoardOf(saved)))))) json.board = null;
+  // (a description of before as its migration reads it, its kind or profile, #7925: one read with its bench's devices, theirs)
+  const shape = Array.isArray(saved[ON_BENCH]) ? null : describedShape(saved);
+  const none = shape ? shape === 'circuit' : noDevice(saved), system = shape ? ['mcu', 'multi'].includes(shape) : isSystemProject(saved);
+  if ((!fromBench || 'board' in saved) && (none || (system && (saved.kind === SYSTEM_KIND || (!saved.top && !mcuBoard(saved.board)))))) json.board = null;
   if (saved.trusted === false) json.trusted = false;   // (a project from outside, #2830: never made trusted by its description)
   // (its id and the origin of a copy, #4205)
   if (isProjectId(saved.id)) json.id = saved.id;
@@ -303,8 +306,8 @@ export function browserStore(storage = () => globalThis.localStorage) {
   const store = {
     kind: 'browser', label: null,
     // (modified: when it last changed, ms, kept beside it; 0 for one saved before, #1156; a damaged one not listed)
-    list: async () => names().flatMap(n => { try { const p = read(n); return p ? [{ ...p.json, name: n, modified: p.modified || 0 }] : []; } catch { return []; } })
-      .sort((a, b) => a.name.localeCompare(b.name)),
+    list: async () => { const { withBenchDevices } = await import('../../core/bench-shape.js'); return names().flatMap(n => { try { const p = read(n); return p ? [{ ...withBenchDevices(p.json, p.files?.[BENCH_PATH] ?? null), name: n, modified: p.modified || 0 }] : []; } catch { return []; } })
+      .sort((a, b) => a.name.localeCompare(b.name)); },
     // (a damaged entry is there: its name taken)
     exists: async name => getItem(keyOf(name)) != null || !!legacy()?.[name],
     load: async name => get(name),
@@ -430,6 +433,8 @@ export function folderStore(root) {
     jsonStamps.set(name, unchanged(was, f) ? was : stampOf(f, text));
     return { json: parseDescription(text, { migrate: false }), at: f.lastModified || 0 };
   };
+  // (its bench's text, for its devices in Open Project's list, #7925; null with none)
+  const benchAt = async (dir) => { try { return await (await (await dir.getFileHandle(BENCH_PATH)).getFile()).text(); } catch { return null; } };
   const readJson = async (dir, name) => (await readJsonAt(dir, name)).json;
   async function read(name) {
     const dir = await projectDir(name);
@@ -450,11 +455,11 @@ export function folderStore(root) {
   const store = {
     kind: 'folder', label: root.name, handle: root,
     list: async () => {
-      const out = [];
+      const out = [], { withBenchDevices } = await import('../../core/bench-shape.js');
       for await (const [name, h] of root.entries()) {
         if (h.kind !== 'directory' || name.startsWith('.') || !NAME_RE.test(name)) continue;
         // (modified: its project file's date, #1156)
-        try { const { json, at } = await readJsonAt(h, name); out.push({ ...json, name, modified: at }); } catch { /* not a project */ }
+        try { const { json, at } = await readJsonAt(h, name); out.push({ ...withBenchDevices(json, await benchAt(h)), name, modified: at }); } catch { /* not a project */ }
       }
       return out.sort((a, b) => a.name.localeCompare(b.name));
     },
@@ -713,7 +718,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       if (template && template !== 'empty') {
         const ex = examples[template] || fail(`unknown template '${template}'`);
         const json = { ...clone(ex.json), name }, fromBoard = json.board;
-        const noBoard = boardRefusal(json, { board, device });   // (a System example, #4702)
+        // (what it is its bench's, #7925: the example read with its bench's devices)
+        const noBoard = boardRefusal((await import('../../core/bench-shape.js')).withBenchDevices(json, ex.files?.[FOLDER_BENCH_PATH] ?? ex.files?.[BENCH_PATH] ?? null), { board, device });   // (a System example, #4702)
         if (noBoard) fail(noBoard);
         // (a Circuit example, #5757: a design project, no board, its constraints file left out, as the server's)
         if (kind === DESIGN_KIND) {

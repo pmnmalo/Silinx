@@ -15,14 +15,16 @@ import { withCableLinks } from '../core/circuit-cables.js';
 import { isNodePart, NODE_PROPS, writeSystem } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { noDevice } from '../core/project-devices.js';
+import { isSystemProject } from '../core/project-kind.js';
+import { withBenchDevices } from '../core/bench-shape.js';
 
 const EX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
 const read = (name) => {
   const dir = path.join(EX, name), pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
   const files = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).split(path.sep).join('/')).filter((f) => fs.statSync(path.join(dir, f)).isFile());
   const texts = Object.fromEntries(files.filter((f) => /\.(json|ucf|xdc|pcf|lpf|cst)$/.test(f)).map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
-  return { pj, files, texts };
+  // (its silinx.json read with its bench's devices, as the stores read it, #7925)
+  return { pj: withBenchDevices(pj, texts['bench.circ.json'] ?? texts['bench/bench.circ.json'] ?? null), files, texts };
 };
 // a System as its run takes it: each FPGA node's pins and interfaces' ports from its constraints, its bench's cables
 // among its links; but its nodes' places and their order
@@ -52,7 +54,7 @@ test('#6477 every System example bench-only; its System made a document of befor
   for (const name of fs.readdirSync(EX).sort()) {
     const { pj, files, texts } = read(name);
     if (!benchOnly(files)) { assert.ok(!files.some((f) => f.endsWith('.sys.json')), `${name}: a System document left`); continue; }
-    if (noDevice(pj)) continue;   // (a Circuit example's bench, #7044: a circuit, no System)
+    if (!isSystemProject(pj)) continue;   // (a Circuit example's bench, #7044: a circuit, no System; one FPGA's, adc-pmod's, #7925)
     const old = asDocument(pj, files, texts);
     const r = migrateToBench(old.files, old.texts);
     assert.ok(r && !r.error, `${name}: ${r?.error}`);

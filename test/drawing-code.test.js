@@ -20,7 +20,7 @@ import { BENCH_PATH } from '../core/system-doc.js';
 
 const TRAFFIC = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 const BENCH = exampleFiles('uart-avr').texts[BENCH_PATH];   // (its System its bench's: a System document of before is its migration's alone, #7925)
-const PJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/silinx.json'), 'utf8'));
+const PJ = exampleFiles('uart-avr').pj;   // (read with its bench's devices, as the stores read it, #7925)
 const files = [BENCH_PATH, 'uno/traffic.fsm.json', 'fpga/traffic.fsm.json', 'fpga/uart.vhd'];
 const texts = { [BENCH_PATH]: BENCH };
 

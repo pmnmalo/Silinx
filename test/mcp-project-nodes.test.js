@@ -51,16 +51,17 @@ test('#5414 project_info of an FPGA project and of a design project: its one nod
   assert.doesNotMatch(d.text, /nodes:/);
 });
 
-test('#5414 project_info of a multi-device project with no System document nor bench: no node, said', async () => {
+test('#5414 #7925 project_info of a multi-device project with no System document nor bench: one FPGA\'s, the default, whatever its description said', async () => {
   await P.createProject({ name: 'sx', kind: 'system' });
   // (a new one's its bench alone, #6477: removed, none; its description of before, format 5, saying it a System: with no
-  // bench what it is is its description's, #7925)
+  // bench it is one FPGA's, its stored profile not read, #7925; no bench made for it: a System's is its own)
   fs.rmSync(path.join(P.projectDir('sx'), 'bench.circ.json'));
   const file = path.join(P.projectDir('sx'), 'silinx.json');
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), version: 5, profile: 'system' }, null, 2));
   const r = await call('project_info', { project: 'sx' });
-  assert.deepEqual(r.data.nodes, []);
-  assert.ok(r.text.split('\n').includes('  nodes: (none)'), r.text);
+  assert.deepEqual(r.data.nodes, [{ id: 'fpga', kind: 'fpga', board: null, module: null, lang: 'vhdl', files: [] }]);
+  assert.equal(fs.existsSync(path.join(P.projectDir('sx'), 'bench.circ.json')), false);
+  assert.deepEqual(r.text.split('\n'), ['sx: top (none), test bench (none), no board (no device), constraints (none)', '  stored in the folder <workspace>/sx on the disk; last back-up: none recorded']);
 });
 
 test('#5416 project_info\'s system: a multi-device project\'s document, an FPGA project\'s and a design project\'s implicit; nothing written', async () => {
@@ -77,8 +78,8 @@ test('#5416 project_info\'s system: a multi-device project\'s document, an FPGA 
   assert.deepEqual([fs.readdirSync(P.projectDir('bl'), { recursive: true }).sort(), fs.readFileSync(path.join(P.projectDir('bl'), 'silinx.json'), 'utf8')], [before, desc]);
   const dl = await call('project_info', { project: 'dl' });
   assert.deepEqual(dl.data.system.nodes.map(n => [n.id, n.kind, 'implicit' in n, n.board]), [['design', 'design', false, null]]);
-  const sx = await call('project_info', { project: 'sx' });
-  assert.equal(sx.data.system, null);
+  const sx = await call('project_info', { project: 'sx' });   // (no bench: one FPGA's, #7925)
+  assert.deepEqual([sx.data.system.nodes.map((n) => [n.id, n.kind, n.board]), sx.data.system.links], [[['fpga', 'fpga', null]], []]);
 });
 
 test('#6314 project_info\'s benches (#6466): a circuit holding boards, the devices on it; a line of them; none for the others', async () => {

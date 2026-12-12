@@ -9,13 +9,9 @@
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { SYSTEM_ORDER, CIRCUIT_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER } from './examples.js';
 import { ON_BENCH, systemOnBench } from './project-devices.js';
-import { BENCH_PATH, isSystemFile } from './system-doc.js';
-import { describedShape } from './project-migrations.js';
+import { BENCH_PATH } from './system-doc.js';
 
 export const DESIGN_KIND = 'design';
-/** The design and simulation project's kind, as New Project, Design Properties and Open Project name it (#5133: for
- *  the introductory courses, whose students need not know what an FPGA is: no FPGA or HDL in its name). */
-export const DESIGN_ONLY_LABEL = 'Digital Logic';
 
 /** A multi-device project's kind (roadmap #4695, #4702): FPGA and microcontroller nodes linked in its one System document
  *  (`<name>.sys.json`, core/system-doc.js; its bench since), its top; no board of its own (each FPGA node names its own):
@@ -32,11 +28,6 @@ export const newSystemKind = k => k === SYSTEM_KIND || k === 'embedded';
 /** Whether a project (its silinx.json, read) is a multi-device project: its bench holding several devices, an instrument or
  *  a processor board, whose machinery is a System's (#7925 A3: core/project-devices.js systemOnBench). */
 export const isSystemProject = pj => systemOnBench(pj);
-/** Whether the project `pj` (its paths `files`) is read as a multi-device one: its bench's, or, while it holds a System
- *  document of before (a .sys.json its migration refused: no board part for a node, a document of version 1…), as its
- *  description of before said (its profile system), till that document is gone (#8045: the Design pane's System row, the
- *  document's reason said). */
-export const readAsSystem = (pj, files = []) => isSystemProject(pj) || (files.some(isSystemFile) && ['mcu', 'multi'].includes(describedShape(pj)));
 /** Whether `path` is the bench of the project `pj` when it is no multi-device project (#6834: a Circuit project's, an FPGA Board
  *  project's, core/project-bench.js): a drawing alone, neither a module of its design nor made into HDL (a System
  *  project's is its System's). */
@@ -73,7 +64,7 @@ export const asSystemProject = json => ({ ...json, board: null, constraints: nul
 /** The messages (the interface's console and dialogs and the MCP server's results say the same). */
 export const DESIGN_ONLY_MESSAGES = {
   ise: name => `the project '${name}' has no device on its bench: it is exported as a Silinx project, not as an ISE project`,
-  flow: name => `the project '${name}' has no device on its bench: place a board or a device on it to implement, emulate or program it`,
+  flow: name => `the project '${name}' has no device on its bench: place a board or a device on it to implement, try or program it`,
 };
 
 /** A Circuit example made a design project (#5757): its silinx.json with no board nor constraints, and the files to leave

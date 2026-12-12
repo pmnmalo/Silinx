@@ -5,7 +5,6 @@ import { S } from './app.js';
 import { api } from './api.js';
 import { uiLog } from './console.js';
 import { filesState } from './state-files.js';
-import { readAsSystem } from '/core/project-kind.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 
 // the files the migration reads (server/bench-migrate.js's)
@@ -16,7 +15,6 @@ async function notBenchReason(path) {
   const pj = S.project;
   if (!systemsOn()) return SYSTEMS_OFF;
   const files = filesState.fileTree || [];
-  if (!readAsSystem(pj, files)) return 'not a multi-device project';
   if (pj.trusted === false) return 'the project is not trusted';
   const texts = Object.fromEntries(await Promise.all(files.filter(f => READ.test(f)).map(async f => [f, await api.readFile(pj.name, f).catch(() => '')])));
   const r = (await import('/core/bench-migrate.js')).migrateToBench(files, texts);

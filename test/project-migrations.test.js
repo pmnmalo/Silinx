@@ -164,7 +164,9 @@ test('#5907 the browser edition\'s stores: read migrated; the next save the curr
     await writeOld();
     // (read, not opened: the opening writes it in format 6, #7925, below)
     const p = migrateProject((await store.load('Old', { fresh: true })).json);
-    assert.deepEqual([p.version, p.profile, 'kind' in p, noDevice(p)], [PROJECT_VERSION, 'logic', false, true], store.kind);
+    // (its profile kept for its migration, never read as what it is: read without its bench, one FPGA's, #7925; read with it,
+    // below, no device)
+    assert.deepEqual([p.version, p.profile, 'kind' in p, noDevice(p)], [PROJECT_VERSION, 'logic', false, false], store.kind);
     assert.equal((await store.load('Old', { fresh: true })).json.kind, 'design', `${store.kind}: not written on read`);
     assert.deepEqual(calls, []);
     await ops.saveProject('Old', { ...p, simTop: '' });   // (nothing changed but its version's form: kept)

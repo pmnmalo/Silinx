@@ -17,6 +17,7 @@ import { exampleBuild } from './xc16-example-build.mjs';
 import { PROCESSOR_EXAMPLES, PROCESSOR_ORDER, exampleBoardType, exampleStarts, orderExamples } from '../core/examples.js';
 import { createRefusal } from '../core/project-kind.js';
 import { oneDevice } from '../core/project-devices.js';
+import { withBenchDevices } from '../core/bench-shape.js';
 import { BOARD_TYPES, boardType, processorBoardOf, processorExampleText } from '../core/processor-board.js';
 import { exampleOnBoard } from '../core/processor-example.js';
 import { readSystem, isSystemFile, systemFileText, BENCH_PATH } from '../core/system-doc.js';
@@ -95,7 +96,8 @@ test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explo
 
 test('#5874 #7898 each example: a single device project of its board alone (its System of one node, its firmware in the node\'s folder, as New Project\'s starter); its C built by Silinx\'s XC16, no error nor warning', { timeout: 300000 }, async () => {
   for (const n of PIC) {
-    const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
+    // (read with its bench's devices, as the stores read it, #7925)
+    const pj = withBenchDevices(JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8')), fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'));
     assert.deepEqual([pj.name, oneDevice(pj), processorBoardOf(pj), boardType(pj.board), pj.top, pj.constraints], [n, true, 'explorer-1632', 'pic24', '', null], n);
     const r = readSystem(fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'), { path: sysOf(n) });
     assert.deepEqual([fs.readdirSync(EX(n)).filter(isSystemFile), r.system.name, r.system.links, r.system.nodes.map(x => [x.id, x.kind, x.board, x.firmware])], [[], n.replace(/-/g, '_'), [], [['pic', 'mcu', 'explorer-1632', `pic/build/${n.replace(/-pic24$/, '')}.hex`], ['bench', 'circuit', undefined, undefined]]], n);

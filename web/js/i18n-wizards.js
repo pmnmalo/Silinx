@@ -18,6 +18,7 @@ export const WIZARDS_PT = {
   'Design and simulation only (no FPGA)': 'Só desenho e simulação (sem FPGA)', 'Digital Logic': 'Lógica Digital',
   // New Project's first page, Start with (#5041, #5754; #6906: web/js/project-kind-step.js, core/project-start.js)
   'Start with': 'Começar com', 'Choose what the project starts with.': 'Escolha com que começa o projeto.',
+  'no device': 'nenhum dispositivo',   // (Open Project's list: what a bench holds, #7925)
   'Single device': 'Dispositivo único', 'Multi-device': 'Multidispositivo', 'Device Type:': 'Tipo de Dispositivo:', 'Example:': 'Exemplo:',
   'FPGA': 'FPGA', 'System': 'Sistema',   // (Digital Logic: above, #5133; Circuit and Board: i18n-circuit.js, i18n.js)
   'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.':
@@ -145,6 +146,7 @@ export const WIZARDS_PT = {
 const label = what => (WIZARDS_PT[`${what}:`] || `${what}:`).replace(/:$/, '');
 
 export const WIZARDS_PT_PATTERNS = [
+  [/^(\d+) devices$/, '$1 dispositivos'],   // (Open Project's list: a bench of several devices, #7925)
   // (Toolchain Settings, #6800: a toolchain's status, the project's toolchain saved)
   [/^(Xilinx ISE 14\.7|AMD Vivado|Intel Quartus Prime): (available|not available)$/, (m, n, a) => `${n}: ${a === 'available' ? 'disponível' : 'não disponível'}`],
   [/^Toolchain of (.+): (Silinx toolchain|Xilinx ISE 14\.7|AMD Vivado|Intel Quartus Prime)(?:; programmer: (.+?)(?:, cable (.+))?)?\.$/,

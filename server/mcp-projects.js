@@ -9,6 +9,7 @@ import { orderExamples, exampleStarts, exampleName, exampleBoardType } from '../
 import { nameUnnamed } from '../core/schname.js';
 import { DESIGN_KIND, isSystemProject, newSystemKind, offeredExamples } from '../core/project-kind.js';
 import { noDevice, devicesOnBench, devicesApart } from '../core/project-devices.js';
+import { withBenchDevices } from '../core/bench-shape.js';
 // (the devices on a project's bench, #7892: what it is; [] read without its bench)
 const devicesOf = p => (devicesOnBench(p) ?? []).map(({ id, kind, board, type }) => ({ id, kind, board: board ?? null, type }));
 import { LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
@@ -199,12 +200,14 @@ export const PROJECT_TOOLS = [
       // (what each starts, #7734: start's words; no mode nor kind, no type of project, #7925)
       const starts = n => ({ starts: exampleStarts(n) });
       const about = (dir, n) => {
-        const pj = JSON.parse(fs.readFileSync(path.join(dir, n, 'silinx.json'), 'utf8'));
+        // (read with its bench's devices, #7925: what it is, its bench's; an example's in bench/, format 3)
+        const bench = ['bench/bench.circ.json', 'bench.circ.json'].map(f => path.join(dir, n, f)).find(f => fs.existsSync(f));
+        const pj = withBenchDevices(JSON.parse(fs.readFileSync(path.join(dir, n, 'silinx.json'), 'utf8')), bench ? fs.readFileSync(bench, 'utf8') : null);
         // (a processor board's, #5874: a single device project of that board alone, its firmware its program)
         if (processorBoardOf(pj)) return { name: n, ...starts(n), boardType: exampleBoardType(n), top: null, simTop: null, board: pj.board, device: null, files: fs.readdirSync(path.join(dir, n), { recursive: true }).filter(f => !fs.statSync(path.join(dir, n, f)).isDirectory() && f !== 'silinx.json').length };
-        // (a System example: its System its top, no board nor device, #4702)
-        if (isSystemProject(pj)) return { name: n, ...starts(n), boardType: null, top: null, simTop: null, board: null, device: null, files: (pj.files || []).length };
-        return { name: n, ...starts(n), boardType: exampleBoardType(n), top: pj.top, simTop: pj.simTop || null, board: pj.board || null, device: pj.device && !noDevice(pj) ? `${pj.device.part}${pj.device.package}${pj.device.speed}` : null, files: (pj.files || []).length };
+        // (a System example: its System its top, no board nor device, #4702; by its start, its description's kind not read, #7925)
+        if (exampleStarts(n).includes('multi')) return { name: n, ...starts(n), boardType: null, top: null, simTop: null, board: null, device: null, files: (pj.files || []).length };
+        return { name: n, ...starts(n), boardType: exampleBoardType(n), top: pj.top, simTop: pj.simTop || null, board: pj.board || null, device: pj.device && !exampleStarts(n).includes('circuit') ? `${pj.device.part}${pj.device.package}${pj.device.speed}` : null, files: (pj.files || []).length };
       };
       // (the examples only, as New Project's Start from: not the test designs, #5108; New Project's by its start and Board
       // Type, #5874)

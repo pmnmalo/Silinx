@@ -5,7 +5,7 @@
 // (src/, constraints/, sim/: basys2/src/top.vhd). A single device's project of before, its files at its root, moved into
 // it (singleDeviceLayout: the moves Change Mode's Board → System made, core/file-moves.js nodeMoves, the project staying
 // a single device). A circuit (no device) keeps its files at its root. Isomorphic module (browser + Node).
-import { benchDevices, chipDevice } from './bench-shape.js';
+import { benchDevices, chipDevice, withBenchDevices } from './bench-shape.js';
 import { folderBase, deviceDir } from './import-source.js';
 import { nodeMoves, ownedOf, moved, relinked } from './file-moves.js';
 import { renameEntries } from './project-entries.js';
@@ -70,8 +70,9 @@ const read = (text) => { try { return JSON.parse(text); } catch { return null; }
 export function singleDeviceLayout(pj, files = [], texts = {}) {
   // (a System's, a multi-device project's or one with a System document of before, never a single device's however many
   // devices its bench holds: its nodes' folders as they are, #7348)
-  if (isSystemProject(pj) || files.some(isSystemFile)) return null;
+  // (what it is its bench's: the project read with its bench's devices, #7925)
   const bench = read(texts[BENCH_PATH] ?? '');
+  if (isSystemProject(Array.isArray(pj?.onBench) ? pj : withBenchDevices(pj, bench)) || files.some(isSystemFile)) return null;
   const devs = bench ? benchDevices(bench) : [];
   if (devs.length !== 1 || devs[0].kind === 'instrument') return null;
   const dev = devs[0], part = bench.parts.find((p) => p.id === dev.id);

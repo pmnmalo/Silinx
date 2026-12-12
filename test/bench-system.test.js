@@ -16,7 +16,7 @@ import { partDef } from '../core/circuit-parts.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 import { withCableLinks } from '../core/circuit-cables.js';
 import { benchSystem, benchFromSystem, partNodeKind, partNodeProps, benchNodeId, isNodePart, INSTRUMENT_PARTS, NODE_PROPS } from '../core/bench-system.js';
-import { noDevice } from '../core/project-devices.js';
+import { isSystemProject } from '../core/project-kind.js';
 
 const EXAMPLES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
 const boardType = (b) => BOARD_PARTS.find((d) => d.board === b)?.type ?? null;
@@ -90,8 +90,8 @@ test('every example\'s System as a document, migrated onto its bench then derive
   for (const ex of fs.readdirSync(EXAMPLES).sort()) {
     const dir = path.join(EXAMPLES, ex);
     if (!fs.statSync(dir).isDirectory() || !benchOnly(exampleFiles(ex).files)) continue;
-    // (a Circuit example's bench, #7044: a circuit, no System)
-    if (noDevice(JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')))) continue;
+    // (a Circuit example's bench, #7044: a circuit, no System; one FPGA's, adc-pmod's, #7925: its bench's devices say it)
+    if (!isSystemProject(exampleFiles(ex).pj)) continue;
     // (its System as the document it had, #6477: the examples bench-only)
     const sys = readSystem(exampleSystemText(ex)).system;
     const circuits = Object.fromEntries(sys.nodes.filter((x) => x.circuit).map((x) => [x.id, normalizeCircuit(JSON.parse(exampleFiles(ex).texts[x.circuit]))]));   // (its copy's: its bench at the root, #7426)

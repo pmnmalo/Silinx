@@ -28,7 +28,7 @@ const ARCH_ALLOWED = new Map([
 const KIND_ALLOWED = new Map([
   ['web/js/design-system.js', 8], ['web/js/device-menu.js', 1], ['web/js/drawings-regs.js', 1],
   ['web/js/link-open.js', 1], ['web/js/processor-shield-ui.js', 1],
-  ['web/js/project-kind-flag.js', 1], ['web/js/project-kind-step.js', 2], ['web/js/summary.js', 1],
+  ['web/js/project-kind-step.js', 2], ['web/js/summary.js', 1],
   ['web/js/system-constraints-ui.js', 2], ['web/js/system-emu-open.js', 1],
   ['web/js/system-emu-view.js', 4], ['web/js/system-emulate-ui.js', 1], ['web/js/system-implement-tree.js', 4],
   ['web/js/system-open.js', 3], ['web/js/system-processes.js', 5], ['web/js/system-program-ui.js', 1],

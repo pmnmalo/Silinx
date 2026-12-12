@@ -21,8 +21,8 @@ import { kindStep } from './project-kind-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { projectToolchain } from '/core/family-profile.js';
-import { DESIGN_KIND, DESIGN_ONLY_LABEL, isSystemProject } from '/core/project-kind.js';
-import { noDevice, oneDevice } from '/core/project-devices.js';
+import { DESIGN_KIND, isSystemProject } from '/core/project-kind.js';
+import { noDevice, oneDevice, benchHoldsText } from '/core/project-devices.js';
 import { isMultiDevice, processorBoardOf } from '/core/processor-board.js';
 import { placeLines, placeText } from '/core/project-place.js';
 import { byLastUsed } from './project-store.js';
@@ -353,14 +353,13 @@ export async function openProjectDialog() {
   const tbl = h('table', { class: 'grid open-project-list' }, h('tr', {}, h('th', {}, 'Project'), h('th', {}, 'Device'), h('th', {}, 'Board'), h('th', {}, 'Stored In'), h('th', {}, 'Last Used')));
   const rows = [];
   for (const p of list) {
-    // (a design project's: no device, its kind for a board, #3891)
-    // (a multi-device one's: its boards on its bench, none of its own, #7547; a processor board's single device project its
-    // board, no FPGA device, #7631)
+    // (a project with no device: no FPGA device, #3891; several devices: none of their own, #7547; a processor board's: its
+    // board, no FPGA device, #7631; the Board cell what its bench holds, no type of project, #7925)
     const design = noDevice(p), multi = !design && isMultiDevice(p), proc = !!processorBoardOf(p);
     const tr = h('tr', { 'data-project': p.name }, h('td', { 'data-no-i18n': '' }, p.name),   // (its name: not translated, 'clock' not 'relógio', #4705)
       // (a damaged one, its silinx.json unreadable: said in its row, why in its tip; opened, the console says it, #4755)
       p.damaged ? h('td', { class: 'pj-damaged', colspan: 2, title: p.damaged }, 'Damaged: silinx.json cannot be read')
-        : h('td', {}, p.device && !design && !multi && !proc ? `${p.device.part}${p.device.speed}-${p.device.package}` : ''), p.damaged ? null : h('td', {}, design ? DESIGN_ONLY_LABEL : multi ? 'Multi-device' : p.board || ''),
+        : h('td', {}, p.device && !design && !multi && !proc ? `${p.device.part}${p.device.speed}-${p.device.package}` : ''), p.damaged ? null : h('td', {}, benchHoldsText(p)),
       // (where it is kept: the workspace folder or this browser's storage, its GitHub repository, #4314)
       h('td', { class: 'pj-place', title: placeText(p) }, ...placeLines(p).map((l, i) => h('div', i ? { 'data-no-i18n': '' } : {}, l))),
       h('td', { class: 'pj-used', 'data-no-i18n': '' }, p.used ? dateText(p.used) : ''));

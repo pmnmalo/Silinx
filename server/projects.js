@@ -139,10 +139,9 @@ export async function listProjects() {
     let pj;
     try { pj = parseDescription(text); if (!pj || typeof pj !== 'object' || Array.isArray(pj)) throw new SyntaxError('not an object'); }
     catch (e) { return { name: ent.name, damaged: damagedText(e), modified: await lastChange(dir) }; }
-    const bench = await benchText(dir);
-    pj = projectFromBench(pj, bench, await benchCircuits(dir, bench));   // (a single device's top on its bench part, #7191)
+    pj = await readWithBench(dir, pj, await benchText(dir));   // (a single device's top on its bench part, #7191)
     // (its constraints file too: whether its lone FPGA's sources sit apart from the devices' folders, #7925, core/project-devices.js devicesApart)
-    return { name: ent.name, device: pj.device, top: pj.top, board: pj.board, ...(pj.constraints ? { constraints: pj.constraints } : {}), ...(pj.onBench ? { onBench: pj.onBench } : {}), ...(pj.kind ? { kind: pj.kind } : {}), ...(pj.profile ? { profile: pj.profile } : {}), modified: await lastChange(dir) };
+    return { name: ent.name, device: pj.device, top: pj.top, board: pj.board, ...(pj.constraints ? { constraints: pj.constraints } : {}), ...(pj.onBench ? { onBench: pj.onBench } : {}), modified: await lastChange(dir) };
   });
   return out.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -223,7 +222,7 @@ export async function readProject(name) {
   // (a single device's settings on its bench part, #7191: read into the project as they were in its description; its
   // revision theirs too)
   const bench = await benchText(dir);
-  pj = projectFromBench(pj, bench, await benchCircuits(dir, bench));
+  pj = await readWithBench(dir, pj, bench);
   etags.set(pj, descriptionEtag(text + benchSettingsKey(bench)));
   const ct = await cloneTrust(dir);
   if (ct) Object.assign(pj, { trusted: false }, ct.madeBy ? { madeBy: ct.madeBy } : {});
@@ -323,6 +322,10 @@ const changed = name => { for (const fn of changeHooks) { try { fn(name); } catc
 
 // the text of a project's bench (`dir` its folder), null when it has none (#7191: its single device's settings)
 const benchText = dir => fs.readFile(safeJoin(dir, BENCH_PATH), 'utf8').catch(() => null);
+// the project `pj` read with its bench `bench` (its text, or null); with none, the devices of its bench of format 3 in bench/
+// (a project not migrated yet, an untrusted clone's, #7426): what it is its bench's, never its description's (#7925)
+const readWithBench = async (dir, pj, bench) => (bench != null ? projectFromBench(pj, bench, await benchCircuits(dir, bench))
+  : withBenchDevices(projectFromBench(pj, null), await fs.readFile(safeJoin(dir, FOLDER_BENCH_PATH), 'utf8').catch(() => null)));
 // the project's circuits ({ path: text }) when its bench places one (#7716: their devices the bench's, what the project is
 // with them, #7925), else null
 async function benchCircuits(dir, bench) {
@@ -481,7 +484,8 @@ export async function createProject({ name, template: given = 'empty', device, b
     // (its files without its silinx.json, written once below, already marked when the project is untrusted: never on
     // disk as a trusted project's in between, #3413)
     const pj = { ...parseDescription(await fs.readFile(path.join(src, PROJECT_FILE), 'utf8')), name };
-    const noBoard = boardRefusal(pj, { board, device });   // (a System example, #4702)
+    // (what it is its bench's, #7925: the example read with its bench's devices)
+    const noBoard = boardRefusal(withBenchDevices(pj, await fs.readFile(path.join(src, FOLDER_BENCH_PATH), 'utf8').catch(() => null)), { board, device });   // (a System example, #4702)
     if (noBoard) throw new HttpError(400, noBoard);
     pj.files ||= [];
     await copyDir(src, dir, { skipRoot: PROJECT_FILE });

@@ -9,6 +9,8 @@ import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { firstDocument, opensText } from '../core/first-document.js';
 import { noDevice } from '../core/project-devices.js';
+import { withBenchDevices } from '../core/bench-shape.js';
+import { missingBench } from '../core/project-bench.js';
 
 
 let tmp;
@@ -35,9 +37,11 @@ test('every example: its bench, its circuit, or none (an FPGA example\'s Design 
   const EX = path.join(ROOT, 'examples');
   let benches = 0;
   for (const name of fs.readdirSync(EX).sort()) {
-    const dir = path.join(EX, name), pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
+    const dir = path.join(EX, name), raw = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
     const files = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).split(path.sep).join('/'));
     const bench = ['bench/bench.circ.json', 'shield/shield.circ.json'].find((f) => files.includes(f)) ?? null;
+    // (read with its bench's devices, else those of the bench it gets when it opens, #7925: not its kind)
+    const pj = withBenchDevices(raw, bench ? fs.readFileSync(path.join(dir, bench), 'utf8') : missingBench(raw, files)?.text ?? null);
     const got = firstDocument(files, { top: pj.top, circuitProject: noDevice(pj) });
     if (bench) { assert.equal(got, bench, name); benches++; } else if (name in EXPECTED) assert.equal(got, EXPECTED[name], name);
     else assert.equal(got, null, name);

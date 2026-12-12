@@ -84,7 +84,9 @@ test('#7657 a multi-device project\'s System read from its bench keeps a device\
   const text = JSON.stringify(bench([{ id: 'U1', type: CHIP, x: 0, y: 0, label: 'fpga', module: 'uart', lang: 'vhdl' }, { id: 'X1', type: 'explorer-1632', x: 30, y: 0, label: 'pic' }]));
   const sys = readSystem(text, { path: BENCH_PATH }).system;
   assert.deepEqual(sys.nodes.map((n) => [n.id, n.kind, n.board ?? null, n.chip ?? null]), [['fpga', 'fpga', null, 'xc3s250e-cp132'], ['pic', 'mcu', 'explorer-1632', null], ['bench', 'circuit', null, null]]);
-  const pj = { name: 'p', kind: 'system', board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: [] };
+  // (read with its bench's devices, as the stores read it, #7925: not its kind)
+  const { withBenchDevices } = await import('../core/bench-shape.js');
+  const pj = withBenchDevices({ name: 'p', board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: [] }, text);
   const n = projectNodes(pj, { files: [BENCH_PATH, 'fpga/uart.vhd'], texts: { [BENCH_PATH]: text } }).nodes.find((x) => x.id === 'fpga');
   assert.deepEqual([n.kind, n.board, n.chip, n.module, n.folder], ['fpga', null, 'xc3s250e-cp132', 'uart', 'fpga']);
 });

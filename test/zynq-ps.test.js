@@ -4,6 +4,7 @@
 // build without it, a single device project's node with it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { withBenchDevices } from '../core/bench-shape.js';
 import { execFileSync } from 'node:child_process';
 import { psOfBoard, psProgramPath, psProgramError, psProblems, psSummary, psStarter, psWrites, isPsPath, boardPsStarter, boardPsRefusal, withBoardPs, PS_IMPORTS, psImportRefusal } from '../core/zynq-ps.js';
 import { inCpuNode, hlsRefusal } from '../core/drawing-code.js';
@@ -125,9 +126,12 @@ test('#4686 a PS\'s C is not an HLS source: a single device project\'s ps/, a Sy
   assert.equal(hlsRefusal('src/hls.c', board), null);
   assert.equal(inCpuNode({ ...pj, board: 'basys3' }, { files: ['ps/main.c'] })('ps/main.c'), false);
   const s = { format: 'silinx-system', version: 2, name: 's', nodes: [zybo, { ...zybo, id: 'b3', board: 'basys3', variant: undefined }], links: [] };
-  const sp = { name: 'p', kind: 'system', top: '', files: [] };
-  // (the System its bench's: a System document of before is its migration's alone, #7925)
-  const inSys = inCpuNode(sp, { files: [BENCH_PATH, 'zybo/ps/main.c', 'b3/ps/main.c', 'zybo/hls.c'], texts: { [BENCH_PATH]: systemFileText(BENCH_PATH, s, '', { defOf: partDef }) } });
+  // (the System its bench's: a System document of before is its migration's alone; the project read with its bench's
+  // devices, not its kind, #7925)
+  const benchText = systemFileText(BENCH_PATH, s, '', { defOf: partDef });
+  const sp = withBenchDevices({ name: 'p', top: '', files: [] }, benchText);
+  assert.equal(sp.onBench.length, 2);
+  const inSys = inCpuNode(sp, { files: [BENCH_PATH, 'zybo/ps/main.c', 'b3/ps/main.c', 'zybo/hls.c'], texts: { [BENCH_PATH]: benchText } });
   assert.deepEqual(['zybo/ps/main.c', 'b3/ps/main.c', 'zybo/hls.c'].map(inSys), ['ps', false, false]);
 });
 

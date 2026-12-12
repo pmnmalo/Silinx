@@ -39,10 +39,13 @@ test('#5440 #7925 a multi-device project\'s profile its bench\'s, never written;
   assert.deepEqual([JSON.parse(fs.readFileSync(file, 'utf8')).profile, (await P.readProject('old1')).profile, (await P.readProject('old1')).onBench], [undefined, undefined, []]);
   await P.updateProject('old1', pj => ({ ...pj, simTop: '' }));
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).profile, undefined);
-  // (the browser edition's reading, and the predicate every reader uses)
+  // (the browser edition's reading, its description's profile kept for its migration; the predicate every reader uses: its
+  // bench's, never a kind or a profile, #7925)
   const { normalizeProjectJson } = await import('../web/js/project-store.js');
   const { isSystemProject } = await import('../core/project-kind.js');
   assert.deepEqual([normalizeProjectJson({ name: 'old1', profile: 'system' }, 'old1').json.profile, normalizeProjectJson({ name: 'old1', kind: 'codesign' }, 'old1').json.profile,
     isSystemProject({ kind: 'codesign' }), isSystemProject({ kind: 'system' }), isSystemProject({ profile: 'embedded' }), isSystemProject({ kind: 'design' })],
-  ['system', 'fpga', false, true, true, false]);   // (an FPGA project's profile written too, #5907)
+  ['system', 'fpga', false, false, false, false]);   // (an FPGA project's profile written too, #5907)
+  const two = [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }, { id: 'U1', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }];
+  assert.deepEqual([isSystemProject({ kind: 'design', onBench: two }), isSystemProject({ kind: 'system', onBench: [] })], [true, false]);
 });

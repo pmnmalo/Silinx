@@ -5,6 +5,7 @@
 // by the project's file and line, its ELF checked (psElf) and kept with the browser's build (build/nodes/<id>/ps/out/
 // <id>.elf, a single device project's build/ps/out/ps.elf; in a workspace folder, written there too).
 import { systemFileOf } from '../../core/system-doc.js';
+import { withBenchDevices } from '../../core/bench-shape.js';
 import { psBuildDir, psDoneLine, psElf, psFileOf, psNodeOfProject, psProgram, psStartLine } from '../../core/zynq-ps-compile.js';
 import { CLANG_LLVM, psClangMessages, psClangSteps, psClangTree } from '../../core/zynq-ps-clang.js';
 
@@ -22,7 +23,8 @@ export function localPsProgram({ store, addJob, jobId, buildOf, run = runBrowser
   return async (name, node = null) => {
     const st = store(), p = await st.load(name);
     const paths = Object.keys(p.files), sys = systemFileOf(paths);
-    const r = psNodeOfProject(name, p.json, paths, sys ? { [sys]: p.files[sys] } : {}, node, TOOL);
+    // (the project read with its bench's devices, #7925: what it is, its bench's)
+    const r = psNodeOfProject(name, withBenchDevices(p.json, sys ? p.files[sys] : null), paths, sys ? { [sys]: p.files[sys] } : {}, node, TOOL);
     if (r.error) throw new Error(r.error);
     const prog = psProgram(r.node, paths);
     if (prog.error) throw new Error(prog.error);

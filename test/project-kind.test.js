@@ -7,25 +7,30 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CIRCUIT_ORDER } from '../core/examples.js';
-import { DESIGN_KIND, DESIGN_ONLY_LABEL, DESIGN_ONLY_MESSAGES as M, asDesignProject, asSystemProject } from '../core/project-kind.js';
+import { DESIGN_KIND, DESIGN_ONLY_MESSAGES as M, asDesignProject, asSystemProject } from '../core/project-kind.js';
 import { ON_BENCH, noDevice, oneFpga } from '../core/project-devices.js';
 import { startById } from '../core/project-start.js';
+import { withBenchDevices } from '../core/bench-shape.js';
+import { FOLDER_BENCH_PATH } from '../core/system-doc.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const design = { name: 'd', kind: 'design', board: null, constraints: null, device: { part: 'xc3s250e' }, files: [] };
+const design = { name: 'd', kind: 'design', board: null, constraints: null, device: { part: 'xc3s250e' }, files: [], [ON_BENCH]: [] };
 
-test('noDevice, a description read without its bench: the kind design only; an FPGA project has a device (every project before)', () => {
+test('noDevice: no device on its bench; read without its bench, one FPGA\'s, whatever its kind (#7925)', () => {
   assert.equal(DESIGN_KIND, 'design');
-  assert.equal(DESIGN_ONLY_LABEL, 'Digital Logic');   // (#5133: no FPGA or HDL in its name)
-  assert.deepEqual([design, { kind: 'fpga' }, {}, null, undefined].map(noDevice), [true, false, false, false, false]);
-  // (every example an FPGA project, but the Circuit versions, Circuit projects', #5757)
+  const { [ON_BENCH]: _, ...said } = design;
+  assert.deepEqual([design, said, { kind: 'fpga' }, {}, null, undefined].map(noDevice), [true, false, false, false, false, false]);
+  // (every example with a device on its bench, but the Circuit versions, Circuit projects', #5757: read with their bench,
+  // an example with none one FPGA's)
   for (const ex of fs.readdirSync(path.join(ROOT, 'examples')).filter(e => fs.existsSync(path.join(ROOT, 'examples', e, 'silinx.json')))) {
-    assert.equal(noDevice(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', ex, 'silinx.json'), 'utf8'))), CIRCUIT_ORDER.includes(ex), ex);
+    const bench = path.join(ROOT, 'examples', ex, FOLDER_BENCH_PATH);
+    if (!fs.existsSync(bench)) continue;
+    const pj = withBenchDevices(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', ex, 'silinx.json'), 'utf8')), fs.readFileSync(bench, 'utf8'));
+    assert.equal(noDevice(pj), CIRCUIT_ORDER.includes(ex), ex);
   }
 });
 
-test('#5133 #5754 the design project\'s name: Digital Logic (Design Properties\'); its start a circuit, whose words say nothing of FPGA or HDL', () => {
-  assert.equal(DESIGN_ONLY_LABEL, 'Digital Logic');
+test('#5133 #5754 the design project\'s start: a circuit, whose words say nothing of FPGA or HDL', () => {
   const c = startById('circuit');
   assert.deepEqual([c.kind, noDevice(design)], [DESIGN_KIND, true]);
   assert.equal(c.about, 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.');
@@ -36,7 +41,7 @@ test('the HDL rule gone (#7892): no refusal of an HDL file nor its hidden messag
   const K = await import('../core/project-kind.js');
   for (const n of ['addRefusal', 'hdlFile']) assert.equal(n in K, false, n);
   for (const n of ['hdl', 'hidden', 'language', 'notation']) assert.equal(n in M, false, n);
-  assert.equal(M.flow('d'), 'the project \'d\' has no device on its bench: place a board or a device on it to implement, emulate or program it');
+  assert.equal(M.flow('d'), 'the project \'d\' has no device on its bench: place a board or a device on it to implement, try or program it');
 });
 
 test('#7925 A3 no change of kind: its helpers and its messages gone', async () => {

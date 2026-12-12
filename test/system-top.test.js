@@ -19,7 +19,9 @@ test('#5402 #6714 a System as the top: refused in a release, in a design project
   setBuildChannel('release');
   assert.equal(systemTopRefusal(fpga()), SYSTEMS_OFF);
   setBuildChannel('dev');
-  assert.equal(systemTopRefusal({ name: 'd', kind: 'design' }), 'the project \'d\' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)');
+  assert.equal(systemTopRefusal({ name: 'd', kind: 'design', onBench: [] }), 'the project \'d\' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)');
+  // (#7925: its kind not read; read without its bench, one FPGA's)
+  assert.equal(systemTopRefusal({ name: 'd', kind: 'design' }), 'the project \'d\' is no multi-device project: a multi-device project\'s top is its bench (bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
   // (#7892: its bench asked, not its kind: one with no device on it, its profile FPGA)
   assert.equal(systemTopRefusal({ ...fpga(), onBench: [] }), 'the project \'p\' has no device on its bench: its top is a drawing (devices placed on its bench make the bench its top)');
   // (#6714 regression: an FPGA project no longer made a multi-device project through a System document)

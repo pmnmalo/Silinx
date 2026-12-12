@@ -14,6 +14,7 @@
 // user's to open as it is) is left as it is, and so are one a newer Silinx saved (read-only, #7190) and one the migration
 // refuses (a board with no bench part). The files are the caller's: `io` reads and writes them.
 import { isSystemProject } from './project-kind.js';
+import { devicesOnBench } from './project-devices.js';
 import { describedShape } from './project-migrations.js';
 import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH, FOLDER_BENCH_PATH } from './system-doc.js';
 import { missingBench } from './project-bench.js';
@@ -113,8 +114,10 @@ async function reservedStep(io) {
 async function layoutSteps(io) {
   const pj = io.project, files = io.files;
   // (a multi-device project of before whose bench holds one device, its other nodes in its System document only: a System
-  // still, as its description said, until that document is on its bench, #8043)
-  const system = isSystemProject(pj) || (files.some(isSystemFile) && ['mcu', 'multi'].includes(describedShape(pj)));
+  // still, as its description said, until that document is on its bench, #8043; one read without its bench, its bench of
+  // before in shield/, as its description said, #6788: the migration reads it, #7925)
+  const said = ['mcu', 'multi'].includes(describedShape(pj));
+  const system = isSystemProject(pj) || (said && (!devicesOnBench(pj) || files.some(isSystemFile)));
   const bench = missingBench(pj, files);
   // (its bench made, #6834, and a single device's files moved into its folder, #7013: one version of it as it was kept
   // first)

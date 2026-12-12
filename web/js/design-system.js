@@ -9,7 +9,7 @@ import { benchBadge } from './task-hierarchy.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
-import { readAsSystem } from '/core/project-kind.js';
+import { isSystemProject } from '/core/project-kind.js';
 import { systemsOn } from '/core/build-channel.js';
 import { mcuBoard, BENCH_PATH } from '/core/system-doc.js';
 import { inLibrary, LIBRARY_NODE } from '/core/system-layout.js';
@@ -54,13 +54,12 @@ onLanguageChange(() => { if (systemProject() || document.querySelector('#hier .r
 
 /** Whether the open project's bench holds its devices each in its folder (and Systems are on in this build, #5202): by
  *  what its bench holds (#7925, core/bench-devices.js benchLoneOf: not one FPGA whose sources sit in its folder's src/); a
- *  project read without its bench, with a System document of before, or whose bench holds no device yet, by its
- *  description (#7956: a new multi-device project's empty bench its System's, its Cable tool and a board placed its node;
+ *  project read without its bench, or whose bench holds no device yet, by the devices it was read with (#7956: a new multi-device project's empty bench its System's, its Cable tool and a board placed its node;
  *  its Design pane the bench's own modules all the same, renderSystem's). */
 export const systemProject = () => {
   if (!systemsOn()) return false;
   const lone = benchLoneOf(S.project, viewed());
-  return lone === undefined || (lone && deviceKind(lone) === 'design') ? readAsSystem(S.project, viewed().files) : lone === null;
+  return lone === undefined || (lone && deviceKind(lone) === 'design') ? isSystemProject(S.project) : lone === null;
 };
 
 /** The open project's nodes (core/project-nodes.js), its System document's text the view's. */

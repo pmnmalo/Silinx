@@ -349,8 +349,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`core/project-system.js`, the engine's one device): with no device on it, a design one (drawings simulated, no
   board), the kind of device of its files and of Add Source's `design`; else its FPGA's, the settings that its
   silinx.json and its bench's part give it (format 5); a lone FPGA placed on a circuit's bench takes its settings on its
-  part as any device's. A description read without its bench (none yet) is read as it says it is (describedShape);
-  whether the bench runs as several devices is its own (`systemOnBench`: several devices, an instrument, or a processor
+  part as any device's. A description read without its bench (one made in memory, a project not migrated yet) is one
+  FPGA's, the default: no stored profile or kind is read but by the migration (`describedShape`, #7925 A); whether the bench runs as several devices is its own (`systemOnBench`: several devices, an instrument, or a processor
   board, whose machinery is the bench of several devices'), #7925 A3.
 * **The project's top is always its bench** (#7925, the maintainer's decision: no System, the project is what its bench
   holds; `core/bench-devices.js`): its devices (`benchDevicesOf`: each with its kind, its settings and its folder, a lone
@@ -366,8 +366,10 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   on the bench, a document of version 1) keeps it as a file of the project, with no row of its own in the Design pane:
   opened from the Files view as a text file, the console saying why; nothing runs from it (no Check Bench, Try it, build or
   Set as Top Module of its own, nor the MCP's `check_drawing`, `simulate`, `try_it` or `set_top`, which refuse it: not the
-  project's bench). Its project is still read as a bench of several devices while its description says so (its profile
-  `system`, `core/project-kind.js` `readAsSystem`, #8045). Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
+  project's bench); its project is what its bench holds, whatever its description of before said (#7925 A: #8045's
+  reading by its profile gone). Open Project's list says of each project what its bench holds, never a type of project
+  (#7925, the maintainer's decision): `no device`, the board of its one device, or `N devices` (`core/project-devices.js`
+  `benchHoldsText`; Portuguese `nenhum dispositivo`, `N dispositivos`), as `list_projects`' `devices` give them. Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
   bench's too (`benchLoneOf`): with no device on the bench, the bench's; with one FPGA alone and the project holding its
   constraints file, that FPGA's, its sources in its folder's `src/` (or at the root for a project of before); else the chosen or selected device's folder (the first FPGA's by default). Until #7925's A2 lays
   out every device alike, the lone FPGA's layout is told by its constraints file, not by the project's profile. The

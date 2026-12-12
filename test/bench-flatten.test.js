@@ -82,8 +82,11 @@ test('the project\'s circuits by name: a Library\'s marked, an unreadable one an
 });
 
 test('a project\'s System: its bench\'s sub-circuits\' devices among its nodes when its circuits are read, each where it is (#7716)', async () => {
-  const pj = { name: 'p', kind: 'system' };
   const texts = { 'bench.circ.json': JSON.stringify(bench(at('F1', 'fpga-basys2', 0, 0, 'F1'), at('U1', 'module:station'))) };
+  // (read as the stores read it, its bench's devices its circuits' too, #7925: not its kind)
+  const { projectFromBench } = await import('../core/device-settings.js');
+  const pj = { name: 'p', onBench: projectFromBench({ name: 'p' }, texts['bench.circ.json'], { 'src/station.circ.json': JSON.stringify(station()) }).onBench };
+  assert.deepEqual(pj.onBench.map((d) => d.kind), ['fpga', 'mcu', 'instrument']);
   const files = ['silinx.json', 'bench.circ.json', 'src/station.circ.json'];
   assert.deepEqual(projectSystem(pj, { files, texts }).model.nodes.map((n) => n.id), ['F1', 'bench']);
   const full = { ...texts, 'src/station.circ.json': JSON.stringify(station()) };

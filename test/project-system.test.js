@@ -14,7 +14,9 @@ import { projectSystem } from '../core/project-system.js';
 import { checkSystem } from '../core/system-check.js';
 import { resolveBoard } from '../core/devices.js';
 import { importXise } from '../core/xise.js';
-import { readSystem, BENCH_PATH as BENCH } from '../core/system-doc.js';
+import { readSystem, BENCH_PATH as BENCH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
+import { missingBench } from '../core/project-bench.js';
+import { projectFromBench } from '../core/device-settings.js';
 import { constraintsPaths } from '../core/system-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { processorBoardOf } from '../core/processor-board.js';
@@ -28,12 +30,17 @@ const XISE = execFileSync('git', ['ls-files', '*.xise'], { cwd: ROOT, encoding: 
 const storePath = (f, sep = path.sep) => String(f).split(sep).join('/');
 const filesOf = dir => fs.readdirSync(dir, { recursive: true }).map(f => storePath(f)).filter(f => fs.statSync(path.join(dir, f)).isFile()).sort();
 // a project read as the stores give it to projectSystem: its silinx.json, its files, its System documents' and benches'
-// texts (a bench-only project's System its bench's, #6477) and its constraints'
+// texts (a bench-only project's System its bench's, #6477) and its constraints'; its silinx.json read with its bench's
+// devices, its circuits' among them (#7925: one read without its bench is one FPGA's; #7716), one with none yet with the
+// bench it gets when it opens
 function project(rel) {
   const dir = path.join(ROOT, path.dirname(rel));
-  const pj = JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
   const files = filesOf(dir);
   const texts = Object.fromEntries(files.filter(f => /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst)$/.test(f)).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+  const bench = texts[BENCH] ?? texts[FOLDER_BENCH_PATH] ?? missingBench(raw, files)?.text;
+  const circuits = Object.fromEntries(Object.entries(texts).filter(([f]) => /\.circ\.json$/.test(f) && f !== BENCH && f !== FOLDER_BENCH_PATH));
+  const pj = { ...raw, onBench: projectFromBench(raw, bench, circuits).onBench };
   return { dir, pj, files, texts };
 }
 // every file of the corpus's folders, its bytes' digest
@@ -117,9 +124,9 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
       assert.ok(d.every(x => /a 5 V output, drives .* a 3\.3 V input of the FPGA \(LVCMOS33\): a level shifter or a divider on the real boards$/.test(x.message)), rel);
     }
   }
-  assert.equal(systems, 77);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, uart-two-fpga; the processor boards' sixty-five, #5874, #6645, #6646, #6647, #6648)
+  assert.equal(systems, 76);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, uart-two-fpga; the processor boards' sixty-five, #5874, #6645, #6646, #6647, #6648; adc-pmod's bench one FPGA's, its Pmod and its potentiometer parts of its circuit, #7925)
   assert.equal(processors, 65);   // (blinky-, traffic-, stopwatch-, clock-, lock-, uart-arduino; the same but uart -pic24; the same -pico, -esp32, -esp32s3, -esp32c3, -microbit, -nucleo, -bluepill, -g2et, -fr2433)
-  assert.equal(implicit, DESCRIPTIONS.length - 77);
+  assert.equal(implicit, DESCRIPTIONS.length - 76);
   assert.equal(designs, 6);   // (the Circuit examples: gates-, breadboard-, traffic-, blinky-, stopwatch-, lock-circuit, #5779, #7044)
   assert.deepEqual(snapshot(dirs), before);
 });
@@ -139,21 +146,26 @@ test('#5416 phase 3: an ISE project imported (.xise): its System implicit, its d
 });
 
 test('#5416 phase 3: a design and simulation project; the old kind id, a profile, a module as the top; a multi-device project with no or a damaged bench', () => {
-  const d = projectSystem({ name: 'dl', kind: 'design', top: 'adder', board: 'basys2' });
+  const d = projectSystem({ name: 'dl', kind: 'design', top: 'adder', board: 'basys2', onBench: [] });   // (no device on its bench, #7925: not its kind)
   assert.deepEqual(d.model.nodes, [{ id: 'design', kind: 'design', module: 'adder', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }]);
   assert.equal(d.implicit, true);   // (the System derived, the project no multi-device one; its node no `implicit` of its own, #7200's step 3)
   // (a design node a node kind of a System document since #5440, the Digital Logic profile's: alone, no warning, #5756)
   assert.deepEqual(checkSystem(d.model).map(said), []);
-  // the old kind id of #5411: no multi-device project's since #5440 (an FPGA project's implicit System); the profile's
+  // the old kind id of #5411, a profile: neither read, its bench's devices say it (#7925)
   const { pj, files, texts } = project('examples/uart-avr/silinx.json');
-  assert.equal(projectSystem({ ...pj, kind: 'codesign' }, { files, texts }).implicit, true);
+  assert.equal(projectSystem(pj, { files, texts }).implicit, false);
+  assert.deepEqual(projectSystem({ ...pj, kind: 'codesign' }, { files, texts }), projectSystem(pj, { files, texts }));
   assert.deepEqual(projectSystem({ ...pj, kind: undefined, profile: 'embedded' }, { files, texts }), projectSystem({ ...pj, kind: 'system' }, { files, texts }));
+  assert.equal(projectSystem({ ...pj, onBench: undefined, kind: 'system' }, { files, texts }).implicit, true);   // (read without its bench: one FPGA's)
   // (a multi-device project with a module as its top: its System implicit, the System document no longer its top, #5440)
   assert.equal(projectSystem({ ...pj, top: 'uart' }, { files, texts }).implicit, true);
-  assert.deepEqual(projectSystem({ name: 's', kind: 'system' }, { files: ['src/a.vhd'] }), { model: null, implicit: false, system: null, error: null });
-  assert.match(projectSystem({ name: 's', kind: 'system' }, { files: [BENCH], texts: { [BENCH]: '{' } }).error, /^not a System document/);
+  // (a project read with two devices on its bench, #7925: its bench missing, or one that does not read)
+  const sys = { name: 's', onBench: pj.onBench };
+  assert.equal(sys.onBench.length, 2);
+  assert.deepEqual(projectSystem(sys, { files: ['src/a.vhd'] }), { model: null, implicit: false, system: null, error: null });
+  assert.match(projectSystem(sys, { files: [BENCH], texts: { [BENCH]: '{' } }).error, /^not a System document/);
   // (a System document of before alone: no System, never read but by its migration, #7925)
-  assert.deepEqual(projectSystem({ name: 's', kind: 'system' }, { files: ['s.sys.json'], texts: { 's.sys.json': '{' } }), { model: null, implicit: false, system: null, error: null });
+  assert.deepEqual(projectSystem(sys, { files: ['s.sys.json'], texts: { 's.sys.json': '{' } }), { model: null, implicit: false, system: null, error: null });
   // (a board's variant for the device, against the boards' own lists: the Basys2-250 and -100, the Nexys2-1200; none for the Nexys3)
   const v = (board, part) => projectSystem({ name: 'v', board, device: { part } }).model.nodes[0].variant ?? null;
   assert.deepEqual([v('basys2', 'xc3s250e'), v('basys2', 'xc3s100e'), v('nexys2', 'xc3s1200e'), v('nexys3', 'xc6slx16'), v('nope', 'xc3s250e')], ['250', '100', '1200', null, null]);
@@ -169,10 +181,10 @@ test('#7892 a project of one node: its kind its bench\'s, not its profile: no de
   // (an FPGA project whose board was taken off its bench: a design node; a circuit given a board: its FPGA's)
   assert.deepEqual(kind(fpga, { [BENCH]: empty }), [['design', 'top']]);
   assert.deepEqual(kind({ ...fpga, profile: 'logic' }, { [BENCH]: withBoard }), [['fpga', 'top']]);
-  // (no bench's text: the devices it was read with, onBench; neither: its profile, a description read without its bench)
+  // (no bench's text: the devices it was read with, onBench; neither: one FPGA's, whatever its profile, #7925)
   assert.deepEqual(kind({ ...fpga, onBench: [] }), [['design', 'top']]);
   assert.deepEqual(kind({ ...fpga, profile: 'logic', onBench: [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }] }), [['fpga', 'top']]);
-  assert.deepEqual([kind(fpga), kind({ ...fpga, profile: 'logic' })], [[['fpga', 'top']], [['design', 'top']]]);
+  assert.deepEqual([kind(fpga), kind({ ...fpga, profile: 'logic' }), kind({ ...fpga, profile: undefined, kind: 'design' })], [[['fpga', 'top']], [['fpga', 'top']], [['fpga', 'top']]]);
   // (a bench that does not read: the devices it was read with)
   assert.deepEqual(kind({ ...fpga, onBench: [] }, { [BENCH]: '{' }), [['design', 'top']]);
 });
@@ -197,22 +209,25 @@ test('#7785 a single FPGA project\'s bench as a System (its bench\'s Try it): it
   assert.deepEqual([singleBenchSystem(read('gates-circuit'), multi, 'bench.circ.json'), singleBenchSystem(read('uart-fpga-pico'), multi, 'bench.circ.json')], [null, null]);
 });
 
-test('#8045 regression: a multi-device project of before holding its System document (its migration refused) read as its description said: its bench\'s System, the document not read (#7925); once gone, its bench\'s one FPGA', async () => {
-  const { readAsSystem, isSystemProject } = await import('../core/project-kind.js');
+test('#8045 regression: a multi-device project of before holding its System document (its migration refused) is what its bench holds (#7925): its stored profile not read, the document never read but by its migration', async () => {
+  const K = await import('../core/project-kind.js');
   const { withBenchDevices } = await import('../core/bench-shape.js');
-  const bench = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0 }], wires: [] });
+  assert.equal('readAsSystem' in K, false);   // (#8045's reading as its profile said gone, #7925)
+  const one = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0 }], wires: [] });
+  const two = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0 }, { id: 'U1', type: 'arduino-uno', x: 60, y: 0 }], wires: [] });
   const OLD = JSON.stringify({ format: 'silinx-system', version: 1, name: 'old', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }], links: [] });
-  const pj = withBenchDevices({ name: 'OldSys', profile: 'system', board: null, top: null }, bench);
   const files = ['bench.circ.json', 'basys2/src/uart.vhd', 'old.sys.json'];
-  assert.deepEqual([isSystemProject(pj), readAsSystem(pj, files)], [false, true]);
-  const r = projectSystem(pj, { files, texts: { 'old.sys.json': OLD, 'bench.circ.json': bench } });
-  // (its System its bench's: a System document is read by its migration alone, the reason it refused said when the project
-  // opens, #6678; nothing run from it)
-  assert.deepEqual([r.system, r.error, r.model.nodes.map((n) => [n.id, n.kind])], ['bench.circ.json', null, [['F1', 'fpga'], ['bench', 'circuit']]]);
-  // (its document gone, or its description in format 6 (no profile), or one that said a single FPGA: its bench's one FPGA)
-  const without = ['bench.circ.json', 'basys2/src/uart.vhd'];
-  assert.deepEqual([readAsSystem(pj, without), readAsSystem({ ...pj, profile: undefined }, files), readAsSystem({ ...pj, profile: 'fpga' }, files)], [false, false, false]);
-  assert.equal(projectSystem(pj, { files: without, texts: { 'bench.circ.json': bench } }).implicit, true);
-  // (a processor board's of before: its board named)
-  assert.equal(readAsSystem(withBenchDevices({ name: 'u', profile: 'system', board: 'arduino-uno' }, bench), files), true);
+  const read = (bench, said = { profile: 'system' }) => {
+    const pj = withBenchDevices({ name: 'OldSys', board: null, top: null, ...said }, bench);
+    const r = projectSystem(pj, { files, texts: { 'old.sys.json': OLD, 'bench.circ.json': bench } });
+    return [K.isSystemProject(pj), r.implicit, r.system, r.error, r.model.nodes.map((n) => [n.id, n.kind])];
+  };
+  // (one FPGA on its bench, its profile System's: one FPGA's, its System implicit; the document's node not in it)
+  assert.deepEqual(read(one), [false, true, null, null, [['fpga', 'fpga']]]);
+  // (two devices on its bench: its bench's System, the document not read)
+  assert.deepEqual(read(two), [true, false, 'bench.circ.json', null, [['F1', 'fpga'], ['U1', 'mcu'], ['bench', 'circuit']]]);
+  // (whatever its description said: a processor board's of before, an FPGA's)
+  for (const said of [{ profile: 'system', board: 'arduino-uno' }, { profile: 'fpga' }, {}]) {
+    assert.deepEqual([read(one, said), read(two, said)], [read(one), read(two)], JSON.stringify(said));
+  }
 });

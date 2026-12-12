@@ -156,14 +156,16 @@ test('#6477 a bench-only System: nothing to migrate; its bench holding its Ardui
   assert.deepEqual(readSystem(unoAlone, { path: BENCH_PATH }).system.nodes.map(n => n.id), ['uno', 'bench']);
 });
 
-// #7631: a processor board's single device project (its embedded profile a System's too) is no multi-device project; one of a
-// System's profile with no processor board is; an FPGA's, a design project's, none is
-test('#7631 isMultiDevice: a System profile\'s project that is no processor board\'s', () => {
-  assert.equal(isMultiDevice({ profile: 'embedded', board: 'pico-w' }), false);
-  assert.equal(isMultiDevice({ profile: 'embedded', board: 'arduino-uno' }), false);
-  assert.equal(isMultiDevice({ profile: 'system', board: null }), true);
-  assert.equal(isMultiDevice({ profile: 'system' }), true);
-  assert.equal(isMultiDevice({ profile: 'fpga', board: 'basys2' }), false);
-  assert.equal(isMultiDevice({ profile: 'design' }), false);
-  assert.equal(isMultiDevice(null), false);
+// #7631: a processor board's single device project is no multi-device project; a bench of several devices is; an FPGA's, a
+// circuit's, none is; read without its bench, one FPGA's, whatever its profile (#7925)
+test('#7631 #7925 isMultiDevice: a bench of several devices, not a processor board\'s alone; read without its bench, none', () => {
+  const on = (pj, ...devs) => ({ ...pj, [ON_BENCH]: devs });
+  const U = { id: 'uno', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }, F = { id: 'basys2', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' };
+  assert.equal(isMultiDevice(on({ board: 'arduino-uno' }, U)), false);
+  assert.equal(isMultiDevice(on({ board: null }, F, U)), true);
+  assert.equal(isMultiDevice(on({ board: 'basys2' }, F)), false);
+  assert.equal(isMultiDevice(on({})), false);
+  for (const pj of [{ profile: 'embedded', board: 'pico-w' }, { profile: 'system', board: null }, { profile: 'system' }, { kind: 'system' }, { profile: 'fpga', board: 'basys2' }, { profile: 'design' }, null]) {
+    assert.equal(isMultiDevice(pj), false, JSON.stringify(pj));
+  }
 });

@@ -67,7 +67,10 @@ test('#4702 the kinds\' rules: a multi-device project empty or from a System exa
   // (fpga a profile's id, #5440: an FPGA project, never from a System example)
   assert.equal(createRefusal('fpga', 'uart-avr'), 'an FPGA project starts from an FPGA example: uart-avr is a System example');
   assert.equal(createRefusal('fpga', 'uart'), null);
-  assert.equal(boardRefusal({ name: 'uart-avr', kind: 'system' }, { board: 'basys2' }), 'uart-avr: a multi-device project has no board: its System names each FPGA node\'s');
+  // (what its bench holds, #7925: two devices; its kind not read)
+  const two = [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }, { id: 'U1', kind: 'mcu', board: 'arduino-uno', type: 'arduino-uno' }];
+  assert.equal(boardRefusal({ name: 'uart-avr', onBench: two }, { board: 'basys2' }), 'uart-avr: a multi-device project has no board: its System names each FPGA node\'s');
+  assert.equal(boardRefusal({ name: 'uart-avr', kind: 'system' }, { board: 'basys2' }), null);
   assert.equal(boardRefusal({ name: 'uart', board: 'basys2' }, { board: 'nexys2' }), null);
   assert.equal(createRefusal('design', 'uart'), 'a design and simulation project starts empty or from a Circuit example (gates-circuit, breadboard-circuit, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)');
   assert.equal(createRefusal('pico', 'empty'), 'unknown project kind \'pico\'');

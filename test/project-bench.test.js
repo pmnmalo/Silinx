@@ -231,3 +231,26 @@ test('#6838 the MCP\'s set_design_properties on another board: the bench\'s boar
   const again = await call('set_design_properties', { project: 'ToNexys', board: 'nexys2' });
   assert.doesNotMatch(again.text, /its bench/);
 });
+
+test('#7925 regression: the bench a project of before gets, read without its bench, as its description said (the migration\'s reading): a Circuit example\'s a breadboard, a System\'s or a processor board\'s none', async () => {
+  const { benchDevices } = await import('../core/bench-shape.js');
+  const { benchOfNone } = await import('../core/project-bench.js');
+  const ROOT = path.join(import.meta.dirname, '..');
+  const ex = async (n) => JSON.parse(await fs.readFile(path.join(ROOT, 'examples', n, 'silinx.json'), 'utf8'));
+  // (a Circuit example with no bench of its own, kind design and a device in its silinx.json: no chip, a breadboard; the
+  // change read its description as one FPGA's, a chip on its bench)
+  for (const n of ['lock-circuit', 'traffic-circuit']) {
+    const pj = await ex(n);
+    assert.deepEqual([pj.kind, !!pj.device, benchOfNone(pj)], ['design', true, true], n);
+    assert.deepEqual(benchDevices(missingBench(pj, []).text), [], n);
+    assert.match(benchText(pj), /a breadboard and its supply/, n);
+  }
+  // (a System of before, its kind's or its profile's, and a processor board's: no bench made here, theirs made otherwise)
+  for (const pj of [await ex('uart-avr'), { name: 's', version: 4, profile: 'system', board: null }, await ex('blinky-arduino')]) {
+    assert.deepEqual([benchedProject(pj), missingBench(pj, [])], [false, null], pj.name);
+  }
+  // (read with its bench's devices: the bench's, whatever its description said)
+  assert.deepEqual([benchOfNone({ kind: 'design', onBench: [{ id: 'F1', kind: 'fpga', board: 'basys2', type: 'fpga-basys2' }] }), benchOfNone({ onBench: [] }), benchedProject({ kind: 'system', onBench: [] })], [false, true, true]);
+  // (an FPGA project's, the default: its board's part)
+  assert.deepEqual(benchDevices(missingBench(FPGA, []).text).map((d) => d.type), ['fpga-basys2']);
+});
