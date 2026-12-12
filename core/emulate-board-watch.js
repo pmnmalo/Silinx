@@ -47,6 +47,7 @@ export class BoardReader {
   reset() {
     this.decoder = this.w.uartTx ? new UartDecoder((this.baudBit ?? 1e12 / 9600) / this.period) : null;
     this.edges = [];
+    this.at = this.cs.cycles ?? 0;   // (the cycles run when the last window was read)
   }
   /** Whether the constraints wire its LCD (its E watched). */
   get hasLcd() { return this.w.watch.edges.length > 0; }
@@ -54,7 +55,10 @@ export class BoardReader {
   outputs(t0, t1, prev = null) {
     const { counts, edges } = this.cs.take();
     for (let i = 1; i < edges.length; i += 2) this.edges.push(edges[i]);
-    return boardOutputsFromCounts(this.wiring, this.w.watch, counts, this.period, t0, t1, prev);
+    // (the cycles run in the window, its counts' whole, #8202; the simulator started again: all it ran)
+    const now = this.cs.cycles ?? 0, n = now >= this.at ? now - this.at : now;
+    this.at = now;
+    return boardOutputsFromCounts(this.wiring, this.w.watch, counts, this.period, t0, t1, prev, n);
   }
   /** The LCD's transfers since the last call (lcdFeed): true when there were some. */
   lcd(st) {

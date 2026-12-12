@@ -5,7 +5,7 @@ import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';
 import { parseUcf } from '../packages/silinx-fpga/src/ucf.js';
-import { boardWiring, boardOutputs, portBits, emulatorClocks, manualClocks, ledNumbers } from '../core/emulate.js';
+import { boardWiring, boardOutputs, boardOutputsFromCounts, portBits, emulatorClocks, manualClocks, ledNumbers } from '../core/emulate.js';
 import { PCF } from '../packages/silinx-fpga/src/parts.js';
 import { BOARDS } from '../server/boards.js';
 
@@ -441,4 +441,19 @@ end a;`;
   const edge = outputWatch(w).edges[0];
   assert.equal(edge.width, 8);
   assert.deepEqual(edge.capture.slice(2).map((b) => b.idx), [0, 1, 2, 3, 4, 5, 6, 7]);
+});
+
+// #8202: a cycle simulator's LED lit all through a window that is not a whole number of its cycles: 1, neither over nor
+// under (a test waiting for [0, 1, …] timed out on 0.9999998 and 1.0000001); a part of the window its share of the cycles
+const ledBit = (idx) => ({ kind: 'led', dir: 'out', idx, res: { name: 'Led', extra: {} } });
+test('boardOutputsFromCounts: an LED on all through a window of a fractional number of cycles is 1, a part of it its share (#8202)', () => {
+  const bits = [ledBit(0), ledBit(1), ledBit(2), ledBit(3)];
+  const watch = { levels: bits, index: (b) => bits.indexOf(b), pairIndex: () => 0 };
+  const period = 20000, t1 = 1e9 + 7000;   // (50 000.35 cycles of 50 MHz)
+  for (const n of [50000, 50001]) {   // (the cycles run in it: one more when one straddles its edge)
+    const { leds } = boardOutputsFromCounts({ bits }, watch, [n, n - 1, n / 2 | 0, 0], period, 0, t1, null, n);
+    assert.deepEqual(leds, [1, (n - 1) / n, (n / 2 | 0) / n, 0]);
+  }
+  // (the cycles not known: the counts times the period, as before)
+  assert.equal(boardOutputsFromCounts({ bits }, watch, [50000, 0, 0, 0], period, 0, t1).leds[0], 50000 * period / t1);
 });

@@ -190,16 +190,18 @@ function displayBits(wiring) {
   return { leds, segs, dps, ans, ofAn, hexes };
 }
 
-// boardOutputs from the times measure gives: level(b, v), the time bit b is at v in the window; both(a, va, b, vb)
+// boardOutputs from the times measure gives: level(b, v), the time bit b is at v in the window; both(a, va, b, vb); and
+// share(b, v), the part of the window bit b is at v (0..1), when it measures it exactly (a cycle simulator's, #8202)
 function outputsOf(wiring, t0, t1, prev, measure) {
   const span = Math.max(1, t1 - t0);
+  const share = (b, v) => (measure.share ? measure.share(b, v) : measure.level(b, v) / span);
   const on = onLevel;
   const leds = [], digits = [], lit = [];
   const { leds: ledBits, segs, dps, ans: anBits, ofAn, hexes } = displayBits(wiring);
-  ledBits.forEach((b, k) => { if (b) leds[k] = measure.level(b, on(b)) / span; });
+  ledBits.forEach((b, k) => { if (b) leds[k] = share(b, on(b)); });
   // (a digit of its own, HEXn, #6762: always on, each segment lit the time its bit is at its level)
   hexes.forEach((bits, k) => {
-    const frac = (b) => (b ? measure.level(b, on(b)) / span : 0);
+    const frac = (b) => (b ? share(b, on(b)) : 0);
     digits[k] = { seg: Array.from({ length: 7 }, (_, j) => frac(bits[j])), dp: frac(bits[7]) };
   });
   // refresh episodes: a digit starts one when it is lit in this window and was not in the previous one
@@ -271,10 +273,13 @@ export function outputWatch(wiring) {
  * boardOutputs for the window [t0, t1] from the cycles counted in it (outputWatch's levels then pairs, as
  * core/compiled-sim.js take() gives them), each cycle `period` long.
  */
-export function boardOutputsFromCounts(wiring, watch, counts, period, t0, t1, prev = null) {
+export function boardOutputsFromCounts(wiring, watch, counts, period, t0, t1, prev = null, cycles = 0) {
+  // (`cycles`, the cycles run in the window, when known: a bit's share of it, the cycles it counted of them; the counts
+  // times the period over a window not a whole number of cycles made an LED lit all through it 0.9999998 or 1.0000001, #8202)
   return outputsOf(wiring, t0, t1, prev, {
     level: (b) => (counts[watch.index(b)] || 0) * period,
     both: (a, va, b) => (counts[watch.levels.length + watch.pairIndex(a, b)] || 0) * period,
+    ...(cycles > 0 ? { share: (b) => Math.min(1, (counts[watch.index(b)] || 0) / cycles) } : {}),
   });
 }
 
