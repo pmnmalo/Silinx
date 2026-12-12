@@ -1097,17 +1097,37 @@ Almost every work reports a point estimate and a mean error. Ensembles (Pyramid)
 ### 6.14 Open problems (justified)
 
 1. **Post-route labels at scale.** The big datasets label with HLS output; the post-route datasets are ~10³ samples. Justification: §6.2 shows the label itself is off by ~100 % for LUTs, so a surrogate's ADRS on HLS labels says nothing about post-route optimality.
-2. **Rank fidelity and decision-quality metrics.** MAPE/RAE are reported; Kendall τ or the regret of the DSE decision against post-route Pareto fronts are rarely. Justification: DSE needs order, not values.
-3. **Calibrated uncertainty.** No conformal or calibrated intervals in FPGA QoR prediction were found in the corpus searched (Appendix A) (§6.12). Justification: an optimiser that knows its predictor is unsure can spend a real flow run there (active learning), which is the obvious way to close the gap cheaply.
+2. **Rank fidelity and decision-quality metrics.** MAPE/RAE are reported; Kendall τ or the regret of the DSE decision against post-route Pareto fronts are rarely. Justification: DSE needs order, not values. (Phase 8, §6.15, reports Kendall τ: 0.68 for LUTs and flip-flops, 0.51 for Fmax.)
+3. **Calibrated uncertainty.** No conformal or calibrated intervals in FPGA QoR prediction were found in the corpus searched (Appendix A) (§6.12). Justification: an optimiser that knows its predictor is unsure can spend a real flow run there (active learning), which is the obvious way to close the gap cheaply. (Phase 8, §6.15, gives split-conformal intervals and measures their coverage: 90–91 % at a nominal 90 %, with wide intervals.)
 4. **Transfer across tool versions and devices.** Models are trained on one Vivado version and one part; vendor releases change the mapping. Justification: [@dai2018fast] needed per-device models; [@bai2022crossplatform] addresses kernels, not devices.
 5. **Prediction as a cost term, measured end-to-end.** Only [@ustun2020delay] measures what a better predictor buys after scheduling; the right figure of merit is the QoR of the final design, not the prediction error.
-6. **Open ground truth.** Nearly all labels come from closed vendor tools whose estimators are themselves undocumented, so results cannot be re-derived. An open flow with a bit-exact path from source to routed design (Yosys + nextpnr/VPR) allows labels to be regenerated, audited and versioned — none of the datasets above uses one.
+6. **Open ground truth.** Nearly all labels come from closed vendor tools whose estimators are themselves undocumented, so results cannot be re-derived. An open flow with a bit-exact path from source to routed design (Yosys + nextpnr/VPR) allows labels to be regenerated, audited and versioned — none of the datasets above uses one. (Phase 8, §6.15, labels the HLS's designs with Yosys and nextpnr-ecp5, regenerable by one script.)
 7. **Lower bounds.** No predictor gives a bound (e.g. "this kernel cannot fit below N LUTs on this fabric"). Rent-type theory is the only route to one; combining it with learned models is unexplored.
 8. **Power ground truth.** Predictors are validated against vendor power models, not board measurements (§6.6).
 
 ### 6.15 Where an open educational toolchain fits
 
 A flow such as Silinx's (Yosys synthesis, its own pack/place/route and bitgen checked byte-identical against ISE on Spartan-3E) can label every point with real post-route utilisation and timing, deterministically and without licences, which is exactly what problems 1, 4 and 6 lack. Its scale (small devices, teaching designs) limits it to methodology rather than to state-of-the-art accelerator benchmarks, but it can measure the *estimate-vs-post-route gap of its own early reports* — the quantity [@dai2018fast] measured for Vivado HLS — and publish it with the dataset.
+
+**Measured: the HLS's size and speed predicted with calibrated intervals (2026, this study, #8027).** Phase 8 of the
+research line labels the HLS's designs (its kernels, its test designs and the corpus, `scripts/qor-predict.mjs`) at
+20, 10 and 5 ns with an open flow — Yosys `synth_ecp5` and nextpnr-ecp5 on an ECP5-85F, each design behind a serial
+shift-register wrapper so that it needs three pins, the wrapper's kept flip-flops left out — and predicts each label
+from what the HLS knows before synthesis: its operations by kind weighted by width, its registers' bits, its states, its
+latency and its blocks. A ridge regression on logarithms is checked leaving each design (all its clocks) out, with
+split-conformal (CV+) intervals of nominal coverage 90 %. On 228 labelled points (76 designs; 18 runs where nextpnr
+failed and 15 stopped after 10 minutes are left out):
+
+| Label | Median APE | Median baseline | MAPE | Kendall τ | 90 % interval coverage | Median width |
+|---|---|---|---|---|---|---|
+| LUTs | 47 % | 91 % | 85 % | 0.68 | 90.2 % | ×22.9 |
+| Flip-flops | 48 % | 89 % | 73 % | 0.68 | 91.2 % | ×12.9 |
+| Fmax | 32 % | 45 % | 37 % | 0.51 | 90.2 % | ×4.1 |
+
+The intervals are calibrated (coverage at the nominal 90 %) and the order of the designs is mostly right, but the
+points are far less precise than the published learned estimators' (§6.5), whose labels come from many variants of few
+kernels; here every design is new to its model, the honest setting, and the intervals say how little a handful of
+counts can know. The labels are deterministic and regenerated by the script, which is what problem 6 asks for.
 
 ## 7. Machine learning applied to EDA optimisation: claims, baselines and optimality gaps
 
