@@ -67,6 +67,39 @@ function fitBoard(on) {
     wrap.style.zoom = String(z);
     if (stat) stat.textContent = zoomText(z, true);
   }
+  for (const sys of document.querySelectorAll('#workspace .doc .sys-emu')) fitBoards(sys, on);
+}
+// Try it's boards (the System Emulator, web/js/system-emu-view.js, #8135: the Board Emulator's fit and zoom), zoomed
+// together: one board as the Board Emulator's, to its room, at most MAX_ZOOM; several, side by side and wrapping, their
+// largest to the room, never larger than drawn. Its status line's zoom from its root's data-zoom-text, said by an
+// 'emu-fitted' event (its status line rebuilt by the view, web/js/system-emu-zoom.js).
+// (its frame and its boards watched too: the frame narrowed by its side panel filling in, a board grown by a part, with
+// the workspace's size the same; each element once, held weakly)
+const watched = new WeakSet();
+let watcher = null;
+function watch(els) {
+  for (const el of els) if (watcher && !watched.has(el)) { watched.add(el); watcher.observe(el); }
+}
+function fitBoards(sys, on) {
+  const wrap = sys.querySelector('.sys-emu-boards'), main = sys.querySelector('.sys-emu-main');
+  if (!wrap || !main) return;
+  watch([main, ...wrap.children]);
+  wrap.style.zoom = '';
+  const own = Number(sys.dataset.zoom) || 0, kids = [...wrap.children];
+  let z = own || 1;
+  if (!own && on && shown(sys) && kids.length) {
+    // (a board's size, to the fraction, its padding with it and a pixel more; the largest one's if several. The room the
+    // frame's outer size, which a scrollbar does not change, less a scrollbar's room at the right: a scrollbar that took
+    // room, as on Linux and Windows, made the fit shrink, then left with the room unfilled)
+    const size = k => k.getBoundingClientRect(), pad = 2 * GAP + 1;
+    const board = { w: Math.max(...kids.map(k => size(k).width)) + pad, h: Math.max(...kids.map(k => size(k).height)) + pad };
+    const phone = isPhone();
+    z = boardZoom({ w: main.offsetWidth - BAR, h: phone ? Infinity : main.offsetHeight }, board, phone ? PHONE_MIN_ZOOM : MIN_ZOOM);
+    if (kids.length > 1) z = Math.min(1, z);
+  }
+  wrap.style.zoom = String(z);
+  const text = zoomText(z, !own && on);
+  if (sys.dataset.zoomText !== text) { sys.dataset.zoomText = text; sys.dispatchEvent(new Event('emu-fitted')); }
 }
 
 /** Fits the boards whenever the workspace's size changes or an emulator's board appears. */
@@ -75,12 +108,13 @@ export function initEmulate(on) {
   let soon = false;
   const later = () => { if (soon) return; soon = true; requestAnimationFrame(() => { soon = false; fitBoard(on()); }); };
   new ResizeObserver(later).observe(ws);
+  watcher = new ResizeObserver(later);
   addEventListener('resize', later);   // (also an emulator's side panel folded or expanded: side-fold.js)
   // (an emulator's zoom changed, #6816: its Zoom In, Zoom Out, Zoom to Fit)
   ws.addEventListener('emu-zoom', later);
   // (an emulator builds its board after its document opens, once its design is compiled: a board appearing is watched,
   // in both interfaces since #5118, by one observer and no timer, so that no closed document is kept: #879)
-  const isBoard = n => n.nodeType === 1 && (n.matches('.emu-board-wrap') || !!n.querySelector('.emu-board-wrap'));
+  const isBoard = n => n.nodeType === 1 && (n.matches('.emu-board-wrap, .sys-emu-board') || !!n.querySelector('.emu-board-wrap, .sys-emu-board'));
   new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(isBoard))) later(); }).observe(ws, { childList: true, subtree: true });
   return later;
 }

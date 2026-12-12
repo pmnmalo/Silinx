@@ -2046,7 +2046,10 @@ bench's Processes and row menu), I/O Pin Planning (the Design page, #8085), the 
 Files). Try it's board (`sysemu:…`) and the Board Emulator's (`emulator`) are the Design task's documents
 (`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room, as
 Emulate's did (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes,
-`arrangement`'s `board`), fitted to their room as before (`web/js/tasks-emu.js`), the Design task's console filter
+`arrangement`'s `board`), fitted to their room (`web/js/tasks-emu.js`; Try it's boards since #8135, as the Board Emulator's
+#6816: one board as large as fits, at most 1.5, at least 0.3, a phone's to its width; several, side by side, their largest
+fitted, never larger than drawn; its toolbar's Zoom In, Zoom Out and Zoom to Fit, its own zoom kept until Zoom to Fit;
+its status line's "Zoom 70 % (fit)", `web/js/system-emu-zoom.js`), the Design task's console filter
 showing the emulation's lines with the design's checks (`web/js/messages.js`). A reload comes back to Try it's board,
 run again, as the Board Emulator's did (#163, #8135): its key in the view kept is `try:` (the project's own device),
 `try:<node>` (a bench's device), `try:<node>@<model>` on a netlist model (`web/js/try-it.js` `reopenKey`,
