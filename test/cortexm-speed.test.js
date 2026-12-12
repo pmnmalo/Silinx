@@ -154,10 +154,10 @@ test('#7099 the RP2350 at 150 MHz: the blocks told lazily, the same run as told 
 test('#7099 the Nucleo\'s 16 MHz program runs near real time (loosely: a fifth of it at least)', async () => {
   const soc = await runC('stm32f401re', NUCLEO);
   soc.runTo(5e9);   // (warmed up)
-  // (the best of three tenths of a second, #7699: a shared runner's pause slowed one window to 16 % on Windows, where
-  // the program runs at about a third of real time)
+  // (the best of up to ten tenths of a second, the first over the bar ending it: a shared runner's pause slowed one
+  // window to 16 % on Windows, where the program runs at about a third of real time, #7699, and three in a row to 17 %, #8187)
   let rate = 0;
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 10 && rate <= 0.2; k++) {
     const t0 = performance.now();
     soc.runTo(5e9 + (k + 1) * 100e9);
     rate = Math.max(rate, 0.1 / ((performance.now() - t0) / 1000));
