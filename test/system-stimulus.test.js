@@ -46,11 +46,11 @@ test('#5581 its steps by time: a control, text typed; each that cannot be refuse
   const steps = stimulusSteps({ controls: [{ node: 'fpga', control: 'btn0', on: true, at_ns: 3e6 }], type: [{ terminal: 'term', text: 'A\n', at_ns: 1e6 }, { terminal: 'term', text: 'B' }] }, { boards, terminals: ['term'] });
   assert.deepEqual(steps.map(s => [s.t, s.set ? `${s.set.b.id}.${s.set.pin}=${s.set.on}` : `${s.type.node}:${s.type.bytes}`]), [[0, 'term:66'], [1e9, 'term:65,10'], [3e9, 'fpga.btn=true']]);
   const no = (s, message, o = {}) => assert.throws(() => stimulusSteps(s, { boards, terminals: ['term'], ...o }), { message });
-  no({ type: [{ terminal: 'nope', text: 'x' }] }, 'type[0]: no terminal \'nope\' in the System (term)');
+  no({ type: [{ terminal: 'nope', text: 'x' }] }, 'type[0]: no terminal \'nope\' on the bench (term)');
   no({ type: [{ terminal: 'term', text: 5 }] }, 'type[0]: its text, a string');
   no({ type: [{ terminal: 'term', text: 'x', at_ns: 2e9 }] }, 'type[0]: at_ns from 0 to the run\'s time', { end: 1e9 });
   no({ controls: [{ node: 'fpga', control: 'sw7', on: true }] }, 'controls[0]: no switch or button \'sw7\' of fpga\'s board linked to its module (btn0)');
-  assert.throws(() => stimulusSteps({ controls: [{ node: 'fpga', control: 'btn0' }] }, { boards: [], terminals: [] }), { message: 'controls[0]: no FPGA node \'fpga\' with a board, a circuit nor an Explorer 16/32, in the System' });
+  assert.throws(() => stimulusSteps({ controls: [{ node: 'fpga', control: 'btn0' }] }, { boards: [], terminals: [] }), { message: 'controls[0]: no FPGA node \'fpga\' with a board, a circuit nor an Explorer 16/32, on the bench' });
 });
 
 test('#5581 a stimulus set in the run as it goes: a line typed at 2 ms echoed; BTN0 pressed at 1 ms, its message sent; none, nothing', async () => {

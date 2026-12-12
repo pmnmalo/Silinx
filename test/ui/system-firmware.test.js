@@ -34,21 +34,21 @@ uiTest('#5503 an Arduino node\'s Build from its row: its .hex in its folder, its
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build'), [], { what: 'the node\'s processes' });
   assert.deepEqual(await procs(page), ['View/Edit Bench', 'Build', 'View Memory Report', 'Program', 'Try it', 'Simulate Node']);
   await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
-  await page.waitConsole(/^Process "Build \(System node uno\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitConsole(/^Process "Build \(uno\)" completed successfully$/m, { timeout: 60000 });
   const all = await lines(page);
-  for (const l of ['System node uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.',
-    'System node uno: its firmware uno/build/hello.hex, 2 bytes of the flash.']) assert.ok(all.includes(l), all.join('\n'));
+  for (const l of ['uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.',
+    'uno: its firmware uno/build/hello.hex, 2 bytes of the flash.']) assert.ok(all.includes(l), all.join('\n'));
   assert.equal(fs.readFileSync(path.join(dir, 'uno/build/hello.hex'), 'utf8'), ':02000000FFCF30\n:00000001FF\n');
   assert.deepEqual(await said(page), [], 'no warning');
   // a warning and an error: their lines, by file and line, the Errors and Warnings tabs' rows
   fs.writeFileSync(path.join(dir, 'uno/hello.ino'), '#warning check the baud\nvoid setup() {\n  #error no setup yet\n}\n');
   await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
-  await page.waitConsole(/^Process failed: the System node\(s\) uno failed$/m, { timeout: 60000 });
+  await page.waitConsole(/^Process failed: the device\(s\) uno failed$/m, { timeout: 60000 });
   assert.deepEqual(await said(page), [
     'ERROR: uno/hello.ino:3:4: #error no setup yet',
     'WARNING: uno/hello.ino:1:2: #warning check the baud',
-    'ERROR: System node uno: uno: its sketch did not compile (1 error(s), 1 warning(s))',
-    'ERROR: the System node(s) uno failed',
+    'ERROR: uno: uno: its sketch did not compile (1 error(s), 1 warning(s))',
+    'ERROR: the device(s) uno failed',
   ]);
   await page.eval(() => new Promise((r) => setTimeout(r, 120)));   // (the tabs drawn at most every 50 ms)
   assert.deepEqual(await page.eval(() => window.Silinx.diags.filter((d) => d.file).map((d) => `${d.severity} ${d.file}:${d.line}`)), ['error uno/hello.ino:3', 'warning uno/hello.ino:1']);

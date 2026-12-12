@@ -26,7 +26,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const runLines = async (page, what) => { const all = await lines(page), i = all.findLastIndex((l) => l.includes(what) && !/^Process /.test(l)); return all.slice(i).filter((l) => l.trim()); };
 const warnings = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
 const create = (page, name, board) => page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b), name, board);
-const UNO_MEMORY = ['Memory of System node uno (ATmega328P, Arduino Uno):', '  Flash: 30 of 32256 bytes (0%)', '  RAM: not known (2048 bytes): an assembly program\'s is what it uses at run time'];
+const UNO_MEMORY = ['Memory of uno (ATmega328P, Arduino Uno):', '  Flash: 30 of 32256 bytes (0%)', '  RAM: not known (2048 bytes): an assembly program\'s is what it uses at run time'];
 
 uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Program; the build\'s lines and its report; a Pico\'s; Portuguese', E, async (page) => {
   await page.setViewport(1680, 1050);
@@ -41,17 +41,17 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   assert.deepEqual(await rows(page), ['UnoImpl', '  uno (Arduino Uno)', '    Build Plan', '    Connected Boards', '    Build', '      View Memory Report', '    Program']);
   // (its report before any Build: said)
   await run(page, 'View Memory Report');
-  await page.waitConsole(/^ERROR: View Memory Report: no report yet for System node uno: run its Build first$/m);
+  await page.waitConsole(/^ERROR: View Memory Report: no report yet for uno: run its Build first$/m);
   // Build: its .asm assembled, its memory said, no warning
   await run(page, 'Build');
-  await page.waitConsole(/^Process "Build \(System node uno\)" completed successfully$/m, { timeout: 60000 });
-  assert.deepEqual(await runLines(page, 'Build (System node uno)'), ['Started : "Build (System node uno)".',
-    'System node uno: its program uno/blink.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/build/blink.hex, 30 bytes of the flash.',
-    ...UNO_MEMORY, 'Process "Build (System node uno)" completed successfully']);
+  await page.waitConsole(/^Process "Build \(uno\)" completed successfully$/m, { timeout: 60000 });
+  assert.deepEqual(await runLines(page, 'Build (uno)'), ['Started : "Build (uno)".',
+    'uno: its program uno/blink.asm for arduino-uno, by Silinx\'s AVR assembler.', 'uno: its firmware uno/build/blink.hex, 30 bytes of the flash.',
+    ...UNO_MEMORY, 'Process "Build (uno)" completed successfully']);
   // View Memory Report: its report opened
   await run(page, 'View Memory Report');
   await page.waitFor(() => /Flash: 30 of 32256 bytes \(0%\)/.test(document.querySelector('.doc-pane:not([hidden]) .cm-content, .doc-pane:not([hidden]) textarea')?.textContent ?? document.body.innerText), [], { what: 'the memory report opened' });
-  assert.deepEqual(await warnings(page), ['ERROR: View Memory Report: no report yet for System node uno: run its Build first']);
+  assert.deepEqual(await warnings(page), ['ERROR: View Memory Report: no report yet for uno: run its Build first']);
   // the Design pane's board row: the same rows
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.treeRow('#hier', 'uno', { exact: true });
@@ -65,12 +65,12 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   assert.deepEqual((await rows(page)).slice(4), ['    Build', '      View Memory Report', '    Program (off)']);
   assert.equal(await tip(page, 'Program'), 'pico: a MicroPython node is not programmed by Silinx yet: copy its .py files with mpremote');
   await run(page, 'Build');
-  await page.waitConsole(/^Process "Build \(System node pico\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitConsole(/^Process "Build \(pico\)" completed successfully$/m, { timeout: 60000 });
   const main = await page.eval(async () => (await import('/js/api.js')).api.readFile('PicoImpl', 'pico/main.py'));
-  assert.deepEqual(await runLines(page, 'Build (System node pico)'), ['Started : "Build (System node pico)".',
-    'System node pico: its MicroPython program (1 file(s) of pico/) for the Raspberry Pi Pico, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
-    'Memory of System node pico (RP2040, Raspberry Pi Pico):', `  File system: ${main.length} of 1441792 bytes (0%), 1 file(s) on MicroPython's file system`,
-    '  RAM: not known (270336 bytes): its objects live in MicroPython\'s heap at run time', 'Process "Build (System node pico)" completed successfully']);
+  assert.deepEqual(await runLines(page, 'Build (pico)'), ['Started : "Build (pico)".',
+    'pico: its MicroPython program (1 file(s) of pico/) for the Raspberry Pi Pico, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
+    'Memory of pico (RP2040, Raspberry Pi Pico):', `  File system: ${main.length} of 1441792 bytes (0%), 1 file(s) on MicroPython's file system`,
+    '  RAM: not known (270336 bytes): its objects live in MicroPython\'s heap at run time', 'Process "Build (pico)" completed successfully']);
 
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -81,6 +81,6 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'uno'), [], { what: 'the Uno again' });
   assert.deepEqual(await rows(page), ['UnoImpl', '  uno (Arduino Uno)', '    Plano de Construção', '    Placas Ligadas', '    Construir', '      Ver Relatório de Memória', '    Programar']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  assert.deepEqual(await warnings(page), ['ERROR: View Memory Report: no report yet for System node uno: run its Build first']);
+  assert.deepEqual(await warnings(page), ['ERROR: View Memory Report: no report yet for uno: run its Build first']);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 240000 });

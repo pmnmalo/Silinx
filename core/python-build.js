@@ -34,7 +34,7 @@ export async function buildPythonNode(node, files, read, check, preferred = null
   const b = mcuBoard(node.board), mine = pythonNodeFiles(node, files);
   const runtime = node.runtime === 'circuitpython' ? 'CircuitPython' : 'MicroPython';
   if (!mine.some(f => /\.py$/i.test(f))) return { ok: false, lines: [`ERROR: ${node.id}: no .py in its folder ${node.id}/ yet`], errors: 1, warnings: 0, error: `${node.id}: no .py in its folder ${node.id}/ yet` };
-  const lines = [`System node ${node.id}: its ${runtime} program (${mine.length} file(s) of ${node.id}/) for the ${b.name}, checked by MicroPython's compiler (a Python program is not compiled: the board runs it as it is).`];
+  const lines = [`${node.id}: its ${runtime} program (${mine.length} file(s) of ${node.id}/) for the ${b.name}, checked by MicroPython's compiler (a Python program is not compiled: the board runs it as it is).`];
   // (the drawn modules it lists from outside its folder, #7193, #7388: their MicroPython made for its pins, on its board
   // beside its files, checked and measured as theirs)
   const listed = await listedCode(node, files, read, preferred);

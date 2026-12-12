@@ -30,9 +30,9 @@ async function busy(name) {
 export async function startSystemBuild(name, { node } = {}) {
   const sys = await projectSystemOf(name);
   const plan = await planOf(name, sys.model, sys.files);
-  if (!plan.nodes.length) throw new P.HttpError(400, `the System of '${name}' has no FPGA or microcontroller node to build`);
+  if (!plan.nodes.length) throw new P.HttpError(400, `the bench of '${name}' has no FPGA or microcontroller to build`);
   const one = node === '*' ? null : plan.nodes.find(e => e.id === node);
-  if (node !== '*' && !one) throw new P.HttpError(400, `no node '${node}' to build in the System of '${name}' (${plan.nodes.map(e => e.id).join(', ')})`);
+  if (node !== '*' && !one) throw new P.HttpError(400, `no device '${node}' to build on the bench of '${name}' (${plan.nodes.map(e => e.id).join(', ')})`);
   if (one && !one.build) throw new P.HttpError(400, `${one.id}: nothing to build: ${planLine(one).slice(one.id.length + 2)}`);
   const chosen = plan.nodes.filter(e => (one ? e === one && needsBuild(e, true) : needsBuild(e)));
   const why = await busy(name);
@@ -42,21 +42,21 @@ export async function startSystemBuild(name, { node } = {}) {
     const built = [], failed = [];
     for (const e of chosen) {
       const n = sys.model.nodes.find(x => x.id === e.id);
-      j.log(`System node ${e.id}: building (${e.state}).`);
+      j.log(`${e.id}: building (${e.state}).`);
       try {
         if (e.build === 'silinx') await (await import('./system-implement.js')).implementOne(j, name, sys.pj, n, BITGEN);
         else await compileFirmware(j, name, sys, n);
         built.push(e.id);
-        j.log(`System node ${e.id}: built, ${e.image}.`);
+        j.log(`${e.id}: built, ${e.image}.`);
       } catch (err) {
         if (err?.name === 'JobCancelled') throw err;
         failed.push(e.id);
-        j.log(`ERROR: System node ${e.id}: ${err.message}`);
+        j.log(`ERROR: ${e.id}: ${err.message}`);
       }
     }
     const skipped = plan.nodes.filter(e => !chosen.includes(e)).map(e => e.id);
     j.log(`Build: ${built.length} node(s) built${built.length ? ` (${built.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${skipped.length} left as they were${skipped.length ? ` (${skipped.join(', ')})` : ''}.`);
-    if (failed.length) throw new Error(`the System node(s) ${failed.join(', ')} failed`);
+    if (failed.length) throw new Error(`the device(s) ${failed.join(', ')} failed`);
     return { built, failed, skipped };
   }, { meta: { project: name, node } });
   running.set(name.toLowerCase(), job.id);

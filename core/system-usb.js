@@ -108,7 +108,7 @@ export function matchBoards(sys, devices = []) {
  *  warning (a problem two nodes share said once). */
 export function boardLines(match, devices) {
   const lines = [devices.length ? `Connected USB devices (${devices.length}):` : 'No USB device connected.', ...devices.map(d => `  ${deviceText(d)}`)];
-  if (match.nodes.length) lines.push('The System\'s nodes:');
+  if (match.nodes.length) lines.push('The bench\'s devices:');
   const said = new Set();
   for (const r of match.nodes) {
     const l = r.device ? `  ${r.id}: ${deviceText(r.device)}` : `WARNING: ${r.message}`;

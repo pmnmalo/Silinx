@@ -24,7 +24,7 @@ const STLINK = { vendor: '0483', product: '374b', serial: '066DFF555', name: 'ST
 let tmp, oldPath, P, jobs, startSystemProgram, programPlan, TOOLS;
 const cfgFile = f => path.join(process.env.SILINX_CONFIG_DIR, f);
 const devices = list => fs.writeFileSync(cfgFile('usb-devices.json'), JSON.stringify(list));
-const own = j => j.lines.filter(l => /^(Program( plan|: | summary)|  [a-z]+: |System node \w+: |ERROR|WARNING|\*\* |Info : )/.test(l));
+const own = j => j.lines.filter(l => /^(Program( plan|: | summary)|  [a-z]+: |[a-z]\w*: |ERROR|WARNING|\*\* |Info : )/.test(l));
 
 before(async () => {
   tmp = await scratchEnv('silinx-stm32-program-');
@@ -86,12 +86,12 @@ test('#6647 a Nucleo\'s Program: its ST-Link by its USB id, OpenOCD programs its
   assert.deepEqual(own(j), [
     'Program plan (the FPGA nodes first, then the microcontrollers):',
     '  nucleo: nucleo/build/nucleo.hex on USB 0483:374b, serial 066DFF555 (STM32 STLink), by OpenOCD over its ST-Link',
-    'WARNING: System node nucleo: out of date (its last build left no record of its sources): its last build is programmed',   // (its .hex written here, not built)
-    'System node nucleo: programming nucleo/build/nucleo.hex.',
+    'WARNING: nucleo: out of date (its last build left no record of its sources): its last build is programmed',   // (its .hex written here, not built)
+    'nucleo: programming nucleo/build/nucleo.hex.',
     'Info : STLINK V2J37M26 (API v2) VID:PID 0483:374B', 'Info : Target voltage: 3.250000', '** Programming Started **',
     `Info : wrote ${fs.statSync(path.join(P.projectDir('nu1'), 'nucleo/build/nucleo.hex')).size} bytes from file ${path.join(P.projectDir('nu1'), 'nucleo/build/nucleo.hex')}`,
     '** Programming Finished **', '** Verify Started **', '** Verified OK **', '** Resetting Target **',
-    'System node nucleo: programmed.',
+    'nucleo: programmed.',
     'Program summary (each board in turn):', '  nucleo: programmed, nucleo/build/nucleo.hex by OpenOCD (ST-Link) on USB 0483:374b, serial 066DFF555 (STM32 STLink)',
     'Program: 1 node(s) programmed (nucleo), 0 failed, 0 not programmed.']);
   const s = scriptOf('nu1');
@@ -108,18 +108,18 @@ test('#6647 what fails, said: no ST-Link answering, a verify that fails, no Open
   assert.equal(j.status, 'error');
   assert.deepEqual(j.lines.filter(l => /^ERROR/.test(l)), [
     'ERROR (OpenOCD): open failed (no ST-Link found: is the board, or its ST-Link, connected and not used by another program?)',
-    'ERROR: System node nucleo: OpenOCD did not program it (exit code 1): open failed (no ST-Link found: is the board, or its ST-Link, connected and not used by another program?)',
-    'ERROR: the System node(s) nucleo not programmed']);
+    'ERROR: nucleo: OpenOCD did not program it (exit code 1): open failed (no ST-Link found: is the board, or its ST-Link, connected and not used by another program?)',
+    'ERROR: the device(s) nucleo not programmed']);
   delete process.env.STUB_OPENOCD_NO_BOARD;
   process.env.STUB_OPENOCD_VERIFY_FAIL = '1';
   j = await run('nu2', { node: 'nucleo' });
-  assert.deepEqual(j.lines.filter(l => /^ERROR: System node/.test(l)), ['ERROR: System node nucleo: OpenOCD did not program it (exit code 1): checksum mismatch - attempting binary compare']);
+  assert.deepEqual(j.lines.filter(l => /^ERROR: \w+: /.test(l)), ['ERROR: nucleo: OpenOCD did not program it (exit code 1): checksum mismatch - attempting binary compare']);
   delete process.env.STUB_OPENOCD_VERIFY_FAIL;
   // (no OpenOCD on this computer: said, the page's plan says so)
   await writeConfig({ mode: 'silinx', paths: { openocd: path.join(tmp, 'no-openocd'), 'usb-devices': USB } });
   try {
     j = await run('nu2', { node: 'nucleo' });
-    assert.deepEqual(j.lines.filter(l => /^ERROR: System node/.test(l)), ['ERROR: System node nucleo: its programming needs OpenOCD on the local server: OpenOCD not found (install it: on the PATH or in config.json\'s paths.openocd; Silinx does not install it); or program it from the browser, over WebUSB']);
+    assert.deepEqual(j.lines.filter(l => /^ERROR: \w+: /.test(l)), ['ERROR: nucleo: its programming needs OpenOCD on the local server: OpenOCD not found (install it: on the PATH or in config.json\'s paths.openocd; Silinx does not install it); or program it from the browser, over WebUSB']);
     const plan = await programPlan('nu2', { node: 'nucleo' });
     assert.deepEqual(plan.steps[0].tool, { name: 'OpenOCD', available: false, reason: 'OpenOCD not found (install it: on the PATH or in config.json\'s paths.openocd; Silinx does not install it)' });
   } finally { await writeConfig({ mode: 'silinx', paths: { openocd: OPENOCD, 'usb-devices': USB } }); }
@@ -136,7 +136,7 @@ test('#6647 MCP: program_board with an STM32 node, by OpenOCD; a Blue Pill\'s ST
   const tool = TOOLS.find(t => t.name === 'program_board');
   const r = await tool.run({ project: 'nu3', node: 'nucleo' });
   assert.equal(r.isError, false, r.text);
-  assert.equal(r.text.split('\n')[0], 'Programmed the System node nucleo: 1 node(s) programmed (nucleo), 0 failed, 0 not programmed.');
+  assert.equal(r.text.split('\n')[0], 'Programmed nucleo: 1 node(s) programmed (nucleo), 0 failed, 0 not programmed.');
   assert.deepEqual(r.data.nodes.map(n => [n.id, n.status, n.programmer, n.board]), [['nucleo', 'programmed', 'OpenOCD (ST-Link)', 'USB 0483:374b, serial 066DFF555 (STM32 STLink)']]);
   // (a Blue Pill: its ST-Link V2 dongle's USB id; its IDCODE not checked)
   await made('bp3', 'bluepill');

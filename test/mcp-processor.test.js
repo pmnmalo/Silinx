@@ -34,11 +34,11 @@ test('#5756 new_project with an Arduino Uno: a single device project of it alone
   assert.deepEqual([info.devices.length, info.board, info.nodes.map(n => [n.id, n.kind, n.board, n.files])], [1, 'arduino-uno', [['uno', 'mcu', 'arduino-uno', ['uno/build/blink.hex']], ['bench', 'circuit', null, ['bench.circ.json']]]]);   // (its bench's node too, #7735)
   assert.equal((await ok('list_projects', {})).data.projects.find(p => p.name === 'u1').devices.length, 1);
   const c = await ok('check_drawing', { project: 'u1', file: 'bench.circ.json' });
-  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['System u1: 2 nodes, 0 links', [], []]);
+  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['Bench u1: 2 devices, 0 cables', [], []]);
   const s = await ok('simulate', { project: 'u1', top: 'bench.circ.json', time_ns: 1e6 });
   assert.deepEqual([s.data.time, s.data.errors, s.data.warnings], ['1 ms', [], []]);
-  assert.deepEqual(lines(s.text).slice(0, 3), ['Building uno\'s firmware first (no uno/build/blink.hex yet)', 'System node uno: its program uno/blink.asm for arduino-uno, by Silinx\'s AVR assembler.',
-    'System node uno: its firmware uno/build/blink.hex, 30 bytes of the flash.']);
+  assert.deepEqual(lines(s.text).slice(0, 3), ['Building uno\'s firmware first (no uno/build/blink.hex yet)', 'uno: its program uno/blink.asm for arduino-uno, by Silinx\'s AVR assembler.',
+    'uno: its firmware uno/build/blink.hex, 30 bytes of the flash.']);
   assert.ok(fs.existsSync(path.join(P.projectDir('u1'), 'uno/build/blink.hex')));
 });
 

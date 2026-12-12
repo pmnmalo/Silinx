@@ -200,7 +200,7 @@ async function apply(E, m, op, sys = null) {
   switch (op?.op) {
     // (a multi-device project's bench's communication cable, #6328: core/circuit-cables.js, as the editor's Cable tool)
     case 'cable': {
-      if (!sys) return { error: 'a cable joins two boards of a multi-device project\'s bench: this project has no System' };
+      if (!sys) return { error: 'a cable joins two boards of the project\'s bench: this circuit is none of its bench' };
       const { partDef } = await import('../core/circuit-parts.js');
       const isBoard = (t) => isNodePart(partDef(t)), CC = await import('../core/circuit-cables.js');
       // (an end naming a board with no interface alone, #7790: one of the kind `add` added to it, as the Cable tool's menu)

@@ -27,7 +27,7 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH, sources = 
   const i = (m.parts ?? []).findIndex((p) => lc(p.id) === lc(id));
   if (i < 0) return { error: `no part ${id} in the circuit` };
   const p = m.parts[i], kind = partNodeKind(p, partDefOf(p));
-  if (!kind) return { error: `${p.id} (${p.type}) is no node of the System: a board, a Terminal or an MQTT broker is` };
+  if (!kind) return { error: `${p.id} (${p.type}) is no device of the bench: a board, a Terminal or an MQTT broker is` };
   const node = String(p.label || p.id), allowed = NODE_FIELDS[kind];
   // (an FPGA's pins are its constraints file's, #5581: not a setting of its part, as its Properties have none, #6700)
   if ('pins' in fields && allowed.includes('constraints')) return { error: `${p.id} (${node}): its pins are in its constraints file${p.constraints ? `, ${p.constraints}` : ''}: write them there (write_file, Edit Constraints), not on its part` };
@@ -63,7 +63,7 @@ export function renameNode(m, id, to, { path = BENCH_PATH } = {}) {
   const p = (m.parts ?? []).find((x) => lc(x.id) === lc(id));
   if (!p) return { error: `no part ${id} in the circuit` };
   const kind = partNodeKind(p, partDefOf(p)), from = String(p.label || p.id);
-  if (!kind) return { error: `${p.id} (${p.type}) is no node of the System: a board, a Terminal or an MQTT broker is` };
+  if (!kind) return { error: `${p.id} (${p.type}) is no device of the bench: a board, a Terminal or an MQTT broker is` };
   if (String(to) === from) return { model: m, rename: null };
   const r = changeNode(benchSystem(m, { path, defOf: partDef }), from, { id: String(to) });
   if (r.error) return { error: r.error };
@@ -84,7 +84,7 @@ export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
   const i = (m.parts ?? []).findIndex((p) => lc(p.id) === lc(id));
   if (i < 0) return { error: `no part ${id} in the circuit` };
   const p = m.parts[i], kind = partNodeKind(p, partDefOf(p));
-  if (!kind) return { error: `${p.id} (${p.type}) is no node of the System: a board, a Terminal or an MQTT broker is` };
+  if (!kind) return { error: `${p.id} (${p.type}) is no device of the bench: a board, a Terminal or an MQTT broker is` };
   const node = String(p.label || p.id), sys = benchSystem(m, { path, defOf: partDef });
   const r = op.add ? addInterface(sys, node, op.add) : op.change != null ? changeInterface(sys, node, String(op.change), op.fields ?? {})
     : op.remove != null ? removeInterface(sys, node, String(op.remove)) : { error: `${node}: an interface's edit is add, change or remove` };

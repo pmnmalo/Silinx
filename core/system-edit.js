@@ -94,7 +94,7 @@ function renameEnds(sys, { node, to, iface = null, toIface = null }) {
  */
 export function changeNode(sys, id, fields = {}) {
   const out = copy(sys), n = nodeOf(out, id);
-  if (!n) return { error: `no node '${id}' in the System` };
+  if (!n) return { error: `no device '${id}' on the bench` };
   const allowed = [...({ fpga: ['id', 'module', 'board', 'variant', 'pins', 'constraints', 'ps', 'psClocks', 'psMap', 'vhdlStandard', 'verilogStandard', 'modules', 'usb', 'x', 'y'], mcu: ['id', 'board', 'firmware', 'runtime', 'modules', 'usb', 'x', 'y'], terminal: ['id', 'x', 'y'], circuit: ['id', 'circuit', 'spiHz', 'x', 'y'] }[n.kind] || ['id', 'x', 'y']),
     ...(nodeLangs(n.kind).length ? ['lang'] : [])];
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})` };
@@ -213,7 +213,7 @@ export function changeNode(sys, id, fields = {}) {
 /** A node removed, with the links that reach it. */
 export function removeNode(sys, id) {
   const out = copy(sys);
-  if (!nodeOf(out, id)) return { error: `no node '${id}' in the System` };
+  if (!nodeOf(out, id)) return { error: `no device '${id}' on the bench` };
   const gone = new Set(reaching(out, id).map(l => l.id));
   out.nodes = out.nodes.filter(n => n.id !== id);
   out.links = out.links.filter(l => !gone.has(l.id));
@@ -246,7 +246,7 @@ function ifaceError(n, f) {
  */
 export function addInterface(sys, id, f = {}) {
   const out = copy(sys), n = nodeOf(out, id);
-  if (!n) return { error: `no node '${id}' in the System` };
+  if (!n) return { error: `no device '${id}' on the bench` };
   const kind = f.kind ?? 'uart';
   // (a Zynq's PS UART, #4687: on its board's MIO, no ports; named as its PS's, PS_UART1; 115200 baud, the starter's)
   if (f.ps) {
@@ -300,7 +300,7 @@ function freeIfaceName(n, kind) {
 /** An interface's fields changed ({ name, tx, rx, baud, frame, pins, dir }); its new name in its links' ends too. */
 export function changeInterface(sys, id, name, fields = {}) {
   const out = copy(sys), n = nodeOf(out, id);
-  if (!n) return { error: `no node '${id}' in the System` };
+  if (!n) return { error: `no device '${id}' on the bench` };
   const f = n.interfaces.find(i => i.name === name);
   if (!f) return { error: `${id}: no interface '${name}'` };
   const keys = f.kind === 'uart' ? (n.kind === 'fpga' && !f.ps ? ['name', 'tx', 'rx', 'baud', 'frame'] : f.ps ? ['name', 'baud', 'frame'] : ['baud', 'frame'])
@@ -320,7 +320,7 @@ export function changeInterface(sys, id, name, fields = {}) {
 /** An interface removed from a node, with the links that reach it (a microcontroller's and a terminal's UART are kept). */
 export function removeInterface(sys, id, name) {
   const out = copy(sys), n = nodeOf(out, id);
-  if (!n) return { error: `no node '${id}' in the System` };
+  if (!n) return { error: `no device '${id}' on the bench` };
   const f = n.interfaces.find(i => i.name === name);
   if (!f) return { error: `${id}: no interface '${name}'` };
   if (n.kind !== 'fpga' && f.kind === 'uart') return { error: `${id}.${name}: the ${n.kind === 'mcu' ? "board's" : "terminal's"} UART stays (remove the node instead)` };
@@ -339,7 +339,7 @@ export function addLink(sys, { a, b, id = null } = {}) {
   const ends = [a, b].map(e => { const x = linkEnd(e); const n = x && nodeOf(out, x.node); const f = n?.interfaces.find(i => i.name === x.iface); return { e, x, n, f }; });
   for (const { e, x, n, f } of ends) {
     if (!x) return { error: `'${e}' is not a link's end: node.interface` };
-    if (!n) return { error: `no node '${x.node}' in the System` };
+    if (!n) return { error: `no device '${x.node}' on the bench` };
     if (!f) return { error: `${x.node}: no interface '${x.iface}'` };
     const other = n.kind !== 'broker' && reaching(out, x.node, x.iface)[0];   // (a broker's: every client's, #5500)
     if (other) return { error: `${e} is linked already (${other.id}): an interface joins one link` };
@@ -357,7 +357,7 @@ export function addLink(sys, { a, b, id = null } = {}) {
 /** A link's id changed ({ id }). */
 export function changeLink(sys, id, fields = {}) {
   const out = copy(sys), l = linkOf(out, id);
-  if (!l) return { error: `no link '${id}' in the System` };
+  if (!l) return { error: `no cable '${id}' on the bench` };
   for (const k of Object.keys(fields)) if (k !== 'id') return { error: `${id}: a link has no field '${k}' to change (id; its ends: remove it and add another)` };
   if (fields.id != null && fields.id !== id) {
     const bad = idError(out, fields.id, l);
@@ -370,7 +370,7 @@ export function changeLink(sys, id, fields = {}) {
 /** A link removed. */
 export function removeLink(sys, id) {
   const out = copy(sys);
-  if (!linkOf(out, id)) return { error: `no link '${id}' in the System` };
+  if (!linkOf(out, id)) return { error: `no cable '${id}' on the bench` };
   out.links = out.links.filter(l => l.id !== id);
   return { system: normalizeSystem(out), id };
 }
@@ -422,7 +422,7 @@ function ifaceText(n, f) {
 
 /** A System described, a line for each node (its kind, board, module or firmware, then its interfaces) and each link. */
 export function describeSystem(sys) {
-  const lines = [`System ${sys.name}: ${sys.nodes.length} node${sys.nodes.length === 1 ? '' : 's'}, ${sys.links.length} link${sys.links.length === 1 ? '' : 's'}`];
+  const lines = [`Bench ${sys.name}: ${sys.nodes.length} device${sys.nodes.length === 1 ? '' : 's'}, ${sys.links.length} cable${sys.links.length === 1 ? '' : 's'}`];
   for (const n of sys.nodes) {
     const what = n.kind === 'fpga' ? `FPGA, module ${n.module ?? '(none)'} on ${n.board ?? '(no board)'}${n.variant ? `-${n.variant}` : ''}`
       : n.kind === 'mcu' ? `${mcuBoard(n.board)?.name ?? n.board}, ${['rp2040', 'rp2350', 'esp32', 'nrf52'].includes(mcuBoard(n.board)?.arch) ? `${n.runtime ? `${RUNTIME_NAMES[n.runtime] ?? n.runtime}, ` : ''}program` : 'firmware'} ${n.firmware ?? '(none)'}` : n.kind === 'circuit' ? `${n.bench ? 'the bench, ' : ''}circuit ${n.circuit ?? '(none)'}${n.spiHz ? `, its SPI clock ${n.spiHz} Hz` : ''}` : NODE_KIND_NAMES[n.kind] || n.kind;

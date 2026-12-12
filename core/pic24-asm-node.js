@@ -20,12 +20,12 @@ export function assemblePic24Node(node, prog, text) {
   const r = assembleProgram(text, { file: prog.main });
   const warnings = r.warnings.map(w => `WARNING: ${asmMessage(w)}`);
   if (!r.errors.length && !(CONFIG_WORDS.FWDT in r.config)) warnings.push(`WARNING: ${prog.main}: the watchdog is on (its configuration word erased): it resets a program that does not clear it (config __FWDT, FWDTEN_OFF turns it off)`);
-  const lines = [`System node ${node.id}: its program ${prog.main} for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24's assembler.`,
+  const lines = [`${node.id}: its program ${prog.main} for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24's assembler.`,
     ...r.errors.map(e => `ERROR: ${asmMessage(e)}`), ...warnings];
   const counts = `${r.errors.length} error(s), ${warnings.length} warning(s)`;
   if (r.errors.length) return { ok: false, hex: null, words: 0, lines, errors: r.errors.length, warnings: warnings.length, error: `${node.id}: its program did not assemble (${counts})` };
   const words = parseHex(r.hex).words;
-  lines.push(`System node ${node.id}: its firmware ${prog.hex}, ${words} program word(s).`);
+  lines.push(`${node.id}: its firmware ${prog.hex}, ${words} program word(s).`);
   // (its memory report, #6542)
   const memory = firmwareMemory(node, { flash: words, assembly: true });
   lines.push(...memoryLines(memory));

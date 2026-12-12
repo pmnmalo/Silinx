@@ -168,7 +168,7 @@ const instanceLines = (top, name, lib = new Set()) => treeText(top, (r) => {
 // (its source's file after its name, as its Modules row's, #7415)
 const usesLine = (u) => `${u.name}${u.source ? ` (${u.source.split('/').pop()})` : ''} ×${u.uses.length}`;
 // a row of a System's tree, as its views name it (core/project-nodes.js systemTree)
-const treeLabel = r => (r.kind === 'system' ? `${r.name} (System)` : r.kind === 'bench' ? `Bench (${r.circuit.split('/').pop()})` : r.label ?? r.node);
+const treeLabel = r => (r.kind === 'system' ? `${r.name} (bench)` : r.kind === 'bench' ? `Bench (${r.circuit.split('/').pop()})` : r.label ?? r.node);
 // the tree `top` said, its top row the project's when it is a bench (#6834: a project is its bench, named after it)
 const treeLines = (top, name) => treeText(top, r => (r === top && r.kind === 'bench' ? `${name} (${r.circuit.split('/').pop()})` : treeLabel(r))).map(l => `    ${l}`);
 const benchText = a => `${a.circuit} (${a.node}): ${a.devices.join(', ')}`;
@@ -211,7 +211,7 @@ export const PROJECT_TOOLS = [
       const examples = offeredExamples(orderExamples(P.templateNames(P.EXAMPLES_DIR))).filter(n => (!start || exampleStarts(n).includes(start)) && (!type || exampleBoardType(n) === type)).map(n => about(P.EXAMPLES_DIR, n));   // (#5202)
       const typeLabel = t => BOARD_TYPES.find(x => x.id === t).label;
       // (its modes, #5757: a Circuit example's circuit too)
-      const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a System example (FPGA and microcontroller nodes in a System), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}, test bench ${e.simTop}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}`);
+      const text = examples.map(e => e.starts.join() === 'multi' && !e.boardType ? `${e.name}: a multi-device example (FPGA and microcontroller boards on its bench), ${e.files} file(s)` : e.boardType && e.boardType !== 'fpga' ? `${e.name}: ${/^([AEIOU]|[FHLMNRSX][A-Z0-9])/.test(typeLabel(e.boardType)) ? 'an' : 'a'} ${typeLabel(e.boardType)} example (Board Type ${e.boardType}) for the ${mcuBoard(e.board).name}, ${e.files} file(s)` : e.starts.join() === 'circuit' ? `${e.name}: a Circuit example (drawings, no board), top ${e.top}, test bench ${e.simTop}, ${e.files} file(s)` : `${e.name}: top ${e.top}${e.simTop ? `, test bench ${e.simTop}` : ''}, ${e.board || 'no board'} (${e.device}), ${e.files} file(s)${e.starts.includes('circuit') ? '; a Circuit example too' : ''}`);
       return { text: text.join('\n') || 'No example of that start and Board Type.', data: { examples } };
     },
   },

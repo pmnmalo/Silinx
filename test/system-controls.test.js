@@ -25,7 +25,7 @@ test('#5602 the controls\' steps by time: an FPGA\'s button and switch, a circui
 
 test('#5602 a control that cannot be: refused, its message the MCP\'s', () => {
   const no = (c, message) => assert.throws(() => controlSteps(BOARDS, [c], END), { message });
-  no({ node: 'term', control: 'btn0' }, 'controls[0]: no FPGA node \'term\' with a board, a circuit nor an Explorer 16/32, in the System');
+  no({ node: 'term', control: 'btn0' }, 'controls[0]: no FPGA node \'term\' with a board, a circuit nor an Explorer 16/32, on the bench');
   no({ node: 'fpga', control: 'sw1' }, 'controls[0]: no switch or button \'sw1\' of fpga\'s board linked to its module (btn0, sw3)');
   no({ node: 'fpga', control: 'btn0', at_ns: 2e7 }, 'controls[0]: at_ns from 0 to the run\'s time');
   no({ node: 'bench', control: 'S9' }, 'controls[0]: no switch or button \'S9\' in the circuit bench (S1, U1)');

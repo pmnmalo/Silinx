@@ -37,18 +37,18 @@ export async function listedCode(node, files, read, preferred = null) {
   if (!isCpuLang(lang) || !node?.modules?.length) return { units: [], lines: [], errors: [] };
   const { drawings, missing } = listedDrawings(node, files);
   const units = [], lines = [], errors = [];
-  for (const m of missing) lines.push(`WARNING: System node ${node.id}: its module ${m} (its Modules) is no drawing of the Library (lib/)`);
+  for (const m of missing) lines.push(`WARNING: ${node.id}: its module ${m} (its Modules) is no drawing of the Library (lib/)`);
   // (CircuitPython's: a drawing's code for it not made yet, #7388)
-  if (node.runtime === 'circuitpython') return { units, lines, errors: drawings.map((p) => `ERROR: System node ${node.id}: ${p}: a drawing's code for CircuitPython is not made yet: only MicroPython's is`) };
+  if (node.runtime === 'circuitpython') return { units, lines, errors: drawings.map((p) => `ERROR: ${node.id}: ${p}: a drawing's code for CircuitPython is not made yet: only MicroPython's is`) };
   // (a MicroPython board whose pins the generator does not know, a micro:bit's: not made, not the ESP32's code on its pins)
-  if (lang === 'micropython' && !pyBoardOf(node.board)) return { units, lines, errors: drawings.map((p) => `ERROR: System node ${node.id}: ${p}: a drawing's MicroPython for the ${mcuBoard(node.board)?.name ?? node.board} is not made yet: only an ESP32's and a Pico's are`) };
+  if (lang === 'micropython' && !pyBoardOf(node.board)) return { units, lines, errors: drawings.map((p) => `ERROR: ${node.id}: ${p}: a drawing's MicroPython for the ${mcuBoard(node.board)?.name ?? node.board} is not made yet: only an ESP32's and a Pico's are`) };
   for (const p of drawings) {
     const r = drawingC(p, await read(p), { lang, ...nodeCodeOpts(node) });
-    if (r.errors.length) { errors.push(...r.errors.map((e) => `ERROR: System node ${node.id}: ${e}`)); continue; }
+    if (r.errors.length) { errors.push(...r.errors.map((e) => `ERROR: ${node.id}: ${e}`)); continue; }
     units.push({ file: r.target.split('/').pop(), text: r.text, from: p });
     lines.push(...r.warnings.map((w) => `WARNING: ${w}`));
   }
-  if (units.length) lines.unshift(`System node ${node.id}: its Library modules, made for its pins: ${units.map((u) => `${u.file} (${u.from})`).join(', ')}`);
+  if (units.length) lines.unshift(`${node.id}: its Library modules, made for its pins: ${units.map((u) => `${u.file} (${u.from})`).join(', ')}`);
   return { units, lines, errors };
 }
 

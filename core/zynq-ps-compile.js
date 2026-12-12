@@ -131,16 +131,16 @@ export function psNodeOfProject(name, pj, files, texts, node, tool) {
   const no = (error) => ({ status: 400, error });
   const r = projectSystem(pj, { files, texts });
   if (r.error) return no(`${r.system}: ${r.error}`);
-  if (!r.model) return no(`the project '${name}' has no System nor board: a PS program is a Zynq board's`);
+  if (!r.model) return no(`the project '${name}' has no Zynq board on its bench: a PS program is a Zynq board's`);
   const zynq = r.model.nodes.filter((n) => n.kind === 'fpga' && psOfBoard(n.board, n.variant));
   if (r.implicit) {
-    if (node != null && node !== '') return no(`node: the project '${name}' is a single device project (no System): its PS program is compiled with no node`);
+    if (node != null && node !== '') return no(`node: the project '${name}' has one Zynq device: its PS program is compiled with no node`);
     if (!zynq.length) return no(`the project '${name}' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board ${pj.board || '(none)'} has no processing system`);
     return { node: zynq[0] };
   }
-  if (node == null || node === '') return no(`node: the System node whose PS program is compiled (its Zynq nodes: ${zynq.map((n) => n.id).join(', ') || 'none'})`);
+  if (node == null || node === '') return no(`node: the device whose PS program is compiled (its Zynq devices: ${zynq.map((n) => n.id).join(', ') || 'none'})`);
   const n = r.model.nodes.find((x) => x.id === node);
-  if (!n) return no(`no node '${node}' in the System of '${name}' (its Zynq nodes: ${zynq.map((x) => x.id).join(', ') || 'none'})`);
+  if (!n) return no(`no device '${node}' on the bench of '${name}' (its Zynq devices: ${zynq.map((x) => x.id).join(', ') || 'none'})`);
   if (!zynq.includes(n)) return no(`${n.id}: not an FPGA node on a Zynq board (the Zybo Z7, the Arty Z7): no processing system`);
   return { node: n };
 }
@@ -159,7 +159,7 @@ export function psCommand({ gcc, prog, units }) {
     '-o', prog.elf, `-Wl,-Map=${prog.elf.replace(/\.elf$/, '.map')}`]];
 }
 
-const whoOf = (node) => `System node ${node.id}`;   // (a single device's node's too, #7200's step 3)
+const whoOf = (node) => `${node.id}`;   // (a single device's node's too, #7200's step 3)
 
 /** The job's first line: the program, its compiler (`by`), its startup code and linker script, its build folder. */
 export const psStartLine = (node, prog, by) => `${whoOf(node)}: its PS program (${prog.units.length} C and assembly file(s) of ${prog.dir}/) for the Cortex-A9, by ${by}, `

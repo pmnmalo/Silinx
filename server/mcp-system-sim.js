@@ -249,7 +249,7 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   catch (e) { throw toolError(`${set.stimulus}: ${e.message}`); }
   for (const [id, text] of Object.entries(type || {})) {
     const t = ready.terminals.get(id);
-    if (!t) throw toolError(`type: no terminal '${id}' in the System`);
+    if (!t) throw toolError(`type: no terminal '${id}' on the bench`);
     t.send([...new TextEncoder().encode(String(text))]);
   }
   // (a run that ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651)

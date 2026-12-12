@@ -31,7 +31,7 @@ test('#6906 no mode refuses a part on the bench: a board on a circuit\'s, a seco
   }
   try {
     setBuildChannel('release');
-    const second = (title) => `${title}: a second device makes a multi-device project: Systems are not in this release yet: it is in the development build (the site's dev/) until it is stable.`;
+    const second = (title) => `${title}: a second device makes a multi-device project: A bench of several devices is not in this release yet: it is in the development build (the site's dev/) until it is stable.`;
     assert.equal(partRefusal('fpga-basys2', { parts: [UNO] }), second('Digilent Basys2'));
     assert.equal(partRefusal('terminal', { parts: [] }), second('Terminal'));
     assert.equal(partRefusal('fpga-basys2', { parts: [{ id: 'L1', type: 'led' }] }), null, 'a first device');

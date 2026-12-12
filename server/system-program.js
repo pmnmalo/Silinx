@@ -38,8 +38,8 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
   if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(name, 'programming the boards', pj));
   const sys = await projectSystemOf(name);
   const plan = await planOf(name, sys.model, sys.files);
-  if (node !== '*' && !plan.nodes.some(e => e.id === node)) throw new P.HttpError(400, `no node '${node}' to program in the System of '${name}' (${plan.nodes.map(e => e.id).join(', ') || 'none'})`);
-  if (!plan.nodes.length) throw new P.HttpError(400, `the System of '${name}' has no FPGA or microcontroller node to program`);
+  if (node !== '*' && !plan.nodes.some(e => e.id === node)) throw new P.HttpError(400, `no device '${node}' to program on the bench of '${name}' (${plan.nodes.map(e => e.id).join(', ') || 'none'})`);
+  if (!plan.nodes.length) throw new P.HttpError(400, `the bench of '${name}' has no FPGA or microcontroller to program`);
   const devices = await listUsbDevices();
   const steps = programSteps(plan, matchBoards(sys.model, devices), devices, { node, chosen });
   // (an STM32's: whether this computer's OpenOCD programs it, `tool`; else the page offers the browser, #6647)
@@ -115,7 +115,7 @@ async function copyCircuitpy(j, name, n, s) {
   const files = [];
   for (const f of others) files.push({ name: relInNode(f, n.id), data: await P.readFileBytes(name, f) });
   const wrote = copyToDrive(drives[0], { program: { data: await P.readFileBytes(name, s.image) }, files });
-  j.log(`System node ${s.id}: ${wrote.join(', ')} written on ${drives[0]}: CircuitPython runs code.py again.`);
+  j.log(`${s.id}: ${wrote.join(', ')} written on ${drives[0]}: CircuitPython runs code.py again.`);
   return 'a copy to CIRCUITPY';
 }
 
@@ -125,7 +125,7 @@ async function copyMicrobit(j, name, n, s) {
   const drives = microbitDrives();
   if (drives.length !== 1) throw new Error(`${drives.length ? `${drives.length} MICROBIT drives mounted (${drives.join(', ')}): connect only the node's micro:bit` : 'no MICROBIT drive mounted'}: ${microbitHint(s.image)}`);
   const to = copyHexToDrive(drives[0], s.image.split('/').pop(), await P.readFileBytes(name, s.image));
-  j.log(`System node ${s.id}: ${s.image} written on ${drives[0]} (${to.split(/[\\/]/).pop()}): the micro:bit writes it into its flash and starts its program again.`);
+  j.log(`${s.id}: ${s.image} written on ${drives[0]} (${to.split(/[\\/]/).pop()}): the micro:bit writes it into its flash and starts its program again.`);
   return 'a copy to MICROBIT';
 }
 
@@ -156,10 +156,10 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
       // (each node's outcome, its board and what its programmer said, #6651: the summary's, the result's `nodes`)
       const r = { id: s.id, status: null, image: s.image ?? null, programmer: null, board: s.device ? deviceText(s.device) : null, said: [], error: null };
       nodes.push(r);
-      if (s.refused) { refused.push(s.id); Object.assign(r, { status: 'refused', error: s.refused }); j.log(`ERROR: System node ${s.id}: not programmed: ${s.refused}`); continue; }
-      if (s.warning) j.log(`WARNING: System node ${s.id}: ${s.warning}`);
+      if (s.refused) { refused.push(s.id); Object.assign(r, { status: 'refused', error: s.refused }); j.log(`ERROR: ${s.id}: not programmed: ${s.refused}`); continue; }
+      if (s.warning) j.log(`WARNING: ${s.id}: ${s.warning}`);
       const n = sys.model.nodes.find(x => x.id === s.id);
-      j.log(`System node ${s.id}: programming ${s.image}.`);
+      j.log(`${s.id}: programming ${s.image}.`);
       try {
         const t = teed(j, r.said);
         r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s)
@@ -167,19 +167,19 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
             : s.programmer === 'mspdebug' ? await (await import('./msp430-program.js')).programMsp430(t, name, n, s) : await uploadMcu(t, name, n, s);
         programmed.push(s.id);
         r.status = 'programmed';
-        j.log(`System node ${s.id}: programmed.`);
+        j.log(`${s.id}: programmed.`);
       } catch (e) {
         if (e?.name === 'JobCancelled') throw e;
         failed.push(s.id);
         Object.assign(r, { status: 'failed', error: e.message, programmer: r.programmer ?? PROGRAMMERS[s.programmer] ?? s.programmer });
-        j.log(`ERROR: System node ${s.id}: ${e.message}`);
+        j.log(`ERROR: ${s.id}: ${e.message}`);
       }
     }
     for (const l of summaryLines(nodes)) j.log(l);
     j.log(`Program: ${programmed.length} node(s) programmed${programmed.length ? ` (${programmed.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${refused.length} not programmed${refused.length ? ` (${refused.join(', ')})` : ''}.`);
     const result = { programmed, failed, refused, nodes };
     // (a node not programmed: the job fails, its result kept, #6651: what each programmer said)
-    if (failed.length || refused.length) throw Object.assign(new Error(`the System node(s) ${[...failed, ...refused].join(', ')} not programmed`), { result });
+    if (failed.length || refused.length) throw Object.assign(new Error(`the device(s) ${[...failed, ...refused].join(', ')} not programmed`), { result });
     return result;
   }, { meta: { project: name, node } });
   running.set(name.toLowerCase(), job.id);

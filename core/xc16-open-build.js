@@ -61,7 +61,7 @@ export async function buildPic24Node(run, node, prog, read, listed = []) {
   for (const f of prog.sources) files[`src/${relInNode(f, id)}`] = await read(f);
   for (const u of listed) files[`src/${u.file}`] = u.text;
   const units = [...prog.units.map((f) => `src/${relInNode(f, id)}`), ...listed.filter((u) => /\.c$/.test(u.file)).map((u) => `src/${u.file}`)];
-  const lines = [`System node ${id}: its program (${prog.units.length} C and assembly file(s) of ${id}/) for the ${b.mcu} (${b.name}), by ${XC16_OPEN_NAME}, ${XC16_OPT} (XC16's free licence: -O0 to -O2).`];
+  const lines = [`${id}: its program (${prog.units.length} C and assembly file(s) of ${id}/) for the ${b.mcu} (${b.name}), by ${XC16_OPEN_NAME}, ${XC16_OPT} (XC16's free licence: -O0 to -O2).`];
   const r = await run({ files, id, mcpu: prog.device.mcpu, units });
   const { errors, warnings } = xc16Messages(r.log, (p) => pic24FileOf(p, '', id));
   lines.push(...errors, ...warnings);
@@ -77,7 +77,7 @@ export async function buildPic24Node(run, node, prog, read, listed = []) {
   const config = readConfig((a) => (a <= FLASH_END ? parsed.program[a >> 1] : parsed.config.get(a) ?? 0xffffff));
   const jtag = jtagWarning(id, config, await Promise.all(prog.units.map(async (f) => ({ path: f, text: await read(f) }))));
   if (jtag) { lines.push(jtag); warnings.push(jtag); }
-  lines.push(`System node ${id}: its firmware ${prog.hex}, ${parsed.words} program word(s).`);
+  lines.push(`${id}: its firmware ${prog.hex}, ${parsed.words} program word(s).`);
   const map = r.out[`out/${id}.map`];
   const memory = firmwareMemory(node, { flash: parsed.words, ram: xc16Ram(typeof map === 'string' ? map : new TextDecoder().decode(map ?? new Uint8Array())) });
   lines.push(...memoryLines(memory));

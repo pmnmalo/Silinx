@@ -41,7 +41,7 @@ export function mountSystemSim(host, opts) {
   // (the stopped processor's steps, #6565, #6609: shown only while one is stopped; web/js/system-debug-view.js)
   const { buttons: steps, show: showSteps } = stepButtons(btn, mode => step(mode));
   const resetBtn = btn('Restart', 'Restart the bench from time 0 (its modules compiled again)', () => restart(), 'sys-restart');
-  const wavesBtn = btn('Waves', 'Show the System\'s waves in the waveform viewer', async () => { if (!ready) return; const w = await ready.waves(); opts.openWaves?.(w.design, w.now, opts.system().name); }, 'sys-waves');
+  const wavesBtn = btn('Waves', 'Show the bench\'s waves in the waveform viewer', async () => { if (!ready) return; const w = await ready.waves(); opts.openWaves?.(w.design, w.now, opts.system().name); }, 'sys-waves');
   const timeEl = h('span', { class: 'sys-sim-time' }, '');
   // (its time: a document's status line, #5581's Simulate Bench, else its bar's)
   const setTime = t => { if (opts.status) opts.status.set(t ? [t] : []); else timeEl.textContent = t; };

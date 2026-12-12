@@ -26,8 +26,8 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const said = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
 const compile = (page) => page.treeRow('#procs', 'Build', { exact: true, dbl: true });
 const nth = (page, text, n) => page.waitFor((t, k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length >= k, [text, n], { what: `${text} (${n})`, timeout: 240000 });
-const DONE = 'Process "Build (System node uno)" completed successfully';
-const BY = 'System node uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.1.0).';
+const DONE = 'Process "Build (uno)" completed successfully';
+const BY = 'uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.1.0).';
 
 uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-cli: its .hex, its warning and error by line; the browser edition builds it; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SketchFw', template: 'uart-avr' });
@@ -44,13 +44,13 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
   await nth(page, DONE, 1);
   const all = await lines(page);
   assert.ok(all.includes(BY), all.join('\n'));
-  assert.ok(all.some((l) => /^System node uno: its firmware uno\/build\/hello\.hex, \d{4} bytes of the flash\.$/.test(l)), all.join('\n'));
+  assert.ok(all.some((l) => /^uno: its firmware uno\/build\/hello\.hex, \d{4} bytes of the flash\.$/.test(l)), all.join('\n'));
   assert.deepEqual(await said(page), ['WARNING: uno/hello.ino:1:2: #warning check the baud [-Wcpp]']);
   assert.match(fs.readFileSync(path.join(dir, 'uno/build/hello.hex'), 'utf8'), /^:100000000C94[\s\S]*:00000001FF\r?\n$/);
   // an error: its file and line, the Errors tab's row
   fs.writeFileSync(path.join(dir, 'uno/hello.ino'), 'void setup() {\n  digitalWrit(13, HIGH);\n}\nvoid loop() {}\n');
   await compile(page);
-  await page.waitConsole(/^Process failed: the System node\(s\) uno failed$/m, { timeout: 120000 });
+  await page.waitConsole(/^Process failed: the device\(s\) uno failed$/m, { timeout: 120000 });
   assert.ok((await said(page)).includes('ERROR: uno/hello.ino:2:3: \'digitalWrit\' was not declared in this scope'), (await said(page)).join('\n'));
   await page.eval(() => new Promise((r) => setTimeout(r, 120)));   // (the tabs drawn at most every 50 ms)
   assert.ok((await page.eval(() => window.Silinx.diags.filter((d) => d.file).map((d) => `${d.severity} ${d.file}:${d.line}`))).includes('error uno/hello.ino:2'));
@@ -79,7 +79,7 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await compile(page);
     await nth(page, DONE, 3);
-    assert.ok((await lines(page)).includes('System node uno: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)'), (await lines(page)).join('\n'));
+    assert.ok((await lines(page)).includes('uno: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)'), (await lines(page)).join('\n'));
     // (its C nowhere beside the drawing: the build's alone; its HDL the design's, as any drawing's)
     assert.deepEqual(fs.readdirSync(path.join(dir, 'src')).filter((f) => /\.(c|cpp|h)$/.test(f)), [], 'no C beside the drawing');
     // Portuguese

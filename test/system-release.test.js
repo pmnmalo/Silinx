@@ -26,7 +26,7 @@ async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
-const OFF = 'Systems are not in this release yet: it is in the development build (the site\'s dev/) until it is stable.';
+const OFF = 'A bench of several devices is not in this release yet: it is in the development build (the site\'s dev/) until it is stable.';
 
 test('#5202 the switch: off in a release, on in the development build; the channel the environment\'s, else the build\'s', () => {
   assert.equal(SYSTEMS_IN_RELEASE, false);

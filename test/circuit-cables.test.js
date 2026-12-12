@@ -40,7 +40,7 @@ test('#6328 a cable added between the two boards\' UARTs; its refusals', () => {
   const no = (e) => addCable(r.model, sys, e, { isBoard }).error;
   assert.equal(no({ a: 'esp.UART2', b: 'fpga.uart' }), 'esp.UART2 is on c1 already: an interface joins one cable or link');
   assert.equal(no({ a: 'esp.UART2', b: 'esp.UART2' }), 'a cable joins two boards: esp.UART2 and esp.UART2 are both of esp');
-  assert.equal(no({ a: 'nobody.x', b: 'fpga.uart' }), 'no node \'nobody\' in the System');
+  assert.equal(no({ a: 'nobody.x', b: 'fpga.uart' }), 'no device \'nobody\' on the bench');
   assert.equal(no({ a: 'esp.SPI', b: 'fpga.uart' }), 'esp: no interface \'SPI\'');
   assert.equal(no({ a: 'esp', b: 'fpga.uart' }), '\'esp\' is not a cable\'s end: node.interface');
   // (a board not on the bench)
@@ -121,6 +121,6 @@ test('#6328 the System\'s check: a refused cable said as its bench\'s error, not
   const r = analyzeSystem(stored, { circuits: { 'bench.circ.json': m }, constraints: CONS });
   const mine = r.diags.filter((d) => d.ref?.id === 'bench').map((d) => d.message);
   assert.ok(mine.includes('bench: its cable c1: fpga: no interface \'nope\''), mine.join('\n'));
-  assert.ok(mine.includes('bench: its cable serial: the System has a link named serial'), mine.join('\n'));
+  assert.ok(mine.includes('bench: its cable serial: the bench has a cable named serial'), mine.join('\n'));
   assert.equal(r.wires.filter((w) => w.link === 'c1').length, 0);
 });

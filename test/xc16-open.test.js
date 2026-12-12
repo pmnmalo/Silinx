@@ -40,7 +40,7 @@ async function project(files = { 'pic/main.c': MAIN }) {
 }
 const run = async (name, node = 'pic') => waitJob(jobs, (await startFirmwareCompile(name, { node })).id, { timeoutMs: 120000 });
 const fileOf = (name, f) => fs.readFileSync(path.join(P.projectDir(name), f), 'utf8');
-const HEAD = n => `System node pic: its program (${n} C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`;
+const HEAD = n => `pic: its program (${n} C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`;
 
 test('#7813 detectXc16 with no xc16.mode: Silinx\'s XC16, built in; toolchain_info says so', async () => {
   const d = await detectXc16();
@@ -62,8 +62,8 @@ test('#7813 Silinx\'s XC16 not kept and not downloadable (its tarball a 404, or 
     assert.equal(j.status, 'error');
     assert.deepEqual(asked, [XC16_OPEN.url]);
     assert.deepEqual(j.lines, [HEAD(1),
-      `ERROR: System node pic: Silinx's XC16 (@silinx/xc16) is not in this installation and could not be downloaded from ${XC16_OPEN.url} (HTTP 404): connect to the Internet once`,
-      'ERROR: the System node(s) pic failed']);
+      `ERROR: pic: Silinx's XC16 (@silinx/xc16) is not in this installation and could not be downloaded from ${XC16_OPEN.url} (HTTP 404): connect to the Internet once`,
+      'ERROR: the device(s) pic failed']);
     assert.equal(fs.existsSync(path.join(P.projectDir(name), 'pic/build/lcd_uart.hex')), false);
   } finally {
     globalThis.fetch = real;
@@ -78,7 +78,7 @@ test('#7813 Build of a PIC24 node\'s C by Silinx\'s XC16: its .hex in its folder
   const hex = parseHex(fileOf(name, 'pic/build/lcd_uart.hex'));
   assert.ok(hex.words > 10 && !hex.warnings.length, `a program of the flash (${hex.words} words)`);
   const words = hex.words;
-  assert.deepEqual(j.lines.slice(0, 2), [HEAD(1), `System node pic: its firmware pic/build/lcd_uart.hex, ${words} program word(s).`]);
+  assert.deepEqual(j.lines.slice(0, 2), [HEAD(1), `pic: its firmware pic/build/lcd_uart.hex, ${words} program word(s).`]);
   assert.deepEqual(j.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], 'no warning');
   // (its ELF kept, the debugger's, #7069)
   assert.ok(fs.existsSync(path.join(P.projectDir(name), 'build/nodes/pic/firmware/out/pic.elf')));
@@ -92,7 +92,7 @@ test('#7813 Build of a PIC24 node\'s C by Silinx\'s XC16: its .hex in its folder
   const e = await run(name);
   assert.equal(e.status, 'error');
   assert.deepEqual(e.lines.filter(l => /^(ERROR|WARNING)/.test(l)), ['ERROR: pic/main.c:3:3: \'TRISQ\' undeclared (first use in this function)',
-    'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed']);
+    'ERROR: pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the device(s) pic failed']);
 });
 
 test('#7813 MCP: run_process firmware on a PIC24 node by Silinx\'s XC16, its warnings and locations as the console\'s; an error', { timeout: 300000 }, async () => {
@@ -106,7 +106,7 @@ test('#7813 MCP: run_process firmware on a PIC24 node by Silinx\'s XC16, its war
   await P.writeFile(name, 'pic/main.c', 'int main(void) {\n#error nope\n}\n');
   const e = await tool('run_process').run({ project: name, process: 'firmware', node: 'pic' });
   assert.equal(e.isError, true);
-  assert.deepEqual([e.data.errors, e.data.warnings], [['ERROR: pic/main.c:2:2: #error nope', 'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed'], []]);
+  assert.deepEqual([e.data.errors, e.data.warnings], [['ERROR: pic/main.c:2:2: #error nope', 'ERROR: pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the device(s) pic failed'], []]);
 });
 
 test('#7896 an Explorer 16/32\'s new project (the MCP\'s new_project): its starter main.c built by Silinx\'s XC16 with no warning, its .hex blinks the LED D3 every half second on the emulator', { timeout: 300000 }, async () => {

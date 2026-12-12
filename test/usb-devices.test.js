@@ -68,7 +68,7 @@ test('#5489 Connected Boards: the uart-avr System\'s nodes matched, their lines;
     'Connected USB devices (2):',
     '  USB 1443:0007, serial D1 (Digilent USB Device)',
     '  USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)',
-    'The System\'s nodes:',
+    'The bench\'s devices:',
     '  fpga: USB 1443:0007, serial D1 (Digilent USB Device)',
     '  uno: USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)',
   ]);
@@ -87,5 +87,5 @@ test('#5489 Connected Boards: the uart-avr System\'s nodes matched, their lines;
   const s = await connectedBoards('ua');
   assert.equal(s.nodes.find(n => n.id === 'uno').device.port, '/dev/cu.usbmodem102');
   await P.createProject({ name: 'bl', template: 'blinky-fpga' });
-  await assert.rejects(connectedBoards('bl'), { status: 400, message: 'the project \'bl\' has no System as its top: a build plan is a System\'s' });
+  await assert.rejects(connectedBoards('bl'), { status: 400, message: 'the project \'bl\' has no device on its bench: a build plan is a bench\'s' });
 });

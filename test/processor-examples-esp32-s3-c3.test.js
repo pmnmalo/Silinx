@@ -65,7 +65,7 @@ test('#6645 each a single device project of its board: its node, its bench\'s pa
       assert.deepEqual(m.parts.filter(p => p.type === '74595').map(p => p.id), k === 'esp32c3' ? ['U1', 'U2'] : [], n);
       const p = await made(n);
       const c = await ok('check_drawing', { project: p.name, file: p.sys });
-      assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 2 nodes, 0 links`, [], []], n);
+      assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n.replace(/-/g, '_')}: 2 devices, 0 cables`, [], []], n);
     }
   }
 });

@@ -50,7 +50,7 @@ uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; 
   await page.waitConsole(/^Process "Connected Boards" completed successfully$/m);
   let all = await lines(page);
   const found = ['Connected USB devices (2):', '  USB 1443:0007, serial D1 (Digilent USB Device)', '  USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)',
-    'The System\'s nodes:', '  fpga: USB 1443:0007, serial D1 (Digilent USB Device)', '  uno: USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)'];
+    'The bench\'s devices:', '  fpga: USB 1443:0007, serial D1 (Digilent USB Device)', '  uno: USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)'];
   assert.deepEqual(all.filter((l) => found.includes(l)), found, all.join('\n'));
   assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
   // the Uno's USB serial on its bench part (the project opened again: the bench read anew)

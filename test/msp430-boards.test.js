@@ -80,8 +80,8 @@ test('#6648 built by msp430-elf-gcc: its lines, its .hex and ELF, its memory, no
   const { r } = await built('msp-exp430fr2433', 'fr');
   assert.equal(r.ok, true, r.lines.join('\n'));
   assert.deepEqual(r.lines.map((l) => l.replace(/\d+ bytes/, 'N bytes')).slice(0, 2), [
-    'System node fr: its program (1 C and assembly file(s) of fr/) for the MSP430FR2433 (MSP-EXP430FR2433), by Silinx\'s msp430-elf-gcc 9.3.1 (TI\'s MSP430 toolchain in WebAssembly, @silinx/msp430-gcc 0.1.0).',
-    'System node fr: its firmware fr/fr.hex, N bytes of the FRAM.']);
+    'fr: its program (1 C and assembly file(s) of fr/) for the MSP430FR2433 (MSP-EXP430FR2433), by Silinx\'s msp430-elf-gcc 9.3.1 (TI\'s MSP430 toolchain in WebAssembly, @silinx/msp430-gcc 0.1.0).',
+    'fr: its firmware fr/fr.hex, N bytes of the FRAM.']);
   assert.deepEqual(r.memory.rows.map((x) => x.name), ['Flash', 'RAM']);
   assert.equal(r.warnings, 0);
   assert.deepEqual([...r.elf.subarray(0, 4)], [0x7f, 0x45, 0x4c, 0x46]);

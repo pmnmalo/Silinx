@@ -39,7 +39,7 @@ export const SYSTEM_PT = {
   'AXI4-Lite (Zynq PS)': 'AXI4-Lite (PS do Zynq)', 'Base address': 'Endereço base',   // (a register map on AXI4-Lite, #4688)
   "The base address of its 4 KB window on the PS's M_AXI_GP0 (0x40000000 to 0x7FFFF000)": 'O endereço base da sua janela de 4 KB no M_AXI_GP0 do PS (0x40000000 a 0x7FFFF000)',
   "Write the program's header of the map (its addresses, a read and a write for each register): an Arduino's in its node's folder, a Zynq PS's in its ps/": 'Escrever o cabeçalho do programa do mapa (os seus endereços, uma leitura e uma escrita por registo): o de um Arduino na pasta do seu nó, o do PS de um Zynq na sua ps/',
-  'View Synthesis Report': 'Ver o Relatório de Síntese', 'View Static Timing Report': 'Ver o Relatório de Temporização Estática', 'System File:': 'Ficheiro do Sistema:',   // (a node's reports, #5632)
+  'View Synthesis Report': 'Ver o Relatório de Síntese', 'View Static Timing Report': 'Ver o Relatório de Temporização Estática', 'Bench File:': 'Ficheiro da Bancada:',   // (a node's reports, #5632)
   'Compile PS Program': 'Compilar o Programa do PS', 'Run PS Program': 'Correr o Programa do PS',   // (a Zynq's, #4687)
   'Build': 'Construir', 'View Memory Report': 'Ver Relatório de Memória', 'A process is already running (use Stop to cancel it)': 'Já está um processo em curso (use Parar para o cancelar)',   // (a processor node's Implement: its program to its .hex, #5503, #6542)
   'Id': 'Identificador', 'Module': 'Módulo', 'Board': 'Placa', 'Variant': 'Variante', "(the board's)": '(a da placa)',
@@ -73,7 +73,7 @@ export const SYSTEM_PT = {
   '▶ Run': '▶ Correr', '⏸ Pause': '⏸ Pausa', 'Run 100 ms': 'Correr 100 ms', 'Restart': 'Reiniciar', 'Waves': 'Ondas',
   'Run the bench until Pause': 'Correr a bancada até Pausa', 'Run the bench for 100 ms': 'Correr a bancada durante 100 ms',
   'Restart the bench from time 0 (its modules compiled again)': 'Reiniciar a bancada no tempo 0 (os módulos compilados de novo)',
-  "Show the System's waves in the waveform viewer": 'Mostrar as ondas do Sistema no visualizador de formas de onda',
+  "Show the bench's waves in the waveform viewer": 'Mostrar as ondas da bancada no visualizador de formas de onda',
   'Type a line, Enter sends it': 'Escreva uma linha, Enter envia-a',
   'change(s)': 'alteração(ões)',
   // (a cable's wiring in the circuit editor's Properties, #6657)
@@ -138,10 +138,8 @@ export const SYSTEM_PT = {
   "its run's time: more than 0 and at most 10000 ms (10 s)": 'o tempo da sua corrida: mais de 0 e no máximo 10000 ms (10 s)',   // (a Simulation Properties' refusal, #5652, #6257)
   // (a Zynq board's processing system, #4686: its program in Properties, New Source, the Design pane)
   'PS program': 'Programa do PS', 'PS Program (Zynq)': 'Programa do PS (Zynq)', '(Cortex-A9)': '(Cortex-A9)',
-  "a .c of its ps/: the Cortex-A9's program, its starter written when the System is saved": 'um .c da sua pasta ps/: o programa do Cortex-A9, o inicial escrito quando o Sistema é guardado',
   'PS–PL register map': 'Mapa de registos PS–PL',
   "an AXI4-Lite register map of its folder: its PL built with the PS7, its M_AXI_GP0 on the map's registers": 'um mapa de registos AXI4-Lite da sua pasta: a sua PL construída com o PS7, o seu M_AXI_GP0 nos registos do mapa',
-  "Its processing system's program, ps/main.c: its starter (the UART says hello, an LED blinks), written when the System is saved": 'O programa do seu sistema de processamento, ps/main.c: o inicial (a UART diz olá, um LED pisca), escrito quando o Sistema é guardado',
 };
 export const SYSTEM_PT_PATTERNS = [
   // a micro:bit's radio (#6646)
@@ -157,12 +155,11 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+) and (\S+): an MQTT link joins a board's MQTT interface to an MQTT broker's$/, '$1 e $2: uma ligação MQTT liga a interface MQTT de uma placa à de um broker MQTT'],
   [/^(\S+): its board is not on the bench \(a board part labelled (\S+)\)$/, '$1: a sua placa não está na bancada (uma peça placa com a etiqueta $2)'],
   [/^'([^']*)' is not a cable's end: node\.interface$/, "'$1' não é uma ponta de cabo: nó.interface"],
-  [/^the System has a link named (\S+)$/, 'o Sistema tem uma ligação chamada $1'],
+  [/^the bench has a cable named (\S+)$/, 'a bancada tem um cabo chamado $1'],
   [/^(\S+): on the bench, its (.+) \((\S+), labelled (\S+)\)$/, (m, id, title, part, lab) => `${id}: na bancada, ${/^(Terminal|Broker MQTT)$/.test(t(title)) ? 'o seu' : 'a sua'} ${t(title)} (${part}, com a etiqueta ${lab})`],   // (a Terminal, a broker: #6433)
   [/^(\S+) is a cable of the bench (\S*): delete it there$/, '$1 é um cabo da bancada $2: apague-o lá'],
   [/^(\S+) is a board of the bench (\S*): delete it there$/, '$1 é uma placa da bancada $2: apague-a lá'],
   [/^Open the bench (\S+), where the cable is edited$/, 'Abrir a bancada $1, onde o cabo se edita'],
-  [/^no node '([^']+)' in the System$/, "nenhum nó '$1' no Sistema"],
   [/^(\S+): no interface '([^']+)'$/, "$1: nenhuma interface '$2'"],
   [/^Cable: from (\S+); now click the other board$/, 'Cabo: de $1; agora clique na outra placa'],
   [/^(\S+) is no board of the bench: a cable joins two boards' interfaces$/, '$1 não é uma placa da bancada: um cabo liga as interfaces de duas placas'],
@@ -188,17 +185,14 @@ export const SYSTEM_PT_PATTERNS = [
   // (Find Boards in the browser edition, #5586: web/js/system-build-ui.js)
   [/^(.+): the local server lists the boards connected to its computer \(the browser edition sees only a board it was given, when it programs it\)$/,
     '$1: o servidor local lista as placas ligadas ao seu computador (a edição para browser só vê uma placa que lhe foi dada, quando a programa)'],
-  [/^(.+): a System's boards are programmed by the local server for now \(the browser edition programs an FPGA project's board\)$/,
-    '$1: por agora, as placas de um System são programadas pelo servidor local (a edição para browser programa a placa de um projeto FPGA)'],
   // (the System Emulator's panel, web/js/system-emulate-ui.js)
   [/^Try it Properties: Try it runs (every device|.+?)(; (.+))?$/, (m, w, x, models) => `Propriedades do Experimentar: o Experimentar corre ${w === 'every device' ? 'todos os dispositivos' : w}${models ? `; ${models.replace(/(\S+) on its (.+?) model/g, (y, id, mo) => `${id} no seu modelo ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[mo] ?? mo}`)}` : ''}`],
   [/^Try it Properties: ([\s\S]+)$/, 'Propriedades do Experimentar: $1'],   // (after the specific one above, #6273)
   // (an FPGA node's constraints, #5601: web/js/system-constraints-ui.js)
   [/^([A-Za-z]\w*): an FPGA node with no module$/, '$1: um nó FPGA sem módulo'],
   [/^(\S+): no top module \(Set as Top Module on one of its modules\)$/, '$1: sem módulo de topo (Definir como Módulo de Topo num dos seus módulos)'],   // (core/system-build.js, #7925)
-  [/^([A-Za-z]\w*): the device's own chip \(([A-Z0-9-]+)\): run with the circuit its pins are wired to, not implemented in the System; a board on the bench is$/, "$1: o próprio chip do dispositivo ($2): executado com o circuito a que os seus pinos estão ligados, não implementado no Sistema; uma placa na bancada é"],   // (#7189, #8049)
+  [/^([A-Za-z]\w*): the device's own chip \(([A-Z0-9-]+)\): run with the circuit its pins are wired to, not implemented on the bench; a board on the bench is$/, "$1: o próprio chip do dispositivo ($2): executado com o circuito a que os seus pinos estão ligados, não implementado na bancada; uma placa na bancada é"],   // (#7189, #8049)
   [/^([A-Za-z]\w*): no FPGA board '(.*)'$/, "$1: não há a placa FPGA '$2'"],
-  [/^no FPGA node '(.+)' in the System$/, "não há o nó FPGA '$1' no System"],
   // (a CPU node's drawing's last badge, #5488: web/js/design.js)
   [/^The node's base language: (.+)$/, 'A linguagem de base do nó: $1'],
   // (a CPU node's drawing's [C], #5486: web/js/design-cpu.js)
@@ -215,8 +209,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): (Behavioral \(RTL\)|Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)$/, (m, n, x) => `${n}: ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[x]}`],
   // (the System's run's time, its Simulation Properties', #5581)
   [/^Run (\d+) ms$/, 'Correr $1 ms'], [/^Run the bench for (\d+) ms$/, 'Correr a bancada durante $1 ms'], [/^New: (\S+)$/, 'Novo: $1'],
-  [/^Simulation Properties: (\S+) made, the System's stimulus file \(its controls and the text typed, at their times\)\.$/,
-    'Propriedades da Simulação: $1 criado, o ficheiro de estímulos do Sistema (os seus controlos e o texto escrito, nos seus tempos).'],
+  [/^Simulation Properties: (\S+) made, the bench's stimulus file \(its controls and the text typed, at their times\)\.$/,
+    'Propriedades da Simulação: $1 criado, o ficheiro de estímulos da bancada (os seus controlos e o texto escrito, nos seus tempos).'],
   [/^Simulation Properties: Simulate Bench runs (every node|.+?) for (\d+) ms(, its stimulus (\S+))?$/,
     (m, w, ms, x, f) => `Propriedades da Simulação: Simular a Bancada corre ${w === 'every node' ? 'todos os nós' : w} durante ${ms} ms${f ? `, os seus estímulos ${f}` : ''}`],
   // (an FPGA node's constraints file, #5581)
@@ -225,11 +219,11 @@ export const SYSTEM_PT_PATTERNS = [
     '$1: ainda sem ficheiro de restrições $2: as portas do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)'],
   [/^(\S+): its constraints file (\S+) cannot be read: (.+)$/, '$1: o seu ficheiro de restrições $2 não pode ser lido: $3'],
   [/^(\S+): its pins (written to|set in) its constraints file (\S+)$/, (m, n, how, f) => `${n}: os seus pinos ${how === 'written to' ? 'escritos no' : 'definidos no'} seu ficheiro de restrições ${f}`],
-  [/^(\S+): (\S+): its pins (written to|set in) its constraints file (\S+) \(a System's pins are in its FPGA nodes' constraints files now\)\.$/,
-    (m, d, n, how, f) => `${d}: ${n}: os seus pinos ${how === 'written to' ? 'escritos no' : 'definidos no'} seu ficheiro de restrições ${f} (os pinos de um Sistema estão agora nos ficheiros de restrições dos seus nós FPGA).`],
+  [/^(\S+): (\S+): its pins (written to|set in) its constraints file (\S+) \(a bench's pins are in its FPGAs' constraints files now\)\.$/,
+    (m, d, n, how, f) => `${d}: ${n}: os seus pinos ${how === 'written to' ? 'escritos no' : 'definidos no'} seu ficheiro de restrições ${f} (os pinos de uma bancada estão agora nos ficheiros de restrições das suas FPGAs).`],
   [/^(\S+): its module's ports are on no pin of its board \(its I\/O Pin Planning\)$/, '$1: as portas do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)'],
   // (the Emulate task's tree, #5581: a node's firmware and circuit, the System's row, a terminal's; what runs)
-  [/^(\S+) \(System\)$/, '$1 (Sistema)'],
+  [/^(\S+) \(bench\)$/, '$1 (bancada)'],
   [/^(\S+) runs with the nodes it is linked to$/, '$1 corre com os nós a que está ligado'],
   // (a task's tree's rows as the Design pane's, #6537: a bench's, a node with nothing to run in that task)
   [/^(\S+) has nothing to (simulate|run|implement)$/, (m, id, t) => `${id} não tem nada a ${{ simulate: 'simular', run: 'correr', implement: 'implementar' }[t]}`],
@@ -261,9 +255,9 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(.+): (\w+): (\d+) assembly files in its folder (.+)\/ \((.+)\): Silinx's assembler builds one, the one named as the node's firmware \(its \.hex\)$/,
     '$1: $2: $3 ficheiros de assembly na sua pasta $4/ ($5): o assembler do Silinx constrói um, o que tem o nome do programa (firmware) do nó (o seu .hex)'],
   [/^PS UART (\S+)$/, 'UART do PS $1'],
-  [/^System node (\S+) Status$/, 'Estado do nó $1 do Sistema'], [/^Design Summary \((\S+)\)$/, 'Resumo do Projeto ($1)'],   // (a node's Design Summary, #5632)
-  [/^View Memory Report: no report yet for System node (\S+): run its Build first$/, 'Ver Relatório de Memória: ainda não há relatório do nó $1 do Sistema: corra primeiro o seu Construir'],   // (#6542)
-  [/^(.+): no report yet for System node (\S+): run its Implement Design first$/, '$1: ainda não há relatório do nó $2 do Sistema: corra primeiro o seu Implementar Projeto'],   // (a Zynq's PS UART's properties, #4687)
+  [/^(\S+) Device Status$/, 'Estado do dispositivo $1'], [/^Design Summary \((\S+)\)$/, 'Resumo do Projeto ($1)'],   // (a node's Design Summary, #5632)
+  [/^View Memory Report: no report yet for (\S+): run its Build first$/, 'Ver Relatório de Memória: ainda não há relatório de $1: corra primeiro o seu Construir'],   // (#6542)
+  [/^(.+): no report yet for (\S+): run its Implement Design first$/, '$1: ainda não há relatório de $2: corra primeiro o seu Implementar Projeto'],   // (a Zynq's PS UART's properties, #4687)
   // (a Zynq's PS program in the browser edition, #4687: compiled there since #5904, loaded and started by the local server)
   [/^(.+): a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/,
     '$1: o programa do PS de um Zynq é carregado e arrancado pelo OpenOCD do servidor local, por agora (a edição do browser compila-o, não o carrega): use o servidor do Silinx'],
@@ -284,18 +278,18 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Simulation Properties: ([\s\S]+)$/, (m, e) => `Propriedades da Simulação: ${t(e)}`],
   [/^the project '([^']+)' has no device to program on its bench$/, (m, p) => `o projeto '${p}' não tem nenhum dispositivo para programar na sua bancada`],   // (Program's, #7925)
   // (Program All / Program Node refused, web/js/system-program-ui.js)
-  [/^(Program All|Program Node): the System is not open$/, (m, n) => `${t(n)}: o Sistema não está aberto`],
-  [/^(Program All|Program Node): no node '([^']+)' to program in the System$/, (m, n, id) => `${t(n)}: nenhum nó '${id}' para programar no Sistema`],
+  [/^(Program All|Program Node): the bench is not open$/, (m, n) => `${t(n)}: a bancada não está aberta`],
+  [/^(Program All|Program Node): no device '([^']+)' to program on the bench$/, (m, n, id) => `${t(n)}: nenhum dispositivo '${id}' para programar na bancada`],
   [/^(\S+): (\S+): the PS's starter program written$/, '$1: $2: o programa inicial do PS escrito'],
   [/^a PS program is a Zynq board's \(the Zybo Z7, the Arty Z7\): this project's board is (\S+)$/, 'um programa do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7): a placa deste projeto é $1'],
-  [/^a PS program is a Zynq board's \(the Zybo Z7, the Arty Z7\): this project's board is none \(a System's FPGA node: its PS program in its Properties\)$/, 'um programa do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7): este projeto não tem placa (num nó FPGA de um Sistema: o seu programa do PS nas suas Propriedades)'],
+  [/^a PS program is a Zynq board's \(the Zybo Z7, the Arty Z7\): this project's board is none \(a Zynq device of the bench: its PS program in its Properties\)$/, 'um programa do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7): este projeto não tem placa (um dispositivo Zynq da bancada: o seu programa do PS nas suas Propriedades)'],
   // (a processor board's bench, #5898, #6322, #6466: core/processor-shield.js)
   [/^(.+): a bench for its (.+), (\S+): place parts and shields on it and wire them to the board's pins; its Try it runs the board with it\.$/,
     "$1: uma bancada para a sua $2, $3: coloque peças e shields nela e ligue-os aos pinos da placa; o seu Experimentar corre a placa com ela."],
   [/^(.+): a bench is a processor board's single device project's \(an Arduino, a Raspberry Pi Pico or an ESP32 alone\)$/, "$1: uma bancada é de um projeto de dispositivo único de uma placa de processador (um Arduino, um Raspberry Pi Pico ou um ESP32 sozinho)"],
   [/^(.+): the (.+) has its own buttons and display, and no bench$/, '$1: a $2 tem os seus próprios botões e mostrador, e nenhuma bancada'],
   [/^(.+) has a bench already: (\S+)$/, '$1 já tem uma bancada: $2'],
-  [/^(.+): its System has no node of its board$/, '$1: o seu Sistema não tem nenhum nó da sua placa'],
+  [/^(.+): its bench has no device of its board$/, '$1: a sua bancada não tem nenhum dispositivo da sua placa'],
   // (a stimulus's assertions, #6555: core/system-expect.js)
   [/^stimulus: expect\[(\d+)\]: (\S+) is (\S+) at (.+), as expected$/, 'estímulo: expect[$1]: $2 está a $3 aos $4, como esperado'],
   [/^stimulus: expect\[(\d+)\]: (\S+) is (\S+) at (.+), not (\S+)$/, 'estímulo: expect[$1]: $2 está a $3 aos $4, não a $5'],

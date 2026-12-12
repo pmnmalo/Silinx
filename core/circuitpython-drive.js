@@ -19,17 +19,17 @@ import { fatImage } from './fat-image.js';
 export const DRIVE_OFFSET = 0x100000;
 export const DRIVE_SIZE = 0x100000;
 export const WAIT_FILE = 'silinx_wait.py';
-const WAIT = `# Silinx (the System simulation): code.py run once the USB serial port is connected
+const WAIT = `# Silinx (the bench's simulation): code.py run once the USB serial port is connected
 import supervisor
 while not supervisor.runtime.serial_connected:
     pass
 supervisor.set_next_code_file(None)
 supervisor.reload()
 `;
-const BOOT = `import supervisor  # Silinx (the System simulation): code.py run once the USB serial port is connected
+const BOOT = `import supervisor  # Silinx (the bench's simulation): code.py run once the USB serial port is connected
 supervisor.set_next_code_file("/${WAIT_FILE}")
 `;
-const SETTINGS = 'CIRCUITPY_SAFE_MODE_DELAY = 0  # Silinx (the System simulation): no wait for the reset button\n';
+const SETTINGS = 'CIRCUITPY_SAFE_MODE_DELAY = 0  # Silinx (the bench\'s simulation): no wait for the reset button\n';
 
 const textOf = data => (typeof data === 'string' ? data : new TextDecoder().decode(data ?? new Uint8Array()));
 const withNewline = s => (s && !s.endsWith('\n') ? `${s}\n` : s);

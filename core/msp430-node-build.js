@@ -29,7 +29,7 @@ export async function buildMsp430Node(gcc, node, prog, read) {
   const fileOf = (p) => (p in files ? `${node.id}/${p}` : null);
   const { errors, warnings } = compilerMessages(r.log, fileOf);
   const units = prog.sources.filter((f) => /\.(c|s|S)$/.test(f)).length;
-  const lines = [`System node ${node.id}: its program (${units} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by ${MSP430_GCC_NAME}.`, ...errors, ...warnings];
+  const lines = [`${node.id}: its program (${units} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by ${MSP430_GCC_NAME}.`, ...errors, ...warnings];
   if (!r.ok) {
     // (the linker's own lines, "msp430-elf-ld: …", when no file's line says why: the RAM overflowed)
     if (!errors.length) lines.push(...(r.log.split('\n').filter((l) => /^msp430-elf-\w+: /.test(l)).map((l) => `ERROR: ${l}`).slice(0, 5)));
@@ -37,7 +37,7 @@ export async function buildMsp430Node(gcc, node, prog, read) {
     const n = Math.max(1, errors.length);
     return { ok: false, hex: null, elf: null, size: r.size, lines, errors: n, warnings: warnings.length, error: `${node.id}: its program did not build (${n} error(s), ${warnings.length} warning(s))` };
   }
-  lines.push(`System node ${node.id}: its firmware ${prog.hex}, ${r.size} bytes of the ${b.chip === 'msp430fr2433' ? 'FRAM' : 'flash'}.`);
+  lines.push(`${node.id}: its firmware ${prog.hex}, ${r.size} bytes of the ${b.chip === 'msp430fr2433' ? 'FRAM' : 'flash'}.`);
   const memory = firmwareMemory(node, { flash: r.size, ram: r.data ?? null });
   lines.push(...memoryLines(memory));
   return { ok: true, hex: r.hex, elf: r.elf ?? null, size: r.size, lines, errors: 0, warnings: warnings.length + memory.warnings.length, memory };

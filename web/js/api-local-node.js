@@ -70,8 +70,8 @@ export function localNodeImplement({ load, sources, addJob, jobId, buildOf, fold
     const p = await load(name);
     const { paths, nodes } = systemOf(name, p);
     const chosen = node === '*' ? nodes : nodes.filter((n) => n.id === node);
-    if (node !== '*' && !chosen.length) throw new Error(`no FPGA node '${node}' in the System of '${name}' (${nodes.map((n) => n.id).join(', ') || 'none'})`);
-    if (!chosen.length) throw new Error(`the System of '${name}' has no FPGA node`);
+    if (node !== '*' && !chosen.length) throw new Error(`no FPGA '${node}' on the bench of '${name}' (${nodes.map((n) => n.id).join(', ') || 'none'})`);
+    if (!chosen.length) throw new Error(`the bench of '${name}' has no FPGA`);
     const was = running.get(name.toLowerCase());
     if (was?.status === 'running') throw new Error(`an implementation of '${name}' is already running (job ${was.id}); wait for it or cancel it`);
     const job = addJob({ id: jobId(), kind: 'implement', status: 'running', lines: [], next: 0, error: null });
@@ -83,10 +83,10 @@ export function localNodeImplement({ load, sources, addJob, jobId, buildOf, fold
     (async () => {
       const failed = [];
       for (const n of chosen) {
-        try { await implementOne(ctx, n); push(`System node ${n.id}: done.`); }
-        catch (e) { if (job.cancelled) throw Object.assign(new Error('cancelled by user'), { cancelled: true }); failed.push(n.id); push(`ERROR: System node ${n.id}: ${e.message}`); }
+        try { await implementOne(ctx, n); push(`${n.id}: done.`); }
+        catch (e) { if (job.cancelled) throw Object.assign(new Error('cancelled by user'), { cancelled: true }); failed.push(n.id); push(`ERROR: ${n.id}: ${e.message}`); }
       }
-      if (failed.length) throw new Error(`the System node(s) ${failed.join(', ')} failed`);
+      if (failed.length) throw new Error(`the device(s) ${failed.join(', ')} failed`);
       job.result = { nodes: chosen.map((n) => n.id) };
     })().then(() => { job.status = 'ok'; }, (e) => { job.status = 'error'; job.error = e.cancelled ? 'cancelled by user' : e.message; });
     return { job: job.id };
@@ -112,14 +112,14 @@ async function implementOne({ name, p, paths, steps, push, signal, sources, buil
   // (the modules placed in it from outside its folder, #7197: their files with it, at their paths)
   const listed = node.modules?.length ? listedFiles(node, await (await import('../../core/rename-module.js')).projectModules({ readSources: async () => (srcs ||= await sources(name)) }, name)) : { files: [], missing: [] };
   for (const f of listed.files) files[f] = p.files[f];
-  for (const m of listed.missing) push(`WARNING: System node ${node.id}: its module ${m} (its Modules) is no module of the Library (lib/)`);
-  if (listed.files.length) push(`System node ${node.id}: its Library modules: ${listed.files.join(', ')}`);
+  for (const m of listed.missing) push(`WARNING: ${node.id}: its module ${m} (its Modules) is no module of the Library (lib/)`);
+  if (listed.files.length) push(`${node.id}: its Library modules: ${listed.files.join(', ')}`);
   const plain = nodeProject(p.json, node, c.path, listed.files), ps = await psMapTop(node, p.files, ports);
   if (ps) files[ps.file] = ps.text;
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
   const dir = nodeBuildDir(node.id);
-  push(`System node ${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in ${dir}/.`);
-  if (ps) push(`System node ${node.id}: its PL's top ${ps.top} (${ps.file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of ${node.psMap}, and ${node.module}.`);
+  push(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in ${dir}/.`);
+  if (ps) push(`${node.id}: its PL's top ${ps.top} (${ps.file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of ${node.psMap}, and ${node.module}.`);
   // (its build of before gone: a failure leaves no bitstream)
   const b = buildOf(name), fold = folder();
   for (const k of Object.keys(b.files)) if (k.startsWith(`${dir}/`)) delete b.files[k];

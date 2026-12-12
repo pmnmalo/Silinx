@@ -40,7 +40,7 @@ test('#5484 edit_circuit places an Explorer 16/32 cabled to a terminal; check_dr
   assert.deepEqual(e.text.split('\n'), ['X1 (explorer-1632) added', 'pic: on the bench, its Explorer 16/32 (X1, labelled pic)', 'X1 (node pic): firmware "pic/echo.hex"', 'T1 (terminal) added',
     'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from pic.UART to pc.serial', 'pb: on its bench now: Explorer 16/32 (pic), Terminal (pc).', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'pb', file: BENCH });
-  assert.deepEqual(c.text.split('\n'), ['System pb: 3 nodes, 1 link', 'node pic: Explorer 16/32, firmware pic/echo.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
+  assert.deepEqual(c.text.split('\n'), ['Bench pb: 3 devices, 1 cable', 'node pic: Explorer 16/32, firmware pic/echo.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link usb: UART pic.UART ↔ pc.serial',
     'usb TX: pic RF5 → pc serial.rx', 'usb TX: pc serial.tx → pic RF4', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
@@ -87,7 +87,7 @@ test('#5484 simulate with controls on an Explorer 16/32: S3 pressed, R6 and the 
   await bad([{ node: 'pic', control: 'S9', on: true }], 'controls[0]: no button, potentiometer nor temperature sensor \'S9\' nor a free port pin on pic\'s Explorer 16/32 (S3, S4, S5, S6, R6, TC1047A, RA0…)');
   await bad([{ node: 'pic', control: 'R6', value: 2 }], 'controls[0]: R6\'s value: its travel from 0 to 1');
   await bad([{ node: 'pic', control: 'TC1047A', value: 200 }], 'controls[0]: TC1047A\'s value: a temperature (°C) from -40 to 125');
-  await bad([{ node: 'nope', control: 'S3', on: true }], 'controls[0]: no FPGA node \'nope\' with a board, a circuit nor an Explorer 16/32, in the System');
+  await bad([{ node: 'nope', control: 'S3', on: true }], 'controls[0]: no FPGA node \'nope\' with a board, a circuit nor an Explorer 16/32, on the bench');
 });
 
 test('#5880 regression: simulate with S5 held on an Explorer 16/32 whose program reads RA7: D10 (RA7 too) off, the line says it; let go, lit by the pull-up', async () => {

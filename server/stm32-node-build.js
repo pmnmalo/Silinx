@@ -61,7 +61,7 @@ export async function compileStm32Node(job, name, sys, node, gcc) {
   const b = mcuBoard(node.board);
   const build = stm32Program(prog.part, own.sources, { dir: node.id, name: node.id });
   if (build.error) throw new Error(build.error);
-  job.log(`System node ${node.id}: its program (${build.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by arm-none-eabi-gcc ${gcc.version || ''} on this computer, in build/nodes/${node.id}/firmware/.`.replace(' gcc  on', ' gcc on'));
+  job.log(`${node.id}: its program (${build.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by arm-none-eabi-gcc ${gcc.version || ''} on this computer, in build/nodes/${node.id}/firmware/.`.replace(' gcc  on', ' gcc on'));
   const texts = Object.fromEntries(await Promise.all(own.sources.map(async f => [f, await own.read(f)])));
   const { compileStm32 } = await import('./stm32-compile.js');
   const root = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
@@ -72,7 +72,7 @@ export async function compileStm32Node(job, name, sys, node, gcc) {
   await P.writeFile(name, prog.hex, writeHex(r.image.segments, r.image.entry));
   await P.writeFile(name, debugElfPath(node.id), elfText(r.elf));
   await writeBuildRecord(name, node, record);
-  job.log(`System node ${node.id}: its firmware ${prog.hex}, ${r.image.flash} byte(s) of flash.`);
+  job.log(`${node.id}: its firmware ${prog.hex}, ${r.image.flash} byte(s) of flash.`);
   const memory = firmwareMemory(node, { flash: r.image.flash, ram: r.image.sram });
   for (const l of memoryLines(memory)) job.log(l);
   await writeMemoryReport(name, memory);

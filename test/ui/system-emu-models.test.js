@@ -44,7 +44,7 @@ uiTest('#5612 an FPGA node emulated on its models: listed under its Try it; Post
   assert.deepEqual(procs.slice(procs.indexOf('Try it'), procs.indexOf('Try it') + 6), ['Try it', ...MODELS]);
   // its Post-Synthesis Model: made first by its node's flow, then the node alone on it
   await run(page, 'fpga', 'Post-Synthesis Model');
-  await page.waitConsole(/^Process "Generate Post-Synthesis Simulation Model \(System node fpga\)" completed successfully$/m, { timeout: 180000 });
+  await page.waitConsole(/^Process "Generate Post-Synthesis Simulation Model \(fpga\)" completed successfully$/m, { timeout: 180000 });
   assert.ok((await lines(page)).includes('Try it: fpga: fpga\'s post-synthesis model is not made yet: its flow makes it first.'));
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the node on its model', timeout: 120000 });
   assert.equal(await page.eval(() => window.SilinxApp.S.active.title), 'Try it (uart_avr: fpga, Post-Synthesis)');

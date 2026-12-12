@@ -23,7 +23,7 @@ const said = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)
 const compile = (page) => page.treeRow('#procs', 'Build', { exact: true, dbl: true });
 // (the console keeps every run's lines: the n-th time a line is written)
 const nth = (page, text, n) => page.waitFor((t, k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length >= k, [text, n], { what: `${text} (${n})`, timeout: 60000 });
-const DONE = 'Process "Build (System node uno)" completed successfully';
+const DONE = 'Process "Build (uno)" completed successfully';
 
 uiTest('#5933 an Arduino node\'s .asm assembled by Build, no arduino-cli: its .hex, its errors and warnings by line; the browser edition; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'AsmFw', template: 'uart-avr' });
@@ -36,20 +36,20 @@ uiTest('#5933 an Arduino node\'s .asm assembled by Build, no arduino-cli: its .h
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build'), [], { what: 'the node\'s processes' });
   await compile(page);
-  await page.waitConsole(/^Process "Build \(System node uno\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitConsole(/^Process "Build \(uno\)" completed successfully$/m, { timeout: 60000 });
   const all = await lines(page);
-  for (const l of ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/build/hello.hex, 148 bytes of the flash.']) assert.ok(all.includes(l), all.join('\n'));
+  for (const l of ['uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'uno: its firmware uno/build/hello.hex, 148 bytes of the flash.']) assert.ok(all.includes(l), all.join('\n'));
   assert.equal(fs.readFileSync(path.join(dir, 'uno/build/hello.hex'), 'utf8'), shipped);
   assert.deepEqual(await said(page), [], 'no warning');
   // an error and a warning: their lines, by file and line, the Errors and Warnings tabs' rows
   fs.writeFileSync(path.join(dir, 'uno/hello.asm'), 'ld r26, X+\nfrob r1\nrjmp PC\n');
   await compile(page);
-  await page.waitConsole(/^Process failed: the System node\(s\) uno failed$/m, { timeout: 60000 });
+  await page.waitConsole(/^Process failed: the device\(s\) uno failed$/m, { timeout: 60000 });
   assert.deepEqual(await said(page), [
     'ERROR: uno/hello.asm:2: no instruction frob',
     'WARNING: uno/hello.asm:1: ld with r26, a byte of the pointer X+ it changes: the result is undefined',
-    'ERROR: System node uno: uno: its program did not assemble (1 error(s), 1 warning(s))',
-    'ERROR: the System node(s) uno failed',
+    'ERROR: uno: uno: its program did not assemble (1 error(s), 1 warning(s))',
+    'ERROR: the device(s) uno failed',
   ]);
   await page.eval(() => new Promise((r) => setTimeout(r, 120)));   // (the tabs drawn at most every 50 ms)
   assert.deepEqual(await page.eval(() => window.Silinx.diags.filter((d) => d.file).map((d) => `${d.severity} ${d.file}:${d.line}`)), ['error uno/hello.asm:2', 'warning uno/hello.asm:1']);
@@ -60,7 +60,7 @@ uiTest('#5933 an Arduino node\'s .asm assembled by Build, no arduino-cli: its .h
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await compile(page);
     await nth(page, DONE, 2);
-    assert.ok((await lines(page)).includes('System node uno: its firmware uno/build/hello.hex, 2 bytes of the flash.'));
+    assert.ok((await lines(page)).includes('uno: its firmware uno/build/hello.hex, 2 bytes of the flash.'));
     assert.equal(fs.readFileSync(path.join(dir, 'uno/build/hello.hex'), 'utf8'), ':02000000FFCF30\n:00000001FF\n');
     // neither a sketch nor an .asm: said; in Portuguese too (a sketch is built here too: test/ui/system-firmware-sketch, #5934)
     fs.rmSync(path.join(dir, 'uno/hello.asm'));

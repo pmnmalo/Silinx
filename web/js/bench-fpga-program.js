@@ -30,7 +30,7 @@ const boardOf = (node) => { try { return nodeBoard(node); } catch { return null;
  * (an ERROR line said with its message): { ok, error, skipped }.
  */
 export async function programFpgaHere({ project, node, e, log }) {
-  const id = node.id, fail = (m) => { log(`ERROR: System node ${id}: ${m}`); return { ok: false, error: m }; };
+  const id = node.id, fail = (m) => { log(`ERROR: ${id}: ${m}`); return { ok: false, error: m }; };
   // (its bitstream built first: not built, or out of date by the record of its last build; one with no record programmed as it is)
   if (e.build && needsBuild(e) && e.reason !== NO_RECORD) {
     log(`Building ${id}'s bitstream first (${e.reason})`);
@@ -40,7 +40,7 @@ export async function programFpgaHere({ project, node, e, log }) {
       res = await followJob(job, (l) => log(l));
     } catch (err) { return fail(err.message); }
     if (res.status !== 'ok') return fail(`its bitstream ${e.image} did not build`);
-  } else if (e.state === 'out of date') log(`WARNING: System node ${id}: out of date (${e.reason}): its last build is programmed`);
+  } else if (e.state === 'out of date') log(`WARNING: ${id}: out of date (${e.reason}): its last build is programmed`);
   const board = boardOf(node);
   const device = board?.device ? { ...board.device } : null;
   const go = await dialog({
@@ -49,14 +49,14 @@ export async function programFpgaHere({ project, node, e, log }) {
     // (the click asks for the board's USB at once, before any await: the browser's chooser, #4593)
     buttons: [{ label: 'Program', primary: true, value: () => { api.usbPick?.({ board: node.board, device, file: e.image }); return true; } }, { label: 'Skip', value: null }],
   });
-  if (!go) { log(`ERROR: System node ${id}: not programmed: skipped`); return { ok: false, error: 'skipped', skipped: true }; }
-  log(`System node ${id}: programming ${e.image}.`);
+  if (!go) { log(`ERROR: ${id}: not programmed: skipped`); return { ok: false, error: 'skipped', skipped: true }; }
+  log(`${id}: programming ${e.image}.`);
   let r;
   try {
     const { job } = await api.program({ project, bitfile: e.image, board: node.board, device });
     r = await followJob(job, (l) => { if (!/^ERROR: /.test(l)) log(l); });
   } catch (err) { return fail(err.message); }
   if (r.status !== 'ok') return fail(r.error || 'its programming failed');
-  log(`System node ${id}: programmed.`);
+  log(`${id}: programmed.`);
   return { ok: true };
 }

@@ -398,10 +398,10 @@ export function systemTaskTree(task, { runs = [], boardRuns = [], menu = null, n
   if (!s?.system) return null;
   const sys = s.system, { tree } = shownTree();
   const byId = new Map(sys.nodes.map(n => [n.id, n]));
-  const nodeDef = n => (n ? node(n) : 'not in the System');
+  const nodeDef = n => (n ? node(n) : 'not on the bench');
   const def = r => {
     const own = r === tree && r.kind !== 'system' && !r.system ? boardRuns : [], kids = r.children.map(def);
-    if (r.kind === 'system') return { id: `${task}-system`, label: `${sys.name} (System)`, ico: 'system', ...(menu ? { menu } : {}), children: [...runs, ...kids] };
+    if (r.kind === 'system') return { id: `${task}-system`, label: `${sys.name} (bench)`, ico: 'system', ...(menu ? { menu } : {}), children: [...runs, ...kids] };
     // (a bench's circuit's own runs in a multi-device project; a single device project's bench runs with its board's)
     const d = nodeDef(byId.get(r.node)), mine = r.kind === 'bench' && !tree.board && typeof d === 'object' ? d.children || [] : [];
     // (a multi-device project's bench, its top, #6633: the System's runs and menu)

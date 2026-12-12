@@ -53,6 +53,6 @@ test('#7428 a device\'s Modules the Library\'s alone: one Library drawing listed
   const r = await listedCode(uno, files, async (f) => (f === 'lib/traffic.fsm.json' ? FSM : ''));
   assert.deepEqual(r.units.map((u) => [u.file, u.from]), [['traffic.c', 'lib/traffic.fsm.json']]);
   assert.deepEqual(r.errors, []);
-  assert.deepEqual(r.lines.filter((l) => /^(WARNING|ERROR)/.test(l)), ['WARNING: System node uno: its module other (its Modules) is no drawing of the Library (lib/)']);
-  assert.equal(r.lines[0], 'System node uno: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)');
+  assert.deepEqual(r.lines.filter((l) => /^(WARNING|ERROR)/.test(l)), ['WARNING: uno: its module other (its Modules) is no drawing of the Library (lib/)']);
+  assert.equal(r.lines[0], 'uno: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)');
 });

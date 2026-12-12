@@ -109,11 +109,11 @@ export function nodeAssembly(node, files) {
  */
 export function assembleNode(node, asm, text) {
   const r = avrAssemble(text, { file: asm.main });
-  const lines = [`System node ${node.id}: its program ${asm.main} for ${node.board}, by Silinx's AVR assembler.`,
+  const lines = [`${node.id}: its program ${asm.main} for ${node.board}, by Silinx's AVR assembler.`,
     ...r.errors.map(e => `ERROR: ${avrMessage(e)}`), ...r.warnings.map(w => `WARNING: ${avrMessage(w)}`)];
   const counts = `${r.errors.length} error(s), ${r.warnings.length} warning(s)`;
   if (r.errors.length) return { ok: false, hex: null, size: 0, lines, errors: r.errors.length, warnings: r.warnings.length, error: `${node.id}: its program did not assemble (${counts})` };
   if (!r.size) return { ok: false, hex: null, size: 0, lines, errors: 1, warnings: r.warnings.length, error: `${node.id}: ${asm.main} has no instruction` };
-  lines.push(`System node ${node.id}: its firmware ${asm.hex}, ${r.size * 2} bytes of the flash.`);
+  lines.push(`${node.id}: its firmware ${asm.hex}, ${r.size * 2} bytes of the flash.`);
   return { ok: true, hex: r.hex, size: r.size * 2, lines, errors: 0, warnings: r.warnings.length };
 }

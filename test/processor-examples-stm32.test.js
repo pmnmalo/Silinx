@@ -81,7 +81,7 @@ test('#6647 the STM32 examples: single device projects of the board with its shi
     assert.equal(crypto.createHash('sha256').update((await exampleHex(n, k, clangRun)).hex).digest('hex'), SHIPPED[ex], `${ex}: clang's build, the .hex it shipped byte for byte`);
     const name = await made(ex);
     const c = await ok('check_drawing', { project: name, file: SYS });
-    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n}_${k}: 2 nodes, 0 links`, [], []], ex);
+    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n}_${k}: 2 devices, 0 cables`, [], []], ex);
   }
   // (the shield's pins on each board)
   assert.deepEqual([BOARDS.nucleo.leds[0], BOARDS.nucleo.btns, BOARDS.bluepill.lcd], ['PC0', ['PB4', 'PB5', 'PB6', 'PB7'], ['PB0', 'PB1', 'PB5', 'PB6', 'PB7', 'PA8']]);

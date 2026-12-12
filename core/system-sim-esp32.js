@@ -118,7 +118,7 @@ export const esp32Engines = sim => Object.fromEntries([...sim.nodes].map(([id, a
 const ESP32_FIDELITY = [
   { kind: 'models', text: 'an ESP32 DevKitC in MicroPython, behavioural: MicroPython\'s WebAssembly port runs the program with Silinx\'s machine (Pin, UART, Timer, PWM, ADC, SPI, I2C) and time; each line of Python 1 µs, a sleep its time' },
   { kind: 'approximates', text: 'the timing of the program (a line\'s time, not the Xtensa\'s), a UART\'s, a PWM\'s, SPI\'s and I²C\'s pins as their waveforms at the program\'s rates, a Timer\'s callback between two lines (its own lines untimed), an ADC\'s reading its pin\'s logic level (0 or full scale)' },
-  { kind: 'omits', text: 'interrupts (Pin.irq), analog voltages, SPI and I²C peripheral modes, Wi-Fi but through the System\'s network links, the real firmware (Espressif\'s QEMU, later)' },
+  { kind: 'omits', text: 'interrupts (Pin.irq), analog voltages, SPI and I²C peripheral modes, Wi-Fi but through the bench\'s network cables, the real firmware (Espressif\'s QEMU, later)' },
 ];
 
 export class Esp32Node {

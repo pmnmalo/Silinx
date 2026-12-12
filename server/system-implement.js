@@ -57,7 +57,7 @@ async function systemOf(name) {
 export async function nodeReports(name, id) {
   const { nodes } = await systemOf(name);
   const node = nodes.find(n => n.id === id);
-  if (!node) throw new P.HttpError(400, `no FPGA node '${id}' in the System of '${name}' (${nodes.map(n => n.id).join(', ') || 'none'})`);
+  if (!node) throw new P.HttpError(400, `no FPGA '${id}' on the bench of '${name}' (${nodes.map(n => n.id).join(', ') || 'none'})`);
   const at = { node: node.id, module: node.module, dir: `build/nodes/${node.id}/build` };
   // (no link on its way from the project's folder, #6931)
   const root = P.projectDir(name), file = path.relative(root, path.join(nodeDir(name, node.id), 'build', 'reports.json'));
@@ -111,12 +111,12 @@ export async function implementOne(job, name, pj, node, steps) {
   // (the modules placed in it from outside its folder, #7197: their files with it, at their paths)
   const listed = node.modules?.length ? listedFiles(node, await (await import('../core/rename-module.js')).projectModules(P, name)) : { files: [], missing: [] };
   for (const f of listed.files) { const to = P.safeJoin(dir, f); await fs.mkdir(path.dirname(to), { recursive: true }); await fs.copyFile(P.safeJoin(src, f), to); }
-  for (const m of listed.missing) job.log(`WARNING: System node ${node.id}: its module ${m} (its Modules) is no module of the Library (lib/)`);
-  if (listed.files.length) job.log(`System node ${node.id}: its Library modules: ${listed.files.join(', ')}`);
+  for (const m of listed.missing) job.log(`WARNING: ${node.id}: its module ${m} (its Modules) is no module of the Library (lib/)`);
+  if (listed.files.length) job.log(`${node.id}: its Library modules: ${listed.files.join(', ')}`);
   const plain = nodeProject(pj, node, c.path, listed.files), ps = await psMapTop(name, pj, node, dir);
   const project = ps ? { ...plain, top: ps.top, files: [...plain.files, { path: ps.file, lang: ps.lang, role: 'design' }] } : plain;
-  job.log(`System node ${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in build/nodes/${node.id}/.`);
-  if (ps) job.log(`System node ${node.id}: its PL's top ${ps.top} (${ps.file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of ${node.psMap}, and ${node.module}.`);
+  job.log(`${node.id}: its module ${node.module} on ${node.board}${node.variant ? ` (${node.variant})` : ''}, its constraints ${c.path}${c.own ? '' : ' from its pins'}, built in build/nodes/${node.id}/.`);
+  if (ps) job.log(`${node.id}: its PL's top ${ps.top} (${ps.file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of ${node.psMap}, and ${node.module}.`);
   const out = await runOpenImplementation(job, { project, projectDir: dir, steps: openSteps(steps, { family: openFamilyOf(deviceFamily(project.device)) }) });
   if (record) await writeBuildRecord(name, node, record);
   return out;
@@ -128,21 +128,21 @@ export async function implementOne(job, name, pj, node, steps) {
  * is said and the next one goes on; the job fails when one did.
  */
 export async function startNodeImplementation(name, { node, steps, toolchain } = {}) {
-  if (toolchain && !['silinx', 'open'].includes(toolchain)) throw new P.HttpError(400, 'a System\'s FPGA node is implemented by the Silinx toolchain, for now');
+  if (toolchain && !['silinx', 'open'].includes(toolchain)) throw new P.HttpError(400, 'an FPGA of a bench of several devices is implemented by the Silinx toolchain, for now');
   const { pj, nodes } = await systemOf(name);
   const chosen = node === '*' ? nodes : nodes.filter(n => n.id === node);
-  if (node !== '*' && !chosen.length) throw new P.HttpError(400, `no FPGA node '${node}' in the System of '${name}' (${nodes.map(n => n.id).join(', ') || 'none'})`);
-  if (!chosen.length) throw new P.HttpError(400, `the System of '${name}' has no FPGA node`);
+  if (node !== '*' && !chosen.length) throw new P.HttpError(400, `no FPGA '${node}' on the bench of '${name}' (${nodes.map(n => n.id).join(', ') || 'none'})`);
+  if (!chosen.length) throw new P.HttpError(400, `the bench of '${name}' has no FPGA`);
   const key = name.toLowerCase();
   const was = running.get(key);
   if (was && getJob(was)?.status === 'running') throw new P.HttpError(409, `an implementation of '${name}' is already running (job ${was}); wait for it or cancel it`);
   const job = createJob('implement', async j => {
     const failed = [];
     for (const n of chosen) {
-      try { await implementOne(j, name, pj, n, steps); j.log(`System node ${n.id}: done.`); }
-      catch (e) { failed.push(n.id); j.log(`ERROR: System node ${n.id}: ${e.message}`); }
+      try { await implementOne(j, name, pj, n, steps); j.log(`${n.id}: done.`); }
+      catch (e) { failed.push(n.id); j.log(`ERROR: ${n.id}: ${e.message}`); }
     }
-    if (failed.length) throw new Error(`the System node(s) ${failed.join(', ')} failed`);
+    if (failed.length) throw new Error(`the device(s) ${failed.join(', ')} failed`);
     return { nodes: chosen.map(n => n.id) };
   }, { meta: { project: name, node, steps, toolchain: 'silinx' } });
   running.set(key, job.id);

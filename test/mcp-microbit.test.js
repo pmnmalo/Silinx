@@ -43,7 +43,7 @@ test('#6646 new_project with a micro:bit: its starter beats a heart on its displ
   assert.equal(lines(info.text)[0], 'mb1: a single device project on the BBC micro:bit v2 (nRF52833)');
   assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files]), [['microbit', 'mcu', 'microbit-v2', ['microbit/main.py']], ['bench', 'circuit', null, ['bench.circ.json']]]);   // (its bench's node too, #7735)
   const c = await ok('check_drawing', { project: 'mb1', file: 'bench.circ.json' });
-  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['System mb1: 2 nodes, 0 links', [], []]);
+  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['Bench mb1: 2 devices, 0 cables', [], []]);
   // (the heart from its start, the small one from 500 ms)
   const at = async ms => { const s = await ok('try_it', { project: 'mb1', bench: true, time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return display(s.data.boards.microbit.pins); };
   assert.deepEqual([await at(300), await at(800)], ['01010:11111:11111:01110:00100', '00000:01010:01110:00100:00000']);

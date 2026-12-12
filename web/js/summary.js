@@ -39,7 +39,7 @@ export function mountSummary(el, { node = null } = {}) {
     const part = S.devices?.parts.find(p => p.part === pj.device.part);
     const errs = procState.diags.filter(d => d.severity === 'error').length, warns = procState.diags.length - errs;
     page.innerHTML = '';
-    page.append(h('h2', {}, node ? `System node ${node} Status` : `${pj.name} Project Status`));
+    page.append(h('h2', {}, node ? `${node} Device Status` : `${pj.name} Project Status`));
     const row = (a, b, c, d) => h('tr', {}, h('th', {}, a), h('td', {}, b ?? ''), h('th', {}, c ?? ''), h('td', {}, d ?? ''));
     const sum = rep?.summary || {};
     const implState = sum.bitstream ? 'Programming File Generated' : sum.routed ? 'Placed and Routed' : sum.mapped ? 'Mapped' : sum.synthesized ? 'Synthesized' : 'New';
@@ -54,7 +54,7 @@ export function mountSummary(el, { node = null } = {}) {
       : quartus || /^quartus/.test(toolId) ? 'Intel Quartus Prime flow' : rep?.source ? 'Xilinx ISE 14.7 flow' : 'Silinx toolchain, no ISE';
     // (its caption the Tasks interface's only, where the tables are cards side by side: their tops in line, #1409)
     page.append(h('table', { class: 'summary-table' }, h('caption', { class: 'summary-status' }, 'Project Status'),
-      row(node ? 'System File:' : 'Project File:', node ? `${S.project.name}/${pj.system}` : `${pj.name}/silinx.json`, 'Parser Errors:', h('span', { class: errs ? 'status-bad' : 'status-good' }, errs ? `${errs} Errors` : 'No Errors')),
+      row(node ? 'Bench File:' : 'Project File:', node ? `${S.project.name}/${pj.system}` : `${pj.name}/silinx.json`, 'Parser Errors:', h('span', { class: errs ? 'status-bad' : 'status-good' }, errs ? `${errs} Errors` : 'No Errors')),
       row('Module Name:', pj.top || '(not set)', 'Implementation State:', implState),
       row('Target Device:', deviceLabel(pj.device), 'Warnings:', warns ? `${warns} Warnings` : 'No Warnings'),
       row('Board:', board ? board.name : 'None Specified', 'Test Benches:', String((pj.files || []).filter(f => f.role === 'sim').length)),

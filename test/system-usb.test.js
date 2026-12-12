@@ -61,7 +61,7 @@ test('#5489 every node matched to its board, the FPGAs first; the lines', () => 
     '  USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)',
     '  USB 1443:0007, serial D1 (Digilent USB Device)',
     '  USB 1a86:7523, no serial number (port /dev/cu.usbserial-110)',
-    'The System\'s nodes:',
+    'The bench\'s devices:',
     '  fpga: USB 1443:0007, serial D1 (Digilent USB Device)',
     '  uno: USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)',
     '  nano: USB 1a86:7523, no serial number (port /dev/cu.usbserial-110)',
@@ -72,7 +72,7 @@ test('#5489 every node matched to its board, the FPGAs first; the lines', () => 
 test('#5489 a board missing, two boards one node could be, one board two nodes could be: their exact messages', () => {
   // (none connected)
   assert.deepEqual(boardLines(matchBoards(sys(FPGA, UNO), []), []), [
-    'No USB device connected.', 'The System\'s nodes:',
+    'No USB device connected.', 'The bench\'s devices:',
     'WARNING: fpga: no board connected for it (Digilent Basys2, USB 1443)',
     'WARNING: uno: no board connected for it (Arduino Uno, USB 2341:0043 or 2341:0001 or 2341:0243 or 2a03:0043 or 1a86:7523)',
   ]);

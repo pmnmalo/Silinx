@@ -74,7 +74,7 @@ test('#6648 the MSP430 examples: single device projects of the LaunchPad with it
     assert.deepEqual(built.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], ex);
     const name = await made(ex);
     const c = await ok('check_drawing', { project: name, file: SYS });
-    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n}_${k}: 2 nodes, 0 links`, [], []], ex);
+    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n}_${k}: 2 devices, 0 cables`, [], []], ex);
   }
   // (the main.c: the STM32 boards', TI's msp430.h for Silinx's stm32.h; stopwatch's laps in 16 bits)
   assert.equal(mainC('clock').split('\n').find(l => l.startsWith('#include')), '#include <msp430.h>');

@@ -48,7 +48,7 @@ export async function runNodeFirmware(node, file, board = null, { reopen = true 
   // (the sketch as the editor shows it: saved first)
   if (!await saveAll()) return false;
   procState.busy = true;
-  const what = `${name} (System node ${node})`;   // (Implement's Build, #6542: Compile Firmware before)
+  const what = `${name} (${node})`;   // (Implement's Build, #6542: Compile Firmware before)
   const R = startRun({ process: what, source: 'impl' });
   let ok = false;
   try {
@@ -75,7 +75,7 @@ export async function runNodeFirmware(node, file, board = null, { reopen = true 
 // Errors tab (#7946: a run's result, "Process … failed: …", is none, and a run before Try it or Emulate said only that
 // the firmware did not build), then its result
 function failedRun(R, what, id, e) {
-  R.log(`ERROR: System node ${id}: ${e.message}`, 'err');
+  R.log(`ERROR: ${id}: ${e.message}`, 'err');
   R.log(`\nProcess "${what}" failed`, 'err');
 }
 
@@ -114,7 +114,7 @@ const assembledWithMemory = (node, r) => (r.ok ? withMemory(r, firmwareMemory(no
 async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 }, file, { reopen = true } = {}) {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (!await saveAll()) return false;
-  const what = `Build (System node ${node.id})`;
+  const what = `Build (${node.id})`;
   if (py) return checkHere(node, py, what);
   const R = startRun({ process: what, source: 'impl' });
   procState.busy = true;
@@ -151,14 +151,14 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
         : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l) }), node, sketch, read);
     const hex = (msp430 || stm32 || pic || picC || asm || sketch).hex;
     for (const l of r.lines) R.log(l, cls(l));
-    if (!r.ok) { R.log(`ERROR: System node ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
+    if (!r.ok) { R.log(`ERROR: ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the device(s) ${node.id} failed`, 'err', { diag: true }); return false; }
     await api.writeFile(S.project.name, hex, r.hex);
     if (r.elf) await api.writeFile(S.project.name, debugElfPath(node.id), elfText(r.elf));   // (a sketch's ELF, its debugger's, #6618; an STM32's, an MSP430's, a PIC24's)
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
     if (record) await FF.writePageRecord(node, record);
     if (!node.firmware) {
       const c = changeNode(sys, node.id, { firmware: hex });
-      if (!c.error) { await api.writeFile(S.project.name, file, systemFileText(file, c.system, await api.readFile(S.project.name, file).catch(() => ''))); R.log(`System node ${node.id}: its firmware set to ${hex} in ${file}.`); }
+      if (!c.error) { await api.writeFile(S.project.name, file, systemFileText(file, c.system, await api.readFile(S.project.name, file).catch(() => ''))); R.log(`${node.id}: its firmware set to ${hex} in ${file}.`); }
     }
     R.log(`\nProcess "${what}" completed successfully`, 'ok');
     await refreshSystem(file, { reopen });
@@ -185,7 +185,7 @@ async function checkHere(node, files, what) {
     const { checkPython } = await import('/core/py-check.js');
     const r = await buildPythonNode(node, files, f => api.readFile(S.project.name, f), (t, f) => checkPython(t, f).catch(() => null), S.project?.preferredLanguage);
     for (const l of r.lines) R.log(l, cls(l));
-    if (!r.ok) { R.log(`ERROR: System node ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
+    if (!r.ok) { R.log(`ERROR: ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the device(s) ${node.id} failed`, 'err', { diag: true }); return false; }
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
     // (a micro:bit's .hex too, #6646: MicroPython's firmware the local server's, /vendor/microbit/)
     const { buildMicrobitHex, isMicrobitNode } = await import('/core/microbit-build.js');
@@ -194,7 +194,7 @@ async function checkHere(node, files, what) {
       const fw = async () => { const res = await fetch(`/vendor/microbit/${MICROBIT_FIRMWARE.file}`); if (!res.ok) throw new Error(`MicroPython's firmware for the micro:bit is the local server's (${(await res.json().catch(() => ({}))).error || `HTTP ${res.status}`})`); return res.text(); };
       const h = await buildMicrobitHex(node, files, f => api.readFile(S.project.name, f), fw);
       for (const l of h.lines) R.log(l, cls(l));
-      if (!h.ok) { R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
+      if (!h.ok) { R.log(`\nProcess failed: the device(s) ${node.id} failed`, 'err', { diag: true }); return false; }
       await api.writeFile(S.project.name, h.path, h.hex);
       await reloadProject();
     }

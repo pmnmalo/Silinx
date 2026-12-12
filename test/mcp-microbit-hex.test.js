@@ -62,15 +62,15 @@ test('#6646 program_board: the .hex onto the MICROBIT drive; none mounted: how t
   // (not built yet)
   const nb = await call('program_board', { project: 'mbp', node: 'microbit' });
   assert.equal(nb.isError, true);
-  assert.ok(lines(nb.text).includes('ERROR: System node microbit: not programmed: not built yet (no microbit/build/microbit.hex yet): Build All first'), nb.text);
+  assert.ok(lines(nb.text).includes('ERROR: microbit: not programmed: not built yet (no microbit/build/microbit.hex yet): Build All first'), nb.text);
   await ok('run_process', { project: 'mbp', process: 'firmware', node: 'microbit' });
   // (no DAPLink drive there: its DETAILS.TXT missing)
   const none = await call('program_board', { project: 'mbp', node: 'microbit' });
   assert.equal(none.isError, true);
-  assert.ok(lines(none.text).includes('ERROR: System node microbit: no MICROBIT drive mounted: copy microbit/build/microbit.hex to the micro:bit\'s MICROBIT drive (the micro:bit connected by its USB cable), or drag it there'), none.text);
+  assert.ok(lines(none.text).includes('ERROR: microbit: no MICROBIT drive mounted: copy microbit/build/microbit.hex to the micro:bit\'s MICROBIT drive (the micro:bit connected by its USB cable), or drag it there'), none.text);
   fs.writeFileSync(path.join(drive, 'DETAILS.TXT'), '# DAPLink Firmware - see https://daplink.io\r\nUnique ID: 9904\r\n');
   const r = await ok('program_board', { project: 'mbp', node: 'microbit' });
   assert.deepEqual([r.data.programmed, r.data.warnings, r.data.errors], [['microbit'], [], []]);
-  assert.ok(lines(r.text).some(l => l === `System node microbit: microbit/build/microbit.hex written on ${drive} (microbit.hex): the micro:bit writes it into its flash and starts its program again.`), r.text);
+  assert.ok(lines(r.text).some(l => l === `microbit: microbit/build/microbit.hex written on ${drive} (microbit.hex): the micro:bit writes it into its flash and starts its program again.`), r.text);
   assert.equal(fs.readFileSync(path.join(drive, 'microbit.hex'), 'utf8'), read('mbp', 'microbit/build/microbit.hex'));
 });

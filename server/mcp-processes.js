@@ -123,7 +123,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   if (node === undefined && !pj.top && devicesApart(pj) && ['synthesize', 'implement', 'bitstream'].includes(proc)) node = '*';
   if (node === undefined && !pj.top) throw toolError(`the project '${name}' has no top module`);
   // (a node's simulation models too, its emulation's, #5612)
-  if (node !== undefined && ![...['synthesize', 'implement', 'bitstream'], ...Object.values(MODEL_PROCESS)].includes(proc)) throw toolError(`node: a System node runs synthesize, implement, bitstream or a simulation model (not ${proc})`);
+  if (node !== undefined && ![...['synthesize', 'implement', 'bitstream'], ...Object.values(MODEL_PROCESS)].includes(proc)) throw toolError(`node: a device of the bench runs synthesize, implement, bitstream or a simulation model (not ${proc})`);
   // (a model the flow does not make: refused, as simulate refuses it, #3707)
   const model = Object.keys(MODEL_PROCESS).find(m => MODEL_PROCESS[m] === proc);
   const silinx = silinxFlowOf(pj, toolchain);
@@ -140,7 +140,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
 
 // a node's firmware compiled (node: its id, or * every Arduino and PIC24 node): run_process firmware's result, as a flow's
 async function runFirmware(name, { toolchain, node, timeoutS, signal, progress }) {
-  if (node === undefined) throw toolError('node: the firmware process compiles a System microcontroller node\'s firmware (its id, or * every Arduino and PIC24 node)');
+  if (node === undefined) throw toolError('node: the firmware process compiles a microcontroller\'s firmware (its device\'s label, or * every Arduino and PIC24 of the bench)');
   if (toolchain !== undefined) throw toolError('toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose');
   let job;
   try { job = await (await import('./avr-compile.js')).startFirmwareCompile(name, { node }); } catch (e) { throw toolError(e.message); }
@@ -171,7 +171,7 @@ async function memoryReport(name, node) {
   if (id === undefined) throw toolError('node: the memory report is a processor node\'s (its id)');
   const { readMemoryReport } = await import('./mcu-memory.js');
   const text = await readMemoryReport(name, id);
-  if (text == null) return { text: `No memory report yet for System node ${id} of '${name}': run_process firmware with node ${id} (Implement's Build).`, data: { project: name, node: id, report: 'memory', available: false } };
+  if (text == null) return { text: `No memory report yet for ${id} of '${name}': run_process firmware with node ${id} (Implement's Build).`, data: { project: name, node: id, report: 'memory', available: false } };
   return { text, data: { project: name, node: id, report: 'memory', path: `build/nodes/${id}/memory.txt`, available: true }, untrusted: 'the report' };
 }
 
@@ -208,7 +208,7 @@ async function nodeReport(name, report, node) {
 
 // a System built (node: its id, or * every node not up to date): run_process build's result, as a flow's
 async function runBuild(name, { toolchain, node = '*', timeoutS, signal, progress }) {
-  if (toolchain !== undefined) throw toolError('toolchain: a System is built by its nodes\' own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler)');
+  if (toolchain !== undefined) throw toolError('toolchain: a bench\'s devices are built by their own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler)');
   let job;
   try { job = await (await import('./system-build-all.js')).startSystemBuild(name, { node }); } catch (e) { throw toolError(e.message); }
   const lines = await waitFor(job, 'build', { timeoutS, signal, progress });

@@ -70,7 +70,7 @@ export async function startPsRun(name, { node } = {}) {
   const key = name.toLowerCase();
   const was = running.get(key);
   if (was && getJob(was)?.status === 'running') throw new P.HttpError(409, `a PS program of '${name}' is already being run (job ${was}); wait for it or cancel it`);
-  const who = `System node ${n.id}`;
+  const who = `${n.id}`;
   const job = createJob('ps-run', async (j) => {
     const dir = P.safeJoin(P.projectDir(name), path.join(psBuildDir(n), 'run'));
     await fs.rm(dir, { recursive: true, force: true });

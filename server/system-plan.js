@@ -65,7 +65,7 @@ export async function projectSystemOf(name) {
   const texts = await systemTexts(name, files, file), text = file ? texts[file] : '';
   const r = projectSystem(pj, { files, texts });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
-  if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no System as its top: a build plan is a System's`);
+  if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no device on its bench: a build plan is a bench's`);
   // (each FPGA node's pins its constraints file's, #5581)
   const pinned = withNodePins(r.model, await constraintsTexts(name, r.model, files)).system;
   // (a bench-only project's: its bench's cables among its links, as it runs, #6477)

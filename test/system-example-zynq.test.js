@@ -44,11 +44,11 @@ test('#4687 uart-zynq\'s files as Silinx makes them: the node\'s XDC (nodeConstr
 
 test('#4687 uart-zynq made with the MCP server: checked (no warning), simulated (no warning, its PS\'s hello on the terminal), its PL built with no warning, its PS program compiled', async () => {
   const ex = await ok('list_examples', {});
-  assert.equal(ex.text.split('\n').at(-3), 'uart-zynq: a System example (FPGA and microcontroller nodes in a System), 1 file(s)');
+  assert.equal(ex.text.split('\n').at(-3), 'uart-zynq: a multi-device example (FPGA and microcontroller boards on its bench), 1 file(s)');
   await ok('new_project_from_example', { name: 'uz', example: 'uart-zynq' });
   const c = await ok('check_drawing', { project: 'uz', file: BENCH });
   // (the bench a node, the link its cable)
-  assert.deepEqual(c.text.split('\n'), ['System uart_zynq: 3 nodes, 1 link',
+  assert.deepEqual(c.text.split('\n'), ['Bench uart_zynq: 3 devices, 1 cable',
     'node zybo: FPGA, module leds on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz',
     '  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port',
     'node term: Serial terminal', '  serial: UART 115200 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link serial: UART zybo.PS_UART1 ↔ term.serial',

@@ -50,13 +50,13 @@ uiTest('#7946 Try it on an untrusted clock-pic24\'s bench: its C built by Silinx
   const all = (await lines(page)).slice(from).filter((l) => l && !SLOW.test(l));
   assert.deepEqual(all, [
     'Building pic\'s firmware first (no pic/build/clock.hex yet)',
-    'Started : "Build (System node pic)".',
-    `System node pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`,
-    'System node pic: its firmware pic/build/clock.hex, 463 program word(s).',
-    'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):',
+    'Started : "Build (pic)".',
+    `pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`,
+    'pic: its firmware pic/build/clock.hex, 463 program word(s).',
+    'Memory of pic (PIC24FJ1024GB610, Explorer 16/32):',
     '  Flash: 463 of 352256 program words (0%)',
     '  RAM: not known (32768 bytes): not reported by its build',
-    'Process "Build (System node pic)" completed successfully',
+    'Process "Build (pic)" completed successfully',
     'Try it: bench: compiling…',
     'Try it: bench: pic ready, 1 board(s).',
   ]);
@@ -76,14 +76,14 @@ uiTest('#7946 its C broken: XC16\'s error by file and line before the run\'s ERR
   await said(page, RUN);
   const ERRORS = [
     'ERROR: pic/clock.c:25:1: expected \';\' before \'}\' token',
-    'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))',
-    'ERROR: the System node(s) pic failed',
+    'ERROR: pic: pic: its program did not compile (1 error(s), 0 warning(s))',
+    'ERROR: the device(s) pic failed',
   ];
   const shown = await page.eval(() => [...document.querySelectorAll('#console-log .ln:not(.mc-off)')].map((l) => l.textContent).filter((l) => /^(ERROR|WARNING)/.test(l)));
   assert.deepEqual(shown.slice(-4), [...ERRORS, RUN]);
   assert.equal(await page.eval(() => document.querySelector('#mc-filters .filt[aria-pressed="true"]')?.dataset.src), 'impl');
   await page.waitFor(() => document.querySelectorAll('#console-errors .diag').length === 5, [], { what: 'the Errors tab\'s rows' });
-  assert.deepEqual((await errorRows(page)).map((r) => r.replace(/^ERROR:Silinx - /, 'ERROR: ')), [...ERRORS, 'ERROR: Process failed: the System node(s) pic failed', RUN]);
+  assert.deepEqual((await errorRows(page)).map((r) => r.replace(/^ERROR:Silinx - /, 'ERROR: ')), [...ERRORS, 'ERROR: Process failed: the device(s) pic failed', RUN]);
   assert.equal(fs.existsSync(path.join(env.server.workspace, 'ClockBad/pic/build/clock.hex')), false);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
@@ -95,11 +95,11 @@ uiTest('#7946 arduino-cli (this computer\'s) still refused for an untrusted proj
     await tryBench(page, 'ClockUno', 'clock-arduino');
     const RUN = 'ERROR: uno: its firmware uno/build/clock.hex did not build: the run does not start';
     await said(page, RUN);
-    const WHY = 'ERROR: System node uno: project \'ClockUno\' was made through the MCP server (by an assistant): arduino-cli runs only once you trust it (Trust Project, in the console when the project opens)';
+    const WHY = 'ERROR: uno: project \'ClockUno\' was made through the MCP server (by an assistant): arduino-cli runs only once you trust it (Trust Project, in the console when the project opens)';
     const all = await lines(page);
     const at = all.findIndex((l) => l.startsWith(WHY));
     assert.ok(at >= 0, all.join('\n'));
-    assert.deepEqual(all.slice(at + 1).filter(Boolean), ['Process "Build (System node uno)" failed', RUN]);
+    assert.deepEqual(all.slice(at + 1).filter(Boolean), ['Process "Build (uno)" failed', RUN]);
     await page.waitFor(() => document.querySelectorAll('#console-errors .diag').length === 2, [], { what: 'the Errors tab\'s rows' });
     const rows = await errorRows(page);
     assert.ok(rows[0].startsWith(WHY.replace(/^ERROR: /, 'ERROR:Silinx - ')), rows[0]);

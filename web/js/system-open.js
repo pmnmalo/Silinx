@@ -156,5 +156,5 @@ export async function checkBench(path) {
 }
 // (Check Bench's problems, one list a file: a problem goes to the bench, #6633)
 const benches = new Map();
-const benchProblems = path => benches.get(path) ?? benches.set(path, editorProblems({ file: path, tool: 'System', what: 'Check Bench',
+const benchProblems = path => benches.get(path) ?? benches.set(path, editorProblems({ file: path, tool: 'Bench', what: 'Check Bench',
   goto: () => openFile(path) })).get(path);

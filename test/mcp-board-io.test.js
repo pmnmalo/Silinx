@@ -54,7 +54,7 @@ test('#5885 an Arduino Uno alone: its Serial the terminal uno.usb, a line typed 
   await fails('try_it', { project: 'uio', bench: true, time_ns: 1e6, controls: [{ node: 'uno', control: 'D2', value: 2 }] }, 'controls[0]: D2\'s value: 0, 1 or \'z\' (floating)');
   await fails('try_it', { project: 'uio', bench: true, time_ns: 1e6, controls: [{ node: 'uno', control: 'GP3', on: true }] },
     `controls[0]: no header pin 'GP3' of uno's Arduino Uno free to drive (${free}: a link's, a shield's or its USB serial port's are not)`);
-  await fails('simulate', { project: 'uio', top: 'bench.circ.json', time_ns: 1e6, type: { 'uno.repl': 'x' } }, 'type: no terminal \'uno.repl\' in the System');
+  await fails('simulate', { project: 'uio', top: 'bench.circ.json', time_ns: 1e6, type: { 'uno.repl': 'x' } }, 'type: no terminal \'uno.repl\' on the bench');
 });
 
 test('#6172 an Arduino Uno with its shield: its Serial the terminal uno.usb still, a line typed echoed; no warning', async () => {

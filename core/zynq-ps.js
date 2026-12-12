@@ -154,7 +154,7 @@ export function boardPsStarter(pj) {
 /** Why a single device project (`pj`) cannot have a PS program `path` (New Source's PS Program): a project with no Zynq board (a
  *  System's FPGA node has its own: its Properties, edit_system's `ps`), a path out of ps/ or no .c; else null. */
 export function boardPsRefusal(pj, path = null) {
-  if (!psOfBoard(pj?.board)) return `a PS program is a Zynq board's (the Zybo Z7, the Arty Z7): this project's board is ${pj?.board || 'none'}${pj?.board ? '' : ' (a System\'s FPGA node: its PS program in its Properties)'}`;
+  if (!psOfBoard(pj?.board)) return `a PS program is a Zynq board's (the Zybo Z7, the Arty Z7): this project's board is ${pj?.board || 'none'}${pj?.board ? '' : ' (a Zynq device of the bench: its PS program in its Properties)'}`;
   return path == null ? null : psProgramError(path, null);
 }
 

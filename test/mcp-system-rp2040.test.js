@@ -39,7 +39,7 @@ test('#5494 edit_circuit places a Pico cabled to a terminal; check_drawing descr
   assert.deepEqual(e.text.split('\n'), ['RP1 (pico) added', 'pico: on the bench, its Raspberry Pi Pico (RP1, labelled pico)', 'RP1 (node pico): firmware "pico/main.py"', 'T1 (terminal) added',
     'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from pico.UART0 to pc.serial', 'p: on its bench now: Raspberry Pi Pico (pico), Terminal (pc).', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'p', file: BENCH });
-  assert.deepEqual(c.text.split('\n'), ['System p: 3 nodes, 1 link', 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython', '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1', '  UART1: UART 9600 baud 8N1, TX GP4, RX GP5',
+  assert.deepEqual(c.text.split('\n'), ['Bench p: 3 devices, 1 cable', 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython', '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1', '  UART1: UART 9600 baud 8N1, TX GP4, RX GP5',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link usb: UART pico.UART0 ↔ pc.serial',
     'usb TX: pico GP0 → pc serial.rx', 'usb TX: pc serial.tx → pico GP1', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);

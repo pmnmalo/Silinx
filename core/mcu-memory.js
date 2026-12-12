@@ -99,7 +99,7 @@ const memoryRowLine = r => (r.used == null
   : `${r.name}: ${r.used} of ${r.size} ${r.unit} (${pct(r.used, r.size)}%)${r.note ? `, ${r.note}` : ''}`);
 
 /** The report's lines in the build's console: its title, a line a memory, then its warnings. */
-export const memoryLines = rep => [`Memory of System node ${rep.node} (${rep.mcu}, ${rep.board}):`, ...rep.rows.map(r => `  ${memoryRowLine(r)}`), ...rep.warnings];
+export const memoryLines = rep => [`Memory of ${rep.node} (${rep.mcu}, ${rep.board}):`, ...rep.rows.map(r => `  ${memoryRowLine(r)}`), ...rep.warnings];
 
 /** A build's result `r` ({ ok, lines, warnings }) with its memory report `memory`: its lines after the build's, its
  *  warnings counted (an AVR's assembly's, core/avr-compile.js assembleNode's, made here: #6542). */
@@ -107,7 +107,7 @@ export const withMemory = (r, memory) => ({ ...r, lines: [...r.lines, ...memoryL
 
 /** The report as a text (View Memory Report's, get_report memory's). */
 export function memoryReportText(rep) {
-  return [`Memory Report: System node ${rep.node}`, `Device: ${rep.mcu} (${rep.board})`, '',
+  return [`Memory Report: ${rep.node}`, `Device: ${rep.mcu} (${rep.board})`, '',
     ...rep.rows.map(memoryRowLine), '', ...(rep.warnings.length ? rep.warnings : ['No warnings.']), ''].join('\n');
 }
 

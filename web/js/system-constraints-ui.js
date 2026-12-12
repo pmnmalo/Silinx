@@ -98,6 +98,6 @@ export async function movePinsOnOpen() {
   const text = systemFileText(s.file, r.system, designState.viewTexts?.[s.file] ?? '');
   await api.writeFile(S.project.name, s.file, text);
   designState.viewTexts = { ...designState.viewTexts, [s.file]: text, ...Object.fromEntries(r.writes.map(w => [w.path, w.text])) };
-  for (const l of r.lines) appLog(`${s.file}: ${l} (a System's pins are in its FPGA nodes' constraints files now).`, 'info');
+  for (const l of r.lines) appLog(`${s.file}: ${l} (a bench's pins are in its FPGAs' constraints files now).`, 'info');
   return true;
 }

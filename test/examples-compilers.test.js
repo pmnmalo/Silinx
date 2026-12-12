@@ -58,7 +58,7 @@ test('#6019 every Zynq example\'s PS program linked by arm-none-eabi-gcc with no
     const j = await waitJob(jobs, (await startPsCompile(name, { node: n.id })).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', `${ex}: ${j.lines.join('\n')}`);
     assert.deepEqual(errorsAndWarnings(j), [], `${ex}: no warning`);
-    assert.match(j.lines.at(-1), new RegExp(`^System node ${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
+    assert.match(j.lines.at(-1), new RegExp(`^${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
   }
 });
 
@@ -107,7 +107,7 @@ test('#5904 every Zynq example\'s PS program compiled by clang and lld in WebAss
     assert.equal(job.status, 'ok', `${ex}: ${job.error} ${job.lines.join('\n')}`);
     assert.deepEqual(errorsAndWarnings(job), [], `${ex}: no warning`);
     assert.match(job.lines[0], /by clang and lld \(LLVM 22\.1\.0, in WebAssembly\) in this browser/, ex);
-    assert.match(job.lines.at(-1), new RegExp(`^System node ${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
+    assert.match(job.lines.at(-1), new RegExp(`^${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
     const { entry, sections } = allocSections(elf);
     assert.equal(entry, 0, ex);
     assert.deepEqual(sections.map(([name]) => name), PS_SECTIONS, ex);
@@ -175,7 +175,7 @@ test('#6019 every PIC24 example\'s program built by XC16 with its exact warnings
     const files = await P.fileTree(name);
     const j = await waitJob(jobs, jobs.createJob('firmware', (job) => xc16Build(job, name, n, files, xc16)).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', `${ex}: ${j.lines.join('\n')}`);
-    assert.ok(j.lines.some((l) => l.startsWith(`System node ${n.id}: its program (2 C and assembly file(s) of ${n.id}/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16`)), `${ex}: built by XC16: ${j.lines.join('\n')}`);
+    assert.ok(j.lines.some((l) => l.startsWith(`${n.id}: its program (2 C and assembly file(s) of ${n.id}/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16`)), `${ex}: built by XC16: ${j.lines.join('\n')}`);
     assert.deepEqual(errorsAndWarnings(j), [], `${ex}: no warning`);
     const built = fs.readFileSync(path.join(P.projectDir(name), n.firmware), 'utf8');
     const [got, want] = [board(built), board(model)];

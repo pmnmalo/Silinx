@@ -9,6 +9,6 @@ import { memoryReportPath } from '/core/mcu-memory.js';
 export async function openMemoryReport(id) {
   const path = memoryReportPath(id);
   const text = await api.readFile(S.project.name, path).catch(() => null);
-  if (text == null) { logError(`View Memory Report: no report yet for System node ${id}: run its Build first`); return; }
+  if (text == null) { logError(`View Memory Report: no report yet for ${id}: run its Build first`); return; }
   app.openFile(path);
 }

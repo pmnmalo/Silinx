@@ -70,7 +70,7 @@ const EXAMPLES = {
   'ERROR: ${what}: an implementation is running: stop it (or wait for it to finish), then open the link again.': 'ERROR: Open from a link: an implementation is running: stop it (or wait for it to finish), then open the link again.',
   'ERROR: ${what}: ${e.message}.': 'ERROR: Follow a shared project: the link is not a shared project\'s.',
   '${what}: cancelled.': 'Open from a link: cancelled.',
-  "${s.file}: ${l} (a System's pins are in its FPGA nodes' constraints files now).": "emu.sys.json: fpga: its pins written to its constraints file fpga/uart.ucf (a System's pins are in its FPGA nodes' constraints files now).",
+  "${s.file}: ${l} (a bench's pins are in its FPGAs' constraints files now).": "emu.sys.json: fpga: its pins written to its constraints file fpga/uart.ucf (a bench's pins are in its FPGAs' constraints files now).",
   "ERROR: ${what}: ${unsaved.map(d => d.path || d.title).join(', ')} could not be saved: the link was not opened; your changes are kept.": 'ERROR: Open from a link: src/top.vhd could not be saved: the link was not opened; your changes are kept.',
 
   '${PRODUCT} ${VERSION_LABEL} is the version this site serves.': 'Silinx 15.30.0 is the version this site serves.',
@@ -113,8 +113,8 @@ const EXAMPLES = {
   "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model could not be made": "Try it: fpga1: fpga1's post-synthesis model could not be made",
   "${name}: ${id}'s flow made no ${MODEL_NAMES[m].toLowerCase()} model": "Try it: fpga1, uno: fpga1's flow made no post-place & route model",
   // (Program All / Program Node refused, #5652)
-  '${name}: the System is not open': 'Program All: the System is not open',
-  "${name}: no node '${node}' to program in the System": "Program Node: no node 'fpga1' to program in the System",
+  '${name}: the bench is not open': 'Program All: the bench is not open',
+  "${name}: no device '${node}' to program on the bench": "Program Node: no device 'fpga1' to program on the bench",
   'cannot open ${path}: ${e.message}': 'cannot open src/a.sch.json: Unexpected end of JSON input',
   '${sel().nodes.size} boxes selected': '3 boxes selected',
   "The reset (active-${M().reset.active}, ${M().reset.sync ? 'synchronous' : 'asynchronous'}): click to toggle it": 'The reset (active-high, synchronous): click to toggle it',

@@ -92,7 +92,7 @@ async function systemOf(name) {
   const texts = await systemTexts(name, files, file), text = file ? texts[file] : '';
   const r = projectSystem(pj, { files, texts });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
-  if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no System as its top: a firmware is compiled for a System's microcontroller node`);
+  if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no device on its bench: a firmware is compiled for a microcontroller of the bench`);
   return { pj, files, file, text, nodes: r.model.nodes, preferred: pj.preferredLanguage ?? null };
 }
 
@@ -167,7 +167,7 @@ export async function compileOne(job, name, sys, node, bin) {
   const { root, dir } = await sketchDir(name, node, sketch);
   const out = path.join(root, 'out');
   const fqbn = AVR_FQBN[node.board];
-  job.log(`System node ${node.id}: its sketch ${sketch.main} (${sketch.sources.length} file(s) of ${node.id}/) for ${node.board} (${fqbn}), by arduino-cli, in build/nodes/${node.id}/firmware/.`);
+  job.log(`${node.id}: its sketch ${sketch.main} (${sketch.sources.length} file(s) of ${node.id}/) for ${node.board} (${fqbn}), by arduino-cli, in build/nodes/${node.id}/firmware/.`);
   const text = [];
   // (its lines the console's once parsed: the job's own log not the compiler's raw output, which names the build folder)
   const quiet = { get cancelled() { return job.cancelled; }, procs: job.procs, log: () => {} };
@@ -189,7 +189,7 @@ export async function compileOne(job, name, sys, node, bin) {
   const elf = await fs.readFile(path.join(out, `${sketch.name}.ino.elf`)).catch(() => null);
   if (elf) await P.writeFile(name, debugElfPath(node.id), elfText(new Uint8Array(elf)));
   await writeBuildRecord(name, node, record);
-  job.log(`System node ${node.id}: its firmware ${sketch.hex}, ${fw.size} bytes of the flash.`);
+  job.log(`${node.id}: its firmware ${sketch.hex}, ${fw.size} bytes of the flash.`);
   // (its memory report: its flash, and the static data arduino-cli's compile says, #6542)
   const memory = firmwareMemory(node, { flash: fw.size, ram: arduinoRam(text.join('\n')) });
   for (const l of memoryLines(memory)) job.log(l);
@@ -224,7 +224,7 @@ export async function setMadeFirmwares(j, name, sys, made) {
   for (const u of m ? unset : []) { const r = changeNode(m, u.node, { firmware: u.hex }); if (!r.error) m = r.system; }
   if (m) {
     await P.writeFile(name, sys.file, systemFileText(sys.file, m, await P.readFile(name, sys.file).catch(() => '')));   // (a bench-only project's: its bench, #6477)
-    for (const u of unset) j.log(`System node ${u.node}: its firmware set to ${u.hex} in ${sys.file}.`);
+    for (const u of unset) j.log(`${u.node}: its firmware set to ${u.hex} in ${sys.file}.`);
   }
 }
 
@@ -240,8 +240,8 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const mcus = sys.nodes.filter(n => n.kind === 'mcu');
   // (Build All: a micro:bit's .hex made too, #6646)
   const chosen = node === '*' ? mcus.filter(n => !firmwareRefusal(n) || isMicrobitNode(n)) : sys.nodes.filter(n => n.id === node);
-  if (node !== '*' && !chosen.length) throw new P.HttpError(400, `no node '${node}' in the System of '${name}' (its microcontroller nodes: ${mcus.map(n => n.id).join(', ') || 'none'})`);
-  if (!chosen.length) throw new P.HttpError(400, `the System of '${name}' has no Arduino, PIC24, STM32 or MSP430 node`);
+  if (node !== '*' && !chosen.length) throw new P.HttpError(400, `no device '${node}' on the bench of '${name}' (its microcontrollers: ${mcus.map(n => n.id).join(', ') || 'none'})`);
+  if (!chosen.length) throw new P.HttpError(400, `the bench of '${name}' has no Arduino, PIC24, STM32 or MSP430 board`);
   // (a Python node's Build: its program checked and measured, nothing compiled, #6542)
   if (node !== '*' && isPythonNode(chosen[0])) return startPythonBuild(name, sys, chosen[0]);
   const why = node !== '*' && firmwareRefusal(chosen[0]);
@@ -273,10 +273,10 @@ export async function startFirmwareCompile(name, { node } = {}) {
     const failed = [], made = [];
     for (const n of chosen) {
       try { made.push(isMicrobitNode(n) ? await pythonOne(j, name, sys, n) : isMsp430(n) ? await M.compileMsp430Node(j, name, sys, n) : isStm32(n) ? await (gcc ? S.compileStm32Node(j, name, sys, n, gcc) : S.compileStm32NodeClang(j, name, sys, n)) : isPic24(n) ? await X.compilePic24(j, name, sys, n, xc16) : await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null)); }
-      catch (e) { if (e?.name === 'JobCancelled') throw e; failed.push(n.id); j.log(`ERROR: System node ${n.id}: ${e.message}`); }
+      catch (e) { if (e?.name === 'JobCancelled') throw e; failed.push(n.id); j.log(`ERROR: ${n.id}: ${e.message}`); }
     }
     await setMadeFirmwares(j, name, sys, made);
-    if (failed.length) throw new Error(`the System node(s) ${failed.join(', ')} failed`);
+    if (failed.length) throw new Error(`the device(s) ${failed.join(', ')} failed`);
     return { nodes: made };
   }, { meta: { project: name, node, toolchain: !stms.length && !pics.length && !avrs.length && M ? 'msp430-gcc' : stms.length && !pics.length && !avrs.length ? (gcc ? 'arm-gcc' : 'clang-arm') : !pics.length ? (!tool ? 'avr-asm' : tool.kind === 'avr-gcc' ? 'avr-gcc' : 'arduino') : !avrs.length ? (xc16 ? 'xc16' : 'pic24-asm') : 'arduino+xc16' } });
   running.set(key, job.id);

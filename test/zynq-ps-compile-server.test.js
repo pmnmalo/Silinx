@@ -86,8 +86,8 @@ test('#4687 a single device project on the Zybo Z7: its zybo_z7/ps/ compiled to 
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines, [
-    'System node zybo_z7: its PS program (2 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by arm-none-eabi-gcc, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.',
-    'System node zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
+    'zybo_z7: its PS program (2 C and assembly file(s) of zybo_z7/ps/) for the Cortex-A9, by arm-none-eabi-gcc, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo_z7/ps/.',
+    'zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
   ]);
   assert.deepEqual(j.result, { node: 'zybo_z7', elf: 'build/nodes/zybo_z7/ps/out/zybo_z7.elf', entry: 0, size: 8, memsz: 16392, warnings: 0 });
   const dir = at(name, 'build/nodes/zybo_z7/ps');
@@ -100,8 +100,8 @@ test('#4687 a System\'s Zynq node: its zybo/ps/ compiled to build/nodes/zybo/ps/
   const j = await run(name, 'zybo');
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines, [
-    'System node zybo: its PS program (2 C and assembly file(s) of zybo/ps/) for the Cortex-A9, by arm-none-eabi-gcc, with its zybo/ps/startup.S and its zybo/ps/mine.ld, in build/nodes/zybo/ps/.',
-    'System node zybo: its PS program build/nodes/zybo/ps/out/zybo.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
+    'zybo: its PS program (2 C and assembly file(s) of zybo/ps/) for the Cortex-A9, by arm-none-eabi-gcc, with its zybo/ps/startup.S and its zybo/ps/mine.ld, in build/nodes/zybo/ps/.',
+    'zybo: its PS program build/nodes/zybo/ps/out/zybo.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
   ]);
   assert.deepEqual(JSON.parse(fs.readFileSync(at(name, 'build/nodes/zybo/ps/args.json'), 'utf8')).slice(FLAGS.length), ['-T', 'src/mine.ld', 'src/main.c', 'src/startup.S', '-o', 'out/zybo.elf', '-Wl,-Map=out/zybo.map']);
 });
@@ -134,11 +134,11 @@ test('#4687 the compiler\'s errors and warnings by the project\'s file; the OCM 
 test('#4687 the refusals: no node in a System, a node in a single device project, a board with no PS, no C, untrusted, no compiler', { skip: WIN }, async () => {
   const sys = await systemProject();
   const refused = (name, args, message) => assert.rejects(startPsCompile(name, args), { message });
-  await refused(sys, {}, 'node: the System node whose PS program is compiled (its Zynq nodes: zybo)');
+  await refused(sys, {}, 'node: the device whose PS program is compiled (its Zynq devices: zybo)');
   await refused(sys, { node: 'b2' }, 'b2: not an FPGA node on a Zynq board (the Zybo Z7, the Arty Z7): no processing system');
-  await refused(sys, { node: 'nope' }, `no node 'nope' in the System of '${sys}' (its Zynq nodes: zybo)`);
+  await refused(sys, { node: 'nope' }, `no device 'nope' on the bench of '${sys}' (its Zynq devices: zybo)`);
   const zb = await boardProject();
-  await refused(zb, { node: 'zybo' }, `node: the project '${zb}' is a single device project (no System): its PS program is compiled with no node`);
+  await refused(zb, { node: 'zybo' }, `node: the project '${zb}' has one Zynq device: its PS program is compiled with no node`);
   const b3 = await boardProject({ 'basys3/ps/main.c': MAIN }, 'basys3');
   await refused(b3, {}, `the project '${b3}' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board basys3 has no processing system`);
   const empty = await boardProject({});
@@ -163,7 +163,7 @@ test('#4687 MCP: run_process ps, its warnings and locations; its refusals; toolc
   assert.ok(s.text.includes('Process "ps" of <node zybo> completed successfully (arm-none-eabi-gcc).'), s.text);
   assert.deepEqual(s.data.warnings, []);
   await assert.rejects(tool('run_process').run({ project: name, process: 'ps', toolchain: 'ise' }), { message: 'toolchain: a PS program is compiled by arm-none-eabi-gcc (no toolchain to choose)' });
-  await assert.rejects(tool('run_process').run({ project: sys, process: 'ps' }), { message: 'node: the System node whose PS program is compiled (its Zynq nodes: zybo)' });
+  await assert.rejects(tool('run_process').run({ project: sys, process: 'ps' }), { message: 'node: the device whose PS program is compiled (its Zynq devices: zybo)' });
   const t = await tool('toolchain_info').run({});
   assert.equal(t.text.split('\n').find((l) => l.startsWith('arm-none-eabi-gcc')), 'arm-none-eabi-gcc 14.2.1 (a Zynq\'s Compile PS Program): available, on this computer: arm-none-eabi-gcc 14.2.1 installed here.');
   assert.deepEqual(t.data.armGcc, { available: true, via: 'local', version: '14.2.1', reason: 'arm-none-eabi-gcc 14.2.1 installed here', local: 'arm-none-eabi-gcc 14.2.1 installed here', remote: NO_MACHINE });
@@ -184,9 +184,9 @@ test('#6019 arm-none-eabi-gcc in its image in this computer\'s Docker (armGcc.mo
     const j = await run(name, 'zybo');
     assert.equal(j.status, 'ok', j.lines.join('\n'));
     assert.deepEqual(j.lines, [
-      'System node zybo: its PS program (1 C and assembly file(s) of zybo/ps/) for the Cortex-A9, by arm-none-eabi-gcc in the image silinx/arm-none-eabi:12.2 in this computer\'s Docker, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo/ps/.',
+      'zybo: its PS program (1 C and assembly file(s) of zybo/ps/) for the Cortex-A9, by arm-none-eabi-gcc in the image silinx/arm-none-eabi:12.2 in this computer\'s Docker, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo/ps/.',
       'WARNING: zybo/ps/main.c:1:2: #warning check the clock',
-      'System node zybo: its PS program build/nodes/zybo/ps/out/zybo.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
+      'zybo: its PS program build/nodes/zybo/ps/out/zybo.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
     ]);
     const calls = fs.readFileSync(dlog, 'utf8').trim().split('\n');
     assert.deepEqual(calls.map((c) => c.split(' ')[0]), ['image', 'image', 'run'], calls.join('\n'));
@@ -216,9 +216,9 @@ test('#4687 arm-none-eabi-gcc in its image on the ISE machine: the build folder 
     const j = await run(name, 'zybo');
     assert.equal(j.status, 'ok', j.lines.join('\n'));
     assert.deepEqual(j.lines, [
-      'System node zybo: its PS program (1 C and assembly file(s) of zybo/ps/) for the Cortex-A9, by arm-none-eabi-gcc in the image silinx/arm-none-eabi:12.2 on the ISE machine, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo/ps/.',
+      'zybo: its PS program (1 C and assembly file(s) of zybo/ps/) for the Cortex-A9, by arm-none-eabi-gcc in the image silinx/arm-none-eabi:12.2 on the ISE machine, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/nodes/zybo/ps/.',
       'WARNING: zybo/ps/main.c:1:2: #warning check the clock',
-      'System node zybo: its PS program build/nodes/zybo/ps/out/zybo.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
+      'zybo: its PS program build/nodes/zybo/ps/out/zybo.elf, 8 bytes loaded in the on-chip memory (16392 of its 192 KB used, its .bss and stack included), its entry 0x00000000.',
     ]);
     const rdir = `silinx-build/${name}.zybo.arm`;
     const calls = fs.readFileSync(log, 'utf8').trim().split('\n');

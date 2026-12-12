@@ -33,11 +33,11 @@ async function imageOf(project, image) {
 /**
  * The firmware `image` of the System node `node` (an STM32 board's) programmed `via` its ST-Link ('stlink') or its
  * serial bootloader ('bootloader'); `log(line, cls)` the run's. Whether it ended well; its errors logged (`ERROR:
- * System node <id>: …`).
+ * <id>: …`).
  */
 export async function programStm32Node({ project, node, image, via = 'stlink', log, nav = globalThis.navigator }) {
-  const fail = why => { log(`ERROR: System node ${node.id}: ${why}`, 'err'); return false; };
-  const b = mcuBoard(node.board), say = l => log(`System node ${node.id}: ${l}`);   // (core/stm32-program.js's and core/stm32-uart-boot.js's lines)
+  const fail = why => { log(`ERROR: ${node.id}: ${why}`, 'err'); return false; };
+  const b = mcuBoard(node.board), say = l => log(`${node.id}: ${l}`);   // (core/stm32-program.js's and core/stm32-uart-boot.js's lines)
   if (b?.build !== 'stm32') return fail(`Silinx programs an STM32 board here, not ${node.board}`);
   if (via === 'bootloader' && !b.bootloader) return fail(`the ${b.name} is programmed through its ST-Link, not a serial bootloader`);
   const missing = via === 'stlink' ? noWebUsb(nav) : webSerialMissing(nav);
@@ -50,22 +50,22 @@ export async function programStm32Node({ project, node, image, via = 'stlink', l
   if (via === 'stlink') {
     let usb;
     try { usb = await nav.usb.requestDevice({ filters: STLINK_FILTERS }); } catch (e) { return fail(usbError(e)); }
-    log(`System node ${node.id}: programming ${image} on the ${b.name}'s ${b.mcu} through its ST-Link (WebUSB).`);
+    log(`${node.id}: programming ${image} on the ${b.name}'s ${b.mcu} through its ST-Link (WebUSB).`);
     try {
       const link = await openStLink(usb);
       const r = await programStm32(link, img, { part: b.chip, log: say, onProgress });
-      log(`System node ${node.id}: programmed (${r.bytes} bytes, verified); its program runs.`);
+      log(`${node.id}: programmed (${r.bytes} bytes, verified); its program runs.`);
       return true;
     } catch (e) { return fail(e.message); } finally { await usb.close?.().catch(() => {}); }
   }
   let port;
   try { port = await nav.serial.requestPort(); } catch (e) { return fail(e?.name === 'NotFoundError' ? 'no serial port chosen' : e.message); }
-  log(`System node ${node.id}: programming ${image} on the ${b.name}'s ${b.mcu} through its bootloader on ${b.bootloader} (${serialPortText(port.getInfo?.())}, 115200 baud 8E1, Web Serial): its BOOT0 at 1, its reset pressed.`);
+  log(`${node.id}: programming ${image} on the ${b.name}'s ${b.mcu} through its bootloader on ${b.bootloader} (${serialPortText(port.getInfo?.())}, 115200 baud 8E1, Web Serial): its BOOT0 at 1, its reset pressed.`);
   let t;
   try { t = await serialTransport(port, 115200, { parity: 'even' }); } catch (e) { return fail(`${serialPortText(port.getInfo?.())} did not open: ${e.message}`); }
   try {
     const r = await uartBootUpload(t, img, { part: b.chip, log: say, onProgress });
-    log(`System node ${node.id}: programmed (${r.bytes} bytes, verified); its program runs.`);
+    log(`${node.id}: programmed (${r.bytes} bytes, verified); its program runs.`);
     return true;
   } catch (e) { return fail(e.message); } finally { await t.close().catch(() => {}); }
 }

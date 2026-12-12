@@ -46,9 +46,9 @@ test('#4687 Run PS Program on a single device project: the ELF loaded by OpenOCD
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines, [
-    'System node zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf (8 bytes) loaded over JTAG by OpenOCD 0.12.0, after ps7_init (26 register operations of the SLCR), CPU 0 started at 0x00000000; its script build/nodes/zybo_z7/ps/run/run.tcl.',
+    'zybo_z7: its PS program build/nodes/zybo_z7/ps/out/zybo_z7.elf (8 bytes) loaded over JTAG by OpenOCD 0.12.0, after ps7_init (26 register operations of the SLCR), CPU 0 started at 0x00000000; its script build/nodes/zybo_z7/ps/run/run.tcl.',
     'WARNING: OpenOCD: zynq.cpu1: ran after reset and before halt ...',
-    'System node zybo_z7: its PS program runs on CPU 0 (its UART on the board\'s USB serial port).',
+    'zybo_z7: its PS program runs on CPU 0 (its UART on the board\'s USB serial port).',
   ]);
   assert.deepEqual(j.result, { node: 'zybo_z7', elf: 'build/nodes/zybo_z7/ps/out/zybo_z7.elf', bytes: 8, entry: 0, warnings: 1 });
   const dir = path.join(P.projectDir(name), 'build/nodes/zybo_z7/ps/run');

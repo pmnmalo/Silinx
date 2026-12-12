@@ -25,22 +25,22 @@ uiTest('#5632 a System\'s FPGA node\'s Design Summary and its steps\' reports in
   for (const l of ['Design Summary/Reports', 'View Synthesis Report', 'View Static Timing Report']) await has(page, l);
   // (before a build: said)
   await run(page, 'View Synthesis Report');
-  await page.waitConsole(/^ERROR: View Synthesis Report: no report yet for System node zybo: run its Implement Design first$/m);
+  await page.waitConsole(/^ERROR: View Synthesis Report: no report yet for zybo: run its Implement Design first$/m);
   // its Implement Design, by the Silinx toolchain
   const impl = await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Implement Design').length);
   assert.equal(impl, 1);
   await run(page, 'Implement Design');
-  await page.waitConsole(/^Process "Implement Design \(System node zybo\)" completed successfully$/m, { timeout: 180000 });
+  await page.waitConsole(/^Process "Implement Design \(zybo\)" completed successfully$/m, { timeout: 180000 });
   await run(page, 'View Synthesis Report');
   await page.waitFor(() => window.Silinx.active?.id === 'file:build/nodes/zybo/build/open/leds_stat.txt', [], { what: 'its synthesis report' });
   await run(page, 'View Static Timing Report');
   await page.waitFor(() => window.Silinx.active?.id === 'file:build/nodes/zybo/build/open/timing.txt', [], { what: 'its timing report' });
   await run(page, 'Design Summary/Reports');
-  await page.waitFor(() => window.Silinx.active?.id === 'summary:zybo' && document.querySelector('.doc:not([hidden]) .page h2')?.textContent === 'System node zybo Status', [], { what: 'its Design Summary' });
+  await page.waitFor(() => window.Silinx.active?.id === 'summary:zybo' && document.querySelector('.doc:not([hidden]) .page h2')?.textContent === 'zybo Device Status', [], { what: 'its Design Summary' });
   const summary = await page.eval(() => {
     const p = document.querySelector('.doc:not([hidden]) .page');
     const cell = (t) => [...p.querySelectorAll('th')].find((th) => th.textContent === t)?.nextElementSibling?.textContent ?? null;
-    return { file: cell('System File:'), module: cell('Module Name:'), device: cell('Target Device:'), board: cell('Board:'), tab: window.Silinx.active.title };
+    return { file: cell('Bench File:'), module: cell('Module Name:'), device: cell('Target Device:'), board: cell('Board:'), tab: window.Silinx.active.title };
   });
   assert.deepEqual(summary, { file: 'NodeReports/bench.circ.json', module: 'leds', device: 'xc7z020-1-clg400', board: 'Digilent Zybo Z7', tab: 'Design Summary (zybo)' });
   // (its reports' links: its build folder's)

@@ -133,7 +133,7 @@ test('#7716 #5202 a release\'s single device counted on the flattened bench: a s
   const was = buildChannel();
   setBuildChannel('release');
   try {
-    const why = (title) => `${title}: a second device makes a multi-device project: Systems are not in this release yet: it is in the development build (the site's dev/) until it is stable.`;
+    const why = (title) => `${title}: a second device makes a multi-device project: A bench of several devices is not in this release yet: it is in the development build (the site's dev/) until it is stable.`;
     assert.equal(partRefusal('module:kit', bench(at('U1', 'module:kit')), 'bench.circ.json', { devices: 2 }), why('module:kit'));
     assert.equal(partRefusal('chip:atmega328p-pdip28', bench(at('U1', 'module:station')), 'bench.circ.json', { devices: 2 }), why('ATMEGA328P PDIP28'));
     assert.equal(partRefusal('module:station', bench(), 'bench.circ.json', { devices: 1 }), null);

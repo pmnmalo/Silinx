@@ -18,7 +18,7 @@ import { setNodeProps } from '../core/bench-node.js';
 import { scratchEnv } from './server-helpers.js';
 
 const CHIP = 'chip:xc3s250e-cp132';
-const NOT_RUN = 'fpga: the device\'s own chip (XC3S250E-CP132): run with the circuit its pins are wired to, not implemented in the System; a board on the bench is';
+const NOT_RUN = 'fpga: the device\'s own chip (XC3S250E-CP132): run with the circuit its pins are wired to, not implemented on the bench; a board on the bench is';
 const bench = (parts) => normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] });
 
 test('#7189 a device\'s own chip is an FPGA\'s node; a breadboard\'s IC is none', () => {

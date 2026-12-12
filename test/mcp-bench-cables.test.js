@@ -63,7 +63,7 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   await P.createProject({ name: 'nosys', template: 'gates-fpga' });
   fs.writeFileSync(path.join(P.projectDir('nosys'), 'basys2/c.circ.json'), JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] }));
   const no = await call('edit_circuit', { project: 'nosys', path: 'basys2/c.circ.json', operations: [{ op: 'cable', a: 'a.b', b: 'c.d' }] });
-  assert.deepEqual([no.error, no.text], [true, 'edit_circuit: operation 0 (cable): a cable joins two boards of a multi-device project\'s bench: this project has no System (nothing written)']);
+  assert.deepEqual([no.error, no.text], [true, 'edit_circuit: operation 0 (cable): a cable joins two boards of the project\'s bench: this circuit is none of its bench (nothing written)']);
 });
 
 test('#6328 simulate runs a bench\'s cable as the System\'s link: two Unos\' UART through it, its bytes decoded', async () => {

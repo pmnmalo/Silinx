@@ -116,6 +116,6 @@ test('#7842 a Library drawing an STM32 node lists: its C made for its pins, buil
     const own = withListed('st', prog.sources, async () => main, listed.units);
     const r = await buildStm32Node(node, { ...prog, sources: own.sources }, own.read, clangRun);
     assert.ok(r.ok, r.lines.join('\n'));
-    assert.deepEqual([r.lines[0], r.warnings], [`System node st: its program (2 C and assembly file(s) of st/) for the ${b.mcu} (${b.name}), by clang and lld in this browser.`, 0], b.name);
+    assert.deepEqual([r.lines[0], r.warnings], [`st: its program (2 C and assembly file(s) of st/) for the ${b.mcu} (${b.name}), by clang and lld in this browser.`, 0], b.name);
   }
 });

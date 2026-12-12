@@ -360,7 +360,7 @@ export class AvrNode {
 /** What the AVR's engine (avr8js) models and what it does not (the node contract's fidelity notes, #5499). */
 export const AVR_FIDELITY = [
   { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2, USART, SPI, TWI, ADC and EEPROM' },
-  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs A0..A5 at 0 V or VCC, their pins\' levels (a System\'s links are digital), a Nano\'s A6 and A7 at 0 V' },
+  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs A0..A5 at 0 V or VCC, their pins\' levels (a bench\'s cables are digital), a Nano\'s A6 and A7 at 0 V' },
   { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the watchdog\'s reset (warned when the program enables it)' },
 ];
 

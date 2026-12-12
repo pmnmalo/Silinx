@@ -28,7 +28,7 @@ const E = () => (site?.skip ? { skip: site.skip } : env);
 
 const lines = async (page) => (await page.consoleText()).split('\n').map((l) => l.trimEnd());
 // the run's own lines: Silinx's, not the toolchain's nor the board driver's
-const OWN = /^(Building basys2's|System node basys2: (its module|done|programming|programmed)|(ERROR|WARNING): System node|Program summary|  basys2: |Program: |Process )/;
+const OWN = /^(Building basys2's|basys2: (its module|done|programming|programmed)|(ERROR|WARNING): basys2: |Program summary|  basys2: |Program: |Process )/;
 const ownSince = (all, from) => all.slice(from).filter((l) => OWN.test(l));
 // (its bitstream built first: minutes on a slow machine; the run's lines said when it does not come)
 const dialogTitled = (page, title) => page.waitFor((t) => document.querySelector('.dlg .dlg-title span')?.textContent === t, [title], { what: title, timeout: 300000 })
@@ -86,10 +86,10 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
   let all = await lines(page);
   assert.deepEqual(ownSince(all, from), [
     'Building basys2\'s bitstream first (no build/nodes/basys2/build/top.bit yet)',
-    'System node basys2: its module top on basys2 (250), its constraints basys2/constraints/top.ucf, built in build/nodes/basys2/.',
-    'System node basys2: done.',
-    'System node basys2: programming build/nodes/basys2/build/top.bit.',
-    'System node basys2: programmed.',
+    'basys2: its module top on basys2 (250), its constraints basys2/constraints/top.ucf, built in build/nodes/basys2/.',
+    'basys2: done.',
+    'basys2: programming build/nodes/basys2/build/top.bit.',
+    'basys2: programmed.',
     'Program summary (each board in turn):',
     '  basys2: programmed, build/nodes/basys2/build/top.bit by the board\'s USB (WebUSB)',
     'Program: 1 node(s) programmed (basys2), 0 failed, 0 not programmed.',
@@ -105,7 +105,7 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
   await press(page, 'Program');
   await ended(page, 2);
   all = await lines(page);
-  assert.deepEqual(ownSince(all, from).slice(0, 3), ['System node basys2: programming build/nodes/basys2/build/top.bit.', 'System node basys2: programmed.', 'Program summary (each board in turn):']);
+  assert.deepEqual(ownSince(all, from).slice(0, 3), ['basys2: programming build/nodes/basys2/build/top.bit.', 'basys2: programmed.', 'Program summary (each board in turn):']);
   assert.ok(await page.eval(() => window.__board.done));
   // Skip: not programmed
   from = (await lines(page)).length;
@@ -113,15 +113,15 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
   await dialogTitled(page, 'Program the FPGA');
   await press(page, 'Skip');
   await ended(page, 3);
-  assert.deepEqual(ownSince(await lines(page), from), ['ERROR: System node basys2: not programmed: skipped', 'Program summary (each board in turn):', '  basys2: not programmed: skipped',
-    'Program: 0 node(s) programmed, 1 failed (basys2), 0 not programmed.', 'Process failed: the System node(s) basys2 not programmed']);
+  assert.deepEqual(ownSince(await lines(page), from), ['ERROR: basys2: not programmed: skipped', 'Program summary (each board in turn):', '  basys2: not programmed: skipped',
+    'Program: 0 node(s) programmed, 1 failed (basys2), 0 not programmed.', 'Process failed: the device(s) basys2 not programmed']);
   // a browser with no WebUSB: refused at once, nothing built, no dialog
   await page.eval(() => Object.defineProperty(navigator, 'usb', { value: undefined, configurable: true }));
   from = (await lines(page)).length;
   await programAll(page);
   await ended(page, 4);
-  assert.deepEqual(ownSince(await lines(page), from), [`ERROR: System node basys2: not programmed: ${NO_WEBUSB}`, 'Program summary (each board in turn):', `  basys2: not programmed: ${NO_WEBUSB}`,
-    'Program: 0 node(s) programmed, 0 failed, 1 not programmed (basys2).', 'Process failed: the System node(s) basys2 not programmed']);
+  assert.deepEqual(ownSince(await lines(page), from), [`ERROR: basys2: not programmed: ${NO_WEBUSB}`, 'Program summary (each board in turn):', `  basys2: not programmed: ${NO_WEBUSB}`,
+    'Program: 0 node(s) programmed, 0 failed, 1 not programmed (basys2).', 'Process failed: the device(s) basys2 not programmed']);
   assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false);
   // Portuguese: the dialog (its build kept for the page's session: built again after the reload)
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
@@ -138,6 +138,6 @@ uiTest('#7984 the browser edition: Program All of a Basys2 alone on the bench bu
   assert.equal(await page.eval(() => document.querySelector('.dlg p').textContent), 'basys2: programar o seu build/nodes/basys2/build/top.bit na Digilent Basys2 através da sua USB?');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .dlg-buttons button')].map((b) => b.textContent)), ['Programar', 'Saltar']);
   await press(page, 'Saltar');
-  await page.waitConsole(/^Process failed: the System node\(s\) basys2 not programmed$/m);
+  await page.waitConsole(/^Process failed: the device\(s\) basys2 not programmed$/m);
   await page.eval(() => localStorage.removeItem('silinx.lang'));
 }, { url: () => 'about:blank', timeout: 600000 });

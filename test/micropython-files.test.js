@@ -56,5 +56,5 @@ test('#7388 the emulator\'s files: a listed drawing\'s MicroPython beside the no
   const cp = { ...esp, board: 'pico', runtime: 'circuitpython', firmware: 'esp/code.py' };
   texts['esp/code.py'] = 'print(1)\n';
   assert.deepEqual(await systemInputs(normalizeSystem({ name: 's', nodes: [cp], links: [] }), { firmware, nodeFiles, projectFiles }),
-    { error: 'System node esp: lib/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is' });
+    { error: 'esp: lib/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is' });
 });

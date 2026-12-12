@@ -25,7 +25,7 @@ const edit = (page, more) => page.eval(async (m) => { const { api } = await impo
 // (uno alone: its serial link's other end, the FPGA, not run: the terminal here, the run's one warning)
 const WARNINGS = ['WARNING: Try it: uno: link serial: fpga is not run, its end uno.Serial is the terminal serial here (9600 baud, 8N1)'];
 const FIRST = 'Building uno\'s firmware first (no uno/build/hello.hex yet)';
-const DONE = 'Process "Build (System node uno)" completed successfully';
+const DONE = 'Process "Build (uno)" completed successfully';
 
 uiTest('#7787 Try it builds a node\'s missing firmware first, then runs it, its one warning; the browser edition the same, an edited .asm built again; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'FwFirst', template: 'uart-avr' });
@@ -38,7 +38,7 @@ uiTest('#7787 Try it builds a node\'s missing firmware first, then runs it, its 
   const all = await lines(page);
   const at = all.indexOf(FIRST);
   assert.ok(at >= 0, all.join('\n'));
-  for (const l of ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/build/hello.hex, 148 bytes of the flash.', DONE]) assert.ok(all.indexOf(l) > at, `${l}\n${all.join('\n')}`);
+  for (const l of ['uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'uno: its firmware uno/build/hello.hex, 148 bytes of the flash.', DONE]) assert.ok(all.indexOf(l) > at, `${l}\n${all.join('\n')}`);
   assert.ok(fs.existsSync(path.join(dir, 'uno/build/hello.hex')));
   // up to date: nothing built
   await emulate(page);

@@ -59,7 +59,7 @@ async function runPs(node = null, kind = 'compile') {
   // (the program as the editor shows it: saved first)
   if (!await saveAll()) return false;
   procState.busy = true;
-  const what = node ? `${NAME} (System node ${node})` : NAME;
+  const what = node ? `${NAME} (${node})` : NAME;
   const R = startRun({ process: what, source: 'impl' });
   try {
     const { job } = await call(S.project.name, node);

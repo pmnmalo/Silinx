@@ -47,8 +47,8 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
   await page.treeRow('#procs', 'Build All', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Build All" completed successfully$/m, { timeout: 180000 });
   all = await lines(page);
-  const order = ['System node fpga: building (not built).', 'System node fpga: built, build/nodes/fpga/build/uart.bit.',
-    'System node uno: building (not built).', 'System node uno: built, uno/build/hello.hex.', 'Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.'];
+  const order = ['fpga: building (not built).', 'fpga: built, build/nodes/fpga/build/uart.bit.',
+    'uno: building (not built).', 'uno: built, uno/build/hello.hex.', 'Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.'];
   assert.deepEqual(all.filter((l) => order.includes(l)), order, all.join('\n'));
   assert.ok(fs.existsSync(path.join(env.server.workspace, 'SysBuild/build/nodes/fpga/build/uart.bit')), 'the FPGA node\'s bitstream');
   // Build Plan again: up to date
@@ -65,7 +65,7 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
   // the browser edition: the local server's, said
   await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
   await page.treeRow('#procs', 'Build All', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Build All: a System is built by the local server for now \(the browser edition implements an FPGA project and takes a node's \.hex made elsewhere\)$/m);
+  await page.waitConsole(/^ERROR: Build All: a bench of several devices is built by the local server for now \(the browser edition implements a lone FPGA and takes a microcontroller's \.hex made elsewhere\)$/m);
   await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });

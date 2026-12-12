@@ -34,4 +34,4 @@ export const teachingOn = () => teaching;
 /** The Teaching tab shown or hidden (the tests of the tab, test/ui/teaching-tab.test.js); showTeachingTab() applies it. */
 export function setTeaching(on) { teaching = !!on; }
 /** Why a System is refused in this build (the interface's, the stores' and the MCP server's message). */
-export const SYSTEMS_OFF = 'Systems are not in this release yet: it is in the development build (the site\'s dev/) until it is stable.';
+export const SYSTEMS_OFF = 'A bench of several devices is not in this release yet: it is in the development build (the site\'s dev/) until it is stable.';

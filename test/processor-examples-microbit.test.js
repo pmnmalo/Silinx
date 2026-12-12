@@ -65,7 +65,7 @@ test('#6646 the micro:bit\'s examples: Board projects of the micro:bit with its 
     assert.equal(m.parts[0].label, 'microbit', n);
     const name = await made(n);
     const c = await ok('check_drawing', { project: name, file: SYS });
-    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 2 nodes, 0 links`, [], []], n);
+    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n.replace(/-/g, '_')}: 2 devices, 0 cables`, [], []], n);
   }
   assert.deepEqual([LED_PINS, SW_PINS], [['P0', 'P1', 'P2', 'P8', 'P9', 'P12', 'P13', 'P14'], ['P15', 'P16', 'P19', 'P20']]);
 });

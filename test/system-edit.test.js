@@ -80,7 +80,7 @@ test('#4700 a node\'s fields: by its kind, its pins merged and removed, a varian
   assert.deepEqual(changeNode(s, 'mcu', { module: 'uart' }), { error: "mcu: a Microcontroller node has no field 'module' (id, board, firmware, runtime, modules, usb, x, y, lang)" });
   assert.deepEqual(changeNode(s, 'term', { board: 'basys2' }), { error: "term: a Serial terminal node has no field 'board' (id, x, y)" });
   assert.deepEqual(changeNode(s, 'fpga', { firmware: 'a.hex' }), { error: "fpga: a FPGA node has no field 'firmware' (id, module, board, variant, pins, constraints, ps, psClocks, psMap, vhdlStandard, verilogStandard, modules, usb, x, y, lang)" });
-  assert.deepEqual(changeNode(s, 'nope', {}), { error: "no node 'nope' in the System" });
+  assert.deepEqual(changeNode(s, 'nope', {}), { error: "no device 'nope' on the bench" });
 });
 
 test('#8034 an FPGA node\'s Verilog standard: sv its SystemVerilog, 2001 or none Verilog\'s; another refused', () => {
@@ -107,8 +107,8 @@ test('#4700 a node removed with its links; a link removed', () => {
   const r = ok(removeNode(s, 'fpga'));
   assert.deepEqual([r.system.nodes.map(n => n.id), r.system.links], [['mcu', 'term'], []]);
   assert.deepEqual(ok(removeLink(s, 'serial')).system.links, []);
-  assert.deepEqual(removeLink(s, 'nope'), { error: "no link 'nope' in the System" });
-  assert.deepEqual(removeNode(s, 'nope'), { error: "no node 'nope' in the System" });
+  assert.deepEqual(removeLink(s, 'nope'), { error: "no cable 'nope' on the bench" });
+  assert.deepEqual(removeNode(s, 'nope'), { error: "no device 'nope' on the bench" });
 });
 
 test('#4700 interfaces: added, changed, renamed in the links, removed with their links; their fields checked', () => {
@@ -149,11 +149,11 @@ test('#4700 links: of one kind, two nodes, each end free; their errors', () => {
   assert.deepEqual(addLink(s, { a: 'term.serial', b: 'mcu.btn' }), { error: 'term.serial is a UART, mcu.btn is GPIO: a link joins two interfaces of one kind' });
   assert.deepEqual(addLink(s, { a: 'fpga.leds', b: 'fpga.leds' }), { error: 'a link joins two nodes: fpga.leds and fpga.leds are both of fpga' });
   assert.deepEqual(addLink(s, { a: 'term', b: 'fpga.leds' }), { error: "'term' is not a link's end: node.interface" });
-  assert.deepEqual(addLink(s, { a: 'x.y', b: 'fpga.leds' }), { error: "no node 'x' in the System" });
+  assert.deepEqual(addLink(s, { a: 'x.y', b: 'fpga.leds' }), { error: "no device 'x' on the bench" });
   assert.deepEqual(addLink(s, { a: 'term.y', b: 'fpga.leds' }), { error: "term: no interface 'y'" });
   assert.deepEqual(addLink(s, { a: 'fpga.leds', b: 'mcu.btn', id: 'mcu' }), { error: "the id 'mcu' is used already" });
   assert.deepEqual(changeLink(s, 'serial', { a: 'x.y' }), { error: "serial: a link has no field 'a' to change (id; its ends: remove it and add another)" });
-  assert.deepEqual(changeLink(s, 'nope', {}), { error: "no link 'nope' in the System" });
+  assert.deepEqual(changeLink(s, 'nope', {}), { error: "no cable 'nope' on the bench" });
 });
 
 test('#4700 editSystem: each action as its edit; a missing node, interface or link and an unknown action said', () => {
@@ -178,7 +178,7 @@ test('#4700 a System described: its nodes, their interfaces, its links', () => {
   let s = built();
   s = ok(addInterface(s, 'mcu', { kind: 'gpio', name: 'btn', pins: ['D2'] })).system;
   assert.deepEqual(describeSystem(s), [
-    'System uart_avr: 3 nodes, 1 link',
+    'Bench uart_avr: 3 devices, 1 cable',
     'node fpga: FPGA, module uart on basys2-250, in VHDL',
     '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)',
     'node mcu: Arduino Uno, firmware (none), in C',
@@ -188,7 +188,7 @@ test('#4700 a System described: its nodes, their interfaces, its links', () => {
     '  serial: UART 9600 baud 8N1',
     'link serial: UART mcu.Serial ↔ fpga.uart',
   ]);
-  assert.deepEqual(describeSystem(newSystem('e')), ['System e: 0 nodes, 0 links']);
+  assert.deepEqual(describeSystem(newSystem('e')), ['Bench e: 0 devices, 0 cables']);
 });
 
 test('#5488 a node\'s base language: its kind\'s default when added, given or changed; refused when not its kind\'s; kept through a rename', () => {

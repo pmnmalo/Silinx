@@ -17,7 +17,7 @@ const STEP_REPORTS = {
 async function openNodeReport(id, label, flag, file) {
   const rep = await api.reports(S.project.name, id).catch((e) => ({ available: false, error: e.message }));
   if (rep.error) { logError(`${label}: ${rep.error}`); return; }
-  if (rep.available === false || !rep[flag]) { logError(`${label}: no report yet for System node ${id}: run its Implement Design first`); return; }
+  if (rep.available === false || !rep[flag]) { logError(`${label}: no report yet for ${id}: run its Implement Design first`); return; }
   app.openFile(`${rep.dir}/${file(rep.module)}`);
 }
 

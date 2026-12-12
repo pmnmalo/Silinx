@@ -143,7 +143,7 @@ uiTest('#6618 an Arduino sketch: Build keeps its ELF; a breakpoint on its .ino\'
   await page.click('#task-switch .task-btn[data-task="impl"]');
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Build'), [], { what: 'Build' });
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Build').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
-  await page.waitConsole(/^Process "Build \(System node uno\)" completed successfully$/m, { timeout: 240000 });
+  await page.waitConsole(/^Process "Build \(uno\)" completed successfully$/m, { timeout: 240000 });
   assert.ok(fs.existsSync(path.join(env.server.workspace, 'UnoC', 'build/nodes/uno/firmware.elf.b64')));
   // (the editor in front: the Edit task's)
   await page.click('#task-switch .task-btn[data-task="edit"]');

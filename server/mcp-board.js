@@ -22,13 +22,13 @@ async function programmable(name, pj) {
 }
 
 async function programNodes(name, { node, connected, tool, position, force }, signal) {
-  if (tool !== undefined || position !== undefined || force) throw toolError('node: a System node is programmed with its board\'s own programmer (no tool, position or force)');
+  if (tool !== undefined || position !== undefined || force) throw toolError('node: a device of the bench is programmed with its board\'s own programmer (no tool, position or force)');
   if (connected !== undefined && node === '*') throw toolError('connected: one node\'s board (node its id, not *)');
   const { startSystemProgram } = await import('./system-program.js');
   const job = await waited(() => startSystemProgram(name, { node, chosen: connected !== undefined ? { [node]: connected } : {} }), signal, 'programming');
   const redact = await redactor(), lines = job.lines.map(redact), ok = job.status === 'ok', r = job.result || {};
   const warnings = lines.filter(l => /^WARNING: /.test(l)).map(l => l.slice(9)), errors = lines.filter(l => /^ERROR: /.test(l)).map(l => l.slice(7));
-  const head = ok ? `Programmed ${node === '*' ? 'the System' : `the System node ${node}`}: ${lines.filter(l => /^Program: /.test(l)).pop()?.slice(9) || ''}` : `Programming failed: ${redact(job.error || 'see the log')}`;
+  const head = ok ? `Programmed ${node === '*' ? 'every device of the bench' : node}: ${lines.filter(l => /^Program: /.test(l)).pop()?.slice(9) || ''}` : `Programming failed: ${redact(job.error || 'see the log')}`;
   return { text: [head, ...warnings.map(w => `WARNING: ${w}`), '', ...lines.slice(-40)].join('\n'), isError: !ok,
     // (each node's outcome, its board and what its programmer said, #6651: Program All's summary)
     data: { project: name, node, ok, programmed: r.programmed || [], nodes: (r.nodes || []).map(x => ({ ...x, said: x.said.map(redact), error: x.error && redact(x.error) })), errors, warnings, log: lines },
@@ -118,7 +118,7 @@ export const BOARD_TOOLS = [
       if (ids && ids.length === 1) return programNodes(name, { node: ids[0], connected, tool, position, force }, signal);
       if (ids) throw toolError(ids.length ? `node: which device to program: ${ids.join(', ')} (or * every one, Program All)` : `the project '${name}' has no device to program on its bench`);
       if (noDevice(pj)) throw toolError(`the project '${name}' has no device on its bench: place a board or a device on it, then program it`);
-      if (connected !== undefined) throw toolError('connected: the board of a System node (node)');
+      if (connected !== undefined) throw toolError('connected: the board of a device of the bench (node)');
       if (!pj.top) throw toolError(`'${name}' has no top module: set_top first`);
       const { startProgramming } = await import('./impl-routes.js');
       const job = await waited(() => startProgramming({ project: name, ...(tool && { tool }), ...(position != null && { position }), force }), signal, 'programming');

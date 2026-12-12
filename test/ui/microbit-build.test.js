@@ -44,14 +44,14 @@ uiTest('#6646 a micro:bit\'s Implement: Program off before its Build; Build make
   assert.deepEqual((await rows(page)).slice(4), ['    Build', '      View Memory Report', '    Program (off)']);
   assert.equal(await tip(page, 'Program'), 'microbit: not built yet (no microbit/build/microbit.hex yet): Build All first');
   await run(page, 'Build');
-  await page.waitConsole(/^Process "Build \(System node microbit\)" completed successfully$/m, { timeout: 120000 });
+  await page.waitConsole(/^Process "Build \(microbit\)" completed successfully$/m, { timeout: 120000 });
   const main = await readFile(page, 'MbImpl', 'microbit/main.py');
-  assert.deepEqual(await runLines(page, 'Build (System node microbit)'), ['Started : "Build (System node microbit)".',
-    'System node microbit: its MicroPython program (1 file(s) of microbit/) for the BBC micro:bit v2, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
-    'Memory of System node microbit (nRF52833, BBC micro:bit v2):', `  File system: ${main.length} of 20480 bytes (${Math.round(main.length * 100 / 20480)}%), 1 file(s) on MicroPython's file system`,
+  assert.deepEqual(await runLines(page, 'Build (microbit)'), ['Started : "Build (microbit)".',
+    'microbit: its MicroPython program (1 file(s) of microbit/) for the BBC micro:bit v2, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
+    'Memory of microbit (nRF52833, BBC micro:bit v2):', `  File system: ${main.length} of 20480 bytes (${Math.round(main.length * 100 / 20480)}%), 1 file(s) on MicroPython's file system`,
     '  RAM: not known (131072 bytes): its objects live in MicroPython\'s heap at run time',
-    'System node microbit: its .hex for the micro:bit\'s USB drive, microbit/build/microbit.hex: MicroPython v2.1.2 for the micro:bit v2 (MicroPython v1.18 on CODAL) and main.py in its file system (384 of 20480 bytes).',
-    'Process "Build (System node microbit)" completed successfully']);
+    'microbit: its .hex for the micro:bit\'s USB drive, microbit/build/microbit.hex: MicroPython v2.1.2 for the micro:bit v2 (MicroPython v1.18 on CODAL) and main.py in its file system (384 of 20480 bytes).',
+    'Process "Build (microbit)" completed successfully']);
   assert.deepEqual(readMicrobitFiles(await readFile(page, 'MbImpl', 'microbit/build/microbit.hex')).map((f) => [f.name, new TextDecoder().decode(f.data)]), [['main.py', main]]);
   await page.waitFor(() => !document.querySelector('#procs .row.disabled'), [], { what: 'Program on' });
   assert.deepEqual((await rows(page)).slice(4), ['    Build', '      View Memory Report', '    Program']);
@@ -71,7 +71,7 @@ uiTest('#6646 a micro:bit\'s Implement: Program off before its Build; Build make
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Build'), [], { what: 'its Implement again' });
   await run(page, 'Build');
   await page.waitConsole(/^Process failed/m, { timeout: 120000 });
-  assert.ok((await warnings(page)).includes('ERROR: System node microbit: lib/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are'), (await warnings(page)).join('\n'));
+  assert.ok((await warnings(page)).includes('ERROR: microbit: lib/traffic.fsm.json: a drawing\'s MicroPython for the BBC micro:bit v2 is not made yet: only an ESP32\'s and a Pico\'s are'), (await warnings(page)).join('\n'));
   // in Portuguese: its tree's rows
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {

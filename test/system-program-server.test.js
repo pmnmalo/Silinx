@@ -29,7 +29,7 @@ const port = (serial, address) => ({ port: { address, properties: { vid: '0x2341
 const boards = (devices, ports) => { fs.writeFileSync(cfgFile('usb-devices.json'), JSON.stringify(devices)); fs.writeFileSync(cfgFile('arduino-ports.json'), JSON.stringify(ports)); };
 const uploads = () => { try { return JSON.parse(fs.readFileSync(cfgFile('uploads.json'), 'utf8')); } catch { return []; } };
 const progLog = () => { try { return fs.readFileSync(process.env.FAKE_PROG_LOG, 'utf8'); } catch { return ''; } };
-const own = j => j.lines.filter(l => /^(Program( plan|: | summary)|  [a-z]+: |System node \w+: |ERROR: System node|WARNING: System node|NOTE: )/.test(l));
+const own = j => j.lines.filter(l => /^(Program( plan|: | summary)|  [a-z]+: |(?!avrdude)[a-z]\w*: |ERROR: [a-z]\w*: |WARNING: [a-z]\w*: |NOTE: )/.test(l));
 
 before(async () => {
   tmp = await scratchEnv('silinx-system-program-');
@@ -75,10 +75,10 @@ test('#5489 Program All: the FPGA node by djtgcfg on its board by its serial num
     'Program plan (the FPGA nodes first, then the microcontrollers):',
     '  fpga: build/nodes/fpga/build/uart.bit on USB 1443:0007, serial D1 (Digilent USB Device), over JTAG',
     '  uno: uno/build/hello.hex on USB 2341:0043, serial A1 (port /dev/cu.usbmodem101), by avrdude (arduino-cli upload)',
-    'System node fpga: programming build/nodes/fpga/build/uart.bit.',
-    'System node fpga: programmed.',
-    'System node uno: programming uno/build/hello.hex.',
-    'System node uno: programmed.',
+    'fpga: programming build/nodes/fpga/build/uart.bit.',
+    'fpga: programmed.',
+    'uno: programming uno/build/hello.hex.',
+    'uno: programmed.',
     // (the summary, a line a board, #6651)
     'Program summary (each board in turn):',
     '  fpga: programmed, build/nodes/fpga/build/uart.bit by djtgcfg on USB 1443:0007, serial D1 (Digilent USB Device)',
@@ -109,9 +109,9 @@ test('#5489 two Unos: the Uno refused, the FPGA programmed; the board chosen by 
   const j = await run('two');
   assert.equal(j.status, 'error');
   assert.deepEqual(own(j).slice(3), [
-    'System node fpga: programming build/nodes/fpga/build/uart.bit.',
-    'System node fpga: programmed.',
-    'ERROR: System node uno: not programmed: 2 connected boards could be it (USB 2341:0043, serial A1 (port /dev/cu.usbmodem101); USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)): give it its board\'s serial number',
+    'fpga: programming build/nodes/fpga/build/uart.bit.',
+    'fpga: programmed.',
+    'ERROR: uno: not programmed: 2 connected boards could be it (USB 2341:0043, serial A1 (port /dev/cu.usbmodem101); USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)): give it its board\'s serial number',
     'Program summary (each board in turn):',
     '  fpga: programmed, build/nodes/fpga/build/uart.bit by djtgcfg on USB 1443:0007, serial D1 (Digilent USB Device)',
     '  uno: not programmed: 2 connected boards could be it (USB 2341:0043, serial A1 (port /dev/cu.usbmodem101); USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)): give it its board\'s serial number',
@@ -123,20 +123,20 @@ test('#5489 two Unos: the Uno refused, the FPGA programmed; the board chosen by 
   // (by hand: the second, warned)
   const c = await run('two', { node: 'uno', chosen: { uno: '/dev/cu.usbmodem102' } });
   assert.equal(c.status, 'ok', c.lines.join('\n'));
-  assert.deepEqual(c.lines.filter(l => /^WARNING/.test(l)), ['WARNING: System node uno: its board chosen by hand: USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)']);
+  assert.deepEqual(c.lines.filter(l => /^WARNING/.test(l)), ['WARNING: uno: its board chosen by hand: USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)']);
   assert.equal(uploads()[0][4], '/dev/cu.usbmodem102');
   // (djtgcfg failing: the Uno still programmed; avrdude failing: said)
   boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
   process.env.FAKE_PROG_FAIL = 'djtgcfg';
   const f = await run('two');
-  assert.deepEqual(f.lines.filter(l => /^ERROR: System node/.test(l)), ['ERROR: System node fpga: djtgcfg exited with code 1']);
+  assert.deepEqual(f.lines.filter(l => /^ERROR: \w+: /.test(l)), ['ERROR: fpga: djtgcfg exited with code 1']);
   assert.deepEqual([f.result.failed, f.result.programmed], [['fpga'], ['uno']]);
   assert.ok(f.lines.includes('  fpga: failed, build/nodes/fpga/build/uart.bit by djtgcfg on USB 1443:0007, serial D1 (Digilent USB Device): djtgcfg exited with code 1'), f.lines.join('\n'));
   assert.ok(f.lines.includes('Program: 1 node(s) programmed (uno), 1 failed (fpga), 0 not programmed.'), f.lines.join('\n'));
   delete process.env.FAKE_PROG_FAIL;
   process.env.STUB_UPLOAD_FAIL = '1';
   const u = await run('two', { node: 'uno' });
-  assert.deepEqual(u.lines.filter(l => /^ERROR: System node/.test(l)), ['ERROR: System node uno: arduino-cli upload failed (exit code 1): avrdude: stk500_recv(): programmer is not responding Failed uploading: uploading error: exit status 1']);
+  assert.deepEqual(u.lines.filter(l => /^ERROR: \w+: /.test(l)), ['ERROR: uno: arduino-cli upload failed (exit code 1): avrdude: stk500_recv(): programmer is not responding Failed uploading: uploading error: exit status 1']);
   // (what avrdude said, its lines as they came, and in the node's result, #6651)
   assert.ok(u.lines.includes('avrdude: stk500_recv(): programmer is not responding'), u.lines.join('\n'));
   assert.deepEqual(u.result.nodes[0].said, ['avrdude: stk500_recv(): programmer is not responding', 'Failed uploading: uploading error: exit status 1']);
@@ -148,26 +148,26 @@ test('#5489 the refusals: an untrusted project, no such node, a node not built; 
   await built('un', { madeBy: 'mcp' });
   await assert.rejects(startSystemProgram('un', { node: '*' }), { status: 403, message: 'project \'un\' was made through the MCP server (by an assistant): programming the boards runs only once you trust it (Trust Project, in the console when the project opens)' });
   await built('mc');
-  await assert.rejects(startSystemProgram('mc', { node: 'term' }), { status: 400, message: 'no node \'term\' to program in the System of \'mc\' (fpga, uno)' });
+  await assert.rejects(startSystemProgram('mc', { node: 'term' }), { status: 400, message: 'no device \'term\' to program on the bench of \'mc\' (fpga, uno)' });
   boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
   fs.rmSync(path.join(P.projectDir('mc'), 'build/nodes/fpga/build/uart.bit'));
   const nb = await run('mc', { node: 'fpga' });
-  assert.deepEqual(nb.lines.filter(l => /^ERROR/.test(l)), ['ERROR: System node fpga: not programmed: not built yet (no build/nodes/fpga/build/uart.bit yet): Build All first', 'ERROR: the System node(s) fpga not programmed']);
+  assert.deepEqual(nb.lines.filter(l => /^ERROR/.test(l)), ['ERROR: fpga: not programmed: not built yet (no build/nodes/fpga/build/uart.bit yet): Build All first', 'ERROR: the device(s) fpga not programmed']);
   // MCP
   const tool = TOOLS.find(t => t.name === 'program_board');
   const r = await tool.run({ project: 'mc', node: 'uno' });
   assert.equal(r.isError, false, r.text);
-  assert.equal(r.text.split('\n')[0], 'Programmed the System node uno: 1 node(s) programmed (uno), 0 failed, 0 not programmed.');
+  assert.equal(r.text.split('\n')[0], 'Programmed uno: 1 node(s) programmed (uno), 0 failed, 0 not programmed.');
   assert.deepEqual([r.data.programmed, r.data.warnings, r.data.errors], [['uno'], [], []]);
   // (its node's outcome and what avrdude said, #6651)
   assert.deepEqual(r.data.nodes, [{ id: 'uno', status: 'programmed', image: 'uno/build/hello.hex', programmer: 'arduino-cli upload', board: 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', said: ['avrdude: 2 bytes of flash verified'], error: null }]);
   const h = await tool.run({ project: 'mc', node: 'uno', connected: 'A1' });
-  assert.deepEqual(h.data.warnings, ['System node uno: its board chosen by hand: USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)']);
+  assert.deepEqual(h.data.warnings, ['uno: its board chosen by hand: USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)']);
   const all = await tool.run({ project: 'mc', node: '*' });
   assert.equal(all.isError, true);
-  assert.deepEqual(all.data.errors, ['System node fpga: not programmed: not built yet (no build/nodes/fpga/build/uart.bit yet): Build All first', 'the System node(s) fpga not programmed']);
+  assert.deepEqual(all.data.errors, ['fpga: not programmed: not built yet (no build/nodes/fpga/build/uart.bit yet): Build All first', 'the device(s) fpga not programmed']);
   await assert.rejects(tool.run({ project: 'mc', node: '*', connected: 'A1' }), { message: 'connected: one node\'s board (node its id, not *)' });
-  await assert.rejects(tool.run({ project: 'mc', node: 'uno', tool: 'djtgcfg' }), { message: 'node: a System node is programmed with its board\'s own programmer (no tool, position or force)' });
+  await assert.rejects(tool.run({ project: 'mc', node: 'uno', tool: 'djtgcfg' }), { message: 'node: a device of the bench is programmed with its board\'s own programmer (no tool, position or force)' });
   // (no device chosen on a bench of two: which one asked first, #7925)
   await assert.rejects(tool.run({ project: 'mc', connected: 'A1' }), { message: 'node: which device to program: uno, fpga (or * every one, Program All)' });
 });
@@ -187,7 +187,7 @@ test('#7925 program_board with no device chosen: several on the bench asked for,
   fs.writeFileSync(file, JSON.stringify({ ...m, parts: m.parts.filter(x => x.id !== fpga), cables: [], wires: (m.wires || []).filter(w => !JSON.stringify(w).includes(`"${fpga}.`)) }, null, 2));
   const r = await tool.run({ project: 'ask' });
   assert.equal(r.isError, false, r.text);
-  assert.equal(r.text.split('\n')[0], 'Programmed the System node uno: 1 node(s) programmed (uno), 0 failed, 0 not programmed.');
+  assert.equal(r.text.split('\n')[0], 'Programmed uno: 1 node(s) programmed (uno), 0 failed, 0 not programmed.');
   // (nothing on its bench: refused)
   fs.writeFileSync(file, JSON.stringify({ ...m, parts: [], cables: [], wires: [] }, null, 2));
   await assert.rejects(tool.run({ project: 'ask' }), { message: 'the project \'ask\' has no device on its bench: place a board or a device on it, then program it' });
@@ -218,7 +218,7 @@ test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark
   boards([ADEPT], []);
   const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pic', node: 'pic' });
   assert.equal(r.isError, true);
-  assert.deepEqual(r.data.errors, ['System node pic: not programmed: a PIC24 is not programmed by Silinx yet: load its pic/build/lcd_uart.hex with MPLAB IPE', 'the System node(s) pic not programmed']);
+  assert.deepEqual(r.data.errors, ['pic: not programmed: a PIC24 is not programmed by Silinx yet: load its pic/build/lcd_uart.hex with MPLAB IPE', 'the device(s) pic not programmed']);
   assert.deepEqual(r.data.warnings, []);
 });
 
@@ -231,13 +231,13 @@ test('#5697 a CircuitPython node: its program as code.py and its folder\'s other
   try {
     // (no CircuitPython drive there yet: its boot_out.txt not CircuitPython's)
     const none = await run('cpy', { node: 'pico' });
-    assert.deepEqual(none.lines.filter(l => /^(ERROR|WARNING)/.test(l)), ['ERROR: System node pico: no CIRCUITPY drive mounted: copy pico/code.py as code.py, and pico/lib/util.py at their places in its folder, to the Pico\'s CIRCUITPY drive (the Pico running CircuitPython, connected by USB)', 'ERROR: the System node(s) pico not programmed']);
+    assert.deepEqual(none.lines.filter(l => /^(ERROR|WARNING)/.test(l)), ['ERROR: pico: no CIRCUITPY drive mounted: copy pico/code.py as code.py, and pico/lib/util.py at their places in its folder, to the Pico\'s CIRCUITPY drive (the Pico running CircuitPython, connected by USB)', 'ERROR: the device(s) pico not programmed']);
     fs.writeFileSync(path.join(drive, 'boot_out.txt'), 'Adafruit CircuitPython 10.3.2 on 2026-11-11; Raspberry Pi Pico with rp2040\r\n');
     fs.writeFileSync(path.join(drive, 'code.py'), 'print("the old program")\n');
     const j = await run('cpy', { node: 'pico' });
     assert.equal(j.status, 'ok', j.lines.join('\n'));
-    assert.deepEqual(own(j), ['Program plan (the FPGA nodes first, then the microcontrollers):', '  pico: pico/code.py as code.py onto the Pico\'s CIRCUITPY drive', 'System node pico: programming pico/code.py.',
-      `System node pico: code.py, lib/util.py written on ${drive}: CircuitPython runs code.py again.`, 'System node pico: programmed.', 'Program summary (each board in turn):', '  pico: programmed, pico/code.py by a copy to CIRCUITPY', 'Program: 1 node(s) programmed (pico), 0 failed, 0 not programmed.']);
+    assert.deepEqual(own(j), ['Program plan (the FPGA nodes first, then the microcontrollers):', '  pico: pico/code.py as code.py onto the Pico\'s CIRCUITPY drive', 'pico: programming pico/code.py.',
+      `pico: code.py, lib/util.py written on ${drive}: CircuitPython runs code.py again.`, 'pico: programmed.', 'Program summary (each board in turn):', '  pico: programmed, pico/code.py by a copy to CIRCUITPY', 'Program: 1 node(s) programmed (pico), 0 failed, 0 not programmed.']);
     assert.deepEqual(j.lines.filter(l => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
     assert.equal(fs.readFileSync(path.join(drive, 'code.py'), 'utf8'), fs.readFileSync(path.join(P.projectDir('cpy'), 'pico/code.py'), 'utf8'));
     assert.equal(fs.readFileSync(path.join(drive, 'lib/util.py'), 'utf8'), 'def double(x):\n    return 2 * x\n');

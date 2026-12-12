@@ -15,7 +15,7 @@ const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn
 export async function runNodeImpl(node, steps, name) {
   if (procState.busy) { logError('An implementation is already running (use Stop to cancel it)'); return false; }
   procState.busy = true;
-  const what = node === '*' ? name : `${name} (System node ${node})`;
+  const what = node === '*' ? name : `${name} (${node})`;
   const R = startRun({ process: what, source: 'impl' });
   try {
     const { job } = await api.implement(S.project.name, { steps, node });

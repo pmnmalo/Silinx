@@ -26,7 +26,7 @@ export function expectSteps(list, { nodes = new Map(), terminals = [], end = Inf
     const ns = Number(x?.at_ns ?? 0), t = ns * 1e3;
     if (!(t >= 0) || t > end) throw new Error(`expect[${i}]: at_ns from 0 to the run's time`);
     if (x?.terminal != null) {
-      if (!terminals.includes(x.terminal)) throw new Error(`expect[${i}]: no terminal '${x.terminal}' in the System (${terminals.join(', ') || 'none'})`);
+      if (!terminals.includes(x.terminal)) throw new Error(`expect[${i}]: no terminal '${x.terminal}' on the bench (${terminals.join(', ') || 'none'})`);
       if (typeof x.text !== 'string' || !x.text) throw new Error(`expect[${i}]: its text, a string`);
       return { t, expect: { i, ns, terminal: x.terminal, text: x.text } };
     }

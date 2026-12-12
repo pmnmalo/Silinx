@@ -73,12 +73,12 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
     const done = [], failed = [], log = (l, c) => R.log(l, c ?? cls(l));
     // (each node's outcome, the summary's, #6651: core/system-program.js summaryLines)
     const nodes = Object.entries(refused).map(([id, error]) => ({ id, status: 'refused', error }));
-    for (const [id, why] of Object.entries(refused)) log(`ERROR: System node ${id}: not programmed: ${why}`);
+    for (const [id, why] of Object.entries(refused)) log(`ERROR: ${id}: not programmed: ${why}`);
     for (const id of ids) {
       const node = sys?.nodes.find(n => n.id === id), r = { id, status: 'failed', image: images[id], programmer: 'Web Serial (its bootloader)', board: null, error: 'no such node' };
       nodes.push(r);
       // (its error, as it said it)
-      const said = (l, c) => { const m = new RegExp(`^ERROR: System node ${id}: (.*)$`).exec(l); if (m) r.error = m[1]; log(l, c); };
+      const said = (l, c) => { const m = new RegExp(`^ERROR: ${id}: (.*)$`).exec(l); if (m) r.error = m[1]; log(l, c); };
       // (an FPGA device over its board's USB, #7984)
       if (entries[id]) {
         const { programFpgaHere, WEBUSB_PROGRAMMER } = await import('./bench-fpga-program.js');
@@ -89,7 +89,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
       }
       const stm32 = node && mcuBoard(node.board)?.programmer === 'stlink';
       const way = stm32 ? await chooseWay({ id, board: node.board }) : null;
-      if (stm32 && !way) { Object.assign(r, { status: 'refused', error: 'skipped', programmer: null }); log(`ERROR: System node ${id}: not programmed: skipped`); failed.push(id); continue; }
+      if (stm32 && !way) { Object.assign(r, { status: 'refused', error: 'skipped', programmer: null }); log(`ERROR: ${id}: not programmed: skipped`); failed.push(id); continue; }
       if (stm32) r.programmer = (await import('./system-stm32-program.js')).STM32_WAYS[way];
       const ok = !node ? false : stm32 ? await (await import('./system-stm32-program.js')).programStm32Node({ project: S.project.name, node, image: images[id], via: way, log: said })
         : await programOverWebSerial({ project: S.project.name, node, image: images[id], log: said });
@@ -99,7 +99,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
     const no = [...failed, ...Object.keys(refused)];
     log(`Program: ${done.length} node(s) programmed${done.length ? ` (${done.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${Object.keys(refused).length} not programmed${Object.keys(refused).length ? ` (${Object.keys(refused).join(', ')})` : ''}.`);
     if (!no.length) { R.log(`\nProcess "${name}" completed successfully`, 'ok'); return true; }
-    R.log(`\nProcess failed: the System node(s) ${no.join(', ')} not programmed`, 'err');
+    R.log(`\nProcess failed: the device(s) ${no.join(', ')} not programmed`, 'err');
     return false;
   } finally { procState.busy = false; }
 }
@@ -109,11 +109,11 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
 // not by Silinx yet; a CircuitPython node's copied by hand, #5697)
 async function inBrowser(name, node) {
   const sys = shownSystem()?.system;
-  if (!sys) { logError(`${name}: the System is not open`); return false; }
+  if (!sys) { logError(`${name}: the bench is not open`); return false; }
   // (its builds' records read, #7787)
   const plan = await (await import('./firmware-first.js')).pagePlan(sys);
   const steps = plan.nodes.filter(e => node === '*' || e.id === node);
-  if (!steps.length) { logError(`${name}: no node '${node}' to program in the System`); return false; }
+  if (!steps.length) { logError(`${name}: no device '${node}' to program on the bench`); return false; }
   const refused = {}, ids = [], images = {}, entries = {};
   const { fpgaRefusal } = steps.some(e => e.programmer === 'jtag') ? await import('./bench-fpga-program.js') : {};
   for (const e of steps) {
@@ -132,7 +132,7 @@ async function inBrowser(name, node) {
 /** The node `node` (its id), or every node of the System ('*'), programmed on its board; whether it ended well. One run
  *  at a time, as an implementation. `label`: the process's name (an FPGA node's Program Node, a processor's Program, #6542). */
 export async function runProgramNodes(node = '*', label = 'Program Node') {
-  const name = node === '*' ? 'Program All' : `${label} (System node ${node})`;
+  const name = node === '*' ? 'Program All' : `${label} (${node})`;
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   // (an untrusted project's refused before any board or port is asked for, Web Serial's too, #6236: its Trust Project button)
   if (!isTrusted(S.project)) { logError(`${name}: ${untrustedMessage(S.project.name, 'programming the boards', S.project)}`); return false; }

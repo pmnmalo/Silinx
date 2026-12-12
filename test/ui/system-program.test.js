@@ -87,14 +87,14 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.waitConsole(/^Process "Program All" completed successfully$/m, { timeout: 60000 });
   let all = await lines(page);
   // (each board in turn, what its programmer said, arduino-cli's too, then the summary, #6651)
-  const order = ['System node fpga: programming build/nodes/fpga/build/uart.bit.', 'System node fpga: programmed.', 'System node uno: programming uno/build/hello.hex.', 'avrdude: 2 bytes of flash verified', 'System node uno: programmed.',
+  const order = ['fpga: programming build/nodes/fpga/build/uart.bit.', 'fpga: programmed.', 'uno: programming uno/build/hello.hex.', 'avrdude: 2 bytes of flash verified', 'uno: programmed.',
     'Program summary (each board in turn):', '  fpga: programmed, build/nodes/fpga/build/uart.bit by djtgcfg on USB 1443:0007, serial D1 (Digilent USB Device)',
     '  uno: programmed, uno/build/hello.hex by arduino-cli upload on USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)',
     'Program: 2 node(s) programmed (fpga, uno), 0 failed, 0 not programmed.'];
   assert.deepEqual(all.filter((l) => order.includes(l)), order, all.join('\n'));
   assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), [
-    'WARNING: System node fpga: out of date (its last build left no record of its sources): its last build is programmed',
-    'WARNING: System node uno: its board chosen by hand: USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)']);
+    'WARNING: fpga: out of date (its last build left no record of its sources): its last build is programmed',
+    'WARNING: uno: its board chosen by hand: USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)']);
   assert.match(fs.readFileSync(path.join(dir, 'prog.log'), 'utf8'), /^djtgcfg prog -d SN:D1 -i 0 -f .*uart\.bit$/m);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'uploads.json'), 'utf8')).at(-1)[4], '/dev/cu.usbmodem102');
   // Program Node of the Uno, Skip: not programmed
@@ -103,9 +103,9 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.treeRow('#procs', 'Program', { exact: true, dbl: true });
   await dlg(page);
   await press(page, 'Skip');
-  await page.waitConsole(/^Process failed: the System node\(s\) uno not programmed$/m, { timeout: 30000 });
+  await page.waitConsole(/^Process failed: the device\(s\) uno not programmed$/m, { timeout: 30000 });
   all = await lines(page);
-  assert.ok(all.includes('ERROR: System node uno: not programmed: 2 connected boards could be it (USB 2341:0043, serial A1 (port /dev/cu.usbmodem101); USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)): give it its board\'s serial number'), all.join('\n'));
+  assert.ok(all.includes('ERROR: uno: not programmed: 2 connected boards could be it (USB 2341:0043, serial A1 (port /dev/cu.usbmodem101); USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)): give it its board\'s serial number'), all.join('\n'));
   // Portuguese
   await page.treeRow('#hier', 'SysProg', { exact: true });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
@@ -117,17 +117,17 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.eval(() => Object.defineProperty(navigator, 'usb', { value: undefined, configurable: true }));
   await page.eval(browserEdition, true);   // (its GitHub sign-in stubbed: the Git menu, #7174)
   await page.treeRow('#procs', 'Program All', { exact: true, dbl: true });
-  await page.waitConsole(/^Process failed: the System node\(s\) fpga not programmed$/m, { timeout: 30000 });
+  await page.waitConsole(/^Process failed: the device\(s\) fpga not programmed$/m, { timeout: 30000 });
   all = await lines(page);
-  const web = [`ERROR: System node fpga: not programmed: ${NO_WEBUSB}`,
-    'System node uno: loading uno/build/hello.hex (HEX bytes) on USB 2341:0043 through its bootloader (STK500, 115200 baud, Web Serial).'];
+  const web = [`ERROR: fpga: not programmed: ${NO_WEBUSB}`,
+    'uno: loading uno/build/hello.hex (HEX bytes) on USB 2341:0043 through its bootloader (STK500, 115200 baud, Web Serial).'];
   const n = await page.eval(() => window.__fw.size);
-  assert.deepEqual(all.filter((l) => /^(ERROR: System node|System node uno: |Program: )/.test(l)).slice(-6), [web[0], web[1].replace('HEX', n),
-    `System node uno: ${Math.ceil(n / 128)} page(s) written.`, `System node uno: ${Math.ceil(n / 128)} page(s) verified.`,
-    `System node uno: programmed (${n} bytes, ${Math.ceil(n / 128)} page(s) of 128, verified); its program runs.`, 'Program: 1 node(s) programmed (uno), 0 failed, 1 not programmed (fpga).']);
+  assert.deepEqual(all.filter((l) => /^(ERROR: [a-z]\w*: |uno: |Program: )/.test(l)).slice(-6), [web[0], web[1].replace('HEX', n),
+    `uno: ${Math.ceil(n / 128)} page(s) written.`, `uno: ${Math.ceil(n / 128)} page(s) verified.`,
+    `uno: programmed (${n} bytes, ${Math.ceil(n / 128)} page(s) of 128, verified); its program runs.`, 'Program: 1 node(s) programmed (uno), 0 failed, 1 not programmed (fpga).']);
   // (its summary, #6651)
   assert.deepEqual(all.slice(all.lastIndexOf('Program summary (each board in turn):'), all.lastIndexOf('Program summary (each board in turn):') + 3), ['Program summary (each board in turn):',
-    `  fpga: not programmed: ${web[0].replace(/^ERROR: System node fpga: not programmed: /, '')}`, '  uno: programmed, uno/build/hello.hex by Web Serial (its bootloader)']);
+    `  fpga: not programmed: ${web[0].replace(/^ERROR: fpga: not programmed: /, '')}`, '  uno: programmed, uno/build/hello.hex by Web Serial (its bootloader)']);
   assert.deepEqual(await page.eval(() => [window.__boot.started, [...window.__boot.flash.subarray(0, window.__fw.size)].join() === [...window.__fw.bytes].join(), window.__port.opens[0].baudRate]), [1, true, 115200]);
   await page.eval(browserEdition, false);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
@@ -163,8 +163,8 @@ uiTest('#5448 Program Node of an Uno the local server does not see: Web Serial c
   await page.treeRow('#procs', 'Program', { exact: true, dbl: true });
   await dlg(page);
   await press(page, 'Web Serial…');
-  await page.waitConsole(/^Process failed: the System node\(s\) uno not programmed$/m, { timeout: 60000 });
-  assert.ok((await lines(page)).includes('ERROR: System node uno: no bootloader answered after 10 tries (the bootloader did not answer): is it the board\'s port, and its bootloader at this baud rate?'));
+  await page.waitConsole(/^Process failed: the device\(s\) uno not programmed$/m, { timeout: 60000 });
+  assert.ok((await lines(page)).includes('ERROR: uno: no bootloader answered after 10 tries (the bootloader did not answer): is it the board\'s port, and its bootloader at this baud rate?'));
   assert.equal(await page.eval(() => window.__port.closed), 1, 'the port closed');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
@@ -191,8 +191,8 @@ uiTest('#6236 an untrusted project\'s Program Node and Program All refused befor
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program'), [], { what: 'the Uno\'s processes' });
   await page.treeRow('#procs', 'Program', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Program \(System node uno\): project 'SysTrust'/m, { timeout: 30000 });
-  assert.deepEqual(await errs(page), [`ERROR: Program (System node uno): ${refusal}`]);
+  await page.waitConsole(/^ERROR: Program \(uno\): project 'SysTrust'/m, { timeout: 30000 });
+  assert.deepEqual(await errs(page), [`ERROR: Program (uno): ${refusal}`]);
   // the browser edition's Program All (the browser edition's GitHub sign-in a stand-in: the project's git status, read
   // since it opened, may come back meanwhile and draw the Collaboration tab's menu)
   await page.eval(browserEdition, true);
@@ -202,9 +202,9 @@ uiTest('#6236 an untrusted project\'s Program Node and Program All refused befor
   await page.waitConsole(/^ERROR: Program All: project 'SysTrust'/m, { timeout: 30000 });
   await page.eval(browserEdition, false);
   // (the first refusal, right after the project's notice, shares its button, #4583; the second, after the first, its own)
-  assert.deepEqual(await errs(page), [`ERROR: Program (System node uno): ${refusal}`, `ERROR: Program All: ${refusal} Trust Project`]);
+  assert.deepEqual(await errs(page), [`ERROR: Program (uno): ${refusal}`, `ERROR: Program All: ${refusal} Trust Project`]);
   await page.waitFor(() => document.querySelectorAll('#console-errors .diag').length === 2, [], { what: 'the Errors tab\'s rows' });
-  assert.deepEqual(await errorRows(page), [[`Program (System node uno): ${refusal}`, 'Trust Project'], [`Program All: ${refusal}`, 'Trust Project']]);
+  assert.deepEqual(await errorRows(page), [[`Program (uno): ${refusal}`, 'Trust Project'], [`Program All: ${refusal}`, 'Trust Project']]);
   // no dialog, no port asked for, the bootloader never reached
   assert.deepEqual(await page.eval(() => [!!document.querySelector('.dlg'), window.__asked ?? null, window.__boot.started]), [false, null, 0]);
   // in Portuguese: the button's label
@@ -243,9 +243,9 @@ uiTest('#7925 Program with no device chosen on a bench of two: asked which (each
   await page.waitFor(() => document.querySelector('.dlg .dlg-title span')?.textContent === 'Choose the Board', [], { what: 'Choose the Board' });
   await page.eval(() => { document.querySelector('.dlg .sys-pick-board').value = 'A1'; });
   await press(page, 'Program');
-  await page.waitConsole(/^Process "Program Node \(System node uno\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitConsole(/^Process "Program Node \(uno\)" completed successfully$/m, { timeout: 60000 });
   assert.equal(uploaded(), before0 + 1, 'the Uno programmed');
-  assert.equal((await lines(page)).some((l) => /System node fpga: programm/.test(l)), false, 'the FPGA not programmed');
+  assert.equal((await lines(page)).some((l) => /fpga: programm/.test(l)), false, 'the FPGA not programmed');
   // (in Portuguese)
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.eval(() => document.querySelector('#toolbar [data-cmd=impact]').click());

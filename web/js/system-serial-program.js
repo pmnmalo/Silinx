@@ -16,10 +16,10 @@ export const hasWebSerial = (nav = globalThis.navigator) => !webSerialMissing(na
 
 /**
  * The firmware `image` (a project file: .hex or .elf) of the System node `node` (an Arduino's) loaded on its board over
- * Web Serial; `log(line, cls)` the run's. Whether it ended well; its errors logged (`ERROR: System node <id>: …`).
+ * Web Serial; `log(line, cls)` the run's. Whether it ended well; its errors logged (`ERROR: <id>: …`).
  */
 export async function programOverWebSerial({ project, node, image, log, nav = globalThis.navigator }) {
-  const fail = why => { log(`ERROR: System node ${node.id}: ${why}`, 'err'); return false; };
+  const fail = why => { log(`ERROR: ${node.id}: ${why}`, 'err'); return false; };
   const boot = BOOTLOADERS[node.board];
   if (!boot) return fail(`Silinx loads a firmware over Web Serial on an Arduino Uno or Nano, not on ${node.board}`);
   const missing = webSerialMissing(nav);
@@ -32,15 +32,15 @@ export async function programOverWebSerial({ project, node, image, log, nav = gl
   try { port = await nav.serial.requestPort({ filters: portFilters(node) }); } catch (e) {
     return fail(e?.name === 'NotFoundError' ? 'no serial port chosen' : e.message);
   }
-  log(`System node ${node.id}: loading ${image} (${fw.size} bytes) on ${serialPortText(port.getInfo?.())} through its bootloader (STK500, ${boot.baud} baud, Web Serial).`);
+  log(`${node.id}: loading ${image} (${fw.size} bytes) on ${serialPortText(port.getInfo?.())} through its bootloader (STK500, ${boot.baud} baud, Web Serial).`);
   let t;
   try { t = await serialTransport(port, boot.baud); } catch (e) { return fail(`${serialPortText(port.getInfo?.())} did not open: ${e.message}`); }
   try {
     let said = '';
     const r = await stk500Upload(t, imageBytes(fw), { signature: boot.signature, page: boot.page, flash: boot.flash, onProgress: p => {
-      if (p.done === p.total && said !== p.phase) { said = p.phase; log(`System node ${node.id}: ${p.total} page(s) ${p.phase === 'write' ? 'written' : 'verified'}.`); }
+      if (p.done === p.total && said !== p.phase) { said = p.phase; log(`${node.id}: ${p.total} page(s) ${p.phase === 'write' ? 'written' : 'verified'}.`); }
     } });
-    log(`System node ${node.id}: programmed (${r.bytes} bytes, ${r.pages} page(s) of ${boot.page}, verified); its program runs.`);
+    log(`${node.id}: programmed (${r.bytes} bytes, ${r.pages} page(s) of ${boot.page}, verified); its program runs.`);
     return true;
   } catch (e) { return fail(e.message); } finally { await t.close().catch(() => {}); }
 }

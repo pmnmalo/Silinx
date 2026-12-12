@@ -52,7 +52,7 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   await tasks(page);
   await page.openProject('SysPins');
   // its pins moved into the node's file, said; the file the example's, the document the example's
-  await page.waitConsole(/^bench\.circ\.json: fpga: its pins written to its constraints file fpga\/uart\.ucf \(a System's pins are in its FPGA nodes' constraints files now\)\.$/m);
+  await page.waitConsole(/^bench\.circ\.json: fpga: its pins written to its constraints file fpga\/uart\.ucf \(a bench's pins are in its FPGAs' constraints files now\)\.$/m);
   assert.equal(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8'), UCF);
   // (its bench, its document moved onto it, #6477: its FPGA part's constraints file, no pins left in it)
   const fp = JSON.parse(fs.readFileSync(file('SysPins', 'bench.circ.json'), 'utf8')).parts.find((x) => x.label === 'fpga');

@@ -351,7 +351,7 @@ function checkLinks(sys, nodes, { err, warn }, wiresOut) {
       const other = psEnd === a ? b : a;
       if (other.at.n.kind !== 'terminal') { err(`${l.id}: ${psEnd.name} is its board's USB serial port: link it to a serial terminal (${other.name} is a ${other.at.n.kind} node's)`, ref); continue; }
       uartWires(l, a, b, { err });
-      if (!psEnd.at.n.ps) warn(`${l.id}: ${psEnd.at.n.id} has no PS program: Simulate and Emulate leave the link out (its terminal's Real Board reaches it)`, ref);
+      if (!psEnd.at.n.ps) warn(`${l.id}: ${psEnd.at.n.id} has no PS program: Simulate and Try it leave the link out (its terminal's Real Board reaches it)`, ref);
       continue;
     }
     // (an MQTT link: a client and its broker, #5500; messages, no wires)

@@ -26,7 +26,7 @@ const NO_TOOL = 'neither mspdebug nor MSP430Flasher found (install one: on the P
 let tmp, oldPath, P, jobs, startSystemProgram, programPlan, TOOLS;
 const cfgFile = f => path.join(process.env.SILINX_CONFIG_DIR, f);
 const devices = list => fs.writeFileSync(cfgFile('usb-devices.json'), JSON.stringify(list));
-const own = j => j.lines.filter(l => /^(Program( plan|: | summary)|  [a-z0-9]+: |System node \w+: |ERROR|WARNING|NOTE|Found FET|Device:|Erasing|Programming|Writing|Verifying|Done|\* )/.test(l));
+const own = j => j.lines.filter(l => /^(Program( plan|: | summary)|  [a-z0-9]+: |[a-z]\w*: |ERROR|WARNING|NOTE|Found FET|Device:|Erasing|Programming|Writing|Verifying|Done|\* )/.test(l));
 const config = (paths) => writeConfig({ mode: 'silinx', paths: { 'usb-devices': USB, ...paths } });
 
 before(async () => {
@@ -106,13 +106,13 @@ test('#6648 a G2ET\'s Program: its eZ-FET by its USB id, mspdebug programs and v
   assert.deepEqual(own(j), [
     'Program plan (the FPGA nodes first, then the microcontrollers):',
     '  g2et: g2et/build/g2et.hex on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver), by mspdebug or MSP430Flasher over its eZ-FET',
-    'WARNING: System node g2et: out of date (its last build left no record of its sources): its last build is programmed',   // (its .hex written here, not built)
-    'System node g2et: programming g2et/build/g2et.hex.',
+    'WARNING: g2et: out of date (its last build left no record of its sources): its last build is programmed',   // (its .hex written here, not built)
+    'g2et: programming g2et/build/g2et.hex.',
     'NOTE: g2et: mspdebug cannot pick a LaunchPad by its serial number: it programs the first one it finds.',
     'Found FET: ttyACM0', 'Device: MSP430G2553 (id = 0x0003)', 'Erasing...', 'Programming...',
     'Writing  128 bytes at c000 [section: .text]...', 'Writing   32 bytes at ffe0 [section: __interrupt_vector_1]...', 'Done, 160 bytes total',
     'Verifying  128 bytes at c000 [section: .text]...', 'Verifying   32 bytes at ffe0 [section: __interrupt_vector_1]...',
-    'System node g2et: programmed.',
+    'g2et: programmed.',
     'Program summary (each board in turn):', '  g2et: programmed, g2et/build/g2et.hex by mspdebug (eZ-FET) on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver)',
     'Program: 1 node(s) programmed (g2et), 0 failed, 0 not programmed.']);
   // (its path, with a space and quotes, quoted in mspdebug's commands; split by mspdebug's parser, each command's path is
@@ -132,7 +132,7 @@ test('#6648 an FR2433\'s Program by MSP430Flasher, the one configured: its devic
   assert.equal(j.status, 'ok', j.error);
   const hex = path.join(P.projectDir('lp2'), 'fr2433/build/fr2433.hex');
   assert.deepEqual(own(j).slice(3, 12), [
-    'System node fr2433: programming fr2433/build/fr2433.hex.',
+    'fr2433: programming fr2433/build/fr2433.hex.',
     'NOTE: fr2433: MSP430Flasher cannot pick a LaunchPad by its serial number: it programs the first one it finds.',
     '* Found USB FET @ ttyACM0 <- Selected', '* Accessing device...done', '* Loading file into device...done', '* Verifying memory (-v) ...done',
     '* Device      : MSP430FR2433', '* Verified    : TRUE', '* Starting target code execution...done']);
@@ -143,8 +143,8 @@ test('#6648 an FR2433\'s Program by MSP430Flasher, the one configured: its devic
   const f = await run('lp2', { node: 'fr2433' });
   assert.deepEqual(f.lines.filter(l => /^ERROR/.test(l)), [
     'ERROR (MSP430Flasher): Could not find MSP-FET430UIF on specified COM port (error = 57) (no eZ-FET found: is the LaunchPad connected, and not used by another program, CCS or UniFlash?)',
-    'ERROR: System node fr2433: MSP430Flasher did not program it (exit code 57): Could not find MSP-FET430UIF on specified COM port (error = 57) (no eZ-FET found: is the LaunchPad connected, and not used by another program, CCS or UniFlash?)',
-    'ERROR: the System node(s) fr2433 not programmed']);
+    'ERROR: fr2433: MSP430Flasher did not program it (exit code 57): Could not find MSP-FET430UIF on specified COM port (error = 57) (no eZ-FET found: is the LaunchPad connected, and not used by another program, CCS or UniFlash?)',
+    'ERROR: the device(s) fr2433 not programmed']);
 });
 
 test('#6648 what fails, said: no eZ-FET answering, a verify that fails, neither tool here; its board not seen', { skip: POSIX_ONLY }, async () => {
@@ -156,17 +156,17 @@ test('#6648 what fails, said: no eZ-FET answering, a verify that fails, neither 
   assert.deepEqual(j.lines.filter(l => /^ERROR/.test(l)), [
     'ERROR (mspdebug): tilib: MSP430_Initialize: Interface Communication error (error = 35) (no eZ-FET found: is the LaunchPad connected, and not used by another program, CCS or UniFlash?)',
     'ERROR (mspdebug): tilib: device initialization failed (the eZ-FET found no MSP430: are the board\'s jumpers between the eZ-FET and the target in place?)',
-    'ERROR: System node g2et: mspdebug did not program it (exit code 1): tilib: MSP430_Initialize: Interface Communication error (error = 35) (no eZ-FET found: is the LaunchPad connected, and not used by another program, CCS or UniFlash?)',
-    'ERROR: the System node(s) g2et not programmed']);
+    'ERROR: g2et: mspdebug did not program it (exit code 1): tilib: MSP430_Initialize: Interface Communication error (error = 35) (no eZ-FET found: is the LaunchPad connected, and not used by another program, CCS or UniFlash?)',
+    'ERROR: the device(s) g2et not programmed']);
   delete process.env.STUB_MSPDEBUG_NO_BOARD;
   process.env.STUB_MSPDEBUG_VERIFY_FAIL = '1';
   j = await run('lp3', { node: 'g2et' });
-  assert.deepEqual(j.lines.filter(l => /^ERROR: System node/.test(l)), ['ERROR: System node g2et: mspdebug did not program it (exit code 1): verify: mismatch at c010 (read 3f, expected 40) (what was written does not read back: program it again)']);
+  assert.deepEqual(j.lines.filter(l => /^ERROR: \w+: /.test(l)), ['ERROR: g2et: mspdebug did not program it (exit code 1): verify: mismatch at c010 (read 3f, expected 40) (what was written does not read back: program it again)']);
   delete process.env.STUB_MSPDEBUG_VERIFY_FAIL;
   // (neither tool on this computer: said, the .hex for UniFlash; the page's plan says so)
   await config({ mspdebug: path.join(tmp, 'no-mspdebug') });
   j = await run('lp3', { node: 'g2et' });
-  assert.deepEqual(j.lines.filter(l => /^ERROR: System node/.test(l)), [`ERROR: System node g2et: its programming needs mspdebug or MSP430Flasher on the local server: ${NO_TOOL}; or load its g2et/build/g2et.hex with UniFlash`]);
+  assert.deepEqual(j.lines.filter(l => /^ERROR: \w+: /.test(l)), [`ERROR: g2et: its programming needs mspdebug or MSP430Flasher on the local server: ${NO_TOOL}; or load its g2et/build/g2et.hex with UniFlash`]);
   assert.deepEqual((await programPlan('lp3', { node: 'g2et' })).steps[0].tool, { name: null, available: false, reason: NO_TOOL });
   // (its board not seen: the user may pick one)
   devices([]);
@@ -180,7 +180,7 @@ test('#6648 MCP: program_board with an MSP430 node, by mspdebug', { skip: POSIX_
   const tool = TOOLS.find(t => t.name === 'program_board');
   const r = await tool.run({ project: 'lp4', node: 'g2et' });
   assert.equal(r.isError, false, r.text);
-  assert.equal(r.text.split('\n')[0], 'Programmed the System node g2et: 1 node(s) programmed (g2et), 0 failed, 0 not programmed.');
+  assert.equal(r.text.split('\n')[0], 'Programmed g2et: 1 node(s) programmed (g2et), 0 failed, 0 not programmed.');
   assert.deepEqual(r.data.nodes.map(n => [n.id, n.status, n.programmer, n.board]), [['g2et', 'programmed', 'mspdebug (eZ-FET)', 'USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver)']]);
 
   // (toolchain_info says which programs it here)

@@ -52,7 +52,7 @@ test('#7984 a Basys2 alone on the bench of a project that says it is a System: i
 test('#7984 refused: a single FPGA project (its own flow), a bench that does not read', async () => {
   await P.createProject({ name: 'solo', template: 'blinky-fpga', board: 'basys2' });
   const { pj, files, texts } = await read('solo');
-  assert.deepEqual(benchFpgaModel(pj, 'solo', { files, texts }), { error: 'the project \'solo\' has no System as its top: implement it as an FPGA project' });
+  assert.deepEqual(benchFpgaModel(pj, 'solo', { files, texts }), { error: 'the project \'solo\' has no device on its bench: implement its FPGA' });
   const sys = { ...pj, onBench: [...pj.onBench, { id: 'T1', kind: 'instrument', board: null, type: 'terminal' }], top: '' };   // (several devices, #7925 A3)
   assert.match(benchFpgaModel(sys, 'solo', { files, texts: { 'bench.circ.json': '{ not json' } }).error, /^bench\.circ\.json: /);
 });

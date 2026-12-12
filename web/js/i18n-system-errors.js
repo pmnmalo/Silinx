@@ -53,8 +53,8 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^(\S+): an end unknown$/, '$1: um extremo desconhecido'],
   [/^([A-Za-z]\w*) joins nothing: no link reaches it$/, '$1 não se junta a nada: nenhuma ligação chega a ele'],
   [/^([A-Za-z]\w*)\.(\S+): (\d+) baud is no standard rate \((.+)\)$/, '$1.$2: $3 baud não é uma velocidade normalizada ($4)'],
-  [/^(\S+): ([A-Za-z]\w*) has no PS program: Simulate and Emulate leave the link out \(its terminal's Real Board reaches it\)$/,
-    '$1: $2 não tem programa do PS: Simular e Emular deixam a ligação de fora (o Real Board do seu terminal chega a ela)'],
+  [/^(\S+): ([A-Za-z]\w*) has no PS program: Simulate and Try it leave the link out \(its terminal's Real Board reaches it\)$/,
+    '$1: $2 não tem programa do PS: Simular e Experimentar deixam a ligação de fora (o Real Board do seu terminal chega a ela)'],
   [/^(\S+): (.+) and (.+) are both inputs: nothing drives the wire$/, '$1: $2 e $3 são ambos entradas: nada conduz o fio'],
   [/^circuit ([A-Za-z]\w*) is not run: its boards? (.+) (?:are|is) not run$/, (m, id, l) => `o circuito ${id} não corre: ${l.includes(', ') ? `as suas placas ${l} não correm` : `a sua placa ${l} não corre`}`],
   [/^link (\S+): ([A-Za-z]\w*) is not run, its end (\S+) (is the terminal (\S+) here \((\d+) baud, (\S+)\)|is held at 0: its inputs? (.+)|is left open)$/,
@@ -70,7 +70,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^no node kind '(.+)': (.+)$/, "nenhum tipo de nó '$1': $2"],
   [/^no microcontroller board '(.+)': (.+)$/, "nenhuma placa de microcontrolador '$1': $2"],
   [/^the (.+) runs (.+), not (.+)$/, 'a $1 corre $2, não $3'],
-  [/^no link '(.+)' in the System$/, "nenhuma ligação '$1' no Sistema"],   // (a node's: i18n-system.js's)
+  [/^no cable '(.+)' on the bench$/, "nenhum cabo '$1' na bancada"],   // (a node's: i18n-system.js's)
   [/^([A-Za-z]\w*): vhdlStandard: '93' or '2008', not '(.*)'$/, "$1: vhdlStandard: '93' ou '2008', não '$2'"],   // (a device's VHDL standard, #7191)
   [/^([A-Za-z]\w*): verilogStandard: '2001' or 'sv', not '(.*)'$/, "$1: verilogStandard: '2001' ou 'sv', não '$2'"],   // (a device's Verilog's, SystemVerilog, #8034)
   [/^([A-Za-z]\w*): its sources (.+) cannot run in (.+): not changed \(rewrite them, or remove them, first\)$/, '$1: as suas fontes $2 não correm em $3: não mudada (reescreva-as, ou retire-as, primeiro)'],   // (a device's language changed, #7192)

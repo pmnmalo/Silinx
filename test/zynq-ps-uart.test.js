@@ -45,7 +45,7 @@ test('#4687 a PS UART described and checked: linked to a terminal, no wires; wit
   assert.ok(describeSystem(s).includes('  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port'));
   assert.deepEqual(analyzeSystem(s, {}).wires, []);
   // (its node with no PS program: the link left out of the simulation, said; with one, simulated: no warning, #4689)
-  assert.deepEqual(diags(s), ['warning: serial: zybo has no PS program: Simulate and Emulate leave the link out (its terminal\'s Real Board reaches it)']);
+  assert.deepEqual(diags(s), ['warning: serial: zybo has no PS program: Simulate and Try it leave the link out (its terminal\'s Real Board reaches it)']);
   assert.deepEqual(diags(normalizeSystem({ ...s, nodes: [{ ...s.nodes[0], ps: 'zybo/ps/main.c' }, s.nodes[1]] })), []);
   // (the terminal at another baud: said, as any UART link)
   const slow = normalizeSystem({ ...s, nodes: [s.nodes[0], { ...term, interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] }] });

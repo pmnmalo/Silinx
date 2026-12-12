@@ -129,6 +129,6 @@ test('#7842 a Library drawing an MSP430 node lists: its C made for its pins, bui
     const own = withListed('lp', prog.sources, async () => main, listed.units);
     const r = await buildMsp430Node(gcc, node, { ...prog, sources: own.sources }, own.read);
     assert.ok(r.ok, r.lines.join('\n'));
-    assert.deepEqual([r.lines[0], r.warnings], [`System node lp: its program (2 C and assembly file(s) of lp/) for the ${b.mcu} (${b.name}), by ${r.lines[0].split(' by ')[1]}`, 0], b.name);
+    assert.deepEqual([r.lines[0], r.warnings], [`lp: its program (2 C and assembly file(s) of lp/) for the ${b.mcu} (${b.name}), by ${r.lines[0].split(' by ')[1]}`, 0], b.name);
   }
 });

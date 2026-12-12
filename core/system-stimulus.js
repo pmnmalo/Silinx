@@ -24,7 +24,7 @@ export { STIMULUS_FORMAT, isStimulusFile, newStimulus, readStimulus, setsControl
 export function stimulusSteps(s, { boards = [], terminals = [], nodes = new Map(), end = Infinity } = {}) {
   const sets = controlSteps(boards, s?.controls, end).map(({ t, ...c }) => ({ t, set: c }));
   const types = (s?.type || []).map((x, i) => {
-    if (!terminals.includes(x?.terminal)) throw new Error(`type[${i}]: no terminal '${x?.terminal}' in the System (${terminals.join(', ') || 'none'})`);
+    if (!terminals.includes(x?.terminal)) throw new Error(`type[${i}]: no terminal '${x?.terminal}' on the bench (${terminals.join(', ') || 'none'})`);
     if (typeof x.text !== 'string') throw new Error(`type[${i}]: its text, a string`);
     const t = Number(x.at_ns ?? 0) * 1e3;
     if (!(t >= 0) || t > end) throw new Error(`type[${i}]: at_ns from 0 to the run's time`);

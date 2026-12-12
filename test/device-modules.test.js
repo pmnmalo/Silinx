@@ -59,8 +59,8 @@ test('#7197 the uart-avr FPGA node with its debounce in the Library (lib/, #7428
   assert.deepEqual(bench.parts.find((p) => p.id === 'F1').modules, ['debounce', 'nothere']);
   const j = await synth();
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.ok(j.lines.includes('WARNING: System node fpga: its module nothere (its Modules) is no module of the Library (lib/)'), j.lines.join('\n'));
-  assert.ok(j.lines.includes('System node fpga: its Library modules: lib/debounce.vhd'), j.lines.join('\n'));
+  assert.ok(j.lines.includes('WARNING: fpga: its module nothere (its Modules) is no module of the Library (lib/)'), j.lines.join('\n'));
+  assert.ok(j.lines.includes('fpga: its Library modules: lib/debounce.vhd'), j.lines.join('\n'));
   assert.ok(fs.existsSync(path.join(P.projectDir('ua'), 'build/nodes/fpga/lib/debounce.vhd')), 'copied into its build');
   assert.ok(fs.existsSync(path.join(P.projectDir('ua'), 'lib/debounce.vhd')) && !fs.existsSync(path.join(P.projectDir('ua'), 'fpga/debounce.vhd')), 'its source not moved');
 });

@@ -43,10 +43,10 @@ async function project(files = { 'pic/main.c': MAIN }) {
 }
 const run = async (name, node = 'pic') => waitJob(jobs, (await startFirmwareCompile(name, { node })).id);
 const fileOf = (name, f) => fs.readFileSync(path.join(P.projectDir(name), f), 'utf8');
-const HEAD = n => `System node pic: its program (${n} C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 2.10 on this computer, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`;
+const HEAD = n => `pic: its program (${n} C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 2.10 on this computer, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`;
 const WORDS = parseHex(LCD_HEX).words;
 // its memory report (#6542): its program words, the data memory XC16's linker map says (the stand-in's: 528 bytes)
-const MEMORY = ['Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${WORDS} of 352256 program words (0%)`, '  RAM: 528 of 32768 bytes (2%), its static data (its global variables)'];
+const MEMORY = ['Memory of pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${WORDS} of 352256 program words (0%)`, '  RAM: 528 of 32768 bytes (2%), its static data (its global variables)'];
 
 test('#5482 #7813 XC16 found: Silinx\'s by default; Microchip\'s by config.json\'s xc16.mode, local (this computer\'s, its version) or ssh (the ISE machine\'s image); which one and why not the other', { skip: WIN }, async () => {
   const local = { available: true, reason: 'XC16 2.10 installed here' };
@@ -89,7 +89,7 @@ test('#5482 the pic node\'s C compiled: its .hex the node\'s firmware, read by t
   fs.writeFileSync(path.join(P.projectDir(name), 'pic/build/lcd_uart.hex'), ':00000001FF\n');
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines, [HEAD(2), `System node pic: its firmware pic/build/lcd_uart.hex, ${WORDS} program word(s).`, ...MEMORY]);
+  assert.deepEqual(j.lines, [HEAD(2), `pic: its firmware pic/build/lcd_uart.hex, ${WORDS} program word(s).`, ...MEMORY]);
   assert.equal(fileOf(name, 'build/nodes/pic/memory.txt').split('\n').slice(3, 5).join('\n'), MEMORY.slice(1).map(l => l.trim()).join('\n'));
   assert.equal(fileOf(name, 'pic/build/lcd_uart.hex'), LCD_HEX, 'the node\'s firmware replaced by the one XC16 made');
   assert.deepEqual(j.result, { nodes: [{ node: 'pic', hex: 'pic/build/lcd_uart.hex', size: WORDS, warnings: 0, set: false }] });
@@ -118,9 +118,9 @@ test('#7388 a drawing the pic node lists from src/: its C made in its build, com
   const before = await P.fileTree(name);
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines.slice(0, 3), ['System node pic: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)',
-    'WARNING: System node pic: its module gone (its Modules) is no drawing of the Library (lib/)', HEAD(1)]);
-  assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: System node pic: its module gone (its Modules) is no drawing of the Library (lib/)']);
+  assert.deepEqual(j.lines.slice(0, 3), ['pic: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)',
+    'WARNING: pic: its module gone (its Modules) is no drawing of the Library (lib/)', HEAD(1)]);
+  assert.deepEqual(j.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: pic: its module gone (its Modules) is no drawing of the Library (lib/)']);
   const dir = path.join(P.projectDir(name), 'build/nodes/pic/firmware');
   const gcc = JSON.parse(fs.readFileSync(path.join(dir, 'xc16-gcc.json'), 'utf8'));
   assert.deepEqual(gcc.filter((a) => /^src\//.test(a)), ['src/main.c', 'src/traffic.c']);
@@ -155,19 +155,19 @@ test('#5482 XC16\'s errors and warnings: gcc\'s, the assembler\'s, the linker\'s
     'ERROR: pic/lib/delay.s:1: no delay',
     'ERROR: pic/main.c:3:4: #error no main yet',
     'WARNING: pic/main.c:1:2: #warning check the baud',
-    'ERROR: System node pic: pic: its program did not compile (2 error(s), 1 warning(s))',
-    'ERROR: the System node(s) pic failed',
+    'ERROR: pic: pic: its program did not compile (2 error(s), 1 warning(s))',
+    'ERROR: the device(s) pic failed',
   ]);
   assert.ok(!fs.existsSync(path.join(P.projectDir(name), 'pic/build/lcd_uart.hex')), 'no .hex written (the example ships none, #7787)');
   const l = await project({ 'pic/main.c': 'int main(void) { for (;;); }  //stub-link-error\n' });
   const jl = await run(l);
   assert.deepEqual(jl.lines.slice(1), ['ERROR: Could not allocate section .nbss, size = 9000 bytes, attributes = bss near',
-    'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed']);
+    'ERROR: pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the device(s) pic failed']);
   // (#6262 regression: a failure no parser knows, said once with XC16's last lines, each once)
   const c = await project({ 'pic/main.c': 'int main(void) { for (;;); }  //stub-crash\n' });
   const jc = await run(c);
   assert.deepEqual(jc.lines.slice(1), ['ERROR: pic: XC16 failed (exit code 3): stub: first stub: second',
-    'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed']);
+    'ERROR: pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the device(s) pic failed']);
   // (warnings only: compiled, its warnings said)
   const w = await project({ 'pic/main.c': '#warning check the baud\nint main(void) { for (;;); }\n' });
   const jw = await run(w);
@@ -185,7 +185,7 @@ test('#5482 a node with no firmware gets the one made, <id>/build/<id>.hex (#778
   assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware ?? null, null);
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines.slice(-5), [`System node pic: its firmware pic/build/pic.hex, ${WORDS} program word(s).`, ...MEMORY, 'System node pic: its firmware set to pic/build/pic.hex in bench.circ.json.']);
+  assert.deepEqual(j.lines.slice(-5), [`pic: its firmware pic/build/pic.hex, ${WORDS} program word(s).`, ...MEMORY, 'pic: its firmware set to pic/build/pic.hex in bench.circ.json.']);
   const after = JSON.parse(await P.readFile(name, file));
   assert.equal(after.format, 'silinx-circuit', 'still a circuit');
   assert.equal(after.parts.find(p => p.label === 'pic').firmware, 'pic/build/pic.hex');
@@ -200,7 +200,7 @@ test('#5482 the refusals: no C nor assembly in the node\'s folder, no XC16 anywh
   await P.deleteFile(name, 'pic/lcd_uart.asm');   // (its assembly is silinx-pic24's assembler's, #5932)
   const j = await run(name);
   assert.equal(j.status, 'error');
-  assert.deepEqual(j.lines, ['ERROR: System node pic: pic: no C or assembly in its folder pic/ (a .c or a .s: write one)', 'ERROR: the System node(s) pic failed']);
+  assert.deepEqual(j.lines, ['ERROR: pic: pic: no C or assembly in its folder pic/ (a .c or a .s: write one)', 'ERROR: the device(s) pic failed']);
   await writeConfig({ mode: 'silinx', paths: { xc16: path.join(tmp, 'none') }, xc16: { mode: 'local' } });
   try {
     await assert.rejects(startFirmwareCompile(name, { node: 'pic' }), { message: 'Build needs XC16 on the local server or the ISE machine: config.json\'s paths.xc16 is not a bin folder of XC16 (its xc16-gcc and xc16-bin2hex); not used (config.json\'s xc16.mode is local)' });
@@ -219,9 +219,9 @@ test('#5482 XC16 in its image on the ISE machine: the build folder sent over ssh
     const j = await run(name);
     assert.equal(j.status, 'ok', j.lines.join('\n'));
     assert.deepEqual(j.lines, [
-      'System node pic: its program (1 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 in the image silinx/xc16:2.10 on the ISE machine, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.',
+      'pic: its program (1 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 in the image silinx/xc16:2.10 on the ISE machine, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.',
       'WARNING: pic/main.c:1:2: #warning check the baud',
-      `System node pic: its firmware pic/build/lcd_uart.hex, ${WORDS} program word(s).`,
+      `pic: its firmware pic/build/lcd_uart.hex, ${WORDS} program word(s).`,
       ...MEMORY,
     ]);
     assert.equal(fileOf(name, 'pic/build/lcd_uart.hex'), LCD_HEX);
@@ -245,7 +245,7 @@ test('#5482 XC16 in its image on the ISE machine: the build folder sent over ssh
     const e = await run(name);
     assert.equal(e.status, 'error');
     assert.deepEqual(e.lines.slice(1), ['ERROR: pic: the image silinx/xc16:2.10 is not on the ISE machine (build it there from Microchip\'s XC16 installer)',
-      'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed']);
+      'ERROR: pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the device(s) pic failed']);
     // (the ISE machine refuses the connection)
     process.env.FAKE_SSH_FAIL = '1';
     const f = await run(name);
@@ -272,9 +272,9 @@ test('#6019 XC16 in its image in this computer\'s Docker (xc16.mode docker, the 
     const j = await run(name);
     assert.equal(j.status, 'ok', j.lines.join('\n'));
     assert.deepEqual(j.lines, [
-      'System node pic: its program (1 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 in the image silinx/xc16:2.10 in this computer\'s Docker, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.',
+      'pic: its program (1 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 in the image silinx/xc16:2.10 in this computer\'s Docker, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.',
       'WARNING: pic/main.c:1:2: #warning check the baud',
-      `System node pic: its firmware pic/build/lcd_uart.hex, ${WORDS} program word(s).`,
+      `pic: its firmware pic/build/lcd_uart.hex, ${WORDS} program word(s).`,
       ...MEMORY,
     ]);
     assert.equal(fileOf(name, 'pic/build/lcd_uart.hex'), LCD_HEX);
@@ -304,7 +304,7 @@ test('#5482 MCP: run_process firmware on a PIC24 node, its errors, warnings and 
   await P.writeFile(name, 'pic/main.c', 'int main(void) {\n#error nope\n}\n');
   const e = await tool('run_process').run({ project: name, process: 'firmware', node: 'pic' });
   assert.equal(e.isError, true);
-  assert.deepEqual(e.data.errors, ['ERROR: pic/main.c:2:2: #error nope', 'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed']);
+  assert.deepEqual(e.data.errors, ['ERROR: pic/main.c:2:2: #error nope', 'ERROR: pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the device(s) pic failed']);
   assert.deepEqual(e.data.warnings, []);
   await assert.rejects(tool('run_process').run({ project: name, process: 'firmware', node: 'pic', toolchain: 'ise' }), { message: 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose' });
   const t = await tool('toolchain_info').run({});
@@ -341,7 +341,7 @@ test('#5552 a drawing in the pic node: its C made (MCP write_file), compiled wit
   const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'pic' });
   assert.equal(r.isError, false, r.text);
   assert.deepEqual([r.data.errors, r.data.warnings], [[], []]);
-  assert.ok(r.text.includes('System node pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 2.10 on this computer, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.'), r.text);
+  assert.ok(r.text.includes('pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 2.10 on this computer, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.'), r.text);
   const args = JSON.parse(fs.readFileSync(path.join(P.projectDir(name), 'build/nodes/pic/firmware/xc16-gcc.json'), 'utf8'));
   assert.deepEqual(args.filter(a => a.startsWith('src/')), ['src/lock.c', 'src/main.c']);
   const c = await tool('check_drawing').run({ project: name, file: 'bench.circ.json' })   // (migrated onto its bench when the MCP opened it, #6477);
@@ -351,7 +351,7 @@ test('#5552 a drawing in the pic node: its C made (MCP write_file), compiled wit
   for (const f of ['pic/lock.fsm.json', 'pic/lock.c', 'pic/main.c']) await tool('delete_file').run({ project: name, path: f });
   const j = await run(name);
   // (its assembly alone left: silinx-pic24's assembler, #5932)
-  assert.deepEqual(j.lines, ['System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.',
-    `System node pic: its firmware pic/build/lcd_uart.hex, ${WORDS} program word(s).`,
-    'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${WORDS} of 352256 program words (0%)`, '  RAM: not known (32768 bytes): an assembly program\'s is what it uses at run time']);
+  assert.deepEqual(j.lines, ['pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.',
+    `pic: its firmware pic/build/lcd_uart.hex, ${WORDS} program word(s).`,
+    'Memory of pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${WORDS} of 352256 program words (0%)`, '  RAM: not known (32768 bytes): an assembly program\'s is what it uses at run time']);
 });

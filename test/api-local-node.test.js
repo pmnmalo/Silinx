@@ -62,8 +62,8 @@ test('#7984 the project of #7984: its Basys2 built as the local server builds it
   s.builds.set('lone', { files: { 'build/nodes/basys2/build/old.bit': BIT }, report: null, view: null });
   const j = await s.done((await s.implement('lone', { node: 'basys2' })).job);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines, ['System node basys2: its module top on basys2 (250), its constraints basys2/constraints/top.ucf, built in build/nodes/basys2/.',
-    'Silinx toolchain: the stand-in\'s line', 'System node basys2: done.']);
+  assert.deepEqual(j.lines, ['basys2: its module top on basys2 (250), its constraints basys2/constraints/top.ucf, built in build/nodes/basys2/.',
+    'Silinx toolchain: the stand-in\'s line', 'basys2: done.']);
   assert.deepEqual(j.result, { nodes: ['basys2'] });
   // (its project: its module the top, its board's device, its constraints file, its folder's files alone)
   const { project, files } = s.runs[0];
@@ -89,8 +89,8 @@ test('#7984 a flow that fails: its ERROR line, the job\'s error the local server
   const s = setup({ flow: () => ({ ok: false, error: 'the design does not fit' }) });
   const j = await s.done((await s.implement('lone', { node: '*' })).job);
   assert.equal(j.status, 'error');
-  assert.equal(j.error, 'the System node(s) basys2 failed');
-  assert.deepEqual(j.lines.slice(-1), ['ERROR: System node basys2: Silinx toolchain failed: the design does not fit']);
+  assert.equal(j.error, 'the device(s) basys2 failed');
+  assert.deepEqual(j.lines.slice(-1), ['ERROR: basys2: Silinx toolchain failed: the design does not fit']);
   assert.deepEqual(Object.keys(s.builds.get('lone').files), []);
   assert.deepEqual(s.written, {});
 });
@@ -99,19 +99,19 @@ test('#7984 a System example\'s FPGA node: every one (*), its constraints file\'
   const s = setup();
   const j = await s.done((await s.implement('ua', { node: '*', steps: ['synth'] })).job);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.equal(j.lines[0], 'System node fpga: its module uart on basys2 (250), its constraints fpga/uart.ucf, built in build/nodes/fpga/.');
+  assert.equal(j.lines[0], 'fpga: its module uart on basys2 (250), its constraints fpga/uart.ucf, built in build/nodes/fpga/.');
   assert.deepEqual(s.written, {}, 'no record: not built down to its bitstream');
   // (its constraints file gone: its pins none, refused as the local server refuses it, core/system-node.js nodeRefusal)
   const t = setup({ drop: ['fpga/uart.ucf'] });
   const k = await t.done((await t.implement('ua', { node: 'fpga' })).job);
-  assert.deepEqual([k.status, k.error, k.lines], ['error', 'the System node(s) fpga failed', ['ERROR: System node fpga: fpga: its module\'s ports are on no pin of its board (its I/O Pin Planning)']]);
+  assert.deepEqual([k.status, k.error, k.lines], ['error', 'the device(s) fpga failed', ['ERROR: fpga: fpga: its module\'s ports are on no pin of its board (its I/O Pin Planning)']]);
   assert.deepEqual(t.runs, []);
 });
 
 test('#7984 refused, the local server\'s messages: no such device, no System, one already running', async () => {
   const s = setup();
-  await assert.rejects(s.implement('lone', { node: 'nope' }), { message: 'no FPGA node \'nope\' in the System of \'lone\' (basys2)' });
-  await assert.rejects(s.implement('solo', { node: 'basys2' }), { message: 'the project \'solo\' has no System as its top: implement it as an FPGA project' });
+  await assert.rejects(s.implement('lone', { node: 'nope' }), { message: 'no FPGA \'nope\' on the bench of \'lone\' (basys2)' });
+  await assert.rejects(s.implement('solo', { node: 'basys2' }), { message: 'the project \'solo\' has no device on its bench: implement its FPGA' });
   let open;
   const held = new Promise((r) => { open = r; });
   const w = setup({ flow: async () => { await held; return { ok: true }; } });

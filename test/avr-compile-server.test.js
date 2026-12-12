@@ -56,10 +56,10 @@ test('#5503 the uno node\'s sketch compiled: its .hex the node\'s firmware, its 
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines, [
-    'System node uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.',
-    'System node uno: its firmware uno/build/hello.hex, 2 bytes of the flash.',
+    'uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.',
+    'uno: its firmware uno/build/hello.hex, 2 bytes of the flash.',
     // (its memory report, #6542: the static data arduino-cli's compile says)
-    'Memory of System node uno (ATmega328P, Arduino Uno):',
+    'Memory of uno (ATmega328P, Arduino Uno):',
     '  Flash: 2 of 32256 bytes (0%)',
     '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)',
   ]);
@@ -99,11 +99,11 @@ test('#5503 the compiler\'s errors and warnings: the job\'s ERROR and WARNING li
   const j = await run(name);
   assert.equal(j.status, 'error');
   assert.deepEqual(j.lines, [
-    'System node uno: its sketch uno/hello.ino (2 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.',
+    'uno: its sketch uno/hello.ino (2 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.',
     'ERROR: uno/lib/util.cpp:2:4: #error no f yet',
     'WARNING: uno/hello.ino:1:2: #warning check the baud',
-    'ERROR: System node uno: uno: its sketch did not compile (1 error(s), 1 warning(s))',
-    'ERROR: the System node(s) uno failed',
+    'ERROR: uno: uno: its sketch did not compile (1 error(s), 1 warning(s))',
+    'ERROR: the device(s) uno failed',
   ]);
   assert.equal(fs.existsSync(path.join(P.projectDir(name), 'uno/build/hello.hex')), before, 'no .hex written');
   // (warnings only: compiled, its warnings said)
@@ -122,8 +122,8 @@ test('#5503 a node with no firmware gets the one made: its System document writt
   await P.writeFile(name, file, systemFileText(file, sys, old));
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines.slice(-5), ['System node uno: its firmware uno/build/blink.hex, 2 bytes of the flash.', 'Memory of System node uno (ATmega328P, Arduino Uno):',
-    '  Flash: 2 of 32256 bytes (0%)', '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)', 'System node uno: its firmware set to uno/build/blink.hex in bench.circ.json.']);
+  assert.deepEqual(j.lines.slice(-5), ['uno: its firmware uno/build/blink.hex, 2 bytes of the flash.', 'Memory of uno (ATmega328P, Arduino Uno):',
+    '  Flash: 2 of 32256 bytes (0%)', '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)', 'uno: its firmware set to uno/build/blink.hex in bench.circ.json.']);
   assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'uno').firmware, 'uno/build/blink.hex');
 });
 
@@ -131,12 +131,12 @@ test('#5503 the refusals: an FPGA node, no such node, no sketch, a project with 
   const name = await project({});
   await P.deleteFile(name, 'uno/hello.asm');   // (an .asm is assembled by Silinx, #5933)
   await assert.rejects(startFirmwareCompile(name, { node: 'fpga' }), { message: 'fpga: a firmware is compiled for a microcontroller node (this one is fpga)' });
-  await assert.rejects(startFirmwareCompile(name, { node: 'nano' }), { message: `no node 'nano' in the System of '${name}' (its microcontroller nodes: uno)` });
+  await assert.rejects(startFirmwareCompile(name, { node: 'nano' }), { message: `no device 'nano' on the bench of '${name}' (its microcontrollers: uno)` });
   const j = await run(name);
   assert.equal(j.status, 'error');
-  assert.deepEqual(j.lines, ['ERROR: System node uno: uno: no sketch in its folder uno/ (an .ino: write one, its program, calling its drawings\' <module>_init() and <module>_tick())', 'ERROR: the System node(s) uno failed']);
+  assert.deepEqual(j.lines, ['ERROR: uno: uno: no sketch in its folder uno/ (an .ino: write one, its program, calling its drawings\' <module>_init() and <module>_tick())', 'ERROR: the device(s) uno failed']);
   await P.createProject({ name: 'plain', template: 'blinky-fpga' });
-  await assert.rejects(startFirmwareCompile('plain', { node: 'uno' }), { message: 'the project \'plain\' has no System as its top: a firmware is compiled for a System\'s microcontroller node' });
+  await assert.rejects(startFirmwareCompile('plain', { node: 'uno' }), { message: 'the project \'plain\' has no device on its bench: a firmware is compiled for a microcontroller of the bench' });
 });
 
 test('#5933 an assembly program (its folder\'s .asm, no sketch) assembled by Silinx\'s AVR assembler: no arduino-cli; its errors and warnings by line; MCP', async () => {
@@ -148,8 +148,8 @@ test('#5933 an assembly program (its folder\'s .asm, no sketch) assembled by Sil
     assert.ok(!fs.existsSync(path.join(P.projectDir(name), 'uno/build/hello.hex')));
     const j = await run(name);
     assert.equal(j.status, 'ok', j.lines.join('\n'));
-    assert.deepEqual(j.lines, ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/build/hello.hex, 148 bytes of the flash.',
-      'Memory of System node uno (ATmega328P, Arduino Uno):', '  Flash: 148 of 32256 bytes (0%)', '  RAM: not known (2048 bytes): an assembly program\'s is what it uses at run time']);
+    assert.deepEqual(j.lines, ['uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'uno: its firmware uno/build/hello.hex, 148 bytes of the flash.',
+      'Memory of uno (ATmega328P, Arduino Uno):', '  Flash: 148 of 32256 bytes (0%)', '  RAM: not known (2048 bytes): an assembly program\'s is what it uses at run time']);
     // (the .hex the example shipped until #7787, byte for byte: its SHA-256)
     assert.equal(crypto.createHash('sha256').update(hexOf(name, 'uno/build/hello.hex')).digest('hex'), '79662a4627f3c716c10880a92dd1043adf9d725f2f15b3f244e16e1ef8f72bed');
     // (what it was built from: the System's plan sees it up to date)
@@ -159,9 +159,9 @@ test('#5933 an assembly program (its folder\'s .asm, no sketch) assembled by Sil
     await P.writeFile(name, 'uno/hello.asm', 'ld r26, X+\nfrob r1\nrjmp PC\n');
     const e = await run(name);
     assert.equal(e.status, 'error');
-    assert.deepEqual(e.lines, ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'ERROR: uno/hello.asm:2: no instruction frob',
+    assert.deepEqual(e.lines, ['uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'ERROR: uno/hello.asm:2: no instruction frob',
       'WARNING: uno/hello.asm:1: ld with r26, a byte of the pointer X+ it changes: the result is undefined',
-      'ERROR: System node uno: uno: its program did not assemble (1 error(s), 1 warning(s))', 'ERROR: the System node(s) uno failed']);
+      'ERROR: uno: uno: its program did not assemble (1 error(s), 1 warning(s))', 'ERROR: the device(s) uno failed']);
     // MCP: run_process firmware, the same lines and locations
     const r = await tool('run_process').run({ project: name, process: 'firmware', node: 'uno' });
     assert.equal(r.isError, true);
@@ -186,10 +186,10 @@ test('#5503 MCP: run_process firmware, its errors, warnings and locations as the
   await P.writeFile(name, 'uno/hello.ino', 'void setup() {\n#error nope\n}\n');
   const e = await tool('run_process').run({ project: name, process: 'firmware', node: 'uno' });
   assert.equal(e.isError, true);
-  assert.deepEqual(e.data.errors, ['ERROR: uno/hello.ino:2:2: #error nope', 'ERROR: System node uno: uno: its sketch did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) uno failed']);
+  assert.deepEqual(e.data.errors, ['ERROR: uno/hello.ino:2:2: #error nope', 'ERROR: uno: uno: its sketch did not compile (1 error(s), 0 warning(s))', 'ERROR: the device(s) uno failed']);
   assert.deepEqual(e.data.warnings, []);
   const refused = async (args, message) => assert.rejects(tool('run_process').run({ project: name, process: 'firmware', ...args }), { message });
-  await refused({}, 'node: the firmware process compiles a System microcontroller node\'s firmware (its id, or * every Arduino and PIC24 node)');
+  await refused({}, 'node: the firmware process compiles a microcontroller\'s firmware (its device\'s label, or * every Arduino and PIC24 of the bench)');
   await refused({ node: 'uno', toolchain: 'ise' }, 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose');
   await refused({ node: 'fpga' }, 'fpga: a firmware is compiled for a microcontroller node (this one is fpga)');
   const t = await tool('toolchain_info').run({});
@@ -225,7 +225,7 @@ test('#5934 no arduino-cli: Silinx\'s avr-gcc compiles a sketch, its .hex read a
     const g = await waitJob(jobs, (await startFirmwareCompile(d, { node: 'uno' })).id, { timeoutMs: 280000 });
     assert.equal(g.status, 'ok', g.lines.join('\n'));
     assert.deepEqual(g.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], 'no warning');
-    assert.equal(g.lines.find(l => /its sketch/.test(l)), 'System node uno: its sketch uno/uno.ino (2 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.1.0).');
+    assert.equal(g.lines.find(l => /its sketch/.test(l)), 'uno: its sketch uno/uno.ino (2 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.1.0).');
     assert.ok(!readFirmware('uno/build/hello.hex', hexOf(d, 'uno/build/hello.hex')).error);
   } finally { await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); }
 });
@@ -263,8 +263,8 @@ test('#7193 a drawing the uno node lists from src/: its C made in its build for 
     const before = await P.fileTree(d);
     const g = await waitJob(jobs, (await startFirmwareCompile(d, { node: 'uno' })).id, { timeoutMs: 280000 });
     assert.equal(g.status, 'ok', g.lines.join('\n'));
-    assert.ok(g.lines.includes('System node uno: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)'), g.lines.join('\n'));
-    assert.deepEqual(g.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: System node uno: its module gone (its Modules) is no drawing of the Library (lib/)']);
+    assert.ok(g.lines.includes('uno: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)'), g.lines.join('\n'));
+    assert.deepEqual(g.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: uno: its module gone (its Modules) is no drawing of the Library (lib/)']);
     assert.deepEqual((await P.fileTree(d)).filter((f) => !before.includes(f) && !/^build\//.test(f) && !/\.hex$/.test(f)), [], 'nothing beside the drawing');
   } finally { await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); }
 });

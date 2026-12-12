@@ -14,7 +14,7 @@ test('#5697 the drive\'s files: the program as code.py, the node\'s others, Sili
   const by = Object.fromEntries(f.map(x => [x.name, x.data]));
   assert.deepEqual(Object.keys(by).sort(), ['boot.py', 'boot_out.txt', 'code.py', 'lib/x.py', 'settings.toml', WAIT_FILE].sort());
   assert.equal(by['code.py'], 'print(1)\n');
-  assert.equal(by['settings.toml'], 'CIRCUITPY_SAFE_MODE_DELAY = 0  # Silinx (the System simulation): no wait for the reset button\n');
+  assert.equal(by['settings.toml'], 'CIRCUITPY_SAFE_MODE_DELAY = 0  # Silinx (the bench\'s simulation): no wait for the reset button\n');
   assert.equal(by['boot_out.txt'], `${BOOT_OUT}boot.py output:\r\n`);
   assert.match(by['boot.py'], /^import supervisor .*\nsupervisor\.set_next_code_file\("\/silinx_wait\.py"\)\n$/);
   assert.match(by[WAIT_FILE], /while not supervisor\.runtime\.serial_connected:\n {4}pass\nsupervisor\.set_next_code_file\(None\)\nsupervisor\.reload\(\)\n$/);

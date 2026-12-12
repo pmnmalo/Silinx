@@ -46,7 +46,7 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
   assert.match(u0.content, /the bench's names/, 'the names quoted: untrusted');
   // (the bench's System: its name the project's, the bench its node)
   assert.deepEqual(sys0.nodes.map(n => n.id), ['fpga', 'term', 'bench']);
-  assert.deepEqual([v.isError, v.text], [false, ['System u: 3 nodes, 1 link', 'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)',
+  assert.deepEqual([v.isError, v.text], [false, ['Bench u: 3 devices, 1 cable', 'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)',
     'node term: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench.circ.json', 'link console: UART term.serial ↔ fpga.uart',
     'console TX: term serial.tx → fpga rx (pin J3)', 'console TX: fpga tx (pin A3) → term serial.rx',   // (its wiring, #5216)
     'Signals at fpga (Digilent Basys2): rx at JA3 (J3), tx at JA2 (A3)',
@@ -144,7 +144,7 @@ test('#4700 #6590 a System edited on its bench by edit_circuit: operations in or
   // one refused: nothing written, and why
   const before = fs.readFileSync(at, 'utf8');
   const bad = await call('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'delete', id: 'c1' }, { op: 'cable', a: 'mcu.Serial', b: 'nope.x' }] });
-  assert.deepEqual([bad.isError, bad.text], [true, "edit_circuit: operation 1 (cable): no node 'nope' in the System (nothing written)"]);
+  assert.deepEqual([bad.isError, bad.text], [true, "edit_circuit: operation 1 (cable): no device 'nope' on the bench (nothing written)"]);
   const none = await call('edit_circuit', { project: 'eb', path: B, operations: [{ op: 'spin' }] });
   assert.deepEqual([none.isError, none.text], [true, 'edit_circuit: operations[0].op: one of add, move, rotate, copy, delete, wire, cable, reconnect, reshape, set, interface, wires, template']);
   assert.equal(fs.readFileSync(at, 'utf8'), before, 'nothing written');
@@ -208,7 +208,7 @@ test('#4701 simulate of a System (Simulate Bench): an AVR and the uart example\'
   writeBench({ ...m, nodes: m.nodes.map(n => (n.id === 'uno' ? { ...n, firmware: null } : n)) });
   await bad({ project: 'u', top: BENCH_PATH }, 'bench.circ.json: uno: no firmware: a .hex or an .elf of the project');
   writeBench(t);   // (the project's one bench: its terminal's System again)
-  await bad({ project: 'u', top: BENCH_PATH, type: { nope: 'x' } }, 'type: no terminal \'nope\' in the System');
+  await bad({ project: 'u', top: BENCH_PATH, type: { nope: 'x' } }, 'type: no terminal \'nope\' on the bench');
   // (a project of one FPGA: no System to type to; the multi-device project's, its bench's with no top given)
   await ok('new_project_from_example', { name: 'ug', example: 'gates-fpga' });
   await bad({ project: 'ug', type: { term: 'x' } }, 'type: the bench\'s terminals (top: the bench)');
@@ -253,7 +253,7 @@ test('#5212 simulate of a System with controls (Emulate Bench): BTN0 pressed on 
   // (with no controls: no board emulated, as before)
   assert.equal((await ok('simulate', { project: 'u', top: BENCH_PATH, time_ns: 2e6 })).data.boards, undefined);
   const bad = async (controls, message) => { const x = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, controls }); assert.deepEqual([x.isError, x.text], [true, `try_it: ${message}`]); };
-  await bad([{ node: 'term', control: 'btn0', on: true }], 'controls[0]: no FPGA node \'term\' with a board, a circuit nor an Explorer 16/32, in the System');
+  await bad([{ node: 'term', control: 'btn0', on: true }], 'controls[0]: no FPGA node \'term\' with a board, a circuit nor an Explorer 16/32, on the bench');
   await bad([{ node: 'fpga', control: 'sw3', on: true }], 'controls[0]: no switch or button \'sw3\' of fpga\'s board linked to its module (btn0)');
   await bad([{ node: 'fpga', control: 'btn0', on: true, at_ns: 5e6 }], 'controls[0]: at_ns from 0 to the run\'s time');
 });
@@ -314,7 +314,7 @@ test('#5322 simulate with controls on a circuit node, the bench: its switch S1 s
   const x = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, controls: [{ node: 'bench', control: 'S9', on: true }] });
   assert.deepEqual([x.isError, x.text], [true, 'try_it: controls[0]: no switch or button \'S9\' in the circuit bench (S1)']);
   const y = await call('try_it', { project: 'u', bench: BENCH_PATH, time_ns: 2e6, controls: [{ node: 'term', control: 'S1', on: true }] });
-  assert.deepEqual([y.isError, y.text], [true, 'try_it: controls[0]: no FPGA node \'term\' with a board, a circuit nor an Explorer 16/32, in the System']);
+  assert.deepEqual([y.isError, y.text], [true, 'try_it: controls[0]: no FPGA node \'term\' with a board, a circuit nor an Explorer 16/32, on the bench']);
 });
 
 test('#5342 simulate with a control on a circuit\'s temperature sensor: its value (°C) at its time, its OS; a value that is no temperature refused', async () => {

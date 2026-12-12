@@ -60,7 +60,7 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
   const ids = model.nodes.map(n => n.id), at = location != null ? nodeOfPath(`${String(location).replace(/\/+$/, '')}/x`, ids) : null;
   if (node != null) {
     const n = model.nodes.find(x => x.id === node);
-    if (!n) throw toolError(`node: no node '${node}' in the System (${ids.join(', ')})`);
+    if (!n) throw toolError(`node: no device '${node}' on the bench (${ids.join(', ')})`);
     if (!deviceKind(n)) throw toolError(`node: ${n.id} has no sources of its own`);
     if (location != null && at !== n.id) throw toolError(`location: not in the node ${n.id}'s folder`);
   }

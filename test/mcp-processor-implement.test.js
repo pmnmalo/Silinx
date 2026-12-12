@@ -31,12 +31,12 @@ const board = async (name, b) => { await ok('new_project', { name, board: b }); 
 test('#6542 an Arduino\'s Build (run_process firmware) and its memory report (get_report memory), as the interface\'s', async () => {
   await board('ub', 'arduino-uno');
   const none = await ok('get_report', { project: 'ub', report: 'memory' });
-  assert.equal(none.text, 'No memory report yet for System node uno of \'ub\': run_process firmware with node uno (Implement\'s Build).');
+  assert.equal(none.text, 'No memory report yet for uno of \'ub\': run_process firmware with node uno (Implement\'s Build).');
   assert.deepEqual([none.data.node, none.data.report, none.data.available], ['uno', 'memory', false]);
   const r = await ok('run_process', { project: 'ub', process: 'firmware', node: 'uno' });
   assert.deepEqual([r.data.errors, r.data.warnings, r.data.toolchain], [[], [], 'avr-asm']);
   const rep = await ok('get_report', { project: 'ub', report: 'memory' });
-  assert.deepEqual(lines(rep.text).slice(0, 7), ['Memory Report: System node uno', 'Device: ATmega328P (Arduino Uno)', '',
+  assert.deepEqual(lines(rep.text).slice(0, 7), ['Memory Report: uno', 'Device: ATmega328P (Arduino Uno)', '',
     `Flash: ${readFirmware('b.hex', AVR_BLINK_HEX).size} of 32256 bytes (0%)`, 'RAM: not known (2048 bytes): an assembly program\'s is what it uses at run time', '', 'No warnings.']);
   assert.deepEqual([rep.data.node, rep.data.path, rep.data.available], ['uno', 'build/nodes/uno/memory.txt', true]);
   // (its node named: the same)

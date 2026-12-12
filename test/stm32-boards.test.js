@@ -58,9 +58,9 @@ test('#6647 built by clang, as the browser edition builds it: its lines, its .he
   assert.equal(r.ok, true, r.error);
   const elf = readElf(r.elf), flash = elf.segments.reduce((s, x) => s + x.bytes.length, 0);
   assert.deepEqual(r.lines, [
-    'System node nucleo: its program (1 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by clang and lld in this browser.',
-    `System node nucleo: its firmware nucleo/nucleo.hex, ${flash} byte(s) of flash.`,
-    'Memory of System node nucleo (STM32F401RE, Nucleo-F401RE):',
+    'nucleo: its program (1 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by clang and lld in this browser.',
+    `nucleo: its firmware nucleo/nucleo.hex, ${flash} byte(s) of flash.`,
+    'Memory of nucleo (STM32F401RE, Nucleo-F401RE):',
     `  Flash: ${flash} of 524288 bytes (0%)`,
     '  RAM: 4 of 98304 bytes (0%), its static data (its global variables)',
   ]);
@@ -137,9 +137,9 @@ test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its 
     const made = await compileStm32Node(job, 'nu', { files: await P.fileTree('nu') }, n, { path: path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc'), version: '13.2' });
     assert.deepEqual(made, { node: 'nucleo', hex: 'nucleo/build/nucleo.hex', size: 8, warnings: 0, set: false });
     assert.deepEqual(log, [
-      'System node nucleo: its program (1 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by arm-none-eabi-gcc 13.2 on this computer, in build/nodes/nucleo/firmware/.',
-      'System node nucleo: its firmware nucleo/build/nucleo.hex, 8 byte(s) of flash.',
-      'Memory of System node nucleo (STM32F401RE, Nucleo-F401RE):',
+      'nucleo: its program (1 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by arm-none-eabi-gcc 13.2 on this computer, in build/nodes/nucleo/firmware/.',
+      'nucleo: its firmware nucleo/build/nucleo.hex, 8 byte(s) of flash.',
+      'Memory of nucleo (STM32F401RE, Nucleo-F401RE):',
       '  Flash: 8 of 524288 bytes (0%)',
       '  RAM: not known (98304 bytes): not reported by its build',   // (the stand-in\'s ELF has no _ebss)
     ]);
@@ -154,8 +154,8 @@ test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its 
     log.length = 0;
     const listed = await compileStm32Node(job, 'nu', { files: await P.fileTree('nu') }, { ...n, modules: ['traffic'] }, { path: path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc'), version: '13.2' });
     assert.equal(listed.warnings, 0);
-    assert.deepEqual(log.slice(0, 2), ['System node nucleo: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)',
-      'System node nucleo: its program (2 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by arm-none-eabi-gcc 13.2 on this computer, in build/nodes/nucleo/firmware/.']);
+    assert.deepEqual(log.slice(0, 2), ['nucleo: its Library modules, made for its pins: traffic.c (lib/traffic.fsm.json)',
+      'nucleo: its program (2 C and assembly file(s) of nucleo/) for the STM32F401RE (Nucleo-F401RE), by arm-none-eabi-gcc 13.2 on this computer, in build/nodes/nucleo/firmware/.']);
     assert.match(fs.readFileSync(path.join(P.projectDir('nu'), 'build/nodes/nucleo/firmware/src/traffic.c'), 'utf8'), /^void traffic_tick\(void\) \{$/m, 'its C in the build\'s src/');
     assert.ok(!(await P.fileTree('nu')).includes('nucleo/traffic.c'), 'nothing written beside the node\'s sources');
     // (no arm-none-eabi-gcc on this computer: said; the ISE machine's image not used for an STM32)

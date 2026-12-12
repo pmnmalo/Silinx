@@ -39,13 +39,13 @@ test('each processor board has its device\'s sizes', () => {
 test('a sketch\'s report: its flash and its static data, no warnings', () => {
   const rep = firmwareMemory(node('uno', 'arduino-uno'), { flash: 924, ram: 9 });
   assert.deepEqual(memoryLines(rep), [
-    'Memory of System node uno (ATmega328P, Arduino Uno):',
+    'Memory of uno (ATmega328P, Arduino Uno):',
     '  Flash: 924 of 32256 bytes (3%)',
     '  RAM: 9 of 2048 bytes (0%), its static data (its global variables)',
   ]);
   assert.deepEqual(rep.warnings, []);
   assert.equal(memoryReportText(rep), [
-    'Memory Report: System node uno', 'Device: ATmega328P (Arduino Uno)', '',
+    'Memory Report: uno', 'Device: ATmega328P (Arduino Uno)', '',
     'Flash: 924 of 32256 bytes (3%)', 'RAM: 9 of 2048 bytes (0%), its static data (its global variables)', '',
     'No warnings.', ''].join('\n'));
   assert.equal(memoryReportPath('uno'), 'build/nodes/uno/memory.txt');
@@ -76,7 +76,7 @@ test('an over-full program and an AVR\'s RAM past three quarters are warned, exa
 
 test('an assembly program\'s RAM and a build that does not say it are not known', () => {
   assert.deepEqual(memoryLines(firmwareMemory(node('pic', 'explorer-1632'), { flash: 100, assembly: true })), [
-    'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):',
+    'Memory of pic (PIC24FJ1024GB610, Explorer 16/32):',
     '  Flash: 100 of 352256 program words (0%)',
     '  RAM: not known (32768 bytes): an assembly program\'s is what it uses at run time',
   ]);
@@ -86,7 +86,7 @@ test('an assembly program\'s RAM and a build that does not say it are not known'
 test('a Python program\'s report: its files against its file system, its RAM MicroPython\'s heap', () => {
   const rep = pythonMemory(node('pico', 'pico'), [{ path: 'pico/main.py', bytes: 200 }, { path: 'pico/lib/x.py', bytes: 112 }]);
   assert.deepEqual(memoryLines(rep), [
-    'Memory of System node pico (RP2040, Raspberry Pi Pico):',
+    'Memory of pico (RP2040, Raspberry Pi Pico):',
     '  File system: 312 of 1441792 bytes (0%), 2 file(s) on MicroPython\'s file system',
     '  RAM: not known (270336 bytes): its objects live in MicroPython\'s heap at run time',
   ]);
@@ -108,8 +108,8 @@ test('the assemblers\' builds say their memory, as lines and as their report (wi
   const avr = withMemory(a, firmwareMemory(uno, { flash: a.size, assembly: true }));
   assert.equal(avr.ok, true);
   assert.deepEqual(avr.lines.slice(-4), [
-    'System node uno: its firmware uno/blink.hex, 6 bytes of the flash.',
-    'Memory of System node uno (ATmega328P, Arduino Uno):',
+    'uno: its firmware uno/blink.hex, 6 bytes of the flash.',
+    'Memory of uno (ATmega328P, Arduino Uno):',
     '  Flash: 6 of 32256 bytes (0%)',
     '  RAM: not known (2048 bytes): an assembly program\'s is what it uses at run time',
   ]);
@@ -119,7 +119,7 @@ test('the assemblers\' builds say their memory, as lines and as their report (wi
     '    .text\n    .global __reset\n__reset:\n    bra __reset\n    config __FWDT, FWDTEN_OFF\n');
   assert.equal(pic.ok, true, pic.lines.join('\n'));
   assert.deepEqual(pic.lines.slice(-3), [
-    'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):',
+    'Memory of pic (PIC24FJ1024GB610, Explorer 16/32):',
     `  Flash: ${pic.words} of 352256 program words (0%)`,
     '  RAM: not known (32768 bytes): an assembly program\'s is what it uses at run time',
   ]);

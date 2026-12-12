@@ -36,7 +36,7 @@ test('refused, as the System\'s checks say it: a setting of another kind, a valu
   assert.deepEqual(setNodeProps(bench(), 'A1', { module: 'top' }), { error: "A1 (pico) has no node setting 'module' (firmware, runtime, lang, modules, usb)" });
   assert.deepEqual(setNodeProps(bench(), 'F1', { lang: 'cobol' }).error?.startsWith('zybo: '), true);
   assert.deepEqual(setNodeProps(bench(), 'T1', { module: 'x' }), { error: "T1 (term) has no node setting 'module' (none)" });
-  assert.deepEqual(setNodeProps(bench(), 'D1', { module: 'x' }), { error: 'D1 (led) is no node of the System: a board, a Terminal or an MQTT broker is' });
+  assert.deepEqual(setNodeProps(bench(), 'D1', { module: 'x' }), { error: 'D1 (led) is no device of the bench: a board, a Terminal or an MQTT broker is' });
   assert.deepEqual(setNodeProps(bench(), 'X9', {}), { error: 'no part X9 in the circuit' });
   // (an FPGA's pins: its constraints file's, not its part's, #6700; with its constraints file named, said)
   assert.deepEqual(setNodeProps(bench(), 'F1', { pins: { tx: 'A3' } }), { error: 'F1 (zybo): its pins are in its constraints file: write them there (write_file, Edit Constraints), not on its part' });
@@ -123,7 +123,7 @@ test('an interface\'s edit refused with the System editor\'s words: its fields\'
   assert.deepEqual(editInterface(board(), 'M1', { add: { kind: 'mqtt' } }), { error: "uno: an MQTT interface is a network's: a Pico W's or a Pico 2 W's" });
   assert.deepEqual(editInterface(board(), 'F1', { remove: 'x' }), { error: "fpga: no interface 'x'" });
   assert.deepEqual(editInterface(board(), 'F1', {}), { error: 'fpga: an interface\'s edit is add, change or remove' });
-  assert.deepEqual(editInterface(board(), 'D1', { add: { kind: 'gpio' } }), { error: 'D1 (led) is no node of the System: a board, a Terminal or an MQTT broker is' });
+  assert.deepEqual(editInterface(board(), 'D1', { add: { kind: 'gpio' } }), { error: 'D1 (led) is no device of the bench: a board, a Terminal or an MQTT broker is' });
   assert.deepEqual(editInterface(board(), 'X9', { add: {} }), { error: 'no part X9 in the circuit' });
 });
 

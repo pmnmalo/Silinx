@@ -14,7 +14,7 @@ import { refreshSystem } from './system-firmware-ui.js';
 import { planLines } from '/core/system-plan.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
-const LOCAL = name => `${name}: a System is built by the local server for now (the browser edition implements an FPGA project and takes a node's .hex made elsewhere)`;
+const LOCAL = name => `${name}: a bench of several devices is built by the local server for now (the browser edition implements a lone FPGA and takes a microcontroller's .hex made elsewhere)`;
 
 /** The System's build plan said in the console. */
 export async function runBuildPlan() {
@@ -26,7 +26,7 @@ export async function runBuildPlan() {
   try {
     const plan = await api.buildPlan(S.project.name);
     const lines = planLines(plan);
-    for (const l of lines.length ? lines : ['The System has no FPGA or microcontroller node to build.']) R.log(l);
+    for (const l of lines.length ? lines : ['The bench has no FPGA or microcontroller to build.']) R.log(l);
     R.log(`\nProcess "${name}" completed successfully`, 'ok');
     return true;
   } catch (e) {
@@ -57,7 +57,7 @@ export async function runConnectedBoards() {
 /** Every node of the System not up to date built (`node`: one node's id, built whatever its state), its document `file`;
  *  whether it ended well. One run at a time, as an implementation. */
 export async function runBuildAll(file, node = '*') {
-  const name = node === '*' ? 'Build All' : `Build (System node ${node})`;
+  const name = node === '*' ? 'Build All' : `Build (${node})`;
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (api.standalone) { logError(LOCAL(name)); return false; }
   if (!await saveAll()) return false;

@@ -199,7 +199,7 @@ export async function xc16Build(job, name, node, files, tool, listed = []) {
   const units = [...prog.units.map(f => `src/${f.slice(node.id.length + 1)}`), ...listed.filter(u => /\.c$/.test(u.file)).map(u => `src/${u.file}`)];
   const b = mcuBoard(node.board);
   const where = tool.via === 'silinx' ? XC16_OPEN_NAME : tool.via === 'local' ? `XC16 ${tool.version || ''} on this computer`.replace('  ', ' ') : `XC16 in the image ${tool.image} ${tool.via === 'docker' ? 'in this computer\'s Docker' : 'on the ISE machine'}`;
-  job.log(`System node ${node.id}: its program (${prog.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by ${where}, ${XC16_OPT} (XC16's free licence: -O0 to -O2), in build/nodes/${node.id}/firmware/.`);
+  job.log(`${node.id}: its program (${prog.units.length} C and assembly file(s) of ${node.id}/) for the ${b.mcu} (${b.name}), by ${where}, ${XC16_OPT} (XC16's free licence: -O0 to -O2), in build/nodes/${node.id}/firmware/.`);
   const text = [];
   // (its lines the console's once parsed: the job's own log not the compiler's raw output, which names the build folder)
   const quiet = { get cancelled() { return job.cancelled; }, procs: job.procs, log: l => text.push(String(l)) };
@@ -227,7 +227,7 @@ export async function xc16Build(job, name, node, files, tool, listed = []) {
   const elf = await fs.readFile(path.join(root, 'out', `${node.id}.elf`)).then(b => new Uint8Array(b), () => null);
   if (elf && isPic30Elf(elf)) await P.writeFile(name, debugElfPath(node.id), elfText(elf));
   await writeBuildRecord(name, node, record);
-  job.log(`System node ${node.id}: its firmware ${prog.hex}, ${words} program word(s).`);
+  job.log(`${node.id}: its firmware ${prog.hex}, ${words} program word(s).`);
   // (its memory report: its program words, and the data memory its linker's map says, #6542)
   const map = await fs.readFile(path.join(root, 'out', `${node.id}.map`), 'utf8').catch(() => '');
   const memory = firmwareMemory(node, { flash: words, ram: xc16Ram(map) });

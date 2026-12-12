@@ -94,7 +94,7 @@ for (const lang of ['vhdl', 'verilog']) {
     assert.equal(r.isError, false, r.text);
     assert.deepEqual([r.data.errors, r.data.warnings], [[], []]);
     const file = `zybo/counter_zynq.${lang === 'vhdl' ? 'vhd' : 'v'}`;
-    assert.ok(r.text.includes(`System node zybo: its PL's top counter_zynq (${file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of zybo/cnt_regs.regs.json, and counter.`), r.text);
+    assert.ok(r.text.includes(`zybo: its PL's top counter_zynq (${file}), written by Silinx: the PS7, its M_AXI_GP0 on the registers of zybo/cnt_regs.regs.json, and counter.`), r.text);
     assert.match(fs.readFileSync(path.join(P.projectDir(name), 'build/nodes/zybo', file), 'utf8'), /PS7/);
     assert.equal(fs.existsSync(path.join(P.projectDir(name), file)), false, 'not written into the project');
   });

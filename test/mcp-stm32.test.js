@@ -53,7 +53,7 @@ test('#6647 new_project with a Nucleo-F401RE: its starter; simulated once built,
   assert.equal(lines(info.text)[0], 'nu1: a single device project on the Nucleo-F401RE (STM32F401RE)');
   assert.deepEqual(info.data.nodes.map(n => [n.id, n.kind, n.board, n.files, n.inFolder]), [['nucleo', 'mcu', 'nucleo-f401re', ['nucleo/build/nucleo.hex'], ['nucleo/main.c']], ['bench', 'circuit', null, ['bench.circ.json'], undefined]]);   // (its firmware, its folder's files; its bench's node, #7735)
   const c = await ok('check_drawing', { project: 'nu1', file: 'bench.circ.json' });
-  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['System nu1: 2 nodes, 0 links', [], []]);
+  assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings.map(w => w.message)], ['Bench nu1: 2 devices, 0 cables', [], []]);
   // (not built yet: built first, by clang-arm in WebAssembly, the project untrusted, #7787)
   const none = await ok('try_it', { project: 'nu1', bench: true, time_ns: 1e6, controls: [] });
   assert.equal(lines(none.text)[0], 'Building nucleo\'s firmware first (no nucleo/build/nucleo.hex yet)');
@@ -87,12 +87,12 @@ test('#6647 #7817 run_process firmware: this computer\'s arm-none-eabi-gcc build
   const b = await call('run_process', { project: 'bp2', process: 'firmware', node: 'bluepill' });
   if (g.via === 'local') {
     assert.equal(b.isError, false, b.text);
-    assert.ok(lines(b.text).some(l => l === 'System node bluepill: its firmware bluepill/build/bluepill.hex, 528 byte(s) of flash.' || /^System node bluepill: its firmware bluepill\/build\/bluepill\.hex, \d+ byte\(s\) of flash\.$/.test(l)), b.text);
+    assert.ok(lines(b.text).some(l => l === 'bluepill: its firmware bluepill/build/bluepill.hex, 528 byte(s) of flash.' || /^bluepill: its firmware bluepill\/build\/bluepill\.hex, \d+ byte\(s\) of flash\.$/.test(l)), b.text);
   } else {
     // (no arm-none-eabi-gcc here: clang and lld in WebAssembly, the package installed in a development checkout, #7817)
     assert.equal(b.isError, false, b.text);
-    assert.ok(lines(b.text).includes('System node bluepill: its program (1 C and assembly file(s) of bluepill/) for the STM32F103C8 (Blue Pill), by clang and lld in WebAssembly on this computer.'), b.text);
-    assert.ok(lines(b.text).some(l => /^System node bluepill: its firmware bluepill\/build\/bluepill\.hex, \d+ byte\(s\) of flash\.$/.test(l)), b.text);
+    assert.ok(lines(b.text).includes('bluepill: its program (1 C and assembly file(s) of bluepill/) for the STM32F103C8 (Blue Pill), by clang and lld in WebAssembly on this computer.'), b.text);
+    assert.ok(lines(b.text).some(l => /^bluepill: its firmware bluepill\/build\/bluepill\.hex, \d+ byte\(s\) of flash\.$/.test(l)), b.text);
     assert.equal(lines(b.text).at(-1), 'Process "firmware" of <node bluepill> completed successfully (clang and lld in WebAssembly).');
     assert.deepEqual(lines(b.text).filter(l => /^(WARNING|ERROR)/.test(l)), []);
   }

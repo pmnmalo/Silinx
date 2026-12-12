@@ -17,7 +17,7 @@ import { constraintsPaths, withNodePins } from './system-constraints.js';
 export function benchFpgaModel(pj, name, { files = [], texts = {} } = {}) {
   const r = projectSystem(pj, { files, texts });
   if (r.error) return { error: `${r.system}: ${r.error}` };
-  if (!r.model || r.implicit) return { error: `the project '${name}' has no System as its top: implement it as an FPGA project` };
+  if (!r.model || r.implicit) return { error: `the project '${name}' has no device on its bench: implement its FPGA` };
   return { model: r.model };
 }
 

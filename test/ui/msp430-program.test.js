@@ -65,7 +65,7 @@ uiTest('#6648 a G2ET\'s Program: the local server\'s mspdebug; with neither tool
   await page.eval(CATCH_DOWNLOADS);
   // (its eZ-FET connected: the local server's mspdebug)
   await program(page);
-  await page.waitConsole(/^Process "Program \(System node g2et\)" completed successfully$/m, { timeout: 30000 });
+  await page.waitConsole(/^Process "Program \(g2et\)" completed successfully$/m, { timeout: 30000 });
   let all = await lines(page);
   assert.deepEqual(all.filter((l) => /^(  g2et:|NOTE|Found FET|Done|Program:)/.test(l)), [
     '  g2et: g2et/build/g2et.hex on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver), by mspdebug or MSP430Flasher over its eZ-FET',
@@ -73,7 +73,7 @@ uiTest('#6648 a G2ET\'s Program: the local server\'s mspdebug; with neither tool
     'Found FET: ttyACM0', 'Done, 160 bytes total',
     '  g2et: programmed, g2et/build/g2et.hex by mspdebug (eZ-FET) on USB 2047:0013, serial 9A6F1E2B (MSP Tools Driver)',
     'Program: 1 node(s) programmed (g2et), 0 failed, 0 not programmed.']);
-  assert.deepEqual(all.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: System node g2et: out of date (its last build left no record of its sources): its last build is programmed']);
+  assert.deepEqual(all.filter((l) => /^(ERROR|WARNING)/.test(l)), ['WARNING: g2et: out of date (its last build left no record of its sources): its last build is programmed']);
   // (neither mspdebug nor MSP430Flasher here: said, its .hex offered and downloaded)
   config({ mspdebug: path.join(dir, 'no-mspdebug') });
   try {
@@ -84,7 +84,7 @@ uiTest('#6648 a G2ET\'s Program: the local server\'s mspdebug; with neither tool
     assert.equal(await run, false);
     assert.deepEqual(await downloads(page), [{ name: 'g2et.hex', text: hex }]);
     all = await lines(page);
-    assert.equal(all.filter((l) => /cannot program it/.test(l)).at(-1), 'ERROR: Program (System node g2et): g2et: the local server cannot program it: neither mspdebug nor MSP430Flasher found (install one: on the PATH or in config.json\'s paths.mspdebug or paths.msp430flasher; Silinx installs neither)');
+    assert.equal(all.filter((l) => /cannot program it/.test(l)).at(-1), 'ERROR: Program (g2et): g2et: the local server cannot program it: neither mspdebug nor MSP430Flasher found (install one: on the PATH or in config.json\'s paths.mspdebug or paths.msp430flasher; Silinx installs neither)');
     // in Portuguese: its dialog
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {
@@ -113,7 +113,7 @@ uiTest('#6648 the browser edition: a G2ET\'s Program refused (no eZ-FET from a b
     assert.deepEqual(await downloads(page), [{ name: 'g2et.hex', text: hex }]);
     const all = await lines(page);
     assert.deepEqual(all.filter((l) => /^(ERROR|  g2et:|Program:)/.test(l)), [
-      'ERROR: System node g2et: not programmed: the browser edition reaches no eZ-FET: load its g2et/build/g2et.hex with UniFlash, or program it from the local server',
+      'ERROR: g2et: not programmed: the browser edition reaches no eZ-FET: load its g2et/build/g2et.hex with UniFlash, or program it from the local server',
       '  g2et: not programmed: the browser edition reaches no eZ-FET: load its g2et/build/g2et.hex with UniFlash, or program it from the local server',
       'Program: 0 node(s) programmed, 0 failed, 1 not programmed (g2et).']);
   } finally { await page.eval(browserEdition, false); }

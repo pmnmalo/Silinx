@@ -29,7 +29,7 @@ export const WIZARDS_PT = {
   // New Project's processor boards (#5756, web/js/processor-new.js)
   'Python Firmware:': 'Firmware Python:',
   // (Systems not in a release yet, #5202: core/build-channel.js)
-  "Systems are not in this release yet: it is in the development build (the site's dev/) until it is stable.": 'Os Sistemas ainda não estão nesta versão: está na versão de desenvolvimento (a dev/ do site) até estar estável.',
+  "A bench of several devices is not in this release yet: it is in the development build (the site's dev/) until it is stable.": 'Uma bancada de vários dispositivos ainda não está nesta versão: está na versão de desenvolvimento (a dev/ do site) até estar estável.',
   'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.':
     'Um projeto multidispositivo não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.',
   // a System as the top (#5402, core/system-top.js)

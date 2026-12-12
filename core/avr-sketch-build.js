@@ -21,12 +21,12 @@ export async function buildNodeSketch(gcc, node, sketch, read) {
   // (a file the compiler names by its path in the sketch: the project's <id>/<path>; the core's headers as they are)
   const fileOf = (p) => (p in files ? `${node.id}/${p}` : null);
   const { errors, warnings } = compilerMessages(r.log, fileOf);
-  const lines = [`System node ${node.id}: its sketch ${sketch.main} (${sketch.sources.length} file(s) of ${node.id}/) for ${node.board}, by ${AVR_GCC_NAME}.`, ...errors, ...warnings];
+  const lines = [`${node.id}: its sketch ${sketch.main} (${sketch.sources.length} file(s) of ${node.id}/) for ${node.board}, by ${AVR_GCC_NAME}.`, ...errors, ...warnings];
   if (!r.ok) {
     if (!errors.length) lines.push(`ERROR: ${node.id}: the build failed: ${r.log.trim().split('\n').slice(-3).join(' ').slice(0, 300) || 'no message'}`);
     return { ok: false, hex: null, size: r.size, lines, errors: errors.length || 1, warnings: warnings.length, error: `${node.id}: its sketch did not compile (${errors.length || 1} error(s), ${warnings.length} warning(s))` };
   }
-  lines.push(`System node ${node.id}: its firmware ${sketch.hex}, ${r.size} bytes of the flash.`);
+  lines.push(`${node.id}: its firmware ${sketch.hex}, ${r.size} bytes of the flash.`);
   // (its memory report: the flash and the static data avr-gcc's link says, #6542)
   const memory = firmwareMemory(node, { flash: r.size, ram: r.data ?? null });
   lines.push(...memoryLines(memory));

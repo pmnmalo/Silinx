@@ -52,7 +52,7 @@ const run = async ({ files, id, mcpu, units, harness }) => {
   return { code: r.code, log: lines.join('\n'), out: r.out };
 };
 const prog = (files) => ({ device: { mcpu: MCPU }, sources: Object.keys(files).sort(), units: Object.keys(files).filter((f) => /\.(c|s|S)$/.test(f)).sort(), hex: 'pic/build/lcd_uart.hex' });
-const HEAD = (n) => `System node pic: its program (${n} C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2).`;
+const HEAD = (n) => `pic: its program (${n} C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2).`;
 
 test('#7813 buildPic24Node: a PIC24 node\'s C built as the page builds it, its lines exact; its .hex the emulator\'s; its warnings and errors by file and line', { timeout: 300000 }, async () => {
   const files = {
@@ -62,7 +62,7 @@ test('#7813 buildPic24Node: a PIC24 node\'s C built as the page builds it, its l
   const read = async (f) => files[f];
   const r = await buildPic24Node(run, NODE, prog(files), read);
   assert.equal(r.ok, true, r.lines.join('\n'));
-  assert.deepEqual(r.lines.slice(0, 2), [HEAD(1), `System node pic: its firmware pic/build/lcd_uart.hex, ${r.size} program word(s).`]);
+  assert.deepEqual(r.lines.slice(0, 2), [HEAD(1), `pic: its firmware pic/build/lcd_uart.hex, ${r.size} program word(s).`]);
   assert.deepEqual(r.lines.filter((l) => /^(ERROR|WARNING)/.test(l)), [], 'no warning');
   assert.deepEqual([r.errors, r.warnings], [0, 0]);
   assert.ok(r.elf instanceof Uint8Array && r.elf[0] === 0x7f);
@@ -150,5 +150,5 @@ test('#7813 the browser edition\'s worker, its package not kept and not download
   // entry of the Errors tab, web/js/system-firmware-ui.js failedRun, #7946)
   assert.ok(fs.readFileSync(path.join(ROOT, 'web/js/xc16-browser.js'), 'utf8').includes('if (error) job.reject(new Error(error))'));
   const ui = fs.readFileSync(path.join(ROOT, 'web/js/system-firmware-ui.js'), 'utf8');
-  assert.ok(ui.includes('R.log(`ERROR: System node ${id}: ${e.message}`, \'err\')') && ui.includes('failedRun(R, what, node.id, e)'));
+  assert.ok(ui.includes('R.log(`ERROR: ${id}: ${e.message}`, \'err\')') && ui.includes('failedRun(R, what, node.id, e)'));
 });

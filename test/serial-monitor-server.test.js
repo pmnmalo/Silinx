@@ -64,10 +64,10 @@ test('#5449 a System node\'s port: its board by its USB id, its UART\'s baud and
   sys.links = [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'uno.Serial' }];
   fs.writeFileSync(file, systemFileText(BENCH, sys, text, { cables: true }));
   assert.deepEqual(await serialPortOf({ project: 'ser', node: 'term' }), { port: '/dev/cu.usbmodem101', link: { baud: 19200, frame: '8N2' }, node: 'uno' });
-  await assert.rejects(serialPortOf({ project: 'ser', node: 'nope' }), { message: 'no node \'nope\' in the System of \'ser\' (uno, fpga, term, bench)' });
+  await assert.rejects(serialPortOf({ project: 'ser', node: 'nope' }), { message: 'no device \'nope\' on the bench of \'ser\' (uno, fpga, term, bench)' });
   await assert.rejects(serialPortOf({ node: 'uno' }), { message: 'node: a device of a project\'s bench, with its project' });
   await assert.rejects(serialPortOf({ project: 'ser' }), { message: 'project: with node, a device of its bench (or port alone)' });
-  await assert.rejects(serialPortOf({}), { message: 'port or node: the board\'s serial port (its address), or a System node whose board is connected' });
+  await assert.rejects(serialPortOf({}), { message: 'port or node: the board\'s serial port (its address), or a device of the bench whose board is connected' });
   boards([ADEPT], []);
   await assert.rejects(serialPortOf({ project: 'ser', node: 'uno' }), { message: 'uno: no board connected for it (Arduino Uno, USB 2341:0043 or 2341:0001 or 2341:0243 or 2a03:0043 or 1a86:7523); or give its port' });
 });

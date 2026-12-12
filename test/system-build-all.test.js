@@ -31,7 +31,7 @@ const run = async (name, node = '*') => waitJob(jobs, (await startSystemBuild(na
 const FPGA_BUILT = 'fpga: up to date; built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG';
 const UNO = 'compiled by arduino-cli to uno/build/hello.hex, programmed by avrdude (arduino-cli upload)';
 // (the job's own lines: its plan, its nodes' and its end; the toolchain's in between are the flows' own tests')
-const own = j => j.lines.filter(l => /^(Build|  [a-z]+: |System node \w+: (building|built)|ERROR: System node)/.test(l));
+const own = j => j.lines.filter(l => /^(Build|  [a-z]+: |[a-z]\w*: (building|built)|ERROR: [a-z]\w*: )/.test(l));
 
 test('#5489 the uart-avr example\'s plan: its FPGA node not built, its Arduino\'s .asm assembled (#5933), a .hex alone given; the refusals', { skip: WIN }, async () => {
   await P.createProject({ name: 'ex', template: 'uart-avr' });
@@ -40,19 +40,19 @@ test('#5489 the uart-avr example\'s plan: its FPGA node not built, its Arduino\'
     'fpga: not built (no build/nodes/fpga/build/uart.bit yet); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
     `uno: not built (no uno/build/hello.hex yet); ${ASM}`,
   ]);
-  await assert.rejects(startSystemBuild('ex', { node: 'term' }), { status: 400, message: 'no node \'term\' to build in the System of \'ex\' (fpga, uno)' });
+  await assert.rejects(startSystemBuild('ex', { node: 'term' }), { status: 400, message: 'no device \'term\' to build on the bench of \'ex\' (fpga, uno)' });
   // (its .asm assembled, by Build: up to date then)
   const j = await run('ex', 'uno');
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(own(j).slice(-3), ['System node uno: building (not built).', 'System node uno: built, uno/build/hello.hex.', 'Build: 1 node(s) built (uno), 0 failed, 1 left as they were (fpga).']);
+  assert.deepEqual(own(j).slice(-3), ['uno: building (not built).', 'uno: built, uno/build/hello.hex.', 'Build: 1 node(s) built (uno), 0 failed, 1 left as they were (fpga).']);
   assert.equal((await lines('ex'))[1], `uno: up to date; ${ASM}`);
   // (its .hex alone, no program: given, nothing to build)
   await P.deleteFile('ex', 'uno/hello.asm');
   assert.equal((await lines('ex'))[1], 'uno: given (its firmware uno/build/hello.hex, no sketch to compile); its image uno/build/hello.hex, programmed by avrdude (arduino-cli upload)');
   await assert.rejects(startSystemBuild('ex', { node: 'uno' }), { status: 400, message: 'uno: nothing to build: given (its firmware uno/build/hello.hex, no sketch to compile); its image uno/build/hello.hex, programmed by avrdude (arduino-cli upload)' });
   await P.createProject({ name: 'bl', template: 'blinky-fpga' });
-  await assert.rejects(readBuildPlan('bl'), { status: 400, message: 'the project \'bl\' has no System as its top: a build plan is a System\'s' });
-  await assert.rejects(startSystemBuild('bl', { node: '*' }), { status: 400, message: 'the project \'bl\' has no System as its top: a build plan is a System\'s' });
+  await assert.rejects(readBuildPlan('bl'), { status: 400, message: 'the project \'bl\' has no device on its bench: a build plan is a bench\'s' });
+  await assert.rejects(startSystemBuild('bl', { node: '*' }), { status: 400, message: 'the project \'bl\' has no device on its bench: a build plan is a bench\'s' });
 });
 
 test('#5489 Build All: the FPGA node first, then the Arduino\'s sketch; built again, up to date; a change rebuilds its node only', { skip: WIN, timeout: 900000 }, async () => {
@@ -70,10 +70,10 @@ test('#5489 Build All: the FPGA node first, then the Arduino\'s sketch; built ag
     'Build plan (the FPGA nodes first, then the microcontrollers):',
     '  fpga: not built (no build/nodes/fpga/build/uart.bit yet); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
     `  uno: not built (no uno/build/hello.hex yet); ${UNO}`,
-    'System node fpga: building (not built).',
-    'System node fpga: built, build/nodes/fpga/build/uart.bit.',
-    'System node uno: building (not built).',
-    'System node uno: built, uno/build/hello.hex.',
+    'fpga: building (not built).',
+    'fpga: built, build/nodes/fpga/build/uart.bit.',
+    'uno: building (not built).',
+    'uno: built, uno/build/hello.hex.',
     'Build: 2 node(s) built (fpga, uno), 0 failed, 0 left as they were.',
   ]);
   assert.deepEqual(j.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], 'no error, no warning');
@@ -95,7 +95,7 @@ test('#5489 Build All: the FPGA node first, then the Arduino\'s sketch; built ag
   await P.writeFile('ua', 'uno/hello.ino', SKETCH.replace('hello', 'hi'));
   assert.deepEqual(await lines('ua'), [FPGA_BUILT, `uno: out of date (uno/hello.ino changed since its last build); ${UNO}`]);
   const one = await run('ua');
-  assert.deepEqual(own(one).slice(3), ['System node uno: building (out of date).', 'System node uno: built, uno/build/hello.hex.', 'Build: 1 node(s) built (uno), 0 failed, 1 left as they were (fpga).']);
+  assert.deepEqual(own(one).slice(3), ['uno: building (out of date).', 'uno: built, uno/build/hello.hex.', 'Build: 1 node(s) built (uno), 0 failed, 1 left as they were (fpga).']);
 
   // a node's own Build: built up to date too
   const forced = await run('ua', 'uno');
@@ -153,8 +153,8 @@ test('#5489 MCP: run_process build (a node, or every one); its refusals; an untr
   assert.deepEqual(r.data.errors, []);
   assert.ok(r.text.includes('Process "build" of <node uno> completed successfully (its nodes\' toolchains).'), r.text);
   assert.ok(r.data.log.includes('Build: 1 node(s) built (uno), 0 failed, 1 left as they were (fpga).'), r.data.log.join('\n'));
-  await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'uno', toolchain: 'ise' }), { message: 'toolchain: a System is built by its nodes\' own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler)' });
-  await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'nope' }), { message: 'no node \'nope\' to build in the System of \'mc\' (fpga, uno)' });
+  await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'uno', toolchain: 'ise' }), { message: 'toolchain: a bench\'s devices are built by their own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler)' });
+  await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'nope' }), { message: 'no device \'nope\' to build on the bench of \'mc\' (fpga, uno)' });
 
   // (an untrusted project: its compiler not run, said; the node failed)
   await P.createProject({ name: 'un', template: 'uart-avr', madeBy: 'mcp' });
@@ -162,8 +162,8 @@ test('#5489 MCP: run_process build (a node, or every one); its refusals; an untr
   const u = await run('un', 'uno');
   assert.equal(u.status, 'error');
   assert.deepEqual(own(u).slice(3), [
-    'System node uno: building (not built).',
-    'ERROR: System node uno: project \'un\' was made through the MCP server (by an assistant): arduino-cli runs only once you trust it (Trust Project, in the console when the project opens)',
+    'uno: building (not built).',
+    'ERROR: uno: project \'un\' was made through the MCP server (by an assistant): arduino-cli runs only once you trust it (Trust Project, in the console when the project opens)',
     'Build: 0 node(s) built, 1 failed (uno), 1 left as they were (fpga).',
   ]);
 });

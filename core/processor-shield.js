@@ -42,7 +42,7 @@ export function shieldRefusal(pj, sys, bare = null) {
   const board = processorBoardOf(pj);
   if (!board) return `${pj?.name}: a bench is a processor board's single device project's (an Arduino, a Raspberry Pi Pico or an ESP32 alone)`;
   if (!shieldable(board)) return `${pj.name}: the ${mcuBoard(board).name} has its own buttons and display, and no bench`;
-  if (!boardNodeOf(sys)) return `${pj.name}: its System has no node of its board`;
+  if (!boardNodeOf(sys)) return `${pj.name}: its bench has no device of its board`;
   if (shieldOf(sys) && !bare) return `${pj.name} has a bench already: ${shieldOf(sys).circuit}`;
   return null;
 }

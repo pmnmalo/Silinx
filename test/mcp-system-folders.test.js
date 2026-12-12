@@ -141,7 +141,7 @@ test('#5488 new_source in a multi-device project: the first FPGA node\'s folder,
   assert.equal(await made({ name: 'util', type: 'c_source', location: 'uno' }), 'uno/util.c');
   assert.equal(await made({ name: 'fw', type: 'assembly', node: 'uno' }), 'uno/fw.asm');
   assert.equal(await made({ name: 'adder', node: 'fpga' }), 'fpga/adder.v');
-  await refused({ name: 'x', node: 'nope' }, 'node: no node \'nope\' in the System (uno, fpga, bench)');
+  await refused({ name: 'x', node: 'nope' }, 'node: no device \'nope\' on the bench (uno, fpga, bench)');
   await refused({ name: 'x', node: 'uno', location: 'fpga' }, 'location: not in the node uno\'s folder');
 });
 

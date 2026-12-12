@@ -33,7 +33,7 @@ export async function buildFirmwareFirst(name, model, ids = null, { clang = null
     try {
       await buildOne(job, name, { ...sys, preferred: sys.pj?.preferredLanguage ?? null }, n, e, { clang, gcc });
     } catch (err) {
-      job.log(`ERROR: System node ${e.id}: ${err.message}`);
+      job.log(`ERROR: ${e.id}: ${err.message}`);
       return { lines, error: `${e.id}: its firmware ${e.image} did not build: ${err.message.replace(new RegExp(`^${e.id}: `), '')}` };
     }
     firmware[e.id] = e.image;

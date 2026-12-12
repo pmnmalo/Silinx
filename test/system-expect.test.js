@@ -91,7 +91,7 @@ test('#6555 the assertions refused: a time past the run\'s, no node, no pin, no 
   refused({ node: 'pic', pin: 'RA0', value: 1 }, 'expect[0]: no node \'pic\' in the run (uno, btn)');
   refused({ node: 'uno', pin: 'D20', value: 1 }, 'expect[0]: no pin \'D20\' of uno (D0, D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11…)');
   refused({ node: 'uno', pin: 'D13', value: 2 }, 'expect[0]: its value, 0, 1 or \'z\'');
-  refused({ terminal: 'pc', text: 'x' }, 'expect[0]: no terminal \'pc\' in the System (term)');
+  refused({ terminal: 'pc', text: 'x' }, 'expect[0]: no terminal \'pc\' on the bench (term)');
   refused({ terminal: 'term', text: '' }, 'expect[0]: its text, a string');
   assert.throws(() => expectSteps({}, o), { message: 'expect: a list' });
   // (the file: its list read; a new file's empty)

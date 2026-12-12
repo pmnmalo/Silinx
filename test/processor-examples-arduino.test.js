@@ -71,7 +71,7 @@ test('#5874 the Arduino\'s examples: single device projects of the Uno with its 
     assert.deepEqual([m.parts[0].label, m.parts[1].type], ['uno', '74595'], n);
     const p = await made(n);
     const c = await ok('check_drawing', { project: p.name, file: p.sys });
-    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 2 nodes, 0 links`, [], []], n);
+    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`Bench ${n.replace(/-/g, '_')}: 2 devices, 0 cables`, [], []], n);
   }
   // (but its System's name and its board's own settings, its part's since #6477)
   const shield = (x) => { const c = JSON.parse(fs.readFileSync(path.join(EX(x), 'bench/bench.circ.json'), 'utf8')); delete c.system; c.parts = c.parts.map(({ firmware, lang, runtime, interfaces, ...q }) => q); return c; };
@@ -135,11 +135,11 @@ const compile = async (n) => {
   await P.createProject({ name: p.name, template: n });
   return { p, j: await waitJob(jobs, (await startFirmwareCompile(p.name, { node: 'uno' })).id, { timeoutMs: 280000 }) };
 };
-const byCli = n => `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.`;
-const flash = (n, size) => `System node uno: its firmware uno/build/${design(n)}.hex, ${size} bytes of the flash.`;
+const byCli = n => `uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.`;
+const flash = (n, size) => `uno: its firmware uno/build/${design(n)}.hex, ${size} bytes of the flash.`;
 // its memory report's lines (#6542): its flash, and the static data its build said (`ram`: checked against the report's
 // file and the ATmega328P's 2048 bytes by memoryOf)
-const memory = (size, ram) => ['Memory of System node uno (ATmega328P, Arduino Uno):', `  Flash: ${size} of 32256 bytes (${Math.round(100 * size / 32256)}%)`,
+const memory = (size, ram) => ['Memory of uno (ATmega328P, Arduino Uno):', `  Flash: ${size} of 32256 bytes (${Math.round(100 * size / 32256)}%)`,
   `  RAM: ${ram} of 2048 bytes (${Math.round(100 * ram / 2048)}%), its static data (its global variables)`];
 // the static data the job's lines say, the same as its memory report's file, a sketch's (some globals, far from full)
 const memoryOf = async (p, j) => {
@@ -205,7 +205,7 @@ test('#5934 #6165 Silinx\'s avr-gcc: each example\'s sketch compiled by Compile 
       assert.deepEqual(j.lines, [
         ...download ? [`avr-gcc: downloading @silinx/avr-gcc ${AVR_GCC.version} (about ${AVR_GCC.mb} MB, once: Arduino's compiler for the sketches) from npm's registry…`,
           `avr-gcc: @silinx/avr-gcc ${AVR_GCC.version} kept in ${avrGccDir()}.`] : [],
-        `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno, by ${AVR_GCC_NAME}.`,
+        `uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno, by ${AVR_GCC_NAME}.`,
         flash(n, fw.size),
         ...memory(fw.size, await memoryOf(p, j)),
       ], n);

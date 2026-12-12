@@ -46,9 +46,9 @@ test('#7946 nativeRefusal: arduino-cli and Microchip\'s XC16 refused for an untr
 const PIC24 = [['blinky-pic24', 'blinky', 462], ['traffic-pic24', 'traffic', 551], ['stopwatch-pic24', 'stopwatch', 487],
   ['clock-pic24', 'clock', 463], ['lock-pic24', 'lock', 549], ['uart-fpga-pic24', 'lcd_uart', 424]];
 const built = (prog, words) => [
-  `System node pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`,
-  `System node pic: its firmware pic/build/${prog}.hex, ${words} program word(s).`,
-  'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):',
+  `pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by ${XC16_OPEN_NAME}, -O1 (XC16's free licence: -O0 to -O2), in build/nodes/pic/firmware/.`,
+  `pic: its firmware pic/build/${prog}.hex, ${words} program word(s).`,
+  'Memory of pic (PIC24FJ1024GB610, Explorer 16/32):',
   `  Flash: ${words} of 352256 program words (0%)`,
   '  RAM: not known (32768 bytes): not reported by its build',
 ];
@@ -68,7 +68,7 @@ for (const [ex, prog, words] of PIC24) {
     // (Build, the node's own: built whatever its state)
     const b = await ok('run_process', { project: name, process: 'build', node: 'pic' });
     assert.deepEqual([b.data.ok, b.data.errors, b.data.warnings], [true, [], []]);
-    assert.ok(b.data.log.includes(`System node pic: its firmware pic/build/${prog}.hex, ${words} program word(s).`), b.data.log.join('\n'));
-    assert.ok(b.data.log.includes('System node pic: built, pic/build/' + prog + '.hex.'), b.data.log.join('\n'));
+    assert.ok(b.data.log.includes(`pic: its firmware pic/build/${prog}.hex, ${words} program word(s).`), b.data.log.join('\n'));
+    assert.ok(b.data.log.includes('pic: built, pic/build/' + prog + '.hex.'), b.data.log.join('\n'));
   });
 }

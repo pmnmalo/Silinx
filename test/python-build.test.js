@@ -31,8 +31,8 @@ test('a program that compiles: its check, its files measured, no warnings', asyn
   assert.equal(r.ok, true);
   const bytes = Object.values(TEXTS).reduce((n, t) => n + t.length, 0);
   assert.deepEqual(r.lines, [
-    'System node pico: its MicroPython program (3 file(s) of pico/) for the Raspberry Pi Pico, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
-    'Memory of System node pico (RP2040, Raspberry Pi Pico):',
+    'pico: its MicroPython program (3 file(s) of pico/) for the Raspberry Pi Pico, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
+    'Memory of pico (RP2040, Raspberry Pi Pico):',
     `  File system: ${bytes} of 1441792 bytes (0%), 3 file(s) on MicroPython's file system`,
     '  RAM: not known (270336 bytes): its objects live in MicroPython\'s heap at run time',
   ]);
@@ -68,11 +68,11 @@ test('#7388 a drawing the node lists from src/: its MicroPython made, said, chec
   const r = await buildPythonNode({ ...pico, modules: ['traffic'], interfaces: [] }, all, rd, checkPython);
   assert.equal(r.ok, true, r.lines.join('\n'));
   assert.deepEqual(r.lines.slice(0, 2), [
-    'System node pico: its MicroPython program (3 file(s) of pico/) for the Raspberry Pi Pico, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
-    'System node pico: its Library modules, made for its pins: traffic.py (lib/traffic.fsm.json)']);
+    'pico: its MicroPython program (3 file(s) of pico/) for the Raspberry Pi Pico, checked by MicroPython\'s compiler (a Python program is not compiled: the board runs it as it is).',
+    'pico: its Library modules, made for its pins: traffic.py (lib/traffic.fsm.json)']);
   assert.match(r.lines.find(l => /File system/.test(l)), /4 file\(s\) on MicroPython's file system$/);
   assert.deepEqual([r.errors, r.warnings], [0, 0]);
   const cp = await buildPythonNode({ ...pico, runtime: 'circuitpython', firmware: 'pico/code.py', modules: ['traffic'] }, [...all, 'pico/code.py'], async f => (f === 'pico/code.py' ? 'print(1)\n' : rd(f)), checkPython);
   assert.deepEqual([cp.ok, cp.error, cp.lines.at(-1)], [false, 'pico: a module it lists is not made (1 error(s))',
-    'ERROR: System node pico: lib/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is']);
+    'ERROR: pico: lib/traffic.fsm.json: a drawing\'s code for CircuitPython is not made yet: only MicroPython\'s is']);
 });

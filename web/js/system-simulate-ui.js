@@ -36,7 +36,7 @@ export const simulateNodes = (file, ids) => simulate(file, ids);
 /** Simulate Bench: the nodes the Simulation Properties tick, for their time, their stimulus file applied. */
 export function simulateSystem() {
   const s = shownSystem();
-  if (!s?.system) { logError(`Simulate Bench: ${s ? `${s.file} is not read` : 'the project has no System'}`); return; }
+  if (!s?.system) { logError(`Simulate Bench: ${s ? `${s.file} is not read` : 'the project has no device on its bench'}`); return; }
   return simulate(s.file, undefined);
 }
 
@@ -101,7 +101,7 @@ export async function simulationProperties() {
     stimulus = stimulus.slice(4);
     await api.writeFile(S.project.name, stimulus, newStimulus());
     await app.reloadProject();
-    uiLog(`Simulation Properties: ${stimulus} made, the System's stimulus file (its controls and the text typed, at their times).`);
+    uiLog(`Simulation Properties: ${stimulus} made, the bench's stimulus file (its controls and the text typed, at their times).`);
   }
   const pj = withSimulateSettings(S.project, sys, { nodes: boxes.filter(b => b.checked).map(b => b.value), ms: Number(time.value), stimulus }, filesState.fileTree || []);
   if (pj.error) { logError(`Simulation Properties: ${pj.error}`); return; }

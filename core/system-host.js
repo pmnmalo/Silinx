@@ -49,7 +49,7 @@ export function hostSystemRun(port) {
           : { id: b.id, kind: b.kind, board: b.kind === 'fpga' ? b.board.board.id : b.board.id, variant: b.board.variant?.id ?? null, inputs: b.inputs ?? [], outputs: b.outputs })) });
     },
     async run({ id, until, vga = false }) {
-      if (!run) throw new Error('no System: init first');
+      if (!run) throw new Error('no bench: init first');
       const f = await runSteps(run, steps, until);   // (its stimulus's steps due on the way, #5581; awaited: an ESP32 on JSPI, #5658)
       // (an FPGA board's LCD and serial port too, #8051; its VGA monitor's frame when the page asks it: shown, #8051 phase 3a)
       const shows = boards ? (prev = boardStates(run.sim, boards, shown, run.sim.now, prev, { more: true, vga })) : undefined;
@@ -89,7 +89,7 @@ export function hostSystemRun(port) {
       t.send(bytes);
     },
     waves({ id }) {
-      if (!run) throw new Error('no System: init first');
+      if (!run) throw new Error('no bench: init first');
       post({ type: 'waves', id, design: systemWaves(run.sim, { name, frames: wireFrames(run.wires) }).design, now: run.sim.now });
     },
   };
