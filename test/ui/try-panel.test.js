@@ -108,6 +108,9 @@ uiTest('#8138 Try it\'s panel the same in the schematic, circuit, FSM, ASM, Petr
     assert.equal(l.bar.green, 'linear-gradient(rgb(242, 251, 242), rgb(220, 239, 220))', `${ed.kind}: its bar green`);
     for (const b of ed.body ?? []) assert.ok(l.body.includes(b), `${ed.kind}: its body's ${b} ${JSON.stringify(l.body)}`);
     assert.equal(l.view, view, `${ed.kind}: the view kept`);
+    // (no hint line in its body: the Petri net's transitions say what a click does, their tip)
+    assert.equal(await page.eval((doc, e) => /click/i.test(document.querySelector(`${doc} ${e.root} ${e.panel} > .try-body`).textContent), DOC, ed), false, `${ed.kind}: no hint line`);
+    if (ed.kind === 'petri') assert.equal(await page.eval((doc) => document.querySelector(`${doc} .pn-trans title`)?.textContent, DOC), 'Click an enabled transition (green: its guard is true) to fire it.');
     assert.deepEqual(l.sides, ed.sides.map(([, , useful]) => ({ folded: true, off: !useful })), `${ed.kind}: the side panels collapsed`);
     // one of use expanded by a click (one of no use is inert: no click reaches it)
     for (const [i, [, , useful]] of ed.sides.entries()) {
@@ -142,6 +145,7 @@ uiTest('#8138 Try it\'s panel the same in the schematic, circuit, FSM, ASM, Petr
     assert.equal(l.bar.first, 'Experimentar', `${ed.kind}: Portuguese`);
     assert.equal(l.bar.tips[0], 'Mover o painel para a esquerda do desenho', `${ed.kind}: ⇆'s tip`);
     assert.match(l.bar.tips[1], /^Parar de experimentar/, `${ed.kind}: ✕'s tip`);
+    if (ed.kind === 'petri') assert.match(await page.eval((doc) => document.querySelector(`${doc} .pn-trans title`)?.textContent, DOC), /^Clique numa transição habilitada/);
     for (const b of ed.body ?? []) assert.ok(l.body.includes({ 'Inputs:': 'Entradas:', 'Outputs:': 'Saídas:', 'Time:': 'Tempo:', 'Marking:': 'Marcação:' }[b]), `${ed.kind}: ${b} in Portuguese ${JSON.stringify(l.body)}`);
     await stop(page, ed);
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

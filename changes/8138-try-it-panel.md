@@ -14,4 +14,6 @@ In detail:
   (its inputs and outputs, a Reset); a processor's program's panel takes its shape and ⇆. Started, the side panels
   collapse, those of no use disabled, and no editor zooms to fit any more (the state diagram did); ended, each side
   panel is as it was. Each Try it starts at the bottom: ⇆ moves it for that Try it only (dock-panel.js's `remember`).
+  The Petri net's hint line ("Click an enabled transition…") is now its transitions' tip while it is tried out, and the
+  Help's.
   docs/UI-GUIDELINES.md states the rules; test/ui/try-panel.test.js checks them in every editor and in Portuguese.

@@ -6,6 +6,7 @@ import { PLACE_R, TRANS_H, TRANS_W, enabledTransitions, initialMarking } from '/
 import { arcGeometry } from '/core/petri-geometry.js';
 import { formatOutputs } from '/core/fsm.js';
 import { sv } from './petri-editor.js';
+import { t as tr } from './i18n.js';
 
 /** { applyView, render, toWorld } of mountPetriEditor (M(), arcFrom(), destroyed(), drag(), hi(), sel(), sim(), view(): its current values). */
 export function mountPetriDraw(ctx) {
@@ -66,6 +67,8 @@ export function mountPetriDraw(ctx) {
       const isSel = picked({ kind: 'transition', id: t.id });
       const cls = sim() ? (ready.has(t.id) ? ' ready' : enabled.has(t.id) ? ' enabled' : '') + (fired.has(t.id) ? ' fired' : '') : '';
       const g = sv('g', { class: `pn-trans${isSel ? ' sel' : ''}${cls}${arcFrom() === t.id ? ' from' : ''}`, 'data-kind': 'transition', 'data-id': t.id });
+      // (while trying it, what a click does: its tip, not a hint line, #8138)
+      if (sim()) g.append(sv('title', {}, tr('Click an enabled transition (green: its guard is true) to fire it.')));
       g.append(sv('rect', { x: t.x - TRANS_W / 2, y: t.y - TRANS_H / 2, width: TRANS_W, height: TRANS_H, class: 'pn-bar' }),
         sv('text', { x: t.x + TRANS_W / 2 + 5, y: t.y - 6, class: 'pn-name' }, t.name));
       const lbl = [t.guard ? `[${t.guard}]` : '', formatOutputs(t.outputs) ? `/ ${formatOutputs(t.outputs)}` : ''].filter(Boolean).join(' ');
