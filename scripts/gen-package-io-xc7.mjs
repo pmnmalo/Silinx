@@ -1,28 +1,42 @@
 #!/usr/bin/env node
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// Writes core/package-io-xc7.js and core/package-balls.js (#8057): the user I/O pins of every 7-series and Zynq-7000
-// package Silinx offers (core/devices.js PARTS: the Artix-7's, Spartan-7's, Kintex-7's and Zynq's), and the balls each
+// Writes core/package-io-xc7.js, core/package-io-virtex.js and core/package-balls.js (#8057, #8212): the user I/O pins of
+// every 7-series, Zynq-7000 and Virtex-4, -5 and -6 package Silinx offers (core/devices.js PARTS: the Artix-7's,
+// Spartan-7's, Kintex-7's, Zynq's and Virtex's), and the balls each
 // package has, read from Xilinx's package files (one text file per part and package, public on xilinx.com: each ball, its
 // name, its bank, its I/O type), so that New Project gives every port of an example a free pin on a bare chip of a
 // package Silinx ships no bit database of, and the chip part draws the package's own balls (#8123: the CPG236 a 19 by 19
 // grid, rows A–W, depopulated, not 16 by 16). A pin is a user I/O when its name starts with IO_ and its I/O type is HR or
 // HP (a bank of the programmable logic's: a Zynq's PS_MIO pins are its processor's, not the FPGA's); a clock's when its
 // name says MRCC or SRCC (clock-capable: its MRCC P pins first, an example's clock placed there). Each list in the pins'
-// natural order. Each file is checked against its SHA-256 (FILES) before it is read.
+// natural order. A Virtex's package file is older (#8212: each ball, its bank and its name; a Virtex-4's with its pad's and
+// slice's places first): a pin is a user I/O when its name starts with IO_, a global clock's when its name says GC (its P
+// pins first). Each file is checked against its SHA-256 (FILES) before it is read.
 //
-//   node scripts/gen-package-io-xc7.mjs [folder]      (folder: the package files already downloaded, <part><package>.txt)
+//   node scripts/gen-package-io-xc7.mjs [folder]      (folder: the package files already downloaded, <part><package>.txt;
+//                                                     a Virtex-5's taken out of v5all.zip, <part><package>_asciipintable.txt)
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { PARTS } from '../core/devices.js';
+import { readZip } from '../core/zip.js';
 import { bgaRow, countGrid } from '../core/circuit-parts.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const URL = 'https://www.xilinx.com/support/packagefiles/';
 const DIRS = { artix7: 'a7packages', spartan7: 's7packages', kintex7: 'k7packages', zynq: 'z7packages' };
+// a Virtex's package file by its part and package (its name without xc): its folder's, a Virtex-5's in v5all.zip's zips
+const VIRTEX = {
+  virtex4: (n) => `v4packages/${n}.txt`,
+  virtex5: (n) => `v5packages/v5all.zip#${n}_asciipintable.txt`,
+  virtex6: (n) => `v6packages/${n}pkg.txt`,
+};
 /** Xilinx's package files: each one's SHA-256 (2026-12-12), their place said (scripts/check-pins.mjs). */
 export const PINNED = [{ kind: 'reported', name: 'Xilinx\'s 7-series and Zynq-7000 package files (core/package-io-xc7.js)', current: 'a7/s7/k7/z7packages (2026-12-12)',
-  note: `${URL}{a7,s7,k7,z7}packages/<part><package>pkg.txt, each checked by its SHA-256 (scripts/gen-package-io-xc7.mjs FILES); a new package: node scripts/gen-package-io-xc7.mjs` }];
+  note: `${URL}{a7,s7,k7,z7}packages/<part><package>pkg.txt, each checked by its SHA-256 (scripts/gen-package-io-xc7.mjs FILES); a new package: node scripts/gen-package-io-xc7.mjs` },
+{ kind: 'reported', name: 'Xilinx\'s Virtex-4, -5 and -6 package files (core/package-io-virtex.js)', current: 'v4/v5/v6packages (2026-12-12)',
+  note: `${URL}v4packages/<part><package>.txt, v5packages/v5all.zip, v6packages/<part><package>pkg.txt (<part> without xc), each checked by its SHA-256 (scripts/gen-package-io-xc7.mjs FILES); a new package: node scripts/gen-package-io-xc7.mjs` }];
 // each package file's SHA-256, by <part><package>
 const FILES = {
   xc7a100tcsg324: 'ee3a8ab8660fbc5faa779283346e98fd01310d0c24ca879851c392672bfd0b72',
@@ -74,6 +88,27 @@ const FILES = {
   xc7z030fbg676: 'dbe80e7ab6fdd2e73f86aaf0a7d94cd1691f38df53850b1df9bad1ab3d265615',
   xc7z030ffg676: '09ddd24e04aa0e04aa1fccaf370c4e1cbc0e02b4419d38dbf58750ff6e6eff96',
   xc7z030sbg485: '49868fbff0817c2fae4d71e4573b0259ea207797b18ce2cc70fcdae94a37ce61',
+  // (#8212: Virtex-4's, -5's, -6's; the XC4VLX15 FF676 has none)
+  xc4vlx15sf363: 'ea5c40cbfd6e8e35ba830c1fa6586ca3ad2953652bf8ed4302b1ab2af3dcd191',
+  xc4vlx15ff668: '301e1e5b9a975f9b60205d6ed50dfc1ad3cd2ffebe97653134507ff44e5c3237',
+  xc4vlx25sf363: 'a99cd9509972fc4fc9f3e4f675b9b4ef1c8c61bb71cc5939896d48d49fca71bd',
+  xc4vlx25ff668: '11b6d68bc228ebb0c581719713a63b4120458ca4762cb684850c1e4467421e9a',
+  xc4vsx25ff668: '747cb87045d212c9f044f7489cf703583707f2aa490ac7a48360c93be15642e1',
+  xc4vfx12sf363: 'e2ee3787bd63923c41d71a41d27cbd0b849ff4224ff06cd48d2ab9655271f1e8',
+  xc4vfx12ff668: '88b1098af55ee73d369d7fe6a28a8c79d9c1e86798c9f44188c805f5da10f39b',
+  xc5vlx30ff324: '116be6edf5631b50f362b494dcdb33ea1c0652f8616708a9f521e02e898d190c',
+  xc5vlx30ff676: '86f823d451790e84cc69f4ce0be1f14aa70d8fa190f6cf19f0b8eda8748c7d72',
+  xc5vlx50ff324: 'be35493855a032c99d87eabcb5745af949dfc8f01245dc799fa188ef6b0db22e',
+  xc5vlx50ff676: '742a640cb270c688de17eb8b59d9dc11662a2b4a2453e460b00c8b23b7acdba8',
+  xc5vlx50ff1153: 'a5440f92f97d527af6e033e61159fbbbfa6e81183e1cf4ad0778307499cd2e65',
+  xc5vlx20tff323: '653437b21502ccd3b2101b141b9e2d023101dd287b8b0b67c025f9d4179d5ef8',
+  xc5vlx30tff323: '9313944d205ca87f3f9580699fc3e16e4a70fc9abfb34b531590692ce394836b',
+  xc5vlx30tff665: 'a5cc7b4bc229cf02eaf8fa10b132aa054ee0cd610d6545ab42b2de15b8375323',
+  xc5vlx50tff665: '684b8ca5491f67403767eab20d2a805fd14590a845e0394b18749a784868ea8d',
+  xc5vlx50tff1136: 'dc8cbaa42698d3255e5c2459a4c98bb52ed0361c83f866348fac31e643ddf5f3',
+  xc5vfx30tff665: 'ebe1e2264e534b4755cf32d552a622946837a997cd85be4e8f582802f3db8fb9',
+  xc6vlx75tff484: '8cb7bfe3c1c1a7e6cbce59f7e360e92495c280ea298d94ea2f5eb69f261d80c9',
+  xc6vlx75tff784: '6d08fbdd16a96b95d6f80be9a07fd8357f21dbf90b3787c6bbf4c3a39895f447',
 };
 
 // a pin's natural order: its letters, then its number
@@ -88,6 +123,34 @@ export function readPackageFile(text) {
   const rank = (r) => (/_MRCC_/.test(r[1]) ? 0 : 2) + (/^IO_L\d+P_/.test(r[1]) ? 0 : 1);
   const clock = io.filter((r) => /_[MS]RCC_/.test(r[1])).sort((a, b) => rank(a) - rank(b) || natural(a[0], b[0]));
   return { balls: [...new Set(rows.map((r) => r[0]))].sort(natural), io: io.map((r) => r[0]).sort(natural), clock: clock.map((r) => r[0]) };
+}
+
+/** A Virtex's package file's text read (#8212): as readPackageFile's, its rows each a ball, its bank and its name (a
+ *  Virtex-4's: its pad's, its slice's and its IOB's places first; a ball with no pad: NOPAD/UNCONNECTED), its clocks its
+ *  global clocks' (GC, its P pins first). */
+export function readVirtexFile(text) {
+  const ball = /^[A-Z]+\d+$/, rows = [];
+  for (const r of String(text).split('\n').map((l) => l.trim().split(/\s+/))) {
+    if (r.length === 6 && ball.test(r[3])) rows.push([r[3], r[5]]);
+    else if (r.length >= 2 && r.length <= 3 && ball.test(r[0])) rows.push([r[0], r[r.length - 1]]);
+  }
+  const io = rows.filter((r) => /^IO_/.test(r[1]));
+  const p = (r) => (/^IO_L\d+P_/.test(r[1]) ? 0 : 1);
+  const clock = io.filter((r) => /_GC_/.test(r[1])).sort((a, b) => p(a) - p(b) || natural(a[0], b[0]));
+  return { balls: [...new Set(rows.map((r) => r[0]))].sort(natural), io: io.map((r) => r[0]).sort(natural), clock: clock.map((r) => r[0]) };
+}
+
+/** A package file's bytes, downloaded from Xilinx (`where`: its place under URL; a file in a zip, zip#file, in its zips
+ *  too). */
+async function download(where) {
+  const [at, inner] = where.split('#'), bytes = new Uint8Array(await (await fetch(`${URL}${at}`)).arrayBuffer());
+  if (!inner) return Buffer.from(bytes);
+  const codec = { inflate: (d) => zlib.inflateRawSync(d) };
+  for (const e of await readZip(bytes, codec)) {
+    if (e.path.endsWith(inner)) return Buffer.from(e.data);
+    if (e.path.endsWith('.zip')) for (const f of await readZip(e.data, codec)) if (f.path.endsWith(inner)) return Buffer.from(f.data);
+  }
+  throw new Error(`${where}: not found`);
 }
 
 /** A package's balls as a grid: { grid (its columns' count, its side), rows (its rows' count, when not its side: an
@@ -132,37 +195,48 @@ export function ballsTable(balls) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const dir = process.argv[2] ?? null, io = {}, balls = {};
-  for (const part of PARTS.filter((x) => DIRS[x.family])) {
+  const dir = process.argv[2] ?? null, io = {}, virtex = {}, balls = {};
+  for (const part of PARTS.filter((x) => DIRS[x.family] || VIRTEX[x.family])) {
     for (const pkg of Object.keys(part.packages ?? {})) {
-      const name = `${part.part}${pkg}`;
-      const bytes = dir ? fs.readFileSync(path.join(dir, `${name}.txt`)) : Buffer.from(await (await fetch(`${URL}${DIRS[part.family]}/${name}pkg.txt`)).arrayBuffer());
+      const name = `${part.part}${pkg}`, v = VIRTEX[part.family];
+      if (v && !FILES[name]) continue;
+      const bytes = dir ? fs.readFileSync(path.join(dir, `${name}.txt`)) : await download(v ? v(name.replace(/^xc/, '')) : `${DIRS[part.family]}/${name}pkg.txt`);
       const sha = crypto.createHash('sha256').update(bytes).digest('hex');
       if (sha !== FILES[name]) throw new Error(`${name}: SHA-256 ${sha}, not ${FILES[name] ?? 'declared'} (FILES)`);
-      const r = readPackageFile(bytes.toString('utf8'));
+      const r = (v ? readVirtexFile : readPackageFile)(bytes.toString('utf8'));
       if (r.io.length !== part.packages[pkg].userIo) throw new Error(`${name}: ${r.io.length} I/O pins read, its datasheet's ${part.packages[pkg].userIo}`);
-      io[`${part.part}-${pkg}`] = r;
+      (v ? virtex : io)[`${part.part}-${pkg}`] = r;
       balls[`${part.part}-${pkg}`] = ballGrid(r.balls);
     }
   }
   // (the generated modules' exports, written so that this script seems to export nothing more itself)
   const EXPORT = (n) => ['export', `const ${n}`].join(' ');
+  const table = (t) => Object.entries(t).map(([k, v]) => `  '${k}': {\n    io: '${v.io.join(' ')}',\n    clock: '${v.clock.join(' ')}',\n  },`).join('\n');
   fs.writeFileSync(path.join(ROOT, 'core/package-io-xc7.js'), `// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // GENERATED by scripts/gen-package-io-xc7.mjs from Xilinx's 7-series and Zynq-7000 package files (#8057): do not edit. The
 // user I/O pins of each such package Silinx offers, by <part>-<package>: \`io\` its inputs and outputs (its banks' HR and
 // HP pins), in the pins' natural order, \`clock\` its clock-capable pins' (MRCC, then SRCC; P pins first); space-separated.
 // Read by core/package-pins.js.
 ${EXPORT('PACKAGE_IO_XC7')} = {
-${Object.entries(io).map(([k, v]) => `  '${k}': {\n    io: '${v.io.join(' ')}',\n    clock: '${v.clock.join(' ')}',\n  },`).join('\n')}
+${table(io)}
+};
+`);
+  fs.writeFileSync(path.join(ROOT, 'core/package-io-virtex.js'), `// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// GENERATED by scripts/gen-package-io-xc7.mjs from Xilinx's Virtex-4, -5 and -6 package files (#8212): do not edit. The
+// user I/O pins of each such package Silinx offers, by <part>-<package>: \`io\` its inputs and outputs (its IO_ pins), in
+// the pins' natural order, \`clock\` its global clocks' (GC), their P pins first; space-separated. Read by
+// core/package-pins.js.
+${EXPORT('PACKAGE_IO_VIRTEX')} = {
+${table(virtex)}
 };
 `);
   fs.writeFileSync(path.join(ROOT, 'core/package-balls.js'), `// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// GENERATED by scripts/gen-package-io-xc7.mjs from Xilinx's package files (#8123): do not edit. The balls of each BGA
+// GENERATED by scripts/gen-package-io-xc7.mjs from Xilinx's package files (#8123, #8212): do not edit. The balls of each BGA
 // package whose balls Silinx knows, by <part>-<package>: \`grid\` its side (its rows JEDEC's, A…, no I, O, Q, S, X, Z; its
 // columns 1…), \`absent\` the places of its grid with no ball, by row, space-separated (a row's columns together, its runs
 // as ranges: D4-16 G4-6,14-16); the packages with the same balls listed together, those its chip part draws right by their
 // count (a full grid, its corners empty) left out, #8159. Read by core/circuit-parts.js chipPart.
 ${EXPORT('PACKAGE_BALLS')} = ${ballsTable(balls)};
 `);
-  console.log(Object.entries(io).map(([k, v]) => `${k}: ${v.io.length} I/O, ${v.clock.length} clock, ${v.balls.length} balls`).join('\n'));
+  console.log(Object.entries({ ...io, ...virtex }).map(([k, v]) => `${k}: ${v.io.length} I/O, ${v.clock.length} clock, ${v.balls.length} balls`).join('\n'));
 }

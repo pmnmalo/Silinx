@@ -16,7 +16,7 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { scratchEnv } from './server-helpers.js';
 import { PARTS } from '../core/devices.js';
 import { PACKAGE_BALLS } from '../core/package-balls.js';
-import { readPackageFile, ballGrid, absentText, ballsTable } from '../scripts/gen-package-io-xc7.mjs';
+import { readPackageFile, readVirtexFile, ballGrid, absentText, ballsTable } from '../scripts/gen-package-io-xc7.mjs';
 import { PACKAGE_BALLS_PINOUTS } from '../core/package-balls-pinouts.js';
 import { PACKAGE_IO_ECP5 } from '../core/package-io-ecp5.js';
 import { PACKAGE_IO_ICE40 } from '../core/package-io-ice40.js';
@@ -236,7 +236,7 @@ test('#8123 a 7-series package drawn with its own balls: the CPG236 19 by 19, ro
   for (const b of ['W5', 'U16', 'V17', 'U2', 'W7', 'L17', 'A18', 'B18', 'J1']) assert.ok(balls.has(b), b);
   // (the 7-series and Zynq packages its count draws not right only, #8159: the CPG236's, the CLG485 and SBG485 485 by their
   // names, their 484 balls a full 22 by 22; the others by their count, a CSG324 18 by 18, an FFG1156 34 by 34)
-  assert.deepEqual(Object.keys(PACKAGE_BALLS).sort(), ['xc7a15t-cpg236', 'xc7a35t-cpg236', 'xc7z012s-clg485', 'xc7z015-clg485', 'xc7z030-sbg485']);
+  assert.deepEqual(Object.keys(PACKAGE_BALLS).filter((k) => /^xc7/.test(k)).sort(), ['xc7a15t-cpg236', 'xc7a35t-cpg236', 'xc7z012s-clg485', 'xc7z015-clg485', 'xc7z030-sbg485']);
   assert.deepEqual([chipPart('xc7a100t', 'csg324').grid, chipPart('xc7a100t', 'csg324').count, chipPart('xc7a200t', 'ffg1156').grid], [18, 324, 34]);
   assert.deepEqual([chipPart('xc7z015', 'clg485').grid, chipPart('xc7z015', 'clg485').count], [22, 484]);
   // (another family's still by its count)
@@ -256,6 +256,35 @@ test('#8123 a 7-series package file read: its balls, its HR / HP I/O pins (not a
   assert.deepEqual(ballGrid(['A1', 'A2', 'B1', 'B2', 'C2']), { grid: 2, rows: 3, absent: ['C1'] });
   assert.throws(() => ballGrid(['A1', 'I2']), /I2: no JEDEC row I/);
   assert.deepEqual(readPackageFile(''), { balls: [], io: [], clock: [] });
+});
+
+// #8212: a Virtex package was drawn by its count, a 20 by 20 grid with its corners empty for the SF363, whose centre (H8 to
+// N13) has no ball and whose corners but A1 have; the FF323 with V18, an I/O ball, missing; now with its own balls,
+// Xilinx's package files'
+test('#8212 a Virtex package drawn with its own balls: the SF363\'s empty centre, the FF323\'s 324 balls; the packages its count draws right by it', () => {
+  const d = chipPart('xc4vlx15', 'sf363');
+  assert.deepEqual([d.form, d.grid, d.count], ['bga', 20, 363]);
+  assert.deepEqual([at(d, 'A1'), at(d, 'A20'), at(d, 'Y1'), at(d, 'Y20'), at(d, 'H8'), at(d, 'N13'), at(d, 'G7'), at(d, 'P14')], [null, [19, 0], [0, 19], [19, 19], null, null, [6, 6], [13, 13]]);
+  const t = chipPart('xc5vlx20t', 'ff323');
+  assert.deepEqual([t.grid, t.count, at(t, 'V18'), at(t, 'A1')], [18, 324, [17, 17], [0, 0]]);
+  // (the Virtex packages its count draws not right; the FF324, FF484, FF676 and FF784 full grids by their count)
+  assert.deepEqual(Object.keys(PACKAGE_BALLS).filter((k) => /^xc[456]v/.test(k)).sort(), ['xc4vfx12-ff668', 'xc4vfx12-sf363', 'xc4vlx15-ff668', 'xc4vlx15-sf363', 'xc4vlx25-ff668',
+    'xc4vlx25-sf363', 'xc4vsx25-ff668', 'xc5vfx30t-ff665', 'xc5vlx20t-ff323', 'xc5vlx30t-ff323', 'xc5vlx30t-ff665', 'xc5vlx50-ff1153', 'xc5vlx50t-ff1136', 'xc5vlx50t-ff665']);
+  assert.deepEqual(PACKAGE_BALLS['xc4vlx25-ff668'], { grid: 26, absent: 'A1,26 J9,18 V9,18 AF1,26' });
+  assert.deepEqual([chipPart('xc5vlx30', 'ff324').grid, chipPart('xc5vlx30', 'ff324').count, chipPart('xc6vlx75t', 'ff784').grid], [18, 324, 28]);
+});
+
+test('#8212 a Virtex package file read: a Virtex-4\'s (its pads\' and slices\' places first), a Virtex-5\'s and -6\'s; its I/O pins, its global clocks GC P first', () => {
+  const v4 = ['Device/Package 4vlx15sf363        Generated Fri Jun 10 17:49:06 2005 ', '',
+    'Package\t\tSlice X/Y   IO X/Y              Package Bank    I/O', 'Pad Name                                        Name', '-------',
+    'CCLK_0\t\t-           CCLK_0\t\tE11\t-\tCCLK_0', 'NOPAD\t\t-           NC\t\t\tW15\t-\tNC',
+    'PAD129\t\tX23Y111     IOB_X1Y111\t\tB12\t3\tIO_L1P_GC_CC_LC_3', 'PAD130\t\tX23Y110     IOB_X1Y110\t\tA11\t3\tIO_L1N_GC_CC_LC_3',
+    'PAD145\t\tX23Y95      IOB_X1Y95\t\tF15\t1\tIO_L1P_D31_LC_1', 'GND\t\t-           GND\t\t\tA2\t-\tGND'].join('\n');
+  assert.deepEqual(readVirtexFile(v4), { balls: ['A2', 'A11', 'B12', 'E11', 'F15', 'W15'], io: ['A11', 'B12', 'F15'], clock: ['B12', 'A11'] });
+  const v5 = ['Device/Package 5vlx30ff324 Fri Jun  2 16:05:41 2006 ', '\t\t ', 'L10\t0\tDXP_0 ', 'A8\t3\tIO_L0P_CC_GC_3 ', 'A9\t3\tIO_L0N_CC_GC_3 ',
+    'G13\t1\tIO_L8P_CC_A3_D19_1 ', 'U5\tNOPAD/UNCONNECTED\t ', 'C4\t13\tIO_L2N_GC_VRP_13 ', 'K3\tNA\tMGTAVCC_114 ', '\t\t ', 'Total Number of Pins generated, 7'].join('\n');
+  assert.deepEqual(readVirtexFile(v5), { balls: ['A8', 'A9', 'C4', 'G13', 'K3', 'L10', 'U5'], io: ['A8', 'A9', 'C4', 'G13'], clock: ['A8', 'A9', 'C4'] });
+  assert.deepEqual(readVirtexFile(''), { balls: [], io: [], clock: [] });
 });
 
 // #8124: the GateMate's FBGA324 drawn by its balls' grid names (A1…), its pins named by function (IO_SB_A8) by its tools and
