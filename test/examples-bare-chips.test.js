@@ -10,7 +10,8 @@
 // The 7-series' CPG236 drawn with its own balls since #8123 (Xilinx's package files, core/package-balls.js), its pins and
 // a Zynq's known from them (#8057); the GateMate's FBGA324 by Cologne Chip's pin lists, its I/O balls named by their
 // function as its constraints name them (#8124); every Gowin package's by Apicula's chip databases, every ECP5's by
-// Project Trellis's (#8057: a CSFBGA285's drawn balls, not all of its own yet, #8153).
+// Project Trellis's (#8057: a CSFBGA285's drawn balls, not all of its own yet, #8153), every MachXO2's and MachXO3's by
+// them too (#8057).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -35,7 +36,8 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 // a chip of each family with one, its package's pins known (its device description's, its package file's, its board's)
 const CHIPS = [['xc3s250e', 'cp132'], ['xc3s500e', 'fg320'], ['xc6slx4', 'cpg196'], ['xc6slx9', 'tqg144'], ['xc3s200', 'ft256'],
   ['ice40up5k', 'sg48'], ['lfe5u-85f', 'cabga381'], ['gw1nr-9c', 'qn88'], ['lcmxo2-1200hc', 'mg132'], ['10m50da', 'f484'],
-  ['5ceba4', 'f23'], ['ep4ce22', 'f17'], ['xc7a35t', 'cpg236'], ['xc7s6', 'cpga196'], ['xc7z010', 'clg225'], ['ccgm1a1', 'fbga324'], ['gw1nz-1', 'qn48'], ['gw5a-25a', 'mg121'], ['lfe5u-25f', 'tqfp144'], ['lfe5um-45f', 'csfbga285']];
+  ['5ceba4', 'f23'], ['ep4ce22', 'f17'], ['xc7a35t', 'cpg236'], ['xc7s6', 'cpga196'], ['xc7z010', 'clg225'], ['ccgm1a1', 'fbga324'], ['gw1nz-1', 'qn48'], ['gw5a-25a', 'mg121'], ['lfe5u-25f', 'tqfp144'], ['lfe5um-45f', 'csfbga285'], ['lcmxo2-1200hc', 'tg100'],
+  ['lcmxo3lf-6900e', 'mg256']];
 // and one whose pins Silinx knows not
 const UNKNOWN = ['xc3s250e', 'pq208'];
 const SIM_CHIP = 'xc6slx4-cpg196';
