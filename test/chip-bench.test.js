@@ -228,3 +228,21 @@ test('#8077 blinky on a bare XC7A35T CPG236: its clock wired to W5, every part o
   assert.deepEqual(checkCircuit(m), []);
   assert.doesNotMatch(r.line, /not wired/);
 });
+
+// #8124: blinky on a bare GateMate CCGM1A1 FBGA324: its parts placed, none wired (its board's pins named by function, its
+// chip's balls by their grid names); now its pins Cologne Chip's, by function, its chip's balls so named, every part wired
+test('#8124 blinky on a bare GateMate CCGM1A1: every part on its ports wired, its clock on CLK0\'s IO_SB_A8, its CCF Silinx\'s pins', async () => {
+  const { pj, files } = example('blinky-fpga');
+  const device = { family: 'gatemate', part: 'ccgm1a1', package: 'fbga324', speed: '' };
+  const r = await exampleChipBench({ ...pj, device }, files, { from: pj.device }), m = JSON.parse(r.text);
+  assert.deepEqual(r.unwired, []);
+  const on = chipPinsOf(m), id = (label) => m.parts.find((p) => p.label === label).id;
+  assert.equal(on[`${id('clk')}.1`], 'IO_SB_A8');
+  const { readPins } = await import('../core/constraints-format.js');
+  const locs = Object.fromEntries(Object.entries(readPins(device, r.constraints.text).assignments).map(([k, v]) => [k, v.loc]));
+  assert.equal(locs.clk, 'IO_SB_A8');
+  assert.ok(Object.values(locs).every((p) => /^IO_[NESW][A-C]_[AB]\d$/.test(p) && !/^IO_WA_/.test(p)), Object.values(locs).join(' '));
+  assert.equal(on[`${id('led[0]')}.1`], locs['led<0>']);
+  assert.deepEqual(checkCircuit(m), []);
+  assert.doesNotMatch(r.line, /not wired/);
+});

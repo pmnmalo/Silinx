@@ -13,6 +13,8 @@ import assert from 'node:assert/strict';
 import { PACKAGE_IO } from '../core/package-io.js';
 import { PACKAGE_IO_S6 } from '../core/package-io-s6.js';
 import { PACKAGE_IO_XC7 } from '../core/package-io-xc7.js';
+import { PACKAGE_IO_GATEMATE } from '../core/package-io-gatemate.js';
+import { readPinList } from '../scripts/gen-package-io-gatemate.mjs';
 import { PARTS } from '../core/devices.js';
 import { readPackageFile } from '../scripts/gen-package-io-s6.mjs';
 import { packagePins, boardClockPin, defaultPins } from '../core/package-pins.js';
@@ -142,4 +144,41 @@ test('#8057 every 7-series and Zynq package by its package file: the datasheet\'
   assert.deepEqual(defaultPins(dev('xc7a35t', 'cpg236'), bits).locs, { clk: 'W5', 'sw<0>': 'A14', 'led<0>': 'A15' });
   const z = defaultPins(dev('xc7z010', 'clg225'), bits);
   assert.deepEqual([z.locs.clk, z.missing], [PACKAGE_IO_XC7['xc7z010-clg225'].clock.split(' ')[0], []]);
+});
+
+// #8124: the GateMate's FBGA324, Silinx knew only the 43 pins its evaluation board wires, named by function (IO_SB_A8),
+// while its chip part drew the balls by their grid names (A1…): none chosen, none wired; now every one by Cologne Chip's
+// pin lists, by its function name, as the chip part names its ball
+test('#8124 the GateMate\'s packages by their pin lists: the datasheet\'s user I/O, by function name, its clock inputs; drawn by those names', () => {
+  const gm = PARTS.filter((p) => p.family === 'gatemate').flatMap((p) => Object.keys(p.packages).map((k) => `${p.part}-${k}`));
+  assert.deepEqual(Object.keys(PACKAGE_IO_GATEMATE).sort(), gm.sort());
+  for (const k of gm) {
+    const [part, pkg] = k.split('-'), io = PACKAGE_IO_GATEMATE[k].io.split(' ');
+    assert.equal(io.length, findPart(part).packages[pkg].userIo, k);
+    assert.equal(new Set(io).size, io.length, k);
+    assert.ok(io.every((n) => /^IO_[NESW][A-C]_[AB]\d$/.test(n)), k);
+    assert.deepEqual(PACKAGE_IO_GATEMATE[k].clock, 'IO_SB_A8 IO_SB_A7 IO_SB_A6 IO_SB_A5', k);
+    // (every pin drawn by its chip part; its configuration bank's, WA, last)
+    const drawn = new Set(partPins({ type: chipType(part, pkg) }).map((q) => q.name));
+    assert.ok(io.every((n) => drawn.has(n)), k);
+    assert.deepEqual([io.slice(-18).every((n) => /^IO_WA_/.test(n)), io.slice(0, -18).some((n) => /^IO_WA_/.test(n))], [true, false], k);
+    assert.equal(packagePins(dev(part, pkg)).from, 'package file');
+  }
+  // (the evaluation board's pins all among them; its clock on its oscillator's IO_SB_A8)
+  const eval1 = BOARDS.find((b) => b.device.part === 'ccgm1a1');
+  for (const r of eval1.resources) for (const p of r.pins ?? []) assert.ok(PACKAGE_IO_GATEMATE['ccgm1a1-fbga324'].io.split(' ').includes(p), p);
+  const bits = [{ key: 'clk', dir: 'in', clock: true }, { key: 'sw<0>', dir: 'in' }, { key: 'led<0>', dir: 'out' }];
+  const on = new Set(partPins({ type: chipType('ccgm1a1', 'fbga324') }).map((q) => q.name.toUpperCase()));
+  assert.deepEqual(defaultPins(dev('ccgm1a1', 'fbga324'), bits, { on }).locs, { clk: 'IO_SB_A8', 'sw<0>': 'IO_EA_A0', 'led<0>': 'IO_EA_A1' });
+  // (the CCGM1A2's: no board, its clock on its CLK0's pin)
+  assert.equal(defaultPins(dev('ccgm1a2', 'fbga324'), bits).locs.clk, 'IO_SB_A8');
+});
+
+test('#8124 a pin list read: its I/O balls by function, a configuration pin\'s second function last, its clock inputs; its balls', () => {
+  const text = ['# Cologne Chip AG - GateMate(TM) FPGA', '', 'Pin;Name;2nd function;Signal group;GPIO bank',
+    'A1;GND;1st;Ground;', 'N14;IO_SB_A8;1st;GPIO;SB', 'N14;CLK0;2nd;GPIO;SB', 'B2;IO_EA_A0;1st;GPIO;EA', 'N4;SPI_CLK;1st;GPIO;WA', 'N4;IO_WA_B8;2nd;GPIO;WA',
+    'A2;IO_EA_B0;1st;GPIO;EA', 'B1;VDD;1st;Power;'].join('\n');
+  assert.deepEqual(readPinList(text), { balls: ['A1', 'A2', 'B1', 'B2', 'N4', 'N14'], io: ['IO_EA_A0', 'IO_EA_B0', 'IO_SB_A8', 'IO_WA_B8'], clock: ['IO_SB_A8'],
+    names: { N14: 'IO_SB_A8', B2: 'IO_EA_A0', N4: 'IO_WA_B8', A2: 'IO_EA_B0' } });
+  assert.deepEqual(readPinList(''), { balls: [], io: [], clock: [], names: {} });
 });
