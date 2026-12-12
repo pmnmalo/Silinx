@@ -1,10 +1,13 @@
 // UI: a device with no board, on its bench as its own chip (#6840). A single device project with an XC3S250E PQ208 and no board:
 // the project's row its bench, opened: the chip drawn, its black body, its 208 leads on its four sides and its pins, its
 // marking (XILINX, XC3S250E, PQ208), its tip; its Check with no warning, in Portuguese too. A CP132's ball grid, its rows
-// and columns named, its centre empty. No console warning.
+// and columns named, its centre empty. An FG320, the Nexys2's chip, its four middle places with no ball, its corners'
+// balls drawn (#8212). No console warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { resolveBoard } from '../../core/devices.js';
+import { bgaRow } from '../../core/circuit-parts.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -51,6 +54,29 @@ uiTest('#6840 a CP132: its ball grid from above, its rows lettered and its colum
   assert.deepEqual([c.marks, c.pins, c.leads, c.tip], [['XILINX', 'XC3S250E', 'CP132'], 132, 0, 'U1  XC3S250E CP132']);
   assert.deepEqual(c.grid.filter((t) => /^\d+$/.test(t)), Array.from({ length: 14 }, (_, k) => String(k + 1)));
   assert.deepEqual(c.grid.filter((t) => /^[A-Z]+$/.test(t)), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P']);
+  assert.deepEqual(await problems(page), []);
+});
+
+// #8212: an FG320 was drawn by its count with its four corners empty, as no FG320 is: Xilinx's Spartan-3E pinout table
+// gives its corners' balls (A1 GND, V18 GND) and no ball at its centre's J9, J10, K9, K10; the Nexys2's chip, every
+// ball its board wires drawn
+uiTest('#8212 an FG320, the Nexys2\'s chip: its corners\' balls drawn, its four middle places none; every Nexys2 pin a ball', E, async (page) => {
+  await openBench(page, 'ChipFg320', 'fg320', { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' });
+  // (its balls by their places in its grid: its columns' and rows' names along its edges, one step apart)
+  const balls = await page.eval((ed) => {
+    const g = document.querySelector(`${ed} [data-id="U1"]`), cols = [...g.querySelectorAll('.circ-chip-grid')].filter((t) => /^\d+$/.test(t.textContent));
+    const x0 = Number(cols[0].getAttribute('x')), step = Number(cols[1].getAttribute('x')) - x0;
+    const circles = [...g.querySelectorAll('.circ-pin')].map((c) => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]);
+    const y0 = Math.min(...circles.map((c) => c[1]));
+    return circles.map(([x, y]) => [Math.round((y - y0) / step), Math.round((x - x0) / step)]);
+  }, ED);
+  const names = new Set(balls.map(([r, k]) => `${bgaRow(r)}${k + 1}`));
+  assert.equal(names.size, 320);
+  assert.deepEqual(['A1', 'A18', 'V1', 'V18', 'J9', 'J10', 'K9', 'K10', 'H8', 'L11'].map((b) => names.has(b)), [true, true, true, true, false, false, false, false, true, true]);
+  const nexys2 = resolveBoard('nexys2', { variant: '500' }), pins = nexys2.resources.flatMap((r) => r.pins ?? []).map((q) => String(q).toUpperCase());
+  assert.ok(pins.length > 50);
+  assert.deepEqual(pins.filter((q) => !names.has(q)), []);
+  assert.deepEqual((await chip(page)).marks, ['XILINX', 'XC3S500E', 'FG320']);
   assert.deepEqual(await problems(page), []);
 });
 

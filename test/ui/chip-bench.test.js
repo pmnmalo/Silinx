@@ -55,7 +55,9 @@ uiTest('#6898 the same on another package: the parts placed, not wired, said as 
   // PQ208 one until #8212)
   await newProject(page, 'ChipUiPq', 'gates-fpga', 'ff676', { family: 'virtex4', part: 'xc4vlx15' });
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes('ChipUiPq: its bench')), [], { what: 'the console\'s line' });
-  assert.deepEqual(await problems(page), ['WARNING: ChipUiPq: its bench bench.circ.json: the XC4VLX15 FF676 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC4VLX15 FF676 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins.']);
+  // (and the Virtex-4's own: a family the Silinx toolchain implements not)
+  assert.deepEqual(await problems(page), ['WARNING: the Silinx toolchain does not implement the XC4VLX15 (Virtex-4), which only Xilinx ISE\'s XST did, and Silinx no longer runs it: a project on it is for design and simulation, with no implementation.',
+    'WARNING: ChipUiPq: its bench bench.circ.json: the XC4VLX15 FF676 and around it 6 part(s) on its ports, as a board would give them; not wired, its constraints placing them on no pin of the XC4VLX15 FF676 (an example\'s pins are its own board\'s device\'s): sw[0], sw[1], sw[2], sw[3], led[0], led[1]; place them in I/O Pin Planning, then wire them to the chip\'s pins.']);
 });
 
 // #8049 (Pedro: "Make the default pin assignment on packages Silinx knows"): another family's package whose pins Silinx
