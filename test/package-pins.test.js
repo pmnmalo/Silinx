@@ -17,6 +17,8 @@ import { PACKAGE_IO_GATEMATE } from '../core/package-io-gatemate.js';
 import { readPinList } from '../scripts/gen-package-io-gatemate.mjs';
 import { PACKAGE_IO_GOWIN } from '../core/package-io-gowin.js';
 import { packagePinsOf, apyculaPackage } from '../scripts/gen-package-io-gowin.mjs';
+import { PACKAGE_IO_ECP5 } from '../core/package-io-ecp5.js';
+import { iodbPins } from '../scripts/gen-package-io-trellis.mjs';
 import { PARTS } from '../core/devices.js';
 import { readPackageFile } from '../scripts/gen-package-io-s6.mjs';
 import { packagePins, boardClockPin, defaultPins } from '../core/package-pins.js';
@@ -217,4 +219,34 @@ test('#8057 Apicula\'s pins read: its GCLKT pins by number, a ball\'s second bon
   assert.deepEqual(packagePinsOf(pins), { io: ['3', '10', '11', '52', 'A2'], clock: ['52', '10'], second: ['A2_B8A'] });
   assert.deepEqual([apyculaPackage('gw1nr-9c', 'qn88'), apyculaPackage('gw2a-18c', 'pg256'), apyculaPackage('gw5a-25a', 'mg121'), apyculaPackage('gw1nsr-4c', 'qn48')],
     ['QFN88', 'PBGA256', 'MBGA121N', 'QFN48P']);
+});
+
+// #8057: the ECP5 packages, Silinx knew only the pins their boards wire (the ULX3S's 94 of the CABGA381's 197), none of 35
+// others; every one now by Project Trellis's databases (YoWASP's nextpnr-ecp5: no download)
+test('#8057 every ECP5 package by Trellis: the datasheet\'s user I/O, its boards\' pins among them, its primary clocks\'; drawn pins only chosen', () => {
+  const e = PARTS.filter((p) => p.family === 'ecp5').flatMap((p) => Object.keys(p.packages).map((k) => [p.part, k]));
+  assert.deepEqual(Object.keys(PACKAGE_IO_ECP5).sort(), e.map(([a, b]) => `${a}-${b}`).sort());
+  for (const [part, pkg] of e) {
+    const k = `${part}-${pkg}`, io = PACKAGE_IO_ECP5[k].io.split(' '), clock = PACKAGE_IO_ECP5[k].clock.split(' ');
+    assert.equal(io.length, findPart(part).packages[pkg].userIo, k);
+    assert.equal(new Set(io).size, io.length, k);
+    assert.ok(clock.length >= 3 && clock.every((c) => io.includes(c)), k);
+    assert.equal(packagePins(dev(part, pkg)).from, 'package file', k);
+  }
+  for (const b of BOARDS.filter((x) => x.device.family === 'ecp5')) {
+    const io = new Set(PACKAGE_IO_ECP5[`${b.device.part}-${b.device.package}`].io.split(' '));
+    for (const r of b.resources) for (const p of r.pins ?? []) assert.ok(io.has(String(p).toUpperCase()), `${b.id}: ${p}`);
+  }
+  // (a CSFBGA285 drawn with fewer balls than its own, #8153: only its drawn pins chosen, lock-fpga's 28 bits all placed)
+  const on = new Set(partPins({ type: chipType('lfe5u-45f', 'csfbga285') }).map((q) => q.name.toUpperCase()));
+  const bits = [{ key: 'clk', dir: 'in', clock: true }, ...Array.from({ length: 27 }, (_, i) => ({ key: `b<${i}>`, dir: i < 7 ? 'in' : 'out' }))];
+  const d = defaultPins(dev('lfe5u-45f', 'csfbga285'), bits, { on });
+  assert.deepEqual([d.missing, Object.values(d.locs).every((p) => on.has(p)), new Set(Object.values(d.locs)).size], [[], true, 28]);
+});
+
+test('#8057 a Trellis iodb read: its package\'s pins in natural order, its PCLKT pins by bank and number; another package none', () => {
+  const iodb = { packages: { TQFP144: { 1: { row: 2, col: 0, pio: 'A' }, 10: { row: 5, col: 0, pio: 'A' }, 2: { row: 2, col: 0, pio: 'B' }, 97: { row: 0, col: 9, pio: 'A' } } },
+    pio_metadata: [{ row: 5, col: 0, pio: 'A', function: 'PCLKT6_0' }, { row: 0, col: 9, pio: 'A', function: 'PCLKT0_1' }, { row: 2, col: 0, pio: 'B', function: 'GR_PCLK7_0' }] };
+  assert.deepEqual(iodbPins(iodb, 'TQFP144'), { io: ['1', '2', '10', '97'], clock: ['97', '10'] });
+  assert.equal(iodbPins(iodb, 'CABGA381'), null);
 });
