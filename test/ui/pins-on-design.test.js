@@ -67,7 +67,7 @@ uiTest('#8085 I/O Pin Planning opens on the Design page from the Design pane, Im
   await page.dialogButton('I/O Pin Planning');
   await page.waitNoDialog();
   assert.deepEqual(await opened(page, 'pins'), ON_DESIGN, 'the pins asked for before Try it');
-  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('emulator')), false, 'nothing tried');
+  assert.equal(await page.eval(() => !!(window.SilinxApp.findDoc('emulator') || window.SilinxApp.findDoc('sysemu:bench.circ.json'))), false, 'nothing tried');
   await noWarnings(page);
 });
 

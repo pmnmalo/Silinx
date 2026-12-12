@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryOwn, closeTry } from './try-device.js';
 import { capturePrints, confirmPrint, printed } from './print-helpers.js';
 
 let env;
@@ -34,10 +35,9 @@ uiTest('#6926 style sheets: CodeMirror, the emulator, a comparison and a print v
   }));
   assert.deepEqual(cm, { gutters: 'flex', scroller: 'flex', adopted: true });
   // the Board Emulator's own style
-  await page.eval(async (t) => (await import('/js/viewers.js')).openEmulator(t), top);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && document.querySelector('.doc:not([hidden]) .emu .emu-bar'), [], { what: 'the Board Emulator', timeout: 60000 });
-  assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.doc:not([hidden]) .emu-bar')).display), 'flex');
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+  await tryOwn(page);
+  assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.doc:not([hidden]) .sys-emu .emu-pcb')).position), 'relative');
+  await closeTry(page);
   // a drawing's comparison: its marks' sheet adopted while it is open, removed with it
   const marks = () => page.eval(() => document.adoptedStyleSheets.filter((s) => [...s.cssRules].some((r) => /^\.diff-(before|after) /.test(r.selectorText || ''))).length);
   const fsm = JSON.stringify({ format: 'silinx-fsm', version: 1, name: 'm', states: [{ id: 's0', name: 's0', x: 0, y: 0 }], transitions: [] });

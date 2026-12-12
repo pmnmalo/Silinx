@@ -7,7 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -67,10 +67,9 @@ for (const theme of ['light', 'dark']) {
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim-toolbar')?.getClientRects().length > 0, [], { what: 'the simulation', timeout: 60000 });
     bars.ssim = await toolbar(page);
     await go(page, 'edit');
-    await openBoardEmulator(page);   // (the Board Emulator, in Design since the Emulate task went, #8051)
-    await page.waitFor(() => document.querySelector('.doc:not([hidden]) .emu-bar')?.getClientRects().length > 0, [], { what: 'the emulator', timeout: 60000 });
+    await tryOwn(page);   // (Try it's board, #8051 phase 6: the Board Emulator's place)
     bars.emulator = await toolbar(page);
-    await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-bar .btn')?.click());   // (paused)
+    await page.eval(() => document.querySelector('.doc:not([hidden]) .sys-emu .sysemu-run')?.click());   // (paused)
     await go(page, 'impl');
     await page.dblclick('#procs li[data-proc="pins"] > .row');   // (its tree's I/O Pin Planning)
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .pp-bar')?.getClientRects().length > 0, [], { what: 'the pin planner' });

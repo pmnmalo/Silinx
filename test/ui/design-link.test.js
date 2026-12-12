@@ -345,7 +345,7 @@ uiTest('#2884, #8051 phase 5: a link\'s Try it of an HDL top module is its devic
   // the board emulator's link of before: refused
   await openLink(page, 'open=example:traffic-fpga&view=emulate', 'emu=1');
   await page.waitConsole(/ERROR: Open from a link: the link's view 'emulate' is not one of try, simulate\./);
-  assert.equal(await page.eval(() => window.Silinx.docs.some((d) => d.id === 'emulator')), false);
+  assert.equal(await page.eval(() => window.Silinx.docs.some((d) => d.id === 'emulator' || /^sysemu:/.test(d.id))), false);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
