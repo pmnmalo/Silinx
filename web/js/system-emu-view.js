@@ -38,7 +38,7 @@ import { mountSideFold } from './side-fold.js';
 import { panelToggle, PROPS_KEY } from './narrow.js';
 import { emulationBoards, pinOf } from '/core/system-emu.js';
 import { pressHolds } from '/core/emulate-press.js';
-import { runTimeText, termCaption, esp32EngineText, readyText } from '/core/system-run.js';
+import { runTimeText, esp32EngineText, readyText } from '/core/system-run.js';
 import { unsaid } from '/core/system-said.js';
 import { nextFrame, watchSeen, hiddenPref, setHiddenPref } from './when-hidden.js';
 import { menuChoice, toolbarMenu } from './toolbar-menu.js';
@@ -46,7 +46,7 @@ import { sv } from './dom.js';
 import { drawCircuit } from './circuit-draw.js';
 import { encoderTurn } from '/core/circuit-encoder.js';
 import { nudged, sensePin, partDefOf } from '/core/circuit-parts.js';
-import { realBoardControl } from './system-serial-ui.js';
+import { terminalViews } from './system-emu-terms.js';
 import { headerPins } from './system-emu-pins.js';
 import { mountEmuDebugger } from './system-emu-debug.js';
 import { api } from './api.js';
@@ -212,21 +212,7 @@ export function mountSystemEmulator(host, opts) {
     fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; restart(); } }));
     lookInto(fpgaBoxes, ready, (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level));   // (each FPGA's Watch, oscilloscope and XADC, #8051 phase 3d)
     rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period);
-    terms.replaceChildren(...ready.terminals.map(id => {
-      const u = opts.system().nodes.find(n => n.id === id)?.interfaces[0];
-      const out = h('pre', { class: 'sys-term-out', 'data-term': id });
-      const input = h('input', { type: 'text', class: 'asm-input sys-term-in', placeholder: 'Type a line, Enter sends it', spellcheck: 'false' });
-      // (joined to a real board, #5449: its port's text, the line typed sent to the board)
-      const rb = realBoardControl({ id, system: opts.system, out, say });
-      reals.set(id, rb);
-      input.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        const bytes = [...new TextEncoder().encode(`${input.value}\n`)];
-        if (rb.connected()) rb.send(bytes); else ready.send(id, bytes);
-        input.value = '';
-      });
-      return h('section', { class: 'sys-term' }, h('div', { class: 'sys-term-cap' }, h('span', {}, termCaption(id, u, opts.system())), rb.el), out, input);
-    }));
+    terms.replaceChildren(...terminalViews({ ready, opts, reals, say }));   // (its terminals: web/js/system-emu-terms.js)
     paint();
   }
   // (whether a run brings the FPGA boards' VGA frames: one of them draws one, at most 30 times a second; a step always, #8051)
