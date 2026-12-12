@@ -2042,7 +2042,10 @@ Files). Try it's board (`sysemu:…`) and the Board Emulator's (`emulator`) are 
 (`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room, as
 Emulate's did (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes,
 `arrangement`'s `board`), fitted to their room as before (`web/js/tasks-emu.js`), the Design task's console filter
-showing the emulation's lines with the design's checks (`web/js/messages.js`). A design link's layout naming the Emulate
+showing the emulation's lines with the design's checks (`web/js/messages.js`). A reload comes back to Try it's board,
+run again, as the Board Emulator's did (#163, #8135): its key in the view kept is `try:` (the project's own device),
+`try:<node>` (a bench's device), `try:<node>@<model>` on a netlist model (`web/js/try-it.js` `reopenKey`,
+`web/js/view-state.js`); a device no longer on the bench is not reopened, and nothing is said. A design link's layout naming the Emulate
 task (`t: 'emu'`) opens on Design (`core/design-link.js` `decodeUi`); the collaboration's follower is never told of it
 (`core/collab-channels.js`). The MCP had no Emulate task tool (its runs are `try_it`'s); `project_info`'s tree is the Design
 pane's and Simulate's and Implement's. Decided at night (#8051, for the maintainer to revisit): Try it's board opens in the Design task (not a task of

@@ -106,8 +106,8 @@ const designNow = () => JSON.stringify([designState.sources.map(s => [s.path, s.
  *  nodes that run (null: every node); `as`: its title's process ('Try it': a device's Try it, #7785), `title` its tab's
  *  title (else the System's and its nodes'); `again()`: its run again when the design changes (#8051 phase 4: Try it's,
  *  its settings kept; its `netlist` model's said instead, as the Board Emulator's), `quiet`: such a run, the document in
- *  front kept in front. */
-export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Try it', title = null, again = null, netlist = null, quiet = false } = {}) {
+ *  front kept in front; `reopen`: its key in the view kept for a reload (web/js/view-state.js: Try it's `try:…`, #8135). */
+export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Try it', title = null, again = null, netlist = null, quiet = false, reopen = null } = {}) {
   const id = `sysemu:${path}`;
   const pj = S.project.name;
   const R = await prepareBenchRun(path, model, { nodes, models, as });
@@ -120,6 +120,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
     open.title = name;
     open.again = again;
     open.ran = designNow();
+    if (reopen) open.reopen = reopen;
     const label = open.tab?.querySelector('.tlabel');
     if (label) label.textContent = open.title;
     open.emulator?.restart();
@@ -129,7 +130,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
   const { mountSystemEmulator } = await import('./system-emu-view.js');
   if (S.project?.name !== pj) return;   // another project opened meanwhile (#1231)
   openDoc({
-    id, title: name, icon: 'system',
+    id, title: name, icon: 'system', ...(reopen ? { reopen } : {}),
     create(el, d) {
       d.run = { model, sys, nodes, mods, nets };
       d.again = again;

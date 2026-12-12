@@ -26,6 +26,8 @@ const REOPEN = [
   [/^fsm:(.+)$/, p => inProject(p) && openFsm(p)], [/^pn:(.+)$/, p => inProject(p) && openPetri(p)], [/^circ:(.+)$/, p => inProject(p) && openCircuit(p)], [/^rtl:(.+)$/, m => moduleInfo(m) && openSchematic(m, { task: null })],
   [/^isim:([^@]+)(?:@(\w+))?$/, async (mod, model) => await reopenable(mod, model) && runSimulation(mod, model || undefined)],
   [/^emulator:([^@]+)(?:@(\w+))?$/, async (mod, model) => await reopenable(mod, model) && openEmulator(mod, { model: model || null })],
+  // (Try it's board, #8135: the project's own device's, a bench's device's, on its model; web/js/try-it.js reopenKey)
+  [/^try:(?:([^@]+)(?:@(\w+))?)?$/, async (node, model) => await tryReopenable(node) && (await import('./try-it.js')).tryIt(node ? { node: { id: node }, model: model || null } : {})],
   [/^chdl:(.+)$/, p => inProject(p) && openCHdl(p)],   // (a C source's HDL, beside it: #1619)
   [/^summary$/, () => openSummary()], [/^pins$/, () => S.project.top && openPinPlanner()], [/^impact$/, () => openImpact()],
 ];
@@ -35,6 +37,11 @@ async function reopenable(mod, model) {
   if (!model) return true;
   const rep = await api.reports(S.project.name).catch(() => null);
   return !!(rep?.simModels?.[model] && rep.top === S.project.top);
+}
+// Try it's device still there: the project's top, a bench's node (no message when it is gone)
+async function tryReopenable(node) {
+  if (!node) return !!S.project.top;
+  return !!(await import('./design-system.js')).shownSystem()?.system?.nodes.some(n => n.id === node);
 }
 const reopenKey = d => d.reopen || d.id;
 /** A document's key as a view state has it (`file:<path>`, `isim:<module>`, `summary`…). */

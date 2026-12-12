@@ -61,6 +61,10 @@ export async function tryProject() {
 const TRIED = ['fpga', 'mcu'];
 const triesDevice = (n) => !!n && TRIED.includes(n.kind);
 
+/** Try it's key in the view kept for a reload (web/js/view-state.js, #8135, as the Board Emulator's `emulator:<top>`):
+ *  `try:` the project's own device, `try:<node>` a bench's device, `try:<node>@<model>` on a netlist model. */
+export const reopenKey = (node = null, model = null) => `try:${node ?? ''}${node && model && model !== 'rtl' ? `@${model}` : ''}`;
+
 // a bench's device on its board, with what it needs (its processor board's bench)
 async function tryNode(n, model, quiet) {
   const { shownSystem } = await import('./design-system.js');
@@ -74,7 +78,7 @@ async function tryNode(n, model, quiet) {
   if (!await tryChecks(s.system.nodes.filter((x) => nodes.includes(x.id)).map((x) => x.module))) return false;
   if (!quiet) uiLog(`Try it: ${node.id} on its board${model && model !== 'rtl' ? `, its ${MODEL_NAMES[model]} model` : ''}`);
   await (await import('./system-emu-open.js')).openSystemEmulator(s.file, null, { nodes, models: model ? { [node.id]: model } : null, as: AS, quiet,
-    again: () => tryNode(n, model, true), netlist: model && model !== 'rtl' ? MODEL_NAMES[model] : null });
+    again: () => tryNode(n, model, true), netlist: model && model !== 'rtl' ? MODEL_NAMES[model] : null, reopen: reopenKey(node.id, model) });
   return true;
 }
 
@@ -96,7 +100,7 @@ async function tryOwn(quiet) {
   const sys = await ownSystem();
   if (!sys) { logError(`Try it: ${top}: its board is not on its bench (View/Edit Bench)`); return false; }
   if (!quiet) uiLog(`Try it: ${top} on its board`);
-  await (await import('./system-emu-open.js')).openSystemEmulator(BENCH_PATH, () => sys, { as: AS, title: `${AS} (${top})`, quiet, again: () => tryOwn(true) });
+  await (await import('./system-emu-open.js')).openSystemEmulator(BENCH_PATH, () => sys, { as: AS, title: `${AS} (${top})`, quiet, again: () => tryOwn(true), reopen: reopenKey() });
   return true;
 }
 
