@@ -79,6 +79,9 @@ export const LINK_PT_PATTERNS = [
   [/^'(.+)' is a test bench: a link opens it in the simulation\.$/, '\'$1\' é um test bench: uma ligação abre-o na simulação.'],
   [/^the design has no top module \(give top\)\.$/, 'o circuito não tem módulo de topo.'],   // (after \"Try it: \", i18n-messages.js's, #6273)
   [/^'(.+)' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit\.$/, '\'$1\' não é um esquemático, um diagrama de estados, uma rede de Petri, um fluxograma ASM nem um circuito.'],
+  // (a model's cells with no model: the Board Emulator's, Simulate's and Try it's "Run anyway?", core/model-errors.js, #8135)
+  [/^The design has (\d+) elaboration error\(s\)(?:, (\d+) of them instances of cells or entities that have no model \(they would do nothing\))?:\n\n([\s\S]+)\n\nThe results will not match the hardware\. Run anyway\?$/,
+    (m, n, k, list) => `O circuito tem ${n} erro(s) de elaboração${k ? `, ${k} deles instâncias de células ou entidades sem modelo (não fariam nada)` : ''}:\n\n${list}\n\nOs resultados não corresponderão ao hardware. Executar mesmo assim?`],
   [/^The design has no module '(.+)'\.$/, 'O circuito não tem o módulo \'$1\'.'],
   [/^The design has no test bench to simulate\.$/, 'O circuito não tem test bench para simular.'],
   [/^the design is too large for a link \((\d+) characters, at most (\d+)\): export it as a \.zip \(Export Project \(\.zip\)…, Silinx\) and link to that$/,

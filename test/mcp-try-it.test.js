@@ -133,3 +133,33 @@ test('#8049 try_it: a device with no board runs as its chip on its bench, from i
   assert.equal(await err({ project: 'chip', device: dev }), `try_it: ${NONE}`);
   assert.equal(await err({ project: 'chip', bench: true }), `try_it: bench: ${NONE}`);
 });
+
+// (#8135: what the page's Try it asks, "Run anyway?", a warning here)
+test('#8135 try_it on a bench FPGA\'s netlist model with a cell that has no model: run, its warning says it; a clean model none', async () => {
+  const { handle } = await import('../server/mcp.js');
+  const P = await import('../server/projects.js');
+  let id = 0;
+  const call = async (name, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  const ok = async (args) => { const r = await call('try_it', args); assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+  assert.equal((await call('new_project_from_example', { example: 'uart-avr', name: 'tm' })).isError, false);
+  // what netgen writes for the FPGA's module (uart's ports), the post-synthesis model of its node's build
+  const netlist = (cell) => `library IEEE; use IEEE.STD_LOGIC_1164.ALL;
+library UNISIM; use UNISIM.VCOMPONENTS.ALL;
+entity uart is port ( clk : in STD_LOGIC; rx : in STD_LOGIC; tx : out STD_LOGIC; btn : in STD_LOGIC_VECTOR ( 0 downto 0 );
+  led : out STD_LOGIC_VECTOR ( 7 downto 0 ); seg : out STD_LOGIC_VECTOR ( 6 downto 0 ); dp : out STD_LOGIC; an : out STD_LOGIC_VECTOR ( 3 downto 0 ) ); end uart;
+architecture Structure of uart is
+begin
+  tx_OBUF : OBUF port map ( I => rx, O => tx );
+  led_0_OBUF : ${cell} port map ( I => btn(0), O => led(0) );
+end Structure;
+`;
+  await P.writeFile('tm', 'build/nodes/fpga/build/reports.json', JSON.stringify({ simModels: { postsynth: { path: 'build/netgen/synthesis/uart_synthesis.vhd' } } }));
+  const LINK = 'WARNING: Try it: fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)';
+  const run = () => ok({ project: 'tm', device: 'fpga', model: 'postsynth', time_ns: 1000 });
+  await P.writeFile('tm', 'build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd', netlist('SILINX_NO_SUCH_CELL'));
+  const bad = await run();
+  assert.deepEqual([bad.data.warnings, bad.data.errors], [[LINK, 'WARNING: Try it: fpga: fpga\'s post-synthesis model has 1 elaboration error(s), 1 of them instances of cells or entities that have no model (they would do nothing) (module/entity \'silinx_no_such_cell\' not found (instance \'led_0_obuf\')): the results will not match the hardware'], []]);
+  await P.writeFile('tm', 'build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd', netlist('OBUF'));
+  const good = await run();
+  assert.deepEqual([good.data.warnings, good.data.errors], [[LINK], []]);
+});

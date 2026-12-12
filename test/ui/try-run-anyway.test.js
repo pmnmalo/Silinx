@@ -1,0 +1,78 @@
+// UI (#8135: the Board Emulator's "Run anyway?" in Try it): a bench FPGA tried on a netlist model with a cell that has no
+// model (an empty black box): its errors in the console, one each, and the question; No: nothing opens; Yes: it runs on
+// it, its tab naming the model. Portuguese: the question translated.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject, writeWs } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const EMU = '.doc:not([hidden]) .sys-emu';
+const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
+// what netgen writes for the FPGA's module (uart's ports), one cell with no model
+const NETLIST = `library IEEE; use IEEE.STD_LOGIC_1164.ALL;
+library UNISIM; use UNISIM.VCOMPONENTS.ALL;
+entity uart is port ( clk : in STD_LOGIC; rx : in STD_LOGIC; tx : out STD_LOGIC; btn : in STD_LOGIC_VECTOR ( 0 downto 0 );
+  led : out STD_LOGIC_VECTOR ( 7 downto 0 ); seg : out STD_LOGIC_VECTOR ( 6 downto 0 ); dp : out STD_LOGIC; an : out STD_LOGIC_VECTOR ( 3 downto 0 ) ); end uart;
+architecture Structure of uart is
+begin
+  tx_OBUF : OBUF port map ( I => rx, O => tx );
+  led_0_OBUF : SILINX_NO_SUCH_CELL port map ( I => btn(0), O => led(0) );
+end Structure;
+`;
+const ERR = 'ERROR: Try it: fpga: fpga\'s post-synthesis model: build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd:8: module/entity \'silinx_no_such_cell\' not found (instance \'led_0_obuf\')';
+
+async function tryModel(page) {
+  await page.click('#task-switch .task-btn[data-task="edit"]');
+  await page.leftTab('design');
+  await page.treeRow('#hier', 'fpga', { exact: true });
+  await page.treeRow('#procs', 'Post-Synthesis Model', { dbl: true, exact: true });
+}
+
+uiTest('#8135 Try it on a bench FPGA\'s model with a cell that has no model: its errors, "Run anyway?"; No: nothing opens; Yes: it runs', E, async (page) => {
+  await makeProject(env, { name: 'TryAnyway', template: 'uart-avr' });
+  await writeWs(env, 'TryAnyway', 'build/nodes/fpga/build/reports.json', JSON.stringify({ simModels: { postsynth: { path: 'build/netgen/synthesis/uart_synthesis.vhd' } } }));
+  await writeWs(env, 'TryAnyway', 'build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd', NETLIST);
+  await page.openProject('TryAnyway');
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes' });
+  const ask = async (answer) => {
+    await tryModel(page);
+    await page.waitDialog('Try it: fpga');
+    const text = await page.eval(() => document.querySelector('.dlg-overlay').innerText);
+    assert.match(text, /1 elaboration error\(s\), 1 of them instances of cells or entities that have no model/);
+    assert.match(text, /silinx_no_such_cell' not found/);
+    assert.match(text, /The results will not match the hardware\. Run anyway\?/);
+    await page.dialogButton(answer);
+    await page.waitNoDialog();
+  };
+  await ask('No');
+  await page.waitConsole(/^Try it: fpga: not run \(fpga's post-synthesis model has errors\)\.$/m);
+  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('sysemu:bench.circ.json')), false, 'nothing opened');
+  const ls = await lines(page);
+  assert.equal(ls.filter((l) => l === ERR).length, 1, `its error said once: ${ls.filter((l) => /silinx_no/.test(l)).join(' / ')}`);
+  await ask('Yes');
+  await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`), [EMU], { what: 'run on its model', timeout: 120000 });
+  assert.equal(await page.eval(() => window.SilinxApp.S.active.title), 'Try it (uart_avr: fpga, Post-Synthesis)');
+  assert.deepEqual(page.errors, []);
+}, { timeout: 300000 });
+
+uiTest('#8135 Try it\'s "Run anyway?" in Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'TryAnywayPt', template: 'uart-avr' });
+  await writeWs(env, 'TryAnywayPt', 'build/nodes/fpga/build/reports.json', JSON.stringify({ simModels: { postsynth: { path: 'build/netgen/synthesis/uart_synthesis.vhd' } } }));
+  await writeWs(env, 'TryAnywayPt', 'build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd', NETLIST);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.openProject('TryAnywayPt');
+    await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes' });
+    await page.eval(() => { import('/js/system-emu-open.js').then((m) => m.openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'], models: { fpga: 'postsynth' } })); });
+    await page.waitFor(() => document.querySelector('.dlg-overlay .msg-text')?.textContent, [], { what: 'the question', timeout: 60000 });
+    const text = await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent);
+    assert.match(text, /^O circuito tem 1 erro\(s\) de elaboração, 1 deles instâncias de células ou entidades sem modelo \(não fariam nada\):/);
+    assert.match(text, /Os resultados não corresponderão ao hardware\. Executar mesmo assim\?/);
+    assert.doesNotMatch(text, /Run anyway/);
+    await page.dialogButton('Não');
+    await page.waitNoDialog();
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+}, { timeout: 300000 });
