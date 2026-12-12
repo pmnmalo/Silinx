@@ -22,6 +22,10 @@ import { PACKAGE_IO_MACHXO } from '../core/package-io-machxo.js';
 import { iodbPins } from '../scripts/gen-package-io-trellis.mjs';
 import { PACKAGE_IO_ICE40 } from '../core/package-io-ice40.js';
 import { chipdbPackages } from '../scripts/gen-package-io-ice40.mjs';
+import { PACKAGE_IO_INTEL } from '../core/package-io-intel.js';
+import { readPinout, tsvRows, xlsxSheets } from '../scripts/gen-package-io-intel.mjs';
+import { createZip } from '../core/zip.js';
+import zlib from 'node:zlib';
 import { PARTS } from '../core/devices.js';
 import { readPackageFile } from '../scripts/gen-package-io-s6.mjs';
 import { packagePins, boardClockPin, defaultPins } from '../core/package-pins.js';
@@ -323,4 +327,45 @@ test('#8057 nextpnr\'s iCE40 chipdb read: its packages\' pins by their bels, the
   ['21', '3', '10'].forEach((n, i) => { p(PINS + 8 * i, s(STR + 10 + 4 * i, n)); w(PINS + 8 * i + 4, i); });
   b.set([0, 0, 0, 1, 1], GN); b.set([0, 0, 1, 0, 0], GN + 12);
   assert.deepEqual(chipdbPackages(b), { tq144: { io: ['3', '10', '21'], clock: ['10', '21'] } });
+});
+
+// #8057: the Intel packages, Silinx knew only the pins their boards wire (the DE0-Nano's 89 of the EP4CE22 F17's 153);
+// every one now by Intel's pin-out files, named as Quartus names them (PIN_A8)
+test('#8057 every Intel package by its pin-out file: the datasheet\'s user I/O, a Cyclone IV\'s clock inputs input only, its boards\' pins among them', () => {
+  const e = PARTS.filter((p) => ['cyclone4e', 'cyclone5', 'max10'].includes(p.family)).flatMap((p) => Object.keys(p.packages).map((k) => [p.part, k]));
+  assert.deepEqual(Object.keys(PACKAGE_IO_INTEL).sort(), e.map(([a, b]) => `${a}-${b}`).sort());
+  for (const [part, pkg] of e) {
+    const k = `${part}-${pkg}`, p = packagePins(dev(part, pkg)), all = [...p.io, ...p.input];
+    assert.deepEqual([p.from, all.length, new Set(all).size], ['package file', findPart(part).packages[pkg].userIo, all.length], k);
+    assert.ok(all.every((x) => /^PIN_[A-Z]{1,2}\d+$/.test(x)) && p.clock.length >= 8 && p.clock.every((c) => all.includes(c)), k);
+  }
+  // (a Cyclone IV's 15 dedicated clock inputs input only, its first P pin CLK2's (its CLK0 not bonded); a MAX 10's
+  // Input_only pin; a Cyclone V's clocks on I/O pins, CLK0p first; a configuration's I/O last: a MAX 10's JTAG)
+  const c4 = packagePins(dev('ep4ce22', 'f17')), m10 = packagePins(dev('10m50da', 'f484')), c5 = packagePins(dev('5ceba4', 'f23'));
+  assert.deepEqual([c4.io.length, c4.input.length, c4.clock[0], c4.input.includes('PIN_R8')], [138, 15, 'PIN_M2', true]);
+  assert.deepEqual([m10.input.length, m10.clock.slice(0, 2), c5.clock[0], c5.input], [1, ['PIN_N5', 'PIN_M9'], 'PIN_M9', []]);
+  // (the boards' pins among the package's: the DE0-Nano's, DE10-Lite's, DE0-CV's, DE1-SoC's, DE10-Nano's, DE2-115's)
+  for (const b of BOARDS.filter((x) => ['cyclone4e', 'cyclone5', 'max10'].includes(x.device.family))) {
+    const all = new Set([...PACKAGE_IO_INTEL[`${b.device.part}-${b.device.package}`].io.split(' '), ...PACKAGE_IO_INTEL[`${b.device.part}-${b.device.package}`].input.split(' ')]);
+    for (const r of b.resources) for (const p of r.pins ?? []) assert.ok(all.has(String(p).toUpperCase()), `${b.id}: ${p}`);
+  }
+  // (on an EP4CE115 F29 the clock on the DE2-115's oscillator's pin, the other inputs on its input-only pins first)
+  const c4b = packagePins(dev('ep4ce115', 'f29')), osc = boardClockPin(dev('ep4ce115', 'f29'));
+  const d = defaultPins(dev('ep4ce115', 'f29'), [{ key: 'clk', dir: 'in', clock: true }, { key: 'sw', dir: 'in' }, { key: 'led', dir: 'out' }]);
+  assert.deepEqual(d.locs, { clk: osc, sw: c4b.input.find((x) => x !== osc), led: c4b.io[0] });
+});
+
+test('#8057 an Intel pin-out file read: its IO pins, the configuration\'s last, its input-only pins, its clock inputs P first; text and workbook', async () => {
+  const text = 'Pin Information for the Cyclone IV EP4CE6 Device\nBank Number\tVREFB Group\tPin Name / Function\tOptional Function(s)\tConfiguration Function\t"F256/\nU256"\tDQS for X8\n'
+    + 'B1\tVREFB1N0\tIO\tDIFFIO_L3n\t"DATA1,ASDO"\tC1\t\nB1\tVREFB1N0\tIO\t\t\tB10\t\nB1\tVREFB1N0\tIO\t\t\tB2\t\n'
+    + 'B1\tVREFB1N0\tCLK1\tDIFFCLK_0n\t\tE1\t\nB2\tVREFB2N0\tCLK2\tDIFFCLK_1p\t\tM2\t\n\tGND\tGND\t\t\tA1\t\n';
+  assert.deepEqual(readPinout(tsvRows(text)), { F256: { balls: ['C1', 'B10', 'B2', 'E1', 'M2', 'A1'], io: ['PIN_B2', 'PIN_B10', 'PIN_C1'], input: ['PIN_E1', 'PIN_M2'], clock: ['PIN_M2', 'PIN_E1'] } });
+  // (a MAX 10's sheet: its package's column first; its CLK0p on an I/O pin)
+  const xml = (rows) => `<worksheet><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, j) => `<c r="${String.fromCharCode(65 + j)}${i + 1}" t="inlineStr"><is><t>${v}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  const enc = (s) => new TextEncoder().encode(s);
+  const zip = await createZip([{ path: 'xl/workbook.xml', data: enc('<workbook><sheets><sheet name="10M50DA_F484" sheetId="1"/></sheets></workbook>') },
+    { path: 'xl/worksheets/sheet1.xml', data: enc(xml([['F484', 'Bank Number', 'VREF', 'Pin Name/Function', 'Optional Function(s)', 'Configuration Function'], ['N5', '2', 'V', 'IO', 'CLK0p', ''], ['N4', '2', 'V', 'IO', 'CLK0n', ''], ['H2', '1B', 'V', 'IO', '', 'TMS'], ['A1', '', '', 'GND', '', ''], ['H3', '1B', '', 'Input_only', '', '']])) }],
+  { deflate: (d) => zlib.deflateRawSync(d) });
+  const sheets = await xlsxSheets(zip);
+  assert.deepEqual(readPinout(sheets['10M50DA_F484']), { F484: { balls: ['N5', 'N4', 'H2', 'A1', 'H3'], io: ['PIN_N4', 'PIN_N5', 'PIN_H2'], input: ['PIN_H3'], clock: ['PIN_N5', 'PIN_N4'] } });
 });
