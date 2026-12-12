@@ -76,7 +76,7 @@ The Design pane shows the project as its bench holds it:
 - **a row per device** under it (its name, its language, its board, or a bare chip's part and package; a device inside a
   circuit the bench holds says where it is, `U1_uno (Arduino Uno, in U1)`): a double-click opens the bench with that device
   selected, in the middle of the view, its Properties shown. Its menu: **Open** (a multi-device project's), **Add
-  Source…**, **Properties…**, **Change…** (another board, see [Systems](systems.md)), **Delete**, then
+  Source…**, **Properties…**, **Change…** (another board, see [A bench of several devices](bench-devices.md)), **Delete**, then
   its checks (**Check Syntax**, **View RTL Schematic**, a single device's **Design Properties…** and **Check Design**; a
   processor board's reports and **Add Bench**).
   Under it come its modules: its top's tree, then the modules no top instantiates, greyed;
@@ -143,7 +143,7 @@ F2's top, as U2 on the bench.`); an instance of it in another module stays there
 
 ## The steps: Try it, Simulate, Implement
 
-Every device, an FPGA board, a processor board or a System's bench, goes through the same steps, and each answers
+Every device, an FPGA board, a processor board or a bench of several devices, goes through the same steps, and each answers
 one question:
 
 - **Try it**: does this piece do what I think, and what does it look like on the real board? A drawing's component

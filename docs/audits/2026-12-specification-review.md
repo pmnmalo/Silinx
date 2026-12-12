@@ -384,7 +384,7 @@ repository-wide doc tests (`test/docs*.test.js`) passing; the specification repl
 - A new `DEVICES.md` (if the maintainer agrees, question 4): the device classes and instances as they are
   (section 3.1), each class's capabilities in one table, the per-architecture sections and the firmware builds moved
   from `SYSTEMS.md`, and what the code lacks named (section 3.2, with its issue).
-- `docs/SYSTEMS.md`: revised for no kinds of project (the maintainer, 2026-12-08: "we do not have Systems projects, all
+- `docs/SPECIFICATION.md`: revised for no kinds of project (the maintainer, 2026-12-08: "we do not have Systems projects, all
   projects can have everything that a user wants to use"): no "System project" nor "multi-device project", a bench
   with several devices being one any project may have; the contradictions of 2.6 fixed (profiles, what circuits may
   hold, the Bench row, the "Later" tools, phase 3), the node tables completed, the bench first and its System second;

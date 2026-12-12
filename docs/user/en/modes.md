@@ -2,16 +2,17 @@
 
 [User's guide](README.md)
 
-A Silinx project is **what its bench holds**: no device, it is a circuit; one device (an FPGA, an evaluation board, a
-processor board), a single device; two or more, a multi-device project (a System). **New Project…**'s first page, **Start with**, asks what
-it starts with, with three cards, **Circuit**, **Single device** and **Multi-device**; after that, placing a device on the bench is what changes the project. There is
-no menu to change it.
+A Silinx project is **what its bench holds**: drawings and circuits, and devices or none: one device (an FPGA, an
+evaluation board, a processor board) alone on its bench, or several cabled together. There is no kind of project.
+**New Project…**'s first page, **Start with**, only chooses what it begins with, with three cards, **Circuit**,
+**Single device** and **Multi-device**; after that, placing a device on the bench or taking one off is what changes what
+the project holds. There is no menu to change it.
 
 | Start with | What it is for | What it shows |
 |---|---|---|
-| **Circuit** | Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables, state machines, ASM charts, Petri nets, drawn and simulated. | Its drawings and their simulation. No board, no constraints, no synthesis or implementation, its drawings' HDL shown as in any project. Its circuits hold parts and wires; a board or a chip placed on its bench makes it a single device project. |
-| **Single device** | Exactly one device, with its own flow, emulator and programming. The board is an FPGA board (its design synthesized, implemented and programmed as a bitstream) or a processor board: an Arduino Uno or Nano, the Explorer 16/32 (PIC24), a Raspberry Pi Pico or Pico W, an ESP32 DevKitC (its firmware built and run). | An FPGA board: the sources, the constraints and the whole flow, the Board Emulator. A processor board: its firmware, its bench (the board, its shields and the parts around it), and its board's Emulate, Simulate and Program. |
-| **Multi-device** | Several devices cabled by UART, SPI, I²C or GPIO: FPGA boards, microcontrollers, a serial terminal, an MQTT broker, the parts between them. | Its bench (several boards, the Terminal and the MQTT broker, the cables between them) with its component view, each board's files in its folder, and the bench's simulation, emulation, builds and programming (see [Systems](systems.md)). |
+| **Circuit** | Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables, state machines, ASM charts, Petri nets, drawn and simulated. | Its drawings and their simulation. No board, no constraints, no synthesis or implementation, its drawings' HDL shown as in any project. Its circuits hold parts and wires; a board or a chip placed on its bench is its device. |
+| **Single device** | Exactly one device, with its own flow, emulator and programming. The board is an FPGA board (its design synthesized, implemented and programmed as a bitstream) or a processor board: an Arduino Uno or Nano, the Explorer 16/32 (PIC24), a Raspberry Pi Pico or Pico W, an ESP32 DevKitC (its firmware built and run). | An FPGA board: the sources, the constraints and the whole flow, Try it. A processor board: its firmware, its bench (the board, its shields and the parts around it), and its board's Try it, Simulate and Program. |
+| **Multi-device** | Several devices cabled by UART, SPI, I²C or GPIO: FPGA boards, microcontrollers, a serial terminal, an MQTT broker, the parts between them. | Its bench (several boards, the Terminal and the MQTT broker, the cables between them) with its component view, each board's files in its folder, and the bench's simulation, emulation, builds and programming (see [A bench of several devices](bench-devices.md)). |
 
 ## Starting a project
 
@@ -57,7 +58,7 @@ no menu to change it.
   msp430-elf-gcc (in the browser too, nothing to install), emulated with their LEDs and buttons, simulated with
   breakpoints, their registers and their globals in the waves, and **Try it** calls one C function or assembly routine;
   Program writes the board by mspdebug or MSP430Flasher with the local server, else offers the `.hex` for UniFlash. In a
-  multi-device project their SPI and I²C (the BoosterPack's buses) are a master's, and the G2553's comparator and flash
+  bench of several devices their SPI and I²C (the BoosterPack's buses) are a master's, and the G2553's comparator and flash
   run as on the chip. The Arduino Uno has the same six (blinky-arduino …
   uart-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
   it, and Implement's **Build** makes it again with Silinx's avr-gcc (downloaded on first use; arduino-cli when Toolchain
@@ -66,24 +67,24 @@ no menu to change it.
   Select the board's row in the Design pane for its **Try it**,
   **Simulate Node**, and Implement's **Build** (its **View Memory Report** under it: its flash and RAM against the
   device's) and **Program** ([the four steps](designing.md#the-steps-try-it-simulate-implement)). An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:
-  its row's menu's **Add Bench** (a right-click on the board's row) puts a bench around it (`bench.circ.json`, as a multi-device project's: a breadboard, its supply and the
+  its row's menu's **Add Bench** (a right-click on the board's row) puts a bench around it (`bench.circ.json`, as any bench's: a breadboard, its supply and the
   board), the Design pane's **Bench**, where its buttons, switches, 7-segment displays, LCD and LEDs are wired to its
   pins, or a shield placed on it (the Multi-function Shield on an Uno); its row's and the Bench's Try it and
   Simulate Node then run the board with its bench. In the emulator, an Arduino's `Serial` and the Explorer's USB-UART
   are a terminal of their own (a Pico's and an ESP32's console is their REPL's), and a click on a header pin no shield
   uses holds it at 0 or 1 or makes it a push button.
-- **Multi-device**: an empty bench, or a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,
+- **Multi-device**: an empty bench, or an example of several devices (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,
   uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, uart-two-fpga; uart-fpga-pic24 was named uart-pic24 before, a name that still
   opens it, in a link too; uart-pico and uart-esp32 are now the Pico's and the ESP32's own Board examples).
 
-Systems, and with them the processor boards, are in the development build until they are stable.
+Benches of several devices, and with them the processor boards, are in the development build until they are stable.
 
 In every project, boards, chips, shields and instruments go on the project's bench (`bench.circ.json`) and in the
 circuits it holds: a circuit at the project's root, in its `src/` or in its Library (`lib/`) offers them in its Parts
 panel too, and placed on the bench as a chip (a sub-circuit, at any depth), its devices are the project's, each with its
 row in the Design pane: `U1_uno (Arduino Uno, in U1)`. A Library circuit may be placed as many times as wanted, each
 placement's devices named after it (`U1_uno`, `U2_uno`); one of the project's own once only (the Parts panel no longer
-offers it, a second one pasted is refused, saying to move it to the Library) ([Systems](systems.md)). A circuit inside a
+offers it, a second one pasted is refused, saying to move it to the Library) ([A bench of several devices](bench-devices.md)). A circuit inside a
 device, such as an FPGA design's module, offers none of them in its Parts panel and refuses one
 pasted into it, nor a circuit holding devices. One already there stays, and its Check Circuit warns of it.
 
@@ -94,7 +95,7 @@ modules, and no circuit nor schematic can hold it.
 
 Each device on the bench carries its own settings on its part, in its **Properties** (double-click its row in the
 Design pane, or **Properties…** in its menu): its **Name** (its folder's: renaming it renames the folder), an FPGA's
-**Variant** and **HDL language** (its **(default)** first, as the Variant's: a multi-device project's FPGA on (default)
+**Variant** and **HDL language** (its **(default)** first, as the Variant's: an FPGA on a bench of several devices on (default)
 follows the project's Preferred Language, its badge in the Design pane saying which; a single device's language is its
 project's), a
 microcontroller's firmware, its USB and its interfaces. Its top module is set by Set as
@@ -121,7 +122,7 @@ program calls them, `setup()` the first and `loop()` the second every few millis
 writes no program from the drawings. A program it wrote before is yours when the project opens: its first line says
 so, the rest stays as it was, and it builds the same. A drawing's code you deleted (in the Files view, for example) stays
 deleted, its **[C]** badge marked not made: a click on it makes it again and opens it (or says the drawing's errors), and
-Simulate, Emulate, Build and Check Syntax make it first, said in the console. A drawing's code changed by hand is
+Simulate, Try it, Build and Check Syntax make it first, said in the console. A drawing's code changed by hand is
 kept in a version of the project and made again from the drawing, said, as its HDL is.
 
 A module of the device's sources that its top does not instantiate is not built, and **Synthesize** says so in the
@@ -142,9 +143,8 @@ Open the project's bench (double-click the project's row in the Design pane) and
   its own, named after its part (`xc3s250e`, `atmega328p`), its row in the Design pane naming its chip; a
   microcontroller's runs as the board it is the microcontroller of (an Arduino Uno's, a Pico's, an MSP-EXP430G2ET's),
   each of its pins that board's pin (the ATmega328P's PB5 the Uno's D13).
-- **Place a second device** and it becomes a multi-device project: its first device's files move into that device's
-  folder (`fpga/`), and the bench is its System. Cable the devices there. (Multi-device projects are in the development
-  build only: in a release a second device is refused, counting every device of the bench, those inside the circuits it
+- **Place a second device** beside the first: each device's files are in its own folder (`fpga/`), nothing moved, and
+  the cables between them are drawn on the bench. (A bench of several devices is in the development build only: in a release a second device is refused, counting every device of the bench, those inside the circuits it
   holds too, and a circuit holding devices placed on it.)
 - **Delete a device** (**Delete** on its row in the Design pane or on its part in the Circuit editor, or the Delete
   key): when its folder holds sources, a question names them first. They leave the project (no longer compiled, its top
@@ -158,7 +158,7 @@ Open the project's bench (double-click the project's row in the Design pane) and
   ATmega328P an Arduino Uno or a Nano). A device still named after its board or its chip takes the new one's name, its
   folder with it. Its interfaces, cables, wires and constraints
   follow it to the new board, the dialog says first what will change, and one Undo brings it all back
-  ([Systems](systems.md)).
+  ([A bench of several devices](bench-devices.md)).
 
 Each change is said in the console, line by line.
 
@@ -166,10 +166,10 @@ A processor board's firmware is no drawing, so a circuit's first device is an FP
 
 ## Projects made before the starts
 
-They open as they are, with nothing to convert: a design and simulation project ("Digital Logic") is a Circuit
-project, an FPGA project a single device project, an Embedded / SoC or System project of before a multi-device project. Their files are not
-touched. An Embedded / SoC project is a multi-device project with nothing less: since #6906 no
-profile limits what a bench holds (its Terminal and MQTT broker too).
+They open as they are, what their bench holds: a design and simulation project ("Digital Logic") holds no device, an
+FPGA project its one device, an Embedded / SoC or System project of before its devices on its bench (its System
+document of before moved onto its bench as it opens). Since #6906 no profile limits what a bench holds (its Terminal
+and MQTT broker too).
 
 ## For an AI assistant
 

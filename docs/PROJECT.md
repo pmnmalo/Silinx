@@ -44,20 +44,20 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   none. A project of format 5 or before is written so when it opens (`core/project-open.js`: the server's, the browser
   edition's store's, the MCP's first tool on it; not one untrusted, nor one a newer Silinx saved), once no other step of
   its opening changed it: a version of it kept first (`before-migrate`), its bench written first (a circuit's top on it, a
-  single device's settings on its part), then its description, the console saying it ("its description in format 6…");
-  where its description says otherwise than its bench (a System's description whose bench holds one FPGA, a single
-  device's whose device was taken off) the bench's is kept and a WARNING names what was dropped. A write that fails puts
+  lone device's settings on its part), then its description, the console saying it ("its description in format 6…");
+  where its description says otherwise than its bench (a description of several devices whose bench holds one FPGA, a
+  lone device's whose device was taken off) the bench's is kept and a WARNING names what was dropped. A write that fails puts
   its bench back as it was, the project left as it was, with an ERROR line. Till then (an untrusted project) a
   description's own fields are read first; any save writes format 6.
 
 * `role: design` files go to synthesis; `role: sim` files are only used for simulation.
-* **A single device's settings on its bench part** (#7191, the project model #7189; format 3): in an FPGA project with one
+* **A lone device's settings on its bench part** (#7191, the project model #7189; format 3): in a project with one
   device on its bench (a board, or a device's own chip, #7204) its `top`, `constraints`, `preferredLanguage` and
-  `vhdlStandard` are that part's node settings (`module`, `constraints`, `lang`, `vhdlStandard`, as a multi-device project's
-  nodes' are), not silinx.json's: the stores read them into the project as before (`core/device-settings.js`
+  `vhdlStandard` are that part's device settings (`module`, `constraints`, `lang`, `vhdlStandard`, as every device's
+  are on a bench of several), not silinx.json's: the stores read them into the project as before (`core/device-settings.js`
   projectFromBench) and a write puts them back on the part (benchFromProject). A project of format 2 keeps them in its
   silinx.json until its first save, a version of it kept first (`before-migrate`); a description written with no `top`
-  (a pull, an import) leaves its part's. A circuit, a multi-device project and a processor board's keep their language
+  (a pull, an import) leaves its part's. A project of no device, a bench of several devices and a processor board keep their language
   and standard in silinx.json (their top and board their bench's, format 6). Its VHDL standard is set on the part too (its Properties, `edit_circuit`'s `set`: `vhdlStandard` '2008').
   **Format 5** (#7892, the bench the truth): its `board`, `device`, `ps` and `psClocks` are its part's too
   (`core/device-settings.js` DEVICE_FIELDS): its board its part's type (a device's own chip: none), its device its board's
@@ -88,7 +88,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   view and the Design pane, the MCP's `rename_file`; one typed into another device's folder or `lib/` goes as typed), the
   console naming where it went. A new FPGA project is
   made in it (its constraints, its `src/`, `sim/` and `constraints/`, its bench's part named by it); one made from an FPGA
-  example too, its files copied into it (#7063: no version kept, the project being new). A single device's
+  example too, its files copied into it (#7063: no version kept, the project being new). A lone device's
   project of before, its files at its root, moves into it when it opens (`server/bench-migrate.js`, the browser
   edition's store, the MCP's first tool on it: `core/project-open.js`, `core/device-folder.js` singleDeviceLayout; its
   list, constraints and drawings' links following, its bench's part named by the folder), one version of it as it was
@@ -98,7 +98,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   bench's (#7426). A move that fails (the disk's refusal) is undone, every file put back as it was, the project left as
   it was with its version kept, and the console says why in an ERROR line; it moves the next time it opens. Its board changed (Design Properties, the MCP's `set_design_properties`), its folder
   follows it (#7410: `basys2/` renamed `nexys2/`, its list, constraints, drawings' links and bench's part with it, one
-  Undo, the console saying it: `core/device-folder.js` folderForTarget; a folder only named, nothing in it yet, a board placed on a circuit's, its bench part's label and paths only, nothing moved, #8032); a folder the user renamed keeps its name. The device renamed (its Properties…' name, #7522; the MCP's `edit_circuit` `set` `label`) renames its folder with it (#7529, as a multi-device project's node, #6683): its files, constraints, drawings' links and bench part's paths follow, a reserved or taken name refused. A circuit (no device), a multi-device project and a processor board's
+  Undo, the console saying it: `core/device-folder.js` folderForTarget; a folder only named, nothing in it yet, a board placed on a circuit's, its bench part's label and paths only, nothing moved, #8032); a folder the user renamed keeps its name. The device renamed (its Properties…' name, #7522; the MCP's `edit_circuit` `set` `label`) renames its folder with it (#7529, as any device of a bench, #6683): its files, constraints, drawings' links and bench part's paths follow, a reserved or taken name refused. A circuit (no device), a multi-device project and a processor board's
   (its folder already) keep their layout. One layout (#7925, the maintainer's decision, replacing #7013's two): a single
   device's files are always in its device's folder, in the local server, the browser edition, the MCP and the tests
   alike (no `SILINX_DEVICE_FOLDERS`, no test page on the root's). The examples are kept at their root in the repository (a
@@ -144,7 +144,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   a followed project's not said to its follower, who cannot move them (its owner's, #7887).
   A drawing's generated file (its HDL, its C) and `build/` are not judged.
 * **Reserved names** (#7426): `src`, `sim`, `lib` and `constraints` are the project root's own folders (the bench's sources
-  and test benches, the Library, a device's constraints), so no device's folder (its node's id) may take one of them: a
+  and test benches, the Library, a device's constraints), so no device's folder (its part's label) may take one of them: a
   rename to one, a new device so named and the MCP's `edit_circuit` are refused with a console message
   (`core/system-layout.js` reservedNameError); a default name skips them (`basys2`, `basys2_2`). A project of before with a
   device so named has it renamed `<name>_2` as it opens, its folder, files and bench with it, the console warning
@@ -155,7 +155,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     drawings, HDL modules, sub-circuits and test benches, and Silinx HLS's C and C++, register maps and memory files,
     simulated there (#8132, the maintainer's decision: in every project, a project with no device's too); not constraints,
     IP (a clock manager, a block memory, an XADC, a Zynq's PS program) or a program, a device's, #7484); the **Library** in
-    `lib/`, its test benches in `lib/sim/` (#7428); each device's folder (`basys2/`, a System's node's id). A project of
+    `lib/`, its test benches in `lib/sim/` (#7428); each device's folder (`basys2/`, its part's label). A project of
     format 3 has its bench, `bench/bench.circ.json`, moved to the root as it opens (`core/project-open.js`), and a single
     device's root `src/`, `sim/` and `constraints/` moved into its folder; in format 4 a root `src/` is the bench's.
   - **A device's modules** are its folder's; **the Library's** are shared by reference, one file for every device and the
@@ -188,8 +188,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     Undo; the MCP's `move_module`. **A module's row dragged** (`web/js/design-modules.js` dropped) onto: **the bench's
     row**, its virtual chip placed on the bench at once, no menu, its files where they were (#7801, the maintainer's:
     moving it to the bench is Move to ▸'s; `core/module-drop.js`); **the Library's row**, Move to Library; **a device's
-    row**, moved there when it is another place's, a Library module dropped on a System's device asked in a menu (Move
-    to the device, or List in Its Modules), its own place's listed (a single device's said). **Dragged with Option**
+    row**, moved there when it is another place's, a Library module dropped on a device of a bench of several asked in a menu (Move
+    to the device, or List in Its Modules), its own place's listed (a lone device's said). **Dragged with Option**
     (macOS) **or Ctrl** (Windows, Linux) onto a device's or the bench's row (#8047, the maintainer's; the copy's `+`
     cursor; `core/module-moves.js` copyModule, the MCP's `copy_module`): asked, **Duplicate** (a copy of its own there,
     `<module>_<place>`, as Move to ▸'s copy left), **Make Library Module** (into `lib/`, its device listing it, and the
@@ -202,9 +202,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     node) is not moved with it but removed, and its own made where it goes, an FPGA's, the bench's or the Library's HDL
     or another microcontroller's code, said in the console (`core/moved-code.js`).
   - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
-    a double-click opening `bench.circ.json`, a multi-device project's Implement / Check / Try it in its menu, #8051: no Emulate Bench),
+    a double-click opening `bench.circ.json`, a bench of several devices' Implement / Check / Try it in its menu, #8051: no Emulate Bench),
     each device's row (its top's tree, then its modules no top instantiates, greyed, then its constraints files, #8069: a
-    single device's the project's, a multi-device project's FPGA node's in its folder, a processor's none; a constraints
+    lone FPGA's the project's, an FPGA's in its folder on a bench of several devices, a processor's none; a constraints
     file's row opened, double-clicked or by its menu's first item, Open in I/O Pin Planning, in I/O Pin Planning on the
     Design page, its Table, Board and Text views (I/O Pin Planning is the Design page's from every way in, #8085:
     Implement's tree, the pins asked for before Try it, the toolbar's alike; docs/UI-GUIDELINES.md); the rest of its menu the file's; the MCP's `project_info` lists them in
@@ -239,8 +239,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **SystemVerilog** (#8034, the maintainer's decisions D1, D2, D5; phase 2): a fourth Preferred Language and a fifth
   choice of a source's (`core/preferred-language.js` `LANGUAGES`: `vhdl-93`, `vhdl-2008`, `verilog`, `systemverilog`),
   stored as Verilog with its standard, as VHDL's is: silinx.json's `preferredLanguage: 'verilog'` and `verilogStandard:
-  'sv'` (none, Verilog-2001), a device's part or node `lang: 'verilog'` and `verilogStandard: 'sv'` (`edit_circuit`'s
-  `set`, `change_device`, Settings ▸ Device Languages' FPGA one, a node's Properties). A source in it is a `.sv` file
+  'sv'` (none, Verilog-2001), a device's part `lang: 'verilog'` and `verilogStandard: 'sv'` (`edit_circuit`'s
+  `set`, `change_device`, Settings ▸ Device Languages' FPGA one, a device's Properties). A source in it is a `.sv` file
   (New Source's modules and test benches, every wizard's module: `hdlExtOf`), Verilog chosen in a SystemVerilog project a
   `.v` file; its badge `[SystemVerilog]`, as a SystemVerilog FPGA's row's (a `.sv` file's, whatever the project's). **A
   drawing generates SystemVerilog** (D3, phase 4), every kind (schematic, ASM chart, state diagram, Boolean algebra,
@@ -304,32 +304,33 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `set_design_properties` `toolchain`, `set_process_properties` `programmer_tool` and `cable`, `toolchain_info`
   `project`.
 * `version`: 6 since #7925 (`core/doc-envelope.js`: 2 since #5907, 3 the device's folder, #7013, 4 the bench at the
-  project's root, #7426, 5 a single device's board, device and PS on its bench part, #7892, 6 what the project is read
+  project's root, #7426, 5 a lone device's board, device and PS on its bench part, #7892, 6 what the project is read
   from its bench, its top, profile, board and device out of silinx.json, written as it opens); an older description is read through its migrations (`core/project-migrations.js`: version 1's `kind`
   as its `profile`; a project's files moved as it opens, `core/project-open.js`) and written in the newest
   on its next save, a version of the project (`before-migrate`) holding it as it was kept first. A newer one is said.
 * `kind` (version 1 only, never written since #5907): `"design"` for a design and simulation project (#3891, #4103),
-  `"system"` for a multi-device project of before #5440; absent, an FPGA project. Read as the profile below.
+  `"system"` for a project of several devices of before #5440; absent, an FPGA project. Read as the profile below.
 * `profile` (#5440, roadmap #5416; written from #5907 to format 5, never since format 6, #7925): what a description of
   before said the project was: `"logic"` (Digital Logic: a circuit), `"fpga"` (a single device), `"embedded"` (Embedded /
-  SoC) or `"system"` (System: a multi-device project). It is read only by the migrations, before the project's bench is
+  SoC) or `"system"` (System: several devices on a bench). It is read only by the migrations, before the project's bench is
   (`core/project-migrations.js` describedShape; format 6's line says where it differs from the bench, which is kept), and
   kept nowhere in memory (#7925 A3: the profiles' module removed). A project whose bench holds several devices and
   whose top is no module has its bench as its top,
-  `bench.circ.json` (#6590: its board and instrument parts the nodes, its cables the links, `core/bench-system.js`;
-  checked by `core/system-check.js`, #4697; a `<name>.sys.json` of before migrated onto it when it opens, #6477); it has
-  no `board`: each FPGA node is a module of the project on a board of its own (`board`, `variant`, its ports' `pins`).
+  `bench.circ.json` (#6590: its board and instrument parts the devices, its cables, `core/bench-system.js`;
+  checked by `core/system-check.js`, #4697; a System document of before, `<name>.sys.json`, migrated onto it when it
+  opens, #6477); it has no `board`: each FPGA device's top is a module of the project on a board of its own (`board`,
+  `variant`, its ports' `pins`).
   No tool of the MCP takes a profile nor says one (#7925 A2c: `new_project`'s and `set_design_properties`' `profile`,
   `kind`, `design_only` and `mode` removed with no alias, the maintainer's decision, an unknown argument's error).
-* `ps` (#4686): a single device project on a Zynq board's (the Zybo Z7, the Arty Z7) processing system's program, a C file of
-  its device's folder's `ps/` (`zybo_z7/ps/main.c`, #7200), as a System's FPGA node's `ps` is (`<id>/ps/main.c`,
+* `ps` (#4686): a lone Zynq board's (the Zybo Z7, the Arty Z7) processing system's program, a C file of
+  its device's folder's `ps/` (`zybo_z7/ps/main.c`, #7200), as any Zynq device's `ps` is on a bench (`<id>/ps/main.c`,
   `core/zynq-ps.js`; a project of before not moved into its folder yet, its `ps/` at its root); the PL's build leaves
   `ps/` out, and Silinx HLS does not take its C. New Source's PS Program (Zynq) writes one (its starter), the first
   one the project's `ps`; the Design pane shows it under the PS (Cortex-A9), whose [Import] copies a program's files
   into `ps/` (its `.c`, `.h`, `.s`, `.S`, `.ld`, #6100; the MCP's `import_source` with `ps`), the first `.c` the `ps` when
   there is none. Absent: the PS is not used.
-* `psClocks` (#5896): a single device project on a Zynq board's own PS clocks, `{ cpu, fclk0 }` in Hz (each optional: its
-  board's when absent), as a System's FPGA node's `psClocks` (`core/zynq-ps-clocks.js`: the CPU's clock the ARM PLL / 1 to 63,
+* `psClocks` (#5896): a lone Zynq board's own PS clocks, `{ cpu, fclk0 }` in Hz (each optional: its
+  board's when absent), as any Zynq device's `psClocks` on a bench (`core/zynq-ps-clocks.js`: the CPU's clock the ARM PLL / 1 to 63,
   at most 667 MHz; FCLK0 the IO PLL / two divisors of 1 to 63; another refused with the nearest ones).
 * **The devices on its bench** (#7892, `core/project-devices.js`): a project read (the local server's, the browser
   edition's store, an import's, a link's) carries its bench's devices (`onBench`: each FPGA board, FPGA chip, processor
@@ -344,13 +345,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   that FPGA's Toolchain and programmer are the project's. The last device taken off the bench turns the flow off at once,
   one placed again turns it on (the project read again); no file is deleted, and the project is what its bench then holds
   (format 6, #7925).
-  `project_info` and `list_projects` say them (`devices`). The System of a project that is not multi-device
-  (`core/project-system.js`, one node) is read from its bench too: with no device on it, its node is a design one
-  (drawings simulated, no board), the kind of device of its files and of Add Source's `design`; else its FPGA's, the
-  settings that its silinx.json and its bench's part give it (format 5); a single FPGA placed on a circuit's bench takes
-  its settings on its part as any single device's. A description read without its bench (none yet) is read as it says
-  it is (describedShape); whether a project is multi-device is its bench's (`systemOnBench`: several devices, an
-  instrument, or a processor board, whose machinery is a System's), #7925 A3.
+  `project_info` and `list_projects` say them (`devices`). A project of at most one device is read from its bench too
+  (`core/project-system.js`, the engine's one device): with no device on it, a design one (drawings simulated, no
+  board), the kind of device of its files and of Add Source's `design`; else its FPGA's, the settings that its
+  silinx.json and its bench's part give it (format 5); a lone FPGA placed on a circuit's bench takes its settings on its
+  part as any device's. A description read without its bench (none yet) is read as it says it is (describedShape);
+  whether the bench runs as several devices is its own (`systemOnBench`: several devices, an instrument, or a processor
+  board, whose machinery is the bench of several devices'), #7925 A3.
 * **The project's top is always its bench** (#7925, the maintainer's decision: no System, the project is what its bench
   holds; `core/bench-devices.js`): its devices (`benchDevicesOf`: each with its kind, its settings and its folder, a lone
   FPGA's settings the project's as read) and the place of each of its files (`benchPlaceOf`) are read from
@@ -361,9 +362,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`benchKindOf`) is none for a circuit of the bench's, `design` for the bench's own modules, its device's in its folder
   (the sources' check and its refusals, the Design pane's views, the MCP's hardware views and conversions). A project
   whose System document of before (`.sys.json`) is still there, or read without its bench, keeps the old reading till it
-  is gone: one whose migration refused it (a node's board with no part on the bench, a document of version 1) is a
-  multi-device project while its description says so (its profile `system`, kept as stored till its document is on its
-  bench), whatever its bench holds: its System row in the Design pane, its document's reason said (`core/project-kind.js`
+  is gone: one whose migration refused it (a node's board with no part on the bench, a document of version 1) is read as a
+  bench of several devices while its description says so (its profile `system`, kept as stored till its document is on
+  its bench), whatever its bench holds: its old document's row in the Design pane, its reason said (`core/project-kind.js`
   `readAsSystem`, #8045). Where Add Source, its Import Files and the MCP's `new_source` and `import_source` put a new file is the
   bench's too (`benchLoneOf`): with no device on the bench, the bench's; with one FPGA alone and the project holding its
   constraints file, that FPGA's, its sources in its folder's `src/` (or at the root for a project of before); else the chosen or selected device's folder (the first FPGA's by default). Until #7925's A2 lays
@@ -404,28 +405,28 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   both`). Nor does the code derive one (#7925 A3: the profiles' and the modes' modules and Change Mode's plans
   removed): New Project's three starts are `core/project-start.js`'s (its cards'
   `data-start`: circuit, single, multi), each making its new project as it always did and keeping nothing of it. **A device is placed one way on every bench** (the maintainer's decision, #7925), whatever the project began
-  as: it is named as it is placed (its label its node's and its folder's, said in the console: `fpga: on the bench, its
+  as: it is named as it is placed (its label its device's name and its folder's, said in the console: `fpga: on the bench, its
   Digilent Basys2 (F1, labelled fpga)`), the bench stays open and the project is read again, never opened again, and no file
   is moved. The first FPGA or chip placed on a bench that held none gets its folder (the maintainer's decision, #7925 A3):
   named by its board (`basys2`; `basys2_2` when the project's root holds a `basys2` already; a chip by its part,
   `xc3s250e`), its constraints file named there on its part (`basys2/constraints/top.ucf`, written once its top is set)
   and no top module; the circuit's drawings and modules stay at the root as the bench's own, its top the bench's, and a
   module goes into the device by its Move to (the MCP's `move_module`). It replaces the move of a circuit's files into
-  the first device's folder (#7316). A processor board is named by its node
-  (`uno`, `pic`), several at once and the next ones as a System's nodes (`fpga`, `fpga2`); one placed again whose folder
+  the first device's folder (#7316). A processor board is named by its device
+  (`uno`, `pic`), several at once and the next ones as a bench's devices (`fpga`, `fpga2`); one placed again whose folder
   holds its sources takes that folder's name, its sources back, its constraints file named again when it is there
-  (#7570), beside other devices too, its top its node's, in the interface as in the MCP (#8010). Its Undo is *Place
-  Device* (*Place Devices*). A **processor board's
-  project** (#5756, `core/processor-board.js`) is a System of its one microcontroller node, its board its bench part's
+  (#7570), beside other devices too, its top its device's, in the interface as in the MCP (#8010). Its Undo is *Place
+  Device* (*Place Devices*). A **processor board
+  alone** (#5756, `core/processor-board.js`) is its one microcontroller device on the bench, its board its bench part's
   (an Arduino, the Explorer 16/32, a Pico, an ESP32: `core/system-doc.js` MCU_BOARDS), which no bench of several devices
   has (theirs is `null`). A new one is bench
-  only (#7735): its bench holds the board's part, its node, with its language the preferences' default (#7192), and no
+  only (#7735): its bench holds the board's part, its device, with its language the preferences' default (#7192), and no
   `<name>.sys.json` is written; it starts with a starter program (a blinking LED), a template that is the user's from
   then on, not a top a wizard keeps making (#7189 §5 as amended, #7735). Since #6906 its bench
   changes it, a device placed or deleted (`core/bench-shape.js`): no file is moved (#7925 A3: a second device placed
   beside the first, each in its folder), and a device deleted takes its sources out of the project (said first);
   nothing is deleted from the disk. A processor board, or several devices at once, are placed on a bench as they are,
-  whatever files the project holds (the MCP's `edit_circuit` names them as a System's nodes from
+  whatever files the project holds (the MCP's `edit_circuit` names them as a bench's devices from
   the first operation), and a device placed again whose folder holds its sources brings them back (#7570). A device
   with no board (a circuit given a device by `set_design_properties` `part`) is placed on the bench as its chip, its folder the
   chip's (#7925). `set_design_properties` `board` on a project with no device places that board on its bench as
@@ -461,8 +462,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   `new_project_from_example` start circuit: its top module as a chip of its own on a full breadboard, a clock on clk, a
   slower one on a tick or a step, a button on a reset or a command, a switch on each other input bit, a 7447 and a display
   on a 4-bit BCD output, an LED on each other output bit, each labelled with its port, #7044: `core/circuit-module-bench.js`)
-  has the project's modules under it, no Design device; a single device project's on
-  an FPGA board holds the board's part, the board's device row under it (named by the board's short name, its maker left
+  has the project's modules under it, no Design device; a lone FPGA's on
+  its board holds the board's part, the board's device row under it (named by the board's short name, its maker left
   out, the device its meta, `Basys2 (xc3s250e-4-cp132)`, #6895, #6903: `core/devices.js` boardShortName, in the task
   trees and `project_info` too; with a device and no board, its own chip, drawn by
   its package: an XC3S250E PQ208 as its QFP, a CP132 as its ball grid, #6840; every device and package of the database
@@ -517,14 +518,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   its parts are placed, the LEDs' cathodes on GND, none wired to the chip, and the console's warning says why and what to
   do, its pins placed in I/O Pin Planning, then wired, #8049; the MCP's `new_project_from_example` takes the chip with
   board `none` and its `part`, `package` and `speed`, a plain speed grade by default; Change… a device to its own chip
-  of another package chooses its pins the same way, #8078, [SYSTEMS.md](SYSTEMS.md));
-  a multi-device project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
+  of another package chooses its pins the same way, #8078, [SPECIFICATION.md](SPECIFICATION.md));
+  a bench of several devices' and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
   too: New Project from an example opens its bench first, a processor board's over its program, else its top's circuit,
   else a Circuit project's first, else its Design Summary, #6786, `core/first-document.js`; the MCP's
   `new_project_from_example` says which, `opens`), written when a project of before opens (its version `before-migrate` kept first; not an imported one, untrusted: its files are its own), and it decides what the
-  project is (#6906, `core/bench-shape.js`: a board placed on a circuit's bench makes it a single device, a second
-  device a multi-device project, its bench the System's; a device taken off makes it what its bench then holds, format
-  6's, nothing deleted: its folder's sources out of the project, asked first, one Undo, #7570, #7588); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.
+  project is (#6906, `core/bench-shape.js`: what it holds, a board placed on a circuit's bench one device, a second
+  device a bench of several devices; a device taken off leaves it what its bench then holds, format 6's, nothing deleted: its folder's sources out of the project, asked first, one Undo, #7570, #7588); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.
 * `topSourceType`: none since #5786 (a project of before saved its Top-Level Source Type there: it is dropped when the
   project is read and when it is saved). ISE's `.xise` export says the Top-Level Source Type from the top's file
   (Schematic for a schematic's, HDL otherwise).
@@ -568,7 +568,7 @@ reload (#4754).
 | Method | Path | Description |
 |---|---|---|
 | GET | /projects | list `[{ name, device, top, board, modified }]` |
-| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … selftest-fpga, the Circuit, processor board and, where Systems are on, multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board? }` create |
+| POST | /projects | `{ name, template?: 'empty' or an example (GET /templates: the examples' folders, gates-fpga … selftest-fpga, the Circuit, processor board and, where benches of several devices are on, multi-device ones; the bare names of before, gates…, still taken, `core/examples.js` exampleName), device?, board? }` create |
 | GET | /projects/:p | project json + `fileTree` |
 | PUT | /projects/:p | replace project json (the page's saves one at a time; its reload reads after the saves asked before it, and again when one was asked while it read, #2281, #7982) |
 | DELETE | /projects/:p | move project to `.trash` inside workspace (Open Project's Delete, one or several selected, asked first; the open one closed first; one whose process runs or shared live refused, #5785; the MCP's `delete_project` `projects`, each checked before any is deleted) |

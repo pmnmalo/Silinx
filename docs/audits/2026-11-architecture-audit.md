@@ -479,7 +479,7 @@ mode. One serialiser for every serialisation; a `validateProject` used by both e
   (`server/projects.js:672-714`).
 - An FPGA node's pins can live in `node.pins` and in its constraints file (`core/system-doc.js:116-119`).
 - `normalNode` keeps only known fields per kind: a field a later minor addition writes is dropped on the next save.
-- `core/system-doc.js:5` and `docs/SYSTEMS.md:554` say "version 1".
+- `core/system-doc.js:5` and `docs/SPECIFICATION.md:554` say "version 1".
 
 ### 5.3 Drawings — needs work
 
@@ -600,9 +600,9 @@ A design is joined to its board as data: `boardWiring` (`core/emulate.js:65`) ma
 from the constraints; `boardOutputs` (`:158`) turns waves into LED brightness and 7-segment patterns with persistence
 of vision; LCD, VGA and UART are decoded on the compiled side. But the FPGA Board Emulator and the System Emulator are
 two stacks with two time APIs (`RemoteBoard.advance(cycles)` against `SystemSim.run(ps)`), although the docs say "an
-FPGA project is a System of one" (`docs/SYSTEMS.md:110-113`); the System Emulator's inputs are set per kind
+FPGA project is a System of one" (`docs/SPECIFICATION.md:110-113`); the System Emulator's inputs are set per kind
 (`core/system-emu.js:142-151`, `core/system-controls.js:14-43`). The documented emulator rates
-(`docs/SYSTEMS.md:701-709`: compiled 2.2× real time, avr8js 9×, rp2040js ~0.8×) come from a Node prototype and have
+(`docs/SPECIFICATION.md:701-709`: compiled 2.2× real time, avr8js 9×, rp2040js ~0.8×) come from a Node prototype and have
 not been measured in a browser Worker.
 
 ### 6.5 Programming — needs work, with one sound abstraction
@@ -618,7 +618,7 @@ dispatched by `s.kind`/`s.programmer` checks (`server/system-program.js:62-63`).
 - **The scheduler — sound.** One global time in ps; conservative windows ending at the quantum, the next delivery, a
   node's next event or its lookahead (`core/system-sim.js:215`); an adaptive quantum (1/16 of a UART bit while a link
   is active, 100 µs idle); links with a protocol lookahead (`core/system-links.js`) are exact. Deterministic; `runAsync`
-  for the ESP32 under JSPI. Docs drift: `docs/SYSTEMS.md:664` says the MCUs run first (the code runs nodes in document
+  for the ESP32 under JSPI. Docs drift: `docs/SPECIFICATION.md:664` says the MCUs run first (the code runs nodes in document
   order); the docs say a tenth of a UART bit (the code a sixteenth); "no SharedArrayBuffer" is untrue once an ESP32
   node is present.
 - **Links — needs work.** The scheduler knows two link kinds, `wire` and `uart` (`core/system-sim.js:107`). SPI and
@@ -832,7 +832,7 @@ Each needs checking in the app and, if confirmed, an issue with a regression tes
 | 8 | The System editor and `edit_system` overwrite each other's `.sys.json` | no If-Match on file writes, `server/projects.js:672-714` |
 | 9 | Find in Project never searches circuits or register maps (perhaps on purpose) | `core/find.js:64` |
 | 10 | The co-simulation benchmark has no MCU node | `scripts/bench-system-sim.mjs` (`--b avr`) |
-| 11 | Documentation drift | `docs/PROJECT.md:57` (default optimisation); `docs/SYSTEMS.md:554` and `core/system-doc.js:5` ("version 1"); `docs/SYSTEMS.md:664` (node order), the UART quantum (1/10 against 1/16), "no SharedArrayBuffer"; `docs/SYSTEMS.md:98-103` (every engine "meets it through its factory"); `docs/ARCHITECTURE.md` (`silinx-pic24` "possible"; `system-sim-remote.js`); the circuit's stale fidelity note |
+| 11 | Documentation drift | `docs/PROJECT.md:57` (default optimisation); `docs/SPECIFICATION.md:554` and `core/system-doc.js:5` ("version 1"); `docs/SPECIFICATION.md:664` (node order), the UART quantum (1/10 against 1/16), "no SharedArrayBuffer"; `docs/SPECIFICATION.md:98-103` (every engine "meets it through its factory"); `docs/ARCHITECTURE.md` (`silinx-pic24` "possible"; `system-sim-remote.js`); the circuit's stale fidelity note |
 
 ---
 

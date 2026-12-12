@@ -93,7 +93,7 @@ answer here.
 ## The steps of the development flow
 
 Every device goes through the same steps, each answering one question, so that the process reads the same on an
-FPGA, a processor and a System's bench (#6541). A step's name means the same everywhere; a new tool goes under the step
+FPGA, a processor and a bench of several devices (#6541). A step's name means the same everywhere; a new tool goes under the step
 whose question it answers, never under a name of its own.
 
 | Step | The question | FPGA | Processor (Arduino, PIC24, Pico, ESP32) |
@@ -109,7 +109,7 @@ whose question it answers, never under a name of its own.
 - **Try it is the only way to run a design on its board or its bench; there is no Emulate** (#7927, #8051, the
   maintainer's decisions): Try it on the bench runs everything on it, its boards drawn and run in real time; a device's
   Try it runs that device alone on its board. Every Try it of an FPGA is the same, from the Design pane, the bench, its
-  toolbar and the MCP's `try_it`, on one engine (docs/SYSTEMS.md, Emulation): a device alone is a bench of one.
+  toolbar and the MCP's `try_it`, on one engine ([SPECIFICATION.md](SPECIFICATION.md), Emulation): a device alone is one device on its bench.
   Its properties are **Try it Properties…** (which devices run, each FPGA's model, engine and rate). It has no keyboard
   shortcut of its own. The main toolbar's Try it (its button, and its design flow's step "Try it: the design on its
   board") is the project's: its device's, a bench of several devices' whole bench's; a device's Processes have Try it where
@@ -220,12 +220,12 @@ viewer of its own:
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
   project's and the device's rows; New Project… and Open Project… heading Project Commands). A device's row has one menu
   in the Design pane and in Implement and Simulate (#5878), each task's own items first.
-- A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a System's bench) is never
+- A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a bench of several devices) is never
   Assembly (#6466, which is assembly language's). The tree shows what is built, not the folders it is kept in. Every
   project is its bench (#6834, #7642): the top row is the project's, named after it, its bench's `[Circuit]` badge opening
-  the bench (no file named, #7593: `bench.circ.json` its tip) and its menu the project's; a Circuit project's modules
-  under it (no Design device), an FPGA single device project's device row under it, a multi-device project's boards
-  under it. The Simulate and Implement trees' top row is the bench too (#7660), a device's or node's row its
+  the bench (no file named, #7593: `bench.circ.json` its tip) and its menu the project's; a project's modules with
+  no device under it (no Design device), a lone FPGA's device row under it, a bench of several devices' boards
+  under it. The Simulate and Implement trees' top row is the bench too (#7660), a device's row its
   name then its board or part as meta, their rows drawn by the Design pane's badge and meta function
   (`web/js/tree-badges.js`), one row height and indent.
 - A project with no device on its bench (its bench's devices asked, #7892: `core/project-devices.js`, not its profile;

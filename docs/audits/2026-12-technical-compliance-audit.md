@@ -322,7 +322,7 @@ Docs:
 - `docs/PROJECT.md`: the "mode" paragraph (Circuit, Board, System; "down drops what the lower mode has not");
   `GET /templates`' names; the Design pane's (the Library row last and only with modules, #7516; the bench's row,
   #7642); One Remove (#7625) and the signal rename (#7644); module names unique in the project.
-- `docs/SYSTEMS.md`: "New Project asks the mode first" (l. 776), the modes as what a project's circuits may hold
+- `docs/SPECIFICATION.md`: "New Project asks the mode first" (l. 776), the modes as what a project's circuits may hold
   (l. 1361), "New Project's System mode" (l. 2189).
 - `docs/user/en/modes.md`: the Circuit row's "no board, no shield, no instrument", "In every mode", the MCP's
   `mode` / `modes`.

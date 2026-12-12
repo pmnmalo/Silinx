@@ -4,7 +4,7 @@ A PIC24F emulator in JavaScript: Microchip's PIC24FJ1024GB610, its core and its 
 board, with no dependency, the same in Node and in the browser. No open emulator of the 16-bit PIC24 or dsPIC
 existed (gpsim and picsim are 8-bit only), so Silinx, the IDE that uses it, has its own, as avr8js is the AVR's
 ([#5480](https://github.com/pmnmalo/Silinx/issues/5480), part of the roadmap
-[#5479](https://github.com/pmnmalo/Silinx/issues/5479): the design is in [docs/SYSTEMS.md](../../docs/SYSTEMS.md),
+[#5479](https://github.com/pmnmalo/Silinx/issues/5479): the design is in [docs/SPECIFICATION.md](../../docs/SPECIFICATION.md),
 "The PIC24").
 
 The core:

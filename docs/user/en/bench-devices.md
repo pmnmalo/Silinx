@@ -1,19 +1,20 @@
-# Systems: an FPGA and a microcontroller together
+# A bench of several devices: an FPGA and a microcontroller together
 
 [User's guide](README.md)
 
-A **multi-device project** is a bench of boards cabled together, designed and simulated as one: an FPGA module of the
-project on its board, a microcontroller running its firmware (an Arduino Uno or Nano, an Explorer 16/32 with its PIC24,
+A project is what its bench holds, and its bench may hold several devices cabled together, designed, simulated and
+tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno or Nano, an Explorer 16/32 with its PIC24,
 a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-DevKitC-1, an MSP430 LaunchPad), a Zynq board's processor and programmable logic, the parts on the
-breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its design is in
-[SYSTEMS.md](../../SYSTEMS.md); its roadmap is #4695.
+breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its specification is
+[SPECIFICATION.md](../../SPECIFICATION.md); its roadmap is #4695.
 
 ![The uart-avr example's bench in its component view: an Arduino Uno and a Basys2 joined by a UART cable](../../images/system-bench.webp)
 
-## A multi-device project
+## A bench of several devices
 
-- **New Project ▸ Multi-device.** It has no board of its own: each FPGA board on its bench has its own module and pins, each
-  microcontroller its firmware. Its Example **Empty** (an empty bench) or from one of its examples: **uart-avr** (an
+- **New Project ▸ Multi-device** starts one (it only chooses what the project begins with). The project has no board of
+  its own: each FPGA board on its bench has its own module and pins, each microcontroller its firmware. Its Example
+  **Empty** (an empty bench) or one of its examples: **uart-avr** (an
   Arduino and the `uart-fpga` example's FPGA cabled by UART), **spi-avr**, **i2c-avr** and **regs-avr** (an Arduino and
   an FPGA over SPI and I²C, the last through a register map), **uart-fpga-pic24** (the Explorer 16/32 and an FPGA),
   **adc-pmod** (a Basys2 reading a Pmod AD1 and a potentiometer on its bench), **uart-fpga-pico** (a Pico in
@@ -21,13 +22,12 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   Cortex-A9's C program and its programmable logic, the second through a register map on AXI4-Lite), **uart-two-fpga**
   (a Basys2 sending to a Nexys2 over a UART cable, the UART receiver and the display the project's Library modules,
   `lib/`, one file both boards list in their Modules).
-- **Its bench is the System.** It opens in the **Circuit editor** (`bench.circ.json`). Each board and instrument
-  on it is a part of the System, a **node**, named by its part's label (`uno`, `fpga`, `term`): its files are in the
-  folder of that name. The other parts on the bench (a breadboard, LEDs, switches, a level shifter, a sensor) are
+- **The bench** opens in the **Circuit editor** (`bench.circ.json`). Each board and instrument on it is a **device**,
+  named by its part's label (`uno`, `fpga`, `term`): its files are in the folder of that name. The other parts on the bench (a breadboard, LEDs, switches, a level shifter, a sensor) are
   wired to the boards' pins as in any circuit.
 - **Devices in sub-circuits.** The bench's circuits (at the project's root, in its `src/` or in the Library) may hold
   boards, chips and instruments: their Parts panel offers them, each named as a device, and placed on the bench as a chip
-  (a sub-circuit), at any depth, they are devices of the System as the bench's own are, their cables the System's. A
+  (a sub-circuit), at any depth, they are devices of the bench as the bench's own are, their cables the bench's. A
   Library circuit (`lib/`) may be placed several times, each placement's devices named after it (`U1_uno`, `U2_uno`, each
   in its folder); one of the project's own once only (the Parts panel no longer offers it, a second one pasted is refused,
   saying to move it to the Library), nor in a Library circuit. A device's circuit (in its folder) holds none: no board, no
@@ -44,9 +44,9 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   Raspberry Pi **Pico** or **Pico W**, an **ESP32** DevKitC, a Zynq board; and from its **Instruments**, a **Terminal**
   (a computer's serial terminal) or an **MQTT Broker**. Its **Chips** place a bare chip as a device of its own: an FPGA
   in one of its packages, or an ATmega328P, an RP2040 or an MSP430G2553, which runs as its board's microcontroller (an
-  Arduino Uno's, a Pico's, an MSP-EXP430G2ET's), named after its part. Each placed board is labelled with its node's name, said in the
-  console (`uno: a node of the System, its Arduino Uno (A1, labelled uno)`); change the label in its Properties to rename
-  the node, and its folder with it.
+  Arduino Uno's, a Pico's, an MSP-EXP430G2ET's), named after its part. Each placed board is labelled with its device's name, said in the
+  console (`uno: a device of the bench, its Arduino Uno (A1, labelled uno)`); change the label in its Properties to rename
+  the device, and its folder with it.
   - An **ESP32** runs MicroPython, behavioural: its Python runs in a WebAssembly MicroPython with its `machine`'s Pin,
     UART, Timer, PWM, ADC, SPI and I2C (example **uart-fpga-esp32**); its program is a `.py` of its folder (which imports
     its folder's other `.py` modules, `lib/` too, and reads its data files, as on the board, #6098).
@@ -55,10 +55,10 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
     CIRCUITPY drive, with its folder's other files, as on the board; Program Node copies them to a real Pico's CIRCUITPY
     drive (the example **uart-fpga-pico**).
   - A **Pico W**'s **+ MQTT** gives it its MQTT interface, a network's: no cable joins it to the **MQTT Broker**, which
-    holds the links of the boards it joins (drawn dashed in the component view). Its program uses `network` and
+    holds the cables of the boards it joins (drawn dashed in the component view). Its program uses `network` and
     `umqtt.simple` as on the real board. Simulate shows the broker's messages, and a line typed there, `topic message`,
     is published.
-- **A board's Properties** (select it) set its node: its **Name** (its folder's), an FPGA's variant and language (its
+- **A board's Properties** (select it) set its device: its **Name** (its folder's), an FPGA's variant and language (its
   **(default)** first: no language of its own, the project's Preferred Language followed, its badge in the Design pane
   saying which), a
   microcontroller's firmware (an Intel HEX, `.hex`, or avr-gcc's `.elf`; an `.elf` in the browser edition needs a
@@ -74,7 +74,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   every wire of it is highlighted; drag it to move its route out of the way (Undo puts it back): the route is kept with
   the bench and follows the boards when they move.
 - **Components** in the toolbar flips the bench between its parts and wires and its **component view**, the view a
-  System's bench opens on: each board and instrument a block (its name, its board, its top module or firmware), its
+  bench of several devices opens on: each board and instrument a block (its name, its board, its top module or firmware), its
   interfaces its ports, each cable a line between two ports. The other parts are not drawn; the status line counts
   them. A click selects a board or a cable as in the parts view, and the Cable tool joins two blocks.
 - **A cable's wiring**: select a cable and its Properties show what it carries, its two ends and its **Wiring**, pin by
@@ -83,8 +83,8 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   wire with a 5 V output on a 3.3 V input is marked `⚠`, its warning in its tip.
 
   ![The uart-avr example's bench in parts and wires, its UART cable selected, its wiring pin by pin](../../images/system-cable.webp)
-- **A Zynq board** (the Zybo Z7, the Arty Z7) is one FPGA node with its two sides: its programmable logic, the node's
-  module, and its processing system, a bare-metal C program in the node's `ps/` folder (its Properties' PS program).
+- **A Zynq board** (the Zybo Z7, the Arty Z7) is one FPGA device with its two sides: its programmable logic, the device's
+  module, and its processing system, a bare-metal C program in the device's `ps/` folder (its Properties' PS program).
   **Compile PS Program** builds it with the Arm GNU Toolchain's `arm-none-eabi-gcc` (installed by you, with the local
   server), **Run PS Program** loads it over JTAG, and Simulate Bench simulates both sides together, the PS's UART on a
   serial terminal.
@@ -97,7 +97,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   leave the project (no longer compiled), but its folder stays on the disk and in the Files view. One Undo brings it all
   back, its top module too; later, Add to Project brings the sources back, and a device placed again with the folder's
   name takes the folder back, its sources and its top module (its folder's one root) with it. The Library's modules are
-  not touched. A single device's project does the same with its device's folder: its top module and test bench are unset
+  not touched. A lone device does the same with its folder: its top module and test bench are unset
   with its sources, and a device placed again on its empty bench brings them back.
 - **Changing a device for another board** (Change… on its row in the Design pane or on its part in the Circuit editor, #7604):
   its dialog has New Project's fields (Evaluation Development Board, Family, Device, Package, Speed, Preferred Language), so an
@@ -109,7 +109,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   (a connector's, an LED's, a switch's), the others by Auto-assign from Board; the ports left with no pin are listed. Its
   toolchain is the new device's, and a new language makes its drawings' HDL again in it. The dialog says what will change; the console says what was
   done, a warning for what could not be kept. A version of the project is kept first, and one Undo brings it all back. A
-  single device project's board changes the same way (its folder renamed with its board, as Design Properties does). A
+  lone board changes the same way (its folder renamed with its board, as Design Properties does). A
   **processor board** changes the same way, its dialog New Project's fields for one (Device Type, Evaluation Development
   Board, a Pico's Python Firmware): another board of its type (an Arduino Uno a Nano, a Pico a Pico W or a Pico 2), or,
   its program in MicroPython, a board of another type that runs it (an ESP32, a micro:bit), the console saying its pins
@@ -143,10 +143,10 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   real pins (D0…D13, A0…; an FPGA board's Pmod pins JA1…, each with its package pin in its tip; the Explorer 16/32's I/O
   pin access headers J46 and J48, each hole a PIC24 pin: P17 is RA0). A Nano sits across a breadboard's channel, an ESP32
   DevKitC's two headers 1 inch apart, one on each breadboard. A board's 5V, 3V3 and GND power the breadboard; wire its
-  other pins to the bench's LEDs, buttons, switches or sensors, and they are the System's: an Arduino's both ways, an
+  other pins to the bench's LEDs, buttons, switches or sensors, and they are the bench's: an Arduino's both ways, an
   FPGA's the way the port on that pin goes. Check Bench says a pin that is both a cable's and a wire's, and a 5 V Arduino
   pin on a 3.3 V FPGA input; Simulate runs the bench's parts with the boards, and says each LED (lit at the end, the
-  times it lit). **Emulate** draws the bench beside the boards: its LEDs light as the run goes, and a click turns a
+  times it lit). **Try it** draws the bench beside the boards: its LEDs light as the run goes, and a click turns a
   switch or presses a button (held while the mouse is down), as on the real bench.
 
 ## Register maps
@@ -157,7 +157,7 @@ shows the Arduino, and Silinx generates both sides:
 - **the FPGA's module**, named as the map, in VHDL or Verilog (the project's language), its registers behind an SPI
   slave (mode 0) or an I²C slave (at the map's address, SDA an inout port). Its HDL file is made from the map, as a
   drawing's: in the Design pane, the map's row has its **Registers** badge first;
-- **the Arduino's header**: the editor's **Header** button writes `<node>/<name>.h` (the System's first microcontroller's folder), the registers' addresses and a
+- **the Arduino's header**: the editor's **Header** button writes `<device>/<name>.h` (the bench's first microcontroller's folder), the registers' addresses and a
   `<name>_read_<register>()` and `<name>_write_<register>(v)` for each, through `SPI` or `Wire`.
 
 The editor is a table, a row for each register: its address (a register takes a byte address for each 8 bits, the least
@@ -168,7 +168,7 @@ adds one after the last; the toolbar chooses the bus (SPI, or I²C and its addre
 (two registers at one address, a name the module uses itself…) in the console. On SPI, a transaction is a command byte
 (`R << 7 | address`) and then the data bytes; on I²C, the register's address and then the data, a read after a
 repeated START. In **Simulate Bench**, a cable to an FPGA board whose module is made from a map says its accesses in the console's lines:
-`write duty = 0xa5`, `read count → 0x0123`, when the run stops (after each SPI and I²C link's transfers). The
+`write duty = 0xa5`, `read count → 0x0123`, when the run stops (after each SPI and I²C cable's transfers). The
 **regs-avr** example shows it: its FPGA module, `pwm_top`, instances the slave of the map `pwm_regs.regs.json`
 (`duty`, the PWM of LD0, its bits on LD7..LD1; `count`, the milliseconds since `clear`; `clear`, a strobe); the
 Arduino writes `clear` once, then every 47 ms or so writes `duty` with a count and reads `count`, its low byte on
@@ -187,17 +187,17 @@ deterministic. It shows:
 
 - **the link inspector**: each wire of each cable (a UART cable is two: one each way) with its decoded bytes, their text
   and, on each byte, its time;
-- **a terminal** for each terminal node: what it received, and a line typed there sent with Enter;
-- **Waves**: the whole System's waves in the waveform viewer, a scope a node and one for the links. A processor's pins
-  are there each once, as they are on the board (what the program drives, else what reaches the pin: a button, a link,
-  the stimulus), its unlinked pins too, those its program drove (an Arduino alone shows its LED's D13). An FPGA node's
-  every output is there too, each bit (its LEDs', its display's, not only those its links read), and a UART link's bytes
+- **a terminal** for each terminal device: what it received, and a line typed there sent with Enter;
+- **Waves**: the whole bench's waves in the waveform viewer, a scope a device and one for the cables. A processor's pins
+  are there each once, as they are on the board (what the program drives, else what reaches the pin: a button, a cable,
+  the stimulus), its pins on no cable too, those its program drove (an Arduino alone shows its LED's D13). An FPGA device's
+  every output is there too, each bit (its LEDs', its display's, not only those its cables read), and a UART cable's bytes
   beside its line (`serial_uno_byte`: each byte from its start bit to its frame's end), all on one time scale. An assembly program's
   named data (`.dseg` labels on an Arduino, `.bss` ones on the PIC24) are there too, under the processor's `vars`; so are
   a MicroPython program's globals (an ESP32's, a Pico's, a Pico 2's, a micro:bit's): those it changes (assigned more than
   once, `count += 1`, a `for`'s variable, declared `global` in a function; a constant such as `led = Pin(2)` is not one),
   each change at the end of the line that made it; a True or False flag 1 bit, an int 32 bits, another value unknown (x).
-  A Pico's program runs with Emulate's line hooks for it: it starts as late as in Emulate (about 70 ms later than with
+  A Pico's program runs with Try it's line hooks for it: it starts as late as in Try it (about 70 ms later than with
   none), and its Simulate run takes about four times as long to compute, its program's own times unchanged;
 - **the registers** of each processor when the run stops (Pause, the end of Run 100 ms, or a breakpoint): an Arduino's
   r0..r31, SREG, SP and PC, a PIC24's W0..W15, SR and PC, in hexadecimal; and as waves over the whole run, under the
@@ -217,15 +217,15 @@ deterministic. It shows:
   variables are waves too, under the processor's `vars`.
   In an ESP32's MicroPython program (its .py) the same by its Python lines, with no Build: the call stack by its
   functions, its top level named as its file; its **Variables** panel shows its global variables as Python prints them.
-  A Pico's MicroPython the same; a run with a breakpoint in its program (or Emulate's, which Pause may stop) starts its
+  A Pico's MicroPython the same; a run with a breakpoint in its program (or Try it's, which Pause may stop) starts its
   program a little later and each of its lines takes some microseconds more of the Pico's time (a stop none). A
   CircuitPython program (its code.py) the same.
-- **Emulate's Pause**: in the System Emulator, **Pause** also stops the processor where its program is and shows the
+- **Try it's Pause**: in the bench's Try it, **Pause** also stops the processor where its program is and shows the
   same panels in the side panel (**Debugger**: its registers, its call stack, its memory or its variables) with the
   steps; **Run** goes on in real time. Its call stack holds what was called since Pause.
 
-The nodes' warnings (an AVR's byte lost, a framing error) are in the console. The AI assistant does the same with the
-MCP server's `edit_circuit` and `check_drawing` on the bench and `simulate` (a multi-device project's bench; its waves written to
+The devices' warnings (an AVR's byte lost, a framing error) are in the console. The AI assistant does the same with the
+MCP server's `edit_circuit` and `check_drawing` on the bench and `simulate` (a bench of several devices; its waves written to
 `build/<name>.vcd`).
 
 ## Try it a routine
@@ -252,16 +252,16 @@ not return is stopped after 50 ms of the board's time.
 ### Try it a device
 
 **Try it** runs whatever it is started on. A device's Try it, in its row's menu in the Design pane (and in the Processes
-of its row), runs the device on its board, as Emulate did: an FPGA's top module on its board, a microcontroller's
+of its row), runs the device on its board: an FPGA's top module on its board, a microcontroller's
 program on its board with its bench. Its tab is titled Try it. An FPGA's Try it has its models under it in the
 Processes: **Behavioral Model (RTL)** and those its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map,
-Post-Place & Route), each made first when it is not made yet. A single device project's device has the same Try it in
+Post-Place & Route), each made first when it is not made yet. A lone device has the same Try it in
 its row's menu. A program's routine or function is tried in its code editor, by the editor's own **Try it** (above); a
 drawing by its editor's.
 
 Every Try it of a device or of the bench checks the design first: it saves what is open, makes the drawings' code, and
 runs **Check Syntax** on each FPGA that runs (its errors in the console and the Errors tab, and nothing runs until they
-are fixed). A single device's FPGA also needs its pins set ("Pins not set" offers **I/O Pin Planning**) and its
+are fixed). A lone FPGA also needs its pins set ("Pins not set" offers **I/O Pin Planning**) and its
 constraints made for its board. While Try it is open, saving a change to the design runs it again (the console says
 "Try it: the design changed: run again."), keeping its engine and its rate; a model of the flow (Post-Synthesis…) is
 not run again: try it again to update it.
@@ -293,7 +293,7 @@ bench checks a design.
 on the bench's own drawing: its boards, their devices and the chips on it together. The
 boards drawn on the bench light their LEDs and digits as the real ones would; click a board's switch or press its button
 there. The status line shows the run's time and its load (the devices and the rate it keeps up with), and the console
-its messages (Try it: bench). A single FPGA project's bench runs so too: its board on the bench runs the project's
+its messages (Try it: bench). A lone FPGA's bench runs so too: its board on the bench runs the project's
 design, wired to the parts around it. A device with no board (None Specified) is its own chip on the bench: its Try it,
 from its row in the Design pane or on the bench, runs the chip with the switches, buttons and LEDs New Project wired to
 it, each of its pins the port its constraints place there.
@@ -301,12 +301,12 @@ A Terminal on the bench shows its last lines on its screen; click the screen to 
 closes it). A circuit that is not the bench runs its own parts only: its boards run on the bench's Try it.
 
 Try it is the only way to run the bench. A device's **Try it** (its row's, in the Design pane)
-runs that device alone in the System Emulator, in a tab of its own (a processor board with its bench), and **Try it
+runs that device alone in the bench's Try it, in a tab of its own (a processor board with its bench), and **Try it
 Properties…** (the bench's row) chooses the devices the bench's Try it runs and each FPGA's model:
 
-![The System Emulator: the uart-avr example's Arduino Uno and Basys2 side by side, running](../../images/system-emulator.webp)
+![The bench's Try it: the uart-avr example's Arduino Uno and Basys2 side by side, running](../../images/system-emulator.webp)
 
-- each FPGA node's board is drawn as the Board Emulator draws it, and an Arduino or an ESP32 DevKitC as Silinx draws it, side by side;
+- each board is drawn as Silinx draws it (an FPGA board, an Arduino, an ESP32 DevKitC…), side by side;
 - **Run** runs them all together in real time, and **Pause** stops them; **Rate** runs them slower, or at **Max
   speed** (as fast as your computer goes), and a bench of one FPGA board at its clock's rates too (100 kHz … 1 Hz);
 - the side panel has a box for each FPGA board: its model, its **Engine** (Compiled, or Event-driven for debugging:
@@ -315,11 +315,11 @@ Properties…** (the bench's row) chooses the devices the bench's Try it runs an
   and its serial terminal sends the line you type to its RX pin (Enter or **Send**);
 - each FPGA board's box has its **Watch** (add a signal of its design: its value after each run), its **Oscilloscope**
   (on the event-driven engine: pick a signal for CH1 or CH2, or a Watch row's CH1 / CH2) and, when its design uses an
-  XADC, its **Analog inputs (XADC)**, as the Board Emulator's side panel; the project keeps its Watch and its scope;
+  XADC, its **Analog inputs (XADC)**; the project keeps its Watch and its scope;
 - click a switch or a button on an FPGA board: its module sees it as on the real board;
 - an FPGA board's LEDs and displays light as its module drives them; its LCD shows its text, its VGA monitor the picture
   its module scans out, and its serial terminal what its module sends on the board's serial port (choose the baud rate
-  there), as in the Board Emulator (the monitor and the terminal on the compiled engine);
+  there; the monitor and the terminal on the compiled engine);
 - an Arduino's pins show their levels (lit high, dark low, hollow floating) and its LED L lights with D13; an ESP32's
   GPIOs too, along its two headers, each with its silkscreen's name (VP, VN, TX, RX, 23…);
 - each serial terminal is in the **Terminals** panel: type a line, Enter sends it;
@@ -335,15 +335,15 @@ for 5 seconds the console says so once (in the browser, Silinx on your computer 
 
 ## On the real boards
 
-In the **Implement** task, **Build All** builds every node not up to date and **Program All** programs every node on
-its board (the FPGA nodes first); an FPGA node's **Program Node** that node alone, and a processor node's **Build** and
+In the **Implement** task, **Build All** builds every device not up to date and **Program All** programs every device on
+its board (the FPGA devices first); an FPGA device's **Program Node** that device alone, and a processor device's **Build** and
 **Program** (its **View Memory Report** under Build: its flash and RAM, as an FPGA's utilisation) that one. The local server finds each board by its USB id; an Arduino's firmware is loaded by
 arduino-cli's upload. Each board is programmed in turn, what its programmer says in the console as it says it, then a
 summary, a line a board: programmed (its file, its programmer, its board), failed and why, or not programmed and why.
 
 An Arduino Uno's or Nano's firmware can also be loaded from the browser through **Web Serial** (Chrome and Edge; not
 Safari, nor the iPad): its `.hex` (or `.elf`) goes through the board's bootloader (STK500, as the Arduino IDE does), then
-is read back and compared. The browser edition always does so (its FPGA nodes are programmed by the local server for
+is read back and compared. The browser edition always does so (its FPGA devices are programmed by the local server for
 now); with the local server, **Program** of an Arduino whose board it does not see offers **Web Serial…** in its
 *Choose the Board* window.
 

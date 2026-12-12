@@ -145,7 +145,7 @@ its resistance, 100 Ω to 1 MΩ: an analog input, solved as the library's potent
 set by its − and + in Try it and by `try_it`), a **serial display** (`serial`: the input pin it reads as a
 UART's, 8N1 at its baud rate, 1200 to 115200, and its size, one or two lines of 8 to 20 characters: what it receives
 shown as a small terminal, a line feed a new line, a carriage return the line's start, a form feed a clear screen; from
-an Arduino's TX in a System, or from `try_it`'s steps a bit at a time, and in its result). They
+an Arduino's TX on a bench of several devices, or from `try_it`'s steps a bit at a time, and in its result). They
 are the library's own kinds of parts: clicked in Try it and the Board Emulator, lit by their pins, and the circuit's
 inputs and outputs in its HDL (`<label>_<bit>`). A package may also say the **tests** it passes (`"tests"`: at most 256
 steps, each setting inputs and bits, `"set"`, then checking outputs, `"expect"`): they run when it is imported and when

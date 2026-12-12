@@ -43,8 +43,8 @@ test('#5913 the circuit node\'s fidelity notes: its analog parts solved, a digit
   assert.match(CIRCUIT_FIDELITY[1].text, /analog part/);
 });
 
-test('#5913 docs/SYSTEMS.md: the format\'s version, the windows\' sizes and the nodes\' order, the engines\' contract as the code has them', () => {
-  const doc = read('docs/SYSTEMS.md').replace(/\s+/g, ' ');
+test('#5913 docs/SPECIFICATION.md (docs/SYSTEMS.md before #7925): the format\'s version, the windows\' sizes and the nodes\' order, the engines\' contract as the code has them', () => {
+  const doc = read('docs/SPECIFICATION.md').replace(/\s+/g, ' ');
   assert.match(doc, new RegExp(`The format \\(version ${SYSTEM_VERSION}\\):`));
   assert.deepEqual([UART_DIV, FINE], [16, 1e6]);
   assert.match(doc, /a sixteenth of a UART bit \(`UART_DIV`\)/);

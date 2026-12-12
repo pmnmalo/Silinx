@@ -21,15 +21,15 @@ WebAssembly tools into the single file; `scripts/pwa.mjs` adds the site's servic
 
 ```text
  The interface    web/js/   one interface (Silinx); the Design pane, the editors, the processes,
-                            SSim, the Board Emulator, the bench and the System Emulator, the pin planner, iMPACT, the
+                            SSim, the bench and its Try it, the pin planner, iMPACT, the
                             FPGA view; Portuguese
                      │ api.js (the server) │ api-local.js (the browser)
- The hosts        server/   projects on disk, jobs, ISE's flow, the Silinx flow in a process, a System's nodes
+ The hosts        server/   projects on disk, jobs, ISE's flow, the Silinx flow in a process, the bench's devices
                             implemented, programmers, MCP
-                  browser   projects in its storage, Web Workers (Yosys, the flow, the emulator, the System)
+                  browser   projects in its storage, Web Workers (Yosys, the flow, the emulator, the bench)
                      │
  The core         core/     isomorphic (no DOM, no Node APIs): the drawings, Silinx HLS, the emulator's engines, the
-                            simulation models, the System (its model, profiles, scheduler, nodes' adapters, links'
+                            simulation models, the bench (its model, scheduler, devices' adapters, cables'
                             decoders), programming over WebUSB
                      │
  The front end    packages/silinx-hdl    VHDL and Verilog: parsers, elaboration, simulator, flat Verilog
@@ -54,7 +54,7 @@ Node, in a page and in a Web Worker, and tested in Node.
 
 A project is a folder with `silinx.json`: its sources, its top, its device and board, its constraints, its properties
 ([PROJECT.md](PROJECT.md); `server/projects.js` on disk, `web/js/project-store.js` in the browser; `web/js/project.js`
-opens and closes it). Its profile says which node kinds its System may hold (the next part); its kind, as kept, is an FPGA project or a design and simulation project, with no board, no flow and no
+opens and closes it). It has no kind nor profile since #7925: it is what its bench holds (the next part); its kind of before, as kept, was an FPGA project or a design and simulation project, with no board, no flow and no
 HDL shown (`core/project-kind.js`, `web/js/design-only.js`; New Project's first page, `web/js/project-kind-step.js`, #5041, and, since #6906, what the project's bench holds (`core/bench-shape.js`,
 `web/js/bench-shape-ui.js`), #6182, #3780, #3891). A new project is empty, its top added as any module (#5786: no Top-Level Source Type). The Design pane shows one row per module: a drawing is the module's base and its HDL file is always
 generated from it (CLAUDE.md), an empty drawing's too, in every target language (#7839: an empty state machine's
@@ -65,30 +65,31 @@ CPU node's drawing's C or MicroPython the same, its line a `//` or `#` comment, 
 a module's symbol records its interface's hash, `core/symbol-sync.js`). ISE's project files are read and written too (`server/xise.js`, ISE's schematics:
 `core/isesch.js`).
 
-### The System: the general case
+### The bench: the general case
 
-Every project is a System (roadmap #5416, done; the general model: roadmap #5479,
-[SYSTEMS.md](SYSTEMS.md#the-general-model)): a graph of typed nodes (an FPGA, a CPU board, a microcontroller, a SoC, a
-digital or an analog circuit, a terminal, an instrument, a network) joined by typed links (a digital pin, a transaction
-bus, a memory-mapped bus, an analog signal, a network). A project has no kind (#7925): it is what its bench holds, no
-device, one, or several (`core/project-devices.js`; the profiles of #5440 removed, #7925 A3). A multi-device project's System is its bench (`bench.circ.json`, `core/bench-system.js`, the model of
-`core/system-doc.js`, #6590; a `<name>.sys.json` of before migrated onto it, #6477); a single device project's or a design
-project's is derived from its `silinx.json`, one node, a System's like any other (#7200): a single device's node named by its
-device's folder (`basys2`), where its files are, a design project's `design` (`core/project-system.js`, `core/project-nodes.js`).
+Every project is what its bench holds (roadmap #5416, done; the general model: roadmap #5479; #7925: no System, no kind
+of project; [SPECIFICATION.md](SPECIFICATION.md#the-general-model)): a graph of typed devices (an FPGA, a CPU board, a
+microcontroller, a SoC, a digital or an analog circuit, a terminal, an instrument, a network) joined by typed cables (a
+digital pin, a transaction bus, a memory-mapped bus, an analog signal, a network): no device, one, or several
+(`core/project-devices.js`; the profiles of #5440 removed, #7925 A3). The bench is `bench.circ.json`, read by the engine
+as its devices and cables (`core/bench-system.js`, the model of `core/system-doc.js`, the engine's names kept for now,
+#7926; #6590; a System document of before, `<name>.sys.json`, migrated onto it, #6477); a lone device is one device
+like any other (#7200), named by its folder (`basys2`), where its files are, a project with no device's own modules a
+`design` one (`core/project-system.js`, `core/project-nodes.js`).
 
 Where each part sits, what exists today and what is planned (its phase and issue):
 
 | Part | `core/` | `server/` | `web/js/` | Status |
 |---|---|---|---|---|
-| The model: the document, its edits and check, the profiles | `system-doc.js`, `system-edit.js`, `system-check*.js`, `project-devices.js`, `project-system.js`, `project-nodes.js` | `mcp-system.js` (`check_drawing` on the bench, `edit_circuit`; `check_system` and `edit_system` removed, #7925) | the bench in `circuit-editor.js` (`circuit-node-props.js`, `circuit-node-ifaces.js`), `system-open.js` (Check Bench); the System editor removed, #6678 | exists |
-| The scheduler: ps time, windows bounded by the links' lookahead | `system-sim.js`, `system-build.js`, `system-run.js`, `system-host.js` | `mcp-system-sim.js` (`simulate`) | `system-worker.js`, `system-sim-view.js`, `system-waves-view.js` | exists |
-| **The node contract** (`run(t1, inputEvents)`) | `system-contract.js` (the contract, `ContractNode`, `StimulusNode`), `system-ports.js` (the typed ports); each engine's adapter: `system-sim-compiled.js`, `system-sim-event.js`, `system-sim-avr*.js`, `system-sim-circuit.js`, `system-sim-terminal.js` | — | — | exists as the scheduler's interface; formalised (typed ports and levels, lookahead, save / restore): phase 2, #5485 |
-| **The link kinds** | `system-links.js` (the kinds as types, their protocols and lookahead); pins and transaction buses: the adapters above, the decoders `system-decode.js`, `uart.js`; the register map `regmap*.js` (a memory-mapped bus's both sides) | — | `regmap-editor.js` | GPIO, UART, SPI, I²C exist; the kinds formalised: #5485; AXI on the Zynq: #5412; analog: #5387; networks: #4695's phase 4 |
-| The engines | FPGA: `compiled-sim.js`, `simulator.js`; AVR: avr8js (npm) and `avr-firmware.js`; circuit: `circuit-sim.js` | — | the System Emulator: `system-emu-view.js`, `emulator-arduino.js` (core: `system-emu.js`) | exist; RP2040 (`system-sim-rp2040.js`) and ESP32 (`system-sim-esp32.js`, MicroPython in WebAssembly): #5494, #5495; **the PIC24's emulator**: phase 1, #5480, #5481, its node #5484 |
+| The model: the bench, its edits and check | `system-doc.js`, `system-edit.js`, `system-check*.js`, `project-devices.js`, `project-system.js`, `project-nodes.js` | `mcp-system.js` (`check_drawing` on the bench, `edit_circuit`; `check_system` and `edit_system` removed, #7925) | the bench in `circuit-editor.js` (`circuit-node-props.js`, `circuit-node-ifaces.js`), `system-open.js` (Check Bench); the System editor removed, #6678 | exists |
+| The scheduler: ps time, windows bounded by the cables' lookahead | `system-sim.js`, `system-build.js`, `system-run.js`, `system-host.js` | `mcp-system-sim.js` (`simulate`) | `system-worker.js`, `system-sim-view.js`, `system-waves-view.js` | exists |
+| **The device contract** (`run(t1, inputEvents)`) | `system-contract.js` (the contract, `ContractNode`, `StimulusNode`), `system-ports.js` (the typed ports); each engine's adapter: `system-sim-compiled.js`, `system-sim-event.js`, `system-sim-avr*.js`, `system-sim-circuit.js`, `system-sim-terminal.js` | — | — | exists as the scheduler's interface; formalised (typed ports and levels, lookahead, save / restore): phase 2, #5485 |
+| **The cable kinds** | `system-links.js` (the kinds as types, their protocols and lookahead); pins and transaction buses: the adapters above, the decoders `system-decode.js`, `uart.js`; the register map `regmap*.js` (a memory-mapped bus's both sides) | — | `regmap-editor.js` | GPIO, UART, SPI, I²C exist; the kinds formalised: #5485; AXI on the Zynq: #5412; analog: #5387; networks: #4695's phase 4 |
+| The engines | FPGA: `compiled-sim.js`, `simulator.js`; AVR: avr8js (npm) and `avr-firmware.js`; circuit: `circuit-sim.js` | — | the bench's Try it: `system-emu-view.js`, `emulator-arduino.js` (core: `system-emu.js`) | exist; RP2040 (`system-sim-rp2040.js`) and ESP32 (`system-sim-esp32.js`, MicroPython in WebAssembly): #5494, #5495; **the PIC24's emulator**: phase 1, #5480, #5481, its node #5484 |
 | **The synchronous reactive model and its generators** (FSM, ASM, Petri net, truth table → C, MicroPython; a HAL per target) | a model and one generator per language, beside `view-hdl.js` | — | the drawings' generated code shown as their HDL is | planned: phase 2, C for the Arduino #5486, MicroPython #5487 |
-| Nodes as folders, the Design pane grouped by node | `system-layout.js` (each node's folder, its paths, its base language), `project-nodes.js` | `projects.js` | `app.js`'s Design pane | the nodes' branches exist (#5414); the layout and each node's base language (#5488); the folders used: #5488 |
-| **Per-node toolchains** | — | FPGA: the three flows, a node at a time (`system-implement.js`, `system-node.js` in core); XC16: `toolchain.js`'s way, found and run | `system-implement-ui.js`, `system-processes.js` | FPGA nodes exist (#5446); avr-gcc / arduino-cli: #4695's phase 5; XC16: phase 1, #5482; XC16 in WebAssembly: an experiment, #5491 |
-| **Per-node programmers** and the plan (Program All, Program Node) | the plan; WebUSB JTAG (`usb-program.js`); Web Serial's STK500 / raw REPL | `programmer.js`; a PICkit through MPLAB IPE | `impact.js`; the System's rows | FPGA exists; the plan, Web Serial, the PICkit: phase 2, #5489 (with #4695's phase 3) |
+| Devices as folders, the Design pane grouped by device | `system-layout.js` (each node's folder, its paths, its base language), `project-nodes.js` | `projects.js` | `app.js`'s Design pane | the nodes' branches exist (#5414); the layout and each node's base language (#5488); the folders used: #5488 |
+| **Per-device toolchains** | — | FPGA: the three flows, a node at a time (`system-implement.js`, `system-node.js` in core); XC16: `toolchain.js`'s way, found and run | `system-implement-ui.js`, `system-processes.js` | FPGA nodes exist (#5446); avr-gcc / arduino-cli: #4695's phase 5; XC16: phase 1, #5482; XC16 in WebAssembly: an experiment, #5491 |
+| **Per-device programmers** and the plan (Program All, Program Node) | the plan; WebUSB JTAG (`usb-program.js`); Web Serial's STK500 / raw REPL | `programmer.js`; a PICkit through MPLAB IPE | `impact.js`; the bench's rows | FPGA exists; the plan, Web Serial, the PICkit: phase 2, #5489 (with #4695's phase 3) |
 
 - **The PIC24 emulator** is Silinx's own in JS (#5480): a monorepo package of its own, `packages/silinx-pic24`, as
   `silinx-fpga` is (its own changelog and npm releases, importing nothing from `core/` or `web/`), under the MIT
