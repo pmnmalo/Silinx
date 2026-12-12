@@ -20,6 +20,7 @@
 // web/js/when-hidden.js, its When hidden setting), and on in real time when seen again, the time held not caught up.
 import { h } from './ui.js';
 import { mountBoardParts } from './emulator-board.js';
+import { manualClocks } from '/core/emulate.js';
 import { mountEmuZoom } from './system-emu-zoom.js';
 import { fpgaPeripherals } from './system-emu-fpga.js';
 import { fpgaSideBoxes, rateSelect } from './system-emu-side.js';
@@ -138,11 +139,11 @@ export function mountSystemEmulator(host, opts) {
     const { leds, digits } = mountBoardParts({
       board: { ...b.board.board, resources: b.board.resources }, title: b.id, main, wiring: b.wiring, period, bitFor, resOf, tip, resLabel: {},
       setInputBit: (x, level) => x && ready?.set(b.id, pinOf(x), level !== !!x.res.extra?.activeLow ? 1 : 0),
-      // (its rotary encoder and power switch the worker's, #8051 phase 3c; what the System Emulator has not: a manual clock)
+      // (its rotary encoder and power switch the worker's, #8051 phase 3c; its manual clock, on a button, said, #8135)
       holds, sim: clock, compiled: () => false, vgaDrawn: p.vgaDrawn, running: () => running,
       // (its speed for a press's length, #5619: real time, else its rate's cycles a second, as the Board Emulator's set speeds; its rate measured, #8134)
       refresh() {}, after() {}, runCycles() {}, speed: () => (max ? 'max' : factor === 1 ? 'real' : factor * 1e12 / period), rate: () => (rate != null && running ? rate * 1e12 / period : 0), hasLcd: p.hasLcd, lcdView: p.lcdView, setLcdView: p.setLcdView, knobEnd: () => 0,
-      setKnobEnd() {}, inVal: new Map(), manual: [], turn: p.turn, powered: p.powered, setPower: v => p.setPower(v),
+      setKnobEnd() {}, inVal: new Map(), manual: manualClocks(b.wiring), turn: p.turn, powered: p.powered, setPower: v => p.setPower(v),
     });
     p.mount(main);
     return { el: main, wantsVga: p.wantsVga, paint(s) {
