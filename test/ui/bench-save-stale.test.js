@@ -74,6 +74,8 @@ uiTest('#7867 a circuit saved during a running Try it, its switch clicked meanwh
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  // (the view as it was, part of it under Try it's panel, #8138: fitted again)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   // (changed while it is tried, as a shared session's change merged: to save; its write slow)
   await page.eval(async (f) => {
     const ed = window.Silinx.active.circuitEditor, m = ed.getModel();

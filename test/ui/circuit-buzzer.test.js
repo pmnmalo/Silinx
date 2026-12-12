@@ -29,6 +29,8 @@ uiTest('#5454 Circuit editor: a buzzer on a switch sounding in Try it (its waves
   // Try it: off silent; S1 on: its own tone, its waves; off: silent
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  // (the view as it was, part of it under Try it's panel, #8138: fitted again)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.sim().buzzers().BZ1), { sounding: false, hz: null, how: 'off' });
   await page.click(`${ED} .circ-canvas [data-id=S1]`);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=BZ1] .circ-buzz-hz`), [ED], { what: 'sounding' });

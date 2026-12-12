@@ -35,6 +35,8 @@ uiTest('#5456 Circuit editor: an HC-SR04 triggered from a switch in Try it, its 
   // Try it: S1 on, off: its echo, in real time
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  // (the view as it was, part of it under Try it's panel, #8138: fitted again)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await echo(page), { cm: 50, measuring: false, echo: null });
   const s1 = `${ED} .circ-canvas [data-id=S1]`;
   await page.click(s1); await page.click(s1);

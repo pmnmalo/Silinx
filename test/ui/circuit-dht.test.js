@@ -34,6 +34,8 @@ uiTest('#5470 Circuit editor: a DHT11\'s temperature and humidity set in Try it,
   // Try it: + twice on its temperature, − once on its humidity
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  // (the view as it was, part of it under Try it's panel, #8138: fitted again)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   const started = Date.now();
   const btn = (input, lever) => centre(page, `${ED} .circ-canvas [data-id=DHT1] [data-input="${input}"][data-lever="${lever}"] rect`);
   const up = await btn('sense-up', 0), down = await btn('sense-down', 1);

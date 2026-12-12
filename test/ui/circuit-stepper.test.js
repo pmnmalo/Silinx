@@ -31,6 +31,8 @@ uiTest('#5476 Circuit editor: a stepper motor stepped by four switches in Try it
   // Try it: A, AB, B, BC (S1 on, S2 on, S1 off, S3 on): three half steps
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  // (the view as it was, part of it under Try it's panel, #8138: fitted again)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   for (const s of ['S1', 'S2', 'S1', 'S3']) { await page.click(`${ED} .circ-canvas [data-id=${s}]`); await page.eval(() => new Promise((r) => setTimeout(r, 50))); }
   await page.waitFor(() => window.Silinx.active.circuitEditor.sim().steppers().M1.steps === 3, [], { what: 'three half steps' });
   assert.deepEqual(await shown(page), ['0110', '0.3°']);

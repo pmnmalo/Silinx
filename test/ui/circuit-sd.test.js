@@ -34,6 +34,8 @@ uiTest('#5477 Circuit editor: an SD card module drawn, Try it\'s state as it is 
   // Try it: off; 80 clocks with CS high, CS low, CMD0 and two bytes of FF (through the simulation); CS clicked high: idle
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  // (the view as it was, part of it under Try it's panel, #8138: fitted again)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await state(page), ['card off', '0 written']);
   await page.eval(() => {
     const sim = window.Silinx.active.circuitEditor.sim(), set = (k, v) => { sim.advance(5000); sim.set(k, !!v); sim.run(); };

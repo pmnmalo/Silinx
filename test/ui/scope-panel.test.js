@@ -61,6 +61,8 @@ uiTest('#6803 the oscilloscope\'s front panel: each key\'s legend and tip, its o
   // Try it: measured; then each key, what it says
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((o) => document.querySelectorAll(`${o} .circ-scope-meas`).length === 2 && !document.querySelector(`${o} .circ-scope-unmeasured`), [OSC], { what: 'both channels measured', timeout: 15000 });
+  // (the view as it was, part of it under Try it's panel, #8138: fitted again)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   const key = async (input) => page.click(await centre(page, `${OSC} [data-input="${input}"] rect`));
   await key('scope-t-down'); await shown(page, /^200 µs\/div$/);
   await key('scope-t-up'); await shown(page, /^500 µs\/div$/);

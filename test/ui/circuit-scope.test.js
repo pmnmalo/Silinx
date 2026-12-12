@@ -38,6 +38,8 @@ uiTest('#5383 Circuit editor: an oscilloscope on an RC oscillator: its traces, m
   // Try it: both traces, triggered, measured
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas [data-id=OSC1] .circ-scope-trace`).length === 2 && [...document.querySelectorAll(`${ed} .circ-canvas [data-id=OSC1] .circ-scope-meas`)].length === 2, [ED], { what: 'two traces measured', timeout: 15000 });
+  // (the view as it was, part of it under Try it's panel, #8138: fitted again)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   const meas = (await texts(page)).filter((t) => /^CH\d f/.test(t));
   assert.match(meas[0], /^CH1 f 7[89]\d Hz T 1\.2\d ms D (29|30|31)\.\d % Vpp 3\.1\d V Vavg /);
   assert.match(meas[1], /^CH2 f 7[89]\d Hz T 1\.2\d ms D [\d.]+ % Vpp 8\d\d mV Vavg /);

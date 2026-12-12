@@ -48,6 +48,8 @@ uiTest('Circuit editor: a KiCad LED and slide switch behave as the library\'s (#
   // Try it: off, the common to A (+): lit; a click: on, to B (−): dark; again: lit
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  // (the view as it was, part of it under Try it's panel, #8138: fitted again)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=D1] .circ-fp-body`)?.classList.contains('lit'), [ED], { what: 'lit: the switch off' });
   const knob = () => page.eval((ed) => { const k = document.querySelector(`${ed} [data-id=S1] .circ-sw-knob`); return [Number(k.getAttribute('x')) + Number(k.getAttribute('width')) / 2, k.classList.contains('on')]; }, ED);
   assert.deepEqual(await knob(), [10, false], 'its lever between its common and A');
@@ -57,6 +59,9 @@ uiTest('Circuit editor: a KiCad LED and slide switch behave as the library\'s (#
   await page.click(await centre(page, `${ED} [data-id=S1] .circ-sw-knob`));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=D1] .circ-fp-body`).classList.contains('lit'), [ED], { what: 'lit again' });
   await page.click(`${ED} .circ-sim-btn`);
+  // (stopped: the side panels back as they were, #8138, the view fitted again)
+  await page.waitFor((ed) => !document.querySelector(ed).classList.contains('circ-simulating') && !document.querySelector(ed).classList.contains('props-folded'), [ED], { what: 'stopped' });
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   // the LED's Part info: as the library's LED, its pins by their KiCad numbers
   await page.click(await centre(page, `${ED} [data-id=D1] .circ-fp-body`));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info`), [ED], { what: 'D1 selected' });

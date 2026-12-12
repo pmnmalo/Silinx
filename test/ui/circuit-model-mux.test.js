@@ -37,6 +37,8 @@ uiTest('Circuit editor: a 74280 parity generator written once in VHDL: Parts pan
   // Try it: none high (even), one, two, three
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  // (the view as it was, part of it under Try it's panel, #8138: fitted again)
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
   const want = async (w) => page.waitFor((ed, x) => ['D1', 'D2'].every((d, i) => document.querySelector(`${ed} [data-id=${d}] .circ-led`).classList.contains('lit') === x[i]), [ED, w], { what: `ΣEVEN, ΣODD ${w}` });
   const flip = async (s) => page.click(await centre(page, `${ED} [data-id=${s}] .circ-sw-body`));
   await want([true, false]);
