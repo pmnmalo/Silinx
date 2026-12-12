@@ -42,6 +42,11 @@ const SESSION = [
   ['\'1\': Programmed successfully.', 'impl'],
   ['Programming XCF02S...', 'impl'],
   ['ERROR: Board Emulator: cannot build the design', 'emu'],
+  // (Try it's board's lines, its warnings and errors: the emulation's, #8134)
+  ['Try it: top on its board', 'emu'],
+  ['Try it: bench: basys2 ready, 1 board(s).', 'emu'],
+  ['WARNING: Try it: bench: the emulation runs at 0.021× real time (1 device), slowed down to keep up', 'emu'],
+  ['ERROR: Try it: bench: cannot build the design', 'emu'],
   ['Silinx 15.11.3 is up to date (latest release on GitHub: 15.11.3).', 'app'],   // (the update check, at any time)
 ];
 
@@ -226,4 +231,14 @@ test('#4729 the application\'s own messages state their source: logError / logWa
   }
   assert.match(read('web/js/capture-ui.js'), /const uiLog = \(text, cls = '', opts = \{\}\) => consoleUiLog\(text, cls, \{ \.\.\.opts, src: 'impl' \}\);/);
   assert.match(read('web/js/messages.js'), /app\.log\(text, cls, \{ diag: false, src, location: el\?\.message\?\.location \?\? null, link: false \}\);/);
+});
+
+test('sourceOf: Try it\'s board\'s lines are the emulation\'s, whatever came before them (#8134)', () => {
+  for (const cur of ['app', 'check', 'sim', 'impl']) {
+    for (const line of ['Try it: top on its board', 'Try it: bench: basys2 ready, 1 board(s).', 'WARNING: Try it: bench: the emulation runs at 0.021× real time (1 device), slowed down to keep up', 'ERROR: Try it: bench: cannot build the design']) {
+      assert.equal(M.sourceOf(line, cur), 'emu', `${cur}: ${line}`);
+    }
+    // (a process named Try it, a schematic's: its header still Check's, #4729)
+    assert.equal(M.sourceOf('Started : "Try it".', cur), 'check');
+  }
 });

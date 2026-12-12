@@ -2278,9 +2278,12 @@ Board is.
 
 **Its view** (#5212, `web/js/system-emu-view.js`): a document of its own, `sysemu:<file>`, opened by a device's Try it
 (and an old project's System document's). An FPGA board is mounted with the Board Emulator's parts
-(`mountBoardParts`), a button held down until the design saw a real press (`pressHolds`). An Arduino is drawn by
-`web/js/emulator-arduino.js`, Silinx's own, an Explorer 16/32 by `web/js/emulator-explorer.js`. The terminals are in the side panel. The run follows real time, at most 50
-ms a run, the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's
+(`mountBoardParts`), a button held down until the design saw a real press (`pressHolds`), at most a second of the user's
+time at the rate the board runs, measured (#5849, #8134: on the event-driven engine 100 ms of the board's time is a minute
+or more). An Arduino is drawn by
+`web/js/emulator-arduino.js`, Silinx's own, an Explorer 16/32 by `web/js/emulator-explorer.js`. The terminals are in the side panel. The run follows real time, a run going
+as far as the last one's pace allows in about 50 ms of the user's time (at least 10 µs, at most 50 ms of the board's: a
+press seen at once on the event-driven engine too, #8134), the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's
 `try_it` with `bench` (`simulate` before #7785) takes `controls` (`[{ node, control: btn0, on, at_ns }]`) and says what the boards show at the
 end, through the same functions.
 
