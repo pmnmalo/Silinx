@@ -223,12 +223,12 @@ uiTest('#6899 Circuit editor: the Colorlight i5 under a breadboard, drawn as the
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'F1 selected' });
   const info = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`).textContent,
     ...[...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(3, 5).map((r) => [...r.cells].map((c) => c.textContent).join(' '))], ED);
-  assert.deepEqual(await info(), ["Its extension board's headers P2…P6 (2 x 15, P2_1…P6_30 as a ribbon cable's, pin 1 the square pad; each its FPGA's ball; P1, the Ethernet's, drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  assert.deepEqual(await info(), ["Its extension board's headers P2…P6 (2 x 15, P2_1…P6_30 as a ribbon cable's, pin 1 the square pad; each its FPGA's ball; P1, the Ethernet's, drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
     '4 GND supply GND', "5 P2_5 the board's pin"]);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await setLang('pt');
   await page.waitFor((ed) => /^Os conectores P2…P6/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
-  assert.deepEqual(await info(), ['Os conectores P2…P6 da sua placa de extensão (2 x 15, P2_1…P6_30 como os de um cabo plano, o pino 1 o quadrado; cada um com a esfera da FPGA; P1, o da Ethernet, desenhado, não pinos): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
+  assert.deepEqual(await info(), ['Os conectores P2…P6 da sua placa de extensão (2 x 15, P2_1…P6_30 como os de um cabo plano, o pino 1 o quadrado; cada um com a esfera da FPGA; P1, o da Ethernet, desenhado, não pinos): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).',
     '4 GND alimentação GND', '5 P2_5 pino da placa']);
   await setLang('en');
   noWarnings(page);

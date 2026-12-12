@@ -47,11 +47,11 @@ uiTest('#6753 Circuit editor: the + VGA boards, their base board drawn with thei
   await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'F1' }));
   const info = () => page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent, ED);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'the Part info' });
-  assert.equal(await info(), "Its VGA board over J7_1…J7_10 (its 3/3/2 bits of colour and its syncs); its other J7 and J6 pins (each its FPGA's pin) are its design's: its 5V, 3V3 and GND power the breadboard, in a System (alone, they drive nothing).");
+  assert.equal(await info(), "Its VGA board over J7_1…J7_10 (its 3/3/2 bits of colour and its syncs); its other J7 and J6 pins (each its FPGA's pin) are its design's: its 5V, 3V3 and GND power the breadboard; its design drives the others when the bench is tried (Try it).");
   try {
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
     await page.waitFor((ed) => /^A sua placa VGA/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
-    assert.equal(await info(), 'A sua placa VGA sobre J7_1…J7_10 (os 3/3/2 bits de cor e os sincronismos); os outros pinos dos seus J7 e J6 (cada um com o pino da FPGA) são do seu projeto: os seus 5V, 3V3 e GND alimentam a placa de ensaio, num Sistema (sozinha, não conduzem nada).');
+    assert.equal(await info(), 'A sua placa VGA sobre J7_1…J7_10 (os 3/3/2 bits de cor e os sincronismos); os outros pinos dos seus J7 e J6 (cada um com o pino da FPGA) são do seu projeto: os seus 5V, 3V3 e GND alimentam a placa de ensaio; o seu projeto comanda os outros quando a bancada é experimentada (Experimentar).');
     // (the module's name is data: as it is)
     assert.equal((await look(page, 'F2'))[0], 'PmodVGA');
   } finally {

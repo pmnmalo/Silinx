@@ -28,8 +28,8 @@ const unmatched = (page, id) => page.eval((ed, pid) => {
 const texts = (page, id) => page.eval((ed, pid) => [...document.querySelectorAll(`${ed} [data-id=${pid}] .circ-board-art text`)].map((t) => t.textContent)
   .filter((t) => /DevKit|MINI|WROOM|RGB/.test(t)), ED, id);
 const INFO = {
-  en: "Its two headers' pins, J1 and J3, 0.9 inch apart (it straddles a breadboard's channel), the board's GPIOs (GPIO0…GPIO10, GPIO20, GPIO21; GPIO20 and GPIO21 its UART0's RX and TX; GPIO18 and GPIO19 its USB's, and RST, not simulated): its 5V, 3V3 and GND power the breadboard, its I/O at 3.3 V; its other pins are its MicroPython program's, in a System (alone, they drive nothing).",
-  pt: 'Os pinos dos seus dois conectores, J1 e J3, a 0,9 polegadas um do outro (atravessa o canal de uma placa de ensaio), os GPIO da placa (GPIO0…GPIO10, GPIO20, GPIO21; GPIO20 e GPIO21 o RX e o TX da sua UART0; GPIO18 e GPIO19 os da sua USB, e o RST, não simulados): os seus 5V, 3V3 e GND alimentam a placa de ensaio, as suas E/S a 3,3 V; os seus outros pinos são os do seu programa MicroPython, num Sistema (sozinha, não comandam nada).',
+  en: "Its two headers' pins, J1 and J3, 0.9 inch apart (it straddles a breadboard's channel), the board's GPIOs (GPIO0…GPIO10, GPIO20, GPIO21; GPIO20 and GPIO21 its UART0's RX and TX; GPIO18 and GPIO19 its USB's, and RST, not simulated): its 5V, 3V3 and GND power the breadboard, its I/O at 3.3 V; its other pins are its MicroPython program's when the bench is tried (Try it).",
+  pt: 'Os pinos dos seus dois conectores, J1 e J3, a 0,9 polegadas um do outro (atravessa o canal de uma placa de ensaio), os GPIO da placa (GPIO0…GPIO10, GPIO20, GPIO21; GPIO20 e GPIO21 o RX e o TX da sua UART0; GPIO18 e GPIO19 os da sua USB, e o RST, não simulados): os seus 5V, 3V3 e GND alimentam a placa de ensaio, as suas E/S a 3,3 V; os seus outros pinos são os do seu programa MicroPython quando a bancada é experimentada (Experimentar).',
 };
 
 uiTest('#6645 Circuit editor: the ESP32-C3\'s and ESP32-S3\'s DevKits drawn, their pins on their pads; Check; Part info in English and Portuguese', E, async (page) => {

@@ -65,10 +65,10 @@ uiTest('#6755 Circuit editor: the DE10-Lite, the DE0-CV and the DE0-Nano drawn a
   const info = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent,
     [...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(0, 1).map((r) => [...r.cells].map((c) => c.textContent).join(' '))[0]], ED);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'the Part info' });
-  assert.deepEqual(await info(), ["Its GPIO header's pins (JP1_1…JP1_40) and its Arduino header's (D0…D13, SCL, SDA, RESET; its analog inputs drawn, not pins), each its FPGA's pin: its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).", "1 JP1_1 the board's pin"]);
+  assert.deepEqual(await info(), ["Its GPIO header's pins (JP1_1…JP1_40) and its Arduino header's (D0…D13, SCL, SDA, RESET; its analog inputs drawn, not pins), each its FPGA's pin: its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).", "1 JP1_1 the board's pin"]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => /^Os pinos/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
-  assert.deepEqual(await info(), ['Os pinos do seu conector GPIO (JP1_1…JP1_40) e do seu conector Arduino (D0…D13, SCL, SDA, RESET; as entradas analógicas desenhadas, não pinos), cada um com o pino da FPGA: os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).', '1 JP1_1 pino da placa']);
+  assert.deepEqual(await info(), ['Os pinos do seu conector GPIO (JP1_1…JP1_40) e do seu conector Arduino (D0…D13, SCL, SDA, RESET; as entradas analógicas desenhadas, não pinos), cada um com o pino da FPGA: os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).', '1 JP1_1 pino da placa']);
   // (the boards' silkscreen is data: as it is)
   assert.deepEqual([await look('F1'), await look('F2'), await look('F3')], LOOKS);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

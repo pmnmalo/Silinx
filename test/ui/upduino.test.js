@@ -166,11 +166,11 @@ uiTest('#6638 Circuit editor: the UPduino v3 across a breadboard\'s channel, dra
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'F1 selected' });
   const info = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`).textContent,
     ...[...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(0, 2).map((r) => [...r.cells].map((c) => c.textContent).join(' '))], ED);
-  assert.deepEqual(await info(), ["A DIP-48 that straddles a breadboard's channel, its pins its headers' (J2_1…J2_24, J3_1…J3_24, each its FPGA's pin; VIO, RST, DONE, the flash's SS, SCK, SI, SO and the oscillator's 12M drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  assert.deepEqual(await info(), ["A DIP-48 that straddles a breadboard's channel, its pins its headers' (J2_1…J2_24, J3_1…J3_24, each its FPGA's pin; VIO, RST, DONE, the flash's SS, SCK, SI, SO and the oscillator's 12M drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
     '1 GND supply GND', "5 J2_5 the board's pin"]);
   await setLang(page, 'pt');
   await page.waitFor((ed) => /^Um DIP-48/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
-  assert.deepEqual(await info(), ['Um DIP-48 que fica sobre o canal de uma placa de ensaio, os seus pinos os dos seus headers (J2_1…J2_24, J3_1…J3_24, cada um com o pino da FPGA; VIO, RST, DONE, os SS, SCK, SI, SO da flash e o 12M do oscilador desenhados, não pinos): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
+  assert.deepEqual(await info(), ['Um DIP-48 que fica sobre o canal de uma placa de ensaio, os seus pinos os dos seus headers (J2_1…J2_24, J3_1…J3_24, cada um com o pino da FPGA; VIO, RST, DONE, os SS, SCK, SI, SO da flash e o 12M do oscilador desenhados, não pinos): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).',
     '1 GND alimentação GND', '5 J2_5 pino da placa']);
   await setLang(page, 'en');
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);

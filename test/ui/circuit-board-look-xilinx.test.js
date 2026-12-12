@@ -67,11 +67,11 @@ uiTest('#6750 Circuit editor: the Arty S7 and the EDGE Spartan 6 drawn as the Bo
   const info = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent,
     [...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(0, 5).map((r) => [...r.cells].map((c) => c.textContent).join(' '))], ED);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'the Part info' });
-  const en = "Its J5's pins (J5_5…J5_20, its GPIO0…15, each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).";
+  const en = "Its J5's pins (J5_5…J5_20, its GPIO0…15, each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).";
   assert.deepEqual(await info(), [en, ['1 5V supply +5 V', '2 GND supply GND', '3 3V3 supply 3.3 V', '4 GND supply GND', "5 J5_5 the board's pin"]]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => /^Os pinos/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
-  assert.deepEqual((await info())[0], 'Os pinos do seu J5 (J5_5…J5_20, os seus GPIO0…15, cada um com o pino da FPGA): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).');
+  assert.deepEqual((await info())[0], 'Os pinos do seu J5 (J5_5…J5_20, os seus GPIO0…15, cada um com o pino da FPGA): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).');
   // (the boards' silkscreen is data: as it is)
   assert.deepEqual(await look('F2'), [['EDGE'], 8, 17, 5, 4]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

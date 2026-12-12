@@ -140,11 +140,11 @@ uiTest('#6641 Circuit editor: the Tang Nano 20K drawn as the Board Emulator draw
   await page.waitFor((ed) => /^Its J5's and J6's pins/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'F1 selected, its note' });
   const info = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`).textContent,
     ...[...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(0, 3).map((r) => [...r.cells].map((c) => c.textContent).join(' '))], ED);
-  assert.deepEqual(await info(), ["Its J5's and J6's pins (J5_1…J5_20, J6_1…J6_20, each its FPGA's pin; J6_6, J6_7 and J6_15…J6_18 its LED0…LED5's): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  assert.deepEqual(await info(), ["Its J5's and J6's pins (J5_1…J5_20, J6_1…J6_20, each its FPGA's pin; J6_6, J6_7 and J6_15…J6_18 its LED0…LED5's): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
     '1 5V supply +5 V', '2 GND supply GND', "3 J5_3 the board's pin"]);
   await setLang(page, 'pt');
   await page.waitFor((ed) => /^Os pinos dos seus J5/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
-  assert.deepEqual(await info(), ['Os pinos dos seus J5 e J6 (J5_1…J5_20, J6_1…J6_20, cada um com o pino da FPGA; J6_6, J6_7 e J6_15…J6_18 os dos seus LED0…LED5): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
+  assert.deepEqual(await info(), ['Os pinos dos seus J5 e J6 (J5_1…J5_20, J6_1…J6_20, cada um com o pino da FPGA; J6_6, J6_7 e J6_15…J6_18 os dos seus LED0…LED5): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).',
     '1 5V alimentação +5 V', '2 GND alimentação GND', '3 J5_3 pino da placa']);
   await setLang(page, 'en');
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);

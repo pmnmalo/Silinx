@@ -204,11 +204,11 @@ uiTest('#6893 Circuit editor: the OrangeCrab across a breadboard\'s channel, dra
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'F1 selected' });
   const info = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`).textContent,
     ...[...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(1, 3).map((r) => [...r.cells].map((c) => c.textContent).join(' '))], ED);
-  assert.deepEqual(await info(), ["A Feather board that straddles a breadboard's channel, its pins its headers' as its silkscreen names them (J2's A0…A5, SCK, MOSI, MISO, 0, 1; J1's 13…5, SCL, SDA; each its FPGA's ball; VBAT, EN, RST and AREF drawn, not pins): its VUSB, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  assert.deepEqual(await info(), ["A Feather board that straddles a breadboard's channel, its pins its headers' as its silkscreen names them (J2's A0…A5, SCK, MOSI, MISO, 0, 1; J1's 13…5, SCL, SDA; each its FPGA's ball; VBAT, EN, RST and AREF drawn, not pins): its VUSB, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
     '4 GND supply GND', "5 A0 the board's pin"]);
   await setLang(page, 'pt');
   await page.waitFor((ed) => /^Uma placa Feather/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
-  assert.deepEqual(await info(), ['Uma placa Feather que fica sobre o canal de uma placa de ensaio, os seus pinos os dos seus headers com os nomes da sua serigrafia (A0…A5, SCK, MOSI, MISO, 0, 1 do J2; 13…5, SCL, SDA do J1; cada um com a esfera da FPGA; VBAT, EN, RST e AREF desenhados, não pinos): os seus VUSB, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
+  assert.deepEqual(await info(), ['Uma placa Feather que fica sobre o canal de uma placa de ensaio, os seus pinos os dos seus headers com os nomes da sua serigrafia (A0…A5, SCK, MOSI, MISO, 0, 1 do J2; 13…5, SCL, SDA do J1; cada um com a esfera da FPGA; VBAT, EN, RST e AREF desenhados, não pinos): os seus VUSB, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto quando a bancada é experimentada (Experimentar).',
     '4 GND alimentação GND', '5 A0 pino da placa']);
   await setLang(page, 'en');
   noWarnings(page);

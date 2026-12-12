@@ -96,12 +96,12 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info`), [ED], { what: 'A1 selected' });
   const info = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`).textContent,
     ...[...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(0, 4).map((r) => [...r.cells].map((c) => c.textContent).join(' '))], ED);
-  assert.deepEqual(await info(), ["A DIP-30 that straddles a breadboard's channel, its pins the board's (D0…D13, A0…A7; A6 and A7 inputs only): its 5V, 3V3 and GND power the breadboard; its other pins are its program's, in a System (alone, they drive nothing).",
+  assert.deepEqual(await info(), ["A DIP-30 that straddles a breadboard's channel, its pins the board's (D0…D13, A0…A7; A6 and A7 inputs only): its 5V, 3V3 and GND power the breadboard; its other pins are its program's when the bench is tried (Try it).",
     "1 D1 the board's pin", "2 D0 the board's pin", '3 RST not connected', '4 GND supply GND']);
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => /^Um DIP-30/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
-  assert.deepEqual(await info(), ['Um DIP-30 que fica sobre o canal de uma placa de ensaio, os seus pinos os da placa (D0…D13, A0…A7; A6 e A7 só entradas): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu programa, num Sistema (sozinha, não conduzem nada).',
+  assert.deepEqual(await info(), ['Um DIP-30 que fica sobre o canal de uma placa de ensaio, os seus pinos os da placa (D0…D13, A0…A7; A6 e A7 só entradas): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu programa quando a bancada é experimentada (Experimentar).',
     '1 D1 pino da placa', '2 D0 pino da placa', '3 RST não ligado', '4 GND alimentação GND']);
   // (its Boards still offered with the Nano on it, #6906: a second device a multi-device project's; its groups translated)
   assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].some((t) => /^Placas \(\d+\)$/.test(t.textContent)), ED), true);
