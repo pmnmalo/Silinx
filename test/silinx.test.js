@@ -274,7 +274,7 @@ test('theme.css: the pages\' own colours have a dark value; no colour written in
     "wizards.js: color: '#fff'",
   ]);
   // the board emulator's own style sheet: the page's parts (not the board) in theme colours
-  const emu = fs.readFileSync(path.join(ROOT, 'web/js/emulator.js'), 'utf8');
+  const emu = fs.readFileSync(path.join(ROOT, 'web/js/emulator-style.js'), 'utf8');   // (its module since #8051 phase 6b)
   // a selector as a RegExp of its text: every RegExp character escaped, the backslash too (CodeQL js/incomplete-sanitization, #2623)
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const s of ['.emu-log .error', '.a\\:b[c] > (d)+e?', 'x\\.y']) assert.match(s, new RegExp(`^${esc(s)}$`), s);
