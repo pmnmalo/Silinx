@@ -249,17 +249,17 @@ async function addBench(name, { toolchain, node }) {
   const said = await (await import('./mcp-processor.js')).addShieldTo(name, file);
   const { lines, errors, warnings } = await (await import('./mcp-system.js')).systemCheck(name, systemFileOf(await P.fileTree(name)));
   return { text: [said, ...lines].join('\n'), data: { project: name, process: 'add_bench', ok: !errors.length, errors, warnings }, isError: false,
-    untrusted: 'the System\'s names and its problems, which quote them' };
+    untrusted: 'the bench\'s names and its problems, which quote them' };
 }
 
 export const PROCESS_TOOLS = [
   {
     name: 'run_process', title: 'Run a process',
-    description: 'Run a process and wait: synthesize, implement, bitstream (Generate Programming File), timing, power, pins (Back-annotate Pin Locations), post_synthesis_model / post_translate_model / post_map_model / post_par_model (then simulate with model); firmware: a processor\'s Build (its .hex; a .py checked); ps: a Zynq PS\'s C (arm-none-eabi-gcc); build: a System\'s out-of-date nodes, by its plan; add_bench: a processor board\'s bench. The Silinx toolchain by default (Xilinx ISE\'s XST none); toolchain vivado (AMD Vivado, 7-series; no simulation models; the Artix-7 and Zynq-7000 logic also silinx, on trial). Returns the errors, the warnings (with files and lines) and the log\'s end.',
+    description: 'Run a process and wait: synthesize, implement, bitstream (Generate Programming File), timing, power, pins (Back-annotate Pin Locations), post_synthesis_model / post_translate_model / post_map_model / post_par_model (then simulate with model); firmware: a processor\'s Build (its .hex; a .py checked); ps: a Zynq PS\'s C (arm-none-eabi-gcc); build: the bench\'s out-of-date devices, by its plan; add_bench: a processor board\'s bench. The Silinx toolchain by default (Xilinx ISE\'s XST none); toolchain vivado (AMD Vivado, 7-series; no simulation models; the Artix-7 and Zynq-7000 logic also silinx, on trial). Returns the errors, the warnings (with files and lines) and the log\'s end.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, process: { type: 'string', enum: [...Object.keys(PROCESSES), 'firmware', 'ps', 'build', 'add_bench'], description: 'The process.' },
       toolchain: { type: 'string', enum: ['silinx', 'vivado', 'quartus'], description: 'The toolchain (default: the project\'s synthesis tool; Xilinx ISE\'s XST is none since #6940).' },
-      node: STR('A System node\'s id (* all): an FPGA\'s; firmware: a processor\'s (* every Arduino and PIC24); ps: a Zynq\'s; build: any.'),
+      node: STR('A device\'s label (* all): an FPGA\'s; firmware: a processor\'s (* every Arduino and PIC24); ps: a Zynq\'s; build: any.'),
       log_lines: { type: 'integer', description: `The lines of the end of the log returned (default 40; from 1 to ${PROCESS_LIMITS.logLines}).` },
       timeout_s: { type: 'integer', description: `How long to wait, in seconds (default 1800; from 1 to ${PROCESS_LIMITS.timeoutS}): then the process is stopped.` },
     }, required: ['project', 'process'], additionalProperties: false },
@@ -282,7 +282,7 @@ export const PROCESS_TOOLS = [
   {
     name: 'get_report', title: 'Read a report',
     description: 'The Design Summary of the last run (summary: the utilization, the timing, the files, as JSON; designSummary.utilization: the Device Utilization Summary\'s caption and rows, as the interface shows them), or the text of a report of the last run: synthesis, map, par, timing, power, pins, drc; memory: a processor node\'s last Build\'s flash and RAM against its device\'s (with the Silinx toolchain: Yosys\'s statistics for synthesis, the pack and route summaries for map and par; with AMD Vivado: its utilization after synthesis and after routing, its route status, timing summary, power, I/O and DRC reports).',
-    inputSchema: { type: 'object', properties: { project: PROJECT, report: { type: 'string', enum: ['summary', ...Object.keys(REPORT_FILES.ise), 'memory'], description: 'The report (default summary).' }, node: STR('A System\'s FPGA node\'s; memory: a processor node\'s (a single device project\'s board\'s by default).') }, required: ['project'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { project: PROJECT, report: { type: 'string', enum: ['summary', ...Object.keys(REPORT_FILES.ise), 'memory'], description: 'The report (default summary).' }, node: STR('An FPGA\'s; memory: a processor\'s (a lone board\'s by default).') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, report = 'summary', node }) {
       // (a processor node's memory report, its last Build's, #6542: View Memory Report's)

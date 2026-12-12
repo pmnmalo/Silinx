@@ -64,15 +64,15 @@ async function benchSignals(name, file, m) {
 export const CHECK_TOOLS = [
   {
     name: 'check_drawing', title: 'Check a drawing',
-    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires), a register map (.regs.json) or a schematic (.sch.json: its netlist\'s and its HDL generation\'s) as its editor\'s Check: its errors, warnings and their items. A multi-device project\'s bench: Check Bench\'s, its System described and checked, its build plan. A bench: first, the design\'s signals at its FPGA boards\' parts and chips\' pins, as its drawing shows them (Signals at …).',
+    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires), a register map (.regs.json) or a schematic (.sch.json: its netlist\'s and its HDL generation\'s) as its editor\'s Check: its errors, warnings and their items. A bench of several devices: Check Bench\'s, described and checked, its build plan. A bench: first, the design\'s signals at its FPGA boards\' parts and chips\' pins, as its drawing shows them (Signals at …).',
     inputSchema: { type: 'object', properties: { project: PROJECT, file: STR('The drawing (e.g. src/ctl.pn.json).'),
-      boards: { type: 'boolean', description: 'A System\'s bench: its nodes\' connected boards by USB id, as Connected Boards.' } }, required: ['project', 'file'], additionalProperties: false },
+      boards: { type: 'boolean', description: 'The bench: its devices\' connected boards by USB id, as Connected Boards.' } }, required: ['project', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, file, boards }) {
       // (a multi-device project's bench, a processor board's assembly, a System document of before: Check Bench's, the System's
       // checks with the bench's own, #6590)
       if (await isBench(name, file)) return (await import('./mcp-system.js')).checkBench(name, file, { boards: !!boards });
-      if (boards !== undefined) throw toolError('boards: a System\'s bench only (its nodes\' connected boards)');
+      if (boards !== undefined) throw toolError('boards: the bench only (its devices\' connected boards)');
       const kind = KINDS.find(k => k.re.test(file));
       if (!kind) throw toolError(`'${file}' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map or a schematic (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json)`);
       let m;

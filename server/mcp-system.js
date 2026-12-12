@@ -103,7 +103,7 @@ export async function checkBench(name, file, { boards = false } = {}) {
   // (its wires: the editor's Wiring view, a line each, after the System described, #5216)
   return { text: [...describeSystem(ran), ...wiringLines(wires), ...(byPath[file] ? signalLines(byPath[file], signals) : []), ...lines].join('\n'),
     data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, ...(byPath[file] ? { signals } : {}), plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
-    untrusted: 'the System\'s names and its problems, which quote them' };
+    untrusted: 'the bench\'s names and its problems, which quote them' };
 }
 
 /** The System's check (its bench's, or a System document's of before migrated onto it) of the project `name`: { lines,

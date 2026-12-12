@@ -119,12 +119,12 @@ function portsOf(list) {
 export const NEW_SOURCE_TOOLS = [
   {
     name: 'new_source', title: 'New Source',
-    description: 'Add a new source, as New Source does: module (with its ports), test_bench (of a module), package (VHDL), mem, c or cpp (Silinx HLS), ps (a Zynq board\'s PS program), an empty drawing (schematic, fsm or an FSM Wizard template, asm, petri, boolean: a truth table, circuit: a breadboard or a template\'s assembly, regmap), lab (labs/<name>.lab.json); a microcontroller\'s sketch, c_source, cpp_source, assembly (AVR; a PIC24\'s: c_source, assembly a .s, c_header) or python (Pico, ESP32). The device\'s types only (a System\'s: node). In VHDL or Verilog (default: the Preferred Language), from the wizard\'s templates; edit it with write_file. An existing file is kept.',
+    description: 'Add a new source, as New Source does: module (with its ports), test_bench (of a module), package (VHDL), mem, c or cpp (Silinx HLS), ps (a Zynq board\'s PS program), an empty drawing (schematic, fsm or an FSM Wizard template, asm, petri, boolean: a truth table, circuit: a breadboard or a template\'s assembly, regmap), lab (labs/<name>.lab.json); a microcontroller\'s sketch, c_source, cpp_source, assembly (AVR; a PIC24\'s: c_source, assembly a .s, c_header) or python (Pico, ESP32). The device\'s types only (a device of the bench: node). In VHDL or Verilog (default: the Preferred Language), from the wizard\'s templates; edit it with write_file. An existing file is kept.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, type: { type: 'string', enum: Object.keys(TYPES), description: 'The source\'s type.' },
       name: STR('Its file name, without the extension (letters, digits, _ and -; a letter first).'),
       location: STR('Its folder in the project (default: src, sim for a test bench).'),
-      node: STR('A System\'s node, the source in its folder (default: the location\'s, else the first FPGA node); bench: the bench\'s own module (src/, sim/); lib: a Library module, shared (lib/, lib/sim/).'),
+      node: STR('A device of the bench, the source in its folder (default: the location\'s, else the first FPGA); bench: the bench\'s own module (src/, sim/); lib: a Library module, shared (lib/, lib/sim/).'),
       language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language (a module, a test bench, a drawing), as New Source\'s five (#6801, #8034): project (the Preferred Language, the default), vhdl-93, vhdl-2008, verilog or systemverilog, kept as its own; vhdl and verilog as before.' },
       module: STR('A module: its name (default: the file name). A test bench: the module it tests (default: the project\'s top).'),
       architecture: STR('A VHDL module: its architecture\'s name (default Behavioral).'),

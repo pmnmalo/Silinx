@@ -190,7 +190,7 @@ test('#6590 run_process add_bench: the bench made, its text the bench\'s line th
   assert.deepEqual(lines(r.text), ['ak: a bench for its Arduino Uno, bench.circ.json: place parts and shields on it and wire them to the board\'s pins; its Try it runs the board with it.',
     'Process "Check Bench" of bench.circ.json completed successfully.']);
   const { untrusted, ...data } = r.data;
-  assert.deepEqual([data, untrusted.content], [{ project: 'ak', process: 'add_bench', ok: true, errors: [], warnings: [] }, 'the System\'s names and its problems, which quote them']);
+  assert.deepEqual([data, untrusted.content], [{ project: 'ak', process: 'add_bench', ok: true, errors: [], warnings: [] }, 'the bench\'s names and its problems, which quote them']);
   assert.equal(shieldOf(readSystem(await P.readFile('ak', BENCH_PATH), { path: BENCH_PATH }).system)?.circuit, SHIELD_PATH);
   const again = await call('run_process', { project: 'ak', process: 'add_bench' });
   assert.deepEqual([again.isError, lines(again.text)], [true, ['run_process: add_bench: ak has a bench already: bench.circ.json (nothing written)']]);

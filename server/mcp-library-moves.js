@@ -26,7 +26,7 @@ export const LIBRARY_MOVE_TOOLS = [
   {
     name: 'make_local_copy', title: 'Make a local copy of a Library module',
     description: 'Make Local Copy, as the Design pane\'s: one device\'s use of a Library module made a module of its own, a copy in its folder named <module>_<device>, its instances in the device\'s HDL files and schematics renamed with it, its listing in the device\'s Modules dropped; node bench: a copy <module>_bench in the root\'s src/, the bench\'s chips of it retargeted.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, module: MODULE, node: STR('The device: its folder\'s name (a System\'s node); bench, the bench\'s use (its chips of it, #7736).') }, required: ['project', 'module', 'node'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { project: PROJECT, module: MODULE, node: STR('The device: its folder\'s name (its label on the bench); bench, the bench\'s use (its chips of it, #7736).') }, required: ['project', 'module', 'node'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ project: name, module, node }) {
       await readProject(name);

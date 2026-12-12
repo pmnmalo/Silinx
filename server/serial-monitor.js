@@ -61,13 +61,13 @@ export async function serialSession({ port, link = {}, send = [], sendAfterMs = 
 export async function serialPortOf({ project, node, port, baud, frame } = {}) {
   const pick = u => ({ baud: baud ?? u?.baud ?? 9600, frame: String(frame ?? u?.frame ?? '8N1').toUpperCase() });
   if (!node) {
-    if (project) throw new Error('project: with node, a node of its System (or port alone)');
+    if (project) throw new Error('project: with node, a device of its bench (or port alone)');
     if (!port) throw new Error('port or node: the board\'s serial port (its address), or a System node whose board is connected');
     const link = pick(null);
     serialOptions(link);
     return { port, link, node: null };
   }
-  if (!project) throw new Error('node: a node of a multi-device project\'s System, with its project');
+  if (!project) throw new Error('node: a device of a project\'s bench, with its project');
   const { projectSystemOf } = await import('./system-plan.js');
   const { model } = await projectSystemOf(project);
   let n = model.nodes.find(x => x.id === node);

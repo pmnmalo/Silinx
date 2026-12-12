@@ -34,7 +34,7 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
   await write('uart_avr.sys.json', system());
   const v = await ok('check_drawing', { project: 'u', file: 'uart_avr.sys.json' });
   const { untrusted: u0, system: sys0, ...data0 } = v.data;
-  assert.match(u0.content, /the System's names/, 'the names quoted: untrusted');
+  assert.match(u0.content, /the bench's names/, 'the names quoted: untrusted');
   assert.deepEqual(sys0.nodes.map(n => n.id), ['fpga', 'term']);
   assert.deepEqual([v.isError, v.text], [false, ['System uart_avr: 2 nodes, 1 link', 'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)',
     'node term: Serial terminal', '  serial: UART 9600 baud 8N1', 'link console: UART term.serial ↔ fpga.uart',
@@ -62,7 +62,7 @@ test('check_drawing on a System: a valid System, no warnings; an Arduino at 5 V,
   const { untrusted, system: _s, wires, ports, plan: _p, ...data } = r.data;
   assert.deepEqual(ports.uno.map(p => [p.name, p.dir, p.volts]), [['D1', 'out', 5], ['D0', 'in', 5]], 'the Arduino\'s pins at 5 V');
   assert.deepEqual(wires.map(w => [w.from.node, w.to.node, w.warnings.length]), [['uno', 'fpga', 1], ['fpga', 'uno', 0]]);
-  assert.match(untrusted.content, /the System's names/, 'the names quoted: untrusted');
+  assert.match(untrusted.content, /the bench's names/, 'the names quoted: untrusted');
   assert.deepEqual(data, { project: 'u', file: 'uart_avr.sys.json', ok: true, errors: [], warnings: [
     { message: 'console: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards', item: 'console' },
     { message: 'term joins nothing: no link reaches it', item: 'term' }] });
@@ -96,7 +96,7 @@ test('check_drawing of a System: not a drawing, not in the project, not a System
   await write('x.sys.json', '{"format":"silinx-system","version":9}');
   await err({ project: 'u', file: 'x.sys.json' }, 'x.sys.json: a System document of version 9: this Silinx reads version 2');
   await err({ project: 'nope', file: 'x.sys.json' }, 'no project \'nope\' in the workspace');   // (the project read first: migrated onto its bench, #6477)
-  await err({ project: 'u', file: 'src/none.circ.json', boards: true }, 'boards: a System\'s bench only (its nodes\' connected boards)');
+  await err({ project: 'u', file: 'src/none.circ.json', boards: true }, 'boards: the bench only (its devices\' connected boards)');
 });
 
 test('#7925 check_system and edit_system removed, no alias: unknown tools, listed nowhere; check_drawing says Check Bench on the bench', async () => {
@@ -164,7 +164,7 @@ test('#4701 simulate of a System (Simulate Bench): an AVR and the uart example\'
   await write('sim.sys.json', m);
   const r = await ok('simulate', { project: 'u', top: 'sim.sys.json', time_ns: 8e6 });
   const { untrusted, ...data } = r.data;
-  assert.match(untrusted.content, /the bytes its nodes sent/);
+  assert.match(untrusted.content, /the bytes its devices sent/);
   const text = w => String.fromCharCode(...data.traffic.find(t => t.wire === w).bytes.map(b => b.byte));
   assert.deepEqual(data.traffic.map(t => [t.wire, t.from, t.to]), [['console_uno', 'uno.D1', 'fpga.rx'], ['console_fpga', 'fpga.tx', 'uno.D0']]);
   assert.equal(text('console_uno').slice(0, 6), 'HiIjJk');
@@ -194,7 +194,7 @@ test('#4701 simulate of a System (Simulate Bench): an AVR and the uart example\'
   await write('nofw.sys.json', { ...m, nodes: m.nodes.map(n => (n.id === 'uno' ? { ...n, firmware: null } : n)) });
   await bad({ project: 'u', top: 'nofw.sys.json' }, 'nofw.sys.json: uno: no firmware: a .hex or an .elf of the project');
   await bad({ project: 'u', top: 'term.sys.json', type: { nope: 'x' } }, 'type: no terminal \'nope\' in the System');
-  await bad({ project: 'u', type: { term: 'x' } }, 'type: a System\'s terminals (top: its bench)');
+  await bad({ project: 'u', type: { term: 'x' } }, 'type: the bench\'s terminals (top: the bench)');
   // (the run's time and its nodes: core's refusals, Simulation Properties' and its dialog's, #6257)
   await bad({ project: 'u', top: 'sim.sys.json', time_ns: 2e10 }, 'time_ns: its run\'s time: more than 0 and at most 10000 ms (10 s)');
   await bad({ project: 'u', top: 'sim.sys.json', time_ns: -1 }, 'time_ns: its run\'s time: more than 0 and at most 10000 ms (10 s)');
