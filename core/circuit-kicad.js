@@ -266,12 +266,13 @@ export async function useProjectParts(P, name) {
   // (the project's modules, each a part of its own, #6839: core/circuit-modules.js; a circuit's ICs' entities none)
   // (where its sources can be read, the server's; the interface's are its compile's, web/js/app.js)
   if (P.readSources) {
-    const mods = await (await import('./drawing-sync.js')).projectModules(P, name).catch(() => ({}));
+    // (its drawings with no HDL file theirs made in memory, #8219: a bench's modules, core/drawn-sources.js)
+    const hdl = await (await import('./drawn-sources.js')).sourcesWithDrawn(P, name).catch(() => []);
+    const mods = await (await import('./drawing-sync.js')).projectModules(P, name, hdl).catch(() => ({}));
     // (a schematic's palette blocks by their symbols, their compositions' levels parts too, #7052: its HDL's texts)
-    const sources = Object.fromEntries((await P.readSources(name).catch(() => [])).filter((s) => !s.missing).map((s) => [s.path, s.text]));
+    const sources = Object.fromEntries(hdl.map((s) => [s.path, s.text]));
     setModuleParts((await import('./circuit-modules.js')).moduleParts(mods, { sources }).defs);
     // (a module's instance with parameters, #7194: its own pins, its module elaborated with them)
-    const hdl = (await P.readSources(name).catch(() => [])).filter((x) => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog'));
     let lib = null;
     try { lib = (await import('./compile.js')).compile(hdl); } catch { /* none */ }
     (await import('./circuit-parts.js')).setInstanceDefs(lib ? (await import('./circuit-live-model.js')).instanceDefs(lib) : null);

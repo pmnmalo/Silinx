@@ -23,14 +23,15 @@ import { checkSymbols } from './symbol-sync.js';
 import { drawingLanguageIn, hdlOf, isSvModel, modelLanguageId, pathDeviceLanguage, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
 import { projectNodes } from './project-nodes.js';
 import { circuitChipsOf } from './circuit-check.js';
+import { sourcesWithDrawn } from './drawn-sources.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
 const isVerilog = file => /\.s?v$/i.test(file);
 
 /** The project's modules from its HDL sources (the schematics' module symbols), as the editors read them, with their
  *  symbols of their own (<module>.sym.json, #3755). */
-export async function projectModules(P, name) {
-  const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
+export async function projectModules(P, name, hdl = null) {
+  hdl ??= (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   let mods;
   let lib;
   try { lib = compile(hdl); mods = modulesFromLibrary(lib, { sources: Object.fromEntries(hdl.map(s => [s.path, s.text])) }); } catch { return {}; }
@@ -40,9 +41,10 @@ export async function projectModules(P, name) {
 }
 
 /** The project's HDL as a circuit's KiCad parts modelled by its modules read it (#4283, #4284): { modules (their ports,
- *  projectModules'), runner (their live models, core/circuit-live-model.js modelRunners) }; {} with no HDL compiled. */
+ *  projectModules'), runner (their live models, core/circuit-live-model.js modelRunners) }; {} with no HDL compiled. Its
+ *  drawings with no HDL file theirs made in memory (#8219: core/drawn-sources.js), as its flows make it. */
 export async function projectHdl(P, name) {
-  const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
+  const hdl = await sourcesWithDrawn(P, name);
   let lib;
   try { lib = compile(hdl); } catch { return {}; }
   // (a state diagram, an ASM chart, a truth table or a Petri net on the bench run by its own engine, #7194: an ideal
@@ -54,7 +56,7 @@ export async function projectHdl(P, name) {
   for (const f of (await P.fileTree(name)).filter((x) => /\.circ\.json$/i.test(x))) circs[f] = await P.readFile(name, f).catch(() => '');
   // (a circuit's chip run by the circuit simulation, its sub-circuits to any depth, #7195)
   // (the bench's module, #7780: a chip of it said by the Check)
-  return { modules: await projectModules(P, name), runner: withDrawingModels(modelRunners(lib), { ...fsms, ...circs }), circuitChips: circuitChipsOf(circs), bench: benchModule(circs) };
+  return { modules: await projectModules(P, name, hdl), runner: withDrawingModels(modelRunners(lib), { ...fsms, ...circs }), circuitChips: circuitChipsOf(circs), bench: benchModule(circs) };
 }
 
 /** The project's symbol files: { path: text }. */

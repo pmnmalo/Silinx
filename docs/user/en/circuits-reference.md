@@ -195,6 +195,9 @@ inputs on its bottom row (pin 1 on its left), its outputs on its top row, a pin 
 change, so that it follows its module's ports; a module with an `inout` port has none. It is modelled by its module, as a
 KiCad part modelled by one (below): the circuit's HDL instantiates it (a vector port's bits one by one in VHDL,
 `seg(6) => …`; joined in Verilog, `.seg({…})`), Try it runs it live, and Check Circuit checks it against the module. A
+drawing's module is a chip whether its HDL is a file or not (#8219): a drawing with no HDL file has its HDL made in
+memory for the chip, its Check and its pins with generics, as Check Syntax and Simulate make it, in the interface and
+the MCP server alike (`core/drawn-sources.js`), the same chip, run with the same outputs, as from its file. A
 state diagram's, an ASM chart's, a truth table's or a Petri net's chip is an *virtual chip* (#7194): Try it runs it by the
 drawing's own engine, the one its Simulate panel steps (a table: the expression its results show; a net: its clock step),
 as its HDL would run (its state from its reset state, its next one on its clock pin's rising edge, its reset

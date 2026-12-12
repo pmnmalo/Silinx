@@ -37,6 +37,7 @@ import { applyControl } from '../core/system-emu-fpga-io.js';
 import { watchValues } from '../core/system-emu-watch.js';
 import { watchChoices, watchText } from '../core/emulator-view.js';
 import { vgaSummary, vgaPng } from './mcp-vga.js';
+import { sourcesWithDrawn } from '../core/drawn-sources.js';
 
 // the circuit nodes' circuits ({ path: circuit }: their boards, which run); one not read left out
 async function circuitsOf(name, sys, texts = null) {
@@ -193,7 +194,8 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
     // (its bench's chips of the project's modules, #7194: the project's HDL and drawings)
     chips: async () => {
       const files = await P.fileTree(name);
-      const hdl = (await P.readSources(name)).filter(x => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog')).map(x => ({ path: x.path, text: x.text }));
+      // (its drawings with no HDL file theirs made in memory, #8219, as the page's: core/drawn-sources.js)
+      const hdl = (await sourcesWithDrawn(P, name)).map(x => ({ path: x.path, text: x.text }));
       const drawings = {};
       for (const f of files.filter(x => /\.(fsm|asm|tt|bool|pn|circ)\.json$/i.test(x))) drawings[f] = await P.readFile(name, f).catch(() => '');
       return { hdl, drawings };
