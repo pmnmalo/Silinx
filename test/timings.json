@@ -407,7 +407,6 @@
   "test/emulate-engine.test.js": 0,
   "test/emulate-headers.test.js": 3.9,
   "test/emulate-press.test.js": 6.8,
-  "test/emulate-remote.test.js": 9,
   "test/emulate-xadc.test.js": 1.1,
   "test/emulate.test.js": 0.4,
   "test/emulator-pcb-ids.test.js": 0.3,
