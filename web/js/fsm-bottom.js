@@ -16,19 +16,26 @@ import { intervalWhileSeen } from './when-hidden.js';
 export function mountFsmBottom(ctx) {
   const {
     opts, M, bottom, btn, destroyed, diags, fit, flash, panel, panelBody, panelTitle, panelTools, render, sim,
-    stateById, updateToolbar, setPanel, setSim, closeInline = () => {}, renderSide = () => {}, commit = () => {}, locked = () => true
+    stateById, updateToolbar, setPanel, setSim, closeInline = () => {}, renderSide = () => {}, commit = () => {}, locked = () => true,
+    sides = null, dock = null, closeBtn = null
   } = ctx;
 
   // ---------------------------------------------------------------------------- bottom panel
   // (Try it opened: a text being typed in place applied first, then the diagram locked; closed: unlocked, #3793)
   function togglePanel(which) {
     if ((panel() === which ? null : which) === 'sim') closeInline(true);
+    const was = panel();
     setPanel(panel() === which ? null : which);
+    // (Try it started: below the diagram, the side panel collapsed, the view as it was; ended: the panel as it was, #8138)
+    const trying = panel() === 'sim' || (was === 'sim' && !panel());   // (the Tables opened from it: fitted, as ever)
+    if (panel() === 'sim' && was !== 'sim') { dock?.bottom(); sides?.start(); }
+    if (panel() !== 'sim' && was === 'sim') sides?.end();
+    if (closeBtn) closeBtn.title = panel() === 'sim' ? 'Stop trying it out' : 'Close the panel';
     if (panel() !== 'sim' && sim()) stopRun();
     if (panel() === 'sim' && !sim()) resetSim();
     if (panel() !== 'sim') { setSim(null); }
     bottom.hidden = !panel();
-    requestAnimationFrame(() => { if (!destroyed()) fit(); });   // the drawing area changed size
+    if (!trying) requestAnimationFrame(() => { if (!destroyed()) fit(); });   // the drawing area changed size (Try it's: the view kept, #8138)
     renderPanel();
     render();
     updateToolbar();

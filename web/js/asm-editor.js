@@ -40,7 +40,7 @@ import { mountAsmOps } from './asm-ops.js';
 import { clone } from '/core/util.js';
 import { statusLine } from './status-line.js';
 import { mountAsmSim } from './asm-sim.js';
-import { mountDockPanel } from './dock-panel.js';
+import { foldPanel, mountTryDock, trySides } from './try-panel.js';
 import { drawnCond, drawnLength, onNotation } from './notation.js';
 import { lockFields } from './lock-fields.js';
 
@@ -199,7 +199,7 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
   // (Simulate, #2880: its panel below the canvas, as the state diagram's)
   const simBtn = toolWide('sim', 'Try it', 'Step through the chart: set the inputs, apply clock edges, see the state, the path taken and the outputs', () => simApi.toggle(), 'asm-sim-btn try-btn');
   const simApi = mountAsmSim({
-    M: () => M, btn, render: () => render(), layout: () => applyView(), destroyed: () => destroyed, simBtn,
+    M: () => M, btn, render: () => render(), layout: () => applyView(), destroyed: () => destroyed, simBtn, sides: () => sides, dock: () => dock,
     onErrors: (diags) => { onMessage?.('The chart cannot be simulated: correct its errors first'); onValidate?.(diags); },
   });
 
@@ -270,7 +270,7 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
 
   const mainCol = h('div', { class: 'asm-main' }, canvasWrap, simApi.panel);
   // (resized and moved, below or on the left, the chart zoomed to fit when it moves: dock-panel.js, #3797, #3802)
-  const dock = mountDockPanel({ main: mainCol, panel: simApi.panel, bar: simApi.panel.querySelector('.asm-codebar'), btn, kind: 'asm', changed: () => { if (!destroyed) applyView(); }, fit: () => { if (!destroyed) fit(); } });
+  const dock = mountTryDock({ main: mainCol, panel: simApi.panel, bar: simApi.panel.querySelector('.asm-codebar'), btn, kind: 'asm', changed: () => { if (!destroyed) applyView(); }, fit: () => { if (!destroyed) fit(); } });
 
   // side panel
   const selSection = h('section', { class: 'asm-section asm-selection' });
@@ -279,7 +279,9 @@ export function mountAsmEditor(container, { model, onChange, onProblems, onValid
   const machineSection = h('section', { class: 'asm-section asm-machine' }, h('h3', {}, 'Machine'), machineBody);
   const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Properties'), selSection, machineSection);
 
-  mountSideFold({ root, side, key: 'silinx.asm.props.folded' });
+  const fold = mountSideFold({ root, side, key: 'silinx.asm.props.folded' });
+  // (collapsed while it is tried out; of use then, the chart edited while it runs: expanded again by a click, #8138)
+  const sides = trySides(() => [foldPanel(side, { root, cls: 'props-folded', setFolded: fold.setFolded }, true)], { root });
 
   root.append(toolbar, h('div', { class: 'asm-body' }, mainCol, side), status.el);
   if (readOnly) readOnlyChrome({ root, toolbar, hide: [more.el], banner });

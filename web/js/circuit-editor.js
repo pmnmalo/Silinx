@@ -96,7 +96,7 @@ export function mountCircuitEditor(container, opts = {}) {
   const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Properties'), selSection,
     h('section', { class: 'asm-section circ-circuit' }, h('h3', {}, 'Circuit'), circBody));
   const fold = mountSideFold({ root, side, key: 'silinx.circuit.props.folded' });
-  root.append(toolbar, h('div', { class: 'asm-body' }, parts.side, h('div', { class: 'asm-main' }, simBar, canvasWrap), side), info.el);
+  root.append(toolbar, h('div', { class: 'asm-body' }, parts.side, simBar.host(canvasWrap, { root, parts, side, fold }), side), info.el);
   if (readOnly) readOnlyTools({ root, tools, rotBtn, tplBtn, keepBox, parts, toolbar, banner: opts.banner });
 
   // (a multi-device project's bench: its cables drawn, the Cable tool, #6328: circuit-cables-ui.js)
@@ -170,8 +170,7 @@ export function mountCircuitEditor(container, opts = {}) {
     for (const b of [delBtn]) b.disabled = !sel || !!sim;
     rotBtn.disabled = !turnable() || !!sim;
     simBtn.classList.toggle('active', !!sim);
-    simBar.hidden = !sim;
-    simBar.querySelector('.circ-ngspice').hidden = !sim?.analog || !opts.ngspice;   // (an analog circuit, on the local server: #5386)
+    simBar.show(sim, M, !!sim?.analog && !!opts.ngspice);   // (ngspice: an analog circuit, on the local server, #5386)
     root.classList.toggle('circ-simulating', !!sim);
     side.classList.toggle('try-it-body', !!sim);   // (tried out: its Properties the Try it's body, a lighter green, #3924)
     showCables(); compBtn.classList.toggle('active', !!cv);
@@ -349,6 +348,6 @@ export function mountCircuitEditor(container, opts = {}) {
     showProperties: () => showSidePanel(root, { fold, button: toolbar.querySelector('.circ-props-btn') }),
     // (several items, #7518: [{ kind, id }…], the first the one its Properties are of)
     selectItems(list) { const ok = (list ?? []).filter((x) => x?.id && itemOf(x.id)).map((x) => ({ kind: x.kind || 'part', id: x.id })); pick.set(ok[0] ?? null, ok.slice(1)); render(); }, selection: () => pick.items(),
-    destroy() { destroyed = true; signals.destroy(); tryIt.stopTicks(); ro?.disconnect(); offLayout(); offSymbols(); container.innerHTML = ''; },
+    destroy() { destroyed = true; signals.destroy(); tryIt.stopTicks(); simBar.destroy(); ro?.disconnect(); offLayout(); offSymbols(); container.innerHTML = ''; },
   };
 }

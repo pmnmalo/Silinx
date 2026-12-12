@@ -196,7 +196,7 @@ uiTest('#3943 the Symbol Editor says so: "Edit Symbol:" at its toolbar\'s start,
   await page.setViewport(1440, 900);
   await page.openProject('SymExit');
   await open(page);
-  // the toolbar: "Edit Symbol:" first, plain text in the toolbar's colour, not Try it's green badge (#3991); then the
+  // the toolbar: "Edit Symbol:" first, plain text in the toolbar's colour, not Try it's green title (#3991, #8138); then the
   // tools; Exit right after the zoom group
   const layout = () => page.eval((s) => {
     const tb = document.querySelector(`${s} .sy-toolbar`), kids = [...tb.children];
@@ -205,7 +205,7 @@ uiTest('#3943 the Symbol Editor says so: "Edit Symbol:" at its toolbar\'s start,
     const exitGroup = exit.closest('.asm-group');
     return {
       first: kids[0] === badge, badge: badge.textContent, bold: +cs.fontWeight >= 700, dot: dot.content !== 'none' && dot.content !== 'normal',
-      plain: cs.color === getComputedStyle(tb).color && !badge.classList.contains('lv-badge'),
+      plain: cs.color === getComputedStyle(tb).color && !badge.classList.contains('try-title'),
       shown: badge.getClientRects().length > 0 && exit.getClientRects().length > 0,
       afterZoom: kids.indexOf(exitGroup) === kids.indexOf(zoomGroup) + 2 && kids[kids.indexOf(zoomGroup) + 1].classList.contains('asm-sep'),
       exit: [exit.textContent, exit.title],

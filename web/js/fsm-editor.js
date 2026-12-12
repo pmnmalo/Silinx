@@ -42,7 +42,7 @@ import { mountFsmView } from './fsm-view.js';
 import { mountFsmHistory } from './fsm-history.js';
 import { clone } from '/core/util.js';
 import { statusLine } from './status-line.js';
-import { mountDockPanel } from './dock-panel.js';
+import { foldPanel, mountTryDock, tryPanel, trySides } from './try-panel.js';
 import { drawnLength } from './notation.js';
 import { mountDrawingSelect } from './drawing-select.js';
 import { graphItemsInBox, moveGraphItems } from '/core/graph-group.js';
@@ -175,15 +175,12 @@ export function mountFsmEditor(container, opts = {}) {
   const canvasWrap = h('div', { class: 'asm-canvas-wrap' }, svg);
 
   // bottom panel (tables / simulation)
-  const panelTitle = h('span', { class: 'asm-code-title' });
-  const panelTools = h('span', { class: 'fsm-panel-tools' });
-  const panelBody = h('div', { class: 'fsm-panel-body' });
-  const bottom = h('div', { class: 'asm-codepanel fsm-panel', hidden: true },
-    h('div', { class: 'asm-codebar' }, panelTitle, panelTools, h('div', { class: 'asm-spacer' }), btn('✕', 'Close the panel', () => togglePanel(null))),
-    panelBody);
+  // (Try it's panel, shared with the Tables: web/js/try-panel.js, #8138)
+  const { panel: bottom, bar: panelBar, title: panelTitle, tools: panelTools, body: panelBody, closeBtn } = tryPanel({ btn, close: () => togglePanel(null), cls: 'fsm-panel' });
+  panelTools.classList.add('fsm-panel-tools'); panelBody.classList.add('fsm-panel-body');
   const mainCol = h('div', { class: 'asm-main' }, canvasWrap, bottom);
   // (resized and moved, below or on the left, the drawing fitted again: dock-panel.js, #3797, #3802)
-  const dock = mountDockPanel({ main: mainCol, panel: bottom, bar: bottom.querySelector('.asm-codebar'), btn, kind: 'fsm', size: 0.44, changed: () => { if (!destroyed && panel) fit(); }, fit: () => { if (!destroyed) fit(); } });
+  const dock = mountTryDock({ main: mainCol, panel: bottom, bar: panelBar, btn, kind: 'fsm', size: 0.44, changed: () => { if (!destroyed && panel) fit(); }, fit: () => { if (!destroyed) fit(); } });
 
   // side panel
   const selSection = h('section', { class: 'asm-section fsm-selection' });
@@ -191,7 +188,9 @@ export function mountFsmEditor(container, opts = {}) {
   // (the machine's section always open, as the selection's: a title, not a fold, #2729)
   const machineSection = h('section', { class: 'asm-section fsm-machine' }, h('h3', {}, 'Machine'), machineBody);
   const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Properties'), selSection, machineSection);
-  mountSideFold({ root, side, key: 'silinx.fsm.props.folded' });
+  const fold = mountSideFold({ root, side, key: 'silinx.fsm.props.folded' });
+  // (collapsed while it is tried out, and disabled: the diagram is locked then, #3793, #8138)
+  const sides = trySides(() => [foldPanel(side, { root, cls: 'props-folded', setFolded: fold.setFolded }, false)], { root });
   if (readOnly) readOnlyChrome({ root, toolbar, banner: opts.banner });
   root.append(toolbar, h('div', { class: 'asm-body' }, mainCol, side), status.el);
 
@@ -302,7 +301,7 @@ export function mountFsmEditor(container, opts = {}) {
   const { renderPanel, resetSim, stopRun, togglePanel, tryState, setTryState } = mountFsmBottom({
     opts, M: () => M, bottom, btn, destroyed: () => destroyed, diags: () => diags, fit, flash, panel: () => panel,
     panelBody, panelTitle, panelTools, render, sim: () => sim, stateById, updateToolbar,
-    setPanel: (v) => { panel = v; }, setSim: (v) => { sim = v; }, closeInline, renderSide: () => renderSide(), commit, locked
+    setPanel: (v) => { panel = v; }, setSim: (v) => { sim = v; }, closeInline, renderSide: () => renderSide(), commit, locked, sides, dock, closeBtn
   });
 
   // ---------------------------------------------------------------------------- link

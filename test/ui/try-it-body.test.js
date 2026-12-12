@@ -1,6 +1,6 @@
 // UI (#3924): the Try it's body a lighter green than its bar, in every drawing editor that has one: the panel of the state
-// diagram (FSM), the ASM chart and the Petri net, and the schematic's and the circuit's side panels while they are tried out (the
-// circuit's Try it bar, #4067, as the schematic's: its toolbar's Try it pressed, its bar's Stop); in both interfaces
+// diagram (FSM), the ASM chart, the Petri net, the schematic and the circuit (each one's Try it panel below the drawing, #8138:
+// its toolbar's Try it pressed, its bar's ✕); in both interfaces
 // and both themes (dark: a darker, muted green), its text readable (WCAG AA, 4.5:1); the FSM's Tables, the Petri net's
 // Analysis and the schematic's and the circuit's Properties, outside Try it, not green. No message in the console. (The
 // System's Try it, #5194, is Simulate Bench's document since the System editor went, #6678: test/ui/system-sim.test.js.)
@@ -30,8 +30,8 @@ const EDITORS = [
   { kind: 'fsm', file: 'xc3s250e/src/m.fsm.json', model: newFsm('m'), panel: '.fsm-panel', bar: '.asm-codebar', body: '.fsm-panel-body', api: 'fsmEditor', other: 'tables' },
   { kind: 'asm', file: 'xc3s250e/src/c.asm.json', model: newModel('c'), panel: '.asm-simpanel', bar: '.asm-codebar', body: '.fsm-panel-body' },
   { kind: 'petri', file: 'xc3s250e/src/n.pn.json', model: newPetri('n'), panel: '.pn-panel', bar: '.asm-codebar', body: '.pn-panel-body', api: 'petriEditor', other: 'analysis' },
-  { kind: 'sch', file: 'xc3s250e/src/s.sch.json', model: schematic(), panel: '.sch-editor', bar: '.se-simbar', body: '.se-props' },
-  { kind: 'circ', file: 'src/b.circ.json', model: newCircuit('b'), panel: '.circuit-editor', bar: '.circ-simbar', body: '.asm-side' },
+  { kind: 'sch', file: 'xc3s250e/src/s.sch.json', model: schematic(), panel: '.sch-editor', bar: '.se-simbar > .try-bar', body: '.se-simbar > .try-body', props: '.se-props' },
+  { kind: 'circ', file: 'src/b.circ.json', model: newCircuit('b'), panel: '.circuit-editor', bar: '.circ-simbar > .try-bar', body: '.circ-simbar > .try-body', props: '.asm-side' },
 ];
 
 /** The bar's and the body's backgrounds (the body's as painted: blended over what is behind it) and the lowest contrast
@@ -72,12 +72,12 @@ uiTest('#3924 the Try it\'s body a lighter green than its bar in the FSM, ASM, P
     await page.eval((f) => window.SilinxApp.openFile(f), ed.file);
     if (ed.kind === 'sch') {
       await page.waitFor((doc) => window.Silinx.active?.id === 'sch:xc3s250e/src/s.sch.json' && document.querySelector(`${doc} .sch-editor .se-props`), [DOC], { what: 'the schematic editor' });
-      assert.equal((await look(page, ed)).cls, false, 'sch: the Properties, outside Try it, not the Try it\'s body');
+      assert.equal((await look(page, { ...ed, body: ed.props, bar: null })).cls, false, 'sch: the Properties, outside Try it, not the Try it\'s body');
       await page.click(`${DOC} .se-btn[data-act=sim]`);
       await page.waitFor((doc) => document.querySelector(`${doc} .sch-editor`)?.classList.contains('sim-mode'), [DOC], { what: 'the schematic\'s Try it' });
     } else if (ed.kind === 'circ') {
       await page.waitFor((doc) => window.Silinx.active?.id === 'circ:src/b.circ.json' && document.querySelector(`${doc} .circuit-editor .asm-side`), [DOC], { what: 'the circuit editor' });
-      assert.equal((await look(page, ed)).cls, false, 'circ: the Properties, outside Try it, not the Try it\'s body');
+      assert.equal((await look(page, { ...ed, body: ed.props, bar: null })).cls, false, 'circ: the Properties, outside Try it, not the Try it\'s body');
       await page.click(`${DOC} .circ-toolbar .asm-btn`, { text: 'Try it' });
       await page.waitFor((doc) => document.querySelector(`${doc} .circuit-editor`)?.classList.contains('circ-simulating'), [DOC], { what: 'the circuit\'s Try it' });
     } else {
@@ -110,14 +110,14 @@ uiTest('#3924 the Try it\'s body a lighter green than its bar in the FSM, ASM, P
     if (ed.kind === 'sch') {
       await page.click(`${DOC} .sch-editor .lv-exit`);
       await page.waitFor((doc) => !document.querySelector(`${doc} .sch-editor`).classList.contains('sim-mode'), [DOC], { what: 'Try it stopped' });
-      l = await look(page, ed);
+      l = await look(page, { ...ed, body: ed.props, bar: null });
       assert.ok(!l.cls && l.body !== 'rgb(238, 248, 238)', `sch after Stop: ${JSON.stringify(l)}`);
     }
-    // the circuit's Try it stopped (its bar's Stop): its Properties plain again, its bar gone
+    // the circuit's Try it stopped (its bar's ✕): its Properties plain again, its bar gone
     if (ed.kind === 'circ') {
       await page.click(`${DOC} .circuit-editor .circ-stop`);
       await page.waitFor((doc) => !document.querySelector(`${doc} .circuit-editor`).classList.contains('circ-simulating'), [DOC], { what: 'Try it stopped' });
-      l = await look(page, ed);
+      l = await look(page, { ...ed, body: ed.props, bar: null });
       assert.ok(!l.cls && l.body !== 'rgb(238, 248, 238)', `circ after Stop: ${JSON.stringify(l)}`);
       assert.equal(await page.eval((doc) => document.querySelector(`${doc} .circ-simbar`).hidden, DOC), true, 'its bar gone');
     }

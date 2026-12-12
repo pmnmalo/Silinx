@@ -326,7 +326,7 @@ Object.assign(PT, {
   'Step': 'Passo', 'One clock cycle (rising and falling edge)': 'Um ciclo de relógio (flanco ascendente e descendente)', 'Pause': 'Pausa',
   'Run / pause the clock': 'Executar / pausar o relógio', 'Clock rate': 'Frequência do relógio', 'Buses:': 'Barramentos:',
   'Number format of the bus values': 'Formato dos valores dos barramentos',
-  'Stop trying it out and go back to the schematic (Esc)': 'Parar de experimentar e voltar ao esquemático (Esc)', 'Number format': 'Formato do número',
+  'Stop trying it out and go back to the schematic (Esc)': 'Parar de experimentar e voltar ao esquemático (Esc)', 'Stop trying it out': 'Parar de experimentar', 'Time:': 'Tempo:', 'Every input back to 0': 'Todas as entradas de volta a 0', 'Number format': 'Formato do número',
   'Subtract 1': 'Subtrair 1', 'Add 1': 'Somar 1', 'All bits 0': 'Todos os bits a 0', 'Set': 'Aplicar',
   'Hex 0x1F, binary 0b101, or decimal; ↑ / ↓ add / subtract 1': 'Hex 0x1F, binário 0b101 ou decimal; ↑ / ↓ somam / subtraem 1',
   'Click an input to change it: 1-bit inputs toggle, buses open a value editor, clock inputs step one cycle. Wires: green = 1, dark green = 0, red = X/U, blue = Z. Hover a pin or a wire to see its value; click a component to list its pins.':

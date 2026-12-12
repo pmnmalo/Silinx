@@ -4,7 +4,8 @@
 // drawing or on its left, beside the Design pane (#3802), the drawing zoomed to fit the area it is left with. Docked, not
 // floating: a window over the canvas would cover the drawing being stepped through (docs/UI-GUIDELINES.md keeps the
 // panels beside the canvas). Its place and size are kept per editor kind (`silinx.<kind>.trypanel`; a kept `right`,
-// #3797's side, read as `left`); on a narrow screen (narrow.js) it is always below, still resizable, and does not move.
+// #3797's side, read as `left`; `remember` false, Try it's panel: its size kept, its place not, each Try it starting
+// at the bottom, #8138); on a narrow screen (narrow.js) it is always below, still resizable, and does not move.
 // The look: asm-editor.css (.dockable, .dock-grip, .dock-preview).
 import { h } from './dom.js';
 import { NARROW_QUERY, isNarrow } from './narrow.js';
@@ -44,10 +45,13 @@ export function sizeAt(r, dock, x, y) {
  * The bottom panel `panel` of `main` (the editor's .asm-main: the canvas, then the panel) resizable and movable; `bar`
  * its title bar, `btn` the editor's button maker, `kind` its key ('fsm', 'asm', 'petri'), `size` its first size, `changed()`
  * after its size changed (the drawing kept in view), `fit()` after its place changed, once the layout has the new size
- * (the editor's Zoom to Full View, #3802). { state(), setDock(d), setSize(s), apply(), destroy() }.
+ * (the editor's Zoom to Full View, #3802); `remember` false: its place not kept (Try it's, #8138). { state(), setDock(d),
+ * setSize(s), apply(), bottom() (back below, the drawing not moved: a Try it started), destroy() }.
  */
-export function mountDockPanel({ main, panel, bar, btn, kind, size = DEFAULT.size, changed = () => {}, fit = changed }) {
+export function mountDockPanel({ main, panel, bar, btn, kind, size = DEFAULT.size, changed = () => {}, fit = changed, remember = true }) {
   let st = readDock(kind, size);
+  if (!remember) st = { ...st, dock: DEFAULT.dock };
+  const keep = (v) => writeDock(kind, remember ? v : { ...readDock(kind, size), size: v.size });
   const grip = h('div', { class: 'dock-grip', role: 'separator', tabindex: '0', 'aria-valuemin': String(MIN * 100), 'aria-valuemax': String(MAX * 100) });
   const dockBtn = btn('⇆', TITLES.bottom, () => setDock(st.dock === 'left' ? 'bottom' : 'left'), 'asm-small dock-btn');
   const preview = h('div', { class: 'dock-preview', hidden: true });
@@ -75,8 +79,8 @@ export function mountDockPanel({ main, panel, bar, btn, kind, size = DEFAULT.siz
     dockBtn.hidden = isNarrow();
     bar.title = isNarrow() ? '' : 'Drag the title bar to move the panel below or to the left of the drawing';
   }
-  function setDock(d) { if (!DOCKS.includes(d)) return; st = { ...st, dock: d }; writeDock(kind, st); apply(); notify(true); }
-  function setSize(s) { st = { ...st, size: clamp(s) }; writeDock(kind, st); apply(); notify(); }
+  function setDock(d) { if (!DOCKS.includes(d)) return; st = { ...st, dock: d }; keep(st); apply(); notify(true); }
+  function setSize(s) { st = { ...st, size: clamp(s) }; keep(st); apply(); notify(); }
 
   // ---------------------------------------------------------------- resized by its edge
   grip.addEventListener('pointerdown', (e) => {
@@ -88,7 +92,7 @@ export function mountDockPanel({ main, panel, bar, btn, kind, size = DEFAULT.siz
     const up = () => {
       grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
       panel.classList.remove('dock-resizing');
-      writeDock(kind, st);
+      keep(st);
     };
     grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
   });
@@ -128,6 +132,7 @@ export function mountDockPanel({ main, panel, bar, btn, kind, size = DEFAULT.siz
   apply();
   return {
     state: () => ({ ...st, shown: dockNow() }), setDock, setSize, apply,
+    bottom() { st = { ...st, dock: DEFAULT.dock }; apply(); },
     destroy() { mq?.removeEventListener?.('change', onNarrow); if (frame) cancelAnimationFrame(frame); },
   };
 }

@@ -11,6 +11,7 @@
 // (.py, #6603, #6576): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
 // System worker (core/try-python.js tryPythonFunction, web/js/system-remote.js). The MCP's try_it does the same; what
 // it did shown in the panel, its line said in the console.
+import { mountTryDock, tryBtn, tryPanel } from './try-panel.js';
 import { h } from './ui.js';
 import { api } from './api.js';
 import { S } from './app.js';
@@ -202,7 +203,7 @@ const PY = {
 /** The Try it panel of the editor document `d` (its element `el`, its file `path`) opened, or closed when it is; `btn` its
  *  button (web/js/try-routine-button.js). */
 export async function toggleTryRoutine(d, el, path, btn) {
-  if (d.tryPanel) { d.tryPanel.remove(); d.tryPanel = null; btn?.classList.remove('active'); return; }
+  if (d.tryPanel) { d.tryPanel.remove(); d.tryPanel = null; d.tryDock?.destroy(); d.tryDock = null; el.querySelector('.try-routine-host > .dock-preview')?.remove(); btn?.classList.remove('active'); return; }
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
   const build = mcuBoard(node.board)?.build;
@@ -210,10 +211,9 @@ export async function toggleTryRoutine(d, el, path, btn) {
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });
-  const call = h('button', { type: 'button', class: 'btn try-routine-call', title: kind.title[2] }, 'Call');
-  const close = h('button', { type: 'button', class: 'tb-btn try-routine-close', title: 'Close Try it' }, '✕');
-  const panel = h('div', { class: 'try-routine try-it' },
-    h('div', { class: 'try-routine-bar' }, h('span', { class: 'try-routine-title' }, 'Try it'), pick, regs, call, close), out);
+  const call = tryBtn('Call', kind.title[2], null, 'asm-small try-routine-call');
+  // (Try it's panel, every editor's: web/js/try-panel.js, #8138; its body the call's results)
+  const { panel, bar } = tryPanel({ close: () => toggleTryRoutine(d, el, path, btn), cls: 'try-routine', closeCls: 'try-routine-close', closeTitle: 'Close Try it', tools: [pick, regs, call], body: [out] });
   // (the program's routines or functions as its text is now, again at each Call)
   let example = () => '';
   const refresh = async () => {
@@ -240,13 +240,15 @@ export async function toggleTryRoutine(d, el, path, btn) {
     } catch (e) { logError(`Try it: ${e.message}`); } finally { call.disabled = false; }
   };
   regs.addEventListener('keydown', e => { if (e.key === 'Enter') call.click(); });
-  close.onclick = () => toggleTryRoutine(d, el, path, btn);
   const r = await refresh();
   if (r.error) logError(`Try it: ${r.error}`);
   d.tryPanel = panel;
-  // (between the code and the status line, the document's last: docs/UI-GUIDELINES.md)
-  const host = el.querySelector(':scope > .editor-host');
-  if (host) host.after(panel); else el.append(panel);
+  // (below the code, between it and the status line, the document's last: docs/UI-GUIDELINES.md; ⇆ on its left, #8138)
+  const host = el.querySelector(':scope > .editor-host') ?? el.querySelector(':scope > .try-routine-host > .editor-host');
+  let main = host?.parentElement?.classList.contains('try-routine-host') ? host.parentElement : null;
+  if (host && !main) { main = h('div', { class: 'try-routine-host' }); host.before(main); main.append(host); }
+  if (main) { main.append(panel); d.tryDock = mountTryDock({ main, panel, bar, kind: 'routine', size: 0.3 }); } else el.append(panel);
+  panel.hidden = false;
   btn?.classList.add('active');
   pick.focus();
 }

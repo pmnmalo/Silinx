@@ -369,21 +369,15 @@
 .sch-editor.read-only:not(.ro-sim) [data-act="sim"] { display: none; }   /* a truth table's schematic simulates (#946) */
 
 /* ------------------------------------------------------------------ live simulation (sch-live.js) */
-.sch-editor .se-simbar {
-  flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 3px 6px; min-height: 28px;
-  background: var(--try-it-bar); border-bottom: 1px solid var(--try-it-line); font-size: 12px; color: #000;
-}
-.sch-editor .se-simbar[hidden] { display: none; }
+/* (its panel below the canvas: try-panel.css, #8138; its bar's tools) */
+.sch-editor .se-simbar { color: #000; }
 .sch-editor .se-simbar .btn { padding: 1px 8px; min-width: 0; }
 .sch-editor .se-simbar .btn.on { border-color: #2d7d2d; background: linear-gradient(#d9f7d9, #a8e2a8); }
 .sch-editor .se-simbar select { height: 21px; }
-.sch-editor .lv-badge { font-weight: bold; color: #1b5e1b; padding: 0 4px 0 18px; position: relative; }
-.sch-editor .lv-badge::before { content: ''; position: absolute; left: 4px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%; background: #20c020; box-shadow: 0 0 4px #20c020; }
 .sch-editor .lv-sep { width: 1px; height: 18px; background: #a8c8a8; margin: 0 2px; }
 .sch-editor .lv-lbl { color: #555; }
 .sch-editor .lv-clock { display: inline-flex; align-items: center; gap: 3px; padding: 0 4px; border: 1px solid #b8d8b8; border-radius: 3px; background: rgba(255,255,255,.55); }
 .sch-editor .lv-cname { font-family: var(--se-mono); font-weight: bold; margin-right: 2px; }
-.sch-editor .lv-sp { flex: 1; }
 .sch-editor .lv-time { font-family: var(--se-mono); color: #333; }
 .sch-editor .lv-err { color: var(--se-danger); font-weight: bold; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sch-editor .lv-err[hidden] { display: none; }

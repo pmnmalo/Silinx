@@ -12,7 +12,7 @@ import { fmtValue } from '/core/schlive.js';
 export function mountSchTry(ctx) {
   const {
     container, opts, pushInto, canPushInto, canSim, canvas, centerOn, contentG, destroyed, doc, finishWire, flash, genLang, hint,
-    lastDiags, live, liveStarting, modules, nl, render, renderProps, sel, setTool, simBar, simG, tool, updateStatus,
+    lastDiags, live, liveStarting, modules, nl, render, renderProps, sel, setTool, sides, simBar, simG, tool, updateStatus,
     view, wireDraw, setLive, setLiveStarting, setLastDiags, setSel
   } = ctx;
 
@@ -28,6 +28,7 @@ export function mountSchTry(ctx) {
     const now = pairs(opts.simSources ? opts.simSources() : []);
     return !builtFrom || now.length !== builtFrom.length || now.some(([p, t], i) => p !== builtFrom[i][0] || t !== builtFrom[i][1]);
   };
+  simBar.onClose = () => leaveSim();   // (Try it's ✕, web/js/sch-dom.js)
   const toCanvas = pt => ({ x: pt.x * view().s + view().tx, y: pt.y * view().s + view().ty });
   async function enterSim() {
     if (live() || liveStarting() || !canSim || destroyed()) return;
@@ -56,6 +57,8 @@ export function mountSchTry(ctx) {
       recordLive(res.ctl.live, steps);
       sel().clear();
       hint.hidden = true;
+      // (its panel below the drawing, the side panels collapsed, the view as it was, #8138)
+      simBar.dock.bottom(); sides?.start();
       container.classList.add('sim-mode');
       render(); renderProps();
       opts.onSimulate?.(true);
@@ -72,6 +75,7 @@ export function mountSchTry(ctx) {
     setLive(null);
     steps = null; builtFrom = null;
     container.classList.remove('sim-mode');
+    sides?.end();
     render(); renderProps();
     opts.onSimulate?.(false);
     opts.onLiveUpdate?.();   // (its end: a composition opened from it keeps its own, #4808)

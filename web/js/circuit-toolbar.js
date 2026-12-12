@@ -5,6 +5,8 @@
 // #6590), the ☰ Properties toggle (no Print of its own: the main toolbar's prints it); the
 // status line of its counts and, while simulating, its time; the ⋮ menu (#4064, #4080: Wires, Wire crossings).
 import { h } from './ui.js';
+import { foldPanel, mountTryDock, tryPanel, trySides } from './try-panel.js';
+import { t } from './i18n.js';
 import { toolIcon, toolWide, zoomTools } from './editor-icons.js';
 import { panelToggle, PROPS_KEY, CIRCUIT_PARTS_KEY } from './narrow.js';
 import { statusLine } from './status-line.js';
@@ -49,16 +51,38 @@ export function mountCircuitToolbar(ctx) {
   return { tools, delBtn, rotBtn, tplBtn, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar };
 }
 
-/** The Try it bar (#4067, as the schematic's; moved from mountCircuitEditor as it was, #7521): above the canvas while
- *  trying it, its Reset (from time 0), ngspice and Stop (Esc); its time in the status line. */
+/** Try it's panel (#4067; moved from mountCircuitEditor as it was, #7521; web/js/try-panel.js's, below the canvas, #8138):
+ *  its Reset (from time 0) and ngspice, its ✕ (Esc too); its body the inputs' and the outputs' levels; its time in the
+ *  status line. { panel, bar, tools, body, host(canvas, { root, parts, side, fold }) (the canvas and the panel below it, the
+ *  side panels collapsed while it runs: the Parts disabled, the Properties of use), show(sim, M, ngspice), destroy() }. */
 export function circuitSimBar({ btn, reset, ngspice, stop }) {
-  return h('div', { class: 'circ-simbar', hidden: true },
-    h('span', { class: 'circ-sim-badge' }, 'Try it'),
-    btn('Reset', 'Start the simulation again from time 0', () => reset(), 'circ-reset'),
+  const ins = h('span', { class: 'mono circ-try-ins', 'data-no-i18n': '' }), outs = h('span', { class: 'mono circ-try-outs', 'data-no-i18n': '' });
+  const p = tryPanel({ btn, close: () => stop(), cls: 'circ-simbar', closeCls: 'circ-stop', closeTitle: 'Stop trying it out and go back to editing the circuit (Esc)', tools: [
+    btn('Reset', 'Start the simulation again from time 0', () => reset(), 'asm-small circ-reset'),
     // (ngspice, #5386: an analog circuit's run so far, on the local server; its lines in the console)
-    btn('ngspice', 'Simulate the run so far again with ngspice, from time 0: one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels in the console', () => ngspice(), 'circ-ngspice'),
-    h('span', { class: 'asm-spacer' }),
-    btn('Stop', 'Stop trying it out and go back to editing the circuit (Esc)', () => stop(), 'circ-stop'));
+    btn('ngspice', 'Simulate the run so far again with ngspice, from time 0: one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels in the console', () => ngspice(), 'asm-small circ-ngspice')],
+  body: [h('div', { class: 'try-row' }, h('b', {}, 'Inputs:'), ins), h('div', { class: 'try-row' }, h('b', {}, 'Outputs:'), outs)] });
+  let dock = null, sides = null, was = false;
+  function host(canvas, { root, parts, side, fold }) {
+    const main = h('div', { class: 'asm-main' }, canvas, p.panel);
+    dock = mountTryDock({ main, panel: p.panel, bar: p.bar, btn, kind: 'circuit', size: 0.22 });
+    sides = trySides(() => [foldPanel(parts.side, { root, cls: 'parts-folded', setFolded: parts.fold.setFolded }, false),
+      foldPanel(side, { root, cls: 'props-folded', setFolded: fold.setFolded }, true)], { root });
+    return main;
+  }
+  // (each input's and each output's level, by its part's label)
+  const lv = (v) => (Array.isArray(v) ? v.map((x) => (x ? '1' : '0')).join('') : typeof v === 'string' ? v : v ? '1' : '0');
+  const text = (o) => Object.entries(o ?? {}).map(([k, v]) => `${k}=${lv(v)}`).join('  ') || t('none');
+  function show(sim, M, spice) {
+    if (!!sim !== was) { was = !!sim; if (sim) { dock?.bottom(); sides?.start(); } else sides?.end(); }
+    p.panel.hidden = !sim;
+    p.panel.querySelector('.circ-ngspice').hidden = !spice;
+    if (!sim) return;
+    const name = (id) => M.parts.find((x) => x.id === id)?.label ?? id;
+    ins.textContent = text(Object.fromEntries(Object.entries(sim.inputs?.() ?? {}).map(([k, v]) => [name(k), v])));
+    outs.textContent = text(sim.outputs?.());
+  }
+  return { ...p, host, show, destroy: () => dock?.destroy() };
 }
 
 /** A read-only editor's toolbar (moved from mountCircuitEditor as it was, #7521): its editing tools, Keep connections, the

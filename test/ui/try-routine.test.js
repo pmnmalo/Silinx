@@ -39,8 +39,9 @@ uiTest('#6577 Try it an assembly routine: the panel, its routines, a call\'s res
   await page.waitFor((p) => !!document.querySelector(`${p} .try-routine-pick option`), [P], { what: 'the panel' });
   assert.deepEqual(await page.eval((p) => [...document.querySelectorAll(`${p} .try-routine-pick option`)].map((o) => o.value), P), ['main', 'add2']);
   assert.equal(await page.eval((p) => document.querySelector(`${p} .try-routine-regs`).placeholder, P), 'r24=200 r22=100');
-  // (under the code, the status line after it: the document's last, docs/UI-GUIDELINES.md)
-  assert.deepEqual(await page.eval((p) => { const x = document.querySelector(p); return [x.previousElementSibling?.className, !!x.nextElementSibling]; }, P), ['editor-host', true]);
+  // (under the code, the status line after them: the document's last, docs/UI-GUIDELINES.md; the code and the panel in one
+  // host, #8138)
+  assert.deepEqual(await page.eval((p) => { const x = document.querySelector(p); return [x.previousElementSibling?.className, x.parentElement.classList.contains('try-routine-host'), !!x.parentElement.nextElementSibling]; }, P), ['editor-host', true, true]);
   // a call
   await page.fill(`${P} .try-routine-pick`, 'add2');
   await page.fill(`${P} .try-routine-regs`, 'r24=200, r22=0x64');
