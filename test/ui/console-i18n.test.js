@@ -20,15 +20,15 @@ uiTest('#6274 the console\'s own lines in Portuguese and back in English; a tool
     const c = await import('/js/console.js');
     c.uiLog('src/top.vhd saved.', 'ok');
     c.uiLog('Simulate Bench: uno, fpga ready, 2 wire(s).');
-    c.uiLog('WARNING: Board Emulator: the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).', 'warn');
+    c.uiLog('WARNING: basys2: its constraints not written: no top module (I/O Pin Planning)', 'warn');   // (Change…'s, web/js/device-change-ui.js; the Board Emulator's before #8051)
     c.log('src/top.vhd saved.', 'info', { src: 'impl' });   // (a tool's line: as it is)
   });
   const EN = ['src/top.vhd saved.', 'Simulate Bench: uno, fpga ready, 2 wire(s).',
-    'WARNING: Board Emulator: the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).', 'src/top.vhd saved.'];
+    'WARNING: basys2: its constraints not written: no top module (I/O Pin Planning)', 'src/top.vhd saved.'];
   assert.deepEqual((await lines(page)).slice(-4), EN);
   await setLang(page, 'pt');
   assert.deepEqual((await lines(page)).slice(-4), ['src/top.vhd guardado.', 'Simular a Bancada: uno, fpga pronto(s), 2 fio(s).',
-    'WARNING: Emulador da Placa: o projeto não tem UCF: as portas não estão ligadas à placa (use o Planeamento de Pinos de E/S).', 'src/top.vhd saved.']);
+    'WARNING: basys2: as suas restrições não escritas: sem módulo de topo (Planeamento de Pinos de E/S)', 'src/top.vhd saved.']);
   // the start-up's line
   assert.ok((await lines(page)).some((l) => /Project Navigator — projeto em HDL, esquemáticos, simulação comportamental/.test(l)), (await lines(page)).join('\n'));
   await setLang(page, 'en');

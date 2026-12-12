@@ -193,10 +193,11 @@ uiTest('#5641 stopwatch on the Zybo Z7: its display and LD4..LD7 on a breadboard
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .emu-pmod-port')].map((p) => p.textContent)),
     ['an<3>', 'an<2>', 'an<1>', 'an<0>', 'led<7>', 'led<6>', 'led<5>', 'led<4>']);
   assert.doesNotMatch(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-board-note').textContent), /not emulated/);
-  // hidden as a module (the toolbar menu's item): the breadboard and its parts gone, the board where it was and 614 high
+  // hidden as a module (the toolbar menu's item): the breadboard and its parts gone, the board where it was and 614 high (its
+  // place measured in its own units: Try it's board fitted to its window, #8135, may zoom it)
   const at = () => page.eval(() => {
     const pcb = document.querySelector('.doc:not([hidden]) .emu-pcb');
-    return { h: pcb.offsetHeight, an: pcb.querySelector('[data-part="an0"]').offsetHeight > 0, power: Math.round(pcb.querySelector('[data-part="power"]').getBoundingClientRect().top - pcb.getBoundingClientRect().top) };
+    return { h: pcb.offsetHeight, an: pcb.querySelector('[data-part="an0"]').offsetHeight > 0, power: Math.round((pcb.querySelector('[data-part="power"]').getBoundingClientRect().top - pcb.getBoundingClientRect().top) * pcb.offsetHeight / pcb.getBoundingClientRect().height) };   // (in the board's units: the board fitted to its window again, #8135)
   });
   const before = await at();
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) [data-module-toggle]')].map((c) => [c.dataset.moduleToggle, c.textContent.replace(/^✓/, '')])), [['io', 'Modules on the headers']]);

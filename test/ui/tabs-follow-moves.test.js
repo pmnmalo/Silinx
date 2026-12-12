@@ -1,7 +1,6 @@
 // UI (#7539): a document's tab follows its file when a command moves it, as Rename's does: Move to Library (pong-fpga's
-// debounce.v open, in front: open at lib/debounce.v after, still in front, not closed) and a board placed on a circuit's
-// bench (traffic-circuit's state diagram open: open at basys2/src/ after, its files moved into the device's folder). No
-// warnings.
+// debounce.v open, in front: open at lib/debounce.v after, still in front, not closed); a board placed on a circuit's
+// bench moves no file (#7925 A3): traffic-circuit's state diagram open where it was. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -30,7 +29,7 @@ uiTest('#7539 Move to Library: the module\'s open tab follows its file into lib/
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#7539 a board placed on a circuit\'s bench: the open state diagram\'s tab follows its file into the device\'s folder', E, async (page) => {
+uiTest('#7539 #7925 a board placed on a circuit\'s bench: no file moved (#7925 A3), the open state diagram\'s tab where it was', E, async (page) => {
   await makeProject(env, { name: 'TabsShape', template: 'traffic-circuit' });
   await page.openProject('TabsShape');
   await page.leftTab('design');
@@ -46,7 +45,8 @@ uiTest('#7539 a board placed on a circuit\'s bench: the open state diagram\'s ta
     setTimeout(() => app.flushDoc(d));
   });
   await page.waitFor(() => window.Silinx.project?.board === 'basys2', [], { what: 'a single device' });
-  await page.waitFor(() => window.Silinx.docs.some((d) => d.path === 'basys2/src/traffic.fsm.json'), [], { what: 'its tab at its new place' });
-  assert.ok(!(await tabs(page)).includes('src/traffic.fsm.json'));
+  await page.waitFor(() => !window.Silinx.actions, [], { what: 'the device placed' });
+  assert.ok((await tabs(page)).includes('src/traffic.fsm.json'));
+  assert.ok(!(await tabs(page)).includes('basys2/src/traffic.fsm.json'));
   assert.deepEqual(await problems(page), []);
 });

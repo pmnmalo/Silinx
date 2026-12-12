@@ -61,6 +61,7 @@ export const CONTEXT_PARITY = {
     'Open Folder in VS Code': ['open_in_editor'],
     'Check Design': ['check_syntax', 'check_drawing'],
     'Project Properties…': ['set_project_properties'],
+    'Try it Properties…': ['set_process_properties'],   // (the devices the bench's Try it runs, each FPGA's model: its try_nodes, #8051)
     'Share Project…': ['share_project', 'follow_project', 'link make'],
     'Save Version…': ['versions save'],
     'Versions…': VERSIONS,

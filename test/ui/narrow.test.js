@@ -292,6 +292,8 @@ uiTest('narrow screen 820×1180: Try it\'s board in Design folds the side panel;
     const [x, n] = f.split(':');
     return x === 'v' ? `Analyzing Verilog file "basys2/src/${n}.v" into library work` : `Parsing VHDL file "basys2/src/${n}.vhd" into library work`;
   }), 'Elaborating top module <top>: 53 signals, 26 processes.', 'Process "Check Syntax" completed successfully',
-  'Try it: top on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).']);
+  'Try it: top on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).',
+  // (its engine said, #8135)
+  'Try it: bench: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design\'s messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.']);
   await noWarnings(page);
 });

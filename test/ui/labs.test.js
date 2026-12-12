@@ -23,7 +23,7 @@ const LAB = 'gates-first-steps';
 const withEven = (vhd, expr) => vhd.replace('led : out std_logic_vector(1 downto 0)', 'led : out std_logic_vector(1 downto 0);\n    even : out std_logic')
   .replace('begin\n  d <=', `begin\n  even <= ${expr};\n  d <=`);
 const SHIPPED = ['First stepsSilinx\'s, for the gates-fpga example', 'A state machineSilinx\'s, for the traffic-fpga example', 'The clock and the boardSilinx\'s, for the blinky-fpga example',
-  'The emulatorSilinx\'s, for the stopwatch-fpga example'];
+  'Try it on the boardSilinx\'s, for the stopwatch-fpga example'];
 
 // Project ▸ Guided Labs…: the lab `id` opened (its rows' texts returned)
 async function openLab(page, id) {
@@ -280,14 +280,14 @@ uiTest('#3179 the blinky lab: the board, the clock, the simulation, the speed (a
   assert.doesNotMatch(await page.consoleText(), /ERROR/);
 }, { timeout: 240000 });
 
-uiTest('#3179 the stopwatch lab: the emulator (a step to try), the test bench, the reset moved to SW7 (a wrong pin not ticked); Share Project… with no Lab row, and a link that opens it', E, async (page) => {
+uiTest('#3179 the stopwatch lab: Try it on the board (a step to try, #8051), the test bench, the reset moved to SW7 (a wrong pin not ticked); Share Project… with no Lab row, and a link that opens it', E, async (page) => {
   await makeProject(env, { name: 'stopwatch-fpga', template: 'stopwatch-fpga' });
   await page.setViewport(1366, 768);
   await page.openProject('stopwatch-fpga');
   assert.deepEqual((await openLab(page, 'stopwatch-emulator'))[0], `${SHIPPED[3]}0 of 5 steps done`);
-  for (const [k, title] of [[1, 'The project'], [2, 'The Board Emulator'], [3, 'The test bench']]) {
+  for (const [k, title] of [[1, 'The project'], [2, 'Try it'], [3, 'The test bench']]) {
     const out = await checkStepOf(page, k, 5);
-    assert.ok(out.includes(`Lab "The emulator", step ${k} of 5: ${title}`) && /Step done\./.test(out) && !/WARNING/.test(out), out);
+    assert.ok(out.includes(`Lab "Try it on the board", step ${k} of 5: ${title}`) && /Step done\./.test(out) && !/WARNING/.test(out), out);
   }
   // the reset on SW6 (wrong), then on SW7
   const ucf = await readWs(env, 'stopwatch-fpga', 'basys2/constraints/top.ucf');
@@ -295,7 +295,7 @@ uiTest('#3179 the stopwatch lab: the emulator (a step to try), the test bench, t
   assert.match(await checkStepOf(page, 4, 5), /WARNING: sw<0> is on the pin E2, not N3\nHint: On the Basys2, SW7 is the pin N3/);
   await writeWs(env, 'stopwatch-fpga', 'basys2/constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "N3"'));
   assert.match(await checkStepOf(page, 4, 5), /Step done\./);
-  assert.match(await checkStepOf(page, 5, 5), /Step done\.\nEvery step of the lab "The emulator" is done\./);
+  assert.match(await checkStepOf(page, 5, 5), /Step done\.\nEvery step of the lab "Try it on the board" is done\./);
   assert.equal(await ticks(page), '✓ ✓ ✓ ✓ ✓<');
 
   // Share Project…: no Lab row (#3995), the link with no lab, even with the lab in front (a link that opens a lab is
