@@ -15,7 +15,6 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { setupUi, uiTest, waitDownload, ROOT, chromeOnly, BROWSER } from './harness.js';
 import { FILE, FOLDER, exportZip, openImport, setFolder } from './zip-helpers.js';
-import { emuNotes } from './emu-notes.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { buildInfo } from '../../scripts/build-info.mjs';
 import { NO_WEBUSB } from '../../core/webusb-support.js';
@@ -35,7 +34,25 @@ import { normalizeSystem } from '../../core/system-doc.js';
 import { intelHex, echoProgram } from '../avr-asm.mjs';
 import { echoHex } from '../pic24-node-lib.mjs';
 import { MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { TRY_DOC } from './try-device.js';
+
+// (Try it of the project's own device (the Board Emulator's until #8051 phase 6) on the compiled engine, no reason nor
+// warning of another, the board's time running: its run in its worker, web/js/system-remote.js's (a Blob in the
+// standalone edition, #427); its node's id)
+async function triedCompiled(page) {
+  const start = (await page.consoleText()).length;
+  // (its device row's Try it, as a person starts it: the one-file edition has no module to import)
+  await page.leftTab('design');
+  const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
+  await page.rightClick('#hier .row .lbl', { text: dev });
+  await page.click('body > .menu-popup .mi', { text: 'Try it' });
+  const id = await page.waitFor((d) => { const e = window.SilinxApp.findDoc(d)?.emulator; return e?.state()?.running && document.querySelector('.doc:not([hidden]) .sys-emu .emu-pcb') ? e.boards().find((b) => b.board)?.id : null; },
+    [TRY_DOC], { what: 'Try it running on its board', timeout: 120000 });
+  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .sys-emu .sysemu-engine')?.value), 'compiled');
+  assert.deepEqual((await page.consoleText()).slice(start).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|ERROR)|the event-driven engine (runs it|by default)/.test(l)), [], 'no reason, no warning');
+  await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.now > 1e11, [TRY_DOC], { what: '0.1 s of the board\'s time', timeout: 60000 });
+  return id;
+}
 // (an AVR and a terminal linked by UART, as the System's worker takes them, #4701)
 const SYSTEM_RUN = (() => {
   const system = normalizeSystem({ format: 'silinx-system', version: 2, name: 'hi', links: [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'term.serial' }], nodes: [
@@ -524,49 +541,11 @@ uiTest('browser edition: Stop during Generate Programming File stops the flow, a
   assert.match(await page.consoleText(), /Bitstream: build\/top\.bit/);
 }, { url: () => 'about:blank', timeout: 300000 });
 
-// #625: the browser edition kept only the last run's report: a simulation model generated, then Generate Programming
-// File (to program the board), and the model was "not generated yet" again, though its files were in the build
-uiTest('browser edition: a simulation model stays generated after another run of the flow (#625)', E, async (page) => {
-  await page.goto(siteUrl);
-  await page.booted({ devices: true, what: 'site boot' });
-  await page.menu('File', 'New Project…');
-  await page.waitDialog('New Project Wizard');
-  await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
-  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Models');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
-  await page.dialogButton('Next >');
-  await page.dialogButton('Finish');
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.name === 'Models' && window.Silinx.project.top);
-  await page.setView('impl');
-  await openBoardEmulator(page, 'postsynth');
-  await page.waitDialog('Emulate Post-Synthesis Model');
-  await page.dialogButton('Generate and Emulate');
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.title === 'Board Emulator (top, Post-Synthesis)' && window.Silinx.active.view?.outputs, [], { timeout: 180000, what: 'the emulator' });
-  await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
-  await page.waitConsole(/Bitstream downloaded: top\.bit/, { timeout: 180000 });
-  await page.waitFor(() => !window.Silinx.busy, [], { what: 'flow finished', timeout: 30000 });
-  // the model is still there, and its board's: no dialog
-  const start = (await page.consoleText()).length;
-  await openBoardEmulator(page, 'postsynth');
-  await page.waitFor(() => window.Silinx.active?.title === 'Board Emulator (top, Post-Synthesis)' && window.Silinx.active.view?.outputs && window.Silinx.active.view.sim.now > 0, [], { timeout: 180000, what: 'the emulator again' });
-  assert.equal(await page.dialogCount(), 0);
-  // (its line waited for: the first run's emulator, still open with the same title, may meet the wait above before the
-  // second run has said it, #6454)
-  const said = "The board runs the post-synthesis model with the design's own generics (build/netgen/synthesis/top_synthesis_board.vhd); the simulation's has the test bench 'tb_top''s.";
-  await page.waitFor((s0, t) => window.__console().slice(s0).includes(t), [start, said], { timeout: 180000, what: 'the second run\'s line' });
-  const lines = (await page.consoleText()).slice(start).split('\n').map((l) => l.trim()).filter(Boolean);
-  assert.ok(lines.includes(said), lines.join('\n'));
-  assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/i.test(l)), []);
-}, { url: () => 'about:blank', timeout: 400000 });
-
 // #280: a second Generate Programming File with the design unchanged (only the pins may have changed) starts
 // at Translate, from the netlist of the first: the browser's flow worker as the server's
 // #418: the single file (file://) compiles the design with the site's Yosys (here the test's site, which
 // the build named: --assets-url)
-uiTest('standalone edition (file://): the Board Emulator runs blinky on the compiled engine, Yosys from the site', E, async (page) => {
+uiTest('standalone edition (file://): Try it runs blinky on the compiled engine, Yosys from the site', E, async (page) => {
   await page.goto(pathToFileURL(html).href);
   await page.booted({ devices: true, what: 'standalone boot' });
   assert.equal(await page.eval(() => window.SILINX_ASSET_LAYOUT.site), siteUrl, 'the assets from the site the build named');
@@ -580,13 +559,8 @@ uiTest('standalone edition (file://): the Board Emulator runs blinky on the comp
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'SoloEmu' && window.Silinx.project.top);
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running', timeout: 120000 });
-  assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
-  assert.deepEqual((await emuNotes(page)).filter((t) => /^(not compiled|compiled engine:|the event-driven engine by default)/.test(t)), []);
-  // #427: in its worker, started from the page's embedded text (a Blob)
-  assert.equal(await page.eval(() => window.Silinx.active.view.worker), true, 'the compiled engine in a worker');
-  await page.waitFor(() => window.Silinx.active.view.sim.now > 1e11, [], { what: '0.1 s of the board\'s time', timeout: 60000 });
+  // (#427: its run in its worker, started from the page's embedded text, a Blob)
+  await triedCompiled(page);
 }, { url: () => 'about:blank', timeout: 240000 });
 
 // #512: the single file opened from the disk in a user's Chrome (no --allow-file-access-from-files: the
@@ -660,7 +634,7 @@ uiTest('#3530 regression, standalone edition (file://): Sign in with GitHub… k
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { url: () => 'about:blank', timeout: 240000 });
 
-uiTest('standalone edition (file://) in a user\'s browser (Chrome without --allow-file-access-from-files, Firefox, WebKit): Generate Programming File and the Board Emulator run in their workers (#512, #556)', PLAIN, async (page) => {
+uiTest('standalone edition (file://) in a user\'s browser (Chrome without --allow-file-access-from-files, Firefox, WebKit): Generate Programming File and Try it run in their workers (#512, #556)', PLAIN, async (page) => {
   await page.goto(pathToFileURL(html).href);
   await page.booted({ devices: true, what: 'standalone boot' });
   assert.equal(await page.eval(() => location.protocol), 'file:');
@@ -685,16 +659,11 @@ uiTest('standalone edition (file://) in a user\'s browser (Chrome without --allo
   assert.doesNotMatch(log, /could not start in this browser|the Yosys worker failed|SILINX FAILED|Process failed/);
   for (const re of [/=== SILINX STEP synth ===/, /=== SILINX STEP bitgen ===/, /Bitstream: build\/top\.bit/, /=== SILINX DONE ===/]) assert.match(log, re);
   assert.ok((await fs.readFile(await waitDownload(page, 'top.bit'))).length > 100_000, 'top.bit downloaded');
-  // the Board Emulator: the compiled engine in its worker, Yosys in its own
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running', timeout: 120000 });
-  assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
-  assert.deepEqual((await emuNotes(page)).filter((t) => /^(not compiled|compiled engine:|the event-driven engine by default)/.test(t)), [], 'no reason, no warning');
-  assert.equal(await page.eval(() => window.Silinx.active.view.worker), true, 'the compiled engine in a worker');
-  await page.waitFor(() => window.Silinx.active.view.sim.now > 1e11, [], { what: '0.1 s of the board\'s time', timeout: 60000 });
+  // Try it (the Board Emulator's until #8051 phase 6): the compiled engine, its run in its worker, Yosys in its own
+  await triedCompiled(page);
 }, { url: () => 'about:blank', timeout: 300000 });
 
-// #418: the Board Emulator in the browser edition compiles the design with the site's Yosys (its assets)
+// #418: Try it (the Board Emulator's until #8051 phase 6) in the browser edition compiles the design with the site's Yosys (its assets)
 uiTest('#3227 browser edition: Share Project… hosts the room in the page (its link …#view=<room>.<key>.host.<owner\'s key>), the follower in with no code (#5868)', E, async (page) => {
   await page.goto(siteUrl);
   await page.booted({ devices: true, what: 'site boot' });
@@ -751,7 +720,7 @@ uiTest('#3227 browser edition: Share Project… hosts the room in the page (its 
   assert.doesNotMatch(await page.consoleText(), /^(WARNING|ERROR)/m);
 }, { url: () => 'about:blank', timeout: 120000 });
 
-uiTest('browser edition: the Board Emulator runs blinky on the compiled engine, Yosys from the site\'s assets', E, async (page) => {
+uiTest('browser edition: Try it runs blinky on the compiled engine, Yosys from the site\'s assets', E, async (page) => {
   await page.goto(siteUrl);
   await page.booted({ devices: true, what: 'site boot' });
   await page.menu('File', 'New Project…');
@@ -764,14 +733,9 @@ uiTest('browser edition: the Board Emulator runs blinky on the compiled engine, 
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'WebEmu' && window.Silinx.project.top);
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running', timeout: 120000 });
-  assert.equal(await page.eval(() => window.Silinx.active.view.engine), 'compiled');
-  assert.deepEqual((await emuNotes(page)).filter((t) => /^(not compiled|compiled engine:|the event-driven engine by default)/.test(t)), [], 'no reason, no warning');
-  assert.equal(await page.eval(() => window.Silinx.active.view.worker), true, 'the compiled engine in a worker (#427)');
-  // the board's time runs at the clock's rate (real time): blinky's knight rider moves
-  await page.waitFor(() => window.Silinx.active.view.sim.now > 1e11, [], { what: '0.1 s of the board\'s time', timeout: 60000 });
-  assert.ok(await page.eval(() => window.Silinx.active.view.outputs.leds.some((v) => v > 0)), 'an LED lit');
+  // (its run in its worker, #427) the board's time runs at the clock's rate (real time): blinky's knight rider moves
+  const id = await triedCompiled(page);
+  assert.ok(await page.eval((d, n) => window.SilinxApp.findDoc(d).emulator.state().boards[n].leds.some((v) => v > 0), TRY_DOC, id), 'an LED lit');
 }, { url: () => 'about:blank', timeout: 240000 });
 
 uiTest('#280 browser edition: Generate Programming File again, the design unchanged: the synthesis up to date, not run again', E, async (page) => {

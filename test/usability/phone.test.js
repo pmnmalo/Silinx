@@ -3,8 +3,8 @@
 // (the Document pane, read only: a tap and a key change nothing), its bench simulated (the Silinx interface's Simulate
 // task) and its waves by touch (a tap places the cursor, a
 // pinch zooms, two fingers scroll the time: the values at the cursor the reference simulator's, lib/wave-kit.js), its
-// board emulated (its switches and buttons' strip, BTN0 tapped: its message; a line typed in the Serial terminal: its
-// echo; the terminal, LEDs and display the design's simulation's, lib/board-ref.js); the lock example's drawings read
+// board tried (Try it, the Board Emulator's until #8051 phase 6: its switches and buttons' strip, BTN0 tapped: its
+// message; a line typed in the Serial terminal: its echo; the terminal, LEDs and display the design's simulation's, lib/board-ref.js); the lock example's drawings read
 // (the state diagram, the ASM chart, the Petri net, the schematic: each opened by a double tap, panned by two fingers,
 // zoomed by a pinch, a finger dragged on it changing nothing). The panes switched by the bar at the bottom; the
 // console's lines exactly at every step. In Portuguese too (SILINX_USABILITY_LANG=pt).
@@ -19,7 +19,7 @@ import { boardReference, displayOf, serialOf, serialFrames } from './lib/board-r
 import { consoleCount } from './lib/project-actions.js';
 import { sameLines, diskFiles } from './lib/hier-kit.js';
 import { tr } from './lib/hdl-actions.js';
-import { openBoardEmulator } from '../ui/board-emulator.js';
+import { tryOwn, TRY_DOC } from '../ui/try-device.js';
 import { serialText } from '../../core/uart.js';
 
 const FILE = 'test/usability/phone.test.js';
@@ -64,16 +64,19 @@ const parsed = (tb) => [...['uart_rx', 'uart_tx', 'debounce', 'sevenseg', 'uart'
 const UART_SIM = ["Top-level simulation module set to 'tb_uart'.", 'Started : "Behavioral Check Syntax".', ...parsed(true), 'Elaborating top module <tb_uart>: 41 signals, 19 processes.', 'Process "Check Syntax" completed successfully',
   'Started : "Simulate Behavioral Model".', "Building simulation model for top 'tb_uart'...", 'Simulation model ready: 41 signals, 19 processes. Launching SSim view.',
   'SSim (Silinx behavioural simulator)', 'Time resolution is 1 ps', 'Simulator is doing circuit initialization process.', 'Finished circuit initialization process.', 'SSim> run 1 us'];
-// the emulator on a phone: Check Syntax, the event-driven engine by default, its serial terminal not on it; then
-// Engine ▸ Compiled (the emulator opened again on it, its Check Syntax again)
+// Try it on a phone: Check Syntax, the event-driven engine by default (#8135), its serial terminal not on it; then its
+// side panel's Engine ▸ Compiled (the bench run again on it, its Check Syntax not again)
 const UART_CHECK = ['Started : "Check Syntax".', ...parsed(false), 'Elaborating top module <uart>: 38 signals, 16 processes.', 'Process "Check Syntax" completed successfully'];
-const UART_EVENT = [...UART_CHECK, "Board Emulator: 'uart' (RTL, event-driven) on Digilent Basys2 — 24 port bit(s) on board resources.",
-  "Board Emulator: the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA; each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
-  "Board Emulator: the event-driven engine by default on this device (a phone or tablet): choose Engine ▸ Compiled to run the design at the board's real speed.",
-  'Board Emulator: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).'];
-const UART_COMPILED = [...UART_CHECK, "Board Emulator: 'uart' (RTL, compiled) on Digilent Basys2 — 24 port bit(s) on board resources.",
-  "Board Emulator: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
-  'Board Emulator: the serial terminal: TX: tx (pin A3) · RX: rx (pin J3).'];
+const UART_READY = ['Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).'];
+const UART_EVENT = [...UART_CHECK, 'Try it: uart on its board', ...UART_READY,
+  "Try it: bench: basys2: the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA; each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
+  "Try it: bench: basys2: the event-driven engine by default on this device (a phone or tablet): choose Engine ▸ Compiled to run the design at the board's real speed.",
+  'WARNING: Try it: bench: basys2: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).'];
+const UART_COMPILED = [...UART_READY,
+  "Try it: bench: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
+  'Try it: bench: basys2: the serial terminal: TX: tx (pin A3) · RX: rx (pin J3).'];
+// (Pause's line, its time: "Try it: bench: paused at 1.234 s.", in Portuguese "… em pausa a …")
+const PAUSED = /: (paused at|em pausa a) [\d.]+ m?s\.$/;
 const BIT = Math.floor(50e6 / 9600);
 
 uiTest('usability: phone: the uart: its module read only, its bench simulated and its waves by touch, its board emulated by touch (BTN0\'s message, a line typed); the console\'s lines exact', E, async (page) => {
@@ -123,16 +126,22 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
   await T.pane('console');
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, document.getElementById('err-count').textContent]), ['', '']);
 
-  // the board emulated: the Board Emulator, in Design (the Silinx interface's Emulate task's tree tapped before #8051)
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs && document.documentElement.dataset.pane === 'doc', [], { what: 'the emulator running, the Document pane', timeout: 120000 });
+  // the board tried: Try it, in Design (the Silinx interface's Emulate task's tree tapped before #8051)
+  await tryOwn(page);
+  await page.waitFor(() => document.documentElement.dataset.pane === 'doc', [], { what: 'Try it running, the Document pane', timeout: 120000 });
   await sleep(1500);
   await lines(UART_EVENT);
-  const DOC = '.doc:not([hidden]) .emu';
-  // Engine ▸ Compiled, from the toolbar's ⋯ menu: the board's real speed, its serial terminal
-  await T.tap(`${DOC} .emu-bar .tb-more-btn`);
-  await T.tap(`${DOC} .emu-bar .tb-more-menu [data-value="compiled"]`);
-  await page.waitFor(() => window.SilinxApp.findDoc('emulator')?.view?.outputs && window.SilinxApp.findDoc('emulator').view.engine === 'compiled', [], { what: 'the compiled engine', timeout: 120000 });
+  const DOC = '.doc:not([hidden]) .sys-emu';
+  const a0 = emuActions(page);
+  await a0.pause();
+  await lines([PAUSED]);
+  // Engine ▸ Compiled, its side panel's (behind ☰ Terminals on a phone): the board's real speed, its serial terminal; run
+  const [termsL] = await tr(page, ['☰ Terminals']);
+  await T.tap(`${DOC} .asm-toolbar .asm-btn`, { text: termsL });
+  await page.fill(`${DOC} .sysemu-engine`, 'compiled');
+  await page.waitFor((d, e) => document.querySelector(`${e} .sysemu-engine`)?.value === 'compiled' && window.SilinxApp.findDoc(d)?.emulator?.state()?.now === 0, [TRY_DOC, DOC], { what: 'the compiled engine', timeout: 120000 });
+  await T.tap(`${DOC} .asm-toolbar .asm-btn`, { text: termsL });
+  await a0.run();
   await sleep(1500);
   await lines(UART_COMPILED);
   const a = emuActions(page);
@@ -151,7 +160,7 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
   await page.waitFor((d) => document.querySelector(`${d} .emu-serial-out`).textContent.endsWith('Silinx!\n'), [DOC], { what: 'BTN0\'s message', timeout: 60000 });
   await a.pause();
   const sent = await board();
-  await lines([]);
+  await lines([PAUSED]);
   // the reference: the same bytes on RX, then BTN0 held as long as its debounce takes and let go
   const uref = boardReference(files, 'uart', { watch: ['tx', 'an', 'seg', 'dp'], idle: { rx: 1 } });
   const bytes = [...'Hi\r'].map((ch) => ch.charCodeAt(0));

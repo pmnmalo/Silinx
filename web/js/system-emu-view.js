@@ -88,6 +88,7 @@ export function mountSystemEmulator(host, opts) {
   // from state(), `seen` the element whose sight holds it: the bench's Try it on its own drawing, #7785)
   const NAME = opts.name ?? 'Try it: bench';
   let ready = null, boards = [], views = new Map(), shown = {}, report = null, running = false, busy = false, destroyed = false;
+  let stopLooks = () => {};   // (its FPGAs' Watch, oscilloscope and XADC: web/js/system-emu-look.js lookInto)
   const reals = new Map();   // (each terminal's Real Board, #5449)
   const pinsOf = new Map();  // (each processor board's header pins as inputs, #5885)
   // (its devices, the bench's boards; its slowness watched, #7199)
@@ -222,7 +223,7 @@ export function mountSystemEmulator(host, opts) {
     mountEmuModules({ main: boardsEl, menu: more.menu, changed: () => paint() });   // (its VGA monitor, serial terminal… shown or hidden, #8135)
     fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; setEnginePref(e); restart(); },
       onScale: (id, k) => { scales[id] = k; restart(); } }));   // (its timing generics' divider, #8135)
-    lookInto(fpgaBoxes, ready, (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level));   // (each FPGA's Watch, oscilloscope and XADC, #8051 phase 3d)
+    stopLooks = lookInto(fpgaBoxes, ready, (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level));   // (each FPGA's Watch, oscilloscope and XADC, #8051 phase 3d)
     rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period);
     terms.replaceChildren(...terminalViews({ ready, opts, reals, say }));   // (its terminals: web/js/system-emu-terms.js)
     paint();
@@ -339,7 +340,7 @@ export function mountSystemEmulator(host, opts) {
   async function restart() {
     const was = running;
     // (a run in flight on the old worker never answers: not busy with it any more)
-    pause(); D.hideStop(); holds.flush(); ready?.close(); ready = null; report = null; shown = {}; busy = false; clock.busy = false; boardsEl.replaceChildren(); terms.replaceChildren(); closeReals();
+    pause(); D.hideStop(); holds.flush(); stopLooks(); ready?.close(); ready = null; report = null; shown = {}; busy = false; clock.busy = false; boardsEl.replaceChildren(); terms.replaceChildren(); closeReals();
     if (await prepare() && was && !destroyed) run();
   }
   // (running once ready, as the Board Emulator: a button let go is held until the design saw a real press, and paused it
@@ -368,6 +369,6 @@ export function mountSystemEmulator(host, opts) {
     state: () => (report ? { now: report.now, running, boards: shown, terminals: report.terminals, warnings: report.warnings, errors: report.errors, stopped: D.stopped() } : null),
     /** Held while not seen (#5276). */
     held: () => running && seen.held(),
-    destroy() { destroyed = true; running = false; next?.(); seen.destroy(); ready?.close(); closeReals(); host.replaceChildren(); },
+    destroy() { destroyed = true; running = false; next?.(); seen.destroy(); stopLooks(); ready?.close(); closeReals(); host.replaceChildren(); },
   };
 }

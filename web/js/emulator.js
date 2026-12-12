@@ -214,8 +214,6 @@ export async function emulatorYosys(standalone) {
 // on the page's thread (a MessageChannel) when no worker starts, or with SILINX_EMU_IN_PAGE (to compare the two)
 let emuWorkerUrl = null;
 const liveWorkers = new Set();
-/** The emulator's workers running (a closed emulator terminates its own). */
-export const emulatorWorkers = () => liveWorkers.size;
 function compiledHost() {
   if (!globalThis.SILINX_EMU_IN_PAGE && typeof Worker === 'function') {
     try {

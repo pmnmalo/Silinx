@@ -177,7 +177,8 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
           uiLog(`${as}: the design changed: run again.`);
           const front = docsState.active;
           await d.again();
-          if (front && front !== docsState.active && docsState.docs.includes(front)) activateDoc(front, { background: true });
+          // (only the run's own coming forward undone: a document the person put in front since stays there, #8175)
+          if (front && docsState.active === d && docsState.docs.includes(front)) activateDoc(front, { background: true });
         }, 800);
       };
       addEventListener('silinx:design-changed', changed);

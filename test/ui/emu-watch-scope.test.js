@@ -1,13 +1,14 @@
-// UI (#6812): the Board Emulator's Watch and oscilloscope on a Basys 3, its event-driven engine: a design whose `tick` is
-// its counter's bit 2 (12.5 MHz). Each signal by its name from the top (`tick`, `cnt`, not `tick8.tick`), its whole path
+// UI (#6812): Try it's Watch and oscilloscope on a Basys 3, its event-driven engine (#8051 phase 6b: the Board Emulator's
+// test moved to Try it; its compiled engine's Watch restored: test/ui/system-emu-fpga.test.js's phase 3d): a design whose
+// `tick` is its counter's bit 2 (12.5 MHz). Each signal by its name from the top (`tick`, `cnt`, not `tick8.tick`), its whole path
 // its tip, wrapped rather than cut; a Watch row's CH1 puts `tick` on the scope, CH2's list its counter's bit `cnt(2)`;
 // each channel's signal named at its probe on the scope; both measured; the project keeps them (silinx.json's
-// `emulator`), and the emulator opened again restores them; a saved name no longer in the design said; Portuguese.
+// `emulator`), and Try it opened again restores them; a saved name no longer in the design said; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn, closeTry } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -26,12 +27,15 @@ begin
   led <= std_logic_vector(cnt);
 end rtl;
 `;
-const D = '.doc:not([hidden]) .emu-scope', W = '.doc:not([hidden]) .emu-watch';
+const D = '.doc:not([hidden]) .sys-emu .emu-scope', W = '.doc:not([hidden]) .sys-emu .emu-watch';
+// the engine chosen for every Try it (its side panel's, remembered: web/js/system-emu-side.js)
+const setEngine = (page, e) => page.eval(async (x) => { const [{ prefKey }, { ENGINE_KEY }] = await Promise.all([import('/js/prefs.js'), import('/core/emulate-engine.js')]); if (x) localStorage.setItem(prefKey(ENGINE_KEY), x); else localStorage.removeItem(prefKey(ENGINE_KEY)); }, e);
+// (the project's own device in Try it, on its event-driven engine: its node's id)
 const open = async (page) => {
-  await page.setView('impl');
-  await page.treeRow('#hier', 'tick8');
-  await openBoardEmulator(page);
-  await page.waitFor((d) => window.Silinx.active?.id === 'emulator' && document.querySelector(d), [D], { what: 'the scope box', timeout: 120000 });
+  const node = await tryOwn(page);
+  assert.equal(await page.eval((n) => document.querySelector(`.doc:not([hidden]) .sys-emu .sysemu-fpga[data-node="${n}"] .sysemu-engine`).value, node), 'event');
+  await page.waitFor((d) => document.querySelector(d), [D], { what: 'the scope box', timeout: 120000 });
+  return node;
 };
 const rows = (page) => page.eval((w) => [...document.querySelectorAll(`${w} tbody tr`)].map((r) => {
   const n = r.querySelector('.emu-watch-name');
@@ -40,8 +44,8 @@ const rows = (page) => page.eval((w) => [...document.querySelectorAll(`${w} tbod
 const probes = (page) => page.eval((d) => [...document.querySelectorAll(`${d} [data-probe]`)].map((t) => t.textContent), D);
 const meas = (page, k, re) => page.waitFor((d, k, src) => new RegExp(src).test([...document.querySelectorAll(`${d} .circ-scope-meas`)][k]?.textContent ?? ''), [D, k, re.source], { what: `CH${k + 1} measured`, timeout: 30000 });
 
-uiTest('#6812 the Board Emulator: signals by their name from the top; a Watch row\'s CH1, CH2\'s list a vector\'s bit; named on the scope; kept in the project, restored; Portuguese', E, async (page) => {
-  await page.eval(() => localStorage.setItem('silinx.emulator.engine', 'event'));
+uiTest('#6812 Try it: signals by their name from the top; a Watch row\'s CH1, CH2\'s list a vector\'s bit; named on the scope; kept in the project, restored; Portuguese', E, async (page) => {
+  await setEngine(page, 'event');
   await makeProject(env, { name: 'EmuWatch', board: 'basys3', device: resolveBoard('basys3').device, files: { 'src/tick8.vhd': TOP }, top: 'tick8', constraints: 'constraints/tick8.xdc' });
   await page.openProject('EmuWatch');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
@@ -70,33 +74,21 @@ uiTest('#6812 the Board Emulator: signals by their name from the top; a Watch ro
   assert.deepEqual((await env.server.api('GET', '/api/projects/EmuWatch')).emulator,
     { tick8: { watch: ['tick', 'cnt'], scope: { ch1: 'tick', ch2: 'cnt(2)', tdiv: 1e-7, vdiv: 1, source: 1, level: 1.6, edge: 'rise', mode: 'auto' } } });
   // opened again: restored; a saved name no longer in the design said
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+  await closeTry(page);
   await env.server.api('PUT', '/api/projects/EmuWatch', { ...(await env.server.api('GET', '/api/projects/EmuWatch')), emulator: { tick8: { watch: ['tick', 'cnt', 'gone'], scope: { ch1: 'tick', ch2: 'cnt(2)', tdiv: 1e-7 } } } });
   await page.openProject('EmuWatch');
-  await open(page);
+  const node = await open(page);
   assert.deepEqual((await rows(page)).map((r) => r[0]), ['tick', 'cnt']);
   assert.deepEqual(await probes(page), ['CH1 tick', 'CH2 cnt(2)']);
-  await page.waitConsole(/^Board Emulator: the Watch's signals 'gone': no longer in the design, left out\.$/m);
+  await page.waitConsole(new RegExp(`^WARNING: Try it: bench: ${node}: the Watch's signals 'gone': no longer in the design, left out\\.$`, 'm'));
   await meas(page, 0, /^CH1 f 12\.5 MHz/);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((w) => document.querySelector(`${w} .emu-watch-ch1`)?.title === 'Mostrar este sinal no CH1 do osciloscópio', [W], { what: 'Portuguese' });
   assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-scope-ch1`).title, D), 'O sinal no CH1 (amarelo): um sinal de um bit do projeto ou um bit de um vetor, pelo seu nome a partir do topo; o CH1 de uma linha do Observar também põe aqui o seu sinal.');
   assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-scope-ch1 option`).textContent, D), 'CH1: escolha um sinal…');
-  assert.match(await page.consoleText(), /^Emulador da Placa: os sinais 'gone' do Observar: já não estão no projeto, deixados de fora\.$/m);
+  assert.match(await page.consoleText(), new RegExp(`^WARNING: Experimentar: bancada: ${node}: os sinais 'gone' do Observar: já não estão no projeto, deixados de fora\\.$`, 'm'));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  await setEngine(page, null);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
-
-uiTest('#6812 the compiled engine: the project\'s Watch restored, its values sent by the worker', E, async (page) => {
-  await page.eval(() => localStorage.setItem('silinx.emulator.engine', 'compiled'));
-  await makeProject(env, { name: 'EmuWatchC', board: 'basys3', device: resolveBoard('basys3').device, files: { 'src/tick8.vhd': TOP }, top: 'tick8', constraints: 'constraints/tick8.xdc' });
-  await env.server.api('PUT', '/api/projects/EmuWatchC', { ...(await env.server.api('GET', '/api/projects/EmuWatchC')), emulator: { tick8: { watch: ['cnt', 'tick'] } } });
-  await page.openProject('EmuWatchC');
-  assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await open(page);
-  await page.waitConsole(/^Board Emulator: the design is compiled/m, { timeout: 120000 });
-  assert.deepEqual((await rows(page)).map((r) => r[0]), ['cnt', 'tick']);
-  await page.waitFor((w) => [...document.querySelectorAll(`${w} .emu-watch-val`)].every((v) => v.textContent.trim() !== ''), [W], { what: 'the watched values', timeout: 60000 });
-  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
-}, { timeout: 240000 });

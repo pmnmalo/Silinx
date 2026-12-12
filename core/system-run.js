@@ -6,6 +6,7 @@
 // Isomorphic ES module, no DOM.
 import { systemPlan, buildSystem, wireFrames } from './system-build.js';
 import { compiledNodeModel, recordedPins } from './system-sim-compiled.js';
+import { compileNetlist } from './compiled-sim.js';
 import { eventDesign } from './system-engines.js';
 import { isUsbTerminal, usbSerialOf, usbCaption } from './system-usb-serial.js';
 import { BrokerNode, messageText } from './system-mqtt.js';
@@ -92,7 +93,13 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     const gen = generics[f.id] && Object.keys(generics[f.id]).length ? generics[f.id] : null;
     if (engines[f.id] !== 'event') {
       // (the node's id too: its model's netlist, its RTL's else, #5612)
-      try { netlists[f.id] = await netlist(f.module, f.id, gen); continue; } catch (e) {
+      // (Try it's: compiled here once, checked only, so what the compiled engine refuses (a combinational loop) falls back
+      // too, as the Board Emulator's did, #8051 phase 6)
+      try {
+        const n = await netlist(f.module, f.id, gen);
+        if (fallback && rtl) compileNetlist(n.json, { top: n.top, clock: f.clock?.port || false, activity: false });
+        netlists[f.id] = n; continue;
+      } catch (e) {
         if (!rtl || !fallback) return { error: `${f.id}: its module ${f.module} does not compile: ${e.message}` };
         notes.push(`${f.id}: the event-driven engine runs it: its module ${f.module} does not compile for the compiled engine (${e.message})`);
       }

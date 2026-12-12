@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT, chromeOnly } from './harness.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn, TRY_DOC, closeTry } from './try-device.js';
 
 let env;
 // (forced garbage collection and heap metrics: Chrome DevTools Protocol)
@@ -139,7 +139,7 @@ uiTest('memory: editors (HDL, ASM chart, Design Summary) opened and closed leave
   await withinBudget(page);
 }, { timeout: 240000 });   // many repetitions, each with a garbage collection: slow CI runners took up to 74 s of 90
 
-uiTest('memory: ISim and the board emulator, run and closed, leave nothing behind', E, async (page) => {
+uiTest('memory: ISim and Try it, run and closed, leave nothing behind', E, async (page) => {
   await makeProject(env, { name: 'MemSim', template: 'blinky-fpga' });
   await page.openProject('MemSim');
   await page.setView('sim');
@@ -151,16 +151,25 @@ uiTest('memory: ISim and the board emulator, run and closed, leave nothing behin
     await closeActive(page);
   }, { warmUp: 12 });   // the simulator's and the parsers' code is compiled and optimised over its first runs (on CI: 50 KB / run after 3; 40 after 8 once the parsers grew, #189)
   await page.setView('impl');
-  await noLeak(page, 'board emulator: run and close', 5, async () => {
-    await openBoardEmulator(page);
-    await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
-    await page.waitFor(() => window.Silinx.active.view.sim.now > 0, [], { what: 'emulator time advancing' });
-    // the compiled engine in a worker of its own (#427), terminated with the document
-    const workers = () => page.eval(async () => (await import('/js/emulator.js')).emulatorWorkers());
-    assert.deepEqual([await page.eval(() => window.Silinx.active.view.worker), await workers()], [true, 1]);
-    await closeActive(page);
-    assert.equal(await workers(), 0, 'the emulator\'s worker terminated');
-  }, { warmUp: 12 });   // the emulator's page code is optimised over its first runs: KB per run 1000, 160, 76, then 17-88 up to the 11th, 0-5 from the 12th on (#517)
+  // (Try it's run workers, web/js/system-remote.js's, counted by the page's Worker: made and terminated; the Board
+  // Emulator's until #8051 phase 6)
+  await page.eval(() => {
+    if (window.__workers) return;
+    const W = window.Worker, n = window.__workers = { made: 0, ended: 0 };
+    window.Worker = class extends W {
+      constructor(url, ...a) { super(url, ...a); this.mine = /system-worker/.test(String(url)); if (this.mine) n.made++; }
+      terminate() { if (this.mine) n.ended++; super.terminate(); }
+    };
+  });
+  const live = () => page.eval(() => window.__workers.made - window.__workers.ended);
+  await noLeak(page, 'Try it: run and close', 5, async () => {
+    await tryOwn(page);
+    await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.now > 0, [TRY_DOC], { what: 'Try it\'s time advancing' });
+    // the run in a worker of its own (#427), terminated with the document
+    assert.equal(await live(), 1, 'Try it\'s worker');
+    await closeTry(page);
+    await page.waitFor(() => window.__workers.made === window.__workers.ended, [], { what: 'Try it\'s worker terminated', timeout: 30000 });
+  }, { warmUp: 12 });   // the page code is optimised over its first runs (the Board Emulator's: KB per run 1000, 160, 76, then 17-88 up to the 11th, 0-5 from the 12th on, #517; Try it's view freed on close, #8173)
   await withinBudget(page);
 }, { timeout: 240000 });   // many repetitions, each with a garbage collection: slow CI runners took up to 74 s of 90
 
