@@ -4,18 +4,20 @@
 // generated, #8120: with its global clocks' pins), else of each 7-series and Zynq-7000 package by Xilinx's package files
 // (core/package-io-xc7.js, generated, #8057: with its clock-capable pins), else of each GateMate package by Cologne
 // Chip's pin lists (core/package-io-gatemate.js, generated, #8124: its pins named by function, IO_SB_A8, as its chip part
-// names its balls; with its clock inputs' pins), else the pins a board of that device wires (its resources': LEDs,
+// names its balls; with its clock inputs' pins), else of each Gowin package by Apicula's chip databases
+// (core/package-io-gowin.js, generated, #8057: with its global clocks' pins), else the pins a board of that device wires (its resources': LEDs,
 // switches, buttons, connectors, every family's boards, core/boards*.js), each a user I/O by its board's use; and a
 // default pin for each of a top's port bits on a bare chip of such a package, when the pins it was given are another
 // package's (an FPGA example made on another device with no board): a clock on the oscillator's pin of a board of that
 // device (a global clock's pin), else on the package's first global clock's P pin (#8120; a 7-series package's first
-// MRCC P pin, #8057; a GateMate's CLK0's, #8124), the other inputs on the
+// MRCC P pin, #8057; a GateMate's CLK0's, #8124; a Gowin's first GCLKT pin), the other inputs on the
 // input-only pins first, then on the I/O pins, the outputs on the I/O pins, each in the pins' natural order.
 // Isomorphic module.
 import { PACKAGE_IO } from './package-io.js';
 import { PACKAGE_IO_S6 } from './package-io-s6.js';
 import { PACKAGE_IO_XC7 } from './package-io-xc7.js';
 import { PACKAGE_IO_GATEMATE } from './package-io-gatemate.js';
+import { PACKAGE_IO_GOWIN } from './package-io-gowin.js';
 import { BOARDS, resolveBoard } from './devices.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
@@ -38,7 +40,7 @@ function* boardsOf(device, boards = BOARDS) {
  *  (its global clocks', when its package file says them), from: its device description's ('description'), its package
  *  file's ('package file') or its board's (its name: the pins it wires) }, or null. */
 export function packagePins(device) {
-  const k = `${lc(device?.part)}-${lc(device?.package)}`, r = PACKAGE_IO[k], s6 = PACKAGE_IO_S6[k] ?? PACKAGE_IO_XC7[k] ?? PACKAGE_IO_GATEMATE[k];
+  const k = `${lc(device?.part)}-${lc(device?.package)}`, r = PACKAGE_IO[k], s6 = PACKAGE_IO_S6[k] ?? PACKAGE_IO_XC7[k] ?? PACKAGE_IO_GATEMATE[k] ?? PACKAGE_IO_GOWIN[k];
   if (r) return { io: list(r.io), input: list(r.input), clock: list(s6?.clock), from: 'description' };
   if (s6) return { io: list(s6.io), input: [], clock: list(s6.clock), from: 'package file' };
   // (a board's: its resources' pins but its clocks', an input's input only, the others both ways)

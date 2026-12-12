@@ -23,3 +23,6 @@ export { nextpnrMistralNode } from './nextpnr-mistral-node.js';
 export { nextpnrMachxo2Node } from './nextpnr-machxo2-node.js';
 // a nextpnr package without its chip databases, fetched on first use (Silinx's release zip, #2329)
 export { leaveOutChipdbs, chipdbCacheDir } from './nextpnr-chipdb-node.js';
+// the open toolchains' databases a nextpnr package ships in its resources (#8057: Silinx's package pins): Apicula's of a
+// Gowin device, a file of the resources' tar (Trellis's iodb)
+export { apyculaDatabase, tarFind } from './fpga/gowin/gowin-files.js';

@@ -15,6 +15,8 @@ import { PACKAGE_IO_S6 } from '../core/package-io-s6.js';
 import { PACKAGE_IO_XC7 } from '../core/package-io-xc7.js';
 import { PACKAGE_IO_GATEMATE } from '../core/package-io-gatemate.js';
 import { readPinList } from '../scripts/gen-package-io-gatemate.mjs';
+import { PACKAGE_IO_GOWIN } from '../core/package-io-gowin.js';
+import { packagePinsOf, apyculaPackage } from '../scripts/gen-package-io-gowin.mjs';
 import { PARTS } from '../core/devices.js';
 import { readPackageFile } from '../scripts/gen-package-io-s6.mjs';
 import { packagePins, boardClockPin, defaultPins } from '../core/package-pins.js';
@@ -181,4 +183,38 @@ test('#8124 a pin list read: its I/O balls by function, a configuration pin\'s s
   assert.deepEqual(readPinList(text), { balls: ['A1', 'A2', 'B1', 'B2', 'N4', 'N14'], io: ['IO_EA_A0', 'IO_EA_B0', 'IO_SB_A8', 'IO_WA_B8'], clock: ['IO_SB_A8'],
     names: { N14: 'IO_SB_A8', B2: 'IO_EA_A0', N4: 'IO_WA_B8', A2: 'IO_EA_B0' } });
   assert.deepEqual(readPinList(''), { balls: [], io: [], clock: [], names: {} });
+});
+
+// #8057: the Gowin packages, Silinx knew only the pins their boards wire (the Tang Nano 9K's 42 of the QN88's 71); every
+// one now by Apicula's chip databases (YoWASP's nextpnr-himbaechel-gowin: no download)
+test('#8057 every Gowin package by Apicula: the datasheet\'s user I/O, every pin drawn, its boards\' pins among them, its global clocks\'', () => {
+  const gw = PARTS.filter((p) => p.family === 'gowin').flatMap((p) => Object.keys(p.packages).map((k) => [p.part, k]));
+  assert.deepEqual(Object.keys(PACKAGE_IO_GOWIN).sort(), gw.map(([a, b]) => `${a}-${b}`).sort());
+  for (const [part, pkg] of gw) {
+    const k = `${part}-${pkg}`, io = PACKAGE_IO_GOWIN[k].io.split(' '), clock = PACKAGE_IO_GOWIN[k].clock.split(' ');
+    // (the datasheet's count, an independent reference: the GW5A-25A MG121's four balls bonded twice counted twice there)
+    assert.equal(io.length + (k === 'gw5a-25a-mg121' ? 4 : 0), findPart(part).packages[pkg].userIo, k);
+    assert.equal(new Set(io).size, io.length, k);
+    assert.ok(clock.length >= 3 && clock.every((c) => io.includes(c)), k);
+    const drawn = new Set(partPins({ type: chipType(part, pkg) }).map((q) => q.name.toUpperCase()));
+    assert.ok(io.every((p) => drawn.has(p)), k);
+    assert.equal(packagePins(dev(part, pkg)).from, 'package file', k);
+  }
+  // (every Gowin board's pins among its package's)
+  for (const b of BOARDS.filter((x) => x.device.family === 'gowin')) {
+    const io = new Set(PACKAGE_IO_GOWIN[`${b.device.part}-${b.device.package}`].io.split(' '));
+    for (const r of b.resources) for (const p of r.pins ?? []) assert.ok(io.has(String(p).toUpperCase()), `${b.id}: ${p}`);
+  }
+  // (a board's oscillator first, the Tang Nano 9K's 52; a package of no board's its first GCLKT pin)
+  const bits = [{ key: 'clk', dir: 'in', clock: true }, { key: 'sw<0>', dir: 'in' }, { key: 'led<0>', dir: 'out' }];
+  assert.equal(defaultPins(dev('gw1nr-9c', 'qn88'), bits).locs.clk, '52');
+  assert.deepEqual(defaultPins(dev('gw1nz-1', 'qn48'), bits).missing, []);
+});
+
+test('#8057 Apicula\'s pins read: its GCLKT pins by number, a ball\'s second bonding apart; Silinx\'s package names Apicula\'s', () => {
+  const pins = new Map([['3', ['IOL5A', ['JTAGSEL_N']]], ['10', ['IOL9A', ['GCLKT_7']]], ['11', ['IOL9B', ['GCLKC_7']]], ['52', ['IOR17A', ['GCLKT_3']]],
+    ['A2', ['IOR3B', ['TDO']]], ['A2_B8A', ['IOB8A', ['D05']]]]);
+  assert.deepEqual(packagePinsOf(pins), { io: ['3', '10', '11', '52', 'A2'], clock: ['52', '10'], second: ['A2_B8A'] });
+  assert.deepEqual([apyculaPackage('gw1nr-9c', 'qn88'), apyculaPackage('gw2a-18c', 'pg256'), apyculaPackage('gw5a-25a', 'mg121'), apyculaPackage('gw1nsr-4c', 'qn48')],
+    ['QFN88', 'PBGA256', 'MBGA121N', 'QFN48P']);
 });
