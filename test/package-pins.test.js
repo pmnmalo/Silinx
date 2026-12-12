@@ -22,7 +22,7 @@ import { PACKAGE_IO_GOWIN } from '../core/package-io-gowin.js';
 import { packagePinsOf, apyculaPackage } from '../scripts/gen-package-io-gowin.mjs';
 import { PACKAGE_IO_ECP5 } from '../core/package-io-ecp5.js';
 import { PACKAGE_IO_MACHXO } from '../core/package-io-machxo.js';
-import { iodbPins } from '../scripts/gen-package-io-trellis.mjs';
+import { iodbPins, pinoutIodb } from '../scripts/gen-package-io-trellis.mjs';
 import { PACKAGE_IO_ICE40 } from '../core/package-io-ice40.js';
 import { chipdbPackages } from '../scripts/gen-package-io-ice40.mjs';
 import { PACKAGE_IO_INTEL } from '../core/package-io-intel.js';
@@ -291,15 +291,13 @@ test('#8057 a Trellis iodb read: its package\'s pins in natural order, its PCLKT
 });
 
 // #8057: the MachXO2 and MachXO3 packages, Silinx knew only the pins their boards wire (the STEP-MXO2's, the MachXO3
-// Starter Kit's), none of 14 others; every one now by Trellis's databases (YoWASP's nextpnr-machxo2: no download), but
-// the LCMXO3-4300's CABGA400, which Trellis has not (its boards' pins kept)
-test('#8057 every MachXO package by Trellis: one pin more than the datasheet\'s count, drawn, the configuration\'s last, its boards\' among them', () => {
+// Starter Kit's), none of 14 others; every one now by Trellis's databases (YoWASP's nextpnr-machxo2: no download), and
+// the LCMXO3-4300's CABGA400, which Trellis has not, by Lattice's pinout file (#8212)
+test('#8057 every MachXO package by Trellis or Lattice\'s pinout file: one pin more than the datasheet\'s count, drawn, the configuration\'s last, its boards\' among them', () => {
   const e = PARTS.filter((p) => /^machxo/.test(p.family)).flatMap((p) => Object.keys(p.packages).map((k) => [p.part, k]));
-  const none = ['lcmxo3l-4300c-bg400', 'lcmxo3lf-4300c-bg400'];
-  assert.deepEqual(Object.keys(PACKAGE_IO_MACHXO).sort(), e.map(([a, b]) => `${a}-${b}`).filter((k) => !none.includes(k)).sort());
+  assert.deepEqual(Object.keys(PACKAGE_IO_MACHXO).sort(), e.map(([a, b]) => `${a}-${b}`).sort());
   for (const [part, pkg] of e) {
     const k = `${part}-${pkg}`;
-    if (none.includes(k)) { assert.notEqual(packagePins(dev(part, pkg))?.from, 'package file', k); continue; }
     const io = PACKAGE_IO_MACHXO[k].io.split(' '), clock = PACKAGE_IO_MACHXO[k].clock.split(' ');
     const on = new Set(partPins({ type: chipType(part, pkg) }).map((q) => q.name.toUpperCase()));
     assert.equal(io.length, findPart(part).packages[pkg].userIo + 1, k);
@@ -324,6 +322,36 @@ test('#8057 a Trellis iodb read with the configuration last: its JTAG and SPI pi
       { row: 3, col: 0, pio: 'A', function: 'MCLK/CCLK' }, { row: 4, col: 0, pio: 'A', function: 'PCLKT1_0' }] };
   assert.deepEqual(iodbPins(iodb, 'QFN32', { configLast: true }), { io: ['2', '4', '1', '3'], clock: ['2', '4'] });
   assert.deepEqual(iodbPins(iodb, 'QFN32'), { io: ['1', '2', '3', '4'], clock: ['2', '4'] });
+});
+
+// #8212: the LCMXO3-4300's CABGA400, which Trellis has not: Silinx knew none of its pins; now by Lattice's pinout file,
+// read as Trellis's iodb (its reader checked by the generator on the LCMXO3-6900's file: the same pins as Trellis's on
+// its 5 packages), its 336 pins (the datasheet's 335 and one, as every MachXO package's in Trellis), its configuration's
+// last, its clock on its first PCLKT pin; the LCMXO3L's and the LCMXO3LF's the same die's
+test('#8212 the LCMXO3-4300 CABGA400 by Lattice\'s pinout file: its pins as Trellis\'s would be, its configuration last, its clock on PCLKT0_0', () => {
+  const l = PACKAGE_IO_MACHXO['lcmxo3l-4300c-bg400'], io = l.io.split(' ');
+  assert.deepEqual(PACKAGE_IO_MACHXO['lcmxo3lf-4300c-bg400'], l);
+  assert.equal(io.length, 336);
+  // (its configuration pins last: DONE A19, INITN C17, PROGRAMN D13, JTAGENB C13, TMS D9, TCK C9, TDI C7, TDO E8, the SPI's)
+  for (const b of ['A19', 'C17', 'D13', 'C13', 'D9', 'C9', 'C7', 'E8', 'W2', 'W6', 'Y6', 'Y20', 'W20']) assert.ok(io.indexOf(b) >= io.length - 13, b);
+  // (its clocks by bank and number: PCLKT0_0 at C11, PCLKT0_1 at B10, PCLKT1_0 at K19, …, PCLKT5_0 at E2)
+  assert.deepEqual(l.clock.split(' '), ['C11', 'B10', 'K19', 'W9', 'Y12', 'U1', 'L1', 'E2']);
+  const bits = [{ key: 'clk', dir: 'in', clock: true }, { key: 'sw<0>', dir: 'in' }, { key: 'led<0>', dir: 'out' }];
+  assert.deepEqual(defaultPins(dev('lcmxo3l-4300c', 'bg400'), bits), { locs: { clk: 'C11', 'sw<0>': 'A1', 'led<0>': 'A2' }, missing: [], from: 'package file' });
+});
+
+test('#8212 a Lattice pinout file read as a Trellis iodb: its PIOs\' pads, each ball in each package, its dual functions; a ball twice refused', () => {
+  const csv = ['# Revision 1.1,12-Sep-14,Corrected typo,,,,,,', ',,,,,,,,,',
+    'PAD,Pin/Ball Function,Bank,Dual Function,Differential,High Speed,,I/O Grouping,CABGA400,CABGA256',
+    '1,NC,-,-,-,-,,+,-,-', '2,PL2A,5,-,True_OF_PL2B,-,,+,C4,B1', '3,GND,-,-,-,-,,-,A1,A1', '4,PT17D,0,TMS,-,-,,-,D9,-',
+    '5,PT22C,0,SCL/PCLKT0_0,True_OF_PT22D,-,,-,C11,C8', '6,PB6A,2,CSSPIN,-,-,,-,W2,-'].join('\r\n');
+  const db = pinoutIodb(csv);
+  assert.deepEqual(Object.keys(db.packages), ['CABGA400', 'CABGA256']);
+  assert.deepEqual(iodbPins(db, 'CABGA400', { configLast: true }), { io: ['C4', 'C11', 'D9', 'W2'], clock: ['C11'] });
+  assert.deepEqual(iodbPins(db, 'CABGA256', { configLast: true }), { io: ['B1', 'C8'], clock: ['C8'] });
+  assert.equal(iodbPins(db, 'CSFBGA324'), null);
+  assert.throws(() => pinoutIodb(csv + '\r\n7,PL3A,5,-,-,-,,-,C4,-'), /CABGA400: C4 listed twice/);
+  assert.throws(() => pinoutIodb('PIN,NAME\n'), /no PAD header/);
 });
 
 // #8057: the iCE40 packages, Silinx knew only the pins their boards wire (the iCEstick's, the iCEBreaker's…), none of the

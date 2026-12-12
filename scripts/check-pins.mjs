@@ -35,7 +35,8 @@
 //     eecircuit-engine (server/ngspice.js: its version on npm, its tarball's SHA-256), Xilinx's Spartan-6 package
 //     files (scripts/gen-package-io-s6.mjs: reported only, #8120), its 7-series, Zynq-7000 and Virtex-4, -5, -6 package
 //     files (scripts/gen-package-io-xc7.mjs: reported only, each file's SHA-256 checked by the generator, #8057, #8212), Cologne
-//     Chip's GateMate pin lists (scripts/gen-package-io-gatemate.mjs: the same, #8124)
+//     Chip's GateMate pin lists (scripts/gen-package-io-gatemate.mjs: the same, #8124), Lattice's MachXO3 pinout files
+//     (scripts/gen-package-io-trellis.mjs: the same, #8212)
 // What is behind becomes one issue, "Pinned sources: newer versions available" (labels enhancement and
 // tests & CI), opened or updated (its text replaced); none when all are current, and the issue is closed
 // when they become so. As scripts/report-failure.mjs (#251), the issue is written by the workflow.
