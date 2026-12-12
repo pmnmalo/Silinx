@@ -44,9 +44,13 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   sys = nodePinsHere(sys).system;   // (each FPGA node's pins its constraints file's, #5581)
   const lib = designState.lib;
   if (!lib) return { error: 'the project does not compile: Check Syntax says why' };
-  const designs = {}, ports = {};
+  // (each FPGA's module elaborated with the device's primitives, as the Board Emulator's, #8167: Check Syntax's library
+  // has none, its DCMs, block RAMs and buffers left out of the netlist; their libraries loaded first, #7107)
+  await (await import('/core/unisim-lazy.js')).loadPrimitives();
+  const hdl = [...(designState.sources || []), ...(designState.viewSources || [])].filter(x => x.lang === 'vhdl' || x.lang === 'verilog');
+  const designs = {}, ports = {}, libs = {};
   for (const m of new Set(sys.nodes.filter(n => n.kind === 'fpga' && n.module).map(n => String(n.module)))) {
-    try { designs[m] = elaborate(lib, m); ports[m] = designs[m].top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* said below */ }
+    try { libs[m] = compile(withPrimitives(hierarchySources(hdl, m).sources)); designs[m] = elaborate(libs[m], m); ports[m] = designs[m].top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* said below */ }
   }
   // (each FPGA's engine and timing, #8051: core/system-engines.js; `engines`, `scales`: Try it's, by node)
   const { nodeTiming } = await import('/core/system-engines.js');
@@ -56,18 +60,16 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     if (t.gens.length) timing[n.id] = { gens: t.gens.map(g => ({ name: g.name, value: g.value })), scale: t.scale, used: { ...t.generics } };
     if (t.scale > 1) { generics[n.id] = t.generics; uiLog(`${n.id}: its timing generics divided by ${t.scale.toLocaleString()} (${t.gens.map(g => g.name).join(', ')}), so that its counters advance at Try it's speed; the design is not changed.`); }
   }
-  // (an event-driven FPGA's sources, chosen or Try it's fallback, with the primitives': their libraries loaded first, #7107)
-  if (emulate || Object.values(engines).includes('event')) await (await import('/core/unisim-lazy.js')).loadPrimitives();
   const { netlistOf } = await import('/core/compiled-sim.js');
   const { emulatorYosys } = await import('./emulator.js');
   const run = await emulatorYosys(api.standalone);
   const inputs = await systemInputs(sys, {
     ports,
     // (an FPGA node's model, #5612: its netlist compiled with the device's primitives, in place of its module's RTL)
-    netlist: (m, id, gen) => { if (models?.[id]) return netlistOf(modelDesign(models[id], m), { run }); if (!designs[m]) throw new Error(`no module '${m}' that elaborates (Check Syntax says why)`); return netlistOf(gen ? elaborate(lib, m, { generics: gen }) : designs[m], { run }); },
+    netlist: (m, id, gen) => { if (models?.[id]) return netlistOf(modelDesign(models[id], m), { run }); if (!designs[m]) throw new Error(`no module '${m}' that elaborates (Check Syntax says why)`); return netlistOf(gen ? elaborate(libs[m], m, { generics: gen }) : designs[m], { run }); },
     // (an event-driven FPGA's sources, #8051: its model's netlist, else its top's hierarchy, with the primitives)
     engines, generics, fallback: emulate,
-    rtl: (m, id) => ({ top: m, sources: models?.[id] ? [...primitiveSources([models[id]]), models[id]] : withPrimitives(hierarchySources([...(designState.sources || []), ...(designState.viewSources || [])].filter(x => x.lang === 'vhdl' || x.lang === 'verilog'), m).sources).map(x => ({ path: x.path, lang: x.lang, text: x.text })) }),
+    rtl: (m, id) => ({ top: m, sources: models?.[id] ? [...primitiveSources([models[id]]), models[id]] : withPrimitives(hierarchySources(hdl, m).sources).map(x => ({ path: x.path, lang: x.lang, text: x.text })) }),
     firmware: async p => (/\.elf$/i.test(p) ? api.readFileBytes(S.project.name, p) : api.readFile(S.project.name, p)),   // (an .elf's bytes, #5198)
     circuit: p => designState.viewTexts?.[p] ?? api.readFile(S.project.name, p),   // (a circuit node's, #5215)
     nodeFiles: id => (filesState.fileTree || []).filter(f => relInNode(f, id) != null),   // (a CircuitPython node's drive's, #5697)

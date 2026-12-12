@@ -1970,7 +1970,9 @@ per FPGA (`core/system-engines.js`: `ENGINES`, `nodeTiming`; compiled by default
 reading its board as the Board Emulator's event-driven engine does (its LEDs, digits and LCD; no VGA nor serial port, as
 there), its timing generics divided as the Board Emulator's (`autoTimeScale`, the console saying so) on the event-driven
 engine only; a module that does not compile for the compiled engine runs on the event-driven one, with a warning in the
-console that says why (`systemInputs`' `fallback`, the page's Try it and the MCP's `try_it`). Phase 2: the MCP's `try_it`
+console that says why (`systemInputs`' `fallback`, the page's Try it and the MCP's `try_it`); its module elaborated with
+its device's primitives (a DCM, a block RAM, a buffer: their cells in its netlist, as the Board Emulator's, the page's
+`prepareHere` and the MCP alike, #8167; an XADC's design so on the event-driven engine, its box shown, #8166). Phase 2: the MCP's `try_it`
 says an FPGA's LCD, serial port and VGA monitor; `try_nodes`. Phase 3a: the System Emulator's view draws an FPGA's board
 with the Board Emulator's LCD (its custom characters too), VGA monitor (640×480, its timing's summary under it, the frame
 asked of the worker at most 30 times a second while it is drawn) and serial terminal (what its TX pin sent, at the baud
