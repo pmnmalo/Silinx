@@ -20,6 +20,7 @@
 // web/js/when-hidden.js, its When hidden setting), and on in real time when seen again, the time held not caught up.
 import { h } from './ui.js';
 import { mountBoardParts } from './emulator-board.js';
+import { mountEmuZoom } from './system-emu-zoom.js';
 import { fpgaPeripherals } from './system-emu-fpga.js';
 import { fpgaSideBoxes, rateSelect } from './system-emu-side.js';
 import { lookInto } from './system-emu-look.js';
@@ -99,7 +100,7 @@ export function mountSystemEmulator(host, opts) {
     onChange: v => setHiddenPref(v) }), { title: 'When hidden', btnClass: 'asm-btn' });
   // an FPGA node's model, as its status line names it (#5612: its Emulation Properties'; the RTL by default)
   const modelName = id => opts.models?.()?.[id] ?? 'Behavioral (RTL)';
-  const root = h('div', { class: 'asm-editor sys-emu' });
+  const root = h('div', { class: 'asm-editor sys-emu' }), zoom = mountEmuZoom(root, () => paint());   // (its boards' zoom, #8135)
   const boardsEl = h('div', { class: 'sys-emu-boards' });
   const terms = h('div', { class: 'sys-terms' });
   // (its processor's debugger, #6627: web/js/system-emu-debug.js; its steps and panels shown while it is stopped)
@@ -108,7 +109,7 @@ export function mountSystemEmulator(host, opts) {
   const fpgaBoxes = h('div', { class: 'sysemu-fpgas' });   // (each FPGA's box, #8051 phase 3b)
   const side = h('aside', { class: 'asm-side' }, fpgaBoxes, h('div', { class: 'asm-cap' }, 'Terminals'), terms, D.cap, D.el);
   const info = statusLine();
-  root.append(h('div', { class: 'asm-toolbar' }, h('div', { class: 'asm-group' }, runBtn, stepBtn, resetBtn), h('div', { class: 'asm-group' }, ...D.steps), h('div', { class: 'asm-group' }, 'Rate:', rates.el),
+  root.append(h('div', { class: 'asm-toolbar' }, h('div', { class: 'asm-group' }, runBtn, stepBtn, resetBtn), h('div', { class: 'asm-group' }, ...D.steps), h('div', { class: 'asm-group' }, 'Rate:', rates.el), zoom.el,
     h('div', { class: 'asm-spacer' }), h('div', { class: 'asm-group' }, panelToggle(root, btn('☰ Terminals', 'Show / hide the terminals panel'), { key: PROPS_KEY }), more.el)),
   h('div', { class: 'asm-body' }, h('div', { class: 'asm-main sys-emu-main' }, boardsEl), side), info.el);
   host.replaceChildren(root);
@@ -221,7 +222,7 @@ export function mountSystemEmulator(host, opts) {
     for (const [id, v] of views) v.paint(shown[id]);
     for (const [id, text] of Object.entries(report?.terminals || {})) { if (reals.get(id)?.connected()) continue; const el = terms.querySelector(`[data-term="${CSS.escape(id)}"]`); if (el && el.textContent !== text) { el.textContent = text; el.scrollTop = el.scrollHeight; } }
     info.set([report && `t = ${runTimeText(report.now)}`, rate != null && running && { text: loadText(devices(), rate), cls: 'sysemu-rate' },   // (its load, #7199)
-      ...boards.filter(b => b.kind === 'fpga').map(b => ({ text: `${b.id}: ${modelName(b.id)}`, cls: 'sysemu-model' }))]);
+      ...boards.filter(b => b.kind === 'fpga').map(b => ({ text: `${b.id}: ${modelName(b.id)}`, cls: 'sysemu-model' })), zoom.field()]);
     // (each line once: the report's lists rebuilt every time, a new one not always last, #6248)
     const lines = [...(report?.errors || []).map(e => ['ERROR', e, 'error']), ...(report?.warnings || []).map(w => ['WARNING', w, 'warn'])];
     for (const [tag, text, level] of unsaid(lines, said)) say(`${tag}: ${NAME}: ${text}`, level);

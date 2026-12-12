@@ -32,7 +32,7 @@ uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power 
   // its layout: the toolbar its first line, the status line its last; the ⋮ menu at its right end; no Undo, Redo, Print
   assert.deepEqual(await page.eval((e) => { const r = document.querySelector(e); return [r.firstElementChild.classList.contains('asm-toolbar'), r.lastElementChild.classList.contains('doc-status')]; }, EMU), [true, true]);
   assert.deepEqual(await page.eval((e) => [...document.querySelectorAll(`${e} .asm-toolbar button`)].filter((b) => b.getClientRects().length).map((b) => b.textContent.trim() || b.getAttribute('aria-label')), EMU),
-    ['▶ Run', '⏭ Step', '⟲ Power cycle', 'When hidden']);
+    ['▶ Run', '⏭ Step', '⟲ Power cycle', 'Zoom In', 'Zoom Out', 'Zoom to Fit: the whole board in the window', 'When hidden']);   // (its zoom, #8135)
   assert.equal(await page.eval((e) => { const bar = document.querySelector(`${e} .asm-toolbar`); return bar.lastElementChild.lastElementChild.contains(bar.querySelector('.tb-more-btn')); }, EMU), true, 'the ⋮ menu at its right end');
   assert.deepEqual(await page.eval((e) => [...document.querySelector(`${e} .sysemu-speed`).options].map((o) => o.textContent), EMU), ['Real time', 'Max speed', '1/2 of real time', '1/10 of real time', '1/100 of real time', '1/1000 of real time']);
   // Step: one clock cycle of its one FPGA node (the Basys2's 50 MHz: 20 ns), twice
@@ -40,7 +40,10 @@ uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power 
   await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.now === 20000, [], { what: 'one step' });
   await page.click(`${EMU} .sysemu-step`);
   await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.now === 40000, [], { what: 'two steps' });
-  assert.deepEqual(await status(page), ['t = 0 ms', 'fpga: Behavioral (RTL)']);   // (40 ns: 0.000 ms)
+  // (its zoom last, the board fitted to its frame, #8135)
+  assert.deepEqual((await status(page)).slice(0, 2), ['t = 0 ms', 'fpga: Behavioral (RTL)']);   // (40 ns: 0.000 ms)
+  assert.match((await status(page))[2], /^Zoom \d+ % \(fit\)$/);
+  assert.equal((await status(page)).length, 3);
   // its rate: 1/100 of real time: run until 10 ms of the board's time, never faster than 1/100 of the time it took
   // (a loaded machine runs slower, never faster: no time limit on its progress, #6286)
   await page.eval((e) => { const s = document.querySelector(`${e} .sysemu-speed`); s.value = '0.01'; s.dispatchEvent(new Event('change')); }, EMU);
