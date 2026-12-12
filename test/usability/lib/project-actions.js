@@ -108,6 +108,8 @@ export function projectActions(page, env) {
       }
       await page.waitNoDialog();
       await page.waitFor((f) => (window.Silinx.fileTree || []).includes(f), [file], { what: `${file} in the project`, timeout: 15000 });
+      // (its command ended too: one started before, a Remove at once, would join its Undo step, #8087)
+      await page.waitFor(() => !window.Silinx.actions, [], { what: 'Add Source\'s command ended', timeout: 15000 });
     },
 
     /** A module's row of the Design pane right-clicked, an item of its menu clicked (the Design pane in front). */
