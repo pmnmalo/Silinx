@@ -106,7 +106,6 @@ export function mountPetriSim(ctx) {
       h('div', { class: 'pn-sim-row' }, h('b', {}, 'Outputs: '), h('span', { class: 'mono pn-outs-now' }, Object.entries(outs).map(([k, v]) => `${k}=${v.toString(2)}`).join('  ') || 'none')),
       h('div', { class: 'pn-sim-row' }, h('b', {}, 'Marking: '), h('span', { class: 'mono pn-marking' }, M().places.map(p => `${p.name}=${sim().marking[p.id] || 0}`).join('  '))),
       dead ? h('div', { class: 'pn-sim-row pn-dead' }, 'Deadlock: no transition can fire, whatever the inputs') : null,
-      h('div', { class: 'asm-label' }, 'Click an enabled transition (green: its guard is true) to fire it.'),
       h('ol', { class: 'pn-log' }, ...sim().log.map(l => h('li', {}, l)))].filter(Boolean));
   }
 
