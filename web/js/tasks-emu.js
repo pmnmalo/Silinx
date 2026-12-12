@@ -98,6 +98,8 @@ function fitBoards(sys, on) {
     if (kids.length > 1) z = Math.min(1, z);
   }
   wrap.style.zoom = String(z);
+  // (a phone's strip of switches and buttons under each board, web/js/emulator-touch.js: at its own size, a finger's)
+  for (const t of wrap.querySelectorAll('.emu-touch')) t.style.zoom = String(1 / z);
   const text = zoomText(z, !own && on);
   if (sys.dataset.zoomText !== text) { sys.dataset.zoomText = text; sys.dispatchEvent(new Event('emu-fitted')); }
 }
