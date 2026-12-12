@@ -76,10 +76,20 @@ export function rateSelect(onRate) {
 const ENGINES = [['compiled', 'Compiled (real speed)'], ['event', 'Event-driven (debugging)']];
 const ENGINE_TIP = 'The simulator that runs the design: compiled (its netlist, at the board\'s real speed) or event-driven (the behavioural RTL, with X values and the design\'s messages: for debugging)';
 
+// the timing generics' divider (the Board Emulator's Timing list, #8135): real, ÷10 … ÷100000, and the one in use
+const SCALES = [1, 10, 100, 1000, 10000, 100000];
+function timingRow(t, onScale) {
+  const ks = SCALES.includes(t.scale) ? SCALES : [...SCALES, t.scale].sort((a, b) => a - b);
+  const sel = h('select', { class: 'sysemu-timing', title: `Divide the timing generics (${t.gens.map(g => `${g.name} = ${g.value.toLocaleString()}`).join(', ')}) so that the design runs visibly at the emulator's speed`,
+    onchange: e => onScale(Number(e.target.value)) },
+  ...ks.map(k => h('option', { value: k, selected: k === t.scale }, k === 1 ? 'real (÷1)' : `÷${k.toLocaleString()}`)));
+  return h('label', { class: 'sysemu-timing-row' }, h('span', {}, 'Timing:'), ' ', sel);
+}
+
 /** Each FPGA's box of the run `ready` (web/js/system-open.js prepareHere's: its plan's FPGAs' engines, its `timing`, each
  *  FPGA's { gens: [{ name, value }], scale, used }), its boards `boards` (an FPGA's: its wiring): its model (model(id):
- *  its name), its engine (onEngine(id, engine): one chosen), its timing generics. */
-export function fpgaSideBoxes({ ready, boards, model, onEngine }) {
+ *  its name), its engine (onEngine(id, engine): one chosen), its timing generics and their divider (onScale(id, k): one chosen). */
+export function fpgaSideBoxes({ ready, boards, model, onEngine, onScale = () => {} }) {
   return boards.filter(b => b.wiring).map(b => b.id).map(id => {
     const engine = ready.inputs.plan.fpga.find(f => f.id === id)?.engine ?? 'compiled';
     const sel = h('select', { class: 'sysemu-engine', title: ENGINE_TIP, onchange: e => onEngine(id, e.target.value) },
@@ -87,7 +97,8 @@ export function fpgaSideBoxes({ ready, boards, model, onEngine }) {
     const t = ready.timing?.[id] ?? null;
     const gens = t?.gens?.length ? [h('h4', {}, t.scale > 1 ? `Timing ÷${t.scale.toLocaleString()} (emulation only)` : 'Timing generics'),
       h('table', {}, h('tbody', {}, ...t.gens.map(g => h('tr', {}, h('td', { 'data-no-i18n': '' }, g.name), h('td', { style: { textAlign: 'right' } }, g.value.toLocaleString()),
-        h('td', { style: { textAlign: 'right' } }, t.scale > 1 ? `→ ${(t.used[g.name] ?? g.value).toLocaleString()}` : '')))))] : [];
+        h('td', { style: { textAlign: 'right' } }, t.scale > 1 ? `→ ${(t.used[g.name] ?? g.value).toLocaleString()}` : ''))))),
+      timingRow(t, k => onScale(id, k))] : [];
     return h('div', { class: 'emu-box sysemu-fpga', 'data-node': id }, h('h4', { 'data-no-i18n': '' }, id),
       h('div', { class: 'sysemu-model' }, h('span', {}, 'Model:'), ' ', h('span', {}, model(id))),
       h('label', { class: 'sysemu-engine-row' }, h('span', {}, 'Engine'), ' ', sel), ...gens);

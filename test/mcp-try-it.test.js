@@ -163,3 +163,24 @@ end Structure;
   const good = await run();
   assert.deepEqual([good.data.warnings, good.data.errors], [[LINK], []]);
 });
+
+// (#8135: the side panel's Timing list, try_it's timing)
+test('#8135 try_it timing: an FPGA\'s timing generics divided as chosen (said), the engine\'s default otherwise; one of no FPGA refused', async () => {
+  const { handle } = await import('../server/mcp.js');
+  const P = await import('../server/projects.js');
+  let id = 0;
+  const call = async (name, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  const ok = async (args) => { const r = await call('try_it', args); assert.equal(r.isError, false, r.content[0].text); return { text: r.content[0].text, data: r.structuredContent }; };
+  const err = async (args) => { const r = await call('try_it', args); assert.equal(r.isError, true, r.content[0].text); return r.content[0].text; };
+  assert.equal((await call('new_project_from_example', { example: 'blinky-fpga', name: 'tt' })).isError, false);
+  // (blinky's base tick a timing generic of its own: CLK_HZ / 80)
+  const dev = (await call('project_info', { project: 'tt' })).structuredContent.nodes?.[0]?.id ?? 'fpga';
+  const top = await P.readFile('tt', `${dev}/src/top.vhd`);
+  await P.writeFile('tt', `${dev}/src/top.vhd`, top.replace(/DIV {6}: integer := 0;/, 'DIV      : integer := 625_000;'));
+  const said = (r) => r.text.split('\n').filter((l) => /timing generics divided/.test(l));
+  assert.deepEqual(said(await ok({ project: 'tt', device: dev, time_ns: 1000 })), [], 'the compiled engine: real');
+  assert.deepEqual(said(await ok({ project: 'tt', device: dev, time_ns: 1000, timing: { [dev]: 1000 } })),
+    [`Try it: ${dev}: ${dev}: its timing generics divided by 1,000 (div), so that its counters advance at Try it's speed; the design is not changed.`]);
+  assert.deepEqual(said(await ok({ project: 'tt', device: dev, time_ns: 1000, engines: { [dev]: 'event' }, timing: { [dev]: 1 } })), [], 'real on the event-driven engine too, as chosen');
+  assert.equal(await err({ project: 'tt', device: dev, time_ns: 1000, timing: { nope: 10 } }), `try_it: timing: 'nope' is not an FPGA of the run (${dev})`);
+});

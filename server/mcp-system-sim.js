@@ -97,8 +97,8 @@ async function mapTexts(name) {
   return out;
 }
 
-export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {}, watch = {}, check = false } = {}) {
-  const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system, engines, check });   // (a Pico's program hooked to be paused, #6649)
+export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [], models = null, as = null, system = null, vgaImage = null, engines = {}, timing = {}, watch = {}, check = false } = {}) {
+  const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0, models, as, system, engines, timing, check });   // (a Pico's program hooked to be paused, #6649)
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
   const looks = watchedSignals(sys, r.designs, watch);   // (each FPGA's Watch, #8051 phase 3d)
@@ -126,7 +126,7 @@ async function checkFpgas(name, sys, run) {
  * the page's Try it divides them), `check` each FPGA that runs through its Check Syntax first (#8051 phase 4: Try it's, as
  * the interface's), its errors the tool's.
  */
-export async function systemRun(name, top, { ms, controls = null, debug = false, models: chosen = null, as = null, system = null, engines = {}, check = false } = {}) {
+export async function systemRun(name, top, { ms, controls = null, debug = false, models: chosen = null, as = null, system = null, engines = {}, timing = {}, check = false } = {}) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate Bench's: the Emulation Properties' nodes;
   // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
@@ -159,7 +159,7 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   said.unshift(...first.lines);
   const sys = { ...cut.system, nodes: cut.system.nodes.map(n => (first.firmware[n.id] && !n.firmware ? { ...n, firmware: first.firmware[n.id] } : n)) };
   const { ports, designs } = await modulesOf(name, sys);
-  const generics = await engineGenerics(sys, designs, engines, run, said);
+  const generics = await engineGenerics(sys, designs, engines, run, said, timing);
   // (Emulate Bench's: each FPGA node's model, its Emulation Properties', #5612; read from its node's build)
   const models = controls ? await modelNetlists(name, sys, chosen ?? emulateModelsOf(pj, sys)) : {};
   // (a model's cell with no model, an empty black box: the page's "Run anyway?" a warning here, #8135)
@@ -225,15 +225,15 @@ function watchedSignals(sys, designs, watch) {
   }));
 }
 
-// each FPGA's timing generics for its engine (`engines`: try_it's, #8051 phase 3b): divided on the event-driven one, its
+// each FPGA's timing generics for its engine (`engines`: try_it's, #8051 phase 3b; `timing`: their divider chosen, #8135): divided on the event-driven one, its
 // line said as the page's Try it says it; an engine of no FPGA of the run refused
-async function engineGenerics(sys, designs, engines, run, said) {
+async function engineGenerics(sys, designs, engines, run, said, timing = {}) {
   const { nodeTiming } = await import('../core/system-engines.js');
   const fpgas = sys.nodes.filter(n => n.module);   // (its FPGAs: a node with a module)
-  for (const id of Object.keys(engines)) if (!fpgas.some(n => n.id === id)) throw toolError(`engines: '${id}' is not an FPGA of the run (${fpgas.map(n => n.id).join(', ') || 'none'})`);
+  for (const [arg, o] of [['engines', engines], ['timing', timing]]) for (const id of Object.keys(o)) if (!fpgas.some(n => n.id === id)) throw toolError(`${arg}: '${id}' is not an FPGA of the run (${fpgas.map(n => n.id).join(', ') || 'none'})`);
   const generics = {};
   for (const n of fpgas.filter(x => designs[x.module])) {
-    const t = nodeTiming(designs[n.module].top.params, { engine: engines[n.id] ?? 'compiled' });
+    const t = nodeTiming(designs[n.module].top.params, { engine: engines[n.id] ?? 'compiled', scale: timing[n.id] ?? null });   // (its divider chosen, #8135)
     if (t.scale > 1) { generics[n.id] = t.generics; said.push(`${run}: ${n.id}: its timing generics divided by ${t.scale.toLocaleString()} (${t.gens.map(g => g.name).join(', ')}), so that its counters advance at Try it's speed; the design is not changed.`); }
   }
   return generics;

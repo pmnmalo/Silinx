@@ -105,9 +105,10 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
     system() { const { model: m, sys: s, nodes: ns } = this.run(); const all = m?.() || s; return runningSystem(all, ns, { circuits: circuitsOf(all) }).system || all; },
     // (`engines`: each FPGA's engine its side panel chose, #8051 phase 3b)
     // (an FPGA, a node with a module, no one chose an engine for: the user's last choice, else the default one, tryEngine, #8135)
-    prepare(system, { engines = {} } = {}) {
+    // (`scales`: each FPGA's timing generics' divider its side panel chose, #8135; none chosen, core/system-engines.js's)
+    prepare(system, { engines = {}, scales = {} } = {}) {
       const d = tryEngine().engine;
-      return prepareHere(system, { emulate: true, models: this.run().nets, engines: Object.fromEntries(system.nodes.filter(n => n.module).map(n => [n.id, engines[n.id] ?? d])) });
+      return prepareHere(system, { emulate: true, models: this.run().nets, engines: Object.fromEntries(system.nodes.filter(n => n.module).map(n => [n.id, engines[n.id] ?? d])), scales });
     },
     models() { return Object.fromEntries(Object.entries(this.run().mods).map(([id, m]) => [id, MODEL_NAMES[m]])); } };
 }

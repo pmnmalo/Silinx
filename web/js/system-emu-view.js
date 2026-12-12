@@ -93,7 +93,7 @@ export function mountSystemEmulator(host, opts) {
   // (its devices, the bench's boards; its slowness watched, #7199)
   const slow = slowWatch(), devices = () => boards.filter(b => b.board).length;   // (a device: a board; a circuit none)
   let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, said = new Map(), factor = 1, preparing = null, pausedSay = false, flight = null;   // (factor: the run's rate against real time, #5613)
-  let max = false; const engines = {}, pace = runLength(), status = statusPace();   // (Max speed: the run unpaced; each FPGA's engine, its side panel's: #8051 phase 3b)
+  let max = false; const engines = {}, scales = {}, pace = runLength(), status = statusPace();   // (Max speed: the run unpaced; each FPGA's engine, its side panel's: #8051 phase 3b)
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (a button let go held down until the design saw a real press, as the Board Emulator's, #3109; the boards' time)
   const holds = pressHolds(), clock = { now: 0, busy: false };
@@ -220,7 +220,8 @@ export function mountSystemEmulator(host, opts) {
     }));
     boardsEl.replaceChildren(...[...views.values()].map(v => v.el));
     mountEmuModules({ main: boardsEl, menu: more.menu, changed: () => paint() });   // (its VGA monitor, serial terminal… shown or hidden, #8135)
-    fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; setEnginePref(e); restart(); } }));
+    fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; setEnginePref(e); restart(); },
+      onScale: (id, k) => { scales[id] = k; restart(); } }));   // (its timing generics' divider, #8135)
     lookInto(fpgaBoxes, ready, (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level));   // (each FPGA's Watch, oscilloscope and XADC, #8051 phase 3d)
     rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period);
     terms.replaceChildren(...terminalViews({ ready, opts, reals, say }));   // (its terminals: web/js/system-emu-terms.js)
@@ -249,7 +250,7 @@ export function mountSystemEmulator(host, opts) {
   }
   async function start() {
     info.set([]); say(`${NAME}: compiling…`);   // (in the console; the status line empty until the time is known, #6256)
-    const r = await opts.prepare(opts.system(), { engines });
+    const r = await opts.prepare(opts.system(), { engines, scales });
     if (destroyed) { r.close?.(); return null; }
     if (r.error) { say(`ERROR: ${NAME}: ${r.error}`, 'error'); info.set([]); return null; }
     ready = r; boards = emulationBoards(r.system ?? opts.system(), r.inputs); said = new Map(); clock.now = 0;   // (its nodes' pins read, #5581)
