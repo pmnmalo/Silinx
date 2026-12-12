@@ -16,7 +16,10 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { scratchEnv } from './server-helpers.js';
 import { PARTS } from '../core/devices.js';
 import { PACKAGE_BALLS } from '../core/package-balls.js';
-import { readPackageFile, ballGrid } from '../scripts/gen-package-io-xc7.mjs';
+import { readPackageFile, ballGrid, absentText, ballsTable } from '../scripts/gen-package-io-xc7.mjs';
+import { PACKAGE_BALLS_PINOUTS } from '../core/package-balls-pinouts.js';
+import { PACKAGE_IO_ECP5 } from '../core/package-io-ecp5.js';
+import { readPinout } from '../scripts/gen-package-balls-pinouts.mjs';
 
 let tmp, P, handle;
 before(async () => { tmp = await scratchEnv('silinx-circuit-chip-'); P = await import('../server/projects.js'); ({ handle } = await import('../server/mcp.js')); });
@@ -156,13 +159,14 @@ test('#6898 an example with no board on another package: its parts placed, not w
 
 test('#6901 every device\'s package has its chip: the Spartan-7\'s, the Zynq\'s, the Virtex\'s, the large 7-series\', ECP5 TQFP144, GateMate, iCE40 SWG16TR, Intel\'s by its size', () => {
   // (every pair of the device database: its chip, its pins' count its name's number, but Intel's sized ones and those
-  // whose balls Silinx knows, #8123: their own)
+  // whose balls Silinx knows, #8123, #8153: their own, their places with no ball by row, A1,6 G1-26)
+  const absentCount = (t) => t.split(' ').filter(Boolean).flatMap((w) => w.replace(/^[A-Z]+/, '').split(',')).reduce((n, c) => { const [a, b = a] = c.split('-').map(Number); return n + b - a + 1; }, 0);
   const SIZED = { f17: 256, f23: 484, f29: 780, f31: 896, u23: 672 }, none = [];
   for (const p of PARTS) {
     for (const pkg of Object.keys(p.packages || {})) {
-      const d = partDef(chipType(p.part, pkg)), own = PACKAGE_BALLS[`${p.part}-${pkg}`];
+      const d = partDef(chipType(p.part, pkg)), own = PACKAGE_BALLS[`${p.part}-${pkg}`] ?? PACKAGE_BALLS_PINOUTS[`${p.part}-${pkg}`];
       if (!d) { none.push(`${p.part} ${pkg}`); continue; }
-      assert.equal(d.pins.length, own ? own.grid ** 2 - own.absent.split(' ').filter(Boolean).length : SIZED[pkg] ?? Number(/(\d+)[a-z]*$/.exec(pkg)[1]), `${p.part} ${pkg}`);
+      assert.equal(d.pins.length, own ? own.grid ** 2 - absentCount(own.absent) : SIZED[pkg] ?? Number(/(\d+)[a-z]*$/.exec(pkg)[1]), `${p.part} ${pkg}`);
       assert.equal(new Set(d.pins.map((q) => q.name)).size, d.pins.length, `${p.part} ${pkg}: its pins' names`);
     }
   }
@@ -260,4 +264,45 @@ test('#8124 the GateMate\'s FBGA324: its I/O balls named by function where the p
     assert.equal(d.pins.filter((q) => /^IO_/.test(q.name)).length, 162);
     assert.equal(new Set(d.pins.map((q) => q.name)).size, 324);
   }
+});
+
+// #8153: the ECP5's BGAs were drawn by their ball count, some of their I/O balls missing (a CSFBGA285's A17, a CABGA381's
+// Y2, the ULX3S's); each now drawn with its own balls, by Lattice's pinout files
+test('#8153 an ECP5 BGA drawn with its own balls: the CSFBGA285 18 by 18, the CABGA381\'s Y2, the CABGA554\'s rows G and Y empty; every I/O pin a ball', () => {
+  const d = chipPart('lfe5u-85f', 'csfbga285');
+  assert.deepEqual([d.form, d.grid, d.count, d.size], ['bga', 18, 285, { x0: -1, y0: -1, x1: 18, y1: 18 }]);
+  assert.deepEqual([at(d, 'A17'), at(d, 'B18'), at(d, 'A1'), at(d, 'A5')], [[16, 0], [17, 1], null, null]);
+  const b381 = chipPart('lfe5u-25f', 'cabga381');
+  assert.deepEqual([b381.grid, b381.count, at(b381, 'Y2'), at(b381, 'A1'), at(b381, 'R6')], [20, 381, [1, 19], null, null]);
+  const b554 = chipPart('lfe5um5g-45f', 'cabga554');
+  assert.deepEqual([b554.grid, b554.count, at(b554, 'G1'), at(b554, 'Y1'), at(b554, 'AF2'), at(b554, 'A25')], [26, 554, null, null, [1, 25], [24, 0]]);
+  assert.deepEqual([chipPart('lfe5u-85f', 'cabga756').grid, chipPart('lfe5u-85f', 'cabga756').count], [32, 756]);
+  assert.deepEqual([chipPart('lfe5u-12f', 'cabga256').grid, chipPart('lfe5u-12f', 'cabga256').count], [16, 256]);
+  // (every ECP5 BGA of the device database known; each I/O pin of Trellis's a ball drawn; the TQFP144 still a QFP)
+  const bga = PARTS.filter((p) => p.family === 'ecp5').flatMap((p) => Object.keys(p.packages).filter((k) => k !== 'tqfp144').map((k) => `${p.part}-${k}`));
+  assert.deepEqual(Object.keys(PACKAGE_BALLS_PINOUTS).filter((k) => /^lfe5/.test(k)).sort(), bga.sort());
+  for (const k of bga) {
+    const [part, pkg] = [k.slice(0, k.lastIndexOf('-')), k.slice(k.lastIndexOf('-') + 1)], names = new Set(chipPart(part, pkg).pins.map((q) => q.name));
+    const lost = (PACKAGE_IO_ECP5[k]?.io.split(' ') ?? []).filter((x) => !names.has(x));
+    assert.deepEqual(lost, [], k);
+  }
+  assert.equal(chipPart('lfe5u-25f', 'tqfp144').form, 'qfp');
+});
+
+test('#8153 a Lattice pinout file read: each package\'s balls, every pad\'s, its "-" none; a ball listed twice refused', () => {
+  const text = '# Pin Out For ECP5U-25,,,\n,,,\nPAD,Pin/Ball Function,Bank,Dual Function,Differential,High Speed,DQS,CABGA381,CSFBGA285\r\n'
+    + '1,PL2A,7,-,True_OF_PL2B,TRUE,LDQ8,A4,C12\r\n3,VSSIO7,-,-,-,-,-,-,-\r\n0,GND,-,-,-,-,-,A1,A1\r\n0,NC,-,-,-,-,-,-,B2\r\n';
+  assert.deepEqual(readPinout(text), { cabga381: ['A4', 'A1'], csfbga285: ['C12', 'A1', 'B2'] });
+  assert.throws(() => readPinout(text + '9,PL9A,7,-,-,-,-,A4,-\n'), /cabga381: a ball listed twice/);
+  assert.throws(() => readPinout('# nothing'), /no PAD header/);
+});
+
+test('#8153 the places with no ball written short: a row\'s columns together, its runs as ranges; the packages with the same balls listed once', () => {
+  assert.equal(absentText(['A1', 'A6', 'A7', 'A12', 'G1', 'G2', 'G3', 'G4', 'AA5', 'AA6', 'AA9']), 'A1,6,7,12 G1-4 AA5,6,9');
+  assert.equal(absentText([]), '');
+  const t = ballsTable({ 'x-p1': { grid: 3, absent: ['A1', 'A2', 'A3'] }, 'y-p1': { grid: 3, absent: ['A1', 'A2', 'A3'] }, 'x-p2': { grid: 2, absent: [] } });
+  assert.equal(t, "Object.fromEntries([\n  ['x-p1 y-p1', { grid: 3, absent: 'A1-3' }],\n  ['x-p2', { grid: 2, absent: '' }],\n].flatMap(([ks, balls]) => ks.split(' ').map((k) => [k, balls])))");
+  // (read back as one place by one: the CPG236's centre, K9-11 among its ring)
+  const d = chipPart('xc7a35t', 'cpg236');
+  assert.deepEqual([at(d, 'K8'), at(d, 'K9'), at(d, 'K11'), at(d, 'K12'), at(d, 'G7')], [[7, 9], null, null, [11, 9], [6, 6]]);
 });

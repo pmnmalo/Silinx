@@ -36,6 +36,7 @@ import { systemsOn } from './build-channel.js';
 import { intelPackageName } from './devices-intel.js';
 import { PACKAGE_BALLS } from './package-balls.js';
 import { PACKAGE_BALLS_GATEMATE } from './package-balls-gatemate.js';
+import { PACKAGE_BALLS_PINOUTS } from './package-balls-pinouts.js';
 
 // ------------------------------------------------------------------ the breadboards
 export const BB_COLS = 30;
@@ -306,7 +307,8 @@ export const partEntry = (d) => ({
 // by 14, its middle 8 by 8 without balls), an FG320's corners; a package whose balls Silinx knows (core/package-balls.js,
 // Xilinx's package files: the 7-series' and Zynq's, #8123) drawn with its own, the CPG236 a 19 by 19 grid, rows A–W,
 // depopulated, its 238 balls; a GateMate's FBGA324 by Cologne Chip's pin lists, its I/O balls named by their function,
-// IO_SB_A8, as its tools and its constraints name them, #8124). Its pins one step of the bench's grid apart (0.1 inch), so
+// IO_SB_A8, as its tools and its constraints name them, #8124; an ECP5's by Lattice's pinout files, its CABGA554's rows G
+// and Y with no ball, #8153). Its pins one step of the bench's grid apart (0.1 inch), so
 // that a wire reaches each: the package's own pitch (0.5 mm, 1 mm) is not on it. Its pins are its top's in a run (#8049), the
 // bench's FPGA running its top module, its pins those its constraints place, as a board's.
 
@@ -355,6 +357,17 @@ function bgaGrid(count) {
   return { n, missing: (r, k, i) => i >= count };
 }
 
+// a package's places with no ball, by their row (#8153): A1 B5, or a row's columns together, its runs as ranges, A1,6,12
+// G1-26 (Lattice's: its large packages' rows of empty places, a short text at start-up)
+function absentBalls(text) {
+  const out = new Set();
+  for (const w of text.split(' ').filter(Boolean)) {
+    const [, row, cols] = /^([A-Z]+)(.*)$/.exec(w);
+    for (const c of cols.split(',')) { const [a, b = a] = c.split('-').map(Number); for (let k = a; k <= b; k++) out.add(`${row}${k}`); }
+  }
+  return out;
+}
+
 /**
  * The chip part of the device `part` in its package `pkg`: its description (kind 'chip'), or null (a package not known).
  * Its pins at (dx, dy) from its corner: a QFP's around its body, a BGA's its grid.
@@ -379,7 +392,7 @@ export function chipPart(part, pkg) {
   }
   // (its own balls where Silinx knows them, #8123; else a grid by its count)
   // (a GateMate's I/O balls named by their function, IO_SB_A8, as its tools and constraints name them, #8124)
-  const id = `${String(part).toLowerCase()}-${String(pkg).toLowerCase()}`, own = PACKAGE_BALLS[id] ?? PACKAGE_BALLS_GATEMATE[id], absent = new Set(own?.absent.split(' '));
+  const id = `${String(part).toLowerCase()}-${String(pkg).toLowerCase()}`, own = PACKAGE_BALLS[id] ?? PACKAGE_BALLS_GATEMATE[id] ?? PACKAGE_BALLS_PINOUTS[id], absent = absentBalls(own?.absent ?? '');
   const named = new Map((own?.names ?? '').split(' ').filter(Boolean).map((x) => x.split(':')));
   const g = own ? { n: own.grid, missing: (r, k) => absent.has(`${bgaRow(r)}${k + 1}`) } : bgaGrid(f.count);
   let i = 0;
