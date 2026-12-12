@@ -284,6 +284,8 @@ uiTest('Petri net editor: Random, Run / Stop, Reset; PNML export and import (und
   assert.equal((await saved('PnSim')).generatedFile, 'xc3s250e/src/ctl.vhd');
   // the HDL file is read-only (#1176): typed text changes nothing, the net and the file stay as they are, and no
   // warning (it was read as a schematic, #222)
+  // (the output's command ended first: its drawing, reopened as it ends, no longer taking the front from the HDL file, #5230)
+  await page.waitFor(() => !window.Silinx.actions, [], { what: 'the command ended' });
   const net = await readWs(env, 'PnSim', 'xc3s250e/src/ctl.pn.json'), hdl = await readWs(env, 'PnSim', 'xc3s250e/src/ctl.vhd');
   await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/ctl.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:xc3s250e/src/ctl.vhd' && window.Silinx.active.editor);

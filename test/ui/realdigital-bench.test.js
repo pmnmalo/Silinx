@@ -35,6 +35,10 @@ async function placed(page, type, title, name) {
   await page.waitFor((t) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.type === t)?.label, [type], { what: 'its label' });
   assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === type), [{ id: 'F1', type, x: 20, y: 20, label: type.replace(/^fpga-/, '').replace(/-/g, '_'), lang: 'vhdl' }]);   // (a device placed takes its kind's language, #7192)
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
+  // (the bench saved with its device: its folder and constraints file made, the bench opened again as it ends, a selection made
+  // before it lost, web/js/bench-shape-ui.js; its command waited for, #5230)
+  await page.waitConsole(/: on its bench now: /);
+  await page.waitFor(() => !window.Silinx.actions, [], { what: 'the device placed' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
 }
 // the part's pins not on a pad of its drawing (a pad: a small circle or square of it, under the pin's middle)
