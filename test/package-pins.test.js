@@ -18,6 +18,7 @@ import { readPinList } from '../scripts/gen-package-io-gatemate.mjs';
 import { PACKAGE_IO_GOWIN } from '../core/package-io-gowin.js';
 import { packagePinsOf, apyculaPackage } from '../scripts/gen-package-io-gowin.mjs';
 import { PACKAGE_IO_ECP5 } from '../core/package-io-ecp5.js';
+import { PACKAGE_IO_MACHXO } from '../core/package-io-machxo.js';
 import { iodbPins } from '../scripts/gen-package-io-trellis.mjs';
 import { PARTS } from '../core/devices.js';
 import { readPackageFile } from '../scripts/gen-package-io-s6.mjs';
@@ -249,4 +250,40 @@ test('#8057 a Trellis iodb read: its package\'s pins in natural order, its PCLKT
     pio_metadata: [{ row: 5, col: 0, pio: 'A', function: 'PCLKT6_0' }, { row: 0, col: 9, pio: 'A', function: 'PCLKT0_1' }, { row: 2, col: 0, pio: 'B', function: 'GR_PCLK7_0' }] };
   assert.deepEqual(iodbPins(iodb, 'TQFP144'), { io: ['1', '2', '10', '97'], clock: ['97', '10'] });
   assert.equal(iodbPins(iodb, 'CABGA381'), null);
+});
+
+// #8057: the MachXO2 and MachXO3 packages, Silinx knew only the pins their boards wire (the STEP-MXO2's, the MachXO3
+// Starter Kit's), none of 14 others; every one now by Trellis's databases (YoWASP's nextpnr-machxo2: no download), but
+// the LCMXO3-4300's CABGA400, which Trellis has not (its boards' pins kept)
+test('#8057 every MachXO package by Trellis: one pin more than the datasheet\'s count, drawn, the configuration\'s last, its boards\' among them', () => {
+  const e = PARTS.filter((p) => /^machxo/.test(p.family)).flatMap((p) => Object.keys(p.packages).map((k) => [p.part, k]));
+  const none = ['lcmxo3l-4300c-bg400', 'lcmxo3lf-4300c-bg400'];
+  assert.deepEqual(Object.keys(PACKAGE_IO_MACHXO).sort(), e.map(([a, b]) => `${a}-${b}`).filter((k) => !none.includes(k)).sort());
+  for (const [part, pkg] of e) {
+    const k = `${part}-${pkg}`;
+    if (none.includes(k)) { assert.notEqual(packagePins(dev(part, pkg))?.from, 'package file', k); continue; }
+    const io = PACKAGE_IO_MACHXO[k].io.split(' '), clock = PACKAGE_IO_MACHXO[k].clock.split(' ');
+    const on = new Set(partPins({ type: chipType(part, pkg) }).map((q) => q.name.toUpperCase()));
+    assert.equal(io.length, findPart(part).packages[pkg].userIo + 1, k);
+    assert.ok(io.every((p) => on.has(p)) && new Set(io).size === io.length, k);
+    assert.ok(clock.length >= 4 && clock.every((c) => io.includes(c)), k);
+    assert.equal(packagePins(dev(part, pkg)).from, 'package file', k);
+  }
+  for (const b of BOARDS.filter((x) => /^machxo/.test(x.device.family))) {
+    const io = new Set(PACKAGE_IO_MACHXO[`${b.device.part}-${b.device.package}`].io.split(' '));
+    for (const r of b.resources) for (const p of r.pins ?? []) assert.ok(io.has(String(p).toUpperCase()), `${b.id}: ${p}`);
+  }
+  // (a QFN32's 22 pins: its 12 configuration pins last; its first clock pin kept for a clock, 9 outputs on the others)
+  const q = PACKAGE_IO_MACHXO['lcmxo2-1200hc-sg32'], c = q.clock.split(' ')[0], free = q.io.split(' ').filter((p) => p !== c);
+  const d = defaultPins(dev('lcmxo2-1200hc', 'sg32'), Array.from({ length: 9 }, (_, i) => ({ key: `b<${i}>`, dir: 'out' })));
+  assert.deepEqual([Object.values(d.locs).sort(), d.missing], [free.slice(0, 9).sort(), []]);
+  assert.deepEqual(free.slice(9).map(Number).sort((a, b) => a - b), [1, 8, 9, 10, 16, 17, 23, 25, 26, 29, 30, 32]);
+});
+
+test('#8057 a Trellis iodb read with the configuration last: its JTAG and SPI pins after the others, none a clock', () => {
+  const iodb = { packages: { QFN32: { 1: { row: 1, col: 0, pio: 'A' }, 2: { row: 2, col: 0, pio: 'A' }, 3: { row: 3, col: 0, pio: 'A' }, 4: { row: 4, col: 0, pio: 'A' } } },
+    pio_metadata: [{ row: 1, col: 0, pio: 'A', function: 'TMS' }, { row: 2, col: 0, pio: 'A', function: 'SCL/PCLKT0_0' },
+      { row: 3, col: 0, pio: 'A', function: 'MCLK/CCLK' }, { row: 4, col: 0, pio: 'A', function: 'PCLKT1_0' }] };
+  assert.deepEqual(iodbPins(iodb, 'QFN32', { configLast: true }), { io: ['2', '4', '1', '3'], clock: ['2', '4'] });
+  assert.deepEqual(iodbPins(iodb, 'QFN32'), { io: ['1', '2', '3', '4'], clock: ['2', '4'] });
 });
