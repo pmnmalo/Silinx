@@ -112,8 +112,7 @@ whose question it answers, never under a name of its own.
   toolbar and the MCP's `try_it`, on one engine ([SPECIFICATION.md](SPECIFICATION.md), Emulation): a device alone is one device on its bench.
   Its properties are **Try it Properties…** (which devices run, each FPGA's model, engine and rate). It has no keyboard
   shortcut of its own. The main toolbar's Try it (its button, and its design flow's step "Try it: the design on its
-  board") is the project's: its device's, a bench of several devices' whole bench's; a device's Processes have Try it where
-  Emulate was. There is no Emulate task (#8051): the tasks are Design, Simulate and Implement, and Try it's board opens in
+  board") is the project's: its device's, a bench of several devices' whole bench's; a device's Processes have Try it. The tasks are Design, Simulate and Implement (#8051: no Emulate task), and Try it's board opens in
   the Design task, beside the design, its console's filter showing the design's checks and the emulation's lines; on a
   narrow screen Design's side panel folds while a board is open (its room, #5299) and shows again once it closes.
 - On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
@@ -215,8 +214,7 @@ viewer of its own:
   kind's icon (VHD, V, UCF, C, C++, H, INO, ASM, LD, PY, HEX, MEM, DAT…), its tip its kind in Add Source's words (#6126).
 - A row's **tags** are commands, set apart from the modules' badges (#6155): in capitals and bold, the theme's text colour
   their background (`web/css/theme.css` `.tree .row-tag`), where badges are outlined. The project's row, each device's
-  and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place; Emulate's device row's `[I/O Pins]`,
-  #5939, went with its task, #8051).
+  and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place).
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
   project's and the device's rows; New Project… and Open Project… heading Project Commands). A device's row has one menu
   in the Design pane and in Implement and Simulate (#5878), each task's own items first.

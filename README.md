@@ -26,7 +26,7 @@ a circuit on a breadboard shows its signals, states and LEDs live. No test bench
 <td><a href="docs/user/en/simulating.md"><img src="docs/images/simulation.webp" alt="The waveforms of a simulation"></a>
 <b>Simulate.</b> Silinx's own simulator runs VHDL and Verilog in the browser: test benches made by a wizard or drawn
 on the waveforms, any instance's signals added, cursors, markers, values in hexadecimal.</td>
-<td><a href="docs/user/en/emulator.md"><img src="docs/images/emulator-basys2.webp" alt="The Board Emulator: a Basys2"></a>
+<td><a href="docs/user/en/emulator.md"><img src="docs/images/emulator-basys2.webp" alt="Try it: the design on a Basys2"></a>
 <b>Run it on an emulated board.</b> The design runs on a picture of the board, a Basys2, a Nexys3 or another one:
 press its buttons, flip its switches, watch its LEDs, its displays and its VGA screen.</td>
 </tr>
@@ -92,7 +92,7 @@ Step by step: [Getting started](docs/user/en/getting-started.md)
   - design and simulate: [designing](docs/user/en/designing.md), [C and C++ to hardware](docs/user/en/hls.md),
     [simulating](docs/user/en/simulating.md), [verifying](docs/user/en/verifying.md);
   - circuits: [circuits on a breadboard, digital and analog](docs/user/en/circuits.md);
-  - boards: [the Board Emulator](docs/user/en/emulator.md), [boards and toolchains](docs/user/en/boards.md);
+  - boards: [Try it on the board](docs/user/en/emulator.md), [boards and toolchains](docs/user/en/boards.md);
   - teaching: [teaching with Silinx](docs/user/en/teaching.md), [automatic grading](docs/user/en/grading.md),
     [GitHub Classroom](docs/user/en/classroom.md), [projects, versions and git](docs/user/en/projects.md);
   - [AI assistants](docs/user/en/ai-mcp.md), [questions](docs/user/en/faq.md).

@@ -3,7 +3,7 @@
 ## For those who use Silinx
 
 [The user's guide](user/en/README.md), in English (the interface is in English and Portuguese): what Silinx is, getting
-started, designing, simulating, the Board Emulator, boards and toolchains, teaching, AI assistants, questions. Its
+started, designing, simulating, Try it on the board, boards and toolchains, teaching, AI assistants, questions. Its
 pictures are in [images/](images/README.md), made by a script.
 
 ## For those who change Silinx

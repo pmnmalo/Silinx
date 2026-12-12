@@ -243,7 +243,7 @@ placed on a circuit's bench it makes the project a single device of its device (
 pins wired on the bench is the port its constraints place on it, an input read from the circuit, an output driving it,
 as a board's header pins are; which are supplies is not said (the packages' pinouts are the makers' tables), and a
 chip is not implemented on a bench of several devices yet. Its pins show the design's signals (#8070), in design and in Try it alike: at each
-pin its device's constraints place a port on, that port (`led<1>`, `sw<0>`) in the Board Emulator's yellow, outlined, a
+pin its device's constraints place a port on, that port (`led<1>`, `sw<0>`) in Try it's board's yellow, outlined, a
 QFP's out of its lead along it (its top and bottom sides' upright), a BGA's small under its ball (a long name cut, the whole
 one in its tip); drawn again when its constraints change (`web/js/circuit-draw-chip.js`, `core/bench-signals.js`). The MCP's
 `check_drawing` of the bench says them first (`Signals at fpga (XC3S250E CP132): led<0> at M5, …`). The MCP's `circuit_parts` lists the Chips group's chips (`chip:<part>-<package>`, the FPGAs' and the

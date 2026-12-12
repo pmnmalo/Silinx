@@ -60,8 +60,7 @@ give `n`, the display shows the root and the remainder (`n = root * root + remai
 4. **C/RTL Co-simulation**: the same 256 calls on the HDL. How many cycles a call takes depends on `n`: the loop is a
    state machine that runs until its condition is false.
 5. `src/isqrt_top.vhd` instances `isqrt` as any other module, calls it again and again on the switches, and keeps
-   its results when `ap_done` says they are valid. Simulate its test bench, run it on the
-   [Board Emulator](emulator.md), or build it and program the board.
+   its results when `ap_done` says they are valid. Simulate its test bench, run it on its board with [Try it](emulator.md), or build it and program the board.
 
 ## What can be synthesized
 

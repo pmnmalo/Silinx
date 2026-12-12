@@ -139,7 +139,7 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   transfer in the console's lines: W or R, the address, the bytes (NACK where one was not acknowledged), and warns of an
   address no peripheral acknowledged. The **i2c-avr** example: an Arduino writes a count every 47 ms or so to the FPGA
   at the address 0x42, shown on its LEDs, then reads the FPGA's switches back, shown on the Arduino's D2..D7.
-- **Parts between the boards**: the boards are drawn as the emulators draw them, at the circuit's scale, with their
+- **Parts between the boards**: the boards are drawn as Try it draws them, at the circuit's scale, with their
   real pins (D0…D13, A0…; an FPGA board's Pmod pins JA1…, each with its package pin in its tip; the Explorer 16/32's I/O
   pin access headers J46 and J48, each hole a PIC24 pin: P17 is RA0). A Nano sits across a breadboard's channel, an ESP32
   DevKitC's two headers 1 inch apart, one on each breadboard. A board's 5V, 3V3 and GND power the breadboard; wire its

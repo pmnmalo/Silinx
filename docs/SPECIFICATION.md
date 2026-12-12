@@ -20,8 +20,8 @@ network), any device to any device:
 in the Circuit editor. Its board and instrument parts are its devices (a part's label its device's name and its
 folder's), its **cables** drawn with the Cable tool; a part's Properties hold its device's settings and
 interfaces, a cable's its wiring pin by pin; the editor's **component view** draws the bench as blocks and cables. Its
-processes are Check Bench, Simulate Bench, Try it, Implement Bench, Build All and Program All (#7927, #8051: there is no
-Emulate, Emulate Bench nor Emulate Node: the bench's Try it and each device's). The circuits the
+processes are Check Bench, Simulate Bench, Try it, Implement Bench, Build All and Program All (#7927, #8051: Try it runs
+the whole bench, and each device alone). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are devices of the bench as the bench's own are,
 their cables its cables; a Library circuit placed several times gives each placement its own devices, named after it
@@ -1069,9 +1069,9 @@ console when a run stops. The **regs-avr** example (step 3) shows it: the Arduin
 **Simulate Bench** (#4701) runs the bench in a document of its own (`syssim:`, #5581; a panel of the System editor
 before #6678): the page compiles each FPGA device's module (Yosys) and reads the firmware (`core/system-run.js` systemInputs), a Web Worker builds and runs the bench (`core/system-host.js`,
 `core/system-build.js`: an FPGA device at its board's clock (a combinational top, no clock input, run by its board's
-clock's steps as the Board Emulator runs it, #7808: systemPlan, `fpgaClock`'s virtual clock; an input named clk on a
-button's or a switch's pin, not a clock's, a manual clock, never driven, one edge per press, its board saying so, as the
-Board Emulator's #347, #8135; the bench's Try it, a device's
+clock's steps, #7808: systemPlan, `fpgaClock`'s virtual clock; an input named clk on a
+button's or a switch's pin, not a clock's, a manual clock, never driven, one edge per press, its board saying so, #347,
+#8135; the bench's Try it, a device's
 Try it and the MCP's `try_it` alike; an FPGA with no top module is not run, its error saying what to do,
 "<device>: no top module (Set as Top Module on one of its modules)": the user sets one, a board placed on an empty bench
 too (the maintainer's decision, #7925)), its UART's RX idle at 1 when no cable drives it (a UART cable takes 1 when its source
@@ -1082,7 +1082,7 @@ run what is new since the last (each wire's bytes decoded since, each terminal's
 `core/system-report-delta.js`), and the page keeps each wire's last 200 bytes and each terminal's last 20 000
 characters, so a long run (the bench's Try it has no end) costs the same at each frame.
 
-**The Simulate and Implement tasks draw the Design pane's rows** (#6537; Emulate's too until #8051 retired the task): the project, its **Bench** (its
+**The Simulate and Implement tasks draw the Design pane's rows** (#6537): the project, its **Bench** (its
 circuit's file beside it), its boards under it, the other devices under the project, in the bench's order; a processor
 board alone on its bench its Bench (or its board) under the project, with no row of its shield. One description makes them all (`core/project-nodes.js` `systemTree`, the MCP's `project_info`'s
 `tree` too). Each task puts its own runs under those rows; a device with none in a task (a terminal, a circuit in Implement)
@@ -1113,8 +1113,7 @@ message, the interface's and the MCP's (`bareChipRefusal`, `core/project-system.
 circuit device's Try it now.
 
 **The bench's Try it** (#7785, phase 3, `web/js/circuit-try-bench.js`): Try it on a project's bench drawing (its
-toolbar's, the Bench's menu's and Processes' Try it, `tryBench`) runs the whole bench on that drawing, as Emulate Bench did
-before #8051 retired it: the same run (`prepareBenchRun` in `web/js/system-emu-open.js`: built first, the Try it Properties' devices and models)
+toolbar's, the Bench's menu's and Processes' Try it, `tryBench`) runs the whole bench on that drawing (#8051): the same run (`prepareBenchRun` in `web/js/system-emu-open.js`: built first, the Try it Properties' devices and models)
 in the bench's Try it's worker, its view mounted headless (`mountSystemEmulator` with `headless`, `name: 'Try it:
 bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from its own simulation (`benchFace`: the
 bench's circuit device's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
@@ -1131,7 +1130,7 @@ devices are on (`systemsOn`, the development build's), else its own Try it. The 
 A Terminal on the bench shows its text's last lines on its screen (`drawNodePart`'s `live`); a click on it opens a line
 over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`benchFace.type`, the view's `send`), as the
 bench's Try it's terminal panel's. A circuit that is not the bench says its boards run on the bench's Try it
-(`boardsNote`; on their device's Try it where benches of several devices are off), Emulate Bench no longer named.
+(`boardsNote`; on their device's Try it where benches of several devices are off).
 
 **Try it a device from the bench** (#6651, #6541's "On the bench", `core/node-try.js`, `web/js/node-try-ui.js`): a device's
 row in the Design pane has Try it among its processes (before Simulate Node; its board part's
@@ -1378,12 +1377,12 @@ Ethernet's, drawn, not pins), the Tang Primer 20K and 25K (#6902: their Docks' P
 Boolean Board and Urbana (#6883: their Pmod+ headers upright on their edges, the Boolean's JA..JD, the Urbana's JA, JB
 and JAB's 6 pins; their 3V3 and GND the breadboard's power), each
 as large as the board and with its real pins, drawn as
-the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards', the Tang Nano 20K's, the OrangeCrab's and the Colorlight i5's, the Tang Primer Docks' and RealDigital's, their LEDs, switches, buttons and digits where it
+Try it draws it (#5366: the Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards', the Tang Nano 20K's, the OrangeCrab's and the Colorlight i5's, the Tang Primer Docks' and RealDigital's, their LEDs, switches, buttons and digits where it
 puts them; the bench's Try it's Uno, Nano and DevKitC; `BOARD_ART` gives each drawing's size, pitch and pin 1, the part's body
 on the grid; the Pmods 0.9 inch apart, the Uno's headers where the real ones are). An FPGA board shows the design's signals
-always, in design and in Try it alike (#8070), as I/O Pin Planning's Board view and the bench's Try it's boards do: under each of its parts the emulator labels (its LEDs, switches, buttons, digits: its layout's `port`
+always, in design and in Try it alike (#8070), as I/O Pin Planning's Board view and the bench's Try it's boards do: under each of its parts Try it labels (its LEDs, switches, buttons, digits: its layout's `port`
 places, under their silkscreen, never over it), the port its device's constraints put on that part's pin (`led<1>`,
-`sw<0>`) in the emulator's yellow (dark on a white board, a `vport`'s written downwards), a dash, dimmed, where none is
+`sw<0>`) in Try it's yellow (dark on a white board, a `vport`'s written downwards), a dash, dimmed, where none is
 (`drawBoard`'s `sig`, `web/js/circuit-draw-board.js`); and at its connectors' pins (#8074: its Pmods' and headers', the
 board part's pins with a package pin), the port on each, outlined in the same yellow, by the pin toward the board's nearest
 edge over the connector's body, else away from it or along its row, cut shorter where it would cover the silkscreen, a part
@@ -1920,10 +1919,10 @@ browser edition sees only a board it was given, when it programs it.
 is no Emulate. Try it on the bench runs everything on it, its boards drawn and run in real time with their programs,
 instruments and cables; a device's Try it runs that device alone on its board (#7785). Every Try it of an FPGA is the
 same, from the Design pane's rows, the bench, its toolbar, the Processes and the MCP's `try_it`: one engine, the bench's
-co-simulation scheduler (`core/system-sim.js`), a device alone one device on its bench. Emulate Bench and Emulate Node, this
-section's runs before, are retired (#8051's phase 5): the bench's Try it and a device's Try it are them.
+co-simulation scheduler (`core/system-sim.js`), a device alone one device on its bench. The bench's
+Try it and a device's Try it are this section's runs (#8051's phase 5).
 
-**An FPGA in Try it** has the board a lone board's Try it had (the Board Emulator, #8051):
+**An FPGA in Try it** runs on its drawn board, with every peripheral the board has (#8051):
 
 - **Its board's peripherals**, a board model beside its device in the bench's worker: its LEDs and digits, switches and
   buttons, the VGA monitor (`core/vga.js`), the LCD, the board's own USB-UART as a terminal, the rotary encoder, the
@@ -1956,33 +1955,32 @@ section's runs before, are retired (#8051's phase 5): the bench's Try it and a d
   `set_process_properties`' result keys follow `try_nodes`: `tryNodes`, `tryModels` (`emulateNodes`, `emulateModels`
   before), its text "The bench's Try it runs …".
 
-**Built** (#8051's phase 1a): a bench's FPGA device is compiled with what its board shows watched, as the Board Emulator's
-compiled board (`core/emulate-board-watch.js`: `boardWatch`, `BoardReader`, shared by `core/emulate-compiled.js` and
+**Built** (#8051's phase 1a): a bench's FPGA device is compiled with what its board shows watched
+(`core/emulate-board-watch.js`: `boardWatch`, `BoardReader`, shared by `core/emulate-compiled.js` and
 `core/system-sim-compiled.js`): its LEDs and digits counted cycle by cycle, its LCD's transfers, its serial port's TX
 decoded, its VGA monitor's frame (`core/system-emu.js` `fpgaShows`: `{ leds, digits, lcd, serial, vga }`, the frame only
-where it is asked for); its clock its board's, at its period, as the Board Emulator's. Phase 1b: an FPGA's engine chosen
+where it is asked for); its clock its board's, at its period. Phase 1b: an FPGA's engine chosen
 per FPGA (`core/system-engines.js`: `ENGINES`, `nodeTiming`; compiled by default), the event-driven one an `EventNode`
-reading its board as the Board Emulator's event-driven engine does (its LEDs, digits and LCD; no VGA nor serial port, as
-there), its timing generics divided as the Board Emulator's (`autoTimeScale`, the console saying so) on the event-driven
+reading its board (its LEDs, digits and LCD; no VGA nor serial port), its timing generics divided
+(`autoTimeScale`, the console saying so) on the event-driven
 engine only; a module that does not compile for the compiled engine runs on the event-driven one, with a warning in the
 console that says why (`systemInputs`' `fallback`, the page's Try it and the MCP's `try_it`): its netlist not made, or made
 and refused by the compiled engine (a combinational loop: compiled once, checked only, before the run, #8172); its module
-elaborated with its device's primitives (a DCM, a block RAM, a buffer: their cells in its netlist, as the Board
-Emulator's, the page's `prepareHere` and the MCP alike, #8167; an XADC's design so on the event-driven engine, its box
+elaborated with its device's primitives (a DCM, a block RAM, a buffer: their cells in its netlist, the page's `prepareHere` and the MCP alike, #8167; an XADC's design so on the event-driven engine, its box
 shown, #8166). Phase 2: the MCP's `try_it`
 says an FPGA's LCD, serial port and VGA monitor; `try_nodes`. Phase 3a: the bench's Try it's view draws an FPGA's board
-with the Board Emulator's LCD (its custom characters too), VGA monitor (640×480, its timing's summary under it, the frame
+with its LCD (its custom characters too), VGA monitor (640×480, its timing's summary under it, the frame
 asked of the worker at most 30 times a second while it is drawn) and serial terminal (what its TX pin sent, at the baud
 rate chosen, 9600 at first, Clear; its pins in the console), from what the worker says the board showed
 (`web/js/system-emu-fpga.js`; `core/system-host.js`' `run` with `vga`, `baud`); the VGA monitor and the serial terminal
-with the compiled engine only, the console saying so on the event-driven one, as the Board Emulator's. Decided at night
+with the compiled engine only, the console saying so on the event-driven one. Decided at night
 (#8051, for the maintainer to revisit): phase 3 in three parts, 3a the board's LCD, VGA monitor and serial terminal, 3b
 each FPGA's side panel (Watch, the scope, its model, its engine, its timing's scale) and the rates, 3c the encoder, the
 XADC, the modules, the power switch and the line typed to the serial port's RX (their core with them). Phase 3b: the
 bench's Try it's side panel has each FPGA's box (`web/js/system-emu-side.js`): its model, its engine (Compiled, or
 Event-driven: the bench run again on it, its timing generics divided and said; the VGA monitor and serial terminal not run
-there, said) and its timing generics (their values, and divided their values in the run) with their divider, the Board
-Emulator's Timing list (#8135: real (÷1), ÷10 … ÷100000; chosen, the bench run again with it, said; not chosen, the
+there, said) and its timing generics (their values, and divided their values in the run) with their divider, a
+Timing list (#8135: real (÷1), ÷10 … ÷100000; chosen, the bench run again with it, said; not chosen, the
 engine's: real on the compiled one, `autoTimeScale`'s on the event-driven one; the MCP's `try_it` `timing`, { id: k }); its rates the one list (Real
 time, Max speed: the run unpaced, 1/2 … 1/1000 of real time; a bench of one FPGA and no processor its clock's too, 100 kHz
 … 1 Hz: its clock slowed to that many cycles a second), a rate changed paced from where the run is. The MCP's `try_it`
@@ -1995,7 +1993,7 @@ and ROT_B in quadrature, a detent's four states 1000 of its clock's cycles each)
 it sends not shown; on: its design started again from now, its registers as after configuration, its LCD blank; the
 event-driven engine's goes on as it was, the console saying so) are the worker's (`core/system-emu-fpga-io.js`;
 `core/system-host.js`' `sequence`, each board's sequences queued in the run's time, and `power`); the modules on its
-headers (#5641) drawn and driven as the Board Emulator's. The MCP's `try_it` (and a stimulus file's) `controls` take an
+headers (#5641) drawn and driven as the board's own parts. The MCP's `try_it` (and a stimulus file's) `controls` take an
 FPGA board's `rot` (`value`: detents, clockwise above 0), `rx` (`value`: a line sent with a CR, `baud`, 9600 by default)
 and `power` (`on`); a board switched off said "power off". Decided (#8051, for the maintainer to revisit): phase 3c in
 two parts, 3c the inputs above, 3d the XADC, Watch and the oscilloscope (the worker reading a design's own signals).
@@ -2003,16 +2001,15 @@ Phase 3d: each FPGA's box has its Watch (the design's signals by their names fro
 on either engine), its oscilloscope (two channels, a one-bit signal or a vector's bit each, from the event-driven engine's
 waveforms, what changed since the last state; disabled on the compiled engine, which keeps none, its tip why) and, a design
 with an XADC, its analog inputs (its die temperature, VP / VN and VAUX0..15: the event-driven engine's, the compiled one
-has no model of it), as the Board Emulator's side panel has them; the Watch and the scope kept in the project as the
-Board Emulator keeps them (`emulator: { <module>: … }`), shown again when the bench runs again. The worker reads them
+has no model of it); the Watch and the scope kept in the project (`emulator: { <module>: … }`, its key kept
+from before #8051), shown again when the bench runs again. The worker reads them
 (`core/system-emu-watch.js`; `core/system-host.js`' `watch`, `scope`, each state's `looks`, and `xadc`). The MCP's `try_it`
 takes `watch` (`{ id: [signal] }`: their values at the end, its text's "<id>'s Watch: …" line, `data.watch`) and an
 `xadc` control (`input`: temp, vp or vaux0..15, `value` °C or V, `instance` when the design has several); the oscilloscope's
 waveforms are the view's (simulate gives a run's waves).
 
 **Try it's one front door** (#8051's phase 4, `web/js/try-it.js` `tryIt`): every Try it of a device or of the bench (a
-device's row, the Processes' Try it and its models, the bench's row, its toolbar's Try it) checks first as the Board
-Emulator did: the open documents saved, the drawings' missing code made, each FPGA that runs through its Check Syntax
+device's row, the Processes' Try it and its models, the bench's row, its toolbar's Try it) checks first: the open documents saved, the drawings' missing code made, each FPGA that runs through its Check Syntax
 (its hierarchy's errors in the console and the Errors tab, nothing run); a lone FPGA also its pins
 ("Pins not set", I/O Pin Planning one click away) and its constraints its board's (another board's: said, their
 regeneration offered); then the firmware and the models made, as before. It runs again when the design changes (a
@@ -2021,79 +2018,71 @@ source saved with a change, a drawing, its pins): "Try it: the design changed: r
 forward while it runs stays there, #8175); a netlist model's
 run is not, said once ("the design changed — the <model> model tried is the one before; try it again to update it.").
 A netlist model with a cell or an entity that has no model (it would run as an empty black box) is said, each error an
-ERROR line of the console, and asked, as the Board Emulator asked (#8135, `core/model-errors.js`): "The design has N
+ERROR line of the console, and asked (#8135, `core/model-errors.js`): "The design has N
 elaboration error(s), … The results will not match the hardware. Run anyway?"; No: nothing runs ("Try it: <name>: not run
 (<id>'s <model> model has errors)."); the MCP's try_it runs it and says it in a WARNING line.
 The MCP's `try_it` checks the same:
 each FPGA that runs through its Check Syntax first, its errors the tool's ("Try it: basys2: top has 5 error(s)
 (check_syntax): …"). Decided at night (#8051, for the maintainer to revisit): the pins' alert and the other board's
 constraints are a lone FPGA's only (a bench's FPGA's pins are its constraints file's, their problems the
-run's warnings, as before); the run again is said in the console. Each FPGA's engine (#8135, as the Board Emulator's
-#952): the user's last choice in its side panel, remembered by the browser for every project (`silinx.emulator.engine`,
-the Board Emulator's), else the compiled one, or on a slow device (a phone, a tablet, under 4 processor cores or 4 GB)
+run's warnings, as before); the run again is said in the console. Each FPGA's engine (#952,
+#8135): the user's last choice in its side panel, remembered by the browser for every project (`silinx.emulator.engine`,
+its key kept from before #8051), else the compiled one, or on a slow device (a phone, a tablet, under 4 processor cores or 4 GB)
 the event-driven one, its console note saying why ("the event-driven engine by default on this device (2 processor
 cores): choose Engine ▸ Compiled…"); each run says in the console how each FPGA runs (compiled at up to the board's
 rate, or its HDL at a reduced rate) and, with a 7-segment display, the display's persistence (#5292;
 `web/js/system-emu-side.js` `tryEngine`, `engineNotes`). Decided at night (#8135, for the maintainer to revisit): the
 engine is the user's preference, not the project's (not kept in Try it Properties).
 
-**A lone device's Emulate rows, the toolbar's and the flow's Emulate, the Tools menu's Board Emulator retired** (#8051's phase
-5b, its second part): a lone device's Processes (the Design pane's, Implement's) have **Try it** where Emulate and its
-models were, its top module's (another module selected: "Try it runs the top module '<top>', not the selected module
-'<sel>'.", OK or Cancel, as Emulate's). The main toolbar's Emulate Behavioral Model is **Try it**, and its design flow's
-step Emulate is **Try it** ("Try it: the design on its board"): the project's Try it (`web/js/try-it.js` `tryProject`), a
+**A lone device's Try it: its Processes, the toolbar and the flow** (#8051's phase 5b, its second part): a lone device's
+Processes (the Design pane's, Implement's) have **Try it**, its top module's (another module selected: "Try it runs the top module '<top>', not the selected module
+'<sel>'.", OK or Cancel). The main toolbar's **Try it** and its design flow's step **Try it** ("Try it: the design on its
+board") are the project's Try it (`web/js/try-it.js` `tryProject`), a
 lone device on its board, a bench of several devices' whole bench; enabled with a top module or a bench,
-hidden in a project with no device, as before. The Tools menu has no Board Emulator (Try it is the device's row's, the
-Processes' and the toolbar's), and the MCP's parity with it. Decided at night (#8051, for the maintainer to revisit): a
+hidden in a project with no device, as before. The Tools menu has no board view of its own (Try it is the device's row's, the
+Processes' and the toolbar's), nor has the MCP. Decided at night (#8051, for the maintainer to revisit): a
 lone device's Try it runs its behavioral model only, as the MCP's `try_it` already did (its netlist models simulated:
-Simulate Post-… Model); its netlist models in Try it are #8118. The flow step's key is `try` (`emulate` before, the
-Emulate task's main action, until the task went: its phase 5b-3).
+Simulate Post-… Model); its netlist models in Try it are #8118. The flow step's key is `try` (`emulate` before #8051).
 
-**The Board Emulator removed** (#8051's phase 6b, engine A): its view (`openEmulator`, its module `emulator.js`, its toolbar,
-side panel, serial terminal and its compiled engine's worker, `emulate-remote.js`) is gone; every FPGA runs in Try it
-(engine B). What both used stays, in modules of its own: the boards' drawings and parts (`web/js/emulator-board.js`, the
+**Every FPGA runs in Try it** (#8051's phase 6b, engine B): there is no board view of its own (the Board Emulator,
+`openEmulator`, its module `emulator.js`, its toolbar, side panel, serial terminal and compiled engine's worker,
+`emulate-remote.js`, were removed). What both used stays, in modules of its own: the boards' drawings and parts (`web/js/emulator-board.js`, the
 layouts), their style and 7-segment digit (`web/js/emulator-style.js`, I/O Pin Planning's Board view's too), the compiled
 engine's Yosys (`web/js/emulator-yosys.js`, Verify's and the exercises' too), the LEDs' look, the print view, the scope
-and the XADC panel. A view kept before (a reload, a design link's `ui=`, a followed owner's) with a Board Emulator's
-document (`emulator:<top>[@<model>]`) opens nothing in its place, without a message (its other documents open as before);
-a shared project's follower follows only Try it. The console's "Board Emulator:" lines are gone with it (Try it's are the
-Emulation filter's). Until #8118, a lone FPGA's netlist models run as waves only (Simulate Post-… Model), not on its
+and the XADC panel. A view kept before (a reload, a design link's `ui=`, a followed owner's) with an old board view's document (`emulator:<top>[@<model>]`) opens nothing in its place, without a message (its other documents open as before);
+a shared project's follower follows only Try it. The console's emulation lines are Try it's (the Emulation filter's). Until #8118, a lone FPGA's netlist models run as waves only (Simulate Post-… Model), not on its
 board: the loss is written on #8118, with the tests to bring back with it. `core/emulate-compiled.js` stays: the
 examples' unit tests run their designs on it as a reference.
 
-**The Emulate task retired** (#8051's phase 5b, its third part): the tasks are Design, Simulate and Implement
+**Three tasks: Design, Simulate and Implement** (#8051's phase 5b, its third part: no Emulate task): the tasks are Design, Simulate and Implement
 (`core/tool-descriptors.js`; a tool's tasks, and `hasTask`, no `emu`), the task switcher's and the narrow screen's tab bar's
-three buttons. Its parts are gone: its tab and its side panel (a lone device's tree, its I/O Pin Planning and its Emulate
-with its models; a bench of several devices' tree, its bench's Try it Properties… and Try it, a device's I/O Pin Planning and
-Try it), its Files tab, a device's menu's Emulate, its rows' `[I/O Pins]` tag, its console's filter and its kept state (a
-viewer's Emulate in front reopens on Design). Each is elsewhere: Try
+three buttons. A view kept with the old Emulate task in front reopens on Design. What that task held is
+elsewhere: Try
 it (a device's row, its Processes with its models, the bench's row and Processes, the toolbar), Try it Properties… (the
 bench's Processes and row menu), I/O Pin Planning (the Design page, #8085), the constraints and memory images (Implement's
 Files). Try it's board (`sysemu:…`) is a Design task's document
-(`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room, as
-Emulate's did (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes,
-`arrangement`'s `board`), fitted to their room (`web/js/tasks-emu.js`; Try it's boards since #8135, as the Board Emulator's
-#6816: one board as large as fits, at most 1.5, at least 0.3, a phone's to its width; several, side by side, their largest
+(`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes,
+`arrangement`'s `board`), fitted to their room (`web/js/tasks-emu.js`; #6816, #8135: one board as large as fits, at most 1.5, at least 0.3, a phone's to its width; several, side by side, their largest
 fitted, never larger than drawn; its toolbar's Zoom In, Zoom Out and Zoom to Fit, its own zoom kept until Zoom to Fit;
-its status line's "Zoom 70 % (fit)", `web/js/system-emu-zoom.js`; on a phone, as the Board Emulator's #5121, each
+its status line's "Zoom 70 % (fit)", `web/js/system-emu-zoom.js`; on a phone (#5121), each
 board's switches and buttons repeated under it for a finger, 44 px at their own size, its name and the design's bit,
 `web/js/emulator-touch.js`, `web/css/phone.css`; its modules outside the board, the VGA monitor and the serial terminal,
-shown or hidden from its toolbar's menu under "Show", the choice remembered per module and the design going on, as the
-Board Emulator's #2522, `web/js/emulator-modules.js`), the Design task's console filter
+shown or hidden from its toolbar's menu under "Show", the choice remembered per module and the design going on, #2522,
+`web/js/emulator-modules.js`), the Design task's console filter
 showing the emulation's lines with the design's checks (`web/js/messages.js`). A reload comes back to Try it's board,
-run again, as the Board Emulator's did (#163, #8135): its key in the view kept is `try:` (the project's own device),
+run again (#163, #8135): its key in the view kept is `try:` (the project's own device),
 `try:<node>` (a bench's device), `try:<node>@<model>` on a netlist model (`web/js/try-it.js` `reopenKey`,
 `web/js/view-state.js`); a device no longer on the bench is not reopened, and nothing is said. A shared project's
-follower follows the owner's Try it as it did the Board Emulator (#4002, #8135): its view opens it (its key in a design
+follower follows the owner's Try it (#4002, #8135): its view opens it (its key in a design
 link's view, `core/design-link.js`), the owner's switches and buttons, running or paused and rate (a factor of real time,
 `f:0.01`, or a clock's rate in Hz) are put on it (`core/collab-emu.js`, `web/js/collab-emu.js`), and the follower's own
-click on its board is browsing alone. A design link's layout naming the Emulate
+click on its board is browsing alone. A design link's layout naming the old Emulate
 task (`t: 'emu'`) opens on Design (`core/design-link.js` `decodeUi`); the collaboration's follower is never told of it
-(`core/collab-channels.js`). The MCP had no Emulate task tool (its runs are `try_it`'s); `project_info`'s tree is the Design
+(`core/collab-channels.js`). The MCP's runs are `try_it`'s; `project_info`'s tree is the Design
 pane's and Simulate's and Implement's. Decided at night (#8051, for the maintainer to revisit): Try it's board opens in the Design task (not a task of
-its own); on a narrow screen Design's side panel folds for the board, as Emulate's did; Design's console filter shows the emulation's lines (not a filter of their own for the board).
+its own); on a narrow screen Design's side panel folds for the board; Design's console filter shows the emulation's lines (not a filter of their own for the board).
 
-**Emulate retired, its links and labs** (#8051's phase 5a, #7927's answers 2, 3 and 6): a design link has no `emulate`
+**Try it's links and labs** (#8051's phase 5a, #7927's answers 2, 3 and 6): a design link has no `emulate`
 view any more (`core/design-link.js` `LINK_VIEWS`: `try`, `simulate`; an old link with `view=emulate` refused as any
 unknown view, "the link's view 'emulate' is not one of try, simulate", no mapping kept); its `view=try` on the top
 module, an HDL one too, on a board is the device's Try it on its board (`onBoard`; another module not a drawing refused
@@ -2102,7 +2091,7 @@ as before); Share Project…'s Open in lists the project only, Try it and Simula
 row ▸ Try it). The MCP's `link` the same (`view`: try or simulate); a bench run with controls and no name of its own is
 named Try it's ("Try it: bench", "Try it: a, b"), the MCP's `simulate` having no controls (`try_it` runs the bench).
 
-The bench's Try it (the Board Emulator's mode for the bench before #8051):
+The bench's Try it:
 
 - **Each device's board is drawn**, side by side: the FPGA boards' existing drawings, and new drawings of the Arduino
   Uno / Nano, the Pico and the ESP32 DevKit, Silinx's own, made from the KiCad footprints of the catalogue. The
@@ -2140,7 +2129,7 @@ The bench's Try it (the Board Emulator's mode for the bench before #8051):
   32 (an int's two's complement; another type, or none yet, unknown). `systemFromInputs` marks a recorded run's
   MicroPython firmware `watch`. An ESP32's, a Pico 2's and a micro:bit's engine (`core/esp32-python.js` `_watch`) reads
   them after each line, its time not moved (each line 1 µs): a change at the end of the line that made it, its engine's
-  `var` event. A Pico's (rp2040js) program is hooked for it as Emulate's is (`core/micropython-debug.js`, its setup's
+  `var` event. A Pico's (rp2040js) program is hooked for it as Try it's is (`core/micropython-debug.js`, its setup's
   `_dw`): each hook writes the changes into its flag's buffer, and the device reads them as the hook ends, its clock still
   meanwhile; its program starts later (its setup typed first) and its watch's garbage moves its collections by some µs.
   A variable never an int is left out of the waves.
@@ -2154,8 +2143,7 @@ The bench's Try it (the Board Emulator's mode for the bench before #8051):
   scheduler's windows are at most 1 µs (`BREAK_WINDOW`), so a stop ends the run soon after it; the stopped processor
   waits behind the system's time and catches up when it goes on, its changes at their own times, so its waves are a run's
   with no stop (a cable's delivery may come up to that microsecond late). The MCP: `set_process_properties`' `simulation:
-  { breakpoints }`; `simulate` stops at the first reached (`stopped: { device, file, line, time, pc }`, its registers). An
-  Emulate run has none. A sketch's or a C program's lines (their `.elf`'s line table): a later issue.
+  { breakpoints }`; `simulate` stops at the first reached (`stopped: { device, file, line, time, pc }`, its registers). A Try it run has none. A sketch's or a C program's lines (their `.elf`'s line table): a later issue.
 - **The debugger** (#6609, #6541's phase 4a, `core/system-debug.js`, after #6565's breakpoints): a stopped processor's
   steps in the view's bar, **Step Into** (to the next line's instruction, into a call), **Step Over** (to the next line
   in its routine or a caller: a call run through), **Step Out** (until its routine returns: the next line in a caller),
@@ -2171,7 +2159,7 @@ The bench's Try it (the Board Emulator's mode for the bench before #8051):
   (uno/blink.asm:19) ← blink (uno/blink.asm:15) ← main (uno/blink.asm:11).`; the report's `debug` ({ device, stack, memory
   }). The MCP's `simulate`: `pause` (its processor paused at the run's end) and `debug`, the steps after each stop
   (`into`, `over`, `out`, `continue`, `cursor:N`, N a line), each stop said with its call stack (`stops`; `stopped`'s `stack`
-  and `memory`). Later parts: MicroPython (4c), Emulate's Pause into the same panels (4d).
+  and `memory`). Later parts: MicroPython (4c), Try it's Pause into the same panels (4d).
 - **An Arduino sketch's C** (#6618, #6541's phase 4b, `core/elf-dwarf.js`, `core/c-debug.js`): Silinx's avr-gcc compiles a
   sketch with `-g`, as the Arduino AVR core's recipes do (its `.hex` the same), and Build keeps its ELF as text,
   `build/nodes/<id>/firmware.elf.b64` (base64; arduino-cli's ELF too). A Simulate run reads it when it is the firmware
@@ -2231,7 +2219,7 @@ The bench's Try it (the Board Emulator's mode for the bench before #8051):
   its RAM, a bytearray whose address it printed first (`\x1f@<address>`, taken off the console), and waits on its flag
   there. The device reads the flag after each instruction (stopped there and then), writes Pause and each step into it,
   and runs a hook with its clock still: a stop costs no time, nothing of its timers happens in a hook, the run's edges
-  are the same however often it stops. A run is hooked only when debugged (a breakpoint in its program; Emulate's run; the
+  are the same however often it stops. A run is hooked only when debugged (a breakpoint in its program; a Try it run; the
   MCP's `pause` or `debug`: `systemInputs`' `debug`), so that a plain run keeps its times: a hooked program starts some
   50 ms later (its hook typed in) and each line costs some 20 µs (its call).
 - **A Pico's CircuitPython** (#6722): the same hooks on its code.py, but CircuitPython has neither `uctypes` nor
@@ -2240,7 +2228,7 @@ The bench's Try it (the Board Emulator's mode for the bench before #8051):
   taken back by one, `cpTraceback`); it prints its bytearray's `id()`, the object's address, and the device reads the
   data's pointer there (MicroPython's `mp_obj_array_t`'s fourth word, `cpData`); as each hook begins the device writes the
   stack's use (the RAM's end less the core's SP) into the buffer, the hook's depth in place of `stack_use()`.
-- **Emulate's Pause** (#6627, #6541's phase 4d, `web/js/system-emu-debug.js`, the panels `web/js/system-debug-view.js`
+- **Try it's Pause** (#6627, #6541's phase 4d, `web/js/system-emu-debug.js`, the panels `web/js/system-debug-view.js`
   shared with Simulate's view): the bench's Try it's Pause stops its boards and its first processor with a source to
   debug where it runs (a window of 1 ms at most: it stops before its next instruction or line), says the stop and its
   call stack in the console and shows its **Debugger** in the side panel (its registers, its call stack, its memory or
@@ -2248,10 +2236,10 @@ The bench's Try it (the Board Emulator's mode for the bench before #8051):
   again; **Run** goes on. A Try it run keeps no calls while it runs (at full speed): its call stack is what was called
   since its Pause (an ESP32's whole, from its frames). The MCP: `try_it` with `device` or `bench` takes `pause` and `debug` too.
 
-**Its core** (#5212, `core/system-emu.js`): each FPGA device's board is the Board Emulator's (`boardWiring`: its module's
+**Its core** (#5212, `core/system-emu.js`): each FPGA device's board is wired by its constraints (`boardWiring`: its module's
 ports on its board's pins, the device's `pins`), each device its own engine in the scheduler. Its switches and buttons are
 the inputs no cable drives (`setBoardInput`). Its LEDs and display are watched outputs, kept by the scheduler's `watch`
-and shown as the Board Emulator shows them (`boardOutputs`). An Arduino's board shows its pins' levels and its LED L
+and shown on its board (`boardOutputs`). An Arduino's board shows its pins' levels and its LED L
 (D13); an Explorer 16/32's its LEDs, buttons, R6, temperature and LCD (`core/system-emu-explorer.js`, #5484). The bench's worker (`core/system-host.js`) gets `init { emulate }`, `set`, and each `state` with what the
 boards show since the last.
 
@@ -2275,8 +2263,7 @@ change is said in the console. The Explorer's are its buttons, and its port pins
   its key kept, #8051's D5; every device when none is ticked off), on the bench's drawing (an old project's System
   document's Try it in the bench's Try it's document, as before). Its lines say `Try it: bench: …`.
 - A device's **Try it** runs that device alone (a processor board with its bench, #5898), in the bench's Try it's document,
-  its tab saying which (`Try it (uart_avr: fpga)`), its lines `Try it: fpga: …` (#8051: Emulate Node's before, its lines
-  `Emulate Bench: …`).
+  its tab saying which (`Try it (uart_avr: fpga)`), its lines `Try it: fpga: …` (#8051).
 - The bench is cut to those devices. A cable to a device that does not run has its open end replaced:
   - a UART's end becomes a serial terminal named after the cable, at its baud and frame;
   - a GPIO input is held at 0; a GPIO output, an SPI or an I²C end is left open;
@@ -2285,18 +2272,16 @@ change is said in the console. The Explorer's are its buttons, and its port pins
 - Each replaced end is a warning in the console:
   `WARNING: Try it: fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)`.
 
-**The Emulate task** (retired by #8051's phase 5, last; its rows' commands are now the bench's and the devices' Try it)
-of a bench of several devices showed the bench's tree in its panel
-(`web/js/system-emulate-ui.js`), its rows the Design pane's (#6537, #7660: the top row the bench's, named after the
-project, its `[Circuit]` badge; each device's row its name, its board or part as meta), its emulation's options and runs
-alone (#5597: no firmware file, no Build or Compile Firmware):
+**Its commands** are the Design pane's rows' (#6537, #7660, #8051: the top row the bench's, named after the project,
+its `[Circuit]` badge; each device's row its name, its board or part as meta; no button bar, #5939: the commands in
+the rows' menus), the emulation's options and runs alone (#5597: no firmware file, no Build or Compile Firmware):
 
-- the project's row: Try it Properties… and Try it, the bench's (no button bar, #5939: its commands in the rows' menus);
-- each device's row: its Try it; an FPGA device's I/O Pin Planning too (#5611, its `[I/O Pins]` tag).
+- the bench's row and Processes: Try it Properties… (`web/js/system-emulate-ui.js`) and Try it, the bench's;
+- each device's row: its Try it; an FPGA device's I/O Pin Planning on the Design page (#5611, #8085).
 
 Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660).
 
-**Its toolbar** (#5613) has the Board Emulator's controls that a bench has, laid out as [UI-GUIDELINES.md](UI-GUIDELINES.md)
+**Its toolbar** (#5613) has a board's controls that a bench has, laid out as [UI-GUIDELINES.md](UI-GUIDELINES.md)
 says:
 
 - Run / Pause;
@@ -2305,7 +2290,7 @@ says:
 - its rate against real time: real time, 1/10, 1/100, 1/1000;
 - its ⋮ menu: what it does while hidden;
 - its status line: the time, its devices and its rate against real time (`6 devices: emulation at 0.3× real time`), each
-  FPGA device's model; while it runs, rewritten twice a second at most (the Board Emulator's #1106, #8135: every frame, its
+  FPGA device's model; while it runs, rewritten twice a second at most (#1106, #8135: every frame, its
   figures changed too fast to be read), paused at once. One worker and one scheduler run every device (#7199, the maintainer's choice): a bench is never
   refused for its size, it is slowed down, and a run below half its chosen rate for 5 s is said once in the console, the
   browser edition's line suggesting Silinx on the user's computer (`core/emulation-load.js`).
@@ -2313,8 +2298,7 @@ says:
 **An FPGA device's models** (#5612, `core/system-models.js`): an FPGA device is emulated on its RTL or on one of the models
 its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as a lone FPGA's Try it is.
 
-- Its Try it has them under it, in its Processes (`Post-Synthesis Model`…: its Try it on that model; the Emulate tree's
-  before #8051).
+- Its Try it has them under it, in its Processes (`Post-Synthesis Model`…: its Try it on that model).
 - The Try it Properties choose each FPGA device's model for the bench's Try it (`silinx.json`'s `system.emulate.models`).
 - A model is read from its device's build (`build/nodes/<id>/build/reports.json`), made first by the device's flow when it is
   not there. Its netlist runs with the device's primitives in place of the device's RTL.
@@ -2322,8 +2306,8 @@ its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Plac
   models; `run_process`' models take a `node`.
 
 **Its view** (#5212, `web/js/system-emu-view.js`): a document of its own, `sysemu:<file>`, opened by a device's Try it
-(and an old project's System document's, before its migration). An FPGA board is mounted with the Board Emulator's parts
-(`mountBoardParts`; a switch or button no port is wired to does nothing when clicked, as the Board Emulator's, #8144;
+(and an old project's System document's, before its migration). An FPGA board is mounted with its board's parts
+(`mountBoardParts`; a switch or button no port is wired to does nothing when clicked, #8144;
 Print prints its boards as shown, its side panel and its time, `web/js/emulator-print.js` `sysEmuPrintView`, #8135; its
 chip marked as its variant's, an Arty A7-100's XC7A100T, #8051 phase 6b; its switches' and buttons' tips, `SW0: sw<0> (P11)`,
 `SW7: not connected`, in Portuguese too, #8164), a

@@ -89,7 +89,7 @@ the local server's byte for byte): Yosys's `synth_xilinx`, nextpnr-himbaechel's 
 micro-architecture, and the `.bit` written from nextpnr's FASM on Project X-Ray's database; its timing is nextpnr's estimate,
 with delays fitted to Vivado's and conservative against its timing (0.7–0.95 times its Fmax on the same netlist, #3875). Every
 example builds on both boards with no warning, its clock at the board's 100 MHz (#3147; stopwatch with the best of 3 seeds), and
-runs on them in the Board Emulator. Process Properties ▸ *Place & Route (7-series)*: *Best of 3 seeds (router2)* (off
+runs on them in Try it. Process Properties ▸ *Place & Route (7-series)*: *Best of 3 seeds (router2)* (off
 by default, one seed) has nextpnr route it three times and keeps the fastest: about 3 % more Fmax for three times the
 time (#3825). The `.bit` is compressed when the XDC sets `BITSTREAM.GENERAL.COMPRESS`, as the boards' do: about 300 KB
 instead of 2.19 MB on the Basys 3 (#3876). The Zynq-7000's programmable logic goes the same way on **the Digilent
@@ -108,8 +108,7 @@ On these **Zynq-7000 boards** (#4679, phase a):
 - **What is there:** their programmable logic (the PL), as an Artix-7's: the examples, the Silinx toolchain in the
   local server and the browser (the XC7Z010's and XC7Z020's bit and chip databases, #4680), AMD Vivado on the local
   server. *Configure Target Device* loads the `.bit` over JTAG: the chain is the processing system's ARM DAP (IDCODE
-  0x4BA00477, IR 4) then the PL's TAP, which iMPACT's view and openFPGALoader find (#4683). The Board Emulator draws both
-  boards as they are, the examples' display, LEDs and switches on a breadboard on their Pmods (#4684, #5641).
+  0x4BA00477, IR 4) then the PL's TAP, which iMPACT's view and openFPGALoader find (#4683). Try it draws both boards as they are, the examples' display, LEDs and switches on a breadboard on their Pmods (#4684, #5641).
 - **What is not there yet:** the processing system (the dual Cortex-A9): no `ps7_init`, no C program, no AXI between
   the PS and the PL, no boot image (BOOT.bin) from the SD card or the QSPI flash; the PS's UART, its MIO LED and
   buttons are drawn but not wired. They come as the Zynq node of a multi-device project (roadmaps #4679 and #5412: the PS

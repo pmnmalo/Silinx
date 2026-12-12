@@ -45,7 +45,7 @@ gates-fpga is the same design on an FPGA board.
 ## The FPGA examples
 
 Single device projects for an FPGA board, each with its constraints (the board's pins), its test bench and its bitstream
-built by the Silinx toolchain. On the board, or on the [Board Emulator](emulator.md), the buttons, the switches, the
+built by the Silinx toolchain. On the board, or in [Try it on the board](emulator.md), the buttons, the switches, the
 LEDs and the 4-digit display are the design's.
 
 | Example | What it holds | What it teaches |
@@ -86,7 +86,7 @@ each step checked on the project by *Check Step*:
 | First steps | **gates-fpga** | Check Syntax, the simulation, an output added to the schematic, its pin on the board |
 | A state machine | **traffic-fpga** | the state diagram, the simulation, a new output of the state machine, the synthesis |
 | The clock and the board | **blinky-fpga** | the board, the clock's pin and period, the simulation, twice as fast, Implement Design, the bitstream |
-| The emulator | **stopwatch-fpga** | the Board Emulator, the test bench, the reset moved to SW7, the emulator again |
+| Try it on the board | **stopwatch-fpga** | Try it on the board, the test bench, the reset moved to SW7, Try it again |
 
 They are in English and Portuguese. A link opens a lab with its example:
 `…/Silinx/#open=example:stopwatch&lab=stopwatch-emulator`. A teacher writes labs of their own (*Add Source ▸ Guided

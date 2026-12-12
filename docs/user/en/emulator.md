@@ -1,8 +1,8 @@
-# The Board Emulator
+# Try it on the board
 
 [User's guide](README.md)
 
-The Board Emulator runs the design on a drawing of the real board, wired by its constraints: flip the switches,
+Try it runs the design on a drawing of the real board, wired by its constraints: flip the switches,
 press the buttons, and watch the LEDs, the 7-segment displays and the VGA monitor, at the board's real speed. No
 board needed, and nothing to install: it works in the browser, on a tablet too. On a phone the board is fitted to the
 screen's width, and its switches and buttons are repeated under it, large enough for a finger.
@@ -66,21 +66,22 @@ menu hides it (*Modules on the headers*).
    12.5 MHz clock.
 
 The Watch's signals and the oscilloscope's channels and settings are kept in the project (`emulator` in its
-`silinx.json`, for each top module) and come back when the emulator is opened again; a signal no longer in the design
+`silinx.json`, for each top module) and come back when Try it runs again; a signal no longer in the design
 is left out, as the console says. The MCP server's `set_process_properties` sets them too (its `emulator`: `{ watch,
 scope: { ch1, ch2, tdiv, vdiv, source, level, edge, mode } }`).
 
 ## Pressing the buttons
 
 A button clicked (or tapped) stays down, lit, until the design has run with it as long as a real press, a tenth of a
-second of the board's time, so that a design's debouncer takes it when the emulator runs slower than real time; never
+second of the board's time, so that a design's debouncer takes it when Try it runs slower than real time; never
 longer than a second, though: the event-driven engine, far slower, lets it go after a second, and a debounced design
 then needs the button held down longer (Shift+click). A click made while
-the emulator is paused is kept in the same way: the button stays down, and the design takes the press once it runs
+Try it is paused is kept in the same way: the button stays down, and the design takes the press once it runs
 again (*Run*). **Shift+click** holds a button down until it is Shift+clicked again; *Power cycle* lets
 every button go.
 
-It can also run what the tools built (the post-synthesis to post-place & route models), to see that the synthesized
-design still does what the HDL said.
+An FPGA on a bench of several devices can also run what the tools built (the post-synthesis to post-place & route
+models, chosen in *Try it Properties…*), to see that the synthesized design still does what the HDL said. A board alone
+runs its HDL; its built models are simulated as waveforms (*Simulate Post-… Model*).
 
 Next: [Boards and toolchains](boards.md). In detail: [the features](features.md).

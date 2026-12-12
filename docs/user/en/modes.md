@@ -11,7 +11,7 @@ the project holds. There is no menu to change it.
 | Start with | What it is for | What it shows |
 |---|---|---|
 | **Circuit** | Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables, state machines, ASM charts, Petri nets, drawn and simulated. | Its drawings and their simulation. No board, no constraints, no synthesis or implementation, its drawings' HDL shown as in any project. Its circuits hold parts and wires; a board or a chip placed on its bench is its device. |
-| **Single device** | Exactly one device, with its own flow, emulator and programming. The board is an FPGA board (its design synthesized, implemented and programmed as a bitstream) or a processor board: an Arduino Uno or Nano, the Explorer 16/32 (PIC24), a Raspberry Pi Pico or Pico W, an ESP32 DevKitC (its firmware built and run). | An FPGA board: the sources, the constraints and the whole flow, Try it. A processor board: its firmware, its bench (the board, its shields and the parts around it), and its board's Try it, Simulate and Program. |
+| **Single device** | Exactly one device, with its own flow, Try it and programming. The board is an FPGA board (its design synthesized, implemented and programmed as a bitstream) or a processor board: an Arduino Uno or Nano, the Explorer 16/32 (PIC24), a Raspberry Pi Pico or Pico W, an ESP32 DevKitC (its firmware built and run). | An FPGA board: the sources, the constraints and the whole flow, Try it. A processor board: its firmware, its bench (the board, its shields and the parts around it), and its board's Try it, Simulate and Program. |
 | **Multi-device** | Several devices cabled by UART, SPI, I²C or GPIO: FPGA boards, microcontrollers, a serial terminal, an MQTT broker, the parts between them. | Its bench (several boards, the Terminal and the MQTT broker, the cables between them) with its component view, each board's files in its folder, and the bench's simulation, emulation, builds and programming (see [A bench of several devices](bench-devices.md)). |
 
 ## Starting a project
@@ -70,7 +70,7 @@ the project holds. There is no menu to change it.
   its row's menu's **Add Bench** (a right-click on the board's row) puts a bench around it (`bench.circ.json`, as any bench's: a breadboard, its supply and the
   board), the Design pane's **Bench**, where its buttons, switches, 7-segment displays, LCD and LEDs are wired to its
   pins, or a shield placed on it (the Multi-function Shield on an Uno); its row's and the Bench's Try it and
-  Simulate Node then run the board with its bench. In the emulator, an Arduino's `Serial` and the Explorer's USB-UART
+  Simulate Node then run the board with its bench. In Try it, an Arduino's `Serial` and the Explorer's USB-UART
   are a terminal of their own (a Pico's and an ESP32's console is their REPL's), and a click on a header pin no shield
   uses holds it at 0 or 1 or makes it a push button.
 - **Multi-device**: an empty bench, or an example of several devices (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,

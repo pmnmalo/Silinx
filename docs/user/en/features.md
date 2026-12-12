@@ -402,7 +402,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   toolchain's routing, or from ISE's `xdl`): sites coloured by module, LUT equations and flip-flops of each site, I/O pads, nets
   and their routing, the clock network; selecting a module in the Design hierarchy shows it on
   the chip and the other way round.
-- **Board emulator** (*Try it*, the device's row's, its Processes' or the toolbar's): the design runs on a drawing of the real kit
+- **Try it on the board** (the device's row's, its Processes' or the toolbar's): the design runs on a drawing of the real kit
   (Digilent Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Arty A7, Cmod A7, Zybo Z7 and Arty Z7, Spartan-3E Starter Kit, 1BitSquared
   iCEBreaker, the ULX3S, the Tang Nano 9K, the Tang Primer 20K and 25K, the GateMate evaluation board, Terasic's boards…; a generic panel for the other boards),
   wired by the constraints (UCF, XDC, PCF, LPF or CST): click the slide switches, press the buttons, watch the LEDs and the
@@ -477,7 +477,7 @@ tablet's and a computer's (#5121).
   it on a tablet or a computer.
 - **Simulate**: choose the test bench in the *Panels* pane; the waves take the *Document* pane. A finger places the
   cursor, two fingers scroll the time, a pinch zooms it.
-- **The Board Emulator**: the board is fitted to the width, and its switches and buttons are repeated under it, large
+- **Try it on the board**: the board is fitted to the width, and its switches and buttons are repeated under it, large
   enough for a finger: a tap flips a switch, a finger held on a button holds it down.
 - **Not designed for a phone**: editing, implementing a design and programming a board. Use a tablet or a computer.
 
@@ -502,7 +502,7 @@ style's File menu) makes it, **A copy** chosen in its window, the view and the m
 Code* shows its QR code, as large as the window) (its other way, **Live**, shares the project as you work: your name on
 the window, *Start Sharing*, then two links in the same window, each made by its own *Generate* and hidden with its
 *Copy*, *Show* and *Show QR Code*: the viewers' (`#view=…`), who follow it read only, and what you
-do: your documents, views and selection, your simulations and Board Emulators (run again on their page from the same
+do: your documents, views and selection, your simulations and Try it's boards (run again on their page from the same
 files, with your time, inputs and view), your runs and the reports you open; and the
 editors' (`#edit=…`), who edit it with you; the toolbar's Sharing menu shows either (*Show Sharing Link…*: the role
 chosen, its link with *Copy*, *Show* and *Show QR Code*), and it

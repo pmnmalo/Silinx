@@ -12,11 +12,12 @@ Silinx has its own simulator, **SSim**, for VHDL and Verilog, in the browser. No
   the clock, watch the drawing change. The quickest check, with no test bench.
 - **A test bench**: the *Simulate* task runs it and shows the waveforms: zoom, cursors and markers, values in binary, hexadecimal or decimal, the
   internal signals of any instance added to the window.
-- **The Board Emulator**: the design on a picture of the board, see [The Board Emulator](emulator.md).
+- **Try it on the board**: the design on a picture of the board, from its device's row, see [Try it on the
+  board](emulator.md).
 
-A Try it that runs on its own (Run, a clock), the Board Emulator and the bench's Try it pause while you do not see
+A Try it that runs on its own (Run, a clock), a board's and the bench's Try it pause while you do not see
 them (another browser tab, a minimised window, another document tab) and go on where they were when you come back.
-The Board Emulator's menu, **When hidden ▸ Keep running**, keeps them all running instead.
+A board's Try it's toolbar menu, **When hidden ▸ Keep running**, keeps them all running instead.
 
 ## Breakpoints and steps
 
@@ -61,4 +62,4 @@ with `initial` blocks, tasks and `$display`.
 The same test bench can run on what the tools built: the post-synthesis, post-translate, post-map and
 post-place & route models, the last one with its timing.
 
-Next: [The Board Emulator](emulator.md). In detail: [the features](features.md).
+Next: [Try it on the board](emulator.md). In detail: [the features](features.md).

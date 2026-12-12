@@ -25,7 +25,7 @@ gates on a breadboard to a design on a real board, and the teacher's tools aroun
 
 **Boards**
 
-- [The Board Emulator](emulator.md): the design running on a picture of the board.
+- [Try it on the board](emulator.md): the design running on a picture of the board.
 - [Boards and toolchains](boards.md): building for a real board and programming it.
 - [A bench of several devices](bench-devices.md): several boards on a bench, cabled, simulated, tried and programmed together.
 
