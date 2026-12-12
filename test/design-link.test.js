@@ -407,6 +407,10 @@ test('#2886 decodeUi: a hostile view is left out, said; a broken one refused (#2
     "a document 'rtl:<img>'", "a document 'isim:tb_a@x y'", "a document 'rtl:top@synth'", "a document '42'", "'z'"]);
   // a layout's fields: booleans only (else false)
   assert.deepEqual(decodeUi(b64({ o: [], t: 'sim', s: 1, c: 'true', m: true })).layout, { task: 'sim', side: false, console: false, max: true });
+  // (Try it's board, #8135: its keys as web/js/try-it.js reopenKey makes them; others left out)
+  const tr = decodeUi(b64({ o: ['try:', 'try:fpga', 'try:fpga@postsynth', 'try:../x', 'try:fpga@a b', 'try:<b>'] }));
+  assert.deepEqual(tr.view.open, ['try:', 'try:fpga', 'try:fpga@postsynth']);
+  assert.deepEqual(tr.dropped, ["a document 'try:../x'", "a document 'try:fpga@a b'", "a document 'try:<b>'"]);
   // (an older link's Emulate task, #8051: Design's, where Try it's board opens)
   assert.deepEqual(decodeUi(b64({ o: [], t: 'emu', s: true })).layout, { task: 'edit', side: true, console: false, max: false });
   // capped
