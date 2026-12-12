@@ -52,6 +52,8 @@ uiTest('live schematic simulation: toggle inputs, wire colours, outputs, clock s
   await page.click(`${ED} .se-btn[data-act=sim]`);
   await page.waitFor((sel) => document.querySelector(sel)?.classList.contains('sim-mode') && document.querySelector(`${sel} .se-simlayer .lv-ctl`), [ED], { what: 'simulation mode' });
   assert.equal(await page.eval(() => window.Silinx.active.schEditor.simulating), true);
+  // (the view as it was, part of the sheet under Try it's panel, #8138: Zoom to Full View)
+  await page.click(`${ED} .se-btn[data-act="fit"]`);
   // the wire of input a is low (dark green), the output y LED is off
   const wA = 'W1', wY = 'W3';
   assert.equal(await wireLevel(page, wA), 'lv-0');
@@ -130,11 +132,11 @@ uiTest('live schematic simulation: toggle inputs, wire colours, outputs, clock s
   await setLang('pt');
   const pt = await texts();
   await setLang('en');
-  assert.ok(en.includes('Stop') && pt.includes('Parar'));
+  assert.ok(en.includes('@Stop trying it out and go back to the schematic (Esc)') && pt.includes('@Parar de experimentar e voltar ao esquemático (Esc)'));   // (its ✕, #8138)
   // Try it, not Simulate (the design flow's, its waves, #992)
   assert.ok(en.includes('Try it') && pt.includes('Experimentar'));
-  // the bar's badge says Try it, as the button, not Trying it out (#3795)
-  assert.equal(await page.eval((sel) => document.querySelector(`${sel} .se-simbar .lv-badge`).textContent, ED), 'Try it');
+  // the bar's title says Try it, as the button, not Trying it out (#3795; Try it's panel, #8138)
+  assert.equal(await page.eval((sel) => document.querySelector(`${sel} .se-simbar .try-title`).textContent, ED), 'Try it');
   assert.ok(!en.some((t) => /^Trying it out/.test(t)) && !pt.some((t) => /^A experimentar/.test(t)), JSON.stringify(en));
   assert.ok(!en.some((t) => /simulat/i.test(t)) && !pt.some((t) => /simula/i.test(t)), JSON.stringify(en));
   assert.deepEqual(untranslated(en, pt, [/^@?(Hex|Decimal|Reset)$/, /symbols?, \d+ nets/]), []);

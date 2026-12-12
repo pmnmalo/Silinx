@@ -28,7 +28,7 @@ const isReg = s => !!(SYMBOLS[s.type]?.ff || s.type === 'counter');
 /**
  * Start the live simulation of a schematic.
  * ctx: { doc, modules, sources, lang, generics? ({ NAME: integer }: an instance's, #1064), h, layer (svg <g> above the content), content (svg <g> of the drawing),
- *        bar (HTML strip above the canvas), canvas (positioned HTML box of the svg), toCanvas(pt) -> {x,y} px,
+ *        bar (Try it's panel, web/js/try-panel.js: { panel, tools, body }), canvas (positioned HTML box of the svg), toCanvas(pt) -> {x,y} px,
  *        onExit(), onRepaint?(), inputs? (the inputs' values of the last Try it, ctl.inputValues(): taken where they still fit, #2106) }
  * Returns { ok: false, errors, warnings } or { ok: true, warnings, ctl }.
  */
@@ -37,6 +37,15 @@ export function startLiveSim(ctx) {
   if (!r.ok) return { ok: false, errors: r.errors, warnings: r.warnings, diagnostics: r.diagnostics };
   if (ctx.inputs) r.live.restoreInputs(ctx.inputs);
   return { ok: true, warnings: r.warnings, ctl: liveController(ctx, r.live) };
+}
+
+// Try it's body (#8138, web/js/try-panel.js): the ports' values and the time; the function that shows them now
+function liveBody(h, body, tEl, errEl) {
+  const ins = h('span', { class: 'mono lv-ins', 'data-no-i18n': '' }), outs = h('span', { class: 'mono lv-outs', 'data-no-i18n': '' });
+  body.replaceChildren(h('div', { class: 'try-row' }, h('b', { text: 'Inputs:' }), ins), h('div', { class: 'try-row' }, h('b', { text: 'Outputs:' }), outs),
+    h('div', { class: 'try-row' }, h('b', { text: 'Time:' }), tEl, errEl));
+  const text = (live, doc, radix, dirs) => doc.ports.filter(p => dirs.includes(p.dir)).map(p => { const v = live.portValue(p.id); return `${p.name}=${v == null ? '?' : shown(v, radix)}`; }).join('  ') || t('none');
+  return (live, doc, radix) => { ins.textContent = text(live, doc, radix, ['in', 'inout']); outs.textContent = text(live, doc, radix, ['out']); };
 }
 
 function liveController(ctx, live) {
@@ -80,9 +89,8 @@ function liveController(ctx, live) {
     if (best) busLabelAt.set(net.id, best);
   }
 
-  // ------------------------------------------------------------------ the strip above the canvas
-  bar.innerHTML = '';
-  bar.hidden = false;
+  // ------------------------------------------------------------------ Try it's panel: its bar's tools, its body
+  bar.tools.innerHTML = ''; bar.panel.hidden = false;
   const tEl = h('span', { class: 'lv-time', 'data-no-i18n': '' });
   const errEl = h('span', { class: 'lv-err', hidden: true });
   const radixSel = h('select', { class: 'lv-radix', title: 'Number format of the bus values' },
@@ -103,15 +111,12 @@ function liveController(ctx, live) {
     const box = h('span', { class: 'lv-clock', 'data-clock': c.name }, h('span', { class: 'lv-cname', text: `${c.name}`, 'data-no-i18n': '' }), stepBtn, runBtn, rateSel);
     return { c, runBtn, box };
   });
-  bar.append(
-    h('span', { class: 'lv-badge', text: 'Try it' }),
+  bar.tools.append(
     h('button', { type: 'button', class: 'btn lv-reset', title: 'Power cycle: back to time 0, registers and inputs to their initial values', text: 'Reset', onclick: () => { stopAll(); closeEditor(); act(() => live.reset({ inputs: true })); } }),
     ...(clocks.length ? [h('span', { class: 'lv-sep' }), h('span', { class: 'lv-lbl', text: 'Clock:' }), ...clockBoxes.map(b => b.box)] : []),
     h('span', { class: 'lv-sep' }), h('label', { class: 'lv-lbl', text: 'Buses:' }), radixSel,
-    h('span', { class: 'lv-sp' }), errEl, tEl,
-    h('button', { type: 'button', class: 'btn lv-exit', title: 'Stop trying it out and go back to the schematic (Esc)', text: 'Stop', onclick: () => ctx.onExit() }),
   );
-
+  const showPorts = liveBody(h, bar.body, tEl, errEl);
   // ------------------------------------------------------------------ tooltip and bus editor
   const tip = h('div', { class: 'lv-tip', hidden: true, 'data-no-i18n': '' });
   canvas.append(tip);
@@ -220,6 +225,7 @@ function liveController(ctx, live) {
     last = snap;
     layer.innerHTML = controlsSvg();
     tEl.textContent = `t = ${formatTime(live.now)}`;
+    showPorts(live, doc, radix);
     const err = live.error;
     if (err !== errorText) {
       errorText = err;
@@ -326,8 +332,7 @@ function liveController(ctx, live) {
     layer.innerHTML = '';
     for (const el of wireEls.values()) el.classList.remove(...LV);
     for (const { el } of junctionNet) el.classList.remove(...LV);
-    bar.innerHTML = '';
-    bar.hidden = true;
+    bar.tools.innerHTML = ''; bar.body.innerHTML = ''; bar.panel.hidden = true;
   }
 
   return {

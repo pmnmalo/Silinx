@@ -215,7 +215,7 @@
 .asm-editor .asm-codebar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--asm-border); }
 .asm-editor .asm-codebar .asm-btn { height: 24px; padding: 0 8px; }
 .asm-editor .asm-code-title { font-family: var(--asm-mono); font-size: 12px; color: var(--asm-muted); }
-/* the Try it panel green, as the schematic's Try it (#3798, sch-editor.css .se-simbar, .lv-badge) */
+/* the Try it panel green (#3798; every editor's: try-panel.css, #8138) */
 .asm-editor .asm-codepanel.try-it > .asm-codebar { background: var(--try-it-bar); border-bottom-color: var(--try-it-line); }
 .asm-editor .asm-codepanel.try-it { border-top-color: var(--try-it-line); }
 .asm-editor .asm-main.dock-left > .asm-codepanel.try-it { border-right-color: var(--try-it-line); }

@@ -11,7 +11,7 @@ import { intervalWhileSeen } from './when-hidden.js';
 export function mountPetriSim(ctx) {
   const {
     M, bottom, btn, destroyed, panel, panelBody, panelTitle, panelTools, render, sim, status, tabBtns, transOf, setSim,
-    setPanel
+    setPanel, sides, dock, closeBtn
   } = ctx;
 
   // ---------------------------------------------------------------- simulation panel
@@ -22,7 +22,12 @@ export function mountPetriSim(ctx) {
     if (rerender) render();
   }
   function togglePanel(which) {
+    const was = panel();
     setPanel(panel() === which ? null : which);
+    // (Try it started: below the net, the side panel collapsed, the view as it was; ended: the panel as it was, #8138)
+    if (panel() === 'sim' && was !== 'sim') { dock?.bottom(); sides?.start(); }
+    if (panel() !== 'sim' && was === 'sim') sides?.end();
+    if (closeBtn) closeBtn.title = panel() === 'sim' ? 'Stop trying it out' : 'Close the panel';
     bottom.hidden = !panel();
     bottom.classList.toggle('try-it', panel() === 'sim');   // (green, as the schematic's Try it, #3798)
     panelBody.classList.toggle('try-it-body', panel() === 'sim');   // (its body a lighter green, #3924)

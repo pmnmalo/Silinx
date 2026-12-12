@@ -2,9 +2,9 @@
 // (web/js/dock-panel.js), in both interfaces: its edge dragged (its size, the drawing area following, the FSM fitted
 // again), its title bar dragged to the left of the drawing (docked there, between the Design pane and the canvas, the drop
 // place shown while it moves) and its dock button (below again), the drawing zoomed to fit (as Zoom to Full View) after
-// each move, the arrow keys on its edge; its place and size kept when it is closed and opened again and after a reload,
-// per editor, a place kept on the right (#3797) read as the left; below on a narrow screen, its dock button hidden; its
-// tips in Portuguese. The moves add no message to the console.
+// each move, the arrow keys on its edge; its size kept when it is closed and opened again and after a reload, per editor,
+// its place not: each Try it starts below the drawing (#8138), a place kept on the right (#3797) too; below on a narrow
+// screen, its dock button hidden; its tips in Portuguese. The moves add no message to the console.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -126,24 +126,24 @@ uiTest('#3797 #3802 the Try it panel of the FSM, ASM and Petri net editors: resi
     near((await geometry(page, ed)).part, 0.4, `${ed.kind} →`);
     await page.key('ArrowLeft');
     near((await geometry(page, ed)).part, 0.35, `${ed.kind} ←`);
-    // ---- closed and opened again: on the left, its size kept
+    // ---- closed and opened again: below the drawing again (each Try it starts there, #8138), its size kept
     await closeTry(page, ed);
     assert.equal((await geometry(page, ed)).open, false);
     await page.click(`${DOC} .asm-toolbar .asm-btn`, { text: 'Try it' });
     g = await geometry(page, ed);
-    assert.ok(g.open && g.left && g.beside, JSON.stringify(g));
+    assert.ok(g.open && !g.left && g.beside, JSON.stringify(g));
     near(g.part, 0.35, `${ed.kind} opened again`);
     assert.deepEqual(await messages(page), msgs, `${ed.kind}: no message`);
     await closeTry(page, ed);
   }
-  // ---- per editor: the ASM chart's moved below by its button (zoomed in first: zoomed to fit), the Petri net's kept
-  // on the right by #3797 (read as the left); after a reload, each as it was left
+  // ---- per editor: the ASM chart's moved to the left by its button (zoomed in first: zoomed to fit), the Petri net's
+  // kept on the right by #3797; after a reload, each below the drawing (#8138), its size kept
   await openTry(page, EDITORS[1]);
   await tool(page, 'zin');
   const zoomed = await view(page);
   await page.click(`${DOC} .asm-simpanel .dock-btn`);
-  assert.equal((await geometry(page, EDITORS[1])).left, false);
-  await zoomedToFit(page, zoomed, 'asm moved below by its button');
+  assert.equal((await geometry(page, EDITORS[1])).left, true);
+  await zoomedToFit(page, zoomed, 'asm moved to the left by its button');
   await page.eval(() => localStorage.setItem('silinx.petri.trypanel', JSON.stringify({ dock: 'right', size: 0.35 })));
   await page.reload();
   await page.waitFor(() => window.SilinxApp?.openFile, [], { what: 'app boot' });
@@ -151,11 +151,12 @@ uiTest('#3797 #3802 the Try it panel of the FSM, ASM and Petri net editors: resi
   for (const ed of EDITORS) {
     await openTry(page, ed);
     const g = await geometry(page, ed);
-    assert.equal(g.left, ed.kind !== 'asm', `${ed.kind} after the reload`);
+    assert.equal(g.left, false, `${ed.kind} after the reload`);
     assert.ok(g.beside, `${ed.kind} beside the canvas after the reload`);
     near(g.part, 0.35, `${ed.kind} after the reload`);
   }
-  // ---- in Portuguese: its tips
+  // ---- in Portuguese: its tips (the Petri net's moved to the left first)
+  await page.click(`${DOC} .pn-panel .dock-btn`);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await setLang('pt');
   let g = await geometry(page, EDITORS[2]);

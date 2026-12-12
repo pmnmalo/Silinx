@@ -283,7 +283,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   // (both KiCad's actions in the KiCad catalogue's section, under its heading, folded or not, #4534: the search alone above)
   const kicadTools = (imp || browse) && h('div', { class: 'circ-cat-tools' }, imp || null, browse || null);
   const side = h('aside', { class: 'circ-parts-side' }, h('div', { class: 'asm-cap' }, 'Parts'), h('div', { class: 'circ-lefttools' }, search), list);
-  mountSideFold({ root, side, key: 'silinx.circuit.parts.folded', titles: { fold: 'Collapse the Parts panel', unfold: 'Expand the Parts panel' }, cls: 'parts-folded', toward: 'left' });
+  const fold = mountSideFold({ root, side, key: 'silinx.circuit.parts.folded', titles: { fold: 'Collapse the Parts panel', unfold: 'Expand the Parts panel' }, cls: 'parts-folded', toward: 'left' });
   const CAT = 'KiCad catalogue', MINE = 'Project parts', LIB = 'Your library', MODULES = 'Project modules';
   // (part packages, #6394: the project's, with Import Part… and New Part…; your library's, this browser's)
   let library = [];
@@ -396,5 +396,5 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     list.replaceChildren(...rows);
     for (const s of list.querySelectorAll('svg.circ-pv-wait')) near.observe(s);   // (observed once in the list)
   }
-  return { side, renderParts };
+  return { side, renderParts, fold };
 }

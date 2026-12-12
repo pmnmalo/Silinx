@@ -7,6 +7,7 @@
 import { h } from './dom.js';
 import { prefKey } from './prefs.js';
 import { mountSideResize } from './side-resize.js';
+import { foldPanel, trySides } from './try-panel.js';
 
 const CHEVRON = { left: '<path d="M10 3.5L5.5 8l4.5 4.5"/>', right: '<path d="M6 3.5L10.5 8 6 12.5"/>' };
 export const foldChevron = (dir) => `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dir === 'left' ? CHEVRON.left : CHEVRON.right}</svg>`;
@@ -17,7 +18,8 @@ const PANELS = {
 };
 const away = (d) => (d === 'left' ? 'right' : 'left');
 
-/** { setFolded(panel, folded) } of mountSchEditor: `left` and `right` the panels, their title (.se-cap) first. */
+/** { setFolded(panel, folded), sides } of mountSchEditor: `left` and `right` the panels, their title (.se-cap) first; `sides`
+ *  their Try it (#8138, web/js/try-panel.js): both collapsed, the Symbols disabled, the Properties of use (its values). */
 export function mountSchPanels({ container, left, right }) {
   const buttons = {};
   function setFolded(panel, folded, remember = true) {
@@ -45,5 +47,8 @@ export function mountSchPanels({ container, left, right }) {
     const p = PANELS[panel];
     mountSideResize({ root: container, side: el, key: p.key.replace(/\.folded$/, '.width'), toward: p.toward, foldCls: p.cls });
   }
-  return { setFolded };
+  const sides = trySides(() => [
+    foldPanel(left, { root: container, cls: 'sym-folded', setFolded: (f, r) => setFolded('symbols', f, r) }, false),
+    foldPanel(right, { root: container, cls: 'props-folded', setFolded: (f, r) => setFolded('props', f, r) }, true)], { root: container });
+  return { setFolded, sides };
 }

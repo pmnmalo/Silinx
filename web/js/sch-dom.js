@@ -1,13 +1,15 @@
 // The schematic editor's skeleton (#405: out of mountSchEditor in sch-editor.js): the toolbar, the palette, the
 // canvas with its SVG (the grid, the sheet, the drawing, Try it's layer, the overlay), the properties, the problems,
-// Try it's bar and the status line.
+// Try it's panel below the canvas (web/js/try-panel.js, #8138) and the status line.
 import { GRID } from '/core/schdoc.js';
 import { SVGNS } from './sch-svg.js';
 import { h } from './dom.js';
 import { statusLine } from './status-line.js';
+import { mountTryDock, tryPanel } from './try-panel.js';
 
 /** { canvas, contentG, hint, left, overlayG, right, sheetG, simBar, simG, status, svg, tb, vp } of mountSchEditor
- * (status: its status line, { el, set }, #2763). */
+ * (status: its status line, { el, set }, #2763; simBar: Try it's panel, { panel, bar, tools, body, dock, onClose }: its ✕
+ * calls onClose, set by sch-try.js). */
 export function mountSchDom(ctx) {
   const {
     container, uidE
@@ -19,8 +21,10 @@ export function mountSchDom(ctx) {
   const canvas = h('div', { class: 'se-canvas' });
   const right = h('div', { class: 'se-right' });
   const status = statusLine('se-status');
-  const simBar = h('div', { class: 'se-simbar', hidden: true });
-  const main = h('div', { class: 'se-main' }, left, h('div', { class: 'se-center' }, simBar, canvas), right);
+  const simBar = tryPanel({ close: () => simBar.onClose?.(), cls: 'se-simbar', closeCls: 'lv-exit', closeTitle: 'Stop trying it out and go back to the schematic (Esc)' });
+  const center = h('div', { class: 'se-center' }, canvas, simBar.panel);
+  simBar.dock = mountTryDock({ main: center, panel: simBar.panel, bar: simBar.bar, kind: 'sch', size: 0.25 });
+  const main = h('div', { class: 'se-main' }, left, center, right);
   container.append(tb, main, status.el);
 
   canvas.innerHTML = `<svg class="se-svg" xmlns="${SVGNS}">

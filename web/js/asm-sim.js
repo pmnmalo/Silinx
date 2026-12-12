@@ -5,6 +5,7 @@
 // and their next values, the last cycles. The semantics are core/asm-sim.js's, the generated HDL's. A chart that cannot
 // be simulated is not: its errors go to the console (onErrors), the panel stays closed.
 import { h } from './dom.js';
+import { tryPanel } from './try-panel.js';
 import { asmResetActive, asmSimEval, asmSimReset, asmSimStep, prepareAsmSim } from '/core/asm-sim.js';
 import { simInputControls, simTraceTable } from './sim-panel.js';
 import { inputValues, traceRows } from '/core/collab-try.js';
@@ -21,23 +22,22 @@ const text = (v, w, x = 0n) => (x ? bitsText(v, x, w) : w === 1 ? String(v) : v.
  * M() its chart, btn its buttons' maker, render() draws the chart again, layout() after the panel changed the canvas's
  * size, onErrors(diags) the errors of a chart that cannot be simulated, simBtn the toolbar's Simulate button.
  */
-export function mountAsmSim({ M, btn, render, layout, destroyed, onErrors, simBtn }) {
+export function mountAsmSim({ M, btn, render, layout, destroyed, onErrors, simBtn, sides = () => null, dock = () => null }) {
   let open = false;
   let prep = null;         // core/asm-sim.js prepareAsmSim's sim of the chart
   let sim = null;          // { st, inputs: {}, trace: [], past: [], cycle, timer, rate }
   let cur = null;          // asmSimEval of the present cycle
 
   // ------------------------------------------------------------------------ the panel
-  const title = h('span', { class: 'asm-code-title' }, 'Try it');
   const runBtn = btn('▶ Run', 'Apply clock edges at the chosen rate', () => { if (sim.timer) stop(); else run(); update(); }, 'asm-small asm-sim-run');
   const rateSel = h('select', { class: 'asm-select asm-sim-rate', title: 'Clock edges per second of Run',
     onchange: () => { sim.rate = Number(rateSel.value); if (sim.timer) { stop(); run(); } } },
   ...RATES.map((r) => h('option', { value: String(r) }, `${r} Hz`)));
   const backBtn = btn('↶ Back', 'Undo the last clock edge', () => back(), 'asm-small asm-sim-back');
-  const tools = h('span', { class: 'fsm-panel-tools' },
+  const tools = [
     btn('⟲ Reset', 'Back to the initial state', () => { reset(); update(); }, 'asm-small asm-sim-reset'),
     btn('Clock ↑', 'Apply one rising clock edge: the machine follows the path shown in color', () => step(), 'asm-small asm-primary asm-sim-step'),
-    runBtn, rateSel, backBtn);
+    runBtn, rateSel, backBtn];
   const state = h('b', { class: 'fsm-sim-state', 'data-no-i18n': '' });   // (a state's name, never translated, #4964)
   const next = h('span', { class: 'asm-muted asm-sim-next' });
   const outs = h('div', { class: 'fsm-sim-outputs' });
@@ -49,14 +49,13 @@ export function mountAsmSim({ M, btn, render, layout, destroyed, onErrors, simBt
     values: () => sim.inputs, changed: () => update(),
   });
   const insRow = h('div', { class: 'fsm-sim-row' }, h('span', { class: 'asm-label' }, 'Inputs'));
-  const body = h('div', { class: 'fsm-panel-body try-it-body' }, h('div', { class: 'fsm-sim' },
+  // (Try it's panel: web/js/try-panel.js, #8138)
+  const { panel, tools: toolsEl, body } = tryPanel({ btn, tools, close: () => show(false), cls: 'fsm-panel asm-simpanel', body: [h('div', { class: 'fsm-sim' },
     h('div', { class: 'fsm-sim-row' }, h('span', { class: 'asm-label' }, 'State'), state, next),
     insRow,
     h('div', { class: 'fsm-sim-row' }, h('span', { class: 'asm-label' }, 'Outputs'), outs),
-    regsRow, trace));
-  const panel = h('div', { class: 'asm-codepanel fsm-panel asm-simpanel try-it', hidden: true },   // (green, as the schematic's Try it, #3798)
-    h('div', { class: 'asm-codebar' }, title, tools, h('div', { class: 'asm-spacer' }), btn('✕', 'Close the panel', () => show(false))),
-    body);
+    regsRow, trace)] });
+  toolsEl.classList.add('fsm-panel-tools'); body.classList.add('fsm-panel-body');
   // (no fold: the panel is resized by its edge, dock-panel.js, #3800)
 
   // ------------------------------------------------------------------------ the simulation
@@ -102,9 +101,12 @@ export function mountAsmSim({ M, btn, render, layout, destroyed, onErrors, simBt
       if (!prepare()) return;
       open = true;
       reset();
+      // (below the chart, the side panel collapsed, the view as it was; closed: the panel as it was, #8138)
+      dock()?.bottom(); sides()?.start();
     } else if (!v && open) {
       stop();
       open = false; sim = null; cur = null; prep = null;
+      sides()?.end();
     }
     panel.hidden = !open;
     simBtn.classList.toggle('active', open);

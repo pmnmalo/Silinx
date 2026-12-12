@@ -91,7 +91,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   while it is drawn; a pin boxed in by its neighbours and the other wires gets a straight leg, said in the console.
 - **The editor** (`web/js/circuit-editor.js` and its `circuit-*.js` modules) follows docs/UI-GUIDELINES.md, as the Petri
   net's: the toolbar (select, wire, rotate, delete, **Templates…**, then the zoom, Keep connections and Show inside, then Check and Try it, and at its right ☰ Parts, ☰ Properties (a narrow
-  screen's) and the ⋮ menu; while trying it, the Try it bar above the canvas, as the schematic's, its Reset and Stop, #4067; printed
+  screen's) and the ⋮ menu; while trying it, Try it's panel below the canvas, as every editor's, its Reset and its ✕, #4067, #8138; printed
   by the main toolbar's Print), the **Parts** panel on the left (#4062, as the schematic's Symbols: a search, the parts by
   category, each folded or open, each part with its drawing, an IC's the schematic's symbol of its gate or its block; a
   click on a part, then on the drawing; foldable, over the canvas behind ☰ Parts on a narrow screen), the Properties side
@@ -421,7 +421,7 @@ folder, with `libraries` to choose among them.
   starts from a known level and oscillates once enabled).
 - **An IC is powered** when its VCC pin's net is 1 and its GND pin's net is 0; an unpowered IC drives nothing (its
   outputs float).
-- **Live:** Try it starts it (its bar's Reset starts it again from time 0, its Stop or Esc ends it); a click on a logic switch flips it, a press on a button holds it while pressed (a long
+- **Live:** Try it starts it (its bar's Reset starts it again from time 0, its ✕ or Esc ends it); a click on a logic switch flips it, a press on a button holds it while pressed (a long
   press on a touch screen); the simulation runs until the circuit is quiet. The LEDs light, each pin and wire is
   coloured by its level (0, 1, Z, X), the status line says the simulated time. A circuit still changing after 1 µs of
   simulated time (a ring oscillator, a latch's race) is said to oscillate, in the console, its oscillating nets marked.

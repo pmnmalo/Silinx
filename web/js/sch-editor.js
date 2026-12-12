@@ -188,7 +188,7 @@ export function mountSchEditor(container, opts = {}) {
   const propBody = h('div', { class: 'se-props' });
   right.append(h('div', { class: 'se-cap', text: 'Properties' }), propBody);
   // the two panels folded and expanded by their titles (sch-panels.js, #1713)
-  mountSchPanels({ container, left, right });
+  const { sides } = mountSchPanels({ container, left, right });
 
   // ---------------- view transform (sch-view.js)
   const { applyView, centerOn, fit, print, toSheet, zoomAt } = mountSchView({
@@ -302,7 +302,7 @@ export function mountSchEditor(container, opts = {}) {
     container, opts, pushInto, canPushInto, canSim, canvas, centerOn, contentG, destroyed: () => destroyed, doc: () => doc,
     finishWire, flash: (...a) => flash(...a), genLang: () => genLang, hint, lastDiags: () => lastDiags,
     live: () => live, liveStarting: () => liveStarting, modules: () => modules, nl: () => nl, render, renderProps,
-    sel: () => sel, setTool, simBar, simG, tool: () => tool, updateStatus, view: () => view, wireDraw: () => wireDraw,
+    sel: () => sel, setTool, sides, simBar, simG, tool: () => tool, updateStatus, view: () => view, wireDraw: () => wireDraw,
     setLive: (v) => { live = v; }, setLiveStarting: (v) => { liveStarting = v; },
     setLastDiags: (v) => { lastDiags = v; }, setSel: (v) => { sel = v; }
   });
@@ -388,7 +388,7 @@ export function mountSchEditor(container, opts = {}) {
     get symbolInfoDialog() { return infoDlg; },
     destroy() {
       infoDlg?.close(); offLang(); offLayout(); offSymbols();
-      live?.destroy(); live = null;
+      live?.destroy(); live = null; simBar.dock.destroy();
       destroyed = true;
       clearTimeout(changeTimer);
       window.removeEventListener('pointermove', onMove);

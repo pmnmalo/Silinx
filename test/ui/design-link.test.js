@@ -110,7 +110,7 @@ uiTest('#4119 regression, view=try on a circuit: Share Module… chooses Try it;
   await page.waitFor(() => window.SilinxApp.findDoc('circ:src/breadboard.circ.json')?.circuitEditor?.simulating(), [], { what: 'the circuit\'s Try it running', timeout: 60000 });
   assert.equal(await page.eval(() => window.Silinx.active?.id), 'circ:src/breadboard.circ.json');
   assert.equal(await page.eval((ed) => document.querySelector(ed).classList.contains('circ-simulating'), ED), true);
-  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-simbar > :not([hidden])`)].map((e) => e.textContent.trim()).filter(Boolean), ED), ['Try it', 'Reset', 'Stop']);
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-simbar > .try-bar :is(.try-title, .asm-btn):not([hidden])`)].map((e) => e.textContent.trim()).filter(Boolean), ED), ['Try it', 'Reset', '⇆', '✕']);
   await page.waitConsole(/Opened 'CircLink' from a link: Try it\./);
   assert.equal(await page.dialogCount(), 0, 'the same project: no question');
   assert.doesNotMatch(await page.consoleText(), /ERROR/);

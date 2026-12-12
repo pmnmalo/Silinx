@@ -26,6 +26,8 @@ import { fsmFields, hdlFields } from './part-editor-logic.js';
 import { setDrawing } from '/core/part-edit-logic.js';
 import { cleanSvg } from '/core/skin-svg.js';
 import { mountSideFold } from './side-fold.js';
+import { foldPanel, mountTryDock, tryBtn, tryPanel, trySides } from './try-panel.js';
+import { t } from './i18n.js';
 import { toolbarMenu } from './toolbar-menu.js';
 import { pinPlaces, FOOTPRINTS, newDraft, setIdentity, setFootprint, setPin, setBehaviourKind, setRow, setDelay, draftProblems, draftCounts } from '/core/part-edit.js';
 
@@ -69,10 +71,19 @@ export function mountPartEditor(container, opts = {}) {
     h('span', { class: 'asm-spacer' }), ...(readOnly ? [] : [more.el, pick]), ...(opts.banner ? [opts.banner] : []));
   // ---------------------------------------------------------------- canvas and side panel
   const svg = sv('svg', { class: 'asm-canvas part-canvas' });
-  const canvas = h('div', { class: 'asm-main' }, h('div', { class: 'asm-canvas-wrap' }, svg));
+  // (Try it's panel below the part, #8138: web/js/try-panel.js; its body the inputs' and the outputs' levels)
+  const tryIns = h('span', { class: 'mono part-try-ins', 'data-no-i18n': '' }), tryOuts = h('span', { class: 'mono part-try-outs', 'data-no-i18n': '' });
+  const tp = tryPanel({ close: () => { if (trying) toggleTry(); }, cls: 'part-try-panel', tools: [
+    tryBtn('Reset', 'Every input back to 0', () => { if (!trying) return; for (const k of Object.keys(trying.levels)) trying.levels[k] = '0'; stepTry(); }, 'asm-small part-try-reset')],
+  body: [h('div', { class: 'try-row' }, h('b', {}, 'Inputs:'), tryIns), h('div', { class: 'try-row' }, h('b', {}, 'Outputs:'), tryOuts)] });
+  const canvas = h('div', { class: 'asm-main' }, h('div', { class: 'asm-canvas-wrap' }, svg), tp.panel);
+  const tryDock = mountTryDock({ main: canvas, panel: tp.panel, bar: tp.bar, kind: 'part', size: 0.22 });
   const props = h('div', { class: 'part-props' });
   const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Properties'), props);
-  mountSideFold({ root, side, key: 'silinx.part.props.folded' });
+  const fold = mountSideFold({ root, side, key: 'silinx.part.props.folded' });
+  // (collapsed while it is tried out, and disabled: an edit ends trying it, #8138)
+  const sides = trySides(() => [foldPanel(side, { root, cls: 'props-folded', setFolded: fold.setFolded }, false)], { root });
+  let wasTrying = false;
   const { el: statusEl, set: setStatus } = statusLine('part-status');
   root.append(toolbar, h('div', { class: 'asm-body' }, canvas, side), statusEl);
 
@@ -182,6 +193,12 @@ export function mountPartEditor(container, opts = {}) {
     setStatus([{ text: `${c.pins} pin(s) · ${c.inputs} input(s) · ${c.outputs} output(s)${M.behaviour?.kind === 'table' ? ` · ${c.rows} row(s)` : ''}`, cls: 'asm-info' },
       ...(trying ? [{ text: 'Trying it', cls: 'asm-info part-trying-note' }] : [])]);
     root.classList.toggle('part-trying', !!trying);
+    if (!!trying !== wasTrying) { wasTrying = !!trying; if (trying) { tryDock.bottom(); sides.start(); } else sides.end(); }
+    tp.panel.hidden = !trying;
+    if (trying) {
+      const lv = (o) => Object.entries(o ?? {}).map(([k, v]) => `${k}=${v}`).join('  ') || t('none');
+      tryIns.textContent = lv(trying.levels); tryOuts.textContent = lv(trying.outs);
+    }
     deepCheck();
   }
   // ---- Try it (#6394 phase 4c): the part run alone, its inputs' levels set by clicks (0 at first), its outputs shown
@@ -282,7 +299,7 @@ export function mountPartEditor(container, opts = {}) {
     canUndo: () => !readOnly && hi > 0,
     canRedo: () => !readOnly && hi < hist.length - 1,
     check, selectPin, readOnly: () => readOnly,
-    destroy() { destroyed = true; container.innerHTML = ''; },
+    destroy() { destroyed = true; tryDock.destroy(); container.innerHTML = ''; },
     get destroyed() { return destroyed; },
   };
 }

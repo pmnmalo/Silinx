@@ -46,7 +46,7 @@ answer here.
   Nothing else the toolbar says: the rest is the status line's (#2763).
 - **An editor that looks like another says what it is at its toolbar's start** (#3943), the one exception: the
   Symbol Editor's toolbar starts with "Edit Symbol:", plain text in the toolbar's colour (no badge, no dot, #3991), as
-  the schematic's Try it bar starts with "Try it", not to be taken for the Schematic editor; and an **Exit** button after its zoom
+  Try it's bar starts with "Try it", not to be taken for the Schematic editor; and an **Exit** button after its zoom
   closes it, as its tab's × (`closeDoc`: its changes saved first, the Close prompt if they cannot be). Not the
   document's name (the tab's): what kind of editor it is.
 - **No Undo, Redo or Print in a document's toolbar**: the main toolbar's, the Edit and File menus' and Ctrl+Z,
@@ -64,13 +64,28 @@ answer here.
 - **No hint line** under the document (#2735): what the mouse does is in the tools' tips and the Help (the Schematic
   editor's tool tip at the left of its status line, as it was); the zoom is the zoom tools'; a status message is the
   console's.
-- **Try it** (#3924, #4067, #5194): a drawing is tried out by its toolbar's **Try it** (not Simulate: Simulate is the
-  project's test bench, the Design pane's), in every drawing editor. A schematic or a circuit tried out shows a green Try
-  it bar above its canvas, with its Reset and Stop (Esc too); the state diagram, the ASM chart, the Petri net and the
-  System open a bottom panel instead, its bar the green Try it bar (`.asm-codepanel.try-it`,
-  `--try-it-bar`) titled "Try it". In every drawing editor the panel that runs it takes the Try it's lighter green while it
-  runs (`.try-it-body`, `--try-it-body`; `test/ui/try-it-body.test.js`). The console's messages and the MCP tool keep the
-  process's name (the System's: Simulate Bench, `simulate`).
+- **Try it** (#3924, #4067, #5194, #8138): a drawing is tried out by its toolbar's **Try it** (not Simulate: Simulate is
+  the project's test bench, the Design pane's), in every drawing editor; a processor's program by its editor's Try it.
+  Its panel has one shape and one behaviour in every editor and viewer that has it (the schematic, the circuit and the
+  bench, the state diagram, the ASM chart, the Petri net, the part, a processor's program: `web/js/try-panel.js`,
+  `web/css/try-panel.css`; `test/ui/try-panel.test.js`), the maintainer's rules (2026-12-12):
+  1. Starting Try it collapses the editor's side panels (parts, symbols, properties…). A panel of use while it runs (the
+     schematic's and the circuit's Properties; the ASM chart's and the Petri net's, which edit them while they run)
+     stays enabled: a click on its strip expands it, its button collapses it. One of no use (the Symbols, the Parts, the
+     state diagram's Properties, its diagram locked then, the part's) stays there, collapsed and disabled.
+  2. Starting Try it does not move the design: no centring, no zoom to fit; the view (its pan and its zoom, the code's
+     scroll) stays as it was.
+  3. Ending Try it (its ✕, Esc, the toolbar's Try it again) puts each side panel back as it was before, collapsed or
+     expanded.
+  4. The panel is at the bottom of the editor, below what it tries out, never above it nor anywhere else; ⇆ moves it to
+     the left for that Try it (its size is remembered, its place not: the next Try it starts at the bottom).
+  5. Its bar is the light green one (`--try-it-bar`): a green dot and "Try it", then its own buttons (the Petri net's
+     Clock step, Random, Run and Reset; the schematic's Reset, its clocks and its buses' format; a program's routine and
+     Call…), and at its right always ⇆ and ✕. Below the bar its body (`--try-it-body`, a lighter green): what the
+     source's Try it shows, its inputs, its outputs, its marking, its time. The Petri net's panel is the reference.
+
+  The state diagram's Tables and the Petri net's Analysis share that panel, plain (not green), titled with their name.
+  The console's messages and the MCP tool keep the process's name (Try it).
 
 ## The steps of the development flow
 

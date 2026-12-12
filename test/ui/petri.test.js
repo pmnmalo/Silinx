@@ -275,7 +275,8 @@ uiTest('Petri net editor: Random, Run / Stop, Reset; PNML export and import (und
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .petri-editor .pn-link')?.dataset.hdl === 'ctl.vhd', [], { what: 'the link banner' });
   // (the import undone is saved, and its HDL written, a moment after the editor shows it)
   await untilWs('PnSim', 'xc3s250e/src/ctl.vhd', (t) => /entity ctl is[\s\S]*busy : out std_logic/.test(t), 'the HDL of the net (the import undone)');
-  // (an output added: + Output in the Outputs table, #7644, named ready)
+  // (an output added: + Output in the Outputs table, #7644, named ready; the Properties, collapsed by Try it, expanded, #8138)
+  await page.eval((ed) => { const r = document.querySelector(ed); if (r.classList.contains('props-folded')) r.querySelector('.asm-side').click(); }, ED);
   await page.click(`${ED} .pn-add-out`);
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .pn-outputs input[data-key]`).length === 2, [ED], { what: 'the new output' });
   await page.eval((ed) => { const i = document.querySelector(`${ed} .pn-outputs input[data-key="pn-out1"]`); i.value = 'ready'; i.dispatchEvent(new Event('change', { bubbles: true })); }, ED);

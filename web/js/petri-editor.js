@@ -36,7 +36,7 @@ import { printDiagram, svgSnapshot } from './print.js';
 import { mountPetriToolbar } from './petri-toolbar.js';
 import { pressTool } from './editor-tools.js';
 import { petriReadOnlyChrome, lockPetriSide } from './petri-readonly.js';
-import { mountDockPanel } from './dock-panel.js';
+import { foldPanel, mountTryDock, tryPanel, trySides } from './try-panel.js';
 import { onLayoutToggled } from './layout-fit.js';
 import { mountPetriPointer } from './petri-pointer.js';
 
@@ -84,20 +84,20 @@ export function mountPetriEditor(container, opts = {}) {
     inBox: (b) => graphItemsInBox('petri', M, b), moveBy: (base, ids, by) => moveGraphItems('petri', base, ids, by) });
   const svg = sv('svg', { class: 'asm-canvas pn-canvas' }, defs, world);
   const canvasWrap = h('div', { class: 'asm-canvas-wrap' }, svg);
-  const panelTitle = h('span', { class: 'asm-code-title' });
-  const panelTools = h('span', { class: 'pn-panel-tools' });
-  const panelBody = h('div', { class: 'pn-panel-body' });
-  const bottom = h('div', { class: 'asm-codepanel pn-panel', hidden: true },
-    h('div', { class: 'asm-codebar' }, panelTitle, panelTools, h('div', { class: 'asm-spacer' }), btn('✕', 'Close the panel', () => togglePanel(null))), panelBody);
+  // (Try it's panel, shared with the Analysis: web/js/try-panel.js, #8138)
+  const { panel: bottom, bar: panelBar, title: panelTitle, tools: panelTools, body: panelBody, closeBtn } = tryPanel({ btn, close: () => togglePanel(null), cls: 'pn-panel' });
+  panelTools.classList.add('pn-panel-tools'); panelBody.classList.add('pn-panel-body');
   const mainCol = h('div', { class: 'asm-main' }, canvasWrap, bottom);
   // (resized and moved, below or on the left, the net zoomed to fit when it moves: dock-panel.js, #3797, #3802)
-  const dock = mountDockPanel({ main: mainCol, panel: bottom, bar: bottom.querySelector('.asm-codebar'), btn, kind: 'petri', changed: () => { if (!destroyed) applyView(); }, fit: () => { if (!destroyed) fit(); } });
+  const dock = mountTryDock({ main: mainCol, panel: bottom, bar: panelBar, btn, kind: 'petri', changed: () => { if (!destroyed) applyView(); }, fit: () => { if (!destroyed) fit(); } });
   const selSection = h('section', { class: 'asm-section pn-selection' });
   const netBody = h('div', { class: 'pn-net-body' });
   // (the net's fields: a section always open, as the selection's; the panel folds as a whole, #2735)
   const netSection = h('section', { class: 'asm-section pn-net' }, h('h3', {}, 'Net'), netBody);
   const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Properties'), selSection, netSection);
-  mountSideFold({ root, side, key: 'silinx.petri.props.folded' });
+  const fold = mountSideFold({ root, side, key: 'silinx.petri.props.folded' });
+  // (collapsed while it is tried out; of use then, the net edited while it plays (its marking reset): expanded again by a click, #8138)
+  const sides = trySides(() => [foldPanel(side, { root, cls: 'props-folded', setFolded: fold.setFolded }, true)], { root });
   root.append(toolbar, h('div', { class: 'asm-body' }, mainCol, side), info.el);
   if (readOnly) petriReadOnlyChrome({ root, toolbar, banner: opts.banner });
   const status = (msg, err = false) => { if (msg) opts.onMessage?.(msg, err); };   // (in the console)
@@ -197,7 +197,7 @@ export function mountPetriEditor(container, opts = {}) {
   // ---------------------------------------------------------------- simulation and analysis panel (petri-sim.js)
   const { analysis, envOf, fireOne, renderPanel, resetSim, togglePanel, tryState, setTryState } = mountPetriSim({
     M: () => M, bottom, btn, destroyed: () => destroyed, panel: () => panel, panelBody, panelTitle, panelTools, render,
-    sim: () => sim, status, tabBtns, transOf, setSim: (v) => { sim = v; }, setPanel: (v) => { panel = v; }
+    sim: () => sim, status, tabBtns, transOf, setSim: (v) => { sim = v; }, setPanel: (v) => { panel = v; }, sides, dock, closeBtn
   });
 
   // ---------------------------------------------------------------- mouse and keys (petri-pointer.js)
