@@ -2022,8 +2022,14 @@ the tests reach it through `test/ui/board-emulator.js`). The MCP's `try_it` chec
 each FPGA that runs through its Check Syntax first, its errors the tool's ("Try it: basys2: top has 5 error(s)
 (check_syntax): …"). Decided at night (#8051, for the maintainer to revisit): the pins' alert and the other board's
 constraints are a single device's own FPGA's only (a bench's FPGA's pins are its constraints file's, their problems the
-run's warnings, as before); the run again is said in the console. **Not yet implemented** (#8051's phases): the engine
-not kept in Try it Properties… yet.
+run's warnings, as before); the run again is said in the console. Each FPGA's engine (#8135, as the Board Emulator's
+#952): the user's last choice in its side panel, remembered by the browser for every project (`silinx.emulator.engine`,
+the Board Emulator's), else the compiled one, or on a slow device (a phone, a tablet, under 4 processor cores or 4 GB)
+the event-driven one, its console note saying why ("the event-driven engine by default on this device (2 processor
+cores): choose Engine ▸ Compiled…"); each run says in the console how each FPGA runs (compiled at up to the board's
+rate, or its HDL at a reduced rate) and, with a 7-segment display, the display's persistence (#5292;
+`web/js/system-emu-side.js` `tryEngine`, `engineNotes`). Decided at night (#8135, for the maintainer to revisit): the
+engine is the user's preference, not the project's (not kept in Try it Properties).
 
 **A single device's Emulate rows, the toolbar's and the flow's Emulate, the Tools menu's Board Emulator retired** (#8051's phase
 5b, its second part): a single device's Processes (the Design pane's, Implement's) have **Try it** where Emulate and its

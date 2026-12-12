@@ -207,6 +207,9 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(FPGA|Microcontroller|Serial terminal|Circuit) ([A-Za-z]\w*)$/, (m, k, id) => `${{ FPGA: 'FPGA', Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k]} ${id}`],
   [/^Link ([A-Za-z]\w*)$/, 'Ligação $1'], [/^Waves \((.+)\)$/, 'Ondas ($1)'],
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): compiling…$/, (m, w) => `${runName(w)}: a compilar…`],   // (its console line, #6256)
+  // (each FPGA's engine and why, the Board Emulator's notes, #8135: web/js/system-emu-side.js engineNotes; the note's
+  // own words its pattern's, web/js/i18n-console.js)
+  [/^(Try it: [\w$]+(?:, [\w$]+)*): ([A-Za-z]\w*): ((?:the design is (?:compiled|simulated) |the event-driven engine by default )[\s\S]+)$/, (m, w, id, x) => `${runName(w)}: ${id}: ${t(x)}`],
   [/^Try it \((.+)\)$/, 'Experimentar ($1)'], [/^Simulate \((.+)\)$/, 'Simular ($1)'], [/^1\/(\d+) of real time$/, '1/$1 do tempo real'],
   [/^(\S+): (Behavioral \(RTL\)|Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)$/, (m, n, x) => `${n}: ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[x]}`],
   // (the System's run's time, its Simulation Properties', #5581)

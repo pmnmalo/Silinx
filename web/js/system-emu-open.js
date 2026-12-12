@@ -11,6 +11,7 @@ import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { sysEmuPrintView } from './emulator-print.js';
+import { tryEngine } from './system-emu-side.js';
 import { readSystem, isSystemFile, isNodePart } from '/core/system-doc.js';
 import { withCableLinks } from '/core/circuit-cables.js';
 import { partDef } from '/core/circuit-parts.js';
@@ -95,7 +96,11 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
   return { ...run, said, run: () => run,
     system() { const { model: m, sys: s, nodes: ns } = this.run(); const all = m?.() || s; return runningSystem(all, ns, { circuits: circuitsOf(all) }).system || all; },
     // (`engines`: each FPGA's engine its side panel chose, #8051 phase 3b)
-    prepare(system, { engines = {} } = {}) { return prepareHere(system, { emulate: true, models: this.run().nets, engines }); },
+    // (an FPGA, a node with a module, no one chose an engine for: the user's last choice, else the default one, tryEngine, #8135)
+    prepare(system, { engines = {} } = {}) {
+      const d = tryEngine().engine;
+      return prepareHere(system, { emulate: true, models: this.run().nets, engines: Object.fromEntries(system.nodes.filter(n => n.module).map(n => [n.id, engines[n.id] ?? d])) });
+    },
     models() { return Object.fromEntries(Object.entries(this.run().mods).map(([id, m]) => [id, MODEL_NAMES[m]])); } };
 }
 
