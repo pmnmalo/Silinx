@@ -212,7 +212,7 @@ const REVIEWED_STYLES = {
                                       // <style> elements (writePage), the print views' HTML reviewed above
   'web/js/style-mod-adopted.js': 1,   // CodeMirror's style modules' rules (style-mod's, from the editor's own themes, #6926)
   'web/js/drawing-diff-view.js': 1,   // Compare's marks: the objects' keys through CSS.escape, the attributes from a fixed list
-  'web/js/emulator.js': 1,            // the boards' own layouts' rules (BOARD_LAYOUTS), constants
+  'web/js/emulator-style.js': 1,      // the boards' own layouts' rules (BOARD_LAYOUTS), constants
   'web/js/print-view.js': 1,          // the @page rule: a paper size and an orientation from fixed lists, a margin number
 };
 
