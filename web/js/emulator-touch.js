@@ -8,11 +8,11 @@
 import { h } from './dom.js';
 
 // a part's tip (a generic board's: its cell's), and its names from it ("SW0 = sw<0> (pin P11) — click to toggle", "BTN3:
-// not connected in the UCF — …")
+// not connected in the UCF — …"; Try it's, #8135: "SW0: sw<0> (P11) — click to toggle", "SW7: not connected")
 const tipOf = (el) => el.getAttribute('title') || el.closest('.emu-cell')?.getAttribute('title') || '';
 function names(el) {
   const tip = tipOf(el).split(' — ')[0];
-  const m = /^(.+?) = (\S+)/.exec(tip);
+  const m = /^(\S+?)(?: = |: )(\S+) \(/.exec(tip);
   return m ? { res: m[1], bit: m[2] } : { res: tip.replace(/:.*$/, ''), bit: null };
 }
 
