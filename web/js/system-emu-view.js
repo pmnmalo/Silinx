@@ -132,7 +132,7 @@ export function mountSystemEmulator(host, opts) {
   });
   function schedule() { if (!next && running && !destroyed && !seen.held()) next = nextFrame(() => { next = null; frame(); }); }
 
-  // an FPGA node's board: the Board Emulator's parts, its inputs the node's pins
+  // an FPGA node's board: the Board Emulator's parts, its inputs the node's pins; its chip its variant's (an Arty A7-100's XC7A100T, #8051 phase 6b)
   function fpgaView(b) {
     const bitFor = (res, k = 0) => b.wiring.bits.find(x => x.res.name === res && x.idx === k) || null;
     const resOf = name => b.board.resources.find(r => r.name === name) || null;
@@ -144,7 +144,7 @@ export function mountSystemEmulator(host, opts) {
     const p = fpgaPeripherals({ b, compiled: engine !== 'event', setBaud: baud => ready?.baud?.(b.id, baud), sequence: s => ready?.sequence?.(b.id, s), power: on => ready?.power?.(b.id, on),
       say: (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level) });
     const { leds, digits } = mountBoardParts({
-      board: { ...b.board.board, resources: b.board.resources }, title: b.id, main, wiring: b.wiring, period, bitFor, resOf, tip, resLabel: {},
+      board: { ...b.board.board, device: b.board.device ?? b.board.board.device, resources: b.board.resources }, title: b.id, main, wiring: b.wiring, period, bitFor, resOf, tip, resLabel: {},
       setInputBit: (x, level) => x && ready?.set(b.id, pinOf(x), level !== !!x.res.extra?.activeLow ? 1 : 0),
       // (its rotary encoder and power switch the worker's, #8051 phase 3c; its manual clock, on a button, said, #8135)
       holds, sim: clock, compiled: () => false, vgaDrawn: p.vgaDrawn, running: () => running,

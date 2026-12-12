@@ -10,7 +10,7 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { folderBase } from '../../core/import-source.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -74,8 +74,7 @@ async function emulatorOn(page, board, name, design = board) {
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval((f) => window.SilinxApp.openFile(f), file);
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
 }
 /** The board's parts ([data-part]) in the board's own units (the view may scale it): { W, H, name: { x, y, w, h } }. */
 const geometry = (page) => page.eval(() => {
@@ -192,11 +191,11 @@ uiTest('#6762 the DE2-115\'s digits and LCD the emulator\'s: HEX0 shows 1, HEX7 
   assert.equal(await lcd(), `Hi${' '.repeat(30)}`);
   await page.screenshot(`${env.shotDir}/emu-de2-115-hex.png`);
   const note = () => page.eval(() => document.querySelector('.doc:not([hidden]) .emu-board-note').textContent);
-  assert.equal(await note(), 'Terasic DE2-115 — dh · Clock clk: 50 MHz on the board');   // (nothing "not emulated")
+  assert.equal(await note(), 'Terasic DE2-115 — de2_115 · Clock clk: 50 MHz on the board');   // (nothing "not emulated"; Try it names the device, its folder)
   // in Portuguese: the LCD's tip, the note
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) [data-part=lcd] .emu-lcd').title), 'LCD de caracteres (HD44780): lcd_e, lcd_rs, lcd_rw, lcd_d');
-  assert.equal(await note(), 'Terasic DE2-115 — dh · Relógio clk: 50 MHz na placa');   // (nothing "não emulado")
+  assert.equal(await note(), 'Terasic DE2-115 — de2_115 · Relógio clk: 50 MHz na placa');   // (nothing "não emulado")
   assert.equal(await lcd(), `Hi${' '.repeat(30)}`);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(await appWarnings(page), []);
@@ -217,7 +216,7 @@ uiTest('#6758 the DE1-SoC, the DE10-Nano and the DE2-115 in Portuguese: the cont
     assert.ok(pt.some((t) => /^@.* — (clique para comutar$|carregue e mantenha)/.test(t)), `${board}: ${pt.filter((t) => t.startsWith('@')).slice(0, 3)}`);
     assert.deepEqual(await artTexts(page), art, `${board}: the silkscreen`);
     await setLang('en');
-    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));
   }
   noWarnings(page);
 });

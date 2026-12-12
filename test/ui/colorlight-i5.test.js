@@ -13,7 +13,7 @@ import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { newCircuit } from '../../core/circuit.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -38,8 +38,7 @@ async function emulatorOn(page, name) {
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/i5.vhd'));
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
 }
 /** The board's parts ([data-part]) in the board's own units: { W, H, name: { x, y, w, h } } (x, y: the centre). */
 const geometry = (page) => page.eval(() => {
@@ -97,7 +96,7 @@ uiTest('#6640 the Colorlight i5 drawn as the real board: its headers, connectors
 
 uiTest('#6640 the Colorlight i5 emulated: its LPF\'s pins, the switches on LD0..LD7, BTN0 lighting the module\'s D2 (active low)', E, async (page) => {
   await emulatorOn(page, 'Emu-i5-run');
-  const settled = (want) => page.waitFor((w) => JSON.stringify(window.Silinx.active.view.outputs.leds.slice(0, 9).map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.slice(0, 9).map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0]);
   await page.click('[data-part="sw2"] .emu-sw');
   await settled([0, 0, 1, 0, 0, 0, 0, 0, 0]);

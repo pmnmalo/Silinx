@@ -284,6 +284,8 @@ PT_PATTERNS.unshift(
   [/^(Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route) netlist$/, (m, n) => `Netlist ${PT_POST[n]}`],
   [/^(.+) = (.+) \(pin (\w+)\)( — click to toggle| — press and hold \(Shift\+click keeps it pressed\))?$/, (m, r, b, p, s) => `${r} = ${b} (pino ${p})${s ? PT_PRESS[s] : ''}`],
   [/^(.+): not connected in the UCF( — click to toggle| — press and hold \(Shift\+click keeps it pressed\))?$/, (m, r, s) => `${r}: não ligado no UCF${s ? PT_PRESS[s] : ''}`],
+  // (Try it's board's, web/js/system-emu-view.js: "SW0: sw<0> (P11)", "SW15: not connected", #8164)
+  [/^([A-Z][A-Z0-9_]*\d+): (?:not connected|(.+) \((\w+)\))( — click to toggle| — press and hold \(Shift\+click keeps it pressed\))?$/, (m, r, b, p, s) => `${r}: ${b ? `${b} (${p})` : 'não ligado'}${s ? PT_PRESS[s] : ''}`],
   [/^Clock (.+): ([\d.]+) MHz on the board( \(not in the UCF: assumed\))?( · not emulated: (.*))?$/, (m, c, f, a, n, l) => `Relógio ${c}: ${f} MHz na placa${a ? ' (não está no UCF: assumido)' : ''}${n ? ` · não emulado: ${l}` : ''}`],
   [/^No clock input found · not emulated: (.*)$/, 'Nenhuma entrada de relógio encontrada · não emulado: $1'],
   // a manual clock on a button or a switch (#347)

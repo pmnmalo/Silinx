@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -34,8 +34,7 @@ async function emulatorOn(page, board, name) {
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval(() => window.SilinxApp.openFile('src/blink.vhd'));
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
 }
 /** The board's parts ([data-part]) in the board's own units: { W, H, name: { x, y, w, h } } (x, y: the centre). */
 const geometry = (page) => page.eval(() => {
@@ -114,8 +113,7 @@ uiTest('#6184 the MachXO3L kit\'s variant: its FPGA and its name the MachXO3L\'s
   await makeProject(env, { name: 'Emu-mx3l', board: 'machxo3-sk', device: resolveBoard('machxo3-sk', { variant: 'l' }).device, files: { 'src/blink.vhd': BLINK }, top: 'blink' });
   await page.openProject('Emu-mx3l');
   await page.eval(() => window.SilinxApp.regenerateUcf());
-  await openBoardEmulator(page);
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+  await tryOwn(page);
   const xs = await artTexts(page);
   assert.ok('MachXO3L Starter Kit' in xs && 'LCMXO3L-6900C' in xs, Object.keys(xs).join(' | '));
 });
@@ -134,7 +132,7 @@ uiTest('#6184 the STEP-MXO2 and the MachXO3LF Starter Kit in Portuguese: the con
     assert.ok(pt.some((t) => /^@.* — (clique para comutar$|carregue e mantenha)/.test(t)), `${board}: ${pt.filter((t) => t.startsWith('@')).slice(0, 3)}`);
     assert.deepEqual(await silkOf(page, cls), silk, `${board}: the silkscreen`);
     await setLang('en');
-    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));
   }
   noWarnings(page);
 });

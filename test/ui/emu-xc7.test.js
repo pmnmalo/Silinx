@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { rowItems, runRowItem } from './row-menu.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -37,7 +37,7 @@ const warnings = async (page) => {
 };
 // what the board shows: the LEDs (rounded), the rightmost digit's lit segments (a..g)
 const settled = (page, want, what) => page.waitFor((w) => {
-  const o = window.Silinx.active?.view?.outputs;
+  const o = Object.values(window.Silinx.active?.emulator?.state()?.boards ?? {})[0];   // (Try it's board, #8051 phase 6b)
   return o && JSON.stringify({ leds: o.leds.map((v) => Math.round(v)), digit: o.digits[0] ? o.digits[0].seg.map((v) => Math.round(v)).join('') : null }) === w;
 }, [JSON.stringify(want)], { what });
 const ZERO = '1111110', ONE = '0110000';
@@ -54,12 +54,11 @@ async function basys3(page, name) {
 
 /** The emulator running, and reacting: SW0 and SW2 on, BTNC held; then all released. */
 async function reacts(page) {
-  await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
-  // the Basys 3 drawn as the real board (#3706): its name, 4 digits, 16 LEDs, 16 switches, 5 buttons; its clock the XDC's
+  // the Basys 3 drawn as the real board (#3706): its name and the device's (Try it's), 4 digits, 16 LEDs, 16 switches, 5 buttons; its clock the XDC's
   assert.deepEqual(await page.eval(() => {
     const b = document.querySelector('.doc:not([hidden]) .emu-board-wrap');
     return [b?.querySelector('.emu-board-note [data-no-i18n]').textContent, !!b.querySelector('.emu-pcb'), ...['svg[viewBox="0 0 44 64"]', '.emu-led', '.emu-sw', '.emu-btn'].map((s) => b.querySelectorAll(s).length)];
-  }), ['Digilent Basys 3 — emu7', true, 4, 16, 16, 5]);
+  }), ['Digilent Basys 3 — basys3', true, 4, 16, 16, 5]);
   assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-board-note').textContent), /Clock clk: 100 MHz on the board/);
   await settled(page, { leds: LEDS(), digit: ZERO }, 'at rest');
   // (the parts by their names on the board: sw0, btn0 = BTNC)
@@ -85,7 +84,7 @@ uiTest('#3704 a Basys 3 project: Try it (Emulate before #8051), the toolbar\'s T
   if (await page.eval(() => !!document.querySelector('#toolbar .m-step[data-step="try"]'))) {
     assert.equal(await page.eval(() => document.querySelector('#toolbar .m-step[data-step="try"]').disabled), false);
   }
-  await openBoardEmulator(page);
+  await tryOwn(page);
   await reacts(page);
   // in Portuguese: the process's name
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -116,7 +115,7 @@ uiTest('#3704 #8051 the Tasks interface: a Basys 3 project, no Emulate task: Imp
   // (the device's menu: Implement's own, then its Try it, #7785)
   assert.deepEqual((await rowItems(page, '#procs', dev)).slice(0, 3), ['Program FPGA', 'Try it', 'Add Source…']);
   // the Board Emulator (its view, until it is retired), in Design
-  await openBoardEmulator(page);
+  await tryOwn(page);
   await reacts(page);
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

@@ -5,7 +5,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { openBoardEmulator } from './board-emulator.js';
+import { tryOwn } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -44,7 +44,7 @@ const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 1
  *  fallback colour; and the ids the document has more than once. */
 const pcbs = (page) => page.eval(() => {
   const arts = [...document.querySelectorAll('svg.emu-pcb-art')];
-  const where = (a) => (a.closest('.emu-sim-host, .emulator, [data-doc="emulator"]') ? 'emulator' : a.closest('.pin-planner') ? 'pins' : '?');
+  const where = (a) => (a.closest('.emu-sim-host, .emulator, .sys-emu, [data-doc="emulator"]') ? 'emulator' : a.closest('.pin-planner') ? 'pins' : '?');
   const seen = new Map();
   for (const el of document.querySelectorAll('[id]')) seen.set(el.id, (seen.get(el.id) || 0) + 1);
   return {
@@ -83,8 +83,7 @@ for (const board of Object.keys(PCB)) {
 
     // the Board Emulator alone
     await page.eval(() => window.SilinxApp.openFile('src/blink.vhd'));
-    await openBoardEmulator(page);
-    await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running' });
+    await tryOwn(page);
     await check(1, 'the emulator alone');
     // Pin Planning's Board view too
     await page.menu('Tools', 'I/O Pin Planning');
@@ -93,8 +92,8 @@ for (const board of Object.keys(PCB)) {
     await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .pin-planner .pp-board .emu-pcb svg.emu-pcb-art'), [], { what: 'the board' });
     await check(2, 'the planner over the emulator');
     // back to the emulator, then to the planner
-    await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('emulator')));
-    await page.waitFor(() => window.Silinx.active?.id === 'emulator', [], { what: 'the emulator shown' });
+    await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));
+    await page.waitFor(() => window.Silinx.active?.id === 'sysemu:bench.circ.json', [], { what: 'the emulator shown' });
     await check(2, 'the emulator over the planner');
     await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('pins')));
     await page.waitFor(() => window.Silinx.active?.id === 'pins', [], { what: 'the planner shown' });
@@ -103,17 +102,16 @@ for (const board of Object.keys(PCB)) {
     await page.click('.doc:not([hidden]) .pin-planner .pp-bar .pp-view', { text: 'Board' });
     await check(2, 'the planner shown again');
     // the emulator closed: the planner alone; then the emulator opened again and the planner closed
-    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator'), { force: true }));
-    await page.waitFor(() => !window.SilinxApp.findDoc('emulator'), [], { what: 'the emulator closed' });
+    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json'), { force: true }));
+    await page.waitFor(() => !window.SilinxApp.findDoc('sysemu:bench.circ.json'), [], { what: 'the emulator closed' });
     await check(1, 'the planner alone');
     await page.eval(() => window.SilinxApp.openFile('src/blink.vhd'));
-    await openBoardEmulator(page);
-    await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'emulator running again' });
+    await tryOwn(page);
     await check(2, 'the emulator opened again');
     await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('pins'), { force: true }));
     await page.waitFor(() => !window.SilinxApp.findDoc('pins'), [], { what: 'the planner closed' });
     await check(1, 'the emulator alone again');
-    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator'), { force: true }));
+    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json'), { force: true }));
     assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
   });
 }

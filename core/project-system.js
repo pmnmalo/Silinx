@@ -11,6 +11,7 @@ import { noDevice } from './project-devices.js';
 import { resolveBoard } from './devices.js';
 import { baseLang } from './system-layout.js';
 import { deviceDir } from './import-source.js';
+import { BOARD_PARTS } from './circuit-boards.js';
 
 // the board's variant for the project's device (the Basys2's 100 or 250), none when the board has none or is not known
 function variantOf(board, device) {
@@ -77,11 +78,16 @@ export function singleBenchSystem(pj, m, path) {
   if (isSystemProject(pj) && !pj?.top) return null;
   const own = projectSystem(pj).model.nodes[0];
   // (its board's node, else its own chip's, #8049: a device with no board on its bench as its chip, chip:<part>-<package>)
-  const chip = !own.board && own.device?.part && own.device?.package ? `${own.device.part}-${own.device.package}`.toLowerCase() : null;
+  // (a board with no bench part, the iCEstick's, #8174: its bench holds its chip, tried on its board)
+  const chip = own.device?.part && own.device?.package ? `${own.device.part}-${own.device.package}`.toLowerCase() : null;
   if (!own.board && !chip) return null;   // (a design and simulation project's: no board)
   const r = readSystem(JSON.stringify(m), { path, project: pj.name });
-  const fpga = r.system?.nodes.find((n) => (own.board ? n.board === own.board : !n.board && n.chip === chip));
+  const onChip = (n) => !n.board && n.chip === chip;
+  const fpga = r.system?.nodes.find((n) => (own.board ? n.board === own.board : onChip(n)))
+    ?? (own.board && chip && !BOARD_PARTS.some((d) => d.board === own.board) ? r.system?.nodes.find(onChip) : null);
   if (!fpga) return null;
-  const keep = { module: own.module, device: own.device, constraints: own.constraints, lang: own.lang, ...(own.variant != null ? { variant: own.variant } : {}) };
-  return { ...r.system, nodes: r.system.nodes.map((n) => (n === fpga ? { ...n, ...keep } : n)) };
+  const keep = { module: own.module, device: own.device, constraints: own.constraints, lang: own.lang, ...(own.variant != null ? { variant: own.variant } : {}),
+    ...(own.board && !fpga.board ? { board: own.board } : {}) };
+  const tried = ({ chip: _, ...n }) => (keep.board ? { ...n, ...keep } : { ...n, chip: _, ...keep });
+  return { ...r.system, nodes: r.system.nodes.map((n) => (n === fpga ? tried(n) : n)) };
 }
