@@ -1,4 +1,4 @@
-// The Board Emulator's modules outside the board (#2522): a checkable item for each in the toolbar's menu (#2666, #2846), to show or hide it (the
+// The Board Emulator's and Try it's (#8135) modules outside the board (#2522): a checkable item for each in the toolbar's menu (#2666, #2846), to show or hide it (the
 // VGA monitor, the serial terminal, the iCEBreaker's modules on its Pmods). A module is what its drawing marks with data-module; hiding it
 // changes the view only: the design goes on driving it. The choice is remembered, per module.
 import { prefKey } from './prefs.js';
@@ -8,8 +8,10 @@ const LABELS = { vga: 'VGA monitor', serial: 'Serial terminal', display: 'Displa
 const MODULE_KEY = (id) => prefKey(`silinx.emulator.module.${id}`);
 const pref = (id) => { try { return localStorage.getItem(MODULE_KEY(id)) !== 'hidden'; } catch { return true; } };
 
-/** The items, in the toolbar's menu (menu), for the modules in main; changed(): after one is shown or hidden. */
+/** The items, in the toolbar's menu (menu), for the modules in main; changed(): after one is shown or hidden. Mounted
+ *  again (Try it's boards built again, #8135), its earlier items replaced. */
 export function mountEmuModules({ main, menu, changed }) {
+  for (const e of menu.querySelectorAll('[data-module-toggle], [data-module-title]')) e.remove();
   const all = [...main.querySelectorAll('[data-module]')], ids = [...new Set(all.map((e) => e.dataset.module))];
   if (!ids.length) return;
   // the room a board keeps over itself for its modules (data-module-room), given back when none of them is shown
@@ -34,5 +36,7 @@ export function mountEmuModules({ main, menu, changed }) {
     it.dataset.moduleToggle = id;
     return it;
   };
-  menu.append(menuTitle('Show'), ...ids.map(item));
+  const title = menuTitle('Show');
+  title.dataset.moduleTitle = '';
+  menu.append(title, ...ids.map(item));
 }

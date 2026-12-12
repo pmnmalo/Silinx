@@ -57,9 +57,9 @@ uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power 
   // Power cycle: from time 0 again
   await page.click(`${EMU} .sysemu-restart`);
   await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state()?.now === 0, [], { what: 'power-cycled', timeout: 60000 });
-  // its ⋮ menu: When hidden, Pause or Keep running
+  // its ⋮ menu: When hidden, Pause or Keep running; Show, its serial terminal
   await page.click(`${EMU} .tb-more-btn`);
-  assert.deepEqual(await page.eval((e) => [...document.querySelectorAll(`${e} .tb-more-menu [role^=menuitem]`)].map((b) => b.textContent.replace(/^✓\s*/, '').trim()), EMU), ['Pause', 'Keep running']);
+  assert.deepEqual(await page.eval((e) => [...document.querySelectorAll(`${e} .tb-more-menu [role^=menuitem]`)].map((b) => b.textContent.replace(/^✓\s*/, '').trim()), EMU), ['Pause', 'Keep running', 'Serial terminal']);   // (its board's module shown or hidden, #8135)
   await page.key('Escape');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
