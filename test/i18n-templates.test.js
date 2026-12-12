@@ -179,7 +179,6 @@ const EXAMPLES = {
   'Translated to ${label(lang)} (read-only)': 'Translated to Verilog (read-only)',
   '${made.name} created': 'fa created',
   '${path} exists. Replace it?': 'sim/tb_top.vhd exists. Replace it?',
-  'Cannot build the design: ${e.message}': 'Cannot build the design: no top',
   'Cannot save the stimuli: ${e.message}': 'Cannot save the stimuli: read only',
   'Generate and ${action}': 'Generate and Simulate',
   'Test bench ${path} created': 'Test bench sim/tb_top.vhd created',
@@ -259,7 +258,7 @@ test('#4748 the canvas\'s, the SVG\'s and the browser prompt\'s texts through t(
   assert.deepEqual(['SHEET', 'LANGUAGE', 'Name', 'Value', 'Group name:', 'New Group', 'Divider name:', 'New Divider', '(never)'].map(t),
     ['FOLHA', 'LINGUAGEM', 'Nome', 'Valor', 'Nome do grupo:', 'Novo Grupo', 'Nome do divisor:', 'Novo Divisor', '(nunca)']);
   // (a message's own part translated with it: an error's text)
-  assert.equal(t('cannot open src/a.vhd: Select the top module first'), 'não foi possível abrir src/a.vhd: Selecione primeiro o módulo de topo');
+  assert.equal(t('cannot open src/a.vhd: Open a project first'), 'não foi possível abrir src/a.vhd: Abra primeiro um projeto');
   assert.equal(t('Programming the FPGA failed: see log'), 'A programação da FPGA falhou: veja o registo');
   assert.equal(t('Verifying xc3s250e failed: no cable found'), 'A verificação de xc3s250e falhou: no cable found');
 });

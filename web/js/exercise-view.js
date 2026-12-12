@@ -206,7 +206,7 @@ function mountExercise(el, doc, path, ex) {
     if (!file) { props.render(); edited(); } else { results = null; render(); }
   }
   // (the equivalence tests' Yosys, as Verify Equivalence's: the page's worker, #3217)
-  const yosys = async (...a) => (await (await import('./emulator.js')).emulatorYosys(api.standalone))(...a);
+  const yosys = async (...a) => (await (await import('./emulator-yosys.js')).emulatorYosys(api.standalone))(...a);
   async function run(visible) {
     if (busy) return;
     busy = true; render();

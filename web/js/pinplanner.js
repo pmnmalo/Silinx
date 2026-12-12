@@ -144,7 +144,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   async function setView(id) {
     if (view === 'text' && id !== 'text') textView.sync();
     if (id === 'board' && !boardView) {
-      const emulator = await import('./emulator.js');
+      const emulator = await import('./emulator-style.js');
       boardView = mountPinBoard({ host: boardHost, board, title: top, assignments: () => asg, pinMenu, emulator });
     }
     view = id;

@@ -54,10 +54,10 @@ async function panels(page, { side = true, console = true } = {}) {
     if (open && !want) { await page.click(`#task-view [data-act=${act}]`); await sleep(300); }
   }
 }
-/** The Board Emulator of the project's top (its RTL model), running, its switches set as `on` says. */
-async function emulate(page, lang = 'en') {
-  await page.menu(lang === 'pt' ? 'Ferramentas' : 'Tools', lang === 'pt' ? 'Emulador da Placa' : 'Board Emulator');
-  await page.waitFor(() => window.SilinxApp.findDoc('emulator')?.view?.outputs, [], { what: 'the emulator running', timeout: 60000 });
+/** Try it on the project's top (its RTL model, its board), running (the Board Emulator's shots before #8051). */
+async function emulate(page) {
+  await page.eval(async () => (await import('/js/try-it.js')).tryIt({}));
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state()?.running, [], { what: 'Try it running', timeout: 60000 });
   await sleep(2500);
   await panels(page, { side: false, console: false });
   await foldProps(page);
@@ -194,38 +194,34 @@ export const SHOTS = [
   },
   {
     name: 'emulator-basys2',
-    about: 'The Board Emulator: the stopwatch example on a Basys2',
+    about: 'Try it: the stopwatch example on a Basys2',
     async run(page, env, { lang }) {
       await example(page, env, 'stopwatch-fpga', 'stopwatch');
-      await task(page, 'emu');
-      await emulate(page, lang);
+      await emulate(page);
     },
   },
   {
     name: 'emulator-nexys3',
-    about: 'The Board Emulator: the vga example on a Nexys3, its VGA monitor',
+    about: 'Try it: the vga example on a Nexys3, its VGA monitor',
     async run(page, env, { lang }) {
       await example(page, env, 'vga-fpga', 'vga', { board: 'nexys3' });
-      await task(page, 'emu');
-      await emulate(page, lang);
+      await emulate(page);
     },
   },
   {
     name: 'emulator-icebreaker',
-    about: 'The Board Emulator: the clock example on an iCEBreaker',
+    about: 'Try it: the clock example on an iCEBreaker',
     async run(page, env, { lang }) {
       await example(page, env, 'clock-fpga', 'clock', { board: 'icebreaker' });
-      await task(page, 'emu');
-      await emulate(page, lang);
+      await emulate(page);
     },
   },
   {
     name: 'emulator-basys3',
-    about: 'The Board Emulator: the clock example on a Basys 3 (7-series)',
+    about: 'Try it: the clock example on a Basys 3 (7-series)',
     async run(page, env, { lang }) {
       await example(page, env, 'clock-fpga', 'clock', { board: 'basys3' });
-      await task(page, 'emu');
-      await emulate(page, lang);
+      await emulate(page);
     },
   },
   {

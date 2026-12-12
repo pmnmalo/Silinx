@@ -29,7 +29,7 @@ import { msp430Art, MSP430_ARTS } from './emulator-msp430.js';
 import { explorerArt } from './emulator-explorer.js';
 import { basys2Art, basys2Places } from './emulator-basys2.js';
 import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
-import { makeDigit } from './emulator.js';
+import { makeDigit } from './emulator-style.js';
 import { resourceSignal } from '/core/bench-signals.js';
 import { headerSignals } from './board-header-signals.js';
 

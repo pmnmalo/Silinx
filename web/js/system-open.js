@@ -61,7 +61,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     if (t.scale > 1) { generics[n.id] = t.generics; uiLog(`${n.id}: its timing generics divided by ${t.scale.toLocaleString()} (${t.gens.map(g => g.name).join(', ')}), so that its counters advance at Try it's speed; the design is not changed.`); }
   }
   const { netlistOf } = await import('/core/compiled-sim.js');
-  const { emulatorYosys } = await import('./emulator.js');
+  const { emulatorYosys } = await import('./emulator-yosys.js');
   const run = await emulatorYosys(api.standalone);
   const inputs = await systemInputs(sys, {
     ports,

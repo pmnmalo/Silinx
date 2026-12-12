@@ -3,7 +3,8 @@
 // has that is not emulated, and the board's layout placing them.
 import { h } from './dom.js';
 import { vgaPins } from '/core/vga.js';
-import { BOARD_LAYOUTS, makeDigit } from './emulator.js';
+import { BOARD_LAYOUTS } from './emulator-layouts.js';
+import { makeDigit } from './emulator-style.js';
 import { pressEnd } from '/core/emulate-press.js';
 import { ledNumbers } from '/core/emulate.js';
 import { mountTouchControls } from './emulator-touch.js';

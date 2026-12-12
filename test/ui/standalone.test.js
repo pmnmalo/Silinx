@@ -247,7 +247,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   // XC16's, avr-gcc's and msp430-gcc's workers: a PIC24's, an Arduino's, an MSP430's C never built): each parses as one,
   // and the compilers' workers start from their Blobs, no error
   const srcs = await page.eval(() => Object.fromEntries(Object.keys(window).filter((k) => /^SILINX_\w+_WORKER_SRC$/.test(k)).map((k) => [k, window[k]])));
-  assert.deepEqual(Object.keys(srcs).sort(), ['SILINX_AVRGCC_WORKER_SRC', 'SILINX_EMU_WORKER_SRC', 'SILINX_FLOW_WORKER_SRC', 'SILINX_HDL_WORKER_SRC', 'SILINX_MSP430GCC_WORKER_SRC', 'SILINX_SYSTEM_WORKER_SRC', 'SILINX_XC16_WORKER_SRC']);
+  assert.deepEqual(Object.keys(srcs).sort(), ['SILINX_AVRGCC_WORKER_SRC', 'SILINX_FLOW_WORKER_SRC', 'SILINX_HDL_WORKER_SRC', 'SILINX_MSP430GCC_WORKER_SRC', 'SILINX_SYSTEM_WORKER_SRC', 'SILINX_XC16_WORKER_SRC']);
   for (const [k, src] of Object.entries(srcs)) assert.doesNotThrow(() => new vm.Script(src), k);
   assert.deepEqual(await page.eval((keys) => Promise.all(keys.map((k) => new Promise((resolve) => {
     const w = new Worker(URL.createObjectURL(new Blob([window[k]], { type: 'text/javascript' })));

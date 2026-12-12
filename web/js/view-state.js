@@ -3,7 +3,7 @@
 import { api } from './api.js';
 import { openCHdl } from './c-source.js';
 import { openAsm, openCircuit, openFsm, openPetri, openSch, openTt, openTtSchematic } from './drawings.js';
-import { openEmulator, openSchematic, runSimulation } from './viewers.js';
+import { openSchematic, runSimulation } from './viewers.js';
 import { prefKey } from './prefs.js';
 import { restoreSplit, splitKeys } from './split-view.js';
 import { S, activateDoc, closeDoc, moduleInfo, openFile, openImpact, openPinPlanner, openSummary, setView, showLeftPage } from './app.js';
@@ -16,8 +16,8 @@ import { designState } from './state-design.js';
 // and the Design view, kept in this browser (per project) so that a reload of the page, or opening
 // the project again, comes back to them instead of the Design Summary. The documents that open as
 // they were: the sources and their editors, the RTL schematic, the summary, the pin planner, iMPACT,
-// and the simulation (SSim) and the board emulator, run again for the same module and model (a
-// netlist model only while it exists); not a report or a technology schematic (a run's output).
+// and the simulation (SSim), run again for the same module and model (a netlist model only while it
+// exists), and Try it's board (a view saved with the Board Emulator's, `emulator:`, retired in #8051, opens nothing); not a report or a technology schematic (a run's output).
 const VIEW_KEY = name => prefKey(`silinx.view.${name}`);
 const inProject = p => filesState.fileTree?.includes(p);
 const REOPEN = [
@@ -25,7 +25,6 @@ const REOPEN = [
   [/^asm:(.+)$/, p => inProject(p) && openAsm(p)], [/^tt:(.+)$/, p => inProject(p) && openTt(p)], [/^ttsch:(.+)$/, p => inProject(p) && openTtSchematic(p)],
   [/^fsm:(.+)$/, p => inProject(p) && openFsm(p)], [/^pn:(.+)$/, p => inProject(p) && openPetri(p)], [/^circ:(.+)$/, p => inProject(p) && openCircuit(p)], [/^rtl:(.+)$/, m => moduleInfo(m) && openSchematic(m, { task: null })],
   [/^isim:([^@]+)(?:@(\w+))?$/, async (mod, model) => await reopenable(mod, model) && runSimulation(mod, model || undefined)],
-  [/^emulator:([^@]+)(?:@(\w+))?$/, async (mod, model) => await reopenable(mod, model) && openEmulator(mod, { model: model || null })],
   // (Try it's board, #8135: the project's own device's, a bench's device's, on its model; web/js/try-it.js reopenKey)
   [/^try:(?:([^@]+)(?:@(\w+))?)?$/, async (node, model) => await tryReopenable(node) && (await import('./try-it.js')).tryIt(node ? { node: { id: node }, model: model || null } : {})],
   [/^chdl:(.+)$/, p => inProject(p) && openCHdl(p)],   // (a C source's HDL, beside it: #1619)

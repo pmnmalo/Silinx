@@ -119,7 +119,7 @@ test('#3539 the label scan reaches toasts, dialogs, plain elements, textContent 
     'Replace Project', 'Select a top-level module first.', 'Simulating the current design…', 'Use Ctrl+V to paste', 'x', 'Check the workspace.'].sort());
   // the texts the audit found untranslated (#3539)
   const T = {
-    'Select the top module first': 'Selecione primeiro o módulo de topo', 'Simulating the current design…': 'A simular o projeto atual…',
+    'Open a project first': 'Abra primeiro um projeto', 'Simulating the current design…': 'A simular o projeto atual…',
     'Replace Project': 'Substituir Projeto', '(no board / generic JTAG)': '(sem placa / JTAG genérico)', 'Open Project Bundle': 'Abrir Pacote do Projeto',
     'Enter a file path inside the project.': 'Escreva um caminho de ficheiro dentro do projeto.',
     'The module name must start with a letter and contain only letters, digits and _.': 'O nome do módulo tem de começar por uma letra e ter só letras, algarismos e _.',

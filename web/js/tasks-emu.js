@@ -36,7 +36,7 @@ export function zoomStep(z, dir) {
 }
 /** The status line's zoom: "Zoom 70 % (fit)", "Zoom 125 %". */
 export const zoomText = (z, fit) => `Zoom ${Math.round(z * 100)} %${fit ? ' (fit)' : ''}`;
-const GAP = 12;   // (.emu-main's padding and gap, web/js/emulator.js)
+const GAP = 12;   // (a board's area's padding and gap)
 const BAR = 16;   // (a scrollbar's room: the area scrolling down once zoomed, #1399)
 
 /** The zoom of a board of size `board` ({ w, h }) in the room `room` ({ w, h }): as large as fits, at most MAX_ZOOM,
@@ -48,25 +48,8 @@ export function boardZoom(room, board, min = MIN_ZOOM) {
 }
 
 const shown = el => !!el && el.getClientRects().length > 0;
-/** Zooms each open emulator's board to its room (`on`: the Tasks interface's Emulate, or the ISE style interface; else
- *  its own size). */
+/** Zooms the boards of each open Try it to their room (`on`: the Tasks interface's Design; else their own size). */
 function fitBoard(on) {
-  for (const emu of document.querySelectorAll('#workspace .doc .emu')) {
-    const wrap = emu.querySelector('.emu-board-wrap');
-    if (!wrap) continue;
-    wrap.style.zoom = '';
-    const own = Number(emu.dataset.zoom) || 0, stat = emu.querySelector('.emu-zoom-stat');
-    if (own) { wrap.style.zoom = String(own); if (stat) stat.textContent = zoomText(own, false); continue; }
-    if (!on || !shown(emu)) { if (stat) stat.textContent = zoomText(1, false); continue; }
-    const main = emu.querySelector('.emu-main'), bar = emu.querySelector('.emu-bar'), line = emu.querySelector(':scope > .doc-status');
-    // (the board's area, the side panel at its right or over it, #2666, #2713: the VGA monitor wraps below the board)
-    const h = emu.clientHeight - (bar?.offsetHeight || 0) - (line?.offsetHeight || 0) - 2 * GAP, board = { w: wrap.offsetWidth, h: wrap.offsetHeight };
-    // (a phone: to the width alone, the pane scrolling down to the switches and buttons under the board)
-    const phone = isPhone();
-    const z = boardZoom({ w: main.clientWidth - 2 * GAP - BAR, h: phone ? Infinity : h }, board, phone ? PHONE_MIN_ZOOM : MIN_ZOOM);
-    wrap.style.zoom = String(z);
-    if (stat) stat.textContent = zoomText(z, true);
-  }
   for (const sys of document.querySelectorAll('#workspace .doc .sys-emu')) fitBoards(sys, on);
 }
 // Try it's boards (the System Emulator, web/js/system-emu-view.js, #8135: the Board Emulator's fit and zoom), zoomed

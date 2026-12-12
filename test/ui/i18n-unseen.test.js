@@ -43,7 +43,7 @@ uiTest('#4748 Portuguese: a schematic\'s title block, SSim\'s drawn header and i
     await page.waitFor(() => window.Silinx.active.view.state.rows.some((r) => r.kind === 'group'), [], { what: 'the group' });
     assert.equal(await page.eval(() => window.Silinx.active.view.state.rows.find((r) => r.kind === 'group').name), 'Novo Grupo');
     // a command's error written as a template literal: its console line in Portuguese
-    await page.eval(() => import('/js/console.js').then((c) => c.logError('cannot open basys2/src/none.sch.json: Select the top module first')));
-    await page.waitConsole(/^ERROR: não foi possível abrir basys2\/src\/none\.sch\.json: Selecione primeiro o módulo de topo$/m);
+    await page.eval(() => import('/js/console.js').then((c) => c.logError('cannot open basys2/src/none.sch.json: Open a project first')));
+    await page.waitConsole(/^ERROR: não foi possível abrir basys2\/src\/none\.sch\.json: Abra primeiro um projeto$/m);
   } finally { await setLang(page, 'en'); }
 });

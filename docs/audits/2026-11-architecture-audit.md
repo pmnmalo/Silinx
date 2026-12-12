@@ -574,7 +574,7 @@ them.
 |---|---|---|
 | HDL event-driven | `packages/silinx-hdl/src/simulator.js:97` | `setSignal`, `run(until)`, ps |
 | Compiled cycle engine | `core/compiled-sim.js:193,302` | cycles of a JS function, two-state |
-| Board Emulator | `core/emulate-compiled.js:18`, `core/emulate-remote.js:106` | `advance(cycles, {budget})`, a Simulator-like subset |
+| Board Emulator | `core/emulate-compiled.js:18`, `emulate-remote.js:106` (removed, #8051) | `advance(cycles, {budget})`, a Simulator-like subset |
 | System adapter | `core/system-sim.js:5-17` | `advanceTo(t)`, `setPin`, `nextEventTime` |
 | Node contract | `core/system-contract.js:6-18` | `run(t1, inputEvents)`, `save`, `restore`, `lookahead`, `fidelity` |
 | PIC24 | `packages/silinx-pic24/src/node.js:15` | the contract |

@@ -194,7 +194,7 @@ async function checkConstraints(warnings = null) {
  * when declined. emulate: the Board Emulator's or Try it's (a warning, its own words; `name` its name, #8051 phase 4); quiet:
  * said, not asked (false).
  */
-export async function boardConstraints(board, { emulate = false, quiet = false, name = 'Board Emulator' } = {}) {
+export async function boardConstraints(board, { emulate = false, quiet = false, name = 'Try it' } = {}) {
   const pj = S.project;
   if (!board || !pj.constraints || !filesState.fileTree.includes(pj.constraints)) return true;
   const { locsNotOnBoard } = await import('/packages/silinx-fpga/src/parts.js');
