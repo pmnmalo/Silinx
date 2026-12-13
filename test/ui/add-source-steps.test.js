@@ -62,6 +62,8 @@ uiTest('#7794 Add Source\'s steps list on the left, as the wizard it opens: New 
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => (window.Silinx.fileTree || []).includes('basys2/src/clkgen.vhd'), [], { what: 'basys2/src/clkgen.vhd' });
+  // (its text read too, which says the wizard that made it: the tree can list it first, #8319)
+  await page.waitFor(async () => (await import('/js/wizard-modules.js')).wizardLabelOf('basys2/src/clkgen.vhd') === 'Clocking Wizard', [], { what: 'clkgen.vhd known as the Clocking Wizard\'s' });
   await page.eval(async () => { (await import('/js/wizard-modules.js')).openWizardModule('basys2/src/clkgen.vhd'); });
   await page.waitDialog('Clocking Wizard');
   assert.deepEqual((await side(page)).steps, ['[Name and Language]', 'Input Clock', 'Output Clocks', 'Summary']);   // (its page of the name: not named by Add Source)
