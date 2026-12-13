@@ -10,16 +10,14 @@ import { drawnModule } from '/core/view-hdl.js';
 import { hierarchyOrder, instanceOrder } from '/core/hier-order.js';
 import { isUnisimPrimitive } from '/core/unisim-names.js';
 import { S, instancesOf, moduleInfo, openFile, syncFpgaView, viewRoots } from './app.js';
-import { appLog, uiLog } from './console.js';
 import { asmContextMenu, clashTip, fsmContextMenu, openAsm, openFsm, isPn, isTt, isCirc, isFsm, openCircuit, openCircuitSchematic, openFsmSchematic, circuitContextMenu, openPetri, openPetriFsm, openSch, openTt, openTtSchematic, openView, petriContextMenu, resolveHdlClash, schContextMenu, ttContextMenu, viewBadge, viewContextMenu, viewIcon, viewKind, viewNoun } from './drawings.js';
-import { markStale, renderProcesses } from './processes.js';
+import { renderProcesses } from './processes.js';
 import { openWizardModule, wizardLabelOf } from './wizard-modules.js';
 import { cBadge, cBadges, cSequential, isC } from './c-source.js';
 import { translationBadge } from './translation.js';
 import { gitMark } from './git.js';
 import { hdlBadge, isHdlBadge } from './design-only.js';
 import { noDevice } from '/core/project-devices.js';
-import { topRefusal } from '/core/project-entries.js';
 import { fileKind } from './file-kind-icons.js';
 import { renderFlowFiles } from './tasks-flow-files.js';
 import { compositionOf, compositionRows } from './design-comp.js';
@@ -534,44 +532,19 @@ function rowContextMenu(e, menu) {
   rowNode = systemProject() && menusLoaded ? menusLoaded.deviceOfRow(e?.target) : null;   // (design-menus.js's, loaded with the pane)
   try { return menu(e); } finally { rowNode = null; }
 }
-/** Unset as Top Module (#1220): the project's top; in a multi-device project the top module `mod` (its file `file`) of the
- *  FPGA device whose folder holds it (#7533: web/js/system-top-ui.js). */
-export async function unsetTop(mod = null, file = null, node = null) {
-  if (systemProject()) return (await import('./system-top-ui.js')).unsetNodeTop(mod ?? panes.sel?.module, file ?? moduleInfo(mod ?? panes.sel?.module)?.file ?? null, node);
-  return unsetProjectTop();
-}
-async function unsetProjectTop() {
-  const old = S.project?.top;
-  if (!old) return;
-  S.project.top = '';
-  await saveProjectJson();
-  markStale();
-  renderHierarchy();
-  renderProcesses();
-  uiLog(`Top-level module '${old}' unset: the project has no top module (Set as Top Module makes one).`, 'info');
-}
+/** Unset as Top Module (#1220): the project's top, or a device's (web/js/project-top-ui.js, loaded on first use, #8258). */
+export const unsetTop = async (...a) => (await import('./project-top-ui.js')).unsetTop(...a);
 
 // the Files page's: Add to Project… (the folder's files not in the project) and Add Copy to Project…, its bar's before
 // #5939 (`free`: none of the first, a file not in the project having its own Add to Project)
 export const filesPageItems = ({ free = true } = {}) => ['-', free ? { label: 'Add to Project…', action: () => addFromFolderDialog() } : null,
   { label: 'Add Copy to Project…', command: 'Add Copy to Project', action: () => wiz.addSourceDialog() }].filter(Boolean);
 
+/** Set as Top Module of the module `mod` (web/js/project-top-ui.js, loaded on first use, #8258); its row's device the
+ *  one its menu's Set as Top Module chose (#8228). */
 export async function setTop(mod, sim = designState.view === 'sim', node = null) {
   node ??= topNode; topNode = null;   // (its row's device, #8228)
-  // (core/project-entries.js topRefusal, the MCP's set_top's rule, #4733: a module of the view, even one with errors; a C
-  // source's module not made for now too, #2995)
-  const same = n => String(n || '').toLowerCase() === String(mod).toLowerCase();
-  const has = () => { const m = moduleInfo(mod); return (!!m && inView(m.role || 'design', sim)) || Object.values(cState.cFailed || {}).some(c => same(c.module)); };
-  const refusal = topRefusal(mod, sim, has);
-  if (refusal) { uiLog(`ERROR: Set as Top Module: ${refusal}.`, 'err'); return; }
-  // (a module of a multi-device project: the top module of the FPGA node whose folder holds it, the System still the project's
-  // top, #5583)
-  if (!sim && systemProject()) return (await import('./system-top-ui.js')).makeNodeTop(mod, moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
-  if (sim) S.project.simTop = mod; else S.project.top = mod;
-  await saveProjectJson();
-  markStale();
-  renderHierarchy();
-  appLog(`Top-level ${sim ? 'simulation ' : ''}module set to '${mod}'.`, 'info');   // (in the interface's language, #5223)
+  return (await import('./project-top-ui.js')).setTop(mod, sim, node);
 }
 
 // project.json saved one save at a time, in the order asked (#593): two saves in flight together (the stimuli

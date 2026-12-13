@@ -10,7 +10,6 @@ import { symbolsMenu } from './symbol-standard.js';
 import { lintEnabled, setLintEnabled } from './diaghelp.js';
 import { INTERFACES, INTERFACE_NAMES, getInterface, setInterface, getTheme, setTheme, menuCommands } from './silinx.js';
 import { openPalette } from './palette.js';
-import { canShare } from './share-how.js';
 import { openFindInProject } from './find-project.js';
 import { developmentMenu } from './devmenu.js';
 import { S, activateDoc, app, canCopyAny, canDeleteAny, canPasteAny, closeDoc, copyAny, cutAny, deleteAny, docEditor, history, openFile,
@@ -36,6 +35,9 @@ import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
+// (share-how.js's canShare: Share Project… for an open project, that module loaded on its first use, #8258)
+const canShare = () => !!S.project;
+
 // (Print: the document in front, whichever it is, #1509; its modules, print-doc.js and print-view.js, loaded on the first
 // print, not at start-up, #6389)
 /** Something to print: a document in front. */
