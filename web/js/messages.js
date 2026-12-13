@@ -190,9 +190,7 @@ async function runCommand(input) {
     return;
   }
   const { showPalette } = await import('./menus.js');
-  showPalette();
-  const q = document.querySelector('.pal-input');
-  if (q) { q.value = v; q.dispatchEvent(new Event('input', { bubbles: true })); }
+  showPalette(v);
 }
 function prompt() {
   const sim = simulating();

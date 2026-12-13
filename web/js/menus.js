@@ -320,11 +320,14 @@ export function refreshSteps() {
 }
 
 // Command palette: every enabled menu command and every project file (the bench's drawings too, which have no HDL file,
-// #8219)
-export async function showPalette() {
+// #8219); `query` (the message centre's command line) put in its input once it is open, after the bench's drawings are listed
+export async function showPalette(query) {
   const onBench = S.project ? await benchDrawingOf() : null, drawn = onBench ? (filesState.fileTree || []).filter(onBench) : [];
   const files = S.project ? [...new Set([...S.project.files.map(f => f.path), ...drawn])].sort().map(path => ({ path, open: () => openFocused(() => openFile(path)) })) : [];
-  return openPalette({ commands: menuCommands(panes.menus), files });
+  const done = openPalette({ commands: menuCommands(panes.menus), files });
+  const q = query && document.querySelector('.pal-input');
+  if (q) { q.value = query; q.dispatchEvent(new Event('input', { bubbles: true })); }
+  return done;
 }
 
 // kind 'xilinx': a Xilinx ISE 14.7 project (.xise + sources, opens in ISE);
