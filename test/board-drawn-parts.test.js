@@ -27,8 +27,6 @@ const { stm32Art } = await import('../web/js/emulator-stm32.js');
 const KNOWN_FPGA = {
   // (#8368: the Tang Nano 20K's WS2812, its art's: a serial LED, not lit by a pin's level)
   tangnano20k: ['rgb_led'],
-  // (#8364: the reset buttons)
-  orangecrab: ['rst_n'], 'orangecrab-vga': ['rst_n'], 'de0-cv': ['reset_n'],
   // (#8365: no bench drawing at all)
   icestick: ['(no drawing)'], 'icestick-vga': ['(no drawing)'],
 };
@@ -50,7 +48,8 @@ async function fpgaGaps(b) {
   const places = d[1](b), miss = new Set();
   for (const r of b.resources) {
     const kinds = KINDS[r.group];
-    if (!kinds || (OFF_BOARD.test(r.label) && !/snap-off/.test(r.label))) continue;
+    // (a reset the design drives is not a button: the OrangeCrab's rst_n, its header's RST, #8364)
+    if (!kinds || r.dir === 'out' && r.group === 'Reset' || (OFF_BOARD.test(r.label) && !/snap-off/.test(r.label))) continue;
     r.pins.forEach((_, i) => { if (!places.some((q) => hit(q, r, i, kinds))) miss.add(r.name); });
   }
   const segs = b.resources.filter((r) => /7-seg/.test(r.group) && !OFF_BOARD.test(r.label));
@@ -176,4 +175,16 @@ test('#8363 the boards\' RGB LEDs drawn from their places: red, green and blue, 
     const nums = places.filter((q) => q.kind === 'led').map((q) => q.num ?? q.k);
     assert.equal(new Set(nums).size, nums.length, id);
   }
+});
+
+test('#8364 the DE0-CV\'s KEY4 (RESET_N) a button of its places, where its art draws it; the OrangeCrab\'s rst_n, an output, none', async () => {
+  const b = BOARDS.find((x) => x.id === 'de0-cv'), places = (await boardDrawing('de0-cv'))[1](b);
+  const key4 = places.find((q) => q.kind === 'btn' && q.res === 'reset_n'), keys = places.filter((q) => q.kind === 'btn' && q.res == null);
+  assert.deepEqual([key4.k, key4.x, key4.y + key4.h / 2], [0, 767, 676]);
+  // (right of KEY0, smaller, as the board's art draws them)
+  assert.ok(keys.every((q) => q.x < key4.x) && key4.w < keys[0].w);
+  assert.ok(places.some((q) => q.kind === 'port' && q.res === 'reset_n'));
+  const oc = BOARDS.find((x) => x.id === 'orangecrab');
+  assert.equal(oc.resources.find((r) => r.name === 'rst_n').dir, 'out');
+  assert.equal((await boardDrawing('orangecrab'))[1](oc).some((q) => q.res === 'rst_n'), false);
 });

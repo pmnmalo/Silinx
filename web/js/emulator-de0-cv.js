@@ -2,7 +2,7 @@
 // (its photos, Figures 1-2 and 1-3; its GPIO headers, Figure 3-12): the board about 121 x 94 mm (its photo's, scaled by
 // its headers' 0.1 inch), 7.5 pixels a millimetre (908 x 705), seen from above with its connectors on its top edge;
 // each part where it is, in proportion, with its silkscreen's names. Its LEDs, switches, keys, six HEX displays (#6762) and
-// power button the emulator's; its FPGA_RESET key (KEY4) and RUN/PROG switch drawn; under the board, the design's
+// power button the emulator's; its FPGA_RESET key (KEY4, RESET_N: the design's, #8364) and RUN/PROG switch drawn; under the board, the design's
 // ports on its LEDs, switches and keys.
 import { ledNumbers } from '/core/emulate.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
@@ -72,11 +72,11 @@ export function de0CvArt() {
     ${Array.from({ length: 10 }, (_, i) => silk(COL_X(i), BH - 3, `SW${9 - i}`, { size: 6 })).join('')}
     ${silk(539, 498, 'SDRAM')}${ic(469, 505, 141, 72)}
     ${Array.from({ length: 4 }, (_, i) => tsw(KEY_X(i), KEY_Y, 48)).join('')}${Array.from({ length: 4 }, (_, i) => silk(KEY_X(i), BH - 3, `KEY${3 - i}`, { size: 6 })).join('')}
-    ${tsw(767, 676, 28)}${silk(767, 655, 'KEY4', { size: 6 })}${silk(767, BH - 3, 'FPGA_RESET', { size: 6 })}<circle cx="767" cy="676" r="7" fill="#2b2b2b"/>`;
+    ${tsw(767, 676, 28)}${silk(767, 655, 'KEY4', { size: 6 })}${silk(767, BH - 3, 'FPGA_RESET', { size: 6 })}`;
 }
 
 /** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): LEDR9 .. LEDR0 over
- *  SW9 .. SW0, KEY3 .. KEY0, the design's ports under the board. */
+ *  SW9 .. SW0, KEY3 .. KEY0, KEY4 (RESET_N, #8364), the design's ports under the board. */
 export function de0CvPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // HEX5..HEX0, the emulator's digits on their faces (#6762)
@@ -94,6 +94,11 @@ export function de0CvPlaces(board) {
     at('btn', KEY_X(i), KEY_Y - 15, { k, cls: 'emu-btn tsc-btn', w: 30, h: 30, look: 'dark' });
     at('port', KEY_X(i), BH + 3, { res: 'btn', k, wrap: 'tsc-port' });
   }
+  // KEY4 (FPGA_RESET: RESET_N, active low), a smaller key, right of them (#8364)
+  if (pinsOf(board, 'reset_n').length) {
+    at('btn', 767, 676 - 9, { k: 0, res: 'reset_n', part: 'reset_n', cls: 'emu-btn tsc-btn dcv-key4', w: 18, h: 18, look: 'dark' });
+    at('port', 767, BH + 3, { res: 'reset_n', k: 0, wrap: 'tsc-port' });
+  }
   return out;
 }
 // its slide switches, narrower than the DE10-Lite's; its power button round and red, its LED right of it
@@ -104,4 +109,5 @@ de0CvLayout.css = `
 .dcv-power .emu-power-sw { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(#ff6a5a, #b0170c); border: 1px solid #6a0c06; }
 .dcv-power .emu-power-sw::after { display: none; }
 .dcv-power.on .emu-power-sw { background: radial-gradient(#e04a3a, #8a120b); }
+.tsc-btn.dcv-key4 { width: 18px; height: 18px; }
 `;

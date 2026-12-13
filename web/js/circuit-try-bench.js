@@ -97,7 +97,8 @@ function benchFace(v, model, id) {
       (ins[node] ??= {})[`${res}${k}`] = !!on;   // (shown as set, a button the design leaves unused too)
       if (!b?.wiring) { if (b?.inputs.some((y) => y.pin === res && y.kind === 'button')) v.hold(node, res, !!on); return; }
       const x = b.inputs.find((y) => y.res === res && y.idx === k);
-      if (x) v.set(node, x.pin, on !== x.activeLow ? 1 : 0);
+      // (pressed 1, let go 0: an active-low button's level the run's, core/bench-emu.js, #8364)
+      if (x) v.set(node, x.pin, on ? 1 : 0);
     },
     /** A board's analog part (`res`: the Explorer 16/32's R6, its TC1047A, #8362) a step down (dir −1) or up (1): R6 a
      *  twentieth of its travel, the temperature a degree, within their ranges. */
