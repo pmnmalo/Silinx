@@ -73,6 +73,8 @@ uiTest('#7429 one tree: the Library\'s row with its modules\' uses, the device\'
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor(() => document.querySelector('#hier .row[data-key="library"] .lbl')?.textContent === 'Biblioteca', [], { what: 'Biblioteca' });
+    // (the tree drawn again in Portuguese: its Library's list may come after its row's label, #8284)
+    await page.waitFor(() => /^Usado /.test(document.querySelector('#hier .row[data-key="library"] + ul .mod-uses')?.title ?? ''), [], { what: 'the Library\'s uses in Portuguese' });
     assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="library"] + ul .mod-uses').title), 'Usado 4 vez(es): dbR em pong, dbL em pong, db1 em pong, db2 em pong');
     await drop(page, 'sevenseg', '#hier .row[data-key="project"]');
     await page.waitConsole(/^sevenseg: o seu chip virtual U2 colocado na bancada$/m);
