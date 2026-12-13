@@ -37,7 +37,7 @@ import { MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
 import { TRY_DOC } from './try-device.js';
 
 // (Try it of the project's own device (the Board Emulator's until #8051 phase 6) on the compiled engine, no reason nor
-// warning of another, the board's time running: its run in its worker, web/js/bench-remote.js's (a Blob in the
+// warning of another, the board's time running: its run in its worker, web/js/system-remote.js's (a Blob in the
 // standalone edition, #427); its node's id)
 async function triedCompiled(page) {
   const start = (await page.consoleText()).length;
@@ -945,7 +945,8 @@ uiTest('#1051 the site installable as an app: its manifest, icons and service wo
     served.length = 0;
     await boot();
     await page.waitFor(() => window.Silinx.project?.name === 'Away');
-    assert.equal(await page.eval(() => document.title), `Away — Silinx ${versionLabel(build)}`);
+    // (the tab's title once the project is shown: its name set first, #8320)
+    await page.waitFor((x) => document.title === x, [`Away — Silinx ${versionLabel(build)}`], { what: 'the project\'s title' });
     await page.setView('impl');
     await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
     await page.waitFor(() => /Process "Generate Programming File" (completed successfully|failed)/.test(window.__console()), [], { what: 'the flow', timeout: 120000 });
