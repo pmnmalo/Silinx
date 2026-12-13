@@ -68,7 +68,6 @@ const EXAMPLES = {
       'circuit H_gates-fpga [Circuit*]',
       '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
       '    moduleTop gates [Schematic*] [VHDL-2008]',
-      '    ucf gates.ucf',   // (its constraints, last, #8069)
     ],
     tips: ['H_gates-fpga: Circuit (Open)', 'Basys2: VHDL-2008 (Its language: change it in its Properties, on the bench)', 'gates: Schematic (Base: its HDL is generated from it) VHDL-2008 (Generated from the schematic)'],
   },
@@ -81,7 +80,6 @@ const EXAMPLES = {
       '      fsm u_fsm : traffic [FSM*] [Schematic] [VHDL-2008]',
       '      algebra u_lamps : lamps [Algebra*] [Schematic] [VHDL-2008]',
       '      vhdl u_timer : timer [VHDL-2008*]',
-      '    ucf traffic.ucf',   // (its constraints, last, #8069)
     ],
     tips: [
       'H_traffic-fpga: Circuit (Open)',   // (the project's row: its bench, #6834)
@@ -103,7 +101,6 @@ const EXAMPLES = {
       '      vhdl u_knight : knight [VHDL-2008*]',
       '      verilog u_pre : prescaler [Verilog*] [VHDL-2008]',
       '      asm u_speed : speed_ctrl [ASM*] [VHDL-2008]',
-      '    ucf top.ucf',   // (its constraints, last, #8069)
     ],
     tips: [
       'H_blinky-fpga: Circuit (Open)',   // (the project's row: its bench, #6834)
@@ -125,7 +122,9 @@ for (const [ex, want] of Object.entries(EXAMPLES)) {
     await page.openProject(`H_${ex}`);
     await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [want.rows.length], { what: 'the hierarchy' });
     assert.deepEqual(await rows(page), want.rows);
-    // the constraints not in the design's tree (#1250): on the Files page
+    // the top's [I/O Pins] tag, its constraints no row of their own (#8302, #8331): on the Files page (#1250)
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row .row-tag[data-tag=pins]')].map((t) => [t.closest('.row').querySelector('.lbl').textContent, t.textContent])),
+      [[want.rows.find((r) => r.trim().startsWith('moduleTop ')).trim().split(' ')[1], 'I/O Pins']]);
     await page.leftTab('files');
     await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((tr) => /^basys2\/constraints\/\w+\.ucf$/.test(tr.dataset.file || '')), [], { what: 'the UCF on the Files page' });
     await page.leftTab('design');
@@ -487,7 +486,6 @@ uiTest('drawings whose base was their HDL (before #220) that cannot be made agai
     'circuit H_mig_sch [Circuit*]',
     '  chip Basys2 [VHDL-2008] (xc3s250e-4-cp132)',
     '    moduleTop gates [VHDL-2008*]',
-    '    ucf gates.ucf',
   ]);
   await page.openProject('H_mig_sch');
   assert.deepEqual(await consoleAfterOpen(page), []);
@@ -519,7 +517,6 @@ end architecture rtl;
     '      vhdl u_fsm : traffic [VHDL-2008*]',
     '      algebra u_lamps : lamps [Algebra*] [Schematic] [VHDL-2008]',
     '      vhdl u_timer : timer [VHDL-2008*]',
-    '    ucf traffic.ucf',
   ]);
 });
 
