@@ -29,8 +29,14 @@ async function example(page, env, name, example, { board } = {}) {
   await makeProject(env, { name, template: example, ...(board ? { board, device } : {}) });
   await page.openProject(name);
 }
-/** A file opened in its editor, and its document shown. */
+/** A project file's path: as it is, or in the device's folder (each device its folder, #6906: basys2/src/…). */
+const inDevice = (page, file) => page.eval((f) => {
+  const dev = window.SilinxApp.S.sources.map((s) => s.path.split('/')).find((p) => p.length > 2)?.[0];
+  return dev && !f.startsWith(`${dev}/`) && !/\.circ\.json$/.test(f) ? `${dev}/${f}` : f;
+}, file);
+/** A file opened in its editor (its path in the device's folder), and its document shown. */
 async function open(page, file) {
+  file = await inDevice(page, file);
   await page.eval((f) => window.SilinxApp.openFile(f), file);
   await page.waitFor((f) => window.Silinx.active?.path === f || window.Silinx.active?.id?.endsWith(f), [file], { what: `${file} open` });
   // (the Silinx interface's messages folded: empty, they would take a fifth of the picture)
@@ -160,22 +166,21 @@ export const SHOTS = [
     async run(page, env) {
       await example(page, env, 'breadboard', 'breadboard-circuit');
       await open(page, 'bench.circ.json');
-      await panels(page, { side: false, console: false });
-      await foldProps(page, { all: true });
       const ed = '.doc:not([hidden]) .circuit-editor';
+      // (Try it folds the drawing's panels itself; folded before it starts, its circuit stands still, #8350)
       await page.click(`${ed} .circ-sim-btn`);
       await page.waitFor((e) => document.querySelector(e).classList.contains('circ-simulating'), [ed], { what: 'Try it' });
+      await panels(page, { side: false, console: false });
+      await sleep(300);
+      await page.eval(() => window.Silinx.active.circuitEditor.fit());
       const at = (sel) => page.eval((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
-      const lit = (n) => page.waitFor((e, k) => document.querySelectorAll(`${e} .circ-led.lit`).length === k, [ed, n], { what: `${n} LEDs lit`, timeout: 30000 });
-      // SW0 on (the counter no longer cleared), then BTN0 pressed three times (held over its 1 Hz clock's edges): a count
-      // of 3 on LD1..LD0, the third press still held (LD4..LD7, the button through the shift register)
+      // SW0 on (the counter no longer cleared), then BTN0 pressed twice and held (over its 1 Hz clock's edges): the count
+      // on the low LEDs, the button's 1s walking through the shift register on the high ones, at least four LEDs lit
       await page.click(await at(`${ed} [data-id=S1] .circ-sw-body`));
       const btn = await at(`${ed} [data-id=B1] .circ-btn-body`);
-      for (const [count, ones] of [[1, 1], [2, 1], [3, 2]]) {
-        await page.mouse('mousePressed', btn.x, btn.y);
-        await lit(4 + ones);   // the count's LEDs and the shift register's four
-        if (count < 3) { await page.mouse('mouseReleased', btn.x, btn.y); await lit(ones); }
-      }
+      await page.mouse('mousePressed', btn.x, btn.y); await sleep(1500); await page.mouse('mouseReleased', btn.x, btn.y); await sleep(1500);
+      await page.mouse('mousePressed', btn.x, btn.y);
+      await page.waitFor((e) => document.querySelectorAll(`${e} .circ-led.lit`).length >= 4, [ed], { what: 'four LEDs lit', timeout: 30000 });
     },
   },
   {
@@ -206,6 +211,13 @@ export const SHOTS = [
     async run(page, env, { lang }) {
       await example(page, env, 'vga-fpga', 'vga', { board: 'nexys3' });
       await emulate(page);
+      // (the monitor under its board, #8051: both fitted are small; zoomed in to about 70 %, the monitor brought into view)
+      for (let k = 0; k < 6 && await page.eval(() => (Number(document.querySelector('.doc:not([hidden]) .sys-emu-boards')?.style.zoom) || 1) < 0.65); k++) {
+        await page.click('.doc:not([hidden]) .sys-emu .emu-zin'); await sleep(300);
+      }
+      await page.eval(() => { document.activeElement?.blur(); document.querySelector('.doc:not([hidden]) .emu-vga').scrollIntoView({ block: 'end', inline: 'start' }); });
+      await page.mouse('mouseMoved', 1100, 600);
+      await sleep(1000);
     },
   },
   {
@@ -384,9 +396,9 @@ export const SHOTS = [
       await open(page, 'src/alarm.pn.json');
       const ed = '.doc:not([hidden]) .petri-editor';
       await page.click(`${ed} .pn-tab-btn`, { text: 'Try it' });
-      await page.waitFor((e) => document.querySelector(`${e} .pn-sim-ins input[type=checkbox]`), [ed], { what: 'Try it' });
+      await page.waitFor((e) => document.querySelector(`${e} .pn-sim-ins .fsm-bit[data-input=fail]`), [ed], { what: 'Try it' });
       // fail held: two clock steps, the token from none to two, fail3 ready
-      await page.click(`${ed} .pn-sim-ins input[type=checkbox]`);
+      await page.click(`${ed} .pn-sim-ins .fsm-bit[data-input=fail]`);
       for (let k = 0; k < 2; k++) { await page.click(`${ed} .asm-codebar .asm-btn`, { text: '⏭ Clock step' }); await sleep(400); }
       await page.waitFor((e) => /two=1/.test(document.querySelector(`${e} .pn-marking`)?.textContent || ''), [ed], { what: 'the token in two' });
       await sleep(800);
@@ -397,14 +409,14 @@ export const SHOTS = [
     about: 'C synthesis (HLS): the isqrt example\'s C source and its synthesis report beside it',
     async run(page, env) {
       await example(page, env, 'isqrt-fpga', 'isqrt');
-      await page.waitFor(() => window.SilinxApp.S.sources.some((s) => s.view && s.path === 'src/isqrt.c'), [], { what: 'the C module' });
+      await page.waitFor(() => window.SilinxApp.S.sources.some((s) => s.view && s.path.endsWith('/src/isqrt.c')), [], { what: 'the C module' });
       await open(page, 'src/isqrt.c');
       await page.rightClick(await page.eval(() => {
         const r = [...document.querySelectorAll('#doc-tabs .tab')].find((x) => x.querySelector('.tlabel')?.textContent === 'isqrt.c' && x.getClientRects().length).getBoundingClientRect();
         return { x: r.left + r.width / 3, y: r.top + r.height / 2 };
       }));
       await page.click('body > .menu-popup .mi', { text: 'Show C Synthesis Report Beside' });
-      await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'crep:src/isqrt.c')?.el.getClientRects().length, [], { what: 'the report beside', timeout: 60000 });
+      await page.waitFor(() => window.Silinx.docs.find((d) => /^crep:(.+\/)?src\/isqrt\.c$/.test(d.id))?.el.getClientRects().length, [], { what: 'the report beside', timeout: 60000 });
       await panels(page, { side: false, console: false });
       await sleep(1000);
     },
@@ -494,6 +506,8 @@ export const SHOTS = [
       await page.click(`${d} .ex-bar .tb-more-btn`);
       await page.click(`${d} .ex-bar .tb-more-menu .asm-btn`, { text: 'Run All Tests' });
       await page.waitFor((n) => /Process "Run All Tests" (completed|failed)/.test(window.__console().slice(n)), [before], { what: 'the tests run', timeout: 120000 });
+      // (a message of the run opens the console after it: folded once it has come)
+      await sleep(1500);
       await panels(page, { console: false });
       await sleep(800);
     },
