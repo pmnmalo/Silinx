@@ -3,7 +3,7 @@
 // its silkscreen names (black on white boxes, as on the board; the parts' FPGA pins beside them). The HDMI and audio
 // outputs, the Bluetooth module, the potentiometer, the servo headers and PROG are drawn, not wired.
 import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
-import { RD_CSS, rdBoard, rdTag as tag, rdTact, rdUsb, rdPins, rdFpga, rdDisplaysArt, rdSwitchesArt, rdRowPlaces, rdDigitPlaces, rdButtonPlaces, rdRgbArt, rdRgbPut } from './emulator-realdigital.js';
+import { RD_CSS, rdBoard, rdTag as tag, rdTact, rdUsb, rdPins, rdFpga, rdDisplaysArt, rdSwitchesArt, rdRowPlaces, rdDigitPlaces, rdButtonPlaces, rdRgbArt, rdRgbPlaces } from './emulator-realdigital.js';
 
 const W = 1000, H = 700;
 // where the parts are (their centres)
@@ -35,7 +35,6 @@ const pmodPlus = (right, top, bottom) => {
 export function booleanLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
   const { put, wrap } = boardFrame({ h, W, H, art: booleanArt(board), board, title, clockNote });
   putPlaces(booleanPlaces(board), { h, put, silk: 'emu-silk rd-silk', portCls: 'rd-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  rdRgbPut(board, RGB, { mkLed, put });
   return wrap;
 }
 
@@ -72,13 +71,14 @@ export function booleanArt(board) {
 }
 
 /** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power switch, LD15..LD0
- *  over SW15..SW0, the 8 digits, the buttons, each named with its FPGA pin (its RGB LEDs the layout's). */
+ *  over SW15..SW0, the 8 digits, the buttons, each named with its FPGA pin, RGB1 and RGB0 (#8363). */
 export function booleanPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'rd-power'] });
   rdRowPlaces(board, at, { lx: LX, ly: LY, sx: SX, sy: SY, sw: SW });
   rdDigitPlaces(board, at, DIG, DIG_Y, DW, DH);
   rdButtonPlaces(board, at, BTNS, BS);
+  out.push(...rdRgbPlaces(board, RGB));
   return out;
 }
 // its parts' look: the upright power switch (its PWR LED left of it), the switches in their housings

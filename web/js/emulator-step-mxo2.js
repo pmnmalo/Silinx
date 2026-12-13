@@ -6,7 +6,7 @@
 import { esc } from './dom.js';
 import { ledNumbers } from '/core/emulate.js';
 import { BOARD_ART, STEP_P1, STEP_P2 } from '/core/circuit-boards.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, rgbPlaces } from './emulator-pcb.js';
 
 const W = 1040, BH = 360, T = 240, BB = 250, H = T + BH + BB;   // the board T down, the breadboard over it and under it
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
@@ -48,14 +48,6 @@ export function stepMxo2Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkBu
   const silk = (t, x, y, cls = '') => putAt(h('span', { class: `emu-silk stp-silk ${cls}` }, t), x, y);
   const port = (res, k, x, y, cls = '') => putAt(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y, cls);
   putPlaces(stepMxo2Places(board), { h, put, silk: 'emu-silk stp-silk', mkLed, mkButton, mkPower, portLabel, bitFor });
-  // the board's RGB LEDs (red, green, blue)
-  for (const [res, name, x, y] of RGB_AT) {
-    ['red', 'green', 'blue'].forEach((c, i) => {
-      const l = mkLed(n[res] + i, 'emu-led stp-rgb');
-      l.dataset.colour = c;
-      part(put(l, x - 12 + i * 9, y - 4), `${name.toLowerCase()}_${c}`);
-    });
-  }
   // over the top row: LD0..LD7, SW0..SW3 and BTN0 over their pins; under the bottom row: BTN1..BTN3 under theirs
   const over = (res, k, mk, label, dy) => {
     const at = ballAt(pinsOf(board, res)[k]);
@@ -114,7 +106,7 @@ export function stepMxo2Places(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), by J1
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'stp-power'] });
-  // its K1, K2 (btn_n, active low) and LD1, LD2 (led_n, active low; its RGB LEDs the layout's)
+  // its K1, K2 (btn_n, active low) and LD1, LD2 (led_n, active low), then its RGB LEDs (#8363)
   for (let i = 0; i < 2; i++) {
     const k = 1 - i, [, x, y] = BTN_AT[k];
     at('btn', x - 13, y - 13, { k, res: 'btn_n', part: `btn_n${k}`, cls: 'emu-btn stp-btn', w: 26, h: 26, look: 'grey' });
@@ -122,6 +114,8 @@ export function stepMxo2Places(board) {
   }
   const n = ledNumbers(board);
   LD_AT.forEach(([, x, y], k) => at('led', x, y - 4, { k, num: n.led_n + k, part: `led_n${k}`, colour: 'red', cls: 'emu-led b2-led stp-ld', w: 8, h: 14 }));
+  // the RGB LEDs LED1 and LED2 (red, green, blue; #8363: places, the bench's too)
+  for (const [res, name, x, y] of RGB_AT) out.push(...rgbPlaces(n, res, name.toLowerCase(), x - 12, y - 4, 9, 7, 'emu-led stp-rgb'));
   return out;
 }
 

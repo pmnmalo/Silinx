@@ -3,7 +3,7 @@
 // DISP1 (D0: the examples' seg / dp / an) and DISP2 (D1: seg_d1 / dp_d1 / an_d1, its digits the emulator's 4..7), the RGB
 // LEDs RGB0 and RGB1, the row of LD15..LD0 over SW15..SW0. emulator-boolean.js and emulator-urbana.js place them.
 import { ledNumbers } from '/core/emulate.js';
-import { svgText as text } from './emulator-pcb.js';
+import { svgText as text, rgbPlaces } from './emulator-pcb.js';
 
 const RD_PCB = '#0d0d0d', RD_INK = '#111';
 // the board: black, rounded (its gradient's id made the drawing's own by svgEl, emulator-pcb.js scopeIds)
@@ -75,19 +75,10 @@ export function rdButtonPlaces(board, at, buttons, s) {
   }
 }
 
-/** RGB0 and RGB1 ([res, name, x, y]): their package (art), then their three LEDs (the emulator's, numbered after LD0..LD15). */
+/** RGB0 and RGB1 ([res, name, x, y]): their package (art), then their three LEDs, places (numbered after LD0..LD15; #8363:
+ *  the bench's too). */
 export const rdRgbArt = (rgbs) => rgbs.map(([, name, x, y]) => `<rect x="${x - 10}" y="${y - 10}" width="20" height="20" rx="2" fill="#f6f6f2" stroke="#9a9a96"/>${rdTag(x, y - 16, name, 7)}`).join('');
-export function rdRgbPut(board, rgbs, { mkLed, put }) {
-  const n = ledNumbers(board);
-  for (const [res, name, x, y] of rgbs) {
-    if (!has(board, res)) continue;
-    ['red', 'green', 'blue'].forEach((c, i) => {
-      const l = mkLed(n[res] + i, 'emu-led rd-rgb');
-      l.dataset.colour = c;
-      put(l, x - 6 + i * 6, y - 3).dataset.part = `${name.toLowerCase()}_${c}`;
-    });
-  }
-}
+export const rdRgbPlaces = (board, rgbs) => { const n = ledNumbers(board); return rgbs.flatMap(([res, name, x, y]) => rgbPlaces(n, res, name.toLowerCase(), x - 6, y - 3, 6, 5, 'emu-led rd-rgb')); };
 
 // their parts' look: the white silkscreen boxes' black names, the slide switches in their housings, the RGB LEDs' three LEDs
 export const RD_CSS = `

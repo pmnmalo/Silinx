@@ -4,14 +4,13 @@
 // board; the parts' FPGA pins beside them). SW3 (bank 34, at 1.35 V: not in its description), the red RESET (CK_RST),
 // PROG and the shield headers are drawn, not wired.
 import { ledNumbers } from '/core/emulate.js';
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, gridXY, pmodPads } from './emulator-pcb.js';
+import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, rgbPlaces, gridXY, pmodPads } from './emulator-pcb.js';
 import { pmodBlocks, pmodArt, putPmods } from './emulator-pmods.js';
 import { BOARD_ART, ARTY_S7_PMODS } from '/core/circuit-boards.js';
 
 // (its size and its Pmods' pins where the circuit's Arty S7 has them, #6750: core/circuit-boards.js)
 const A = BOARD_ART['arty-s7'], { w: W, h: H } = A;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
-const has = (board, res) => board.resources.some((r) => r.name === res);
 const INK = '#141414';
 // its colours (the board's own)
 const SOCKET = '#1b1b1b', COIL = '#3a3a3a', PALE = '#bbb', PCB = '#fbfbf9';
@@ -64,16 +63,6 @@ export function artyS7Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButt
   // (#2522: given back when the modules are hidden; under the board, the board staying where it is)
   if (mods.room) { pcb.dataset.moduleRoom = mods.room; pcb.classList.add('emu-room-below'); }
   putPlaces(artyS7Places(board), { h, put, silk: 'emu-silk as7-silk', portCls: 'as7-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  // the RGB LEDs LD1 and LD0 (red, green, blue: numbered after LD2..LD5)
-  const n = ledNumbers(board);
-  for (const [res, name, x] of RGB) {
-    if (!has(board, res)) continue;
-    ['red', 'green', 'blue'].forEach((c, i) => {
-      const l = mkLed(n[res] + i, 'emu-led as7-rgb');
-      l.dataset.colour = c;
-      put(l, x - 6 + i * 6, RGB_Y - 3).dataset.part = `${name.toLowerCase()}_${c}`;
-    });
-  }
   putPmods(mods, { board, h, put, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, silk: 'as7-silk', swCls: 'emu-sw bs2-sw az-sw', btnCls: 'emu-btn nx2-btn' });
   return wrap;
 }
@@ -121,7 +110,7 @@ export function artyS7Art(board) {
 }
 
 /** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power switch,
- *  LD5..LD2, SW2..SW0, BTN3..BTN0, each named with its FPGA pin (its RGB LEDs the layout's); the names dark (`ink`) on
+ *  LD5..LD2, SW2..SW0, BTN3..BTN0, each named with its FPGA pin, then its RGB LEDs (#8363); the names dark (`ink`) on
  *  the white board. */
 export function artyS7Places(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
@@ -147,6 +136,9 @@ export function artyS7Places(board) {
     at('btn', x, BTN_Y - 16, { k, cls: 'emu-btn nx2-btn', w: 32, h: 32, look: 'grey' });
     at('silk', x, BTN_Y + 23, { text: `BTN${k}(${pinsOf(board, 'btn')[k] ?? ''})`, ink: 'dark' });
   }
+  // the RGB LEDs LD1 and LD0 (red, green, blue: numbered after LD2..LD5; #8363: places, the bench's too)
+  const n = ledNumbers(board);
+  for (const [res, name, x] of RGB) out.push(...rgbPlaces(n, res, name.toLowerCase(), x - 6, RGB_Y - 3, 6, 5, 'emu-led as7-rgb'));
   return out;
 }
 // its parts' look: the names dark on the white board, the upright power switch (LD9 its LED), the RGB LEDs' three small

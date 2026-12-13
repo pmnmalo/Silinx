@@ -4,7 +4,7 @@
 // circuit's Cmod A7 has them (core/circuit-boards.js), so that a breadboard under it holds it. The modules a design's ports
 // make on its DIP pins and its Pmod (an example's display, LEDs, switches: core/emulate-headers.js) under it, as the Arty Z7's.
 import { ledNumbers } from '/core/emulate.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, gridXY, pmodPads } from './emulator-pcb.js';
+import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, rgbPlaces, gridXY, pmodPads } from './emulator-pcb.js';
 import { pmodBlocks, pmodArt, putPmods } from './emulator-pmods.js';
 import { BOARD_ART, CMOD_A7_PMODS } from '/core/circuit-boards.js';
 
@@ -36,15 +36,6 @@ export function cmodA7Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButt
   const { pcb, put, wrap } = boardFrame({ h, W, H: H + mods.room, art: cmodA7Art(board) + pmodArt(mods), board, title, clockNote });
   if (mods.room) { pcb.dataset.moduleRoom = mods.room; pcb.classList.add('emu-room-below'); }
   putPlaces(cmodA7Places(board), { h, put, silk: 'emu-silk ca7-silk', portCls: 'ca7-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  // the RGB LED LD0 (red, green, blue; active low): its three LEDs numbered after LD1, LD2 (core/emulate.js ledNumbers)
-  const n = ledNumbers(board);
-  if ('led0_rgb' in n) {
-    ['red', 'green', 'blue'].forEach((c, i) => {
-      const l = mkLed(n.led0_rgb + i, 'emu-led ca7-rgb');
-      l.dataset.colour = c;
-      put(l, RGB_AT[0] - 7 + i * 7, RGB_AT[1] - 3).dataset.part = `ld0_${c}`;
-    });
-  }
   putPmods(mods, { board, h, put, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, silk: 'ca7-silk', swCls: 'emu-sw bs2-sw', btnCls: 'emu-btn nx2-btn' });
   return wrap;
 }
@@ -89,7 +80,7 @@ export function cmodA7Art(board) {
 }
 
 /** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power switch, BTN1
- *  and BTN0, LD1 and LD2, each named with its FPGA pin, the RGB LED LD0's pins (its LEDs the layout's). */
+ *  and BTN0, LD1 and LD2, each named with its FPGA pin, the RGB LED LD0's pins and its three LEDs (#8363). */
 export function cmodA7Places(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by the USB, its LED under it
@@ -107,8 +98,10 @@ export function cmodA7Places(board) {
     at('silk', x, y + 10, { text: `(${pinsOf(board, 'led')[k] ?? ''})` });
     at('port', x, y + 19, { res: 'led', k });
   }
-  // (the RGB LED LD0's three LEDs the layout's)
   at('silk', RGB_AT[0], RGB_AT[1] - 26, { text: `(${pinsOf(board, 'led0_rgb').join(' ')})` });
+  // the RGB LED LD0 (red, green, blue; active low): its three LEDs numbered after LD1, LD2 (core/emulate.js ledNumbers; #8363:
+  // places, the bench's too)
+  out.push(...rgbPlaces(ledNumbers(board), 'led0_rgb', 'ld0', RGB_AT[0] - 7, RGB_AT[1] - 3, 7, 6, 'emu-led ca7-rgb'));
   return out;
 }
 // its parts' look: the buttons are the Nexys2's (emulator-nexys2.js), on the board's caps; the upright SMD LEDs; the RGB

@@ -52,6 +52,13 @@ export function boardFrame({ h, W, H, art, board, title, clockNote }) {
  *  switch, #6610); a place's `wrap` a class of the widget's wrapper; an LED's `num` its number when not k and `colour`,
  *  a widget's `part` its name when not its resource's and k (the boards' own LEDs and buttons of led_n, btn_n, #6617; a
  *  digit of a hexN resource, #6762), a digit's w, h its size when not 36 x 54. */
+/** An RGB LED's red, green and blue LEDs as places (#8363: drawn from the board's places, on the bench as everywhere): `n`
+ *  the board's LED numbers (core/emulate.js ledNumbers: its three numbered after the LEDs before it), `res` its resource
+ *  (none when the board lacks it), `name` its silkscreen's (each LED's part `<name>_red`…), the red's centre x0, the
+ *  others dx apart, their top y, each `size` square, its look `cls`. */
+export const rgbPlaces = (n, res, name, x0, y, dx, size, cls) => (res in n ? ['red', 'green', 'blue'].map((c, i) =>
+  ({ kind: 'led', x: x0 + i * dx, y, res, k: i, num: n[res] + i, colour: c, part: `${name}_${c}`, cls, w: size, h: size })) : []);
+
 export function putPlaces(places, { h, put, silk, portCls = '', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor }) {
   const part = (w, name) => { w.dataset.part = name; return w; };
   for (const q of places) {

@@ -4,14 +4,13 @@
 // emulator's; the processing system's (the MIO LED LD4, the MIO buttons BTN4 and BTN5, PS-SRST, the MIO Pmod JF) are
 // drawn, not wired (#4679's phase b).
 import { ledNumbers } from '/core/emulate.js';
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, rgbPlaces } from './emulator-pcb.js';
 import { pmodBlocks, pmodArt, putPmods, PMOD_CSS } from './emulator-pmods.js';
 import { BOARD_ART, ZYBO_PMODS } from '/core/circuit-boards.js';
 
 // (its size and its Pmods' pins where the circuit's Zybo Z7 has them, #6433: core/circuit-boards.js)
 const { w: W, h: H, pitch: PITCH, pin1: [X1, Y1] } = BOARD_ART['zybo-z7'];
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
-const has = (board, res) => board.resources.some((r) => r.name === res);
 // a pin's pad, its middle at a place of the grid (dx, dy from the part's pin 1)
 const pad = (dx, dy) => `<rect x="${X1 + dx * PITCH - 4}" y="${Y1 + dy * PITCH - 4}" width="8" height="8" fill="#c9a94a"/>`;
 // a Pmod (2 x 6 right-angle header) on the bottom edge, its pins on the board over it, its name at its left
@@ -58,15 +57,6 @@ export function zyboZ7Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButt
   // (#2522: given back when the modules are hidden; under the board, the board staying where it is)
   if (mods.room) { pcb.dataset.moduleRoom = mods.room; pcb.classList.add('emu-room-below'); }
   putPlaces(zyboZ7Places(board), { h, put, silk: 'emu-silk zy-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
-  // the RGB LED LD6 (red, green, blue: numbered after LD0..LD3), in its package
-  if (has(board, 'led6_rgb')) {
-    const n = ledNumbers(board).led6_rgb, [x, y] = RGB[0];
-    ['red', 'green', 'blue'].forEach((c, i) => {
-      const l = mkLed(n + i, 'emu-led zy-rgb');
-      l.dataset.colour = c;
-      put(l, x - 8 + i * 8, y - 3).dataset.part = `led6_${c}`;
-    });
-  }
   putPmods(mods, { board, h, put, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, silk: 'zy-silk', swCls: 'emu-sw bs2-sw zy-sw', btnCls: 'emu-btn nx2-btn' });
   return wrap;
 }
@@ -133,6 +123,8 @@ export function zyboZ7Places(board) {
     at('silk', x, BTN_Y + 22, { text: `BTN${k}(${pinsOf(board, 'btn')[k] ?? ''})` });
     at('port', x, BTN_Y + 33, { res: 'btn', k });
   }
+  // the RGB LED LD6 (red, green, blue: numbered after LD0..LD3), in its package (#8363: places, the bench's too)
+  out.push(...rgbPlaces(ledNumbers(board), 'led6_rgb', 'led6', RGB[0][0] - 8, RGB[0][1] - 3, 8, 6, 'emu-led zy-rgb'));
   return out;
 }
 // its parts' look: the upright power switch (PGOOD its LED), the RGB LED's three small LEDs; the switches are the

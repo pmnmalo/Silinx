@@ -25,9 +25,7 @@ const { stm32Art } = await import('../web/js/emulator-stm32.js');
 
 // the gaps the audit found (#8362), by board: what is not drawn on the bench, each with its issue
 const KNOWN_FPGA = {
-  // (#8363: the RGB LEDs, the Board Emulator's layouts' own, not their places)
-  'arty-a7': ['led0_rgb', 'led1_rgb', 'led2_rgb', 'led3_rgb'], 'cmod-a7': ['led0_rgb'], 'arty-s7': ['led0_rgb', 'led1_rgb'], 'zybo-z7': ['led6_rgb'],
-  'arty-z7': ['led4_rgb', 'led5_rgb'], boolean: ['rgb0', 'rgb1'], urbana: ['rgb0', 'rgb1'], 'step-mxo2': ['rgb1_n', 'rgb2_n'], 'step-mxo2-vga': ['rgb1_n', 'rgb2_n'],
+  // (#8368: the Tang Nano 20K's WS2812, its art's: a serial LED, not lit by a pin's level)
   tangnano20k: ['rgb_led'],
   // (#8364: the reset buttons)
   orangecrab: ['rst_n'], 'orangecrab-vga': ['rst_n'], 'de0-cv': ['reset_n'],
@@ -43,7 +41,7 @@ const KINDS = { LEDs: ['led'], 'RGB LED': ['led'], Switches: ['sw', 'btn'], Butt
 // a resource that is a module's or a breadboard kit's (its label says so), not the board's own
 const OFF_BOARD = /breadboard|on Pmod|PmodSWT|on the header|on J\d/i;
 const hit = (q, r, i, kinds) => kinds.includes(q.kind) && (q.part === `${r.name}${i}` || (q.part === r.name && r.pins.length === 1)
-  || (q.part == null && (q.res ?? q.kind) === r.name && (q.k ?? 0) === i));
+  || ((q.part == null ? q.res ?? q.kind : q.res) === r.name && (q.k ?? 0) === i));
 
 // an FPGA board's resources with no place on its bench drawing (each by its name once), its digits counted
 async function fpgaGaps(b) {
@@ -159,4 +157,23 @@ test('#8362 the Explorer 16/32 drawn on the bench: at rest, and as it shows on t
   assert.deepEqual(of(run, (e) => e.attrs.class === 'circ-exp-val').map((e) => e.text), ['100 %', '31 °C']);
   // (a button pressed on the drawing, as set, before the run has it)
   assert.equal(draw({ leds: {}, held: {}, analog: {}, lcd: [], ins: { S3: false, S30: true } }).filter((e) => /circ-bd-pressed/.test(e.attrs.class ?? '')).length, 1);
+});
+
+test('#8363 the boards\' RGB LEDs drawn from their places: red, green and blue, numbered as the board\'s LEDs, on the board', async () => {
+  const { ledNumbers } = await import('../core/emulate.js');
+  const RGB = { 'arty-a7': ['led0_rgb', 'led1_rgb', 'led2_rgb', 'led3_rgb'], 'cmod-a7': ['led0_rgb'], 'arty-s7': ['led0_rgb', 'led1_rgb'], 'zybo-z7': ['led6_rgb'],
+    'arty-z7': ['led4_rgb', 'led5_rgb'], boolean: ['rgb0', 'rgb1'], urbana: ['rgb0', 'rgb1'], 'step-mxo2': ['rgb1_n', 'rgb2_n'] };
+  for (const [id, list] of Object.entries(RGB)) {
+    const b = BOARDS.find((x) => x.id === id), a = BOARD_ART[id], n = ledNumbers(b), places = (await boardDrawing(id))[1](b);
+    for (const res of list) {
+      const ls = places.filter((q) => q.kind === 'led' && q.res === res);
+      assert.deepEqual(ls.map((q) => [q.colour, q.num, q.k]), [['red', n[res], 0], ['green', n[res] + 1, 1], ['blue', n[res] + 2, 2]], `${id} ${res}`);
+      // (in a row, left to right, apart, on the board)
+      assert.ok(ls.every((q, i) => !i || q.x - ls[i - 1].x >= q.w), `${id} ${res} apart`);
+      assert.ok(ls.every((q) => q.x - q.w / 2 >= 0 && q.x + q.w / 2 <= a.w && q.y >= 0 && q.y + q.h <= a.h), `${id} ${res} on the board`);
+    }
+    // (no other LED's number taken twice)
+    const nums = places.filter((q) => q.kind === 'led').map((q) => q.num ?? q.k);
+    assert.equal(new Set(nums).size, nums.length, id);
+  }
 });

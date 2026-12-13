@@ -86,7 +86,8 @@ const PLACES = { boolean: ['/js/emulator-boolean.js', 'booleanPlaces'], urbana: 
 const placed = (page, id) => page.eval(async ([file, fn, id]) => {
   const board = (await (await fetch('/api/devices')).json()).boards.find((b) => b.id === id);
   const names = { led: (q) => `led${q.k}`, sw: (q) => `sw${q.k}`, btn: (q) => `btn${q.k}`, digit: (q) => q.part ?? `an${q.k}` };
-  return (await import(file))[fn](board).filter((q) => names[q.kind]).map((q) => [names[q.kind](q), q.x]);
+  // (its LEDs, switches, buttons and digits; its RGB LEDs, places of their own resources since #8363, apart)
+  return (await import(file))[fn](board).filter((q) => names[q.kind] && !(q.kind === 'led' && q.colour)).map((q) => [names[q.kind](q), q.x]);
 }, [...PLACES[id], id]);
 
 /** What both boards share: black, 16 LEDs over 16 switches along the bottom edge, 8 digits showing 1..8, the RGB LEDs. */
