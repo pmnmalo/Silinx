@@ -104,6 +104,21 @@
 .circuit-editor .circ-bd-port.nc { fill: #8090bb; }
 .circuit-editor .circ-bd-port-dark { fill: #8a5a00; }
 .circuit-editor .circ-bd-port-dark.nc { fill: #6a78a8; }
+/* a board's own chip under Show inside (#8225): its body over the drawing's, its balls or leads (those a port is on lit),
+   the connection points of the board's I/O (filled where a port is) and the constraints' wires (an input's cyan, an
+   output's orange, a connector's pin's green); read only: only the chip takes a double click (I/O Pin Planning) */
+.circuit-editor .circ-board-chip { pointer-events: none; }
+.circuit-editor .circ-board-chip-body { fill: #121212; stroke: #555; stroke-width: 0.6; pointer-events: all; cursor: pointer; }
+.circuit-editor .circ-board-chip-name { font: bold 5px Arial, sans-serif; fill: #fff; }
+.circuit-editor .circ-board-chip-pin { fill: #3a3a3a; }
+.circuit-editor .circ-board-chip-pin.used { fill: #f2c94c; }
+.circuit-editor .circ-board-chip-dot { fill: #ddd; }
+.circuit-editor .circ-chip-wire { fill: none; stroke-width: 1.1; stroke-linejoin: round; pointer-events: stroke; }
+.circuit-editor .circ-chip-in { stroke: #59e0ff; }
+.circuit-editor .circ-chip-out { stroke: #ff8a3d; }
+.circuit-editor .circ-chip-io { stroke: #7be36a; }
+.circuit-editor .circ-chip-point { fill: none; stroke: #f2c94c; stroke-width: 1; pointer-events: all; }
+.circuit-editor .circ-chip-point.used { fill: #f2c94c; stroke: #3a2a00; }
 /* the design's signal at a board's connector pin (#8074, web/js/board-header-signals.js): yellow, outlined, over its connector */
 .circuit-editor .bd-pin-port { font: 9px var(--asm-mono, monospace); fill: #ffcf66; stroke: #1c1c1c; stroke-width: 2.4px; stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
 /* a shield (#6321): the Multi-function Shield's blue PCB, its headers, its silkscreen, its trimmer */

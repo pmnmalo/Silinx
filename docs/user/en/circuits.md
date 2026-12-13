@@ -30,7 +30,9 @@ detail is in [the reference](circuits-reference.md).
 **Try it** runs the circuit: a click on a switch flips it, a button is held while the mouse is down, the clock ticks in
 real time. Each pin and wire is coloured by its level (0, 1, floating, unknown), the LEDs and displays light, and a logic
 probe shows its tip's level. A chip reads its inputs as the real one: a floating 74LS input reads high, a floating 4000
-input reads unknown. **Show inside** draws each chip's gates.
+input reads unknown. **Show inside** draws each chip's gates and, on the bench, a board's own chip wired to the board's
+LEDs, switches, buttons, display, clock and connectors by the design's constraints (the Basys2 first); a double click on
+that chip opens I/O Pin Planning, where those wires are changed.
 
 **Check** says in the console what a teacher would point at on the bench: a short circuit, a chip not powered, a
 floating input, an open collector output with no pull-up, an LED that can never light, a part that joins nothing. A

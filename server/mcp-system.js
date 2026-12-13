@@ -76,7 +76,7 @@ async function readSystemFile(name, file) {
 /** A System's bench (or a System document of before, migrated onto its bench) checked as Check Bench checks it (#6590:
  *  check_drawing on a multi-device project's bench): described, its wires, its check's
  *  lines; its build plan, its nodes' connected boards (`boards`). The tool's result. */
-export async function checkBench(name, file, { boards = false } = {}) {
+export async function checkBench(name, file, { boards = false, inside = false } = {}) {
   const { text, system: doc, file: at } = await readSystemFile(name, file);
   file = at;   // (its document migrated onto its bench: the bench's, #6477)
   const { lines, errors, warnings, wires, ports } = await checkSystemFile(name, file, text);
@@ -100,9 +100,11 @@ export async function checkBench(name, file, { boards = false } = {}) {
   // (the design's signals at its boards' parts and its chips' pins, as its drawing shows them, #8070: before its check's lines)
   const { partSignals, signalLines } = await import('../core/bench-signals.js');
   const signals = byPath[file] ? partSignals(system, byPath[file]) : {};
+  // (Show inside's, #8225: its boards' chips wired to their I/O by their constraints)
+  const W = inside && byPath[file] ? await import('../core/board-chip-wiring.js') : null;
   // (its wires: the editor's Wiring view, a line each, after the System described, #5216)
-  return { text: [...describeSystem(ran), ...wiringLines(wires), ...(byPath[file] ? signalLines(byPath[file], signals) : []), ...lines].join('\n'),
-    data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, ...(byPath[file] ? { signals } : {}), plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
+  return { text: [...describeSystem(ran), ...wiringLines(wires), ...(byPath[file] ? signalLines(byPath[file], signals) : []), ...(W ? W.insideLines(byPath[file], signals, system) : []), ...lines].join('\n'),
+    data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, ...(byPath[file] ? { signals } : {}), ...(W ? { inside: W.insideData(byPath[file], signals, system) } : {}), plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
     untrusted: 'the bench\'s names and its problems, which quote them' };
 }
 

@@ -6,6 +6,7 @@
 // editor, the MCP server), the editor drawn again when they change. In design and while trying it alike.
 import { partDefOf } from '/core/circuit-parts.js';
 import { partSignals } from '/core/bench-signals.js';
+import { boardNodeId } from '/core/system-circuit.js';
 import { BENCH_PATH } from '/core/system-doc.js';
 import { singleBenchSystem } from '/core/project-system.js';
 import { constraintsPaths, withNodePins } from '/core/system-constraints.js';
@@ -13,9 +14,9 @@ import { constraintsPaths, withNodePins } from '/core/system-constraints.js';
 const EVENTS = ['silinx:doc-saved', 'silinx:disk-changes', 'silinx:design-changed'];
 
 /** ctx: { bench() (the editor's opts.bench, or none), M() (its circuit), render() }. Returns { shown() (partSignals', or
- *  null), refresh() (a cheap check, from each drawing: read again only when its devices changed), destroy() }. */
+ *  null), devices() (each board's or chip's project device by part id, { part, package }: its chip under Show inside, #8225), refresh() (a cheap check, from each drawing: read again only when its devices changed), destroy() }. */
 export function mountCircuitSignals({ bench, M, render }) {
-  let shown = null, key = null, sys0 = null, turn = 0;
+  let shown = null, devices = null, key = null, sys0 = null, turn = 0;
   const show = (s) => { if (JSON.stringify(s) !== JSON.stringify(shown)) { shown = s; render(); } };
   async function read(force = false) {
     const b = bench?.();
@@ -33,12 +34,14 @@ export function mountCircuitSignals({ bench, M, render }) {
       if (t != null) texts[f] = t; else if (b.texts?.[f] != null) texts[f] = b.texts[f];
     }
     if (my !== turn) return;   // (a later read under way)
+    devices = Object.fromEntries((M().parts ?? []).flatMap((p) => { const n = sys.nodes.find((x) => x.id === boardNodeId(p)); return n?.device ? [[p.id, n.device]] : []; }));
     show(partSignals(withNodePins(sys, texts).system, M()));
   }
   const again = () => { read(true).catch(() => {}); };
   for (const e of EVENTS) addEventListener(e, again);
   return {
     shown: () => shown,
+    devices: () => devices,
     refresh: () => { read().catch(() => {}); },
     destroy: () => { for (const e of EVENTS) removeEventListener(e, again); },
   };

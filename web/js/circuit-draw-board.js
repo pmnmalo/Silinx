@@ -32,6 +32,7 @@ import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
 import { makeDigit } from './emulator-style.js';
 import { resourceSignal } from '/core/bench-signals.js';
 import { headerSignals } from './board-header-signals.js';
+import { drawBoardChip, hasBoardChip } from './circuit-draw-board-chip.js';
 
 const P = 20;
 const FPGA = { basys2: [basys2Art, basys2Places], nexys2: [nexys2Art, nexys2Places] };
@@ -137,8 +138,9 @@ export async function boardObstaclesSoon(d) {
 }
 
 /** The body of a board part, appended to g (its pins are circuit-draw.js's); `sig` the design's signals at its package
- *  pins (core/bench-signals.js partSignals', #8070), each drawn at its part as the Board Emulator does. */
-export function drawBoard(g, p, d, live = null, sig = null) {
+ *  pins (core/bench-signals.js partSignals', #8070), each drawn at its part as the Board Emulator does; `inside` (Show
+ *  inside, #8225): its chip drawn wired to its I/O, `device` its project's ({ part, package }). */
+export function drawBoard(g, p, d, live = null, sig = null, { inside = false, device = null } = {}) {
   // (a board with a VGA module on a header, #6749: its base board's drawing, the module over the pins it covers)
   const id = d.art ?? d.board, a = BOARD_ART[id], k = P / a.pitch;
   const ox = p.x * P - a.pin1[0] * k, oy = p.y * P - a.pin1[1] * k, w = a.w * k, ht = a.h * k;
@@ -160,6 +162,8 @@ export function drawBoard(g, p, d, live = null, sig = null) {
     if (sig) for (const q of places.filter((x) => x.kind === 'port')) signalAt(art, q, resourceSignal(board, sig, q.res, q.k), ink);
     // (and at its connectors' pins, its Pmods' JA1…, #8074)
     if (sig) art.append(...headerSignals(d, (loc) => sig[loc] ?? null, boardObstacles(d)));
+    // (Show inside, #8225: its chip, its I/O's connection points, the constraints' wires)
+    if (inside && hasBoardChip(d)) drawBoardChip(art, d, places, sig, device);
   } else if (d.board === 'explorer-1632') {
     // (the Explorer 16/32's: the System Emulator's drawing, #5484; its LEDs, buttons and LCD the emulator's alone)
     art.append(svgEl(a.w, a.h, explorerArt()));

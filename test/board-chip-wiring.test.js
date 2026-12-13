@@ -1,0 +1,111 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A board's own chip under Show inside (#8225, core/board-chip-wiring.js): each board's I/O (its connectors' pins first,
+// then its resources' pins, each package pin once), its chip (the project's device, else the board's), and the wires of
+// a design's constraints, on real examples: blinky-fpga on the Basys2 (its top.ucf), the Nexys2, a Spartan-6 board (the
+// Nexys3), an iCE40 board (the iCEBreaker) and an ECP5 board (the ULX3S), their constraints as the examples make them,
+// each wire checked against the board's own description (core/boards.js); an Arduino (no FPGA) none; the lines the MCP
+// says (insideLines), the Basys2's alone drawn so (BOARD_CHIP).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { scratchEnv } from './server-helpers.js';
+import { BOARD_CHIP, boardChipType, boardIo, chipWiring, insideData, insideLines } from '../core/board-chip-wiring.js';
+import { BOARD_PARTS } from '../core/circuit-boards.js';
+import { BOARDS } from '../core/boards.js';
+
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-board-chip-wiring-'); });
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const { handle } = await import('../server/mcp.js');
+const P = await import('../server/projects.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  assert.equal(r.isError, false, r.content[0].text);
+  return { text: r.content[0].text, data: r.structuredContent };
+}
+const part = (board) => BOARD_PARTS.find((d) => d.board === board);
+// (the board's own name for a package pin: a connector pin's, else its resource's, from core/boards.js and its part's pins)
+function reference(board, loc) {
+  const q = part(board).pins.find((x) => String(x.loc ?? '').toUpperCase() === loc);
+  if (q) return q.name;
+  for (const r of BOARDS.find((b) => b.id === board).resources) {
+    const k = r.pins.findIndex((x) => String(x).toUpperCase() === loc);
+    if (k >= 0) return `${r.name.toUpperCase()}${r.pins.length > 1 ? k : ''}`;
+  }
+  return null;
+}
+
+test('#8225 a board\'s I/O: its connectors\' pins first, then its parts\', each package pin once', () => {
+  const io = boardIo(part('basys2'));
+  assert.equal(io.length, 62);
+  assert.deepEqual(io.slice(0, 2), [{ loc: 'B2', name: 'JA1', dir: 'inout', header: true }, { loc: 'A3', name: 'JA2', dir: 'inout', header: true }]);
+  assert.equal(io.filter((x) => x.header).length, 16, 'JA, JB, JC, JD: 4 pins each');
+  assert.deepEqual(io.find((x) => x.loc === 'M5'), { loc: 'M5', name: 'LED0', dir: 'out', res: 'led', k: 0 });
+  assert.deepEqual(io.find((x) => x.loc === 'B8'), { loc: 'B8', name: 'MCLK', dir: 'in', res: 'mclk', k: 0 });
+  assert.deepEqual(io.find((x) => x.loc === 'N13'), { loc: 'N13', name: 'DP', dir: 'out', res: 'dp', k: 0 });
+  // (its UART's rx and tx on JA's pins: JA3 and JA2, once)
+  assert.deepEqual(io.filter((x) => ['J3', 'A3'].includes(x.loc)).map((x) => x.name), ['JA2', 'JA3']);
+  assert.equal(new Set(io.map((x) => x.loc)).size, io.length);
+  for (const [b, n] of [['nexys2', 72], ['nexys3', 122], ['icebreaker', 30], ['ulx3s', 50]]) assert.equal(boardIo(part(b)).length, n, b);
+  assert.deepEqual(boardIo(null), []);
+});
+
+test('#8225 a board\'s chip: its project\'s device, else its own; none for a board with no FPGA', () => {
+  assert.equal(boardChipType('basys2'), 'chip:xc3s250e-cp132');
+  assert.equal(boardChipType('basys2', { part: 'xc3s100e', package: 'cp132' }), 'chip:xc3s100e-cp132', 'a Basys2-100');
+  assert.equal(boardChipType('nexys2'), 'chip:xc3s500e-fg320');
+  assert.equal(boardChipType('nexys3'), 'chip:xc6slx16-csg324');
+  assert.equal(boardChipType('icebreaker'), 'chip:ice40up5k-sg48');
+  assert.equal(boardChipType('ulx3s'), 'chip:lfe5u-85f-cabga381');
+  assert.equal(boardChipType('arduino-uno'), null);
+  assert.equal(boardChipType('no-such-board'), null);
+  assert.deepEqual(chipWiring(part('basys2'), null, { part: 'xc3s100e', package: 'cp132' }).chip, { type: 'chip:xc3s100e-cp132', device: 'XC3S100E', package: 'CP132' });
+  assert.deepEqual(Object.keys(BOARD_CHIP), ['basys2'], 'drawn so: the Basys2 first');
+});
+
+test('#8225 blinky-fpga\'s Basys2: its 27 constrained pins wired, as its top.ucf says', () => {
+  const ucf = fs.readFileSync(new URL('../examples/blinky-fpga/constraints/top.ucf', import.meta.url), 'utf8');
+  const sig = Object.fromEntries([...ucf.matchAll(/NET "([^"]+)"\s+LOC = "(\w+)"/g)].map((m) => [m[2], m[1]]));
+  const w = chipWiring(part('basys2'), sig);
+  assert.equal(w.wires.length, 27);
+  assert.equal(w.io.length - w.wires.length, 35);
+  for (const x of w.wires) assert.equal(x.name, reference('basys2', x.loc), x.loc);
+  assert.deepEqual(w.wires.find((x) => x.port === 'clk'), { loc: 'B8', name: 'MCLK', dir: 'in', res: 'mclk', k: 0, port: 'clk' });
+  assert.deepEqual(w.wires.filter((x) => /^an/.test(x.port)).map((x) => `${x.port} ${x.name}`), ['an<0> AN0', 'an<1> AN1', 'an<2> AN2', 'an<3> AN3']);
+  assert.deepEqual(chipWiring(part('basys2')).wires, [], 'no constraints known: no wire');
+  assert.equal(chipWiring(part('arduino-uno') ?? { board: 'arduino-uno', pins: [] }), null);
+});
+
+test('#8225 blinky-fpga on the Nexys2, the Nexys3, the iCEBreaker and the ULX3S: each wire the board\'s own I/O', async () => {
+  for (const [board, n] of [['nexys2', 27], ['nexys3', 27], ['icebreaker', 24], ['ulx3s', 27]]) {
+    const name = `W${board}`;
+    await call('new_project_from_example', { example: 'blinky-fpga', name, board });
+    const r = await call('check_drawing', { project: name, file: 'bench.circ.json', inside: true });
+    const pid = JSON.parse(await P.readFile(name, 'bench.circ.json')).parts.find((p) => p.type === `fpga-${board}`).id;
+    const w = chipWiring(part(board), r.data.signals[pid]);
+        assert.equal(w.wires.length, n, board);
+    for (const x of w.wires) assert.equal(x.name, reference(board, x.loc), `${board} ${x.loc}`);
+    assert.ok(w.wires.some((x) => x.res === 'led'), `${board}: its LEDs`);
+    // (drawn so the Basys2 alone: no line of the others')
+    assert.doesNotMatch(r.text, /^Inside /m, board);
+    assert.deepEqual(r.data.inside, {});
+  }
+});
+
+test('#8225 the lines the MCP says: blinky-fpga\'s Basys2 bench; an Arduino bench none', async () => {
+  await call('new_project_from_example', { example: 'blinky-fpga', name: 'Wb' });
+  const m = JSON.parse(await P.readFile('Wb', 'bench.circ.json'));
+  const pid = m.parts.find((p) => p.type === 'fpga-basys2').id;
+  const r = await call('check_drawing', { project: 'Wb', file: 'bench.circ.json' });
+  const sys = { nodes: [{ id: 'basys2', device: { part: 'xc3s100e', package: 'cp132' } }] };
+  const [line] = insideLines(m, r.data.signals, sys);
+  assert.match(line, /^Inside basys2 \(Digilent Basys2\): XC3S100E CP132, its pins wired to the board's I\/O: F12 → AN0 \(an<0>\), /);
+  assert.match(line, /B8 → MCLK \(clk\), N13 → DP \(dp\), M5 → LED0 \(led<0>\), /);
+  assert.match(line, /; 35 of the board's I\/O with no port$/);
+  assert.deepEqual(Object.keys(insideData(m, r.data.signals)), [pid]);
+  assert.deepEqual(insideLines(m, {}), ['Inside basys2 (Digilent Basys2): XC3S250E CP132, no pin wired: no port on the board\'s I/O (its constraints)']);
+  await call('new_project_from_example', { example: 'blinky-arduino', name: 'Wa' });
+  assert.deepEqual(insideLines(JSON.parse(await P.readFile('Wa', 'bench.circ.json')), {}), []);
+});

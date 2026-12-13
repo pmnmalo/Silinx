@@ -76,6 +76,23 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   it (the 74365's and 74540's G1̅ and G2̅ by a NOR, the 74245's DIR and OE̅ by an AND and a NOR), its output the bus. An
   AND-OR-INVERT (7451, 74LS54, 7455, #4498) as its datasheet draws it: each term's AND beside its pins, turned toward
   the body's middle, feeding the NOR that faces its output pin.
+  A board on the bench (#8225, `web/js/circuit-draw-board-chip.js`, `core/board-chip-wiring.js`, `core/board-chip-route.js`;
+  the Digilent Basys2 first, the boards drawn so `BOARD_CHIP`'s, the others as before) shows its own chip: its FPGA (the
+  project's device, a Basys2-100's XC3S100E) in its real package over the drawing's chip, at the board's scale (the
+  Basys2's CP132: its 14 × 14 balls, those a port is on lit, its marking and its reference IC3 above it); a connection
+  point on each of the board's I/O, filled where a port of the design is, hollow where none is: each LED's and switch's
+  beside it, each button's on its top, the display's segment lines CA–DP on its left edge and each digit's anode on its
+  top, MCLK at its clock jumper, UCLK at its socket, the VGA connector's and the PS/2 connector's pins on their edges, a
+  connector's pin (a Pmod's) on its pad; and a wire from each pin a port is on to its point, by the device's constraints
+  as I/O Pin Planning sets them: horizontal and vertical lines out of the chip's side toward the point, in lanes (the
+  nearest points the innermost), an input's cyan, an output's orange, a connector's pin's green, each with its tip
+  (`led<0>: M5 → LED0`). The wires are read only: none is the circuit's, none is selected, moved or deleted; they change
+  in I/O Pin Planning alone, and the drawing follows its constraints file when it changes (saved, or changed on disk). A
+  double click on the chip opens its device's I/O Pin Planning on the Design page (a multi-device project's FPGA node's,
+  else the project's), in a read-only editor and in Try it too. The MCP's `check_drawing` of a bench with `inside` says
+  it, a line a board after the signals' (`Inside basys2 (Digilent Basys2): XC3S250E CP132, its pins wired to the board's
+  I/O: B8 → MCLK (clk), …; 35 of the board's I/O with no port`), and gives each board's chip, I/O and wires in its data
+  (`inside`). A microcontroller's board (its fixed wiring, its double click its program) comes next.
 - **How the wires are drawn** (#4064, #4080, the ⋮ menu, as the schematic's, `core/wire-style.js`): **Wires**, Direct (a
   straight line from point to point, the circuit's default), Orthogonal (horizontal and vertical segments) or Curved (a
   smooth curve through its bends, as a jumper wire), the circuit's `wireStyle` (`orthogonal`, `curved`; Direct not

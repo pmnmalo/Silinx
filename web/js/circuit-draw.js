@@ -40,15 +40,16 @@ export const P = 20;   // pixels per grid step
 const px = (v) => v * P;
 
 /** The circuit drawn: a <g> of its breadboards, wires and parts. `levels(partId, pin)`: a pin's level while simulating;
- *  `inside`: the ICs' gates or pin names and the breadboards' strips shown (#4060); `hops`: the wires' hop-overs (#4064). */
-export function drawCircuit(m, { sel = null, many = null, levels = null, leds = null, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, cables = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs = null, encoders = null, boards = null, signals = null, draft = null, ghost = null, inside = false, hops = false, handles = false } = {}) {
+ *  `inside`: the ICs' gates or pin names and the breadboards' strips shown (#4060), a board's chip wired to its I/O (#8225:
+ *  `devices` its project's device by part id, { part, package }); `hops`: the wires' hop-overs (#4064). */
+export function drawCircuit(m, { sel = null, many = null, levels = null, leds = null, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, cables = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs = null, encoders = null, boards = null, signals = null, devices = null, draft = null, ghost = null, inside = false, hops = false, handles = false } = {}) {
   const g = sv('g', { class: `circ-drawing${inside ? ' circ-inside' : ''}` });
   const isSel = (id) => sel?.id === id || !!many?.has(id);   // (several items selected, `many` their ids, #7518)
   for (const p of m.parts) if (partDefOf(p)?.kind === 'breadboard') g.append(breadboardSvg(p, isSel(p.id), inside));
   // (a board, #5215: under the wires too, as large as it is)
   // (tried on the bench, #7785: `boards` what each shows, by its part's id)
   // (the design's signals at its boards' parts and its chips' pins, #8070: core/bench-signals.js partSignals', by part id)
-  for (const p of m.parts) if (partDefOf(p)?.kind === 'board') g.append(partSvg(p, isSel(p.id), { levels, board: boards?.[p.id] ?? null, sig: signals?.[p.id] ?? null }));
+  for (const p of m.parts) if (partDefOf(p)?.kind === 'board') g.append(partSvg(p, isSel(p.id), { levels, board: boards?.[p.id] ?? null, sig: signals?.[p.id] ?? null, inside, device: devices?.[p.id] ?? null }));
   // (direct, orthogonal or curved, hopping over the wires drawn before them: core/circuit-wires.js)
   const d = wirePaths(m.wires.map((w) => ({ id: w.id, pts: w.points.map(([x, y]) => [px(x), px(y)]) })), { style: wireStyleOf(m, 'direct'), hops });
   for (const w of m.wires) g.append(wireSvg(w, isSel(w.id), d[w.id]));
@@ -217,7 +218,7 @@ export function drawnPartSvg(d) {
 }
 
 // (turned, #4114: drawn unturned, then turned whole about its place)
-function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs, encoders = null, board = null, sig = null, inside = false, hops = false }) {
+function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs, encoders = null, board = null, sig = null, device = null, inside = false, hops = false }) {
   const p = { ...turned, rot: 0 }, d = partDefOf(p);
   const pins = partPins(p);
   const g = sv('g', { class: `circ-part circ-${d.kind}${selected ? ' circ-sel' : ''}`, 'data-kind': 'part', 'data-id': p.id });
@@ -280,7 +281,7 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
       sv('path', { d: `M${cx - r - P * 0.12},${yb}h${2 * r + P * 0.02}v${P * 0.22}h${-2 * r - P * 0.02}z`, class: `circ-led-rim circ-led-${c}` }),
       sv('path', { d: `M${cx - r * 0.55},${yb - P * 0.2}V${yt + r}a${r * 0.55},${r * 0.55} 0 0 1 ${r * 0.4},${-r * 0.45}`, class: 'circ-led-shine' }),
       sv('text', { x: cx, y: yt - P * 0.3, 'text-anchor': 'middle', class: 'circ-label', 'data-no-i18n': 'true' }, portName(p)));
-  } else if (d.kind === 'board') drawBoard(g, p, d, board, sig);
+  } else if (d.kind === 'board') drawBoard(g, p, d, board, sig, { inside, device });
   else if (d.kind === 'node') drawNodePart(g, p, d, board);   // (a Terminal, an MQTT broker, #6433; a Terminal's text on the bench's run, #7785)
   else if (d.kind === 'shield') drawShield(g, p, d, { leds: leds?.[p.id], inputs: inputs?.[p.id], shield: shields?.[p.id] });   // (#6321)
   else if (d.kind === 'lcd') drawLcd(g, p, d, lcds?.[p.id]);   // (#5330)

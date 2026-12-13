@@ -487,7 +487,7 @@ export async function openCircuit(path) {
         },
         // (a device deleted from the bench: its sources asked about, one command, #7570)
         deleteDevices: path === BENCH_PATH ? (ids) => import('./device-remove-ui.js').then((r) => r.deleteDevices(ed, ids)) : null,
-        openModule: (mod) => import('./module-open.js').then((r) => r.openModuleOfChip(mod)),   // (a module's chip double-clicked, #7621)
+        openModule: (mod) => import('./module-open.js').then((r) => r.openModuleOfChip(mod)), openPins: path === BENCH_PATH ? (p) => import('./device-menu.js').then((r) => r.openPartPins(p)) : null,   // (a module's chip double-clicked, #7621; a board's chip, its I/O Pin Planning, #8225)
         // (a device changed for another board, #7604: an FPGA's, a processor board's)
         changeDevice: path === BENCH_PATH ? { can: (p) => (p && ['chip', 'board'].includes(partDefOf(p)?.kind) ? `Change Device ${p.label || p.id}` : null), run: (id) => import('./device-change-ui.js').then((r) => r.changeDevicePart(ed, id)) } : null,
         // (a single device's bench holding its device: its Boards folded at first, #6906, a second one a click away; their

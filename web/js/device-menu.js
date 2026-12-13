@@ -7,7 +7,8 @@ import { popupMenu } from './ui.js';
 import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { projectNodes } from '/core/project-nodes.js';
-import { noDevice } from '/core/project-devices.js';
+import { noDevice, severalDevices } from '/core/project-devices.js';
+import { boardNodeId } from '/core/system-circuit.js';
 import { noFlowReason } from './design-only.js';
 import { BENCH_PATH } from '/core/system-doc.js';
 import { projectSystem } from '/core/project-system.js';
@@ -38,6 +39,14 @@ function pinsItem({ node = null } = {}) {
   if (node) return node.kind === 'fpga' && node.module ? { label: 'I/O Pin Planning', action: () => import('./system-constraints-ui.js').then(m => m.openNodePins(node.id)) } : null;
   if (deviceKind(implicitNode()) !== 'fpga' || !S.project?.top) return null;
   return { label: 'I/O Pin Planning', action: () => app.openPinPlanner() };
+}
+
+/** The I/O Pin Planning of a bench's board part `p` (a double click on its chip under Show inside, #8225): its node's in a
+ *  multi-device project, else the project's, as pinsItem opens it; nothing when its device has no pins to plan. */
+export async function openPartPins(p) {
+  const node = p && severalDevices(S.project) ? (await import('./design-system.js')).shownSystem()?.system?.nodes.find((n) => n.id === boardNodeId(p)) ?? null : null;
+  if (p && severalDevices(S.project) && !node) return;
+  pinsItem({ node })?.action();
 }
 
 // menu groups, the empty ones left out, a separator between two

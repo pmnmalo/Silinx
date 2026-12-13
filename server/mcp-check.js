@@ -57,22 +57,24 @@ async function benchSignals(name, file, m) {
   const { constraintsTexts } = await import('./system-constraints.js');
   const { partSignals, signalLines } = await import('../core/bench-signals.js');
   const P = await import('./projects.js');
-  const signals = partSignals(withNodePins(sys, await constraintsTexts(name, sys, await P.fileTree(name))).system, c);
-  return { signals, lines: signalLines(c, signals) };
+  const tried = withNodePins(sys, await constraintsTexts(name, sys, await P.fileTree(name))).system, signals = partSignals(tried, c);
+  return { signals, lines: signalLines(c, signals), sys: tried, circuit: c };
 }
 
 export const CHECK_TOOLS = [
   {
     name: 'check_drawing', title: 'Check a drawing',
-    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires), a register map (.regs.json) or a schematic (.sch.json: its netlist\'s and its HDL generation\'s) as its editor\'s Check: its errors, warnings and their items. A bench of several devices: Check Bench\'s, described and checked, its build plan. A bench: first, the design\'s signals at its FPGA boards\' parts and chips\' pins, as its drawing shows them (Signals at …).',
+    description: 'Check an ASM chart (.asm.json: Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also dead transitions, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, loose parts and wires), a register map (.regs.json) or a schematic (.sch.json: its netlist\'s, its HDL\'s) as its editor\'s Check: its errors and warnings. A multi-device bench: Check Bench\'s, described, checked, its build plan. A bench: first, the signals at its FPGA boards and chips, as drawn (Signals at …).',
     inputSchema: { type: 'object', properties: { project: PROJECT, file: STR('The drawing (e.g. src/ctl.pn.json).'),
-      boards: { type: 'boolean', description: 'The bench: its devices\' connected boards by USB id, as Connected Boards.' } }, required: ['project', 'file'], additionalProperties: false },
+      boards: { type: 'boolean', description: 'The bench: its devices\' connected boards by USB id, as Connected Boards.' },
+      inside: { type: 'boolean', description: 'A bench: its boards\' chips wired to their I/O, as Show inside draws them (Inside …).' } }, required: ['project', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, file, boards }) {
+    async run({ project: name, file, boards, inside }) {
       // (a multi-device project's bench, a processor board's assembly, a System document of before: Check Bench's, the System's
       // checks with the bench's own, #6590)
-      if (await isBench(name, file)) return (await import('./mcp-system.js')).checkBench(name, file, { boards: !!boards });
+      if (await isBench(name, file)) return (await import('./mcp-system.js')).checkBench(name, file, { boards: !!boards, inside: !!inside });
       if (boards !== undefined) throw toolError('boards: the bench only (its devices\' connected boards)');
+      if (inside !== undefined && !/\.circ\.json$/i.test(file)) throw toolError('inside: a circuit only (.circ.json: its boards\' chips)');
       const kind = KINDS.find(k => k.re.test(file));
       if (!kind) throw toolError(`'${file}' is not an ASM chart, a state diagram, a Petri net, a circuit, a register map or a schematic (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json, .sch.json)`);
       let m;
@@ -89,7 +91,10 @@ export const CHECK_TOOLS = [
       const { lines, errors, warnings } = await checkDrawing(file, m, ctx);
       // (a single device's bench: the design's signals at its board's parts or its chip's pins, as its drawing shows them, #8070)
       const sig = /\.circ\.json$/i.test(file) ? await benchSignals(name, file, m) : null;
-      return { text: [...(sig?.lines ?? []), ...lines].join('\n'), data: { project: name, file, ok: !errors.length, errors, warnings, ...(sig ? { signals: sig.signals } : {}) }, isError: false,
+      // (Show inside's, #8225: its board's chip wired to its I/O by its constraints)
+      const W = inside && sig ? await import('../core/board-chip-wiring.js') : null;
+      const ins = W ? W.insideLines(sig.circuit, sig.signals, sig.sys) : [];
+      return { text: [...(sig?.lines ?? []), ...ins, ...lines].join('\n'), data: { project: name, file, ok: !errors.length, errors, warnings, ...(sig ? { signals: sig.signals } : {}), ...(W ? { inside: W.insideData(sig.circuit, sig.signals, sig.sys) } : {}) }, isError: false,
         untrusted: errors.length || warnings.length ? 'the drawing\'s problems, which quote its names' : undefined };
     },
   },
