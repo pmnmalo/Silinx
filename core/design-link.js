@@ -19,6 +19,7 @@ import { VIEW_RE, isCSource, viewHdl } from './view-hdl.js';
 import { drawingHash, stampHdl } from './hdl-cache.js';
 import { gateEntries, gateMessages, normalizePath } from './import-gate.js';
 import { foldsToProjectFile, PROJECT_FILE } from './fold-name.js';
+import { withoutSerials } from './usb-id.js';
 import { PROJECT_NAME_RE } from './project-name.js';
 import { unusedPartFiles } from './link-parts.js';
 import { toBase64url, fromBase64url } from './base64.js';
@@ -95,7 +96,8 @@ export async function encodeDesign(entries, { codec = browserCodec() } = {}) {
   for (const e of entries) {
     const data = typeof e.data === 'string' ? enc.encode(e.data) : e.data;
     if (e.path === 'silinx.json') { project = JSON.parse(dec.decode(data)); continue; }
-    try { files[e.path] = dec.decode(data); } catch { bin[e.path] = toB64url(data); }
+    // (a bench's boards with no serial number: this computer's, never a link's, #8232)
+    try { files[e.path] = withoutSerials(e.path, dec.decode(data)); } catch { bin[e.path] = toB64url(data); }
   }
   if (!project || typeof project !== 'object') throw linkError('not a Silinx project: no silinx.json');
   const gen = await regenerable(files);

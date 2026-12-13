@@ -15,6 +15,7 @@ import { gateFile, GateError } from './import-gate.js';
 import { syncDrawings, drawingObjects, DRAWING_OBJECTS_MAX } from './collab-model.js';
 import { updateRoots } from './collab-roots.js';
 import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
+import { withoutSerials } from './usb-id.js';
 
 const LAYOUT_VERSION = 1;
 export const FILE_MAX = 1 << 20;
@@ -94,6 +95,7 @@ export function editFile(doc, path, text, { part = 8192 } = {}) {
 
 /** A file's text in the document (a new path added; one that may not be shared, or too large, left out: false). */
 export function putFile(doc, path, text) {
+  text = withoutSerials(path, text);   // (a bench's boards with no serial number: this computer's, never a share's, #8232)
   if (!shareable(path, text)) { dropFile(doc, path); return false; }
   const files = doc.getMap('files');
   doc.transact(() => {
@@ -120,6 +122,7 @@ export function putProject(doc, json) {
  *  drawings edited live (#3183) from their files, each one's change since `bases` (path -> text, kept up to date: the
  *  owner's, core/collab-model.js syncDrawings). */
 export function publishProject(doc, { project, files, owner = '', bases = new Map() }) {
+  files = Object.fromEntries(Object.entries(files).map(([p, t]) => [p, withoutSerials(p, t)]));   // (#8232)
   doc.transact(() => {
     const meta = doc.getMap('meta');
     if (meta.get('version') !== LAYOUT_VERSION) meta.set('version', LAYOUT_VERSION);

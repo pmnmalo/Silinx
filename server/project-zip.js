@@ -7,6 +7,7 @@
 // silinx.json (a Silinx one), every other file kept with its path.
 import { withoutDeviceSettings, projectFromBench } from '../core/device-settings.js';
 import { BENCH_PATH } from '../core/system-doc.js';
+import { withoutSerials } from '../core/usb-id.js';
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';
@@ -53,7 +54,8 @@ export async function exportProjectZip(P, name, kind = 'xilinx', { copy = false 
   const tree = await P.fileTree(name);
   if (kind === 'silinx') {
     const entries = [{ path: 'silinx.json', data: await fs.readFile(path.join(P.projectDir(name), 'silinx.json')) }];
-    for (const rel of tree) if (!/\.xise$/i.test(rel)) entries.push({ path: rel, data: await fileOf(P, name, rel) });
+    // (a bench's boards with no serial number: this computer's, never an export's, #8232)
+    for (const rel of tree) if (!/\.xise$/i.test(rel)) entries.push({ path: rel, data: /\.circ\.json$/i.test(rel) ? withoutSerials(rel, await fileOf(P, name, rel, 'utf8')) : await fileOf(P, name, rel) });
     if (copy) await asCopy(P, name, entries);
     return { zip: await createZip(entries, NODE_CODEC), file: `${name}-silinx.zip`, warnings: [] };
   }

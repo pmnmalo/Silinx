@@ -34,3 +34,20 @@ export function normalUsb(usb) {
   if (usb.serial != null) out.serial = String(usb.serial).trim();
   return Object.keys(out).length ? out : null;
 }
+
+/** A circuit's text (`path` a `.circ.json`, a bench's) with no board's USB serial number (#8232, the maintainer's decision:
+ *  a serial number names one board on one bench, this computer's, never carried by an exported or shared copy: a zip, a
+ *  design's link, a live share); its USB vendor and product kept. Any other file, or one with none, as it is. */
+export function withoutSerials(path, text) {
+  if (!/\.circ\.json$/i.test(String(path)) || typeof text !== 'string' || !text.includes('"serial"')) return text;
+  let m;
+  try { m = JSON.parse(text); } catch { return text; }
+  let changed = false;
+  for (const p of Array.isArray(m?.parts) ? m.parts : []) {
+    if (p?.usb?.serial === undefined) continue;
+    const { serial, ...usb } = p.usb;
+    if (Object.keys(usb).length) p.usb = usb; else delete p.usb;
+    changed = true;
+  }
+  return changed ? JSON.stringify(m, null, 2) + (text.endsWith('\n') ? '\n' : '') : text;
+}

@@ -11,6 +11,7 @@
 // Target Device programs the FPGA of a Digilent board over WebUSB (core/adept.js; Chrome / Edge),
 // and its Platform Flash (core/xcf.js).
 import { getDeviceDb, findPart, findBoard } from '../../core/devices.js';
+import { withoutSerials } from '../../core/usb-id.js';
 import { vendorFlashText } from '../../core/vendor-flash.js';
 import { iseOnlyDevice, iseOnlyMessage } from '../../core/family-profile.js';
 import { DESIGN_ONLY_MESSAGES, offeredExamples } from '../../core/project-kind.js';
@@ -626,7 +627,7 @@ export const api = {
       // (a copy given out: its origin, its ancestor carried and kept, #4205)
       const c = copy ? await giveCopyLocal(name, p) : null;
       const entries = [{ path: 'silinx.json', data: JSON.stringify(c ? c.copy : p.json, null, 2) + '\n' },
-        ...Object.entries(p.files).filter(([k]) => !/\.xise$/i.test(k)).map(([path, data]) => ({ path, data })),
+        ...Object.entries(p.files).filter(([k]) => !/\.xise$/i.test(k)).map(([path, data]) => ({ path, data: withoutSerials(path, data) })),   // (no serial number, #8232)
         ...(c?.snapshot ? [{ path: ANCESTOR_FILE, data: snapshotText(c.snapshot) }] : [])];
       return { blob: new Blob([await createZip(entries, browserCodec())], { type: 'application/zip' }), filename: `${name}-silinx.zip`, warnings: [] };
     }
@@ -646,7 +647,7 @@ export const api = {
     // Xilinx ISE project: no Silinx-only files (silinx.json, ASM charts, Silinx schematics)
     const entries = [{ path: `${name}.xise`, data: xml },
       ...generated.map(f => xst(f.path, f.text)),
-      ...Object.entries(p.files).filter(([k]) => k !== `${name}.xise` && !added.has(k) && !isCSource(k) && !/(^|\/)[^/]+\.(asm|sch|tt|bool|fsm|sym|regs)\.json$/i.test(k)).map(([path, data]) => xst(path, data))];
+      ...Object.entries(p.files).filter(([k]) => k !== `${name}.xise` && !added.has(k) && !isCSource(k) && !/(^|\/)[^/]+\.(asm|sch|tt|bool|fsm|sym|regs)\.json$/i.test(k)).map(([path, data]) => xst(path, withoutSerials(path, data)))];
     return { blob: new Blob([await createZip(entries, browserCodec())], { type: 'application/zip' }), filename: `${name}.zip`, warnings: [...iseSvWarnings(p.json), ...sch.warnings, ...c.warnings] };   // (#8034)
   },
   // the zip's entries as a project (project-store.js projectFromZip: every path inside the project,
