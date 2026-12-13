@@ -2,7 +2,7 @@
 // UI (#8225): the microcontroller boards' chips under Show inside (core/board-chip-mcu.js): blinky-arduino on the Uno and on
 // the Nano, each one's ATmega328P in its package (the Uno's PDIP-28, the Nano's TQFP-32) over its drawing's, the ESP32 boards'
 // blinky on theirs, each one's module's pads, the Pico's its RP2040's QFN-56, the STM32 boards' their
-// LQFP; the board's fixed wiring (a
+// LQFP, the LaunchPads' their MSP430; the board's fixed wiring (a
 // wire from each pin to its header's pin, its LED L, its reset button, its crystal, its USB serial chip, its supply),
 // horizontal and vertical lines; a double click on the chip opens the program (blinky.ino, main.py). In Portuguese too: the same
 // drawing. No warnings.
@@ -21,6 +21,7 @@ const BOARDS = [['arduino-uno', 'blinky-arduino', 'ATMEGA328P PDIP28', 33, 32, [
   ['esp32-devkitc', 'blinky-esp32', 'ESP32-WROOM-32 module', 40, 40, ['SENSOR_VP → GPIO36', 'IO0 → BOOT button']], ['esp32-c3-devkitm', 'blinky-esp32c3', 'ESP32-C3-MINI-1 module', 24, 24, ['IO8 → RGB', 'RXD0 → GPIO20']],
   ['pico', 'blinky-pico', 'RP2040 QFN56', 47, 46, ['GPIO25 → LED', 'QSPI_SS → BOOTSEL']],
   ['nucleo-f401re', 'blinky-nucleo', 'STM32F401RE LQFP64', 66, 65, ['PA5 → LD2', 'PC13 → B1']], ['bluepill', 'blinky-bluepill', 'STM32F103C8 LQFP48', 48, 46, ['PC13 → LED', 'PD0 → XTAL IN']],
+  ['msp-exp430g2et', 'blinky-g2et', 'MSP430G2553 PDIP20', 33, 33, ['P1.0 → D1', 'P1.3 → S1']], ['msp-exp430fr2433', 'blinky-fr2433', 'MSP430FR2433 VQFN24', 31, 31, ['P2.7 → S2', 'P2.1 → Q1 XIN']],
   ['esp32-s3-devkitc', 'blinky-esp32s3', 'ESP32-S3-WROOM-1 module', 47, 47, ['IO38 → RGB', 'IO19 → USB D-']]];
 
 const inside = (page) => page.eval((ed) => {

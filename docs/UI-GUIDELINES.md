@@ -287,8 +287,8 @@ Pin Planning's Board view's and the bench's) are **as faithful to the real board
   LEDs, switches, buttons, display's segments and anodes, clocks, connectors' pins), filled where a port is, hollow where
   none is; a wire from each pin a port is on to its point, by the constraints, horizontal and vertical; read only (only I/O
   Pin Planning changes them, which a double click on the chip opens); Show inside off, the board as before. A
-  microcontroller board's (#8225, the maintainer's go-ahead, 2026-12-13; the Arduinos, the ESP32s, the Picos and the STM32s first, a family at a
-  time): its
+  microcontroller board's (#8225, the maintainer's go-ahead, 2026-12-13; the Arduinos, the ESP32s, the Picos, the STM32s and the MSP430s first, a
+  family at a time): its
   microcontroller in its real package over the drawing's, and the board's fixed wiring, a wire from each pin to each of its
   header pins and parts (its LED, its reset button, its crystal, its USB serial chip, its supply: red), out of the chip by
   the pin's side, never across it; drawn whatever the program does; a double click on the chip opens the program.

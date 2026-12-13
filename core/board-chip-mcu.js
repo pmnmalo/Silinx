@@ -92,6 +92,17 @@ const F103C8_LQFP48 = ['VBAT', 'PC13', 'PC14', 'PC15', 'PD0', 'PD1', 'NRST', 'VS
 // (an STM32's pin's header pin: a port pin its own name, its supply's and its reset's the board's)
 const stm32Pin = (supply) => (s) => (/^P[A-H]\d+$/.test(s) || s === 'BOOT0' || s === 'VBAT' ? s : { VSS: 'GND', VSSA: 'GND', NRST: supply.NRST, VDD: supply.VDD, VDDA: supply.VDDA }[s] ?? null);
 
+// the MSP430s' pins, TI's datasheets' (the MSP430G2553's PDIP-20, the MSP430FR2433's VQFN-24, its exposed pad not drawn)
+const G2553_PDIP20 = ['DVCC', 'P1.0', 'P1.1', 'P1.2', 'P1.3', 'P1.4', 'P1.5', 'P2.0', 'P2.1', 'P2.2',
+  'P2.3', 'P2.4', 'P2.5', 'P1.6', 'P1.7', 'RST', 'TEST', 'P2.7', 'P2.6', 'DVSS'];
+const FR2433_VQFN24 = ['RST', 'TEST', 'P1.4', 'P1.5', 'P1.6', 'P1.7', 'P1.0', 'P1.1', 'P1.2', 'P1.3', 'P2.2', 'P3.0',
+  'P2.3', 'P3.1', 'P2.4', 'P2.5', 'P2.6', 'DVSS', 'P2.7', 'P3.2', 'P2.0', 'P2.1', 'DVSS', 'DVCC'];
+// (an MSP430's pin's header pin: P1.0 P1_0, its supply's the board's)
+const mspPin = (s) => (/^P\d\.\d$/.test(s) ? s.replace('.', '_') : { DVCC: '3V3', DVSS: 'GND', RST: 'RST', TEST: 'TEST' }[s] ?? null);
+// (a LaunchPad's eZ-FET's J101, its jumpers' target side: the back-channel UART and Spy-Bi-Wire, from its `x0` every 18 px)
+const j101 = (x0, y) => ({ 'J101 RXD': { x: x0 + 54, y, dir: 'io' }, 'J101 TXD': { x: x0 + 72, y, dir: 'io' },
+  'J101 SBWTDIO': { x: x0 + 90, y, dir: 'io' }, 'J101 SBWTCK': { x: x0 + 108, y, dir: 'in' } });
+
 export const MCU_CHIP = {
   'arduino-uno': {
     device: 'ATMEGA328P', package: 'PDIP28', form: 'dip', names: () => mcuChipPart('chip:atmega328p-pdip28').pins.map((q) => q.name),
@@ -150,6 +161,34 @@ export const MCU_CHIP = {
       LED: { x: 102, y: 136, dir: 'out' }, 'RESET button': { x: 150, y: 92, dir: 'in' }, 'XTAL IN': { x: 216, y: 102, dir: 'in' }, 'XTAL OUT': { x: 216, y: 112, dir: 'in' },
       'BOOT0 jumper': { x: 330, y: 86, dir: 'in' }, 'BOOT1 jumper': { x: 330, y: 108, dir: 'in' }, 'SWD IO': { x: 467, y: 96, dir: 'io' }, 'SWD CLK': { x: 467, y: 120, dir: 'in' },
       'USB D-': { x: 42, y: 102, dir: 'io' }, 'USB D+': { x: 42, y: 114, dir: 'io' },
+    },
+    route: {},
+  },
+  'msp-exp430g2et': {
+    // (its MSP430G2553 in its DIP-20 socket, pin 1 at the top left)
+    device: 'MSP430G2553', package: 'PDIP20', form: 'module', names: () => G2553_PDIP20, sides: [['left', 10], ['right', 10]],
+    chip: { x: 174, y: 269, w: 46, h: 187 }, as: mspPin,
+    to: { 'P1.0': ['D1'], 'P1.6': ['D2'], 'P2.1': ['D3 red'], 'P2.3': ['D3 green'], 'P2.5': ['D3 blue'], 'P1.3': ['S1'], RST: ['Reset', 'J101 SBWTDIO'],
+      TEST: ['J101 SBWTCK'], 'P1.1': ['J101 RXD'], 'P1.2': ['J101 TXD'], 'P2.6': ['Y1 XIN'], 'P2.7': ['Y1 XOUT'] },
+    points: {
+      // (its LEDs' jumpers J6, J8 (D3's red, green, blue) and J7, S1 on its left edge, the eZ-FET's reset button, its crystal Y1)
+      D1: { x: 104, y: 457, dir: 'out' }, D2: { x: 294, y: 457, dir: 'out' },
+      'D3 green': { x: 187, y: 470, dir: 'out' }, 'D3 red': { x: 187, y: 486, dir: 'out' }, 'D3 blue': { x: 187, y: 502, dir: 'out' },
+      S1: { x: 22, y: 215, dir: 'in' }, Reset: { x: 345, y: 21, dir: 'in' }, 'Y1 XIN': { x: 266, y: 310, dir: 'in' }, 'Y1 XOUT': { x: 266, y: 340, dir: 'in' },
+      ...j101(92, 241),
+    },
+    route: {},
+  },
+  'msp-exp430fr2433': {
+    device: 'MSP430FR2433', package: 'VQFN24', form: 'qfp', names: () => FR2433_VQFN24,
+    chip: { x: 196, y: 344, w: 36, h: 36 }, as: mspPin,
+    to: { 'P1.0': ['LED1'], 'P1.1': ['LED2'], 'P2.3': ['S1'], 'P2.7': ['S2'], RST: ['Reset', 'J101 SBWTDIO'], TEST: ['J101 SBWTCK'],
+      'P1.5': ['J101 RXD'], 'P1.4': ['J101 TXD'], 'P2.1': ['Q1 XIN'], 'P2.0': ['Q1 XOUT'] },
+    points: {
+      // (its LEDs' jumpers, S1 and S2 on its edges, the eZ-FET's reset button, its crystal Q1 above the chip)
+      LED1: { x: 116, y: 439, dir: 'out' }, LED2: { x: 286, y: 439, dir: 'out' }, S1: { x: 22, y: 224, dir: 'in' }, S2: { x: 408, y: 224, dir: 'in' },
+      Reset: { x: 336, y: 21, dir: 'in' }, 'Q1 XIN': { x: 207, y: 302, dir: 'in' }, 'Q1 XOUT': { x: 221, y: 302, dir: 'in' },
+      ...j101(84, 215),
     },
     route: {},
   },

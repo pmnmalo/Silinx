@@ -106,6 +106,26 @@ test('#8225 the STM32 boards: the chip\'s pins its datasheet\'s, each port pin o
   assert.deepEqual([to('nucleo-f401re', 'NRST'), to('nucleo-f401re', 'VDDA'), to('bluepill', 'VDD'), to('bluepill', 'VSS')], [['RESET'], ['AVDD'], ['3V3'], ['GND']]);
 });
 
+// TI's datasheets' pin tables (the MSP430G2553's PDIP-20, the MSP430FR2433's VQFN-24), some of each
+const MSP430 = {
+  'msp-exp430g2et': ['MSP430G2553', 'PDIP20', { 1: 'DVCC', 2: 'P1.0', 8: 'P2.0', 14: 'P1.6', 16: 'RST', 17: 'TEST', 18: 'P2.7', 19: 'P2.6', 20: 'DVSS' }],
+  'msp-exp430fr2433': ['MSP430FR2433', 'VQFN24', { 1: 'RST', 2: 'TEST', 3: 'P1.4', 7: 'P1.0', 12: 'P3.0', 18: 'DVSS', 19: 'P2.7', 22: 'P2.1', 23: 'DVSS', 24: 'DVCC' }],
+};
+
+test('#8225 the MSP430 LaunchPads: the chip\'s pins its datasheet\'s, each port pin of the board its own, its own parts\' wires', () => {
+  for (const [id, [device, pkg, table]] of Object.entries(MSP430)) {
+    const d = partDef(id), w = mcuWiring(d);
+    assert.deepEqual(w.chip, { device, package: pkg }, id);
+    for (const [n, name] of Object.entries(table)) assert.equal(w.pins[n - 1][0], name, `${id}: pin ${n}`);
+    for (const p of mcuBoard(id).pins.filter((x) => /^P\d_\d$/.test(x))) assert.deepEqual(w.wires.filter((x) => x.name === p).map((x) => x.pin), [p.replace('_', '.')], `${id}: ${p}`);
+  }
+  const parts = (id) => mcuWiring(partDef(id)).wires.filter((x) => !x.header).map((x) => `${x.pin} ${x.name}`);
+  assert.deepEqual(parts('msp-exp430g2et'), ['P1.0 D1', 'P1.1 J101 RXD', 'P1.2 J101 TXD', 'P1.3 S1', 'P2.1 D3 red', 'P2.3 D3 green', 'P2.5 D3 blue', 'P1.6 D2',
+    'RST Reset', 'RST J101 SBWTDIO', 'TEST J101 SBWTCK', 'P2.7 Y1 XOUT', 'P2.6 Y1 XIN']);
+  assert.deepEqual(parts('msp-exp430fr2433'), ['RST Reset', 'RST J101 SBWTDIO', 'TEST J101 SBWTCK', 'P1.4 J101 TXD', 'P1.5 J101 RXD', 'P1.0 LED1', 'P1.1 LED2',
+    'P2.3 S1', 'P2.7 S2', 'P2.0 Q1 XOUT', 'P2.1 Q1 XIN']);
+});
+
 test('#8225 each microcontroller board drawn with its chip: its chip and its points on its drawing, no wire across the chip', () => {
   for (const [id, c] of Object.entries(MCU_CHIP)) {
     const d = partDef(id), w = mcuWiring(d), a = BOARD_ART[id], r = c.chip, at = mcuPoints(d, w);
