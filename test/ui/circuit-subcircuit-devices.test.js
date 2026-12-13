@@ -14,9 +14,12 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])';
-// a circuit holding an Arduino Uno, its generated HDL beside it
+// a circuit holding an Arduino Uno: the Library's with its generated HDL beside it, the bench's with none (#8219: the bench
+// has no HDL; a bench circuit's HDL of before, migrated on open, is test/bench-hdl.test.js's)
 const station = (name) => ({ ...newCircuit(name), parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }] });
-const files = (dir, name) => ({ [`${dir}/${name}.circ.json`]: JSON.stringify({ ...station(name), generatedFile: `${dir}/${name}.vhd` }, null, 2), [`${dir}/${name}.vhd`]: generateCircuit(station(name), 'vhdl').code });
+const files = (dir, name) => (dir === 'lib'
+  ? { [`${dir}/${name}.circ.json`]: JSON.stringify({ ...station(name), generatedFile: `${dir}/${name}.vhd` }, null, 2), [`${dir}/${name}.vhd`]: generateCircuit(station(name), 'vhdl').code }
+  : { [`${dir}/${name}.circ.json`]: JSON.stringify(station(name), null, 2) });
 const offered = (page, types) => page.eval((ed, ts) => ts.map((t) => !!document.querySelector(`${ed} .circ-lib-part[data-part="${t}"]`)), ED, types);
 const open = async (page, f) => {
   await page.eval((p) => window.SilinxApp.openFile(p), f);
