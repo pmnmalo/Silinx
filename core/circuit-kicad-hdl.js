@@ -74,6 +74,8 @@ export function checkModels(parts, defOf, modules, { err, warn }, ref, runner = 
     // (Try it runs it, #4284, unless it cannot: its reason)
     const r = runner?.(d.module);
     if (r?.reason) warn(`${who}: its module ${d.module} cannot run in Try it: ${r.reason}`, ref(p.id));
+    // (an instance with parameters of a drawing of the bench, whose engine takes none, #8219: refused, said)
+    else if (r?.params && p.generics && Object.keys(p.generics).length) warn(`${who}: its module ${d.module} cannot run in Try it: ${r.params}`, ref(p.id));
     if (!byName) continue;
     const ports = new Map((mod.ports || []).map((x) => [x.name.toLowerCase(), x]));
     for (const q of d.pins.filter((x) => x.port)) {

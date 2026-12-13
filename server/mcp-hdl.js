@@ -18,6 +18,20 @@ const SIM_MODELS = { postsynth: 'Post-Synthesis', posttrans: 'Post-Translate', p
 // the process that makes each model (run_process), and the stage it comes after
 // the System `simulate` runs (#4701): `top` its bench (bench.circ.json, #6433; a .sys.json of before, migrated), or a System
 // project's with no top given
+// a project's bench with no device and no simulation top (#8219): its Try it run for `time_ns` (1 µs by default), or null;
+// what only an HDL test bench takes refused
+async function benchRun(name, { time_ns: timeNs = 1000, ...rest }) {
+  const pj = await P.readProject(name).catch(() => null);
+  const { noDevice } = await import('../core/project-devices.js');
+  const { BENCH_PATH } = await import('../core/bench-doc.js');
+  if (!pj || pj.simTop || !noDevice(pj) || !(await P.fileTree(name)).includes(BENCH_PATH)) return null;
+  const wrong = Object.entries(rest).filter(([k, v]) => v !== undefined && v !== false && !(k === 'model' && v === 'behavioral') && !(k === 'max_changes')).map(([k]) => k);
+  if (wrong.length) throw toolError(`${wrong.join(', ')}: an HDL test bench's; the project's bench has none, it is simulated by Try it (#8219): time_ns alone`);
+  if (!(timeNs > 0) || timeNs > 1e9) throw toolError('time_ns: from 0 to 1e9 ns');
+  const r = await (await import('./mcp-simulate-drawing.js')).tryDrawing(name, BENCH_PATH, [{ after_us: timeNs / 1000 }]);
+  return { ...r, text: `The bench has no HDL test bench: its circuit run by Try it for ${timeNs} ns, its inputs as they are (#8219).\n${r.text}` };
+}
+
 async function systemOf(name, top) {
   const { isSystemFile, isSystemSource, systemFileOf } = await import('../core/bench-doc.js');
   const pj = await P.readProject(name).catch(() => null);
@@ -238,6 +252,12 @@ export const HDL_TOOLS = [
       // (a multi-device project's System, #4701: Simulate Bench, 100 ms by default)
       const sysFile = await systemOf(name, top);
       if (sysFile) return (await import('./mcp-bench-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, pause, debug });
+      // (a bench with no device and no HDL test bench, #8219: simulated by Try it, its circuit run for the time, its inputs as
+      // they are, as try_it bench's step)
+      if (!top) {
+        const bench = await benchRun(name, { time_ns: timeGiven, type, pause, debug, signals, model, generate, vcd, forces });
+        if (bench) return bench;
+      }
       const timeNs = timeGiven ?? 1000;
       if (type) throw toolError('type: the bench\'s terminals (top: the bench)');
       if (!(timeNs > 0) || timeNs > 1e9) throw toolError('time_ns: from 0 to 1e9 ns');

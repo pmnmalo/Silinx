@@ -340,27 +340,39 @@ export function withDrawingModels(runner, drawings = {}, { sources = null } = {}
   }
   if (!models.size) return runner;
   const tried = new Map();
+  // (a drawing of the bench has no HDL file (#8219, no generatedFile): its engine's refusal is its chip's, no HDL to run
+  // it instead; an instance of it with parameters its engine does not take refused too; a device's or the Library's
+  // drawing, its HDL's)
+  const refused = (name, d, reason) => (d.m.generatedFile ? runner(name) : { reason: benchReason(reason) });
   // (a circuit's chip, #7195: run by the circuit simulation, its own chips by these runners, `holding` the circuits
   // whose chips are being made; one that cannot run so, its HDL's)
   const self = (name, holding = []) => {
     const k = lcName(name), d = models.get(k);
     if (!d) return runner(name);
-    if (CHIP_MODELS[d.kind].nested) return { make: () => { const c = circuitChips?.(d.m, self, holding) ?? { reason: 'no circuit simulation' }; return c.reason ? runner(name)?.make?.() ?? c : c; }, engine: d.kind };
+    if (CHIP_MODELS[d.kind].nested) return { make: () => { const c = circuitChips?.(d.m, self, holding) ?? { reason: 'no circuit simulation' }; return c.reason ? (d.m.generatedFile ? runner(name)?.make?.() ?? c : { reason: benchReason(c.reason) }) : c; }, engine: d.kind };
     if (d.kind === 'sch') {
       // (its instance's parameters, #7194: the schematic elaborated with them)
       const make = (generics = null) => schChipModel(d.m, schCtx(), generics);
-      if (!tried.has(k)) tried.set(k, make().reason ? null : { make, engine: d.kind });
-      return tried.get(k) ?? runner(name);
+      if (!tried.has(k)) { const r = make(); tried.set(k, r.reason ? { reason: r.reason } : { make, engine: d.kind }); }
+      const t = tried.get(k);
+      return t.reason ? refused(name, d, t.reason) : t;
     }
     const make = () => CHIP_MODELS[d.kind].make(d.m);
-    if (!tried.has(k)) tried.set(k, make().reason ? null : { make, engine: d.kind });
-    // (an instance with parameters, #7194: its HDL's, elaborated with them; the drawings' engines run their defaults)
+    if (!tried.has(k)) { const r = make(); tried.set(k, r.reason ? { reason: r.reason } : { make, engine: d.kind }); }
+    // (an instance with parameters, #7194: its HDL's, elaborated with them; the drawings' engines run their defaults; a
+    // drawing of the bench's refused, #8219: `params` its reason, said by Check Circuit)
     const own = tried.get(k);
-    if (!own) return runner(name);
-    return { ...own, make: (generics = null) => (generics && Object.keys(generics).length ? runner(name)?.make?.(generics) ?? make() : make()) };
+    if (own.reason) return refused(name, d, own.reason);
+    const bench = !d.m.generatedFile;
+    const withParams = (g) => g && Object.keys(g).length;
+    return { ...own, ...(bench ? { params: PARAMS_REASON } : {}),
+      make: (generics = null) => (withParams(generics) ? (bench ? { reason: PARAMS_REASON } : runner(name)?.make?.(generics) ?? make()) : make()) };
   };
   return self;
 }
+// a drawing of the bench's chip refused (#8219): its engine's reason, the one that sent it to its HDL said as the bench's
+const benchReason = (reason) => (/: its HDL runs it$/.test(reason) ? `${reason.replace(/: its HDL runs it$/, '')}: a drawing of the bench runs by its own engine, which takes none, and has no HDL (#8219)` : reason);
+const PARAMS_REASON = 'its parameters: a drawing of the bench runs by its own engine, which takes none, and has no HDL (#8219)';
 // the drawings run by their own engine on the bench (#7194): their files, their models
 /** The runners of a run's chips of the project's modules (#7194, Emulate Bench's: the System's run, in a Web Worker or on
  *  the server): `chips` { hdl: [{ path, text, lang }] (the project's HDL sources, its drawings' made in memory: their

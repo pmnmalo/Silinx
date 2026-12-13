@@ -827,6 +827,9 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^(\S+) never lights: its common anode is on the supply's − \(a common cathode display's place\)$/, '$1 nunca acende: o seu ânodo comum está no − da fonte (o lugar de um mostrador de cátodo comum)'],
   // (a KiCad part modelled by a module of the project, #4283, #4284: `<id> (<value>): …`)
   [/^(\S+ \(.+?\)): no module '(.*)' in the project$/, "$1: não há nenhum módulo '$2' no projeto"],
+  // (a drawing of the bench refused, #8219: its reason, Silinx's own, translated; the simulator's as it is)
+  [/^(\S+ \(.+?\)): its module (\S+) cannot run in Try it: (its generics|its parameters): a drawing of the bench runs by its own engine, which takes none, and has no HDL \(#8219\)$/,
+    (m, who, mod, what) => `${who}: o seu módulo ${mod} não pode correr no Experimentar: ${what === 'its generics' ? 'os seus genéricos' : 'os seus parâmetros'}: um desenho da bancada corre pelo seu próprio motor, que não os aceita, e não tem HDL (#8219)`],
   [/^(\S+ \(.+?\)): its module (\S+) cannot run in Try it: ([\s\S]+)$/, '$1: o seu módulo $2 não pode correr no Experimentar: $3'],   // (the simulator's reason as it is)
   [/^(\S+ \(.+?\)): its module (\S+) has no port (\S+) \(its pin (\S+)\)$/, '$1: o seu módulo $2 não tem nenhum porto $3 (o seu pino $4)'],
   [/^(\S+ \(.+?\)): its pin (\S+) \((.+)\) is an (input|output), its module (\S+)'s port (\S+) (an input|an output|\S+)$/,

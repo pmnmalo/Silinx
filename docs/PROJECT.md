@@ -293,7 +293,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     project, the simulation top unset when it is one of theirs, a `WARNING: <file> left out of the project: a bench has
     no HDL test bench, its simulation is Try it's (#8219); its file is kept.`; its symbol moved with the drawing. A copy
     of a device's drawing given to the bench (Duplicate, `copy_module`) has no HDL file either, nothing said (its
-    original keeps its own). A device's module dropped on the bench's row is still a chip of it, not moved (#7801).
+    original keeps its own). A device's module dropped on the bench's row is still a chip of it, not moved (#7801). A
+    drawing of the bench its engine cannot run (#8219 phase 5) is refused, not run by HDL: Check Circuit and Check Bench
+    say its reason (`docs/user/en/circuits-reference.md`), its chip's pins driving nothing; a device's or the Library's
+    drawing is still run by its HDL file. The MCP's `simulate` of a project whose bench holds no device and that has no
+    simulation top runs its bench by Try it for `time_ns` (its inputs as they are), as the interface's Simulate runs it
+    (#8129): `The bench has no HDL test bench: its circuit run by Try it for <n> ns, its inputs as they are (#8219).`;
+    what only an HDL test bench takes (signals, model, pause, forces…) refused.
 * **SystemVerilog** (#8034, the maintainer's decisions D1, D2, D5; phase 2): a fourth Preferred Language and a fifth
   choice of a source's (`core/preferred-language.js` `LANGUAGES`: `vhdl-93`, `vhdl-2008`, `verilog`, `systemverilog`),
   stored as Verilog with its standard, as VHDL's is: silinx.json's `preferredLanguage: 'verilog'` and `verilogStandard:

@@ -309,8 +309,14 @@ as its HDL would run (its state from its reset state, its next one on its clock 
 synchronous or not as the diagram says); its clock and reset are pins wired on the bench like any other, nothing
 driving them for it. A schematic's chip is run by the schematic's own Try it engine (#8219), the one its Try it sheet
 runs: the schematic elaborated in memory with its palette's symbols and its module symbols' modules (their HDL, a file's
-or made in memory), its inputs unknown until its pins say them, as an HDL chip's; a schematic that cannot run so (its
-errors, a module symbol whose module is nowhere) is run by its HDL as before (`core/sch-chip.js`). A module's chip with generics (or Verilog parameters) takes them as its instance's own
+or made in memory), its inputs unknown until its pins say them, as an HDL chip's; a drawing that cannot run by its engine
+(a schematic's errors or a module symbol whose module is nowhere, a state diagram or an ASM chart with generics, a
+diagram with no states) is run by its HDL when it is a device's or the Library's (its HDL file), and refused when it is
+the bench's, which has no HDL (#8219, `core/circuit-live-model.js` withDrawingModels): Check Circuit says why, for example
+*U2 (seqn): its module seqn cannot run in Try it: its generics: a drawing of the bench runs by its own engine, which takes
+none, and has no HDL (#8219)*, and its pins drive nothing; so is a chip with parameters of a bench's drawing whose
+engine takes none (*…: its parameters: a drawing of the bench runs by its own engine, which takes none, and has no HDL
+(#8219)*). A module's chip with generics (or Verilog parameters) takes them as its instance's own
 (#7194): its Properties list them, each an integer (empty: its default), and `edit_circuit`'s `set` sets `generics`; its pins
 are its module's ports with them (a counter's `N=8` its eight bits), Try it runs it with them and the circuit's HDL writes
 them as its generic map. A

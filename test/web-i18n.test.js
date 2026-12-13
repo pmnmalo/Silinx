@@ -653,6 +653,9 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
     'U1 (TEST-INV): its module test_inv\'s port z has no pin', 'U1 (TEST-INV): its pin 1 (A) is an input, its module test_inv\'s port a an output',
     'U1 (TEST-INV): its module test_inv\'s port y is 4 bits wide, a pin one',
     'U1 (TEST-FIN): its module m_finish cannot run in Try it: its simulation stopped (finish)',
+    // (bench-chip-refusals.test.js, #8219: a drawing of the bench refused)
+    'U2 (seqn): its module seqn cannot run in Try it: its generics: a drawing of the bench runs by its own engine, which takes none, and has no HDL (#8219)',
+    'U2 (seqn): its module seqn cannot run in Try it: its parameters: a drawing of the bench runs by its own engine, which takes none, and has no HDL (#8219)',
     // (circuit-recursion.test.js, #7195)
     'U1 (b): a circuit cannot hold itself: a → b → c → a',
     'U1 1Y, U2 1Y (3-state) and SX out drive one net: a short whenever one is enabled',
@@ -710,7 +713,7 @@ test('#5185 the Petri net\'s and the circuit\'s Check messages in Portuguese', a
     assert.deepEqual(English[k].filter((x) => !list.some((m) => m.includes(x))), [], `${k}: the parts no message has`);
     assert.deepEqual(list.map((m) => [m, t(m)]).filter(([m, pt]) => pt === m || English[k].some((x) => x.length > 5 && pt.includes(x))), [], `${k}: English left`);
   }
-  assert.deepEqual([CIRCUIT.length, PETRI.length], [92, 22]);
+  assert.deepEqual([CIRCUIT.length, PETRI.length], [94, 22]);
   // (the issue's, exactly; a guard's error and Try it's reason are the parser's and the simulator's own, as they come)
   const T = {
     'the net can reach a deadlock, no transition able to fire: after fail1, fail2, fail3': 'a rede pode chegar a um bloqueio, sem nenhuma transição capaz de disparar: depois de fail1, fail2, fail3',

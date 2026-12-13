@@ -75,17 +75,21 @@ test('#8219 a schematic\'s chip: its pins named as an HDL chip\'s, X in X out, i
   assert.match(schChipModel(read('examples/lock-circuit/src/control.sch.json'), schContext()).reason, /'digit_ok' not found/);
 });
 
-test('#8219 withDrawingModels: a schematic by its engine (sch); one that cannot run (its sub-modules nowhere) its HDL\'s', async () => {
+test('#8219 withDrawingModels: a schematic by its engine (sch); one that cannot run (its sub-modules nowhere): a bench\'s refused, its reason (no HDL file), a device\'s its HDL\'s', async () => {
   const sources = await sourcesWithDrawn(diskStore(path.join(ROOT, 'examples/lock-circuit')), 'x');
   const lib = compile(sources);
   const drawings = Object.fromEntries(['control', 'safe', 'lock'].map((n) => [`src/${n}.${n === 'lock' ? 'fsm' : 'sch'}.json`, fs.readFileSync(path.join(ROOT, `examples/lock-circuit/src/${n}.${n === 'lock' ? 'fsm' : 'sch'}.json`), 'utf8')]));
   const r = withDrawingModels(modelRunners(lib), drawings, { sources });
   assert.deepEqual(['safe', 'control', 'lock', 'digit_ok'].map((n) => r(n).engine), ['sch', 'sch', 'fsm', undefined]);
   assert.deepEqual(runOver(r('safe').make(), inputBits(lib, 'safe'), 5), run(lib, 'safe', 5));
-  // (no sources: its sub-modules nowhere, its HDL's live model then)
+  // (no sources: its sub-modules nowhere; a drawing of the bench refused, no HDL to run it instead, #8219 phase 5)
   const bare = withDrawingModels(modelRunners(lib), drawings);
-  assert.equal(bare('control').engine, undefined);
-  assert.equal(typeof bare('control').make, 'function');
+  assert.deepEqual(bare('control'), { reason: 'generated control.vhd:32: module/entity \'digit_ok\' not found (instance \'u_check\')' });
+  // (a device's drawing, its HDL file its generatedFile: its HDL's live model then)
+  const dev = Object.fromEntries(Object.entries(drawings).map(([p, t]) => [p, JSON.stringify({ ...JSON.parse(t), generatedFile: p.replace(/\..*$/, '.vhd') })]));
+  const onDevice = withDrawingModels(modelRunners(lib), dev);
+  assert.equal(onDevice('control').engine, undefined);
+  assert.equal(typeof onDevice('control').make, 'function');
   // (chipRunner, a multi-device bench's run: its schematics too)
   assert.equal(chipRunner({ hdl: sources, drawings })('safe').engine, 'sch');
 });
