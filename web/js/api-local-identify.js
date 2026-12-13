@@ -32,7 +32,7 @@ const built = new Map();
 
 /**
  * The browser edition's Identify: `load(name)` a project ({ json, files }), `serials(name)` this browser's serial numbers
- * of its devices, `job(kind, run(log))` a job of its own ({ job }), `run` the Silinx toolchain's flow (runBrowserFlow),
+ * of its devices, `job(kind, run(push))` a job of its own ({ job }), `run` the Silinx toolchain's flow (runBrowserFlow),
  * `resources(device)` its part's; `usb` and `sleep` the browser's (a test's).
  */
 export function localIdentify({ load, serials, job, run, resources = () => null, usb = () => globalThis.navigator?.usb, sleep = ms => new Promise(r => setTimeout(r, ms)) }) {
@@ -86,14 +86,14 @@ export function localIdentify({ load, serials, job, run, resources = () => null,
   }
 
   // the identifying bitstream of candidate `number` on the board `resolved`: built once a session in this browser
-  async function bitstream(resolved, number, log) {
+  async function bitstream(resolved, number, push) {
     const dev = resolved.device, key = `${resolved.board.id}-${dev.part}${dev.package}-${number}`;
-    if (built.has(key)) { log(`Identify: Silinx's identifying design for the ${resolved.board.name}, candidate ${number}, built before (this session).`); return built.get(key); }
+    if (built.has(key)) { push(`Identify: Silinx's identifying design for the ${resolved.board.name}, candidate ${number}, built before (this session).`); return built.get(key); }
     const d = identifyProject(resolved, number);
     if (d.error) throw new Error(d.error);
-    log(`Identify: building Silinx's identifying design for the ${resolved.board.name}, candidate ${number} (${d.sign}), with the Silinx toolchain.`);
+    push(`Identify: building Silinx's identifying design for the ${resolved.board.name}, candidate ${number} (${d.sign}), with the Silinx toolchain.`);
     let bit = null;
-    const res = await run({ project: d.project, files: d.files, steps: ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'], resources: resources(dev), onLine: log,
+    const res = await run({ project: d.project, files: d.files, steps: ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'], resources: resources(dev), onLine: push,
       onWrite: (path, data) => { if (/\.bit$/i.test(path)) bit = data; } });
     if (!res.ok || !bit) throw new Error(`the Silinx toolchain made no bitstream of the identifying design${res.error ? `: ${res.error}` : ''}`);
     built.set(key, bit);
@@ -107,17 +107,17 @@ export function localIdentify({ load, serials, job, run, resources = () => null,
       return { ...out, candidates: out.candidates.map(({ usb: _, ...c }) => c) };
     },
     /** The job making candidate `number` of the device `node` signal. */
-    identify: (name, node, number) => job('identify', async log => {
+    identify: (name, node, number) => job('identify', async push => {
       const { n, w, out } = await candidatesOf(name, node);
       if (w.refused) throw new Error(`${node}: ${w.refused}`);
       const cand = out.candidates.find(x => x.number === number);
       if (!cand) throw new Error(`${node}: no ${out.board} numbered ${number} in this browser (${out.candidates.map(x => `${x.number}: ${x.text}`).join('; ') || 'none: Add a Board…'})`);
       if (!cand.device.serial) throw new Error(`${node}: the board ${cand.text}: it cannot be told apart from the others`);
-      log(`Identify ${node}: candidate ${cand.number}, ${cand.text}: ${cand.sign}.`);
+      push(`Identify ${node}: candidate ${cand.number}, ${cand.text}: ${cand.sign}.`);
       if (w.how === 'fpga') {
-        const data = await bitstream(w.resolved, cand.number, log);
-        await programUsb({ board: findBoard(n.board), device: w.resolved.device, file: 'identify.bit', data, getUsb: async () => cand.usb, log });
-        log(`Identify ${node}: candidate ${cand.number} (serial ${cand.device.serial}) shows ${cand.sign}; its FPGA holds Silinx's identifying design until it is programmed again.`);
+        const data = await bitstream(w.resolved, cand.number, push);
+        await programUsb({ board: findBoard(n.board), device: w.resolved.device, file: 'identify.bit', data, getUsb: async () => cand.usb, log: push });
+        push(`Identify ${node}: candidate ${cand.number} (serial ${cand.device.serial}) shows ${cand.sign}; its FPGA holds Silinx's identifying design until it is programmed again.`);
       } else {
         let link;
         try { link = await openStLink(cand.usb); } catch (e) { throw new Error(usbError(e)); }
@@ -127,7 +127,7 @@ export function localIdentify({ load, serials, job, run, resources = () => null,
           await runStm32Ops(link, stm32IdentifyOps(n.board, cand.number), sleep);
           await runAfterReset(link);
         } finally { await cand.usb.close?.().catch(() => {}); }
-        log(`Identify ${node}: candidate ${cand.number} (serial ${cand.device.serial}) shows ${cand.sign}.`);
+        push(`Identify ${node}: candidate ${cand.number} (serial ${cand.device.serial}) shows ${cand.sign}.`);
       }
       return { node, number: cand.number, serial: cand.device.serial, sign: cand.sign };
     }),

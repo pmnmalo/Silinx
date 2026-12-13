@@ -7,6 +7,7 @@
 // cannot be picked by its serial number (mspdebug, MSP430Flasher): refused, said; the other boards give none yet.
 // Isomorphic module.
 import { mcuBoard } from './system-doc.js';
+import { AVR_FQBN } from './avr-compile.js';
 
 // each STM32 board's user LED: its name, the register that clocks its port, the port's mode bits, its set / reset writes
 const STM32_LEDS = {
@@ -21,7 +22,7 @@ const ROUNDS = 3;
 /** How the board `board` (MCU_BOARDS' id) signals: 'reset' (an Arduino's DTR), 'openocd' (an STM32's LED), or null. */
 export function mcuIdentifyHow(board) {
   const b = mcuBoard(board);
-  if (b?.arch === 'avr') return 'reset';
+  if (AVR_FQBN[board]) return 'reset';
   if (STM32_LEDS[board]) return 'openocd';
   return null;
 }
@@ -30,7 +31,7 @@ export function mcuIdentifyHow(board) {
 export function mcuIdentifyRefusal(board) {
   if (mcuIdentifyHow(board)) return null;
   const b = mcuBoard(board);
-  if (b?.arch === 'msp430') return `mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one ${b.name} at a time`;
+  if (b?.programmer === 'mspdebug') return `mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one ${b.name} at a time`;
   return `the ${b?.name || board} gives no Identify sign yet: tell its boards apart by their serial numbers or ports`;
 }
 
