@@ -2,6 +2,10 @@
 
 [User's guide](README.md)
 
+> **In the development build.** A bench of several devices, and with it the processor boards, is in the development
+> version of Silinx, at https://pmnmalo.github.io/Silinx/dev/ (or a local server started from `main`), not yet in a
+> release: a release refuses a second device on the bench until it is stable.
+
 A project is what its bench holds, and its bench may hold several devices cabled together, designed, simulated and
 tried as one: an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno or Nano, an Explorer 16/32 with its PIC24,
 a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-DevKitC-1, an MSP430 LaunchPad), a Zynq board's processor and programmable logic, the parts on the

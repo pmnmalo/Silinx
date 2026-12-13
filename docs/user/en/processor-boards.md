@@ -1,0 +1,80 @@
+# Processor boards: Arduino, PIC24, Raspberry Pi Pico, ESP32 and more
+
+[User's guide](README.md)
+
+> **In the development build.** The processor boards are in the development version of Silinx, at
+> https://pmnmalo.github.io/Silinx/dev/ (or a local server started from `main`), not yet in a release: a release's
+> New Project offers the FPGA boards alone until they are stable.
+
+A project's device can be a processor board instead of an FPGA board: the same problem solved in software, its program
+written, built, tried on the drawn board and loaded into the real one. Its examples are the FPGA examples' designs on
+the board's own LEDs, buttons and display, so that a class compares the hardware and the software solutions of a
+problem. The same boards are the microcontrollers of [a bench of several devices](bench-devices.md).
+
+## The boards
+
+New Project's **Single device** card asks the **Device Type**; each lists its boards:
+
+| Device Type | Boards | Its program | Built by | Run in Silinx by |
+|---|---|---|---|---|
+| **Arduino** | Arduino Uno, Arduino Nano | an Arduino sketch (`.ino`, C or C++), or AVR assembly | Silinx's avr-gcc (Arduino's own, downloaded on first use, nothing to install), or arduino-cli when Toolchain Settings name it | avr8js: the ATmega328P at 16 MHz |
+| **PIC24** | Explorer 16/32 (PIC24FJ1024GB610) | C or assembly (`.c`, `.s`, `.asm`), or a `.hex` | Silinx's XC16 | Silinx's own PIC24 emulator (the `silinx-pic24` package), with the board's LCD, LEDs, buttons and potentiometer |
+| **Raspberry Pi Pico** | Pico, Pico W, Pico 2, Pico 2 W | MicroPython, or CircuitPython (the Pico and the Pico 2) | nothing to build | rp2040js on MicroPython's or CircuitPython's own firmware (the Pico 2's RP2350 on its own) |
+| **ESP32** | ESP32 DevKitC, ESP32-C3-DevKitM-1, ESP32-S3-DevKitC-1 | MicroPython | nothing to build | MicroPython in WebAssembly, its `machine`'s pins, UART, SPI and I²C |
+| **micro:bit** | BBC micro:bit v2 | MicroPython | nothing to build | MicroPython in WebAssembly, its display, its buttons A and B and its touch logo |
+| **STM32** | Nucleo-F401RE, Blue Pill | C | arm-none-eabi-gcc, or clang in the browser | Silinx's Cortex-M emulator |
+| **MSP430 LaunchPad** | MSP-EXP430G2ET, MSP-EXP430FR2433 | C or assembly | TI's msp430-elf-gcc (in the browser too) | Silinx's MSP430 emulator |
+
+The language a new board takes is yours, set once in **Device Languages…** (in the Settings menu): an Arduino's C or
+C++, a Pico's MicroPython or CircuitPython. A Pico W's and a Pico 2 W's program uses `network` and `umqtt.simple` as on
+the real board: on a bench of several devices its MQTT reaches the bench's MQTT broker.
+
+## A project
+
+- **New Project ▸ Single device**, its Device Type, then the board. The project starts with the board alone on its
+  bench and a program that blinks the board's LED, yours to change or delete; the PIC24 starts with none: its row's
+  **Add Source** makes its `main.c` (XC16's starter), an assembly `.s` or a header, or imports a `.c`, `.h`, `.s`,
+  `.asm` or `.hex`.
+- **Or an example** of its Device Type, the FPGA examples' designs on the board, named with the board's suffix
+  ([the examples](examples.md)): blinky, traffic, stopwatch, clock, lock and uart on every board (the Explorer 16/32 has
+  no uart): blinky-arduino … uart-arduino, blinky-pic24 … lock-pic24, blinky-pico … uart-pico, blinky-esp32 …
+  uart-esp32 (and the ESP32-S3's and C3's, blinky-esp32s3 …, blinky-esp32c3 …), blinky-microbit … uart-microbit,
+  blinky-nucleo … uart-nucleo, blinky-bluepill … uart-bluepill, blinky-g2et … uart-g2et, blinky-fr2433 … uart-fr2433.
+  The Explorer 16/32's buttons S3..S6 stand for the FPGA boards' buttons and switches (each program's first lines say
+  which), its LCD for their display, and lock-pic24's code is set with the potentiometer R6.
+- **Every device has one top**: a processor board's is its program, a file you write (`main.py`, a sketch's `.ino`, the
+  PIC24's `main.c`, an assembly program), set by **Set as Top Module** in the Files page. A drawing in the board's folder
+  (a state diagram, a truth table…) gets its C, C++ or MicroPython with two functions, `<module>_init()` and
+  `<module>_tick()`, which your program calls ([what a project starts with](modes.md#the-benchs-devices-their-settings-languages-and-tops)).
+
+## The bench around a board
+
+An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own. Its row's menu's **Add Bench** (a
+right-click on the board's row in the Design pane) puts a bench around it, the project's `bench.circ.json`: a
+breadboard, its supply and the board, where buttons, switches, LEDs, 7-segment displays and an LCD are wired to its
+pins as a student builds it ([circuits](circuits.md)), or a shield placed on it (the Multi-function Shield on an Uno).
+The examples' benches carry the FPGA boards' parts: LEDs LD0..LD7, buttons BTN0..BTN3, switches SW0..SW3 and a 16×2
+LCD for their display (the Uno's LEDs on a 74HC595, its pins too few for them all).
+
+## Running it
+
+Select the board's row in the Design pane for its processes ([the four steps](designing.md#the-steps-try-it-simulate-implement)):
+
+- **Try it** draws the board (and its bench) and runs its program in real time: press its buttons, turn its
+  potentiometer, watch its LEDs and its LCD, type in its terminal. An Arduino's `Serial` and the Explorer's USB-UART are
+  a terminal of their own; a Pico's, an ESP32's and a micro:bit's console is their REPL. The emulators run the real
+  program: the AVR's, the PIC24's, the Cortex-M's and the MSP430's machine code instruction by instruction, the Pico's
+  MicroPython or CircuitPython on its own firmware.
+- **Simulate Node** runs it for a time in the simulation view: its terminal, its pins' waves (an MSP430's registers and
+  globals too).
+- **Build**, in the Implement task, builds its program into its `.hex` (its **View Memory Report**: its flash and RAM
+  against the device's), and **Program** loads it into the real board: an Arduino by arduino-cli's upload, or from the
+  browser over Web Serial (Chrome and Edge); a PIC24 by a PICkit (Microchip's MPLAB IPE); a Pico's and an ESP32's `.py` files over
+  their REPL (CircuitPython's copied to its CIRCUITPY drive), a micro:bit's onto its MICROBIT drive; an STM32 by its ST-Link; an MSP430 LaunchPad by mspdebug or
+  MSP430Flasher with the local server, or its `.hex` offered for UniFlash ([on the real boards](bench-devices.md#on-the-real-boards)).
+
+## For an AI assistant
+
+The MCP server does the same ([Silinx for an AI assistant](ai-mcp.md)): `new_project` with `start single` and a
+processor board as its `board`, `new_project_from_example` (a processor board's example on another board of its type
+with `board`), `run_process` (`add_bench`, `build`), `try_it`, `simulate`, `program_board` and `serial_terminal`.

@@ -5,7 +5,9 @@
 Try it runs the design on a drawing of the real board, wired by its constraints: flip the switches,
 press the buttons, and watch the LEDs, the 7-segment displays and the VGA monitor, at the board's real speed. No
 board needed, and nothing to install: it works in the browser, on a tablet too. On a phone the board is fitted to the
-screen's width, and its switches and buttons are repeated under it, large enough for a finger.
+screen's width, and its switches and buttons are repeated under it, large enough for a finger. A processor board
+runs on its own drawing, with its bench ([processor boards](processor-boards.md)), and a bench's boards side by side
+([a bench of several devices](bench-devices.md#try-it-on-the-bench)), both in the development build.
 
 ![The stopwatch-fpga example on an emulated Basys2](../../images/emulator-basys2.webp)
 

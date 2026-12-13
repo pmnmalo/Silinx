@@ -77,7 +77,9 @@ the project holds. There is no menu to change it.
   uart-fpga-pico, uart-fpga-esp32, uart-fpga-microbit, uart-zynq, regs-zynq, uart-two-fpga; uart-fpga-pic24 was named uart-pic24 before, a name that still
   opens it, in a link too; uart-pico and uart-esp32 are now the Pico's and the ESP32's own Board examples).
 
-Benches of several devices, and with them the processor boards, are in the development build until they are stable.
+Benches of several devices, and with them the processor boards, are in the development build
+(https://pmnmalo.github.io/Silinx/dev/) until they are stable: a release's New Project offers Circuit and Single device
+with the FPGA boards alone. The processor boards have [a page of their own](processor-boards.md).
 
 In every project, boards, chips, shields and instruments go on the project's bench (`bench.circ.json`) and in the
 circuits it holds: a circuit at the project's root, in its `src/` or in its Library (`lib/`) offers them in its Parts
