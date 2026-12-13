@@ -18,18 +18,17 @@ export const MEMORY_FILE = /\.(mem|hex|coe)$/i;
 /**
  * The flow's files of project `pj` (its silinx.json), of those in `fileTree` (the project's paths): its constraints first
  * (only the project's own, when it exists; a multi-device project's FPGA nodes' own, each in its node's folder, #5581, #6316;
- * the Design pane shows them under their devices too, #8069), then the memory images by path; none in build/. [{ path, kind, node? }], kind
+ * the Design pane shows them under their devices too, #8069; each file once, #8300), then the memory images by path; none in build/. [{ path, kind, node? }], kind
  * 'constraints' or 'memory', node a System node's folder.
  */
 export function flowFiles(pj, fileTree = []) {
   if (!pj || noDevice(pj)) return [];
   const tree = new Set(fileTree);
   const out = [];
-  if (pj.constraints && tree.has(pj.constraints)) out.push({ path: pj.constraints, kind: 'constraints' });
-  if (isSystemProject(pj)) {
-    const nodes = [...tree].filter(f => f.includes('/') && CONSTRAINTS_FILE.test(f) && !/^build\//i.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-    for (const path of nodes) out.push({ path, kind: 'constraints', node: path.split('/')[0] });
-  }
+  const nodes = isSystemProject(pj) ? [...tree].filter(f => f.includes('/') && CONSTRAINTS_FILE.test(f) && !/^build\//i.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : [];
+  // (the project's constraints file a node's too, its device's folder's: once, the node's, #8300)
+  if (pj.constraints && tree.has(pj.constraints) && !nodes.includes(pj.constraints)) out.push({ path: pj.constraints, kind: 'constraints' });
+  for (const path of nodes) out.push({ path, kind: 'constraints', node: path.split('/')[0] });
   const mem = [...tree].filter(f => MEMORY_FILE.test(f) && !/^build\//i.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   for (const path of mem) out.push({ path, kind: 'memory' });
   return out;

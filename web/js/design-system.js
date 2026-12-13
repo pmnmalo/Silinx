@@ -272,7 +272,7 @@ const nodeSel = (f, n) => ({ type: 'node', file: f, node: n.id, kind: n.kind, mo
  *  design.js's rows can be made: an FPGA node's module with addModule, then its folder's other root modules (`roots`, the
  *  view's), a node's files with fileRow, or its module's row if the file is a module's, moduleOf; ulOf the branch a row of
  *  the file `path` goes under, its node's, else null: the System's; finish marks the empty branches), or null (no
- *  System), tops the FPGA nodes' top modules (lower case). A node's sub-folders (a Zynq's PL and PS, later) are rows of its
+ *  System), tops the FPGA nodes' top modules (lower case), topOf(id) the node `id`'s (#8299), ids the nodes'. A node's sub-folders (a Zynq's PL and PS, later) are rows of its
  *  branch. */
 function systemRow(treeItem, select, project = null) {
   const { system: f, nodes, owned } = shownNodes();
@@ -343,7 +343,9 @@ function systemRow(treeItem, select, project = null) {
       // (a CPU node's drawings: rows as an FPGA node's, their last badge its base language's, #5488: [Py] MicroPython's,
       // #5487)
       const cpu = n.kind === 'mcu' ? (n.lang === 'micropython' ? 'Py' : LANG_NAMES[n.lang]) ?? null : null;
-      if (n.module) addModule(it.ul, n.module, null, 0, n.module);
+      // (a Library module its top, #8298: its row the device's own, `<device>:<module>` as its listings' (design.js
+      // libraryUses), the same top under two devices two rows)
+      if (n.module) addModule(it.ul, n.module, null, 0, inLibrary(moduleFile(n.module)) ? `${n.id}:${n.module}` : n.module);
       // (a Zynq board's processing system, its program's files, #4686)
       const ps = n.kind === 'fpga' ? psBranch(treeItem, fileRow, n, select) : null;
       if (ps) it.ul.append(ps.li);
@@ -370,10 +372,12 @@ function systemRow(treeItem, select, project = null) {
   const ulOf = path => branches.get(nodeOfPath(path, ids))?.ul ?? null;
   const finish = () => { for (const it of branches.values()) if (!it.ul.children.length && it !== item) it.setLeaf(); };
   // (each FPGA node's top module, marked as an FPGA project's top, #5583)
-  const tops = new Set(nodes.filter(n => n.kind === 'fpga' && n.module).map(n => String(n.module).toLowerCase()));
+  // (topOf(node): that node's alone, #8299: a Library top under a device whose top it is not is no top there)
+  const topById = new Map(nodes.filter(n => n.kind === 'fpga' && n.module).map(n => [n.id, String(n.module).toLowerCase()]));
+  const tops = new Set(topById.values()), topOf = id => topById.get(id) ?? null;
   // (a Zynq node's PS's files: its PS row's, #4686)
   const psFiles = nodes.filter(n => n.kind === 'fpga').flatMap(n => tree.filter(p => isPsPath(relInNode(p, n.id))));
-  return { item, project: !!(singleAssembly && project), owned: [...owned, ...nodes.flatMap(sources), ...psFiles, ...lone], fill, ulOf, finish, tops };
+  return { item, project: !!(singleAssembly && project), owned: [...owned, ...nodes.flatMap(sources), ...psFiles, ...lone], fill, ulOf, finish, tops, topOf, ids };
 }
 
 // a module's file (its drawing's, when it is drawn), or null

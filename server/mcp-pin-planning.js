@@ -27,8 +27,12 @@ export async function topPorts(name, pj, top) {
 
 /** I/O Pin Planning's edits of project `name`'s constraints file; path: the file made when the project has none
  *  (default <device's folder>/constraints/top.<ext>, as the interface's). */
-async function planProject(name, { clear = false, auto = false, pins = {}, attributes, path: newPath = null }) {
+async function planProject(name, { clear = false, auto = false, pins = {}, attributes, path: newPath = null, node = null }) {
   const pj = await readProject(name);
+  // (a device of a multi-device project: its own constraints file, its top a Library module's too, #8301)
+  if (node != null) return planNode(name, pj, node, { clear, auto, pins, attributes });
+  const { isSystemProject } = await import('../core/project-kind.js');
+  if (!pj.top && isSystemProject(pj)) throw toolError(`the project '${name}' has several devices: say which device's pins (node)`);
   if (!pj.top) throw toolError(`the project '${name}' has no top module: set_top first`);
   const { constraintsExtOf } = await import('../packages/silinx-fpga/src/parts.js');
   const { planPins } = await import('../core/pin-planning.js');
@@ -45,15 +49,59 @@ async function planProject(name, { clear = false, auto = false, pins = {}, attri
   try { r = planPins({ device: pj.device, board, top: pj.top, ports, text, clear, auto, pins, attributes }); } catch (e) { throw toolError(e.message); }
   await P.writeFile(name, path, r.text);
   if (!pj.constraints) await P.updateProject(name, x => ({ ...x, constraints: path }));
+  const { lines, n } = planLines(r, { path, has, top: pj.top, board });
+  if (!pj.constraints) lines.push(`${path} is the project's constraints file.`);
+  return { text: lines.join('\n'), data: { project: name, path, module: pj.top, assigned: n, nets: r.nets.length, unassigned: r.unassigned, constraints: (await P.readProject(name)).constraints } };
+}
+
+// the lines of a plan `r` of `path` (`has`: it existed) for the top `top` on the board `board`
+function planLines(r, { path, has, top, board }) {
   const n = Object.keys(r.assignments).length;
-  const lines = [`I/O Pin Planning: ${has ? 'saved' : 'created'} ${path} for ${pj.top}: ${n} of ${r.nets.length} net(s) on a pin${board ? ` of the ${board.name}` : ''}.`];
+  const lines = [`I/O Pin Planning: ${has ? 'saved' : 'created'} ${path} for ${top}: ${n} of ${r.nets.length} net(s) on a pin${board ? ` of the ${board.name}` : ''}.`];
   if (r.auto) {
     const dirN = r.auto.byDirection.reduce((k, d) => k + d.nets.length, 0);
     lines.push(`Auto-assign: ${Object.keys(r.auto.assignments).length} I/Os assigned from ${board.name}${dirN ? `, ${dirN} by direction (${r.auto.byDirection.map(d => `${d.port} → ${d.nets.map(([, l]) => l).join(', ')}`).join('; ')})` : ''}.`);
   }
   if (r.unassigned.length) lines.push(`WARNING: no pin for ${r.unassigned.join(', ')}${r.auto?.unmatched.length ? ' (not on the board by its name)' : ''}.`);
-  if (!pj.constraints) lines.push(`${path} is the project's constraints file.`);
-  return { text: lines.join('\n'), data: { project: name, path, module: pj.top, assigned: n, nets: r.nets.length, unassigned: r.unassigned, constraints: (await P.readProject(name)).constraints } };
+  return { lines, n };
+}
+
+/** I/O Pin Planning of the FPGA device `node` of the multi-device project `name` (`pj` its silinx.json, #8301), as the
+ *  interface's (web/js/system-constraints-ui.js openNodePins): its top module's ports (a Library module's too) on its
+ *  board, in its constraints file (core/bench-constraints.js nodeConstraintsIn: its own, else its folder's), the file
+ *  recorded as the device's when it named none. */
+async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
+  const { projectSystem } = await import('./mcp-system-top.js');
+  const { readSystem, systemFileText } = await import('../core/bench-doc.js');
+  const { nodeConstraintsIn, isFpga } = await import('../core/bench-constraints.js');
+  const { nodeBoard, nodeDevice } = await import('../core/bench-fpga-project.js');
+  const { changeNode } = await import('../core/bench-edit.js');
+  const { planPins } = await import('../core/pin-planning.js');
+  const file = await projectSystem(name);
+  if (!file) throw toolError(`node: the project '${name}' has no bench (bench.circ.json)`);
+  const old = await P.readFile(name, file);
+  const r0 = readSystem(old, { path: file, project: name });
+  if (r0.error) throw toolError(`${file}: ${r0.error}`);
+  const fpgas = r0.system.nodes.filter(isFpga);
+  const n = fpgas.find(x => String(x.id).toLowerCase() === String(node).toLowerCase());
+  if (!n) throw toolError(`node: no FPGA device '${node}' on the bench (${fpgas.map(x => x.id).join(', ') || 'none'})`);
+  // (the interface's messages, web/js/system-constraints-ui.js openNodePins)
+  if (!n.module) throw toolError(`${n.id}: an FPGA node with no module`);
+  const device = nodeDevice(n), board = nodeBoard(n);
+  if (!device) throw toolError(`${n.id}: no FPGA board '${n.board}'`);
+  const tree = await P.fileTree(name), path = nodeConstraintsIn(n, tree), has = tree.includes(path);
+  const ports = await topPorts(name, pj, n.module);
+  let r;
+  try { r = planPins({ device, board, top: n.module, ports, text: has ? await P.readFile(name, path) : null, clear, auto, pins, attributes }); } catch (e) { throw toolError(e.message); }
+  await P.writeFile(name, path, r.text);
+  const { lines, n: count } = planLines(r, { path, has, top: n.module, board });
+  if (n.constraints !== path) {
+    const c = changeNode(r0.system, n.id, { constraints: path });
+    if (c.error) throw toolError(c.error);
+    await P.writeFile(name, file, systemFileText(file, c.system, old));
+    lines.push(`${path} is ${n.id}'s constraints file.`);
+  }
+  return { text: lines.join('\n'), data: { project: name, node: n.id, path, module: n.module, assigned: count, nets: r.nets.length, unassigned: r.unassigned } };
 }
 
 export const PIN_PLANNING_TOOLS = [
@@ -63,9 +111,10 @@ export const PIN_PLANNING_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, clear: { type: 'boolean', description: 'Clear All first: every pin and clock taken off (default false).' },
       auto: { type: 'boolean', description: 'Auto-assign from Board (default false).' }, pins: PINS, attributes: ATTRIBUTES,
+      node: STR('A multi-device project\'s FPGA device: its top module\'s pins in its constraints file (its own, else the one of its folder, then recorded as its own).'),
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    run: ({ project: name, clear, auto, pins, attributes }) => planProject(name, { clear, auto, pins, attributes }),
+    run: ({ project: name, clear, auto, pins, attributes, node }) => planProject(name, { clear, auto, pins, attributes, node }),
   },
   {
     name: 'constraints_wizard', title: 'Constraints Wizard (deprecated: pin_planning)',

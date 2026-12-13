@@ -992,10 +992,15 @@ interfaces as its part's above and its `x`, `y` on the old canvas, each link a c
 are:
 
 - The file is in the device's folder, in its board's family's format: `fpga/uart.ucf`, a 7-series' `.xdc`, an iCE40's
-  `.pcf`. The device's `constraints` names it; without one, it is `<id>/<module><ext>`. A bench may have several FPGA
-  devices, each with its own file.
+  `.pcf`. The device's `constraints` names it; without one (a second device placed on a bench names none), it is the
+  constraints file of its folder (`<id>/<module><ext>` if there, else `<id>/constraints/top<ext>`, else the first; none:
+  `<id>/<module><ext>`, to be made), recorded as its `constraints` once its I/O Pin Planning saves it (#8301:
+  `core/bench-constraints.js` constraintsNodeOf, nodeConstraintsIn). A bench may have several FPGA devices, each with its
+  own file; its top may be a Library module (#8228).
 - Its **I/O Pin Planning** edits it: from its row in the Design pane, its device's menu, and Implement's
-  tree, always opened on the Design page (#8085).
+  tree, always opened on the Design page (#8085); never the project's (its top being the bench), a device with no top
+  module said (`fpga: an FPGA node with no module`). The MCP's `pin_planning` with `node` does the same (#8301); with
+  none on a bench of several devices, it asks for one.
   - Its Table and Board views show its module's ports on its board, and write the file.
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
   - Its Check button checks the file against its module and its board (Check Constraints).

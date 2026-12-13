@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { nodeConstraintsPath, nodePinsOf, withNodePins, constraintsPaths, pinsText, pinsToConstraints } from '../core/bench-constraints.js';
+import { constraintsNodeOf, nodeConstraintsIn, nodeConstraintsTarget, nodeConstraintsPath, nodePinsOf, withNodePins, constraintsPaths, pinsText, pinsToConstraints } from '../core/bench-constraints.js';
 import { readSystem } from '../core/bench-doc.js';
 import { nodeConstraints } from '../core/bench-fpga-project.js';
 import { ROOT } from './examples-lib.mjs';
@@ -27,6 +27,28 @@ test('#5581 a node\'s constraints file: its own, else <id>/<module> in its board
   assert.equal(nodeConstraintsPath({ ...FPGA, module: null }), 'f/f.ucf');
   assert.equal(nodeConstraintsPath({ ...FPGA, board: 'nope' }), 'f/top.ucf');
   assert.deepEqual(constraintsPaths(SYS), ['fpga/uart.ucf']);
+});
+
+test('#8301 a device naming no constraints file: the one of its folder its own (its node, its target, the file Pin Planning edits); another device\'s not', () => {
+  // (blinky-fpga's two Basys2: basys2 names its file, fpga (a second device placed on the bench) names none)
+  const basys2 = { ...FPGA, id: 'basys2', constraints: 'basys2/constraints/top.ucf' }, fpga = { ...FPGA, id: 'fpga' };
+  const sys = { nodes: [basys2, fpga, { id: 'uno', kind: 'mcu', board: 'arduino-uno' }] };
+  assert.equal(constraintsNodeOf(sys, 'basys2/constraints/top.ucf'), basys2);
+  assert.equal(constraintsNodeOf(sys, 'fpga/constraints/top.ucf'), fpga);   // (before: null, the project's I/O Pin Planning opened)
+  assert.equal(constraintsNodeOf(sys, 'fpga/top.ucf'), fpga);
+  assert.equal(constraintsNodeOf(sys, 'basys2/other.ucf'), null);   // (basys2 names its own)
+  assert.equal(constraintsNodeOf(sys, 'uno/x.ucf'), null);
+  assert.equal(constraintsNodeOf(sys, 'top.ucf'), null);
+  assert.equal(constraintsNodeOf(null, 'fpga/top.ucf'), null);
+  assert.deepEqual(nodeConstraintsTarget(sys, 'fpga/constraints/top.ucf'), { top: 'top', board: 'basys2', device: nodeConstraintsTarget(sys, 'basys2/constraints/top.ucf').device });
+  // (the file its Pin Planning edits: its own; naming none, its <id>/<module> there, else its folder's, constraints/top first, else to be made)
+  const tree = ['basys2/constraints/top.ucf', 'fpga/a.ucf', 'fpga/constraints/top.ucf', 'build/fpga/x.ucf', 'fpga/src/x.vhd'];
+  assert.equal(nodeConstraintsIn(basys2, tree), 'basys2/constraints/top.ucf');
+  assert.equal(nodeConstraintsIn(fpga, tree), 'fpga/constraints/top.ucf');
+  assert.equal(nodeConstraintsIn(fpga, [...tree, 'fpga/top.ucf']), 'fpga/top.ucf');
+  assert.equal(nodeConstraintsIn(fpga, ['fpga/a.ucf']), 'fpga/a.ucf');
+  assert.equal(nodeConstraintsIn(fpga, ['basys2/constraints/top.ucf']), 'fpga/top.ucf');
+  assert.equal(nodeConstraintsIn(fpga), 'fpga/top.ucf');
 });
 
 test('#5581 the uart-avr example\'s FPGA node: its pins its file\'s, the ones its System document had', () => {

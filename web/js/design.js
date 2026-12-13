@@ -33,7 +33,7 @@ import { systemProject, topRow, psBranch, fileDevices, isDeviceTop } from './des
 import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
-import { inBench, inLibrary } from '/core/bench-layout.js';
+import { inBench, inLibrary, nodeOfPath } from '/core/bench-layout.js';
 import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { treeName } from './i18n.js';
@@ -83,7 +83,12 @@ export function renderHierarchy() {
   const lib = designState.lib ?? { packages: new Map(), parsed: [], modules: new Map() };
   const topName = pj.top;
   // (a multi-device project's: each FPGA node's top module, #5583)
-  const isTopName = n => (!!topName && String(n).toLowerCase() === String(topName).toLowerCase()) || !!sysRow?.tops?.has(String(n).toLowerCase());
+  // (`node`: the device of the row, #8299: that device's top alone, a Library top being the top of one device and listed by
+  // another)
+  const isTopName = (n, node = null) => (!!topName && String(n).toLowerCase() === String(topName).toLowerCase()) || (node != null ? sysRow?.topOf(node) === String(n).toLowerCase() : !!sysRow?.tops?.has(String(n).toLowerCase()));
+  // a root row's device in a multi-device project (#8299): its path's `<device>:` (a device's row of a Library module), else
+  // its file's folder's; null: none (the System's, the Library's)
+  const rowDevice = (path, file) => { if (!sysRow) return null; const at = /^([^:/]+):/.exec(path)?.[1]; return at && sysRow.ids.includes(at) ? at : file ? nodeOfPath(file, sysRow.ids) ?? null : null; };
   // (the top first, then in natural order: x_2 before x_10, #3819)
   // (the bench none of them, its top row's, #6834)
   // (the Library's modules none of a device's, #7429: the Library's row's)
@@ -107,7 +112,7 @@ export function renderHierarchy() {
     if (prim) modName = String(modName).toUpperCase();
     // (the root's row only: the top's instances are plain rows, #2877; a Circuit project's top a chip of its bench, its chip's
     // row, #8223)
-    const isTop = (!inLib && !instName && isTopName(modName)) || (String(path).startsWith('chip:') && !path.includes('/') && noDevice(S.project) && isTopName(modName));
+    const isTop = (!inLib && !instName && isTopName(modName, rowDevice(String(path), info?.file))) || (String(path).startsWith('chip:') && !path.includes('/') && noDevice(S.project) && isTopName(modName));
     // (a palette symbol's block, its HDL generated: shown as its composition, #4984)
     const blk = instName && compositionOf(info);
     if (blk && !blk.comp) return;   // (an atomic symbol's, a flip-flop's: no row, as a gate, #5033)

@@ -9,8 +9,10 @@ import { readPins, writePins } from './constraints-format.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { nodeBoard, nodeDevice, nodeConstraints } from './bench-fpga-project.js';
 import { BOARD_PARTS } from './circuit-boards.js';
+import { CONSTRAINTS_FILE } from './flow-files.js';
 
-const isFpga = n => n?.kind === 'fpga';
+/** Whether the bench node `n` is an FPGA device (#8301: the devices with a constraints file). */
+export const isFpga = n => n?.kind === 'fpga';
 
 /** The path of the FPGA node `n`'s constraints file: its `constraints`, else `<id>/<module><its board's format's ext>`. */
 export function nodeConstraintsPath(n) {
@@ -19,11 +21,33 @@ export function nodeConstraintsPath(n) {
   return `${n.id}/${n.module || n.id}${d ? constraintsExtOf(d) : '.ucf'}`;
 }
 
+/** The FPGA node of `sys` (readSystem's) whose constraints file is `path` (#8301): the one whose file it is
+ *  (nodeConstraintsPath), else the one whose folder holds it and that names none (its `constraints`: a device placed on a
+ *  bench of several devices names none), or null. */
+export function constraintsNodeOf(sys, path) {
+  const fpgas = (sys?.nodes || []).filter(isFpga);
+  const exact = fpgas.find(n => nodeConstraintsPath(n) === path);
+  if (exact) return exact;
+  const head = String(path ?? '').split('/')[0].toLowerCase();
+  return String(path ?? '').includes('/') ? fpgas.find(n => !n.constraints && String(n.id).toLowerCase() === head) ?? null : null;
+}
+
+/** The constraints file of the FPGA node `n` among the project's paths `tree` (#8301): its `constraints`; naming none,
+ *  its file there (`<id>/<module><ext>`), else the one of its folder (`<id>/constraints/top<ext>` first, a device's folder's
+ *  as a single device's), else `<id>/<module><ext>`, to be made. */
+export function nodeConstraintsIn(n, tree = []) {
+  const path = nodeConstraintsPath(n);
+  if (n.constraints) return path;
+  const d = nodeDevice(n), ext = d ? constraintsExtOf(d) : '.ucf', id = String(n.id).toLowerCase();
+  const mine = tree.filter(p => CONSTRAINTS_FILE.test(p) && !/^build\//i.test(p) && String(p).split('/')[0].toLowerCase() === id);
+  return mine.find(p => p === path) ?? mine.find(p => p.toLowerCase() === `${id}/constraints/top${ext}`) ?? mine[0] ?? path;
+}
+
 /** The target a System's FPGA node checks its constraints file `path` against: { top (its module), board, device (its
  *  board's) }, or null (no node's file). `sys`: the System (readSystem's). Check Constraints' (the MCP's), the editor's
  *  live check and completion (#6476). */
 export function nodeConstraintsTarget(sys, path) {
-  const n = (sys?.nodes || []).find(x => isFpga(x) && nodeConstraintsPath(x) === path);
+  const n = constraintsNodeOf(sys, path);   // (a node naming no constraints file, its folder's, #8301)
   const board = n && nodeBoard(n);
   return board ? { top: n.module, board: n.board, device: board.device } : null;
 }

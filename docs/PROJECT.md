@@ -164,7 +164,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     listedFiles, `core/listed-code.js`; a microcontroller lists drawn modules alone, a hand-written HDL module dropped
     on it refused and said, #7413); an FPGA's top module may be a Library module it lists (#8228): Set and Unset as Top
     Module on its row under the device are that device's (`core/system-top.js`, the MCP's `set_top` / `unset_top` with
-    `node`), Set listing it when it did not; a module listed from elsewhere is said as no Library module, and a project of
+    `node`), Set listing it when it did not; its row under each device is that device's own (#8298: the row stays
+    selected after Set or Unset, never another device's row of the same module), marked as the top (its icon, bold)
+    only under the device whose top it is (#8299); a module listed from elsewhere is said as no Library module, and a project of
     before has its listed modules moved into `lib/` as it opens (`core/library-migrate.js`). A module's name is unique in
     the whole project for now, not per device (#7428's comment): a name taken anywhere is refused, a Library module's
     with its own words (`core/bench-layout.js` takenMessage: New Source, the wizards, Rename, the MCP; Import Source and
@@ -218,7 +220,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
     a double-click opening `bench.circ.json`, a bench of several devices' Implement / Check / Try it in its menu, #8051),
     each device's row (its top's tree, then its modules no top instantiates, greyed, then its constraints files, #8069: a
-    lone FPGA's the project's, an FPGA's in its folder on a bench of several devices, a processor's none; a constraints
+    lone FPGA's the project's, an FPGA's in its folder on a bench of several devices, a processor's none; each file once, a
+    device's file that `silinx.json` names as the project's too listed as the device's, #8300; a constraints
     file's row opened, double-clicked or by its menu's first item, Open in I/O Pin Planning, in I/O Pin Planning on the
     Design page, its Table, Board and Text views (I/O Pin Planning is the Design page's from every way in, #8085:
     Implement's tree, the pins asked for before Try it, the toolbar's alike; docs/UI-GUIDELINES.md); the rest of its menu the file's; the MCP's `project_info` lists them in

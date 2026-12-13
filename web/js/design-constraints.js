@@ -26,7 +26,7 @@ export function constraintRows({ treeItem, select, ulOf, mark, menu }) {
  *  its top's; another, in its editor. */
 async function openConstraints(path) {
   const node = (await import('./system-constraints-ui.js')).constraintsNode(path);
-  if (node) return (await import('./system-constraints-ui.js')).openNodePins(node);
+  if (node) return (await import('./system-constraints-ui.js')).openNodePins(node, { path });   // (its file, #8301)
   if (path === S.project?.constraints) return app.openPinPlanner();
   return app.openFile(path);
 }

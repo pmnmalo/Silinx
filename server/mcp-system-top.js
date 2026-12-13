@@ -11,7 +11,7 @@ import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop } from '../core/syste
 
 // the project's bench (#6477: core/bench-doc.js systemFileOf; a System document of before is read only by its migration,
 // #7925), else none
-async function projectSystem(name) {
+export async function projectSystem(name) {
   for (const f of [BENCH_PATH, 'shield/shield.circ.json']) if (await fsp.stat(path.join(P.projectDir(name), f)).catch(() => null)) return f;
   return null;
 }

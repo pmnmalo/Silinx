@@ -52,3 +52,12 @@ test('#6316 flowFiles: a multi-device project\'s FPGA nodes\' constraints, each 
   // (an FPGA project: its own only, as before)
   assert.deepEqual(flowFiles(pj('top.ucf'), tree), [{ path: 'top.ucf', kind: 'constraints' }]);
 });
+
+test('#8300 flowFiles: a multi-device project\'s constraints file that is a device\'s too listed once, the device\'s', () => {
+  // (blinky-fpga with a second Basys2, fpga, its silinx.json's constraints fpga's file: before, fpga's top.ucf twice)
+  const sys = { name: 'b', top: '', constraints: 'fpga/constraints/top.ucf', files: [], onBench: [{ id: 'F1', kind: 'fpga', board: 'basys2' }, { id: 'F2', kind: 'fpga', board: 'basys2' }] };
+  const tree = ['bench.circ.json', 'basys2/constraints/top.ucf', 'fpga/constraints/top.ucf', 'lib/top.vhd'];
+  assert.deepEqual(flowFiles(sys, tree), [{ path: 'basys2/constraints/top.ucf', kind: 'constraints', node: 'basys2' }, { path: 'fpga/constraints/top.ucf', kind: 'constraints', node: 'fpga' }]);
+  // (one in no device's folder, at the root: the project's, as before)
+  assert.deepEqual(flowFiles({ ...sys, constraints: 'top.ucf' }, [...tree, 'top.ucf']).map((f) => f.path), ['top.ucf', 'basys2/constraints/top.ucf', 'fpga/constraints/top.ucf']);
+});
