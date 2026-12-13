@@ -68,16 +68,16 @@ export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet
 // input, its OTP's and its flash's supplies the 3V3's, its regulator's ground the GND); its core's supply, DVDD, and its
 // regulator's inductor and feedback (an RP2350's VREG_LX, VREG_FB) the chip's own, not drawn)
 const picoPin = (s) => { const m = /^GPIO(\d+)/.exec(s); return m ? `GP${m[1]}` : { RUN: 'RUN', ADC_AVDD: 'ADC_VREF', IOVDD: '3V3', VREG_AVDD: '3V3', USB_OTP_VDD: '3V3', QSPI_IOVDD: '3V3', VREG_PGND: 'GND' }[s] ?? null; };
-// (a Pico's and a Pico W's RP2040 (a Pico 2's and a Pico 2 W's RP2350A, `two`: its regulator's input the 3V3's, its SWD
-// pin SWDIO, its SMPS's PS the RT6154's), its flash, its crystal and its SWD pads: the W's chip and its parts 22 px to the
-// left, its SWD pads by the chip, its GP23, GP24, GP25 and GP29 its wireless chip's)
+// (a Pico's and a Pico W's RP2040 (a Pico 2's and a Pico 2 W's RP2350A, `two`: its SWD pin SWDIO, its SMPS's PS the
+// RT6154's), its regulator's input the 3V3's, its flash, its crystal and its SWD pads: the W's chip and its parts 22 px to
+// the left, its SWD pads by the chip, its GP23, GP24, GP25 and GP29 its wireless chip's)
 const pico = (w, two = false) => {
   const dx = w ? -22 : 0, flash = (k) => ({ x: (w ? 160 : 168), y: 52 + 4 * k, dir: 'io' }), swd = w ? [272, 70] : [452, 77];
   return {
     device: two ? 'RP2350A' : 'RP2040', package: two ? 'QFN60' : 'QFN56', form: 'qfp',
     names: two ? () => RP2350A_QFN60 : () => mcuChipPart('chip:rp2040-qfn56').pins.map((q) => q.name),
     chip: { x: 198 + dx, y: 66, w: 66, h: 66 }, as: picoPin,
-    to: { XIN: ['XTAL1'], XOUT: ['XTAL2'], USB_DM: ['USB D-'], USB_DP: ['USB D+'], SWCLK: ['SWCLK'], [two ? 'SWDIO' : 'SWD']: ['SWDIO'], VREG_VIN: [two ? '3V3' : 'VSYS'],
+    to: { XIN: ['XTAL1'], XOUT: ['XTAL2'], USB_DM: ['USB D-'], USB_DP: ['USB D+'], SWCLK: ['SWCLK'], [two ? 'SWDIO' : 'SWD']: ['SWDIO'], VREG_VIN: ['3V3'],
       QSPI_SD0: ['FLASH DI'], QSPI_SD1: ['FLASH DO'], QSPI_SD2: ['FLASH WP'], QSPI_SD3: ['FLASH HOLD'], QSPI_SCLK: ['FLASH CLK'], QSPI_SS: ['FLASH CS', 'BOOTSEL'],
       ...(w ? { GPIO23: ['WL_ON'], GPIO24: ['WL D'], GPIO25: ['WL CS'], GPIO29_ADC3: ['WL CLK'] }
         : { GPIO25: ['LED'], GPIO24: ['VBUS'], GPIO29_ADC3: ['VSYS'], GPIO23: ['SMPS PS'] }) },

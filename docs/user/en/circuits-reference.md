@@ -137,7 +137,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   C3's IO8, the S3's IO38), the S3's IO19 and IO20 to its USB socket, 3V3 to the regulator; its wires close to the
   headers sharing lanes where their runs do not overlap. A pin's point among a header's pins of its name (a GND's) is the
   nearest beyond its side of the chip; a point behind the chip is reached round its nearer end. A Pico's RP2040 is its
-  QFN-56 (its exposed pad, its ground, not drawn): each GPIO to its header pin, RUN, ADC_VREF, 3V3, the crystal, the flash
+  QFN-56 (its exposed pad, its ground, not drawn): each GPIO to its header pin, RUN, ADC_VREF, 3V3 (its I/O's and its regulator's input, VREG_VIN), the crystal, the flash
   on its QSPI pins and BOOTSEL on QSPI_SS, the USB socket, the SWD pads; a Pico's GP25 to its LED, GP24 and GP29 to its
   VBUS and VSYS senses, GP23 to its regulator; a Pico W's GP23, GP24, GP25 and GP29 to its wireless chip CYW43439. A Pico
   2's (and a Pico 2 W's) RP2350A is its QFN-60, its pins as Raspberry Pi's RP2350 datasheet numbers them, wired as the

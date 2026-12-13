@@ -84,6 +84,8 @@ test('#8225 the Picos: the RP2040\'s pins its datasheet\'s, each header pin of t
   // (its flash on its QSPI pins; its GP24 and GP29 VBUS's and VSYS's senses, a Pico's)
   assert.equal(mcuWiring(partDef('pico')).wires.filter((x) => /^FLASH/.test(x.name)).length, 6);
   assert.deepEqual(mcuWiring(partDef('pico')).wires.filter((x) => ['GPIO24', 'GPIO29_ADC3'].includes(x.pin)).map((x) => x.name), ['VBUS', 'VSYS']);
+  // (its regulator's input, VREG_VIN, the 3V3's, as the Pico's and the Pico W's schematics have it, not the VSYS's)
+  for (const id of ['pico', 'pico-w']) assert.deepEqual(mcuWiring(partDef(id)).wires.filter((x) => x.pin === 'VREG_VIN').map((x) => x.name), ['3V3'], id);
 });
 
 // the RP2350 datasheet's QFN-60 pins by number (the RP2350A's, its figure 2; its DVDD pin 23 its text's too)
