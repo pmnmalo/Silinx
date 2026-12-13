@@ -14,6 +14,14 @@ const E = () => env;
 const SEL = '.dlg-overlay .wiz-main select';
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.badge'))
   .map((r) => `${r.querySelector('.lbl').textContent.trim()} ${[...r.querySelectorAll('.badge')].map((b) => `[${b.textContent}${b.classList.contains('base') ? '*' : ''}]`).join(' ')}`));
+// the Design pane's rows once they are what is expected (drawn after the project's modules are known), else as they are after 15 s
+async function rowsSettled(page, want) {
+  for (let t = Date.now(); Date.now() - t < 15000; await new Promise((r) => setTimeout(r, 200))) {
+    const got = await rows(page);
+    if (JSON.stringify(got) === JSON.stringify(want)) return got;
+  }
+  return rows(page);
+}
 const setLanguage = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
 
 uiTest('#5111 New Project from the lock example: every kind of source in the Design pane, its test bench passes; Portuguese', E, async (page) => {
@@ -39,11 +47,12 @@ uiTest('#5111 New Project from the lock example: every kind of source in the Des
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Lock', [], { what: 'the project open' });
   await page.waitFor(() => ['top', 'control', 'lock', 'digit_ok', 'alarm', 'timer', 'sync', 'penalty', 'typed', 'debounce', 'sevenseg'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'every module', timeout: 30000 });
-  // (the project's row first, its bench, #6834; sync a schematic: an FPGA takes no circuit, #8042)
-  assert.deepEqual(await rows(page), ['Lock [Circuit*]', 'Basys2 [VHDL-2008]', 'top [VHDL-2008*]', 'u_clear : debounce [VHDL-2008*]', 'u_control : control [Schematic*] [VHDL-2008]', 'u_alarm : alarm [Petri*] [FSM] [VHDL-2008]',
+  // (the project's row first, its bench, #6834; sync a schematic: an FPGA takes no circuit, #8042; its rows once drawn)
+  const want = ['Lock [Circuit*]', 'Basys2 [VHDL-2008]', 'top [VHDL-2008*]', 'u_clear : debounce [VHDL-2008*]', 'u_control : control [Schematic*] [VHDL-2008]', 'u_alarm : alarm [Petri*] [FSM] [VHDL-2008]',
     'u_check : digit_ok [Algebra*] [Schematic] [VHDL-2008]', 'u_lock : lock [FSM*] [Schematic] [VHDL-2008]', 'u_timer : timer [ASM*] [VHDL-2008]', 'u_display : sevenseg [Verilog*] [VHDL-2008]',
     'u_enter : debounce [VHDL-2008*]', 'u_penalty : penalty [C*] [VHDL-2008]', 'u_sync : sync [Schematic*] [VHDL-2008]',
-    'u_typed : typed [C++*] [ASM] [VHDL-2008]']);
+    'u_typed : typed [C++*] [ASM] [VHDL-2008]'];
+  assert.deepEqual(await rowsSettled(page, want), want);
   // the test bench, Simulate Behavioral Model (longer than ISim's first run: run all)
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_lock');

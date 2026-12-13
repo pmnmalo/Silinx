@@ -1,9 +1,9 @@
 // UI: a drawing's HDL language chosen in its Source Properties only (#4240): no editor's ⋮ menu has an HDL Language
 // any more (#4063 put it there; the Boolean algebra lost it in #4159, the circuit in #4168): the schematic's, the Boolean
 // algebra's, the state diagram's, the ASM chart's, the Petri net's and the circuit's menus keep their own choices only.
-// A schematic, a state diagram and a circuit in Verilog by their Source Properties (their .v made, their .vhd gone, the
-// project's sourceLanguage), then back to the Project Preferred Language; the circuit's Properties without their HDL
-// language; the dialog in Portuguese. No warnings. Both interfaces.
+// A schematic and a state diagram in Verilog by their Source Properties (their .v made, their .vhd gone, the project's
+// sourceLanguage), then back to the Project Preferred Language; the bench's circuit's Properties without an HDL language
+// (no HDL file of its own, #8219); the dialog in Portuguese. No warnings. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -61,8 +61,9 @@ uiTest('#4240 no HDL Language in any drawing\'s ⋮ menu; a schematic, a state d
   // the circuit's Properties: no HDL language
   await open(page, 'src/half_adder.circ.json');
   assert.equal(await page.eval((doc) => [...document.querySelectorAll(`${doc} .circ-circuit .asm-field span`)].map((s) => s.textContent).join(','), DOC), 'Name');
-  // each in Verilog by its Source Properties, then back to the Project Preferred Language
-  for (const [drawing, base, re] of [['xc3s250e/src/s.sch.json', 'xc3s250e/src/s', /^module s/m], ['xc3s250e/src/m.fsm.json', 'xc3s250e/src/m', /^module m/m], ['src/half_adder.circ.json', 'src/half_adder', /^module half_adder/m]]) {
+  // each in Verilog by its Source Properties, then back to the Project Preferred Language (the bench's circuit none: no
+  // target language, no HDL file, #8219)
+  for (const [drawing, base, re] of [['xc3s250e/src/s.sch.json', 'xc3s250e/src/s', /^module s/m], ['xc3s250e/src/m.fsm.json', 'xc3s250e/src/m', /^module m/m]]) {
     await page.waitFor((f) => window.Silinx.fileTree.includes(f), [`${base}.vhd`], { what: `${base}.vhd` });
     await sourceLanguage(page, `${base}.vhd`, 'verilog');
     await page.waitFor((d) => window.Silinx.project.sourceLanguage?.[d] === 'verilog', [drawing], { what: `${drawing}: its own language` });
@@ -71,7 +72,8 @@ uiTest('#4240 no HDL Language in any drawing\'s ⋮ menu; a schematic, a state d
     await sourceLanguage(page, `${base}.v`, '');
     await page.waitFor((b) => !window.Silinx.project.sourceLanguage && window.Silinx.fileTree.includes(`${b}.vhd`) && !window.Silinx.fileTree.includes(`${b}.v`), [base], { what: `${base}: the Preferred Language again` });
   }
-  assert.equal(JSON.parse(await readWs(env, 'DrawLang', 'src/half_adder.circ.json')).lang, 'vhdl');
+  // (the bench's circuit: no HDL file of its own, in neither language, #8219)
+  assert.deepEqual(await page.eval(() => window.Silinx.fileTree.filter((f) => /^src\/half_adder\.(vhd|v)$/.test(f))), []);
   // in Portuguese: Source Properties' Language; the state diagram's menu without it
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
