@@ -1923,7 +1923,7 @@ a board connected to the computer by its USB id:
 board is which, among the connected boards of a device's kind. Opened from Choose the Board (its **Identify…**, several
 boards of its kind), Use Another Board, Properties' USB serial and a board part's context menu on the bench. Its dialog, **Identify the Board**, lists the connected boards of the
 device's kind, numbered 1, 2… in the listing's order, each with the device it is matched to now and its sign; a board's
-**Signal** makes it give its sign (a run of its own in the console, `Identify (fpga, board 2)`), **This One** stores the one
+**Show Sign** makes it give its sign (a run of its own in the console, `Identify (fpga, board 2)`), **This One** stores the one
 chosen as the device's board on this computer, so Program takes it without asking.
 
 - An FPGA board's sign: Silinx's identifying design, made from the board's description (its clock, LEDs, display and their
@@ -1943,7 +1943,7 @@ chosen as the device's board on this computer, so Program takes it without askin
   refused (`its sign needs OpenOCD on the local server: …`). An MSP430 LaunchPad's refused: `mspdebug and MSP430Flasher
   cannot pick an eZ-FET by its serial number: connect one MSP-EXP430G2ET at a time`; the other boards' (a Pico's, an
   ESP32's, a micro:bit's, the Explorer 16/32's) listed, `the Raspberry Pi Pico gives no Identify sign yet: tell its boards
-  apart by their serial numbers or ports`. The dialog says what Signal does to each kind (`Signal resets that board: its
+  apart by their serial numbers or ports`. The dialog says what Show Sign does to each kind (`Show Sign resets that board: its
   sketch starts again, its flash untouched.`).
 - An exported or shared copy of a project carries no board's serial number (#8232, the maintainer's decision):
   `core/usb-id.js` `withoutSerials` takes `usb.serial` off every part of a circuit's `.circ.json` (its USB vendor and

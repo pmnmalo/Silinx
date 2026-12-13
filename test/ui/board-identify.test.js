@@ -1,10 +1,10 @@
 // UI (#8232): Identify, which physical board is which, never a real board: djtgcfg a stand-in written here (its arguments
 // logged), the USB listing's stand-in (test/fixtures/usb-devices-stub), the identifying bitstreams in the cache already (no
 // build). The uart-avr example's Basys2 with two of its boards connected: Program Node asks which (Choose the Board), its
-// Identify… lists them, numbered, each with its sign; Signal makes board 2 signal (djtgcfg on its serial number, the
+// Identify… lists them, numbered, each with its sign; Show Sign makes board 2 signal (djtgcfg on its serial number, the
 // identifying design, a run in the console); This One stores it on this computer, and the FPGA is programmed on it with no
 // question nor "chosen by hand"; that board gone and another of its kind there: Use Another Board, Use This Board stores and
-// programs it; in Portuguese. Two Arduino Unos: Identify's note (a reset), Signal resets board 2 by its port (the reset's
+// programs it; in Portuguese. Two Arduino Unos: Identify's note (a reset), Show Sign resets board 2 by its port (the reset's
 // stand-in, test/fixtures/serial-reset-stub), in Portuguese too. (Properties' USB serial, its Identify… and Forget: test/ui/circuit-node-psclocks-usb; a
 // board's context menu's Identify…: test/ui/device-change-board, test/ui/device-delete.)
 import { before, after } from 'node:test';
@@ -65,8 +65,8 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
   await press(page, 'Identify…');
   await title(page, 'Identify the Board');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .identify-row')].map((r) => r.textContent.replace(/\s+/g, ' ').trim())), [
-    '1 USB 1443:0007, serial D1 (Digilent USB Device) SignalLEDs blinking 1 (1 in binary), display "b 1"',
-    '2 USB 1443:0007, serial D2 (Digilent USB Device) SignalLEDs blinking 10 (2 in binary), display "b 2"']);
+    '1 USB 1443:0007, serial D1 (Digilent USB Device) Show SignLEDs blinking 1 (1 in binary), display "b 1"',
+    '2 USB 1443:0007, serial D2 (Digilent USB Device) Show SignLEDs blinking 10 (2 in binary), display "b 2"']);
   assert.deepEqual(await buttons(page), ['This One', 'Cancel']);
   // (board 2 signals: a run of its own)
   await page.eval(() => document.querySelectorAll('.dlg .identify-signal')[1].click());
@@ -105,7 +105,7 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
   await press(page, 'Identificar…');
   await title(page, 'Identificar a Placa');
   assert.deepEqual(await buttons(page), ['Esta', 'Cancelar']);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .identify-signal')].map((b) => b.textContent)), ['Sinalizar', 'Sinalizar']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .identify-signal')].map((b) => b.textContent)), ['Mostrar Sinal', 'Mostrar Sinal']);
   assert.equal(await page.eval(() => document.querySelector('.dlg .dlg-body p').textContent), 'As placas ligadas do tipo de fpga (Digilent Basys2):');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   await press(page, 'Cancel');   // (its labels English again)
@@ -116,7 +116,7 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
 const U1 = { vendor: '2341', product: '0043', serial: 'U1', name: 'Arduino Uno' }, U2 = { ...U1, serial: 'U2' };
 const unoPort = (serial, address) => ({ matching_boards: [{ name: 'Arduino Uno' }], port: { address, protocol: 'serial', properties: { vid: '0x2341', pid: '0x0043', serialNumber: serial } } });
 
-uiTest('#8232 Identify: two Arduino Unos, Signal resets board 2 by its port; Portuguese', E, async (page) => {
+uiTest('#8232 Identify: two Arduino Unos, Show Sign resets board 2 by its port; Portuguese', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)
   boards(U1, U2);
   fs.writeFileSync(path.join(dir, 'arduino-ports.json'), JSON.stringify([unoPort('U1', '/dev/cu.usbmodem101'), unoPort('U2', '/dev/cu.usbmodem102')]));
@@ -127,7 +127,7 @@ uiTest('#8232 Identify: two Arduino Unos, Signal resets board 2 by its port; Por
   await open();
   await title(page, 'Identify the Board');
   const note = () => page.eval(() => [...document.querySelectorAll('.dlg .dlg-body p')].pop().textContent);
-  assert.equal(await note(), 'Signal resets that board: its sketch starts again, its flash untouched.');
+  assert.equal(await note(), 'Show Sign resets that board: its sketch starts again, its flash untouched.');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .identify-sign')].map((d) => d.textContent)),
     ['L LED flashing (reset: its bootloader starts), then its sketch running again', 'L LED flashing (reset: its bootloader starts), then its sketch running again']);
   await page.eval(() => document.querySelectorAll('.dlg .identify-signal')[1].click());
@@ -138,7 +138,7 @@ uiTest('#8232 Identify: two Arduino Unos, Signal resets board 2 by its port; Por
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await open();
   await title(page, 'Identificar a Placa');
-  assert.equal(await note(), 'Sinalizar reinicia essa placa: o seu sketch arranca de novo, a sua flash intacta.');
+  assert.equal(await note(), 'Mostrar Sinal reinicia essa placa: o seu sketch arranca de novo, a sua flash intacta.');
   await press(page, 'Cancelar');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);

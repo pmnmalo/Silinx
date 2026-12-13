@@ -56,6 +56,29 @@ test('no dictionary in web/js/i18n*.js has a key written twice (#362)', () => {
   assert.deepEqual(w.map((x) => [x.id, x.text]), [['duplicate-object-key', 'Duplicate key "Test bench name:" in object literal']]);
 });
 
+// the labels two dictionaries translate two ways today, a ratchet (#8280: each to be given one meaning, the list only shrinks)
+const CLASHES = ['To', '⟲ Reset', 'Ports', 'none', 'Firmware'];
+test('#8232 no label translated two ways by two dictionaries (the later one\'s would win over the earlier everywhere)', async () => {
+  const files = fs.readdirSync(WEB).filter((f) => /^i18n.*\.js$/.test(f));
+  const seen = new Map(), clashes = [], known = new Set();
+  for (const f of files) {
+    const m = await import(path.join(WEB, f));
+    for (const [name, dict] of Object.entries(m)) {
+      if (!dict || typeof dict !== 'object' || Array.isArray(dict) || !/_PT$/.test(name)) continue;
+      for (const [k, v] of Object.entries(dict)) {
+        if (typeof v !== 'string') continue;
+        const was = seen.get(k);
+        if (was && was.v !== v && CLASHES.includes(k)) known.add(k);
+        else if (was && was.v !== v) clashes.push(`'${k}': '${was.v}' (${was.f}), '${v}' (${f})`);
+        else if (!was) seen.set(k, { v, f });
+      }
+    }
+  }
+  assert.deepEqual(clashes, []);
+  // (a clash mended leaves the list)
+  assert.deepEqual(CLASHES.filter((k) => !known.has(k)), []);
+});
+
 test('t(): exact strings, patterns, surrounding whitespace, unknown text unchanged', () => {
   assert.equal(t('File'), 'Ficheiro');
   assert.equal(t('  Check Syntax  '), '  Verificar Sintaxe  ');

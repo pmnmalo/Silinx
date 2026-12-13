@@ -1,12 +1,13 @@
 // Portuguese strings of the digital circuit editor (web/js/circuit-editor.js, #3897; merged into the dictionary of i18n.js).
 export const CIRCUIT_PT = {
   // (Identify, #8232, a late dictionary's: its dialogs open after the start-up: web/js/board-identify-ui.js, Program's Use Another Board, Properties' USB serial)
-  'Identify the Board': 'Identificar a Placa', 'Add a Board…': 'Acrescentar uma Placa…', 'Identify…': 'Identificar…', 'Signal': 'Sinalizar', 'This One': 'Esta', 'Forget': 'Esquecer',
+  'Identify the Board': 'Identificar a Placa', 'Add a Board…': 'Acrescentar uma Placa…', 'Identify…': 'Identificar…', 'Show Sign': 'Mostrar Sinal',   // (not 'Signal', the noun's elsewhere: Sinal)
+  'This One': 'Esta', 'Forget': 'Esquecer',
   'Use Another Board': 'Usar Outra Placa', 'Use This Board': 'Usar Esta Placa', 'any board of its kind': 'qualquer placa do seu tipo',
   'Use it, and store it as its board on this computer?': 'Usá-la, e guardá-la como a sua placa neste computador?',
-  'Signal loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.': 'Sinalizar carrega o desenho de identificação do Silinx na FPGA dessa placa (não na sua flash): programe-a de novo depois.',
-  'Signal resets that board: its sketch starts again, its flash untouched.': 'Sinalizar reinicia essa placa: o seu sketch arranca de novo, a sua flash intacta.',
-  'Signal halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.': 'Sinalizar para o programa dessa placa uns segundos para piscar o seu LED, e depois corre-o de novo: a sua flash intacta.',
+  'Show Sign loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.': 'Mostrar Sinal carrega o desenho de identificação do Silinx na FPGA dessa placa (não na sua flash): programe-a de novo depois.',
+  'Show Sign resets that board: its sketch starts again, its flash untouched.': 'Mostrar Sinal reinicia essa placa: o seu sketch arranca de novo, a sua flash intacta.',
+  'Show Sign halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.': 'Mostrar Sinal para o programa dessa placa uns segundos para piscar o seu LED, e depois corre-o de novo: a sua flash intacta.',
   'its board told apart from another of the same kind, on this computer': 'a sua placa distinguida de outra do mesmo tipo, neste computador',
   'Which connected board is which: each gives a sign, the one chosen stored': 'Qual placa ligada é qual: cada uma dá um sinal, a escolhida é guardada',
   'Any board of its kind': 'Qualquer placa do seu tipo',

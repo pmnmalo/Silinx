@@ -2,7 +2,7 @@
 // browser may use a fake WebUSB's in the page, two simulated ST-Links (core/stlink-sim.js) in front of emulated
 // STM32F401REs (the Cortex-M emulator). The page's api takes the browser edition's Identify (its project read through the
 // local server; its jobs the page's). A Nucleo's Identify lists the one board granted before, with Add a Board…; its
-// click asks the browser's chooser (its Nucleos' filters) at once, and the dialog lists both; Signal makes board 2 blink
+// click asks the browser's chooser (its Nucleos' filters) at once, and the dialog lists both; Show Sign makes board 2 blink
 // LD2 twice a round (a run in the console); This One stores board 2's serial number. In Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -74,7 +74,7 @@ uiTest('#8232 the browser edition\'s Identify: Add a Board… asks the chooser, 
   assert.equal(await page.eval(() => document.querySelector('.dlg .dlg-body p').textContent), 'The boards of nucleo\'s kind (Nucleo-F401RE) this browser may use:');
   assert.deepEqual(await rows(page), ['1 USB 0483:374b, serial 066DFF551 (STM32 STLink)']);
   assert.deepEqual(await buttons(page), ['This One', 'Add a Board…', 'Cancel']);
-  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg .dlg-body p')].pop().textContent), 'Signal halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.');
+  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg .dlg-body p')].pop().textContent), 'Show Sign halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.');
   // Add a Board…: the chooser asked at the click, for the Nucleo's ST-Links; the dialog again, with both
   await press(page, 'Add a Board…');
   await page.waitFor(() => document.querySelectorAll('.dlg .identify-row').length === 2, [], { what: 'both boards' });

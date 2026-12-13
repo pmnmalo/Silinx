@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Identify (#8232): which physical board is which, among the connected boards of a device's kind. Its dialog lists them
 // (GET /projects/:p/identify: numbered, each with the device it is matched to now and the sign it gives), each with a
-// Signal button (an FPGA board loaded with Silinx's identifying design: its LEDs blinking its number, its display showing
+// Show Sign button (an FPGA board loaded with Silinx's identifying design: its LEDs blinking its number, its display showing
 // "b N"; an Arduino reset; an STM32 board's LED blinking its number; the job's lines in the console as a run of their own) and a choice; This One stores the one chosen as the
 // device's board on this computer (PUT /projects/:p/board-serial), so Program takes it without asking. Opened from
 // Program's Choose the Board, from Properties' USB serial and from a board's context menu on the bench. A device whose
@@ -19,9 +19,9 @@ const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn
 
 // what Signal does to a board, by how it signals
 const NOTES = {
-  fpga: 'Signal loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.',
-  reset: 'Signal resets that board: its sketch starts again, its flash untouched.',
-  openocd: 'Signal halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.',
+  fpga: 'Show Sign loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.',
+  reset: 'Show Sign resets that board: its sketch starts again, its flash untouched.',
+  openocd: 'Show Sign halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.',
 };
 NOTES.stlink = NOTES.openocd;   // (the browser edition's, through its ST-Link)
 
@@ -53,7 +53,7 @@ export async function identifyBoard(node) {
   const rows = c.candidates.map(x => {
     const radio = h('input', { type: 'radio', name: 'identify-board', value: x.device.serial || '', class: 'identify-pick', disabled: !x.device.serial, checked: !!chosen && x.device.serial === chosen });
     radio.addEventListener('change', () => { chosen = x.device.serial; });
-    const sig = h('button', { class: 'btn identify-signal', type: 'button', disabled: !!c.refused || !x.device.serial, title: x.sign || '' }, 'Signal');
+    const sig = h('button', { class: 'btn identify-signal', type: 'button', disabled: !!c.refused || !x.device.serial, title: x.sign || '' }, 'Show Sign');
     sig.addEventListener('click', async () => { sig.disabled = true; try { await signal(node, x.number); } finally { sig.disabled = false; } });
     return h('div', { class: 'identify-row' }, h('label', {}, radio, ' ', h('b', { 'data-no-i18n': 'true' }, `${x.number}`), ' ', h('span', { 'data-no-i18n': 'true' }, x.text),
       x.of ? h('span', { class: 'identify-of' }, ' ', `(now ${x.of}'s)`) : null), ' ', sig, x.sign ? h('div', { class: 'identify-sign', 'data-no-i18n': 'true' }, x.sign) : null);
