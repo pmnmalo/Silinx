@@ -256,7 +256,7 @@ uiTest('#1855 the C editor\'s Templates ▾: Silinx HLS\'s templates (C++\'s in 
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Modelos ▾' });
   await page.waitForSelector('.menu-popup');
   const pt = await items();
-  for (const l of ['função de topo (portas)', 'ciclo for (PIPELINE)', 'registo static (contador)', 'hls::task (guiado pelos dados)']) assert.ok(pt.includes(l), l);
+  for (const l of ['função de topo (portos)', 'ciclo for (PIPELINE)', 'registo static (contador)', 'hls::task (guiado pelos dados)']) assert.ok(pt.includes(l), l);
   await page.closeMenus();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 });
