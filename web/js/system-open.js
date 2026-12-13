@@ -78,7 +78,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     breakpoints,   // (a Simulate run's: its processors' programs', #6565)
     debug: emulate,   // (Emulate's Pause: a Pico's MicroPython hooked, #6649)
     // (its bench's chips of the project's modules, #7194: the project's HDL, its drawings' HDL made in memory, its drawings)
-    chips: () => ({ hdl: [...(designState.sources || []), ...(designState.viewSources || [])].map(x => ({ path: x.path, text: x.text })), drawings: { ...(designState.viewTexts || {}) } }),
+    chips: () => ({ hdl: [...new Map([...(designState.sources || []), ...(designState.viewSources || [])].map(x => [x.path, { path: x.path, text: x.text, lang: x.lang }])).values()], drawings: { ...(designState.viewTexts || {}) } }),
   });
   if (inputs.error) return inputs;
   for (const n of inputs.notes) uiLog(`WARNING: ${n}`, 'warn');

@@ -27,6 +27,13 @@ test('#7194 chipRunner: the HDL compiled, the drawings by their engines; HDL tha
   assert.match(chipRunner({ hdl: [{ path: 'x.vhd', text: 'entity' }] })('inv').reason, /./);
 });
 
+test('#8219 chipRunner: a drawing\'s HDL made in memory (its path the drawing\'s, its lang said) compiled with the rest', () => {
+  const r = chipRunner({ hdl: [{ path: 'src/inv.sch.json', text: INV, lang: 'vhdl' }] });
+  assert.deepEqual(r('inv').make().run({ a: '1' }), { y: '0' });
+  // (one with no lang nor an HDL file's end: not compiled, as before)
+  assert.match(chipRunner({ hdl: [{ path: 'src/inv.sch.json', text: INV }] })('inv').reason, /./);
+});
+
 // the bench: a switch, the module's chip, an LED to the supply's ground, wired pin to pin
 function bench() {
   setModuleParts([modulePart({ name: 'inv', ports: [{ name: 'a', dir: 'in', width: 1 }, { name: 'y', dir: 'out', width: 1 }] }, 'src/inv.vhd').def]);

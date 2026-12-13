@@ -352,11 +352,13 @@ export function withDrawingModels(runner, drawings = {}) {
 }
 // the drawings run by their own engine on the bench (#7194): their files, their models
 /** The runners of a run's chips of the project's modules (#7194, Emulate Bench's: the System's run, in a Web Worker or on
- *  the server): `chips` { hdl: [{ path, text }] (the project's HDL sources), drawings: { path: text } }, their HDL compiled,
+ *  the server): `chips` { hdl: [{ path, text, lang }] (the project's HDL sources, its drawings' made in memory: their
+ *  lang said, #8219), drawings: { path: text } }, their HDL compiled,
  *  their drawings run by their engines (withDrawingModels). */
 export function chipRunner({ hdl = [], drawings = {} } = {}) {
   let lib;
-  try { lib = compile(hdl.filter((s) => /\.(vhdl?|v|sv)$/i.test(s.path))); } catch { lib = null; }
+  // (a drawing's HDL made in memory, #8219: its language said, its path the drawing's)
+  try { lib = compile(hdl.filter((s) => s.lang === 'vhdl' || s.lang === 'verilog' || /\.(vhdl?|v|sv)$/i.test(s.path))); } catch { lib = null; }
   return withDrawingModels(lib ? modelRunners(lib) : () => ({ reason: 'the project\'s HDL does not compile' }), drawings);
 }
 /** The definitions of the module parts' instances with parameters (#7194, core/circuit-parts.js setInstanceDefs'
