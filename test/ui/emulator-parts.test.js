@@ -46,7 +46,11 @@ uiTest('#1985 a tablet\'s long press on a push button: no context menu over the 
   const at = await page.eval((s) => { const b = document.querySelector(s).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, BTN);
   // a finger down on the button (a real touch), then the browser's long press: its contextmenu event
   await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
-  await page.waitFor((s) => document.querySelector(s).classList.contains('on'), [BTN], { what: 'the button pressed' });
+  // (not pressed: what is at the touch's point said too, #8325)
+  await page.waitFor((s) => document.querySelector(s).classList.contains('on'), [BTN], { what: 'the button pressed' }).catch(async (e) => {
+    const hit = await page.eval((p) => { const el = document.elementFromPoint(p.x, p.y); return el ? `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}` : 'nothing'; }, at);
+    throw new Error(`${e.message}; at the touch (${at.x}, ${at.y}): ${hit}`);
+  });
   const r = await page.eval((s, e) => {
     const btn = document.querySelector(s);
     const onBtn = !btn.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
