@@ -3,7 +3,7 @@
 // architecture written here (its register a std_logic_vector, bit 0 its first stage), run live by Try it, instantiated
 // by the circuit's HDL, translated to Verilog by Silinx. A register starts unknown (X), until a clear or a load. A clock
 // the chip gates (the 7495's two clocks by its mode, the 74166's by its clock inhibit) is gated as the chip's logic
-// does. An asynchronous load (the 4021's) takes its inputs when it starts, as the 74191's (core/circuit-seq.js). The
+// does. An asynchronous load (the 4021's) is transparent, as the 74191's (core/circuit-seq.js, #8297). The
 // 74596's outputs are open collectors: low for a 0, released for a 1 and while OE̅ is high.
 // Isomorphic module.
 import { ic, BAR, M14, M16 } from './circuit-model-ics.js';
@@ -16,7 +16,6 @@ const shift = (v, n, sin) => `${v} <= ${v}(${n - 2} downto 0) & ${sin};`;
 const load = (v, data) => `${v} <= ${[...data].reverse().join(' & ')};`;
 // (a clocked process's clock one of the IC's pins, read as the chip reads them in the circuit's HDL: logic before it)
 const CLOCKED = '-- silinx: ignore data-as-clock';
-const ASYNC_LOAD = "-- silinx: ignore sensitivity (an asynchronous load takes the inputs when it starts, as a flip-flop's in synthesis)";
 // a clocked process: its clock, its edge, its asynchronous clear [condition, value] (or none), its statements on the edge
 const clocked = (clk, edge, clr, next) => [CLOCKED, `process (${[clk, ...(clr ? [clr[0].split(' ')[0]] : [])].join(', ')})`, 'begin',
   ...(clr ? [`  if ${clr[0]} then ${clr[1]}`] : []), `  ${clr ? 'elsif' : 'if'} ${edge}_edge(${clk}) then`, ...next.map((l) => `    ${l}`), '  end if;', 'end process;'];
@@ -79,7 +78,7 @@ const c74596 = ic('74596', '8-bit shift register, output latches, open-collector
 // P/S high: PI-1–PI-8 loaded at once; low: on CLK's rising edge SER into stage 1; Q6–Q8 its last three stages
 const c4021 = ic('4021', '8-stage static shift register with asynchronous parallel load', 160, M16([[1, 'PI-8', 'in', 'pi8'], [2, 'Q6', 'out', 'q6'], [3, 'Q8', 'out', 'q8'], [4, 'PI-4', 'in', 'pi4'],
   [5, 'PI-3', 'in', 'pi3'], [6, 'PI-2', 'in', 'pi2'], [7, 'PI-1', 'in', 'pi1'], [8, 'VSS', 'gnd'], [9, 'P/S', 'in', 'ps'], [10, 'CLK', 'in', 'clk'], [11, 'SER', 'in', 'ser'], [12, 'Q7', 'out', 'q7'],
-  [13, 'PI-5', 'in', 'pi5'], [14, 'PI-6', 'in', 'pi6'], [15, 'PI-7', 'in', 'pi7'], [16, 'VDD', 'vcc']]), { decl: [R(8)], body: [CLOCKED, 'process (clk, ps)', 'begin', `  ${ASYNC_LOAD}`,
+  [13, 'PI-5', 'in', 'pi5'], [14, 'PI-6', 'in', 'pi6'], [15, 'PI-7', 'in', 'pi7'], [16, 'VDD', 'vcc']]), { decl: [R(8)], body: [CLOCKED, `process (clk, ps, ${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => `pi${k}`).join(', ')})`, 'begin',
   `  if ps = '1' then ${load('r', [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `pi${k}`))}`, '  elsif rising_edge(clk) then', `    ${shift('r', 8, 'ser')}`, '  end if;', 'end process;',
   'q6 <= r(5);', 'q7 <= r(6);', 'q8 <= r(7);'] }, 'cmos');
 

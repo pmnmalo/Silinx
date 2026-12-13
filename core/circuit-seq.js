@@ -9,7 +9,9 @@
 // i_<port>, and its outputs driven, o_<port>). An unknown level a register takes, or a count of an unknown register, is
 // X. Releasing one of two asynchronous controls both active (a 7474's PRE̅ and CLR̅, the 7490's R0 and R9, the
 // 74193's CLR and LOAD̅) is not stable on the chip: Verilog's edges do not see the release, VHDL's process and the
-// engine do. Isomorphic module.
+// engine do. An asynchronous load is transparent, as the chip's (#8297): its outputs follow its data while it is active
+// in the engine and in VHDL (its data in the process's sensitivity); Verilog's edges take the data as the load starts.
+// Isomorphic module.
 import { dip } from './circuit-ics.js';
 import { SEGMENTS } from './circuit-msi.js';
 
@@ -160,13 +162,13 @@ const c74191 = ic('74191', 'Synchronous 4-bit up/down binary counter', 20, [P16(
   P16(14, 'CLK', 'in'), P16(15, 'A', 'in'), P16(16, 'VCC', 'vcc')], {
   seq: {
     init: () => ({ q: xs(4) }),
-    procs: [{ sens: ['clk', 'load_n'], run(i, p, s) {
+    procs: [{ sens: ['clk', 'load_n', 'a', 'b', 'c', 'd'], run(i, p, s) {
       if (i.load_n === '0') s.q = dcba(i);
       else if (rose(i, p, 'clk')) { if (i.cten_n === '0') s.q = i.du === '0' ? inc(s.q, 1, 16) : i.du === '1' ? inc(s.q, -1, 16) : xs(4); else if (i.cten_n !== '1') s.q = xs(4); }
     } }],
     out(i, s) { const mm = or2(and2(nb(i.du), ...s.q), and2(i.du, ...s.q.map(nb))); return qOut(s.q, { maxmin: mm, rco_n: nb(and2(nb(i.cten_n), mm, nb(i.clk))) }); },
   },
-  vhdl: { decl: [Q4.vhdl, "signal mm : std_logic := 'X';"], body: ['process (i_clk, i_load_n)', 'begin', "  -- silinx: ignore sensitivity (an asynchronous load takes the inputs when it starts, as a flip-flop's in synthesis)", "  if i_load_n = '0' then q <= i_d & i_c & i_b & i_a;", '  elsif rising_edge(i_clk) then',
+  vhdl: { decl: [Q4.vhdl, "signal mm : std_logic := 'X';"], body: ['process (i_clk, i_load_n, i_a, i_b, i_c, i_d)', 'begin', "  if i_load_n = '0' then q <= i_d & i_c & i_b & i_a;", '  elsif rising_edge(i_clk) then',
     `    if i_cten_n = '0' then if i_du = '0' then ${vInc('q', 1)} elsif i_du = '1' then ${vInc('q', -1)} else q <= (others => 'X'); end if;`, "    elsif i_cten_n /= '1' then q <= (others => 'X');", '    end if;',
     '  end if;', 'end process;', 'mm <= ((not i_du) and q(0) and q(1) and q(2) and q(3)) or (i_du and (not q(0)) and (not q(1)) and (not q(2)) and (not q(3)));', ...vQ, 'o_maxmin <= mm;',
     '-- silinx: ignore clock-as-data (RCO̅ is low while the clock is low: the chip\'s)', 'o_rco_n <= not ((not i_cten_n) and mm and (not i_clk));'] },
@@ -175,7 +177,8 @@ const c74191 = ic('74191', 'Synchronous 4-bit up/down binary counter', 20, [P16(
     ...gQ, 'assign o_maxmin = mm;', '// silinx: ignore clock-as-data (RCO̅ is low while the clock is low: the chip\'s)', 'assign o_rco_n = ~(~i_cten_n & mm & ~i_clk);'] },
 });
 
-// 74193: it counts on the rising edge of UP and DOWN ANDed (up when UP rose: the one that fell last, kept in dir);
+// 74193: it counts on the rising edge of UP and DOWN ANDed, up when UP pulsed (low while DOWN was high: kept in dir, a
+// latch, as the 74192's), down when DOWN did (#8296);
 // CLR (high) and LOAD̅ (low) asynchronous; CO̅ low while 15 and UP low, BO̅ low while 0 and DOWN low
 const c74193 = ic('74193', 'Synchronous 4-bit up/down binary counter, dual clock', 20, [P16(1, 'B', 'in'), P16(2, 'QB', 'out'), P16(3, 'QA', 'out'), P16(4, 'DOWN', 'in'), P16(5, 'UP', 'in'),
   P16(6, 'QC', 'out'), P16(7, 'QD', 'out'), P16(8, 'GND', 'gnd'), P16(9, 'D', 'in'), P16(10, 'C', 'in'), P16(11, `LOAD${BAR}`, 'in'), P16(12, `CO${BAR}`, 'out'), P16(13, `BO${BAR}`, 'out'),
@@ -183,19 +186,19 @@ const c74193 = ic('74193', 'Synchronous 4-bit up/down binary counter, dual clock
   seq: {
     init: () => ({ q: xs(4), dir: 'X' }),
     derive: (i) => ({ ck: and2(i.up, i.down) }),
-    procs: [{ sens: ['up', 'down'], run(i, p, s) { if (fell(i, p, 'up') || fell(i, p, 'down')) s.dir = nb(i.up); } },
-      { sens: ['ck', 'clr', 'load_n'], run(i, p, s) {
+    procs: [{ sens: ['up', 'down'], run(i, p, s) { if (i.up === '0' && i.down === '1') s.dir = '1'; else if (i.down === '0' && i.up === '1') s.dir = '0'; } },
+      { sens: ['ck', 'clr', 'load_n', 'a', 'b', 'c', 'd'], run(i, p, s) {
         if (i.clr === '1') s.q = toBits(0, 4); else if (i.load_n === '0') s.q = dcba(i);
         else if (rose(i, p, 'ck')) s.q = s.dir === '1' ? inc(s.q, 1, 16) : s.dir === '0' ? inc(s.q, -1, 16) : xs(4);
       } }],
     out: (i, s) => qOut(s.q, { co_n: nb(and2(...s.q, nb(i.up))), bo_n: nb(and2(...s.q.map(nb), nb(i.down))) }),
   },
   vhdl: { decl: [Q4.vhdl, "signal ck, dir : std_logic := 'X';"], body: ['-- silinx: ignore clock-as-data (UP and DOWN are its clocks and its direction: the chip\'s)', 'ck <= i_up and i_down;',
-    'process (i_up, i_down)', 'begin', '  ' + '-- silinx: ignore clock-as-data (UP and DOWN are its clocks and its direction: the chip\'s)', '  if falling_edge(i_up) or falling_edge(i_down) then dir <= not i_up; end if;', 'end process;',
-    '-- silinx: ignore data-as-clock (UP and DOWN are its clocks: the chip\'s)', 'process (ck, i_clr, i_load_n)', 'begin', "  if i_clr = '1' then q <= \"0000\";", "  -- silinx: ignore sensitivity (an asynchronous load takes the inputs when it starts, as a flip-flop's in synthesis)", "  elsif i_load_n = '0' then q <= i_d & i_c & i_b & i_a;", '  elsif rising_edge(ck) then',
+    'process (i_up, i_down)', 'begin', '  -- silinx: ignore latch', "  if i_up = '0' and i_down = '1' then dir <= '1';", '  -- silinx: ignore latch', "  elsif i_down = '0' and i_up = '1' then dir <= '0';", '  end if;', 'end process;',
+    '-- silinx: ignore data-as-clock (UP and DOWN are its clocks: the chip\'s)', 'process (ck, i_clr, i_load_n, i_a, i_b, i_c, i_d)', 'begin', "  if i_clr = '1' then q <= \"0000\";", "  elsif i_load_n = '0' then q <= i_d & i_c & i_b & i_a;", '  elsif rising_edge(ck) then',
     `    if dir = '1' then ${vInc('q', 1)} elsif dir = '0' then ${vInc('q', -1)} else q <= (others => 'X'); end if;`, '  end if;', 'end process;', ...vQ,
     '-- silinx: ignore clock-as-data (UP and DOWN are its clocks and its direction: the chip\'s)', 'o_co_n <= not (q(0) and q(1) and q(2) and q(3) and (not i_up));', '-- silinx: ignore clock-as-data (UP and DOWN are its clocks and its direction: the chip\'s)', 'o_bo_n <= not ((not q(0)) and (not q(1)) and (not q(2)) and (not q(3)) and (not i_down));'] },
-  verilog: { decl: [Q4.verilog, "reg dir = 1'bx;", '// silinx: ignore clock-as-data (UP and DOWN are its clocks and its direction: the chip\'s)', 'wire ck = i_up & i_down;'], body: ['// silinx: ignore clock-as-data (UP and DOWN are its clocks and its direction: the chip\'s)', 'always @(negedge i_up or negedge i_down) dir <= ~i_up;',
+  verilog: { decl: [Q4.verilog, "reg dir = 1'bx;", '// silinx: ignore clock-as-data (UP and DOWN are its clocks and its direction: the chip\'s)', 'wire ck = i_up & i_down;'], body: ['// silinx: ignore latch', "always @(i_up or i_down) if (i_up === 1'b0 && i_down === 1'b1) dir = 1'b1; else if (i_down === 1'b0 && i_up === 1'b1) dir = 1'b0;",
     '// silinx: ignore data-as-clock (UP and DOWN are its clocks: the chip\'s)', 'always @(posedge ck or posedge i_clr or negedge i_load_n)', "  if (i_clr) q <= 4'd0;", "  else if (!i_load_n) q <= {i_d, i_c, i_b, i_a};",
     "  else q <= (dir === 1'b1) ? q + 4'd1 : (dir === 1'b0) ? q - 4'd1 : 4'bxxxx;", ...gQ, '// silinx: ignore clock-as-data (UP and DOWN are its clocks and its direction: the chip\'s)', 'assign o_co_n = ~(q[0] & q[1] & q[2] & q[3] & ~i_up);', '// silinx: ignore clock-as-data (UP and DOWN are its clocks and its direction: the chip\'s)', 'assign o_bo_n = ~(~q[0] & ~q[1] & ~q[2] & ~q[3] & ~i_down);'] },
 });
@@ -223,13 +226,13 @@ const c74165 = ic('74165', '8-bit parallel in, serial out shift register', 20, [
   seq: {
     init: () => ({ r: xs(8) }),
     derive: (i) => ({ ck: or2(i.clk, i.inh) }),
-    procs: [{ sens: ['ck', 'shld_n'], run(i, p, s) {
+    procs: [{ sens: ['ck', 'shld_n', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], run(i, p, s) {
       if (i.shld_n === '0') s.r = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((n) => i[n]); else if (rose(i, p, 'ck')) s.r = [i.ser, ...s.r.slice(0, 7)];
     } }],
     out: (i, s) => ({ qh: s.r[7], qh_n: nb(s.r[7]) }),
   },
-  vhdl: { decl: [R8.vhdl, "signal ck : std_logic := 'X';"], body: ['ck <= i_clk or i_inh;', '-- silinx: ignore data-as-clock (CLK INH stops the clock: the chip\'s)', 'process (ck, i_shld_n)', 'begin',
-    "  -- silinx: ignore sensitivity (an asynchronous load takes the inputs when it starts, as a flip-flop's in synthesis)", "  if i_shld_n = '0' then r <= i_h & i_g & i_f & i_e & i_d & i_c & i_b & i_a; elsif rising_edge(ck) then r <= r(6 downto 0) & i_ser; end if;", 'end process;', 'o_qh <= r(7);', 'o_qh_n <= not r(7);'] },
+  vhdl: { decl: [R8.vhdl, "signal ck : std_logic := 'X';"], body: ['ck <= i_clk or i_inh;', '-- silinx: ignore data-as-clock (CLK INH stops the clock: the chip\'s)', 'process (ck, i_shld_n, i_a, i_b, i_c, i_d, i_e, i_f, i_g, i_h)', 'begin',
+    "  if i_shld_n = '0' then r <= i_h & i_g & i_f & i_e & i_d & i_c & i_b & i_a; elsif rising_edge(ck) then r <= r(6 downto 0) & i_ser; end if;", 'end process;', 'o_qh <= r(7);', 'o_qh_n <= not r(7);'] },
   verilog: { decl: [R8.verilog, 'wire ck = i_clk | i_inh;'], body: ['// silinx: ignore data-as-clock (CLK INH stops the clock: the chip\'s)', 'always @(posedge ck or negedge i_shld_n) if (!i_shld_n) r <= {i_h, i_g, i_f, i_e, i_d, i_c, i_b, i_a}; else r <= {r[6:0], i_ser};',
     'assign o_qh = r[7];', 'assign o_qh_n = ~r[7];'] },
 });

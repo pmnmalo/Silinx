@@ -14,6 +14,7 @@ import { generateCircuit } from '../core/circuit-hdl.js';
 import { simulate, compile, elaborate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
 import { msiBench, circuitBench } from './circuit-helpers.mjs';
+import { checkLoadFollows } from './circuit-model-sheet.mjs';
 
 const B = '̅';
 const PINOUT = {
@@ -194,6 +195,9 @@ test('the 4511 latches DCBA while LE is low and holds it while high; LT, BL, abo
 // the second of two asynchronous controls held inactive (releasing one while the other is active is not stable on the
 // chip: Verilog's edges do not see it, core/circuit-seq.js); the scenarios above try them
 const HOLD = { 7474: { pre1_n: 1, pre2_n: 1 }, 7476: { pre1_n: 1, pre2_n: 1 }, 74112: { pre1_n: 1, pre2_n: 1 }, 7490: { r91: 0, r92: 0 }, 74193: { load_n: 1 } };
+// an asynchronous load's data held while it is active (the engine and VHDL follow it, #8297; Verilog's edges take it as
+// the load starts); the tests below try it: [its load, its active level, its data]
+const LOADS = { 74191: ['load_n', 0, ['a', 'b', 'c', 'd']], 74165: ['shld_n', 0, ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']] };
 let seed = 9;
 const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed >> 4; };
 test('every sequential IC: the engine and its HDL (VHDL and Verilog) step for step on a random walk of its inputs, no warnings', () => {
@@ -206,7 +210,8 @@ test('every sequential IC: the engine and its HDL (VHDL and Verilog) step for st
     const cur = Object.fromEntries(inputs.map((i) => [i.name, HOLD[type]?.[i.name] ?? 0]));
     const walk = inputs.filter((i) => !(i.name in (HOLD[type] || {})));
     const vectors = [{ ...cur }];
-    for (let k = 0; k < 120; k++) { const n = walk[rnd() % walk.length].name; cur[n] ^= 1; vectors.push({ ...cur }); }
+    const held = (n) => LOADS[type] && cur[LOADS[type][0]] === LOADS[type][1] && LOADS[type][2].includes(n);
+    for (let k = 0; k < 120; k++) { const n = walk[rnd() % walk.length].name; if (held(n)) continue; cur[n] ^= 1; vectors.push({ ...cur }); }
     const sim = createCircuitSim(m);
     sim.run();
     const engine = vectors.map((v) => { for (const i of inputs) sim.set(i.part, v[i.name] === 1); sim.run(); return outputs.map((o) => sim.outputs()[o.name]).join(''); });
@@ -221,4 +226,25 @@ test('every sequential IC: the engine and its HDL (VHDL and Verilog) step for st
       assert.equal(at, -1, `${type} ${lang}: step ${at} (${JSON.stringify(vectors[at])}): ${got[at]} ≠ ${engine[at]}`);
     }
   }
+});
+
+test('#8296 the 74193 counts down on a rising edge of DOWN while UP is high, whichever clock fell last', () => {
+  const dc = driver('74193').set({ load_n: 1, up: 1, down: 1 }).set({ clr: 1 }).set({ clr: 0 });
+  for (let k = 0; k < 5; k++) dc.set({ up: 0 }).set({ up: 1 });
+  assert.equal(dc.word(['qd', 'qc', 'qb', 'qa']), '0101', 'five up');
+  // (DOWN falls while UP is low, then UP rises: the next rising edge of DOWN counts down)
+  dc.set({ up: 0 }).set({ down: 0 }).set({ up: 1 });
+  assert.equal(dc.word(['qd', 'qc', 'qb', 'qa']), '0101', 'no count yet');
+  dc.set({ down: 1 });
+  assert.equal(dc.word(['qd', 'qc', 'qb', 'qa']), '0100', 'down');
+  // (and the other way round: UP falls while DOWN is low, DOWN rises, then UP's rising edge counts up)
+  dc.set({ down: 0 }).set({ up: 0 }).set({ down: 1 }).set({ up: 1 });
+  assert.equal(dc.word(['qd', 'qc', 'qb', 'qa']), '0101', 'up');
+});
+
+test('#8297 the 74191\'s, the 74193\'s and the 74165\'s asynchronous loads are transparent: Q follows the data while it is held, in the engine and in VHDL', () => {
+  const dcba = { data: ['a', 'b', 'c', 'd'], outs: ['qa', 'qb', 'qc', 'qd'] };
+  checkLoadFollows('74191', { load: 'load_n', active: 0, rest: { cten_n: 1 }, ...dcba });
+  checkLoadFollows('74193', { load: 'load_n', active: 0, rest: { up: 1, down: 1 }, ...dcba });
+  checkLoadFollows('74165', { load: 'shld_n', active: 0, data: ['h'], outs: ['qh'] });
 });

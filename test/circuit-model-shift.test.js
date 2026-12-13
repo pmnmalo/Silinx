@@ -14,7 +14,7 @@ import { synthesisText } from '../core/translate-off.js';
 import { circuitPorts } from '../core/circuit.js';
 import { createCircuitSim } from '../core/circuit-sim.js';
 import { msiBench } from './circuit-helpers.mjs';
-import { NOT, AND, OR, pin, unknown, shiftIn, checkCores, checkEngine, checkHdl } from './circuit-model-sheet.mjs';
+import { NOT, AND, OR, pin, unknown, shiftIn, checkCores, checkEngine, checkHdl, checkLoadFollows } from './circuit-model-sheet.mjs';
 
 const B = '̅';
 // (a register's bits on pins, its first stage first; a load of pins, its first stage first)
@@ -127,4 +127,8 @@ test('#4397 the open synthesis of a 74596 and a 4021 on their benches, VHDL and 
       assert.ok(Object.entries(s.cells).some(([c, n]) => /^FD/.test(c) && n > 0), `${type} ${lang}: ${JSON.stringify(s.cells)}`);
     }
   }
+});
+
+test('#8297 the 4021\'s asynchronous load is transparent: Q6–Q8 follow PI-6–PI-8 while P/S is high, in the engine and in VHDL', () => {
+  checkLoadFollows('4021', { load: 'ps', active: 1, data: ['pi6', 'pi7', 'pi8'], outs: ['q6', 'q7', 'q8'] });
 });

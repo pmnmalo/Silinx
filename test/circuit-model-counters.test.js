@@ -4,8 +4,8 @@
 // engine (each core run live) and against the circuit's HDL simulated in VHDL and in Verilog (the core translated by
 // Silinx), with no warnings. VHDL's processes wake on any change of what they read, Verilog's always blocks on their
 // edges only: the datasheet's processes run both ways, each language against its own (a clear released while a load is
-// held reloads in VHDL, not in Verilog). An asynchronous load takes its data when it starts (the 74191's): the vectors
-// hold the data while it is active.
+// held reloads in VHDL, not in Verilog). An asynchronous load is transparent in the engine and in VHDL, its data taken
+// as it starts in Verilog: the vectors hold the data while it is active, and the last test changes it (#8297).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PARTS } from '../core/circuit-parts.js';
@@ -18,6 +18,7 @@ import { simulate, compile, elaborate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
 import { translateSource } from '../core/translate.js';
 import { msiBench, circuitBench } from './circuit-helpers.mjs';
+import { checkLoadFollows } from './circuit-model-sheet.mjs';
 
 const B = '̅';
 // three-valued logic (null: unknown)
@@ -239,4 +240,12 @@ test('#4397 their function in the circuit\'s HDL: VHDL and Verilog (the core tra
       got.forEach((x, k) => assert.ok(agrees(x, r0[lang][k]), `${type} ${lang} vector ${k}: ${x}, its datasheet ${r0[lang][k]}`));
     }
   }
+});
+
+test('#8297 an asynchronous load is transparent: Q follows its data while it is held, in the engine and in VHDL', () => {
+  const dcba = { data: ['a', 'b', 'c', 'd'], outs: ['qa', 'qb', 'qc', 'qd'] };
+  for (const type of ['74190', '74192']) checkLoadFollows(type, { load: 'load_n', active: 0, ...dcba });
+  for (const type of ['74196', '74197']) checkLoadFollows(type, { load: 'load_n', active: 0, rest: { clr_n: 1 }, ...dcba });
+  checkLoadFollows('4029', { load: 'pe', active: 1, data: ['j1', 'j2', 'j3', 'j4'], outs: ['q1', 'q2', 'q3', 'q4'] });
+  checkLoadFollows('4510', { load: 'pe', active: 1, data: ['p1', 'p2', 'p3', 'p4'], outs: ['q1', 'q2', 'q3', 'q4'] });
 });

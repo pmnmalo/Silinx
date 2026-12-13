@@ -13,10 +13,10 @@ export const REGISTER_TABLES = {
       ['1', 'X', 'X', '0', 'X', 'X', 'X', 'Q0'],
     ], notes: ['Shift right: QA takes SR SER, QB takes QA…; shift left: QD takes SL SER, QC takes QD….'] },
   4021: { cols: ['P/S', 'CLK', 'SER', 'PI-6–PI-8'], outs: ['Q6–Q8'], groups: { 'PI-6–PI-8': ['PI-6', 'PI-7', 'PI-8'], 'Q6–Q8': ['Q6', 'Q7', 'Q8'] }, rows: [
-    ['↑', 'X', 'X', 'pi-6–pi-8', 'pi-6–pi-8'],
+    ['1', 'X', 'X', 'pi-6–pi-8', 'pi-6–pi-8'],
     ['0', '↑', 'X', 'X', '—'],
     ['0', '0', 'X', 'X', 'Q0'],
-  ], notes: ['P/S = 1 loads PI-1–PI-8 at once (written ↑: the load as it starts); P/S = 0 and CLK ↑ shift: stage 1 takes SER, each stage the one before\'s (Q6–Q8 show stages 6–8).'] },
+  ], notes: ['P/S = 1 loads PI-1–PI-8 at once; P/S = 0 and CLK ↑ shift: stage 1 takes SER, each stage the one before\'s (Q6–Q8 show stages 6–8).'] },
   4511: { cols: ['LT̅', 'BL̅', 'LE', 'A–D'], outs: ['a–g'], groups: { 'A–D': ['A', 'B', 'C', 'D'], 'a–g': ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }, rows: [
     ['0', 'X', 'X', 'X', '1111111'],
     ['1', '0', 'X', 'X', '0000000'],
@@ -56,12 +56,12 @@ export const REGISTER_TABLES = {
     ['1', '↑', '0', '0', 'shift right'],
   ], notes: ['QA takes A · B: A = 1 shifts in B, A = 0 or B = 0 shifts in 0.'] },
   74165: { cols: ['SH/LD̅', 'CLK INH', 'CLK', 'H'], outs: ['QH'], rows: [
-    ['↓', 'X', 'X', '1', '1'],
-    ['↓', 'X', 'X', '0', '0'],
+    ['0', 'X', 'X', '1', '1'],
+    ['0', 'X', 'X', '0', '0'],
     ['1', '0', '↑', 'X', '—'],
     ['1', '1', '↑', 'X', 'Q0'],
     ['1', '0', '0', 'X', 'Q0'],
-  ], notes: ['SH/LD̅ = 0 loads A–H at once (written ↓: the load as it starts); CLK ↑ shifts: A takes SER, each stage the one before\'s; QH is H\'s stage, QH̅ its complement.', 'CLK and CLK INH are interchangeable: CLK INH = 1 holds.'] },
+  ], notes: ['SH/LD̅ = 0 loads A–H at once; CLK ↑ shifts: A takes SER, each stage the one before\'s; QH is H\'s stage, QH̅ its complement.', 'CLK and CLK INH are interchangeable: CLK INH = 1 holds.'] },
   74166: { cols: ['CLR̅', 'SH/LD̅', 'CLK INH', 'CLK', 'H'], outs: ['QH'], rows: [
     ['0', 'X', 'X', 'X', 'X', '0'],
     ['1', '0', '0', '↑', '1', '1'],

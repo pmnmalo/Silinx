@@ -133,3 +133,32 @@ export function checkHdl(type, sheet) {
     got.forEach((x, k) => assert.ok(agrees(x, r0[lang][k]), `${type} ${lang} vector ${k}: ${x}, its datasheet ${r0[lang][k]}`));
   }
 }
+
+/**
+ * An asynchronous load is transparent (#8297): the IC's bench, its `rest` inputs' levels, its load (port) made `active`
+ * (0 or 1), then its data (ports) raised one by one while it is held, then the load released and the data lowered: its
+ * outputs (`outs`, the data's ports in order) follow the data while the load is held, and keep the last of it after;
+ * through the engine and in the circuit's VHDL, no warnings (Verilog's edges take the data as the load starts).
+ */
+export function checkLoadFollows(type, { load, active, data, outs, rest = {} }) {
+  const m = msiBench(type, { name: `l${type}` }), { inputs } = circuitPorts(m);
+  const cur = { ...Object.fromEntries(inputs.map((i) => [i.name, 0])), ...rest, [load]: 1 - active }, vectors = [{ ...cur }];
+  const word = () => data.map((p) => cur[p]).join('');
+  const want = ['x'.repeat(outs.length)];
+  const push = (v, w) => { Object.assign(cur, v); vectors.push({ ...cur }); want.push(w ?? word()); };
+  push({ [load]: active });
+  for (const p of data) push({ [p]: 1 });
+  push({ [load]: 1 - active });
+  for (const p of data) push({ [p]: 0 }, '1'.repeat(outs.length));
+  const ins = inputs.map((x) => x.name), names = outs.map((o) => `q_${o}`);
+  const sim = createCircuitSim(m);
+  const engine = vectors.map((v) => { for (const i of inputs) sim.set(i.part, v[i.name] === 1); sim.run(); return names.map((o) => sim.outputs()[o]).join(''); });
+  assert.deepEqual(engine.slice(1), want.slice(1), `${type}: the engine`);
+  const g = generateCircuit(m, 'vhdl');
+  const lib = compile([{ path: 'dut.vhd', text: g.code }]), d = elaborate(lib, m.name);
+  assert.deepEqual([...lib.errors, ...d.diags, ...designChecks(lib, d, { lint: true })].map((e) => e.message), [], `${type}: no warnings`);
+  const r = simulate([{ path: 'dut.vhd', text: g.code }, { path: 'tb.v', text: circuitBench(m, vectors, { ins, outs: names, ns: 400 }) }], 'tb', { until: 1e10 });
+  assert.deepEqual(r.errors, [], type);
+  const got = r.sim.log.map((e) => String(e.text).trim()).filter((x) => /^[01xz]+$/.test(x));
+  assert.deepEqual(got.slice(1), want.slice(1), `${type}: VHDL`);
+}

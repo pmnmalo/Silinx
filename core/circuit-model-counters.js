@@ -3,10 +3,10 @@
 // architecture written here (its count a std_logic_vector, numeric_std's arithmetic on it), run live by Try it,
 // instantiated by the circuit's HDL, translated to Verilog by Silinx. A count starts unknown (X), and stays so until
 // a clear or a load: X counts on as X; the decoded and carry outputs are the count's bits ANDed, X while it is. A ripple
-// counter's stages count together on its clock's edge (its ripple's delays not modelled). An asynchronous load takes
-// its inputs when it starts, as the 74191's (core/circuit-seq.js): on the chip Q follows them while LOAD̅ is low. A
-// decade counter's states above 9 (loaded) go on as its datasheet's logic takes them (the 74160's), or count on in
-// binary (the others').
+// counter's stages count together on its clock's edge (its ripple's delays not modelled). An asynchronous load is
+// transparent, as the chip's (#8297): Q follows its inputs while LOAD̅ is low (the engine and VHDL; Verilog's edges take
+// them as the load starts, core/circuit-seq.js). A decade counter's states above 9 (loaded) go on as its datasheet's
+// logic takes them (the 74160's), or count on in binary (the others').
 // Isomorphic module.
 import { ic, BAR, M14, M16 } from './circuit-model-ics.js';
 
@@ -23,7 +23,6 @@ const decDown = (v) => [`if ${v} = "0000" then ${v} <= "1001";`, `else ${down(v)
 const ind = (lines, n = 1) => lines.map((l) => `${'  '.repeat(n)}${l}`);
 // (a clocked process's clock one of the IC's pins, read as the chip reads them in the circuit's HDL: logic before it)
 const CLOCKED = '-- silinx: ignore data-as-clock';
-const ASYNC_LOAD = "-- silinx: ignore sensitivity (an asynchronous load takes the inputs when it starts, as a flip-flop's in synthesis)";
 
 // ------------------------------------------------------------------ 74160, 74162: synchronous decade counters (the 74161's pinout)
 // on CLK's rising edge LOAD̅ low loads DCBA, else ENP and ENT high count; CLR̅ asynchronous (74160) or on the edge (74162);
@@ -63,7 +62,7 @@ const c74169 = upDown('74169', 'Synchronous up/down binary counter', false);
 const c74190 = ic('74190', 'Synchronous up/down decade counter', 20, M16([[1, 'B', 'in', 'b'], [2, 'QB', 'out', 'qb'], [3, 'QA', 'out', 'qa'], [4, `CTEN${BAR}`, 'in', 'cten_n'],
   [5, `D/U${BAR}`, 'in', 'du'], [6, 'QC', 'out', 'qc'], [7, 'QD', 'out', 'qd'], [8, 'GND', 'gnd'], [9, 'D', 'in', 'd'], [10, 'C', 'in', 'c'], [11, `LOAD${BAR}`, 'in', 'load_n'],
   [12, 'MAX/MIN', 'out', 'maxmin'], [13, `RCO${BAR}`, 'out', 'rco_n'], [14, 'CLK', 'in', 'clk'], [15, 'A', 'in', 'a'], [16, 'VCC', 'vcc']]), { decl: [Q(4), "signal mm : std_logic := 'X';"], body: [
-  CLOCKED, 'process (clk, load_n)', 'begin', `  ${ASYNC_LOAD}`, "  if load_n = '0' then q <= d & c & b & a;", '  elsif rising_edge(clk) then', "    if cten_n = '0' then", "      if du = '0' then",
+  CLOCKED, 'process (clk, load_n, a, b, c, d)', 'begin', "  if load_n = '0' then q <= d & c & b & a;", '  elsif rising_edge(clk) then', "    if cten_n = '0' then", "      if du = '0' then",
   ...ind(decUp('q'), 4), '      else', ...ind(decDown('q'), 4), '      end if;', '    end if;', '  end if;', 'end process;', ...outs('q', ['qa', 'qb', 'qc', 'qd']),
   `mm <= ((not du) and ${is('q', 4, 9)}) or (du and ${is('q', 4, 0)});`, 'maxmin <= mm;', "-- silinx: ignore clock-as-data (RCO̅ is low while the clock is low: the chip's)",
   'rco_n <= not ((not cten_n) and mm and (not clk));'] });
@@ -74,7 +73,7 @@ const c74192 = ic('74192', 'Synchronous up/down decade counter, dual clock', 20,
   [5, 'UP', 'in', 'up'], [6, 'QC', 'out', 'qc'], [7, 'QD', 'out', 'qd'], [8, 'GND', 'gnd'], [9, 'D', 'in', 'd'], [10, 'C', 'in', 'c'], [11, `LOAD${BAR}`, 'in', 'load_n'], [12, `CO${BAR}`, 'out', 'co_n'],
   [13, `BO${BAR}`, 'out', 'bo_n'], [14, 'CLR', 'in', 'clr'], [15, 'A', 'in', 'a'], [16, 'VCC', 'vcc']]), { decl: [Q(4), "signal ck, dir : std_logic := 'X';"], body: [UPDN, 'ck <= up and down;',
   'process (up, down)', 'begin', '  -- silinx: ignore latch', "  if up = '0' and down = '1' then dir <= '1';", '  -- silinx: ignore latch', "  elsif down = '0' and up = '1' then dir <= '0';", '  end if;', 'end process;',
-  "-- silinx: ignore data-as-clock (UP and DOWN are its clocks: the chip's)", 'process (ck, clr, load_n)', 'begin', "  if clr = '1' then q <= \"0000\";", `  ${ASYNC_LOAD}`,
+  "-- silinx: ignore data-as-clock (UP and DOWN are its clocks: the chip's)", 'process (ck, clr, load_n, a, b, c, d)', 'begin', "  if clr = '1' then q <= \"0000\";",
   "  elsif load_n = '0' then q <= d & c & b & a;", '  elsif rising_edge(ck) then', "    if dir = '1' then", ...ind(decUp('q'), 3), "    elsif dir = '0' then", ...ind(decDown('q'), 3),
   "    else q <= (others => 'X');", '    end if;', '  end if;', 'end process;', ...outs('q', ['qa', 'qb', 'qc', 'qd']),
   UPDN, `co_n <= not (${is('q', 4, 9)} and (not up));`, UPDN, `bo_n <= not (${is('q', 4, 0)} and (not down));`] });
@@ -88,12 +87,12 @@ const div6 = (v) => [`case ${v} is`, ...[[0, 1], [1, 2], [2, 4], [3, 4], [4, 5],
 // a stage: its register, its clock, its asynchronous controls ([condition, value, the signals it reads] by priority), its count
 function stage(r, clk, ctl, count) {
   return [CLOCKED, `process (${[clk, ...new Set(ctl.flatMap(([, , s]) => s))].join(', ')})`, 'begin',
-    ...ctl.flatMap(([c, v], i) => [...(/load/.test(c) ? [`  ${ASYNC_LOAD}`] : []), `  ${i ? 'elsif' : 'if'} ${c} then ${r} <= ${v};`]),
+    ...ctl.map(([c, v], i) => `  ${i ? 'elsif' : 'if'} ${c} then ${r} <= ${v};`),
     `  ${ctl.length ? 'elsif' : 'if'} falling_edge(${clk}) then`, ...ind(count, 2), '  end if;', 'end process;'];
 }
 // 74196, 74197: CLEAR̅ low: 0; COUNT/LOAD̅ low: DCBA loaded; QA on CLK1, QB–QD on CLK2 (decade: by 5; binary: by 8)
 function presettable(type, title, decade) {
-  const clr = (v) => ["clr_n = '0'", v, ['clr_n']], load = (v) => ["load_n = '0'", v, ['load_n']];
+  const clr = (v) => ["clr_n = '0'", v, ['clr_n']], load = (v) => ["load_n = '0'", v, ['load_n', ...v.split(' & ')]];
   return ic(type, title, 15, M14([[1, `CT/LOAD${BAR}`, 'in', 'load_n'], [2, 'QC', 'out', 'qc'], [3, 'C', 'in', 'c'], [4, 'A', 'in', 'a'], [5, 'QA', 'out', 'qa'], [6, 'CLK2', 'in', 'clk2'],
     [7, 'GND', 'gnd'], [8, 'CLK1', 'in', 'clk1'], [9, 'QB', 'out', 'qb'], [10, 'B', 'in', 'b'], [11, 'D', 'in', 'd'], [12, 'QD', 'out', 'qd'], [13, `CLR${BAR}`, 'in', 'clr_n'], [14, 'VCC', 'vcc']]),
   { decl: ["signal s0 : std_logic := 'X';", Q(3, 's1')], body: [...stage('s0', 'clk1', [clr("'0'"), load('a')], ['s0 <= not s0;']),
@@ -158,8 +157,8 @@ function presetUpDown(type, title, { reset, data }) {
     [7, `CO${BAR}`, 'out', 'co_n'], [8, 'VSS', 'gnd'], [9, l4, 'in', l9], [10, `U/D${BAR}`, 'in', 'ud'], [11, 'Q2', 'out', 'q2'], [12, `${l3}2`, 'in', data[2]], [13, `${l3}3`, 'in', data[1]],
     [14, 'Q3', 'out', 'q3'], [15, 'CLK', 'in', 'clk'], [16, 'VDD', 'vcc']];
   const max = reset ? is('q', 4, 9) : `((bd and ${is('q', 4, 15)}) or ((not bd) and ${is('q', 4, 9)}))`;
-  return ic(type, title, 240, M16(pins), { decl: [Q(4)], body: [CLOCKED, `process (${reset ? 'clk, reset, pe' : 'clk, pe'})`, 'begin', ...(reset ? ["  if reset = '1' then q <= \"0000\";"] : []),
-    `  ${ASYNC_LOAD}`, `  ${reset ? 'elsif' : 'if'} pe = '1' then q <= ${data.join(' & ')};`, '  elsif rising_edge(clk) then', "    if ci_n = '0' then", "      if ud = '1' then",
+  return ic(type, title, 240, M16(pins), { decl: [Q(4)], body: [CLOCKED, `process (${reset ? 'clk, reset, pe' : 'clk, pe'}, ${data.join(', ')})`, 'begin', ...(reset ? ["  if reset = '1' then q <= \"0000\";"] : []),
+    `  ${reset ? 'elsif' : 'if'} pe = '1' then q <= ${data.join(' & ')};`, '  elsif rising_edge(clk) then', "    if ci_n = '0' then", "      if ud = '1' then",
     ...ind(step(true), 4), '      else', ...ind(step(false), 4), '      end if;', '    end if;', '  end if;', 'end process;', ...outs('q', ['q1', 'q2', 'q3', 'q4']),
     `co_n <= not ((not ci_n) and ((ud and ${max}) or ((not ud) and ${is('q', 4, 0)})));`] }, 'cmos');
 }
