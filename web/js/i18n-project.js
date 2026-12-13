@@ -46,7 +46,7 @@ const userPt = (u) => u.replace(/^(\S+)'s top$/, 'o topo de $1').replace(/^(\S+)
 const usePt = (u) => u.replace(/^as (\S+)'s top$/, 'como topo de $1').replace(/^listed in (\S+)$/, 'listado em $1').replace(/^as (\S+) on the bench$/, 'como $1 na bancada').replace(/^as (\S+) in (\S+)$/, 'como $1 em $2');
 const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1 deixa de o listar nos seus Módulos')
   // (a module made a Library module both places use, #8047: the target listing it, or a chip of it on the bench)
-  .replace(/^(\S+) lists it in its Modules$/, '$1 lista-o nos seus Módulos').replace(/^(\w+): its virtual chip (\S+) placed on the bench$/, '$1: o seu chip virtual $2 colocado na bancada').replace(/^its HDL now in (VHDL|Verilog), (\S+)'s language$/, 'o seu HDL agora em $1, a linguagem de $2')
+  .replace(/^(\S+) lists it in its Modules$/, '$1 lista-o nos seus Módulos').replace(/^(\S+) lists them in its Modules$/, '$1 lista-os nos seus Módulos').replace(/^(\w+): its virtual chip (\S+) placed on the bench$/, '$1: o seu chip virtual $2 colocado na bancada').replace(/^its HDL now in (VHDL|Verilog), (\S+)'s language$/, 'o seu HDL agora em $1, a linguagem de $2')
   // (a microcontroller's drawing moved, #7803: its code removed, its HDL or code made where it goes)
   .replace(/^(\S+) removed$/, '$1 removido').replace(/^(\S+) generated from (\S+)$/, '$1 gerado a partir de $2')
   .replace(/^(\S+): its node's language is (C\+\+|C|MicroPython): its file is now (\S+) \((\S+) removed\)$/, '$1: a linguagem do seu nó é $2: o seu ficheiro é agora $3 ($4 removido)');

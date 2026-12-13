@@ -176,7 +176,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   - **Moves** (#7430, `core/library-moves.js`): Move to Library (a module, its drawing, HDL file, symbol and `tb_` test
     benches into `lib/`, its device listing it; a module that instantiates other modules of its place, through every
     level, asks first, #8229: **Move All to Library** (they go too, its device listing each), **Only This Module**, or
-    Cancel; the MCP's `submodules` true or false, refused without, its sub-modules named) and Make Local Copy (a device's
+    Cancel; the MCP's `submodules` true or false, refused without, its sub-modules named; every way into the Library asks
+    the same, #8236: Move to ▸'s Library instead and Make Library Module too, the target device then listing the
+    sub-modules that went as well) and Make Local Copy (a device's
     own copy of a Library module, `<module>_<device>`, in its folder (an FPGA's `src/` when none of its sources is at its
     folder's top; a device with no folder yet gets one, #8230), its instances renamed, its listing dropped, the device's
     top its copy when it was the module (#8230: before, the device kept the Library's); the Library's other users
@@ -193,8 +195,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     and its code stay as they are; the MCP's `eject`. **Move to ▸** (#7603, `core/module-moves.js`, `core/module-places.js`): a
     module moved to another device, the bench (the root's `src/`) or the Library, both ways, from its row's menu; a
     module its place still uses (instantiated there, its top, listed by another device) is asked about first: a copy
-    left there (`<module>_<target>`), or the Library instead; a microcontroller takes a drawing alone. One command, one
-    Undo; the MCP's `move_module`. **A module's row dragged** (`web/js/design-modules.js` dropped) onto: **the bench's
+    left there (`<module>_<target>`), or the Library instead (its sub-modules then asked about, as Move to Library's, #8236:
+    the MCP's `submodules`); a microcontroller takes a drawing alone. One command, one Undo; the MCP's `move_module`. **A module's row dragged** (`web/js/design-modules.js` dropped) onto: **the bench's
     row**, its virtual chip placed on the bench at once, no menu, its files where they were (#7801, the maintainer's:
     moving it to the bench is Move to ▸'s; `core/module-drop.js`); **the Library's row**, Move to Library; **a device's
     row**, moved there when it is another place's, a Library module dropped on a device of a bench of several asked in a menu (Move
@@ -202,8 +204,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     (macOS) **or Ctrl** (Windows, Linux) onto a device's or the bench's row (#8047, the maintainer's; the copy's `+`
     cursor; `core/module-moves.js` copyModule, the MCP's `copy_module`): asked, **Duplicate** (a copy of its own there,
     `<module>_<place>`, as Move to ▸'s copy left), **Make Library Module** (into `lib/`, its device listing it, and the
-    place given it by reference: a device listing it in its Modules, the bench a virtual chip of it) or Cancel (nothing
-    done); a Library module is not asked about, the place only given it by reference; on its own place's row, a plain
+    place given it by reference: a device listing it in its Modules, the bench a virtual chip of it; a module with
+    sub-modules of its place asked about them as Move to Library, #8236, the device listing those that went too; the MCP's
+    `submodules`) or Cancel (nothing done); a Library module is not asked about, the place only given it by reference; on its own place's row, a plain
     drop's. One command, one Undo. **A microcontroller's
     drawing** (#7803: a state diagram, an ASM chart, a Petri net, a truth table of an AVR, a PIC24, a Pico…, a module
     with no HDL) is moved as an FPGA's module, by a drag (on the bench's row moved to the bench, no chip of it being

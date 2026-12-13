@@ -2,7 +2,9 @@
 // UI: the questions of the moves between the two scopes. #8229: Move to Library of a module with sub-modules of its place
 // (blinky's top) asks Move All to Library, Only This Module or Cancel. #8230: Make Local Copy of a device's Library top
 // (two Basys2 boards using lib/top.vhd as their top) makes the device's top its copy. #8231: Remove of a used Library
-// module asks Make Local Copies or Remove first, then the question of its files. The console's lines; in Portuguese.
+// module asks Make Local Copies or Remove first, then the question of its files. #8236: Make Library Module (a row dragged
+// with Option) and Move to ▸'s Move to Library of a module with sub-modules ask about them too, the target device listing
+// them. The console's lines; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -114,6 +116,63 @@ uiTest('#8231 Remove of a used Library module: asked Make Local Copies or Remove
   assert.match(text, /^Make Local Copy: top copied into fpga as top_fpga \(fpga\/src\/top_fpga\.vhd\); fpga's top module is now top_fpga; fpga no longer lists top\.$/m);
   assert.deepEqual(parts('RemoveUsed'), [['basys2', 'top_basys2', []], ['fpga', 'top_fpga', []]]);
   await page.waitFor(() => !window.Silinx.project.files.some((e) => e.path === 'lib/top.vhd') && window.Silinx.project.files.some((e) => e.path === 'fpga/src/top_fpga.vhd'), [], { what: 'the project read again' });
+  assert.deepEqual(await problems(page), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+});
+
+// blinky-fpga with a second Basys2, fpga, with no folder nor modules yet (#8236)
+async function secondBoard(name) {
+  await makeProject(env, { name, template: 'blinky-fpga' });
+  const file = path.join(env.server.workspace, name, 'bench.circ.json'), b = JSON.parse(fs.readFileSync(file, 'utf8'));
+  b.parts.push({ ...b.parts[0], id: 'F2', label: 'fpga', y: 900, constraints: undefined, module: undefined, modules: undefined });
+  fs.writeFileSync(file, JSON.stringify(b, null, 2));
+}
+// the device row of `label`
+const nodeRow = (page, label) => page.waitFor((l) => [...document.querySelectorAll('#hier .row[data-key^="node:"]')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l)?.dataset.key, [label], { what: `${label}'s row` });
+const SUBS = ['bcd_counter', 'sevenseg', 'knight', 'prescaler', 'speed_ctrl'];
+
+uiTest('#8236 Make Library Module and Move to ▸\'s Move to Library of a module with sub-modules: asked about them, the target listing them; Portuguese', E, async (page) => {
+  await secondBoard('MakeLibSubs');
+  await secondBoard('MoveLibSubs');
+  await page.openProject('MakeLibSubs');
+  await page.leftTab('design');
+  // top dragged with Option onto fpga's row: Make Library Module, then its sub-modules asked; Move All to Library
+  const key = await nodeRow(page, 'fpga');
+  await page.waitFor(() => !!document.querySelector('#hier .row[data-module="top"]'), [], { what: 'top\'s row' });
+  await page.eval((k) => {
+    const dt = new DataTransfer(), src = document.querySelector('#hier .row[data-module="top"]'), dst = document.querySelector(`#hier .row[data-key="${k}"]`);
+    src.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+    for (const t of ['dragover', 'drop']) dst.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt, altKey: true }));
+  }, key);
+  assert.deepEqual(await question(page), ['Duplicate top in fpga, or make it a Library module that basys2 and fpga both use?', ['Duplicate*', 'Make Library Module', 'Cancel']]);
+  await page.dialogButton('Make Library Module');
+  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].some((b) => b.textContent === 'Move All to Library'), [], { what: 'the sub-modules\' question' });
+  // (before #8236: top moved alone, fpga listing a Library module whose sub-modules are basys2's)
+  assert.deepEqual(await question(page), ['top instantiates bcd_counter, sevenseg, knight, prescaler, speed_ctrl of basys2: move them to the Library too, or top alone?', ['Move All to Library*', 'Only This Module', 'Cancel']]);
+  await page.dialogButton('Move All to Library');
+  await page.waitConsole(/^Move to Library: top \(basys2\/src\/top\.vhd → lib\/top\.vhd, basys2\/sim\/tb_top\.vhd → lib\/sim\/tb_top\.vhd\); bcd_counter \(basys2\/src\/bcd_counter\.vhd → lib\/bcd_counter\.vhd\); sevenseg \(basys2\/src\/sevenseg\.v → lib\/sevenseg\.v\); knight \(basys2\/src\/knight\.vhd → lib\/knight\.vhd\); prescaler \(basys2\/src\/counter\.v → lib\/counter\.v\); speed_ctrl \(basys2\/src\/speed_ctrl\.asm\.json → lib\/speed_ctrl\.asm\.json, basys2\/src\/speed_ctrl\.vhd → lib\/speed_ctrl\.vhd\); basys2 lists them in its Modules; fpga lists them in its Modules\.$/m);
+  assert.deepEqual(parts('MakeLibSubs'), [['basys2', 'top', ['top', ...SUBS]], ['fpga', null, ['top', ...SUBS]]]);
+  // in Portuguese, Move to ▸ fpga: its use asked first (Move to Library), then its sub-modules (Only This Module)
+  await page.openProject('MoveLibSubs');
+  await page.leftTab('design');
+  try {
+    await lang(page, 'pt');
+    await page.waitFor(() => document.querySelector('#hier .row[data-module="top"] .lbl')?.textContent.trim(), [], { what: 'top\'s row' });
+    await page.treeRow('#hier', await page.eval(() => document.querySelector('#hier .row[data-module="top"] .lbl').textContent.trim()), { right: true, exact: true });
+    await page.waitForSelector('body > .menu-popup');
+    await page.eval(() => [...document.querySelectorAll('body > .menu-popup > .mi')].find((x) => x.querySelector('.lbl')?.textContent.trim() === 'Mover para').dispatchEvent(new MouseEvent('mouseenter')));
+    await page.waitForSelector('body > .menu-popup > .menu-popup.sub');
+    await page.click('body > .menu-popup > .menu-popup.sub .mi', { text: 'fpga' });
+    const used = await question(page);
+    assert.deepEqual(used[1], ['Deixar uma Cópia*', 'Mover para a Biblioteca', 'Cancelar']);
+    await page.dialogButton('Mover para a Biblioteca');
+    await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].some((b) => b.textContent === 'Só Este Módulo'), [], { what: 'the sub-modules\' question' });
+    assert.deepEqual(await question(page), ['top instancia bcd_counter, sevenseg, knight, prescaler, speed_ctrl de basys2: movê-los também para a Biblioteca, ou só top?', ['Mover Tudo para a Biblioteca*', 'Só Este Módulo', 'Cancelar']]);
+    await page.dialogButton('Só Este Módulo');
+    await page.waitConsole(/^Mover para a Biblioteca: top \(basys2\/src\/top\.vhd → lib\/top\.vhd, basys2\/sim\/tb_top\.vhd → lib\/sim\/tb_top\.vhd\); basys2 lista-o nos seus Módulos; fpga lista-o nos seus Módulos\.$/m);
+  } finally { await lang(page, 'en'); }
+  assert.deepEqual(parts('MoveLibSubs'), [['basys2', 'top', ['top']], ['fpga', null, ['top']]]);
+  assert.ok(has('MoveLibSubs', 'basys2/src/bcd_counter.vhd'));
   assert.deepEqual(await problems(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 });

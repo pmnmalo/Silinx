@@ -6,7 +6,9 @@
 // uses (instantiated in another of its files, its top, a device listing a Library module) is not moved but said, its users
 // named (`inUse`), unless `keep` says what to do instead: 'copy', the place keeping its module and the target getting a
 // copy named <module>_<target> (module names are the project's, one each; a Library module's, Make Local Copy); 'library',
-// the module into the Library, the target device listing it. Into a microcontroller a drawing alone (its code made in its
+// the module into the Library, the target device listing it; a module with sub-modules of its place (#8236): `submodules`
+// as Move to Library's (true they go too, the target listing them as well; false the module alone; null refused, an Error
+// whose `submodules` names them; undefined, Implement in's, the module alone). Into a microcontroller a drawing alone (its code made in its
 // language). A row dragged with Option / Ctrl (#8047, copyModule): the module given to another place, duplicated there or
 // made a Library module the two places reference. The Design pane's Move to ▸ and a row dragged (web/js/library-moves-ui.js) and the MCP's move_module run it on
 // the store `P`: one command, one Undo in the interface. Isomorphic module (browser + Node).
@@ -99,10 +101,11 @@ async function editBench(P, name, fn) {
 
 /**
  * Move to ▸: the module `module` moved to the place `to` (a device's id, 'bench', 'lib'); `keep` ('copy' | 'library')
- * when its place still uses it. Returns { module, to, moved ([from, to]), message }; an Error (`inUse`: its users, when
- * the place still uses it and no `keep` says what to do) with nothing changed.
+ * when its place still uses it; `submodules` when it goes into the Library (#8236, Move to Library's). Returns { module, to,
+ * moved ([from, to]), message }; an Error (`inUse`: its users, when the place still uses it and no `keep` says what to do;
+ * `submodules`: its sub-modules, when it goes into the Library and `submodules` is null) with nothing changed.
  */
-export async function moveModule(P, name, module, to, { keep = null } = {}) {
+export async function moveModule(P, name, module, to, { keep = null, submodules } = {}) {
   const pj = await P.readProject(name);
   const { tree, module: mod, hdl, drawing, tbs, from } = await moduleFiles(P, name, module);
   if (!from) throw fail(`no module '${module}' in the project`);
@@ -116,11 +119,11 @@ export async function moveModule(P, name, module, to, { keep = null } = {}) {
   const why = await storeRefusal(P, name, `${to === LIBRARY ? 'lib' : dirsOf(to, tree, dev).dir}/${base(drawing || hdl)}`);
   if (why) throw fail(why);
   const code = await codeOf(P, name, drawing);
-  if (to === LIBRARY) return { ...(await moveToLibrary(P, name, mod)), to };
+  if (to === LIBRARY) return { ...(await moveToLibrary(P, name, mod, { submodules })), to };
   const own = [drawing, hdl, ...tbs].filter(Boolean);
   const users = keep ? [] : await moduleUsers(P, name, { mod, own, from, to, tree, devices });
   if (users.length) throw fail(`${inUseText(mod, from, users)}.`, { inUse: users });
-  if (keep === 'library') return libraryInstead(P, name, mod, to, drawing);
+  if (keep === 'library') return libraryInstead(P, name, mod, to, submodules);
   if (keep === 'copy') return copyInto(P, name, { mod, from, to, src: drawing || hdl, dirs: dirsOf(to, tree, dev) });
   const { dir, sim } = dirsOf(to, tree, dev);
   const plan = [...new Set([drawing, hdl].filter(Boolean))].map((f) => [f, `${dir}/${base(f)}`]).concat(tbs.map((f) => [f, `${sim}/${base(f)}`]));
@@ -150,13 +153,25 @@ export async function moveModule(P, name, module, to, { keep = null } = {}) {
   return { module: mod, to, moved, message };
 }
 
-// keep 'library': the module into the Library (Move to Library's), the target device listing it (a drawn module by its
-// drawing, #8047: a drawing's generated HDL made it no drawn module, so a microcontroller did not list it)
-async function libraryInstead(P, name, mod, to, drawing) {
-  const r = await moveToLibrary(P, name, mod);
-  let listed = false;
-  if (to !== BENCH) listed = !!(await editBench(P, name, (m) => listModule(m, to, mod, { drawn: !!drawing, library: true, drawing: drawing ? `lib/${base(drawing)}` : null })))?.model;
-  return { ...r, to, message: `${r.message.replace(/\.$/, '')}${listed ? `; ${to} lists it in its Modules` : ''}.` };
+// keep 'library': the module into the Library (Move to Library's, its sub-modules as `submodules` says, #8236), the target
+// device listing it and the sub-modules that went with it (a drawn module by its drawing, #8047: a drawing's generated HDL
+// made it no drawn module, so a microcontroller did not list it; one the device cannot list, a microcontroller's
+// hand-written HDL, left out)
+async function libraryInstead(P, name, mod, to, submodules) {
+  const r = await moveToLibrary(P, name, mod, { submodules });
+  let listed = 0;
+  if (to !== BENCH) {
+    const drawingOf = (x) => r.moved.map(([, b]) => b).find((b) => VIEW_RE.test(b) && eq(base(b).replace(VIEW_RE, ''), x)) ?? null;
+    await editBench(P, name, (m) => {
+      let model = m;
+      for (const x of [r.module, ...(r.submodules ?? [])]) {
+        const at = drawingOf(x), l = listModule(model, to, x, { drawn: !!at, library: true, drawing: at });
+        if (l.model) { model = l.model; listed++; }
+      }
+      return listed ? { model } : null;
+    });
+  }
+  return { ...r, to, message: `${r.message.replace(/\.$/, '')}${listed ? `; ${to} lists ${listed > 1 ? 'them' : 'it'} in its Modules` : ''}.` };
 }
 
 // keep 'copy': the place keeping its module, the target a copy of it named <module>_<target> (a Library module's: Make
@@ -179,10 +194,12 @@ async function copyInto(P, name, { mod, from, to, src, dirs }) {
  * `module` given to the place `to` (a device's id, 'bench') as `as` says: 'duplicate', a copy of its own there (Move to ▸'s
  * keep 'copy': <module>_<target>, or Make Local Copy of a Library module's use by a device); 'library', the module moved into
  * the Library (Move to Library: its device listing it) and `to` given it by reference, a device listing it in its Modules,
- * the bench a virtual chip of it. A Library module already: `as` moot, `to` given it by reference. Returns { module, to,
- * moved ([from, to]), message }; an Error with nothing changed.
+ * the bench a virtual chip of it; its sub-modules of its place as `submodules` says (#8236, Move to Library's: true they go
+ * too, the device `to` listing them as well; false the module alone; null refused, an Error whose `submodules` names them).
+ * A Library module already: `as` moot, `to` given it by reference. Returns { module, to, moved ([from, to]), message }; an
+ * Error with nothing changed.
  */
-export async function copyModule(P, name, module, to, { as = null } = {}) {
+export async function copyModule(P, name, module, to, { as = null, submodules } = {}) {
   const pj = await P.readProject(name);
   const { tree, module: mod, drawing, from } = await moduleFiles(P, name, module);
   if (!from) throw fail(`no module '${module}' in the project`);
@@ -194,7 +211,7 @@ export async function copyModule(P, name, module, to, { as = null } = {}) {
   if (as === 'duplicate') return moveModule(P, name, mod, to, { keep: 'copy' });
   // (its chip checked before anything moves: a module the bench takes no chip of refused, nothing changed)
   if (to === BENCH) await chipOf(P, name, mod, tree);
-  const r = await moveModule(P, name, mod, to, { keep: 'library' });
+  const r = await moveModule(P, name, mod, to, { keep: 'library', submodules });
   if (to !== BENCH) return r;
   const chip = await reference(P, name, mod, to, drawing);
   return { ...r, message: `${r.message.replace(/\.$/, '')}; ${chip.message}.` };

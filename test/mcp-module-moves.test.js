@@ -127,3 +127,60 @@ test('#8047 move_module keep library onto a microcontroller: a drawing with its 
   assert.equal(r.text, 'Move to Library: seq (fpga/seq.fsm.json → lib/seq.fsm.json, fpga/seq.vhd → lib/seq.vhd); fpga lists it in its Modules; uno lists it in its Modules.');
   assert.deepEqual((await node('kl', 'uno')).modules, ['seq']);
 });
+
+// blinky-fpga with a second Basys2, fpga (#8236: its top, top, instantiates five modules of basys2)
+async function twoBoards(p) {
+  await ok('new_project_from_example', { name: p, example: 'blinky-fpga' });
+  await ok('edit_circuit', { project: p, path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 900] }] });
+}
+const SUBS = ['bcd_counter', 'sevenseg', 'knight', 'prescaler', 'speed_ctrl'];
+const MOVED = 'Move to Library: top (basys2/src/top.vhd → lib/top.vhd, basys2/sim/tb_top.vhd → lib/sim/tb_top.vhd); bcd_counter (basys2/src/bcd_counter.vhd → lib/bcd_counter.vhd); sevenseg (basys2/src/sevenseg.v → lib/sevenseg.v); knight (basys2/src/knight.vhd → lib/knight.vhd); prescaler (basys2/src/counter.v → lib/counter.v); speed_ctrl (basys2/src/speed_ctrl.asm.json → lib/speed_ctrl.asm.json, basys2/src/speed_ctrl.vhd → lib/speed_ctrl.vhd); basys2 lists them in its Modules';
+const listing = async (p) => (await parts(p)).filter((x) => x.label).map((x) => [x.label, x.modules ?? []]);
+
+test('#8236 copy_module as library of a module with sub-modules: refused without submodules, its sub-modules named; true moves them, both devices listing them; false the module alone', async () => {
+  await twoBoards('cs');
+  // (before #8236: top moved alone, fpga listing a Library module whose sub-modules are basys2's)
+  await fails('copy_module', { project: 'cs', module: 'top', to: 'fpga', as: 'library' }, 'copy_module: top instantiates bcd_counter, sevenseg, knight, prescaler, speed_ctrl of basys2: move them to the Library too, or top alone? (submodules true or false)');
+  assert.ok((await tree('cs')).includes('basys2/src/top.vhd') && !(await tree('cs')).some((f) => f.startsWith('lib/')), 'nothing moved');
+  const r = await ok('copy_module', { project: 'cs', module: 'top', to: 'fpga', as: 'library', submodules: true });
+  assert.equal(r.text, `${MOVED}; fpga lists them in its Modules.`);
+  assert.deepEqual(r.data.submodules, SUBS);
+  assert.deepEqual(await listing('cs'), [['basys2', ['top', ...SUBS]], ['fpga', ['top', ...SUBS]]]);
+  assert.equal(JSON.parse(await P.readFile('cs', 'lib/speed_ctrl.asm.json')).generatedFile, 'lib/speed_ctrl.vhd');
+  const syn = await ok('check_syntax', { project: 'cs', top: 'top' });
+  assert.doesNotMatch(syn.text, /ERROR|WARNING/, syn.text);
+  // false: top alone, fpga listing it alone
+  await twoBoards('cs1');
+  const a = await ok('copy_module', { project: 'cs1', module: 'top', to: 'fpga', as: 'library', submodules: false });
+  assert.equal(a.text, 'Move to Library: top (basys2/src/top.vhd → lib/top.vhd, basys2/sim/tb_top.vhd → lib/sim/tb_top.vhd); basys2 lists it in its Modules; fpga lists it in its Modules.');
+  assert.deepEqual(a.data.submodules, []);
+  assert.deepEqual(await listing('cs1'), [['basys2', ['top']], ['fpga', ['top']]]);
+  assert.ok((await tree('cs1')).includes('basys2/src/bcd_counter.vhd'));
+  // onto the bench: its sub-modules asked too, then a chip of it
+  await twoBoards('cs2');
+  await fails('copy_module', { project: 'cs2', module: 'top', to: 'bench', as: 'library' }, 'copy_module: top instantiates bcd_counter, sevenseg, knight, prescaler, speed_ctrl of basys2: move them to the Library too, or top alone? (submodules true or false)');
+  const b = await ok('copy_module', { project: 'cs2', module: 'top', to: 'bench', as: 'library', submodules: true });
+  assert.match(b.text, /; basys2 lists them in its Modules; top: its virtual chip U\d+ placed on the bench\.$/);
+  // (duplicate: not asked)
+  assert.equal((await ok('copy_module', { project: 'cs1', module: 'knight', to: 'fpga', as: 'duplicate' })).text, 'Move to fpga: knight copied into fpga as knight_fpga (fpga/src/knight_fpga.vhd); basys2 keeps knight.');
+});
+
+test('#8236 move_module into the Library (keep library, or to lib) of a module with sub-modules: refused without submodules; true moves them, the target listing them', async () => {
+  await twoBoards('ms');
+  // (top, basys2's top: its use asked first, then its sub-modules)
+  await fails('move_module', { project: 'ms', module: 'top', to: 'fpga' }, "move_module: top is still used in basys2 (basys2's top): leave a copy there, or move it to the Library.");
+  await fails('move_module', { project: 'ms', module: 'top', to: 'fpga', keep: 'library' }, 'move_module: top instantiates bcd_counter, sevenseg, knight, prescaler, speed_ctrl of basys2: move them to the Library too, or top alone? (submodules true or false)');
+  assert.ok(!(await tree('ms')).some((f) => f.startsWith('lib/')), 'nothing moved');
+  const r = await ok('move_module', { project: 'ms', module: 'top', to: 'fpga', keep: 'library', submodules: true });
+  assert.equal(r.text, `${MOVED}; fpga lists them in its Modules.`);
+  assert.deepEqual(r.data.submodules, SUBS);
+  assert.deepEqual(await listing('ms'), [['basys2', ['top', ...SUBS]], ['fpga', ['top', ...SUBS]]]);
+  // to lib: asked too; false the module alone
+  await twoBoards('ms1');
+  await fails('move_module', { project: 'ms1', module: 'top', to: 'lib' }, 'move_module: top instantiates bcd_counter, sevenseg, knight, prescaler, speed_ctrl of basys2: move them to the Library too, or top alone? (submodules true or false)');
+  const a = await ok('move_module', { project: 'ms1', module: 'top', to: 'lib', submodules: false });
+  assert.equal(a.text, 'Move to Library: top (basys2/src/top.vhd → lib/top.vhd, basys2/sim/tb_top.vhd → lib/sim/tb_top.vhd); basys2 lists it in its Modules.');
+  assert.deepEqual(await listing('ms1'), [['basys2', ['top']], ['fpga', []]]);
+  // (a module with none: not asked)
+  assert.equal((await ok('move_module', { project: 'ms1', module: 'knight', to: 'fpga', keep: 'library' })).text, 'Move to Library: knight (basys2/src/knight.vhd → lib/knight.vhd); basys2 lists it in its Modules; fpga lists it in its Modules.');
+});

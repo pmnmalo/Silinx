@@ -3,10 +3,12 @@
 // make_local_copy): Move to Library on a device's or the bench's module, Make Local Copy on a Library module's use by a
 // device. Each one command (its Undo the project's: web/js/history.js records its files), the open documents saved first,
 // those of its files closed and opened again where they are then (#7539: a module moved, its tabs following it, as
-// Rename's), the console saying what was done; Move to Library of a module with sub-modules asks whether they go too (#8229). Move to ▸ (#7603, core/module-moves.js, the MCP's move_module): a module
-// moved to another device, the bench or the Library; one its place still uses asked about first (a copy left there, the
-// Library instead, or nothing done). A row dragged with Option / Ctrl (#8047, core/module-moves.js copyModule, the MCP's
-// copy_module): asked, Duplicate or Make Library Module. Loaded when one is chosen.
+// Rename's), the console saying what was done; Move to Library of a module with sub-modules asks whether they go too (#8229).
+// Move to ▸ (#7603, core/module-moves.js, the MCP's move_module): a module moved to another device, the bench or the Library;
+// one its place still uses asked about first (a copy left there, the Library instead, or nothing done). A row dragged with
+// Option / Ctrl (#8047, core/module-moves.js copyModule, the MCP's copy_module): asked, Duplicate or Make Library Module.
+// Into the Library either way, a module with sub-modules asked about them too, as Move to Library (#8236). Loaded when one
+// is chosen.
 import { S } from './app.js';
 import { appLog, commandError } from './console.js';
 import { reloadProject } from './project.js';
@@ -31,16 +33,18 @@ function follow(keep, moved) {
   return keep;
 }
 
-// `fn(choice)` run (choice: null, then what `ask(error)` answered when it refuses a module still used, `inUse`, or one with
-// sub-modules, `submodules`, #8229)
+// `fn(answers)` run (answers: {} first, then with what `ask(error)` answered, { keep } or { submodules }, each time it refuses a
+// module still used, `inUse`, or one with sub-modules, `submodules` (#8229); Move to ▸'s Move to Library asks both, #8236)
 async function run(what, fn, keep, ask = null) {
   let r;
   const { reopenTouched } = await import('./rename.js');
-  try { r = await serialDrawings(() => fn(null)); } catch (e) {
-    const asked = (e.inUse || e.submodules) && ask;
-    const choice = asked ? await ask(e) : null;
-    if (!choice) { if (!asked) commandError(what, e.message); await reopenTouched(keep); return; }
-    try { r = await serialDrawings(() => fn(choice)); } catch (x) { commandError(what, x.message); await reopenTouched(keep); return; }
+  for (const answers = {}; ;) {
+    try { r = await serialDrawings(() => fn(answers)); break; } catch (e) {
+      const asked = (e.inUse || e.submodules) && ask && Object.keys(answers).length < 2;
+      const choice = asked ? await ask(e) : null;
+      if (!choice) { if (!asked) commandError(what, e.message); await reopenTouched(keep); return; }
+      Object.assign(answers, choice);
+    }
   }
   await reloadProject(false);
   markStale();
@@ -53,15 +57,16 @@ async function run(what, fn, keep, ask = null) {
 export async function moveToLibraryCmd(mod) {
   const { moveToLibrary } = await import('/core/library-moves.js');
   const keep = await closeOf(mod);
-  await run('Move to Library', (choice) => moveToLibrary(pageStore(), S.project.name, mod, { submodules: choice ? choice === 'all' : null }), keep, submodulesQuestion);
+  await run('Move to Library', (a) => moveToLibrary(pageStore(), S.project.name, mod, { submodules: a.submodules ?? null }), keep, submodulesQuestion('Move to Library'));
 }
 
-// Move to Library's question of a module with sub-modules (`e` the refusal, its message: core/library-moves.js
-// submodulesQuestion): 'all', 'alone', or null (Cancel)
-async function submodulesQuestion(e) {
+// the question of a module with sub-modules going into the Library (`e` the refusal, its message: core/library-moves.js
+// submodulesQuestion; #8229, #8236): { submodules } (true: Move All to Library, false: Only This Module), or null (Cancel)
+const submodulesQuestion = (what) => async (e) => {
   const { dialog, h } = await import('./ui.js');
-  return dialog({ title: 'Move to Library', width: 480, body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'), h('div', { class: 'msg-text' }, e.message)), buttons: [{ label: 'Move All to Library', value: 'all', primary: true }, { label: 'Only This Module', value: 'alone' }, { label: 'Cancel', value: null }] });
-}
+  const v = await dialog({ title: what, width: 480, body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'), h('div', { class: 'msg-text' }, e.message)), buttons: [{ label: 'Move All to Library', value: 'all', primary: true }, { label: 'Only This Module', value: 'alone' }, { label: 'Cancel', value: null }] });
+  return v ? { submodules: v === 'all' } : null;
+};
 
 /** Make Local Copy: the Library module `mod`'s use by the device `node` made a copy of its own. */
 export async function makeLocalCopyCmd(mod, node) {
@@ -71,14 +76,16 @@ export async function makeLocalCopyCmd(mod, node) {
 }
 
 /** Move to ▸: the module `mod` moved to the place `to` (a device's id, 'bench', 'lib'); one its place still uses asked
- *  about first: a copy left there, or the Library instead (core/module-moves.js keep), or nothing done. */
+ *  about first: a copy left there, or the Library instead (core/module-moves.js keep), or nothing done; into the Library,
+ *  one with sub-modules asked about them too (#8236). */
 export async function moveModuleCmd(mod, to) {
   const { moveModule } = await import('/core/module-moves.js');
   const { placeText } = await import('/core/module-places.js');
   const what = `Move to ${placeText(to)}`;
-  const ask = inUseQuestion(what);
+  const used = inUseQuestion(what), subs = submodulesQuestion(what);
+  const ask = async (e) => (e.submodules ? subs(e) : used(e).then((k) => (k ? { keep: k } : null)));
   const keep = await closeOf(mod);
-  await run(what, (choice) => moveModule(pageStore(), S.project.name, mod, to, { keep: choice }), keep, ask);
+  await run(what, (a) => moveModule(pageStore(), S.project.name, mod, to, { keep: a.keep ?? null, submodules: a.submodules ?? null }), keep, ask);
 }
 
 /** Move to ▸'s question of a module its place still uses (`e` the refusal, its message; #7724: Implement in…'s too): 'copy',
@@ -101,7 +108,8 @@ export async function copyDropCmd(mod, from, to) {
   const what = as === 'duplicate' ? `Duplicate in ${placeText(to)}` : as === 'library' ? 'Make Library Module' : `Add to ${placeText(to)}`;
   await runAction(what, async () => {
     const keep = await closeOf(mod);
-    await run(what, () => copyModule(pageStore(), S.project.name, mod, to, { as }), keep);
+    // (Make Library Module of a module with sub-modules: asked whether they go too, #8236)
+    await run(what, (a) => copyModule(pageStore(), S.project.name, mod, to, { as, submodules: a.submodules ?? null }), keep, submodulesQuestion(what));
     // (the bench written, its chip or its device's listing: its open document read again)
     const [{ BENCH_PATH }, { reopenSystemDoc }] = await Promise.all([import('/core/system-doc.js'), import('./system-doc-open.js')]);
     await reopenSystemDoc(BENCH_PATH);
