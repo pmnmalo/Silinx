@@ -4,37 +4,16 @@
 // connection point on each of the board's I/O (its LEDs, switches, buttons, its display's segments and anodes, its
 // clocks, its connectors' pins) and a wire from each pin a port of the design is on (its device's constraints, as I/O
 // Pin Planning sets them) to the I/O it drives or reads. The wires are the constraints': read only in the Circuit editor.
-// The boards drawn so: BOARD_CHIP's (the Basys2 first). In the board's drawing's coordinates (core/circuit-boards.js
+// The boards drawn so: BOARD_CHIP's (the Spartan-3E boards first, core/board-chip-s3.js). In the board's drawing's coordinates (core/circuit-boards.js
 // BOARD_ART). Isomorphic module.
 import { BOARDS } from './boards.js';
 import { chipPart, partDefOf } from './circuit-parts.js';
 import { boardNodeId } from './system-circuit.js';
+import { S3_CHIPS } from './board-chip-s3.js';
 
 const up = (s) => String(s ?? '').toUpperCase();
-const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-
-// each board drawn with its chip: the chip's place over its drawing's own (x, y its top left, w, h), and the connection
-// points of the I/O its drawing's parts do not place (web/js/circuit-draw-board-chip.js places an LED's, a switch's, a
-// button's and a digit's anode by the emulator's places): { 'res k': { x, y, exit, via } }, exit the chip's side a wire
-// leaves by (else the side toward the point), via the lanes it runs along on its way ([{ v, d }]: a coordinate, x and y
-// in turn, the first across its exit's way; d each next wire's step, toward the chip)
-export const BOARD_CHIP = {
-  basys2: {
-    chip: { x: 398, y: 220, w: 58, h: 58 }, ref: 'IC3',
-    points: {
-      // (the display's segment lines CA…CG and DP on its left edge, reached from above its names; its anodes on its digits'
-      // tops, from a lane over the display; the buttons from the channel left of the display, under its anodes' names)
-      ...Object.fromEntries(range(8, (i) => [i < 7 ? `seg ${i}` : 'dp 0', { x: 589, y: 381 + i * 8, exit: 'right', via: [{ v: 344 - 3 * i }, { v: 588 - 3 * i }] }])),
-      an: { y: -2, exit: 'right', via: [{ v: 350, d: 4 }] },
-      btn: { y: 2, exit: 'bottom', via: [{ v: 560, d: -3.5 }, { v: 458, d: 3 }] },
-      led: { dx: -12, y: 5 }, sw: { dx: 17, y: 4 },
-      'mclk 0': { x: 448, y: 129, exit: 'top' }, 'uclk 0': { x: 620, y: 302 },
-      // (the VGA connector J2's pins on its left edge, the PS/2 connector J1's on its right one)
-      ...Object.fromEntries(['vga_red 0', 'vga_red 1', 'vga_red 2', 'vga_green 0', 'vga_green 1', 'vga_green 2', 'vga_blue 0', 'vga_blue 1', 'vga_hsync 0', 'vga_vsync 0'].map((k, i) => [k, { x: 726, y: 160 + i * 13 }])),
-      'ps2_clk 0': { x: 54, y: 135 }, 'ps2_data 0': { x: 54, y: 147 },
-    },
-  },
-};
+// each board drawn with its chip, by family (each file's header says how its chip and its points are written)
+export const BOARD_CHIP = { ...S3_CHIPS };
 
 /** The board `id`'s (core/boards.js) own chip as a part's type (chip:<part>-<package>): `device` its project's ({ part,
  *  package }: a Basys2-100's XC3S100E), else the board's own; null for a board with no FPGA's. */

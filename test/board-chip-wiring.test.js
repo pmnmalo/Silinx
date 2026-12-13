@@ -4,7 +4,8 @@
 // a design's constraints, on real examples: blinky-fpga on the Basys2 (its top.ucf), the Nexys2, a Spartan-6 board (the
 // Nexys3), an iCE40 board (the iCEBreaker) and an ECP5 board (the ULX3S), their constraints as the examples make them,
 // each wire checked against the board's own description (core/boards.js); an Arduino (no FPGA) none; the lines the MCP
-// says (insideLines), the Basys2's alone drawn so (BOARD_CHIP).
+// says (insideLines), for the boards drawn so (BOARD_CHIP: the Spartan-3E boards); each drawn board's data: its chip inside
+// its drawing, its points on it, a point for each of its I/O.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -62,7 +63,7 @@ test('#8225 a board\'s chip: its project\'s device, else its own; none for a boa
   assert.equal(boardChipType('arduino-uno'), null);
   assert.equal(boardChipType('no-such-board'), null);
   assert.deepEqual(chipWiring(part('basys2'), null, { part: 'xc3s100e', package: 'cp132' }).chip, { type: 'chip:xc3s100e-cp132', device: 'XC3S100E', package: 'CP132' });
-  assert.deepEqual(Object.keys(BOARD_CHIP), ['basys2'], 'drawn so: the Basys2 first');
+  assert.deepEqual(Object.keys(BOARD_CHIP), ['basys2', 'nexys2', 's3e-starter', 'papilio-one'], 'drawn so: the Spartan-3E boards');
 });
 
 test('#8225 blinky-fpga\'s Basys2: its 27 constrained pins wired, as its top.ucf says', () => {
@@ -88,9 +89,9 @@ test('#8225 blinky-fpga on the Nexys2, the Nexys3, the iCEBreaker and the ULX3S:
         assert.equal(w.wires.length, n, board);
     for (const x of w.wires) assert.equal(x.name, reference(board, x.loc), `${board} ${x.loc}`);
     assert.ok(w.wires.some((x) => x.res === 'led'), `${board}: its LEDs`);
-    // (drawn so the Basys2 alone: no line of the others')
-    assert.doesNotMatch(r.text, /^Inside /m, board);
-    assert.deepEqual(r.data.inside, {});
+    // (drawn so: the Nexys2's line, its data the same; not yet the others')
+    if (BOARD_CHIP[board]) { assert.match(r.text, new RegExp(`^Inside ${board} \\(`, 'm'), board); assert.deepEqual(r.data.inside[pid].wires, w.wires); }
+    else { assert.doesNotMatch(r.text, /^Inside /m, board); assert.deepEqual(r.data.inside, {}); }
   }
 });
 
@@ -108,4 +109,35 @@ test('#8225 the lines the MCP says: blinky-fpga\'s Basys2 bench; an Arduino benc
   assert.deepEqual(insideLines(m, {}), ['Inside basys2 (Digilent Basys2): XC3S250E CP132, no pin wired: no port on the board\'s I/O (its constraints)']);
   await call('new_project_from_example', { example: 'blinky-arduino', name: 'Wa' });
   assert.deepEqual(insideLines(JSON.parse(await P.readFile('Wa', 'bench.circ.json')), {}), []);
+});
+
+test('#8225 each board drawn with its chip: its chip and its points on its drawing, a point for each of its I/O', async () => {
+  const { BOARD_ART } = await import('../core/circuit-boards.js');
+  const { chipPads } = await import('../core/board-chip-route.js');
+  // (the parts the Board Emulator places, each by its resource: their points by their resource's offset)
+  const PLACED = /^(led|sw|btn.*|an)$/;
+  for (const [id, c] of Object.entries(BOARD_CHIP)) {
+    const a = BOARD_ART[id], r = c.chip, inArt = (x, y) => x >= 0 && y >= 0 && x <= a.w && y <= a.h;
+    assert.ok(inArt(r.x, r.y) && inArt(r.x + r.w, r.y + r.h), `${id}: its chip on its drawing`);
+    assert.ok(chipPads(boardChipType(id), r).pins.size > 0, `${id}: its package's pins`);
+    for (const [k, p] of Object.entries(c.points)) {
+      if (p.x != null) assert.ok(inArt(p.x, p.y), `${id} ${k}: on its drawing`);
+      else assert.match(k, PLACED, `${id} ${k}: a placed part's`);
+      for (const v of p.via ?? []) assert.equal(typeof v.v, 'number', `${id} ${k}: its lanes`);
+    }
+    const missing = boardIo(part(id)).filter((x) => !x.header && !c.points[`${x.res} ${x.k}`] && !(PLACED.test(x.res) && c.points[x.res])).map((x) => x.name);
+    assert.deepEqual(missing, [], `${id}: a point for each of its I/O`);
+  }
+});
+
+test('#8225 blinky-fpga on the Spartan-3E boards: each one\'s wires, the MCP\'s line', async () => {
+  for (const [board, n, free] of [['nexys2', 27, 45], ['s3e-starter', 14, 27], ['papilio-one', 1, 50]]) {
+    const name = `S${board}`;
+    await call('new_project_from_example', { example: 'blinky-fpga', name, board });
+    const r = await call('check_drawing', { project: name, file: 'bench.circ.json', inside: true });
+    const line = r.text.split('\n').find((l) => l.startsWith('Inside '));
+    assert.match(line, new RegExp(`its pins wired to the board's I/O: .*; ${free} of the board's I/O with no port$`), board);
+    assert.equal(Object.values(r.data.inside)[0].wires.length, n, board);
+    for (const x of Object.values(r.data.inside)[0].wires) assert.equal(x.name, reference(board, x.loc), `${board} ${x.loc}`);
+  }
 });
