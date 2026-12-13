@@ -8,6 +8,7 @@
 import { placeOfPath } from './source-guard.js';
 import { VIEW_RE } from './view-hdl.js';
 import { BENCH_PATH, FOLDER_BENCH_PATH, systemFileOf } from './bench-doc.js';
+import { cacheState } from './hdl-cache.js';
 
 /** Whether `path` is a drawing of the bench of the project `pj` (`files` its paths, `texts` their texts: its bench's or its
  *  System document's), which has no HDL file (#8219): not the bench's own document. */
@@ -36,3 +37,30 @@ export async function benchDrawingsOf(P, name) {
   return (path) => isBenchDrawing(pj, path, { files, texts });
 }
 
+
+/**
+ * A drawing at `at` that goes onto the bench (Move to ▸, the MCP's move_module and copy_module, #8219 phase 4): its HDL file
+ * removed and its link to it (generatedFile) with it; one changed outside Silinx, or with no silinx-sync line, kept in a
+ * version first (the maintainer's D4, 'before-bench'), a WARNING. Returns { lines, warnings } (what was done, said), none
+ * for a drawing with no HDL file or one made from its HDL (a view of it, not its base). `copy`: a copy's (copy_module's),
+ * its HDL the copy's own, its original's kept where it is: removed, nothing said.
+ */
+export async function dropBenchHdl(P, name, at, { copy = false } = {}) {
+  let d;
+  try { d = JSON.parse(await P.readFile(name, at)); } catch { return { lines: [], warnings: [] }; }
+  const g = d?.generatedFile;
+  if (!g || d.base === 'hdl') return { lines: [], warnings: [] };
+  const { generatedFile, ...rest } = d;   // eslint-disable-line no-unused-vars
+  const there = (await P.fileTree(name)).includes(g);
+  const edited = there && !copy && !['fresh', 'drawing'].includes(await cacheState(await P.readFile(name, g).catch(() => ''), d));
+  let kept = null;
+  if (edited) {
+    try { kept = P.saveVersion ? { id: (await P.saveVersion(name, { reason: 'before-bench', label: `${g} changed outside Silinx`, author: 'Silinx' })).version.id } : { error: 'no versions here' }; } catch (e) { kept = { error: e.message }; }
+  }
+  await P.writeFile(name, at, JSON.stringify(rest, null, /\.sch\.json$/i.test(at) ? 1 : 2));
+  if (there) await P.deleteFile(name, g);
+  if (copy) return { lines: [], warnings: [] };
+  if (!edited) return { lines: [`${g} removed: the bench has no HDL`], warnings: [] };
+  const where = kept.id ? `its text is kept in version ${kept.id} ("${g} changed outside Silinx")` : `it could not be kept in a version: ${kept.error}`;
+  return { lines: [`${g} removed: the bench has no HDL`], warnings: [`WARNING: ${g} was changed outside Silinx or has no silinx-sync line: removed, the bench having no HDL (#8219); ${where}.`] };
+}

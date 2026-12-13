@@ -48,6 +48,7 @@ const tailPt = (x) => x.replace(/^(\S+) no longer lists it in its Modules$/, '$1
   // (a module made a Library module both places use, #8047: the target listing it, or a chip of it on the bench)
   .replace(/^(\S+) lists it in its Modules$/, '$1 lista-o nos seus Módulos').replace(/^(\S+) lists them in its Modules$/, '$1 lista-os nos seus Módulos').replace(/^(\w+): its virtual chip (\S+) placed on the bench$/, '$1: o seu chip virtual $2 colocado na bancada').replace(/^its HDL now in (VHDL|Verilog), (\S+)'s language$/, 'o seu HDL agora em $1, a linguagem de $2')
   // (a microcontroller's drawing moved, #7803: its code removed, its HDL or code made where it goes)
+  .replace(/^(\S+) removed: the bench has no HDL$/, '$1 removido: a bancada não tem HDL')   // (a drawing onto the bench, #8219)
   .replace(/^(\S+) removed$/, '$1 removido').replace(/^(\S+) generated from (\S+)$/, '$1 gerado a partir de $2')
   .replace(/^(\S+): its node's language is (C\+\+|C|MicroPython): its file is now (\S+) \((\S+) removed\)$/, '$1: a linguagem do seu nó é $2: o seu ficheiro é agora $3 ($4 removido)');
 
@@ -77,6 +78,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\w+) instantiates (.+) of (the bench|\S+): move (them|it) to the Library too, or (\w+) alone\?( \(submodules true or false\))?$/, (m, mod, subs, p, them, alone, mcp) => `${mod} instancia ${subs} ${p === 'the bench' ? 'da bancada' : `de ${p}`}: movê-${them === 'them' ? 'los' : 'lo'} também para a Biblioteca, ou só ${alone}?${mcp ? ' (submodules true ou false)' : ''}`],
   [/^Move to Library: (\w+ \(.+?\)(?:; \w+ \(.+?\))+); (\S+) lists them in its Modules((?:; .+)?)\.$/, (m, what, dev, tail) => `Mover para a Biblioteca: ${what}; ${dev} lista-os nos seus Módulos${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
   [/^Move to Library: (\w+) \((.+?)\); (\S+) lists it in its Modules((?:; .+)?)\.$/, (m, mod, files, dev, tail) => `Mover para a Biblioteca: ${mod} (${files}); ${dev} lista-o nos seus Módulos${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
+  // (a drawing of the bench, which has no HDL file: its HDL made in lib/, said, #8219)
+  [/^Move to Library: (\w+) \(([^()]+?)\)((?:; .+)+)\.$/, (m, mod, files, tail) => `Mover para a Biblioteca: ${mod} (${files})${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
   [/^Move to Library: (\w+) \((.+)\)\.$/, 'Mover para a Biblioteca: $1 ($2).'],
   [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\)(?:; its instances there renamed \((.+?)\))?; (\S+)'s top module is now (\w+); (\S+) no longer lists (\w+)\.$/, (m, mod, dev, copy, path, inst, d2, c2, d3, m3) => `Fazer Cópia Local: ${mod} copiado para ${dev} como ${copy} (${path})${inst ? `; as suas instâncias aí renomeadas (${inst})` : ''}; o módulo de topo de ${d2} é agora ${c2}; ${d3} deixa de listar ${m3}.`],   // (its top its copy, #8230)
   [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\); its instances there renamed \((.+)\); (\S+) no longer lists (\w+)\.$/, 'Fazer Cópia Local: $1 copiado para $2 como $3 ($4); as suas instâncias aí renomeadas ($5); $6 deixa de listar $7.'],

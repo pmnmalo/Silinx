@@ -64,16 +64,18 @@ for (const [example, mcu, ext, language, warnings] of BOARDS) {
   });
 }
 
-test('#7803 a Zynq\'s drawing (an FPGA\'s module) to the bench and back', async () => {
+test('#7803 #8219 a Zynq\'s drawing (an FPGA\'s module) to the bench and back: its HDL file removed on the bench, made again in the FPGA', async () => {
   await ok('new_project_from_example', { name: 'zq', example: 'regs-zynq' });
   const w = await ok('write_file', { project: 'zq', path: 'zybo/m_fsm.fsm.json', text: drawing('traffic-fpga/src/traffic.fsm.json', 'm_fsm') });
   assert.deepEqual(w.split('\n').slice(1), ['zybo/m_fsm.vhd generated from zybo/m_fsm.fsm.json']);
-  assert.equal(await ok('move_module', { project: 'zq', module: 'm_fsm', to: 'bench' }), 'Move to the bench: m_fsm (zybo/m_fsm.vhd → src/m_fsm.vhd, zybo/m_fsm.fsm.json → src/m_fsm.fsm.json).');
-  assert.equal(await ok('move_module', { project: 'zq', module: 'm_fsm', to: 'zybo' }), 'Move to zybo: m_fsm (src/m_fsm.vhd → zybo/m_fsm.vhd, src/m_fsm.fsm.json → zybo/m_fsm.fsm.json).');
+  assert.equal(await ok('move_module', { project: 'zq', module: 'm_fsm', to: 'bench' }), 'Move to the bench: m_fsm (zybo/m_fsm.fsm.json → src/m_fsm.fsm.json); zybo/m_fsm.vhd removed: the bench has no HDL.');
+  assert.deepEqual((await P.fileTree('zq')).filter((f) => f.includes('m_fsm')).sort(), ['src/m_fsm.fsm.json']);
+  assert.equal(JSON.parse(await P.readFile('zq', 'src/m_fsm.fsm.json')).generatedFile, undefined);
+  assert.equal(await ok('move_module', { project: 'zq', module: 'm_fsm', to: 'zybo' }), 'Move to zybo: m_fsm (src/m_fsm.fsm.json → zybo/m_fsm.fsm.json); zybo/m_fsm.vhd generated from zybo/m_fsm.fsm.json.');
   assert.deepEqual((await P.fileTree('zq')).filter((f) => f.includes('m_fsm')).sort(), ['zybo/m_fsm.fsm.json', 'zybo/m_fsm.vhd']);
 });
 
-test('#8219 a drawing of the bench (no HDL file) moved to the FPGA: its HDL file made there, said', async () => {
+test('#8219 a drawing of the bench (no HDL file) moved to the FPGA: its HDL file made there, said; a copy of one given to the FPGA, its HDL made with it', async () => {
   await ok('new_project_from_example', { name: 'bf', example: 'uart-fpga-pic24' });
   const w = await ok('write_file', { project: 'bf', path: 'src/m_fsm.fsm.json', text: drawing('traffic-fpga/src/traffic.fsm.json', 'm_fsm') });
   assert.deepEqual(w.split('\n').slice(1), []);
@@ -82,4 +84,8 @@ test('#8219 a drawing of the bench (no HDL file) moved to the FPGA: its HDL file
   assert.equal(await ok('move_module', { project: 'bf', module: 'm_fsm', to: 'fpga' }), 'Move to fpga: m_fsm (src/m_fsm.fsm.json → fpga/m_fsm.fsm.json); fpga/m_fsm.vhd generated from fpga/m_fsm.fsm.json.');
   assert.deepEqual(await files(), ['fpga/m_fsm.fsm.json', 'fpga/m_fsm.vhd']);
   assert.equal(JSON.parse(await P.readFile('bf', 'fpga/m_fsm.fsm.json')).generatedFile, 'fpga/m_fsm.vhd');
+  // (a copy of a bench's drawing given to the FPGA: its HDL file made with it)
+  await ok('write_file', { project: 'bf', path: 'src/n_fsm.fsm.json', text: drawing('traffic-fpga/src/traffic.fsm.json', 'n_fsm') });
+  assert.equal(await ok('copy_module', { project: 'bf', module: 'n_fsm', to: 'fpga', as: 'duplicate' }), 'Move to fpga: n_fsm copied into fpga as n_fsm_fpga (fpga/n_fsm_fpga.fsm.json); the bench keeps n_fsm.');
+  assert.deepEqual((await P.fileTree('bf')).filter((f) => f.includes('n_fsm')).sort(), ['fpga/n_fsm_fpga.fsm.json', 'fpga/n_fsm_fpga.vhd', 'src/n_fsm.fsm.json']);
 });

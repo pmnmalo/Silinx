@@ -9,7 +9,7 @@
 import { projectModules, renameModule } from './rename-module.js';
 import { duplicateSource } from './duplicate-source.js';
 import { renameModuleInSource, renameModuleInSchematic } from './rename.js';
-import { syncDrawing } from './drawing-sync.js';
+import { syncDrawing, adoptDrawing } from './drawing-sync.js';
 import { VIEW_RE } from './view-hdl.js';
 import { inLibrary, nodeLangs } from './bench-layout.js';
 import { BENCH_PATH } from './bench-doc.js';
@@ -83,8 +83,10 @@ async function moveOne(P, name, module) {
   if (hdl) await renameModule(P, name, mod, mod, { to: `lib/${base(hdl)}` });
   const code = await codeOf(P, name, drawing);
   for (const [from, to] of plan) if (from !== hdl) await P.renameFile(name, from, to);
-  // (a microcontroller's drawing: its code removed, its HDL made in lib/, #7803)
-  const made = code ? await codeAgain(P, name, `lib/${base(drawing)}`, code) : [];
+  // (a microcontroller's drawing: its code removed, its HDL made in lib/, #7803; a drawing of the bench, which has no HDL
+  // file (#8219): its HDL made in lib/, said)
+  const made = code ? await codeAgain(P, name, `lib/${base(drawing)}`, code)
+    : drawing && !hdl ? ((await adoptDrawing(P, name, `lib/${base(drawing)}`))?.messages ?? []).filter((x) => !/^WARNING/.test(x)) : [];
   const listed = dev ? await editBench(P, name, tree, (m) => listModule(m, dev, mod, { drawn: !hdl, library: true })) : null;
   return { module: mod, plan, listed: listed ? dev : null, made };
 }

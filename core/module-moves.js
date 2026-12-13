@@ -2,7 +2,8 @@
 // Move to ▸ (#7603, the maintainer's): a module moved between the project's places (core/module-places.js), each device
 // (its folder), the bench (the root's src/ and sim/) and the Library (lib/), both ways. Its files move into the place's folder (its HDL file, its
 // drawing, its symbol, its tb_<module> test benches into the place's sim/), the drawing's link followed (Rename's,
-// core/rename-module.js); the Library's own move is Move to Library's (core/library-moves.js). A module its place still
+// core/rename-module.js); the Library's own move is Move to Library's (core/library-moves.js). The bench has no HDL
+// (#8219): a drawing moved onto it leaves its HDL file behind (core/bench-hdl.js dropBenchHdl), its test benches left out. A module its place still
 // uses (instantiated in another of its files, its top, a device listing a Library module) is not moved but said, its users
 // named (`inUse`), unless `keep` says what to do instead: 'copy', the place keeping its module and the target getting a
 // copy named <module>_<target> (module names are the project's, one each; a Library module's, Make Local Copy); 'library',
@@ -16,6 +17,7 @@ import { projectModules, renameModule } from './rename-module.js';
 import { duplicateSource } from './duplicate-source.js';
 import { renameModuleInSource, renameModuleInSchematic } from './rename.js';
 import { syncDrawing, adoptDrawing } from './drawing-sync.js';
+import { dropBenchHdl } from './bench-hdl.js';
 import { codeOf, codeAgain } from './moved-code.js';
 import { VIEW_RE } from './view-hdl.js';
 import { BENCH_PATH } from './system-doc.js';
@@ -126,13 +128,22 @@ export async function moveModule(P, name, module, to, { keep = null, submodules 
   if (keep === 'library') return libraryInstead(P, name, mod, to, submodules);
   if (keep === 'copy') return copyInto(P, name, { mod, from, to, src: drawing || hdl, dirs: dirsOf(to, tree, dev) });
   const { dir, sim } = dirsOf(to, tree, dev);
-  const plan = [...new Set([drawing, hdl].filter(Boolean))].map((f) => [f, `${dir}/${base(f)}`]).concat(tbs.map((f) => [f, `${sim}/${base(f)}`]));
+  // (a drawing onto the bench, which has no HDL (#8219): its HDL file removed, not moved, its symbol moved with the
+  // drawing; its test benches left out of the project, a bench having none (D2), their files kept)
+  const drop = to === BENCH && drawing && hdl && !code && await generatedBy(P, name, drawing, hdl);
+  const sym = drop ? tree.find((f) => eq(f, `${hdl.replace(/[^/]*$/, '')}${mod}.sym.json`)) : null;
+  const plan = [...new Set([drawing, drop ? sym : hdl].filter(Boolean))].map((f) => [f, `${dir}/${base(f)}`]).concat(drop ? [] : tbs.map((f) => [f, `${sim}/${base(f)}`]));
   for (const [, t] of plan) if (tree.some((f) => eq(f, t))) throw fail(`${t} already exists: ${placeText(to)} has a file of that name`);
+  const lines = [], warnings = [];
+  if (drop) {
+    const r = await dropBenchHdl(P, name, drawing);
+    lines.push(...r.lines);
+    warnings.push(...r.warnings, ...(await leaveOut(P, name, tbs)));
+  }
   // (its HDL file first, Rename's: the drawing's link and the symbol follow it; then the drawing and the test benches)
   const moved = [];
-  if (hdl) moved.push(...(await renameModule(P, name, mod, mod, { to: `${dir}/${base(hdl)}` })).moved);
+  if (hdl && !drop) moved.push(...(await renameModule(P, name, mod, mod, { to: `${dir}/${base(hdl)}` })).moved);
   for (const [a, b] of plan) if (a !== hdl) { await P.renameFile(name, a, b); moved.push([a, b]); }
-  const lines = [];
   // (a Library module now the device's own: its listing dropped)
   if (from === LIBRARY && dev) {
     const r = await editBench(P, name, (m) => { const p = m.parts.find((x) => String(x.label || x.id) === to); return p?.modules?.some((x) => eq(x, mod)) ? setNodeProps(m, p.id, { modules: p.modules.filter((x) => !eq(x, mod)) }) : null; });
@@ -151,8 +162,23 @@ export async function moveModule(P, name, module, to, { keep = null, submodules 
     // (into a microcontroller: its code made from it said, #7803; its warnings the checks')
     if (adopt || !hdlDevice(dev)) lines.push(...(r?.messages ?? []).filter((x) => !/^WARNING/.test(x)));
   }
-  const message = `Move to ${placeText(to)}: ${mod} (${moved.map(([a, b]) => `${a} → ${b}`).join(', ')})${lines.length ? `; ${lines.join('; ')}` : ''}.`;
+  const message = `Move to ${placeText(to)}: ${mod} (${moved.map(([a, b]) => `${a} → ${b}`).join(', ')})${lines.length ? `; ${lines.join('; ')}` : ''}.${warnings.map((w) => `\n${w}`).join('')}`;
   return { module: mod, to, moved, message };
+}
+
+// whether the HDL file `hdl` is the drawing `drawing`'s generated file (not a drawing made from its HDL, a view of it)
+async function generatedBy(P, name, drawing, hdl) {
+  try { const d = JSON.parse(await P.readFile(name, drawing)); return d.generatedFile === hdl && d.base !== 'hdl'; } catch { return false; }
+}
+
+// test benches `tbs` left out of the project (a drawing's moved to the bench, which has no HDL test bench, #8219 D2), their
+// files kept, the simulation top unset when it is one of theirs: their WARNINGs
+async function leaveOut(P, name, tbs) {
+  if (!tbs.length) return [];
+  const tops = [];
+  for (const f of tbs) { try { tops.push(...[...(await P.readFile(name, f)).matchAll(/^\s*(?:entity|module)\s+(\w+)/gim)].map((x) => x[1].toLowerCase())); } catch { /* not read */ } }
+  await P.updateProject(name, (cur) => ({ ...cur, files: (cur.files || []).filter((f) => !tbs.includes(f.path)), ...(cur.simTop && tops.includes(String(cur.simTop).toLowerCase()) ? { simTop: '' } : {}) }));
+  return tbs.map((f) => `WARNING: ${f} left out of the project: a bench has no HDL test bench, its simulation is Try it's (#8219); its file is kept.`);
 }
 
 // keep 'library': the module into the Library (Move to Library's, its sub-modules as `submodules` says, #8236), the target
@@ -187,8 +213,12 @@ async function copyInto(P, name, { mod, from, to, src, dirs }) {
   // (a drawing's HDL copied beside its own: moved into the target's folder, the drawing's link with it)
   const stray = dup.files.find((f) => HDL_RE.test(f) && !f.startsWith(`${dirs.dir}/`));
   if (stray) await renameModule(P, name, copy, copy, { to: `${dirs.dir}/${base(stray)}` });
+  // (a drawing's copy on the bench, which has no HDL (#8219): the HDL file the copy made removed)
+  if (to === BENCH && VIEW_RE.test(path)) await dropBenchHdl(P, name, path, { copy: true });
+  const now = new Set(await P.fileTree(name));
+  const files = dup.files.map((f) => (f === stray ? `${dirs.dir}/${base(stray)}` : f)).filter((f) => now.has(f));
   const message = `Move to ${placeText(to)}: ${mod} copied into ${placeText(to)} as ${copy} (${path}); ${placeText(from)} keeps ${mod}.`;
-  return { module: copy, to, moved: [], files: dup.files.map((f) => (f === stray ? `${dirs.dir}/${base(stray)}` : f)), message };
+  return { module: copy, to, moved: [], files, message };
 }
 
 /**

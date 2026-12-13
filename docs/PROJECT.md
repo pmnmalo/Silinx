@@ -281,8 +281,19 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     one of those drawings' modules left out of the project, its file kept and the simulation top unset when it is that
     test bench, with a `WARNING: …`; a drawing made from its HDL file (its base the HDL) and a hand-written module, with
     its test bench, left as they are. A drawing of the bench moved into a device or the Library (Move to ▸, a row
-    dragged, the MCP's `move_module`) gets its file there, said (an FPGA's HDL, a microcontroller's code); its row's menu
-    on the bench is a module's (Check Syntax, View RTL Schematic, Verify, the moves), its drawing's commands in it.
+    dragged, Move to Library, the MCP's `move_module`), or a copy of it given to a device (`copy_module`), gets its file
+    there, said (an FPGA's HDL, a microcontroller's code: `Move to Library: <module> (src/<d> → lib/<d>); lib/<m>.vhd
+    generated from lib/<d>.`); its row's menu on the bench is a module's (Check Syntax, View RTL Schematic, Verify, the
+    moves), its drawing's commands in it. A drawing moved to the bench from a device or the Library (Move to ▸ Bench, the
+    MCP's `move_module`; #8219 phase 4, `core/bench-hdl.js` dropBenchHdl) leaves its HDL file behind, removed with its
+    link: `Move to the bench: <module> (<dev>/<d> → src/<d>); <dev>/<m>.vhd removed: the bench has no HDL.`; one changed
+    outside Silinx or with no silinx-sync line kept first in a version (reason `before-bench`), a `WARNING: <file> was
+    changed outside Silinx or has no silinx-sync line: removed, the bench having no HDL (#8219); its text is kept in
+    version <n> ("<file> changed outside Silinx").`; its test benches (`tb_<module>`) left where they are and out of the
+    project, the simulation top unset when it is one of theirs, a `WARNING: <file> left out of the project: a bench has
+    no HDL test bench, its simulation is Try it's (#8219); its file is kept.`; its symbol moved with the drawing. A copy
+    of a device's drawing given to the bench (Duplicate, `copy_module`) has no HDL file either, nothing said (its
+    original keeps its own). A device's module dropped on the bench's row is still a chip of it, not moved (#7801).
 * **SystemVerilog** (#8034, the maintainer's decisions D1, D2, D5; phase 2): a fourth Preferred Language and a fifth
   choice of a source's (`core/preferred-language.js` `LANGUAGES`: `vhdl-93`, `vhdl-2008`, `verilog`, `systemverilog`),
   stored as Verilog with its standard, as VHDL's is: silinx.json's `preferredLanguage: 'verilog'` and `verilogStandard:

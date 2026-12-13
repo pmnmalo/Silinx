@@ -60,20 +60,23 @@ test('#7603 a multi-device project: a used module refused, copied or moved to th
   assert.doesNotMatch(syn.text, /ERROR/, syn.text);
 });
 
-test('#7603 a single device\'s drawn module: its top\'s instance refuses it; copied to the bench, its drawing and its HDL; to the Library and back', async () => {
+test('#7603 #8219 a single device\'s drawn module: its top\'s instance refuses it; copied to the bench, its drawing alone (the bench has no HDL); to the Library, its HDL made there, and back, its HDL removed', async () => {
   await ok('new_project_from_example', { name: 'tr', example: 'traffic-fpga' });
   await fails('move_module', { project: 'tr', module: 'traffic', to: 'bench' }, 'move_module: traffic is still used in basys2 (basys2/src/top.vhd): leave a copy there, or move it to the Library.');
   const c = await ok('move_module', { project: 'tr', module: 'traffic', to: 'bench', keep: 'copy' });
   assert.equal(c.text, 'Move to the bench: traffic copied into the bench as traffic_bench (src/traffic_bench.fsm.json); basys2 keeps traffic.');
   const t = await tree('tr');
-  assert.ok(t.includes('src/traffic_bench.fsm.json') && t.includes('src/traffic_bench.vhd') && t.includes('basys2/src/traffic.fsm.json'), t.join(', '));
-  assert.equal(JSON.parse(await P.readFile('tr', 'src/traffic_bench.fsm.json')).generatedFile, 'src/traffic_bench.vhd');
-  // the copy, used by none: to the Library (its drawing, its HDL file), and back to the bench
+  assert.ok(t.includes('src/traffic_bench.fsm.json') && !t.includes('src/traffic_bench.vhd') && t.includes('basys2/src/traffic.fsm.json') && t.includes('basys2/src/traffic.vhd'), t.join(', '));
+  assert.equal(JSON.parse(await P.readFile('tr', 'src/traffic_bench.fsm.json')).generatedFile, undefined);
+  // the copy, used by none: to the Library (its HDL file made there), and back to the bench (its HDL file removed)
   const lib = await ok('move_module', { project: 'tr', module: 'traffic_bench', to: 'lib' });
-  assert.equal(lib.text, 'Move to Library: traffic_bench (src/traffic_bench.fsm.json → lib/traffic_bench.fsm.json, src/traffic_bench.vhd → lib/traffic_bench.vhd).');
+  assert.equal(lib.text, 'Move to Library: traffic_bench (src/traffic_bench.fsm.json → lib/traffic_bench.fsm.json); lib/traffic_bench.vhd generated from lib/traffic_bench.fsm.json.');
+  assert.equal(JSON.parse(await P.readFile('tr', 'lib/traffic_bench.fsm.json')).generatedFile, 'lib/traffic_bench.vhd');
+  assert.ok((await tree('tr')).includes('lib/traffic_bench.vhd'));
   const back = await ok('move_module', { project: 'tr', module: 'traffic_bench', to: 'bench' });
-  assert.equal(back.text, 'Move to the bench: traffic_bench (lib/traffic_bench.vhd → src/traffic_bench.vhd, lib/traffic_bench.fsm.json → src/traffic_bench.fsm.json).');
-  assert.equal(JSON.parse(await P.readFile('tr', 'src/traffic_bench.fsm.json')).generatedFile, 'src/traffic_bench.vhd');
+  assert.equal(back.text, 'Move to the bench: traffic_bench (lib/traffic_bench.fsm.json → src/traffic_bench.fsm.json); lib/traffic_bench.vhd removed: the bench has no HDL.');
+  assert.equal(JSON.parse(await P.readFile('tr', 'src/traffic_bench.fsm.json')).generatedFile, undefined);
+  assert.deepEqual((await tree('tr')).filter((f) => f.includes('traffic_bench')), ['src/traffic_bench.fsm.json']);
   const syn = await ok('check_syntax', { project: 'tr' });
   assert.doesNotMatch(syn.text, /ERROR|WARNING/, syn.text);
 });
@@ -183,4 +186,25 @@ test('#8236 move_module into the Library (keep library, or to lib) of a module w
   assert.deepEqual(await listing('ms1'), [['basys2', ['top']], ['fpga', []]]);
   // (a module with none: not asked)
   assert.equal((await ok('move_module', { project: 'ms1', module: 'knight', to: 'fpga', keep: 'library' })).text, 'Move to Library: knight (basys2/src/knight.vhd → lib/knight.vhd); basys2 lists it in its Modules; fpga lists it in its Modules.');
+});
+
+test('#8219 a drawing moved to the bench: its HDL file changed outside Silinx kept in a version, removed, a WARNING; its test bench left out of the project, its file kept', async () => {
+  await ok('new_project_from_example', { name: 'ed', example: 'traffic-fpga' });
+  await ok('new_source', { project: 'ed', type: 'fsm', name: 'seq' });
+  await ok('new_source', { project: 'ed', type: 'test_bench', name: 'tb_seq', module: 'seq' });
+  const edited = `${await P.readFile('ed', 'basys2/src/seq.vhd')}-- a line of the user's\n`;
+  await P.writeFile('ed', 'basys2/src/seq.vhd', edited);
+  const r = await ok('move_module', { project: 'ed', module: 'seq', to: 'bench' });
+  assert.equal(r.text, [
+    'Move to the bench: seq (basys2/src/seq.fsm.json → src/seq.fsm.json); basys2/src/seq.vhd removed: the bench has no HDL.',
+    'WARNING: basys2/src/seq.vhd was changed outside Silinx or has no silinx-sync line: removed, the bench having no HDL (#8219); its text is kept in version 1 ("basys2/src/seq.vhd changed outside Silinx").',
+    'WARNING: basys2/sim/tb_seq.vhd left out of the project: a bench has no HDL test bench, its simulation is Try it\'s (#8219); its file is kept.',
+  ].join('\n'));
+  // (the version: its reason, the edited text in it)
+  const V = await import('../server/versions.js');
+  assert.deepEqual((await V.serverVersions(P).list('ed')).map((v) => v.reason), ['before-bench']);
+  assert.equal((await V.serverVersions(P).read('ed', '1')).files['basys2/src/seq.vhd'], edited);
+  const pj = await P.readProject('ed');
+  assert.deepEqual([(pj.files || []).filter((f) => /seq/.test(f.path)).map((f) => f.path), (await tree('ed')).filter((f) => /seq/.test(f))], [[], ['basys2/sim/tb_seq.vhd', 'src/seq.fsm.json']]);
+  assert.equal(JSON.parse(await P.readFile('ed', 'src/seq.fsm.json')).generatedFile, undefined);
 });

@@ -10,7 +10,7 @@
 // Into the Library either way, a module with sub-modules asked about them too, as Move to Library (#8236). Loaded when one
 // is chosen.
 import { S } from './app.js';
-import { appLog, commandError } from './console.js';
+import { appLog, commandError, logWarning } from './console.js';
 import { reloadProject } from './project.js';
 import { saveAll, markStale } from './processes.js';
 import { pageStore, serialDrawings } from './page-store.js';
@@ -48,7 +48,10 @@ async function run(what, fn, keep, ask = null) {
   }
   await reloadProject(false);
   markStale();
-  appLog(r.message, 'ok');
+  // (its WARNINGs, #8219's: a drawing's HDL file changed outside Silinx removed on the bench, a test bench left out)
+  const [said, ...warned] = r.message.split('\n');
+  appLog(said, 'ok');
+  for (const w of warned) logWarning(w.replace(/^WARNING: /, ''));
   await reopenTouched(follow(keep, r.moved ?? []));   // (its tabs where they were, at their files' new places, #7539)
 }
 
