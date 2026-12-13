@@ -21,7 +21,7 @@ import { foldName, sameNameIn, spelledAs } from '../core/fold-name.js';
 import { fsFailure } from './fs-error.js';
 import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../core/project-name.js';
-import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind } from '../core/project-kind.js';
+import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newFpgaKind, newSystemKind } from '../core/project-kind.js';
 import { exampleName } from '../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
 import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings } from '../core/device-settings.js';
@@ -532,7 +532,7 @@ export async function createProject({ name, template: given = 'empty', device, b
     return out;
   }
   // (a board given alone: its own device, not the default chip, #8241)
-  if (board && !device && (!kind || kind === 'fpga')) device = boardsDevice(board) ?? undefined;
+  if (board && !device && newFpgaKind(kind)) device = boardsDevice(board) ?? undefined;
   // (its folders, as the browser edition's: none but its own for a multi-device project, #6111)
   await fs.mkdir(dir, { recursive: true });
   // (an FPGA project's files in its device's folder, #7013, always: one layout, #7925)

@@ -112,6 +112,9 @@ uiTest('#6656 a board part\'s interfaces in its Properties: each kind added, cha
   await select('F1', 'fpga').catch(() => null);
   const en = await page.eval((ed) => [...new Set([...document.querySelectorAll(`${ed} .circ-selection label span`)].map((s) => s.textContent))], ED);
   for (const s of ['TX (a pin of the board, or an output of the module)', 'RX (a pin of the board, or an input of the module)', 'SCK (a pin of the board, or an input of the module)', 'MOSI (a pin of the board, or an input)']) assert.ok(en.includes(s), `${s}: ${en.join(', ')}`);
+  // (its buttons: its USB serial's Identify… and Forget, #8232, then its interfaces')
+  assert.deepEqual(await page.eval((ed) => [...new Set([...document.querySelectorAll(`${ed} .circ-selection button`)].map((b) => b.textContent))], ED),
+    ['Identify…', 'Forget', 'Remove Interface', '+ UART', '+ GPIO', '+ SPI', '+ I²C']);
   // in Portuguese: its labels and buttons
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -120,7 +123,8 @@ uiTest('#6656 a board part\'s interfaces in its Properties: each kind added, cha
     const pt = await page.eval((ed) => ({ spans: [...new Set([...document.querySelectorAll(`${ed} .circ-selection label span`)].map((s) => s.textContent))], buttons: [...new Set([...document.querySelectorAll(`${ed} .circ-selection button`)].map((b) => `${b.textContent} | ${b.title}`))] }), ED);
     for (const s of ['Nome', 'TX (um pino da placa, ou uma saída do módulo)', 'Débito (baud)', 'Trama', 'Pinos', 'Direção', 'Ritmo do SCK (Hz)', 'Modo']) assert.ok(pt.spans.includes(s), `${s}: ${pt.spans.join(', ')}`);
     // (no Try it there since #7594: the device's row's)
-    assert.deepEqual(pt.buttons, ['Remover Interface | Remover a interface e a sua ligação', '+ UART | Acrescentar uma interface UART: os portos TX e RX', '+ GPIO | Acrescentar fios GPIO: os portos e a direção',
+    // (its USB serial's Identify… and Forget first, #8232)
+    assert.deepEqual(pt.buttons, ['Identificar… | Qual placa ligada é qual: cada uma dá um sinal, a escolhida é guardada', 'Esquecer | Qualquer placa do seu tipo', 'Remover Interface | Remover a interface e a sua ligação', '+ UART | Acrescentar uma interface UART: os portos TX e RX', '+ GPIO | Acrescentar fios GPIO: os portos e a direção',
       '+ SPI | Acrescentar um barramento SPI, o periférico: os seus portos SCK, MOSI, MISO e SS', '+ I²C | Acrescentar um barramento I²C, o periférico: o seu porto SCL e o seu SDA, um porto inout']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

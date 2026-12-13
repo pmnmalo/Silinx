@@ -25,6 +25,9 @@ export const offeredExamples = names => names.filter(n => systemsOn() || !(SYSTE
 /** Whether a new project of the kind `k` is a multi-device project (its bench made empty): system ('embedded' too, a
  *  description of before's). */
 export const newSystemKind = k => k === SYSTEM_KIND || k === 'embedded';
+/** Whether a new project's kind (New Project's, the MCP's new_project's) is an FPGA project's: none given, or fpga (#8241:
+ *  a board given alone its own device). */
+export const newFpgaKind = given => !given || given === 'fpga';
 /** Whether a project (its silinx.json, read) is a multi-device project: its bench holding several devices, an instrument or
  *  a processor board, whose machinery is a System's (#7925 A3: core/project-devices.js systemOnBench). */
 export const isSystemProject = pj => systemOnBench(pj);
