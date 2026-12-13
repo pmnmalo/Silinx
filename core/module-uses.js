@@ -65,25 +65,35 @@ export const deviceTops = (nodes = [], own = null) => nodes.filter((n) => device
 /**
  * The Design pane's tree `tree` (core/project-nodes.js systemTree's rows) with its instances (the Hierarchy view): under each
  * device's row its top's instances (`topOf(nodeId)`: its top module, or null), on each bench's row its chips
- * (`chipsOf(circuitPath)`: [{ instance, module }]), and the Library modules a device lists but its top does not instantiate
- * (`listedOf(nodeId)`: their names, #7492: a microcontroller's drawn module, its row where it is used); a copy, rows
- * { kind: 'instance' | 'chip' | 'listed', instance, module, children }.
+ * (`chipsOf(circuitPath)`: core/circuit-rows.js circuitChips's, its ICs and its virtual chips, #8223), and the Library
+ * modules a device lists but its top does not instantiate (`listedOf(nodeId)`: their names, #7492: a microcontroller's
+ * drawn module, its row where it is used); a circuit module's rows its chips (`circuitOf(module)`: circuitChips's of its
+ * drawing, else null), not its HDL's instances (#8223); a copy, rows { kind: 'instance' | 'chip' | 'ic' | 'module' | 'listed', instance,
+ * module (an IC's chip, SN74LS04, and its type), children }.
  */
-export function withInstances(tree, lib, { topOf = () => null, chipsOf = () => [], listedOf = () => [] } = {}) {
-  const inst = (r) => ({ kind: 'instance', instance: r.instance, module: r.module, children: r.children.map(inst) });
+export function withInstances(tree, lib, { topOf = () => null, chipsOf = () => [], listedOf = () => [], circuitOf = () => null } = {}) {
+  const ic = (c) => ({ kind: 'ic', instance: c.instance, chip: c.chip, type: c.type, children: [] });
+  // (the rows under the module `m`, instanceTree's: its instances to any depth, a module that comes back to itself a leaf;
+  // a circuit's its chips)
+  const under = (m, above = []) => {
+    const mod = lib.modules.get(lc(m)), chips = circuitOf(m), up = [...above, lc(m)];
+    if (above.includes(lc(m)) || (!mod && !chips)) return [];
+    if (chips) return chips.map((c) => (c.kind === 'ic' ? ic(c) : { kind: 'instance', instance: c.instance, module: c.module, children: under(c.module, up) }));
+    return instanceOrder(instancesOf(mod)).map((i) => ({ kind: 'instance', instance: i.name, module: i.module, children: under(i.module, up) }));
+  };
   const has = (rows, m) => rows.some((r) => String(r.module).toLowerCase() === String(m).toLowerCase() || has(r.children, m));
   const walk = (row) => {
     const top = row.kind === 'node' ? topOf(row.node) : null;
-    const chips = row.kind === 'bench' ? chipsOf(row.circuit).map((c) => ({ kind: 'chip', instance: c.instance, module: c.module, children: [] })) : [];
-    const tops = top ? [{ kind: 'instance', instance: top, module: top, top: true, children: instanceTree(lib, top).map(inst) }] : [];
+    // (a Circuit project's bench, its modules no chip uses too, each its name alone with its instances, #8223: chipsOf's
+    // { kind: 'module' } rows, core/circuit-rows.js benchChipRows's)
+    const chips = row.kind === 'bench' ? chipsOf(row.circuit).map((c) => (c.kind === 'ic' ? ic(c) : c.kind === 'module' ? { kind: 'module', instance: null, module: c.module, children: under(c.module) }
+      : { kind: 'chip', instance: c.instance, module: c.module, children: under(c.module) })) : [];
+    const tops = top ? [{ kind: 'instance', instance: top, module: top, top: true, children: under(top) }] : [];
     const listed = row.kind === 'node' ? listedOf(row.node).filter((m) => !has(tops, m)).map((m) => ({ kind: 'listed', instance: null, module: m, children: [] })) : [];
     return { ...row, children: [...tops, ...listed, ...row.children.map(walk), ...chips] };
   };
   return walk(tree);
 }
-
-/** A bench's or a circuit's chips (`m` its model): [{ instance (its label, else its id), module }]. */
-export const chipsOfCircuit = (m) => (m?.parts ?? []).flatMap((p) => { const k = CHIP.exec(p.type)?.[1]; return k ? [{ instance: p.label || p.id, module: k }] : []; });
 
 /** The modules the tops `tops` use (#7396): each top and every module under it, to any depth (lower case): a module that no
  *  top uses, and the instances in it, are no design's. */

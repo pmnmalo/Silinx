@@ -31,10 +31,10 @@ uiTest('#7195 a circuit holding a circuit: Try it through it; its Check with no 
   await makeProject(env, { name: 'Nested', kind: 'design', top: 'mid', files: { 'src/g.vhd': G, ...holder('leaf', 'g'), ...holder('mid', 'leaf') } });
   await page.openProject('Nested');
   await page.leftTab('design');
-  // (the Design pane: mid, its chip of leaf, leaf's of g)
-  await page.waitFor(() => document.querySelector('#hier .row[data-key="m:mid/u_u1/u_u1"]')?.textContent.includes('u_u1 : g'), [], { what: 'g under leaf under mid' });
+  // (the Design pane: mid, its chip of leaf, leaf's of g, each its part's label, its module's name, #8223: its drawing's, not its HDL's u_u1)
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="m:mid/leaf/g"] .lbl')?.textContent === 'g', [], { what: 'g under leaf under mid' });
   // (its file in its tip, the row naming none since #7576, #7600)
-  assert.deepEqual(await page.eval(() => { const r = document.querySelector('#hier .row[data-key="m:mid/u_u1"]'); return [r.querySelector('.lbl').textContent.trim(), r.title.split('/').pop()]; }), ['u_u1 : leaf', 'leaf.circ.json']);
+  assert.deepEqual(await page.eval(() => { const r = document.querySelector('#hier .row[data-key="m:mid/leaf"]'); return [r.querySelector('.lbl').textContent.trim(), r.title.split('/').pop()]; }), ['leaf', 'leaf.circ.json']);
   await page.eval(() => window.SilinxApp.openFile('src/mid.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1]`), [ED], { what: 'mid drawn' });
   const sw = await page.eval((ed) => Object.fromEntries(window.Silinx.active.circuitEditor.getModel().parts.filter((p) => p.label).map((p) => [p.label, p.id])), ED);

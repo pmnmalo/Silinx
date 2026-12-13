@@ -40,6 +40,8 @@ import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/system-doc.js';
 import { treeName } from './i18n.js';
 import { constraintRows } from './design-constraints.js';
+import { benchChipRows, circuitChips } from '/core/circuit-rows.js';
+import { chipRows, circuitModel } from './design-ics.js';
 const $ = id => document.getElementById(id);
 // (the context menus, web/js/design-menus.js, #7198: loaded once the pane is drawn, not at the page's start-up)
 // (loaded once the Design pane is drawn, kept: a menu then opened in its right-click's own handler, as before, #7274)
@@ -105,7 +107,9 @@ export function renderHierarchy() {
     // a device primitive (#4188): the device's, a leaf, not a module missing from the project
     const prim = !info && isUnisimPrimitive(modName);
     if (prim) modName = String(modName).toUpperCase();
-    const isTop = !inLib && !instName && isTopName(modName);   // (the root's row only: the top's instances are plain rows, #2877)
+    // (the root's row only: the top's instances are plain rows, #2877; a Circuit project's top a chip of its bench, its chip's
+    // row, #8223)
+    const isTop = (!inLib && !instName && isTopName(modName)) || (String(path).startsWith('chip:') && !path.includes('/') && noDevice(S.project) && isTopName(modName));
     // (a palette symbol's block, its HDL generated: shown as its composition, #4984)
     const blk = instName && compositionOf(info);
     if (blk && !blk.comp) return;   // (an atomic symbol's, a flip-flop's: no row, as a gate, #5033)
@@ -164,13 +168,25 @@ export function renderHierarchy() {
     // everywhere, an instance in another module's none)
     if ((info && inLibrary(drawn || file)) || missing) it.row.dataset.use = libraryUse(path, inLib, it.li);   // (a missing one's too, #7940)
     if (info && !above.includes(String(modName).toLowerCase())) {
-      // (by their names in natural order, then their modules', #3819; a circuit's ICs none of its rows, #4216)
+      const up = [...above, String(modName).toLowerCase()];
+      // (a circuit's: its chips by its drawing, #8223, each IC an instance, `U1 : SN74LS04`, each virtual chip its module's
+      // row, where its HDL's part modules were none of its rows, #4216: web/js/design-ics.js)
+      if (isCirc(sch)) {
+        const chips = circuitChips(circuitModel(sch));
+        if (!chips.length) it.setLeaf();
+        chipRows(it.ul, sch, chips, { treeItem, select, add: addModule, depth: depth + 1, pathOf: id => `${path}/${id}`, above: up });
+        return;
+      }
+      // (by their names in natural order, then their modules', #3819; a circuit's part modules none, #4216)
       const kids = instanceOrder(instancesOf(info.mod)).filter(k => !designState.partModules?.has(String(k.module).toLowerCase()));
       if (!kids.length) it.setLeaf();
-      for (const k of kids) addModule(it.ul, k.module, k.name, depth + 1, `${path}/${k.name}`, null, [...above, String(modName).toLowerCase()]);
+      for (const k of kids) addModule(it.ul, k.module, k.name, depth + 1, `${path}/${k.name}`, null, up);
     } else it.setLeaf();
   };
-  for (const r of roots) addModule(devItem.ul, r, null, 0, r);
+  // (a Circuit project's bench, its row the project's, #8223: its chips first, then its modules no chip uses, as a bench's row's)
+  const benchOf = noDevice(S.project) && !sysRow && top.project ? benchChipRows(circuitModel(BENCH_PATH), roots) : roots.map(module => ({ kind: 'module', module }));
+  chipRows(devItem.ul, BENCH_PATH, benchOf.filter(r => r.kind !== 'module'), { treeItem, select, add: addModule, depth: 1, pathOf: id => `chip:${id}`, inLib: true, tags: [VIRTUAL_TAG] });
+  for (const r of benchOf.filter(r => r.kind === 'module')) addModule(devItem.ul, r.module, null, 0, r.module);
   // (a single device project on a Zynq board: its processing system's row, its program's files, #4686)
   const ps = !sysRow ? psBranch(treeItem, fileRow, null, select) : null;
   if (ps) devItem.ul.append(ps.li);
@@ -306,20 +322,14 @@ function libraryUse(path, inLib, li) {
   return '';
 }
 
-// the bench's rows (#7429) under `ul`: each virtual chip of a module on the bench (its label : its module, tagged Virtual;
-// a Library module's tagged Library too), then the bench's own modules `own` (its root modules of src/) no chip uses; no
-// target language, the bench has none (#7516). add the tree's addModule
+// the bench's rows (#7429) under `ul`: its chips in the natural order of their labels (#8223: each IC `U1 : SN74LS04`; each
+// virtual chip of a module, its label : its module, tagged Virtual, a Library module's tagged Library too), then the bench's
+// own modules `own` (its root modules of src/) no chip uses; no target language, the bench has none (#7516). add the
+// tree's addModule
 function benchRows(ul, add, own) {
-  let m = null;
-  try { m = JSON.parse(designState.viewTexts?.[BENCH_PATH] ?? ''); } catch { m = null; }
-  const used = new Set();
-  for (const p of m?.parts ?? []) {
-    const id = String(p.label || p.id), chip = /^module:(.+)$/.exec(String(p.type ?? ''))?.[1];
-    if (!chip) continue;
-    used.add(chip.toLowerCase());
-    add(ul, chip, id, 1, `chip:${id}`, null, [], true, [VIRTUAL_TAG]);
-  }
-  for (const r of own.filter(r => !used.has(String(r).toLowerCase()))) add(ul, r, null, 0, `bench:${r}`, null, [], true);
+  const rows = benchChipRows(circuitModel(BENCH_PATH), own);
+  chipRows(ul, BENCH_PATH, rows.filter(r => r.kind !== 'module'), { treeItem, select, add, depth: 1, pathOf: id => `chip:${id}`, inLib: true, tags: [VIRTUAL_TAG] });
+  for (const r of rows.filter(r => r.kind === 'module')) add(ul, r.module, null, 0, `bench:${r.module}`, null, [], true);
 }
 
 // a drawing without its HDL file because a file is in the way (#230): a warning badge, its tip says

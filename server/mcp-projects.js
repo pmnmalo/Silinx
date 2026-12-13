@@ -103,7 +103,8 @@ async function systemOf(name, pj) {
 }
 // the project's modules with their uses and its instances under its bench (#7198, core/module-uses.js): { modules: [{ name,
 // file, uses }], instances (the tree with them, or null) }; none when its sources do not compile
-async function moduleViews(name, pj, nodes, tree) {
+// (`roots`: a Circuit project's modules, its Design pane's roots: on its bench's row after its chips, those no chip uses, #8223)
+async function moduleViews(name, pj, nodes, tree, roots = null) {
   const { compile } = await import('../core/compile.js');
   const U = await import('../core/module-uses.js');
   let lib;
@@ -132,7 +133,11 @@ async function moduleViews(name, pj, nodes, tree) {
   const libNames = new Set([...lib.modules.values()].filter((m) => inLibrary(m.file)).map((m) => m.name.toLowerCase()));
   for (const f of files) if (inLibrary(f) && VIEW_RE.test(f)) libNames.add(f.split('/').pop().replace(VIEW_RE, '').toLowerCase());
   const listedOf = (id) => (circuits[BENCH_PATH]?.parts ?? []).filter((p) => String(p.label || p.id) === id).flatMap((p) => p.modules ?? []).filter((m) => libNames.has(String(m).toLowerCase()));
-  const instances = tree ? U.withInstances(tree, lib, { topOf, chipsOf: (c) => U.chipsOfCircuit(circuits[c]), listedOf }) : null;
+  // (a circuit's chips, its ICs and its virtual chips, #8223: the bench's on its row, a circuit module's under its row)
+  const { benchChipRows, circuitChips, circuitModuleName } = await import('../core/circuit-rows.js');
+  const circuitOf = (m) => { const f = Object.keys(circuits).find((x) => x !== BENCH_PATH && lib.modules.has(String(m).toLowerCase()) && circuitModuleName(x).toLowerCase() === String(m).toLowerCase()); return f ? circuitChips(circuits[f]) : null; };
+  const chipsOf = (c) => (c === BENCH_PATH && roots ? benchChipRows(circuits[c], roots) : circuitChips(circuits[c]));
+  const instances = tree ? U.withInstances(tree, lib, { topOf, chipsOf, listedOf, circuitOf }) : null;
   if (instances) withConstraints(instances, flowFiles(pj, (await P.fileTree(name)).filter((f) => !/^build\//.test(f))));
   // (a device's top used there, #7531: one use per device)
   return { modules: U.moduleUses(lib, { modules: mods, circuits, used, tops: U.deviceTops(nodes, own) }).map(withSource), instances, libNames };
@@ -160,6 +165,8 @@ function withConstraints(top, flow) {
 const instanceLines = (top, name, lib = new Set()) => treeText(top, (r) => {
   const tag = ['instance', 'chip', 'listed'].includes(r.kind) && lib.has(String(r.module).toLowerCase()) ? ' [Library]' : '';
   if (r.kind === 'chip') return `${r.instance} : ${r.module} [virtual]${tag}`;
+  if (r.kind === 'ic') return `${r.instance} : ${r.chip}`;   // (a circuit's IC, #8223: U1 : SN74LS04)
+  if (r.kind === 'module') return r.module;   // (a Circuit project's module no chip uses, #8223: its name alone)
   if (r.kind === 'constraints') return `${r.file.split('/').pop()} (constraints: I/O Pin Planning)`;
   if (r.kind === 'listed') return `${r.module}${tag}`;
   if (r.kind === 'instance') return `${r.top ? `${r.module} (top)` : `${r.instance} : ${r.module}`}${tag}`;
@@ -387,6 +394,14 @@ export const PROJECT_TOOLS = [
         const r = designProjectInfo(name, pj, await P.fileTree(name));
         Object.assign(r.data, { devices: devicesOf(pj), nodes, system, benches, ...(tree ? { tree } : {}) });
         if (tree) r.text = [r.text, '  tree (the rows of the Design pane: its bench its top, #6834):', ...treeLines(tree, name)].join('\n');
+        // (its instances as the Design pane's rows, #8223: its bench's chips, then its modules no chip uses, the Library's none)
+        const { inLibrary } = await import('../core/system-layout.js');
+        const { compile } = await import('../core/compile.js');
+        let lib = null;
+        try { lib = compile(await viewSourcesOf(name, pj, false)); } catch { lib = null; }
+        const roots = (await hierarchyOf(name, pj, false)).filter((m) => !inLibrary(lib?.modules.get(String(m).toLowerCase())?.file ?? '') && !/(^|\/)bench\.circ\.json$/.test(lib?.modules.get(String(m).toLowerCase())?.file ?? ''));
+        const { instances, libNames } = tree ? await moduleViews(name, pj, nodes, tree, roots) : {};
+        if (instances) { r.data.instances = instances; r.text = [r.text, '  instances (the Design pane\'s Hierarchy):', ...instanceLines(instances, name, libNames)].join('\n'); }
         return shared(r);
       }
       const files = (pj.files || []).map(f => ({ path: f.path, lang: f.lang, role: f.role || 'design' }));

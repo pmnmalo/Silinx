@@ -1,5 +1,6 @@
 // UI: a digital circuit is one module of the project (#4216): a 7-segment assembly (a 7447) and an older circuit (the
-// half adder of a 7486 and a 7408), each one row of the Design pane, no row of its ICs' modules (in its generated HDL),
+// half adder of a 7486 and a 7408), each one row of the Design pane, its ICs its instances under it (#8223: U1 : SN74LS47),
+// no row of its ICs' modules (in its generated HDL),
 // in the Implementation and the Simulation view (the ISE interface's switch); the Test Bench's Associate Source lists
 // the circuits, not their ICs. No warnings. Both interfaces.
 import { before, after } from 'node:test';
@@ -15,7 +16,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].map((r) => r.querySelector('.lbl').textContent));
 
-uiTest('#4216 a circuit one row of the Design pane, its ICs none; the Test Bench\'s Associate Source the circuits only', E, async (page) => {
+uiTest('#4216 a circuit one row of the Design pane, its ICs its instances (#8223), their modules none; the Test Bench\'s Associate Source the circuits only', E, async (page) => {
   await makeProject(env, { name: 'CircMods', kind: 'design', top: '', files: {
     'src/disp.circ.json': JSON.stringify(circuitTemplate('seg7', { display: 'ca' }, { name: 'disp' }), null, 2),
     'src/half_adder.circ.json': JSON.stringify(halfAdder(), null, 2) } });
@@ -23,7 +24,8 @@ uiTest('#4216 a circuit one row of the Design pane, its ICs none; the Test Bench
   await page.openProject('CircMods');
   await page.waitFor(() => ['src/disp.vhd', 'src/half_adder.vhd'].every((f) => window.Silinx.fileTree.includes(f)), [], { what: 'their HDL' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'half_adder'), [], { what: 'the rows' });
-  const want = ['CircMods', 'disp', 'half_adder'];   // (a Circuit project's: no device row, an FPGA taking no circuit, #8042)
+  // (a Circuit project's: no device row, an FPGA taking no circuit, #8042; each circuit's ICs under it, #8223)
+  const want = ['CircMods', 'disp', 'U1 : SN74LS47', 'half_adder', 'U1 : SN74LS86', 'U2 : SN74LS08'];
   assert.deepEqual(await rows(page), want);
   assert.deepEqual((await rows(page)).filter((r) => /sn74/.test(r)), []);
   // the Test Bench's module to test: the circuits

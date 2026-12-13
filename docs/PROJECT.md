@@ -211,9 +211,17 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     `instances`, `{ kind: 'constraints', file }`, last in their device's row; its menu Open, Add Source…,
     Properties… with Change… beside it, Delete, then its processes, each group separated, #7606; double-clicked, or its
     Properties…, the bench's Circuit editor opened on its part, selected and in view, its Properties panel shown,
-    unfolded, #7569, #7568: `web/js/device-menu.js` deviceProperties), the bench's own rows (its virtual
-    chips, its modules in `src/` no chip uses, #7575), and the Library's row last, shown only when the Library has
-    modules (#7516: its modules' uses, ×N); a Library module's rows tagged Library. In the Circuit editor a virtual chip
+    unfolded, #7569, #7568: `web/js/device-menu.js` deviceProperties), the bench's own rows (its chips, then its
+    modules in `src/` no chip uses, each its name alone, #7575; a Circuit project's on the project's row alike), and the
+    Library's row last, shown only when the Library has
+    modules (#7516: its modules' uses, ×N); a Library module's rows tagged Library. **A circuit's chips** are instances
+    (#8223, the maintainer's), the bench's on its row and a circuit module's under its row (its drawing's parts, not its
+    HDL's part modules, none of the tree's, #4216), in the natural order of their instances (`core/circuit-rows.js`): an
+    IC (the 74 and 4000 series, the library's other ICs) `U1 : SN74LS04`, its part's label (else its id) and its chip's
+    name, a leaf with no badge nor tag, its tip what the chip is, double-clicked or its menu's Open opening its circuit in
+    the Circuit editor, the part selected, in view, its Properties shown (`web/js/design-ics.js`); a virtual chip
+    `U5 : helper`, its module's row (on the bench tagged Virtual; a Circuit project's top's the top's row); the MCP's `project_info` lists them in `instances`
+    (`{ kind: 'ic', instance, chip, type }`; a Circuit project's too, its modules no chip uses `{ kind: 'module' }`). In the Circuit editor a virtual chip
     double-clicked opens its module (its drawing, else its HDL file) and selects its row (#7621, `web/js/module-open.js`).
     A module's menu has **Duplicate…** (#5862: a module's, a drawing's or a file's copy, `name_copy`, `name_copy2`… or
     as typed, its module renamed inside, its HDL and symbol following, a test bench's copy still instantiating its unit
