@@ -554,3 +554,5 @@ html[data-theme="dark"] .circuit-editor .circ-simbar { color: var(--m-fg); }
 .pi-dlg .pi-truth td { text-align: center; font-family: var(--mono); }
 .pi-dlg .pi-logic { font-family: var(--mono); }
 .pi-dlg .pi-note { color: var(--muted); margin: 2px 0; }
+.pi-dlg .pi-function td { text-align: center; font-family: var(--mono); }
+.pi-dlg .pi-function .pi-out { border-left: 2px solid var(--border); }

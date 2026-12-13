@@ -66,6 +66,24 @@ uiTest('#8289 Part Info: a part\'s menu and the Parts panel\'s row; a gate IC, a
   assert.deepEqual(await rows(page, `${DLG} .pi-truth tbody tr`), ['0 0 1', '0 1 1', '1 0 1', '1 1 0']);
   await closeIt(page);
 
+  // ---- a sequential IC: its function table (core/ic-tables.js)
+  await page.fill(`${ED} .circ-search`, '74161');
+  await page.eval((ed) => document.querySelector(`${ed} .circ-search`).dispatchEvent(new Event('input')), ED);
+  await page.rightClick(`${ED} .circ-lib-part[data-part="74161"]`);
+  await page.click('.menu-popup .mi', { text: 'Part Info…' });
+  await page.waitFor((d) => document.querySelector(d)?.dataset.part === '74161', [DLG], { what: '74161\'s Part Info' });
+  assert.deepEqual(await heads(page), ['Pins', 'Function', 'Function table', 'Supply and electrical']);
+  const ft = await rows(page, `${DLG} .pi-function tbody tr`);
+  assert.equal(ft[2], '1 1 1 1 ↑ X count up');
+  await page.waitFor((d) => /^RCO = 1 while ENT = 1/.test(document.querySelector(`${d} .pi-section:nth-of-type(3) .pi-note`)?.textContent || ''), [DLG], { what: 'its note' });
+
+  // ---- in Portuguese, the 74161's too
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((d) => [...document.querySelectorAll(`${d} h3`)].some((x) => x.textContent === 'Tabela de funções'), [DLG], { what: 'its table translated' });
+  assert.equal((await rows(page, `${DLG} .pi-function tbody tr`))[2], '1 1 1 1 ↑ X conta para cima');
+  await closeIt(page);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+
   // ---- in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {

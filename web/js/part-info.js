@@ -39,6 +39,14 @@ function partInfoBody(type) {
     box.append(section('Truth table', ...(t.enable ? [h('div', { class: 'pi-note' }, 'While', ' ', raw(t.enable.join(', ')))] : []),
       table('pi-truth', [...t.cols.map(raw), raw(t.out)], t.rows.map((r) => [...r.in, r.out]))));
   }
+  if (s.functionTable) {
+    // (a sequential IC's, its datasheet's: its words translated, its levels and pins' names not)
+    const f = s.functionTable, word = (v) => /^(count up|count down|shift right|shift left|toggle)$/.test(v);
+    box.append(section('Function table', ...(f.section ? [h('div', { class: 'pi-note' }, f.section)] : []),
+      h('table', { class: 'pi-table pi-function' }, h('thead', {}, h('tr', {}, ...[...f.cols, ...f.outs].map((c, k) => h('th', { class: k === f.cols.length ? 'pi-out' : '' }, raw(c))))),
+        h('tbody', {}, ...f.rows.map((r) => h('tr', {}, ...r.map((v, k) => h('td', { class: k === f.cols.length ? 'pi-out' : '' }, word(v) ? v : raw(v))))))),
+      ...f.notes.map((n) => h('div', { class: 'pi-note' }, n))));
+  }
   if (s.electrical.length) box.append(section('Supply and electrical', h('ul', { class: 'pi-electrical' }, ...s.electrical.map((l) => h('li', {}, l)))));
   if (s.board) {
     const b = s.board;

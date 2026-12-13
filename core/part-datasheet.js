@@ -12,6 +12,7 @@ import { chipWiring } from './board-chip-wiring.js';
 import { mcuWiring } from './board-chip-mcu.js';
 import { BOARDS } from './boards.js';
 import { findFamily, familyOf } from './devices.js';
+import { IC_TABLES } from './ic-tables.js';
 
 // what kind of part it is, by its kind
 const KINDS = { ic: 'Integrated circuit', breadboard: 'Breadboard', supply: 'Power supply', input: 'Input', pull: 'Pull resistor', output: 'Output',
@@ -87,7 +88,8 @@ function boardChip(d) {
 
 /**
  * The datasheet of the part `type`, or null: { type, title, kind, about?, chip?, family?, package?, pins: [{ n, name, role,
- * function? }], logic?, table? (gateTable's), electrical: [lines], board? ({ device, package, family?, datasheet?, wiring:
+ * function? }], logic?, table? (gateTable's), functionTable? (a sequential IC's: { section?, cols, outs, rows, notes },
+ * core/ic-tables.js), electrical: [lines], board? ({ device, package, family?, datasheet?, wiring:
  * [{ pin, to, dir, header? }] }), links: [{ text, url? }] }.
  */
 export function partDatasheet(type) {
@@ -102,6 +104,9 @@ export function partDatasheet(type) {
   else if (d.kind === 'ic') out.logic = [`${d.title}: simulated by its model, in Try it and in the circuit's HDL.`];
   const table = gateTable(d);
   if (table) out.table = table;
+  // (a sequential IC's function table, its datasheet's: core/ic-tables.js)
+  const ft = IC_TABLES[d.type];
+  if (ft) out.functionTable = { ...(ft.section ? { section: ft.section } : {}), cols: ft.cols, outs: ft.outs, rows: ft.rows, notes: ft.notes ?? [] };
   const el = [];
   if (info.power) el.push(`Supply pins: ${info.power}`);
   if (d.kind === 'ic' && LEVELS[d.family]) el.push(...LEVELS[d.family]);
@@ -133,6 +138,11 @@ export function datasheetLines(s) {
   if (s.pins.length) lines.push('', 'Pins:', ...pad([['Pin', 'Name', 'Direction', 'Function'], ...s.pins.map((p) => [p.n, p.name, p.role, p.function ?? (p.loc ? `package pin ${p.loc}` : '')])]));
   if (s.logic) lines.push('', 'Function:', ...s.logic.map((l) => `  ${l}`));
   if (s.table) lines.push('', `Truth table (gate ${s.table.gate}${s.table.enable ? `, while ${s.table.enable.join(', ')}` : ''}):`, ...pad([[...s.table.cols, '|', s.table.out], ...s.table.rows.map((r) => [...r.in, '|', r.out])]));
+  if (s.functionTable) {
+    const f = s.functionTable;
+    lines.push('', `Function table${f.section ? ` (${f.section})` : ''}:`, ...pad([[...f.cols, '|', ...f.outs], ...f.rows.map((r) => [...r.slice(0, f.cols.length), '|', ...r.slice(f.cols.length)])]),
+      ...f.notes.map((n) => `  ${n}`));
+  }
   if (s.electrical.length) lines.push('', 'Supply and electrical:', ...s.electrical.map((l) => `  ${l}`));
   if (s.board) {
     lines.push('', `Its chip: ${s.board.device} ${s.board.package}${s.board.family ? ` (${s.board.family})` : ''}, its pins wired to the board (Show inside):`);

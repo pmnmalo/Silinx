@@ -248,8 +248,13 @@ VIH ≥ 2.0 V, VIL ≤ 0.8 V, VOH ≥ 2.7 V, VOL ≤ 0.5 V; 4000 VDD 3 V to 15 V
 delay, open-collector or three-state outputs, Schmitt-trigger inputs, how an input left open reads); a board's chip (its
 device and package, its FPGA family) with Show inside's wiring, each package pin to the board's I/O it drives or reads (a
 microcontroller board's, its fixed wiring); and its datasheets, where the part's data has them: a KiCad part's link, an
-FPGA family's document (Xilinx DS312…). No link is made up for a part whose data has none. A sequential or MSI IC's truth
-table is not computed (its function line and its pins). The MCP's `part_info` gives the same.
+FPGA family's document (Xilinx DS312…). No link is made up for a part whose data has none. A sequential IC (a flip-flop, a
+latch, a counter, a shift register, a register, a register file) shows its datasheet's **function table** instead
+(`core/ic-tables.js`): its inputs' levels (1, 0, X, ↑ and ↓ edges) and what its outputs do (a level, Q0 held, toggle, a
+data input copied, count up or down, shift right or left, Z off), for one section of a dual or quad IC, with notes for what
+the table does not say; each row is checked against the IC's own model by simulation (`test/ic-tables.test.js`). A
+combinational MSI IC's (a decoder, a multiplexer, an ALU) is not given yet (its function line and its pins). The MCP's
+`part_info` gives the same.
 
 Every 4000 quad 2-input gate shares the 4001's pinout (1A 1, 1B 2, 1Y 3, 2Y 4, 2A 5, 2B 6, VSS 7, 3A 8, 3B 9, 3Y 10, 4Y 11,
 4A 12, 4B 13, VDD 14), not the 7400's. The 7410, 7411 and 7427: 1A 1, 1B 2, 2A 3, 2B 4, 2C 5, 2Y 6, 3Y 8, 3A 9, 3B 10,

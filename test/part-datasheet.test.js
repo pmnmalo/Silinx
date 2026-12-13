@@ -98,3 +98,15 @@ test('an unknown part: null; the text\'s sections', () => {
   for (const h of ['Pins:', 'Function:', 'Truth table (gate 1):', 'Supply and electrical:']) assert.ok(l.includes(h), h);
   assert.ok(l.includes('  0   0   |  1'));
 });
+
+test('74161: its function table, core/ic-tables.js\'s, in the datasheet and its text', () => {
+  const s = partDatasheet('74161');
+  assert.deepEqual(s.functionTable.cols, ['CLR̅', 'LOAD̅', 'ENP', 'ENT', 'CLK', 'A–D']);
+  assert.deepEqual(s.functionTable.rows[2], ['1', '1', '1', '1', '↑', 'X', 'count up']);
+  assert.equal(s.table, undefined);
+  const l = datasheetLines(s);
+  assert.ok(l.includes('Function table:'));
+  assert.ok(l.some((x) => /^ {2}1 +1 +1 +1 +↑ +X +\| +count up$/.test(x)), 'its count row');
+  assert.equal(partDatasheet('7400').functionTable, undefined);
+  assert.equal(partDatasheet('7474').functionTable.section, 'each flip-flop (1, 2)');
+});
