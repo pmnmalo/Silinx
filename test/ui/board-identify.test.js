@@ -76,7 +76,7 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
   await title(page, 'Identify the Board');
   await page.eval(() => document.querySelectorAll('.dlg .identify-pick')[1].click());
   await press(page, 'This One');
-  await page.waitConsole(/^Process "Program Node \(System node fpga\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitConsole(/^Process "Program Node \(fpga\)" completed successfully$/m, { timeout: 60000 });
   assert.match(progLog().trim().split('\n').pop(), /^djtgcfg prog -d SN:D2 -i 0 -f .*uart\.bit$/);
   const all = await lines(page);
   assert.deepEqual(all.filter((l) => /^WARNING/.test(l) && /chosen by hand/.test(l)), [], 'its board stored, not chosen by hand');
@@ -89,7 +89,7 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
     'fpga: its board (serial D2) is not connected; another of its kind is:', 'USB 1443:0007, serial D1 (Digilent USB Device)', 'Use it, and store it as its board on this computer?']);
   assert.deepEqual(await buttons(page), ['Use This Board', 'Identify…', 'Skip']);
   await press(page, 'Use This Board');
-  await page.waitFor(() => window.__console().split('\n').filter((l) => l === 'Process "Program Node (System node fpga)" completed successfully').length === 2, [], { what: 'the second Program Node', timeout: 60000 });
+  await page.waitFor(() => window.__console().split('\n').filter((l) => l === 'Process "Program Node (fpga)" completed successfully').length === 2, [], { what: 'the second Program Node', timeout: 60000 });
   assert.match(progLog().trim().split('\n').pop(), /^djtgcfg prog -d SN:D1 -i 0 -f .*uart\.bit$/);
   assert.deepEqual(Object.values(serials()), [{ fpga: 'D1' }]);
   // Portuguese: Choose the Board's Identify… and Identify's dialog
@@ -107,6 +107,6 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
   assert.equal(await page.eval(() => document.querySelector('.dlg .dlg-body p').textContent), 'As placas ligadas do tipo de fpga (Digilent Basys2):');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   await press(page, 'Cancel');   // (its labels English again)
-  await page.waitConsole(/^Process failed: the System node\(s\) fpga not programmed$/m, { timeout: 30000 });
+  await page.waitConsole(/^Process failed: the device\(s\) fpga not programmed$/m, { timeout: 30000 });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

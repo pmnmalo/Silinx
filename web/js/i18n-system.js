@@ -28,14 +28,6 @@ export const SYSTEM_PT = {
   'its serial bootloader (Web Serial)…': 'o seu bootloader série (Web Serial)…',
   'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.': 'O seu bootloader série: um adaptador USB-série em PA9 e PA10, o seu jumper BOOT0 a 1 e o seu reset premido.',
   'No connected board was found by the local server.': 'O servidor local não encontrou nenhuma placa ligada.',   // (an Arduino over Web Serial, #5448)
-  // (Identify, #8232: web/js/board-identify-ui.js, Program's Use Another Board, Properties' USB serial)
-  'Identify the Board': 'Identificar a Placa', 'Identify…': 'Identificar…', 'Signal': 'Sinalizar', 'This One': 'Esta', 'Forget': 'Esquecer',
-  'Use Another Board': 'Usar Outra Placa', 'Use This Board': 'Usar Esta Placa', 'any board of its kind': 'qualquer placa do seu tipo',
-  'Use it, and store it as its board on this computer?': 'Usá-la, e guardá-la como a sua placa neste computador?',
-  'Signal loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.': 'Sinalizar carrega o desenho de identificação do Silinx na FPGA dessa placa (não na sua flash): programe-a de novo depois.',
-  'its board told apart from another of the same kind, on this computer': 'a sua placa distinguida de outra do mesmo tipo, neste computador',
-  'Which connected board is which: each gives a sign, the one chosen stored': 'Qual placa ligada é qual: cada uma dá um sinal, a escolhida é guardada',
-  'Any board of its kind': 'Qualquer placa do seu tipo',
   'Connected Boards': 'Placas Ligadas', 'USB id': 'Identificador USB', 'USB serial': 'Número de série USB',   // (its nodes' boards by their USB id, #5489)
   "vendor:product, hexadecimal (empty: the board's)": 'fabricante:produto, em hexadecimal (vazio: o da placa)',
   'its board told apart from another of the same kind': 'distingue a sua placa de outra do mesmo tipo',
@@ -180,11 +172,6 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+) has no interface to join: add one of the kinds its board takes( for this cable)? \(([^)]*)\)(?:, not '([^']*)')?$/, (_, n, c, k, x) => `${n} não tem nenhuma interface para ligar: acrescente uma, de um dos tipos que a sua placa aceita${c ? ' para este cabo' : ''} (${k})${x ? `, não '${x}'` : ''}`],
   // (Program All / Program Node's board picked by hand, #5489: web/js/system-program-ui.js)
   [/^The board to program the node (\w+) on:$/, 'A placa onde programar o nó $1:'],
-  // (Identify, #8232)
-  [/^The connected boards of (\w+)'s kind \((.+)\):$/, 'As placas ligadas do tipo de $1 ($2):'],
-  [/^\(now (\w+)'s\)$/, '(agora de $1)'],
-  [/^Identify (\w+): no (.+) connected$/, 'Identificar $1: nenhuma $2 ligada'],
-  [/^Identify (\w+): (.+)$/, 'Identificar $1: $2'],
   [/^(\w+): its board \(serial (.+)\) is not connected; another of its kind is:$/, '$1: a sua placa (número de série $2) não está ligada; outra do seu tipo está:'],
   [/^the (.+) gives no Identify sign yet: tell its boards apart by their serial numbers or ports$/, 'a $1 ainda não dá nenhum sinal de Identificar: distinga as suas placas pelos números de série ou portas'],
   [/^How to program the node (\w+) from this browser:$/, 'Como programar o nó $1 a partir deste navegador:'],

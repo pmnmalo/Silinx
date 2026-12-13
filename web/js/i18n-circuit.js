@@ -1,5 +1,13 @@
 // Portuguese strings of the digital circuit editor (web/js/circuit-editor.js, #3897; merged into the dictionary of i18n.js).
 export const CIRCUIT_PT = {
+  // (Identify, #8232, a late dictionary's: its dialogs open after the start-up: web/js/board-identify-ui.js, Program's Use Another Board, Properties' USB serial)
+  'Identify the Board': 'Identificar a Placa', 'Identify…': 'Identificar…', 'Signal': 'Sinalizar', 'This One': 'Esta', 'Forget': 'Esquecer',
+  'Use Another Board': 'Usar Outra Placa', 'Use This Board': 'Usar Esta Placa', 'any board of its kind': 'qualquer placa do seu tipo',
+  'Use it, and store it as its board on this computer?': 'Usá-la, e guardá-la como a sua placa neste computador?',
+  'Signal loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.': 'Sinalizar carrega o desenho de identificação do Silinx na FPGA dessa placa (não na sua flash): programe-a de novo depois.',
+  'its board told apart from another of the same kind, on this computer': 'a sua placa distinguida de outra do mesmo tipo, neste computador',
+  'Which connected board is which: each gives a sign, the one chosen stored': 'Qual placa ligada é qual: cada uma dá um sinal, a escolhida é guardada',
+  'Any board of its kind': 'Qualquer placa do seu tipo',
   // (the toolbar's Templates…, #7056: web/js/circuit-templates-ui.js)
   'Templates…': 'Modelos…', 'Insert a typical setup: a breadboard and its supply, switches and LEDs, a display, a counter…': 'Inserir uma configuração típica: uma breadboard e a sua alimentação, interruptores e LEDs, um display, um contador…',
   'Insert Template': 'Inserir Modelo', 'A typical setup, its parts and wires placed below what the circuit holds.': 'Uma configuração típica, as suas peças e fios colocados abaixo do que o circuito já tem.',
@@ -522,6 +530,11 @@ const OTHER = { LED: 'o LED', 'Slide switch (SPDT)': 'o comutador deslizante (SP
 const OTHERS = `(${Object.keys(OTHER).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`;
 const BY = { symbol: 'pelo seu símbolo', 'Silinx.Model': 'pelo seu Silinx.Model' };
 export const CIRCUIT_PT_PATTERNS = [
+  // (Identify, #8232)
+  [/^The connected boards of (\w+)'s kind \((.+)\):$/, 'As placas ligadas do tipo de $1 ($2):'],
+  [/^\(now (\w+)'s\)$/, '(agora de $1)'],
+  [/^Identify (\w+): no (.+) connected$/, 'Identificar $1: nenhuma $2 ligada'],
+  [/^Identify (\w+): (.+)$/, 'Identificar $1: $2'],
   // (the component view's status line, #6590, its singulars and plurals, #6718)
   [/^(\d+) (components?) · (\d+) (links?)$/, (m, a, c, b, l) => `${a} ${c === 'component' ? 'componente' : 'componentes'} · ${b} ${l === 'link' ? 'ligação' : 'ligações'}`],
   [/^(\d+) (other parts?): Components again shows (?:it|them)$/, (m, k, o) => (o === 'other part' ? `${k} outra peça: Componentes de novo mostra-a` : `${k} outras peças: Componentes de novo mostra-as`)],
