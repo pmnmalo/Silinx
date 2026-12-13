@@ -44,6 +44,33 @@ export async function removeLibraryUses(name, file) {
   return { warning: usesWarning(module, uses), lines: await removeAt(name, module, null) };
 }
 
+/** A Library module of `file` about to leave the project (#8231): its uses' warning ('' when it has none, or when it is no
+ *  Library module: a bench module's chips are not asked about). */
+async function libraryWarning(name, file) {
+  if (!/^lib\//i.test(String(file))) return '';
+  const module = libraryModuleOf(file);
+  const { m, single } = await benchOf(name);
+  return usesWarning(module, leavingUses(file, await (await import('./mcp-projects.js')).moduleUsesOf(name, module), m, { single }));
+}
+
+/** The used Library modules of `files` asked about (#8231): `inUse` 'remove' (as before: its uses removed, its instances
+ *  missing) or 'copy' (a local copy at each place using it, core/library-moves.js localCopies); none refused, their uses
+ *  named. Returns the copies' lines. */
+export async function inUseChoice(name, files, inUse) {
+  if (inUse != null && !['remove', 'copy'].includes(inUse)) throw toolError('in_use: one of remove, copy');
+  const { inUseQuestion, localCopies } = await import('../core/library-moves.js');
+  const used = [];
+  for (const f of files) { const w = await libraryWarning(name, f); if (w) used.push([f, w]); }
+  if (used.length && inUse == null) throw toolError(`${used.map(([f, w]) => inUseQuestion(libraryModuleOf(f), w)).join('\n')} (in_use remove or copy)`);
+  if (inUse !== 'copy') return [];
+  const lines = [];
+  for (const [f] of used) {
+    const { single } = await benchOf(name);
+    try { lines.push(...(await localCopies(P, name, f, { single })).lines); } catch (e) { throw toolError(e.message); }
+  }
+  return lines;
+}
+
 /** The references of the missing module `module` (#7940: its source gone) removed, at `place` (a device's id, a chip's
  *  label) or everywhere: { text, data }. */
 export async function removeMissingModule(name, module, place = null) {

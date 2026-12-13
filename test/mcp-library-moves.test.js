@@ -45,7 +45,7 @@ test('#7430 an HDL module moved to the Library, listed by its device; its local 
   await clean('mv');
   await fails('make_local_copy', { project: 'mv', module: 'debounce', node: 'basys2' }, "make_local_copy: a module named 'debounce_basys2' exists already: rename it first");
   await fails('make_local_copy', { project: 'mv', module: 'sevenseg', node: 'basys2' }, 'make_local_copy: sevenseg is no Library module: its file is basys2/src/sevenseg.v');
-  await fails('make_local_copy', { project: 'mv', module: 'debounce', node: 'nexys9' }, "make_local_copy: no device 'nexys9' with a folder in the project");
+  await fails('make_local_copy', { project: 'mv', module: 'debounce', node: 'nexys9' }, "make_local_copy: no device 'nexys9' in the project");
 });
 
 test('#7430 a drawing moved to the Library, its HDL with it, its link followed; its local copy linked to its own HDL', async () => {
@@ -84,4 +84,58 @@ test('#7736 Make Local Copy for the bench\'s use: <module>_bench in the root\'s 
   assert.deepEqual(bench('bc').parts.find((p) => p.label === 'basys2').modules, ['debounce']);
   await clean('bc');
   await fails('make_local_copy', { project: 'bc', module: 'debounce', node: 'bench' }, "make_local_copy: a module named 'debounce_bench' exists already: rename it first");
+});
+
+test('#8229 Move to Library of a module with sub-modules: refused without submodules, its sub-modules named; true moves them, listed; false the module alone', async () => {
+  await ok('new_project_from_example', { name: 'sm', example: 'blinky-fpga' });
+  // (before #8229: top moved alone, its five sub-modules left in basys2)
+  await fails('move_to_library', { project: 'sm', module: 'top' }, 'move_to_library: top instantiates bcd_counter, sevenseg, knight, prescaler, speed_ctrl of basys2: move them to the Library too, or top alone? (submodules true or false)');
+  assert.ok((await P.fileTree('sm')).includes('basys2/src/top.vhd'), 'nothing moved');
+  const m = await ok('move_to_library', { project: 'sm', module: 'top', submodules: true });
+  assert.equal(m.text, 'Move to Library: top (basys2/src/top.vhd → lib/top.vhd, basys2/sim/tb_top.vhd → lib/sim/tb_top.vhd); bcd_counter (basys2/src/bcd_counter.vhd → lib/bcd_counter.vhd); sevenseg (basys2/src/sevenseg.v → lib/sevenseg.v); knight (basys2/src/knight.vhd → lib/knight.vhd); prescaler (basys2/src/counter.v → lib/counter.v); speed_ctrl (basys2/src/speed_ctrl.asm.json → lib/speed_ctrl.asm.json, basys2/src/speed_ctrl.vhd → lib/speed_ctrl.vhd); basys2 lists them in its Modules.');
+  assert.deepEqual(m.data.submodules, ['bcd_counter', 'sevenseg', 'knight', 'prescaler', 'speed_ctrl']);
+  assert.deepEqual(bench('sm').parts.find((p) => p.label === 'basys2').modules, ['top', 'bcd_counter', 'sevenseg', 'knight', 'prescaler', 'speed_ctrl']);
+  assert.equal(JSON.parse(read('sm', 'lib/speed_ctrl.asm.json')).generatedFile, 'lib/speed_ctrl.vhd');
+  assert.deepEqual((await P.fileTree('sm')).filter((f) => f.startsWith('basys2/')), ['basys2/constraints/top.ucf']);
+  await clean('sm');
+  // false: the module alone, its sub-modules kept where they are
+  await ok('new_project_from_example', { name: 'sm1', example: 'blinky-fpga' });
+  const a = await ok('move_to_library', { project: 'sm1', module: 'top', submodules: false });
+  assert.equal(a.text, 'Move to Library: top (basys2/src/top.vhd → lib/top.vhd, basys2/sim/tb_top.vhd → lib/sim/tb_top.vhd); basys2 lists it in its Modules.');
+  assert.deepEqual(a.data.submodules, []);
+  assert.ok((await P.fileTree('sm1')).includes('basys2/src/bcd_counter.vhd'));
+  await clean('sm1');
+  // (a module with none: not asked; a Library sub-module not moved again: knight's, speed_ctrl's place)
+  await ok('new_project_from_example', { name: 'sm2', example: 'blinky-fpga' });
+  assert.equal((await ok('move_to_library', { project: 'sm2', module: 'knight' })).text, 'Move to Library: knight (basys2/src/knight.vhd → lib/knight.vhd); basys2 lists it in its Modules.');
+  await fails('move_to_library', { project: 'sm2', module: 'top' }, 'move_to_library: top instantiates bcd_counter, sevenseg, prescaler, speed_ctrl of basys2: move them to the Library too, or top alone? (submodules true or false)');
+});
+
+test('#8230 Make Local Copy of a device\'s Library top: its top the copy, in its src/ (a device with no folder yet too); the other device keeps the Library\'s', async () => {
+  // (the maintainer's project: blinky-fpga with a second Basys2, top and its sub-modules in the Library, both boards' top)
+  await ok('new_project_from_example', { name: 'lc', example: 'blinky-fpga' });
+  await ok('edit_circuit', { project: 'lc', path: 'bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 900] }] });
+  await ok('move_to_library', { project: 'lc', module: 'top', submodules: true });
+  await ok('copy_module', { project: 'lc', module: 'top', to: 'fpga' });
+  const b = bench('lc');
+  b.parts.find((p) => p.label === 'fpga').module = 'top';   // (fpga's top the Library's too: #8228's set_top node)
+  fs.writeFileSync(path.join(P.projectDir('lc'), 'bench.circ.json'), JSON.stringify(b, null, 2));
+  const parts = () => bench('lc').parts.map((p) => [p.label, p.module ?? null, p.modules ?? []]);
+  const SUBS = ['bcd_counter', 'sevenseg', 'knight', 'prescaler', 'speed_ctrl'];
+  assert.deepEqual(parts(), [['basys2', 'top', ['top', ...SUBS]], ['fpga', 'top', ['top']]]);
+  // (before #8230: the copy made, basys2's top still top, the Library's)
+  const c = await ok('make_local_copy', { project: 'lc', module: 'top', node: 'basys2' });
+  assert.equal(c.text, 'Make Local Copy: top copied into basys2 as top_basys2 (basys2/src/top_basys2.vhd); basys2\'s top module is now top_basys2; basys2 no longer lists top.');
+  assert.deepEqual([c.data.module, c.data.files, c.data.top], ['top_basys2', ['basys2/src/top_basys2.vhd'], 'top_basys2']);
+  assert.deepEqual(parts(), [['basys2', 'top_basys2', SUBS], ['fpga', 'top', ['top']]]);
+  assert.match(read('lc', 'basys2/src/top_basys2.vhd'), /entity top_basys2 is/);
+  assert.match(read('lc', 'lib/top.vhd'), /entity top is/);
+  // (a device with no folder yet, fpga: its folder made, its src/)
+  const f = await ok('make_local_copy', { project: 'lc', module: 'top', node: 'fpga' });
+  assert.equal(f.text, 'Make Local Copy: top copied into fpga as top_fpga (fpga/src/top_fpga.vhd); fpga\'s top module is now top_fpga; fpga no longer lists top.');
+  assert.deepEqual(parts(), [['basys2', 'top_basys2', SUBS], ['fpga', 'top_fpga', []]]);
+  for (const t of ['top_basys2', 'top_fpga']) {
+    const r = await ok('check_syntax', { project: 'lc', top: t });
+    assert.doesNotMatch(r.text, /ERROR|WARNING/, r.text);
+  }
 });

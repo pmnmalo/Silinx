@@ -11,20 +11,23 @@ import { duplicateSource } from './duplicate-source.js';
 import { renameModuleInSource, renameModuleInSchematic } from './rename.js';
 import { syncDrawing } from './drawing-sync.js';
 import { VIEW_RE } from './view-hdl.js';
-import { inLibrary } from './system-layout.js';
+import { inLibrary, nodeLangs } from './system-layout.js';
 import { BENCH_PATH } from './system-doc.js';
 import { normalizeCircuit } from './circuit.js';
 import { listModule } from './module-drop.js';
 import { setNodeProps } from './bench-node.js';
 import { codeOf, codeAgain } from './moved-code.js';
 import { storeRefusal } from './source-guard.js';
+import { compile } from './compile.js';
+import { instanceTree } from './module-uses.js';
+import { placeOfFile, placeText, devicesOf } from './module-places.js';
 
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
 const base = (p) => String(p).split('/').pop();
 const HDL_RE = /\.(vhd|vhdl|v|sv)$/i;
 const extOf = (p) => (VIEW_RE.exec(base(p))?.[0] ?? /\.[^.]*$/.exec(base(p))?.[0] ?? '');
 const indent = (p) => (/\.(asm|tt|bool|fsm|regs)\.json$/i.test(p) ? 2 : 1);
-const fail = (message) => Object.assign(new Error(message), { rename: true });
+const fail = (message, more = {}) => Object.assign(new Error(message), { rename: true, ...more });
 // a path's device's folder (its first part, but the root's own: src, sim, constraints, lib, labs), or null
 const folderOf = (p) => { const s = String(p ?? '').split('/'); return s.length > 1 && !/^(src|sim|constraints|lib|labs|build)$/i.test(s[0]) ? s[0] : null; };
 
@@ -51,13 +54,20 @@ async function editBench(P, name, tree, fn) {
   return r && !r.error ? r.line ?? null : null;
 }
 
-/**
- * Move to Library: the module `module` of a device (or of the bench) moved into lib/, its drawing and HDL file, its symbol
- * and its test benches (tb_<module>, into lib/sim/) with it, the drawing's link followed; its device (the folder it was in)
- * listing it (#7428). Refused: no such module, one of the Library's already, a file of its name in lib/ already. Returns
- * { module, moved: [[from, to]], listed (the device, or null), message }.
- */
-export async function moveToLibrary(P, name, module) {
+// the modules of `mod`'s place it instantiates, through every level (#8229): their names, by the Design pane's order, the
+// Library's and the other places' left out (they do not move)
+async function placeSubmodules(P, name, mod, own) {
+  const place = placeOfFile(own);
+  let lib;
+  try { lib = compile((await P.readSources(name)).filter((x) => !x.missing && (x.lang === 'vhdl' || x.lang === 'verilog'))); } catch { return []; }
+  const out = [];
+  const walk = (rows) => { for (const r of rows) { const m = lib.modules.get(String(r.module).toLowerCase()); if (m && m.kind !== 'package' && !eq(m.name, mod) && placeOfFile(m.file) === place && !inLibrary(m.file) && !out.some((x) => eq(x, m.name))) out.push(m.name); walk(r.children); } };
+  walk(instanceTree(lib, mod));
+  return out;
+}
+
+// one module moved into lib/ (Move to Library's, its device listing it): { module, plan, listed (its device, or null), made }
+async function moveOne(P, name, module) {
   const { tree, module: mod, hdl, drawing } = await moduleFiles(P, name, module);
   const own = drawing || hdl;
   if (!own) throw fail(`no module '${module}' in the project`);
@@ -76,14 +86,39 @@ export async function moveToLibrary(P, name, module) {
   // (a microcontroller's drawing: its code removed, its HDL made in lib/, #7803)
   const made = code ? await codeAgain(P, name, `lib/${base(drawing)}`, code) : [];
   const listed = dev ? await editBench(P, name, tree, (m) => listModule(m, dev, mod, { drawn: !hdl, library: true })) : null;
-  const message = `Move to Library: ${mod} (${plan.map(([a, b]) => `${a} → ${b}`).join(', ')})${listed ? `; ${dev} lists it in its Modules` : ''}${made.length ? `; ${made.join('; ')}` : ''}.`;
-  return { module: mod, moved: plan, listed: listed ? dev : null, message };
+  return { module: mod, plan, listed: listed ? dev : null, made };
 }
+
+/**
+ * Move to Library: the module `module` of a device (or of the bench) moved into lib/, its drawing and HDL file, its symbol
+ * and its test benches (tb_<module>, into lib/sim/) with it, the drawing's link followed; its device (the folder it was in)
+ * listing it (#7428). A module that instantiates other modules of its place (#8229): `submodules` true moves them too
+ * (each listed by its device), false the module alone; none asked (refused, an Error whose `submodules` names them,
+ * nothing changed; Move to ▸'s and a copy's moves, `submodules` undefined, the module alone). Refused: no such module,
+ * one of the Library's already, a file of its name in lib/ already. Returns { module, moved: [[from, to]], listed (the
+ * device, or null), submodules (those moved), message }.
+ */
+export async function moveToLibrary(P, name, module, { submodules } = {}) {
+  const { module: mod, hdl, drawing } = await moduleFiles(P, name, module);
+  const own = drawing || hdl;
+  const subs = own && !inLibrary(own) && submodules !== false && submodules !== undefined ? await placeSubmodules(P, name, mod, own) : [];
+  if (subs.length && submodules !== true) throw fail(submodulesQuestion(mod, subs, own), { submodules: subs });
+  const done = [];
+  for (const m of [mod, ...subs]) done.push(await moveOne(P, name, m));
+  const moved = done.flatMap((d) => d.plan), listed = done[0].listed, made = done.flatMap((d) => d.made);
+  const what = done.map((d) => `${d.module} (${d.plan.map(([a, b]) => `${a} → ${b}`).join(', ')})`).join('; ');
+  const message = `Move to Library: ${what}${listed ? `; ${listed} lists ${done.length > 1 ? 'them' : 'it'} in its Modules` : ''}${made.length ? `; ${made.join('; ')}` : ''}.`;
+  return { module: done[0].module, moved, listed, submodules: subs, message };
+}
+
+/** Move to Library's question of a module with sub-modules of its place (#8229; the MCP's refusal its words). */
+export const submodulesQuestion = (mod, subs, own) => `${mod} instantiates ${subs.join(', ')} of ${placeText(placeOfFile(own))}: move ${subs.length > 1 ? 'them' : 'it'} to the Library too, or ${mod} alone?`;
 
 /**
  * Make Local Copy: the Library module `module`'s use by the device `node` (its folder's id) made a module of its own, a copy
  * in its folder named <module>_<node> (its drawing and HDL file), its instances in the device's HDL files and schematics
- * renamed with it, its listing in the device's Modules dropped; `node` 'bench' (#7736): the bench's use, a copy
+ * renamed with it, its listing in the device's Modules dropped, the device's top its copy when it was the module (#8230);
+ * `node` 'bench' (#7736): the bench's use, a copy
  * <module>_bench in the root's src/, its instances in the bench's own files renamed, the bench's chips of it retargeted to
  * the copy. Refused: no such module, not a Library module, no such device, the copy's name taken. Returns { module (the copy's), files (written), changed (its instances' files), message }.
  */
@@ -93,11 +128,18 @@ export async function makeLocalCopy(P, name, module, node) {
   if (!src) throw fail(`no module '${module}' in the project`);
   if (!inLibrary(src)) throw fail(`${mod} is no Library module: its file is ${src}`);
   const id = String(node ?? ''), bench = id === 'bench';
-  if (!bench && (!/^[A-Za-z]\w*$/.test(id) || !tree.some((f) => folderOf(f) === id))) throw fail(`no device '${id}' with a folder in the project`);
+  // (a device of the bench with no folder yet, its modules all the Library's, #8230: its folder made by its copy)
+  let model = null;
+  try { model = normalizeCircuit(JSON.parse(await P.readFile(name, BENCH_PATH))); } catch { /* no bench */ }
+  const dev = bench ? null : devicesOf(await P.readProject(name), model).find((d) => d.id === id);
+  const folder = tree.some((f) => folderOf(f) === id);
+  if (!bench && (!/^[A-Za-z]\w*$/.test(id) || (!folder && !dev))) throw fail(`no device '${id}' in the project`);
   const copy = `${mod}_${id}`;
   if ((await projectModules(P, name, { parts: true })).some((x) => eq(x.name, copy))) throw fail(`a module named '${copy}' exists already: rename it first`);
   // (in its folder's src/ when it has one, an FPGA's; else its folder, a microcontroller's; the bench's, the root's src/)
-  const dir = bench ? 'src' : tree.some((f) => f.startsWith(`${id}/src/`)) ? `${id}/src` : id;
+  // (an FPGA's with none of its sources at its folder's top, its constraints alone or no folder yet: its src/, #8230)
+  const atTop = tree.some((f) => { const p = f.split('/'); return p.length === 2 && p[0] === id && (HDL_RE.test(f) || VIEW_RE.test(f)); });
+  const dir = bench ? 'src' : tree.some((f) => f.startsWith(`${id}/src/`)) || (nodeLangs(dev?.kind).includes('vhdl') && !atTop) ? `${id}/src` : id;
   const to = `${dir}/${copy}${extOf(src)}`;
   const dup = await duplicateSource(P, name, src, { to, module: copy });
   // (a drawing's HDL copied beside the Library's: moved into the device's folder, the drawing's link with it)
@@ -128,12 +170,34 @@ export async function makeLocalCopy(P, name, module, node) {
     const message = `Make Local Copy: ${mod} copied into the bench as ${copy} (${to})${chips ? `; its ${chips} chip(s) on the bench now of ${copy}` : ''}${changed.length ? `; its instances there renamed (${changed.join(', ')})` : ''}.`;
     return { module: copy, files: dup.files.map((f) => (f === libHdl ? `${dir}/${base(libHdl)}` : f)), changed, chips, message };
   }
-  // (its listing dropped: the device uses its own copy now)
+  // (its listing dropped: the device uses its own copy now; its top, the Library module, its copy then, #8230)
+  let top = false, unlisted = false;
   await editBench(P, name, tree, (m) => {
     const p = m.parts.find((x) => String(x.label || x.id) === id);
-    if (!p?.modules?.some((x) => eq(x, mod))) return null;
-    return setNodeProps(m, p.id, { modules: p.modules.filter((x) => !eq(x, mod)) });
+    const fields = { ...(p?.modules?.some((x) => eq(x, mod)) ? { modules: p.modules.filter((x) => !eq(x, mod)) } : {}), ...(p?.module && eq(p.module, mod) ? { module: copy } : {}) };
+    [top, unlisted] = ['module' in fields, 'modules' in fields];
+    return Object.keys(fields).length ? setNodeProps(m, p.id, fields) : null;
   });
-  const message = `Make Local Copy: ${mod} copied into ${id} as ${copy} (${to})${changed.length ? `; its instances there renamed (${changed.join(', ')})` : ''}; ${id} no longer lists ${mod}.`;
-  return { module: copy, files: dup.files.map((f) => (f === libHdl ? `${dir}/${base(libHdl)}` : f)), changed, message };
+  const message = `Make Local Copy: ${mod} copied into ${id} as ${copy} (${to})${changed.length ? `; its instances there renamed (${changed.join(', ')})` : ''}${top ? `; ${id}'s top module is now ${copy}` : ''}${unlisted ? `; ${id} no longer lists ${mod}` : ''}.`;
+  return { module: copy, files: dup.files.map((f) => (f === libHdl ? `${dir}/${base(libHdl)}` : f)), changed, top, message };
 }
+
+/**
+ * Make Local Copies (#8231, a used Library module's Remove): the Library module of `file` given a copy of its own at each
+ * place that uses it, Make Local Copy's (each device listing it or whose top it is; the bench, for its chips), so that it
+ * leaves the project with no use on the bench. `single` as core/module-remove.js benchUses's. Returns { places, lines }
+ * (each copy's message).
+ */
+export async function localCopies(P, name, file, { single = null } = {}) {
+  const { libraryModuleOf, benchUses } = await import('./module-remove.js');
+  const mod = libraryModuleOf(file);
+  let m = null;
+  try { m = normalizeCircuit(JSON.parse(await P.readFile(name, BENCH_PATH))); } catch { /* no bench */ }
+  const places = [...new Set(benchUses(m, mod, { single }).map((u) => (u.kind === 'chip' ? 'bench' : u.place)))];
+  const lines = [];
+  for (const place of places) lines.push((await makeLocalCopy(P, name, mod, place)).message);
+  return { places, lines };
+}
+
+/** A used Library module's Remove's question (#8231; the MCP's refusal its words): `warning` its uses' (usesWarning's). */
+export const inUseQuestion = (module, warning) => `${warning} Remove ${module} (its instances then shown as missing), or make a local copy of it in each place that uses it?`;

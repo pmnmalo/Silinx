@@ -13,6 +13,8 @@ import { NODE_UNSET_REFUSAL } from '../core/system-top.js';
 import { addToProject, addsToProject, addedMessage, declares, drawnHdlOf, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
 
 const VIEW_RE = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
+// a used Library module's Remove, asked (#8231)
+const IN_USE = { type: 'string', enum: ['remove', 'copy'], description: 'A Library module with uses: remove (its uses on the bench removed with it, its instances then shown missing) or copy (Make Local Copy at each place that uses it, then removed); refused without when it has uses (#8231).' };
 
 // the tops of a project no longer declared by its sources: the view's one root, else none; the messages of the
 // interface's console (core/project-entries.js missingTops, the interface's, #4733: a C source's or a drawing's module
@@ -83,10 +85,10 @@ export const SOURCE_TOOLS = [
   },
   {
     name: 'remove_from_project', title: 'Remove from Project',
-    description: 'Remove sources from the project, as Remove does in the Design pane (one, or several): the files stay in the project folder (add_to_project brings them back), or, with files "delete", they go to the workspace\'s .trash; a drawing\'s HDL file goes with it. A top module no longer in the project becomes the one root of its view, else none. A Library module (lib/): with place, its use there alone is removed (the device no longer lists it, the chip is deleted, the device has no top), the module kept; without, it leaves the project with every use of it on the bench, each use named first (a bench module\'s chips too). A missing module (module): its references removed, nothing deleted.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s path in the project (project_info).'), paths: { type: 'array', items: { type: 'string' }, description: 'Several files\' paths in the project (instead of path).' }, with_hdl: { type: 'boolean', description: 'A drawing: its HDL file removed too (default true).' }, delete: { type: 'boolean', description: 'The files deleted too, into the workspace\'s .trash (default false: kept in the project folder); files "delete" says the same.' }, files: { type: 'string', enum: ['keep', 'delete'], description: 'The files kept in the project folder (keep, the default) or deleted too (delete, into the workspace\'s .trash).' }, place: STR('A Library module\'s use to remove, its file the path: a device\'s id or a bench chip\'s label; the module stays in the project (#7625).'), module: STR('A missing module (its source gone, shown missing in the Design pane) instead of a path: its references removed, its chips on the bench, its devices\' tops and listings (with place, at that place only); no file to delete (#7940).') }, required: ['project'], additionalProperties: false },
+    description: 'Remove sources from the project, as Remove does in the Design pane (one, or several): the files stay in the project folder (add_to_project brings them back), or, with files "delete", they go to the workspace\'s .trash; a drawing\'s HDL file goes with it. A top module no longer in the project becomes the one root of its view, else none. A Library module (lib/): with place, its use there alone is removed (the device no longer lists it, the chip is deleted, the device has no top), the module kept; without, it leaves the project with every use of it on the bench, each use named first (a bench module\'s chips too); in use: in_use. A missing module (module): its references removed, nothing deleted.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s path in the project (project_info).'), paths: { type: 'array', items: { type: 'string' }, description: 'Several files\' paths in the project (instead of path).' }, with_hdl: { type: 'boolean', description: 'A drawing: its HDL file removed too (default true).' }, delete: { type: 'boolean', description: 'The files deleted too, into the workspace\'s .trash (default false: kept in the project folder); files "delete" says the same.' }, files: { type: 'string', enum: ['keep', 'delete'], description: 'The files kept in the project folder (keep, the default) or deleted too (delete, into the workspace\'s .trash).' }, place: STR('A Library module\'s use to remove, its file the path: a device\'s id or a bench chip\'s label; the module stays in the project (#7625).'), module: STR('A missing module (its source gone, shown missing in the Design pane) instead of a path: its references removed, its chips on the bench, its devices\' tops and listings (with place, at that place only); no file to delete (#7940).'), in_use: IN_USE }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
-    async run({ project: name, path: rel, paths: rels, with_hdl: withHdl = true, delete: del0, files: how, place, module }) {
+    async run({ project: name, path: rel, paths: rels, with_hdl: withHdl = true, delete: del0, files: how, place, module, in_use: inUse }) {
       await readProject(name);
       if (rel !== undefined && rels !== undefined) throw toolError('path or paths, not both');
       if (del0 !== undefined && how !== undefined) throw toolError('delete or files, not both');
@@ -128,6 +130,8 @@ export const SOURCE_TOOLS = [
       const owned = new Set(entries.map(e => e.hdl).filter(Boolean));
       const list = entries.filter(e => !owned.has(e.file));
       const all = list.flatMap(e => [e.file, e.hdl]).filter(Boolean);
+      // (a used Library module asked about first, #8231: removed, its instances then missing, or copied at each place using it)
+      const copies = await LR.inUseChoice(name, list.map(e => e.file), inUse);
       // (a Library module leaving the project, #7625, a bench module, #7942: its uses on the bench removed with it, each named first)
       const uses = [];
       for (const e of list.filter(x => inLibrary(x.file) || inBench(x.file))) uses.push(await LR.removeLibraryUses(name, e.file));   // (a bench module's chips too, #7942)
@@ -139,8 +143,8 @@ export const SOURCE_TOOLS = [
         }
       }
       const lines = await fixMissingTops(name);
-      const text = [...uses.flatMap(u => [u.warning, ...u.lines]).filter(Boolean), ...lines, ...list.map(e => removedMessage({ file: e.file, hdl: e.hdl, deleted: del }))];
-      return { text: text.join('\n'), data: { project: name, removed: all, deleted: del ? all : [], ...(del ? { trashed } : {}), ...await tops(name), messages: lines, uses: uses.flatMap(u => (u.warning ? [u.warning] : [])) } };
+      const text = [...copies, ...uses.flatMap(u => [u.warning, ...u.lines]).filter(Boolean), ...lines, ...list.map(e => removedMessage({ file: e.file, hdl: e.hdl, deleted: del }))];
+      return { text: text.join('\n'), data: { project: name, removed: all, deleted: del ? all : [], ...(del ? { trashed } : {}), ...await tops(name), messages: lines, uses: uses.flatMap(u => (u.warning ? [u.warning] : [])), ...(copies.length ? { copies } : {}) } };
     },
   },
   {
@@ -224,20 +228,24 @@ export const SOURCE_TOOLS = [
   },
   {
     name: 'delete_file', title: 'Delete a file or a folder',
-    description: 'Delete a file or folder of a project, as Delete File / Delete Folder does: moved to the workspace\'s .trash (its place named in the result), from where it can be moved back by hand. A top module no longer in the project becomes the one root of its view, else none.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s or folder\'s path in the project.') }, required: ['project', 'path'], additionalProperties: false },
+    description: 'Delete a file or folder of a project, as Delete File / Delete Folder does: moved to the workspace\'s .trash (its place named in the result), from where it can be moved back by hand. A Library module with uses: refused, its uses named, unless in_use says what to do (remove: its uses on the bench removed with it, its instances then shown missing; copy: Make Local Copy at each place using it first), as Remove and Delete File. A top module no longer in the project becomes the one root of its view, else none.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The file\'s or folder\'s path in the project.'), in_use: IN_USE }, required: ['project', 'path'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
-    async run({ project: name, path: rel }) {
+    async run({ project: name, path: rel, in_use: inUse }) {
       await readProject(name);
       const file = await sourcePath(name, rel, 'deleted');
       const tree = await P.fileTree(name);
       const folder = !tree.includes(file);
       if (folder && !tree.some(f => f.startsWith(`${file}/`))) throw toolError(`no file or folder '${file}' in the project '${name}'`);
       const count = folder ? tree.filter(f => f.startsWith(`${file}/`)).length : 1;
+      // (a used Library module, #8231: asked, as remove_from_project's; its uses on the bench removed with it)
+      const LR = await import('./mcp-module-remove.js');
+      const copies = folder ? [] : await LR.inUseChoice(name, [file], inUse);
+      const used = !folder && inLibrary(file) ? await LR.removeLibraryUses(name, file) : null;
       let r;
       try { r = await P.deleteFile(name, file, { trash: true, mustExist: true }); } catch (e) { throw toolError(e.message); }
       const lines = await fixMissingTops(name);
-      return { text: [...lines, `${file} deleted (${folder ? `a folder: ${count} file(s); ` : ''}moved to the workspace's .trash folder: ${r.trashed}).`].join('\n'), data: { project: name, deleted: file, folder, files: count, trashed: r.trashed, ...await tops(name), messages: lines } };
+      return { text: [...copies, ...(used ? [used.warning, ...used.lines].filter(Boolean) : []), ...lines, `${file} deleted (${folder ? `a folder: ${count} file(s); ` : ''}moved to the workspace's .trash folder: ${r.trashed}).`].join('\n'), data: { project: name, deleted: file, folder, files: count, trashed: r.trashed, ...await tops(name), messages: lines } };
     },
   },
   {

@@ -3,7 +3,7 @@
 // make_local_copy): Move to Library on a device's or the bench's module, Make Local Copy on a Library module's use by a
 // device. Each one command (its Undo the project's: web/js/history.js records its files), the open documents saved first,
 // those of its files closed and opened again where they are then (#7539: a module moved, its tabs following it, as
-// Rename's), the console saying what was done. Move to ▸ (#7603, core/module-moves.js, the MCP's move_module): a module
+// Rename's), the console saying what was done; Move to Library of a module with sub-modules asks whether they go too (#8229). Move to ▸ (#7603, core/module-moves.js, the MCP's move_module): a module
 // moved to another device, the bench or the Library; one its place still uses asked about first (a copy left there, the
 // Library instead, or nothing done). A row dragged with Option / Ctrl (#8047, core/module-moves.js copyModule, the MCP's
 // copy_module): asked, Duplicate or Make Library Module. Loaded when one is chosen.
@@ -31,13 +31,15 @@ function follow(keep, moved) {
   return keep;
 }
 
-// `fn(choice)` run (choice: null, then what `ask(error)` answered when it refuses a module still used, `inUse`)
+// `fn(choice)` run (choice: null, then what `ask(error)` answered when it refuses a module still used, `inUse`, or one with
+// sub-modules, `submodules`, #8229)
 async function run(what, fn, keep, ask = null) {
   let r;
   const { reopenTouched } = await import('./rename.js');
   try { r = await serialDrawings(() => fn(null)); } catch (e) {
-    const choice = e.inUse && ask ? await ask(e) : null;
-    if (!choice) { if (!e.inUse || !ask) commandError(what, e.message); await reopenTouched(keep); return; }
+    const asked = (e.inUse || e.submodules) && ask;
+    const choice = asked ? await ask(e) : null;
+    if (!choice) { if (!asked) commandError(what, e.message); await reopenTouched(keep); return; }
     try { r = await serialDrawings(() => fn(choice)); } catch (x) { commandError(what, x.message); await reopenTouched(keep); return; }
   }
   await reloadProject(false);
@@ -46,11 +48,19 @@ async function run(what, fn, keep, ask = null) {
   await reopenTouched(follow(keep, r.moved ?? []));   // (its tabs where they were, at their files' new places, #7539)
 }
 
-/** Move to Library: the module `mod` moved into lib/, its device listing it. */
+/** Move to Library: the module `mod` moved into lib/, its device listing it; one with sub-modules of its place asked first
+ *  (#8229): Move All to Library (they go too), Only This Module, or Cancel (nothing done). */
 export async function moveToLibraryCmd(mod) {
   const { moveToLibrary } = await import('/core/library-moves.js');
   const keep = await closeOf(mod);
-  await run('Move to Library', () => moveToLibrary(pageStore(), S.project.name, mod), keep);
+  await run('Move to Library', (choice) => moveToLibrary(pageStore(), S.project.name, mod, { submodules: choice ? choice === 'all' : null }), keep, submodulesQuestion);
+}
+
+// Move to Library's question of a module with sub-modules (`e` the refusal, its message: core/library-moves.js
+// submodulesQuestion): 'all', 'alone', or null (Cancel)
+async function submodulesQuestion(e) {
+  const { dialog, h } = await import('./ui.js');
+  return dialog({ title: 'Move to Library', width: 480, body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'), h('div', { class: 'msg-text' }, e.message)), buttons: [{ label: 'Move All to Library', value: 'all', primary: true }, { label: 'Only This Module', value: 'alone' }, { label: 'Cancel', value: null }] });
 }
 
 /** Make Local Copy: the Library module `mod`'s use by the device `node` made a copy of its own. */

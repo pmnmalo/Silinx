@@ -12,20 +12,20 @@ const MODULE = STR('The module\'s name.');
 export const LIBRARY_MOVE_TOOLS = [
   {
     name: 'move_to_library', title: 'Move a module to the Library',
-    description: 'Move to Library, as the Design pane\'s: a device\'s or the bench\'s module moved into the project\'s Library, lib/ (its drawing, HDL file, symbol; its tb_<module> test benches into lib/sim/), the drawing\'s link followed, its device listing it in its Modules. Refused: a Library module already, a file of its name in lib/.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, module: MODULE }, required: ['project', 'module'], additionalProperties: false },
+    description: 'Move to Library, as the Design pane\'s: a device\'s or the bench\'s module moved into the project\'s Library, lib/ (its drawing, HDL file, symbol; its tb_<module> test benches into lib/sim/), the drawing\'s link followed, its device listing it in its Modules. A module that instantiates other modules of its place (its device\'s, the bench\'s), through every level: submodules true moves them too (its device listing each), false the module alone; without submodules it is refused, its sub-modules named, as the Design pane asks. Refused: a Library module already, a file of its name in lib/.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, module: MODULE, submodules: { type: 'boolean', description: 'A module with sub-modules of its place: true, they go to the Library too; false, the module alone (#8229).' } }, required: ['project', 'module'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ project: name, module }) {
+    async run({ project: name, module, submodules }) {
       await readProject(name);
       const { moveToLibrary } = await import('../core/library-moves.js');
       let r;
-      try { r = await moveToLibrary(P, name, String(module ?? '')); } catch (e) { throw toolError(e.message); }
-      return { text: r.message, data: { project: name, module: r.module, moved: r.moved.map(([from, to]) => ({ from, to })), listed: r.listed } };
+      try { r = await moveToLibrary(P, name, String(module ?? ''), { submodules: submodules ?? null }); } catch (e) { throw toolError(e.submodules ? `${e.message} (submodules true or false)` : e.message); }
+      return { text: r.message, data: { project: name, module: r.module, moved: r.moved.map(([from, to]) => ({ from, to })), listed: r.listed, submodules: r.submodules } };
     },
   },
   {
     name: 'make_local_copy', title: 'Make a local copy of a Library module',
-    description: 'Make Local Copy, as the Design pane\'s: one device\'s use of a Library module made a module of its own, a copy in its folder named <module>_<device>, its instances in the device\'s HDL files and schematics renamed with it, its listing in the device\'s Modules dropped; node bench: a copy <module>_bench in the root\'s src/, the bench\'s chips of it retargeted.',
+    description: 'Make Local Copy, as the Design pane\'s: one device\'s use of a Library module made a module of its own, a copy in its folder named <module>_<device>, its instances in the device\'s HDL files and schematics renamed with it, its listing in the device\'s Modules dropped, the device\'s top the copy when it was the module; node bench: a copy <module>_bench in the root\'s src/, the bench\'s chips of it retargeted.',
     inputSchema: { type: 'object', properties: { project: PROJECT, module: MODULE, node: STR('The device: its folder\'s name (its label on the bench); bench, the bench\'s use (its chips of it, #7736).') }, required: ['project', 'module', 'node'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ project: name, module, node }) {
@@ -33,7 +33,7 @@ export const LIBRARY_MOVE_TOOLS = [
       const { makeLocalCopy } = await import('../core/library-moves.js');
       let r;
       try { r = await makeLocalCopy(P, name, String(module ?? ''), node); } catch (e) { throw toolError(e.message); }
-      return { text: r.message, data: { project: name, module: r.module, files: r.files, changed: r.changed, ...(r.chips !== undefined ? { chips: r.chips } : {}) } };
+      return { text: r.message, data: { project: name, module: r.module, files: r.files, changed: r.changed, ...(r.top ? { top: r.module } : {}), ...(r.chips !== undefined ? { chips: r.chips } : {}) } };
     },
   },
   {

@@ -6,7 +6,8 @@
 // drawing's HDL file, generated from it, goes with it (#207, #220, #234); the Files view removes the one file. A Library
 // module's use at a place (#7625, its row's: a device's listing, a chip on the bench, a device's top) is removed from there
 // alone, asked nothing; a Library module leaving the project takes its uses on the bench with it, each named in a warning
-// above the question first (core/module-remove.js, as the MCP's remove_from_project). The console says what was removed
+// above the question first (core/module-remove.js, as the MCP's remove_from_project); a used Library module asked about
+// before (#8231): Make Local Copies at each place that uses it, or Remove (its instances then shown missing), the MCP's in_use. The console says what was removed
 // and what was deleted, in the words of the MCP's remove_from_project (core/project-entries.js removedMessage).
 import { api } from './api.js';
 import { h, dialog, toast } from './ui.js';
@@ -46,6 +47,18 @@ function ask(list, warnings = []) {
     body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'),
       h('div', { class: 'msg-text' }, ...warnings.map(w => h('div', { class: 'msg-uses' }, w)), ...(warnings.length ? [h('br')] : []), text)),
     buttons: [{ label: 'Remove from Project', value: 'keep', primary: true }, { label: del, value: 'delete' }, { label: 'Cancel', value: null }],
+  });
+}
+
+// a used Library module's question (#8231), before the one above: 'copy' (Make Local Copies at each place that uses it),
+// 'remove' (its instances then shown missing) or null (Cancel); `used` [[file, warning]]
+async function askInUse(used) {
+  const [{ inUseQuestion }, { libraryModuleOf }] = await Promise.all([import('/core/library-moves.js'), import('/core/module-remove.js')]);
+  return dialog({
+    title: 'Remove Source', width: 560,
+    body: h('div', { class: 'msg msg-question' }, h('div', { class: 'msg-icon' }, '?'),
+      h('div', { class: 'msg-text' }, ...used.map(([f, w]) => h('div', { class: 'msg-uses' }, inUseQuestion(libraryModuleOf(f), w))))),
+    buttons: [{ label: 'Make Local Copies', value: 'copy', primary: true }, { label: 'Remove', value: 'remove' }, { label: 'Cancel', value: null }],
   });
 }
 
@@ -95,8 +108,9 @@ async function benchUsesRemoved(jobs) {
 
 /** Remove of `sources` ({ file, hdl, use }: removal's; `use` a Library module's place, its row's: 'node:<id>', 'chip:<label>',
  *  removed from there alone; { missing, use }: a missing module's references, at its row's place, else everywhere, asked
- *  nothing, #7940): `how` 'keep' (its files in the project folder) or 'delete' (its files deleted too); none: asked which. */
-export async function removeSources(sources, how = null) {
+ *  nothing, #7940): `how` 'keep' (its files in the project folder) or 'delete' (its files deleted too); none: asked which.
+ *  `inUse` (#8231): a used Library module's 'copy' (Make Local Copies first) or 'remove'; none: asked which. */
+export async function removeSources(sources, how = null, inUse = null) {
   const lost = sources.filter(r => r.missing), at = sources.filter(r => r.use && !r.missing), list = [];
   // (each file once; a drawing's HDL file chosen too goes with its drawing)
   for (const r of sources.filter(x => !x.use && !x.missing)) if (!list.some(x => x.file === r.file)) list.push({ file: r.file, hdl: r.hdl });
@@ -105,8 +119,16 @@ export async function removeSources(sources, how = null) {
   if (!items.length && !at.length && !lost.length) return;
   // (a Library module's uses on the bench go with it, #7625, a bench module's chips too, #7942)
   const libs = items.filter(r => inLibrary(r.file) || inBench(r.file));
+  // (a used Library module asked about first, #8231: Make Local Copies at each place using it, or Remove, its instances
+  // then missing; its uses not named again below)
+  const libUsed = [];
+  for (const r of libs.filter(x => inLibrary(x.file))) { const [w] = await usesWarnings([r]); if (w) libUsed.push([r.file, w]); }
+  if (libUsed.length) {
+    inUse = inUse === 'copy' || inUse === 'remove' ? inUse : await askInUse(libUsed);
+    if (!inUse) return;
+  }
   if (items.length) {
-    how = how === 'keep' || how === 'delete' ? how : await ask(items, await usesWarnings(libs));
+    how = how === 'keep' || how === 'delete' ? how : await ask(items, await usesWarnings(libs.filter(r => !libUsed.some(([f]) => f === r.file))));
     if (!how) return;
   }
   if (!await saveAll()) return;
@@ -121,6 +143,15 @@ export async function removeSources(sources, how = null) {
     await closeDoc(d);
   }
   return serialOp(async () => {
+    // (its local copies first, #8231: core/library-moves.js localCopies, the project read again after them)
+    if (inUse === 'copy') {
+      const [{ localCopies }, { pageStore, serialDrawings }] = await Promise.all([import('/core/library-moves.js'), import('./page-store.js')]);
+      const single = singleDevice();
+      try {
+        for (const [f] of libUsed) for (const l of (await serialDrawings(() => localCopies(pageStore(), S.project.name, f, { single }))).lines) appLog(l, 'ok');
+      } catch (e) { commandError('Remove', e.message); await reloadProject(); return; }
+      await reloadProject(false);
+    }
     const pj = S.project;
     // (a Library module's uses on the bench first, #7625: at its place, or everywhere when it leaves the project)
     const used = jobs.length ? await benchUsesRemoved(jobs) : [];

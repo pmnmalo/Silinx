@@ -2,7 +2,7 @@
 // UI (#7625): one Remove for a module. A Library module's use removed from its place only, asked nothing (a chip on the
 // bench deleted, a device's listing dropped; an instance in another module has no Remove); its Library row's Remove asks,
 // its uses named in a warning above the question (keep its files, or delete them), and removes it everywhere; one Undo
-// brings all back. In Portuguese.
+// brings all back. In Portuguese. #8231: a used one's asked first, Remove or Make Local Copies.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -61,11 +61,20 @@ uiTest('#7625 one Remove: a Library module\'s use removed from its place alone; 
   await page.waitFor(() => document.querySelector('#hier .row[data-key="m:basys2:extra"]'), [], { what: 'the listing back' });
   await page.menu('Edit', 'Undo Remove');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="m:chip:U9"]'), [], { what: 'the chip back' });
-  // the Library row's Remove: its uses named above the question; Cancel changes nothing
+  // the Library row's Remove: its uses named, asked first whether to remove it or to make local copies (#8231); Cancel
+  // changes nothing
   const WARN = 'debounce is used 6 times: as dbR in pong, as dbL in pong, as db1 in pong, as db2 in pong, as U9 on the bench, listed in basys2.';
   await removeAt(page, 'm:debounce');
-  assert.equal(await usesText(page), WARN);
+  assert.equal(await usesText(page), `${WARN} Remove debounce (its instances then shown as missing), or make a local copy of it in each place that uses it?`);
+  assert.deepEqual(await buttons(page), ['Make Local Copies*', 'Remove', 'Cancel']);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  // (Remove: then the question of its files, its uses not named again)
+  await removeAt(page, 'm:debounce');
+  await page.dialogButton('Remove');
+  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].some((b) => b.textContent === 'Remove from Project'), [], { what: 'the question of its files' });
   assert.deepEqual(await buttons(page), ['Remove from Project*', 'Remove and Delete File', 'Cancel']);
+  assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay .msg-uses').length), 0);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.ok(await inProject('lib/debounce.v') && bench().parts.some((p) => p.id === 'U9'));
@@ -74,14 +83,22 @@ uiTest('#7625 one Remove: a Library module\'s use removed from its place alone; 
   try {
     await page.rightClick(row('m:debounce'));
     await page.click('body > .menu-popup .mi', { text: 'Remover' });
-    assert.equal(await usesText(page), 'debounce é usado 6 vezes: como dbR em pong, como dbL em pong, como db1 em pong, como db2 em pong, como U9 na bancada, listado em basys2.');
+    assert.equal(await usesText(page), 'debounce é usado 6 vezes: como dbR em pong, como dbL em pong, como db1 em pong, como db2 em pong, como U9 na bancada, listado em basys2. Remover debounce (as suas instâncias ficam então em falta), ou fazer uma cópia local dele em cada sítio que o usa?');
+    assert.deepEqual(await buttons(page), ['Fazer Cópias Locais*', 'Remover', 'Cancelar']);
+    await page.dialogButton('Remover');
+    await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].some((b) => b.textContent === 'Remover do Projeto'), [], { what: 'a pergunta dos ficheiros' });
     assert.deepEqual(await buttons(page), ['Remover do Projeto*', 'Remover e Apagar Ficheiro', 'Cancelar']);
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally { await lang(page, 'en'); }
   // Remove from Project: its uses on the bench removed with it, the file kept; one Undo brings all back
-  await removeAt(page, 'm:debounce');
-  await page.dialogButton('Remove from Project');
+  const removeIt = async (button) => {
+    await removeAt(page, 'm:debounce');
+    await page.dialogButton('Remove');
+    await page.waitFor((b) => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].some((x) => x.textContent === b), [button], { what: button });
+    await page.dialogButton(button);
+  };
+  await removeIt('Remove from Project');
   await page.waitFor(() => !document.querySelector('#hier .row[data-key="m:chip:U9"]'), [], { what: 'the chip gone with it' });
   await page.waitFor(async () => !window.Silinx.project.files.some((e) => e.path === 'lib/debounce.v'), [], { what: 'out of the project' });
   assert.ok(fs.existsSync(`${env.server.workspace}/OneRemove/lib/debounce.v`));
@@ -93,8 +110,7 @@ uiTest('#7625 one Remove: a Library module\'s use removed from its place alone; 
   assert.ok(await inProject('lib/debounce.v'));
   assert.deepEqual(bench().parts.find((p) => p.label === 'basys2').modules, ['debounce', 'extra']);
   // Remove and Delete File: into the workspace's .trash, its uses removed too; Undo writes it back
-  await removeAt(page, 'm:debounce');
-  await page.dialogButton('Remove and Delete File');
+  await removeIt('Remove and Delete File');
   await page.waitFor(() => !document.querySelector('#hier .row[data-key="m:chip:U9"]'), [], { what: 'the chip gone with it' });
   await page.waitFor(() => !window.Silinx.project.files.some((e) => e.path === 'lib/debounce.v'), [], { what: 'out of the project' });
   assert.ok(!fs.existsSync(`${env.server.workspace}/OneRemove/lib/debounce.v`));

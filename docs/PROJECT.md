@@ -174,10 +174,19 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     project's Preferred Language and VHDL standard; a bench's or the Library's drawing none of its own, #7483). The MCP's
     `new_source` keeps its optional `location` and `language`.
   - **Moves** (#7430, `core/library-moves.js`): Move to Library (a module, its drawing, HDL file, symbol and `tb_` test
-    benches into `lib/`, its device listing it) and Make Local Copy (a device's own copy of a Library module,
-    `<module>_<device>`, its instances renamed, its listing dropped; on the bench's use, `<module>_bench` in the root's
-    `src/`, the bench's chips of it retargeted, the Library keeping its module, #7736), each one command with one Undo;
-    the MCP's `move_to_library` and `make_local_copy` (node `bench`). **Eject** (#7193, `core/eject.js`): a drawn
+    benches into `lib/`, its device listing it; a module that instantiates other modules of its place, through every
+    level, asks first, #8229: **Move All to Library** (they go too, its device listing each), **Only This Module**, or
+    Cancel; the MCP's `submodules` true or false, refused without, its sub-modules named) and Make Local Copy (a device's
+    own copy of a Library module, `<module>_<device>`, in its folder (an FPGA's `src/` when none of its sources is at its
+    folder's top; a device with no folder yet gets one, #8230), its instances renamed, its listing dropped, the device's
+    top its copy when it was the module (#8230: before, the device kept the Library's); the Library's other users
+    unchanged; on the bench's use, `<module>_bench` in the root's `src/`, the bench's chips of it retargeted, the Library
+    keeping its module, #7736), each one command with one Undo; the MCP's `move_to_library` and `make_local_copy` (node
+    `bench`). **Remove of a used Library module** (#8231, the maintainer's): its uses named, asked first **Make Local
+    Copies** (Make Local Copy at each place that uses it: each device listing it or whose top it is, the bench for its
+    chips) or **Remove** (its uses on the bench removed with it, its instances in modules then shown missing), or Cancel;
+    then the question of its files (kept or deleted); the MCP's `remove_from_project` and `delete_file` `in_use` (`copy`,
+    `remove`), refused without when it has uses, its uses named. **Eject** (#7193, `core/eject.js`): a drawn
     module's generated code made a source of its own beside the drawing's, its module `<module>_copy` (`_copy2`… when
     taken), its sync line gone and a first line saying where it came from; a microcontroller's drawing's C, C++ or
     MicroPython as `<module>_copy.c` / `.cpp` / `.py`, its `_init`, `_tick` and `_State` renamed (#7725); the drawing

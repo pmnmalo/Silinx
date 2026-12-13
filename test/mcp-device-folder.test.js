@@ -195,7 +195,7 @@ test('#7530 add_to_project of a drawing removed: its HDL file back with it, in t
   const { folder } = await movedExample('traffic-fpga', 'A7530');
   const listed = async () => (await P.readProject('A7530')).files.map((f) => f.path);
   const back = async (draw, hdl) => {
-    await ok('remove_from_project', { project: 'A7530', path: draw });
+    await ok('remove_from_project', { project: 'A7530', path: draw, in_use: 'remove' });   // (lib/'s used: asked, #8231)
     assert.ok(!(await listed()).includes(hdl));
     const r = await ok('add_to_project', { project: 'A7530', path: draw });
     assert.equal(r.text, `${draw} and its HDL file ${hdl} added to the project.`);
@@ -210,7 +210,7 @@ test('#7530 add_to_project of a drawing removed: its HDL file back with it, in t
   await ok('move_to_library', { project: 'A7530', module: 'lamps' });
   await back('lib/lamps.bool.json', 'lib/lamps.vhd');
   // (its HDL file in the project already: the drawing alone, as before)
-  await ok('remove_from_project', { project: 'A7530', path: 'lib/lamps.bool.json' });
+  await ok('remove_from_project', { project: 'A7530', path: 'lib/lamps.bool.json', in_use: 'remove' });
   await ok('add_to_project', { project: 'A7530', path: 'lib/lamps.vhd' });
   assert.equal((await ok('add_to_project', { project: 'A7530', path: 'lib/lamps.bool.json' })).text, 'lib/lamps.bool.json added to the project.');
 });

@@ -29,6 +29,8 @@ export const PROJECT_PT = {
   'Move to': 'Mover para', 'Bench': 'Bancada', 'Leave a Copy': 'Deixar uma Cópia',
   'List in Its Modules': 'Listar nos Seus Módulos',
   'Make Library Module': 'Fazer Módulo da Biblioteca',   // (a row dragged with Option / Ctrl, #8047)
+  'Move All to Library': 'Mover Tudo para a Biblioteca', 'Only This Module': 'Só Este Módulo',   // (Move to Library's sub-modules, #8229)
+  'Make Local Copies': 'Fazer Cópias Locais',   // (a used Library module's Remove, #8231)
   'Duplicate…': 'Duplicar…', 'The copy is a module of its own, with this name, added to the project.': 'A cópia é um módulo próprio, com este nome, acrescentado ao projeto.',
   'The copy is added to the project.': 'A cópia é acrescentada ao projeto.', 'Choose a file to duplicate.': 'Escolha um ficheiro a duplicar.',
   'build/ is written by Silinx itself.': 'build/ é escrita pelo próprio Silinx.',
@@ -71,18 +73,23 @@ export const PROJECT_PT_PATTERNS = [
   [/^ERROR: Project "(.+)": its files not moved into its device's folder, (\S+)\/ \((.+)\): left as they were, its version before kept\.$/, 'ERROR: Projeto "$1": os seus ficheiros não foram movidos para a pasta do seu dispositivo, $2/ ($3): ficaram como estavam, guardada antes a sua versão.'],
   // (its bench moved to its root, format 4's, #7426; the modules its devices list moved into its Library, #7428)
   // (Move to Library, Make Local Copy: what was done, their refusals, #7430: core/library-moves.js)
+  // (a module and its sub-modules, #8229: its question, what was done)
+  [/^(\w+) instantiates (.+) of (the bench|\S+): move (them|it) to the Library too, or (\w+) alone\?( \(submodules true or false\))?$/, (m, mod, subs, p, them, alone, mcp) => `${mod} instancia ${subs} ${p === 'the bench' ? 'da bancada' : `de ${p}`}: movê-${them === 'them' ? 'los' : 'lo'} também para a Biblioteca, ou só ${alone}?${mcp ? ' (submodules true ou false)' : ''}`],
+  [/^Move to Library: (\w+ \(.+?\)(?:; \w+ \(.+?\))+); (\S+) lists them in its Modules((?:; .+)?)\.$/, (m, what, dev, tail) => `Mover para a Biblioteca: ${what}; ${dev} lista-os nos seus Módulos${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
   [/^Move to Library: (\w+) \((.+?)\); (\S+) lists it in its Modules((?:; .+)?)\.$/, (m, mod, files, dev, tail) => `Mover para a Biblioteca: ${mod} (${files}); ${dev} lista-o nos seus Módulos${tail.split('; ').slice(1).map((x) => `; ${tailPt(x)}`).join('')}.`],
   [/^Move to Library: (\w+) \((.+)\)\.$/, 'Mover para a Biblioteca: $1 ($2).'],
+  [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\)(?:; its instances there renamed \((.+?)\))?; (\S+)'s top module is now (\w+); (\S+) no longer lists (\w+)\.$/, (m, mod, dev, copy, path, inst, d2, c2, d3, m3) => `Fazer Cópia Local: ${mod} copiado para ${dev} como ${copy} (${path})${inst ? `; as suas instâncias aí renomeadas (${inst})` : ''}; o módulo de topo de ${d2} é agora ${c2}; ${d3} deixa de listar ${m3}.`],   // (its top its copy, #8230)
   [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\); its instances there renamed \((.+)\); (\S+) no longer lists (\w+)\.$/, 'Fazer Cópia Local: $1 copiado para $2 como $3 ($4); as suas instâncias aí renomeadas ($5); $6 deixa de listar $7.'],
   // (the bench's use, #7736: its chips retargeted)
   [/^Make Local Copy: (\w+) copied into the bench as (\w+) \((\S+)\)(?:; its (\d+) chip\(s\) on the bench now of \w+)?(?:; its instances there renamed \((.+)\))?\.$/, (m, mod, copy, path, n, inst) => `Fazer Cópia Local: ${mod} copiado para a bancada como ${copy} (${path})${n ? `; os seus ${n} chip(s) na bancada agora de ${copy}` : ''}${inst ? `; as suas instâncias aí renomeadas (${inst})` : ''}.`],
   [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\); (\S+) no longer lists (\w+)\.$/, 'Fazer Cópia Local: $1 copiado para $2 como $3 ($4); $5 deixa de listar $6.'],
+  [/^Make Local Copy: (\w+) copied into (\S+) as (\w+) \((\S+)\)(?:; its instances there renamed \((.+?)\))?(?:; (\S+)'s top module is now (\w+))?\.$/, (m, mod, dev, copy, path, inst, d2, c2) => `Fazer Cópia Local: ${mod} copiado para ${dev} como ${copy} (${path})${inst ? `; as suas instâncias aí renomeadas (${inst})` : ''}${d2 ? `; o módulo de topo de ${d2} é agora ${c2}` : ''}.`],   // (a device that did not list it, #8230)
   // (a source refused where its device does not take it, #7863: core/source-guard.js; a project opened with one, left as it is)
   [/^(\S+): (an? .+?) is not a source of (.+?): (it takes .+?)( \(left as it is: move it( to the bench \(its row's Move to ▸ Bench\))?, or remove it from the project\))?$/, (m, f, k, d, takes, left, bench) => `${f}: ${kindPt(k)} não é uma fonte ${devicePt(d)}: ${takesPt(takes)}${left ? ` (deixado como está: mova-o${bench ? ' para a bancada (Mover para ▸ Bancada da sua linha)' : ''}, ou remova-o do projeto)` : ''}`],
   [/^(\w+) is a Library module already \((\S+)\)$/, '$1 já é um módulo da Biblioteca ($2)'],
   [/^(\S+) already exists: the Library has a file of that name$/, '$1 já existe: a Biblioteca tem um ficheiro com esse nome'],
   [/^(\w+) is no Library module: its file is (\S+)$/, '$1 não é um módulo da Biblioteca: o seu ficheiro é $2'],
-  [/^no device '(.*)' with a folder in the project$/, "nenhum dispositivo '$1' com uma pasta no projeto"],
+  [/^no device '(.*)' in the project$/, "nenhum dispositivo '$1' no projeto"],
   // (Move to ▸, #7603: core/module-moves.js; a place said: a device's id, the bench, the Library)
   [/^Move to (the bench|the Library|\S+)$/, (m, p) => `Mover para ${placePt(p)}`],
   // (a row dragged with Option / Ctrl, #8047: its question, its commands)
@@ -138,6 +145,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^Removed (\S+) and its HDL file (\S+) from the project \(the files are kept in the project folder\)\.$/, 'Removidos do projeto $1 e o seu ficheiro HDL $2 (os ficheiros ficam na pasta do projeto).'],
   // (one Remove, #7625: a Library module's uses named, each removed)
   [/^(\S+) is used (\d+) times?: (.+)\.$/, (m, mod, n, list) => `${mod} é usado ${n} ${n === '1' ? 'vez' : 'vezes'}: ${list.split(', ').map(usePt).join(', ')}.`],
+  // (a used Library module's Remove asked, #8231: core/library-moves.js inUseQuestion)
+  [/^(\S+ is used \d+ times?: .+\.) Remove (\w+) \(its instances then shown as missing\), or make a local copy of it in each place that uses it\?( \(in_use remove or copy\))?$/, (m, w, mod, mcp) => `${t(w)} Remover ${mod} (as suas instâncias ficam então em falta), ou fazer uma cópia local dele em cada sítio que o usa?${mcp ? ' (in_use remove ou copy)' : ''}`],
   [/^(\S+) no longer lists (\S+)\.$/, '$1 deixa de listar $2.'],
   [/^(\S+) is no longer (\S+)'s top module: (\S+) has none\.$/, '$1 deixa de ser o módulo de topo de $2: $3 fica sem nenhum.'],
   [/^(\S+) \((\S+)\) deleted from the bench\.$/, '$1 ($2) apagado da bancada.'],

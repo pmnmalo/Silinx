@@ -93,7 +93,8 @@ A module's menu (right-click its row):
   none, the other devices keeping theirs.
 - **Move to ▸** another device or the bench moves its files into that place's folder: its HDL file, its drawing, its
   symbol and its `tb_` test benches, open tabs following them. **Move to Library** moves it into `lib/`, its device
-  listing it. Dragging its row onto a device's or the Library's row does the same; onto the bench's row, it places a
+  listing it; a module that instantiates others of its place asks whether they go too (**Move All to Library**) or
+  only it (**Only This Module**). Dragging its row onto a device's or the Library's row does the same; onto the bench's row, it places a
   virtual chip of it on the bench instead, its files where they are. When its place still
   uses it (another of its files instantiates it, or it is the top), Silinx asks first, naming the users: leave a copy
   there (`<module>_<place>`), or move it to the Library so that both use it. One Undo puts it all back.
@@ -120,7 +121,8 @@ is; a microcontroller lists drawn modules, each drawing's code made for that dev
 sources, nothing written beside the drawing (an Arduino's and a PIC24's in C, an ESP32's and a Pico's in MicroPython; an
 STM32's, a micro:bit's and CircuitPython's are not made yet, said by the build). A device's or the bench's module cannot
 take a Library module's name. **Make Local Copy**, on a Library module's row under a device, gives that device a copy
-of its own, `<module>_<device>` in its folder, its instances there renamed and its listing dropped. Each is one command:
+of its own, `<module>_<device>` in its folder, its instances there renamed and its listing dropped, and, when it was
+the device's top, the copy its top; the other devices keep the Library's. Each is one command:
 one Undo takes it back. A project of before whose devices listed modules from elsewhere has them moved into `lib/` as it
 opens. The MCP's `project_info` reports the same modules and uses, and `move_module`, `move_to_library` and
 `make_local_copy` move them.
@@ -138,8 +140,9 @@ back) or to delete them too (**Remove and Delete Files**: into the workspace's `
 Library module's row where it is used, Remove takes it out of that place only, asking nothing: under a device, the device no
 longer lists it (or, its top, the device has none); on the bench, its chip is deleted. On the Library's own row, Remove takes it
 out of the project and out of every place that uses it, naming each use first (`bool is used 3 times: as xc3s250e's top, as
-F2's top, as U2 on the bench.`); an instance of it in another module stays there, shown missing. The MCP's
-`remove_from_project` does the same (`place`, `files`).
+F2's top, as U2 on the bench.`) and asking first whether to **Remove** it (an instance of it in another module stays
+there, shown missing) or to **Make Local Copies**: each place that uses it gets a copy of its own, as Make Local Copy
+does, before it leaves. The MCP's `remove_from_project` and `delete_file` do the same (`place`, `files`, `in_use`).
 
 ## The steps: Try it, Simulate, Implement
 
