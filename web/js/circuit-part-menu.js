@@ -2,8 +2,8 @@
 // The Circuit editor's part menu (#7570): a right-click (a long press) on a part selects it and offers its Properties… (its
 // Properties panel shown, #7568), a bench's device's Change… (another board, #7604: web/js/device-change-ui.js) and Delete
 // (the editor's: a bench's device asked about first, web/js/device-remove-ui.js), and a bench's FPGA or microcontroller board's
-// Identify… (#8232: which connected board is which, web/js/board-identify-ui.js; not in the browser edition, which lists no
-// connected board).
+// Identify… (#8232: which connected board is which, web/js/board-identify-ui.js; in the browser edition, among the boards
+// this browser may use).
 // Not in a read-only editor, nor while trying it out. A double click on a chip that is a project module's instance (a
 // virtual chip, U2 : bool) opens its module (#7621: `openModule(name)`, its drawing, else its HDL file); a catalogue IC's
 // (74xx) none, nor while trying it out (its inputs'). A double click on a board's chip under Show inside opens its device's
@@ -15,7 +15,7 @@ import { partNodeKind } from '/core/system-doc.js';
 import { api } from './api.js';
 
 // the node of a bench's part whose boards Identify tells apart (an FPGA's, a microcontroller's), or null
-const identifiable = (p) => (p && !api.standalone && ['fpga', 'mcu'].includes(partNodeKind(p, partDef(p.type))) ? String(p.label || p.id) : null);
+const identifiable = (p) => (p && ['fpga', 'mcu'].includes(partNodeKind(p, partDef(p.type))) ? String(p.label || p.id) : null);
 
 /** The part menu on the canvas `svg`: select(id) and render() the editor's selection, deleteSelection(), showProperties();
  *  a module's chip opened by `openModule(name)` (`part(id)`: the model's part); `change` the bench's: { can(id) (its

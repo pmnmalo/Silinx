@@ -176,21 +176,25 @@ const fits = (vendor, filters) => d => d.vendorId === vendor && filters.some(f =
 const sameTarget = (a, vendor, filters) => a && a.vendor === vendor && JSON.stringify(a.filters) === JSON.stringify(filters);
 /** At a click, before any await (#4593): the board's USB asked for now, when no device granted before fits; op and file as
  *  core/usb-program.js usbTarget's. Synchronous: it only opens the browser's chooser, whose choice the job takes. */
-function usbPick({ board, device = null, file = '', op = 'program' } = {}) {
+function usbPick({ board, device = null, file = '', op = 'program', serial = null } = {}) {
   picked = null;
   const usb = globalThis.navigator?.usb, t = usb && usbTarget({ board: findBoard(board), device, file, op });
-  if (!t || granted.some(fits(t.vendor, t.filters))) return;
+  // (its board stored by Identify, #8232: the chooser only when this browser may not use that one)
+  if (!t || granted.some(d => fits(t.vendor, t.filters)(d) && (!serial || d.serialNumber === serial))) return;
   let request;
   try { request = Promise.resolve(usb.requestDevice({ filters: t.filters })); } catch (e) { request = Promise.reject(e); }
   picked = { ...t, device: request.then(d => { refreshGranted(); return d; }) };
   picked.device.catch(() => {});   // (read by the job; a click that ends before it, unread)
 }
-async function adeptDevice(vendor = ADEPT_VENDOR, filters = ADEPT_FILTERS) {
+async function adeptDevice(vendor = ADEPT_VENDOR, filters = ADEPT_FILTERS, serial = null) {
   const usb = globalThis.navigator?.usb;
   if (!usb) fail(noWebUsb());
   const pick = sameTarget(picked, vendor, filters) ? picked : null;
   picked = null;
   try {
+    // (the device's board stored by Identify, #8232: taken without asking)
+    const own = serial && (await usb.getDevices()).find(d => fits(vendor, filters)(d) && d.serialNumber === serial);
+    if (own) return own;
     if (pick) return await pick.device;
     const known = (await usb.getDevices()).filter(fits(vendor, filters));
     if (known.length) return known[0];
@@ -329,6 +333,10 @@ function setLocalBoardSerial(name, node, serial) {
   all[name] = own;
   try { localStorage.setItem(SERIALS_KEY, JSON.stringify(all)); } catch { /* storage unavailable */ }
 }
+
+let identifying = null;
+const identifyHere = () => (identifying ||= import('./api-local-identify.js').then(m => m.localIdentify({ load: name => ops.load(name),
+  serials: localBoardSerials, job: usbJob, run: o => runBrowserFlow(o), resources: device => (findPart(device?.part) ? resourcesOf(findPart(device.part), device.package) : null) })));
 
 export const api = {
   standalone: true,
@@ -531,7 +539,9 @@ export const api = {
   // needs the local server in this edition)
   boardSerials: async name => ({ serials: localBoardSerials(name) }),
   rememberBoard: async (name, node, serial) => { setLocalBoardSerial(name, node, serial); return { node, serial }; },
-  identifyCandidates: async () => fail('Identify needs the local server (silinx serve): this edition does not list the connected boards'),
+  // (Identify in this browser, #8232: web/js/api-local-identify.js, loaded at its first use)
+  identifyCandidates: async (name, node) => (await identifyHere()).identifyCandidates(name, node),
+  identify: async (name, node, number) => (await identifyHere()).identify(name, node, number),
   bitinfo: async name => {
     let top = null;
     try { top = (await projectJson(name)).top; } catch { /* no project */ }
@@ -549,13 +559,14 @@ export const api = {
   // { project, bitfile, bitData? (a .bit chosen from the disk), board, force }: the board's USB driver by its board and the file
   // (core/usb-program.js: the Adept's, an iCE40's flash, an FT2232H's JTAG for the 7-series and the Gowin, #2298)
   // (`device`: an FPGA device of the bench's, its board's variant's, #7984; else the project's)
-  program: async ({ project, bitfile, bitData, board, device = null, force = false } = {}) => usbJob('program', async log => {
+  // (`serial`: the device's board stored by Identify, #8232, the one taken among those this browser may use)
+  program: async ({ project, bitfile, bitData, board, device = null, force = false, serial = null } = {}) => usbJob('program', async log => {
     const pjb = project && await projectJson(project);
     refuseFirst(log, project, pjb, 'programming the board');
     const data = bitData || await bitOf(project, bitfile);
     if (!data) fail(/\.(bin|fs)$/i.test(bitfile || '') ? `no ${bitfile} in this browser: run Generate Programming File first`
       : `no bitstream ${bitfile || ''} in this browser: run Generate Programming File first, or choose a .bit file`);
-    return programUsb({ board: findBoard(board || pjb?.board), device: device || pjb?.device || null, file: bitfile || '', data, getUsb: adeptDevice, log, force });
+    return programUsb({ board: findBoard(board || pjb?.board), device: device || pjb?.device || null, file: bitfile || '', data, getUsb: (v, f) => adeptDevice(v, f, serial), log, force });
   }),
   scan: async ({ board } = {}) => usbJob('scan', async log => scanUsb({ board: findBoard(board), getUsb: adeptDevice, log })),
   // the logic analyzer's capture (#3176): the core's spec and probes the page made (web/js/capture-ui.js, as Implement

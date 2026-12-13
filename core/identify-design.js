@@ -11,7 +11,8 @@
 //
 // Isomorphic ES module, no DOM.
 import { boardGenericValues } from './board-generics.js';
-import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
+import { deviceFamily, constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
+import { boardConstraintsFile } from './board-constraints.js';
 import { familyProfile } from './family-profile.js';
 
 const IDENTIFY_TOP = 'identify';
@@ -141,4 +142,18 @@ function vhdl({ n, w, d, seg, dp, bits, pats, half, scan, ledLow, anLow }) {
   }
   L.push('end architecture rtl;', '');
   return L.join('\n');
+}
+
+/**
+ * The project the Silinx toolchain builds for candidate `n` on the board `resolved`: { project (its flow's: name, device,
+ * board, top, files, constraints), files (path -> text: the design and its constraints), sign }, or { error }. The local
+ * server builds it in the configuration folder (server/board-identify.js), the browser edition in its worker.
+ */
+export function identifyProject(resolved, n) {
+  const d = identifyDesign(resolved, n);
+  if (d.error) return d;
+  const dev = resolved.device, board = { ...resolved.board, device: dev, resources: resolved.resources };
+  const constraints = `constraints/identify${constraintsExtOf(dev)}`;
+  const project = { name: `identify-${n}`, device: dev, board: resolved.board.id, top: d.top, files: [{ path: d.path, lang: d.lang, role: 'design' }], constraints, impl: {} };
+  return { project, files: { [d.path]: d.text, [constraints]: boardConstraintsFile(d.top, d.ports, board).text }, sign: d.sign };
 }

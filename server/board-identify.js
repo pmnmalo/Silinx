@@ -22,11 +22,9 @@ import { toolBoard } from '../core/system-program.js';
 import { nodeBoard } from '../core/system-node.js';
 import { mcuBoard } from '../core/system-doc.js';
 import { resolveBoard } from './devices.js';
-import { identifyDesign, identifyRefusal, identifySign } from '../core/identify-design.js';
+import { identifyProject, identifyRefusal, identifySign } from '../core/identify-design.js';
 import { mcuIdentifyHow, mcuIdentifyRefusal, mcuIdentifySign } from '../core/identify-mcu.js';
 import { mcuToolRefusal, signalMcu } from './board-identify-mcu.js';
-import { boardConstraintsFile } from '../core/board-constraints.js';
-import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { usbError } from '../core/usb-id.js';
 import { NODE_FIELDS } from '../core/bench-node.js';
 
@@ -85,15 +83,13 @@ async function identifyBitstream(j, resolved, number) {
   const dir = path.join(configDir(), 'identify', `${resolved.board.id}-${dev.part}${dev.package}-${number}`.toLowerCase().replace(/[^a-z0-9.-]/g, '_'));
   const bit = path.join(dir, 'build', 'identify.bit');
   if (fss.existsSync(bit)) { j.log(`Identify: Silinx's identifying design for the ${resolved.board.name}, candidate ${number}, built before (${bit}).`); return bit; }
-  const d = identifyDesign(resolved, number);
+  const d = identifyProject(resolved, number);
   if (d.error) throw new Error(d.error);
-  const board = { ...resolved.board, device: dev, resources: resolved.resources };
-  const constraints = `constraints/identify${constraintsExtOf(dev)}`;
-  await fs.mkdir(path.join(dir, 'src'), { recursive: true });
-  await fs.mkdir(path.join(dir, 'constraints'), { recursive: true });
-  await fs.writeFile(path.join(dir, d.path), d.text);
-  await fs.writeFile(path.join(dir, constraints), boardConstraintsFile(d.top, d.ports, board).text);
-  const project = { name: `identify-${number}`, device: dev, board: resolved.board.id, top: d.top, files: [{ path: d.path, lang: d.lang, role: 'design' }], constraints, impl: {} };
+  for (const [f, text] of Object.entries(d.files)) {
+    await fs.mkdir(path.dirname(path.join(dir, f)), { recursive: true });
+    await fs.writeFile(path.join(dir, f), text);
+  }
+  const project = d.project;
   j.log(`Identify: building Silinx's identifying design for the ${resolved.board.name}, candidate ${number} (${d.sign}), with the Silinx toolchain.`);
   const { runOpenImplementation } = await import('./open-flow.js');
   const r = await runOpenImplementation(j, { project, projectDir: dir });

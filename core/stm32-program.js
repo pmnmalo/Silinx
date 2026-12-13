@@ -85,7 +85,7 @@ async function waitFlash(link, f, what, tries = 2000) {
 }
 
 /** The core halted as it leaves a reset (its program not run before it is replaced). */
-async function haltAtReset(link, tries = 100) {
+export async function haltAtReset(link, tries = 100) {
   await link.writeReg(DHCSR, 0xa05f0003);
   await link.writeReg(DEMCR, (await link.readReg(DEMCR)) | 1);
   await link.writeReg(AIRCR, 0x05fa0004);
@@ -94,7 +94,7 @@ async function haltAtReset(link, tries = 100) {
 }
 
 /** The part reset to run its program, the probe's debug session left. */
-async function runAfterReset(link) {
+export async function runAfterReset(link) {
   await link.writeReg(DEMCR, (await link.readReg(DEMCR)) & ~1);
   await link.writeReg(DHCSR, 0xa05f0000);
   await link.writeReg(AIRCR, 0x05fa0004);

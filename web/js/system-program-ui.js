@@ -90,6 +90,9 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
     const done = [], failed = [], log = (l, c) => R.log(l, c ?? cls(l));
     // (each node's outcome, the summary's, #6651: core/system-program.js summaryLines)
     const nodes = Object.entries(refused).map(([id, error]) => ({ id, status: 'refused', error }));
+    // (each device's board stored by Identify, #8232: this browser's, else the project's own)
+    const stored = (await api.boardSerials(S.project.name).catch(() => ({ serials: {} }))).serials;
+    const serialOf = n => (n && Object.hasOwn(stored, n.id) ? stored[n.id] : n?.usb?.serial ?? null);
     for (const [id, why] of Object.entries(refused)) log(`ERROR: ${id}: not programmed: ${why}`);
     for (const id of ids) {
       const node = sys?.nodes.find(n => n.id === id), r = { id, status: 'failed', image: images[id], programmer: 'Web Serial (its bootloader)', board: null, error: 'no such node' };
@@ -100,7 +103,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
       if (entries[id]) {
         const { programFpgaHere, WEBUSB_PROGRAMMER } = await import('./bench-fpga-program.js');
         Object.assign(r, { programmer: WEBUSB_PROGRAMMER, error: null });
-        const f = await programFpgaHere({ project: S.project.name, node, e: entries[id], log: said });
+        const f = await programFpgaHere({ project: S.project.name, node, e: entries[id], log: said, serial: serialOf(node) });
         if (f.ok) { done.push(id); r.status = 'programmed'; } else { failed.push(id); r.error ??= f.error; if (f.skipped) Object.assign(r, { status: 'refused', programmer: null, error: 'skipped' }); }
         continue;
       }
@@ -108,7 +111,7 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
       const way = stm32 ? await chooseWay({ id, board: node.board }) : null;
       if (stm32 && !way) { Object.assign(r, { status: 'refused', error: 'skipped', programmer: null }); log(`ERROR: ${id}: not programmed: skipped`); failed.push(id); continue; }
       if (stm32) r.programmer = (await import('./system-stm32-program.js')).STM32_WAYS[way];
-      const ok = !node ? false : stm32 ? await (await import('./system-stm32-program.js')).programStm32Node({ project: S.project.name, node, image: images[id], via: way, log: said })
+      const ok = !node ? false : stm32 ? await (await import('./system-stm32-program.js')).programStm32Node({ project: S.project.name, node, image: images[id], via: way, log: said, serial: way === 'stlink' ? serialOf(node) : null })
         : await programOverWebSerial({ project: S.project.name, node, image: images[id], log: said });
       if (ok) { done.push(id); r.status = 'programmed'; } else failed.push(id);
     }

@@ -1,7 +1,7 @@
 // Portuguese strings of the digital circuit editor (web/js/circuit-editor.js, #3897; merged into the dictionary of i18n.js).
 export const CIRCUIT_PT = {
   // (Identify, #8232, a late dictionary's: its dialogs open after the start-up: web/js/board-identify-ui.js, Program's Use Another Board, Properties' USB serial)
-  'Identify the Board': 'Identificar a Placa', 'Identify…': 'Identificar…', 'Signal': 'Sinalizar', 'This One': 'Esta', 'Forget': 'Esquecer',
+  'Identify the Board': 'Identificar a Placa', 'Add a Board…': 'Acrescentar uma Placa…', 'Identify…': 'Identificar…', 'Signal': 'Sinalizar', 'This One': 'Esta', 'Forget': 'Esquecer',
   'Use Another Board': 'Usar Outra Placa', 'Use This Board': 'Usar Esta Placa', 'any board of its kind': 'qualquer placa do seu tipo',
   'Use it, and store it as its board on this computer?': 'Usá-la, e guardá-la como a sua placa neste computador?',
   'Signal loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.': 'Sinalizar carrega o desenho de identificação do Silinx na FPGA dessa placa (não na sua flash): programe-a de novo depois.',
@@ -534,6 +534,9 @@ const BY = { symbol: 'pelo seu símbolo', 'Silinx.Model': 'pelo seu Silinx.Model
 export const CIRCUIT_PT_PATTERNS = [
   // (Identify, #8232)
   [/^The connected boards of (\w+)'s kind \((.+)\):$/, 'As placas ligadas do tipo de $1 ($2):'],
+  [/^The boards of (\w+)'s kind \((.+)\) this browser may use:$/, 'As placas do tipo de $1 ($2) que este browser pode usar:'],
+  [/^Web Serial gives no serial number of an? (.+)'s port: in this browser its board is chosen by its port at each Program; identify its boards from the local server$/, 'O Web Serial não dá o número de série da porta de uma $1: neste browser a sua placa é escolhida pela porta em cada Programar; identifique as suas placas a partir do servidor local'],
+  [/^this browser does not drive the (.+)'s USB: identify its boards from the local server$/, 'este browser não controla o USB da $1: identifique as suas placas a partir do servidor local'],
   [/^\(now (\w+)'s\)$/, '(agora de $1)'],
   [/^mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one (.+) at a time$/, 'o mspdebug e o MSP430Flasher não escolhem um eZ-FET pelo seu número de série: ligue uma $1 de cada vez'],
   [/^its sign needs OpenOCD on the local server: (.+)$/, 'o seu sinal precisa do OpenOCD no servidor local: $1'],

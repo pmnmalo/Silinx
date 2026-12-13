@@ -32,10 +32,10 @@ async function imageOf(project, image) {
 
 /**
  * The firmware `image` of the System node `node` (an STM32 board's) programmed `via` its ST-Link ('stlink') or its
- * serial bootloader ('bootloader'); `log(line, cls)` the run's. Whether it ended well; its errors logged (`ERROR:
+ * serial bootloader ('bootloader'), `serial` its ST-Link's stored by Identify (#8232); `log(line, cls)` the run's. Whether it ended well; its errors logged (`ERROR:
  * <id>: …`).
  */
-export async function programStm32Node({ project, node, image, via = 'stlink', log, nav = globalThis.navigator }) {
+export async function programStm32Node({ project, node, image, via = 'stlink', log, nav = globalThis.navigator, serial = null }) {
   const fail = why => { log(`ERROR: ${node.id}: ${why}`, 'err'); return false; };
   const b = mcuBoard(node.board), say = l => log(`${node.id}: ${l}`);   // (core/stm32-program.js's and core/stm32-uart-boot.js's lines)
   if (b?.build !== 'stm32') return fail(`Silinx programs an STM32 board here, not ${node.board}`);
@@ -49,7 +49,11 @@ export async function programStm32Node({ project, node, image, via = 'stlink', l
   const onProgress = p => { if (p.done === p.total && said !== p.phase) { said = p.phase; say(`${p.phase === 'erase' ? 'erased' : p.phase === 'verify' ? 'verified' : 'written'}.`); } };
   if (via === 'stlink') {
     let usb;
-    try { usb = await nav.usb.requestDevice({ filters: STLINK_FILTERS }); } catch (e) { return fail(usbError(e)); }
+    // (its board stored by Identify, #8232: its ST-Link taken among those this browser may use, without asking)
+    try {
+      usb = serial ? (await nav.usb.getDevices()).find(d => d.vendorId === STLINK_FILTERS[0].vendorId && d.serialNumber === serial) : null;
+      usb ||= await nav.usb.requestDevice({ filters: STLINK_FILTERS });
+    } catch (e) { return fail(usbError(e)); }
     log(`${node.id}: programming ${image} on the ${b.name}'s ${b.mcu} through its ST-Link (WebUSB).`);
     try {
       const link = await openStLink(usb);

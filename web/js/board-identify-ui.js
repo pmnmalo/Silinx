@@ -5,8 +5,9 @@
 // "b N"; an Arduino reset; an STM32 board's LED blinking its number; the job's lines in the console as a run of their own) and a choice; This One stores the one chosen as the
 // device's board on this computer (PUT /projects/:p/board-serial), so Program takes it without asking. Opened from
 // Program's Choose the Board, from Properties' USB serial and from a board's context menu on the bench. A device whose
-// boards give no sign (an MSP430 LaunchPad's, a Pico's…) still lists them, said why. The browser edition lists no
-// connected board (this needs the local server), said.
+// boards give no sign (an MSP430 LaunchPad's, a Pico's…) still lists them, said why. In the browser edition the boards
+// are those this browser may use over WebUSB (web/js/api-local-identify.js): Add a Board… asks the browser's chooser for
+// another (at its click, #4593) and lists them again.
 import { S } from './app.js';
 import { api, followJob } from './api.js';
 import { logError, startRun } from './console.js';
@@ -22,6 +23,7 @@ const NOTES = {
   reset: 'Signal resets that board: its sketch starts again, its flash untouched.',
   openocd: 'Signal halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.',
 };
+NOTES.stlink = NOTES.openocd;   // (the browser edition's, through its ST-Link)
 
 // candidate `number` of the device `node` made to signal: a run of its own in the console; whether it ended well
 async function signal(node, number) {
@@ -46,7 +48,7 @@ async function signal(node, number) {
 export async function identifyBoard(node) {
   let c;
   try { c = await api.identifyCandidates(S.project.name, node); } catch (e) { logError(`Identify ${node}: ${e.message}`); return null; }
-  if (!c.candidates.length) { logError(`Identify ${node}: no ${c.board} connected`); return null; }
+  if (!c.candidates.length && !c.add) { logError(`Identify ${node}: no ${c.board} connected`); return null; }
   let chosen = c.candidates.find(x => x.device.serial && x.device.serial === c.serial)?.device.serial ?? null;
   const rows = c.candidates.map(x => {
     const radio = h('input', { type: 'radio', name: 'identify-board', value: x.device.serial || '', class: 'identify-pick', disabled: !x.device.serial, checked: !!chosen && x.device.serial === chosen });
@@ -57,10 +59,18 @@ export async function identifyBoard(node) {
       x.of ? h('span', { class: 'identify-of' }, ' ', `(now ${x.of}'s)`) : null), ' ', sig, x.sign ? h('div', { class: 'identify-sign', 'data-no-i18n': 'true' }, x.sign) : null);
   });
   const body = h('div', { class: 'identify-dlg' },
-    h('p', {}, `The connected boards of ${node}'s kind (${c.board}):`), ...rows,
+    h('p', {}, c.add ? `The boards of ${node}'s kind (${c.board}) this browser may use:` : `The connected boards of ${node}'s kind (${c.board}):`), ...rows,
     c.refused ? h('p', { class: 'identify-refused' }, c.refused) : h('p', {}, NOTES[c.how] || NOTES.fpga));
+  // (the browser edition's: another board asked of the browser's chooser at the click itself, #4593)
+  let asked = null;
+  const add = () => { try { asked = Promise.resolve(globalThis.navigator.usb.requestDevice({ filters: c.add })); } catch (e) { asked = Promise.reject(e); } return 'add'; };
   const v = await dialog({ title: 'Identify the Board', body, width: 560,
-    buttons: [{ label: 'This One', value: 'pick', primary: true, validate: () => !!chosen }, { label: 'Cancel', value: null }] });
+    buttons: [...(c.candidates.length ? [{ label: 'This One', value: 'pick', primary: true, validate: () => !!chosen }] : []),
+      ...(c.add ? [{ label: 'Add a Board…', value: add, primary: !c.candidates.length }] : []), { label: 'Cancel', value: null }] });
+  if (v === 'add') {
+    try { await asked; } catch (e) { if (e?.name !== 'NotFoundError') logError(`Identify ${node}: ${e.message}`); }
+    return identifyBoard(node);
+  }
   if (v !== 'pick' || !chosen) return null;
   try { await api.rememberBoard(S.project.name, node, chosen); } catch (e) { logError(`Identify ${node}: ${e.message}`); return null; }
   return chosen;

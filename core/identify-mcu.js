@@ -43,13 +43,29 @@ export function mcuIdentifySign(board, n) {
 }
 
 /**
+ * What makes the STM32 board `board` signal candidate `n`, after its part is halted: its LED's port clocked and made an
+ * output, then its LED lit and put out `n` times a round, three rounds: [{ mmw: [address, set, clear] } (a register's
+ * bits set and cleared), { mww: [address, value] }, { sleep: ms }]. OpenOCD's script and the browser's ST-Link run them.
+ */
+export function stm32IdentifyOps(board, n) {
+  const L = STM32_LEDS[board];
+  if (!L) throw new Error(`no Identify sign for the board ${board}`);
+  if (!Number.isInteger(n) || n < 1 || n > 99) throw new Error(`candidate ${n}: from 1 to 99`);
+  const ops = [{ mmw: [L.clock[0], L.clock[1], 0] }, { mmw: L.mode }];
+  for (let r = 0; r < ROUNDS; r++) {
+    for (let i = 0; i < n; i++) ops.push({ mww: L.on }, { sleep: 300 }, { mww: L.off }, { sleep: 300 });
+    ops.push({ sleep: 1200 });
+  }
+  return ops;
+}
+
+/**
  * The OpenOCD Tcl script that makes the STM32 board `board` signal candidate `n`: its ST-Link picked by `serial`, the
  * part halted, its LED blinked `n` times a round (its port clocked and made an output), the part reset to run its program.
  */
 export function stm32IdentifyScript({ board, serial, n }) {
   const L = STM32_LEDS[board];
-  if (!L) throw new Error(`no Identify sign for the board ${board}`);
-  if (!Number.isInteger(n) || n < 1 || n > 99) throw new Error(`candidate ${n}: from 1 to 99`);
+  const ops = stm32IdentifyOps(board, n);
   return [
     `# Silinx: Identify (#8232), a ${mcuBoard(board).name}'s LED ${L.led} blinking ${n} time(s), its program then run again`,
     'source [find interface/stlink.cfg]',
@@ -59,8 +75,7 @@ export function stm32IdentifyScript({ board, serial, n }) {
     `source [find ${L.target}]`,
     'init',
     'reset halt',
-    `mmw ${hex(L.clock[0])} ${hex(L.clock[1])} 0`,
-    `mmw ${hex(L.mode[0])} ${hex(L.mode[1])} ${hex(L.mode[2])}`,
+    ...ops.slice(0, 2).map(o => `mmw ${hex(o.mmw[0])} ${hex(o.mmw[1])} ${o.mmw[2] ? hex(o.mmw[2]) : 0}`),
     `for {set r 0} {$r < ${ROUNDS}} {incr r} {`,
     `  for {set i 0} {$i < ${n}} {incr i} { mww ${hex(L.on[0])} ${hex(L.on[1])}; sleep 300; mww ${hex(L.off[0])} ${hex(L.off[1])}; sleep 300 }`,
     '  sleep 1200',
@@ -69,4 +84,14 @@ export function stm32IdentifyScript({ board, serial, n }) {
     'shutdown',
     '',
   ].join('\n');
+}
+
+/** The ops (stm32IdentifyOps') run through an open ST-Link (core/stlink.js: its 32-bit debug register reads and writes),
+ *  the part halted before (core/stm32-program.js); `sleep(ms)` a pause. */
+export async function runStm32Ops(link, ops, sleep) {
+  for (const o of ops) {
+    if (o.sleep) await sleep(o.sleep);
+    else if (o.mww) await link.writeReg(o.mww[0], o.mww[1]);
+    else if (o.mmw) await link.writeReg(o.mmw[0], (((await link.readReg(o.mmw[0])) & ~o.mmw[2]) | o.mmw[1]) >>> 0);
+  }
 }

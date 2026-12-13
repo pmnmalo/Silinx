@@ -27,9 +27,10 @@ const boardOf = (node) => { try { return nodeBoard(node); } catch { return null;
 
 /**
  * The FPGA device `node` of the project `project` (its plan's entry `e`) programmed from this browser, its lines `log(line)`
- * (an ERROR line said with its message): { ok, error, skipped }.
+ * (an ERROR line said with its message), `serial` its board's stored by Identify (#8232: taken among the boards this browser
+ * may use, the browser's chooser asked only when it is not one): { ok, error, skipped }.
  */
-export async function programFpgaHere({ project, node, e, log }) {
+export async function programFpgaHere({ project, node, e, log, serial = null }) {
   const id = node.id, fail = (m) => { log(`ERROR: ${id}: ${m}`); return { ok: false, error: m }; };
   // (its bitstream built first: not built, or out of date by the record of its last build; one with no record programmed as it is)
   if (e.build && needsBuild(e) && e.reason !== NO_RECORD) {
@@ -47,13 +48,13 @@ export async function programFpgaHere({ project, node, e, log }) {
     title: 'Program the FPGA',
     body: h('p', {}, `${id}: program its ${e.image} on the ${board?.name || node.board} over its USB?`),
     // (the click asks for the board's USB at once, before any await: the browser's chooser, #4593)
-    buttons: [{ label: 'Program', primary: true, value: () => { api.usbPick?.({ board: node.board, device, file: e.image }); return true; } }, { label: 'Skip', value: null }],
+    buttons: [{ label: 'Program', primary: true, value: () => { api.usbPick?.({ board: node.board, device, file: e.image, serial }); return true; } }, { label: 'Skip', value: null }],
   });
   if (!go) { log(`ERROR: ${id}: not programmed: skipped`); return { ok: false, error: 'skipped', skipped: true }; }
   log(`${id}: programming ${e.image}.`);
   let r;
   try {
-    const { job } = await api.program({ project, bitfile: e.image, board: node.board, device });
+    const { job } = await api.program({ project, bitfile: e.image, board: node.board, device, serial });
     r = await followJob(job, (l) => { if (!/^ERROR: /.test(l)) log(l); });
   } catch (err) { return fail(err.message); }
   if (r.status !== 'ok') return fail(r.error || 'its programming failed');

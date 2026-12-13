@@ -1921,8 +1921,7 @@ a board connected to the computer by its USB id:
 
 **Identify** (#8232, `server/board-identify.js`, `core/identify-design.js`, `web/js/board-identify-ui.js`): which physical
 board is which, among the connected boards of a device's kind. Opened from Choose the Board (its **Identify…**, several
-boards of its kind), Use Another Board, Properties' USB serial and a board part's context menu on the bench (not in the
-browser edition, which lists no connected board). Its dialog, **Identify the Board**, lists the connected boards of the
+boards of its kind), Use Another Board, Properties' USB serial and a board part's context menu on the bench. Its dialog, **Identify the Board**, lists the connected boards of the
 device's kind, numbered 1, 2… in the listing's order, each with the device it is matched to now and its sign; a board's
 **Signal** makes it give its sign (a run of its own in the console, `Identify (fpga, board 2)`), **This One** stores the one
 chosen as the device's board on this computer, so Program takes it without asking.
@@ -1950,6 +1949,16 @@ chosen as the device's board on this computer, so Program takes it without askin
   `core/usb-id.js` `withoutSerials` takes `usb.serial` off every part of a circuit's `.circ.json` (its USB vendor and
   product kept) in Export Project's zip (Silinx's, as a copy too, and ISE's), a design's link and a live share (Share
   Project…: the published files and each one written later); the project's own file is left as it is.
+- In the browser edition (`web/js/api-local-identify.js`) the candidates are the boards of the device's kind this browser
+  may use over WebUSB (the ones the user gave it, in the browser's order: `The boards of fpga's kind (Digilent Basys2) this
+  browser may use:`); **Add a Board…** asks the browser's chooser for another (at its click, its kind's filters) and lists
+  them again. An FPGA board's sign is the same identifying design, built by the Silinx toolchain in the browser once a
+  session and loaded over the board's USB (its SRAM); an STM32 board's, the same LED's blinks through its ST-Link over
+  WebUSB. Refused, said: a board whose USB the browser does not drive (`this browser does not drive the …'s USB: identify its
+  boards from the local server`), an Arduino's (`Web Serial gives no serial number of an Arduino Uno's port: in this browser
+  its board is chosen by its port at each Program; identify its boards from the local server`), an MSP430 LaunchPad's. The
+  board stored is this browser's (its own storage); the browser's Program takes it among the boards it may use without
+  the chooser (an FPGA device's, an STM32 board's ST-Link), and asks the chooser when it is not one of them.
 - The MCP's `program_board` with `node` and `identify` (`true`: the boards listed, numbered, each with its sign; `N`: board N
   signals), `use` (a serial number stored as the device's board on this computer) and `forget`.
 
