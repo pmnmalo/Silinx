@@ -70,6 +70,10 @@ the **Multi-device** start, a bench of several devices, FPGAs and microcontrolle
 Zynq's processor and logic, simulated and tried together and programmed device by device
 ([a bench of several devices](docs/user/en/bench-devices.md)).
 
+| Explorer 16/32 (PIC24) | An Arduino Uno and a Basys2 on one bench |
+|---|---|
+| ![The traffic-pic24 example tried on the Explorer 16/32, its LEDs and its LCD](docs/images/pic24-board.webp) | ![The uart-avr example's bench tried: an Arduino Uno and a Basys2 cabled by a UART](docs/images/bench-try-it.webp) |
+
 | Basys2 (Spartan-3E) | Nexys3 (Spartan-6) |
 |---|---|
 | ![The stopwatch-fpga example on an emulated Basys2](docs/images/emulator-basys2.webp) | ![The vga-fpga example on an emulated Nexys3, its VGA monitor](docs/images/emulator-nexys3.webp) |

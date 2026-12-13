@@ -56,6 +56,8 @@ pins as a student builds it ([circuits](circuits.md)), or a shield placed on it 
 The examples' benches carry the FPGA boards' parts: LEDs LD0..LD7, buttons BTN0..BTN3, switches SW0..SW3 and a 16×2
 LCD for their display (the Uno's LEDs on a 74HC595, its pins too few for them all).
 
+![The blinky-pico example's bench tried: a Raspberry Pi Pico wired to eight LEDs, four buttons, four switches and an LCD, its knight rider running](../../images/pico-bench.webp)
+
 ## Running it
 
 Select the board's row in the Design pane for its processes ([the four steps](designing.md#the-steps-try-it-simulate-implement)):
@@ -65,6 +67,8 @@ Select the board's row in the Design pane for its processes ([the four steps](de
   a terminal of their own; a Pico's, an ESP32's and a micro:bit's console is their REPL. The emulators run the real
   program: the AVR's, the PIC24's, the Cortex-M's and the MSP430's machine code instruction by instruction, the Pico's
   MicroPython or CircuitPython on its own firmware.
+
+  ![Try it on the traffic-pic24 example's Explorer 16/32: its program running, the cars' green on its LEDs and its LCD](../../images/pic24-board.webp)
 - **Simulate Node** runs it for a time in the simulation view: its terminal, its pins' waves (an MSP430's registers and
   globals too).
 - **Build**, in the Implement task, builds its program into its `.hex` (its **View Memory Report**: its flash and RAM

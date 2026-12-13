@@ -16,6 +16,8 @@ the project holds. There is no menu to change it.
 
 ## Starting a project
 
+![New Project's first page: Circuit, Single device (its Device Type) and Multi-device](../../images/project-starts.webp)
+
 - **Circuit**: an empty project, opened on its bench, a full breadboard and its 5 V supply wired to its rails, ready for
   its parts (its top a drawing: a schematic, a state machine, a truth table, a circuit…), or one of
   the Circuit examples, made with no board, each opening on a breadboard ready to try: four circuits of 74xx chips alone,

@@ -12,7 +12,7 @@ a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, ESP32-C3-DevKitM-1 or ESP32-S3-
 breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and MQTT. Its specification is
 [SPECIFICATION.md](../../SPECIFICATION.md); its roadmap is #4695.
 
-![The uart-avr example's bench in its component view: an Arduino Uno and a Basys2 joined by a UART cable](../../images/system-bench.webp)
+![The uart-avr example's bench in its component view: an Arduino Uno and a Basys2 joined by a UART cable](../../images/bench-components.webp)
 
 ## A bench of several devices
 
@@ -86,12 +86,14 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   `rx · J3`, what the board says that pin is in its tip; an Arduino's `D1`), the levels and an arrow towards the input. A
   wire with a 5 V output on a 3.3 V input is marked `⚠`, its warning in its tip.
 
-  ![The uart-avr example's bench in parts and wires, its UART cable selected, its wiring pin by pin](../../images/system-cable.webp)
+  ![The uart-avr example's bench in parts and wires, its UART cable selected, its wiring pin by pin](../../images/bench-cable.webp)
 - **A Zynq board** (the Zybo Z7, the Arty Z7) is one FPGA device with its two sides: its programmable logic, the device's
   module, and its processing system, a bare-metal C program in the device's `ps/` folder (its Properties' PS program).
   **Compile PS Program** builds it with the Arm GNU Toolchain's `arm-none-eabi-gcc` (installed by you, with the local
   server), **Run PS Program** loads it over JTAG, and Simulate Bench simulates both sides together, the PS's UART on a
   serial terminal.
+
+  ![Simulate Bench on the uart-zynq example: the Zybo Z7's PS says hello on the terminal, the UART's bytes listed](../../images/zynq.webp)
 - **Moving a module** (right-click its row ▸ **Move to ▸** another device or the bench, or **Move to Library**; or drag its
   row onto a device's, the bench's or the Library's row) moves its files into that place's folder, its drawing and test
   benches with it, open tabs following them; one Undo puts it back. When its device still instantiates it, Silinx asks
@@ -183,7 +185,7 @@ D2..D7.
 In the **Simulate** task, the Bench's **Simulate Bench** opens the bench's simulation in a tab of its own (a board's
 **Simulate Node** runs that board alone, its cables' other ends said open).
 
-![Simulate Bench: the uart-avr example run, each wire's bytes in the link inspector, the Arduino's registers](../../images/system-try.webp)
+![Simulate Bench: the uart-avr example run, each wire's bytes in the link inspector, the Arduino's registers](../../images/bench-simulate.webp)
 
 **Run 100 ms** (or Run, then Pause) runs the whole bench together: the FPGA boards' modules compiled (Yosys) for the
 compiled engine at their board's clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worker,
@@ -308,7 +310,7 @@ Try it is the only way to run the bench. A device's **Try it** (its row's, in th
 runs that device alone in the bench's Try it, in a tab of its own (a processor board with its bench), and **Try it
 Properties…** (the bench's row) chooses the devices the bench's Try it runs and each FPGA's model:
 
-![The bench's Try it: the uart-avr example's Arduino Uno and Basys2 side by side, running](../../images/system-emulator.webp)
+![The bench's Try it: the uart-avr example's Arduino Uno and Basys2 running on the bench's drawing, cabled by their UART](../../images/bench-try-it.webp)
 
 - each board is drawn as Silinx draws it (an FPGA board, an Arduino, an ESP32 DevKitC…), side by side;
 - **Run** runs them all together in real time, and **Pause** stops them; **Rate** runs them slower, or at **Max

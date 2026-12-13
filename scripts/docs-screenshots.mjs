@@ -278,48 +278,47 @@ export const SHOTS = [
     },
   },
   {
-    name: 'mode-cards',
-    about: 'New Project: its three modes, Circuit, Board and System',
+    name: 'project-starts',
+    about: 'New Project: its three starts, Circuit, Single device and Multi-device',
     async run(page) {
       await page.menu('File', 'New Project…');
-      await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project\'s modes' });
+      await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project\'s starts' });
       await sleep(600);
     },
   },
   {
-    name: 'system-bench',
-    about: 'A multi-device project\'s bench in its component view: the uart-avr example, an Arduino Uno and a Basys2 cabled by a UART, the FPGA board\'s Properties',
+    name: 'bench-components',
+    about: 'A bench of several devices in its component view: the uart-avr example, an Arduino Uno and a Basys2 cabled by a UART, the FPGA board\'s Properties',
     async run(page, env) {
-      await system(page, env, 'uart-avr');
+      await bench(page, env, 'uart-avr');
       await benchShown(page, { part: 'fpga' });
     },
   },
   {
-    name: 'system-cable',
-    about: 'A multi-device project\'s bench in parts and wires: the uart-avr example\'s UART cable selected, its wiring pin by pin in its Properties',
+    name: 'bench-cable',
+    about: 'A bench of several devices in parts and wires: the uart-avr example\'s UART cable selected, its wiring pin by pin in its Properties',
     async run(page, env) {
-      await system(page, env, 'uart-avr');
-      await page.click(`${BENCH_ED} .circ-comp-btn`);
+      await bench(page, env, 'uart-avr');
+      await partsAndWires(page);
       await benchShown(page, { cable: 'serial' });
     },
   },
   {
-    name: 'system-try',
+    name: 'bench-simulate',
     about: 'Simulate Bench: the uart-avr example run 100 ms, the link inspector\'s bytes',
     async run(page, env) {
-      await system(page, env, 'uart-avr');
-      await simulateSystem(page);   // (it runs for the Simulation Properties' time, 100 ms, #6717: no Run clicked)
+      await bench(page, env, 'uart-avr');
+      await simulateBench(page);   // (it runs for the Simulation Properties' time, 100 ms, #6717: no Run clicked)
       await page.waitFor(() => { const s = window.Silinx.active.sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 120000 });
       await sleep(800);
     },
   },
   {
-    name: 'system-emulator',
-    about: 'The System Emulator: the uart-avr example, the Basys2 and the Arduino Uno side by side, running',
+    name: 'bench-try-it',
+    about: 'Try it on the bench: the uart-avr example, the Arduino Uno and the Basys2 run on the bench\'s drawing',
     async run(page, env) {
-      await system(page, env, 'uart-avr');
-      await emulateSystem(page);
-      await zoomOut(page, 0.7);
+      await bench(page, env, 'uart-avr');
+      await tryBench(page);
       await sleep(3000);
     },
   },
@@ -327,32 +326,38 @@ export const SHOTS = [
     name: 'zynq',
     about: 'A Zynq-7000: the uart-zynq example on a Zybo Z7, its PS\'s program and its PL, run, the PS\'s hello on the terminal',
     async run(page, env) {
-      await system(page, env, 'uart-zynq');
-      await simulateSystem(page);   // (run for the Simulation Properties' time, #6717)
+      await bench(page, env, 'uart-zynq');
+      await simulateBench(page);   // (run for the Simulation Properties' time, #6717)
       await page.waitFor((ed) => /Hello from the Cortex-A9/.test(document.querySelector(`${ed} .sys-term-out[data-term="term"]`)?.textContent || '') && !window.Silinx.active.sim.state()?.running,
-        [SYS_SIM], { what: 'the hello', timeout: 300000 });
+        [BENCH_SIM], { what: 'the hello', timeout: 300000 });
       await sleep(800);
     },
   },
   {
     name: 'pic24-board',
-    about: 'A processor board emulated: the traffic-pic24 example on the Explorer 16/32, its LCD',
+    about: 'A processor board tried: the traffic-pic24 example on the Explorer 16/32, its board row\'s Try it, its LCD',
     async run(page, env) {
-      await system(page, env, 'traffic-pic24');
-      await emulateSystem(page);
-      await page.waitFor((e) => [...document.querySelectorAll(`${e} .sys-exp-lcd-row`)].some((r) => r.textContent.trim()), [SYS_EMU], { what: 'the LCD written', timeout: 60000 });
+      await bench(page, env, 'traffic-pic24');
+      await tryDevice(page, 'pic');
+      await page.waitFor((e) => [...document.querySelectorAll(`${e} .sys-exp-lcd-row`)].some((r) => r.textContent.trim()), [EMU], { what: 'the LCD written', timeout: 60000 });
       await sleep(2500);
     },
   },
   {
-    name: 'pico-shield',
-    about: 'A Raspberry Pi Pico with its shield emulated: the blinky-pico example',
+    name: 'pico-bench', keepConsole: true,
+    about: 'A Raspberry Pi Pico tried on its bench: the blinky-pico example, the FPGA boards\' LEDs, buttons, switches and an LCD wired to it',
     async run(page, env) {
-      await system(page, env, 'blinky-pico');
-      await emulateSystem(page);
-      await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="bench"]'), [], { what: 'the shield emulated', timeout: 60000 });
-      await zoomOut(page, 0.7);
-      await sleep(3000);
+      await bench(page, env, 'blinky-pico');
+      await tryBench(page);
+      // (MicroPython emulated slower than real time on most computers: its warning, which opens the console, waited for,
+      // then emptied and the console folded again, before the view is framed: a fold fits the drawing again)
+      await page.waitFor(() => /slowed down to keep up/.test(window.__console()), [], { what: 'the rate settled', timeout: 10000 }).catch(() => {});
+      await sleep(1000);
+      await clearConsole(page);
+      await panels(page, { side: false, console: false });
+      await sleep(1000);
+      await framed(page, ['pico', 'lcd-1602', 'led', 'button', 'logic-switch']);
+      await sleep(2000);
     },
   },
   {
@@ -561,10 +566,10 @@ const CNT_REF = `module cnt_ref (input clk, rst, en, output [3:0] q);
   always @(posedge clk) if (rst) c <= 0; else if (en) c <= (c == 9) ? 0 : c + 1;
 endmodule
 `;
-/** The Circuit editor (a System's bench), a System's simulation and the System Emulator of the active document. */
-const BENCH_ED = '.doc:not([hidden]) .circuit-editor', SYS_SIM = '.doc:not([hidden]) .sys-sim-doc', SYS_EMU = '.doc:not([hidden]) .sys-emu';
-/** A System example's project made, opened, its bench open in the Circuit editor (the System editor gone, #6678). */
-async function system(page, env, name) {
+/** The Circuit editor (the bench), Simulate Bench's document and a device's Try it (its own tab), of the active document. */
+const BENCH_ED = '.doc:not([hidden]) .circuit-editor', BENCH_SIM = '.doc:not([hidden]) .sys-sim-doc', EMU = '.doc:not([hidden]) .sys-emu';
+/** An example's project made, opened, its bench open in the Circuit editor. */
+async function bench(page, env, name) {
   await example(page, env, name, name);
   await task(page, 'edit');
   await page.eval(async () => { const { benchFileOf } = await import('/core/bench-doc.js'); (await import('/js/app.js')).openFile(benchFileOf(window.SilinxApp.S.fileTree)); });
@@ -572,7 +577,12 @@ async function system(page, env, name) {
   await panels(page, { console: false });
   await sleep(800);
 }
-/** The open bench with its Parts panel folded, the part labelled `part` (a node) or the cable `cable` selected, fitted. */
+/** The open bench in parts and wires (a bench of several devices opens on its components, #6590). */
+async function partsAndWires(page) {
+  if (await page.eval((ed) => !!document.querySelector(`${ed} .circ-comp-btn.active`), BENCH_ED)) await page.click(`${BENCH_ED} .circ-comp-btn`);
+  await page.waitFor((ed) => !document.querySelector(`${ed} .circ-comp-btn.active`), [BENCH_ED], { what: 'parts and wires' });
+}
+/** The open bench with its Parts panel folded, the part labelled `part` (a device) or the cable `cable` selected, fitted. */
 async function benchShown(page, { part, cable }) {
   await page.eval((ed) => document.querySelector(`${ed} .circ-parts-side .asm-fold`)?.click(), BENCH_ED);
   await page.eval(([p, c]) => {
@@ -583,23 +593,55 @@ async function benchShown(page, { part, cable }) {
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection`)?.textContent.trim(), [BENCH_ED], { what: 'its Properties' });
   await sleep(800);
 }
-/** The page seen as the browser's zoom `z` shows it (0.7: 70 %), the picture still SIZE: what a System's boards need. */
-async function zoomOut(page, z) {
-  await page.send('Emulation.setDeviceMetricsOverride', { width: Math.round(SIZE.width / z), height: Math.round(SIZE.height / z), deviceScaleFactor: z, mobile: false });
-  await page.eval(() => dispatchEvent(new Event('resize')));
-  await sleep(1000);
+/** The open bench's Try it (its toolbar's, #7785, #8051: no Emulate), running on its drawing, its side panels folded, fitted. */
+async function tryBench(page) {
+  await partsAndWires(page);
+  await foldProps(page, { all: true });
+  await page.waitFor((ed) => { const b = document.querySelector(`${ed} .circ-sim-btn`); return b && !b.disabled; }, [BENCH_ED], { what: 'Try it enabled', timeout: 30000 });
+  await page.click(`${BENCH_ED} .circ-sim-btn`);
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((x) => /^Try it: bench: .* ready, \d+ board\(s\)\.$/.test(x.textContent)), [], { what: 'Try it: bench ready', timeout: 180000 });
+  await panels(page, { side: false, console: false });
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
+  await sleep(1500);
 }
-/** The open System's Simulate Bench: its simulation in a document of its own, ready to run. */
-async function simulateSystem(page) {
-  await page.eval(async () => (await import('/js/bench-simulate-ui.js')).simulateSystem());
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-run-for`), [SYS_SIM], { what: 'Simulate Bench', timeout: 60000 });
-}
-/** The open System's whole bench in the System Emulator, running (#8051: Emulate Bench's view, an old System's Try it). */
-async function emulateSystem(page) {
-  await page.eval(async () => (await import('/js/bench-emulate-ui.js')).trySystemDocument((await import('/js/design-system.js')).shownSystem()));
-  await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [SYS_EMU], { what: 'the System Emulator running', timeout: 120000 });
+/** A device's Try it (its row's in the Design pane: its board, a processor board with its bench, in a tab of its own),
+ *  running, the side panels folded. */
+async function tryDevice(page, node) {
+  await page.eval(async (n) => (await import('/js/try-it.js')).tryIt({ node: { id: n } }), node);
+  await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'Try it running', timeout: 180000 });
   await panels(page, { side: false, console: false });
   await sleep(1500);
+}
+/** The open bench's view on its parts of the types `types` (its wires' long runs below them left out), as its wheel moves it:
+ *  their middle brought to the drawing's, then zoomed in to fill it. */
+async function framed(page, types) {
+  // (the console folded again: a warning of this computer's speed opens it)
+  await panels(page, { side: false, console: false });
+  const box = () => page.eval(([ed, ts]) => {
+    const m = window.Silinx.active.circuitEditor.getModel(), ids = m.parts.filter((p) => ts.includes(p.type)).map((p) => p.id);
+    const rs = ids.flatMap((id) => [...document.querySelectorAll(`${ed} .circ-canvas [data-id="${id}"]`)]).map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+    // (the drawing's part above Try it's panel)
+    const s = document.querySelector(`${ed} .circ-canvas`).getBoundingClientRect(), bar = document.querySelector(`${ed} .try-bar`)?.getBoundingClientRect();
+    const bottom = bar?.height ? Math.min(s.bottom, bar.top) : s.bottom;
+    return { l: Math.min(...rs.map((r) => r.left)), t: Math.min(...rs.map((r) => r.top)), r: Math.max(...rs.map((r) => r.right)), b: Math.max(...rs.map((r) => r.bottom)),
+      sx: s.left + s.width / 2, sy: (s.top + bottom) / 2, sw: s.width, sh: bottom - s.top };
+  }, [BENCH_ED, types]);
+  const wheel = (o) => page.eval(([ed, w]) => {
+    const s = document.querySelector(`${ed} .circ-canvas`);
+    s.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaMode: 0, ...w }));
+  }, [BENCH_ED, o]);
+  let b = await box();
+  // (a pan: its deltaY never a whole number, which a mouse wheel's zoom is)
+  await wheel({ deltaX: (b.l + b.r) / 2 - b.sx, deltaY: Math.trunc((b.t + b.b) / 2 - b.sy) + 0.25 });
+  b = await box();
+  const f = 0.9 * Math.min(b.sw / (b.r - b.l), b.sh / (b.b - b.t));
+  await wheel({ deltaY: -Math.log(f) / 0.01, ctrlKey: true, clientX: b.sx, clientY: b.sy });
+  await sleep(800);
+}
+/** The open bench's Simulate Bench: its simulation in a document of its own, ready to run. */
+async function simulateBench(page) {
+  await page.eval(async () => (await import('/js/bench-simulate-ui.js')).simulateSystem());
+  await page.waitFor((ed) => document.querySelector(`${ed} .sys-run-for`), [BENCH_SIM], { what: 'Simulate Bench', timeout: 60000 });
 }
 
 /** A shot's file in docs/images/ for an interface and a language. */
