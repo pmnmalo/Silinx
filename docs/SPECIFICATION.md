@@ -1935,10 +1935,21 @@ chosen as the device's board on this computer, so Program takes it without askin
   programmed into its flash (the iCE40's: Identify would overwrite its design), one with neither LEDs nor a display, and a
   programmer that cannot pick a board by its serial number (iMPACT, xc3sprog, adepttool: `Identify needs djtgcfg (Digilent
   Adept) or openFPGALoader`).
-- A microcontroller's sign comes in #8232's next phase (an Arduino's reset through its serial port's DTR, its bootloader
-  flashing L; an STM32's user LED toggled by OpenOCD over its ST-Link, nothing written; an MSP430 LaunchPad's eZ-FET
-  cannot be picked by its serial number: said). Until then its boards are listed, `the Arduino Uno gives no Identify sign
-  yet: tell its boards apart by their serial numbers or ports`.
+- A microcontroller board's sign (`core/identify-mcu.js`, `server/board-identify-mcu.js`), its flash never written: an
+  Arduino Uno's or Nano's, a reset through its serial port's DTR (its port, arduino-cli's board list's, opened and closed;
+  on Windows by PowerShell's `SerialPort`): its bootloader flashes its L LED, then its sketch runs again, untouched; a port
+  open in another program (a Serial Monitor) or none found, said. An STM32 board's (Nucleo-F401RE: LD2 on PA5; Blue Pill:
+  PC13, active low), by the user's OpenOCD over its ST-Link picked by its serial number (`adapter serial`): its program
+  halted, its LED blinked N times, three rounds, by writes to its port's registers, then reset and run again; no OpenOCD
+  refused (`its sign needs OpenOCD on the local server: …`). An MSP430 LaunchPad's refused: `mspdebug and MSP430Flasher
+  cannot pick an eZ-FET by its serial number: connect one MSP-EXP430G2ET at a time`; the other boards' (a Pico's, an
+  ESP32's, a micro:bit's, the Explorer 16/32's) listed, `the Raspberry Pi Pico gives no Identify sign yet: tell its boards
+  apart by their serial numbers or ports`. The dialog says what Signal does to each kind (`Signal resets that board: its
+  sketch starts again, its flash untouched.`).
+- An exported or shared copy of a project carries no board's serial number (#8232, the maintainer's decision):
+  `core/usb-id.js` `withoutSerials` takes `usb.serial` off every part of a circuit's `.circ.json` (its USB vendor and
+  product kept) in Export Project's zip (Silinx's, as a copy too, and ISE's), a design's link and a live share (Share
+  Project…: the published files and each one written later); the project's own file is left as it is.
 - The MCP's `program_board` with `node` and `identify` (`true`: the boards listed, numbered, each with its sign; `N`: board N
   signals), `use` (a serial number stored as the device's board on this computer) and `forget`.
 

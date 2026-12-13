@@ -4,7 +4,8 @@
 // Identify… lists them, numbered, each with its sign; Signal makes board 2 signal (djtgcfg on its serial number, the
 // identifying design, a run in the console); This One stores it on this computer, and the FPGA is programmed on it with no
 // question nor "chosen by hand"; that board gone and another of its kind there: Use Another Board, Use This Board stores and
-// programs it; in Portuguese. (Properties' USB serial, its Identify… and Forget: test/ui/circuit-node-psclocks-usb; a
+// programs it; in Portuguese. Two Arduino Unos: Identify's note (a reset), Signal resets board 2 by its port (the reset's
+// stand-in, test/fixtures/serial-reset-stub), in Portuguese too. (Properties' USB serial, its Identify… and Forget: test/ui/circuit-node-psclocks-usb; a
 // board's context menu's Identify…: test/ui/device-change-board, test/ui/device-delete.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +17,7 @@ import { resolveBoard } from '../../server/devices.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
 const CLI = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
+const RESET = path.join(ROOT, 'test/fixtures/serial-reset-stub/serial-reset');
 const D1 = { vendor: '1443', product: '0007', serial: 'D1', name: 'Digilent USB Device' }, D2 = { ...D1, serial: 'D2' };
 let env, dir;
 before(async () => {
@@ -24,7 +26,7 @@ before(async () => {
   dir = env.server.configDir;
   const djtg = path.join(dir, 'djtgcfg');
   fs.writeFileSync(djtg, `#!/bin/sh\necho "djtgcfg $*" >> "${path.join(dir, 'prog.log')}"\necho "Programming device. Do not touch your board. This may take a few minutes..."\necho "Programming succeeded."\n`, { mode: 0o755 });
-  fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ mode: 'silinx', editor: 'off', paths: { djtgcfg: djtg, 'usb-devices': USB, 'arduino-cli': CLI } }));
+  fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ mode: 'silinx', editor: 'off', paths: { djtgcfg: djtg, 'usb-devices': USB, 'arduino-cli': CLI, 'serial-reset': RESET } }));
   fs.writeFileSync(path.join(dir, 'arduino-ports.json'), '[]');
   // (the identifying designs built before: in the cache)
   const r = resolveBoard('basys2');
@@ -110,3 +112,35 @@ uiTest('#8232 Identify: board 2 signals, This One stores it, Program takes it; a
   await page.waitConsole(/^Process failed: the device\(s\) fpga not programmed$/m, { timeout: 30000 });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
+
+const U1 = { vendor: '2341', product: '0043', serial: 'U1', name: 'Arduino Uno' }, U2 = { ...U1, serial: 'U2' };
+const unoPort = (serial, address) => ({ matching_boards: [{ name: 'Arduino Uno' }], port: { address, protocol: 'serial', properties: { vid: '0x2341', pid: '0x0043', serialNumber: serial } } });
+
+uiTest('#8232 Identify: two Arduino Unos, Signal resets board 2 by its port; Portuguese', E, async (page) => {
+  if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)
+  boards(U1, U2);
+  fs.writeFileSync(path.join(dir, 'arduino-ports.json'), JSON.stringify([unoPort('U1', '/dev/cu.usbmodem101'), unoPort('U2', '/dev/cu.usbmodem102')]));
+  await makeProject(env, { name: 'Unos', template: 'uart-avr' });
+  await page.openProject('Unos');
+  await page.leftTab('design');
+  const open = () => page.eval(() => { import('/js/board-identify-ui.js').then((m) => m.identifyBoard('uno')); });
+  await open();
+  await title(page, 'Identify the Board');
+  const note = () => page.eval(() => [...document.querySelectorAll('.dlg .dlg-body p')].pop().textContent);
+  assert.equal(await note(), 'Signal resets that board: its sketch starts again, its flash untouched.');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .identify-sign')].map((d) => d.textContent)),
+    ['L LED flashing (reset: its bootloader starts), then its sketch running again', 'L LED flashing (reset: its bootloader starts), then its sketch running again']);
+  await page.eval(() => document.querySelectorAll('.dlg .identify-signal')[1].click());
+  await page.waitConsole(/^Identify uno: \/dev\/cu\.usbmodem102 reset \(its DTR\)\.$/m, { timeout: 30000 });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'resets.json'), 'utf8')), ['/dev/cu.usbmodem102']);
+  await press(page, 'Cancel');
+  // (in Portuguese)
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await open();
+  await title(page, 'Identificar a Placa');
+  assert.equal(await note(), 'Sinalizar reinicia essa placa: o seu sketch arranca de novo, a sua flash intacta.');
+  await press(page, 'Cancelar');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 120000 });

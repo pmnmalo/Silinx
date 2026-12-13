@@ -1,11 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Identify (#8232): which physical board is which, among the connected boards of a device's kind. Its dialog lists them
 // (GET /projects/:p/identify: numbered, each with the device it is matched to now and the sign it gives), each with a
-// Signal button (its board loaded with Silinx's identifying design: its LEDs blinking its number, its display showing
-// "b N"; the job's lines in the console as a run of their own) and a choice; This One stores the one chosen as the
+// Signal button (an FPGA board loaded with Silinx's identifying design: its LEDs blinking its number, its display showing
+// "b N"; an Arduino reset; an STM32 board's LED blinking its number; the job's lines in the console as a run of their own) and a choice; This One stores the one chosen as the
 // device's board on this computer (PUT /projects/:p/board-serial), so Program takes it without asking. Opened from
 // Program's Choose the Board, from Properties' USB serial and from a board's context menu on the bench. A device whose
-// boards give no sign (a microcontroller's, until #8232's phase 2) still lists them, said why. The browser edition lists no
+// boards give no sign (an MSP430 LaunchPad's, a Pico's…) still lists them, said why. The browser edition lists no
 // connected board (this needs the local server), said.
 import { S } from './app.js';
 import { api, followJob } from './api.js';
@@ -15,6 +15,13 @@ import { runState } from './state-run.js';
 import { dialog, h } from './ui.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
+
+// what Signal does to a board, by how it signals
+const NOTES = {
+  fpga: 'Signal loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.',
+  reset: 'Signal resets that board: its sketch starts again, its flash untouched.',
+  openocd: 'Signal halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.',
+};
 
 // candidate `number` of the device `node` made to signal: a run of its own in the console; whether it ended well
 async function signal(node, number) {
@@ -51,7 +58,7 @@ export async function identifyBoard(node) {
   });
   const body = h('div', { class: 'identify-dlg' },
     h('p', {}, `The connected boards of ${node}'s kind (${c.board}):`), ...rows,
-    c.refused ? h('p', { class: 'identify-refused' }, c.refused) : h('p', {}, 'Signal loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.'));
+    c.refused ? h('p', { class: 'identify-refused' }, c.refused) : h('p', {}, NOTES[c.how] || NOTES.fpga));
   const v = await dialog({ title: 'Identify the Board', body, width: 560,
     buttons: [{ label: 'This One', value: 'pick', primary: true, validate: () => !!chosen }, { label: 'Cancel', value: null }] });
   if (v !== 'pick' || !chosen) return null;

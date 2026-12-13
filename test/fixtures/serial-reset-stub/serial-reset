@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+// A stand-in for an Arduino's reset by its serial port's DTR (#8232, server/board-identify-mcu.js: config.json's
+// paths['serial-reset']): the port it is given appended to $SILINX_CONFIG_DIR/resets.json; STUB_RESET_BUSY=1: the port
+// open in another program, exit 1.
+import fs from 'node:fs';
+import path from 'node:path';
+const port = process.argv[2];
+if (process.env.STUB_RESET_BUSY === '1') { console.error('Resource busy'); process.exit(1); }
+const file = path.join(process.env.SILINX_CONFIG_DIR || '.', 'resets.json');
+let list = [];
+try { list = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* none */ }
+fs.writeFileSync(file, JSON.stringify([...list, port]));

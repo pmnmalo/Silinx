@@ -4,7 +4,8 @@
 // candidates numbered, board 2 made to signal (djtgcfg on its serial number, the cached identifying design), the one
 // picked stored on this computer (never in the project) and Program taking it without asking; that board gone and
 // another of its kind there: never taken, said (use it, or identify it), then forgotten (any board of its kind); the
-// project's own serial number read when this computer has none; the Uno's Identify refused (phase 2); the MCP's
+// project's own serial number read when this computer has none; the Uno's Identify with none of its boards connected
+// (its signs: test/board-identify-mcu.test.js); the MCP's
 // program_board identify, use and forget, their exact texts and refusals.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,7 +69,7 @@ test('#8232 two Basys2 boards: the candidates numbered, board 2 signals, the one
   await built('id');
   boards([D1, D2]);
   const c = await I.identifyCandidates('id', 'fpga');
-  assert.deepEqual(c, { node: 'fpga', board: 'Digilent Basys2', serial: null, refused: null, candidates: [
+  assert.deepEqual(c, { node: 'fpga', board: 'Digilent Basys2', serial: null, how: 'fpga', refused: null, candidates: [
     { number: 1, device: D1, text: 'USB 1443:0007, serial D1 (Digilent USB Device)', of: null, sign: 'LEDs blinking 1 (1 in binary), display "b 1"' },
     { number: 2, device: D2, text: 'USB 1443:0007, serial D2 (Digilent USB Device)', of: null, sign: 'LEDs blinking 10 (2 in binary), display "b 2"' }] });
   // (board 2 signals: its identifying design, by djtgcfg on its serial number)
@@ -118,13 +119,13 @@ test('#8232 the stored board gone, another of its kind there: never taken, said;
   assert.match((await fpgaStep('swap')).refused, /^its board \(serial D9\) is not connected; another Digilent Basys2 is/);
 });
 
-test('#8232 a microcontroller\'s Identify refused (phase 2); the MCP\'s program_board identify, use and forget', { skip: POSIX_ONLY }, async () => {
+test('#8232 a microcontroller\'s Identify with none of its boards connected; the MCP\'s program_board identify, use and forget', { skip: POSIX_ONLY }, async () => {
   process.env.FAKE_PROG_LOG = path.join(tmp, 'mcp.log');
   await built('mcp');
   boards([D1, D2]);
   const uno = await I.identifyCandidates('mcp', 'uno');
-  assert.equal(uno.refused, 'the Arduino Uno gives no Identify sign yet: tell its boards apart by their serial numbers or ports');
-  await assert.rejects(I.startIdentify('mcp', { node: 'uno', number: 1 }), { message: 'uno: the Arduino Uno gives no Identify sign yet: tell its boards apart by their serial numbers or ports' });
+  assert.deepEqual([uno.how, uno.refused, uno.candidates], ['reset', null, []]);
+  await assert.rejects(I.startIdentify('mcp', { node: 'uno', number: 1 }), { message: 'uno: no connected Arduino Uno numbered 1 (none connected)' });
   const pb = tool('program_board');
   const list = await pb.run({ project: 'mcp', node: 'fpga', identify: true });
   assert.equal(list.text, [
@@ -143,5 +144,5 @@ test('#8232 a microcontroller\'s Identify refused (phase 2); the MCP\'s program_
   await assert.rejects(pb.run({ project: 'mcp', node: 'fpga', identify: 1, use: 'D1' }), { message: 'identify, or use / forget: one at a time' });
   await assert.rejects(pb.run({ project: 'mcp', node: 'fpga', use: 'D1', forget: true }), { message: 'use or forget, not both' });
   await assert.rejects(pb.run({ project: 'mcp', node: 'fpga', identify: true, connected: 'D1' }), { message: 'identify, use and forget take node alone (no tool, position, force, connected or ps)' });
-  await assert.rejects(pb.run({ project: 'mcp', node: 'uno', identify: 1 }), { message: /^uno: the Arduino Uno gives no Identify sign yet/ });
+  await assert.rejects(pb.run({ project: 'mcp', node: 'uno', identify: 1 }), { message: 'uno: no connected Arduino Uno numbered 1 (none connected)' });
 });

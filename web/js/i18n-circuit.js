@@ -5,6 +5,8 @@ export const CIRCUIT_PT = {
   'Use Another Board': 'Usar Outra Placa', 'Use This Board': 'Usar Esta Placa', 'any board of its kind': 'qualquer placa do seu tipo',
   'Use it, and store it as its board on this computer?': 'Usá-la, e guardá-la como a sua placa neste computador?',
   'Signal loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.': 'Sinalizar carrega o desenho de identificação do Silinx na FPGA dessa placa (não na sua flash): programe-a de novo depois.',
+  'Signal resets that board: its sketch starts again, its flash untouched.': 'Sinalizar reinicia essa placa: o seu sketch arranca de novo, a sua flash intacta.',
+  'Signal halts that board\'s program a few seconds to blink its LED, then runs it again: its flash untouched.': 'Sinalizar para o programa dessa placa uns segundos para piscar o seu LED, e depois corre-o de novo: a sua flash intacta.',
   'its board told apart from another of the same kind, on this computer': 'a sua placa distinguida de outra do mesmo tipo, neste computador',
   'Which connected board is which: each gives a sign, the one chosen stored': 'Qual placa ligada é qual: cada uma dá um sinal, a escolhida é guardada',
   'Any board of its kind': 'Qualquer placa do seu tipo',
@@ -533,6 +535,8 @@ export const CIRCUIT_PT_PATTERNS = [
   // (Identify, #8232)
   [/^The connected boards of (\w+)'s kind \((.+)\):$/, 'As placas ligadas do tipo de $1 ($2):'],
   [/^\(now (\w+)'s\)$/, '(agora de $1)'],
+  [/^mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one (.+) at a time$/, 'o mspdebug e o MSP430Flasher não escolhem um eZ-FET pelo seu número de série: ligue uma $1 de cada vez'],
+  [/^its sign needs OpenOCD on the local server: (.+)$/, 'o seu sinal precisa do OpenOCD no servidor local: $1'],
   [/^Identify (\w+): no (.+) connected$/, 'Identificar $1: nenhuma $2 ligada'],
   [/^Identify (\w+): (.+)$/, 'Identificar $1: $2'],
   // (the component view's status line, #6590, its singulars and plurals, #6718)

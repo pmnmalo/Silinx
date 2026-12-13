@@ -5,7 +5,8 @@
 // its number in binary, its display showing "b N"; built once by the Silinx toolchain, kept in the configuration folder,
 // ~/.silinx/identify/<board>-<part><package>-<N>/), and the board the user picks stored as the device's on this computer
 // (server/board-serials.js: Remember; Forget). Only on the user's action, a trusted project's: the FPGA's SRAM is loaded,
-// never its PROM or flash. The microcontrollers' signs come later (#8232's phase 2): refused, said.
+// never its PROM or flash. A microcontroller board's sign (#8232's phase 2: core/identify-mcu.js, server/board-identify-mcu.js):
+// an Arduino reset, an STM32 board's LED blinked by OpenOCD; its flash never written.
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';
@@ -22,6 +23,8 @@ import { nodeBoard } from '../core/system-node.js';
 import { mcuBoard } from '../core/system-doc.js';
 import { resolveBoard } from './devices.js';
 import { identifyDesign, identifyRefusal, identifySign } from '../core/identify-design.js';
+import { mcuIdentifyHow, mcuIdentifyRefusal, mcuIdentifySign } from '../core/identify-mcu.js';
+import { mcuToolRefusal, signalMcu } from './board-identify-mcu.js';
 import { boardConstraintsFile } from '../core/board-constraints.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { usbError } from '../core/usb-id.js';
@@ -50,7 +53,8 @@ async function fpgaTool(n) {
 
 /**
  * The candidates of the device `node` of the project `name`: { node, board, serial (its own now, this computer's or the
- * project's, or null), refused (why it cannot signal, or null), candidates: [{ number, device, text, of (the device it
+ * project's, or null), how ('fpga', 'reset': an Arduino's, 'openocd': an STM32's LED, or null), refused (why it cannot
+ * signal, or null), candidates: [{ number, device, text, of (the device it
  * is matched to now, or null), sign (what it shows when it signals) }] }.
  */
 export async function identifyCandidates(name, node) {
@@ -60,13 +64,18 @@ export async function identifyCandidates(name, node) {
   const match = matchBoards(model, devices);
   const of = d => match.nodes.find(r => r.device === d)?.id ?? null;
   const mine = devices.filter(d => ids.some(id => fits(d, id)));
-  let refused = null, resolved = null;
+  let refused = null, resolved = null, how;
   if (!mcuBoard(n.board)) {
+    how = 'fpga';
     resolved = resolveBoard(n.board, { variant: n.variant, part: nodeBoard(n)?.device?.part });
     refused = identifyRefusal(resolved) || (await fpgaTool(n)).why;
-  } else refused = `the ${mcuBoard(n.board)?.name || n.board} gives no Identify sign yet: tell its boards apart by their serial numbers or ports`;
-  const candidates = mine.map((d, i) => ({ number: i + 1, device: d, text: deviceText(d), of: of(d), sign: resolved && !refused ? identifySign(resolved, i + 1) : null }));
-  return { node: n.id, board: nodeBoard(n)?.name || mcuBoard(n.board)?.name || n.board, serial: n.usb?.serial ?? null, refused, candidates };
+  } else {
+    how = mcuIdentifyHow(n.board);
+    refused = mcuIdentifyRefusal(n.board) || await mcuToolRefusal(n);
+  }
+  const sign = i => (refused ? null : resolved ? identifySign(resolved, i) : mcuIdentifySign(n.board, i));
+  const candidates = mine.map((d, i) => ({ number: i + 1, device: d, text: deviceText(d), of: of(d), sign: sign(i + 1) }));
+  return { node: n.id, board: nodeBoard(n)?.name || mcuBoard(n.board)?.name || n.board, serial: n.usb?.serial ?? null, how, refused, candidates };
 }
 
 // the identifying bitstream of candidate `number` on the board `resolved`: built once by the Silinx toolchain (its lines
@@ -94,7 +103,8 @@ async function identifyBitstream(j, resolved, number) {
 }
 
 /** The job making the candidate whose serial number is `serial` (or numbered `number`) of the device `node` signal: an
- *  FPGA board loaded with the identifying design (its SRAM). Refused (400) when the device's kind cannot signal. */
+ *  FPGA board loaded with the identifying design (its SRAM), an Arduino reset, an STM32 board's LED blinked. Refused
+ *  (400) when the device's kind cannot signal. */
 export async function startIdentify(name, { node, serial = null, number = null } = {}) {
   const c = await identifyCandidates(name, node);
   if (c.refused) throw new P.HttpError(400, `${node}: ${c.refused}`);
@@ -104,6 +114,12 @@ export async function startIdentify(name, { node, serial = null, number = null }
   const { model } = await systemNode(name, node);
   const n = model.nodes.find(x => x.id === node);
   return createJob('identify', async j => {
+    if (c.how !== 'fpga') {
+      j.log(`Identify ${node}: candidate ${cand.number}, ${cand.text}: ${cand.sign}.`);
+      await signalMcu(j, n, cand);
+      j.log(`Identify ${node}: candidate ${cand.number} (serial ${cand.device.serial}) shows ${cand.sign}.`);
+      return { node, number: cand.number, serial: cand.device.serial, sign: cand.sign };
+    }
     const resolved = resolveBoard(n.board, { variant: n.variant, part: nodeBoard(n)?.device?.part });
     j.log(`Identify ${node}: candidate ${cand.number}, ${cand.text}: ${cand.sign}.`);
     const bit = await identifyBitstream(j, resolved, cand.number);
