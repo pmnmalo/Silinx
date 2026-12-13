@@ -237,7 +237,7 @@ uiTest('#3831 an exercise authored from the project: Reference from the Project,
   await page.waitFor(() => document.documentElement.lang === 'pt');
   await page.click(`${D} .ex-bar .tb-more-btn`);
   const items = await page.eval((d) => [...document.querySelectorAll(`${d} .ex-bar .tb-more-menu .asm-btn`)].slice(0, 4).map((b) => `${b.textContent}: ${b.title}`), D);
-  assert.deepEqual(items, ['Executar Todos os Testes: Executar todos os testes do exercício, também os escondidos', 'Portos do Topo: O topo e os portos do exercício: os do módulo de topo do projeto',
+  assert.deepEqual(items, ['Executar Todos os Testes: Executar todos os testes do exercício, também os escondidos', 'Portas do Topo: O topo e as portas do exercício: as do módulo de topo do projeto',
     'Referência do Projeto: O desenho de referência do exercício: o desenho do projeto', 'Esperado da Referência: As saídas do teste de vetores selecionado: as do desenho de referência, nas entradas das suas linhas']);
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
   await page.waitFor(() => document.documentElement.lang === 'en');

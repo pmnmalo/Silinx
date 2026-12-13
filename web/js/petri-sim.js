@@ -73,7 +73,7 @@ export function mountPetriSim(ctx) {
   const simCtl = simInputControls({ inputs: () => M().inputs, values: () => sim().inputs, changed: () => render() });
   let simIns = null;   // { el: the controls, row }
   function simInputs() {
-    if (!M().inputs.length) { if (simIns?.el !== null) simIns = { el: null, row: h('div', { class: 'pn-sim-row' }, h('b', {}, 'Inputs: '), h('span', {}, 'none')) }; return simIns.row; }
+    if (!M().inputs.length) { if (simIns?.el !== null) simIns = { el: null, row: h('div', { class: 'pn-sim-row' }, h('b', {}, 'No inputs')) }; return simIns.row; }
     const el = simCtl();
     if (simIns?.el !== el) simIns = { el, row: h('div', { class: 'pn-sim-row' }, h('b', {}, 'Inputs: '), h('span', { class: 'pn-sim-ins' }, el)) };
     return simIns.row;
@@ -91,7 +91,8 @@ export function mountPetriSim(ctx) {
     const outs = outputsOf(M(), sim().marking, sim().fired);
     const dead = isDeadlock(M(), sim().marking);
     simLive.replaceChildren(...[
-      h('div', { class: 'pn-sim-row' }, h('b', {}, 'Outputs: '), h('span', { class: 'mono pn-outs-now' }, Object.entries(outs).map(([k, v]) => `${k}=${v.toString(2)}`).join('  ') || 'none')),
+      // (no outputs, no inputs: a row of its own, 'none' being the masculine nenhum, #8280)
+      Object.keys(outs).length ? h('div', { class: 'pn-sim-row' }, h('b', {}, 'Outputs: '), h('span', { class: 'mono pn-outs-now' }, Object.entries(outs).map(([k, v]) => `${k}=${v.toString(2)}`).join('  '))) : h('div', { class: 'pn-sim-row' }, h('b', {}, 'No outputs')),
       h('div', { class: 'pn-sim-row' }, h('b', {}, 'Marking: '), h('span', { class: 'mono pn-marking' }, M().places.map(p => `${p.name}=${sim().marking[p.id] || 0}`).join('  '))),
       dead ? h('div', { class: 'pn-sim-row pn-dead' }, 'Deadlock: no transition can fire, whatever the inputs') : null,
       h('ol', { class: 'pn-log' }, ...sim().log.map(l => h('li', {}, l)))].filter(Boolean));

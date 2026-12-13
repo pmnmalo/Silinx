@@ -43,7 +43,7 @@ export const SYSTEM_PT = {
   'Compile PS Program': 'Compilar o Programa do PS', 'Run PS Program': 'Correr o Programa do PS',   // (a Zynq's, #4687)
   'Build': 'Construir', 'View Memory Report': 'Ver Relatório de Memória', 'A process is already running (use Stop to cancel it)': 'Já está um processo em curso (use Parar para o cancelar)',   // (a processor node's Implement: its program to its .hex, #5503, #6542)
   'Id': 'Identificador', 'Module': 'Módulo', 'Board': 'Placa', 'Variant': 'Variante', "(the board's)": '(a da placa)',
-  'Firmware': 'Programa (firmware)', 'a .hex or an .elf of the project': 'um .hex ou um .elf do projeto', "a .hex of the project (XC16's)": 'um .hex do projeto (do XC16)', '(none)': '(nenhum)',
+  'a .hex or an .elf of the project': 'um .hex ou um .elf do projeto', "a .hex of the project (XC16's)": 'um .hex do projeto (do XC16)', '(none)': '(nenhum)',
   '+ UART': '+ UART', '+ GPIO': '+ GPIO',
   'Add a UART interface: its TX and RX ports': 'Acrescentar uma interface UART: os portos TX e RX',
   'Add GPIO wires: their ports and direction': 'Acrescentar fios GPIO: os portos e a direção',
@@ -238,7 +238,7 @@ export const SYSTEM_PT_PATTERNS = [
   // (an MSP430 LaunchPad's Program, #6648: its .hex offered for UniFlash)
   [/^(\S+): download its (\S+) to load it with UniFlash\?$/, '$1: descarregar o seu $2 para o carregar com o UniFlash?'],
   [/^(.+): (\S+): the local server cannot program it: (.+)$/, '$1: $2: o servidor local não a pode programar: $3'],
-  [/^Firmware: (\S+)$/, 'Programa (firmware): $1'], [/^(\S+): its firmware (\S+), made outside Silinx: nothing to build$/, '$1: o seu firmware $2, feito fora do Silinx: nada a construir'],
+  [/^(\S+): its firmware (\S+), made outside Silinx: nothing to build$/, '$1: o seu firmware $2, feito fora do Silinx: nada a construir'],
   [/^(\S+): a PIC24 is not programmed by Silinx yet: load its (\S+) with MPLAB IPE$/, '$1: um PIC24 ainda não é programado pelo Silinx: carregue o seu $2 com o MPLAB IPE'],
   [/^(\S+): a MicroPython node is not programmed by Silinx yet: copy its \.py files with mpremote$/, '$1: um nó MicroPython ainda não é programado pelo Silinx: copie os seus ficheiros .py com o mpremote'],
   // (an FPGA node's model, #5612)

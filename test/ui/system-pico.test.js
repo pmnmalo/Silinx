@@ -105,7 +105,7 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
     // (its Parts panel's title too, #6673)
     assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="pico"]`).title, ED), 'Raspberry Pi Pico: clique nela e depois no desenho (Esc: terminar)');
     assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-in[data-prop=firmware], ${ed} .circ-selection .circ-node-in[data-prop=lang], ${ed} .circ-selection .circ-node-in[data-prop=runtime]`)].map((i) => i.closest('.asm-field').querySelector('span').textContent), ED),
-      ['Programa (firmware)', 'Linguagem de base', 'Firmware Python']);
+      ['Firmware', 'Linguagem de base', 'Firmware Python']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

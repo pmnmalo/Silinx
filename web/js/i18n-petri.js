@@ -33,11 +33,11 @@ export const PETRI_PT = {
   'Inhibitor arc': 'Arco inibidor', 'Module name': 'Nome do módulo', 'Inputs': 'Entradas', 'Outputs': 'Saídas',
   'Clock': 'Relógio', 'Reset (synchronous, to the initial marking)': 'Reset (síncrono, para a marcação inicial)', 'Description': 'Descrição',
   // simulation
-  'Simulation': 'Simulação', '⏭ Clock step': '⏭ Passo de relógio', '🎲 Random': '🎲 Aleatório', '▶▶ Run': '▶▶ Correr', '■ Stop': '■ Parar', '⟲ Reset': '⟲ Reset',
+  'Simulation': 'Simulação', '⏭ Clock step': '⏭ Passo de relógio', '🎲 Random': '🎲 Aleatório', '▶▶ Run': '▶▶ Correr', '■ Stop': '■ Parar',
   'A clock edge: every enabled transition whose guard is true fires (priority order), as the hardware does': 'Um flanco de relógio: dispara cada transição habilitada com a guarda verdadeira (por prioridade), como faz o hardware',
   'Fire one enabled transition at random (the token game)': 'Disparar uma transição habilitada ao acaso (o jogo das marcas)',
   'Clock steps every half second': 'Passos de relógio a cada meio segundo', 'Back to the initial marking': 'Voltar à marcação inicial',
-  'Inputs:': 'Entradas:', 'Outputs:': 'Saídas:', 'Marking:': 'Marcação:', 'none': 'nenhuma',
+  'Inputs:': 'Entradas:', 'Outputs:': 'Saídas:', 'Marking:': 'Marcação:', 'No inputs': 'Sem entradas', 'No outputs': 'Sem saídas',
   'Deadlock: no transition can fire, whatever the inputs': 'Bloqueio: nenhuma transição pode disparar, sejam quais forem as entradas',
   'Click an enabled transition (green: its guard is true) to fire it.': 'Clique numa transição habilitada (verde: a guarda é verdadeira) para a disparar.',
   'Deadlock: no transition can fire': 'Bloqueio: nenhuma transição pode disparar', 'No transition is enabled with these inputs': 'Nenhuma transição está habilitada com estas entradas',

@@ -341,6 +341,8 @@ uiTest('Petri net editor: the analysis (#188): properties, places, transitions, 
   await page.waitFor((ed) => /O jogo das marcas, sejam quais forem as entradas/.test(document.querySelector(`${ed} .asm-bottom, ${ed}`).textContent), [ED], { what: 'the analysis in Portuguese' });
   assert.deepEqual(await txt('.pn-an-props tr td'), ['segura (no máximo 1 marca em cada lugar)', '1 marcação alcançável onde nenhuma transição pode disparar', 'não', 'não', 'não']);
   assert.deepEqual(await txt('.pn-an-dead li'), ['idle=0  work=0 depois de start, done Mostrar']);
+  // (none: nenhum, its one translation, #8280)
+  assert.deepEqual([...await txt('.pn-an-pinv li'), ...await txt('.pn-an-tinv li')], ['nenhum', 'nenhum']);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
 });
 
@@ -401,4 +403,23 @@ uiTest('Petri Net Wizard (#208): New Source ▸ Petri Net ▸ Wizard > (#958), t
   await page.click('.dlg-overlay .dlg-buttons .btn', { text: 'Cancelar' });
   await page.waitNoDialog();
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+});
+
+uiTest('#8280 Petri net editor: Try it of a net with no inputs and no outputs: No inputs, No outputs (Sem entradas, Sem saídas)', E, async (page) => {
+  const net = { ...newPetri('quiet', 'vhdl'), inputs: [], outputs: [] };
+  net.places = net.places.map((p) => ({ ...p, outputs: {} }));
+  net.transitions = net.transitions.map((x) => ({ ...x, guard: '' }));
+  await makeProject(env, { name: 'PnQuiet', top: '', files: { 'xc3s250e/src/quiet.pn.json': JSON.stringify(net, null, 2) } });
+  await page.openProject('PnQuiet');
+  await page.eval(() => window.SilinxApp.openPetri('xc3s250e/src/quiet.pn.json'));
+  await page.waitFor((ed) => window.Silinx.active?.id === 'pn:xc3s250e/src/quiet.pn.json' && document.querySelector(ed), [ED], { what: 'the Petri net editor' });
+  await page.click(`${ED} .pn-tab-btn`, { text: 'Try it' });
+  const rows = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .pn-sim-row`)].map((r) => r.textContent), ED);
+  await page.waitFor((ed) => document.querySelector(`${ed} .pn-marking`), [ED], { what: 'Try it' });
+  assert.deepEqual(await rows(), ['No inputs', 'No outputs', 'Marking: idle=1  work=0']);
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.waitFor((ed) => document.querySelector(`${ed} .pn-sim-row b`)?.textContent === 'Sem entradas', [ED], { what: 'Portuguese' });
+  assert.deepEqual(await rows(), ['Sem entradas', 'Sem saídas', 'Marcação: idle=1  work=0']);
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
 });

@@ -34,7 +34,7 @@ export const FPGA_PT = {
   'Memory contents': 'Conteúdo da memória', 'No net matches.': 'Nenhuma rede corresponde.',
   // the timing report's Paths panel (#3178)
   'Paths': 'Caminhos', '☰ Paths': '☰ Caminhos', 'Collapse the Paths panel': 'Recolher o painel Caminhos', 'Expand the Paths panel': 'Expandir o painel Caminhos',
-  'Show / hide the Paths panel': 'Mostrar / esconder o painel Caminhos', 'Slack': 'Folga', 'Delay': 'Atraso', 'To': 'Até',
+  'Show / hide the Paths panel': 'Mostrar / esconder o painel Caminhos', 'Slack': 'Folga', 'Delay': 'Atraso',
   'No path between two flip-flops of a clock to time.': 'Nenhum caminho entre dois flip-flops de um relógio para analisar.',
   "The path's stages against the PERIOD": 'As etapas do caminho face ao PERIOD', "The path's stages (no PERIOD constraint on its clock)": 'As etapas do caminho (sem restrição PERIOD no seu relógio)',
   'Between the two edges of the clock: half its period.': 'Entre os dois flancos do relógio: metade do seu período.',

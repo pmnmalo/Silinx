@@ -6,7 +6,6 @@
 // status line of its counts and, while simulating, its time; the ⋮ menu (#4064, #4080: Wires, Wire crossings).
 import { h } from './ui.js';
 import { foldPanel, mountTryDock, tryPanel, trySides } from './try-panel.js';
-import { t } from './i18n.js';
 import { toolIcon, toolWide, zoomTools } from './editor-icons.js';
 import { panelToggle, PROPS_KEY, CIRCUIT_PARTS_KEY } from './narrow.js';
 import { statusLine } from './status-line.js';
@@ -60,11 +59,14 @@ export function mountCircuitToolbar(ctx) {
  *  collapsed while it runs: the Parts disabled, the Properties of use), show(sim, M, ngspice), destroy() }. */
 export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
   const ins = h('span', { class: 'mono circ-try-ins' }), outs = h('span', { class: 'mono circ-try-outs', 'data-no-i18n': '' });
+  // (a circuit with no inputs or no outputs: the row says so, 'none' being the masculine nenhum, #8280)
+  const insB = h('b', {}, 'Inputs:'), outsB = h('b', {}, 'Outputs:');
+  const label = (b, text) => { if (b.dataset.en !== text) { b.dataset.en = text; b.textContent = text; } };
   const p = tryPanel({ btn, close: () => stop(), cls: 'circ-simbar', closeCls: 'circ-stop', closeTitle: 'Stop trying it out and go back to editing the circuit (Esc)', tools: [
     btn('Reset', 'Start the simulation again from time 0', () => reset(), 'asm-small circ-reset'),
     // (ngspice, #5386: an analog circuit's run so far, on the local server; its lines in the console)
     btn('ngspice', 'Simulate the run so far again with ngspice, from time 0: one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels in the console', () => ngspice(), 'asm-small circ-ngspice')],
-  body: [h('div', { class: 'try-row' }, h('b', {}, 'Inputs:'), ins), h('div', { class: 'try-row' }, h('b', {}, 'Outputs:'), outs)] });
+  body: [h('div', { class: 'try-row' }, insB, ins), h('div', { class: 'try-row' }, outsB, outs)] });
   let dock = null, sides = null, was = false;
   function host(canvas, { root, parts, side, fold }) {
     const main = h('div', { class: 'asm-main' }, canvas, p.panel);
@@ -75,7 +77,7 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
   }
   // (each input's and each output's level, by its part's label)
   const lv = (v) => (Array.isArray(v) ? v.map((x) => (x ? '1' : '0')).join('') : typeof v === 'string' ? v : v ? '1' : '0');
-  const text = (o) => Object.entries(o ?? {}).map(([k, v]) => `${k}=${lv(v)}`).join('  ') || t('none');
+  const text = (o) => Object.entries(o ?? {}).map(([k, v]) => `${k}=${lv(v)}`).join('  ');
   function show(sim, M, spice) {
     if (!!sim !== was) { was = !!sim; if (sim) { dock?.bottom(); sides?.start(); } else sides?.end(); }
     p.panel.hidden = !sim;
@@ -83,8 +85,11 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
     if (!sim) return;
     now = { sim, M };
     const el = controls();
-    if (!el) ins.textContent = t('none'); else if (ins.firstChild !== el) ins.replaceChildren(el);
-    outs.textContent = text(sim.outputs?.());
+    label(insB, el ? 'Inputs:' : 'No inputs');
+    if (!el) ins.replaceChildren(); else if (ins.firstChild !== el) ins.replaceChildren(el);
+    const o = text(sim.outputs?.());
+    label(outsB, o ? 'Outputs:' : 'No outputs');
+    outs.textContent = o;
   }
   // (each part's inputs, by its label, a lever's by its number: a switch's or a lever's button toggling it, a push
   // button's pressed while held, a clock source's level shown, #8214)

@@ -101,7 +101,7 @@ uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark,
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Plano de Construção'), [], { what: 'Portuguese' });
   const pt = await rows(page);
   assert.deepEqual(pt.slice(0, 6), ['SysImplPic', '  Plano de Construção', '  Placas Ligadas', '  Construir Tudo', '  Programar Tudo', '  pic (Explorer 16/32) [ok]']);
-  assert.deepEqual(pt.slice(6, 8), ['    Programa (firmware): lcd_uart.hex (off)', '    Programar (off)']);
+  assert.deepEqual(pt.slice(6, 8), ['    Firmware: lcd_uart.hex (off)', '    Programar (off)']);
   assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Programar')[0].title),
     'pic: um PIC24 ainda não é programado pelo Silinx: carregue o seu pic/build/lcd_uart.hex com o MPLAB IPE');
   assert.deepEqual(await rowItems(page, '#procs', 'SysImplPic'), ['Construir Tudo', 'Programar Tudo']);

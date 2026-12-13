@@ -35,7 +35,7 @@ const EDITORS = [
   { kind: 'sch', file: 'xc3s250e/src/s.sch.json', text: JSON.stringify(schematic()), root: '.sch-editor', start: '.se-btn[data-act=sim]', on: 'sim-mode',
     panel: '.se-simbar', view: '.se-vp', sides: [['.se-left', 'sym-folded', false], ['.se-right', 'props-folded', true]], body: ['Inputs:', 'Outputs:', 'Time:'] },
   { kind: 'circ', file: 'src/b.circ.json', text: JSON.stringify(newCircuit('b')), root: '.circuit-editor', start: '.circ-sim-btn', on: 'circ-simulating',
-    panel: '.circ-simbar', view: '.circ-world', sides: [['.circ-parts-side', 'parts-folded', false], [':scope > .asm-body > .asm-side', 'props-folded', true]], body: ['Inputs:', 'Outputs:'] },
+    panel: '.circ-simbar', view: '.circ-world', sides: [['.circ-parts-side', 'parts-folded', false], [':scope > .asm-body > .asm-side', 'props-folded', true]], body: ['No inputs', 'No outputs'] },   // (an empty circuit, #8280)
   { kind: 'fsm', file: 'xc3s250e/src/m.fsm.json', text: JSON.stringify(newFsm('m')), root: '.fsm-editor', start: '.asm-toolbar .try-btn',
     panel: '.fsm-panel', view: '.fsm-vp', sides: [['.asm-side', 'props-folded', false]] },
   { kind: 'asm', file: 'xc3s250e/src/c.asm.json', text: JSON.stringify(newModel('c')), root: '.asm-editor:has(.asm-simpanel)', start: '.asm-toolbar .try-btn',
@@ -155,7 +155,7 @@ uiTest('#8138 Try it\'s panel the same in the schematic, circuit, FSM, ASM, Petr
     assert.equal(l.bar.tips[0], 'Mover o painel para a esquerda do desenho', `${ed.kind}: ⇆'s tip`);
     assert.match(l.bar.tips[1], /^Parar de experimentar/, `${ed.kind}: ✕'s tip`);
     if (ed.kind === 'petri') assert.match(await page.eval((doc) => document.querySelector(`${doc} .pn-trans title`)?.textContent, DOC), /^Clique numa transição habilitada/);
-    for (const b of ed.body ?? []) assert.ok(l.body.includes({ 'Inputs:': 'Entradas:', 'Outputs:': 'Saídas:', 'Time:': 'Tempo:', 'Marking:': 'Marcação:' }[b]), `${ed.kind}: ${b} in Portuguese ${JSON.stringify(l.body)}`);
+    for (const b of ed.body ?? []) assert.ok(l.body.includes({ 'Inputs:': 'Entradas:', 'Outputs:': 'Saídas:', 'Time:': 'Tempo:', 'Marking:': 'Marcação:', 'No inputs': 'Sem entradas', 'No outputs': 'Sem saídas' }[b]), `${ed.kind}: ${b} in Portuguese ${JSON.stringify(l.body)}`);
     await stop(page, ed);
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

@@ -106,7 +106,7 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
     await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Nó esp32'), [ED], { what: 'Portuguese' });
     assert.deepEqual(await page.eval((ed) => [document.querySelector(`${ed} .circ-lib-part[data-part="esp32-devkitc"]`).title, ...[...document.querySelectorAll(`${ed} .circ-selection .circ-node-in[data-prop=firmware], ${ed} .circ-selection .circ-node-in[data-prop=lang], ${ed} .circ-selection .circ-node-in[data-prop=runtime]`)].map((i) => i.closest('.asm-field').querySelector('span').textContent),
       ...[...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].slice(1).map((b) => b.title)], ED),
-    ['ESP32 DevKitC: clique nela e depois no desenho (Esc: terminar)', 'Programa (firmware)', 'Linguagem de base',
+    ['ESP32 DevKitC: clique nela e depois no desenho (Esc: terminar)', 'Firmware', 'Linguagem de base',
       'Acrescentar um dos barramentos SPI da placa, o mestre: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) ou SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)',
       'Acrescentar um dos barramentos I²C da placa, o mestre: I2C0 (SCL GPIO18, SDA GPIO19) ou I2C1 (GPIO25, GPIO26)']);
   } finally {
