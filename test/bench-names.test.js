@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -29,7 +29,7 @@ test('every renamed module: its old place re-exports all of the new one\'s names
   assert.ok(pairs.length > 0);
   for (const [old, nw] of pairs) {
     if (old.startsWith('web/')) continue;   // (a browser module: checked by its text below)
-    const a = await import(path.join(ROOT, old)), b = await import(path.join(ROOT, nw));
+    const a = await import(pathToFileURL(path.join(ROOT, old))), b = await import(pathToFileURL(path.join(ROOT, nw)));   // (a URL: a Windows path is not one, #8315)
     assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort(), old);
     for (const k of Object.keys(b)) assert.equal(a[k], b[k], `${old} ${k}`);
   }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { transformSync } from 'esbuild';
 import { execSync } from 'node:child_process';
 import { literalsOf } from './js-literals.js';
@@ -62,7 +62,7 @@ test('#8232 no label translated two ways by two dictionaries (the later one\'s w
   const files = fs.readdirSync(WEB).filter((f) => /^i18n.*\.js$/.test(f));
   const seen = new Map(), clashes = [];
   for (const f of files) {
-    const m = await import(path.join(WEB, f));
+    const m = await import(pathToFileURL(path.join(WEB, f)));   // (a URL: a Windows path is not one, #8315)
     for (const [name, dict] of Object.entries(m)) {
       if (!dict || typeof dict !== 'object' || Array.isArray(dict) || !/_PT$/.test(name)) continue;
       for (const [k, v] of Object.entries(dict)) {
