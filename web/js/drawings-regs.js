@@ -5,7 +5,7 @@
 // server's check_drawing says them; its Header button the Arduino's header (core/regmap-c.js), the MCP's
 // related_view header's text, written.
 import { S, activateDoc, findDoc, openDoc, setDirty } from './app.js';
-import { h, popupMenu } from './ui.js';
+import { h, popupMenu, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
 import { api } from './api.js';
 import { log, logError, uiLog } from './console.js';
 import { editorProblems } from './editor-problems.js';
@@ -16,7 +16,6 @@ import { following, followNotice } from './collab-state.js';
 import { phoneOnly } from './phone-readonly.js';
 import { designState } from './state-design.js';
 import { readRegmap, writeRegmap, checkRegmap } from '/core/regmap.js';
-import { removeItems } from './design-remove.js';   // (its one Remove, #7625)
 
 // where the editor's Header button writes the map's header (`path`: the map's): its System's first microcontroller's
 // folder (#5488, <id>/<name>.h), else firmware/<name>.h; an AXI4-Lite map's its Zynq node's ps/ (#4688: the node whose

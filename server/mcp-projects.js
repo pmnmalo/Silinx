@@ -36,6 +36,8 @@ import { backupOfDir } from './backup-store.js';
 import { lastBackup, BACKUP_HOW } from '../core/backup.js';
 import { documentNotices, formatVersion, newerProject } from '../core/doc-format.js';
 import { systemTexts } from './bench-texts.js';
+import { projectTopConstraints, renamedLine } from '../core/top-constraints.js';
+import { deviceDir } from '../core/import-source.js';
 
 // what list_projects holds from the projects themselves (#6929)
 const LISTED_UNTRUSTED = 'the projects\' tops, boards and devices as their silinx.json say them, and why a damaged one cannot be read';
@@ -357,7 +359,7 @@ export const PROJECT_TOOLS = [
       if (top && isSystemProject(before) && /\.(ino|c|cpp|s|asm|py)$/i.test(top)) { if (simTop) throw toolError('a microcontroller\'s program as the top: give no sim_top with it'); return makeNodeTop(name, null, top, node ?? null); }
       // each a module of its view, even one with errors (core/project-entries.js topRefusal, the interface's rule, #4733:
       // check_syntax says its errors); a C source's or a drawing's module not made for now too (#2995)
-      let topFile = null;   // (the top's file: a multi-device project's node is the one whose folder holds it, #5583)
+      let topFile = null, topMods = [];   // (the top's file: a multi-device project's node is the one whose folder holds it, #5583)
       for (const [mod, sim] of [[top, false], [simTop, true]]) {
         if (!mod) continue;
         const { compile } = await import('../core/compile.js');
@@ -368,15 +370,19 @@ export const PROJECT_TOOLS = [
         const same = a => String(a || '').toLowerCase() === String(mod).toLowerCase();
         const refusal = topRefusal(mod, sim, () => mods.some(m => same(m.name)) || failed.some(v => same(v.module)));
         if (refusal) throw toolError(refusal);
-        if (!sim) topFile = mods.find(m => same(m.name))?.file ?? failed.find(v => same(v.module))?.path ?? null;
+        if (!sim) { topFile = mods.find(m => same(m.name))?.file ?? failed.find(v => same(v.module))?.path ?? null; topMods = mods.map(m => m.name); }
       }
       // (a module of a multi-device project: its FPGA node's top module, the System still the project's top, #5583)
       if (top && isSystemProject(before)) { const r = await makeNodeTop(name, top, topFile, node ?? null); if (simTop) await P.updateProject(name, pj => ({ ...pj, simTop })); return r; }
       if (constraints && !before.board) throw toolError(`the project '${name}' has no board: its constraints cannot come from a board's pins`);
-      await P.updateProject(name, pj => ({ ...pj, ...(top ? { top } : {}), ...(simTop ? { simTop } : {}) }));
+      // (a lone FPGA's constraints file its top's, #8302: core/top-constraints.js, as the interface's; renamed first)
+      const c = top ? projectTopConstraints(before, top, { files: await P.fileTree(name), modules: topMods }) : null;
+      if (c?.rename) await P.renameFile(name, c.rename.from, c.rename.to);
+      await P.updateProject(name, pj => ({ ...pj, ...(top ? { top } : {}), ...(c ? { constraints: c.constraints } : {}), ...(simTop ? { simTop } : {}) }));
       const pj = await P.readProject(name);
       if (constraints) await P.boardConstraints(P.projectDir(name), pj);
-      return { text: `${name}: top ${pj.top || '(none)'}, test bench ${pj.simTop || '(none)'}${constraints ? `; ${pj.constraints} written from the ${pj.board}'s pins` : ''}.`, data: { project: name, top: pj.top || null, simTop: pj.simTop || null, constraintsUpdated: constraints } };
+      const renamed = c?.rename ? `\n${renamedLine(deviceDir(pj) ?? '', c.rename.from, c.rename.to, top)}.` : '';
+      return { text: `${name}: top ${pj.top || '(none)'}, test bench ${pj.simTop || '(none)'}${constraints ? `; ${pj.constraints} written from the ${pj.board}'s pins` : ''}.${renamed}`, data: { project: name, top: pj.top || null, simTop: pj.simTop || null, constraintsUpdated: constraints, ...(c ? { constraints: c.constraints } : {}) } };
     },
   },
   {

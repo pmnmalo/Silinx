@@ -147,6 +147,8 @@ const LINK_ACTIONS = [
         const b = missingBench(project, Object.keys(files));
         ({ json: project, files } = inDeviceFolder(project, b ? { ...files, [b.path]: b.text } : files));
         if (b) delete files[b.path];
+        // (its constraints file named after its top, as the project made of it, #8302)
+        ({ project, files } = (await import('../core/top-constraints.js')).topNamedFiles(project, files));
         const { BOARDS } = await import('./devices.js');
         if (board && !BOARDS.some(b => b.id === board)) throw toolError(`the link's board '${board}' is not a board (list_devices)`);
         const other = board && board !== project.board;

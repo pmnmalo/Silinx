@@ -1055,7 +1055,7 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   assert.equal(pj.board, undefined);
   assert.deepEqual({ name: pj.name, board: pjRead.board, top: pjRead.top, files: pj.files, constraints: pjRead.constraints },
     // (the example's files at its root, the project's in basys2/: #7013)
-    { name: 'Disk', board: 'basys2', top: example.top, files: example.files.map((f) => ({ ...f, path: `basys2/${f.path}` })), constraints: `basys2/${example.constraints}` });
+    { name: 'Disk', board: 'basys2', top: example.top, files: example.files.map((f) => ({ ...f, path: `basys2/${f.path}` })), constraints: `basys2/constraints/${example.top}.ucf` });   // (named after its top, #8302)
   for (const f of await fs.readdir(path.join(ROOT, 'examples/stopwatch-fpga/src'))) assert.ok(`Disk/basys2/src/${f}` in tree, f);
   assert.equal(Object.keys(tree).some((k) => k.startsWith('InBrowser/')), false);
   // the browser storage's projects copied into the folder (once: then they are there), asked first (#6148): Cancel copies none
@@ -1877,8 +1877,9 @@ uiTest('#2894 regression, browser edition (the Pages site): a link opened in a n
     await page.goto(link.replace('#', `?l=${n++}#`));
     await boot();
     await page.waitConsole(/Opened 'pong-fpga' from a link \(a new project\)/);
-    const got = await page.eval(() => ({ constraints: window.Silinx.project.constraints, board: window.Silinx.project.board, device: window.Silinx.project.device, top: window.Silinx.project.top, ucf: window.Silinx.fileTree.includes('basys2/constraints/top.ucf') }));
-    assert.deepEqual(got, { constraints: 'basys2/constraints/top.ucf', board: pj.board, device: pj.device, top: pj.top, ucf: true }, what);
+    const got = await page.eval(() => ({ constraints: window.Silinx.project.constraints, board: window.Silinx.project.board, device: window.Silinx.project.device, top: window.Silinx.project.top, ucf: window.Silinx.fileTree.includes('basys2/constraints/pong.ucf') }));
+    assert.deepEqual(got, { constraints: 'basys2/constraints/pong.ucf', board: pj.board,   // (named after its top, #8302)
+      device: pj.device, top: pj.top, ucf: true }, what);
   }
   // Try it's: the device on its board, every top port on its pin (no warning of a port with none), the .ucf's text
   await page.waitFor(() => window.Silinx.active?.id === 'sysemu:bench.circ.json', [], { what: 'its Try it', timeout: 120000 });

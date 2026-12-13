@@ -25,8 +25,9 @@ test('#7013 the browser edition: a project of before moved into basys2/ as it op
   const { json, files } = example('traffic-fpga');
   await store.create('Tr', { ...json, name: 'Tr' }, files);
   const p = await ops.project('Tr');
-  assert.equal(p.moved, 'Project "Tr": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.');
-  assert.equal(p.constraints, 'basys2/constraints/traffic.ucf');
+  // (then, in the same opening, its constraints file named after its top, #8302)
+  assert.equal(p.moved, 'Project "Tr": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.\nProject "Tr": basys2: its constraints file basys2/constraints/traffic.ucf renamed basys2/constraints/top.ucf, its top top\'s (a constraints file per top module, #8302), its version before kept.');
+  assert.equal(p.constraints, 'basys2/constraints/top.ucf');
   assert.ok(p.files.every((f) => /^basys2\/(src|sim)\//.test(f.path)));
   assert.ok(p.fileTree.includes('basys2/src/traffic.fsm.json') && !p.fileTree.some((f) => /^(src|sim|constraints)\//.test(f)), p.fileTree.join(', '));
   const saved = await store.load('Tr', { fresh: true });
@@ -51,7 +52,7 @@ test('#7925 the browser edition: a project of format 5 laid out at its root (mad
   await store.create('Po', { ...json, name: 'Po', version: 5 }, { ...files, [BENCH_PATH]: missingBench(json, Object.keys(files)).text });
   const p = await ops.project('Po');
   assert.match(p.moved, /^Project "Po": its files moved into its device's folder, basys2\/ /);
-  assert.equal(p.constraints, 'basys2/constraints/top.ucf');
+  assert.equal(p.constraints, 'basys2/constraints/pong.ucf');   // (named after its top in the same opening, #8302)
   assert.ok(!p.fileTree.some((f) => /^(src|sim|constraints)\//.test(f)), p.fileTree.join(', '));
   assert.deepEqual(calls, ['Po']);
   await ops.create({ name: 'Nw', template: 'empty', board: 'basys2' });
@@ -64,7 +65,7 @@ test('#7013 the browser edition: a project made from an FPGA example in its devi
   const ops = projectOps(() => store, { 'traffic-fpga': ex }, { beforeMigrate: async (name) => { calls.push(name); } });
   await ops.create({ name: 'ExT', template: 'traffic-fpga' });
   const p = await store.load('ExT');
-  assert.equal((await ops.load('ExT')).json.constraints, 'basys2/constraints/traffic.ucf');   // (on its bench's part, #7191)
+  assert.equal((await ops.load('ExT')).json.constraints, 'basys2/constraints/top.ucf');   // (on its bench's part, #7191; named after its top, #8302)
   assert.ok(Object.keys(p.files).includes('basys2/src/traffic.fsm.json') && !Object.keys(p.files).some((f) => /^(src|sim|constraints)\//.test(f)));
   assert.equal(JSON.parse(p.files['basys2/src/traffic.fsm.json']).generatedFile, 'basys2/src/traffic.vhd');
   assert.deepEqual(JSON.parse(p.files['bench.circ.json']).parts.map((x) => [x.type, x.label]), [['fpga-basys2', 'basys2']]);

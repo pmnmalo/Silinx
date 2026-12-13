@@ -28,7 +28,7 @@ import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { openFocused } from './doc-focus.js';
 import { inSelection, multiClick, paint, selectionKeys, selectionMenu, selectOne } from './design-select.js';
-import { removal, removeSources } from './design-remove.js';
+import { removal } from './design-removal.js';
 import { systemProject, topRow, psBranch, fileDevices, isDeviceTop } from './design-system.js';
 import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
@@ -589,6 +589,7 @@ export function serialOp(fn) {
 /** Remove from Project of one file (the Files view's: a drawing's HDL file alone leaves the drawing a module by itself,
  *  [No HDL], #231; a drawing alone leaves its HDL file a plain HDL module): asked first, kept or deleted (#5720,
  *  design-remove.js). */
+const removeSources = (...a) => import('./design-remove.js').then(m => m.removeSources(...a));   // (loaded when used, #8302)
 export const removeFile = (file, how = null) => removeSources([removal(file, false)], how);
 // Remove from Project of a module in the Design pane (its row, its badges): a drawing and its HDL file,
 // generated from it (#207, #220), leave the project together, one command (one Undo brings both back,

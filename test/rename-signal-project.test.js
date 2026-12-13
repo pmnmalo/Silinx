@@ -67,7 +67,7 @@ end t;
   await P.writeFile('tp', 'basys2/sim/tb_blink.vhd', TB);
   await P.writeFile('tp', 'basys2/src/other.v', 'module other (input clk, output y); blink u (.*); endmodule\n');
   await P.writeFile('tp', 'basys2/src/blink.sym.json', JSON.stringify({ version: 1, kind: 'symbol', module: 'blink', pins: [{ name: 'clk', side: 'W' }, { name: 'go', side: 'W' }, { name: 'led', side: 'E' }] }));
-  const UCF = 'basys2/constraints/lock.ucf';
+  const UCF = 'basys2/constraints/top.ucf';   // (its device's, named after its top, #8302)
   await P.writeFile('tp', UCF, 'NET "go" LOC = "P11";\nNET "led" LOC = "M5";\n# NET "go" a comment\n');
   await P.updateProject('tp', (p) => ({ ...p, top: 'blink', files: [...p.files, ...['basys2/src/blink.vhd', 'basys2/src/other.v', 'basys2/sim/tb_blink.vhd'].filter((f) => !p.files.some((x) => x.path === f)).map((f) => ({ path: f, lang: f.endsWith('.v') ? 'verilog' : 'vhdl', role: f.includes('/sim/') ? 'sim' : 'design' }))] }));
   // (a refusal first: nothing written)
@@ -75,7 +75,7 @@ end t;
   await assert.rejects(renameSignalInProject(P, 'tp', 'basys2/src/blink.fsm.json', 'go', 'LED'), { message: "'LED' is already a name of blink: choose another name", rename: true });
   assert.equal(await P.readFile('tp', 'basys2/sim/tb_blink.vhd'), before);
   const r = await renameSignalInProject(P, 'tp', 'basys2/src/blink.fsm.json', 'go', 'start');
-  assert.deepEqual(r.changed.sort(), ['basys2/constraints/lock.ucf', 'basys2/sim/tb_blink.vhd', 'basys2/src/blink.fsm.json', 'basys2/src/blink.sym.json']);
+  assert.deepEqual(r.changed.sort(), ['basys2/constraints/top.ucf', 'basys2/sim/tb_blink.vhd', 'basys2/src/blink.fsm.json', 'basys2/src/blink.sym.json']);
   assert.deepEqual(r.warnings, ['basys2/src/other.v: 1 instance(s) of blink connected by .*: its port go is now start, connect it by name']);
   assert.equal(await P.readFile('tp', 'basys2/sim/tb_blink.vhd'), TB.replace('go => go', 'start => go'));
   assert.equal(await P.readFile('tp', UCF), 'NET "start" LOC = "P11";\nNET "led" LOC = "M5";\n# NET "go" a comment\n');

@@ -57,7 +57,7 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   const sysText = () => readSystem(fs.readFileSync(path.join(P.projectDir('s2'), BENCH), 'utf8'), { path: BENCH }).system;
   // (before #5583: the project made an FPGA project, its System gone from its top)
   const r = await ok('set_top', { project: 's2', top: 'other' });
-  assert.deepEqual([r.text.split('\n')[0], unlabelled(r.data)], ['s2: \'other\' is now fpga\'s top module (the bench stays the project\'s top).', { project: 's2', top: BENCH, node: 'fpga', nodeTop: 'other', changed: true }]);
+  assert.deepEqual([r.text.split('\n')[0], unlabelled(r.data)], ['s2: \'other\' is now fpga\'s top module (the bench stays the project\'s top).', { project: 's2', top: BENCH, node: 'fpga', nodeTop: 'other', changed: true, constraints: 'fpga/constraints/other.ucf' }]);
   let pj = await P.readProject('s2');
   assert.deepEqual([pj.onBench.length > 1, pj.board, pj.top || ''], [true, null, '']);   // (the example's: a multi-device project, as it was)
   assert.deepEqual(sysText().nodes.map(n => [n.id, n.module ?? null]), [['uno', null], ['fpga', 'other'], ['bench', null]]);

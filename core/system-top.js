@@ -12,6 +12,8 @@ import { noDevice } from './project-devices.js';
 import { changeNode, NODE_KIND_NAMES } from './bench-edit.js';
 import { nodeOfPath, builtFirmwarePath, inLibrary } from './bench-layout.js';
 import { mcuBoard } from './bench-doc.js';
+import { topConstraints } from './top-constraints.js';
+import { nodeDevice } from './bench-fpga-project.js';
 
 /** Why the project `pj` cannot have a System as its top, or null. */
 export function systemTopRefusal(pj) {
@@ -35,12 +37,15 @@ const same = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLower
 // is built from (or, MicroPython's, is): its `firmware`, what its build and its run choose its program by (core/avr-compile.js
 // nodeSketch, core/device-try.js)
 const TOPS = {
-  fpga: (sys, n, mod, file) => {
+  fpga: (sys, n, mod, file, { files = [], modules = [] } = {}) => {
     if (String(n.module || '').toLowerCase() === String(mod).toLowerCase()) return { system: null, node: n.id, text: `'${mod}' is already ${n.id}'s top module` };
     // (a Library module, #8228: listed by the device too, its build taking it so)
     const list = inLibrary(file) && !(n.modules ?? []).some(x => same(x, mod)) ? { modules: [...(n.modules ?? []), mod] } : {};
-    const r = changeNode(sys, n.id, { module: mod, ...list });
-    return r.error ? r : { system: r.system, node: n.id, text: `'${mod}' is now ${n.id}'s top module (the bench stays the project's top)` };
+    // (its constraints file its top's, #8302: core/top-constraints.js; the device's current one renamed when it is named
+    // after no module, else kept for its own top)
+    const c = topConstraints({ folder: n.id, top: mod, device: nodeDevice(n), current: n.constraints || null, files, modules });
+    const r = changeNode(sys, n.id, { module: mod, ...list, constraints: c.constraints });
+    return r.error ? r : { system: r.system, node: n.id, rename: c.rename && { ...c.rename, top: mod }, constraints: c.constraints, text: `'${mod}' is now ${n.id}'s top module (the bench stays the project's top)` };
   },
   mcu: (sys, n, mod, file) => {
     const fw = programFirmware(n, file);
@@ -88,14 +93,16 @@ function topNode(sys, mod, file, node) {
  * gets it as its top module (its `module`, what Build Node, Implement and Program Node use); the System stays the
  * project's top. A microcontroller's program source (`file`; `mod` none, #7197): its node's program, its `firmware` built
  * from it. `node` (#8228): the device whose row it is (a Library module's: that device's top, listed by it); with none, a
- * Library module's is the one board listing it. { system, node, text } (system null: already its top), or { error }.
+ * Library module's is the one board listing it. An FPGA's constraints file follows its top (#8302: `files` the project's paths,
+ * `modules` its modules' names; `rename` the file renamed, core/top-constraints.js topConstraints). { system, node, text,
+ * rename, constraints } (system null: already its top), or { error }.
  */
-export function nodeTop(sys, mod, file, { node = null } = {}) {
+export function nodeTop(sys, mod, file, { node = null, files = [], modules = [] } = {}) {
   const n = topNode(sys, mod, file, node);
   if (n.error) return n;
   const top = TOPS[n.kind];
   if (!top) return { error: `'${mod || file}' is in the folder of ${n.id}, a ${NODE_KIND_NAMES[n.kind] || n.kind} node: only an FPGA node has a top module, a microcontroller a program` };
-  return top(sys, n, mod, file);
+  return top(sys, n, mod, file, { files, modules });
 }
 
 /** The FPGA nodes whose top module is `mod` (#7533: a device's top, its Unset as Top Module offered): their ids (an FPGA

@@ -150,10 +150,13 @@ test('#7925 a description that cannot be written: its bench put back as it was, 
   assert.equal(run.files[BENCH_PATH], was, 'its bench put back');
   const again = memIo('P', stored, bench);
   assert.equal((await openMigration(again.io)).moved, SIX);
-  // (of format 6: nothing)
+  // (of format 6: its description alone written in format 7, nothing said, #8302; of format 7: nothing)
   const six = memIo('P', { ...again.io.saved, version: 6 }, JSON.parse(again.files[BENCH_PATH]));
   assert.equal(await openMigration(six.io), null);
-  assert.deepEqual(six.log, []);
+  assert.deepEqual(six.log, ['silinx.json (kept)']);
+  const seven = memIo('P', { ...six.io.saved, version: 7 }, JSON.parse(six.files[BENCH_PATH]));
+  assert.equal(await openMigration(seven.io), null);
+  assert.deepEqual(seven.log, []);
 });
 
 test('#7925 #7716 a device in a circuit placed on the bench counts as the bench\'s: an FPGA on it and a Pico in its circuit read as a multi-device project, opened without a warning', async () => {
@@ -201,7 +204,7 @@ test('#7925 what the project is follows its bench both ways: a second device mak
   const file = path.join(P.projectDir('Both'), 'silinx.json');
   const disk = async () => JSON.parse(await fs.readFile(file, 'utf8'));
   const KEYS = ['top', 'profile', 'board', 'device'], d0 = await disk();
-  assert.deepEqual([d0.version, ...KEYS.map((k) => k in d0)], [6, false, false, false, false]);
+  assert.deepEqual([d0.version, ...KEYS.map((k) => k in d0)], [7, false, false, false, false]);   // (format 7, #8302)
   const one = await P.readProject('Both');
   assert.deepEqual([one.board, one.top, startOf(one)], ['basys2', 'top', 'single']);
   const info = await call('project_info', { project: 'Both' });
@@ -245,7 +248,7 @@ test('#7925 regression: a description of before that differs from format 6\'s on
   };
   assert.equal((await migrateOnOpen(P, 'Old6'))?.moved, 'Project "Old6": its description in format 6, what it is (its top, profile, board and device) read from its bench, bench.circ.json, its version before kept.');
   const now = JSON.parse(await fs.readFile(file, 'utf8'));
-  assert.deepEqual([now.version, 'kind' in now, 'profile' in now], [6, false, false]);
+  assert.deepEqual([now.version, 'kind' in now, 'profile' in now], [7, false, false]);   // (format 7 in the same opening, #8302)
   assert.deepEqual((await migrations()).map((j) => [j.version, j.kind]), [[1, 'design']], 'as stored');
   assert.equal(await migrateOnOpen(P, 'Old6'), null);
   await P.writeProject('Old6', { ...await P.readProject('Old6'), excluded: ['src/x.vhd'] });

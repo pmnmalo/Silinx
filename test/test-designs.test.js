@@ -124,8 +124,8 @@ test('#1746 a test design for a board: its UCF written (its constraints folder m
   const b = db.boards.find((x) => x.id === 'basys2');
   await P.createProject({ name: 'Adder', template: 'full_adder', board: 'basys2', device: b.device });
   const pj = await P.readProject('Adder');
-  assert.deepEqual([pj.top, pj.board, pj.constraints], ['full_adder', 'basys2', 'basys2/constraints/top.ucf']);   // (its device's folder, #7925)
-  assert.match(fs.readFileSync(path.join(P.projectDir('Adder'), 'basys2', 'constraints', 'top.ucf'), 'utf8'), /^# UCF for top 'full_adder' on Digilent Basys2/m);
+  assert.deepEqual([pj.top, pj.board, pj.constraints], ['full_adder', 'basys2', 'basys2/constraints/full_adder.ucf']);   // (its device's folder, #7925; named after its top, #8302)
+  assert.match(fs.readFileSync(path.join(P.projectDir('Adder'), 'basys2', 'constraints', 'full_adder.ucf'), 'utf8'), /^# UCF for top 'full_adder' on Digilent Basys2/m);
 });
 
 test('#5108 the MCP server as New Project: list_examples lists the examples only; new_project_from_example refuses a test design', async () => {

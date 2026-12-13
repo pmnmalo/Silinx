@@ -102,7 +102,8 @@ async function asMade(project, files) {
   const b = missingBench(project, Object.keys(files));
   const r = inDeviceFolder(project, b ? { ...files, [b.path]: b.text } : files);
   if (b) delete r.files[b.path];
-  return { project: r.json, files: r.files };
+  // (its constraints file named after its top, as its store makes it, #8302)
+  return (await import('/core/top-constraints.js')).topNamedFiles(r.json, r.files);
 }
 
 /** Open the link's design (linkOptions) and its view; errors in the console, the workspace left as it was. prepare(d):

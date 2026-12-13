@@ -48,7 +48,8 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   where its description says otherwise than its bench (a description of several devices whose bench holds one FPGA, a
   lone device's whose device was taken off) the bench's is kept and a WARNING names what was dropped. A write that fails puts
   its bench back as it was, the project left as it was, with an ERROR line. Till then (an untrusted project) a
-  description's own fields are read first; any save writes format 6.
+  description's own fields are read first; any save writes the current format (format 7 since #8302: format 6's, each FPGA
+  device's constraints file named after its top, below).
 
 * `role: design` files go to synthesis; `role: sim` files are only used for simulation.
 * **A lone device's settings on its bench part** (#7191, the project model #7189; format 3): in a project with one
@@ -106,6 +107,27 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   example built there as its files at the root (copied from outside, not trusted: left as they are), the same warnings,
   its `.bit` byte for byte (`test/device-folder-examples.test.js`), the MCP's tools (`test/mcp-device-folder.test.js`),
   the interface (`test/ui/device-folder*.test.js`).
+* **A constraints file per device and top module** (#8302, the maintainer's design of 2026-12-13; phase 1): an FPGA
+  device's pins are in `<its folder>/constraints/<its top><its family's extension>` (`basys2/constraints/top.ucf`,
+  `basys2/constraints/counter.ucf`), the device's own even when its top is a Library module, so two boards sharing a
+  Library top each keep their own pins (`core/top-constraints.js`). Set as Top Module switches the device's constraints
+  file (its bench part's `constraints`) to its new top's: that file as it is when it is there (one named after its top in
+  the device's folder, as a bench's device of before had it, `fpga/uart.ucf`, is its top's too), else none yet (I/O Pin
+  Planning makes it); the file it had stays for when its module is the top again. A file named after no module of the
+  project (a new project's `top.ucf` before any module `top`) is renamed after the first top instead, its pins kept, the
+  console saying it (`basys2: its constraints file basys2/constraints/top.ucf renamed basys2/constraints/counter.ucf, its top
+  counter's (a constraints file per top module, #8302)`); the interface's Set as Top Module and the MCP's `set_top` alike,
+  a lone device's and a device's on a bench of several. Unset as Top Module leaves the constraints as they are (proposed,
+  to confirm with the maintainer). A project made from an example has its constraints file named after its top at once
+  (`stopwatch-fpga`'s `basys2/constraints/stopwatch.ucf`; the examples in `examples/` keep their names), and an example's
+  link compares the project with it so named. **Format 7**: a project of before format 7 that opens (trusted, as every
+  migration) has each device's file named otherwise renamed after its top, once, one version kept first, the console
+  saying it, its description then written in format 7 (`core/project-open.js` constraintsStep: in the opening that finds
+  a project of before format 7, after its other steps, the project read again after them; nothing to rename: its
+  description alone, nothing said); its top's file there already, both kept, a WARNING saying which. A file renamed by hand afterwards stays as it is (the maintainer's decision of 2026-12-13: a one-time migration, format 7,
+  so the interface's Rename is never undone). Remove and Delete Files of a module (the Design pane's Remove, the MCP's
+  `remove_from_project` with `files: delete`) deletes its constraints files too, each device's `<module>.<ext>`, into the
+  workspace's .trash, the console saying it (the maintainer's decision of 2026-12-13); Remove from Project leaves them.
 * **The kinds of source each device takes** (#7863, the maintainer's): one table, `core/source-types.js` (`DEVICE_SOURCES`,
   the types New Source makes; `DEVICE_IMPORTS`, the files' ends Import Source copies), by kind of device and refined by
   board where one differs (an FPGA's constraints its family's alone; a Zynq's PS's `ps/` its `.c`, `.h`, `.s`, `.S`,
@@ -515,7 +537,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   in <language>; …; new sources are <language>."; nothing said when the language is the example's own). The MCP's
   `new_project_from_example` takes `board` and `language` (default: the example's own), through the same function.
   A board given with no device (the server's `POST /api/projects`, an example's copy or an empty project) is that board's
-  device (its default variant's) and its constraints that device's format (an iCEBreaker's `top.pcf`); the example's own
+  device (its default variant's) and its constraints that device's format, named after its top (an iCEBreaker's `top.pcf` for a top `top`, #8302); the example's own
   board alone keeps the example's device (#8241).
   **SystemVerilog is one of them** (#8034's phase 5, the maintainer's D7): no example of its own, every FPGA example
   opens in it as in any of the other three, its drawings' HDL a `.sv` each (SystemVerilog's idiom, `core/sv-writer.js`),

@@ -2,7 +2,7 @@
 // and schematics opened in their editors, each kept in sync with the HDL module it is the base of; the views of an
 // HDL file (schematic, ASM chart), the conversions between them, and a drawing whose HDL file name is taken.
 import { api } from './api.js';
-import { h, confirmDlg, popupMenu } from './ui.js';
+import { h, confirmDlg, popupMenu, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
 import { elaborate } from '/core/compile.js';
 import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage } from '/core/view-hdl.js';
 import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/preferred-language.js';
@@ -53,7 +53,6 @@ import { syncState } from './state-sync.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
-import { removeItems } from './design-remove.js';   // (its one Remove, #7625)
 export { openPetriFsm };
 // a project followed (#3181): its drawings read only, the follower's notice at the end of their toolbar; but those an
 // editor's link edits live (#3183, `path`: collab-drawing.js binds them)

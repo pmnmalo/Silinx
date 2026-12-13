@@ -525,6 +525,8 @@ export async function createProject({ name, template: given = 'empty', device, b
     if (!pj.board && !fromOutside) await writeChipBench(dir, pj, fromDevice);
     // (in its device's folder, #7063, as a project of before is moved when it opens; no version kept: it is new)
     if (!fromOutside) await intoDeviceFolder(dir, pj);
+    // (its constraints file named after its top, #8302: core/top-constraints.js)
+    if (!fromOutside) await topNamed(dir, pj);
     await writeBench(dir, pj, fromOutside);
     const out = await writeProject(name, pj);
     // another board or device than the example's: its pins are the chosen board's (#36)
@@ -567,6 +569,15 @@ async function intoDeviceFolder(dir, pj) {
   for (const m of plan.moves) { await fs.mkdir(path.dirname(safeJoin(dir, m.to)), { recursive: true }); await fs.rename(safeJoin(dir, m.from), safeJoin(dir, m.to)); }
   for (const w of plan.writes) { await fs.mkdir(path.dirname(safeJoin(dir, w.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, w.path), w.text); }
   Object.assign(pj, plan.project);
+}
+
+// an example's copy (`pj` its silinx.json, changed) with its constraints file named after its top (#8302, core/top-constraints.js
+// topNamedProject: a file per device and top module)
+async function topNamed(dir, pj) {
+  const r = (await import('../core/top-constraints.js')).topNamedProject(pj, await walk(dir).catch(() => []));
+  if (!r) return;
+  if (r.rename) await fs.rename(safeJoin(dir, r.rename.from), safeJoin(dir, r.rename.to));
+  Object.assign(pj, r.project);
 }
 
 // (a Circuit project's or an FPGA single device project's bench, made with it, #6834: an example's copy's too, not an import's,

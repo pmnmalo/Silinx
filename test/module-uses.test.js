@@ -66,7 +66,7 @@ test('#7198 the MCP\'s project_info: the modules with their uses, the instances 
     assert.ok(lines.includes('  modules (their uses): debounce (debounce.v) ×4; pong (pong.v) ×1; sevenseg (sevenseg.v) ×1'), lines.join('\n'));
     const at = lines.indexOf('  instances (the Design pane\'s Hierarchy):');
     assert.deepEqual(lines.slice(at + 1, at + 11), ['    pp (bench.circ.json)', '      Basys2 (xc3s250e-4-cp132)', '        pong (top)', '          db1 : debounce', '          db2 : debounce',
-      '          dbL : debounce', '          dbR : debounce', '          display : sevenseg', '        top.ucf (constraints: I/O Pin Planning)', '  stored in the folder <workspace>/pp on the disk; last back-up: none recorded']);
+      '          dbL : debounce', '          dbR : debounce', '          display : sevenseg', '        pong.ucf (constraints: I/O Pin Planning)', '  stored in the folder <workspace>/pp on the disk; last back-up: none recorded']);
     assert.deepEqual(r.data.instances.children[0].children[0].children.map((x) => `${x.instance}:${x.module}`), ['db1:debounce', 'db2:debounce', 'dbL:debounce', 'dbR:debounce', 'display:sevenseg']);
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 });

@@ -37,6 +37,11 @@ const rootedBench = (files) => {
   const { [FOLDER_BENCH_PATH]: bench, ...rest } = files;
   return { ...rest, [BENCH_PATH]: bench };
 };
+// an example's copy ({ json, files }) with its constraints file named after its top (#8302, core/top-constraints.js)
+async function topNamed(made) {
+  const r = (await import('../../core/top-constraints.js')).topNamedFiles(made.json, made.files);
+  return { json: r.project, files: r.files };
+}
 const intoDeviceFolder = async (json, files) => (await import('../../core/device-folder.js')).inDeviceFolder(json, files);
 
 // a new project's files with its bench (a Circuit project's, an FPGA single device project's, #6834: core/project-bench.js)
@@ -758,6 +763,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
         // (in its device's folder, #7063, as the server's: its files moved, its bench's part named by the folder)
         let made = { json, files: await withBench(json, files) };
         made = await intoDeviceFolder(made.json, made.files);
+        made = await topNamed(made);   // (its constraints file named after its top, as the server's, #8302)
         await recordOwn(name);
         await create(name, migrateProject(made.json), made.files);
         return clone(made.json);
@@ -802,6 +808,8 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           },
           writeProject: (j, o) => saveJson(name, j, o), writeFile: (f, t) => S().writeFile(name, f, t),
           renameFile: (from, to) => ops.renameFile(name, from, to), deleteFile: (f) => S().removePath(name, f),
+          // (the project as it is now, after a step of the opening: #8302's constraints step in the same opening)
+          refresh: async () => { const q = await loaded(name, { fresh: true }); return { project: q.json, files: Object.keys(q.files), read: async (f) => q.files[f] ?? '' }; },
         });
         if (r && !r.refused) { moved = r.moved ?? null; p = await loaded(name, { fresh: true }); }
       }

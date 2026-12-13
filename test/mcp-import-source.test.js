@@ -66,7 +66,8 @@ test('import_source: Import Test Bench (association sim) to basys2/sim/; Impleme
   assert.equal((await roles('p'))['basys2/src/inv.vhd'], 'impl');
   // a second constraints file: the project's own kept
   put('more.ucf', 'NET "a" LOC = "L3" ;\n');
-  assert.equal((await ok('import_source', { project: 'p', files: ['more.ucf'] })).data.constraints, 'basys2/constraints/pins.ucf');
+  // (pins.ucf, named after no module, its top inv's since set_top, #8302)
+  assert.equal((await ok('import_source', { project: 'p', files: ['more.ucf'] })).data.constraints, 'basys2/constraints/inv.ucf');
 });
 
 test('import_source: a drawing, its HDL made; the gate\'s refusal and warning; a drawing and a module named with a reserved word', async () => {

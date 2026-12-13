@@ -2,7 +2,7 @@
 // module (the table its base, #1176), the module a table is read back from, a table loaded from a module, and the table's schematic
 // view (#694).
 import { S, activateDoc, findDoc, flushDoc, openDoc, openFile, setDirty } from './app.js';
-import { confirmDlg, dialog, h, popupMenu } from './ui.js';
+import { confirmDlg, dialog, h, popupMenu, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
 import { api } from './api.js';
 import { commandError, log, logError, uiLog } from './console.js';
 import { saveAll } from './processes.js';
@@ -17,7 +17,6 @@ import { phoneOnly } from './phone-readonly.js';
 import { syncState } from './state-sync.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
-import { removeItems } from './design-remove.js';   // (its one Remove, #7625)
 
 // ---- truth tables (.bool.json, .tt.json): table -> HDL module, synchronized like ASM charts
 // The generated HDL module is linked by generatedFile: every change of the table rewrites it (its HDL

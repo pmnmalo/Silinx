@@ -21,15 +21,11 @@ import { inBench, inLibrary } from '/core/bench-layout.js';
 import { systemProject } from './design-system.js';
 import { deviceDir } from '/core/import-source.js';
 import { designState } from './state-design.js';
-import { docsState } from './state-docs.js';
+import { filesState } from './state-files.js';
+import { removal } from './design-removal.js';
 
-/** A source as Remove takes it ({ file, hdl }): with `pair`, a module's (its drawing and the drawing's HDL file together,
- *  whichever of the two `file` is), else the one file. */
-export function removal(file, pair = true) {
-  const drawing = pair ? designState.hdlToSch?.[file] || (designState.schOwners?.[file] ? file : null) : null;
-  const hdl = drawing ? designState.schOwners?.[drawing] : null;
-  return hdl ? { file: drawing, hdl } : { file, hdl: null };
-}
+export { removal } from './design-removal.js';
+import { docsState } from './state-docs.js';
 
 const named = r => (r.hdl ? `'${r.file}' and its HDL file '${r.hdl}'` : `'${r.file}'`);
 
@@ -137,6 +133,8 @@ export async function removeSources(sources, how = null, inUse = null) {
   const jobs = [...at.map(r => [libraryModuleOf(r.file), place(r.use)]), ...libs.map(r => [libraryModuleOf(r.file), null]), ...lost.map(r => [r.missing, place(r.use), true])];
   const del = how === 'delete', trash = !api.standalone || api.keepsTrash;
   const paths = items.flatMap(r => [r.file, r.hdl]).filter(Boolean);
+  // (its modules' constraints files deleted with them, #8302: each device's <module>.ucf, core/top-constraints.js)
+  const pins = del ? (await import('/core/top-constraints.js')).moduleConstraintsFiles([...(designState.modules || []).filter(m => paths.includes(m.file)).map(m => m.name), ...paths.map(p => designState.viewModule?.[p])], filesState.fileTree || []) : [];
   for (const d of [...docsState.docs]) {
     if (!paths.some(f => d.path === f || String(d.id || '').endsWith(`:${f}`))) continue;
     if (del) { d.dirty = false; clearTimeout(d._autosave); }
@@ -166,11 +164,16 @@ export async function removeSources(sources, how = null, inUse = null) {
       for (const p of paths) {
         try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
       }
+      for (const p of pins) {
+        try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
+      }
     }
     await reloadProject();
     await fixMissingTops();   // (the top module removed, #253)
     for (const l of used) appLog(l, 'info');
     for (const r of items) appLog(removedMessage({ file: r.file, hdl: r.hdl, deleted: del && !failed.has(r.file), trash }), 'info');
+    const gone = pins.filter(p => !failed.has(p));
+    if (gone.length) appLog((await import('/core/top-constraints.js')).constraintsDeletedMessage(gone, trash), 'info');
     const one = items.length === 1 && items[0];
     const undo = { label: 'Undo', run: () => projectUndo() };
     if (!items.length && lost.length === 1 && !at.length) return toast(`Removed ${lost[0].missing} from the project`, 'info', 10000, undo);

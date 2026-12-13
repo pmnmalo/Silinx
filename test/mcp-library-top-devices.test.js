@@ -33,6 +33,10 @@ async function twoDevices(name) {
   await ok('set_top', { project: name, top: 'top', node: 'fpga' });
   await P.writeFile(name, 'fpga/constraints/top.ucf', await P.readFile(name, 'basys2/constraints/top.ucf'));
   await P.updateProject(name, (x) => ({ ...x, constraints: 'fpga/constraints/top.ucf' }));
+  // (fpga's part naming no constraints file, as a bench of before had it: set_top records its top's since #8302)
+  const bench = JSON.parse(await P.readFile(name, 'bench.circ.json'));
+  for (const x of bench.parts.filter((q) => q.label === 'fpga')) delete x.constraints;
+  await P.writeFile(name, 'bench.circ.json', `${JSON.stringify(bench, null, 2)}\n`);
 }
 
 test('#8300 #8301 a device naming no constraints file: its folder\'s listed once, checked as its own, its pins planned by pin_planning node and the file recorded', async () => {

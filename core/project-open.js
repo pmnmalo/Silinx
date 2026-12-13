@@ -10,7 +10,8 @@
 // bench (#6477, core/bench-migrate.js), or a single device project's bench of before, shield/shield.circ.json, renamed
 // bench.circ.json (#6788); a description of before format 6 written so, what the project is read from its bench (#7925).
 // Then a microcontroller's program Silinx made from its drawings before is the user's, its node's top (#7197: none made
-// since). Last, the bench's drawings' HDL files of before removed (#8219, core/bench-hdl-migrate.js). Each step keeps the project's version first ('before-migrate'). A project not trusted (imported, cloned: the
+// since). Then the bench's drawings' HDL files of before removed (#8219, core/bench-hdl-migrate.js). Last, each FPGA device's
+// constraints file named after its top (#8302: format 7, in the opening that finds a project of before it). Each step keeps the project's version first ('before-migrate'). A project not trusted (imported, cloned: the
 // user's to open as it is) is left as it is, and so are one a newer Silinx saved (read-only, #7190) and one the migration
 // refuses (a board with no bench part). The files are the caller's: `io` reads and writes them.
 import { isSystemProject } from './project-kind.js';
@@ -22,10 +23,11 @@ import { singleDeviceLayout, deviceFolderLine, EXERCISE_RE } from './device-fold
 import { migrateToBench } from './bench-migrate.js';
 import { VIEW_RE } from './view-hdl.js';
 import { reservedRenames } from './reserved-names.js';
-import { newerProject } from './doc-format.js';
+import { newerProject, PROJECT_VERSION } from './doc-format.js';
 import { libraryPlan, libraryLines } from './library-migrate.js';
 import { benchFromProject, DEVICE_FIELDS, settingsPart, formatSix } from './device-settings.js';
 import { benchHdlStep } from './bench-hdl-migrate.js';
+import { constraintsMigration } from './top-constraints.js';
 
 // the files a System document's migration reads (its document, circuits, stimuli, constraints)
 const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
@@ -47,6 +49,9 @@ export async function openMigration(io) {
   const keep = io.keepVersion;
   let kept = false;
   io = { ...io, keepVersion: async () => { if (!kept) { kept = true; await keep(); } } };
+  // (its format as stored before any step writes it: one of before format 7 has its constraints files named after their
+  // tops in this opening, even when a step before writes its description in the current format, #8302)
+  const v0 = io.version ? await io.version() : 1;
   // (format 4's root, #7426: a bench of format 3, bench/bench.circ.json, moved to the root first)
   const rooted = await rootBench(io);
   // (a device named as one of the root's own folders renamed, #7426; the modules its devices list from outside lib/ moved
@@ -55,13 +60,16 @@ export async function openMigration(io) {
   const reserved = await reservedStep(io);
   const lib = reserved ? null : await libraryStep(io);
   // (format 6's description, #7925: once no step before it changed the project as this one read it)
-  const rest = reserved ?? (await layoutSteps(io)) ?? (await ownPrograms(io)) ?? (await deviceStep(io)) ?? (!rooted && !lib ? await formatStep(io) : null);
+  // (then each FPGA device's constraints file its top's, #8302: after the steps before, in the same opening)
+  const first = reserved ?? (await layoutSteps(io)) ?? (await ownPrograms(io)) ?? (await deviceStep(io)) ?? (!rooted && !lib ? await formatStep(io) : null);
   // (the bench's drawings' HDL files of before removed, #8219: once no step before changed the project, as this one reads
   // it; else at its next opening)
-  if (!rooted && !lib && !rest) {
+  if (!rooted && !lib && !first) {
     const hdl = await benchHdlStep(io);
-    return hdl && { migrated: [], removed: [], refused: null, moved: hdl.lines.join('\n') };
+    const r = hdl && { migrated: [], removed: [], refused: null, moved: hdl.lines.join('\n') };
+    return (await withConstraints(io, r, v0)) ?? r;
   }
+  const rest = await withConstraints(io, first ?? (rooted || lib ? { migrated: [], removed: [], refused: null, moved: '' } : null), v0) ?? first;
   if (!rooted && !lib) return rest;
   const migrated = rooted ? [BENCH_PATH] : [], moved = [rooted, lib].filter(Boolean).join('\n');
   return rest ? { ...rest, migrated: [...new Set([...migrated, ...rest.migrated])], moved: [moved, rest.moved].filter(Boolean).join('\n') }
@@ -218,6 +226,50 @@ async function formatStep(io) {
   const lines = [`Project "${io.name}": its description in format 6, what it is (its top, profile, board and device) read from its bench, ${BENCH_PATH}, its version before kept.`];
   if (plan.dropped.length) lines.push(`WARNING: Project "${io.name}": its silinx.json said ${plan.dropped.join(', ')}, which its bench, ${BENCH_PATH}, does not hold: what it holds kept (${plan.holds}).`);
   return { migrated: [], removed: [], refused: null, moved: lines.join('\n') };
+}
+
+// the opening's result `r` (a step's, or null: none ran) with the constraints step after it (#8302): a project stored in a
+// format before 7 (`v0`) has it in this opening, read afresh after the steps before (`io.refresh`: its description, its
+// paths and their texts as they are now), so no later opening misses it once a step wrote its description in format 7;
+// with no step before, it runs alone (format 6's). A step refused or failed (an ERROR line): left for the next opening
+async function withConstraints(io, r, v0) {
+  if (v0 >= 7 || r?.refused || /^ERROR: /m.test(r?.moved ?? '')) return r;
+  if (!r) return constraintsStep(io);
+  if (!io.refresh) return r;
+  const now = await io.refresh();
+  const c = await constraintsStep({ ...io, ...now }, { force: true });
+  return c ? { ...r, migrated: [...r.migrated, ...c.migrated], moved: [r.moved, c.moved].filter(Boolean).join('\n') } : r;
+}
+
+// a project of format 6 made format 7 (#8302): each FPGA device's constraints file named after its top, once
+// (core/top-constraints.js constraintsMigration), its version kept first, the files renamed, its bench then its description
+// written; the lines that say it, or null (nothing renamed: its description alone written so). A rename that fails puts back
+// the ones done, the project left as it was, an ERROR line said; a file renamed by hand in format 7 stays as it is
+async function constraintsStep(io, { force = false } = {}) {
+  if ((!force && (io.version ? await io.version() : 1) >= 7) || !io.files.includes(BENCH_PATH)) return null;
+  const before = await io.read(BENCH_PATH).catch(() => null);
+  const plan = before == null ? null : constraintsMigration(before, io.files);
+  const seven = { ...io.project, version: PROJECT_VERSION };
+  // (nothing to rename: its description in format 7 alone, nothing said, no version kept; after a step that wrote it,
+  // nothing more: the stores write the current format)
+  if (!plan) { if (!force) await io.writeProject(seven, { kept: true }); return null; }
+  // (after a step of this opening: its version kept already, by that step or by its write of an older description)
+  if (!force) await io.keepVersion();
+  const done = [];
+  try {
+    for (const r of plan.renames) { await io.renameFile(r.from, r.to); done.push(r); }
+    await io.writeFile(BENCH_PATH, plan.text);
+    // (its description as read holds a lone device's constraints: the renamed one, never the one before, which its write would
+    // put back on its part)
+    const at = io.project?.constraints && plan.renames.find((r) => r.from.toLowerCase() === String(io.project.constraints).toLowerCase());
+    await io.writeProject({ ...seven, ...(at ? { constraints: at.to } : {}) }, { kept: true });
+  } catch (e) {
+    for (const r of done.reverse()) await io.renameFile(r.to, r.from).catch(() => {});
+    await io.writeFile(BENCH_PATH, before).catch(() => {});
+    return { migrated: [], removed: [], refused: null, moved: `ERROR: Project "${io.name}": its constraints files not named after their tops (${e?.message || e}): left as they were, its version before kept.` };
+  }
+  io.files = io.files.map((f) => plan.renames.find((r) => r.from === f)?.to ?? f);
+  return { migrated: [], removed: [], refused: null, moved: plan.lines.map((l) => (l.startsWith('WARNING: ') ? `WARNING: Project "${io.name}": ${l.slice(9)}` : `Project "${io.name}": ${l}, its version before kept.`)).join('\n') };
 }
 
 /** The first line of a microcontroller's program Silinx made from its node's drawings before #7197 (an Arduino's sketch's,

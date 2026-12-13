@@ -6,8 +6,9 @@
 // the rows of a source take part (a module's, a drawing's, a file's: treeItem's `source`, { file, pair }). A selection's
 // menu has the commands that apply to several sources (Open, Remove from Project, Duplicate: #5862), the others shown disabled; Delete
 // removes the selection from the project (web/js/design-remove.js), or the row selected.
-import { popupMenu, runAction } from './ui.js';
-import { removal, removeSources, removeItems } from './design-remove.js';
+import { popupMenu, runAction, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
+import { removal } from './design-removal.js';
+const removeSources = (...a) => import('./design-remove.js').then(m => m.removeSources(...a));   // (loaded when used, #8302)
 
 let keys = new Set(), anchor = null;
 const inHier = row => !!row?.closest('#hier');

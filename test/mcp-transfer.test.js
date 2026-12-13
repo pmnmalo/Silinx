@@ -40,7 +40,7 @@ test('export_project / import_project: traffic as a Xilinx ISE project and back,
   assert.equal(x.text, `Exported 'traffic' as a Xilinx ISE project: ${shown('traffic.zip')} (${fs.statSync(out('traffic.zip')).size} bytes).`);
   assert.deepEqual(x.data.warnings, []);
   // the .xise and the sources; no Silinx-only file (silinx.json, the FSM and the truth table)
-  assert.deepEqual(await entryNames(out('traffic.zip')), ['basys2/constraints/traffic.ucf', 'basys2/sim/tb_traffic.vhd', 'basys2/src/lamps.vhd', 'basys2/src/sevenseg.v', 'basys2/src/timer.vhd', 'basys2/src/top.vhd', 'basys2/src/traffic.vhd', 'traffic.xise']);
+  assert.deepEqual(await entryNames(out('traffic.zip')), ['basys2/constraints/top.ucf', 'basys2/sim/tb_traffic.vhd', 'basys2/src/lamps.vhd', 'basys2/src/sevenseg.v', 'basys2/src/timer.vhd', 'basys2/src/top.vhd', 'basys2/src/traffic.vhd', 'traffic.xise']);
   // (its VHDL-2008 state diagram's HDL with its sensitivity lists written out: XST does not parse process(all), #6870)
   const fsm = Buffer.from((await readZip(fs.readFileSync(out('traffic.zip')), NODE_CODEC)).find(e => e.path === 'basys2/src/traffic.vhd').data).toString('utf8');
   assert.doesNotMatch(fsm, /process\s*\(\s*all\s*\)/i);

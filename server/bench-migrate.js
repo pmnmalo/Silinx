@@ -31,6 +31,8 @@ async function migrate(P, name) {
   return openMigration({
     name, project: pj, files: await P.fileTree(name),
     read: (f) => P.readFile(name, f), older: () => olderDescription(P, name), version: () => storedVersion(P, name), keepVersion: versionBefore,
+    // (the project as it is now, after a step of the opening: #8302's constraints step in the same opening)
+    refresh: async () => ({ project: await P.readProject(name), files: await P.fileTree(name) }),
     writeProject: (j, o) => P.writeProject(name, j, o), writeFile: (f, t) => P.writeFile(name, f, t),
     // (a folder moved onto its empty place, the device's folder's src/ a new project made, never in its file tree: that
     // place removed first, else the move failed and the project was moved again, a version kept, each time it opened, #7298)

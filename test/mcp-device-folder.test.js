@@ -280,7 +280,7 @@ test('#7529 edit_circuit renames a single device: its folder with it; refusals',
   assert.match(r.text, /^The device basys2 renamed crossing, its folder with it\.$/m);
   const tree = await P.fileTree('R7529');
   assert.ok(tree.includes('crossing/src/traffic.fsm.json') && !tree.some((f) => f.startsWith('basys2/')), tree.join(', '));
-  assert.equal((await P.readProject('R7529')).constraints, 'crossing/constraints/traffic.ucf');
+  assert.equal((await P.readProject('R7529')).constraints, 'crossing/constraints/top.ucf');   // (named after its top, #8302)
   assert.equal(JSON.parse(await P.readFile('R7529', 'crossing/src/traffic.fsm.json')).generatedFile, 'crossing/src/traffic.vhd');
   const part = JSON.parse(await P.readFile('R7529', 'bench.circ.json')).parts.find((p) => p.id === dev.id);
   assert.equal(part.label, 'crossing');

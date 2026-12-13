@@ -165,7 +165,7 @@ uiTest('Start page: no Open Example entries (#776); New Project… lists the sev
   assert.deepEqual([pj.device.part, pj.device.package], ['xc3s1200e', 'fg320']);
   assert.ok(pj.files.some((f) => f.path === 'nexys2/sim/tb_pong.v' && f.role === 'sim'));
   // the constraints are the Nexys2's (BTN0 on B18, LD0 on J14), not the Basys2's the example ships
-  const ucf = await readWs(env, 'PongN2', 'nexys2/constraints/top.ucf');
+  const ucf = await readWs(env, 'PongN2', 'nexys2/constraints/pong.ucf');
   assert.match(ucf, /NET "btn<0>" +LOC = "B18"/);
   assert.match(ucf, /NET "led<0>" +LOC = "J14"/);
   assert.doesNotMatch(ucf, /"G12"/);
@@ -229,9 +229,9 @@ uiTest('Example traffic (New Project…), the third example: the state diagram a
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Traffic' && window.Silinx.hdlToSch?.['basys2/src/traffic.vhd'] === 'basys2/src/traffic.fsm.json' && window.Silinx.hdlToSch?.['basys2/src/lamps.vhd'] === 'basys2/src/lamps.bool.json', [], { what: 'project Traffic open, its state diagram and truth table linked to their VHDL' });
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['top', 'tb_traffic', 'basys2', 'basys2/constraints/traffic.ucf']);
+  assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['top', 'tb_traffic', 'basys2', 'basys2/constraints/top.ucf']);   // (named after its top, #8302)
   const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/traffic-fpga', f), 'utf8');
-  assert.equal(await readWs(env, 'Traffic', 'basys2/constraints/traffic.ucf'), await shipped('constraints/traffic.ucf'));
+  assert.equal(await readWs(env, 'Traffic', 'basys2/constraints/top.ucf'), await shipped('constraints/traffic.ucf'));
   // (New Project opens it on its bench, #6834: waited for, the diagram then opened over it, #6868)
   await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json', [], { what: 'its bench open' });
   // the state diagram: its 7 states drawn, CARS the initial one, no problem, synchronized with traffic.vhd

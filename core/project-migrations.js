@@ -48,3 +48,9 @@ export const projectV4toV5 = (pj) => ({ ...pj });
  *  description alone cannot reach: the project's opening writes it so (core/project-open.js), its version kept first, the
  *  bench's kept where they differ; read as they are till then. */
 export const projectV5toV6 = (pj) => ({ ...pj });
+
+/** A description of version 6 as version 7 (#8302, a constraints file per device and top module): as it is. Format 7's FPGA
+ *  devices have their constraints files named after their tops (`basys2/constraints/<top>.ucf`), which a description alone
+ *  cannot reach: the project's opening renames them once (core/project-open.js constraintsStep), its version kept first; a
+ *  file renamed by hand afterwards stays as it is. */
+export const projectV6toV7 = (pj) => ({ ...pj });

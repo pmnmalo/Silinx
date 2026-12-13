@@ -123,7 +123,7 @@ test('rename_file: a file and a folder, the project\'s files, the drawings\' lin
   assert.deepEqual(await files('n'), ['basys2/hdl/lamps.vhd', 'basys2/rtl/sevenseg.v', 'basys2/rtl/timer.vhd', 'basys2/rtl/top.vhd', 'basys2/rtl/traffic.vhd', 'basys2/sim/tb_traffic.vhd']);
   assert.equal((await ok('check_syntax', { project: 'n' })).text, 'Process "Check Syntax" of <top> completed successfully (43 signals, 32 processes).');
   // the constraints file follows
-  await ok('rename_file', { project: 'n', from: 'basys2/constraints/traffic.ucf', to: 'basys2/constraints/basys2.ucf' });
+  await ok('rename_file', { project: 'n', from: 'basys2/constraints/top.ucf', to: 'basys2/constraints/basys2.ucf' });   // (top.ucf: named after its top, #8302)
   assert.equal((await P.readProject('n')).constraints, 'basys2/constraints/basys2.ucf');
   assert.equal((await ok('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: './basys2/rtl/top.vhd' })).text, 'basys2/rtl/top.vhd: the same path, nothing renamed.');
   assert.equal((await ok('rename_file', { project: 'n', from: 'basys2/rtl/top.vhd', to: './rtl/top.vhd' })).text, 'basys2/rtl/top.vhd: the same path, nothing renamed.');

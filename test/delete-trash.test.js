@@ -19,10 +19,12 @@ async function call(name, args = {}) {
 }
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 const example = (...p) => read(ROOT, 'examples', 'stopwatch-fpga', ...p);
+// (a copy's file's in the example: its constraints file named after its top, #8302)
+const source = f => f.replace(/^basys2\//, '').replace(/^constraints\/stopwatch\.ucf$/, 'constraints/top.ucf');
 // (a single device project's bench, its Basys2 on it: made with it, #6834)
 const BENCH = 'bench.circ.json';
 // (its board's part holding its device's settings, #7191: its top, constraints, language, VHDL standard)
-const bench = `${JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2', variant: '250', module: 'stopwatch', constraints: 'basys2/constraints/top.ucf', lang: 'vhdl', vhdlStandard: '2008' }], wires: [] }, null, 2)}\n`;
+const bench = `${JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'basys2', variant: '250', module: 'stopwatch', constraints: 'basys2/constraints/stopwatch.ucf', lang: 'vhdl', vhdlStandard: '2008' }], wires: [] }, null, 2)}\n`;
 // every file of a folder, its path with '/'
 // (a project's hidden folder, .silinx/: its versions kept before a deletion, #5740, not among its files)
 const tree = dir => fs.readdirSync(dir, { recursive: true }).map(f => f.split(path.sep).join('/')).filter(f => !f.startsWith('.silinx/') && fs.statSync(path.join(dir, f)).isFile()).sort();
@@ -54,7 +56,7 @@ test('the interface\'s Delete: a file and a folder into the workspace\'s .trash,
     const left = before.filter(f => f !== 'basys2/src/debounce.vhd' && !f.startsWith('basys2/sim/') && f !== 'silinx.json');
     assert.deepEqual(tree(dir).filter(f => f !== 'silinx.json'), left);
     // (the example's files, and its bench, made with the project: #6834)
-    for (const f of left) assert.equal(read(dir, f), f === BENCH ? bench : example(f.replace(/^basys2\//, '')), f);
+    for (const f of left) assert.equal(read(dir, f), f === BENCH ? bench : example(source(f)), f);
     // no trash=1 (a drawing's HDL made again, a conversion): deleted, nothing in .trash
     const trashed = tree(path.join(ws, '.trash'));
     r = await app.call('DELETE', `/projects/sw/file?path=${encodeURIComponent('basys2/src/sevenseg.vhd')}`);
@@ -78,7 +80,7 @@ test('the MCP\'s delete_file: a folder into the workspace\'s .trash, said where;
   for (const f of tree(path.join(ws, r.data.trashed))) assert.equal(read(ws, r.data.trashed, f), example('src', f));
   assert.equal(fs.existsSync(path.join(dir, 'basys2/src')), false);
   // (its top gone with its module: none on its board's part, #7191)
-  for (const f of tree(dir).filter(x => x !== 'silinx.json')) assert.equal(read(dir, f), f === BENCH ? bench.replace('"module": "stopwatch"', '"module": ""') : example(f.replace(/^basys2\//, '')), f);
+  for (const f of tree(dir).filter(x => x !== 'silinx.json')) assert.equal(read(dir, f), f === BENCH ? bench.replace('"module": "stopwatch"', '"module": ""') : example(source(f)), f);
   assert.deepEqual((await P.readProject('m')).files.map(f => f.path), ['basys2/sim/tb_stopwatch.vhd']);
   // (a version of the project kept before it, #5740: src's files in it)
   const { serverVersions } = await import('../server/versions.js');

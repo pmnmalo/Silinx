@@ -2,7 +2,7 @@
 // The Design pane's context menus (#7198: out of web/js/design.js, as they were, loaded when one opens): a module's, a
 // file's (the Files page's too), the project's; Add to Project… (its dialog), Delete File.
 import { api } from './api.js';
-import { h, confirmDlg, dialog, popupMenu } from './ui.js';
+import { h, confirmDlg, dialog, popupMenu, removeItems } from './ui.js';   // (removeItems: its one Remove, #7625)
 import * as wiz from './wizards.js';
 import { S, addToProject, closeDoc, fixMissingTops, openFile } from './app.js';
 import { commandInfo, log, uiLog } from './console.js';
@@ -26,7 +26,7 @@ import { inCpuNode } from '/core/drawing-code.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { following } from './collab-state.js';
 import { filesPageItems, openModuleSource, removeFile, removeModule, saveProjectJson, serialOp, setTop, topMenuItem, viewOfModule } from './design.js';
-import { removeItems, removeSources } from './design-remove.js';   // (its one Remove, #7625)
+const removeSources = (...a) => import('./design-remove.js').then(m => m.removeSources(...a));   // (loaded when used, #8302)
 import { inLibrary } from '/core/bench-layout.js';
 import { BENCH, LIBRARY, movePlaces, placeOfFile, placeText } from '/core/module-places.js';
 import { deviceDir } from '/core/import-source.js';

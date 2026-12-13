@@ -149,7 +149,8 @@ test('folder: a project from each example for the Mimas V2: its top\'s generics 
     const mine = under(await dump(root), name), server = diskTree(P.projectDir(name));
     // (an example's file in the board's folder, #7013: mimas_v2/src/…; its bench at the root)
     // (a drawing moved with its generated file's path, written again: the same drawing)
-    const at = (f) => (f === 'bench/bench.circ.json' ? 'bench.circ.json' : `mimas_v2/${f}`);   // (an example's bench, format 3's, at the copy's root, #7426)
+    // (its constraints file named after its top, #8302)
+    const at = (f) => (f === 'bench/bench.circ.json' ? 'bench.circ.json' : f === EXAMPLES[t].json.constraints ? `mimas_v2/constraints/${EXAMPLES[t].json.top}.ucf` : `mimas_v2/${f}`);   // (an example's bench, format 3's, at the copy's root, #7426)
     const same = (f) => !f.endsWith('.json') ? mine[at(f)] === EXAMPLES[t].files[f]
       : JSON.stringify(JSON.parse(mine[at(f)])) === JSON.stringify(JSON.parse(EXAMPLES[t].files[f].replace(/"generatedFile": "/g, '"generatedFile": "mimas_v2/')));
     const pj = EXAMPLES[t].json, changed = Object.keys(EXAMPLES[t].files).filter(f => !same(f));
@@ -469,7 +470,7 @@ test('#483 normalizeProjectJson: the examples\' descriptions unchanged (but migr
     'silinx.json: constraints path outside the project dropped (["not","a","string"])',
   ]);
   assert.deepEqual(r.json, {
-    name: 'P', version: 6, profile: 'fpga', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: null, top: '', simTop: '',
+    name: 'P', version: 7, profile: 'fpga', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, board: null, top: '', simTop: '',
     files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }, { path: 'sim/tb.v', lang: 'verilog', role: 'sim' }, { path: 'docs/notes.txt', lang: 'text', role: 'design' }],
     constraints: null, excluded: ['src/old.vhd'], stimuli: {}, impl: { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' },
   });

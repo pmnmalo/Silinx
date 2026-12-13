@@ -1,7 +1,10 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Set as Top Module and Unset as Top Module of the Design pane (#1220), loaded on their first use (#8258: out of start-up,
 // web/js/design.js keeping their names): the project's top, or in a multi-device project a device's (web/js/system-top-ui.js).
-import { S, moduleInfo } from './app.js';
+import { S, app, moduleInfo } from './app.js';
+import { api } from './api.js';
+import { filesState } from './state-files.js';
+import { designState } from './state-design.js';
 import { appLog, uiLog } from './console.js';
 import { markStale, renderProcesses } from './processes.js';
 import { topRefusal } from '/core/project-entries.js';
@@ -39,9 +42,17 @@ export async function setTop(mod, sim, node = null) {
   // (a module of a multi-device project: the top module of the FPGA node whose folder holds it, the System still the project's
   // top, #5583)
   if (!sim && systemProject()) return (await import('./system-top-ui.js')).makeNodeTop(mod, moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
+  // (a lone FPGA's constraints file its top's, #8302: core/top-constraints.js, the MCP's set_top's; its current one renamed
+  // when it is named after no module)
+  // (loaded when needed: the start-up's budget, #5093)
+  const [{ projectTopConstraints, renamedLine }, { deviceDir }] = await Promise.all([import('/core/top-constraints.js'), import('/core/import-source.js')]);
+  const c = sim ? null : projectTopConstraints(S.project, mod, { files: filesState.fileTree || [], modules: (designState.modules || []).map(m => m.name) });
+  if (c?.rename) { try { await api.renameFile(S.project.name, c.rename.from, c.rename.to); } catch (e) { uiLog(`ERROR: Set as Top Module: ${e.message}.`, 'err'); return; } }
   if (sim) S.project.simTop = mod; else S.project.top = mod;
+  if (c) S.project.constraints = c.constraints;
   await saveProjectJson();
   markStale();
   renderHierarchy();
   appLog(`Top-level ${sim ? 'simulation ' : ''}module set to '${mod}'.`, 'info');   // (in the interface's language, #5223)
+  if (c?.rename) { appLog(`Set as Top Module: ${renamedLine(deviceDir(S.project) ?? '', c.rename.from, c.rename.to, mod)}.`, 'info'); await app.reloadProject(); }
 }

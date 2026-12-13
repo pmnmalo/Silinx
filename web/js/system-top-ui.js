@@ -16,7 +16,7 @@ const what = 'Set as Top Module';
 /** Set as Top Module of the module `mod` (its file `file`) in a multi-device project (#5583): the top module of the FPGA node
  *  whose folder holds it, written in the bench (its open document opened again on it, #6678); the bench stays the
  *  project's top. `node` (#8228): the board whose row it is, a Library module's top too (that board listing it). */
-export const makeNodeTop = (mod, file, node = null) => nodeTopEdit(what, (sys) => nodeTop(sys, mod, file, { node }));
+export const makeNodeTop = (mod, file, node = null) => nodeTopEdit(what, (sys) => nodeTop(sys, mod, file, { node, files: filesState.fileTree || [], modules: (designState.modules || []).map(m => m.name) }));
 
 /** Unset as Top Module of the module `mod` (its file `file`) in a multi-device project (#7533): the FPGA node whose folder
  *  holds it, it its top module, has none then; the other nodes keep theirs. */
@@ -37,6 +37,8 @@ async function nodeTopEdit(title, f) {
   const r = f(r0.system);
   if (r.error) return commandError(title, r.error);
   if (r.system) {
+    // (its constraints file renamed after its new top first, #8302: core/top-constraints.js; its rename refused, nothing done)
+    if (r.rename) { try { await api.renameFile(pj.name, r.rename.from, r.rename.to); } catch (e) { return commandError(title, e.message); } }
     // (a bench-only project's: its FPGA part's module, #6477)
     const text = systemFileText(sysFile, r.system, old);
     try { await api.writeFile(pj.name, sysFile, text); } catch (e) { return commandError(title, e.message); }
@@ -46,4 +48,6 @@ async function nodeTopEdit(title, f) {
     app.renderProcesses();
   }
   appLog(`${title}: ${r.text}.`, 'info');
+  const { renamedLine } = r.rename ? await import('/core/top-constraints.js') : {};
+  if (r.rename) { appLog(`${title}: ${renamedLine(r.node, r.rename.from, r.rename.to, r.rename.top)}.`, 'info'); await app.reloadProject(); }
 }

@@ -136,16 +136,19 @@ export const SOURCE_TOOLS = [
       // (a Library module leaving the project, #7625, a bench module, #7942: its uses on the bench removed with it, each named first)
       const uses = [];
       for (const e of list.filter(x => inLibrary(x.file) || inBench(x.file))) uses.push(await LR.removeLibraryUses(name, e.file));   // (a bench module's chips too, #7942)
+      // (their modules' constraints files deleted with them, #8302: each device's <module>.ucf, as the interface's)
+      const TC = await import('../core/top-constraints.js');
+      const pins = del ? TC.moduleConstraintsFiles([...(await (await import('../core/rename-module.js')).projectModules(P, name)).filter(m => all.includes(m.file)).map(m => m.name), ...all.filter(f => VIEW_RE.test(f)).map(f => f.split('/').pop().replace(VIEW_RE, ''))], tree) : [];
       await P.updateProject(name, pj => removeFromProject(pj, all));
       const trashed = [];
       if (del) {
-        for (const f of all) {
+        for (const f of [...all, ...pins]) {
           try { trashed.push((await P.deleteFile(name, f, { trash: true, mustExist: true })).trashed); } catch (e) { throw toolError(e.message); }
         }
       }
       const lines = await fixMissingTops(name);
-      const text = [...copies, ...uses.flatMap(u => [u.warning, ...u.lines]).filter(Boolean), ...lines, ...list.map(e => removedMessage({ file: e.file, hdl: e.hdl, deleted: del }))];
-      return { text: text.join('\n'), data: { project: name, removed: all, deleted: del ? all : [], ...(del ? { trashed } : {}), ...await tops(name), messages: lines, uses: uses.flatMap(u => (u.warning ? [u.warning] : [])), ...(copies.length ? { copies } : {}) } };
+      const text = [...copies, ...uses.flatMap(u => [u.warning, ...u.lines]).filter(Boolean), ...lines, ...list.map(e => removedMessage({ file: e.file, hdl: e.hdl, deleted: del })), ...(pins.length ? [TC.constraintsDeletedMessage(pins)] : [])];
+      return { text: text.join('\n'), data: { project: name, removed: all, deleted: del ? [...all, ...pins] : [], ...(del ? { trashed } : {}), ...await tops(name), messages: lines, uses: uses.flatMap(u => (u.warning ? [u.warning] : [])), ...(copies.length ? { copies } : {}) } };
     },
   },
   {

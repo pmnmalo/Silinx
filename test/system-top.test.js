@@ -44,7 +44,10 @@ test('#5583 a module of a multi-device project as the top: its FPGA node\'s top 
   // (another module of its folder: now its top, the document's only change)
   const a = nodeTop(sys, 'blinky', 'fpga/blinky.vhd');
   assert.deepEqual([a.node, a.text, a.system.nodes[0].module, a.system.nodes.map((n) => n.id)], ['fpga', '\'blinky\' is now fpga\'s top module (the bench stays the project\'s top)', 'blinky', ['fpga', 'uno']]);
-  assert.deepEqual({ ...a.system.nodes[0], module: 'Uart' }, { ...sys.nodes[0], x: 0, y: 0 });   // (normalized: its place)
+  // (its constraints file its new top's, #8302: none yet, its I/O Pin Planning makes it)
+  const { constraints, ...rest } = a.system.nodes[0];
+  assert.equal(constraints, 'fpga/constraints/blinky.ucf');
+  assert.deepEqual({ ...rest, module: 'Uart' }, { ...sys.nodes[0], x: 0, y: 0 });   // (normalized: its place)
   assert.equal(sys.nodes[0].module, 'Uart', 'the System given unchanged');
   // (its top already, whatever its case: nothing to write)
   assert.deepEqual(nodeTop(sys, 'uart', 'fpga/uart.vhd'), { system: null, node: 'fpga', text: '\'uart\' is already fpga\'s top module' });

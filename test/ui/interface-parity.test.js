@@ -31,7 +31,7 @@ const FILES = {
 // a document of each kind of editor: FSM, Boolean algebra, Petri net, truth table, ASM, schematic, C, VHDL, Verilog,
 // UCF, test bench; the Design Summary, iMPACT and the pin planner
 const OPEN = ['basys2/src/traffic.fsm.json', 'basys2/src/lamps.bool.json', 'basys2/src/net.pn.json', 'basys2/src/maj.tt.json', 'basys2/src/ctrl.asm.json',
-  'basys2/src/glue.sch.json', 'basys2/src/isqrt.c', 'basys2/src/traffic.vhd', 'basys2/src/sevenseg.v', 'basys2/constraints/traffic.ucf', 'basys2/sim/tb_traffic.vhd',
+  'basys2/src/glue.sch.json', 'basys2/src/isqrt.c', 'basys2/src/traffic.vhd', 'basys2/src/sevenseg.v', 'basys2/constraints/top.ucf', 'basys2/sim/tb_traffic.vhd',
   { open: 'openSummary' }, { open: 'openImpact' }, { open: 'openPinPlanner' }];
 
 // the same action under another label in another interface: [its key there, the key it is reached by here] (the ISE style

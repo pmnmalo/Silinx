@@ -57,6 +57,22 @@ const serialPin = p => (p === 'not connected in the UCF' ? 'não ligado no UCF' 
 const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 
 export const CONSOLE_PT_PATTERNS = [
+  // (a module's constraints files deleted with it, #8302: core/top-constraints.js constraintsDeletedMessage)
+  [/^Deleted its constraints file (\S+)( \(moved to the workspace's \.trash folder\))?\.$/, (m, a, tr) => `Apagado o seu ficheiro de restrições ${a}${tr ? ' (movido para a pasta .trash da área de trabalho)' : ''}.`],
+  [/^Deleted their constraints files (.+?)( \(moved to the workspace's \.trash folder\))?\.$/, (m, a, tr) => `Apagados os seus ficheiros de restrições ${a}${tr ? ' (movidos para a pasta .trash da área de trabalho)' : ''}.`],
+  // (a device's constraints file named after its top, #8302: core/top-constraints.js renamedLine, the migration's lines)
+  [/^(Set as Top Module: )?(\S+): its constraints file (\S+) renamed (\S+), its top (\S+)'s \(a constraints file per top module, #8302\)(\.?)$/,
+    (m, p, id, a, b, t, dot) => `${p ? 'Definir como Módulo de Topo: ' : ''}${id}: o seu ficheiro de restrições ${a} renomeado ${b}, o do seu topo ${t} (um ficheiro de restrições por módulo de topo, #8302)${dot}`],
+  [/^(\S+): its constraints file (\S+), its top (\S+)'s, recorded \(#8302\)$/, '$1: o seu ficheiro de restrições $2, o do seu topo $3, registado (#8302)'],
+  [/^(\S+): its constraints file (\S+) is not named after its top, (\S+), whose file (\S+) is there too: (\S+) kept as its constraints file \(Set as Top Module on (\S+) takes (\S+)\)$/,
+    '$1: o seu ficheiro de restrições $2 não tem o nome do seu topo, $3, cujo ficheiro $4 também lá está: $5 mantido como o seu ficheiro de restrições (Definir como Módulo de Topo em $6 escolhe $7)'],
+  // (#8302's migration: each device's constraints file named after its top, core/project-open.js constraintsStep)
+  [/^Project "(.+)": (\S+): its constraints file (\S+) renamed (\S+), its top (\S+)'s \(a constraints file per top module, #8302\), its version before kept\.$/,
+    'Projeto "$1": $2: o seu ficheiro de restrições $3 renomeado $4, o do seu topo $5 (um ficheiro de restrições por módulo de topo, #8302), guardada antes a sua versão.'],
+  [/^Project "(.+)": (\S+): its constraints file (\S+), its top (\S+)'s, recorded \(#8302\), its version before kept\.$/, 'Projeto "$1": $2: o seu ficheiro de restrições $3, o do seu topo $4, registado (#8302), guardada antes a sua versão.'],
+  [/^Project "(.+)": (\S+): its constraints file (\S+) is not named after its top, (\S+), whose file (\S+) is there too: (\S+) kept as its constraints file \(Set as Top Module on (\S+) takes (\S+)\)$/,
+    'Projeto "$1": $2: o seu ficheiro de restrições $3 não tem o nome do seu topo, $4, cujo ficheiro $5 também lá está: $6 mantido como o seu ficheiro de restrições (Definir como Módulo de Topo em $7 escolhe $8)'],
+  [/^Project "(.+)": its constraints files not named after their tops \((.+)\): left as they were, its version before kept\.$/, 'Projeto "$1": os seus ficheiros de restrições não ficaram com o nome dos seus topos ($2): ficaram como estavam, guardada antes a sua versão.'],
   // (a microcontroller's firmware built before it runs, #7787: web/js/firmware-first.js; its plan's reason, core/bench-plan.js)
   [/^Building (\S+)'s firmware first \((.+)\)$/, (m, id, why) => `A construir primeiro o firmware de ${id} (${t(why)})`],
   [/^no (\S+) yet$/, 'ainda não há $1'],

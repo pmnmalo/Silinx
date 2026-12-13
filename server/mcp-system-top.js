@@ -8,6 +8,7 @@ import * as P from './projects.js';
 import { toolError, projectPath, readProject, deviceName, systemFileArg } from './mcp-util.js';
 import { isSystemSource, readSystem, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop } from '../core/system-top.js';
+import { renamedLine } from '../core/top-constraints.js';
 
 // the project's bench (#6477: core/bench-doc.js systemFileOf; a System document of before is read only by its migration,
 // #7925), else none
@@ -44,11 +45,16 @@ export async function makeNodeTop(name, mod, file, node = null) {
   const old = await fsp.readFile(await projectPath(name, sys), 'utf8');
   const r0 = readSystem(old, { path: sys, project: name });
   if (r0.error) throw toolError(`${sys}: ${r0.error}`);
-  const r = nodeTop(r0.system, mod, file, { node });   // (the board said, a Library module's, #8228)
+  // (an FPGA's constraints file following its top, #8302: the project's paths and modules)
+  const modules = (await (await import('../core/rename-module.js')).projectModules(P, name)).map((m) => m.name);
+  const r = nodeTop(r0.system, mod, file, { node, files: await P.fileTree(name), modules });   // (the board said, a Library module's, #8228)
   if (r.error) throw toolError(r.error);
+  // (its file renamed first, then its bench, as the interface's: web/js/system-top-ui.js)
+  if (r.rename) await P.renameFile(name, r.rename.from, r.rename.to);
   // (a bench-only project's: its FPGA part's module, #6477)
   if (r.system) await fsp.writeFile(await projectPath(name, sys, 'write'), systemFileText(sys, r.system, old));
-  return { text: `${name}: ${r.text}.`, data: { project: name, top: sys, node: r.node, nodeTop: mod ?? file, ...(r.firmware ? { firmware: r.firmware } : {}), changed: !!r.system } };
+  const lines = [`${name}: ${r.text}.`, ...(r.rename ? [`${renamedLine(r.node, r.rename.from, r.rename.to, mod)}.`] : [])];
+  return { text: lines.join('\n'), data: { project: name, top: sys, node: r.node, nodeTop: mod ?? file, ...(r.firmware ? { firmware: r.firmware } : {}), ...(r.constraints ? { constraints: r.constraints } : {}), changed: !!r.system } };
 }
 
 /** A multi-device project's unset_top of the module `mod` (its file `file`, #7533): the FPGA node whose top module it is has

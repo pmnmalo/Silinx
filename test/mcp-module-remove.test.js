@@ -74,8 +74,10 @@ test('#7625 a Library module removed from the project: every use named first, it
   // (files delete: into the workspace's .trash; its device's top unset with it, the project none)
   const d = await ok('remove_from_project', { project: 'all', path: 'lib/pong.v', files: 'delete', in_use: 'remove' });
   assert.equal(d.text, ['pong is used 2 times: as basys2\'s top, listed in basys2.', 'pong is no longer basys2\'s top module: basys2 has none.',
-    'basys2 no longer lists pong.', 'Removed lib/pong.v from the project and deleted it (moved to the workspace\'s .trash folder).'].join('\n'));
-  assert.ok(!fs.existsSync(file('all', 'lib/pong.v')));
+    'basys2 no longer lists pong.', 'Removed lib/pong.v from the project and deleted it (moved to the workspace\'s .trash folder).',
+    // (its device's constraints file with it, #8302)
+    'Deleted its constraints file basys2/constraints/pong.ucf (moved to the workspace\'s .trash folder).'].join('\n'));
+  assert.ok(!fs.existsSync(file('all', 'lib/pong.v')) && !fs.existsSync(file('all', 'basys2/constraints/pong.ucf')));
   assert.equal((await P.readProject('all')).top, '');
   // (a device's own module: as before, no uses removed, no warning)
   const own = await ok('remove_from_project', { project: 'all', path: 'basys2/src/sevenseg.v' });
