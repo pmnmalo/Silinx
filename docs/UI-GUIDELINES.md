@@ -282,7 +282,7 @@ Pin Planning's Board view's and the bench's) are **as faithful to the real board
   Its connectors' pins too (#8074, its Pmods' and headers'): at each pin a port is on, that port, outlined, by the pin
   toward the board's nearest edge (a second row's toward the board, else along its row), over the connector, never over
   the silkscreen, the board's parts nor another label; cut where room lacks, a pin with no room its port in its tip.
-- its own chip under the Circuit editor's Show inside (#8225, the maintainer's rule, 2026-12-13; the Spartan-3E, Spartan-6, iCE40, ECP5, Gowin and 7-series boards first, a family at a time): the
+- its own chip under the Circuit editor's Show inside (#8225, the maintainer's rule, 2026-12-13; the FPGA boards but the Terasic ones first, a family at a time): the
   real chip in its real package over the drawing's, its pins drawn; a connection point on each of the board's I/O (its
   LEDs, switches, buttons, display's segments and anodes, clocks, connectors' pins), filled where a port is, hollow where
   none is; a wire from each pin a port is on to its point, by the constraints, horizontal and vertical; read only (only I/O

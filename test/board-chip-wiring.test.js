@@ -65,7 +65,8 @@ test('#8225 a board\'s chip: its project\'s device, else its own; none for a boa
   assert.deepEqual(chipWiring(part('basys2'), null, { part: 'xc3s100e', package: 'cp132' }).chip, { type: 'chip:xc3s100e-cp132', device: 'XC3S100E', package: 'CP132' });
   assert.deepEqual(Object.keys(BOARD_CHIP), ['basys2', 'nexys2', 's3e-starter', 'papilio-one', 'nexys3', 'atlys', 'mimas-v2', 'cmod-s6', 'edge-spartan6', 'icebreaker', 'upduino', 'ulx3s', 'orangecrab', 'colorlight-i5',
     'tangnano9k', 'tangnano20k', 'tangnano4k', 'tangnano1k', 'tangprimer20k', 'tangprimer25k',
-    'basys3', 'nexys-a7', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'boolean', 'urbana'], 'drawn so: the Spartan-3E, Spartan-6, iCE40, ECP5, Gowin and 7-series boards');
+    'basys3', 'nexys-a7', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'boolean', 'urbana',
+    's3-starter', 's3a-starter', 'elbert-v2', 'step-mxo2', 'machxo3-sk', 'gatemate-evb'], 'drawn so: the Spartan-3E, Spartan-6, iCE40, ECP5, Gowin, 7-series and the other boards');
 });
 
 test('#8225 blinky-fpga\'s Basys2: its 27 constrained pins wired, as its top.ucf says', () => {
@@ -117,7 +118,7 @@ test('#8225 each board drawn with its chip: its chip and its points on its drawi
   const { BOARD_ART } = await import('../core/circuit-boards.js');
   const { chipPads } = await import('../core/board-chip-route.js');
   // (the parts the Board Emulator places, each by its resource: their points by their resource's offset)
-  const PLACED = /^(led|sw|btn.*|an|ledg_n|ledr_n|rgb_n|led_n|rst_n|dip_n|led_dock|cpu_resetn|ck_rst)$/;
+  const PLACED = /^(led|sw|btn.*|an|ledg_n|ledr_n|rgb_n|led_n|rst_n|dip_n|led_dock|cpu_resetn|ck_rst|dip)$/;
   for (const [id, c] of Object.entries(BOARD_CHIP)) {
     const a = BOARD_ART[id], r = c.chip, inArt = (x, y) => x >= 0 && y >= 0 && x <= a.w && y <= a.h;
     assert.ok(inArt(r.x, r.y) && inArt(r.x + r.w, r.y + r.h), `${id}: its chip on its drawing`);
@@ -134,13 +135,14 @@ test('#8225 each board drawn with its chip: its chip and its points on its drawi
   }
 });
 
-test('#8225 blinky-fpga on the Spartan-3E, Spartan-6, iCE40, ECP5, Gowin and 7-series boards: each one\'s wires, the MCP\'s line', async () => {
+test('#8225 blinky-fpga on the Spartan-3E, Spartan-6, iCE40, ECP5, Gowin, 7-series and the other boards: each one\'s wires, the MCP\'s line', async () => {
   for (const [board, n, free] of [['nexys2', 27, 45], ['s3e-starter', 14, 27], ['papilio-one', 1, 50],
     ['nexys3', 27, 95], ['atlys', 27, 51], ['mimas-v2', 27, 52], ['cmod-s6', 7, 0], ['edge-spartan6', 27, 65],
     ['icebreaker', 24, 6], ['upduino', 18, 19], ['ulx3s', 27, 23], ['orangecrab', 21, 5], ['colorlight-i5', 27, 72],
     ['tangnano9k', 27, 29], ['tangnano20k', 27, 12], ['tangnano4k', 27, 12], ['tangnano1k', 27, 2], ['tangprimer20k', 27, 23], ['tangprimer25k', 27, 42],
     ['basys3', 27, 69], ['nexys-a7', 27, 74], ['arty-a7', 27, 81], ['cmod-a7', 27, 35], ['arty-s7', 27, 25], ['zybo-z7', 27, 21],
-    ['arty-z7', 27, 20], ['boolean', 27, 74], ['urbana', 27, 64]]) {
+    ['arty-z7', 27, 20], ['boolean', 27, 74], ['urbana', 27, 64],
+    ['s3-starter', 27, 18], ['s3a-starter', 27, 85], ['elbert-v2', 27, 59], ['step-mxo2', 27, 20], ['machxo3-sk', 27, 21], ['gatemate-evb', 27, 21]]) {
     const name = `S${board}`;
     await call('new_project_from_example', { example: 'blinky-fpga', name, board });
     const r = await call('check_drawing', { project: name, file: 'bench.circ.json', inside: true });
