@@ -49,6 +49,18 @@ export async function openPartPins(p) {
   pinsItem({ node })?.action();
 }
 
+/** The program of a bench's microcontroller board part `p` opened in its editor (#8225: its chip double-clicked under Show
+ *  inside): its node's (its sketch, main.py, main.c…, core/node-try.js), in a single device project as in a multi-device one. */
+export async function openPartProgram(p) {
+  const nodes = p ? (await import('./design-system.js')).shownSystem()?.system?.nodes ?? [] : [];
+  const mcus = nodes.filter((n) => n.kind === 'mcu');
+  const node = nodes.find((n) => n.id === boardNodeId(p)) ?? (!severalDevices(S.project) && mcus.length === 1 ? mcus[0] : null);
+  if (node?.kind !== 'mcu') return;
+  const t = (await import('/core/node-try.js')).nodeTry(node, filesState.diskTree || filesState.fileTree || []);
+  if (t.error) { (await import('./console.js')).logError(t.error); return; }
+  await app.openFile(t.file);
+}
+
 // menu groups, the empty ones left out, a separator between two
 const groups = (...gs) => gs.map((g) => g.filter(Boolean)).filter((g) => g.length).flatMap((g, i) => (i ? ['-', ...g] : g));
 

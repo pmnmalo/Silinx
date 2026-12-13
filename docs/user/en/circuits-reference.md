@@ -119,7 +119,20 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   else the project's), in a read-only editor and in Try it too. The MCP's `check_drawing` of a bench with `inside` says
   it, a line a board after the signals' (`Inside basys2 (Digilent Basys2): XC3S250E CP132, its pins wired to the board's
   I/O: B8 → MCLK (clk), …; 35 of the board's I/O with no port`), and gives each board's chip, I/O and wires in its data
-  (`inside`). A microcontroller's board (its fixed wiring, its double click its program) comes next.
+  (`inside`).
+  A microcontroller board on the bench (#8225, `core/board-chip-mcu.js`, `web/js/circuit-draw-mcu-chip.js`; the Arduino Uno
+  and Nano, `MCU_CHIP`'s, the other families next) shows its microcontroller in its real package over the drawing's chip (the
+  Uno's ATmega328P PDIP-28, its pin 1 at its bottom row's left; the Nano's TQFP-32, its four sides from pin 1 counter-
+  clockwise), and the board's fixed wiring: a wire from each pin to each header pin and part the board ties it to (PD0 to
+  D0 and, on the Uno, its USB serial chip 16U2; PB5 to D13 and the LED L; PC6 to RESET and the reset button; PB6 and PB7
+  to the crystal, its point by the chip where the drawing has none; PC4 and PC5 to A4, A5 and, on the Uno, SDA and SCL; the
+  supply to 5V and GND), each pin's wire out of the chip by its pin's side and never across it, horizontal and vertical,
+  a header pin's green, the supply's red, the LED's orange, an input's cyan, each with its tip (`PB5 → D13`); the Uno's
+  rows reached down channels each side of the chip (D0–D8 right of it, A0–A5 left of it). The wires are the board's: drawn
+  whatever the program does, none selected, moved or deleted. A double click on the chip opens the program (its node's:
+  the sketch, `core/node-try.js`). The MCP's `check_drawing` with `inside` says it, a line a board (`Inside uno (Arduino
+  Uno): ATMEGA328P PDIP28, its pins wired by the board: PC6 → RESET, RESET button; PD0 → D0, 16U2 TX; …`), and gives each
+  board's chip, pins and wires in its data.
 - **How the wires are drawn** (#4064, #4080, the ⋮ menu, as the schematic's, `core/wire-style.js`): **Wires**, Direct (a
   straight line from point to point, the circuit's default), Orthogonal (horizontal and vertical segments) or Curved (a
   smooth curve through its bends, as a jumper wire), the circuit's `wireStyle` (`orthogonal`, `curved`; Direct not

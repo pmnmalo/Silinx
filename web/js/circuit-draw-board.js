@@ -16,6 +16,8 @@
 // breadboards (web/js/circuit-draw.js); all SVG, so that Print and the image export have it. Its parts' look:
 // web/css/circuit-editor.css.
 import { sv } from './dom.js';
+import { drawMcuChip } from './circuit-draw-mcu-chip.js';
+import { hasMcuChip } from '/core/board-chip-mcu.js';
 import { BOARD_ART, VGA_OVER } from '/core/circuit-boards.js';
 import { mcuBoard, mcuType } from '/core/system-doc.js';
 import { BOARDS } from '/core/boards.js';
@@ -173,6 +175,8 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     // power LED, #6647; an MSP430 LaunchPad's, its LEDs the emulator's alone, #6648)
     const { art: body, l, on } = mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : d.board === 'microbit-v2' ? microbitArt({ breakout: true }) : STM32_ARTS.includes(d.board) ? stm32Art(d.board) : MSP430_ARTS.includes(d.board) ? msp430Art(d.board) : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
     art.append(svgEl(a.w, a.h, body), ...(l ? [sv('circle', { cx: l.x, cy: l.y, r: 6, class: `circ-bd-led${live?.led > 0.05 ? ' circ-bd-on' : ''}`, ...(live?.led > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * live.led } : {}) })] : []), ...(on ? [sv('circle', { cx: on.x, cy: on.y, r: 6, class: 'circ-bd-led circ-bd-on' })] : []));
+    // (Show inside, #8225: its microcontroller and the board's fixed wiring)
+    if (inside && hasMcuChip(d)) drawMcuChip(art, d);
   }
   g.append(art, ...(VGA_OVER[d.board] ? [vgaModule(p, VGA_OVER[d.board])] : []), sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-outline' }),
     sv('text', { x: ox, y: oy + ht + 14, class: 'circ-label', 'data-no-i18n': 'true' }, p.label || p.id));

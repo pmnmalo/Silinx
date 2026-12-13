@@ -17,6 +17,7 @@ import { GOWIN_CHIPS } from './board-chip-gowin.js';
 import { XC7_CHIPS } from './board-chip-xc7.js';
 import { OTHER_CHIPS } from './board-chip-other.js';
 import { INTEL_CHIPS } from './board-chip-intel.js';
+import { mcuInsideData, mcuInsideLines } from './board-chip-mcu.js';
 
 const up = (s) => String(s ?? '').toUpperCase();
 // each board drawn with its chip, by family (each file's header says how its chip and its points are written)
@@ -65,7 +66,8 @@ export function chipWiring(d, sig = null, device = null) {
 // (ports in their order: led<2> before led<10>)
 const byPort = (a, b) => a.port.localeCompare(b.port, 'en', { numeric: true });
 
-/** What Show inside shows of the boards of the circuit `m` drawn with their chip (BOARD_CHIP's): { part id: chipWiring's };
+/** What Show inside shows of the boards of the circuit `m` drawn with their chip (BOARD_CHIP's): { part id: chipWiring's }, a
+ *  microcontroller board's its fixed wiring (core/board-chip-mcu.js mcuWiring's);
  *  `sig` partSignals' (core/bench-signals.js), by part id; `sys` the System the bench is (its nodes' devices: the chip's
  *  part). */
 export function insideData(m, sig, sys = null) {
@@ -76,16 +78,17 @@ export function insideData(m, sig, sys = null) {
     const w = chipWiring(d, sig?.[p.id] ?? null, (sys?.nodes ?? []).find((n) => n.id === boardNodeId(p))?.device);
     if (w) out[p.id] = w;
   }
-  return out;
+  return { ...out, ...mcuInsideData(m) };
 }
 
 /** insideData's, a line each (the MCP's check_drawing, inside): `Inside fpga (Digilent Basys2): XC3S250E CP132, its pins
  *  wired to the board's I/O: B8 → MCLK (clk), …; 35 of the board's I/O with no port`. */
 export function insideLines(m, sig, sys = null) {
-  return Object.entries(insideData(m, sig, sys)).map(([id, w]) => {
+  const mcu = mcuInsideData(m);
+  return [...Object.entries(insideData(m, sig, sys)).filter(([id]) => !mcu[id]).map(([id, w]) => {
     const p = m.parts.find((x) => x.id === id), wires = [...w.wires].sort(byPort);
     const head = `Inside ${boardNodeId(p)} (${partDefOf(p).title}): ${w.chip.device} ${w.chip.package}`;
     return wires.length ? `${head}, its pins wired to the board's I/O: ${wires.map((x) => `${x.loc} → ${x.name} (${x.port})`).join(', ')}; ${w.io.length - wires.length} of the board's I/O with no port`
       : `${head}, no pin wired: no port on the board's I/O (its constraints)`;
-  });
+  }), ...mcuInsideLines(m)];
 }

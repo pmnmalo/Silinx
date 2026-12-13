@@ -8,7 +8,7 @@
 // virtual chip, U2 : bool) opens its module (#7621: `openModule(name)`, its drawing, else its HDL file); a catalogue IC's
 // (74xx) none, nor while trying it out (its inputs'). A double click on a board's chip under Show inside opens its device's
 // I/O Pin Planning (#8225: `openPins(part)`), in a read-only editor and while trying it out too: its wires are its
-// constraints'.
+// constraints'; a microcontroller board's chip, its program (`openProgram(part)`).
 import { popupMenu } from './ui.js';
 import { partDef } from '/core/circuit-parts.js';
 import { partNodeKind } from '/core/system-doc.js';
@@ -20,13 +20,14 @@ const identifiable = (p) => (p && ['fpga', 'mcu'].includes(partNodeKind(p, partD
 /** The part menu on the canvas `svg`: select(id) and render() the editor's selection, deleteSelection(), showProperties();
  *  a module's chip opened by `openModule(name)` (`part(id)`: the model's part); `change` the bench's: { can(id) (its
  *  command's name, or null: no Change…), run(id) } (a device's Change…, #7604), or null; `openPins(part)` a board's chip's
- *  (#8225), or null. */
-export function mountPartMenu({ svg, readOnly, trying, select, render, deleteSelection, showProperties, part = null, openModule = null, change = null, openPins = null }) {
+ *  (#8225), or null; `openProgram(part)` a microcontroller board's chip's, or null. */
+export function mountPartMenu({ svg, readOnly, trying, select, render, deleteSelection, showProperties, part = null, openModule = null, change = null, openPins = null, openProgram = null }) {
   // (its second press, as the bend's removal: the editor draws the part again on its first, so no dblclick reaches it)
   svg.addEventListener('mousedown', (e) => {
     if (e.detail !== 2 || e.button !== 0) return;
     const el = document.elementFromPoint(e.clientX, e.clientY) ?? e.target, g = el.closest?.('[data-kind=part]');
-    // (a board's chip, #8225: its I/O Pin Planning)
+    // (a board's chip, #8225: its I/O Pin Planning; a microcontroller's, its program)
+    if (g && openProgram && el.closest?.('.circ-board-chip[data-mcu]')) { e.preventDefault(); openProgram(part?.(g.dataset.id)); return; }
     if (g && openPins && el.closest?.('.circ-board-chip')) { e.preventDefault(); openPins(part?.(g.dataset.id)); return; }
     const p = g && openModule && !trying() ? part?.(g.dataset.id) : null, d = p ? partDef(p.type) : null;
     if (typeof d?.fromModule !== 'string' || !d.module) return;   // (a project module's chip: its file named)

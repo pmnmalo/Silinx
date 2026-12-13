@@ -1,0 +1,62 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// UI (#8225): the Arduinos' chips under Show inside (core/board-chip-mcu.js): blinky-arduino on the Uno and on the Nano, each
+// one's ATmega328P in its package (the Uno's PDIP-28, the Nano's TQFP-32) over its drawing's, the board's fixed wiring (a
+// wire from each pin to its header's pin, its LED L, its reset button, its crystal, its USB serial chip, its supply),
+// horizontal and vertical lines; a double click on the chip opens the program, blinky.ino. In Portuguese too: the same
+// drawing. No warnings.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const ED = '.doc:not([hidden])';
+const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
+// blinky-arduino on each board: its chip, its wires, its points, two of its wires' tips
+const BOARDS = [['arduino-uno', 'ATMEGA328P PDIP28', 33, 32, ['PB5 → D13', 'PB5 → L']], ['arduino-nano', 'ATMEGA328P TQFP32', 31, 30, ['ADC6 → A6', 'PC6 → RST button']]];
+
+const inside = (page) => page.eval((ed) => {
+  const g = document.querySelector(`${ed} .circ-board-chip[data-mcu]`);
+  if (!g) return null;
+  const wires = [...g.querySelectorAll('.circ-chip-wire')];
+  return { chip: g.dataset.chip, wires: wires.length, points: g.querySelectorAll('.circ-chip-point').length, tips: wires.map((w) => w.querySelector('title').textContent),
+    square: wires.every((w) => { const p = w.getAttribute('points').split(' ').map((s) => s.split(',').map(Number)); return p.every((q, i) => !i || q[0] === p[i - 1][0] || q[1] === p[i - 1][1]); }) };
+}, ED);
+
+async function openInside(page, name, board) {
+  // (a Nano: the Uno's bench, its board's part a Nano, as Change… makes it)
+  await makeProject(env, { name, template: 'blinky-arduino' });
+  if (board !== 'arduino-uno') {
+    const at = `/api/projects/${encodeURIComponent(name)}/file?path=bench.circ.json`, text = await env.server.api('GET', at);
+    await env.server.api('PUT', at, (typeof text === 'string' ? text : JSON.stringify(text)).replaceAll('"arduino-uno"', `"${board}"`));
+  }
+  await page.openProject(name);
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench open' });
+  if (!await page.eval((ed) => document.querySelector(`${ed} .circ-inside input`).checked, ED)) await page.click(`${ED} .circ-inside input`);
+  await page.waitFor((ed) => !!document.querySelector(`${ed} .circ-board-chip[data-mcu] .circ-chip-wire`), [ED], { what: 'the chip drawn', timeout: 30000 });
+}
+
+uiTest('#8225 the Arduinos under Show inside: each one\'s chip, the board\'s fixed wiring; a double click opens the program', E, async (page) => {
+  for (const [board, chip, wires, points, tips] of BOARDS) {
+    await openInside(page, `MC-${board}`, board);
+    const s = await inside(page);
+    assert.deepEqual([s.chip, s.wires, s.points, tips.every((t) => s.tips.includes(t)), s.square], [chip, wires, points, true, true], board);
+  }
+  // (the Nano's chip: its program)
+  await page.dblclick(`${ED} .circ-board-chip-body`);
+  await page.waitFor(() => /blinky\.ino$/.test(window.Silinx.active?.path ?? ''), [], { what: 'the program open' });
+  assert.deepEqual(await bad(page), []);
+}, { timeout: 300000 });
+
+uiTest('#8225 the Arduinos\' chips in Portuguese: the same drawing', E, async (page) => {
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await openInside(page, 'MC-pt', 'arduino-uno');
+  const s = await inside(page);
+  assert.deepEqual([s.chip, s.wires, s.points], ['ATMEGA328P PDIP28', 33, 32]);
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-inside span`).textContent, ED), 'Mostrar o interior');
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(await bad(page), []);
+}, { timeout: 240000 });

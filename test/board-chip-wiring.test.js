@@ -99,7 +99,7 @@ test('#8225 blinky-fpga on the Nexys2, the Nexys3, the iCEBreaker and the ULX3S:
   }
 });
 
-test('#8225 the lines the MCP says: blinky-fpga\'s Basys2 bench; an Arduino bench none', async () => {
+test('#8225 the lines the MCP says: blinky-fpga\'s Basys2 bench; an Arduino bench its fixed wiring', async () => {
   await call('new_project_from_example', { example: 'blinky-fpga', name: 'Wb' });
   const m = JSON.parse(await P.readFile('Wb', 'bench.circ.json'));
   const pid = m.parts.find((p) => p.type === 'fpga-basys2').id;
@@ -112,7 +112,11 @@ test('#8225 the lines the MCP says: blinky-fpga\'s Basys2 bench; an Arduino benc
   assert.deepEqual(Object.keys(insideData(m, r.data.signals)), [pid]);
   assert.deepEqual(insideLines(m, {}), ['Inside basys2 (Digilent Basys2): XC3S250E CP132, no pin wired: no port on the board\'s I/O (its constraints)']);
   await call('new_project_from_example', { example: 'blinky-arduino', name: 'Wa' });
-  assert.deepEqual(insideLines(JSON.parse(await P.readFile('Wa', 'bench.circ.json')), {}), []);
+  const ra = await call('check_drawing', { project: 'Wa', file: 'bench.circ.json', inside: true });
+  assert.match(ra.text, /^Inside uno \(Arduino Uno\): ATMEGA328P PDIP28, its pins wired by the board: PC6 → RESET, RESET button; PD0 → D0, 16U2 TX; /m);
+  assert.match(ra.text, /; PB5 → D13, L; AVCC → 5V; AREF → AREF; PC0 → A0; .*; PC4 → A4, SDA; PC5 → A5, SCL$/m);
+  assert.deepEqual(ra.data.warnings, []);
+  assert.deepEqual(Object.values(ra.data.inside).map((w) => [w.chip.device, w.chip.package, w.wires.length]), [['ATMEGA328P', 'PDIP28', 33]]);
 });
 
 test('#8225 each board drawn with its chip: its chip and its points on its drawing, a point for each of its I/O', async () => {

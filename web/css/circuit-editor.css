@@ -117,6 +117,7 @@
 .circuit-editor .circ-chip-in { stroke: #59e0ff; }
 .circuit-editor .circ-chip-out { stroke: #ff8a3d; }
 .circuit-editor .circ-chip-io { stroke: #7be36a; }
+.circuit-editor .circ-chip-pwr { stroke: #ff5c5c; }
 .circuit-editor .circ-chip-point { fill: none; stroke: #f2c94c; stroke-width: 1; pointer-events: all; }
 .circuit-editor .circ-chip-point.used { fill: #f2c94c; stroke: #3a2a00; }
 /* the design's signal at a board's connector pin (#8074, web/js/board-header-signals.js): yellow, outlined, over its connector */
