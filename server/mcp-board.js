@@ -128,7 +128,7 @@ export const BOARD_TOOLS = [
       node: STR('A device of the bench (* every one, Program All). With none and several on the bench, which one is asked; the one alone is programmed.'),
       connected: STR('Its board by hand: a serial number or port.'),
       ps: { type: 'boolean', description: 'A Zynq\'s PS program (run_process ps\'s ELF) loaded over JTAG and started by OpenOCD (node: a device of the bench).' },
-      identify: { type: ['boolean', 'integer'], description: 'Identify (node: a device): true lists the connected boards of its kind, numbered; N makes board N signal (an FPGA loaded with Silinx\'s identifying design: its LEDs blink N in binary, its display shows "b N"; an Arduino reset, its L LED flashing; an STM32 board\'s LED blinking N times by OpenOCD). No flash is written.' },
+      identify: { type: ['boolean', 'integer'], description: 'Identify (node: a device): true lists the connected boards of its kind, numbered; N makes board N signal (an FPGA\'s LEDs blink N in binary, its display "b N"; an Arduino reset; an STM32\'s LED blinking N times). No flash written.' },
       use: STR('The board with this serial number stored as the device\'s (node), on this computer: Program takes it without asking (Identify\'s This One, Use This Board).'),
       forget: { type: 'boolean', description: 'The device\'s (node) stored serial number forgotten on this computer: any board of its kind.' },
     }, required: ['project'], additionalProperties: false },
