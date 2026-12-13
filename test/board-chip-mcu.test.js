@@ -67,6 +67,24 @@ test('#8225 the ESP32 boards: each module\'s pins its datasheet\'s, each of the 
   assert.deepEqual(mcuWiring(partDef('esp32-devkitc')).chip, { device: 'ESP32-WROOM-32', package: 'module' });
 });
 
+// the RP2040 datasheet's QFN-56 pins by number
+const RP2040 = { 1: 'IOVDD', 2: 'GPIO0', 18: 'GPIO15', 20: 'XIN', 24: 'SWCLK', 26: 'RUN', 27: 'GPIO16', 37: 'GPIO25', 38: 'GPIO26_ADC0', 46: 'USB_DM', 52: 'QSPI_SCLK', 56: 'QSPI_SS' };
+
+test('#8225 the Picos: the RP2040\'s pins its datasheet\'s, each header pin of the board one GPIO\'s, its own parts\' wires', () => {
+  for (const id of ['pico', 'pico-w']) {
+    const d = partDef(id), w = mcuWiring(d), header = new Set(d.pins.map((q) => q.name));
+    assert.deepEqual([w.chip, w.pins.length], [{ device: 'RP2040', package: 'QFN56' }, 56], id);
+    for (const [n, name] of Object.entries(RP2040)) assert.equal(w.pins[n - 1][0], name, `${id}: pin ${n}`);
+    for (const p of mcuBoard(id).pins.filter((x) => header.has(x))) assert.deepEqual(w.wires.filter((x) => x.name === p).map((x) => x.pin), [`GPIO${p.slice(2)}${+p.slice(2) >= 26 ? `_ADC${p.slice(2) - 26}` : ''}`], `${id}: ${p}`);
+  }
+  const parts = (id) => mcuWiring(partDef(id)).wires.filter((x) => !x.header && !/^FLASH/.test(x.name)).map((x) => `${x.pin} ${x.name}`);
+  assert.deepEqual(parts('pico'), ['XIN XTAL1', 'XOUT XTAL2', 'SWCLK SWCLK', 'SWD SWDIO', 'GPIO23 SMPS PS', 'GPIO25 LED', 'USB_DM USB D-', 'USB_DP USB D+', 'QSPI_SS BOOTSEL']);
+  assert.deepEqual(parts('pico-w'), ['XIN XTAL1', 'XOUT XTAL2', 'SWCLK SWCLK', 'SWD SWDIO', 'GPIO23 WL_ON', 'GPIO24 WL D', 'GPIO25 WL CS', 'GPIO29_ADC3 WL CLK', 'USB_DM USB D-', 'USB_DP USB D+', 'QSPI_SS BOOTSEL']);
+  // (its flash on its QSPI pins; its GP24 and GP29 VBUS's and VSYS's senses, a Pico's)
+  assert.equal(mcuWiring(partDef('pico')).wires.filter((x) => /^FLASH/.test(x.name)).length, 6);
+  assert.deepEqual(mcuWiring(partDef('pico')).wires.filter((x) => ['GPIO24', 'GPIO29_ADC3'].includes(x.pin)).map((x) => x.name), ['VBUS', 'VSYS']);
+});
+
 test('#8225 each microcontroller board drawn with its chip: its chip and its points on its drawing, no wire across the chip', () => {
   for (const [id, c] of Object.entries(MCU_CHIP)) {
     const d = partDef(id), w = mcuWiring(d), a = BOARD_ART[id], r = c.chip, at = mcuPoints(d, w);

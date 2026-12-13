@@ -54,6 +54,32 @@ const esp32Pin = (uart, en = 'EN', more = {}) => (s) => more[s] ?? (/^IO\d+$/.te
 // (each ESP32 board's module lies with its antenna on the left: its left side the drawing's bottom, its bottom the
 // drawing's right side, its right side the drawing's top, its top the left)
 
+// (an RP2040's pin's Pico pin: GPIO0 GP0, GPIO26_ADC0 GP26; its RUN, its supply's)
+const picoPin = (s) => { const m = /^GPIO(\d+)/.exec(s); return m ? `GP${m[1]}` : { RUN: 'RUN', ADC_AVDD: 'ADC_VREF', IOVDD: '3V3' }[s] ?? null; };
+// (a Pico's and a Pico W's RP2040, its flash, its crystal and its SWD pads: the W's chip and its parts 22 px to the left, its
+// SWD pads by the chip, its GP23, GP24, GP25 and GP29 its wireless chip's)
+const pico = (w) => {
+  const dx = w ? -22 : 0, flash = (k) => ({ x: (w ? 160 : 168), y: 52 + 4 * k, dir: 'io' }), swd = w ? [272, 70] : [452, 77];
+  return {
+    device: 'RP2040', package: 'QFN56', form: 'qfp', names: () => mcuChipPart('chip:rp2040-qfn56').pins.map((q) => q.name),
+    chip: { x: 198 + dx, y: 66, w: 66, h: 66 }, as: picoPin,
+    to: { XIN: ['XTAL1'], XOUT: ['XTAL2'], USB_DM: ['USB D-'], USB_DP: ['USB D+'], SWCLK: ['SWCLK'], SWD: ['SWDIO'], VREG_VIN: ['VSYS'],
+      QSPI_SD0: ['FLASH DI'], QSPI_SD1: ['FLASH DO'], QSPI_SD2: ['FLASH WP'], QSPI_SD3: ['FLASH HOLD'], QSPI_SCLK: ['FLASH CLK'], QSPI_SS: ['FLASH CS', 'BOOTSEL'],
+      ...(w ? { GPIO23: ['WL_ON'], GPIO24: ['WL D'], GPIO25: ['WL CS'], GPIO29_ADC3: ['WL CLK'] }
+        : { GPIO25: ['LED'], GPIO24: ['VBUS'], GPIO29_ADC3: ['VSYS'], GPIO23: ['SMPS PS'] }) },
+    points: {
+      // (its crystal's right edge, its USB socket's, its flash's right edge, its BOOTSEL button's top, its SWD pads)
+      XTAL1: { x: 162 + dx, y: 128, dir: 'in' }, XTAL2: { x: 162 + dx, y: 136, dir: 'in' },
+      'USB D-': { x: 44, y: 92, dir: 'io' }, 'USB D+': { x: 44, y: 104, dir: 'io' },
+      'FLASH CS': flash(0), 'FLASH CLK': flash(1), 'FLASH DI': flash(2), 'FLASH DO': flash(3), 'FLASH WP': flash(4), 'FLASH HOLD': flash(5),
+      BOOTSEL: { x: 86, y: 112, dir: 'in' }, SWCLK: { x: swd[0], y: swd[1], dir: 'in' }, SWDIO: { x: swd[0], y: swd[1] + 44, dir: 'io' },
+      ...(w ? { WL_ON: { x: 362, y: 60, dir: 'out' }, 'WL D': { x: 362, y: 72, dir: 'io' }, 'WL CS': { x: 362, y: 84, dir: 'out' }, 'WL CLK': { x: 362, y: 96, dir: 'out' } }
+        : { LED: { x: 70, y: 57, dir: 'out' }, 'SMPS PS': { x: 300, y: 131, dir: 'out' } }),
+    },
+    route: {},
+  };
+};
+
 export const MCU_CHIP = {
   'arduino-uno': {
     device: 'ATMEGA328P', package: 'PDIP28', form: 'dip', names: () => mcuChipPart('chip:atmega328p-pdip28').pins.map((q) => q.name),
@@ -86,6 +112,8 @@ export const MCU_CHIP = {
     },
     route: {},
   },
+  pico: pico(false),
+  'pico-w': pico(true),
   'esp32-devkitc': {
     device: 'ESP32-WROOM-32', package: 'module', form: 'module', names: () => WROOM32, sides: [['bottom', 14], ['right', 10], ['top', 14]],
     chip: { x: 66, y: 47, w: 177, h: 170 }, as: esp32Pin([3, 1], 'EN', { SENSOR_VP: 'GPIO36', SENSOR_VN: 'GPIO39' }),
@@ -170,6 +198,10 @@ export function mcuPoints(d, w) {
     if ((s === 'bottom' && up) || (s === 'top' && down)) {
       const j = lane(`${s} round`), v = at.x < mid.x ? r.x - 8 - 2 * j : r.x + r.w + 8 + 2 * j;
       return { ...at, exit: s, via: [{ v }, { v: at.y + (up ? 1 : -1) * out(j) }] };
+    }
+    if ((s === 'right' && at.x < r.x) || (s === 'left' && at.x > r.x + r.w)) {
+      const j = lane(`${s} round`);
+      return { ...at, exit: s, via: [{ v: at.y < mid.y ? r.y - 8 - 2 * j : r.y + r.h + 8 + 2 * j }] };
     }
     if ((s === 'left' || s === 'right') && (up || down)) return { ...at, exit: s, via: [{ v: at.y + (up ? 1 : -1) * out(lane(`${s} ${up}`)) }] };
     return { ...at, exit: s };

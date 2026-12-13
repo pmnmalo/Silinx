@@ -32,7 +32,7 @@ real time. Each pin and wire is coloured by its level (0, 1, floating, unknown),
 probe shows its tip's level. A chip reads its inputs as the real one: a floating 74LS input reads high, a floating 4000
 input reads unknown. **Show inside** draws each chip's gates and, on the bench, a board's own chip wired to the board's
 LEDs, switches, buttons, display, clock and connectors by the design's constraints (every FPGA board); a double click on
-that chip opens I/O Pin Planning, where those wires are changed. A microcontroller board's (the Arduinos and the ESP32s first) shows its
+that chip opens I/O Pin Planning, where those wires are changed. A microcontroller board's (the Arduinos, the ESP32s and the Picos first) shows its
 microcontroller and the board's own wiring, from each pin to its header's pin, its LED, its reset button, its crystal, its
 supply; a double click on it opens the program.
 
