@@ -266,12 +266,13 @@ uiTest('#4984 #5033 the Design pane: an ADD8 as its composition, [Schematic] and
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 });
 
-// #5033: a design and simulation project (#3780): its composition's rows with no HDL badge
-uiTest('#5033 #7892 a project with no device: a composition\'s rows [Schematic] and their HDL badge, as an FPGA project\'s', E, async (page) => {
+// #5033: a design and simulation project (#3780): its composition's rows [Schematic], no HDL badge (a module of the bench
+// has no target language, #8219)
+uiTest('#5033 #8219 a project with no device: a composition\'s rows [Schematic], no HDL badge', E, async (page) => {
   await makeProject(env, { name: 'CompHierD', kind: 'design', files: { 'src/top.sch.json': JSON.stringify(adderFfDoc()) } });
   await page.openProject('CompHierD');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'u1 : ADD8'), [], { what: 'its composition\'s row' });
   const all = await hierRows(page), at = all.findIndex((r) => r.trim().startsWith('u1 : ADD8'));
-  assert.equal(all[at].trim(), 'u1 : ADD8 [Schematic*] [VHDL-93] (composition)');
+  assert.equal(all[at].trim(), 'u1 : ADD8 [Schematic*] (composition)');
   assert.ok(!all.some((r) => /fdce/i.test(r)), 'the FDCE no row');
 });

@@ -15,7 +15,7 @@
 import { projectModules, renameModule } from './rename-module.js';
 import { duplicateSource } from './duplicate-source.js';
 import { renameModuleInSource, renameModuleInSchematic } from './rename.js';
-import { syncDrawing } from './drawing-sync.js';
+import { syncDrawing, adoptDrawing } from './drawing-sync.js';
 import { codeOf, codeAgain } from './moved-code.js';
 import { VIEW_RE } from './view-hdl.js';
 import { BENCH_PATH } from './system-doc.js';
@@ -145,9 +145,11 @@ export async function moveModule(P, name, module, to, { keep = null, submodules 
     const lang = hdlDevice(dev) && (dev.lang === 'verilog' || dev.lang === 'vhdl') ? dev.lang : null;
     const d = JSON.parse(await P.readFile(name, at));
     if (lang && d.lang && d.lang !== lang) { await P.writeFile(name, at, JSON.stringify({ ...d, lang }, null, 2)); lines.push(`its HDL now in ${lang === 'verilog' ? 'Verilog' : 'VHDL'}, ${to}'s language`); }
-    const r = await syncDrawing(P, name, at);
+    // (a drawing of the bench has no file of its own, #8219: its HDL or its code made where it goes, said)
+    const adopt = !d.generatedFile && d.base !== 'hdl';
+    const r = adopt ? await adoptDrawing(P, name, at) : await syncDrawing(P, name, at);
     // (into a microcontroller: its code made from it said, #7803; its warnings the checks')
-    if (!hdlDevice(dev)) lines.push(...(r?.messages ?? []).filter((x) => !/^WARNING/.test(x)));
+    if (adopt || !hdlDevice(dev)) lines.push(...(r?.messages ?? []).filter((x) => !/^WARNING/.test(x)));
   }
   const message = `Move to ${placeText(to)}: ${mod} (${moved.map(([a, b]) => `${a} → ${b}`).join(', ')})${lines.length ? `; ${lines.join('; ')}` : ''}.`;
   return { module: mod, to, moved, message };

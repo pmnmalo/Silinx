@@ -82,14 +82,15 @@ test('#7195 the MCP: try_it of a circuit holding a circuit holding an HDL module
     await call('write_file', { project: 'n', path: G.path, text: G.text });
     await call('add_to_project', { project: 'n', path: G.path });
     for (const m of [holder('leaf', 'g'), holder('mid', 'leaf')]) {
-      // (first empty: its HDL file made and linked; then its parts, its switch a named a0, renamed by edit_circuit: its
-      // HDL made again with the project's modules)
+      // (first empty, then its parts, its switch a named a0, renamed by edit_circuit: checked, no HDL file made, a
+      // module of the bench having none, #8219)
       const sw = m.parts.find((x) => x.label === 'a'), path = `src/${m.name}.circ.json`;
       await call('write_file', { project: 'n', path, text: JSON.stringify({ ...m, parts: [], wires: [] }) });
-      await call('write_file', { project: 'n', path, text: JSON.stringify({ ...m, generatedFile: `src/${m.name}.vhd`, parts: m.parts.map((x) => (x === sw ? { ...x, label: 'a0' } : x)) }) });
+      await call('write_file', { project: 'n', path, text: JSON.stringify({ ...m, parts: m.parts.map((x) => (x === sw ? { ...x, label: 'a0' } : x)) }) });
       const e = await call('edit_circuit', { project: 'n', path, operations: [{ op: 'set', id: sw.id, label: 'a' }] });
-      assert.equal(e.text.split('\n').at(-1), `src/${m.name}.vhd updated from ${path}`);
+      assert.equal(e.text.split('\n').at(-1), `Process "Check Circuit" of ${m.name}.circ.json completed successfully.`);
     }
+    assert.deepEqual((await call('project_info', { project: 'n' })).data.files.filter((f) => /^src\/(leaf|mid)\.vhd$/.test(f)), []);
     const chk = await call('check_drawing', { project: 'n', file: 'src/mid.circ.json' });
     assert.deepEqual([chk.data.errors, chk.data.warnings], [[], []]);
     const r = await call('try_it', { project: 'n', file: 'src/mid.circ.json', cycles: [{ a: 1 }, { b: 1 }, { a: 0 }] });

@@ -94,7 +94,8 @@ test('the MCP server: a circuit\'s ICs no modules of the project (the wizards\' 
 
 test('#6315 a circuit whose description has several lines: its HDL still known as the circuit\'s, its ICs its parts (no row of their own), in VHDL and Verilog', () => {
   // (the lock-circuit example's synchroniser, its description two lines: its 74175 a part module, not the project's)
-  const text = fs.readFileSync(new URL('../examples/lock-circuit/src/sync.vhd', import.meta.url), 'utf8');
+  // (its HDL made from its drawing: a bench's module has no HDL file, #8219)
+  const text = generateCircuit(JSON.parse(fs.readFileSync(new URL('../examples/lock-circuit/src/sync.circ.json', import.meta.url), 'utf8')), 'vhdl').code;
   assert.equal(circuitModuleOf(text), 'sync');
   for (const lang of ['vhdl', 'verilog']) {
     const m = { ...JSON.parse(fs.readFileSync(new URL('../examples/lock-circuit/src/sync.circ.json', import.meta.url), 'utf8')) };

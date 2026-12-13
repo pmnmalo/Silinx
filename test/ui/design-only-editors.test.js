@@ -60,7 +60,7 @@ uiTest('#7892 a project with no device\'s editors: their HDL fields, as an FPGA 
   assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .se-symrow`)].filter((r) => r.getClientRects().length).map((r) => r.textContent), D), ['HDL BLOCK', 'lamps', 'seq', 'traffic']);   // (its HDL BLOCK; the modules by their language)
   await page.fill(`${D} .se-search`, 'traffic');
   await page.click(`${D} .se-symrow`, { text: 'traffic' });
-  assert.equal(await page.eval((d) => document.querySelector(`${d} .se-sum`).textContent, D), '6 ports · VHDL · src/traffic.vhd');
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .se-sum`).textContent, D), '6 ports · VHDL · src/traffic.fsm.json');   // (its drawing: a module of the bench has no HDL file, #8219)
   // an I/O marker's properties: its HDL type
   await page.key('Escape');   // (the palette's symbol no longer being placed)
   await page.click(`${D} g.port[data-id="P1"] .iomark`);

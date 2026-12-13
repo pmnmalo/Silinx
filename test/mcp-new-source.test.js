@@ -97,8 +97,9 @@ test('new_source: the drawings, empty, in VHDL and in Verilog; their Check Synta
       const [project, dir] = type === 'circuit' ? ['c', 'src'] : ['p', 'basys2/src'];
       if (type === 'circuit') await fails({ type, name: `${type}_${ext}`, language: lang }, 'Digital Electronic Circuit: not a source of an FPGA');
       const r = await ok('new_source', { project, type, name: `${type}_${ext}`, language: lang });
-      // its HDL file, as the interface gives it (#3184): an empty state diagram's and ASM chart's too (#7839)
-      const hdl = `${dir}/${type}_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+      // its HDL file, as the interface gives it (#3184): an empty state diagram's and ASM chart's too (#7839); a module of
+      // the bench none, its HDL made in memory (#8219)
+      const hdl = project === 'c' ? null : `${dir}/${type}_${ext}.${lang === 'vhdl' ? 'vhd' : 'v'}`;
       assert.equal(r.text, [`Created ${label} '${dir}/${type}_${ext}.${fileExt}'.`, ...(hdl ? [`${hdl} generated from ${dir}/${type}_${ext}.${fileExt}`] : [])].join('\n'));
       const d = JSON.parse(read(`${dir}/${type}_${ext}.${fileExt}`, project));
       // (its language, written into the drawing: its HDL is made in it)
@@ -128,11 +129,12 @@ test('new_source: a circuit from the Digital Electronic Circuit Wizard\'s assemb
   let d = JSON.parse(read('src/bench3.circ.json', 'c'));
   assert.deepEqual(d.parts.map((p) => p.id), ['P1', 'BB1', 'BB2', 'BB3']);
   assert.equal(d.parts[1].type, 'breadboard-full');
-  assert.equal(r.data.hdl, 'src/bench3.vhd');
+  assert.equal(r.data.hdl, undefined);   // (a module of the bench: no HDL file, #8219)
   r = await ok('new_source', { project: 'c', type: 'circuit', name: 'panel_io', template: 'io', template_params: { n: 2 }, language: 'verilog' });
   d = JSON.parse(read('src/panel_io.circ.json', 'c'));
   assert.deepEqual(d.parts.filter((p) => p.label).map((p) => p.label), ['sw[0]', 'sw[1]', 'led[0]', 'led[1]', 'led[2]', 'led[3]']);
-  assert.match(read('src/panel_io.v', 'c'), /^module panel_io/m);
+  assert.equal(d.lang, 'verilog');
+  assert.equal(fs.existsSync(path.join(P.projectDir('c'), 'src/panel_io.v')), false);
   // no empty one (#4161): refused, naming the valid ones, and nothing written
   await fails({ project: 'c', type: 'circuit', name: 'blank', template: 'empty' }, 'template: one of boards, io, seg7, counter, adder, gates, comparator, decoder, shift, flipflop');
   assert.equal(fs.existsSync(path.join(P.projectDir('c'), 'src/blank.circ.json')), false);
@@ -171,7 +173,7 @@ test('new_source: the Digital Electronic Circuit Wizard\'s assemblies of ICs (#4
     ['gates', { chip: '7486' }, ['7486']], ['comparator', undefined, ['7485']], ['decoder', { chip: '74151' }, ['74151']], ['shift', { chip: '74194' }, ['74194']], ['flipflop', undefined, ['7474']]];
   for (const [template, template_params, chips] of cases) {
     const r = await ok('new_source', { project: 'c', type: 'circuit', name: `asm_${template}`, template, ...(template_params ? { template_params } : {}) });
-    assert.equal(r.text, `Created Digital Electronic Circuit 'src/asm_${template}.circ.json'.\nsrc/asm_${template}.vhd generated from src/asm_${template}.circ.json`);
+    assert.equal(r.text, `Created Digital Electronic Circuit 'src/asm_${template}.circ.json'.`);   // (a module of the bench: no HDL file, #8219)
     const d = JSON.parse(read(`src/asm_${template}.circ.json`, 'c'));
     assert.deepEqual(d.parts.filter((p) => /^(U|DS)\d/.test(p.id)).map((p) => p.type), chips, template);
     // (its HDL checked with no warnings: "completed successfully")
@@ -317,9 +319,11 @@ test('#7839 new_source: every empty source has its target file from the start, i
     for (const type of ['schematic', 'fsm', 'asm', 'petri', 'boolean', 'circuit', 'regmap']) {
       const [project, dir] = type === 'circuit' ? [`${pj}_c`, 'src'] : [pj, 'basys2/src'];
       const r = await ok('new_source', { project, type, name: `e_${type}` });
-      const hdl = `${dir}/e_${type}.${hdlExt}`;
-      assert.deepEqual([r.data.hdl, r.data.role], [hdl, 'design'], `${language} ${type}`);
-      assert.match(fs.readFileSync(path.join(P.projectDir(project), hdl), 'utf8'), language === 'verilog' ? new RegExp(`^module e_${type}\\b`, 'm') : new RegExp(`^entity e_${type} is`, 'm'), `${language} ${type}`);
+      // (a module of the bench, the circuit: no HDL file, its HDL made in memory, #8219)
+      const hdl = type === 'circuit' ? undefined : `${dir}/e_${type}.${hdlExt}`;
+      assert.deepEqual([r.data.hdl, r.data.role], hdl ? [hdl, 'design'] : [undefined, null], `${language} ${type}`);
+      if (hdl) assert.match(fs.readFileSync(path.join(P.projectDir(project), hdl), 'utf8'), language === 'verilog' ? new RegExp(`^module e_${type}\\b`, 'm') : new RegExp(`^entity e_${type} is`, 'm'), `${language} ${type}`);
+      else assert.deepEqual((await P.fileTree(project)).filter((f) => /\.(vhd|v)$/.test(f)), [], `${language} ${type}`);
       // (the drawing's language its project's, VHDL-2008's standard kept in it, #6801)
       const d = JSON.parse(fs.readFileSync(path.join(P.projectDir(project), `${dir}/e_${type}.${EXTS[type]}`), 'utf8'));
       assert.deepEqual([d.lang, d.vhdlStandard, d.generatedFile], [hdlExt === 'v' ? 'verilog' : 'vhdl', language === 'vhdl-2008' ? '2008' : undefined, hdl], `${language} ${type}`);

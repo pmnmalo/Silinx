@@ -44,6 +44,9 @@ export const TEST_BENCH_TOOLS = [
       if (!mods.length) throw toolError('The project has no design modules to test.');
       const uut = mods.find(m => m.name.toLowerCase() === String(a.module ?? pj.top ?? '').toLowerCase()) || (a.module ? null : mods[0]);
       if (!uut) throw toolError(`no design module '${a.module}' in the project`);
+      // (a bench has no HDL test bench, #8219)
+      const B = await import('../core/bench-hdl.js');
+      if ((await B.benchDrawingsOf(P, name))(uut.file)) throw toolError(B.benchTestBenchRefusal(uut.name));
       const tbName = String(a.name ?? `tb_${uut.name}`).trim();
       const choice = asSourceChoice(pj, a.language ?? ''), id = sourceLanguageIn(pj, choice), lang = hdlOf(id);   // (the five choices, #6801, #8034)
       if (!NAME_RE.test(tbName)) throw toolError('Enter a valid test bench name (a letter, then letters, digits and _).');

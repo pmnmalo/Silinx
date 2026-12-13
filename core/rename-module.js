@@ -15,6 +15,7 @@ import { syncDrawing } from './drawing-sync.js';
 import { isName } from './ident.js';
 import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
 import { takenMessage } from './bench-layout.js';
+import { sourcesWithDrawn } from './drawn-sources.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 const extOf = p => (VIEW.exec(p) || /\.[^./]+$/.exec(p) || [''])[0];
@@ -22,10 +23,12 @@ const dirOf = p => (p.includes('/') ? p.replace(/\/[^/]*$/, '/') : '');
 const baseOf = p => p.slice(dirOf(p).length, p.length - extOf(p).length);
 const eq = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
 
-/** The project's modules declared in its HDL files: [{ name, file, lang, kind }] (with `parts`, its circuits' ICs' modules
- *  too, #4216: names taken, not modules of the project). */
+/** The project's modules declared in its HDL files, and its drawings' with none (a bench's, #8219: their HDL made in
+ *  memory, their file the drawing): [{ name, file, lang, kind }] (with `parts`, its circuits' ICs' modules too, #4216:
+ *  names taken, not modules of the project). */
 export async function projectModules(P, name, { parts = false } = {}) {
-  const hdl = (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
+  const srcs = P.fileTree ? await sourcesWithDrawn(P, name) : await P.readSources(name);
+  const hdl = srcs.filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
   let lib;
   try { lib = compile(hdl); } catch { return []; }
   // (a circuit's ICs' modules are the circuit's, #4216)
@@ -70,12 +73,13 @@ export async function renameModule(P, name, oldName, newName, { to = null, befor
   }
   const settings = { top: pj.top, simTop: pj.simTop, stimuli: pj.stimuli };
   if (newName !== oldName) {
+    // (a drawing with no HDL file, #8219: renamed as a drawing, below)
     for (const src of (await P.readSources(name)).filter(s => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'))) {
       const t = renameModuleInSource(src.text, src.lang, oldName, newName);
       if (t !== src.text) changed.set(src.path, t);
     }
     for (const [f, d] of Object.entries(views)) {
-      const linked = d.generatedFile === from;
+      const linked = d.generatedFile === from || f === from;   // (its HDL file's drawing, or the drawing itself, #8219)
       let ch = false;
       if (/\.sch\.json$/i.test(f)) ch = renameModuleInSchematic(d, oldName, newName, { linked });
       // (a circuit's chips of it, the bench's devices' tops and listings, #7941)

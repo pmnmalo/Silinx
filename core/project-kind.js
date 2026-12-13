@@ -1,9 +1,9 @@
 // A project's kind (#3780), what New Project makes (#7925 A3: no kind nor profile kept, a project what its bench holds,
 // core/project-devices.js): an FPGA project (every project before, `kind` absent), or a design and simulation project (`kind: 'design'`,
 // the Digital Logic profile) for the classes that never touch an FPGA: drawings and simulation only, no board, no constraints, no
-// implementation, emulation or programming, and no HDL shown. The core stays HDL-based: every drawing still makes its HDL
-// file, checked and simulated as in any project; the project keeps an internal device (the default) for the core's
-// checks, never shown. One set of rules and messages for the interface, the local server, the browser edition and the
+// implementation, emulation or programming, and no HDL shown. A drawing of the bench has no HDL file (#8219,
+// core/bench-hdl.js): it runs by its own engine, its HDL made in memory where a flow reads it; the project keeps an
+// internal device (the default) for the core's checks, never shown. One set of rules and messages for the interface, the local server, the browser edition and the
 // MCP server. Isomorphic module (browser + Node).
 
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';

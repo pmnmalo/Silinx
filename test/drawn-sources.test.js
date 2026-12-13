@@ -1,18 +1,17 @@
 // The project's HDL as Try it's chips and Check Circuit read it (#8219's phase 1, core/drawn-sources.js): its drawings with
 // no HDL file theirs made in memory. Proved equal to the files' path: every drawing of the examples that has its HDL file
 // made in memory to the same text and run as a live model with the same outputs over the same random stimuli; every
-// drawing of the test designs (which have no file) made and run; the Circuit examples' benches checked and run by Try it
-// with their modules' HDL files removed, the same LEDs at every step as with them, no warning.
-import { test, before, after } from 'node:test';
+// drawing of the test designs (which have no file) made and run. (The Circuit examples' benches, which have no HDL since
+// #8219's phase 3, are run by test/circuit-examples.test.js.)
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scratchEnv } from './server-helpers.js';
 import { drawnSources, sourcesWithDrawn } from '../core/drawn-sources.js';
 import { compile } from '../core/compile.js';
 import { readStamp } from '../core/hdl-cache.js';
-import { diskStore, rng, run } from './chip-equality.mjs';
+import { diskStore, run } from './chip-equality.mjs';
 import { primitiveSources } from '../core/unisim.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -55,7 +54,7 @@ test('#8219 the examples\' drawings: their HDL made in memory is their file\'s, 
       seen++;
     }
   }
-  assert.equal(seen, 20, 'the examples\' drawings with an HDL file');
+  assert.equal(seen, 10, 'the examples\' drawings with an HDL file (the FPGA examples\'; a bench\'s have none, #8219)');
 });
 
 test('#8219 the test designs\' drawings (no HDL file): made in memory and run', async () => {
@@ -93,48 +92,19 @@ test('#8219 drawnSources: what has its HDL elsewhere, what cannot, what is not a
   assert.deepEqual(await drawnSources(memStore({ files: [] }, { 'src/a.vhd': '' }), 'p'), []);
 });
 
-// ---- the Circuit examples' benches with their modules' HDL files removed (what #8219 will make them): checked and run as
-// with them
-let tmp;
-before(async () => { tmp = await scratchEnv('silinx-drawn-sources-'); });
-after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const { handle } = await import('../server/mcp.js');
-const PS = await import('../server/projects.js');
-let id = 0;
-async function call(name, args = {}) {
-  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text.replace(/\n?\[End of untrusted[\s\S]*$/, ''), isError: r.isError };
-}
-const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r.text; };
-
-// the bench's inputs (Try it's step lines name them)
-const INPUTS = {
-  'traffic-circuit': ['clk', 'rst', 'tick', 'req', 'night'],
-  'lock-circuit': ['clk', 'rst', 'sw[0]', 'sw[1]', 'sw[2]', 'sw[3]', 'enter', 'clear', 'tick'],
-};
-for (const [ex, inputs] of Object.entries(INPUTS)) {
-  test(`#8219 ${ex}'s bench with no HDL file of its modules: checked and run as with them`, async () => {
-    // (a reset, then 20 clock cycles, the other inputs random at each)
-    const r = rng(ex.length), cycles = [{ rst: 1 }, { clk: 1 }, { clk: 0 }, { rst: 0 }];
-    for (let i = 0; i < 20; i++) cycles.push({ ...Object.fromEntries(inputs.filter((k) => k !== 'clk' && k !== 'rst').map((k) => [k, r() < 0.5 ? 0 : 1])), clk: 1 }, { clk: 0 });
-    const runs = [];
-    for (const strip of [false, true]) {
-      const name = `${ex.replace('-', '_')}${strip ? '_x' : ''}`;
-      await ok('new_project_from_example', { example: ex, name });
-      if (strip) {
-        const pj = await PS.readProject(name), gen = pj.files.filter((f) => /^src\/.*\.vhd$/.test(f.path));
-        assert.ok(gen.length >= 3);
-        for (const f of gen) await PS.deleteFile(name, f.path);
-        await PS.writeProject(name, { ...pj, files: pj.files.filter((f) => !gen.includes(f)) });
-        assert.deepEqual((await PS.fileTree(name)).filter((f) => /\.vhd$/.test(f)), [`sim/${ex === 'lock-circuit' ? 'tb_safe' : 'tb_crossing'}.vhd`]);
-      }
-      assert.equal(await ok('check_drawing', { project: name, file: 'bench.circ.json' }), 'Process "Check Circuit" of bench.circ.json completed successfully.');
-      const s = await ok('try_it', { project: name, file: 'bench.circ.json', cycles });
-      assert.doesNotMatch(s, /WARNING|ERROR/);
-      runs.push(s.split('\n').filter((l) => /^step \d+:/.test(l)));
-    }
-    assert.equal(runs[0].length, 44);
-    assert.ok(new Set(runs[0].map((l) => l.replace(/^.*LEDs/, ''))).size > 1, `the LEDs change: ${runs[0].slice(0, 3).join('\n')}`);
-    assert.deepEqual(runs[1], runs[0]);
-  });
-}
+// a circuit holding a circuit holding a module (as test/ui/circuit-nested.test.js): the bench's circuits have no HDL file, so
+// each one's chip a part only once the one it holds is made; made a round each, the modules' parts set (#8219)
+test('#8219 drawnSources: a circuit of circuits, each made in memory with its chip of the one it holds', async () => {
+  const { moduleBenchModel } = await import('../core/circuit-module-bench.js');
+  const { normalizeCircuit } = await import('../core/circuit.js');
+  const port = (name, dir) => ({ name, dir, width: 1 });
+  const PORTS = [port('a', 'in'), port('b', 'in'), port('y', 'out'), port('z', 'out')];
+  const G = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity g is port (a, b : in std_logic; y, z : out std_logic); end g;\narchitecture r of g is begin y <= not a; z <= a and b; end r;\n';
+  const holder = (name, inner) => JSON.stringify(normalizeCircuit({ ...moduleBenchModel({ name: inner, ports: PORTS }).model, name }));
+  const files = { 'src/g.vhd': G, 'src/leaf.circ.json': holder('leaf', 'g'), 'src/mid.circ.json': holder('mid', 'leaf') };
+  const got = await drawnSources(memStore({ name: 'n', files: [{ path: 'src/g.vhd', lang: 'vhdl', role: 'design' }] }, files), 'n');
+  assert.deepEqual(got.map((s) => [s.path, s.module]), [['src/leaf.circ.json', 'leaf'], ['src/mid.circ.json', 'mid']]);
+  const inst = (m, of) => new RegExp(`:\\s*(entity\\s+work\\.)?${of}\\b`, 'i').test(got.find((s) => s.module === m).text);
+  assert.deepEqual([inst('leaf', 'g'), inst('mid', 'leaf')], [true, true]);
+  compile([{ path: 'src/g.vhd', lang: 'vhdl', text: G }, ...got]);   // (compiled together, no error)
+});

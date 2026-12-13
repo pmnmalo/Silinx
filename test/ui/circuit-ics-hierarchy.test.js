@@ -71,7 +71,7 @@ uiTest('#8223 a circuit module\'s row: its IC under it (lock-circuit\'s sync), o
   await page.openProject('IcNested');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="ic:safe/synchroniser/U1"]'), [], { what: 'sync\'s IC', timeout: 30000 });
-  assert.deepEqual((await rows(page)).filter((r) => /synchroniser|U1/.test(r)), ['    synchroniser : sync [Circuit, Schematic, VHDL-2008]', '      U1 : SN74LS175 []']);
+  assert.deepEqual((await rows(page)).filter((r) => /synchroniser|U1/.test(r)), ['    synchroniser : sync [Circuit, Schematic]', '      U1 : SN74LS175 []']);
   await page.treeRow('#hier', 'U1 : SN74LS175', { dbl: true, exact: true });
   await opened(page, 'src/sync.circ.json', 'U1');
   assert.deepEqual(await warnings(page), []);

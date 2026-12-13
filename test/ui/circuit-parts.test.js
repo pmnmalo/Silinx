@@ -6,6 +6,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
+import { generateCircuit } from '../../core/circuit-hdl.js';
 import * as E from '../../core/circuit-edit.js';
 
 
@@ -100,7 +101,9 @@ uiTest('Circuit editor, phase 2\'s parts: a DIP switch, a display, an LED bar, a
   await page.waitFor(() => !window.Silinx.active?.dirty, [], { what: 'saved' });
   const m = JSON.parse(await readWs(env, 'PartsPj', 'src/panel.circ.json'));
   assert.deepEqual([m.parts.find((p) => p.id === 'CK1').hz, m.parts.find((p) => p.id === 'S1').on], [2.5, [false, false, true, false]]);
-  assert.match(await readWs(env, 'PartsPj', 'src/panel.vhd'), /^    sw_1 : in std_logic;$/m);
+  // (its HDL made from it: a module of the bench has no HDL file, #8219)
+  assert.match(generateCircuit(m, 'vhdl').code, /^    sw_1 : in std_logic;$/m);
+  assert.ok(!(await page.eval(() => window.Silinx.fileTree)).includes('src/panel.vhd'));
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title > span:first-child`)].some((t) => t.textContent === 'Portas (4000)'), [ED], { what: 'the library in Portuguese' });

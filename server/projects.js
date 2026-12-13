@@ -602,7 +602,10 @@ async function writeChipBench(dir, pj, from) {
 // LEDs and displays: core/circuit-module-bench.js, its HDL read from its folder)
 async function writeModuleBench(dir, pj) {
   const files = {};
-  for (const f of (pj.files || []).map((x) => x.path)) { try { files[f] = await fs.readFile(safeJoin(dir, f), 'utf8'); } catch { /* missing */ } }
+  // (its HDL files and its drawings, whose HDL is made in memory, #8219: the bench's drawings have no HDL file)
+  const { VIEW_RE } = await import('../core/view-hdl.js');
+  const drawings = (await walk(dir).catch(() => [])).filter((f) => VIEW_RE.test(f));
+  for (const f of [...(pj.files || []).map((x) => x.path), ...drawings]) { try { files[f] = await fs.readFile(safeJoin(dir, f), 'utf8'); } catch { /* missing */ } }
   const r = await (await import('../core/circuit-module-bench.js')).exampleModuleBench(pj, files);
   if (!r) return;
   await fs.mkdir(path.dirname(safeJoin(dir, BENCH_PATH)), { recursive: true });

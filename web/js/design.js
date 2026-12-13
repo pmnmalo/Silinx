@@ -134,7 +134,10 @@ export function renderHierarchy() {
     // (a drawing on a device with no HDL: its drawing's menu, #6157)
     // (a missing module's, #7940: its Remove takes its references away, no file of it)
     const missing = !info && !prim;
-    const rowMenu = e => rowContextMenu(e, () => (missing ? missingContextMenu(e, modName) : drawn || (sch && !views.hdl) ? viewContextMenu(e, drawn || sch) : moduleContextMenu(e, modName, file)));
+    // (a drawing of the bench, a module with no HDL file, #8219: the module's, its drawing's commands in it; the bench's
+    // files those of the root's own folders, core/module-places.js placeOfFile's)
+    const benchDrawing = drawn && views.hdl && (!drawn.includes('/') || /^(src|sim|labs)\//i.test(drawn));
+    const rowMenu = e => rowContextMenu(e, () => (missing ? missingContextMenu(e, modName) : (drawn && !benchDrawing) || (sch && !views.hdl) ? viewContextMenu(e, drawn || sch) : moduleContextMenu(e, modName, file)));
     const badges = !info ? [] : cSrc ? cBadges(cSrc, info.lang, rowMenu) : [
       sch ? { text: viewBadge(sch), base: true, title: drawn || !views.hdl || cpu ? 'Open' : 'Base: its HDL is generated from it', open: () => openView(sch), context: rowMenu } : null,
       !cpu && views.gates && isTt(sch) ? { text: 'Schematic', title: 'Generated from the Boolean algebra, in its HDL logic form', open: () => openTtSchematic(sch), context: rowMenu } : null,

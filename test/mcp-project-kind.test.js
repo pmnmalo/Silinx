@@ -88,9 +88,10 @@ test('#5757 #7925 the examples by start: list_examples\' starts (no modes, no ki
   const pj = await P.readProject('ce1');
   assert.deepEqual([pj.board ?? null, pj.constraints ?? null], [null, null]);
   assert.ok(!fs.existsSync(path.join(P.projectDir('ce1'), 'constraints')) || !fs.readdirSync(path.join(P.projectDir('ce1'), 'constraints')).length, 'its constraints file not copied');
-  // (its test bench runs as the example's)
-  const s = await ok('simulate', { project: 'ce1' });
-  assert.deepEqual(s.data.warnings ?? [], []);
+  // (no HDL test bench: its bench runs by Try it, #8219's D2)
+  assert.deepEqual([pj.simTop ?? '', pj.files], ['', []]);
+  const s = await ok('try_it', { project: 'ce1', file: 'bench.circ.json', cycles: [{ rst: 1 }, { clk: 1 }, { clk: 0 }, { rst: 0 }] });
+  assert.doesNotMatch(s.text, /WARNING|ERROR/);
   await fails('new_project_from_example', { name: 'ce2', example: 'blinky-fpga', start: 'circuit' }, 'blinky-fpga is not a circuit example (it starts with single)');
   await fails('new_project_from_example', { name: 'ce3', example: 'traffic-circuit', start: 'circuit', board: 'nexys2' }, 'start circuit: a circuit has no board');
   await fails('new_project_from_example', { name: 'ce5', example: 'gates-fpga', start: 'circuit' }, 'gates-fpga is not a circuit example (it starts with single)');

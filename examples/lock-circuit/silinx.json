@@ -9,49 +9,8 @@
   },
   "board": null,
   "top": "safe",
-  "simTop": "tb_safe",
-  "files": [
-    {
-      "path": "src/lock.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/digit_ok.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/timer.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/alarm.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/sync.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/control.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/safe.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "sim/tb_safe.vhd",
-      "lang": "vhdl",
-      "role": "sim"
-    }
-  ],
+  "simTop": "",
+  "files": [],
   "constraints": null,
   "stimuli": {},
   "impl": {

@@ -9,6 +9,8 @@ import { VIEW_RE, viewHdl } from './view-hdl.js';
 import { inCpuNode } from './drawing-code.js';
 import { ownBench } from './project-kind.js';
 import { systemFileOf } from './bench-doc.js';
+import { circuitPartModules, moduleParts } from './circuit-modules.js';
+import { setModuleParts } from './circuit-parts.js';
 
 const isHdl = (s) => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog');
 
@@ -34,23 +36,55 @@ export async function drawnSources(P, name, hdl = null) {
   const texts = {};
   for (const f of views) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable: none */ } }
   const modulesOf = (more) => { try { return modulesFromLibrary(compile([...srcs, ...more]), { sources: Object.fromEntries([...srcs, ...more].map((s) => [s.path, s.text])) }); } catch { return {}; } };
+  // (a circuit's chips of the project's modules, #6839, the drawings' too, which have no HDL file on the bench, #8219: the
+  // modules' parts set, as core/circuit-kicad.js useProjectParts and web/js/app.js compileProject set them)
+  const circ = views.some((v) => /\.circ\.json$/i.test(v));
+  const parts = (more) => {
+    try {
+      const all = [...srcs, ...more], lib = compile(all), sources = Object.fromEntries(all.map((s) => [s.path, s.text]));
+      const ics = circuitPartModules(lib, all);
+      setModuleParts(moduleParts(Object.fromEntries(Object.entries(modulesFromLibrary(lib, { sources })).filter(([n]) => !ics.has(n.toLowerCase()))), { sources }).defs);
+    } catch { /* not compiled: the parts as they were */ }
+  };
+  // (its KiCad parts and part packages too, #4283, #6394)
+  if (circ) { await (await import('./circuit-kicad.js')).useKicadParts(P, name).catch(() => null); parts([]); }
   const files0 = modulesOf([]);
   const hdlMods = new Set(Object.keys(files0).map((n) => n.toLowerCase()));
-  // (a schematic's module symbols the drawings' modules too: made again with them, a schematic of schematics a round each,
-  // till none changes)
+  // (a schematic's module symbols and a circuit's chips the drawings' modules too: made again with them, a schematic of
+  // schematics (a circuit of circuits) a round each, till none changes)
+  // (a drawing's part kept once made, its last good HDL's: a circuit holding its own module fails the next round, and its
+  // Check says so of the part, as of the HDL file it had before)
   let res = [], modules = files0;
+  const made = new Map();
   for (let round = 0; round < 4; round++) {
     const next = [];
+    let grew = false;
     for (const f of views.filter((v) => v in texts)) {
       const r = viewHdl(f, texts[f], { modules, linked: (p) => inProject.has(p), lang: pj.preferredLanguage });
       if (r?.text && !r.errors.length && !hdlMods.has(String(r.module).toLowerCase())) next.push({ path: f, lang: r.lang, text: r.text, module: r.module, role: 'design', drawn: true });
+      else if (circ && !made.has(f)) {
+        // (a circuit holding its own module: its part made without it, for its Check to say so of the part)
+        const own = selfless(f, texts[f]), o = own && viewHdl(f, own, { modules, linked: (p) => inProject.has(p), lang: pj.preferredLanguage });
+        if (o?.text && !o.errors.length) grew = !!made.set(f, { path: f, lang: o.lang, text: o.text, module: o.module, role: 'design', drawn: true });
+      }
     }
     const same = next.length === res.length && next.every((x, i) => x.text === res[i].text);
     res = next;
-    if (same || !views.some((v) => /\.sch\.json$/i.test(v))) break;
+    for (const x of next) { grew ||= made.get(x.path)?.text !== x.text; made.set(x.path, x); }
+    if (circ && grew) parts([...made.values()]);
+    if (same || !views.some((v) => /\.(sch|circ)\.json$/i.test(v))) break;
     modules = modulesOf(res);
   }
   return res;
+}
+
+// A circuit's text with the chips of its own module left out (null when it holds none).
+function selfless(f, text) {
+  try {
+    const j = JSON.parse(text), own = `module:${String(j.name || f.split('/').pop().replace(/\.circ\.json$/i, '')).toLowerCase()}`;
+    const parts = (j.parts || []).filter((p) => String(p.type).toLowerCase() !== own);
+    return /\.circ\.json$/i.test(f) && parts.length < (j.parts || []).length ? JSON.stringify({ ...j, parts }) : null;
+  } catch { return null; }
 }
 
 /** The project's HDL sources and its drawings' made in memory (drawnSources'): [{ path, lang, text, role }]. */

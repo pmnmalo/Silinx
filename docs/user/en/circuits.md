@@ -64,8 +64,8 @@ analog side, and says each voltmeter's reading beside Silinx's ([ngspice](circui
 ## From the bench to the FPGA
 
 A circuit is a module like every drawing: its switches and buttons are its inputs, its LEDs and segments its outputs,
-and its VHDL or Verilog is generated from it, each chip an entity of its own. Its test bench and the waveforms are those
-of any module ([simulating](simulating.md)).
+and its VHDL or Verilog, each chip an entity of its own, is made from it. On the bench it has no HDL file and no HDL
+test bench: Try it runs it, and its HDL is made in memory where Check Syntax or another circuit's chip reads it.
 
 A circuit belongs on the bench, in the Library or in a Circuit project, never inside an FPGA's design: Add Source does not
 offer *Digital Electronic Circuit* on an FPGA, and moving or importing one into it is refused. A project made before

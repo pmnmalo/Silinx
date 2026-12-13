@@ -6,6 +6,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { halfAdder } from '../circuit-helpers.mjs';
+import { generateCircuit } from '../../core/circuit-hdl.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 
 let env;
@@ -33,10 +34,10 @@ uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire 
   await page.waitFor((ed) => window.Silinx.active?.id === 'circ:src/half_adder.circ.json' && document.querySelector(ed), [ED], { what: 'the circuit editor' });
   await page.waitFor((ed) => /15 wire/.test(document.querySelector(`${ed} .doc-status`)?.textContent), [ED], { what: 'its counts' });
   assert.deepEqual(await status(page), ['2 IC(s) · 2 input(s) · 2 display(s) · 15 wire(s)']);
-  // its Design row: the circuit's badge first, its HDL's last (made with it, as every drawing's)
+  // its Design row: the circuit's badge first, no language's (a module of the bench has no HDL file, #8219)
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'half_adder'), [], { what: 'half_adder in the hierarchy' });
-  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row .lbl')?.textContent === 'half_adder').querySelector(':scope > .row').querySelectorAll('.badge')].map((b) => b.textContent)), ['Circuit', 'Schematic', 'VHDL-93']);   // (its schematic, #4069)
-  assert.match(await page.consoleText(), /src\/half_adder\.vhd generated from src\/half_adder\.circ\.json/);
+  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row .lbl')?.textContent === 'half_adder').querySelector(':scope > .row').querySelectorAll('.badge')].map((b) => b.textContent)), ['Circuit', 'Schematic']);   // (its schematic, #4069)
+  assert.doesNotMatch(await page.consoleText(), /half_adder\.vhd/);
   // a 7404 from the library, placed by a click on the canvas; Edit ▸ Undo takes it away
   await pick(page, '7404');
   const free = await page.eval((ed) => { const r = document.querySelector(`${ed} .circ-canvas`).getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height - 30 }; }, ED);
@@ -77,10 +78,11 @@ uiTest('Circuit editor: the half adder opened, a part placed and undone, a wire 
   await page.click(`${ED} .circ-check`);
   await page.waitConsole(/Process "Check Circuit" completed/);
   assert.match(await page.consoleText(), /Started : "Check Circuit" of half_adder\.circ\.json\.\n\nWARNING: U1 pin 12 \(4A\) is floating: a 74LS input reads high\nWARNING: U1 pin 13 \(4B\) is floating: a 74LS input reads high\n\nProcess "Check Circuit" completed successfully with 2 warning\(s\)/);
-  // saved: its HDL file made again
+  // saved: no HDL file, a module of the bench (#8219); its HDL made from it
   await page.eval(() => window.SilinxApp.saveAll());
   await page.waitFor(async () => !window.Silinx.active?.dirty, [], { what: 'saved' });
-  assert.match(await readWs(env, 'CircPj', 'src/half_adder.vhd'), /^entity half_adder is$/m);
+  assert.match(generateCircuit(JSON.parse(await readWs(env, 'CircPj', 'src/half_adder.circ.json')), 'vhdl').code, /^entity half_adder is$/m);
+  assert.ok(!(await page.eval(() => window.Silinx.fileTree)).includes('src/half_adder.vhd'));
   // the Parts panel's groups (#6496: Project parts, the project's part packages, before the KiCad catalogue; no Instruments
   // in a Circuit project, a System's nodes, #6590; Project modules first, the project's modules each a part, #6839; the
   // half adder a circuit of the bench's, src/ (an FPGA takes none, #8042): its Boards, Chips, Instruments and Shields

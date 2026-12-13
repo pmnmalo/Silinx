@@ -1,7 +1,7 @@
-// UI: the HDL of a project with no device shown as an FPGA project's (#7892, which retired #3891's rule, after #3780):
-// the Symbol Info of a schematic's symbol with its Equivalent HDL (and the HDL in its note), a tab's menu and View with
-// Show VHDL / Verilog Beside (a drawing's HDL, its translation), its other views kept; in Portuguese; no warnings. As an
-// FPGA project's (test/ui/symbolinfo.test.js, test/ui/related-views.test.js).
+// UI: the HDL of a project with no device (#7892, which retired #3891's rule, after #3780): the Symbol Info of a
+// schematic's symbol with its Equivalent HDL (and the HDL in its note), as an FPGA project's (test/ui/symbolinfo.test.js);
+// a drawing of its bench has no HDL file (#8219): its tab's menu and View with no Show VHDL / Verilog Beside, its other
+// views kept (test/ui/related-views.test.js); in Portuguese; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,31 +49,32 @@ const symbolInfo = async (page) => {
 };
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));
 
-uiTest('#7892 a project with no device: Symbol Info with Equivalent HDL, the tabs\' menus and View with Show VHDL / Verilog Beside; Portuguese; no warnings', E, async (page) => {
+uiTest('#7892 #8219 a project with no device: Symbol Info with Equivalent HDL; the tabs\' menus and View with no HDL beside; Portuguese; no warnings', E, async (page) => {
   const doc = newDoc('mux', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'mux4', x: 300, y: 300, rot: 0, mirror: false, name: 'U1', params: { width: 1, en: false, selBus: false } });
   await makeProject(env, { name: 'DrawnNoHdl', kind: 'design', files: { 'src/mux.sch.json': JSON.stringify(doc), 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnNoHdl');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json' && document.documentElement.dataset.projectKind === 'design', [], { what: 'the design project' });
+  // (its drawings the bench's: no HDL file, their HDL made in memory, #8219)
+  await page.waitFor(() => window.Silinx.modules?.some((m) => m.name === 'traffic') && document.documentElement.dataset.projectKind === 'design', [], { what: 'the design project' });
 
   // Symbol Info: its description, pins, parameters and truth table; its HDL
   await page.eval(() => window.SilinxApp.openSch('src/mux.sch.json'));
   await page.waitFor((sel) => window.Silinx.active?.id === 'sch:src/mux.sch.json' && document.querySelector(`${sel} g.sym[data-id="S1"]`), [ED], { what: 'the schematic' });
   assert.deepEqual(await symbolInfo(page), { titles: ['Description', 'Pins', 'Parameters and attributes', 'Truth table', 'Composition', 'Equivalent HDL'], hdl: true,
     note: 'Change the parameters to see the tables and the HDL update (the placed symbol is not changed).' });
-  // a schematic's tab: its HDL beside, in each language
-  assert.deepEqual(await beside(page, 'mux.sch.json'), ['Show VHDL Beside', 'Show Verilog Beside']);
-  assert.deepEqual(await viewMenu(page), ['Show VHDL Beside', 'Show Verilog Beside']);
-  // a state diagram's: its ASM chart, its schematic, its HDL
+  // a schematic's tab: no HDL beside (a module of the bench, #8219)
+  assert.deepEqual(await beside(page, 'mux.sch.json'), []);
+  assert.deepEqual(await viewMenu(page), []);
+  // a state diagram's: its ASM chart, its schematic
   await page.eval(() => window.SilinxApp.openFile('src/traffic.fsm.json'));
   await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/traffic.fsm.json', [], { what: 'the state diagram' });
-  assert.deepEqual(await beside(page, 'traffic.fsm.json'), ['Show ASM Chart Beside', 'Show Schematic Beside', 'Show VHDL Beside', 'Show Verilog Beside']);
-  assert.deepEqual(await viewMenu(page), ['Show ASM Chart Beside', 'Show Schematic Beside', 'Show VHDL Beside', 'Show Verilog Beside']);
+  assert.deepEqual(await beside(page, 'traffic.fsm.json'), ['Show ASM Chart Beside', 'Show Schematic Beside']);
+  assert.deepEqual(await viewMenu(page), ['Show ASM Chart Beside', 'Show Schematic Beside']);
 
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.deepEqual(await beside(page, 'traffic.fsm.json'), ['Mostrar o Fluxograma ASM ao Lado', 'Mostrar o Esquemático ao Lado', 'Mostrar o VHDL ao Lado', 'Mostrar o Verilog ao Lado']);
+    assert.deepEqual(await beside(page, 'traffic.fsm.json'), ['Mostrar o Fluxograma ASM ao Lado', 'Mostrar o Esquemático ao Lado']);
     await page.eval(() => window.SilinxApp.openSch('src/mux.sch.json'));
     await page.waitFor(() => window.Silinx.active?.id === 'sch:src/mux.sch.json', [], { what: 'the schematic' });
     assert.deepEqual(await symbolInfo(page), { titles: ['Descrição', 'Pinos', 'Parâmetros e atributos', 'Tabela de verdade', 'Composição', 'HDL equivalente'], hdl: true,

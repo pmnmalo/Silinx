@@ -1,7 +1,8 @@
 // UI: Check Syntax's lines under the console's Design filter in a project with no device (#4716: its Check Design then,
 // whose header web/js/messages.js's sourceOf took for Implementation's; Check Syntax since #7892). With Design picked
-// (Projeto in Portuguese), Check Syntax run after another process's header: every line of it shown under Design, its HDL
-// file named, the filter left as it is, the other process's header hidden; no warnings. English and Portuguese.
+// (Projeto in Portuguese), Check Syntax run after another process's header: every line of it shown under Design, its
+// drawing named (a module of the bench, its HDL made in memory, #8219), the filter left as it is, the other process's
+// header hidden; no warnings. English and Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -24,7 +25,7 @@ for (const lang of ['en', 'pt']) {
     const name = `CheckDesign${lang}`;
     await makeProject(env, { name, kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
     await page.openProject(name);
-    await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json', [], { what: 'the drawing\'s HDL' });
+    await page.waitFor(() => document.querySelector('#hier .row.top-mod'), [], { what: 'the drawing\'s row' });   // (no HDL file: a module of the bench, #8219)
     if (lang === 'pt') await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
     // another process's header (the lines after it its process's), then Design picked
     await page.eval(() => window.SilinxApp.log('Started : "Synthesize - XST".'));
@@ -37,7 +38,7 @@ for (const lang of ['en', 'pt']) {
     const run = (await consoleLines(page)).slice(before);
     assert.deepEqual(run, [
       ['Started : "Check Syntax".', 'check', true],
-      ['Parsing VHDL file "src/traffic.vhd" into library work', 'check', true],
+      ['Parsing VHDL file "src/traffic.fsm.json" into library work', 'check', true],   // (its HDL made in memory, #8219)
       ['Elaborating top module <traffic>: 8 signals, 3 processes.', 'check', true],
       ['Process "Check Syntax" completed successfully', 'check', true],
     ]);

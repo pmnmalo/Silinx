@@ -24,13 +24,14 @@ import { hasTask } from './tool-descriptors.js';
 import { flowOnly, noFlowReason } from './design-only.js';
 import { noDevice } from '/core/project-devices.js';
 import { addFromFolderDialog, setTop, unsetTop } from './design.js';
-import { isDeviceTop, systemTop } from './design-system.js';
+import { benchDrawingOf, isDeviceTop, systemTop } from './design-system.js';
 import { openSchematic, runSimulation } from './viewers.js';
 import { hasGit, hookGitStatus, openFromRepositoryDialog, gitMenuItems } from './git.js';
 import { besideItems, splitState, toggleSplit } from './split-view.js';
 import { openFocused } from './doc-focus.js';   // (a file opened from the palette takes the keyboard, #5300)
 import { downloadBlob } from './download.js';
 import { runState } from './state-run.js';
+import { filesState } from './state-files.js';
 import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
@@ -318,9 +319,11 @@ export function refreshSteps() {
   for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=cut], [data-cmd=copy], [data-cmd=paste], [data-cmd=undo], [data-cmd=redo], [data-cmd=print], [data-cmd=share], [data-cmd=closeProject], [data-cmd=board])')) b.disabled = !b._enabled();
 }
 
-// Command palette: every enabled menu command and every project file
-export function showPalette() {
-  const files = S.project ? [...new Set(S.project.files.map(f => f.path))].sort().map(path => ({ path, open: () => openFocused(() => openFile(path)) })) : [];
+// Command palette: every enabled menu command and every project file (the bench's drawings too, which have no HDL file,
+// #8219)
+export async function showPalette() {
+  const onBench = S.project ? await benchDrawingOf() : null, drawn = onBench ? (filesState.fileTree || []).filter(onBench) : [];
+  const files = S.project ? [...new Set([...S.project.files.map(f => f.path), ...drawn])].sort().map(path => ({ path, open: () => openFocused(() => openFile(path)) })) : [];
   return openPalette({ commands: menuCommands(panes.menus), files });
 }
 

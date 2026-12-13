@@ -16,14 +16,19 @@ import { circuitNets } from '../core/circuit-net.js';
 import { CIRCUIT_EXAMPLES } from '../core/examples.js';
 import { compile } from '../core/compile.js';
 import { modulesFromLibrary } from '../core/schdoc-from-hdl.js';
+import { sourcesWithDrawn } from '../core/drawn-sources.js';
+import { VIEW_RE } from '../core/view-hdl.js';
+import { diskStore } from './chip-equality.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
-// an example's project as a Circuit project (no board) and its files, its modules
-function example(name) {
+// an example's project as a Circuit project (no board) and its files (its HDL and its drawings, as the server reads them),
+// its modules (its drawings' HDL made in memory: a bench's modules have no HDL file, #8219)
+async function example(name) {
   const dir = path.join(ROOT, 'examples', name), pj = { ...JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), board: null };
-  const files = Object.fromEntries(pj.files.map((f) => [f.path, fs.readFileSync(path.join(dir, f.path), 'utf8')]));
-  const srcs = pj.files.filter((f) => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang)).map((f) => ({ path: f.path, lang: f.lang, text: files[f.path] }));
-  return { pj, files, mods: modulesFromLibrary(compile(srcs), { sources: files }) };
+  const drawings = (fs.existsSync(path.join(dir, 'src')) ? fs.readdirSync(path.join(dir, 'src')) : []).filter((f) => VIEW_RE.test(f)).map((f) => `src/${f}`);
+  const files = Object.fromEntries([...pj.files.map((f) => f.path), ...drawings].map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+  const srcs = await sourcesWithDrawn(diskStore(dir, () => pj), name);
+  return { pj, files, mods: modulesFromLibrary(compile(srcs.filter((s) => s.role !== 'sim')), { sources: files }) };
 }
 // (the Circuit examples with a top module, and the FPGA examples' tops: each a module chip on a breadboard)
 const WANT = {
@@ -34,9 +39,9 @@ const WANT = {
 
 test('#7044 a module\'s bench: its module\'s chip, a part on each port bit wired to its pin, no warnings', async () => {
   // (the Circuit examples with a top: the module showcase and the lock; the others' bench their own, none made)
-  assert.deepEqual(CIRCUIT_EXAMPLES.filter((n) => example(n).pj.top), ['traffic-circuit', 'lock-circuit']);
+  assert.deepEqual((await Promise.all(CIRCUIT_EXAMPLES.map(async (n) => [n, (await example(n)).pj.top]))).filter(([, t]) => t).map(([n]) => n), ['traffic-circuit', 'lock-circuit']);
   for (const name of Object.keys(WANT)) {
-    const { pj, files, mods } = example(name);
+    const { pj, files, mods } = await example(name);
     const r = await exampleModuleBench(pj, files);
     assert.ok(r, name);
     assert.equal(r.line, `its bench bench.circ.json: ${WANT[name]} on its ports`, name);
@@ -76,7 +81,7 @@ test('#7044 what drives each input and shows each output: clocks, buttons, switc
 });
 
 test('#7044 the lock\'s bench: its switches on its sw bits, its buttons, its LEDs on two rows', async () => {
-  const l = example('lock-circuit'), lm = JSON.parse((await exampleModuleBench(l.pj, l.files)).text);
+  const l = await example('lock-circuit'), lm = JSON.parse((await exampleModuleBench(l.pj, l.files)).text);
   assert.deepEqual(lm.parts.filter((p) => p.type === 'logic-switch').map((p) => p.label), ['sw[0]', 'sw[1]', 'sw[2]', 'sw[3]']);
   assert.deepEqual(lm.parts.filter((p) => p.type === 'button').map((p) => p.label), ['rst', 'enter', 'clear']);
   assert.deepEqual([...new Set(lm.parts.filter((p) => p.type === 'led').map((p) => p.y))].length, 2, 'two rows');
@@ -88,7 +93,7 @@ test('#7044 no bench: a port neither in nor out, no port, too many for a breadbo
   assert.deepEqual(moduleBenchModel({ name: 'none', ports: [] }), { error: 'none: it has no port' });
   const wide = moduleBenchModel({ name: 'wide', ports: [{ name: 'a', dir: 'in', width: 16 }, { name: 'y', dir: 'out', width: 24 }] });
   assert.match(wide.error, /^wide: /);
-  const { pj, files } = example('gates-fpga');
+  const { pj, files } = await example('gates-fpga');
   assert.equal(await exampleModuleBench({ ...pj, top: '' }, files), null);
   assert.equal(await exampleModuleBench({ ...pj, board: 'basys2' }, files), null);
   assert.equal(await exampleModuleBench(pj, { ...files, [pj.files[0].path]: 'entity broken is' }), null);

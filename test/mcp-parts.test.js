@@ -30,6 +30,8 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, text) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${text}`); return r; };
 const body = (r) => r.text.replace(/\n\[End of untrusted content [\s\S]*$/, '');
+// (a circuit of the bench: its HDL made in memory, no HDL file, #8219)
+const hdlOf = async (project, file) => (await (await import('../core/drawn-sources.js')).drawnSources(await import('../server/projects.js'), project)).find((s) => s.path === file)?.text ?? '';
 const read = (rel) => fs.readFileSync(path.join(tmp, 'ws', 'pp', rel), 'utf8');
 const libFile = (id) => path.join(process.env.SILINX_CONFIG_DIR, 'parts', `${id}.silinx-part.json`);
 const PKG = JSON.parse(TEXT);
@@ -49,13 +51,14 @@ test('#6394 import_part: a package into parts/, written back; replaced only when
   const p = list.data.parts.find((x) => x.type === 'parts/maj3.silinx-part.json');
   assert.equal(p.kind, 'ic');
   assert.equal(p.kicad.value, 'MAJ3');
-  // placed, powered, its HDL file generated with its entity (the table's case), checked
+  // placed, powered, its HDL made in memory (#8219) with its entity (the table's case), checked
   const T = 'parts/maj3.silinx-part.json';
   const e = await ok('edit_circuit', { project: 'pp', path: 'src/pc.circ.json', operations: [{ op: 'add', type: T, at: [40, 20] }, { op: 'wire', from: 'U1.8', to: 'BB1.tp30' }, { op: 'wire', from: 'U1.4', to: 'BB1.tn29' }] });
-  assert.deepEqual(e.text.split('\n'), [`U1 (${T}) added`, 'w5 wired from "U1.8" to "BB1.tp30"', 'w6 wired from "U1.4" to "BB1.tn29"', 'Process "Check Circuit" of pc.circ.json completed successfully.', 'src/pc.vhd updated from src/pc.circ.json']);
-  assert.match(read('src/pc.vhd'), /^-- Parts {7}: U1 \(MAJ3, by its truth table\)$/m);
-  assert.match(read('src/pc.vhd'), /^entity pc_p_maj3 is$/m);
-  assert.match(read('src/pc.vhd'), /^ {6}case slv3'\(i_a & i_b & i_c\) is$/m);
+  assert.deepEqual(e.text.split('\n'), [`U1 (${T}) added`, 'w5 wired from "U1.8" to "BB1.tp30"', 'w6 wired from "U1.4" to "BB1.tn29"', 'Process "Check Circuit" of pc.circ.json completed successfully.']);
+  const pc = await hdlOf('pp', 'src/pc.circ.json');
+  assert.match(pc, /^-- Parts {7}: U1 \(MAJ3, by its truth table\)$/m);
+  assert.match(pc, /^entity pc_p_maj3 is$/m);
+  assert.match(pc, /^ {6}case slv3'\(i_a & i_b & i_c\) is$/m);
 });
 
 test('#6394 import_part refuses a hostile package with its reason, nothing written; a package\'s arguments not mixed with KiCad\'s', async () => {
@@ -142,10 +145,11 @@ test('#6394 phase 2: a state machine\'s and a module of HDL\'s package through n
   await fails('new_part', { project: 'ph2', package: { ...inv, id: 'evil', behaviour: { ...inv.behaviour, source: src.replace('assign y = ~a;', 'reg r;\n  assign y = r;\n  always @* begin r = 0; if (a) while (1) r = ~r; end') } } },
     'its module inv1 stops with A=1: the simulation\'s time limit was reached in a process that does not wait (in inv1/always_4)');
   assert.equal(fs.existsSync(path.join(tmp, 'ws', 'ph2', 'parts', 'evil.silinx-part.json')), false);
-  // placed: the circuit's HDL holds its module, under the chip's name
+  // placed: the circuit's HDL (made in memory, #8219) holds its module, under the chip's name
   await ok('new_source', { project: 'ph2', type: 'circuit', name: 'c2', language: 'verilog' });
   await ok('edit_circuit', { project: 'ph2', path: 'src/c2.circ.json', operations: [{ op: 'add', type: 'parts/inv1.silinx-part.json', at: [40, 20] }, { op: 'wire', from: 'U1.8', to: 'BB1.tp30' }, { op: 'wire', from: 'U1.4', to: 'BB1.tn29' }] });
-  const v = fs.readFileSync(path.join(tmp, 'ws', 'ph2', 'src', 'c2.v'), 'utf8');
+  assert.equal(fs.existsSync(path.join(tmp, 'ws', 'ph2', 'src', 'c2.v')), false);
+  const v = await hdlOf('ph2', 'src/c2.circ.json');
   assert.match(v, /^module c2_p_inv1_core\(input a, output y\);$/m);
   assert.match(v, /^ {2}assign y = ~a;$/m);
 });

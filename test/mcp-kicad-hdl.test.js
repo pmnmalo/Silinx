@@ -1,5 +1,6 @@
 // The MCP server and a KiCad part modelled by a module of the project (#4283): import_part writes Silinx.HDL; edit_circuit
-// places it, its check against the project's modules; the circuit's HDL file instantiating the module; check_drawing
+// places it, its check against the project's modules; the circuit's HDL (made in memory, a module of the bench having no
+// HDL file, #8219) instantiating the module; check_drawing
 // with the module removed: its error
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,6 +20,8 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, text) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${text}`); return r; };
+// (a circuit of the bench: its HDL made in memory, #8219)
+const hdlOf = async (project, file) => (await (await import('../core/drawn-sources.js')).drawnSources(await import('../server/projects.js'), project)).find((s) => s.path === file)?.text ?? '';
 const read = (rel) => fs.readFileSync(path.join(tmp, 'ws', 'H', rel), 'utf8');
 const pin = (t, n, name) => `(pin ${t} line (name "${name}") (number "${n}"))`;
 const LIB = `(kicad_symbol_lib (version 20251024) (symbol "INV" (property "Value" "TEST-INV") (property "Footprint" "PinHeader_1x02_P2.54mm_Vertical") (symbol "INV_1_1" ${pin('input', 1, 'A+')} ${pin('output', 2, 'Y')})))`;
@@ -37,9 +40,11 @@ test('a part modelled by a module: imported, placed, checked, in the circuit\'s 
   await ok('new_source', { project: 'H', type: 'circuit', name: 'mc', language: 'vhdl' });
   const e = await ok('edit_circuit', { project: 'H', path: 'src/mc.circ.json', operations: [{ op: 'add', type: 'parts/inv.kicad_sym#INV', at: [40, 20], id: 'U1' }, { op: 'add', type: 'logic-switch', at: [30, 20], id: 'S1', label: 'a' },
     { op: 'add', type: 'led', at: [45, 25], id: 'D1', label: 'y' }, { op: 'wire', from: 'S1.out', to: 'U1.1' }, { op: 'wire', from: 'U1.2', to: 'D1.A' }, { op: 'wire', from: 'D1.K', to: 'BB1.tn5' }] });
-  assert.deepEqual(e.text.split('\n').slice(-2), ['Process "Check Circuit" of mc.circ.json completed successfully.', 'src/mc.vhd updated from src/mc.circ.json']);
-  assert.match(read('src/mc.vhd'), /^ {2}u_U1 : entity work\.test_inv port map \(a => \w+, y => \w+\);$/m);
-  assert.match(read('src/mc.vhd'), /Parts {7}: U1 \(TEST-INV, by its module test_inv\)/);
+  assert.equal(e.text.split('\n').at(-1), 'Process "Check Circuit" of mc.circ.json completed successfully.');
+  assert.equal(fs.existsSync(path.join(tmp, 'ws', 'H', 'src/mc.vhd')), false);
+  const hdl = await hdlOf('H', 'src/mc.circ.json');
+  assert.match(hdl, /^ {2}u_U1 : entity work\.test_inv port map \(a => \w+, y => \w+\);$/m);
+  assert.match(hdl, /Parts {7}: U1 \(TEST-INV, by its module test_inv\)/);
   // the module removed from the project: its error
   // try_it first, the module there: run live (#4284)
   assert.deepEqual((await ok('try_it', { project: 'H', file: 'src/mc.circ.json', cycles: [{ a: 1 }, { a: 0 }] })).text.split('\n').slice(1).map((l) => l.replace(/t = \d+ ns; /, '')),

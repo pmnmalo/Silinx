@@ -23,16 +23,13 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
 // the Circuit examples with a top (#7044: the module showcase and the lock; the others their bench alone, a circuit of ICs,
-// test/mcp-circuit-example-bench.test.js): its top, its test bench, what its design's check counts, its test bench's last
-// report
+// test/mcp-circuit-example-bench.test.js): its top, what its design's check counts (#8219: its drawings' HDL made in
+// memory, no HDL file, no HDL test bench: its checks Try it's routines on its bench, below)
 const VERSIONS = {
-  'traffic-circuit': ['crossing', 'tb_crossing', '22 signals, 17 processes', '[1697.000 ns] NOTE: tb_crossing: all checks passed'],
-  'lock-circuit': ['safe', 'tb_safe', '70 signals, 56 processes', '[970.000 ns] NOTE: tb_safe: all checks passed'],
+  'traffic-circuit': ['crossing', '22 signals, 17 processes'],
+  'lock-circuit': ['safe', '70 signals, 56 processes'],
 };
 const ALONE = ['gates-circuit', 'breadboard-circuit', 'blinky-circuit', 'stopwatch-circuit'];
-// a project's design sources that no drawing makes (`drawn`: the paths its drawings generate): its HDL and C files, its
-// test benches and constraints aside
-const ownSources = (pj, drawn) => (pj.files || []).filter((f) => f.role !== 'sim' && /\.(vhdl?|v|sv|c|cc|cpp|h|hpp)$/i.test(f.path) && !drawn.includes(f.path)).map((f) => f.path);
 
 test('#5757 #7044 the Circuit examples: four circuits alone, the crossing and the lock; their start', () => {
   assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-circuit', 'breadboard-circuit', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
@@ -44,33 +41,122 @@ test('#5757 #7044 the Circuit examples: four circuits alone, the crossing and th
     const pj = JSON.parse(fs.readFileSync(new URL(`../examples/${n}/silinx.json`, import.meta.url), 'utf8'));
     assert.deepEqual([pj.kind, pj.board, pj.constraints, pj.trusted, pj.madeBy], ['design', null, null, undefined, undefined], n);   // (as shipped, version 1: its bench says what it is, #7925)
     if (ALONE.includes(n)) { assert.deepEqual([pj.top, pj.files], ['', []], n); continue; }
-    const drawn = fs.readdirSync(new URL(`../examples/${n}/src`, import.meta.url)).filter(f => /\.json$/.test(f)).map(f => JSON.parse(fs.readFileSync(new URL(`../examples/${n}/src/${f}`, import.meta.url), 'utf8')).generatedFile);
-    assert.deepEqual(ownSources(pj, drawn), [], `${n}: an HDL file no drawing makes`);
+    // (#8219: the bench has no HDL: its drawings no HDL file, no test bench)
+    assert.deepEqual([pj.top, pj.simTop, pj.files], [VERSIONS[n][0], '', []], n);
+    const dir = new URL(`../examples/${n}/`, import.meta.url);
+    assert.deepEqual(fs.readdirSync(dir, { recursive: true }).filter((f) => /\.(vhdl?|s?v)$/i.test(f)), [], `${n}: an HDL file`);
+    for (const f of fs.readdirSync(new URL('src/', dir)).filter((x) => /\.json$/.test(x))) assert.equal(JSON.parse(fs.readFileSync(new URL(`src/${f}`, dir), 'utf8')).generatedFile, undefined, `${n}/src/${f}`);
   }
 });
 
-for (const [n, [top, simTop, counts, passed]] of Object.entries(VERSIONS)) {
-  test(`#5757 ${n}: a Circuit project by default; its design checked, no warning; its test bench passed`, async () => {
+for (const [n, [top, counts]] of Object.entries(VERSIONS)) {
+  test(`#5757 #8219 ${n}: a Circuit project by default, no HDL file; its design checked from its drawings, no warning`, async () => {
     const r = await ok('new_project_from_example', { name: n, example: n });
-    assert.deepEqual([r.data.top, r.data.simTop, r.data.board], [top, simTop, null]);
+    assert.deepEqual([r.data.top, r.data.simTop, r.data.board], [top, null, null]);
     const pj = await P.readProject(n);
-    assert.deepEqual([pj.onBench, pj.board, pj.constraints, (await ok('project_info', { project: n })).data.devices.length], [[], null, null, 0]);
+    assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.files, (await ok('project_info', { project: n })).data.devices.length], [[], null, null, [], 0]);
+    assert.deepEqual((await P.fileTree(n)).filter((f) => /\.(vhdl?|s?v)$/i.test(f)), []);
     const c = await ok('check_syntax', { project: n });
     assert.equal(c.text, `Process "Check Syntax" of <${top}> completed successfully (${counts}).`);
-    const s = await ok('simulate', { project: n, time_ns: 5000 });
-    const lines = s.text.split('\n');
-    assert.equal(lines[0], passed);
-    assert.deepEqual(lines.filter(l => /WARNING|ERROR|FAILURE/.test(l)), []);
   });
 }
+
+// ---- their test benches of before (#8219, the maintainer's D2: a bench has no HDL test bench) as Try it's routines on
+// their benches: the same stimuli, the same checks, each step's LEDs
+
+// a routine: its steps (try_it's cycles) and its checks ({ at: a step's index, what, leds: { name: 0 | 1 } })
+function routine() {
+  const steps = [], checks = [];
+  return {
+    steps, checks,
+    set(x) { steps.push({ ...x }); },
+    // n clock cycles, `each(i)` the inputs set on the clock's falling edge of the cycle i (as the test benches' after it)
+    cycles(n, each = () => ({})) { for (let i = 0; i < n; i++) steps.push({ clk: 1 }, { clk: 0, ...each(i) }); },
+    check(what, leds) { checks.push({ at: steps.length - 1, what, leds }); },
+  };
+}
+// try_it's LEDs at each step (its data's: its text shows the first steps alone): [{ name: '0' | '1' }]
+async function ledsOf(project, steps) {
+  const s = await ok('try_it', { project, file: 'bench.circ.json', cycles: steps });
+  assert.doesNotMatch(s.text, /WARNING|ERROR/);
+  assert.equal(s.data.steps.length, steps.length);
+  return s.data.steps.map((x) => Object.fromEntries(Object.entries(x.leds).map(([k, v]) => [k, String(v)])));
+}
+const bits = (name, n, v) => Object.fromEntries(Array.from({ length: n }, (_, k) => [`${name}[${k}]`, String((v >> k) & 1)]));
+const failed = (checks, leds) => checks.filter((c) => Object.entries(c.leds).some(([k, v]) => leds[c.at][k] !== String(v))).map((c) => `${c.what}: ${JSON.stringify(leds[c.at])}`);
+
+test('#8219 traffic-circuit\'s bench, tb_crossing\'s checks: the phases in order when a pedestrian asks, their lamps; night', async () => {
+  await ok('new_project_from_example', { name: 'traffic_tb', example: 'traffic-circuit' });
+  const r = routine();
+  // (a tick every 4 clock cycles, as the test bench's)
+  let n = 0;
+  const tick = () => ({ tick: (++n % 4 === 0) ? 1 : 0 });
+  const LAMPS = { cars: [0, 0, 1, 1, 0], yellow: [0, 1, 0, 1, 0], red: [1, 0, 0, 1, 0], walk: [1, 0, 0, 0, 1] };
+  const lamps = (k) => Object.fromEntries(['car_r', 'car_y', 'car_g', 'walk_r', 'walk_g'].map((x, i) => [x, LAMPS[k][i]]));
+  r.set({ rst: 1 }); r.cycles(3, tick); r.set({ rst: 0 }); r.cycles(1, tick);
+  r.check('after reset: cars', { ...bits('phase', 3, 0), ...lamps('cars') });
+  r.cycles(40, tick);
+  r.check('no request: the cars keep their green', bits('phase', 3, 0));
+  // (a pedestrian asks, held till the cars' yellow as the test bench's (at most 40 cycles): the phases each step, read
+  // below)
+  const from = r.steps.length;
+  r.set({ req: 1 }); r.cycles(40, tick); r.set({ req: 0 }); r.cycles(160, tick);
+  const night = r.steps.length;
+  r.set({ night: 1 }); r.cycles(80, tick);
+  r.check('night: its phase kept', bits('phase', 3, 6));
+  r.set({ night: 0 }); r.cycles(80, tick);
+  r.check('day: the cars again', { ...bits('phase', 3, 0), ...lamps('cars') });
+  const leds = await ledsOf('traffic_tb', r.steps);
+  assert.deepEqual(failed(r.checks, leds), []);
+  // (the phases a request goes through, in order, each one's lamps)
+  const phaseOf = (l) => Number(l['phase[2]']) * 4 + Number(l['phase[1]']) * 2 + Number(l['phase[0]']);
+  const seen = [];
+  for (const l of leds.slice(from, night)) if (seen.at(-1)?.[0] !== phaseOf(l)) seen.push([phaseOf(l), l]);
+  assert.deepEqual(seen.map(([p]) => p), [0, 1, 2, 3, 4, 5, 0]);
+  for (const [p, k] of [[1, 'yellow'], [2, 'red'], [3, 'walk'], [5, 'red'], [0, 'cars']]) {
+    const l = seen.find(([q]) => q === p)[1];
+    assert.deepEqual(Object.fromEntries(Object.keys(lamps(k)).map((x) => [x, l[x]])), Object.fromEntries(Object.entries(lamps(k)).map(([x, v]) => [x, String(v)])), `phase ${p}`);
+  }
+});
+
+test('#8219 lock-circuit\'s bench, tb_safe\'s checks: the code opens it, Clear closes it, wrong digits lock it out, the alarm', async () => {
+  await ok('new_project_from_example', { name: 'lock_tb', example: 'lock-circuit' });
+  const r = routine();
+  const state = (o, l, a, f, s) => ({ opened: o, locked: l, alarm: a, ...bits('fails', 2, f), ...bits('left', 4, s) });
+  const digit = (d) => { r.set(bits('sw', 4, d)); r.cycles(3); r.set({ enter: 1 }); r.cycles(1); r.set({ enter: 0 }); r.cycles(2); };
+  const seconds = (n) => { for (let i = 0; i < n; i++) { r.set({ tick: 1 }); r.cycles(1); r.set({ tick: 0 }); r.cycles(3); } };
+  r.set({ rst: 1 }); r.cycles(3); r.set({ rst: 0 }); r.cycles(2);
+  r.check('after reset', state(0, 0, 0, 0, 0));
+  digit(2); digit(0); digit(2);
+  r.check('three digits of the code', state(0, 0, 0, 0, 0));
+  digit(6);
+  r.check('the code 2 0 2 6', state(1, 0, 0, 0, 0));
+  r.set({ clear: 1 }); r.cycles(1); r.set({ clear: 0 }); r.cycles(2);
+  r.check('Clear', state(0, 0, 0, 0, 0));
+  digit(5);
+  r.check('a wrong digit', state(0, 1, 0, 1, 3));
+  seconds(1); r.check('1 s', state(0, 1, 0, 1, 2));
+  seconds(1); r.check('2 s', state(0, 1, 0, 1, 1));
+  seconds(1); r.check('3 s: open to a digit again', state(0, 0, 0, 1, 0));
+  digit(1);
+  r.check('a second wrong digit', state(0, 1, 0, 2, 3));
+  seconds(3);
+  digit(1);
+  r.check('a third: the alarm', state(0, 1, 1, 3, 3));
+  seconds(5);
+  r.check('the alarm kept', { alarm: 1 });
+  r.set({ rst: 1 }); r.cycles(1); r.set({ rst: 0 }); r.cycles(2);
+  r.check('reset: the alarm off', state(0, 0, 0, 0, 0));
+  assert.deepEqual(failed(r.checks, await ledsOf('lock_tb', r.steps)), []);
+});
 
 test('#5757 list_examples: the Circuit versions said, after the FPGA examples; an FPGA project of one refused', async () => {
   const l = await ok('list_examples', {});
   const names = l.data.examples.map(e => e.name);
   assert.deepEqual(names.filter(x => CIRCUIT_ORDER.includes(x)), CIRCUIT_ORDER);
   assert.ok(names.indexOf('lock') < names.indexOf('traffic-circuit') && names.indexOf('lock-circuit') < names.indexOf('uart-avr'), names.join());
-  assert.equal(l.text.split('\n').find(x => x.startsWith('traffic-circuit:')), 'traffic-circuit: a Circuit example (drawings, no board), top crossing, test bench tb_crossing, 4 file(s)');
-  assert.deepEqual(l.data.examples.find(e => e.name === 'lock-circuit'), { name: 'lock-circuit', starts: ['circuit'], boardType: null, top: 'safe', simTop: 'tb_safe', board: null, device: null, files: 8 });
+  assert.equal(l.text.split('\n').find(x => x.startsWith('traffic-circuit:')), 'traffic-circuit: a Circuit example (drawings, no board), top crossing, 0 file(s)');
+  assert.deepEqual(l.data.examples.find(e => e.name === 'lock-circuit'), { name: 'lock-circuit', starts: ['circuit'], boardType: null, top: 'safe', simTop: null, board: null, device: null, files: 0 });
   const f = await call('new_project_from_example', { name: 'tf', example: 'traffic-circuit', start: 'single' });
   assert.deepEqual([f.isError, f.text], [true, 'new_project_from_example: traffic-circuit is not a single example (it starts with circuit)']);
 });

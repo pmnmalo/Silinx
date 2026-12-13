@@ -99,6 +99,13 @@ export function fileDevices() {
   return path => { if (path === BENCH_PATH || nodes.some(n => n.circuit === path)) return null; if (inLibrary(path)) return 'library'; const id = nodeOfPath(path, ids); return id == null ? 'fpga' : deviceKind(nodes.find(n => n.id === id)); };
 }
 
+/** Whether a path is a drawing of the open project's bench, which has no HDL file (#8219, core/bench-hdl.js): a
+ *  function of a path, its texts read once (its module loaded when asked, not at start-up). */
+export async function benchDrawingOf() {
+  const { isBenchDrawing } = await import('/core/bench-hdl.js'), at = viewed(), pj = S.project;
+  return (path) => !!pj && isBenchDrawing(pj, path, at);
+}
+
 // the bench's node alone, its place's (#7427: its own modules at the root)
 const BENCH_NODE = { nodes: [{ id: 'bench', kind: 'circuit', circuit: BENCH_PATH, bench: true }] };
 

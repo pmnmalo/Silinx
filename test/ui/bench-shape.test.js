@@ -122,7 +122,10 @@ uiTest('#7536 a board placed on a circuit\'s bench, then Undo: one step, the cir
   });
   await page.waitFor(() => window.Silinx.project?.board === 'basys2', [], { what: 'the project its board' });
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'ShapeU: on its bench now: Digilent Basys2 (basys2).'), [], { what: 'the console\'s line' });
-  assert.deepEqual((await files('ShapeU')).filter((f) => !f.startsWith('build/')).sort(), before.files, 'no file moved: its drawings the bench\'s, #7925 A3');
+  // (no file moved, #7925 A3; its drawings the FPGA's now, at the root of a single device: their HDL made, #8219)
+  const hdl = ['src/crossing.vhd', 'src/lamps.vhd', 'src/traffic.vhd'];
+  await page.waitFor(async (h) => h.every((f) => window.Silinx.fileTree.includes(f)), [hdl], { what: 'their HDL' });
+  assert.deepEqual((await files('ShapeU')).filter((f) => !f.startsWith('build/')).sort(), [...before.files, ...hdl].sort());
   // one Undo: named as the change, no question, the project and its files as they were, the board off the bench
   await page.waitFor(() => !window.SilinxApp.findDoc?.('circ:bench.circ.json')?.dirty, [], { what: 'the bench saved' });
   await page.menu('Edit', 'Undo Place Device');

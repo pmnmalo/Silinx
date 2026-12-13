@@ -18,6 +18,7 @@ import { NAME_RE } from '/core/ident.js';
 import { designState } from './state-design.js';
 import { simOf } from '/core/import-source.js';
 import { takenMessage } from '/core/bench-layout.js';
+import { benchDrawingOf } from './design-system.js';
 
 
 export const designSources = () => designState.sources.filter(s => s.role === 'design' && (s.lang === 'vhdl' || s.lang === 'verilog'));
@@ -26,8 +27,12 @@ export async function testBenchWizard({ module, name = null, location = null, la
   if (!S.project) return;
   await app.saveAll?.();
   const guard = replaceGuard('Test Bench Wizard');
-  const mods = designState.modules.filter(m => m.role === 'design' && m.kind !== 'package');
-  if (!mods.length) return commandError('Test Bench Wizard', 'The project has no design modules to test.');
+  // (a module of the bench has no HDL test bench, #8219: its simulation is Try it's)
+  const designMods = designState.modules.filter(m => m.role === 'design' && m.kind !== 'package'), onBench = await benchDrawingOf();
+  const mods = designMods.filter(m => !onBench(m.file)), asked = designMods.find(m => m.name === module);
+  const { benchTestBenchRefusal } = await import('/core/bench-hdl.js');
+  if (asked && onBench(asked.file)) return commandError('Test Bench Wizard', benchTestBenchRefusal(asked.name));
+  if (!mods.length) return commandError('Test Bench Wizard', designMods.length ? benchTestBenchRefusal(designMods.find(m => m.name === S.project.top)?.name ?? designMods[0].name) : 'The project has no design modules to test.');
   let uut = mods.find(m => m.name === module) || mods.find(m => m.name === S.project.top) || mods[0];
 
   // ---------------------------------------------------------------- state

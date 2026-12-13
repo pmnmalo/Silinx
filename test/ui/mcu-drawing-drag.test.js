@@ -1,7 +1,7 @@
 // UI (#7803): a microcontroller's drawing dragged out of its device's row in the Design pane, as Move to ▸ moves it
 // (uart-fpga-pic24: an Explorer 16/32's state diagram, its C made in pic/): its row draggable; dragged onto the bench's
-// row, moved to the bench (its C removed, its VHDL made in src/; no chip: it had no HDL); back onto pic's row, its C
-// again; onto the FPGA's row, its VHDL there; its row's menu with Move to ▸ and Move to Library, as an FPGA's module's.
+// row, moved to the bench (its C removed, no HDL file made, a module of the bench having none, #8219; no chip: it had no
+// HDL); back onto pic's row, its C made again; onto the FPGA's row, its VHDL there; its row's menu with Move to ▸ and Move to Library, as an FPGA's module's.
 // In Portuguese: the submenu and the console's line. No warnings, no errors.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,15 +42,15 @@ uiTest('#7803 a PIC24 board\'s state diagram dragged to the bench, back, to the 
   // its row under pic's, a module's: draggable
   const r = await ctlRow(page);
   assert.deepEqual([r.key, r.draggable, /:pic$/.test(r.under)], ['cpu:pic/ctl.fsm.json', true, true]);
-  // onto the bench's row: moved there (no chip: no HDL of it yet), its C removed, its VHDL made
+  // onto the bench's row: moved there (no chip: no HDL of it yet), its C removed, no HDL file (#8219)
   await drag(page, 'ctl', BENCH);
-  await page.waitConsole(/^Move to the bench: ctl \(pic\/ctl\.fsm\.json → src\/ctl\.fsm\.json\); pic\/ctl\.c removed; src\/ctl\.vhd generated from src\/ctl\.fsm\.json\.$/m);
+  await page.waitConsole(/^Move to the bench: ctl \(pic\/ctl\.fsm\.json → src\/ctl\.fsm\.json\); pic\/ctl\.c removed\.$/m);
   assert.equal(await page.eval(() => document.querySelector('body > .menu-popup')), null);
-  assert.ok(has('src/ctl.fsm.json') && has('src/ctl.vhd') && !has('pic/ctl.c') && !has('pic/ctl.fsm.json'));
+  assert.ok(has('src/ctl.fsm.json') && !has('src/ctl.vhd') && !has('pic/ctl.c') && !has('pic/ctl.fsm.json'));
   // back onto pic's row: its C again
   await page.waitFor(() => document.querySelector('#hier .row[data-module="ctl"]')?.dataset.key !== 'cpu:pic/ctl.fsm.json', [], { what: 'its row moved' });
   await drag(page, 'ctl', PIC);
-  await page.waitConsole(/^Move to pic: ctl \(src\/ctl\.vhd → pic\/ctl\.vhd, src\/ctl\.fsm\.json → pic\/ctl\.fsm\.json\); pic\/ctl\.fsm\.json: its node's language is C: its file is now pic\/ctl\.c \(pic\/ctl\.vhd removed\)\.$/m);
+  await page.waitConsole(/^Move to pic: ctl \(src\/ctl\.fsm\.json → pic\/ctl\.fsm\.json\); pic\/ctl\.c generated from pic\/ctl\.fsm\.json\.$/m);
   assert.ok(has('pic/ctl.fsm.json') && has('pic/ctl.c') && !has('src/ctl.vhd') && !has('pic/ctl.vhd'));
   // onto the FPGA's row: its VHDL there
   await page.waitFor(() => document.querySelector('#hier .row[data-module="ctl"]')?.dataset.key === 'cpu:pic/ctl.fsm.json', [], { what: 'its row under pic again' });
@@ -82,7 +82,7 @@ uiTest('#7803 a PIC24 board\'s state diagram dragged to the bench, back, to the 
     assert.deepEqual(p.places, ['fpga', 'Bancada']);
     await page.closeMenus();
     await drag(page, 'ctl', BENCH);
-    await page.waitConsole(/^Mover para a bancada: ctl \(pic\/ctl\.fsm\.json → src\/ctl\.fsm\.json\); pic\/ctl\.c removido; src\/ctl\.vhd gerado a partir de src\/ctl\.fsm\.json\.$/m);
+    await page.waitConsole(/^Mover para a bancada: ctl \(pic\/ctl\.fsm\.json → src\/ctl\.fsm\.json\); pic\/ctl\.c removido\.$/m);
   } finally {
     await lang(page, 'en');
   }

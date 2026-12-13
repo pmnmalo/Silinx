@@ -1,7 +1,8 @@
 // A microcontroller's drawing moved (#7803, core/moved-code.js; Move to ▸, a row dragged, Move to Library, the MCP's
 // move_module): over the kinds of devices (a PIC24's C, an AVR's C, a Pico's MicroPython) and of drawings (a state
 // diagram, an ASM chart, a Petri net, a Boolean algebra), each moved to the FPGA, back, to the bench, back, to the
-// Library: its code made from it in its node removed, its HDL or its code made where it goes, said; nothing left behind.
+// Library: its code made from it in its node removed, its HDL or its code made where it goes (none on the bench, #8219),
+// said; nothing left behind.
 // A Zynq's drawing (an FPGA's module) to the bench and back. The bench's warnings its own, none of the moves.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,10 +49,11 @@ for (const [example, mcu, ext, language, warnings] of BOARDS) {
       const back = (from) => `Move to ${mcu}: ${m} (${from}/${m}.vhd → ${mcu}/${m}.vhd, ${from}/${d} → ${mcu}/${d}); ${mcu}/${d}: its node's language is ${language}: its file is now ${code} (${mcu}/${m}.vhd removed).`;
       assert.equal(await move(mcu), back('fpga'));
       assert.deepEqual(await files(), [code, `${mcu}/${d}`].sort());
-      // (to the bench, the root's src/: its VHDL; back)
-      assert.equal(await move('bench'), `Move to the bench: ${m} (${mcu}/${d} → src/${d}); ${code} removed; src/${m}.vhd generated from src/${d}.`);
-      assert.deepEqual(await files(), [`src/${d}`, `src/${m}.vhd`]);
-      assert.equal(await move(mcu), back('src'));
+      // (to the bench, the root's src/: no HDL file, a module of the bench having none, #8219; back)
+      assert.equal(await move('bench'), `Move to the bench: ${m} (${mcu}/${d} → src/${d}); ${code} removed.`);
+      assert.deepEqual(await files(), [`src/${d}`]);
+      assert.equal(await move(mcu), `Move to ${mcu}: ${m} (src/${d} → ${mcu}/${d}); ${code} generated from ${mcu}/${d}.`);
+      assert.deepEqual(await files(), [code, `${mcu}/${d}`].sort());
       // (to the Library: its VHDL in lib/, the microcontroller listing it)
       assert.equal(await move('lib'), `Move to Library: ${m} (${mcu}/${d} → lib/${d}); ${mcu} lists it in its Modules; ${code} removed; lib/${m}.vhd generated from lib/${d}.`);
       assert.deepEqual(await files(), [`lib/${d}`, `lib/${m}.vhd`]);
@@ -69,4 +71,15 @@ test('#7803 a Zynq\'s drawing (an FPGA\'s module) to the bench and back', async 
   assert.equal(await ok('move_module', { project: 'zq', module: 'm_fsm', to: 'bench' }), 'Move to the bench: m_fsm (zybo/m_fsm.vhd → src/m_fsm.vhd, zybo/m_fsm.fsm.json → src/m_fsm.fsm.json).');
   assert.equal(await ok('move_module', { project: 'zq', module: 'm_fsm', to: 'zybo' }), 'Move to zybo: m_fsm (src/m_fsm.vhd → zybo/m_fsm.vhd, src/m_fsm.fsm.json → zybo/m_fsm.fsm.json).');
   assert.deepEqual((await P.fileTree('zq')).filter((f) => f.includes('m_fsm')).sort(), ['zybo/m_fsm.fsm.json', 'zybo/m_fsm.vhd']);
+});
+
+test('#8219 a drawing of the bench (no HDL file) moved to the FPGA: its HDL file made there, said', async () => {
+  await ok('new_project_from_example', { name: 'bf', example: 'uart-fpga-pic24' });
+  const w = await ok('write_file', { project: 'bf', path: 'src/m_fsm.fsm.json', text: drawing('traffic-fpga/src/traffic.fsm.json', 'm_fsm') });
+  assert.deepEqual(w.split('\n').slice(1), []);
+  const files = async () => (await P.fileTree('bf')).filter((f) => f.includes('m_fsm')).sort();
+  assert.deepEqual(await files(), ['src/m_fsm.fsm.json']);
+  assert.equal(await ok('move_module', { project: 'bf', module: 'm_fsm', to: 'fpga' }), 'Move to fpga: m_fsm (src/m_fsm.fsm.json → fpga/m_fsm.fsm.json); fpga/m_fsm.vhd generated from fpga/m_fsm.fsm.json.');
+  assert.deepEqual(await files(), ['fpga/m_fsm.fsm.json', 'fpga/m_fsm.vhd']);
+  assert.equal(JSON.parse(await P.readFile('bf', 'fpga/m_fsm.fsm.json')).generatedFile, 'fpga/m_fsm.vhd');
 });

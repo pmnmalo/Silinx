@@ -1,9 +1,9 @@
 // UI: a shared project's breadboard circuit edited live (#4203, after the drawings of #3183), the owner and an editor in
 // one test, in both interfaces: the owner shares with the circuit open; the editor opens the editors' link, the circuit
 // editable there (no read-only notice); at once each one deletes another wire: the same circuit on both sides with both
-// changes; the owner's page writes it to the disk and its HDL generated again from it (as generateCircuit makes it from
-// the merged circuit); each one's Undo undoes their own change only. The exact console lines; no warnings but those
-// asserted. The circuit: breadboard-circuit's, a circuit of a Circuit project's src/ (a module, its HDL generated, #8041).
+// changes; the owner's page writes it to the disk (no HDL file: a module of the bench, #8219); each one's Undo undoes
+// their own change only. The exact console lines; no warnings but those asserted. The circuit: breadboard-circuit's, a
+// circuit of a Circuit project's src/ (a module, #8041).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,8 +11,6 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs, ROOT } from './harness.js';
 import { waitBound } from './collab-helpers.js';
 import { normalizeCircuit } from '../../core/circuit.js';
-import { generateCircuit } from '../../core/circuit-hdl.js';
-import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
 let env;
 
@@ -32,13 +30,13 @@ const ids = (m) => m.wires.map((w) => w.id);
 // a wire deleted in the editor, as a click and Delete do: selected, then Edit ▸ Delete
 const del = (page, id) => page.eval((x) => { const ed = window.Silinx.active.circuitEditor; ed.select({ kind: 'wire', id: x }); ed.deleteSelection(); }, id);
 
-uiTest('#4203 a circuit edited live by the owner and an editor: a wire deleted on each side at once, on both sides, written with its HDL, each one\'s Undo their own', E, async (page) => {
+uiTest('#4203 a circuit edited live by the owner and an editor: a wire deleted on each side at once, on both sides, written (no HDL file), each one\'s Undo their own', E, async (page) => {
   await makeProject(env, { name: 'LiveCirc', template: 'breadboard-circuit', files: { [F]: CIRC } });
   await page.openProject('LiveCirc');
   await page.eval((p) => window.SilinxApp.openFile(p), F);
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the circuit open' });
   const c0 = await disk();
-  const hdl = c0.generatedFile;
+  assert.equal(c0.generatedFile, undefined);   // (a module of the bench: no HDL file, #8219)
   const edit = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
   const ep = await env.newPage(env.server.url);
   try {
@@ -62,9 +60,9 @@ uiTest('#4203 a circuit edited live by the owner and an editor: a wire deleted o
     const merged = await model(page);
     assert.deepEqual(await model(ep), merged);
     assert.deepEqual(ids(merged), ids(c0).filter((x) => x !== wa && x !== wb));
-    // the owner's page writes it to the disk, and its HDL made again from it
+    // the owner's page writes it to the disk, no HDL file made
     await until(async () => same(await disk(), merged), 'the merge on the disk');
-    await until(async () => readStamp(await readWs(env, 'LiveCirc', hdl)).body === generateCircuit(merged, merged.lang, { source: 'breadboard.circ.json' }).code, 'the HDL made again');
+    await assert.rejects(readWs(env, 'LiveCirc', 'src/breadboard.vhd'));
     // each one's Undo: their own change only, on both sides
     await ep.eval(() => window.Silinx.active.circuitEditor.undo());
     await until(async () => { const m = await model(page); return ids(m).includes(wb) && !ids(m).includes(wa); }, 'Rui\'s change undone at the owner\'s');

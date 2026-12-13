@@ -180,14 +180,28 @@ export function compileProject() {
     // one; the drawing then has no HDL file, said, #230)
     const hdlMods = new Set(Object.keys(mods).map(n => n.toLowerCase()));
     // (a drawing whose HDL file is gone, deleted or removed from the project, is one without it: #231)
-    for (const [f, t] of views) {
-      const r = viewHdl(f, t, { modules: mods, linked: hdlInProject, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), hls: cState.hls, mults: hlsMults() });
-      if (!r?.text) { if (isC(f)) failedC.push([f, r]); else if (r?.errors?.length) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors }); continue; }
-      // (one with errors whose HDL is still made: Check Syntax says them, its HDL not compiled there, #5799)
-      if (!hdlMods.has(String(r.module).toLowerCase()) && r.errors.length && !isC(f)) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors });
-      if (!hdlMods.has(String(r.module).toLowerCase())) { designState.viewSources.push({ path: f, lang: r.lang, text: r.text, role: 'design', view: true, module: r.module, errors: r.errors.length, lost: r.lost || null, ...(r.sequential ? { sequential: true } : {}) }); continue; }
-      const m = !r.errors.length && [...(lib0?.modules.values() || [])].find(x => x.name.toLowerCase() === String(r.module).toLowerCase());
-      if (m) designState.viewElsewhere[f] = { module: r.module, lang: r.language || r.lang, file: m.archFile || m.file, lost: r.lost || null };
+    // (a circuit or a schematic holding a drawing of the bench, which has no HDL file, #8219: made again with the drawings'
+    // modules as parts, a round each, till none changes, as core/drawn-sources.js does)
+    let mods0 = mods;
+    for (let round = 0; round < 4; round++) {
+      const was = designState.viewSources.map(v => v.text).join('\n');
+      designState.viewSources = []; designState.viewElsewhere = {}; designState.failedDrawings = []; failedC.length = 0;
+      for (const [f, t] of views) {
+        const r = viewHdl(f, t, { modules: mods0, linked: hdlInProject, lang: S.project.preferredLanguage, clock: hlsClock(), family: hlsFamily(), hls: cState.hls, mults: hlsMults() });
+        if (!r?.text) { if (isC(f)) failedC.push([f, r]); else if (r?.errors?.length) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors }); continue; }
+        // (one with errors whose HDL is still made: Check Syntax says them, its HDL not compiled there, #5799)
+        if (!hdlMods.has(String(r.module).toLowerCase()) && r.errors.length && !isC(f)) designState.failedDrawings.push({ path: f, module: r.module, errors: r.errors });
+        if (!hdlMods.has(String(r.module).toLowerCase())) { designState.viewSources.push({ path: f, lang: r.lang, text: r.text, role: 'design', view: true, module: r.module, errors: r.errors.length, lost: r.lost || null, ...(r.sequential ? { sequential: true } : {}) }); continue; }
+        const m = !r.errors.length && [...(lib0?.modules.values() || [])].find(x => x.name.toLowerCase() === String(r.module).toLowerCase());
+        if (m) designState.viewElsewhere[f] = { module: r.module, lang: r.language || r.lang, file: m.archFile || m.file, lost: r.lost || null };
+      }
+      if (!lib0 || designState.viewSources.map(v => v.text).join('\n') === was || !views.some(([f]) => /\.(circ|sch)\.json$/i.test(f))) break;
+      try {
+        const all = [...srcs, ...designState.viewSources], lib1 = compile(all), texts = Object.fromEntries(all.map(s => [s.path, s.text]));
+        mods0 = { ...modulesFromLibrary(lib1, { sources: texts }), ...mods };
+        const ics = circuitPartModules(lib1, all);
+        setModuleParts(moduleParts(Object.fromEntries(Object.entries(mods0).filter(([n]) => !ics.has(n.toLowerCase()))), { sources: texts }).defs);
+      } catch { break; }
     }
   }
   noteFailedC(failedC, Object.fromEntries(views.filter(([f]) => isC(f))));

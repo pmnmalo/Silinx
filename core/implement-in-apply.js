@@ -30,8 +30,9 @@ export async function implementIn(P, name, chip, device, { keep = null } = {}) {
   // (its source: a drawing's module, the drawing that makes its file; else a hand-written one)
   const c = m.parts.find((p) => p.id === chip || String(p.label ?? '') === chip);
   const file = c && typeof partDef(c.type)?.fromModule === 'string' ? partDef(c.type).fromModule : null;
-  let drawing = null;
-  for (const f of file ? tree.filter((x) => VIEW.test(x)) : []) {
+  // (a drawing of the bench has no HDL file: its chip's module made from the drawing itself, #8219)
+  let drawing = file && VIEW.test(file) ? file : null;
+  for (const f of file && !drawing ? tree.filter((x) => VIEW.test(x)) : []) {
     try { if (JSON.parse(await P.readFile(name, f)).generatedFile === file) { drawing = f; break; } } catch { /* not read */ }
   }
   // (a circuit into an FPGA, #8042: the guard's refusal first, before anything is written, a Library circuit only listed by

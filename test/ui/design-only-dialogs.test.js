@@ -83,10 +83,10 @@ uiTest('#7892 a project with no device\'s wizards: their Language, their HDL in 
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#7892 a project with no device\'s drawn module: Rename…, Source Properties…, Remove from Project, its badges, the Command Palette, with its HDL file', E, async (page) => {
+uiTest('#7892 #8219 a project with no device\'s drawn module: Rename…, Source Properties…, Remove from Project, its badges, the Command Palette: its drawing, no HDL file', E, async (page) => {
   await makeProject(env, { name: 'DrawnDlg', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnDlg');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json', [], { what: 'the drawing\'s HDL' });
+  await page.waitFor(() => document.querySelector('#hier .row.top-mod'), [], { what: 'the drawing\'s row' });
   // opened: no device in the console, the Design pane, Open Project's list
   await page.waitConsole(/Project "DrawnDlg" opened/);
   assert.ok((await page.consoleText()).split('\n').includes('Project "DrawnDlg" opened (no device on its bench).'));
@@ -109,23 +109,23 @@ uiTest('#7892 a project with no device\'s drawn module: Rename…, Source Proper
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
-  // its badge's tip
-  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent === 'traffic').querySelectorAll('.badge')].map((b) => [b.textContent, b.title])), [['FSM', 'Base: its HDL is generated from it'], ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates'], ['VHDL-93', 'Generated from the state diagram']]);
-  // the Command Palette: its HDL file
+  // its badges' tips: its drawing, no language (a module of the bench, #8219)
+  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent === 'traffic').querySelectorAll('.badge')].map((b) => [b.textContent, b.title])), [['FSM', 'Open'], ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates']]);
+  // the Command Palette: its drawing
   page.eval(async () => (await import('/js/menus.js')).showPalette()).catch(() => {});
   await page.waitFor(() => document.querySelector('.pal-input'), [], { what: 'the palette' });
   await page.eval(() => { const i = document.querySelector('.pal-input'); i.value = 'traffic'; i.dispatchEvent(new Event('input')); });
   const files = await page.waitFor(() => { const l = [...document.querySelectorAll('.pal-file .pal-label')].map((e) => e.textContent); return l.length ? l : null; }, [], { what: 'the palette\'s files' });
-  assert.ok(files.some((f) => f.includes('src/traffic.vhd')), String(files));
+  assert.ok(files.some((f) => f.includes('src/traffic.fsm.json')) && !files.some((f) => f.includes('src/traffic.vhd')), String(files));
   await page.key('Escape');
   await page.waitFor(() => !document.querySelector('.pal-overlay'), [], { what: 'the palette closed' });
-  // Source Properties… of its module: its HDL file
-  page.eval(async () => (await import('/js/wizards.js')).sourceProperties('src/traffic.vhd')).catch(() => {});
-  await page.waitDialog('Source Properties - src/traffic.vhd');
-  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid span')].map((s) => s.textContent).join()), 'src/traffic.vhd');
+  // Source Properties… of its module: its drawing
+  page.eval(async () => (await import('/js/wizards.js')).sourceProperties('src/traffic.fsm.json')).catch(() => {});
+  await page.waitDialog('Source Properties - src/traffic.fsm.json');
+  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid span')].map((s) => s.textContent).join()), 'src/traffic.fsm.json');
   await cancel(page);
-  // Rename… of its module: its name alone, the files following it; the console with the HDL file
-  page.eval(async () => (await import('/js/rename.js')).renameDialog('src/traffic.vhd', 'traffic')).catch(() => {});
+  // Rename… of its module: its name alone, its drawing following it, no HDL file made
+  page.eval(async () => (await import('/js/rename.js')).renameDialog('src/traffic.fsm.json', 'traffic')).catch(() => {});
   await page.waitDialog('Rename');
   assert.deepEqual(await labels(page), ['Entity:', 'File:', ' File name follows the module name']);
   await page.eval(() => { const i = document.querySelector('.dlg-overlay .form-grid input'); i.value = 'lights'; i.dispatchEvent(new Event('input')); });
@@ -133,14 +133,15 @@ uiTest('#7892 a project with no device\'s drawn module: Rename…, Source Proper
   await page.waitNoDialog();
   await page.waitConsole(/Rename: module 'traffic' renamed to 'lights'/);
   const line = (await page.consoleText()).split('\n').find((l) => /^Rename: /.test(l));
-  assert.equal(line, 'Rename: module \'traffic\' renamed to \'lights\' (2 file(s) updated); src/traffic.fsm.json → src/lights.fsm.json; src/traffic.vhd → src/lights.vhd.');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/lights.vhd'] === 'src/lights.fsm.json', [], { what: 'the renamed drawing' });
-  // Remove from Project of its module: the drawing and its HDL file named
-  page.eval(async () => (await import('/js/design.js')).removeModule('src/lights.vhd')).catch(() => {});
+  assert.equal(line, 'Rename: module \'traffic\' renamed to \'lights\' (1 file(s) updated); src/traffic.fsm.json → src/lights.fsm.json.');
+  await page.waitFor(() => window.Silinx.fileTree.includes('src/lights.fsm.json'), [], { what: 'the renamed drawing' });
+  assert.deepEqual((await page.eval(() => window.Silinx.fileTree)).filter((f) => /\.(vhd|v)$/.test(f)), []);
+  // Remove from Project of its module: the drawing alone
+  page.eval(async () => (await import('/js/design.js')).removeModule('src/lights.fsm.json')).catch(() => {});
   await page.waitDialog('Remove Source');
-  assert.equal(await msg(page), 'Remove \'src/lights.fsm.json\' and its HDL file \'src/lights.vhd\' from the project?\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace\'s .trash folder.');
+  assert.equal(await msg(page), 'Remove \'src/lights.fsm.json\' from the project?\n(The file stays in the project folder: Undo or Add to Project in the Files view brings it back.)\n\nRemove and Delete File moves it to the workspace\'s .trash folder.');
   await page.dialogButton('Remove from Project');
   await page.waitNoDialog();
-  await page.waitConsole(/^Removed src\/lights\.fsm\.json and its HDL file src\/lights\.vhd from the project/m);
+  await page.waitConsole(/^Removed src\/lights\.fsm\.json from the project/m);
   assert.deepEqual(await warnings(page), []);
 });

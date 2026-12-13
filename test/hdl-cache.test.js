@@ -50,9 +50,10 @@ test('hashes: the drawing\'s canonical (its keys\' order, its spacing and its li
 });
 
 test('the examples\' HDL files carry their drawing\'s line: nothing to make, nothing said', async () => {
-  await P.createProject({ name: 'lock', template: 'lock-circuit' });
+  // (an FPGA's: a bench's modules have no HDL file, #8219)
+  await P.createProject({ name: 'lock', template: 'lock-fpga' });
   assert.deepEqual(await D.checkDrawings(P, 'lock'), { results: [], written: [], messages: [] });
-  for (const f of ['alarm', 'control', 'digit_ok', 'lock', 'safe', 'sync', 'timer']) assert.match(read('lock', `src/${f}.vhd`).split('\n').at(-2), LINE, f);
+  for (const f of ['alarm', 'control', 'digit_ok', 'lock', 'sync', 'timer']) assert.match(read('lock', `basys2/src/${f}.vhd`).split('\n').at(-2), LINE, f);
 });
 
 test('Pedro\'s case: a state diagram replaced in the folder with other ports: its HDL made again, said; the HDL compiled and simulated in VHDL and in Verilog', async () => {
@@ -166,30 +167,33 @@ test('a project of before the line: stamped quietly when its text is the drawing
 });
 
 test('every kind of drawing (Petri net, truth table, state diagram, circuit, ASM chart, schematics): its HDL edited, made again; its layout moved, its line only', async () => {
-  await P.createProject({ name: 'kinds', template: 'lock-circuit' });
-  const files = ['alarm', 'digit_ok', 'lock', 'sync', 'timer', 'control', 'safe'];
-  const drawing = { alarm: 'alarm.pn.json', digit_ok: 'digit_ok.bool.json', lock: 'lock.fsm.json', sync: 'sync.circ.json', timer: 'timer.asm.json', control: 'control.sch.json', safe: 'safe.sch.json' };
-  const was = Object.fromEntries(files.map(f => [f, read('kinds', `src/${f}.vhd`)]));
-  for (const f of files) put('kinds', `src/${f}.vhd`, `-- edited\n${was[f]}`);
+  // (lock-fpga's drawings, and lock-circuit's circuit given to its FPGA: a bench's modules have no HDL file, #8219)
+  await P.createProject({ name: 'kinds', template: 'lock-fpga' });
+  const circ = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../examples/lock-circuit/src/sync.circ.json'), 'utf8'));
+  await P.writeFile('kinds', 'basys2/src/sync_ic.circ.json', JSON.stringify({ ...circ, name: 'sync_ic' }, null, 2));
+  assert.equal((await D.adoptDrawing(P, 'kinds', 'basys2/src/sync_ic.circ.json')).written, 'basys2/src/sync_ic.vhd');
+  const files = ['alarm', 'digit_ok', 'lock', 'sync_ic', 'timer', 'control', 'sync'];
+  const drawing = { alarm: 'alarm.pn.json', digit_ok: 'digit_ok.bool.json', lock: 'lock.fsm.json', sync_ic: 'sync_ic.circ.json', timer: 'timer.asm.json', control: 'control.sch.json', sync: 'sync.sch.json' };
+  const was = Object.fromEntries(files.map(f => [f, read('kinds', `basys2/src/${f}.vhd`)]));
+  for (const f of files) put('kinds', `basys2/src/${f}.vhd`, `-- edited\n${was[f]}`);
   const r = await D.checkDrawings(P, 'kinds');
-  // (a project with no device's: its HDL named, as any project's, #7892)
-  assert.deepEqual(r.messages, files.map((f, i) => `WARNING: src/${f}.vhd was changed outside Silinx: made again from src/${drawing[f]}, the drawing being its source; the changed file is kept in version ${i + 1} ("src/${f}.vhd changed outside Silinx").`));
-  for (const f of files) assert.equal(read('kinds', `src/${f}.vhd`), was[f], f);
+  assert.deepEqual(r.messages, files.map((f, i) => `WARNING: basys2/src/${f}.vhd was changed outside Silinx: made again from basys2/src/${drawing[f]}, the drawing being its source; the changed file is kept in version ${i + 1} ("basys2/src/${f}.vhd changed outside Silinx").`));
+  for (const f of files) assert.equal(read('kinds', `basys2/src/${f}.vhd`), was[f], f);
   // a state moved: the same HDL, its file left as it is (no change in git), nothing said; checked again, the same
-  const fsm = JSON.parse(read('kinds', 'src/lock.fsm.json'));
+  const fsm = JSON.parse(read('kinds', 'basys2/src/lock.fsm.json'));
   fsm.states[0].x += 40;
-  put('kinds', 'src/lock.fsm.json', JSON.stringify(fsm, null, 2));
+  put('kinds', 'basys2/src/lock.fsm.json', JSON.stringify(fsm, null, 2));
   assert.deepEqual(await D.checkDrawings(P, 'kinds'), { results: [], written: [], messages: [] });
-  assert.equal(await cacheState(read('kinds', 'src/lock.vhd'), fsm), 'drawing');
-  assert.equal(read('kinds', 'src/lock.vhd'), was.lock);
+  assert.equal(await cacheState(read('kinds', 'basys2/src/lock.vhd'), fsm), 'drawing');
+  assert.equal(read('kinds', 'basys2/src/lock.vhd'), was.lock);
   assert.deepEqual(await D.checkDrawings(P, 'kinds'), { results: [], written: [], messages: [] });
   // (then its HDL edited by hand: noticed all the same)
-  put('kinds', 'src/lock.vhd', `-- edited\n${was.lock}`);
-  assert.deepEqual((await D.checkDrawings(P, 'kinds')).messages, ['WARNING: src/lock.vhd was changed outside Silinx: made again from src/lock.fsm.json, the drawing being its source; the changed file is kept in version 8 ("src/lock.vhd changed outside Silinx").']);
-  assert.ok(sameBody(read('kinds', 'src/lock.vhd'), was.lock));
-  assert.equal(await cacheState(read('kinds', 'src/lock.vhd'), fsm), 'fresh');
+  put('kinds', 'basys2/src/lock.vhd', `-- edited\n${was.lock}`);
+  assert.deepEqual((await D.checkDrawings(P, 'kinds')).messages, ['WARNING: basys2/src/lock.vhd was changed outside Silinx: made again from basys2/src/lock.fsm.json, the drawing being its source; the changed file is kept in version 8 ("basys2/src/lock.vhd changed outside Silinx").']);
+  assert.ok(sameBody(read('kinds', 'basys2/src/lock.vhd'), was.lock));
+  assert.equal(await cacheState(read('kinds', 'basys2/src/lock.vhd'), fsm), 'fresh');
   // a drawing's editor's save (syncDrawing, not a check): the same as before #5872, its file's line kept
-  assert.deepEqual(await D.syncDrawing(P, 'kinds', 'src/lock.fsm.json'), { target: 'src/lock.vhd', written: null, removed: null, stale: null, messages: [] });
+  assert.deepEqual(await D.syncDrawing(P, 'kinds', 'basys2/src/lock.fsm.json'), { target: 'basys2/src/lock.vhd', written: null, removed: null, stale: null, messages: [] });
 });
 
 test('a drawing with no HDL file: adoptDrawing gives it one with its line; checkDrawings leaves it as it is', async () => {

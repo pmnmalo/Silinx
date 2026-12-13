@@ -1,6 +1,6 @@
 // The MCP server's KiCad parts (#4280, server/mcp-kicad.js, server/mcp-circuit.js): import_part copies a library and a
 // footprint of the exchange folder into parts/ (the Silinx properties written in its symbols, the rest as it was), each
-// symbol said; circuit_parts with the project lists them; edit_circuit places them, check_drawing and the HDL file take
+// symbol said; circuit_parts with the project lists them; edit_circuit places them, check_drawing and the HDL (made in memory, #8219) take
 // them; try_it runs them; what import_part refuses
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,6 +29,8 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, text) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${text}`); return r; };
+// (a circuit of the bench: its HDL made in memory, no HDL file, #8219)
+const hdlOf = async (project, file) => (await (await import('../core/drawn-sources.js')).drawnSources(await import('../server/projects.js'), project)).find((s) => s.path === file)?.text ?? '';
 const read = (rel) => fs.readFileSync(path.join(tmp, 'ws', 'k', rel), 'utf8');
 const T = (s) => `parts/ttl.kicad_sym#${s}`;
 
@@ -89,15 +91,17 @@ test('import_part: a footprint, then a library and its symbols said, its Silinx 
   await fails('circuit_parts', { type: T('74HC00') }, `no part '${T('74HC00')}' (the parts: ${lib0.data.parts.map((p) => p.type).join(', ')})`);
 });
 
-test('edit_circuit places the project\'s KiCad parts; its check, its HDL file, try_it', async () => {
+test('edit_circuit places the project\'s KiCad parts; its check, its HDL (made in memory, #8219), try_it', async () => {
   const e = await ok('edit_circuit', { project: 'k', path: 'src/kc.circ.json', operations: [{ op: 'add', type: T('74HC00'), at: [40, 20] }, { op: 'wire', from: 'U1.14', to: 'BB1.tp30' },
     { op: 'wire', from: 'U1.7', to: 'BB1.tn29' }, { op: 'add', type: T('SENSOR'), at: [40, 30] }] });
   // (w5, w6: a new circuit has w1 to w4 already, its supply's two wires and its rails' jumpers, #4929)
   assert.deepEqual(e.text.split('\n'), [`U1 (${T('74HC00')}) added`, 'w5 wired from "U1.14" to "BB1.tp30"', 'w6 wired from "U1.7" to "BB1.tn29"', `U2 (${T('SENSOR')}) added`,
-    'WARNING: U2 (TEST-SENSOR) is drawn only: it is not simulated and its pins drive nothing', 'Process "Check Circuit" of kc.circ.json completed successfully with 1 warning(s).', 'src/kc.vhd updated from src/kc.circ.json']);
+    'WARNING: U2 (TEST-SENSOR) is drawn only: it is not simulated and its pins drive nothing', 'Process "Check Circuit" of kc.circ.json completed successfully with 1 warning(s).']);
   assert.deepEqual([e.data.errors, e.data.warnings], [[], [{ message: 'U2 (TEST-SENSOR) is drawn only: it is not simulated and its pins drive nothing', item: 'U2' }]]);
-  assert.match(read('src/kc.vhd'), /^-- Parts {7}: U1 \(74HC00, as the SN74LS00\), U2 \(TEST-SENSOR, drawn only\)$/m);
-  assert.match(read('src/kc.vhd'), /^entity kc_sn74ls00 is$/m);
+  assert.equal(fs.existsSync(path.join(tmp, 'ws', 'k', 'src/kc.vhd')), false);
+  const hdl = await hdlOf('k', 'src/kc.circ.json');
+  assert.match(hdl, /^-- Parts {7}: U1 \(74HC00, as the SN74LS00\), U2 \(TEST-SENSOR, drawn only\)$/m);
+  assert.match(hdl, /^entity kc_sn74ls00 is$/m);
   assert.equal(JSON.parse(read('src/kc.circ.json')).parts.find((p) => p.id === 'U1').type, T('74HC00'), 'the file names the part by its library and symbol');
   assert.equal((await ok('check_drawing', { project: 'k', file: 'src/kc.circ.json' })).text,
     'WARNING: U2 (TEST-SENSOR) is drawn only: it is not simulated and its pins drive nothing\nProcess "Check Circuit" of kc.circ.json completed successfully with 1 warning(s).');

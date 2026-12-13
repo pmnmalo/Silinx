@@ -8,7 +8,7 @@ import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage } from '/core/view-
 import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/preferred-language.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
-import { fileDevices, shownSystem } from './design-system.js';
+import { benchDrawingOf, fileDevices, shownSystem } from './design-system.js';
 import { oneDevice, severalDevices } from '/core/project-devices.js';
 import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partRefusal, benchPlace } from '/core/mode-parts.js';
@@ -703,11 +703,11 @@ export function drawingCommands(sch) {
 // Returns how many were linked.
 export async function adoptDrawnHdl() {
   let n = 0;
-  // (a drawing of a node that is no device, a processor board's shield: no HDL file, #6160)
-  const deviceOf = fileDevices();
+  // (a drawing of a node that is no device, a processor board's shield: no HDL file, #6160; a drawing of the bench, #8219)
+  const deviceOf = fileDevices(), onBench = await benchDrawingOf();
   for (const v of designState.viewSources || []) {
     if (v.errors || !v.module || !S.project) continue;
-    if (!deviceViews(deviceOf(v.path)).gates || isOwnBench(S.project, v.path)) continue;   // (a project's bench: no HDL file, #6834)
+    if (!deviceViews(deviceOf(v.path)).gates || isOwnBench(S.project, v.path) || onBench(v.path)) continue;   // (a project's bench: no HDL file, #6834)
     const target = drawnHdlPath(v.path, v.module, v.language || v.lang);   // (SystemVerilog's .sv, #8034)
     if ((filesState.diskTree || filesState.fileTree || []).includes(target)) continue;
     if (!await writeDrawnHdl(v.path, target, v.text)) continue;
@@ -766,9 +766,9 @@ export async function drawnHdlClashes() {
   syncState.hdlClash = {};
   if (!S.project) return;
   const disk = new Set(filesState.diskTree || filesState.fileTree || []);
-  const texts = {};
+  const texts = {}, onBench = await benchDrawingOf();   // (a drawing of the bench: no HDL file to clash, #8219)
   const cands = [
-    ...(designState.viewSources || []).filter(v => !v.errors && v.module).map(v => ({ path: v.path, module: v.module, lang: v.language || v.lang, definedIn: null, lost: v.lost })),
+    ...(designState.viewSources || []).filter(v => !v.errors && v.module && !onBench(v.path)).map(v => ({ path: v.path, module: v.module, lang: v.language || v.lang, definedIn: null, lost: v.lost })),
     ...Object.entries(designState.viewElsewhere || {}).map(([path, v]) => ({ path, module: v.module, lang: v.lang, definedIn: v.file, lost: v.lost })),
   ];
   for (const v of cands) {

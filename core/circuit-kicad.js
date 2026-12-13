@@ -250,19 +250,7 @@ export function kicadPartsOf(files = {}) {
  * notes and errors added.
  */
 export async function useProjectParts(P, name) {
-  const files = {}, packages = {}, tree = await P.fileTree(name);
-  for (const f of tree.filter(isKicadPartFile)) { try { files[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
-  // (its part packages, #6394: core/part-package.js, loaded when it has one)
-  const pkgFiles = tree.filter((f) => PACKAGE_RE.test(f));
-  for (const f of pkgFiles) { try { packages[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
-  const r = kicadPartsOf(files);
-  if (pkgFiles.length) {
-    const k = await (await import('./part-package.js')).partPackagesOf(packages);
-    r.defs.push(...k.defs);
-    r.notes.push(...k.notes);
-    r.errors.push(...k.errors);
-  }
-  setProjectParts(r.defs);
+  const r = await useKicadParts(P, name);
   // (the project's modules, each a part of its own, #6839: core/circuit-modules.js; a circuit's ICs' entities none)
   // (where its sources can be read, the server's; the interface's are its compile's, web/js/app.js)
   if (P.readSources) {
@@ -280,3 +268,22 @@ export async function useProjectParts(P, name) {
   return r;
 }
 const PACKAGE_RE = /^parts\/[a-z][a-z0-9_]*\.silinx-part\.json$/;
+
+/** The project's KiCad parts and part packages alone read and set (useProjectParts' first part, its modules' parts not:
+ *  core/drawn-sources.js's, which makes those, #8219): kicadPartsOf's result, the packages' parts, notes and errors added. */
+export async function useKicadParts(P, name) {
+  const files = {}, packages = {}, tree = await P.fileTree(name);
+  for (const f of tree.filter(isKicadPartFile)) { try { files[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
+  // (its part packages, #6394: core/part-package.js, loaded when it has one)
+  const pkgFiles = tree.filter((f) => PACKAGE_RE.test(f));
+  for (const f of pkgFiles) { try { packages[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
+  const r = kicadPartsOf(files);
+  if (pkgFiles.length) {
+    const k = await (await import('./part-package.js')).partPackagesOf(packages);
+    r.defs.push(...k.defs);
+    r.notes.push(...k.notes);
+    r.errors.push(...k.errors);
+  }
+  setProjectParts(r.defs);
+  return r;
+}

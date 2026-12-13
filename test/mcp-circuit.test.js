@@ -78,7 +78,7 @@ test('circuit_parts: the library, one part with its pins, gates and delay, its d
   await fails('circuit_parts', { type: '555' }, `no part '555' (the parts: ${all.data.parts.map((p) => p.type).join(', ')})`);
 });
 
-test('edit_circuit: a half adder built on New Source\'s breadboard, its HDL made again; check_drawing; a refused operation writes nothing', async () => {
+test('edit_circuit: a half adder built on New Source\'s breadboard, no HDL file (#8219); check_drawing; a refused operation writes nothing', async () => {
   await ok('new_project', { name: 'c', start: 'circuit' });   // (a Circuit project: a circuit is no FPGA's source, #8042)
   await ok('new_source', { project: 'c', type: 'circuit', name: 'half_adder', language: 'vhdl' });
   const ref = halfAdder();
@@ -90,9 +90,10 @@ test('edit_circuit: a half adder built on New Source\'s breadboard, its HDL made
   const lines = r.text.split('\n');
   assert.equal(lines[0], 'U1 (7486) added');
   assert.equal(lines[6], 'wv1 wired from "U1.14" to "BB1.tp5"');
-  assert.deepEqual(lines.slice(-2), ['Process "Check Circuit" of half_adder.circ.json completed successfully.', 'src/half_adder.vhd updated from src/half_adder.circ.json']);
-  assert.deepEqual([r.data.parts, r.data.wires, r.data.errors, r.data.warnings, r.data.hdl], [8, 17, [], [], { file: 'src/half_adder.vhd', written: true }]);
-  assert.match(read('src/half_adder.vhd'), /^entity half_adder is\n  port \(\n    a : in std_logic;/m);
+  // (a circuit of the bench: checked, no HDL file made, #8219)
+  assert.equal(lines.at(-1), 'Process "Check Circuit" of half_adder.circ.json completed successfully.');
+  assert.deepEqual([r.data.parts, r.data.wires, r.data.errors, r.data.warnings, r.data.hdl], [8, 17, [], [], undefined]);
+  assert.equal(fs.existsSync(path.join(tmp, 'ws', 'c', 'src/half_adder.vhd')), false);
   assert.equal((await ok('check_drawing', { project: 'c', file: 'src/half_adder.circ.json' })).text, 'Process "Check Circuit" of half_adder.circ.json completed successfully.');
   // a refused operation: the reason, its index, nothing written
   const before = read('src/half_adder.circ.json');

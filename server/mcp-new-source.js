@@ -203,6 +203,10 @@ export const NEW_SOURCE_TOOLS = [
       if (type === 'test_bench') {
         const uutName = module || pj.top;
         const m = mods.find(x => x.kind !== 'package' && x.name.toLowerCase() === String(uutName || '').toLowerCase());
+        // (a bench has no HDL test bench, #8219: its drawings' modules, which have no HDL file, and its HDL files')
+        const B = await import('../core/bench-hdl.js'), onBench = await B.benchDrawingsOf(P, name);
+        const drawn = m ? null : (await (await import('../core/rename-module.js')).projectModules(P, name)).find(x => x.name.toLowerCase() === String(uutName || '').toLowerCase());
+        if ((m || drawn) && onBench((m || drawn).file)) throw toolError(B.benchTestBenchRefusal((m || drawn).name));
         if (!m) throw toolError(uutName ? `no module '${uutName}' in the project's HDL files` : 'module: the module the test bench tests (the project has no top)');
         if (taken(ident(file))) throw toolError(takenMessage(ident(file), taken(ident(file))));
         const { uutInfo } = await import('../core/uut-info.js');

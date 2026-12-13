@@ -1,7 +1,7 @@
 // The MCP server in a design and simulation project (#3780, server/mcp-design-only.js, core/project-kind.js): new_project
 // start circuit (no board, no device, no constraints), project_info without HDL, the flow's and the HDL's tools refused
-// with the interface's messages, the drawings, the Test Bench Wizard and the simulation as in any project, and
-// set_design_properties' board makes it an FPGA project, its board taken off the bench a circuit again (no type, #7925).
+// with the interface's messages, the drawings as in any project (a drawing of the bench with no HDL file, no HDL test
+// bench of the bench, #8219), and set_design_properties' board makes it an FPGA project, its board taken off the bench a circuit again (no type, #7925).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -50,24 +50,18 @@ test('new_project start circuit: no board, no device, no constraints; refused wi
   assert.equal(f.data.board, null);
 });
 
-test('a design project: its drawings, Check Syntax, the Test Bench Wizard and the simulation; project_info with its HDL (#7892)', async () => {
+test('a design project: its drawings, Check Syntax, no HDL test bench (#8219); project_info with its drawing alone (#7892, #8219)', async () => {
   await designProject('d1');
-  const tb = await ok('test_bench_wizard', { project: 'd1', module: 'traffic' });
-  assert.match(tb.text, /^Test Bench Wizard: created sim\/tb_traffic\.vhd \(VHDL\), the test bench tb_traffic of traffic\.\n/);   // (its HDL file named, #7892)
-  await ok('set_top', { project: 'd1', sim_top: 'tb_traffic' });
+  await fails('test_bench_wizard', { project: 'd1', module: 'traffic' }, 'traffic is a module of the bench, which has no HDL test bench: it is simulated by Try it (#8219).');
   const chk = await ok('check_syntax', { project: 'd1' });
-  assert.equal(chk.text, 'Process "Check Syntax" of <traffic> completed successfully (8 signals, 3 processes).');   // (#7892)
-  const sim = await ok('simulate', { project: 'd1', time_ns: 400 });
-  // (the core simulates the drawing's HDL, as in any project)
-  assert.match(sim.text, /^\[200\.000 ns\] NOTE: TEST PASSED: 8 vector\(s\) \(no expected values\)\nSimulation of <tb_traffic> stopped at 400 ns\.\n/);
-  assert.doesNotMatch(sim.text, /ERROR|WARNING/);
+  assert.equal(chk.text, 'Process "Check Syntax" of <traffic> completed successfully (8 signals, 3 processes).');   // (#7892: its HDL made in memory, #8219)
   const info = await ok('project_info', { project: 'd1' });
   // (where it is stored and its last back-up, #4971)
-  assert.equal(info.text, 'd1: no device on its bench, top traffic, test bench tb_traffic\n  bench.circ.json\n  sim/tb_traffic.vhd\n  src/traffic.fsm.json\n  src/traffic.vhd\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  instances (the Design pane\'s Hierarchy):\n    d1 (bench.circ.json)\n      traffic\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
+  assert.equal(info.text, 'd1: no device on its bench, top traffic, test bench (none)\n  bench.circ.json\n  src/traffic.fsm.json\n  tree (the rows of the Design pane: its bench its top, #6834):\n    d1 (bench.circ.json)\n  instances (the Design pane\'s Hierarchy):\n    d1 (bench.circ.json)\n      traffic\n  stored in the folder <workspace>/d1 on the disk; last back-up: none recorded');
   // (its old keys, nodes and system, the same values for one release, #7926)
   const { nodes: oldNodes, system: oldSystem, ...data } = info.data;
   assert.deepEqual([oldNodes, oldSystem], [data.deviceDetails, data.benchModel]);
-  assert.deepEqual(data, { project: 'd1', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['bench.circ.json', 'sim/tb_traffic.vhd', 'src/traffic.fsm.json', 'src/traffic.vhd'], untrusted: info.data.untrusted, devices: [],   // (its mode, #5754; the devices on its bench, #7892)
+  assert.deepEqual(data, { project: 'd1', top: 'traffic', simTop: null, device: null, board: null, constraints: null, files: ['bench.circ.json', 'src/traffic.fsm.json'], untrusted: info.data.untrusted, devices: [],   // (its mode, #5754; the devices on its bench, #7892)
     deviceDetails: [{ id: 'design', kind: 'design', board: null, module: 'traffic', lang: 'vhdl', files: [] }],   // (its one node, #5414: no implicit one, its files at its root no folder, #7200's step 3)
     benchModel: { format: 'silinx-system', version: 2, name: 'd1', links: [], nodes: [{ id: 'design', kind: 'design', module: 'traffic', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0 }] },   // (its System, derived, #5416)
     benches: [],   // (none: no circuit holding boards, #6314, #6466)
@@ -95,12 +89,12 @@ test('a design project: the flow\'s tools refused', async () => {
 test('#7892 a project with no device: its HDL taken, read, written and translated as the bench\'s; IP and a constraints file refused', async () => {
   await designProject('d3');
   await ok('new_source', { project: 'd3', type: 'module', name: 'm' });
-  await ok('new_source', { project: 'd3', type: 'test_bench', name: 'tb' });
+  await fails('new_source', { project: 'd3', type: 'test_bench', name: 'tb' }, 'traffic is a module of the bench, which has no HDL test bench: it is simulated by Try it (#8219).');
   assert.equal((await call('new_source', { project: 'd3', type: 'ps', name: 'f' })).text, 'new_source: PS Program (Zynq): not a source of the bench');   // (a Zynq's PS program a device's; C the bench's since #8132)
   await ok('new_source', { project: 'd3', type: 'schematic', name: 'sheet' });
   await ok('write_file', { project: 'd3', path: 'src/x.vhd', text: 'entity x is end;\narchitecture a of x is begin end;\n' });
   assert.equal((await call('write_file', { project: 'd3', path: 'constraints/top.ucf', text: '' })).text, 'write_file: constraints/top.ucf: a .ucf file is not a source of the bench: it takes .v, .sv, .vh, .vhd, .vhdl, .mem, .hex, .c, .cpp, .h, .hpp, schematics, state diagrams, ASM charts, Petri nets, truth tables, circuits, register maps and guided labs');
-  assert.match((await ok('read_file', { project: 'd3', path: 'src/traffic.vhd' })).text, /entity traffic is/i);
+  assert.deepEqual((await P.fileTree('d3')).filter((f) => /\.(vhd|v)$/.test(f)).sort(), ['src/m.vhd', 'src/x.vhd']);   // (a drawing of the bench: no HDL file, #8219)
   await ok('set_source_properties', { project: 'd3', path: 'src/traffic.fsm.json', language: 'verilog' });
   assert.match((await ok('related_view', { project: 'd3', path: 'src/x.vhd', view: 'translation' })).text, /module x/);
   await ok('related_view', { project: 'd3', path: 'src/traffic.fsm.json', view: 'asm' });
@@ -143,7 +137,7 @@ test('#7925 A3 set_design_properties board none after a board placed on a circui
   assert.equal(r.text, 'Its device\'s folder basys2/ renamed xc3s250e/ with its device.\nits bench bench.circ.json: its Digilent Basys2 the XC3S250E CP132 now, where it was\nDevice set to xc3s250e-4-cp132; synthesis tool of Toolchain Settings.');
   const pj = await P.readProject('dn');
   assert.deepEqual([pj.board, pj.device.part, pj.constraints, pj.onBench.map((d) => d.type)], [null, 'xc3s250e', 'xc3s250e/constraints/top.ucf', ['chip:xc3s250e-cp132']]);
-  assert.deepEqual(await P.fileTree('dn'), ['bench.circ.json', 'src/traffic.fsm.json', 'src/traffic.vhd'], 'nothing moved');
+  assert.deepEqual(await P.fileTree('dn'), ['bench.circ.json', 'src/traffic.fsm.json'], 'nothing moved');
 });
 
 test('the local server\'s implementation refuses a design project with the same message (POST /projects/:p/implement)', async () => {

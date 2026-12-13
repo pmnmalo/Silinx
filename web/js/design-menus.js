@@ -31,9 +31,10 @@ import { inLibrary } from '/core/bench-layout.js';
 import { BENCH, LIBRARY, movePlaces, placeOfFile, placeText } from '/core/module-places.js';
 import { deviceDir } from '/core/import-source.js';
 
+const VIEW_FILE = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 // the commands of a module's own drawing (its view, not a block of a drawing's HDL), or none
 function ownDrawingCommands(mod, file) {
-  const v = viewOfModule(mod, file);
+  const v = VIEW_FILE.test(file) ? file : viewOfModule(mod, file);   // (a drawing of the bench its module's file, #8219)
   return v ? drawingCommands(v) : [];
 }
 export function moduleContextMenu(e, mod, file) {
@@ -43,7 +44,7 @@ export function moduleContextMenu(e, mod, file) {
     // (what a double-click opens: its drawing, else its HDL, #2872)
     { label: 'Open', action: () => openModuleSource(mod) },
     // (its HDL or C in the user's editor, #4017: not a drawing's, which the drawing makes)
-    designState.hdlToSch?.[file] ? null : editorItem(file),
+    designState.hdlToSch?.[file] || VIEW_FILE.test(file) ? null : editorItem(file),
     { label: 'Rename…', action: () => renameDialog(file, mod) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (a copy of its module, #5862)
     // (the moves between the two scopes, #7430: a device's or the bench's module into the Library; a Library module's use
@@ -63,7 +64,7 @@ export function moduleContextMenu(e, mod, file) {
     // a plain HDL module can be drawn (the drawing then its base); a drawing's module has the drawing's commands
     // (#2872: here, on its name and on every badge alike); a block of a drawing's HDL (#175: its file is the
     // drawing's) neither
-    ...(designState.hdlToSch?.[file] ? ownDrawingCommands(mod, file) : [
+    ...(designState.hdlToSch?.[file] || VIEW_FILE.test(file) ? ownDrawingCommands(mod, file) : [
       { label: 'Convert to Schematic (editable)…', action: () => convertToSchematic(mod) },
       { label: 'Convert to State Machine (ASM)…', action: () => convertToAsm(mod) },
       { label: 'Convert to State Diagram (FSM)…', action: () => convertToFsm(mod) },

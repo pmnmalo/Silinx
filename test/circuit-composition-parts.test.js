@@ -5,15 +5,16 @@
 // block known) the modules alone, as #6839's; a project's own module named as a level kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { moduleParts } from '../core/circuit-modules.js';
 import { compile } from '../core/compile.js';
 import { modulesFromLibrary } from '../core/schdoc-from-hdl.js';
+import { drawnSources } from '../core/drawn-sources.js';
+import { diskStore } from './chip-equality.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
-// traffic-circuit's modules and their HDL's texts
-const files = Object.fromEntries(['src/crossing.vhd', 'src/traffic.vhd', 'src/lamps.vhd'].map((f) => [f, fs.readFileSync(path.join(ROOT, 'examples/traffic-circuit', f), 'utf8')]));
+// traffic-circuit's modules and their HDL's texts (its drawings', made in memory: a bench has no HDL file, #8219)
+const files = Object.fromEntries((await drawnSources(diskStore(path.join(ROOT, 'examples/traffic-circuit')), 'x')).map((s) => [s.path.replace(/\.\w+\.json$/, '.vhd'), s.text]));
 const mods = modulesFromLibrary(compile(Object.entries(files).map(([p, text]) => ({ path: p, lang: 'vhdl', text }))), { sources: files });
 
 test('#7488 a palette block no part of the project\'s modules, nor its composition\'s levels; said why; the project\'s own as before', () => {

@@ -24,7 +24,7 @@ the project holds. There is no menu to change it.
   on 7-segment displays); and two whose top module is a chip on the breadboard, wired to switches, buttons and LEDs:
   **traffic-circuit** (the crossing's state diagram and lamps' truth table, its timer a counter of the palette) and
   **lock-circuit** (the combination lock: a state diagram, a truth table, an ASM chart, a Petri net and a 74LS175 on a
-  breadboard), each with a test bench that checks it.
+  breadboard), each tried on its bench with Try it.
 - **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico, ESP32, micro:bit, STM32 or MSP430
   LaunchPad, and the settings page
   lists that type's boards (the ESP32's: the ESP32 DevKitC, the ESP32-C3-DevKitM-1 and the ESP32-S3-DevKitC-1). An FPGA board makes the FPGA project of every release before (start it empty or from any

@@ -93,7 +93,9 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     else if (d?.kind === 'chip') continue;
     else if (d && d.kind !== 'breadboard') checkOther(p, d, nets, say, cabled);
   }
-  checkModels(m.parts, partDef, modules, say, part, runner);
+  // (its own module's chips said above: refused, their module none of the project's then, a drawing of the bench's, #8219)
+  const own = (p) => partDefOf(p)?.module?.toLowerCase() === String(m.name ?? '').toLowerCase();
+  checkModels(m.parts.filter((p) => !own(p)), partDef, modules, say, part, runner);
   // a wire's end that joins nothing
   for (const w of m.wires) {
     for (const [i, q] of [w.points[0], w.points[w.points.length - 1]].entries()) {

@@ -138,7 +138,8 @@ test('#4020 the ISE run\'s log: the circuit\'s chips\' warnings left out and cou
 // the same file): its 74175 instanced on the line they name with those outputs open, and Silinx's ISE flow leaves out
 // every one
 test('#6622 the lock example\'s sync circuit\'s Xst:753 in ISE\'s project flow: its chip\'s open outputs on the line named, each left out by Silinx\'s flow', () => {
-  const text = fs.readFileSync(path.join(import.meta.dirname, '../examples/lock-circuit/src/sync.vhd'), 'utf8');
+  // (its HDL made from its drawing: a module of the bench has no HDL file, #8219)
+  const text = generateCircuit(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../examples/lock-circuit/src/sync.circ.json'), 'utf8')), 'vhdl').code;
   const line = text.split('\n').findIndex(l => /^ {2}d_U1 : entity work\.sync_sn74ls175 port map/.test(l)) + 1;
   const warnings = lockS3eProjectFlowWarnings('/work/src', line);
   assert.deepEqual(warnings, lockS3eProjectFlowWarnings('/work/src'), `the chip's instance moved to line ${line}`);

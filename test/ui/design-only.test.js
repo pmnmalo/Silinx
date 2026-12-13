@@ -1,7 +1,7 @@
 // UI: a project with no device (#3780, core/project-kind.js, web/js/design-only.js): New Project's Circuit start (no board,
-// no device; a drawing its top); the Design pane and the Files tab with its HDL (#7892, which retired #3891's rule), the
-// menus, the toolbars, the process tree and the tasks without the flow; an HDL file opened and added as any project's;
-// New Source's drawings and HDL, with a Language; Source Properties' Language.
+// no device; a drawing its top); the Design pane and the Files tab with its HDL (#7892, which retired #3891's rule; a drawing
+// of the bench with no HDL file nor language badge, #8219), the menus, the toolbars, the process tree and the tasks without
+// the flow; an HDL file added as any project's; New Source's drawings and HDL, with a Language; Source Properties' Language.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,7 +37,7 @@ const shown = page => page.eval(() => {
 });
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 
-uiTest('#3780 New Project: Design and simulation only, no board, no device, its HDL shown (#7892); the flow shown, disabled with the reason (#8129)', E, async (page) => {
+uiTest('#3780 New Project: Design and simulation only, no board, no device, its drawing with no HDL file (#8219); the flow shown, disabled with the reason (#8129)', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   // (its kind first, #5041: Digital Logic, #5133; then its name and its examples, #5757: no Project Mode field)
@@ -64,8 +64,8 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, its 
   assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top], [[], null, null, 'top']);   // (no device on its bench, #7925 A3)
   const s = await shown(page);
   // (the project's row its bench, its modules under it, no Design row, #6834)
-  assert.deepEqual(s.rows.slice(0, 2), [['Drawn', ['Circuit']], ['top', ['Schematic', 'VHDL-93']]]);   // (its HDL's badge, #7892)
-  assert.ok(s.files.includes('src/top.sch.json') && s.files.includes('src/top.vhd') && !s.files.some(f => /\.ucf$/.test(f)), String(s.files));
+  assert.deepEqual(s.rows.slice(0, 2), [['Drawn', ['Circuit']], ['top', ['Schematic']]]);   // (a module of the bench: no HDL file, no language badge, #8219)
+  assert.ok(s.files.includes('src/top.sch.json') && !s.files.some(f => /\.(vhd|v|ucf)$/.test(f)), String(s.files));
   // (the flow's items shown, disabled with the reason, #8129: before, left out)
   assert.ok(s.process.includes('Check Syntax') && s.process.includes('Implement Top Module') && !s.process.includes('Check Design'), String(s.process));
   for (const tool of ['I/O Pin Planning', 'iMPACT (Configure Target Device)', 'Implemented Design (FPGA View)', 'Toolchain Settings…']) assert.ok(s.tools.includes(tool), tool);
@@ -86,19 +86,20 @@ uiTest('#7074 a top drawing added through the API while the project is still ope
   assert.match(await page.consoleText(), /Project "Opening" opened \(no device on its bench\)\./);
   await addTopDrawing(env, page, 'Opening', 'fsm');
   await page.openProject('Opening');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/top.vhd'] === 'src/top.fsm.json' && document.querySelector('#hier .row.top-mod'), [], { what: 'its top drawing' });
+  await page.waitFor(() => window.Silinx.fileTree.includes('src/top.fsm.json') && document.querySelector('#hier .row.top-mod'), [], { what: 'its top drawing' });
   await projectSettled(page);
   assert.deepEqual(await warnings(page), []);
+  assert.ok(!(await page.eval(() => window.Silinx.fileTree)).includes('src/top.vhd'), 'no HDL file: a module of the bench (#8219)');
 });
 
-uiTest('#7892 a project with no device: its HDL opened and added as any project\'s, New Source\'s drawings and HDL with a Language; HLS\'s C, register maps and memory files (#8132), in Portuguese too', E, async (page) => {
+uiTest('#7892 a project with no device: its drawing with no HDL file (#8219), an HDL file added as any project\'s, New Source\'s drawings and HDL with a Language; HLS\'s C, register maps and memory files (#8132), in Portuguese too', E, async (page) => {
   await makeProject(env, { name: 'DrawnFsm', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnFsm');
-  await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json', [], { what: 'the drawing\'s HDL' });
-  assert.deepEqual((await shown(page)).rows.find(r => r[0] === 'traffic'), ['traffic', ['FSM', 'Schematic', 'VHDL-93']]);
-  // its HDL file opened (a message's link, a search's result): the HDL file
-  await page.eval(async () => (await import('/js/app.js')).openFile('src/traffic.vhd', 3));
-  await page.waitFor(() => window.Silinx.docs.some(d => d.path === 'src/traffic.vhd'), [], { what: 'the HDL document' });
+  await page.waitFor(() => document.querySelector('#hier .row.top-mod'), [], { what: 'the drawing\'s row' });
+  await projectSettled(page);
+  // (a module of the bench: its drawing, no HDL file nor language badge, #8219)
+  assert.deepEqual((await shown(page)).rows.find(r => r[0] === 'traffic'), ['traffic', ['FSM', 'Schematic']]);
+  assert.ok(!(await page.eval(() => window.Silinx.fileTree)).includes('src/traffic.vhd'));
   // an HDL file of the project folder added: in the project
   await writeWs(env, 'DrawnFsm', 'src/extra.vhd', 'entity extra is end;\narchitecture a of extra is begin end;\n');
   await page.eval(async () => (await import('/js/app.js')).addToProject('src/extra.vhd'));

@@ -252,12 +252,34 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     and Shift-click, Esc clearing them, #5720), its commands act on each. A drawing's signal renamed in its
     Properties is renamed everywhere: its conditions, the module's instances in the schematics and HDL sources, its
     symbol and its devices' constraints, one Undo (#7644, `core/rename-signal-project.js`; the MCP's `rename_signal`).
-    Every source is its module from the start, an empty one included (#7839): a new drawing (a schematic, a state
-    diagram or an ASM chart with no states yet, a truth table, a Petri net, a circuit, a register map) makes its file in
-    its place's target language as New Source or the MCP's `new_source` creates it, its row's language badge shown at
-    once: an FPGA's HDL (VHDL-93, VHDL-2008, Verilog or SystemVerilog; an empty state machine its entity or module of its ports, its
-    outputs at their defaults), a microcontroller's C (an Arduino's, a PIC24's, an STM32's, an MSP430's, #7842) or
+    Every source is its module from the start, an empty one included (#7839): a new drawing of a device (a schematic, a
+    state diagram or an ASM chart with no states yet, a truth table, a Petri net, a register map) makes its file in its
+    device's target language as New Source or the MCP's `new_source` creates it, its row's language badge shown at once:
+    an FPGA's HDL (VHDL-93, VHDL-2008, Verilog or SystemVerilog; an empty state machine its entity or module of its ports,
+    its outputs at their defaults), a microcontroller's C (an Arduino's, a PIC24's, an STM32's, an MSP430's, #7842) or
     MicroPython (an ESP32's, a Pico's); a C or C++ function of Silinx HLS its HDL.
+    **The bench has no target language** (#8219, the maintainer's decisions of 2026-12-12; `core/bench-hdl.js`): a drawing
+    of the bench (a module of its `src/`: a Circuit project's every drawing, a circuit included) has no HDL file, none
+    made nor kept, by New Source, the wizards, `write_file`, a drawing's save or a project's opening; its row shows its
+    drawing's badges and no language badge. It runs by its own engine (Try it, Check Circuit: a state diagram's, an ASM
+    chart's, a truth table's, a Petri net's, a circuit's; a schematic's Try it elaboration in memory, `core/sch-chip.js`),
+    and its HDL is made in memory where a flow reads it (Check Syntax, a chip of a circuit, its parts in KiCad,
+    `core/drawn-sources.js`), in the language its drawing names. Rename, Duplicate and Remove take the drawing alone (the
+    MCP's `rename_module`, `rename_file` `copy`, `remove_from_project`); the Command Palette lists it. A hand-written HDL
+    file of the bench stays HDL, with its file's badge, and may have its HDL test bench. **A bench's drawing has no HDL test
+    bench**: its simulation is Try it's; the Test Bench Wizard and New Source's Test Bench refuse a drawing's module of
+    the bench, saying why (`<module> is a module of the
+    bench, which has no HDL test bench: it is simulated by Try it (#8219).`, the MCP's `test_bench_wizard` and
+    `new_source` the same). A project of before opened (`core/bench-hdl-migrate.js`, the last step of
+    `core/project-open.js`, once no step before it changed the project; its version kept first): each bench drawing's HDL
+    file Silinx made is removed, its drawing unlinked (`generatedFile`), `Project "<name>": <file> removed: <drawing> is a
+    module of the bench, which has no HDL (#8219).`; one changed outside Silinx or with no silinx-sync line removed too,
+    with a `WARNING: …` saying its text is in the project's version before; an HDL test bench of the bench that instantiates
+    one of those drawings' modules left out of the project, its file kept and the simulation top unset when it is that
+    test bench, with a `WARNING: …`; a drawing made from its HDL file (its base the HDL) and a hand-written module, with
+    its test bench, left as they are. A drawing of the bench moved into a device or the Library (Move to ▸, a row
+    dragged, the MCP's `move_module`) gets its file there, said (an FPGA's HDL, a microcontroller's code); its row's menu
+    on the bench is a module's (Check Syntax, View RTL Schematic, Verify, the moves), its drawing's commands in it.
 * **SystemVerilog** (#8034, the maintainer's decisions D1, D2, D5; phase 2): a fourth Preferred Language and a fifth
   choice of a source's (`core/preferred-language.js` `LANGUAGES`: `vhdl-93`, `vhdl-2008`, `verilog`, `systemverilog`),
   stored as Verilog with its standard, as VHDL's is: silinx.json's `preferredLanguage: 'verilog'` and `verilogStandard:

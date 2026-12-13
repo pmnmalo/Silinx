@@ -149,6 +149,9 @@ test('example projects (New Project ▸ Start from): sources compile, top and te
     // (a Circuit example of chips alone, #7044: its bench its only source, tested in test/mcp-circuit-example-bench.test.js)
     if (pj.top === '' && !(pj.files ?? []).length) continue;
     const sources = example(ex).sources.filter((f) => f.lang === 'vhdl' || f.lang === 'verilog');
+    // (a Circuit example of drawings alone: no HDL file, a module of the bench having none, #8219; its drawings run by Try
+    // it, test/circuit-examples.test.js)
+    if (!sources.length && (pj.files ?? []).every((f) => /\.json$/.test(f.path))) continue;
     assert.ok(sources.length, `${ex} has sources`);
     if (pj.top) check(sources.filter((s) => s.role !== 'sim'), pj.top);
     if (pj.simTop) simulate(check(sources, pj.simTop), 2_000_000);

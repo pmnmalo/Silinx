@@ -40,7 +40,7 @@ const TRIES = [
     await page.click(`${DOC} .try-btn`);
     await page.click(`${DOC} .asm-codebar .asm-btn`, { text: '▶▶ Run' });
   } },
-  { what: 'the circuit\'s clock source', template: 'lock-circuit', file: 'src/sync.circ.json', other: 'src/lock.vhd', ed: 'circuitEditor', ms: 500, async start(page) {
+  { what: 'the circuit\'s clock source', template: 'lock-circuit', file: 'src/sync.circ.json', other: 'src/lock.fsm.json', ed: 'circuitEditor', ms: 500, async start(page) {
     await page.click(`${DOC} .try-btn`);
   } },
   { what: 'the schematic\'s clock', file: 'basys2/src/control.sch.json', ed: 'schEditor', ms: 100, async start(page) {

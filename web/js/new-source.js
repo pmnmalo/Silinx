@@ -17,7 +17,7 @@ import { noDevice } from '/core/project-devices.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
 import { systemsOn } from '/core/build-channel.js';
-import { newSourcePlace, shownDevices } from './design-system.js';
+import { benchDrawingOf, newSourcePlace, shownDevices } from './design-system.js';
 import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';
@@ -241,22 +241,24 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
       return null;
     },
   };
-  // UUT association page (test benches)
-  let uutName = S.project.top || designState.modules.find(m => m.role === 'design')?.name || '';
+  // UUT association page (test benches): not a module of the bench, which has no HDL test bench (#8219)
+  const onBench = await benchDrawingOf(), benchOnly = designState.modules.some(m => m.role === 'design' && onBench(m.file));
+  const uuts = () => designState.modules.filter(m => m.role === 'design' && !onBench(m.file));
+  let uutName = uuts().find(m => m.name === S.project.top)?.name || uuts()[0]?.name || '';
   const uutList = h('div', { class: 'src-types' });
   const renderUut = () => {
     uutList.innerHTML = '';
-    for (const m of designState.modules.filter(m => m.role === 'design')) {
+    for (const m of uuts()) {
       const row = h('div', { class: `st${m.name === uutName ? ' sel' : ''}` }, icon(m.lang === 'vhdl' ? 'vhdl' : 'verilog'), `${m.name} (${m.file})`);
       row.addEventListener('click', () => { uutName = m.name; renderUut(); });
       uutList.append(row);
     }
-    if (!uutList.childElementCount) uutList.append(h('div', { class: 'st' }, 'No design modules in the project.'));
+    if (!uutList.childElementCount) uutList.append(h('div', { class: 'st' }, benchOnly ? 'The bench\'s modules have no HDL test bench: Try it simulates them.' : 'No design modules in the project.'));
   };
   const p2tb = {
     title: 'Associate Source',
     render: () => { renderUut(); return h('div', {}, h('div', { class: 'hint' }, 'Select the source (Unit Under Test) to associate with the new test bench.'), uutList); },
-    validate: () => (designState.modules.some(m => m.name === uutName) ? null : 'Select a module.'),
+    validate: () => (uuts().some(m => m.name === uutName) ? null : 'Select a module.'),
   };
   // (one page, #7615: no Summary; its steps list on the left, #7794; a module's ports and a test bench's unit under test after it, a wizard's
   // own pages from its Wizard >)

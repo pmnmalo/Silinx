@@ -25,6 +25,7 @@ import { projectNodes } from './project-device-info.js';
 import { circuitChipsOf } from './circuit-check.js';
 import { sourcesWithDrawn } from './drawn-sources.js';
 import { loadPrimitives } from './unisim-lazy.js';
+import { benchDrawingsOf, isBenchDrawing, placeTexts } from './bench-hdl.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
 const isVerilog = file => /\.s?v$/i.test(file);
@@ -80,6 +81,8 @@ async function linkOf(P, name, path) {
   const target = m.generatedFile;
   // (a drawing's C, #5486: a file of the project folder, not an HDL source of its list)
   if (!tree.includes(target) || !(isCodeFile(target) || (pj.files || []).some(f => f.path === target)) || (pj.excluded || []).includes(path)) return null;
+  // (a drawing of the bench: no HDL file, #8219; one of before's, migrated when the project opens, core/bench-hdl-migrate.js)
+  if (isBenchDrawing(pj, path, { files: tree, texts: await placeTexts(tree, f => P.readFile(name, f)) })) return null;
   // (a circuit's parts: the project's KiCad parts too, #4280)
   if (kindOf(path) === 'circ') await useProjectParts(P, name);
   return { m, target, tree };
@@ -176,8 +179,9 @@ async function made(P, name, f) {
 
 export async function checkDrawings(store, name, { only = null, make = false } = {}) {
   const P = readOnce(store);
-  const pj = await P.readProject(name);   // (not its bench: no HDL, #6834)
-  const drawings = (await P.fileTree(name)).filter(f => kindOf(f) && (!only || only.includes(f)) && !ownBench(pj, f))
+  const pj = await P.readProject(name);   // (not its bench: no HDL, #6834; nor its bench's drawings, #8219)
+  const onBench = await benchDrawingsOf(P, name);
+  const drawings = (await P.fileTree(name)).filter(f => kindOf(f) && (!only || only.includes(f)) && !ownBench(pj, f) && !onBench(f))
     .sort((a, b) => (kindOf(a) === 'sch') - (kindOf(b) === 'sch') || a.localeCompare(b));
   const out = { results: [], written: [], messages: [] };
   const changed = [];
@@ -368,6 +372,7 @@ export async function adoptDrawing(P, name, path, { deleted = false } = {}) {
   const at = await nodeOfDrawing(P, name, path);
   if (noHdlNode(at)) return null;   // (a node that is no device, a processor board's shield: no HDL file, #6160)
   if (ownBench(await P.readProject(name), path)) return null;   // (a project's bench: a drawing alone, #6834)
+  if (isBenchDrawing(await P.readProject(name), path, { files: tree, texts: await placeTexts(tree, f => P.readFile(name, f)) })) return null;   // (a drawing of the bench: none, #8219)
   if (m.generatedFile) {
     // (its HDL file gone, never made or removed from the project, is one without it, as the interface's, #231, #5764)
     const pj = await P.readProject(name);
@@ -464,8 +469,9 @@ export async function drawingsInLanguage(P, name, lang, { only = null, ...hooks 
   const own = (await P.readProject(name)).sourceLanguage || {};
   const changed = [], messages = [];
   const pj = await P.readProject(name);
+  const onBench = await benchDrawingsOf(P, name);
   for (const f of (await P.fileTree(name)).filter(p => kindOf(p))) {
-    if (own[f] || ownBench(pj, f) || (only && !only(f))) continue;   // (a project's bench: no HDL, #6834)
+    if (own[f] || ownBench(pj, f) || onBench(f) || (only && !only(f))) continue;   // (a project's bench: no HDL, #6834; its drawings none, #8219)
     const r = await drawingToLanguage(P, name, f, lang, hooks);
     if (r) { changed.push(f); messages.push(...r); }
   }

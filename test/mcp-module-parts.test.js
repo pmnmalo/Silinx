@@ -39,7 +39,9 @@ test('#6839 circuit_parts lists a project\'s modules as parts; edit_circuit plac
   assert.match(e.text, /U1/);
   const c = await ok('check_drawing', { project: 'mp', file: 'src/lab.circ.json' });
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
-  const hdl = fs.readFileSync(path.join(tmp, 'ws', 'mp', 'src', 'lab.vhd'), 'utf8');
+  // (its HDL made in memory, no file: a drawing of the bench, #8219)
+  const hdl = (await (await import('../core/drawn-sources.js')).drawnSources(await import('../server/projects.js'), 'mp')).find((s) => s.path === 'src/lab.circ.json')?.text ?? '';
+  assert.equal(fs.existsSync(path.join(tmp, 'ws', 'mp', 'src', 'lab.vhd')), false);
   assert.match(hdl, /entity work\.inc2 port map \(a\(1\) => \w+, a\(0\) => \w+, c => \w+, y\(0\) => \w+, y\(1\) => \w+\);/);
   // (a circuit holding its own module: refused by its Check, said; lab a module once it has a port, a switch's)
   await ok('edit_circuit', { project: 'mp', path: 'src/lab.circ.json', operations: [{ op: 'add', type: 'logic-switch', at: [0, 40] }] });

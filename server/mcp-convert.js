@@ -27,7 +27,11 @@ async function hdlModule(name, pj, module) {
   try { lib = compile(hdl); } catch (e) { throw toolError(e.message); }
   // (a circuit's ICs' modules are the circuit's, not the project's, #4216)
   const m = (await import('../core/circuit-modules.js')).projectModulesOf(lib, hdl).find(x => x.kind !== 'package' && x.name.toLowerCase() === String(module || '').toLowerCase());
-  if (!m) throw toolError(`no module '${module}' in the project's HDL files`);
+  if (!m) {
+    // (a drawing of the bench: no HDL file, its HDL made in memory, #8219)
+    const d = (await (await import('../core/drawn-sources.js')).drawnSources(P, name, hdl)).find(x => String(x.module).toLowerCase() === String(module || '').toLowerCase());
+    throw toolError(d ? `'${d.module}' is made from ${d.path} already: a module of the bench, its HDL made from that drawing` : `no module '${module}' in the project's HDL files`);
+  }
   // (a drawing removed from the project is no module's base)
   for (const f of (await P.fileTree(name)).filter(f => VIEW_RE.test(f) && !(pj.excluded || []).includes(f))) {
     try { const d = JSON.parse(await P.readFile(name, f)); if (d.generatedFile === m.file && d.base !== 'hdl') throw toolError(`'${m.name}' is made from ${f} already: its file ${m.file} is generated from that drawing`); } catch (e) { if (e.toolError) throw e; }

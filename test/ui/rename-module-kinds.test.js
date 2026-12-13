@@ -3,7 +3,8 @@
 // kind (the interface sent anything not an ASM chart, a truth table or a state diagram to the schematic's generator, its
 // error swallowed); the same files as the MCP's rename_module on a twin project; a rename refused (a reserved word) changes
 // nothing. The console's line, no warnings. The circuit: breadboard-circuit's, a module in a Circuit project's src/ (no
-// top: none set by its rename), since the FPGA example whose top was a circuit, breadboard-fpga, went (#8041).
+// top: none set by its rename), since the FPGA example whose top was a circuit, breadboard-fpga, went (#8041): a module of
+// the bench, its drawing alone, no HDL file (#8219).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs, ROOT } from './harness.js';
@@ -46,7 +47,7 @@ const KINDS = [
   { kind: 'circuit', make: async (name) => {
     const circ = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/breadboard-circuit/bench/bench.circ.json'), 'utf8'));
     return makeProject(env, { name, template: 'breadboard-circuit', files: { 'src/breadboard.circ.json': JSON.stringify({ ...circ, name: 'breadboard' }, null, 2) } });
-  }, drawing: 'src/breadboard.circ.json', mod: 'breadboard', to: 'board1', after: 'src/board1.circ.json', top: '' },
+  }, drawing: 'src/breadboard.circ.json', mod: 'breadboard', to: 'board1', after: 'src/board1.circ.json', top: '', bench: true },
 ];
 
 for (const k of KINDS) {
@@ -55,8 +56,10 @@ for (const k of KINDS) {
     await k.make(name);
     await page.openProject(name);
     await page.waitFor((m) => window.Silinx.modules?.some((x) => x.name === m), [k.mod], { what: 'the module' });
+    // (its module's file: its HDL file's, or a bench's drawing itself, #8219)
     const hdl = await page.eval((m) => window.Silinx.modules.find((x) => x.name === m).file, k.mod);
-    await page.waitFor((h, d) => window.Silinx.hdlToSch?.[h] === d, [hdl, k.drawing], { what: 'the drawing linked' });
+    if (k.bench) assert.equal(hdl, k.drawing);
+    else await page.waitFor((h, d) => window.Silinx.hdlToSch?.[h] === d, [hdl, k.drawing], { what: 'the drawing linked' });
     // a name taken: refused in the dialog, nothing changed
     page.eval(async (f, m) => (await import('/js/rename.js')).renameDialog(f, m), hdl, k.mod).catch(() => {});
     await page.waitDialog('Rename');
@@ -66,7 +69,7 @@ for (const k of KINDS) {
     await page.waitFor(() => /reserved word/i.test(document.querySelector('.dlg-overlay .hint:last-child')?.textContent || ''), [], { what: 'the refusal' });
     await page.dialogButton('Cancel');
     await page.waitNoDialog();
-    assert.equal(JSON.parse(await readWs(env, name, k.drawing)).generatedFile, hdl);
+    assert.equal(JSON.parse(await readWs(env, name, k.drawing)).generatedFile, k.bench ? undefined : hdl);
     // (its twin for the MCP: a copy of the project as it is now)
     await fs.cp(path.join(env.server.workspace, name), path.join(env.server.workspace, twin), { recursive: true });
     const tj = path.join(env.server.workspace, twin, 'silinx.json');
@@ -74,19 +77,27 @@ for (const k of KINDS) {
     // renamed
     await rename(page, hdl, k.mod, k.to);
     await page.waitConsole(new RegExp(`^Rename: module '${k.mod}' renamed to '${k.to}'`, 'm'));
-    const newHdl = hdl.replace(new RegExp(`${k.mod}(\\.\\w+)$`), `${k.to}$1`);
-    await page.waitFor((h, d) => window.Silinx.hdlToSch?.[h] === d, [newHdl, k.after], { what: 'the renamed drawing linked' });
     const line = (await page.consoleText()).split('\n').find((l) => /^Rename: /.test(l));
-    assert.match(line, new RegExp(`^Rename: module '${k.mod}' renamed to '${k.to}' \\(\\d+ file\\(s\\) updated\\); ${k.drawing.replace('.', '\\.')} → ${k.after.replace('.', '\\.')}; ${hdl.replace('.', '\\.')} → ${newHdl.replace('.', '\\.')}\\.$`));
     const project = await pj(name);
     assert.equal(project.top, k.top);
-    assert.ok(project.files.some((f) => f.path === newHdl) && !project.files.some((f) => f.path === hdl), JSON.stringify(project.files));
+    const newHdl = k.bench ? null : hdl.replace(new RegExp(`${k.mod}(\\.\\w+)$`), `${k.to}$1`);
+    if (k.bench) {
+      // (a module of the bench: the drawing alone, no HDL file made, #8219)
+      assert.equal(line, `Rename: module '${k.mod}' renamed to '${k.to}' (1 file(s) updated); ${k.drawing} → ${k.after}.`);
+      assert.ok(!project.files.some((f) => /\.(vhd|v)$/.test(f.path)), JSON.stringify(project.files));
+    } else {
+      await page.waitFor((h, d) => window.Silinx.hdlToSch?.[h] === d, [newHdl, k.after], { what: 'the renamed drawing linked' });
+      assert.match(line, new RegExp(`^Rename: module '${k.mod}' renamed to '${k.to}' \\(\\d+ file\\(s\\) updated\\); ${k.drawing.replace('.', '\\.')} → ${k.after.replace('.', '\\.')}; ${hdl.replace('.', '\\.')} → ${newHdl.replace('.', '\\.')}\\.$`));
+      assert.ok(project.files.some((f) => f.path === newHdl) && !project.files.some((f) => f.path === hdl), JSON.stringify(project.files));
+    }
     // the MCP's rename_module on a twin: the same drawing and HDL text (its project's name aside)
     await mcp('rename_module', { project: twin, module: k.mod, to: k.to });
     const { readFile } = await import('../../server/projects.js');
     assert.equal(await readWs(env, name, k.after), await readFile(twin, k.after), 'the drawing');
-    assert.equal(await readWs(env, name, newHdl), await readFile(twin, newHdl), 'its HDL');
-    assert.match(await readWs(env, name, newHdl), new RegExp(`\\b(entity|module) ${k.to}\\b`));
+    if (newHdl) {
+      assert.equal(await readWs(env, name, newHdl), await readFile(twin, newHdl), 'its HDL');
+      assert.match(await readWs(env, name, newHdl), new RegExp(`\\b(entity|module) ${k.to}\\b`));
+    } else assert.equal(JSON.parse(await readWs(env, name, k.after)).name, k.to);
     assert.deepEqual(await warnings(page), []);
   });
 }

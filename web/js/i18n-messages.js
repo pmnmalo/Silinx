@@ -89,6 +89,8 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Reloading the FPGA from the PROM failed: ([\s\S]*)$/, (m, e) => `O recarregamento da FPGA a partir da PROM falhou: ${failure(e)}`],
   [/^(Browse KiCad Libraries|KiCad catalogue|Export Parts as KiCad Package|Import KiCad Part|Edit Symbol|Rename Project|I\/O Pin Planning): ([\s\S]*?)(\.?)$/,
     (m, w, e, dot) => `${{ 'KiCad catalogue': 'Catálogo KiCad' }[w] || tr(w)}: ${tr(e + dot)}`],
+  // (a bench has no HDL test bench, #8219: core/bench-hdl.js)
+  [/^(\w+) is a module of the bench, which has no HDL test bench: it is simulated by Try it \(#8219\)\.$/, '$1 é um módulo da bancada, que não tem bancada de teste HDL: é simulado com Experimentar (#8219).'],
   [/^(.+) could not be saved\. Close it and lose the unsaved changes\?$/, '$1 não pôde ser guardado. Fechá-lo e perder as alterações não guardadas?'],
   [/^New path of the folder '(.+)':$/, "Novo caminho da pasta '$1':"],
   [/^(\S+) is too large: (\d+) bytes \(at most (\d+)\)$/, '$1 é demasiado grande: $2 bytes (no máximo $3)'],

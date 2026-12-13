@@ -9,29 +9,8 @@
   },
   "board": null,
   "top": "crossing",
-  "simTop": "tb_crossing",
-  "files": [
-    {
-      "path": "src/traffic.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/lamps.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/crossing.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "sim/tb_crossing.vhd",
-      "lang": "vhdl",
-      "role": "sim"
-    }
-  ],
+  "simTop": "",
+  "files": [],
   "constraints": null,
   "stimuli": {},
   "impl": {

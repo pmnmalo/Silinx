@@ -47,7 +47,7 @@ uiTest('#4061 the Digital Electronic Circuit Wizard: switches and LEDs, a parame
   await page.waitFor((ed) => window.Silinx.active?.id === 'circ:src/panel.circ.json' && document.querySelector(ed), [ED], { what: 'opened' });
   const m = JSON.parse(await readWs(env, 'CircWiz', 'src/panel.circ.json'));
   assert.deepEqual(m.parts.filter((p) => p.label).map((p) => p.label), ['sw[0]', 'sw[1]', 'led[0]', 'led[1]', 'led[2]']);
-  await page.waitFor(() => window.Silinx.fileTree.includes('src/panel.vhd'), [], { what: 'its HDL' });
+  assert.ok(!(await page.eval(() => window.Silinx.fileTree)).includes('src/panel.vhd'), 'no HDL file: a module of the bench (#8219)');
   assert.match(await page.consoleText(), /Digital Electronic Circuit Wizard: created src\/panel\.circ\.json \(Switches and LEDs, 7 part\(s\), 7 wire\(s\)\)\./);
   // three full breadboards
   await newSourceWizardOf(page, 'Digital Electronic Circuit', 'bench', 'Digital Electronic Circuit Wizard');
@@ -75,7 +75,7 @@ uiTest('#4061 the Digital Electronic Circuit Wizard: switches and LEDs, a parame
   await page.waitFor((ed) => window.Silinx.active?.id === 'circ:src/count.circ.json' && document.querySelector(ed), [ED], { what: 'opened' });
   const cm = JSON.parse(await readWs(env, 'CircWiz', 'src/count.circ.json'));
   assert.deepEqual([cm.parts.filter((p) => /^U/.test(p.id)).map((p) => p.type), cm.parts.find((p) => p.type === 'clock').hz], [['74161', '7447'], 5]);
-  await page.waitFor(() => window.Silinx.fileTree.includes('src/count.vhd'), [], { what: 'its HDL' });
+  assert.ok(!(await page.eval(() => window.Silinx.fileTree)).includes('src/count.vhd'), 'no HDL file: a module of the bench (#8219)');
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await newSourceWizardOf(page, 'Circuito Eletrónico Digital', 'x', 'Assistente de Circuito Eletrónico Digital',

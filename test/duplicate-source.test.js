@@ -151,14 +151,17 @@ test('a state diagram\'s and a truth table\'s copies (traffic) simulate in a cop
 });
 
 test('the copies of the other drawings (lock: a Petri net, a circuit, a truth table) made, their HDL for their new names', async () => {
-  // (lock-fpga's drawings; its sync circuit lock-circuit's since #8042, no circuit in an FPGA)
+  // (lock-fpga's drawings; its sync circuit lock-circuit's since #8042, no circuit in an FPGA: a module of the bench, no
+  // HDL file, its copy none either, #8219)
   await ok('new_project_from_example', { name: 'l', example: 'lock-fpga' });
   await ok('new_project_from_example', { name: 'lc', example: 'lock-circuit' });
-  for (const [p, f, m, hdl] of [['l', 'basys2/src/alarm.pn.json', 'alarm', 'basys2/src/alarm_copy.vhd'], ['lc', 'src/sync.circ.json', 'sync', 'src/sync_copy.vhd'], ['l', 'basys2/src/timer.asm.json', 'timer', 'basys2/src/timer_copy.vhd'], ['l', 'basys2/src/digit_ok.bool.json', 'digit_ok', 'basys2/src/digit_ok_copy.vhd'], ['l', 'basys2/src/control.sch.json', 'control', 'basys2/src/control_copy.vhd'], ['l', 'basys2/src/lock.fsm.json', 'lock', 'basys2/src/lock_copy.vhd']]) {
+  for (const [p, f, m, hdl] of [['l', 'basys2/src/alarm.pn.json', 'alarm', 'basys2/src/alarm_copy.vhd'], ['lc', 'src/sync.circ.json', 'sync', null], ['l', 'basys2/src/timer.asm.json', 'timer', 'basys2/src/timer_copy.vhd'], ['l', 'basys2/src/digit_ok.bool.json', 'digit_ok', 'basys2/src/digit_ok_copy.vhd'], ['l', 'basys2/src/control.sch.json', 'control', 'basys2/src/control_copy.vhd'], ['l', 'basys2/src/lock.fsm.json', 'lock', 'basys2/src/lock_copy.vhd']]) {
     const r = await ok('rename_file', { project: p, from: f, copy: true });
     assert.deepEqual(r.data.modules, [{ from: m, to: `${m}_copy` }], f);
-    assert.equal(JSON.parse(read(p, f.replace(m, `${m}_copy`))).generatedFile, hdl);
-    assert.match(read(p, hdl), new RegExp(`^entity ${m}_copy is$`, 'mi'), hdl);
+    const d = JSON.parse(read(p, f.replace(m, `${m}_copy`)));
+    assert.deepEqual([d.name, d.generatedFile], [`${m}_copy`, hdl ?? undefined], f);
+    if (hdl) assert.match(read(p, hdl), new RegExp(`^entity ${m}_copy is$`, 'mi'), hdl);
+    else assert.deepEqual((await P.fileTree(p)).filter((x) => /\.vhd$/.test(x)), [], f);
   }
   for (const [p, m] of [['l', 'alarm'], ['lc', 'sync'], ['l', 'timer'], ['l', 'digit_ok'], ['l', 'control'], ['l', 'lock']]) assert.match((await ok('check_syntax', { project: p, top: `${m}_copy` })).text, new RegExp(`^Process "Check Syntax" of <${m}_copy> completed successfully \\(\\d+ signals, \\d+ process(?:es)?\\)\\.$`));
 });

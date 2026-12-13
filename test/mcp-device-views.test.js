@@ -53,7 +53,7 @@ test('#6159 convert_module: a bench circuit\'s generated HDL module refused (its
   await ok('new_project_from_example', { name: 'fpga2', example: 'traffic-fpga' });
   await fails('new_source', { project: 'fpga2', type: 'circuit', name: 'bench', template: 'gates' }, 'Digital Electronic Circuit: not a source of an FPGA');
   await ok('new_source', { project: 'fpga2', type: 'circuit', name: 'bench', template: 'gates', node: 'bench' });
-  assert.ok(fs.existsSync(`${process.env.SILINX_WORKSPACE}/fpga2/src/bench.vhd`), 'a bench circuit its HDL file');
-  await fails('convert_module', { project: 'fpga2', module: 'bench', to: 'schematic' }, '\'bench\' is made from src/bench.circ.json already: its file src/bench.vhd is generated from that drawing');
+  assert.ok(!fs.existsSync(`${process.env.SILINX_WORKSPACE}/fpga2/src/bench.vhd`), 'a bench circuit has no HDL file (#8219)');
+  await fails('convert_module', { project: 'fpga2', module: 'bench', to: 'schematic' }, '\'bench\' is made from src/bench.circ.json already: a module of the bench, its HDL made from that drawing');
   assert.match((await ok('convert_module', { project: 'fpga2', module: 'timer', to: 'schematic' })).text, /^'timer' converted to the schematic basys2\/src\/timer\.sch\.json/);
 });

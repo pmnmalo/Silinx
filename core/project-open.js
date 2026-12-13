@@ -10,7 +10,7 @@
 // bench (#6477, core/bench-migrate.js), or a single device project's bench of before, shield/shield.circ.json, renamed
 // bench.circ.json (#6788); a description of before format 6 written so, what the project is read from its bench (#7925).
 // Then a microcontroller's program Silinx made from its drawings before is the user's, its node's top (#7197: none made
-// since). Each step keeps the project's version first ('before-migrate'). A project not trusted (imported, cloned: the
+// since). Last, the bench's drawings' HDL files of before removed (#8219, core/bench-hdl-migrate.js). Each step keeps the project's version first ('before-migrate'). A project not trusted (imported, cloned: the
 // user's to open as it is) is left as it is, and so are one a newer Silinx saved (read-only, #7190) and one the migration
 // refuses (a board with no bench part). The files are the caller's: `io` reads and writes them.
 import { isSystemProject } from './project-kind.js';
@@ -25,6 +25,7 @@ import { reservedRenames } from './reserved-names.js';
 import { newerProject } from './doc-format.js';
 import { libraryPlan, libraryLines } from './library-migrate.js';
 import { benchFromProject, DEVICE_FIELDS, settingsPart, formatSix } from './device-settings.js';
+import { benchHdlStep } from './bench-hdl-migrate.js';
 
 // the files a System document's migration reads (its document, circuits, stimuli, constraints)
 const SYSTEM_READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
@@ -55,6 +56,12 @@ export async function openMigration(io) {
   const lib = reserved ? null : await libraryStep(io);
   // (format 6's description, #7925: once no step before it changed the project as this one read it)
   const rest = reserved ?? (await layoutSteps(io)) ?? (await ownPrograms(io)) ?? (await deviceStep(io)) ?? (!rooted && !lib ? await formatStep(io) : null);
+  // (the bench's drawings' HDL files of before removed, #8219: once no step before changed the project, as this one reads
+  // it; else at its next opening)
+  if (!rooted && !lib && !rest) {
+    const hdl = await benchHdlStep(io);
+    return hdl && { migrated: [], removed: [], refused: null, moved: hdl.lines.join('\n') };
+  }
   if (!rooted && !lib) return rest;
   const migrated = rooted ? [BENCH_PATH] : [], moved = [rooted, lib].filter(Boolean).join('\n');
   return rest ? { ...rest, migrated: [...new Set([...migrated, ...rest.migrated])], moved: [moved, rest.moved].filter(Boolean).join('\n') }

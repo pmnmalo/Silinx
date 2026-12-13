@@ -98,8 +98,8 @@ async function makeNoFpga(page, name, l) {
   await page.waitFor((n) => window.Silinx.project?.name === n, [name], { what: `${name} open` });
   await addTopDrawing(env, page, name, 'fsm');
   await page.openProject(name);
-  await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.hdlToSch?.['src/top.vhd'] === 'src/top.fsm.json' && document.querySelector('#hier .row.top-mod'),
-    [name], { what: `${name} open, its state diagram's HDL made` });
+  await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.fileTree.includes('src/top.fsm.json') && document.querySelector('#hier .row.top-mod'),
+    [name], { what: `${name} open, its state diagram` });
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top], [[], null, null, 'top']);   // (no device on its bench, #7925 A3)
 }
@@ -135,7 +135,7 @@ uiTest('#5041 a project with no FPGA made by New Project shows nothing of an FPG
   await makeNoFpga(page, 'NoFpga', L.en);
   assert.deepEqual(await fpgaShown(page), NOTHING);
   // (its drawing's rows: its kinds alone)
-  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find(r => r.querySelector('.lbl')?.textContent === 'top').querySelectorAll('.badge')].map(b => b.textContent)), ['FSM', 'Schematic', 'VHDL-93']);   // (its HDL's badge, #7892)
+  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find(r => r.querySelector('.lbl')?.textContent === 'top').querySelectorAll('.badge')].map(b => b.textContent)), ['FSM', 'Schematic']);   // (a module of the bench: no HDL file nor language badge, #8219)
   assert.deepEqual(await warnings(page), []);
   // (the same state diagram in a project with an FPGA: its HDL badge, its flow, its device shown, what the check looks for)
   // (in the board's folder, its HDL link with it, #7200: a root src/ is the bench's, #7426)
@@ -199,7 +199,7 @@ async function circuitExample(page, name, l, example) {
 uiTest('#5779 New Project ▸ Circuit ▸ traffic-circuit: a Circuit project, its drawings its rows, nothing of an FPGA shown, no warning', E, async (page) => {
   await circuitExample(page, 'CrossingC', L.en, 'traffic-circuit');
   const pj = await page.eval(() => window.Silinx.project);
-  assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top, pj.simTop], [[], null, null, 'crossing', 'tb_crossing']);
+  assert.deepEqual([pj.onBench, pj.board, pj.constraints, pj.top, pj.simTop || null, pj.files], [[], null, null, 'crossing', null, []]);   // (no HDL, no HDL test bench: #8219)
   // (its top a schematic, its controller a state diagram, its lamps a truth table, its timer the palette's counter)
   await page.waitFor(() => ['crossing', 'fsm : traffic', 'lights : lamps'].every(t => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === t)), [], { what: 'its rows' });
   assert.deepEqual(await fpgaShown(page), NOTHING);

@@ -11,10 +11,11 @@ import { designState } from './state-design.js';
 /** The palette symbol module `info` (moduleInfo's) is the block of: { type, params, comp (null: an atomic symbol), lang },
  *  or null (not a symbol's block). */
 export function compositionOf(info) {
-  if (!info || !/\.(vhdl?|v)$/i.test(info.file || '')) return null;
-  const text = designState.sources?.find(s => s.path === info.file)?.text;
+  // (an HDL file's, or a drawing's of the bench made in memory, its path the drawing's: no HDL file, #8219)
+  const src = info?.file && designState.sources?.find(s => s.path === info.file && (s.view || /\.(vhdl?|v)$/i.test(s.path)));
+  const text = src && (src.lang === 'vhdl' || src.lang === 'verilog') ? src.text : null;
   const blk = text ? blockMarkOf(text, info.name) : null;
-  return blk ? { ...blk, comp: composition(blk.type, blk.params), lang: info.lang === 'verilog' ? 'verilog' : 'vhdl' } : null;
+  return blk ? { ...blk, comp: composition(blk.type, blk.params), lang: info.lang === 'verilog' ? 'verilog' : 'vhdl', noHdl: !/\.(vhdl?|v)$/i.test(info.file) } : null;
 }
 
 /**
@@ -32,9 +33,9 @@ export function compositionRows(parentUl, { blk, instName, path, depth, treeItem
     const kids = levelOf(module).doc.symbols.filter(s => s.type === 'module');
     const it = treeItem({
       label, meta: '(composition)', ico: 'schematic', key, open: d < 2, module,
-      // (its schematic, the base; its HDL generated from it, dashed)
+      // (its schematic, the base; its HDL generated from it, dashed; none on the bench, which has no target language, #8219)
       badges: [{ text: 'Schematic', base: true, title: 'How it is built, down to the gates (read-only)', open: () => open(at) },
-        { text: hdlBadge(blk.lang === 'vhdl' ? 'vhdl' : 'verilog'), title: 'Generated from its schematic (read-only)', open: () => hdl(module) }],
+        ...(blk.noHdl ? [] : [{ text: hdlBadge(blk.lang === 'vhdl' ? 'vhdl' : 'verilog'), title: 'Generated from its schematic (read-only)', open: () => hdl(module) }])],
       onSelect: select, onOpen: () => open(at),
     });
     ul.append(it.li);

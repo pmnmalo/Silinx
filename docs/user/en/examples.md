@@ -39,7 +39,8 @@ nothing else; two show the project's own modules as chips on the breadboard.
 | **stopwatch-circuit** | a 7408, two 7490 decade counters, two 7447 decoders and two 7-segment displays | tenths and seconds counted and shown, a switch to run it, a button to clear it |
 | **lock-circuit** | a state diagram, a truth table, an ASM chart, a Petri net, schematics, a circuit; its top a chip on the breadboard | the combination lock made of every kind of drawing, wired to its switches, buttons and LEDs |
 
-traffic-circuit and lock-circuit have a test bench whose checks are assertions; its last line says they all passed.
+traffic-circuit and lock-circuit have no HDL file: their modules are the bench's, each drawing run by its own engine, and
+Try it is their simulation (a bench has no HDL test bench).
 gates-fpga is the same design on an FPGA board.
 
 ## The FPGA examples

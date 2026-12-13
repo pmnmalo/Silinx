@@ -111,13 +111,17 @@ export function moduleBenchText(m) {
 
 /**
  * The bench of a Circuit project `pj` (its silinx.json: no board, its top) made from an example, of these files ({ path:
- * text }): its HDL compiled for its top's ports: { text, line }, or null (no top, a top that does not compile, or
+ * text }): its HDL, its drawings' made in memory (#8219), compiled for its top's ports: { text, line }, or null (no top, a top that does not compile, or
  * one whose bench cannot be made: its parts too many for a breadboard).
  */
 export async function exampleModuleBench(pj, files) {
   if (!pj?.top || pj.board) return null;
-  const sources = (pj.files || []).filter((f) => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang) && typeof files[f.path] === 'string')
+  const hdl = (pj.files || []).filter((f) => f.role !== 'sim' && /^(vhdl|verilog)$/.test(f.lang) && typeof files[f.path] === 'string')
     .map((f) => ({ path: f.path, lang: f.lang, text: files[f.path] }));
+  // (its drawings' HDL made in memory, #8219: the bench's drawings have no HDL file)
+  const read = async (_, f) => { if (typeof files[f] !== 'string') throw new Error(`${f}: no such file`); return files[f]; };
+  const store = { readProject: async () => pj, fileTree: async () => Object.keys(files), readFile: read, readSources: async () => hdl };
+  const sources = [...hdl, ...await (await import('./drawn-sources.js')).drawnSources(store, pj.name ?? '', hdl).catch(() => [])];
   const [{ compile }, { modulesFromLibrary }] = await Promise.all([import('./compile.js'), import('./schdoc-from-hdl.js')]);
   let mods;
   try { mods = modulesFromLibrary(compile(sources), { sources: Object.fromEntries(sources.map((s) => [s.path, s.text])) }); } catch { return null; }
