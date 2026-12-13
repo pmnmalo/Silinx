@@ -10,6 +10,7 @@ import path from 'node:path';
 import { checkCpuC, cpuC, cpuOfSources, isCpuSource } from '../core/cpu-c.js';
 import { checkC } from '../core/c-check.js';
 import { systemFileOf } from '../core/system-doc.js';
+import { withBenchDevices } from '../core/bench-shape.js';
 
 const ex = (d) => new URL(`../examples/${d}/`, import.meta.url);
 function cpuOfExample(d) {
@@ -17,7 +18,8 @@ function cpuOfExample(d) {
   // (its System its bench's, #6477)
   const sys = systemFileOf(fs.readdirSync(ex(d), { recursive: true }).map((f) => String(f).split(path.sep).join('/')));
   const texts = sys ? { [sys]: fs.readFileSync(new URL(sys, ex(d)), 'utf8') } : {};
-  return cpuOfSources(pj, { files: sys ? [sys] : [], texts });
+  // (read with its bench, as the project is opened, #7925: what its bench holds, no type of project read)
+  return cpuOfSources(withBenchDevices(pj, texts[sys]), { files: sys ? [sys] : [], texts });
 }
 const msgs = (r) => r.diagnostics.map((d) => [d.line, d.col, d.severity, d.message]);
 

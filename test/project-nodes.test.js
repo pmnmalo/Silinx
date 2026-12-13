@@ -7,6 +7,7 @@ import { projectNodes } from '../core/project-nodes.js';
 import { writeSystem, newSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { EXAMPLE_ORDER, SYSTEM_ORDER } from '../core/examples.js';
+import { withBenchDevices } from '../core/bench-shape.js';
 
 const example = name => {
   const dir = new URL(`../examples/${name}/`, import.meta.url);
@@ -14,7 +15,9 @@ const example = name => {
   const files = fs.readdirSync(dir, { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => fs.statSync(new URL(f, dir)).isFile());
   // (its System its bench's, #6477: its circuits' texts too)
   const texts = Object.fromEntries(files.filter(f => /\.(sys|circ)\.json$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]));
-  return projectNodes(pj, { files, texts });
+  // (read with its bench, as the project is opened, #7925: what its bench holds, no type of project read)
+  const bench = texts[BENCH_PATH] ?? texts[`bench/${BENCH_PATH}`];
+  return projectNodes(withBenchDevices(pj, bench), { files, texts });
 };
 const short = r => r.nodes.map(n => [n.id, n.kind, n.board, n.module, n.files]);
 
@@ -33,12 +36,12 @@ test('#5414 an FPGA project: one node as a System\'s, its board, top module and 
 });
 
 test('#5414 a design and simulation project: one node, no board, no device; no folder when its files are at its root', () => {
-  const r = projectNodes({ name: 'd', kind: 'design', top: 'adder' }, { files: ['src/adder.vhd'] });
+  const r = projectNodes({ name: 'd', onBench: [], top: 'adder' }, { files: ['src/adder.vhd'] });
   assert.deepEqual(r.nodes, [{ id: 'design', kind: 'design', board: null, module: 'adder', lang: 'vhdl', files: [] }]);
-  assert.deepEqual(projectNodes({ name: 'd', kind: 'design', top: 'adder' }, { files: ['design/adder.vhd'] }).nodes,
+  assert.deepEqual(projectNodes({ name: 'd', onBench: [], top: 'adder' }, { files: ['design/adder.vhd'] }).nodes,
     [{ id: 'design', kind: 'design', board: null, module: 'adder', lang: 'vhdl', files: [], folder: 'design', inFolder: ['design/adder.vhd'] }]);
   // (its base language the project's preferred HDL, #5488)
-  assert.equal(projectNodes({ name: 'd', kind: 'design', preferredLanguage: 'verilog' }).nodes[0].lang, 'verilog');
+  assert.equal(projectNodes({ name: 'd', onBench: [], preferredLanguage: 'verilog' }).nodes[0].lang, 'verilog');
   assert.equal(projectNodes({ name: 'f', preferredLanguage: 'verilog' }).nodes[0].lang, 'verilog');
 });
 
@@ -50,7 +53,8 @@ test('#5414 a multi-device project: its bench\'s nodes, each with its files; a s
     { id: 'term', kind: 'terminal' },
     { id: 'none', kind: 'mcu', board: 'arduino-uno' }] };
   const bench = systemFileText(BENCH_PATH, sys, '', { defOf: partDef });
-  const r = projectNodes({ name: 'lab', kind: 'system' }, { files: ['src/top.vhd', BENCH_PATH, 'fw/a.hex'], texts: { [BENCH_PATH]: bench } });
+  const lab = withBenchDevices({ name: 'lab' }, bench);
+  const r = projectNodes(lab, { files: ['src/top.vhd', BENCH_PATH, 'fw/a.hex'], texts: { [BENCH_PATH]: bench } });
   assert.equal(r.system, BENCH_PATH);
   // (its boards first, its instruments, then the bench, its circuit node: its file its own)
   assert.deepEqual(short(r), [['uno', 'mcu', 'arduino-uno', null, ['fw/a.hex']], ['nano', 'mcu', 'arduino-nano', null, ['fw/a.hex']],
@@ -58,19 +62,21 @@ test('#5414 a multi-device project: its bench\'s nodes, each with its files; a s
   assert.equal(r.nodes[2].variant, '250');
   assert.deepEqual(r.owned, ['fw/a.hex', BENCH_PATH]);
   // (a System document of before beside it: not read, #7925)
-  assert.deepEqual(projectNodes({ name: 'lab', kind: 'system' }, { files: ['lab.sys.json', BENCH_PATH, 'fw/a.hex'], texts: { 'lab.sys.json': writeSystem(newSystem('lab')), [BENCH_PATH]: bench } }).nodes, r.nodes);
+  assert.deepEqual(projectNodes(lab, { files: ['lab.sys.json', BENCH_PATH, 'fw/a.hex'], texts: { 'lab.sys.json': writeSystem(newSystem('lab')), [BENCH_PATH]: bench } }).nodes, r.nodes);
   // (the old kind id of #5411 no multi-device project's since #5440: an FPGA project's one node)
   assert.deepEqual(short(projectNodes({ name: 'lab', kind: 'codesign' }, { files: [BENCH_PATH], texts: { [BENCH_PATH]: bench } })), [['fpga', 'fpga', null, null, []]]);
 });
 
 test('#5414 a multi-device project with no bench, or one that cannot be read: no node, its error; its System document of before none', () => {
-  assert.deepEqual(projectNodes({ name: 's', kind: 'system' }, { files: ['src/a.vhd'] }), { system: null, nodes: [], owned: [], error: null });
+  // (several devices said on its bench, #7925: its bench's text missing or not read)
+  const several = { name: 's', onBench: [{ id: 'U1', kind: 'mcu', board: 'arduino-uno' }, { id: 'F1', kind: 'fpga', board: 'basys2' }] };
+  assert.deepEqual(projectNodes(several, { files: ['src/a.vhd'] }), { system: null, nodes: [], owned: [], error: null });
   // (a System document of before, its migration refused: no System, nothing read from it, #7925)
-  assert.deepEqual(projectNodes({ name: 's', kind: 'system' }, { files: ['s.sys.json', 'src/a.vhd'], texts: { 's.sys.json': '{' } }), { system: null, nodes: [], owned: [], error: null });
-  assert.deepEqual(projectNodes({ name: 's', kind: 'system' }, { files: [BENCH_PATH], texts: { [BENCH_PATH]: '{' } }).nodes, []);
-  assert.match(projectNodes({ name: 's', kind: 'system' }, { files: [BENCH_PATH], texts: { [BENCH_PATH]: '{"format":"x"}' } }).error, /^not a System document/);
+  assert.deepEqual(projectNodes(several, { files: ['s.sys.json', 'src/a.vhd'], texts: { 's.sys.json': '{' } }), { system: null, nodes: [], owned: [], error: null });
+  assert.deepEqual(projectNodes(several, { files: [BENCH_PATH], texts: { [BENCH_PATH]: '{' } }).nodes, []);
+  assert.match(projectNodes(several, { files: [BENCH_PATH], texts: { [BENCH_PATH]: '{"format":"x"}' } }).error, /^not a System document/);
   // (its text not read yet: no node, an error, never a throw)
-  assert.match(projectNodes({ name: 's', kind: 'system' }, { files: [BENCH_PATH] }).error, /^not a System document/);
+  assert.match(projectNodes(several, { files: [BENCH_PATH] }).error, /^not a System document/);
 });
 
 test('#5414 the examples: every FPGA example one node on its board (no implicit one, #7200\'s step 3); the System examples their nodes', () => {
@@ -78,7 +84,8 @@ test('#5414 the examples: every FPGA example one node on its board (no implicit 
     const r = example(name);
     assert.equal(r.error, null, name);
     if (r.system) continue;
-    assert.deepEqual(r.nodes.map(n => [n.kind, 'implicit' in n, n.board]), [['fpga', false, 'basys2']], name);
+    // (adc-pmod's FPGA alone on its bench, #7925: a single device, its board its bench's, given by its migration at open)
+    assert.deepEqual(r.nodes.map(n => [n.kind, 'implicit' in n, n.board]), [['fpga', false, name === 'adc-pmod' ? null : 'basys2']], name);
   }
   assert.deepEqual(short(example('uart-avr')), [['uno', 'mcu', 'arduino-uno', null, ['uno/build/hello.hex']], ['fpga', 'fpga', 'basys2', 'uart', ['fpga/uart.ucf']], ['bench', 'circuit', null, null, ['bench/bench.circ.json']]]);   // (its bench, #6328)
   assert.deepEqual(short(example('spi-avr')), [['uno', 'mcu', 'arduino-uno', null, ['uno/build/spi.hex']], ['fpga', 'fpga', 'basys2', 'spi_echo', ['fpga/spi_echo.ucf']], ['bench', 'circuit', null, null, ['bench/bench.circ.json']]]);   // (its bench, #6328)
@@ -92,9 +99,8 @@ test('#7544 a multi-device project\'s nodes keep their language\'s details: an F
   const r = example('uart-fpga-pico');
   assert.deepEqual(r.nodes.filter(n => n.kind !== 'circuit').map(n => [n.id, n.lang, n.vhdlStandard, n.runtime]),
     [['pico', 'micropython', undefined, 'circuitpython'], ['fpga', 'vhdl', '2008', undefined]]);
-  // (a node of VHDL-93: none, as before)
-  const pj = { name: 'p', profile: 'system' };
-  const bench = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'f', variant: '250', lang: 'vhdl' }], wires: [] };
-  const n = projectNodes(pj, { files: ['bench.circ.json'], texts: { 'bench.circ.json': JSON.stringify(bench) } }).nodes.find(x => x.id === 'f');
+  // (a node of VHDL-93: none, as before; beside a board of another device, #7925: several devices on its bench)
+  const bench = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'f', variant: '250', lang: 'vhdl' }, { id: 'U1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }], wires: [] };
+  const n = projectNodes(withBenchDevices({ name: 'p' }, bench), { files: ['bench.circ.json'], texts: { 'bench.circ.json': JSON.stringify(bench) } }).nodes.find(x => x.id === 'f');
   assert.equal('vhdlStandard' in n, false);
 });

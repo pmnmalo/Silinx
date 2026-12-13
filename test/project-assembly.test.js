@@ -11,6 +11,7 @@ import { circuitNodePins } from '../core/system-circuit.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { readSystem } from '../core/system-doc.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
+import { withBenchDevices } from '../core/bench-shape.js';
 
 const examples = fs.readdirSync(new URL('../examples/', import.meta.url));
 const example = name => {
@@ -19,7 +20,8 @@ const example = name => {
   // (a project's paths with /, as its file tree gives them: readdirSync's are the system's, \ on Windows, #6447)
   const files = fs.readdirSync(dir, { recursive: true }).map(f => String(f).split(path.sep).join('/')).filter(f => fs.statSync(new URL(f, dir)).isFile());
   const texts = Object.fromEntries(files.filter(f => /\.(sys|circ)\.json$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]));
-  return { pj, files, texts };
+  // (read with its bench, as the project is opened, #7925: what its bench holds, no type of project read)
+  return { pj: withBenchDevices(pj, texts['bench.circ.json'] ?? texts['bench/bench.circ.json']), files, texts };
 };
 
 test('#6447 the examples\' paths as a project\'s file tree gives them: with /, never \\ (Windows)', () => {
@@ -51,10 +53,10 @@ test('#6314 every example: its assemblies, each circuit node\'s boards as core/s
       devices: [...new Set(circuitNodePins(sys, n, normalizeCircuit(JSON.parse(texts[n.circuit]))).boards.map(b => b.node))] })).filter(a => a.devices.length);
     assert.deepEqual(got, want, name);
   }
-  // (every processor board's shield, and adc-pmod's bench; the Explorer 16/32's its bench)
+  // (every processor board's shield; the Explorer 16/32's its bench; adc-pmod's FPGA alone on its bench a single device's, #7925: none)
   const shield = id => [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: [id] }];
   const boards = { arduino: 'uno', esp32: 'esp32', esp32s3: 'esp32s3', esp32c3: 'esp32c3', pico: 'pico', microbit: 'microbit', nucleo: 'nucleo', bluepill: 'bluepill', g2et: 'g2et', fr2433: 'fr2433' };   // (the S3's and the C3's, #6645; the micro:bit's, #6646; the STM32 boards', #6647; the MSP430 LaunchPads', #6648)
-  const expected = { 'adc-pmod': [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }] };
+  const expected = {};
   // (the examples linked by protocol, on their bench, #6328: the microcontroller, then the FPGA)
   for (const [name, mcu] of [['uart-avr', 'uno'], ['spi-avr', 'uno'], ['i2c-avr', 'uno'], ['regs-avr', 'uno'], ['uart-fpga-esp32', 'esp'], ['uart-fpga-microbit', 'microbit'], ['uart-fpga-pic24', 'pic'], ['uart-fpga-pico', 'pico']]) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: [mcu, 'fpga'] }];
   // (the Zynq examples: the Zybo on its bench, #6477)

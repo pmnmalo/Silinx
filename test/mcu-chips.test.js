@@ -61,7 +61,9 @@ test('#7685 a microcontroller chip\'s Part info and its node\'s language', async
   assert.match(partInfo('chip:rp2040-qfn56').about, /^The RASPBERRY PI RP2040 in its QFN56 package \(its pins on its four sides\): it runs as the Raspberry Pi Pico does/);
   assert.match(partInfo('chip:xc3s250e-cp132').about, /its ball grid seen from above\): a device with no board on its bench; Try it runs its top on it, its pins those its constraints place, wired to the circuit around it\.$/);
   const bench = { format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'X1', type: 'chip:atmega328p-pdip28', x: 0, y: 0, label: 'atmega328p' }, { id: 'F1', type: 'fpga-basys2', x: 30, y: 0, label: 'fpga' }], wires: [] };
-  const pj = { name: 'p', kind: 'system', profile: 'system', files: [], preferredLanguage: 'vhdl' };
+  // (read with its bench, as the project is opened, #7925: what its bench holds, no type of project read)
+  const { withBenchDevices } = await import('../core/bench-shape.js');
+  const pj = withBenchDevices({ name: 'p', files: [], preferredLanguage: 'vhdl' }, bench);
   const { nodes } = projectNodes(pj, { files: ['bench.circ.json'], texts: { 'bench.circ.json': JSON.stringify(bench) } });
   const n = nodes.find((x) => x.id === 'atmega328p'), f = nodes.find((x) => x.id === 'fpga');
   assert.deepEqual([n?.kind, n?.lang, n?.langDefault], ['mcu', 'c', undefined]);
