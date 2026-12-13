@@ -13,10 +13,11 @@ import { S3_CHIPS } from './board-chip-s3.js';
 import { S6_CHIPS } from './board-chip-s6.js';
 import { ICE40_CHIPS } from './board-chip-ice40.js';
 import { ECP5_CHIPS } from './board-chip-ecp5.js';
+import { GOWIN_CHIPS } from './board-chip-gowin.js';
 
 const up = (s) => String(s ?? '').toUpperCase();
 // each board drawn with its chip, by family (each file's header says how its chip and its points are written)
-export const BOARD_CHIP = { ...S3_CHIPS, ...S6_CHIPS, ...ICE40_CHIPS, ...ECP5_CHIPS };
+export const BOARD_CHIP = { ...S3_CHIPS, ...S6_CHIPS, ...ICE40_CHIPS, ...ECP5_CHIPS, ...GOWIN_CHIPS };
 
 /** The board `id`'s (core/boards.js) own chip as a part's type (chip:<part>-<package>): `device` its project's ({ part,
  *  package }: a Basys2-100's XC3S100E), else the board's own; null for a board with no FPGA's. */
