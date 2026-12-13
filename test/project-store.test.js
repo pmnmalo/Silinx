@@ -824,6 +824,10 @@ test('#4356 projectFromZip: a constraints file of its own not in the zip is miss
     [{ device: S3E, constraints: 'constraints/top.pcf' }, ['constraints/top.pcf']],
     [{ device: ICE, constraints: 'constraints/top.pcf' }, []],
     [{ device: ICE, constraints: 'constraints/top.ucf' }, ['constraints/top.ucf']],
+    // (its top's, not written until its I/O Pin Planning is saved, #8302, #8347; another module's is missing)
+    [{ device: S3E, top: 'counter', constraints: 'basys2/constraints/counter.ucf' }, []],
+    [{ device: S3E, top: 'counter', constraints: 'basys2/constraints/other.ucf' }, ['basys2/constraints/other.ucf']],
+    [{ device: ICE, top: 'counter', constraints: 'up5k/constraints/counter.ucf' }, ['up5k/constraints/counter.ucf']],
   ]) {
     const r = imp(pj);
     assert.deepEqual([r.json.constraints, r.missing, r.warnings], [pj.constraints, missing, []], JSON.stringify(pj));

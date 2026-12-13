@@ -56,5 +56,9 @@ export function projectJsonText(name, pj) {
 
 /** Whether `path` is a new project's default constraints file for `device`, not written yet until its first Update
  *  Constraints (constraints/top.ucf, #4288, #4356): at its root, or in its device's folder (basys2/constraints/top.ucf,
- *  #7013, #7308). An import does not count it missing. */
-export const isDefaultConstraints = (path, device) => new RegExp(`^(?:[^/]+/)?constraints/top\\${constraintsExtOf(device)}$`).test(String(path ?? ''));
+ *  #7013, #7308); or its top `top`'s, named after it and written when its I/O Pin Planning is saved
+ *  (basys2/constraints/counter.ucf, a constraints file per top module, #8302, #8347). An import does not count it missing. */
+export const isDefaultConstraints = (path, device, top = '') => {
+  const names = ['top', ...(top ? [String(top).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')] : [])].join('|');
+  return new RegExp(`^(?:[^/]+/)?constraints/(?:${names})\\${constraintsExtOf(device)}$`).test(String(path ?? ''));
+};

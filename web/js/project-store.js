@@ -217,7 +217,7 @@ export function projectFromZip(name, gated, { xiseProject, textOf }) {
         for (const f of n.json.files) if (p.files[f.path] === undefined) missing.push(f.path);
         // (a constraints file not in the zip is missing, but the device's default, a new project's not written yet, #4288, #4356)
         const c = n.json.constraints;
-        if (c && !isDefaultConstraints(c, n.json.device) && p.files[c] === undefined && !missing.includes(c)) missing.push(c);
+        if (c && !isDefaultConstraints(c, n.json.device, n.json.top) && p.files[c] === undefined && !missing.includes(c)) missing.push(c);
       }
     }
   }

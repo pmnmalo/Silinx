@@ -159,6 +159,11 @@ test('#4356 importProjectEntries: a constraints file of its own not in the zip i
     [{ device: S3E, constraints: 'basys2/constraints/board.ucf' }, ['basys2/constraints/board.ucf']],
     [{ device: S3E, constraints: 'basys2/constraints/top.pcf' }, ['basys2/constraints/top.pcf']],
     [{ device: ICE, constraints: 'up5k/constraints/top.pcf' }, []],
+    // (its top's, not written until its I/O Pin Planning is saved, #8302, #8347; another module's is missing)
+    [{ device: S3E, top: 'counter', constraints: 'basys2/constraints/counter.ucf' }, []],
+    [{ device: S3E, top: 'counter', constraints: 'basys2/constraints/other.ucf' }, ['basys2/constraints/other.ucf']],
+    [{ device: S3E, top: 'counter', constraints: 'basys2/constraints/counter.pcf' }, ['basys2/constraints/counter.pcf']],
+    [{ device: ICE, top: 'counter', constraints: 'up5k/constraints/counter.pcf' }, []],
   ]) {
     const r = await imp(pj);
     assert.deepEqual([r.project.constraints, r.missing, r.warnings], [pj.constraints, missing, []], JSON.stringify(pj));

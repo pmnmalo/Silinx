@@ -206,7 +206,7 @@ async function importInto(P, name, gated, entries, bad) {
         for (const f of Array.isArray(saved.files) ? saved.files : []) if (f?.path && !exists(f.path)) result.missing.push(f.path);
         // (a constraints file not in the zip is missing, but the device's default, a new project's not written yet, #4288, #4356)
         const c = saved.constraints;
-        if (typeof c === 'string' && c && !defaulted && !isDefaultConstraints(c, saved.device) && !exists(c) && !result.missing.includes(c)) result.missing.push(c);
+        if (typeof c === 'string' && c && !defaulted && !isDefaultConstraints(c, saved.device, saved.top) && !exists(c) && !result.missing.includes(c)) result.missing.push(c);
       }
     }
   }
