@@ -82,8 +82,8 @@ uiTest('usability: constraints: the stopwatch\'s pins given in I/O Pin Planning,
   s.steps.push({ name: 'Process ▸ Implement Top Module', args: {} });
   const refused = await a.implement();
   await check('Implement Top Module refused', async () => same(refused, [null, 'err', null, null, null, null], 'the processes'));
-  await check('Implement Top Module refused', lines([...CHECKED, `ERROR:ConstraintSystem - "basys2/constraints/top.ucf" Line 24: pin ${led0} is already assigned to NET "led<0>" (line 9)`,
-    'Process "Check Constraints" failed (1 error(s), 0 warning(s))', 'ERROR: fix the errors in basys2/constraints/top.ucf before implementing (see the Errors tab).',
+  await check('Implement Top Module refused', lines([...CHECKED, `ERROR:ConstraintSystem - "basys2/constraints/stopwatch.ucf" Line 24: pin ${led0} is already assigned to NET "led<0>" (line 9)`,
+    'Process "Check Constraints" failed (1 error(s), 0 warning(s))', 'ERROR: fix the errors in basys2/constraints/stopwatch.ucf before implementing (see the Errors tab).',
     'Process "Generate Programming File" stopped: the constraints have errors.']));
   // dp's own pin typed; implemented to the bitstream, no warning
   await s.step('type a pin', { net: 'dp', loc: EXAMPLE.pins.dp }, () => a.typeLoc('dp', EXAMPLE.pins.dp), { expect: (d) => same(d.conflicts, [], 'the pins marked') });
@@ -93,6 +93,6 @@ uiTest('usability: constraints: the stopwatch\'s pins given in I/O Pin Planning,
   const got = await consoleLines(page, n), [done] = await tr(page, ['Process "Generate Programming File" completed successfully']);
   await check('Implement Top Module', () => same([status, got.filter((l) => /^(WARNING|ERROR|AVISO|ERRO)\b/.test(l)), got.at(-1)], [FLOW.map(() => 'ok'), [], done], 'the processes, the warnings, the last line'));
   // the UCF on disk: the example's pins, its clock's period
-  const ucf = ucfPins(await readWs(env, 'UsabPins', 'basys2/constraints/top.ucf'));
+  const ucf = ucfPins(await readWs(env, 'UsabPins', 'basys2/constraints/stopwatch.ucf'));
   await check('the UCF', () => same(ucf, EXAMPLE, 'the UCF\'s pins and periods'));
 }, { timeout: 420000 });

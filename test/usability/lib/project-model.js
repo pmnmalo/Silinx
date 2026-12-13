@@ -21,8 +21,8 @@ const KINDS = {
   tt: { file: (n) => `${D}src/${n}.bool.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Algebra*', 'Schematic', 'VHDL-93'], doc: 'tt' },
   pn: { file: (n) => `${D}src/${n}.pn.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['Petri*', 'FSM', 'VHDL-93'], doc: 'pn' },
   // (a circuit the bench's, the root's src/: no source of an FPGA, #8042; its row the bench's, after the device's, no
-  // language badge)
-  circ: { file: (n) => `src/${n}.circ.json`, made: (n) => `src/${n}.vhd`, badges: ['Circuit*', 'Schematic'], doc: 'circ', bench: true },
+  // language badge; no HDL file, the bench having no target language, #8219, #8351)
+  circ: { file: (n) => `src/${n}.circ.json`, badges: ['Circuit*', 'Schematic'], doc: 'circ', bench: true },
   // (an empty state diagram or ASM chart: its module from the start, its HDL made from it, #7839, #7944)
   // (their emptiness not an error while they open, #7540: listed once checked, which these scenarios do not)
   fsm: { file: (n) => `${D}src/${n}.fsm.json`, made: (n) => `${D}src/${n}.vhd`, badges: ['FSM*', 'Schematic', 'VHDL-93'], doc: 'fsm' },
@@ -97,7 +97,9 @@ export class ProjectModel {
     const i = this.docs.indexOf(old);
     if (i >= 0) { this.docs[i] = ProjectModel.docOf(s); if (this.active === old) this.active = this.docs[i]; }
   }
-  setTop(name) { this.source(name); this.top = name; }
+  /** Set as Top Module: the device's constraints file its new top's (a constraints file per top module, #8302, #8351: none on
+   *  disk yet, I/O Pin Planning makes it). */
+  setTop(name) { this.source(name); this.top = name; this.constraints = `${D}constraints/${name}.ucf`; }
 
   /** The project folder's files (the removed ones too, its bench's), sorted. */
   tree() { return [...(this.bench ? [this.bench] : []), ...this.sources.flatMap((s) => ProjectModel.filesOf(s))].sort(); }

@@ -265,15 +265,14 @@ test('usability: the project\'s model: a source of each kind: the Design pane\'s
     'ram [Block Memory*] [VHDL-93]', '  u_ram_0_0 : RAMB16_S9 (primitive)', 'seq [ASM*] [VHDL-93]', 'sheet [Schematic*] [VHDL-93]',
     'board [Circuit*] [Schematic]']);
   // (a single device's files in its folder, basys2/, #7200; the bench's file, its circuit and a guided lab's at the root,
-  // #7426, #8083, #7299)
+  // #7426, #8083, #7299; no HDL file of the bench's circuit, the bench having no target language, #8219, #8351)
   assert.deepEqual(m.tree(), ['basys2/constraints/pins.ucf', 'basys2/sim/tb_alu.vhd', 'basys2/src/add.c', 'basys2/src/alu.vhd',
     'basys2/src/clkgen.vhd', 'basys2/src/cnt.v', 'basys2/src/ctl.fsm.json', 'basys2/src/ctl.vhd', 'basys2/src/dec.bool.json', 'basys2/src/dec.vhd', 'basys2/src/mul.cpp',
     'basys2/src/net.pn.json', 'basys2/src/net.vhd', 'basys2/src/ram.vhd', 'basys2/src/rom.mem', 'basys2/src/seq.asm.json', 'basys2/src/seq.vhd', 'basys2/src/sheet.sch.json', 'basys2/src/sheet.vhd',
-    'bench.circ.json', 'labs/lab1.lab.json', 'src/board.circ.json', 'src/board.vhd']);
+    'bench.circ.json', 'labs/lab1.lab.json', 'src/board.circ.json']);
   assert.deepEqual(m.files(), ['basys2/sim/tb_alu.vhd:sim', 'basys2/src/alu.vhd:design', 'basys2/src/clkgen.vhd:design', 'basys2/src/cnt.v:design', 'basys2/src/ctl.vhd:design',
-    'basys2/src/dec.vhd:design', 'basys2/src/net.vhd:design', 'basys2/src/ram.vhd:design', 'basys2/src/seq.vhd:design', 'basys2/src/sheet.vhd:design',
-    'src/board.vhd:design']);
-  assert.deepEqual(m.modules(), ['alu', 'board', 'clkgen', 'cnt', 'ctl', 'dec', 'net', 'ram', 'seq', 'sheet', 'tb_alu']);
+    'basys2/src/dec.vhd:design', 'basys2/src/net.vhd:design', 'basys2/src/ram.vhd:design', 'basys2/src/seq.vhd:design', 'basys2/src/sheet.vhd:design']);
+  assert.deepEqual(m.modules(), ['alu', 'clkgen', 'cnt', 'ctl', 'dec', 'net', 'ram', 'seq', 'sheet', 'tb_alu']);
   assert.deepEqual([m.top, m.simTop, m.constraints, m.excluded()], ['', 'tb_alu', 'basys2/constraints/pins.ucf', []]);
   // (the wizards' modules open no editor: the guided lab's still in front)
   assert.deepEqual([m.docs.length, m.active], [14, 'file:labs/lab1.lab.json']);
@@ -287,6 +286,8 @@ test('usability: the project\'s model: the top first, a source removed and back,
   const m = everyKind();
   m.setTop('cnt');
   assert.equal(m.rows()[0], '▲cnt [Verilog*] [VHDL-93]');
+  // (the device's constraints file its top's, a constraints file per top module, #8302, #8351)
+  assert.equal(m.constraints, 'basys2/constraints/cnt.ucf');
   m.closeDoc('file:labs/lab1.lab.json');
   assert.equal(m.active, 'file:basys2/src/mul.cpp', 'the tab before it in front');
   m.remove('net');

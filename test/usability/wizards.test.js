@@ -75,7 +75,9 @@ uiTest('usability: wizards: a source of each kind made with its wizard: in the p
       await page.waitFor((x) => document.querySelector('.dlg-overlay .wiz-main h3, .dlg-overlay h3')?.textContent !== x || !document.querySelector('.dlg-overlay'), [h], { what: `${T.type}: the next page` });
     }
     await page.waitNoDialog();
-    await page.waitFor((f) => window.Silinx.project.files.some((x) => x.path === f) || window.Silinx.project.files.some((x) => x.path.startsWith(f.replace(/\.[^/]*$/, ''))), [T.file], { what: `${T.file} in the project`, timeout: 15000 });
+    // (a bench's circuit: its file in the project's tree, no HDL file of it listed, the bench having no target language, #8219, #8351)
+    await page.waitFor((f, bench) => window.Silinx.project.files.some((x) => x.path === f) || window.Silinx.project.files.some((x) => x.path.startsWith(f.replace(/\.[^/]*$/, '')))
+      || (bench && window.Silinx.fileTree.includes(f)), [T.file, !!T.bench], { what: `${T.file} in the project`, timeout: 15000 });
     const text = await readWs(env, 'UsabWiz', T.file);
     // the HDL: the file's, or its drawing's (as the IDE makes it)
     let hdl = text, module = T.name;

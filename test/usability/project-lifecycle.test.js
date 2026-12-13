@@ -40,8 +40,8 @@ const SOURCES = [
   { type: 'Algorithmic State Machine (ASM)', kind: 'asm', name: 'seq', lines: [made('basys2/src/seq.vhd', 'basys2/src/seq.asm.json'), "Created Algorithmic State Machine (ASM) 'basys2/src/seq.asm.json'."] },
   { type: 'Boolean Algebra', kind: 'tt', name: 'dec', lines: [made('basys2/src/dec.vhd', 'basys2/src/dec.bool.json'), "Created Boolean Algebra 'basys2/src/dec.bool.json'."] },
   { type: 'Petri Net', kind: 'pn', name: 'net', lines: [made('basys2/src/net.vhd', 'basys2/src/net.pn.json'), "Created Petri Net 'basys2/src/net.pn.json'."] },
-  // (on the bench, from its row: a circuit no source of an FPGA, #8042)
-  { type: 'Digital Electronic Circuit', kind: 'circ', name: 'board', bench: true, lines: [made('src/board.vhd', 'src/board.circ.json'), "Created Digital Electronic Circuit 'src/board.circ.json'."] },
+  // (on the bench, from its row: a circuit no source of an FPGA, #8042; no HDL file of it, #8219, #8351)
+  { type: 'Digital Electronic Circuit', kind: 'circ', name: 'board', bench: true, lines: ["Created Digital Electronic Circuit 'src/board.circ.json'."] },
   // (the bench simulated)
   { type: 'Test Bench', kind: 'tb', name: 'tb_alu', lang: 'vhdl', uut: 'alu', lines: ["Created Test Bench (VHDL-93) 'basys2/sim/tb_alu.vhd'.", "Top-level simulation module set to 'tb_alu'."] },
   { type: 'Memory Initialization File (.mem)', kind: 'mem', name: 'rom', lines: ["Created Memory Initialization File (.mem) 'basys2/src/rom.mem'."] },
@@ -124,7 +124,7 @@ uiTest('usability: project: New Project, a source of each kind, the top set, one
   await s.act('Import Project…', { zip: path.basename(zip), name: 'UsabLife2' }, () => s.a.importZip(zip, 'UsabLife2'), {
     // (the trust's line and its button; the other files: neither a source nor the constraints, #5253)
     lines: async () => [opened('UsabLife2'), `${(await s.trs([TRUST('UsabLife2')]))[0]} ${(await s.trs(['Trust Project']))[0]}`,
-      ...await s.trs([`Imported Silinx project 'UsabLife2' (10 source file(s), ${others(model)} other file(s)).`])],
+      ...await s.trs([`Imported Silinx project 'UsabLife2' (${model.files().length} source file(s), ${others(model)} other file(s)).`])],
     expect: async () => { const a = await texts('UsabLife2'), b = await texts('UsabLife'); same(Object.keys(a).filter((f) => a[f] !== b[f]), [], 'the files not as the first project\'s'); },
   });
   // closed: the Start page, no project, no editor

@@ -73,11 +73,12 @@ async function madeAgain(name, module, ports) {
 
 uiTest('usability: hierarchy: down from the top to a schematic module and its HDL module, a port added there, each level updated and made again on the way up; Undo, Redo', E, async (page) => {
   const name = 'UsabHier';
+  // (in the device's folder: the bench's src/ has no top and no HDL, #8219, #8302, #8351)
   await makeProject(env, { name, top: 'top', files: {
-    'src/cell.v': CELL('input a, b,', 'a & b'),
-    'src/mid.sch.json': holder('mid', 'vhdl', [['u_cell', 'cell', ['a', 'b'], 200]]),
+    'xc3s250e/src/cell.v': CELL('input a, b,', 'a & b'),
+    'xc3s250e/src/mid.sch.json': holder('mid', 'vhdl', [['u_cell', 'cell', ['a', 'b'], 200]]),
     // (the top holds an instance of cell too: cell's change updated in both schematics that use it)
-    'src/top.sch.json': holder('top', 'verilog', [['u_mid', 'mid', ['a', 'b'], 200], ['u_c2', 'cell', ['a', 'b'], 400, '2']]),
+    'xc3s250e/src/top.sch.json': holder('top', 'verilog', [['u_mid', 'mid', ['a', 'b'], 200], ['u_c2', 'cell', ['a', 'b'], 400, '2']]),
   } });
   await page.setViewport(1440, 900);
   await page.openProject(name);
@@ -91,17 +92,17 @@ uiTest('usability: hierarchy: down from the top to a schematic module and its HD
   const rows = async (want) => same((await designRows(page)).map((r) => r.replace(/ \[.*$/, '')), want, 'the Design pane\'s rows');
 
   const top = new DiskSession(page, env, { file: FILE, title: 'hierarchy: top', ctx, project: name, kit });
-  await top.open('src/top.sch.json');
+  await top.open('xc3s250e/src/top.sch.json');
   await rows(HIER);
   await mark();
   const a = top.a;
 
   // down: mid's schematic, then cell's HDL
-  same(await a.descend('u_mid'), 'sch:src/mid.sch.json', 'opened');
+  same(await a.descend('u_mid'), 'sch:xc3s250e/src/mid.sch.json', 'opened');
   await lines([])();
   const mid = new DiskSession(page, env, { file: FILE, title: 'hierarchy: mid', ctx, project: name, kit });
   mid.docs.push(await mid.settled());
-  same(await a.descend('u_cell'), 'file:src/cell.v', 'opened');
+  same(await a.descend('u_cell'), 'file:xc3s250e/src/cell.v', 'opened');
   await lines([])();
 
   // cell: a port c added, its lines typed; Undo, Redo; saved
