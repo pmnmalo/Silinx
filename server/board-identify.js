@@ -23,8 +23,9 @@ import { mcuBoard } from '../core/system-doc.js';
 import { resolveBoard } from './devices.js';
 import { identifyDesign, identifyRefusal, identifySign } from '../core/identify-design.js';
 import { boardConstraintsFile } from '../core/board-constraints.js';
-import { constraintsExtOf } from '../packages/silinx-fpga/src/family.js';
+import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { usbError } from '../core/usb-id.js';
+import { NODE_FIELDS } from '../core/bench-node.js';
 
 const fits = (d, id) => d.vendor === id.vendor && (!id.product || d.product === id.product);
 
@@ -33,7 +34,7 @@ async function systemNode(name, id) {
   const sys = await projectSystemOf(name);
   if (!isTrusted(sys.pj)) throw new P.HttpError(403, untrustedMessage(name, 'programming the boards', sys.pj));
   const model = withSerials(sys.model, localSerials(sys.pj, name));
-  const nodes = model.nodes.filter(n => n.kind === 'fpga' || n.kind === 'mcu');
+  const nodes = model.nodes.filter(n => NODE_FIELDS[n.kind]?.includes('usb'));
   const n = nodes.find(x => x.id === id);
   if (!n) throw new P.HttpError(400, `no device '${id}' with a board in the project '${name}' (${nodes.map(x => x.id).join(', ') || 'none'})`);
   return { ...sys, model, n };
@@ -60,7 +61,7 @@ export async function identifyCandidates(name, node) {
   const of = d => match.nodes.find(r => r.device === d)?.id ?? null;
   const mine = devices.filter(d => ids.some(id => fits(d, id)));
   let refused = null, resolved = null;
-  if (n.kind === 'fpga') {
+  if (!mcuBoard(n.board)) {
     resolved = resolveBoard(n.board, { variant: n.variant, part: nodeBoard(n)?.device?.part });
     refused = identifyRefusal(resolved) || (await fpgaTool(n)).why;
   } else refused = `the ${mcuBoard(n.board)?.name || n.board} gives no Identify sign yet: tell its boards apart by their serial numbers or ports`;

@@ -122,7 +122,7 @@ export function matchBoards(sys, devices = []) {
 export function withSerials(sys, serials = {}) {
   if (!sys?.nodes || !Object.keys(serials).length) return sys;
   const nodes = sys.nodes.map(n => {
-    if (!Object.hasOwn(serials, n.id) || (n.kind !== 'fpga' && n.kind !== 'mcu')) return n;
+    if (!Object.hasOwn(serials, n.id) || !nodeUsbIds(n).length) return n;
     const { serial, ...rest } = n.usb || {};
     const usb = serials[n.id] ? { ...rest, serial: serials[n.id] } : rest;
     return { ...n, usb: Object.keys(usb).length ? usb : undefined };

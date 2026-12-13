@@ -132,6 +132,7 @@ const { VERIFY_PROCESS } = await import('../core/verify.js');
 const { PROPERTY_PROCESS } = await import('../core/verify-props.js');
 const { ASSERT_PROCESS } = await import('../core/verify-assert.js');
 const PRODUCERS = {
+  'web/js/board-identify-ui.js': { 'Identify': 'impl' },   // (a board's sign, #8232: its run, the programming's)
   'web/js/c-source.js': { 'C Simulation': 'sim', 'C/RTL Co-simulation': 'sim', 'View C Synthesis Report': 'impl' },
   'web/js/exercise-view.js': { 'Run Visible Tests': 'check', 'Run All Tests': 'check' },   // (an exercise's tests: Design's)
   'web/js/lab-view.js': { 'Check Syntax': 'check' },

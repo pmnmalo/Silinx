@@ -12,8 +12,9 @@
 // Isomorphic ES module, no DOM.
 import { boardGenericValues } from './board-generics.js';
 import { deviceFamily } from '../packages/silinx-fpga/src/parts.js';
+import { familyProfile } from './family-profile.js';
 
-export const IDENTIFY_TOP = 'identify';
+const IDENTIFY_TOP = 'identify';
 /** The highest candidate's number a design shows (two decimal digits). */
 export const IDENTIFY_MAX = 99;
 
@@ -29,8 +30,7 @@ const ledOf = res => res.find(r => r.name === 'led') || res.find(r => r.group ==
 /** Why the board (resolveBoard's { board, device, resources }) gives no identifying sign, or null. */
 export function identifyRefusal(resolved) {
   if (!resolved) return 'no board';
-  const fam = deviceFamily(resolved.device);
-  if (fam === 'ice40') return `the ${resolved.board.name} is programmed into its flash, not its FPGA alone: Identify would overwrite its design`;
+  if (familyProfile(deviceFamily(resolved.device)).program === 'spi-flash') return `the ${resolved.board.name} is programmed into its flash, not its FPGA alone: Identify would overwrite its design`;
   const res = resolved.resources || [];
   if (!boardGenericValues(resolved).CLK_HZ) return `the ${resolved.board.name} has no clock in its description`;
   if (!ledOf(res) && !res.some(r => r.name === 'seg')) return `the ${resolved.board.name} has neither LEDs nor a seven-segment display to signal with`;

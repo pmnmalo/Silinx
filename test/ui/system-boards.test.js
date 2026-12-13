@@ -60,11 +60,12 @@ uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; 
   assert.deepEqual((await benchSaved(await readWs(env, 'SysBoards', BENCH))).nodes.find((n) => n.id === 'uno').usb, { serial: 'B2' });
   await page.openProject('SysBoards');
   await implement(page);
-  // Connected Boards again: its board missing, warned
+  // Connected Boards again: its board missing, warned (another of its kind there, #8232)
   await runBoards(page);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Connected Boards" completed successfully with 1 warning/.test(l.textContent)), [], { what: 'the second run' });
   all = await lines(page);
-  assert.ok(all.includes('WARNING: uno: no board connected for it (Arduino Uno, USB 2341:0043 or 2341:0001 or 2341:0243 or 2a03:0043 or 1a86:7523, serial B2)'), all.join('\n'));
+  // (the project's own serial number read, this computer having none; another Uno there: never taken, said, #8232)
+  assert.ok(all.includes('WARNING: uno: its board (serial B2) is not connected; another Arduino Uno is (USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)): use it, or identify it'), all.join('\n'));
   assert.ok(all.includes('Process "Connected Boards" completed successfully with 1 warning(s)'), all.join('\n'));
   assert.equal(await runs(page), 2);
   // Portuguese

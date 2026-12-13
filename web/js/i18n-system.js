@@ -183,6 +183,8 @@ export const SYSTEM_PT_PATTERNS = [
   // (Identify, #8232)
   [/^The connected boards of (\w+)'s kind \((.+)\):$/, 'As placas ligadas do tipo de $1 ($2):'],
   [/^\(now (\w+)'s\)$/, '(agora de $1)'],
+  [/^Identify (\w+): no (.+) connected$/, 'Identificar $1: nenhuma $2 ligada'],
+  [/^Identify (\w+): (.+)$/, 'Identificar $1: $2'],
   [/^(\w+): its board \(serial (.+)\) is not connected; another of its kind is:$/, '$1: a sua placa (número de série $2) não está ligada; outra do seu tipo está:'],
   [/^the (.+) gives no Identify sign yet: tell its boards apart by their serial numbers or ports$/, 'a $1 ainda não dá nenhum sinal de Identificar: distinga as suas placas pelos números de série ou portas'],
   [/^How to program the node (\w+) from this browser:$/, 'Como programar o nó $1 a partir deste navegador:'],

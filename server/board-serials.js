@@ -11,13 +11,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { configDir, refuseUserConfigInTests } from './toolchain.js';
 
-export const SERIALS_FILE = 'board-serials.json';
+const SERIALS_FILE = 'board-serials.json';
 let memory = null;
 
 const fileOf = () => path.join(configDir(), SERIALS_FILE);
 const inMemory = () => { try { refuseUserConfigInTests(); return false; } catch { return true; } };
 /** A project's key: its id, else its name. */
-export const projectKey = (pj, name) => (typeof pj?.id === 'string' && pj.id ? pj.id : `name:${name}`);
+const projectKey = (pj, name) => (typeof pj?.id === 'string' && pj.id ? pj.id : `name:${name}`);
 
 function read() {
   if (inMemory()) return memory ?? { version: 1, projects: {} };

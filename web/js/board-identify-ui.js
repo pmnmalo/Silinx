@@ -58,8 +58,3 @@ export async function identifyBoard(node) {
   try { await api.rememberBoard(S.project.name, node, chosen); } catch (e) { logError(`Identify ${node}: ${e.message}`); return null; }
   return chosen;
 }
-
-/** The device `node`'s stored board forgotten on this computer: any board of its kind. Whether it was. */
-export async function forgetBoard(node) {
-  try { await api.rememberBoard(S.project.name, node, null); return true; } catch (e) { logError(`Forget ${node}'s board: ${e.message}`); return false; }
-}

@@ -44,8 +44,9 @@ export function sourceOf(line, cur = 'app') {
     if (/Check Syntax|Check Schematic|^Check (Design|State Diagram|Petri Net|Circuit)$|^Validate$|^Try it$|^Run (Visible|All) Tests$/.test(p)) return 'check';
     // (a C module's runs, #1852; Verify, the Simulation view's processes, #4729)
     if (/^Simulate\b|^Save as Test Bench|^C Simulation$|^C\/RTL Co-simulation$|^Verify (Equivalence|Property|Assertions)$/.test(p)) return 'sim';
-    // synthesis, Translate, Map, Place & Route and their models, timing, power, back-annotation, the FPGA view, the constraints' check
-    if (/^(Synthesize\b|Translate$|Map$|Place & Route$|Implement Design$|Generate |Back-annotate |View |Validate Design Rules$|Check Constraints$|Analyze |Program)/.test(p)) return 'impl';
+    // synthesis, Translate, Map, Place & Route and their models, timing, power, back-annotation, the FPGA view, the constraints' check;
+    // a board's Identify, a programming's (#8232)
+    if (/^(Synthesize\b|Translate$|Map$|Place & Route$|Implement Design$|Generate |Back-annotate |View |Validate Design Rules$|Check Constraints$|Analyze |Program|Identify\b)/.test(p)) return 'impl';
     return 'app';
   }
   if (/^=== SILINX STEP \w+/.test(s)) return 'impl';
