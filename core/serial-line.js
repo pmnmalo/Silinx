@@ -2,16 +2,16 @@
 // terminal joined to a board's USB serial port (an Arduino's, an FPGA board's USB-UART), at its link's baud and frame. The
 // port is the browser's Web Serial one (`navigator.serial`, Chrome and Edge) or anything with its shape ({ open(options),
 // readable, writable, getInfo(), close() }: a test's fake); the local server's is arduino-cli's monitor
-// (server/serial-monitor.js, monitorConfig). What the terminal shows is the simulation's text (core/system-run.js
+// (server/serial-monitor.js, monitorConfig). What the terminal shows is the simulation's text (core/bench-run.js
 // bytesText), so a class compares the simulation, the emulation and the board.
 //
 //   const line = new SerialLine(port, { baud: 9600, frame: '8N1' }, { onBytes });
 //   await line.open(); await line.write(bytes); line.text(); await line.close();
 //
 // Isomorphic ES module, no DOM.
-import { isUsbTerminal } from './system-usb-serial.js';
-import { parseFrame } from './system-decode.js';
-import { bytesText } from './system-run.js';
+import { isUsbTerminal } from './bench-usb-serial.js';
+import { parseFrame } from './bench-decode.js';
+import { bytesText } from './bench-run.js';
 import { nodeUsbIds } from './system-usb.js';
 
 const PARITY = { N: 'none', E: 'even', O: 'odd' };

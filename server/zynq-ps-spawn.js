@@ -2,7 +2,7 @@
 // waited for, not keeping the process alive. Imported for its effect, as server/esp32-spawn.js is, by what runs a System
 // here (the MCP server's simulations, the tests).
 import { Worker } from 'node:worker_threads';
-import { setZynqPsSpawner } from '../core/system-sim-zynq.js';
+import { setZynqPsSpawner } from '../core/bench-sim-zynq.js';
 
 setZynqPsSpawner(async (sab) => {
   const w = new Worker(new URL('./zynq-ps-worker.js', import.meta.url), { workerData: { sab } });

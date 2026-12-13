@@ -1,6 +1,6 @@
 // Silinx - the System's node kinds (#6183, the architecture audit #5902 §11.3, docs/SYSTEMS.md "The node contract"):
 // one entry per kind of node, or per microcontroller's architecture, registered once. Each makes its node of the
-// contract (core/system-contract.js: run, save, restore, messages, its typed ports and fidelity notes) as the scheduler
+// contract (core/bench-contract.js: run, save, restore, messages, its typed ports and fidelity notes) as the scheduler
 // drives it (an adapter: advanceTo, setPin…), and says what it shows as a terminal and what pulls a pin it drives.
 //
 //   id          'fpga', 'mcu:avr', 'mcu:pic24'…: the kind, then the architecture of a microcontroller's board
@@ -21,25 +21,25 @@
 // nodeKindOf(n) finds a document node's kind: an unknown kind or architecture is an error, never an idle terminal.
 // Isomorphic ES module, no DOM.
 import { mcuBoard, linkEnd } from './system-doc.js';
-import { AdapterNode } from './system-contract.js';
+import { AdapterNode } from './bench-contract.js';
 import { chipRunner } from './circuit-live-model.js';
-import { CompiledNode, COMPILED_FIDELITY } from './system-sim-compiled.js';
-import { EventNode, EVENT_FIDELITY } from './system-sim-event.js';
-import { AvrNode, AVR_FIDELITY, loadAvr8js } from './system-sim-avr.js';
-import { pic24Contract } from './system-sim-pic24.js';
-import { stm32Contract } from './system-sim-stm32.js';
-import { msp430Contract } from './system-sim-msp430.js';
-import { rp2040Contract, replOf, loadRp2040 } from './system-sim-rp2040.js';
-import { Esp32Node, prepareEsp32 } from './system-sim-esp32.js';
-import { Rp2350Node } from './system-sim-rp2350.js';
-import { loadRp2350, rp2350Loaded, rp2350Contract } from './system-sim-rp2350-emu.js';
-import { MicrobitNode } from './system-sim-nrf52.js';
+import { CompiledNode, COMPILED_FIDELITY } from './bench-sim-compiled.js';
+import { EventNode, EVENT_FIDELITY } from './bench-sim-event.js';
+import { AvrNode, AVR_FIDELITY, loadAvr8js } from './bench-sim-avr.js';
+import { pic24Contract } from './bench-sim-pic24.js';
+import { stm32Contract } from './bench-sim-stm32.js';
+import { msp430Contract } from './bench-sim-msp430.js';
+import { rp2040Contract, replOf, loadRp2040 } from './bench-sim-rp2040.js';
+import { Esp32Node, prepareEsp32 } from './bench-sim-esp32.js';
+import { Rp2350Node } from './bench-sim-rp2350.js';
+import { loadRp2350, rp2350Loaded, rp2350Contract } from './bench-sim-rp2350-emu.js';
+import { MicrobitNode } from './bench-sim-nrf52.js';
 import { RadioAir } from './microbit-radio.js';
-import { ZynqPsNode, prepareZynqPs } from './system-sim-zynq.js';
+import { ZynqPsNode, prepareZynqPs } from './bench-sim-zynq.js';
 import { nodePs } from './zynq-ps-clocks.js';
-import { BrokerNode } from './system-mqtt.js';
-import { TerminalNode, TERMINAL_FIDELITY } from './system-sim-terminal.js';
-import { CircuitNode, CIRCUIT_FIDELITY } from './system-sim-circuit.js';
+import { BrokerNode } from './bench-mqtt.js';
+import { TerminalNode, TERMINAL_FIDELITY } from './bench-sim-terminal.js';
+import { CircuitNode, CIRCUIT_FIDELITY } from './bench-sim-circuit.js';
 
 // (why the Pico 2's firmware could not be read, its node behavioural then, #7038)
 let rp2350Unread = null;

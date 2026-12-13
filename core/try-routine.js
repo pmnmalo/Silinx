@@ -112,9 +112,9 @@ async function pic24Program(source, file) {
 const levels = (b, level) => Object.fromEntries(b.pins.flatMap(p => { try { return [[p, level(p)]]; } catch { return []; } }));
 const pinChanges = (before, after) => Object.keys(before).filter(p => before[p] !== after[p]).map(p => ({ pin: p, before: before[p], after: after[p] }));
 
-// the routine called on an AVR (avr8js, core/system-sim-avr.js's node: its ports), its return address past the program
+// the routine called on an AVR (avr8js, core/bench-sim-avr.js's node: its ports), its return address past the program
 async function callAvr(r, b, label, regs, maxCycles) {
-  const { AvrNode, loadAvr8js } = await import('./system-sim-avr.js');
+  const { AvrNode, loadAvr8js } = await import('./bench-sim-avr.js');
   const lib = await loadAvr8js();
   const halt = r.words.length, words = new Uint16Array(halt + 1);
   words.set(r.words);

@@ -1,11 +1,11 @@
-// A bench's cables in the System's run (#6328's second step, core/circuit-cables.js withCableLinks, core/system-run.js):
+// A bench's cables in the System's run (#6328's second step, core/circuit-cables.js withCableLinks, core/bench-run.js):
 // two Arduino Unos on a bench, joined by a UART cable alone (no stored link), each running the echo program (it sends
 // `Hi`, then sends back what it gets): the run takes the cable as the System's link, its traffic decoded as a stored
 // link's is (the reference: the same System with the link stored instead, its traffic the same); a cable refused (an
 // interface of no node) left out of the run, not a link; a bench with no cable, the System as it is.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareSystem, systemInputs, systemReport } from '../core/system-run.js';
+import { prepareSystem, systemInputs, systemReport } from '../core/bench-run.js';
 import { withCableLinks } from '../core/circuit-cables.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';

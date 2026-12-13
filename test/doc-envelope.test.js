@@ -20,7 +20,7 @@ import { newCircuit } from '../core/circuit.js';
 import { newRegmap } from '../core/regmap.js';
 import { newSymbol } from '../core/symbol-layout.js';
 import { newSystem } from '../core/system-doc.js';
-import { newStimulus } from '../core/system-stimulus.js';
+import { newStimulus } from '../core/bench-stimulus.js';
 import { browserStore, folderStore, projectOps } from '../web/js/project-store.js';
 import { fakeDirectory } from './fixtures/fs-access-fake.js';
 import { memStorage } from './fixtures/mem-storage.js';

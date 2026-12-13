@@ -15,7 +15,7 @@ before(async () => { tmp = await scratchEnv('silinx-mcp-system-esp32-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
-const { esp32Backend } = await import('../core/system-sim-esp32.js');
+const { esp32Backend } = await import('../core/bench-sim-esp32.js');
 let id = 0;
 async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;

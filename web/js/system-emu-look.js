@@ -3,7 +3,7 @@
 // side panel has it (web/js/emulator-side.js): its Watch (the design's signals, their values after each run, on either
 // engine), its oscilloscope (web/js/emulator-scope.js on the event-driven engine's waveforms, what changed since the last
 // state: the compiled engine keeps none) and its XADC's analog inputs (web/js/emulator-xadc.js: the event-driven
-// engine's). The run's worker reads them (core/system-emu-watch.js: `watch`, `scope`, `xadc`); each state's `looks`
+// engine's). The run's worker reads them (core/bench-emu-watch.js: `watch`, `scope`, `xadc`); each state's `looks`
 // painted here. The Watch and the scope kept in the project as the Board Emulator keeps them (core/emulator-view.js).
 //
 //   const stop = lookInto(boxesEl, ready, say)   (each FPGA's box of boxesEl, web/js/system-emu-side.js', given its look; ready.onLooks set)

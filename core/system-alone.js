@@ -48,7 +48,7 @@ export function runningSystem(sys, ids = null, { circuits = {} } = {}) {
   // run, its cables its links too, #6654: Emulate Bench's terminal and its peer)
   const isBoard = t => partDef(t)?.kind === 'board';
   const byNode = Object.fromEntries(sys.nodes.filter(n => n.circuit && circuits[n.circuit]).map(n => [n.id, circuits[n.circuit]]));
-  if (ids == null) return { system: withCableLinks(sys, byNode, { isBoard: t => isNodePart(partDef(t)) }), warnings: [] };   // (a Terminal's cable too, as core/system-run.js's)
+  if (ids == null) return { system: withCableLinks(sys, byNode, { isBoard: t => isNodePart(partDef(t)) }), warnings: [] };   // (a Terminal's cable too, as core/bench-run.js's)
   const error = runRefusal(sys, ids);
   if (error) return { error };
   sys = withoutBareBenches(withCableLinks(sys, byNode, { isBoard }), byNode, { isBoard }).system;
@@ -141,7 +141,7 @@ export function simulateSettingsOf(pj, sys) {
     breakpoints: Array.isArray(s.breakpoints) ? s.breakpoints.filter(okBreakpoint) : [] };
 }
 
-// a breakpoint as kept: { file, line } (#6565: core/system-breaks.js)
+// a breakpoint as kept: { file, line } (#6565: core/bench-breaks.js)
 const okBreakpoint = b => typeof b?.file === 'string' && !!b.file && Number.isInteger(b.line) && b.line >= 1;
 
 /** Why the Simulation Properties `{ nodes, ms, stimulus }` cannot be (`files` the project's paths), or null. */

@@ -12,7 +12,7 @@ import { loadConfig } from './toolchain.js';
 import { arduinoCliPath } from './avr-compile.js';
 import { listUsbDevices } from './usb-devices.js';
 import { monitorConfig, serialOptions, terminalPeer } from '../core/serial-line.js';
-import { bytesText } from '../core/system-run.js';
+import { bytesText } from '../core/bench-run.js';
 import { deviceText, matchBoards } from '../core/system-usb.js';
 
 // (the most a session listens, ms)

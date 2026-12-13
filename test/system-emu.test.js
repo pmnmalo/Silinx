@@ -1,4 +1,4 @@
-// The System Emulator's core (#5212, core/system-emu.js): a System's boards emulated through the scheduler. The uart
+// The System Emulator's core (#5212, core/bench-emu.js): a System's boards emulated through the scheduler. The uart
 // example's FPGA on its Basys2 (its UCF's pins: BTN0, LD7..LD0, the display) linked to a terminal, an Arduino Uno
 // lighting its LED L: the boards found (an FPGA board's inputs its button, no link drives it; its outputs its LEDs and
 // display; the Uno's pins and LED); the terminal's 'A' received, the LEDs its bits, the display its hexadecimal (each
@@ -8,12 +8,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/system-emu.js';
+import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
 import { systemPlan } from '../core/system-build.js';
-import { systemFromInputs, systemReport } from '../core/system-run.js';
-import { hostSystemRun } from '../core/system-host.js';
+import { systemFromInputs, systemReport } from '../core/bench-run.js';
+import { hostSystemRun } from '../core/bench-host.js';
 import { normalizeSystem } from '../core/system-doc.js';
-import { loadAvr8js } from '../core/system-sim-avr.js';
+import { loadAvr8js } from '../core/bench-sim-avr.js';
 import { uartNetlist } from './system-sim-lib.mjs';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
 import { ROOT } from './examples-lib.mjs';
@@ -111,7 +111,7 @@ test('#5909 regression: a Pico\'s and a Pico W\'s boards to emulate (none before
   assert.deepEqual([boards[0].outputs, boards[1].outputs], [GP, GP]);
 });
 
-// an FPGA board's serial terminal's baud rate set through the worker (core/system-host.js baud, #8051 phase 3a): at its
+// an FPGA board's serial terminal's baud rate set through the worker (core/bench-host.js baud, #8051 phase 3a): at its
 // design's 9600 the message BTN0 sends; at 1200 not (its bits read eight times too long)
 test('#8051 phase 3a the host: an FPGA board\'s serial port read at the baud rate set (baud), what it sent in its states', async () => {
   const sent = {};

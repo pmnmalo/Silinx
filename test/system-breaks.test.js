@@ -1,4 +1,4 @@
-// A processor's breakpoints in a Simulate run (#6565, #6541's phase 2d: core/system-breaks.js, the adapters' stops, the
+// A processor's breakpoints in a Simulate run (#6565, #6541's phase 2d: core/bench-breaks.js, the adapters' stops, the
 // scheduler's): the assemblers' lines' addresses; a breakpoint on a line, or on the next one with an instruction; the run
 // stopping before that instruction (its node, its line, its PC, its time exactly), Step one instruction on, Run on to
 // the next stop; the stops leave the run as it is (the same waves as a run with none); on an AVR and a PIC24; the
@@ -8,11 +8,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { avrAssemble } from '../core/avr-asm.js';
 import { assembleProgram } from '../packages/silinx-pic24/src/asm.js';
-import { nodeBreaks, stopText } from '../core/system-breaks.js';
-import { SystemSim } from '../core/system-sim.js';
-import { systemWaves } from '../core/system-waves.js';
-import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/system-sim-avr.js';
-import { pic24Contract } from '../core/system-sim-pic24.js';
+import { nodeBreaks, stopText } from '../core/bench-breaks.js';
+import { SystemSim } from '../core/bench-sim.js';
+import { systemWaves } from '../core/bench-waves.js';
+import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
+import { pic24Contract } from '../core/bench-sim-pic24.js';
 import { simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
 import { scratchEnv } from './server-helpers.js';
 
@@ -74,7 +74,7 @@ test('#6565 the stops leave the run as it is: the same waves as a run with none'
   const stopped = avrRun([9, 10]);
   let n = 0;
   for (let r = stopped.run(5e8); r.stopped && n < 40; r = stopped.run(5e8)) { stopped.resume({ step: n % 3 === 0 }); n++; }
-  const e = (await import('../core/system-contract.js')).engineOf(stopped.nodes.get('uno'));
+  const e = (await import('../core/bench-contract.js')).engineOf(stopped.nodes.get('uno'));
   e.dbg.breaks = new Map();
   stopped.resume();
   stopped.run(5e8);

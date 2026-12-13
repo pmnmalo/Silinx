@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The System Emulator's header pins as inputs (#5885, core/system-emu-pins.js): an Arduino's, a Pico's or an ESP32's pin
+// The System Emulator's header pins as inputs (#5885, core/bench-emu-pins.js): an Arduino's, a Pico's or an ESP32's pin
 // that no link, shield or USB serial port uses is driven from outside, as a wire to a switch or a push button would. Its
 // menu (a click on a pin not driven, a right click or a long press on any) chooses: Not driven (floating: its pull-up's,
 // its pull-down's or nothing's), Held at 0, Held at 1, Push button to 0 (pressed: 0, let go: floating, a button to GND

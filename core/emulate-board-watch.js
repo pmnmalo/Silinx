@@ -2,7 +2,7 @@
 // What a board shows, counted by the compiled engine (#418; one engine for every Try it, #8051): the board's LEDs and
 // digits (core/emulate.js outputWatch), its LCD's transfers, its VGA monitor (core/vga.js) and its serial port's TX
 // (core/uart.js), as compileNetlist's watch (core/compiled-sim.js) and as read from a CompiledSim after its cycles. The
-// Board Emulator's compiled board (core/emulate-compiled.js) and a bench's FPGA node (core/system-sim-compiled.js) read
+// Board Emulator's compiled board (core/emulate-compiled.js) and a bench's FPGA node (core/bench-sim-compiled.js) read
 // their boards so.
 //
 //   const w = boardWatch(json, top, wiring, board);    // w.spec: compileNetlist's watch (its `pins` added by a node)

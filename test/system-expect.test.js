@@ -1,4 +1,4 @@
-// A stimulus file's assertions (#6555, #6541's phase 2b: core/system-expect.js, core/system-stimulus.js): each checked at its
+// A stimulus file's assertions (#6555, #6541's phase 2b: core/bench-expect.js, core/bench-stimulus.js): each checked at its
 // time as the run goes, after the controls and the text of its time; a pin's level on the board (what the node drives;
 // an input with its pull-up, what reaches it), a terminal's text received by then; its result the scheduler's log,
 // `assert` (as expected) or `error` (not, with what it was), exactly; the refusals (a time past the run's, no node, no
@@ -8,12 +8,12 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { SystemSim } from '../core/system-sim.js';
-import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/system-sim-avr.js';
-import { TerminalNode } from '../core/system-sim-terminal.js';
+import { SystemSim } from '../core/bench-sim.js';
+import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
+import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { avrAssemble } from '../core/avr-asm.js';
-import { expectSteps, nsText, pinLevelNow } from '../core/system-expect.js';
-import { readStimulus, newStimulus, runSteps, stimulusSteps } from '../core/system-stimulus.js';
+import { expectSteps, nsText, pinLevelNow } from '../core/bench-expect.js';
+import { readStimulus, newStimulus, runSteps, stimulusSteps } from '../core/bench-stimulus.js';
 import { echoProgram } from './avr-asm.mjs';
 import { scratchEnv } from './server-helpers.js';
 

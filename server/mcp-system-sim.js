@@ -1,5 +1,5 @@
 // Simulate Bench on the MCP server (#4701, #2674, docs/SYSTEMS.md): `simulate` of a multi-device project, or of a System
-// document (server/mcp-hdl.js; `<file>#a,b` its nodes a and b alone, #5581: core/system-alone.js), runs the System as Simulate Bench does (core/system-run.js): each FPGA node's module elaborated and compiled (Yosys, the compiled engine), each
+// document (server/mcp-hdl.js; `<file>#a,b` its nodes a and b alone, #5581: core/system-alone.js), runs the System as Simulate Bench does (core/bench-run.js): each FPGA node's module elaborated and compiled (Yosys, the compiled engine), each
 // microcontroller's firmware read, the terminals' text typed at the start, run for a time; each wire's decoded bytes, the
 // terminals' text, the warnings, and the System's waves written as a VCD (build/<name>.vcd).
 import fsp from 'node:fs/promises';
@@ -7,12 +7,12 @@ import * as P from './projects.js';
 import { toolError, projectText, elaborateView, systemFileArg, viewSourcesOf } from './mcp-util.js';
 import { readSystem, isSystemSource } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
-import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/system-run.js';
+import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/bench-run.js';
 import './rp2040-firmware.js';   // (a Pico's firmware read from the local server's copy, #5494)
 import './esp32-spawn.js';   // (an ESP32's MicroPython in a Node Worker, #5495)
 import './zynq-ps-spawn.js';   // (a Zynq PS's program in a Node Worker, #4689)
-import { emulationBoards, withBoards, watchBoards, boardStates } from '../core/system-emu.js';
-import { recordNodes, systemVcd } from '../core/system-waves.js';
+import { emulationBoards, withBoards, watchBoards, boardStates } from '../core/bench-emu.js';
+import { recordNodes, systemVcd } from '../core/bench-waves.js';
 import { wireFrames } from '../core/system-build.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
@@ -21,10 +21,10 @@ import { systemTexts } from './system-texts.js';
 
 const CIRCUIT = /\.circ\.json$/i;
 import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/system-alone.js';
-import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/system-stimulus.js';
+import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/bench-stimulus.js';
 import { debugRun, memoryText } from './mcp-system-debug.js';
-import { nsText } from '../core/system-expect.js';
-import { MODEL_NAMES, emulateModelsOf, nodeModelFile, nodeReportsPath } from '../core/system-models.js';
+import { nsText } from '../core/bench-expect.js';
+import { MODEL_NAMES, emulateModelsOf, nodeModelFile, nodeReportsPath } from '../core/bench-models.js';
 import { compile, elaborate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
 import { scalarizeNetlist } from '../core/netlist-hier.js';
@@ -32,9 +32,9 @@ import { MODEL_PROCESS } from './mcp-hdl.js';
 import { withNodePins } from '../core/system-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
 import { isRegmapFile, regmapFor, hierModules } from '../core/regmap.js';
-import { controlSteps } from '../core/system-controls.js';
-import { applyControl } from '../core/system-emu-fpga-io.js';
-import { watchValues } from '../core/system-emu-watch.js';
+import { controlSteps } from '../core/bench-controls.js';
+import { applyControl } from '../core/bench-emu-fpga-io.js';
+import { watchValues } from '../core/bench-emu-watch.js';
 import { watchChoices, watchText } from '../core/emulator-view.js';
 import { vgaSummary, vgaPng } from './mcp-vga.js';
 import { sourcesWithDrawn } from '../core/drawn-sources.js';
@@ -88,7 +88,7 @@ async function modulesOf(name, sys) {
 /**
  * Simulate Bench (the MCP server's `simulate` of a System document, #4701): the System of `file` in the project `name`
  * run for `ms`, the terminals' text `type` ({ terminal: text }) typed at the start; the tool's result. controls: the
- * System's boards emulated (Emulate Bench, #5212: core/system-emu.js): [{ node, control: 'btn0' | 'sw3', on, at_ns }],
+ * System's boards emulated (Emulate Bench, #5212: core/bench-emu.js): [{ node, control: 'btn0' | 'sw3', on, at_ns }],
  * each set at its time as its click does; then what each board shows over the run's last 10 ms.
  */
 // the project's register maps' texts ({ path: text })
@@ -210,7 +210,7 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
 }
 
 // try_it's `watch` ({ id: [name] }, #8051 phase 3d) against the run's FPGAs' designs: { id: [{ name, w, sig }] } (sig:
-// as the worker names it, core/system-emu-watch.js), each signal by its name from the top (core/emulator-view.js)
+// as the worker names it, core/bench-emu-watch.js), each signal by its name from the top (core/emulator-view.js)
 function watchedSignals(sys, designs, watch) {
   if (watch == null || typeof watch !== 'object' || Array.isArray(watch)) throw toolError('watch: { id: [signal by its name from the top] }');
   const fpgas = sys.nodes.filter(n => n.module && designs[n.module]);   // (its FPGAs: a node with a module)
@@ -231,7 +231,7 @@ function watchedSignals(sys, designs, watch) {
 // each FPGA's timing generics for its engine (`engines`: try_it's, #8051 phase 3b; `timing`: their divider chosen, #8135): divided on the event-driven one, its
 // line said as the page's Try it says it; an engine of no FPGA of the run refused
 async function engineGenerics(sys, designs, engines, run, said, timing = {}) {
-  const { nodeTiming } = await import('../core/system-engines.js');
+  const { nodeTiming } = await import('../core/bench-engines.js');
   const fpgas = sys.nodes.filter(n => n.module);   // (its FPGAs: a node with a module)
   for (const [arg, o] of [['engines', engines], ['timing', timing]]) for (const id of Object.keys(o)) if (!fpgas.some(n => n.id === id)) throw toolError(`${arg}: '${id}' is not an FPGA of the run (${fpgas.map(n => n.id).join(', ') || 'none'})`);
   const generics = {};
@@ -281,7 +281,7 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
     untrusted: 'the bench\'s names and the bytes its devices sent' };
 }
 
-// the System built with its boards emulated (core/system-emu.js): { ready, boards }
+// the System built with its boards emulated (core/bench-emu.js): { ready, boards }
 async function emulated(sys, how) {
   const inputs = await systemInputs(sys, how);
   if (inputs.error) return { ready: inputs, notes: [] };
@@ -299,7 +299,7 @@ async function emulated(sys, how) {
 // ESP32's JSPI back end, #5658)
 async function runControls(sim, boards, controls, end) {
   let list;
-  // (core/system-controls.js, #5602: its error the tool's)
+  // (core/bench-controls.js, #5602: its error the tool's)
   try { list = controlSteps(boards, controls, end); } catch (e) { throw toolError(e.message); }
   const go = t => (sim.async ? sim.runAsync(t) : sim.run(t));
   for (const c of list) { await go(c.t); try { applyControl(sim, c); } catch (e) { throw toolError(`controls: ${e.message}`); } }   // (an FPGA board's encoder, RX and power too, #8051 phase 3c)

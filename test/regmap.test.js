@@ -15,13 +15,13 @@ import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
 import { normalizeSystem } from '../core/system-doc.js';
 import { systemPlan } from '../core/system-build.js';
-import { systemFromInputs, systemReport } from '../core/system-run.js';
-import { loadAvr8js } from '../core/system-sim-avr.js';
+import { systemFromInputs, systemReport } from '../core/bench-run.js';
+import { loadAvr8js } from '../core/bench-sim-avr.js';
 import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 
 await loadAvr8js();
 // duty (rw, reset 5), count (ro, 12 bits: two bytes), go (wo, 1 bit, its strobe), mode (rw, 3 bits)

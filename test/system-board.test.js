@@ -1,8 +1,8 @@
 // One engine for every Try it (#8051, phase 1): a bench's FPGA node shows what the Board Emulator shows. The examples on
 // the Basys2, as Try it runs a lone board: the Board Emulator's compiled board (core/emulate-compiled.js CompiledBoard, the
-// reference) and the System's FPGA node on the same netlist (core/system-sim-compiled.js CompiledNode with its board,
+// reference) and the System's FPGA node on the same netlist (core/bench-sim-compiled.js CompiledNode with its board,
 // core/emulate-board-watch.js), window by window on the same inputs: the LEDs and digits, the VGA monitor's frame, the
-// serial port's bytes; an LCD design on the Spartan-3E Starter Kit; then through the System's run (core/system-emu.js
+// serial port's bytes; an LCD design on the Spartan-3E Starter Kit; then through the System's run (core/bench-emu.js
 // emulationBoards, withBoards, boardStates) as the System Emulator's worker runs it. No warnings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,12 +14,12 @@ import { parseUcf } from '../packages/silinx-fpga/src/ucf.js';
 import { boardWiring, emulatorClocks, lcdState, timingGenerics, autoTimeScale, scaledGenerics } from '../core/emulate.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { CompiledBoard } from '../core/emulate-compiled.js';
-import { CompiledNode, compiledNodeModel } from '../core/system-sim-compiled.js';
-import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/system-emu.js';
+import { CompiledNode, compiledNodeModel } from '../core/bench-sim-compiled.js';
+import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
 import { systemPlan } from '../core/system-build.js';
-import { systemFromInputs } from '../core/system-run.js';
+import { systemFromInputs } from '../core/bench-run.js';
 import { normalizeSystem } from '../core/system-doc.js';
-import { hostSystemRun } from '../core/system-host.js';
+import { hostSystemRun } from '../core/bench-host.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 
 // the two on `board`, its pins the UCF's: the Board Emulator's compiled board and the System's node, on one netlist
@@ -128,7 +128,7 @@ test('#8051 the Spartan-3E Starter Kit\'s LCD: the bench\'s FPGA node reads it a
   assert.ok(b.node.board.w.watch.edges.length, 'its LCD\'s E watched');
 });
 
-// a lone Basys2 on its bench, as Try it runs it (the System Emulator's worker: core/system-host.js): stopwatch-fpga, its
+// a lone Basys2 on its bench, as Try it runs it (the System Emulator's worker: core/bench-host.js): stopwatch-fpga, its
 // display counting once BTN0 starts it; what the board shows the Board Emulator's (CompiledBoard on the same netlist)
 test('#8051 a lone Basys2 on its bench: the System\'s run shows what the Board Emulator shows (stopwatch-fpga), its button through the board', async () => {
   const ex = example('stopwatch-fpga');
@@ -163,7 +163,7 @@ test('#8051 a lone Basys2 on its bench: the System\'s run shows what the Board E
   assert.ok(digits.size > 1, `the display changed: ${digits.size} patterns`);
 });
 
-// the Starter Kit's LCD on its bench through the System Emulator's worker (core/system-host.js, #8051 phase 3a): each state
+// the Starter Kit's LCD on its bench through the System Emulator's worker (core/bench-host.js, #8051 phase 3a): each state
 // its rows' character codes and its CGRAM (its custom characters' dots), as the System Emulator draws them; a VGA frame
 // asked of a board with no VGA connector: none; a baud rate for a board with no serial port: nothing to set, no error
 test('#8051 phase 3a the host: the Starter Kit\'s LCD in its states (rows, CGRAM), no VGA frame where no connector, a baud for no serial port ignored', async () => {

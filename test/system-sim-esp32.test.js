@@ -1,4 +1,4 @@
-// A System's ESP32 node, its Worker + Atomics back end (#5495, core/system-sim-esp32.js, core/esp32-engine.js,
+// A System's ESP32 node, its Worker + Atomics back end (#5495, core/bench-sim-esp32.js, core/esp32-engine.js,
 // core/esp32-link.js): MicroPython's WebAssembly port in a Node Worker (server/esp32-spawn.js), in lockstep with the
 // scheduler through a SharedArrayBuffer. Each line's time and a sleep's (the LED's edges at their exact times); its UART
 // to a terminal both ways at the link's 9600 8N1 (the terminal's bytes the program's); its prints its REPL's console, a
@@ -7,8 +7,8 @@
 // System's check, the editor's node, the plan.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
-import { esp32Problem } from '../core/system-sim-esp32.js';
+import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js';
+import { esp32Problem } from '../core/bench-sim-esp32.js';
 import { esp32Buffer, hostLink } from '../core/esp32-link.js';
 import { LINE_PS, esp32Prelude, timeWhileLoops } from '../core/esp32-python.js';
 import { checkSystem } from '../core/system-check.js';

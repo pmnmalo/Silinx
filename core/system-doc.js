@@ -141,7 +141,7 @@ export const MCU_BOARDS = [
   // Nucleo's 8 MHz from its ST-Link, bypassed; the Blue Pill's 8 MHz crystal), `led` the board's LED, `buttons` its
   // buttons' pins (0 while pressed), `bootloader` the USART of the system bootloader a USB-serial adapter reaches (the
   // Blue Pill's; a Nucleo's ST-Link programs it), `usbUart` the USART its USB serial port is (the Nucleo's ST-Link's virtual
-  // COM port; a USB-serial adapter on the Blue Pill's PA9 and PA10: core/system-usb-serial.js). The
+  // COM port; a USB-serial adapter on the Blue Pill's PA9 and PA10: core/bench-usb-serial.js). The
   // Nucleo-F401RE: its LD2 on PA5 (Arduino's D13), B1 on PC13 (0 pressed), USART2 on PA2 and PA3 its ST-Link's virtual
   // COM port, SPI1 and I2C1 on its Arduino header's D13-D10 and D15-D14. The Blue Pill: its LED on PC13 (on at 0), no
   // button but its reset, USART1 on PA9 and PA10 (its bootloader's), SPI1 on PA5-PA7 and PA4, I2C1 on PB6 and PB7)

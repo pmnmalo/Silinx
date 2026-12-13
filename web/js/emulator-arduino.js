@@ -58,7 +58,7 @@ export function arduinoArt(board) {
   return { art, W, H, at, l, on };
 }
 
-/** The board drawn: { wrap, paint(shown) } (shown: core/system-emu.js boardStates' { pins, led } of the board). */
+/** The board drawn: { wrap, paint(shown) } (shown: core/bench-emu.js boardStates' { pins, led } of the board). */
 export function arduinoLayout({ h, board, title }) {
   const { art, W, H, at, l, on } = arduinoArt(board);
   const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote: `${board.mcu} at ${board.clockHz / 1e6} MHz` });

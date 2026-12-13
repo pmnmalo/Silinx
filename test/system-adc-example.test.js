@@ -11,7 +11,7 @@ import { normalizeSystem } from '../core/system-doc.js';
 import { withNodePins } from '../core/system-constraints.js';
 import { analyzeSystem } from '../core/system-check.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { systemInputs, systemFromInputs, systemReport } from '../core/system-run.js';
+import { systemInputs, systemFromInputs, systemReport } from '../core/bench-run.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { designOf } from './compiled-diff.js';

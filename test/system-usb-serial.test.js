@@ -1,17 +1,17 @@
-// A processor board's USB serial port as a terminal (#5885, core/system-usb-serial.js) and its header pins as inputs
-// (core/system-emu-pins.js): which boards have one (an Arduino's Serial, the Explorer's USB-UART; a Pico's and an ESP32's
+// A processor board's USB serial port as a terminal (#5885, core/bench-usb-serial.js) and its header pins as inputs
+// (core/bench-emu-pins.js): which boards have one (an Arduino's Serial, the Explorer's USB-UART; a Pico's and an ESP32's
 // console their REPL's), none while a link takes the UART or another wire its pins, nor in a System of several nodes (but a single device project's board with its shield, #6172), its baud and frame the node's UART's
 // when declared; its terminal in the plan and the built System, an echo firmware's bytes through it; its caption, its
 // real board's peer; the header pins no wire uses, held at 0 or 1 or floating, read by the firmware (D2 copied on D7)
 // and shown as held.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { usbSerialOf, usbSerialPlan, isUsbTerminal, usbCaption } from '../core/system-usb-serial.js';
-import { headerInputs, pinLevel } from '../core/system-emu-pins.js';
+import { usbSerialOf, usbSerialPlan, isUsbTerminal, usbCaption } from '../core/bench-usb-serial.js';
+import { headerInputs, pinLevel } from '../core/bench-emu-pins.js';
 import { systemPlan, buildSystem } from '../core/system-build.js';
-import { loadAvr8js } from '../core/system-sim-avr.js';
-import { systemReport, termCaption } from '../core/system-run.js';
-import { emulationBoards, watchBoards, boardStates, setBoardInput } from '../core/system-emu.js';
+import { loadAvr8js } from '../core/bench-sim-avr.js';
+import { systemReport, termCaption } from '../core/bench-run.js';
+import { emulationBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
 import { terminalPeer } from '../core/serial-line.js';
 import { intelHex, echoProgram } from './avr-asm.mjs';
 

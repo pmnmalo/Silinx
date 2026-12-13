@@ -1,5 +1,5 @@
 // Test helper (not a test file): Systems of the `uart` example's modules (examples/uart-fpga/src) for the
-// co-simulation scheduler (core/system-sim.js), its tests (test/system-sim.test.js) and its benchmark
+// co-simulation scheduler (core/bench-sim.js), its tests (test/system-sim.test.js) and its benchmark
 // (scripts/bench-system-sim.mjs). The `uart` design echoes each byte it receives on rx back on tx, and sends
 // "Hello from Silinx!" CR LF when its button is pressed.
 //
@@ -12,9 +12,9 @@ import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { UartDecoder } from '../core/uart.js';
-import { SystemSim } from '../core/system-sim.js';
-import { CompiledNode, compiledNodeModel } from '../core/system-sim-compiled.js';
-import { EventNode } from '../core/system-sim-event.js';
+import { SystemSim } from '../core/bench-sim.js';
+import { CompiledNode, compiledNodeModel } from '../core/bench-sim-compiled.js';
+import { EventNode } from '../core/bench-sim-event.js';
 
 export const MESSAGE = [...'Hello from Silinx!\r\n'].map((c) => c.charCodeAt(0));
 

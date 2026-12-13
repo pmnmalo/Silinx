@@ -9,8 +9,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { NEW_IMPL } from '../core/project-defaults.js';
 import { SYSTEM_VERSION, BENCH_PATH } from '../core/system-doc.js';
-import { CIRCUIT_FIDELITY } from '../core/system-sim-circuit.js';
-import { UART_DIV, FINE } from '../core/system-sim.js';
+import { CIRCUIT_FIDELITY } from '../core/bench-sim-circuit.js';
+import { UART_DIV, FINE } from '../core/bench-sim.js';
 
 const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -28,12 +28,12 @@ test('#5913 core/system-doc.js\'s header shows the System document\'s version', 
 
 test('#5913 docs/ARCHITECTURE.md: the PIC24\'s emulator is the package the code uses; the scheduler\'s modules are the application\'s', () => {
   const doc = read('docs/ARCHITECTURE.md');
-  assert.match(read('core/system-sim-pic24.js'), /packages\/silinx-pic24\//);
+  assert.match(read('core/bench-sim-pic24.js'), /packages\/silinx-pic24\//);
   assert.match(doc, /packages\/silinx-pic24 {2}the PIC24's emulator, Silinx's own/);
   assert.doesNotMatch(doc, /\(possible\)|being\s+evaluated \(#5480\)/);
-  // (core/system-sim-remote.js: a host only a test imports, core/system-host.js the application's)
+  // (core/bench-sim-remote.js: a host only a test imports, core/bench-host.js the application's)
   assert.doesNotMatch(doc, /system-sim-remote\.js/);
-  assert.doesNotMatch(read('core/system-sim.js'), /system-sim-remote\.js/);
+  assert.doesNotMatch(read('core/bench-sim.js'), /system-sim-remote\.js/);
 });
 
 test('#5913 the circuit node\'s fidelity notes: its analog parts solved, a digital net\'s levels only', () => {

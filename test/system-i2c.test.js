@@ -13,15 +13,15 @@ import path from 'node:path';
 import { normalizeSystem } from '../core/system-doc.js';
 import { checkSystem } from '../core/system-check.js';
 import { systemPlan } from '../core/system-build.js';
-import { systemFromInputs, systemReport } from '../core/system-run.js';
-import { decodeI2c, i2cWarnings, wiredAnd } from '../core/system-decode.js';
-import { loadAvr8js } from '../core/system-sim-avr.js';
+import { systemFromInputs, systemReport } from '../core/bench-run.js';
+import { decodeI2c, i2cWarnings, wiredAnd } from '../core/bench-decode.js';
+import { loadAvr8js } from '../core/bench-sim-avr.js';
 import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
 import { ROOT } from './examples-lib.mjs';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 
 await loadAvr8js();
 const EX = path.join(ROOT, 'examples/i2c-avr');
@@ -131,7 +131,7 @@ test('#5214 an I²C interface added and changed as the editor and edit_system do
 });
 
 test('#5214 an FPGA node\'s pad as a link\'s pin: what the design drives on it (null where its enable is 0), its value and enable changed in one cycle one change', async () => {
-  const { compiledNodeModel, CompiledNode } = await import('../core/system-sim-compiled.js');
+  const { compiledNodeModel, CompiledNode } = await import('../core/bench-sim-compiled.js');
   const V = 'module p(input clk, input d, input e, inout io, output reg q); assign io = e ? d : 1\'bz; always @(posedge clk) q <= io; endmodule\n';
   const n = await netlistOf(designOf([{ path: 'p.v', lang: 'verilog', role: 'design', text: V }], 'p'), { run: yosysNode });
   const m = compiledNodeModel(n.json, { top: n.top, clock: 'clk', pins: ['io', 'q'] });

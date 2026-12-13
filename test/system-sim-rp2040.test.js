@@ -1,4 +1,4 @@
-// A System's RP2040 node (#5494, core/system-sim-rp2040.js): a Raspberry Pi Pico running MicroPython's own firmware on
+// A System's RP2040 node (#5494, core/bench-sim-rp2040.js): a Raspberry Pi Pico running MicroPython's own firmware on
 // rp2040js, its program a .py typed into its raw REPL. The firmware's files (pinned, core/rp2040-firmware.js) downloaded
 // once into a folder the tests share (server/rp2040-firmware.js, SILINX_RP2040_CACHE). A UF2 file read; the node behind
 // the contract (its ports at 3.3 V, its fidelity notes); a program's output its REPL's console and its LED; its UART0 to a
@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { RP2040_FILES, wordsBytes } from '../core/rp2040-firmware.js';
-import { loadUf2, rp2040Contract, RP2040_FIDELITY, loadRp2040 } from '../core/system-sim-rp2040.js';
-import { contractProblems } from '../core/system-contract.js';
-import { prepareSystem, systemReport } from '../core/system-run.js';
+import { loadUf2, rp2040Contract, RP2040_FIDELITY, loadRp2040 } from '../core/bench-sim-rp2040.js';
+import { contractProblems } from '../core/bench-contract.js';
+import { prepareSystem, systemReport } from '../core/bench-run.js';
 import { checkSystem } from '../core/system-check.js';
 import { addNode } from '../core/system-edit.js';
 import { newSystem, normalizeSystem } from '../core/system-doc.js';

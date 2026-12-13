@@ -1,4 +1,4 @@
-// A System's STM32 node (#6647, phase 3; core/system-sim-stm32.js, packages/silinx-cortexm/src/stm32-node.js): the
+// A System's STM32 node (#6647, phase 3; core/bench-sim-stm32.js, packages/silinx-cortexm/src/stm32-node.js): the
 // node contract met (its ports, the part's pins at 3.3 V; its fidelity notes), a firmware built by clang
 // (core/stm32-compile.js, as the browser builds it) run by the contract's run(t1, inputEvents) as the scheduler runs it:
 // the Nucleo's LD2 (PA5) blinking from SysTick each millisecond, its B1 (PC13) pressed by an input event at its time
@@ -7,8 +7,8 @@
 // lockup, a peripheral not modelled, a firmware not read).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { contractProblems, fidelityProblem } from '../core/system-contract.js';
-import { stm32Contract, stm32Image, Stm32Board, STM32_FIDELITY } from '../core/system-sim-stm32.js';
+import { contractProblems, fidelityProblem } from '../core/bench-contract.js';
+import { stm32Contract, stm32Image, Stm32Board, STM32_FIDELITY } from '../core/bench-sim-stm32.js';
 import { PART_PINS } from '../packages/silinx-cortexm/src/index.js';
 import { buildClang } from './stm32-lib.mjs';
 

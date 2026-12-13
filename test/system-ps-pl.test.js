@@ -1,4 +1,4 @@
-// A Zynq node's PS–PL registers in a System's run (#4689, part 5c of #4688): core/system-ps-pl.js's wires between the PS
+// A Zynq node's PS–PL registers in a System's run (#4689, part 5c of #4688): core/bench-ps-pl.js's wires between the PS
 // node and the module, as the PL's top wires them (plTopWiring): each written register's bits and a strobe's <name>_wr
 // to the module's inputs, each ro register's bits back; the module's clk FCLK0's (50 MHz on the Zybo Z7, not its board's
 // 125 MHz); the module's port that does not meet its register said. systemPlan with the node's map read (psMaps), and
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { psPlPlan, sigPins } from '../core/system-ps-pl.js';
+import { psPlPlan, sigPins } from '../core/bench-ps-pl.js';
 import { systemPlan } from '../core/system-build.js';
 import { readSystem } from '../core/system-doc.js';
 import { readRegmap } from '../core/regmap.js';

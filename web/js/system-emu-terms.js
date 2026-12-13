@@ -5,7 +5,7 @@
 //
 //   terms.replaceChildren(...terminalViews({ ready, opts, reals, say }));
 import { h } from './ui.js';
-import { termCaption } from '/core/system-run.js';
+import { termCaption } from '/core/bench-run.js';
 import { realBoardControl } from './system-serial-ui.js';
 
 /** The terminals of the run `ready` (its `terminals`, their nodes' in `opts.system()`), each its Real Board control kept

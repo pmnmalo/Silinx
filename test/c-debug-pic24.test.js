@@ -3,7 +3,7 @@
 // code alone: none of Microchip's, its start-up Silinx's own, so XC16's .dinit is not run and count16, initialised to 7
 // in main.c, starts at 0), its debug sections unpadded, its DWARF 2 line
 // table as xc16-objdump -d -l says it (vars.dis's markers), its globals as xc16-objdump -t (vars.sym); refused when it
-// is not the firmware's; programDebug's for a PIC24 node with C; the adapter (core/system-sim-pic24.js) on it: a
+// is not the firmware's; programDebug's for a PIC24 node with C; the adapter (core/bench-sim-pic24.js) on it: a
 // breakpoint on a C line, Step Out, Continue, the call stack by the C functions, its globals' changes (XC16's start-up
 // setting count16 = 7 first); the build keeping the ELF (the XC16 stand-in giving the fixture) and the MCP's simulate
 // stopping at the C line.
@@ -17,9 +17,9 @@ import { programDebug } from '../core/program-vars.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { assemblePic24Node } from '../core/pic24-asm-node.js';
-import { Pic24Board } from '../core/system-sim-pic24.js';
-import { nodeBreaks } from '../core/system-breaks.js';
-import { stackText } from '../core/system-debug.js';
+import { Pic24Board } from '../core/bench-sim-pic24.js';
+import { nodeBreaks } from '../core/bench-breaks.js';
+import { stackText } from '../core/bench-debug.js';
 import { scratchEnv, writeConfig } from './server-helpers.js';
 
 const FIX = path.join(import.meta.dirname, 'fixtures/xc16-vars');

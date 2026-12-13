@@ -15,7 +15,7 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 
 const pinX = (name) => LCD_1602.pins.find((p) => p.name === name).dx;
 // the LCD at (0, 0); the supply's + to VDD, its − to VSS and RW; a logic switch over RS, E and each data pin (unless `only`)
@@ -148,8 +148,8 @@ test('#5330 the LCD in the circuit\'s HDL: in VHDL and in Verilog, its lines rep
 
 test('#5330 an Arduino writing to the LCD through a System\'s circuit node: 8-bit mode, D0..D7 its data, D8 RS, D9 E; its lines in the run\'s report', async () => {
   const { normalizeSystem } = await import('../core/system-doc.js');
-  const { systemInputs, systemFromInputs, systemReport } = await import('../core/system-run.js');
-  const { loadAvr8js } = await import('../core/system-sim-avr.js');
+  const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
+  const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
   const { analyzeSystem } = await import('../core/system-check.js');
   await loadAvr8js();

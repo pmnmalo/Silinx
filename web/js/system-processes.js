@@ -17,7 +17,7 @@ import { buildRow, canBuild, programRow, unprogrammed, planEntry } from './syste
 import { psProcesses } from './zynq-ps-ui.js';
 import { nodeStepReports, nodeSummaryRow } from './system-node-reports.js';
 import { withShield } from '/core/processor-shield.js';
-import { MODEL_NAMES, nodeModels } from '/core/system-models.js';
+import { MODEL_NAMES, nodeModels } from '/core/bench-models.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { canAddShield, addShieldUi } from './processor-shield-ui.js';
 

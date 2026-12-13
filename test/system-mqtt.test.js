@@ -1,4 +1,4 @@
-// A System's network links and its MQTT broker node (#5500, core/system-mqtt.js): topic filters against MQTT 3.1.1's own
+// A System's network links and its MQTT broker node (#5500, core/bench-mqtt.js): topic filters against MQTT 3.1.1's own
 // examples (4.7); the broker's semantics (connect, subscribe with wildcards, publish to every matching subscriber, the
 // publisher too, retained messages and their deletion, unsubscribe, disconnect, a message before connect, a wildcard
 // in a published topic, a filter that is none), its traffic as its view says it, a line typed to it published; the
@@ -6,8 +6,8 @@
 // (1 ms), and the same run twice the same (determinism); the System's check and edits of MQTT links.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BrokerNode, topicMatches, filterError, messageText } from '../core/system-mqtt.js';
-import { SystemSim } from '../core/system-sim.js';
+import { BrokerNode, topicMatches, filterError, messageText } from '../core/bench-mqtt.js';
+import { SystemSim } from '../core/bench-sim.js';
 import { lookahead } from '../core/system-links.js';
 import { checkSystem } from '../core/system-check.js';
 import { addNode, addLink, addInterface } from '../core/system-edit.js';

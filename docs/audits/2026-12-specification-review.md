@@ -194,7 +194,7 @@ Mostly **current** against the code; its problems are of structure.
 - **Contradicts (§ The System):** "the project kinds are its special cases, its profiles … each only limiting the node
   kinds"; the table's statuses: the reactive model's C and MicroPython "planned" (done: `core/drawing-code.js`,
   #7842), the PIC24's emulator "phase 1", XC16 "an experiment"; the layers' msp430-gcc "not used yet" and the MSP430
-  emulator "no board uses it yet" (both used: `core/msp430-node-build.js`, `core/system-sim-msp430.js`). `silinx-xc16`
+  emulator "no board uses it yet" (both used: `core/msp430-node-build.js`, `core/bench-sim-msp430.js`). `silinx-xc16`
   "not used yet" is still right (no module of `core/` or `server/` imports it; #5491 is open).
 - **Outdated (§ Implementation: three flows):** ISE counted as a flow; Quartus Prime missing; no microcontroller build
   (`core/system-plan.js`'s builds: avr-gcc, arduino-cli, avr-asm, xc16, pic24-asm, stm32, msp430).
@@ -308,7 +308,7 @@ MSP430 alone. The circuits' 178 chips (74xx, 4000) are parts, not devices (`part
 |---|---|---|
 | The source kinds | `DEVICE_SOURCES`, `DEVICE_IMPORTS` (`core/source-types.js`), one guard (`core/source-guard.js`, #7863) | data, one module, keyed by `deviceKind` |
 | Simulation, an FPGA's | one HDL simulator for every family (`packages/silinx-hdl`); post-synthesis models per toolchain (`simModelsOf`, `core/tool-descriptors.js`) | not per device |
-| Simulation and emulation, a microcontroller's | `NODE_KIND_LIST` per arch (`core/system-kinds.js:79-164`, #6183, its `nodeKindOf` throwing on an unknown arch); `EMU_BOARDS` (`core/system-emu.js`) | data |
+| Simulation and emulation, a microcontroller's | `NODE_KIND_LIST` per arch (`core/system-kinds.js:79-164`, #6183, its `nodeKindOf` throwing on an unknown arch); `EMU_BOARDS` (`core/bench-emu.js`) | data |
 | Implementation, an FPGA's | `FAMILY_INFO` (`family.js`), `FAMILY_PROFILES` (10 families, `core/family-profile.js`), `toolchainsFor` (`core/family-profile.js:137`) and `toolOf` (`core/tool-descriptors.js:434`, a nested ternary on the families) | data and two deciding functions |
 | Build, a microcontroller's | `mcuEntry` (`core/system-plan.js:151-200`), `buildOne` (`server/firmware-first.js`): `build` tested (stm32, msp430), then `arch` (pic24), then a hand-written list of the MicroPython archs, the AVR the fall-through | code branches |
 | Target languages | an FPGA: the same three for every family, written twice (`LANGUAGES`, `core/preferred-language.js:10`; `DEVICE_LANGUAGE_KINDS.fpga`), chosen per device (`lang`, `vhdlStandard`, #7710); a microcontroller: its board's `langs` (none on the AVR: all), and `NODE_LANGS.mcu` (`core/system-layout.js:13`) for every arch | constants per class, refined per board for microcontrollers alone |

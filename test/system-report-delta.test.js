@@ -1,5 +1,5 @@
-// A System run's reports one after another, what is new in each (#6247, core/system-report-delta.js): the host's report
-// with `since` (core/system-run.js systemReport) holds each UART wire's bytes new since the last and each terminal's text
+// A System run's reports one after another, what is new in each (#6247, core/bench-report-delta.js): the host's report
+// with `since` (core/bench-run.js systemReport) holds each UART wire's bytes new since the last and each terminal's text
 // added; merged on the page (mergeReport) they give the whole run's report again, the bytes and the text the same as
 // systemReport's without `since`, each wire's last bytes kept and each terminal's last characters; a console cleared
 // (fewer bytes, or others) starts its text again. The uart example's FPGA and a terminal, run in slices; no warnings.
@@ -8,12 +8,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { systemPlan } from '../core/system-build.js';
-import { systemFromInputs, systemReport } from '../core/system-run.js';
-import { reportState, termsSince, mergeReport, KEPT_BYTES, KEPT_CHARS } from '../core/system-report-delta.js';
-import { hostSystemRun } from '../core/system-host.js';
-import { emulationBoards, withBoards, watchBoards, setBoardInput } from '../core/system-emu.js';
+import { systemFromInputs, systemReport } from '../core/bench-run.js';
+import { reportState, termsSince, mergeReport, KEPT_BYTES, KEPT_CHARS } from '../core/bench-report-delta.js';
+import { hostSystemRun } from '../core/bench-host.js';
+import { emulationBoards, withBoards, watchBoards, setBoardInput } from '../core/bench-emu.js';
 import { normalizeSystem } from '../core/system-doc.js';
-import { loadAvr8js } from '../core/system-sim-avr.js';
+import { loadAvr8js } from '../core/bench-sim-avr.js';
 import { uartNetlist } from './system-sim-lib.mjs';
 import { ROOT } from './examples-lib.mjs';
 
@@ -66,7 +66,7 @@ test('#6247 termsSince: a terminal\'s bytes added, from the first again when its
   n.received.push(b('c'));
   assert.deepEqual(termsSince(terms, st).term, { bytes: [n.received[2]], reset: false });
   assert.deepEqual(termsSince(terms, st).term, { bytes: [], reset: false });
-  n.received.length = 0; n.received.push(b('x'));   // (a console cleared: an RP2040's REPL, core/system-sim-rp2040.js)
+  n.received.length = 0; n.received.push(b('x'));   // (a console cleared: an RP2040's REPL, core/bench-sim-rp2040.js)
   assert.deepEqual(termsSince(terms, st).term, { bytes: [n.received[0]], reset: true });
   n.received[0] = b('y');   // (the same count, another byte)
   assert.deepEqual(termsSince(terms, st).term.reset, true);

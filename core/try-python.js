@@ -4,9 +4,9 @@
 // Python typed ('3, [1, 2], "a"'). Its program (tryProgram): the file's top level as it is, but its loops (`while`), its
 // `if __name__ == "__main__":` and its bare calls of its own functions (`main()`), which would run the program rather
 // than define it; then the call, between two markers its console prints with their times (time.ticks_us). It runs on its
-// node alone, as Simulate runs it (core/system-run.js: an ESP32's MicroPython, a Pico's rp2040js, a micro:bit's
+// node alone, as Simulate runs it (core/bench-run.js: an ESP32's MicroPython, a Pico's rp2040js, a micro:bit's
 // the ESP32's engine with its microbit module, #6576), its pins recorded
-// (core/system-waves.js): its result (repr), what it printed, the global variables it changed (their reprs), the pins it
+// (core/bench-waves.js): its result (repr), what it printed, the global variables it changed (their reprs), the pins it
 // changed (its waves' levels at the two markers), its time. The run is where Simulate's is (`run`: runHere in Node, the
 // page's System worker in the page). The code editor's Try it (web/js/try-routine-ui.js) and the MCP's try_it say
 // the same lines. Isomorphic module, no DOM.
@@ -176,11 +176,11 @@ export async function tryPythonFunction({ run, sys, node, files, file, fn, args 
   return out.error ? out : { name: fn, ...out };
 }
 
-/** `run` where the System runs here (Node: the MCP server, the tests): core/system-run.js's, its node recorded, in steps
+/** `run` where the System runs here (Node: the MCP server, the tests): core/bench-run.js's, its node recorded, in steps
  *  until `done` or `limit` (ms). */
 export async function runHere({ system, firmware, nodeFiles, done, limit, node }) {
-  const { prepareSystem, systemReport, disposeSystem } = await import('./system-run.js');
-  const { recordNodes, systemWaves } = await import('./system-waves.js');
+  const { prepareSystem, systemReport, disposeSystem } = await import('./bench-run.js');
+  const { recordNodes, systemWaves } = await import('./bench-waves.js');
   const r = await prepareSystem(system, { firmware, nodeFiles });
   if (r.error) return r;
   try {
@@ -195,9 +195,9 @@ export async function runHere({ system, firmware, nodeFiles, done, limit, node }
 }
 
 /** `run` in the page: the System's worker (web/js/system-remote.js startSystemRun, given), its inputs read by
- *  core/system-run.js systemInputs. */
+ *  core/bench-run.js systemInputs. */
 export async function runInWorker(start, { system, firmware, nodeFiles, done, limit, node }) {
-  const { systemInputs } = await import('./system-run.js');
+  const { systemInputs } = await import('./bench-run.js');
   const inputs = await systemInputs(system, { firmware, nodeFiles });
   if (inputs.error) return inputs;
   const w = await start(inputs.system, inputs);

@@ -2,7 +2,7 @@
 // node with its direction, its kind (what crosses it: a pin's levels, a bus's transactions, a memory-mapped bus's reads
 // and writes, an analog voltage, a network's messages) and its electrical level (3.3 V or 5 V: the check compares them,
 // #5498, whatever the nodes are). The link kinds that join them: core/system-links.js; the node contract:
-// core/system-contract.js. Isomorphic module (browser + Node).
+// core/bench-contract.js. Isomorphic module (browser + Node).
 //
 //   port({ name: 'tx', dir: 'out', kind: 'pin', volts: 3.3 })
 //   port({ name: 'Serial', dir: 'inout', kind: 'transaction', protocol: 'uart', role: 'peer', volts: 5 })

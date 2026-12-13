@@ -8,7 +8,7 @@ import { logError, log } from './console.js';
 import { shownSystem } from './design-system.js';
 import { saveProjectJson } from './design.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, runRefusal } from '/core/system-alone.js';
-import { MODEL_NAMES, nodeModels, emulateModelsOf, withEmulateModels } from '/core/system-models.js';
+import { MODEL_NAMES, nodeModels, emulateModelsOf, withEmulateModels } from '/core/bench-models.js';
 
 /** Try it Properties…: the nodes the bench's Try it runs, a check box each, and each FPGA's model; saved in the project
  *  (silinx.json). */

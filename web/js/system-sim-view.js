@@ -1,5 +1,5 @@
 // The System's simulation view (#4701, docs/SYSTEMS.md): Simulate Bench's and Simulate Node's document. Its System
-// made ready (core/system-run.js: the FPGA nodes' modules compiled by Yosys, the firmware read: `prepare`, the page's),
+// made ready (core/bench-run.js: the FPGA nodes' modules compiled by Yosys, the firmware read: `prepare`, the page's),
 // then run in its Web Worker (web/js/system-remote.js) in slices (Run, Pause, Run 100 ms, Restart), its time in the
 // panel's bar; a
 // serial terminal for each terminal node (its text received, a line typed sent with Enter), the link inspector (each
@@ -19,11 +19,11 @@
 // Emulator's When hidden setting at Pause (web/js/when-hidden.js), as the System Emulator's.
 import { h } from './ui.js';
 import { t as tr } from './i18n.js';
-import { bytesText, runTimeText, termCaption, esp32EngineText } from '/core/system-run.js';
-import { usText, byteText } from '/core/system-decode.js';
-import { unsaid } from '/core/system-said.js';
-import { stopText } from '/core/system-breaks.js';
-import { stackText } from '/core/system-debug.js';
+import { bytesText, runTimeText, termCaption, esp32EngineText } from '/core/bench-run.js';
+import { usText, byteText } from '/core/bench-decode.js';
+import { unsaid } from '/core/bench-said.js';
+import { stopText } from '/core/bench-breaks.js';
+import { stackText } from '/core/bench-debug.js';
 import { stepButtons, registerSections, debugSections } from './system-debug-view.js';
 import { nextFrame, watchSeen } from './when-hidden.js';
 

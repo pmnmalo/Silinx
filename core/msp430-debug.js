@@ -6,9 +6,9 @@
 // (Msp430Calls): a call is an instruction that pushed the next one's address (CALL: a word; the MSP430X's CALLA: its
 // 20 bits in two words) and went elsewhere, or an interrupt taken between two instructions (its PC and SR pushed, its
 // return where it came from); a return, its stack back above the frame. The System node's adapter
-// (core/system-sim-msp430.js) runs it. Isomorphic module.
+// (core/bench-sim-msp430.js) runs it. Isomorphic module.
 import { elfDebug } from './stm32-debug.js';
-import { ProgramDebug, memoryRows } from './system-debug.js';
+import { ProgramDebug, memoryRows } from './bench-debug.js';
 import { elfSymbols } from './elf-dwarf.js';
 import { debugElfPath, elfFromText } from './c-debug.js';
 import { relInNode } from './system-layout.js';
@@ -83,7 +83,7 @@ export function msp430NodeDebug(node, files, bytes, device) {
 // a CALL's first word (format II, its opcode 0x1280..0x12bf) or a CALLA's (0x13xx but RETI, 0x1300)
 const isCall = w => (w & 0xffc0) === 0x1280 || ((w & 0xff00) === 0x1300 && w !== 0x1300);
 
-/** An MSP430's debugger (core/system-debug.js ProgramDebug's stops and steps), its call stack kept from what CALL, CALLA
+/** An MSP430's debugger (core/bench-debug.js ProgramDebug's stops and steps), its call stack kept from what CALL, CALLA
  *  and an interrupt push: after(pc0, sp0, pc, sp, word, taken) once an instruction ran (or an interrupt was taken). */
 export class Msp430Calls extends ProgramDebug {
   constructor(firmware) { super(firmware, { down: true, retBytes: 2, sizes: [2, 4, 6] }); }

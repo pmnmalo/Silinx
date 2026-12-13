@@ -4,9 +4,9 @@
 // heading, calibrate, is_calibrated, clear_calibration); the emulated board's state.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
+import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js';
 import { headingOf, senseValue, MICROBIT_SENSES, MicrobitInputs } from '../core/microbit-sense.js';
-import { microbitBoard, microbitState, setMicrobitInput } from '../core/system-emu-microbit.js';
+import { microbitBoard, microbitState, setMicrobitInput } from '../core/bench-emu-microbit.js';
 
 before(async () => { await import('../server/esp32-spawn.js'); });
 const runs = [];

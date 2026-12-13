@@ -6,11 +6,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chipRunner } from '../core/circuit-live-model.js';
-import { CircuitNode } from '../core/system-sim-circuit.js';
+import { CircuitNode } from '../core/bench-sim-circuit.js';
 import { modulePart } from '../core/circuit-modules.js';
 import { setModuleParts, partPins } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { systemInputs } from '../core/system-run.js';
+import { systemInputs } from '../core/bench-run.js';
 
 const INV = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity inv is\n  port (a : in std_logic; y : out std_logic);\nend inv;\narchitecture r of inv is\nbegin\n  y <= not a;\nend r;\n';
 const BUF = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity inv is\n  port (a : in std_logic; y : out std_logic);\nend inv;\narchitecture r of inv is\nbegin\n  y <= a;\nend r;\n';

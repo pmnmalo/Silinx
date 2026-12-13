@@ -7,11 +7,11 @@
 // asserts no warnings.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
-import { engineOf } from '../core/system-contract.js';
+import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js';
+import { engineOf } from '../core/bench-contract.js';
 import { parseEffect, parseExpression, effectsSteps, effectOf, soundSteps, shapeFrequency, soundedFrequency, effectSamples, SOUND_NAMES, SHAPES, SAMPLE_RATE, PROGRESSIONS, PINNED as SYNTH_PINNED } from '../core/microbit-audio.js';
 import { BUILTIN_SOUNDS, PINNED } from '../core/microbit-sounds.js';
-import { microbitState } from '../core/system-emu-microbit.js';
+import { microbitState } from '../core/bench-emu-microbit.js';
 
 before(async () => { await import('../server/esp32-spawn.js'); });
 const runs = [];

@@ -1,4 +1,4 @@
-// A processor's debugger in a Simulate run (#6609, #6541's phase 4a: core/system-debug.js, the adapters', the
+// A processor's debugger in a Simulate run (#6609, #6541's phase 4a: core/bench-debug.js, the adapters', the
 // scheduler's): on an AVR's program of two routines, one calling the other, stopped at a breakpoint: Step Into into a
 // call, Step Over through one, Step Out of a routine, Run to Cursor, Continue; Pause where it runs; the call stack at each
 // stop (its routines, their callers' lines), its memory's rows (its labels', its stack's top, the return addresses on
@@ -9,13 +9,13 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { avrAssemble } from '../core/avr-asm.js';
 import { assembleProgram } from '../packages/silinx-pic24/src/asm.js';
-import { nodeBreaks } from '../core/system-breaks.js';
-import { ProgramDebug, memoryRows, stackText } from '../core/system-debug.js';
-import { SystemSim } from '../core/system-sim.js';
-import { systemWaves } from '../core/system-waves.js';
-import { AvrNode, loadAvr8js } from '../core/system-sim-avr.js';
-import { pic24Contract } from '../core/system-sim-pic24.js';
-import { engineOf } from '../core/system-contract.js';
+import { nodeBreaks } from '../core/bench-breaks.js';
+import { ProgramDebug, memoryRows, stackText } from '../core/bench-debug.js';
+import { SystemSim } from '../core/bench-sim.js';
+import { systemWaves } from '../core/bench-waves.js';
+import { AvrNode, loadAvr8js } from '../core/bench-sim-avr.js';
+import { pic24Contract } from '../core/bench-sim-pic24.js';
+import { engineOf } from '../core/bench-contract.js';
 import { scratchEnv } from './server-helpers.js';
 
 await loadAvr8js();

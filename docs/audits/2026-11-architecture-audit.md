@@ -46,7 +46,7 @@ de escalar.
    lista `ucf|pcf|lpf|cst|ccf|xdc|qsf` está escrita à mão em 16 sítios (e um já divergiu: o Import Source não aceita
    `.xdc`). As placas têm duas formas sem relação (FPGA `BOARDS` e `MCU_BOARDS`) e cinco tabelas paralelas por id.
    **Acrescentar uma família custa hoje cerca de 70 ficheiros (não testes)**; o GateMate tocou 98.
-2. **O contrato de nó dos Sistemas existe mas não é usado em produção.** `core/system-contract.js` define
+2. **O contrato de nó dos Sistemas existe mas não é usado em produção.** `core/bench-contract.js` define
    `run/save/restore/lookahead/fidelity`, mas `buildSystem` constrói os nós com um ternário sobre `kind`/`arch` e
    adaptadores crus: só 2 de 8 tipos de nó podem guardar/repor estado, e as notas de fidelidade nunca são lidas. Não há
    registo de tipos de nó: **223 condições por tipo/arquitetura em 64 ficheiros**. Um MCU novo custa 15–20 ficheiros;
@@ -192,7 +192,7 @@ flowchart LR
     DOC[".sys.json — core/system-doc.js"] --> INP["systemInputs() — netlists (Yosys), firmware, circuits"]
     INP --> PLAN["systemPlan() — links to wires (SPI 4, I²C 3, MQTT pairs)"]
   end
-  subgraph Worker["Web Worker: core/system-host.js (or the MCP in-process)"]
+  subgraph Worker["Web Worker: core/bench-host.js (or the MCP in-process)"]
     LOAD["loadEngines() — avr8js, rp2040js, MicroPython"] --> BUILD
     PLAN --> BUILD["buildSystem() — a ternary on kind/arch"]
     BUILD --> SIM["SystemSim — ps time, windows, lookahead"]
@@ -204,7 +204,7 @@ flowchart LR
     SIM <-->|advanceTo / setPin| CIR["CircuitNode: digital + analog MNA inside"]
     SIM <-->|advanceTo / setPin| TRM["TerminalNode / BrokerNode"]
     SIM --> REP["systemReport() — UART bytes; SPI/I²C decoded from wire traces; circuit parts by duck typing"]
-    SIM --> EMU["system-emu.js — boardWiring/boardOutputs for FPGA nodes"]
+    SIM --> EMU["bench-emu.js — boardWiring/boardOutputs for FPGA nodes"]
   end
 ```
 
@@ -296,10 +296,10 @@ core leave re-exports, also checked (`test/layering.test.js:72-85`).
 
 ### 3.2 core/ is isomorphic in its imports, with soft spots — needs work
 
-- No `node:` import, `require`, `Buffer` or `window` in `core/`. But `core/system-sim-esp32.js:29` sniffs its host and
+- No `node:` import, `require`, `Buffer` or `window` in `core/`. But `core/bench-sim-esp32.js:29` sniffs its host and
   defaults to `new Worker('/js/esp32-worker.js')` (`:34`): a run-time dependency on a `web/js` file the layering test
-  cannot see. `core/system-sim-rp2040.js:36,47` bakes the server's `/vendor/` URLs into core.
-- ~20 `SILINX_*` globals carry host settings (`core/system-sim-avr.js:22,54`, `core/build-channel.js:11,22`,
+  cannot see. `core/bench-sim-rp2040.js:36,47` bakes the server's `/vendor/` URLs into core.
+- ~20 `SILINX_*` globals carry host settings (`core/bench-sim-avr.js:22,54`, `core/build-channel.js:11,22`,
   `core/esp32-engine.js:153` sets `globalThis.Module`); 12 core files hold module-level mutable state with setters
   (`core/circuit-parts.js:152-154`, bound to an `AsyncLocalStorage` on the server, `server/parts-scope.js:4-8`).
 
@@ -342,7 +342,7 @@ instead of direct redraw calls. On the server, cut the `toolchain.js → project
 ### 3.5 core/ is flat — needs work
 
 660 of `core/`'s 702 files sit in one folder, namespaced by prefixes (`c-` 74, `circuit-` 70, `system-` 39,
-`collab-` 30…). ~9 modules used only by tests live there (`core/system-sim-remote.js`, `core/stk500-sim.js`,
+`collab-` 30…). ~9 modules used only by tests live there (`core/bench-sim-remote.js`, `core/stk500-sim.js`,
 `core/test-designs.js`…).
 
 *Recommendation:* no mass move. One closed prefix group per pull request (`circuit-` → *core/circuit/*, `system-` →
@@ -428,9 +428,9 @@ extension list `ucf|pcf|lpf|cst|ccf|xdc|qsf` is written by hand in at least 16 p
 ### 4.5 MCU architectures — risk
 
 `arch === 'avr' | 'pic24' | 'rp2040' | 'esp32'` chains appear in ~15 files (`core/system-build.js:181-185`,
-`core/system-run.js:74-82`, `core/system-plan.js:86-110`, `core/system-emu.js:56-63`, `core/processor-board.js:83-86`,
+`core/bench-run.js:74-82`, `core/system-plan.js:86-110`, `core/bench-emu.js:56-63`, `core/processor-board.js:83-86`,
 web/js/system-side.js:77-90 (removed since, #6678)…), AVR being the implicit `else`. Nothing checks the chains are exhaustive: the
-`rp2040` branch is missing from `core/system-emu.js` (section 10).
+`rp2040` branch is missing from `core/bench-emu.js` (section 10).
 
 ### 4.6 Schemas and validation — needs work (low)
 
@@ -575,8 +575,8 @@ them.
 | HDL event-driven | `packages/silinx-hdl/src/simulator.js:97` | `setSignal`, `run(until)`, ps |
 | Compiled cycle engine | `core/compiled-sim.js:193,302` | cycles of a JS function, two-state |
 | Board Emulator | `core/emulate-compiled.js:18`, `emulate-remote.js:106` (removed, #8051) | `advance(cycles, {budget})`, a Simulator-like subset |
-| System adapter | `core/system-sim.js:5-17` | `advanceTo(t)`, `setPin`, `nextEventTime` |
-| Node contract | `core/system-contract.js:6-18` | `run(t1, inputEvents)`, `save`, `restore`, `lookahead`, `fidelity` |
+| System adapter | `core/bench-sim.js:5-17` | `advanceTo(t)`, `setPin`, `nextEventTime` |
+| Node contract | `core/bench-contract.js:6-18` | `run(t1, inputEvents)`, `save`, `restore`, `lookahead`, `fidelity` |
 | PIC24 | `packages/silinx-pic24/src/node.js:15` | the contract |
 | AVR, RP2040, ESP32 | the `system-sim-<arch>.js` modules | adapters; the ESP32's `advanceTo` may return a Promise (JSPI) |
 | Circuit (digital + analog MNA) | `core/circuit-sim.js:26`, `core/analog-mna.js:20` | own `run`, `set`, `nextWake`; adapter `CircuitNode` |
@@ -588,9 +588,9 @@ Contract factories exist for every engine (`compiledContract`, `eventContract`, 
 `terminalContract`) but **only tests use them**. `buildSystem` (`core/system-build.js:168-195`) adds raw adapters; only
 the PIC24 and the RP2040 go through `ContractNode`. So only 2 of 8 node kinds can save and restore, and nothing calls
 `save`/`restore` anyway: grading or rewinding a System run, the contract's stated purpose
-(`core/system-contract.js:11-12`), is not wired. The `fidelity` notes are never read; the circuit's says it "omits
-analog" (`core/system-sim-circuit.js:140`) although the circuit simulation solves analog parts
-(`core/circuit-sim.js:80`). `core/system-sim-remote.js` is dead in production (one test imports it) but
+(`core/bench-contract.js:11-12`), is not wired. The `fidelity` notes are never read; the circuit's says it "omits
+analog" (`core/bench-sim-circuit.js:140`) although the circuit simulation solves analog parts
+(`core/circuit-sim.js:80`). `core/bench-sim-remote.js` is dead in production (one test imports it) but
 `docs/ARCHITECTURE.md:72` still points to it. An unknown kind falls back to `TerminalNode` (`:193-196`): a `design`
 node reaching `buildSystem` would silently become an idle terminal.
 
@@ -601,7 +601,7 @@ from the constraints; `boardOutputs` (`:158`) turns waves into LED brightness an
 of vision; LCD, VGA and UART are decoded on the compiled side. But the FPGA Board Emulator and the System Emulator are
 two stacks with two time APIs (`RemoteBoard.advance(cycles)` against `SystemSim.run(ps)`), although the docs say "an
 FPGA project is a System of one" (`docs/SPECIFICATION.md:110-113`); the System Emulator's inputs are set per kind
-(`core/system-emu.js:142-151`, `core/system-controls.js:14-43`). The documented emulator rates
+(`core/bench-emu.js:142-151`, `core/bench-controls.js:14-43`). The documented emulator rates
 (`docs/SPECIFICATION.md:701-709`: compiled 2.2× real time, avr8js 9×, rp2040js ~0.8×) come from a Node prototype and have
 not been measured in a browser Worker.
 
@@ -616,14 +616,14 @@ dispatched by `s.kind`/`s.programmer` checks (`server/system-program.js:62-63`).
 ### 6.6 System co-simulation
 
 - **The scheduler — sound.** One global time in ps; conservative windows ending at the quantum, the next delivery, a
-  node's next event or its lookahead (`core/system-sim.js:215`); an adaptive quantum (1/16 of a UART bit while a link
+  node's next event or its lookahead (`core/bench-sim.js:215`); an adaptive quantum (1/16 of a UART bit while a link
   is active, 100 µs idle); links with a protocol lookahead (`core/system-links.js`) are exact. Deterministic; `runAsync`
   for the ESP32 under JSPI. Docs drift: `docs/SPECIFICATION.md:664` says the MCUs run first (the code runs nodes in document
   order); the docs say a tenth of a UART bit (the code a sixteenth); "no SharedArrayBuffer" is untrue once an ESP32
   node is present.
-- **Links — needs work.** The scheduler knows two link kinds, `wire` and `uart` (`core/system-sim.js:107`). SPI and
+- **Links — needs work.** The scheduler knows two link kinds, `wire` and `uart` (`core/bench-sim.js:107`). SPI and
   I²C are split into pin wires by the plan (`core/system-build.js:103-131`) and decoded after the run from the traces
-  (`core/system-run.js:178-205`). `LINK_TYPES` (`core/system-links.js:17-23`) lists onewire, CAN, AXI, analog, Wi-Fi
+  (`core/bench-run.js:178-205`). `LINK_TYPES` (`core/system-links.js:17-23`) lists onewire, CAN, AXI, analog, Wi-Fi
   and BLE, none implemented and none marked as planned.
 - **Analog/digital boundary — sound as designed.** The boundary lives inside a circuit node (`core/circuit-analog.js`:
   digital drivers as sources through their output resistance, thresholds with hysteresis, capacitors integrated
@@ -632,7 +632,7 @@ dispatched by `s.kind`/`s.programmer` checks (`server/system-program.js:62-63`).
 - **No node-kind registry — risk.** About 223 per-kind or per-arch condition sites in 64 files: 115 in 22 `core/system*`
   files, 65 in 16 `web/js` files, 18 in 11 `server` files (worst: `core/system-edit.js`, `core/system-build.js`,
   `core/system-check.js`, web/js/system-side.js (removed since, #6678)). `systemReport` finds circuit features by duck typing over 11
-  properties (`core/system-run.js:130-152`); the AVR's pull-up reaches into a circuit node by `avr?.pulled?.()`
+  properties (`core/bench-run.js:130-152`); the AVR's pull-up reaches into a circuit node by `avr?.pulled?.()`
   (`core/system-build.js:197-201`).
 - The MCP reuses the same core functions (`server/mcp-system-sim.js:9-26`): parity holds.
 
@@ -721,7 +721,7 @@ Git history confirms the cost: Intel (#5376) took 12 commits over 145 files, fou
 (mostly tests listing families by hand); ESP32 (#5495) touched 94 files, RP2040 (#5494) 66.
 
 **Coupling hot spots**, in order: `core/system-edit.js`, `core/system-build.js`, `core/system-check.js`,
-`core/system-run.js`, `core/system-emu.js` (node and link kinds); web/js/system-side.js (removed since, #6678), `web/js/drawings.js`,
+`core/bench-run.js`, `core/bench-emu.js` (node and link kinds); web/js/system-side.js (removed since, #6678), `web/js/drawings.js`,
 `web/js/design.js`, `web/js/processes.js`, `web/js/new-source.js` (kinds and modes in the page);
 `server/impl-routes.js` and `server/programmer.js` (toolchains and programmers); `core/tool-descriptors.js`'s `toolOf`;
 and the 16 constraints extension lists.
@@ -749,9 +749,9 @@ The chains that pull heavy code into start-up:
 - `app.js → c-source.js → core/c-report.js → core/family-profile.js → packages/silinx-fpga/src/index.js` → the
   whole toolchain (bitgen, the Gowin packer and placer, `synth-open.js`…): `family-profile.js` imports its step lists
   from the package's barrel `index.js` instead of a data module.
-- `app.js → processes.js → system-simulate-ui.js → core/system-stimulus.js → core/system-emu.js →
-  core/system-emu-explorer.js → packages/silinx-pic24/src/index.js` (the PIC24 emulator).
-- `app.js → processes.js → system-processes.js → system-open.js → core/system-run.js → core/system-sim-esp32.js`.
+- `app.js → processes.js → system-simulate-ui.js → core/bench-stimulus.js → core/bench-emu.js →
+  core/bench-emu-explorer.js → packages/silinx-pic24/src/index.js` (the PIC24 emulator).
+- `app.js → processes.js → system-processes.js → system-open.js → core/bench-run.js → core/bench-sim-esp32.js`.
 - `app.js → core/unisim.js → silinx-hdl`'s primitive library; `app.js → i18n.js → i18n-circuit.js` (every
   language's tables).
 
@@ -823,7 +823,7 @@ Each needs checking in the app and, if confirmed, an issue with a regression tes
 | # | Defect | Evidence |
 |---|---|---|
 | 1 | Import Source refuses `.xdc` files | `core/import-source.js:9` `IMPORT_SOURCE_ACCEPT` lists every constraints extension but `.xdc`; `CONSTRAINTS` three lines below has it |
-| 2 | A Pico / Pico W node gets no board in the System Emulator | `core/system-emu.js:56-63` has avr, pic24 and esp32 branches and no `rp2040`; the Pico has no drawing |
+| 2 | A Pico / Pico W node gets no board in the System Emulator | `core/bench-emu.js:56-63` has avr, pic24 and esp32 branches and no `rp2040`; the Pico has no drawing |
 | 3 | `new_source` accepts a register map in a Circuit project that the page's New Source does not offer | whitelist `web/js/new-source.js:60` against blacklist `server/mcp-design-only.js:15` |
 | 4 | The page's New Source may let a drawing into a CPU node that the MCP refuses | `cpuDrawingRefusal` (`core/drawing-code.js`) is called by the MCP (`server/mcp-util.js:129`), not from `web/js` |
 | 5 | A damaged versions index loses the whole history silently | `core/versions.js:86` |
@@ -832,7 +832,7 @@ Each needs checking in the app and, if confirmed, an issue with a regression tes
 | 8 | The System editor and `edit_system` overwrite each other's `.sys.json` | no If-Match on file writes, `server/projects.js:672-714` |
 | 9 | Find in Project never searches circuits or register maps (perhaps on purpose) | `core/find.js:64` |
 | 10 | The co-simulation benchmark has no MCU node | `scripts/bench-system-sim.mjs` (`--b avr`) |
-| 11 | Documentation drift | `docs/PROJECT.md:57` (default optimisation); `docs/SPECIFICATION.md:554` and `core/system-doc.js:5` ("version 1"); `docs/SPECIFICATION.md:664` (node order), the UART quantum (1/10 against 1/16), "no SharedArrayBuffer"; `docs/SPECIFICATION.md:98-103` (every engine "meets it through its factory"); `docs/ARCHITECTURE.md` (`silinx-pic24` "possible"; `system-sim-remote.js`); the circuit's stale fidelity note |
+| 11 | Documentation drift | `docs/PROJECT.md:57` (default optimisation); `docs/SPECIFICATION.md:554` and `core/system-doc.js:5` ("version 1"); `docs/SPECIFICATION.md:664` (node order), the UART quantum (1/10 against 1/16), "no SharedArrayBuffer"; `docs/SPECIFICATION.md:98-103` (every engine "meets it through its factory"); `docs/ARCHITECTURE.md` (`silinx-pic24` "possible"; `bench-sim-remote.js`); the circuit's stale fidelity note |
 
 ---
 
@@ -915,7 +915,7 @@ export default {
 
 ### 11.3 The node contract
 
-Keep `core/system-contract.js`'s time advance and make the rest typed and mandatory:
+Keep `core/bench-contract.js`'s time advance and make the rest typed and mandatory:
 
 ```ts
 interface SimNode {                          // what the scheduler drives
@@ -995,14 +995,14 @@ corpus). The waves can overlap; items within a wave are independent unless noted
 | 1.5 | An `ifMatch` precondition on file writes, used for `.sys.json` by the System editor (defect 8) | M |
 | 1.6 | New Source's Circuit rule and CPU-node refusal shared by page and MCP (defects 3, 4; after checking them in the app) | S |
 | 1.7 | The Pico in the System Emulator, or an explicit "no board" (defect 2) | S–M |
-| 1.8 | The documentation drift of defect 11; the stale circuit fidelity note; delete or label `system-sim-remote.js`; the benchmark's MCU node | S |
+| 1.8 | The documentation drift of defect 11; the stale circuit fidelity note; delete or label `bench-sim-remote.js`; the benchmark's MCU node | S |
 
 ### Wave 2 — performance (small, measurable)
 
 | # | Item | Size |
 |---|---|---|
 | 2.1 | `core/family-profile.js` (and any page-reachable core) imports data modules, not `silinx-fpga/src/index.js` | S |
-| 2.2 | Lazy-load the System simulators, the PIC24 emulator and `core/system-run.js` from start-up (part of #5093) | M |
+| 2.2 | Lazy-load the System simulators, the PIC24 emulator and `core/bench-run.js` from start-up (part of #5093) | M |
 | 2.3 | i18n: a `Map` cache in `t()`; the other language's tables loaded on demand; a shadowing test | S |
 | 2.4 | Measure the emulators' rates in a browser Worker (the #4696 benchmark) and the standalone bundle once `node_modules` is current | S |
 
@@ -1014,7 +1014,7 @@ corpus). The waves can overlap; items within a wave are independent unless noted
 | 3.2 | Family descriptors; `FAMILIES`, `FAMILY_INFO`, `FAMILY_PROFILES`, `familyOfPart` as views (three PRs: ISE, open, Intel families) | 0.1, 0.4 |
 | 3.3 | Back-end choice as data: `toolOf` reads `family.backEnds`; a core `toolFor()` replaces the page's `vivadoMode`/`openMode`; a matrix test; the server's `openFamilyOf` renamed | 3.2 |
 | 3.4 | Board descriptors one file per board; a `role` field beside `group` (checked equal to today's derivation), then its five consumers; connector pinouts in `headers` | 0.4 |
-| 3.5 | MCU architecture registry: `system-build.js`, then `system-emu.js`, `system-plan.js`, `processor-board.js`, the page's panels | 0.2 |
+| 3.5 | MCU architecture registry: `system-build.js`, then `bench-emu.js`, `system-plan.js`, `processor-board.js`, the page's panels | 0.2 |
 | 3.6 | Drawings registered by descriptor (`BOARD_LAYOUTS` derived) | 3.4 |
 
 ### Wave 4 — the System's kinds (moves, then the contract)

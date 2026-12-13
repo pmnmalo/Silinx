@@ -140,7 +140,7 @@ test('#5581 a run\'s name: Simulate Bench, Simulate Node <id> for one node (#805
 });
 
 test('#5581 a GPIO input held at 0, its link cut: in the engine, the Uno\'s D4 (an input with its pull-up, copied to D13) reads 0, not its pull-up\'s 1; the plan says so', async () => {
-  const { prepareSystem } = await import('../core/system-run.js');
+  const { prepareSystem } = await import('../core/bench-run.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
   // D13 an output; D4 an input with its pull-up; D13 = D4, again and again
   const hex = intelHex(avrAssemble(['ldi r16, 0x20', 'out 0x04, r16', 'ldi r16, 0x10', 'out 0x0B, r16', 'loop:', 'in r17, 0x09', 'ldi r18, 0', 'sbrc r17, 4', 'ldi r18, 0x20', 'out 0x05, r18', 'rjmp loop']));

@@ -13,7 +13,7 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 
 const MS = 1e6;   // (ns)
 
@@ -93,8 +93,8 @@ test('#5454 the buzzer in the circuit\'s HDL: compiled with no warnings; it says
 
 test('#5454 an Arduino\'s Timer1 toggling OC1A (D9) at 440 Hz (CTC, prescaler 8) sounding the buzzer through a System\'s circuit node', async () => {
   const { normalizeSystem } = await import('../core/system-doc.js');
-  const { systemInputs, systemFromInputs, systemReport } = await import('../core/system-run.js');
-  const { loadAvr8js } = await import('../core/system-sim-avr.js');
+  const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
+  const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
   await loadAvr8js();
   const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };

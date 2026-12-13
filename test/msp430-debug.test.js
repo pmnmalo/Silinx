@@ -1,4 +1,4 @@
-// An MSP430's C program for a debugger (#7071, part: what the System node's adapter runs, core/system-sim-msp430.js): an
+// An MSP430's C program for a debugger (#7071, part: what the System node's adapter runs, core/bench-sim-msp430.js): an
 // msp430-gcc ELF (@silinx/msp430-gcc, -g) of each device: its lines' numbers against the compiler's own .loc directives
 // (its assembly output: an independent record), its globals and functions against the ELF's symbols as a fixed table,
 // refused when it is not an MSP430's; the call stack (Msp430Calls) on the emulated MSP430 (silinx-msp430): a breakpoint
@@ -9,8 +9,8 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { msp430Debug, Msp430Calls, isMsp430Elf, msp430Ram, msp430Memory } from '../core/msp430-debug.js';
-import { nodeBreaks } from '../core/system-breaks.js';
-import { stackText } from '../core/system-debug.js';
+import { nodeBreaks } from '../core/bench-breaks.js';
+import { stackText } from '../core/bench-debug.js';
 import { MSP430_GCC } from '../core/msp430-gcc-pin.js';
 import { Msp430, assemble, parseHex } from '../packages/silinx-msp430/src/index.js';
 

@@ -12,11 +12,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pyVariables, pyVarValue, PY_VARS_MAX } from '../core/micropython-vars.js';
-import { prepareSystem, disposeSystem } from '../core/system-run.js';
-import { systemWaves, recordNodes } from '../core/system-waves.js';
-import { loadRp2040 } from '../core/system-sim-rp2040.js';
+import { prepareSystem, disposeSystem } from '../core/bench-run.js';
+import { systemWaves, recordNodes } from '../core/bench-waves.js';
+import { loadRp2040 } from '../core/bench-sim-rp2040.js';
 import { readVcd } from '../core/vcd.js';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 import { scratchEnv } from './server-helpers.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');

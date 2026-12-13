@@ -13,14 +13,14 @@ import path from 'node:path';
 import { normalizeSystem } from '../core/system-doc.js';
 import { checkSystem } from '../core/system-check.js';
 import { systemPlan } from '../core/system-build.js';
-import { systemFromInputs, systemReport } from '../core/system-run.js';
+import { systemFromInputs, systemReport } from '../core/bench-run.js';
 import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { hexOf } from './pic24-node-lib.mjs';
 import { ROOT } from './examples-lib.mjs';
 import { deviceWith } from './pic24-lib.mjs';
-import { decodeSpi, decodeI2c } from '../core/system-decode.js';
+import { decodeSpi, decodeI2c } from '../core/bench-decode.js';
 
 const netlist = async (file, top) => netlistOf(designOf([{ path: `src/${top}.vhd`, lang: 'vhdl', role: 'design', text: fs.readFileSync(path.join(ROOT, file), 'utf8') }], top), { run: yosysNode });
 const ports = (list) => list.map(([name, dir, width]) => ({ name, dir, width }));
@@ -124,7 +124,7 @@ const SPI1 = { CON1L: 0x03f4, STATL: 0x03fc, BUFL: 0x0400, BRGL: 0x0404 };
 const I2C1 = { RCV: 0x0494, TRN: 0x0496, BRG: 0x0498, CON1: 0x049a, STAT: 0x049e };
 const dev16 = (lines = ['bra $'], opts = {}) => deviceWith(lines, { config: FWDT_OFF, fcy: 16e6, ...opts });
 
-// a pin's levels as they change, from now: [t0, level, t, level, …] (the decoders' form, core/system-decode.js)
+// a pin's levels as they change, from now: [t0, level, t, level, …] (the decoders' form, core/bench-decode.js)
 const trace = (dev, pin) => {
   const out = [dev.mcu.time, dev.ports.level(pin) === 0 ? 0 : 1];
   dev.ports.onLevel((p, lv) => { if (p === pin && (lv === 0 ? 0 : 1) !== out.at(-1)) out.push(dev.mcu.time, lv === 0 ? 0 : 1); });

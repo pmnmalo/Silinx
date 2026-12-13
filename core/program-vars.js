@@ -3,7 +3,7 @@
 // .dseg labels (core/avr-asm.js), a PIC24's .bss ones (silinx-pic24's assembler), its source assembled again when the run
 // is made and matched with the firmware it runs (the .hex its Build made from it: a source edited since, or a firmware
 // made elsewhere, has none), each { name, addr, size } of up to 4 bytes (a wave of 8, 16 or 32 bits; a larger one, a
-// buffer, left out). The adapters record their changes (core/system-sim-avr.js, core/system-sim-pic24.js watchVars). An
+// buffer, left out). The adapters record their changes (core/bench-sim-avr.js, core/bench-sim-pic24.js watchVars). An
 // Arduino sketch's are its globals, from its Build's ELF (#6618: core/c-debug.js); a PIC24's C program's, from XC16's
 // (#7069: core/pic24-c-debug.js); an STM32's C program's, from its Build's ELF (#7068: core/stm32-debug.js); an MSP430's
 // C or assembly program's, from its Build's ELF (#7071: core/msp430-debug.js). Isomorphic module.

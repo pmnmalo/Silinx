@@ -299,7 +299,9 @@ const ERROR_EXAMPLES = {
 };
 test('#6274 a System\'s own error texts (core/system-*.js) in Portuguese, its run\'s and its check\'s warnings too (#6428)', () => {
   const missing = [], seen = new Set();
-  for (const f of fs.readdirSync(CORE).filter((x) => /^system-.*\.js$/.test(x))) {
+  // (a module moved into the bench's words, #7926: its old place re-exports it, its new one read)
+  const moved = (x) => /^\/\/ Moved to core\/(\S+?\.js) \(#7926/m.exec(fs.readFileSync(path.join(CORE, x), 'utf8'))?.[1] ?? x;
+  for (const f of fs.readdirSync(CORE).filter((x) => /^system-.*\.js$/.test(x)).map(moved)) {
     const src = fs.readFileSync(path.join(CORE, f), 'utf8');
     // (its refusals, `error: …`; its run's and its check's warnings, `warn(…)`, `warnings.push(…)`, `errors.push(…)`, #6428)
     for (const m of src.matchAll(new RegExp(`\\b(?:error: |warn\\(|(?:warnings|errors)\\.push\\()(?:${TPL}|'((?:[^'\\\\]|\\\\.)+)')`, 'g'))) {

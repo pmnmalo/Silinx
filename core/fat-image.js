@@ -1,5 +1,5 @@
 // Silinx - a FAT12 drive's image (#5697): CircuitPython's CIRCUITPY drive on a Raspberry Pi Pico's flash (the RP2040
-// node, core/system-sim-rp2040.js), made with the node's files in it. 512 bytes' sectors, a cluster each, one FAT, the
+// node, core/bench-sim-rp2040.js), made with the node's files in it. 512 bytes' sectors, a cluster each, one FAT, the
 // root's 512 entries; a name that is not 8.3 in capitals gets its long name's entries (VFAT) before its short one, a
 // lower-case 8.3 one the short name's case flags (as Windows writes them). Folders as `lib/x.py`; the times fixed
 // (2000-01-01 00:00), so the image is the same for the same files.

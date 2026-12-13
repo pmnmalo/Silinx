@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { micropythonJspiBase, MICROPYTHON_JSPI_RELEASE } from '../core/micropython-jspi.js';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
-const esp = await import('../core/system-sim-esp32.js');
+const esp = await import('../core/bench-sim-esp32.js');
 const { t, lateDictionaries } = await import('../web/js/i18n.js');
 
 const LAYOUT = { dir: 'dev-abc/', micropythonJspi: `vendor/micropython-jspi/${MICROPYTHON_JSPI_RELEASE}/`, site: 'https://pmnmalo.github.io/Silinx/dev/' };
@@ -73,7 +73,7 @@ test('#7784 a page\'s or a worker\'s loader: from the folder the page gave (setE
   globalThis.WorkerGlobalScope = function () {};
   globalThis.crossOriginIsolated = true;
   try {
-    const w = await import('../core/system-sim-esp32.js?worker');
+    const w = await import('../core/bench-sim-esp32.js?worker');
     w.setEsp32Spawner(async () => ({ terminate() {} }));
     // (a Blob's address: no folder until the page gives it)
     await w.prepareEsp32(['a']);

@@ -2,10 +2,10 @@
 // A bench's FPGA board in the System Emulator with the Board Emulator's peripherals (#8051, phase 3a): its LCD (drawn by
 // its board's layout, web/js/emulator-board.js mkLcd, its custom characters too), its VGA monitor (640×480) and its serial
 // terminal (what its TX pin sent, at the baud rate chosen), painted from what the System's worker says the board showed
-// (core/system-emu.js boardStates': lcd, cgram, vga, serial). The VGA monitor and the serial terminal with the compiled
+// (core/bench-emu.js boardStates': lcd, cgram, vga, serial). The VGA monitor and the serial terminal with the compiled
 // engine only, as the Board Emulator's; what they have to say in the console. Phase 3c: the line typed to its RX pin
 // (UART frames at the baud rate chosen), its rotary encoder's turns (ROT_A / ROT_B in quadrature) and its power switch
-// (off: dark; on: its design started again), each to the worker (core/system-host.js `sequence`, `power`: in the run's
+// (off: dark; on: its design started again), each to the worker (core/bench-host.js `sequence`, `power`: in the run's
 // time, queued). Its XADC, Watch and oscilloscope are a later phase's.
 //
 //   const p = fpgaPeripherals({ b, compiled, say, setBaud, sequence, power });
@@ -15,12 +15,12 @@
 import { h } from './ui.js';
 import { vgaPins, vgaPixels } from '/core/vga.js';
 import { BAUDS, serialText, textBytes, uartFrames, uartPins } from '/core/uart.js';
-import { pinOf } from '/core/system-emu.js';
+import { pinOf } from '/core/bench-emu.js';
 
 const MAX_TEXT = 20000;   // (the characters the terminal keeps, as the Board Emulator's)
 const VGA_EVERY = 33;     // (ms: 30 pictures a second at most)
 
-/** The FPGA node `b`'s peripherals (core/system-emu.js emulationBoards' board); compiled: whether its engine is the
+/** The FPGA node `b`'s peripherals (core/bench-emu.js emulationBoards' board); compiled: whether its engine is the
  *  compiled one; say(text, level): a message in the console (level 'warn': a warning); setBaud(baud): its serial port's
  *  baud rate to the worker; sequence(steps): levels on its pins in time ([{ dt, pin, level }]); power(on): its power
  *  switch, a promise of { restarted }. */

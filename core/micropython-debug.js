@@ -189,10 +189,10 @@ export function stopRecord(text) {
 }
 
 /**
- * A hooked program's debugger on its node's side (an RP2040's: core/system-sim-rp2040.js): `path` its file, `text` its
+ * A hooked program's debugger on its node's side (an RP2040's: core/bench-sim-rp2040.js): `path` its file, `text` its
  * source, `breaks` its breakpoints' lines, `read(addr, n)` and `write(addr, bytes)` its RAM. Its `code` and `setup` run
  * on the node; the record its console says goes to `record(text)`, and `check(t)` as it runs (its flag read: stopped);
- * then the scheduler's takeBreak, resume, pause, debuggable, debugging and debugState (core/system-sim.js), as a
+ * then the scheduler's takeBreak, resume, pause, debuggable, debugging and debugState (core/bench-sim.js), as a
  * processor's.
  */
 export class PyLineDebug {

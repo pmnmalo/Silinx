@@ -1,16 +1,16 @@
 // An ESP32's MicroPython debugger (#6619, #6541's phase 4c: core/esp32-python.js's trace, core/esp32-engine.js,
-// core/system-sim-esp32.js): its program stopped at a breakpoint on its line, before it runs; Step Into a function, Step
+// core/bench-sim-esp32.js): its program stopped at a breakpoint on its line, before it runs; Step Into a function, Step
 // Over, Step Out, Run to Cursor, Continue, Pause; at each stop its call stack (its functions, its top level its file's
 // name) and its globals as Python prints them; its time stopped with it (each line 1 µs); the run with stops the same as
 // one with none (its LED's edges); the MCP's simulate.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { prepareSystem, disposeSystem } from '../core/system-run.js';
-import { stackText } from '../core/system-debug.js';
-import { engineOf } from '../core/system-contract.js';
-import { systemWaves } from '../core/system-waves.js';
-import { recordNodes } from '../core/system-waves.js';
+import { prepareSystem, disposeSystem } from '../core/bench-run.js';
+import { stackText } from '../core/bench-debug.js';
+import { engineOf } from '../core/bench-contract.js';
+import { systemWaves } from '../core/bench-waves.js';
+import { recordNodes } from '../core/bench-waves.js';
 import { scratchEnv } from './server-helpers.js';
 
 before(async () => { await import('../server/esp32-spawn.js'); });

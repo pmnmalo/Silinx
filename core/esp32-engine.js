@@ -1,4 +1,4 @@
-// Silinx - an ESP32 node's MicroPython (#5495; the node's side: core/system-sim-esp32.js): MicroPython's WebAssembly port
+// Silinx - an ESP32 node's MicroPython (#5495; the node's side: core/bench-sim-esp32.js): MicroPython's WebAssembly port
 // (MIT) runs the node's program with Silinx's `machine` and `time` (core/esp32-python.js), each line a time (LINE_PS), a
 // sleep a time too. The node asks it to run to a time t; it runs the program until its virtual time reaches t, hands over
 // what its pins and UARTs did, and waits for the next t. Deterministic: its time is the program's lines and sleeps, never

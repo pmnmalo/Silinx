@@ -15,7 +15,7 @@ import { listedCode } from './listed-code.js';
 export const isPythonNode = n => !!mcuBoard(n?.board) && (n.lang === 'micropython' || n.runtime === 'circuitpython' || !!mcuBoard(n.board).langs?.includes('micropython'));
 
 /** The files of the node `node` (the project's `files`) that go on its board: its program (its firmware) and its folder's
- *  other .py and data files (CircuitPython's drive's, MicroPython's file system's: core/system-run.js's), sorted. */
+ *  other .py and data files (CircuitPython's drive's, MicroPython's file system's: core/bench-run.js's), sorted. */
 export function pythonNodeFiles(node, files) {
   const mine = node.runtime === 'circuitpython' ? p => /\.(py|toml|txt|json|csv)$/i.test(p) && !/^build\//i.test(p) : isNodeFile;
   const own = files.filter(f => relInNode(f, node.id) != null && mine(relInNode(f, node.id)));

@@ -2,7 +2,7 @@
 // RP2040's bootrom, and the Pico 2's MicroPython .uf2 (#7038), which Silinx does not ship, downloaded by their first use from their pinned addresses, checked against
 // their SHA-256 and kept in ~/.silinx/rp2040/ (SILINX_CONFIG_DIR overrides ~/.silinx; SILINX_RP2040_CACHE names the
 // folder itself, the tests' shared one), as the open families' nextpnr is (server/nextpnr-ice40-fetch.js). The server's
-// simulations read them here (core/system-sim-rp2040.js setRp2040Source), the page at /vendor/rp2040/<file>. A file kept
+// simulations read them here (core/bench-sim-rp2040.js setRp2040Source), the page at /vendor/rp2040/<file>. A file kept
 // is checked against its pin again by each process's first use (#6922): the bootrom's words beside it as downloaded
 // (<file>.src), its bytes theirs; one changed, or kept without its words by an older version, downloaded again.
 import crypto from 'node:crypto';
@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { RP2040_FILES, rp2040File, wordsBytes } from '../core/rp2040-firmware.js';
-import { setRp2040Source } from '../core/system-sim-rp2040.js';
+import { setRp2040Source } from '../core/bench-sim-rp2040.js';
 
 /** The folder the files are kept in. */
 const rp2040Dir = () => process.env.SILINX_RP2040_CACHE || path.join(process.env.SILINX_CONFIG_DIR || path.join(os.homedir(), '.silinx'), 'rp2040');

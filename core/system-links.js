@@ -1,12 +1,12 @@
 // Silinx - a System's link kinds as types (#5485, roadmap #5479, docs/SYSTEMS.md "The link kinds"): what crosses each
 // kind of link, the protocols of each, the port kinds it joins (core/system-ports.js) and its lookahead, the latency that
-// bounds the scheduler's windows (core/system-sim.js: no window is longer than a link's latency, so that the run is the
+// bounds the scheduler's windows (core/bench-sim.js: no window is longer than a link's latency, so that the run is the
 // same at every quantum). Isomorphic module (browser + Node).
 //
 //   linkTypeOf('uart')                       // 'transaction'
 //   lookahead({ protocol: 'uart', baud: 9600 })   // a sixteenth of its bit (ps)
 //   endsProblem('gpio', from, to)            // why two typed ports cannot be the ends of a link of that protocol
-import { FINE, UART_DIV } from './system-sim.js';
+import { FINE, UART_DIV } from './bench-sim.js';
 import { drives, reads } from './system-ports.js';
 
 /**

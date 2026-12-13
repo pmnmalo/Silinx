@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { normalizeSystem } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { partPins } from '../core/circuit-parts.js';
-import { systemInputs, systemFromInputs, systemReport } from '../core/system-run.js';
+import { systemInputs, systemFromInputs, systemReport } from '../core/bench-run.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { designOf } from './compiled-diff.js';

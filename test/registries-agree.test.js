@@ -21,7 +21,7 @@ import { MACHXO2_PARTS, MACHXO3_PARTS } from '../packages/silinx-fpga/src/open-f
 import { MCU_BOARDS, newSystem } from '../core/system-doc.js';
 import { addNode } from '../core/system-edit.js';
 import { systemBuildPlan } from '../core/system-plan.js';
-import { emulationBoards } from '../core/system-emu.js';
+import { emulationBoards } from '../core/bench-emu.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');

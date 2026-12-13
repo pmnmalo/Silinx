@@ -1,4 +1,4 @@
-// A System simulated (#4701, core/system-build.js, core/system-sim-terminal.js): an FPGA node's clock from its board;
+// A System simulated (#4701, core/system-build.js, core/bench-sim-terminal.js): an FPGA node's clock from its board;
 // the plan of a System (its FPGA nodes' modules, clocks and pins; a UART link's two wires, a GPIO link's wires; a UART's
 // RX idle; what cannot be simulated); the scheduler's system built from it and run: the uart example's FPGA and an AVR
 // echoing by UART ('HiIjJk', the decoded traffic of each wire, no warnings), a terminal typing to the FPGA and reading
@@ -6,15 +6,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fpgaClock, systemPlan, buildSystem, wireFrames } from '../core/system-build.js';
-import { TerminalNode } from '../core/system-sim-terminal.js';
-import { linkTraffic, decodeUart } from '../core/system-decode.js';
+import { TerminalNode } from '../core/bench-sim-terminal.js';
+import { linkTraffic, decodeUart } from '../core/bench-decode.js';
 import { normalizeSystem } from '../core/system-doc.js';
 import { intelHex, echoProgram, avrAssemble } from './avr-asm.mjs';
 import { uartModel, uartNetlist } from './system-sim-lib.mjs';
-import { systemFromInputs, systemReport } from '../core/system-run.js';
-import { loadAvr8js } from '../core/system-sim-avr.js';
+import { systemFromInputs, systemReport } from '../core/bench-run.js';
+import { loadAvr8js } from '../core/bench-sim-avr.js';
 
-await loadAvr8js();   // (avr8js, before an AvrNode is made: core/system-sim-avr.js, #4701)
+await loadAvr8js();   // (avr8js, before an AvrNode is made: core/bench-sim-avr.js, #4701)
 
 const PORTS = { uart: [{ name: 'clk', dir: 'in', width: 1 }, { name: 'rx', dir: 'in', width: 1 }, { name: 'tx', dir: 'out', width: 1 }, { name: 'btn', dir: 'in', width: 1 }, { name: 'led', dir: 'out', width: 8 }] };
 const fpgaNode = (over = {}) => ({ id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { rx: 'J3', tx: 'A3' },

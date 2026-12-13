@@ -117,7 +117,7 @@ spirit of SystemC/TLM's loosely-timed models and FMI's co-simulation:
 
 Where it is in the code: the typed ports are `core/system-ports.js` (`port`: a direction, a kind of `PORT_KINDS`, a level
 in volts, a width, a bus's protocol and role), the cable kinds `core/system-links.js` (`LINK_TYPES`: each kind's protocols
-and the port kinds it joins, `lookahead`, `endsProblem`), the contract `core/system-contract.js` (`contractProblems`;
+and the port kinds it joins, `lookahead`, `endsProblem`), the contract `core/bench-contract.js` (`contractProblems`;
 `ContractNode`, an engine behind it, its state its inputs, restored by replaying them on a new engine; `StimulusNode`, a
 device's test bench; the fidelity notes, `[{ kind, text }]`, the hook of #5499). Each engine has a factory that puts it
 behind the contract, with its notes: `compiledContract`, `eventContract`, `avrContract`, `circuitContract`,
@@ -125,7 +125,7 @@ behind the contract, with its notes: `compiledContract`, `eventContract`, `avrCo
 through its kind (`core/system-build.js`, #6189), each kind registered once (`core/system-kinds.js`, #6183:
 `NODE_KIND_LIST`, one kind per device kind or microcontroller architecture, its `create`, what pulls its pins, how its
 state is saved: its inputs replayed, its engine's own, or a refusal, the ESP32's and the Zynq PS's engines in Workers of
-their own; its engines' `load`, #6197; the bench's Try it's board of each kind, `core/system-emu.js`); an unknown kind
+their own; its engines' `load`, #6197; the bench's Try it's board of each kind, `core/bench-emu.js`); an unknown kind
 or board is an error. The PIC24's and the RP2040's devices are their factories'; the others are
 `AdapterNode`s, an adapter behind the contract that the scheduler still drives as its adapter, its inputs and controls
 (a terminal's typed bytes, a circuit's switches) kept for a replay; a device's views are read through its engine
@@ -299,7 +299,7 @@ the project is opened, as the MCP's tools give it (`adoptDrawing`); its C has no
 
 ### The RP2040
 
-A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/system-sim-rp2040.js`) is a microcontroller device in MicroPython:
+A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/bench-sim-rp2040.js`) is a microcontroller device in MicroPython:
 
 - **Its engine** is rp2040js (MIT, Wokwi's) running MicroPython's own firmware for the Pico (v1.24.1) and the RP2040's
   bootrom. Its time is rp2040js's simulation clock, so the device runs as the scheduler says. MicroPython boots in about 0.3 s
@@ -354,7 +354,7 @@ written) or `circuitpython`: Adafruit's CircuitPython (10.3.2, MIT), pinned and 
 
 ### The ESP32
 
-An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/system-sim-esp32.js`) is a microcontroller device in MicroPython,
+An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/bench-sim-esp32.js`) is a microcontroller device in MicroPython,
 **behavioural and said so**: no Xtensa instruction is emulated.
 
 - **Its engine** is MicroPython's WebAssembly port (MIT, npm's `@micropython/micropython-webassembly-pyscript`, its
@@ -374,7 +374,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/system-sim-esp32.js`) i
   the workflow `micropython-wasm.yml` and published as the release `micropython-wasm-v1.29.0-1` of Silinx's repository;
   the local server downloads it once, checks its SHA-256 and serves it (`server/micropython-jspi.js`,
   `/vendor/micropython-jspi/`). Its device's `advanceTo` is a promise (`async`), so the scheduler runs such a bench with
-  `runAsync` (the same windows, the same run), and so do the bench's Web Worker (`core/system-host.js`) and the MCP's
+  `runAsync` (the same windows, the same run), and so do the bench's Web Worker (`core/bench-host.js`) and the MCP's
   `simulate`. The back end is picked by feature detection (`esp32Backend`: `WebAssembly.Suspending` and `promising`;
   today's Chrome, Edge, Firefox and Safari have them; Node from its V8 with JSPI on), else the Worker; the page's
   address forces one (`?esp32=worker`, `?esp32=jspi`: a diagnosis), and the console says which runs (`ESP32 <id>:
@@ -422,7 +422,7 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/system-sim-esp32.js`) i
 ### The Raspberry Pi Pico 2
 
 A Raspberry Pi Pico 2 (`board: 'pico2'`, #6644) is a microcontroller device in MicroPython. Since #7038 its RP2350 is
-**emulated** (`core/system-sim-rp2350-emu.js`) by silinx-cortexm (`packages/silinx-cortexm`, MIT: core 0, its Cortex-M33
+**emulated** (`core/bench-sim-rp2350-emu.js`) by silinx-cortexm (`packages/silinx-cortexm`, MIT: core 0, its Cortex-M33
 at 150 MHz, instruction by instruction; its boot ROM emulated, not run; the GPIO, the UARTs, the timers, the USB) on
 **MicroPython's own firmware** for it (`RPI_PICO2` v1.24.1's .uf2, MIT: pinned in `core/rp2040-firmware.js`
 `RP2350_FILES`, downloaded once by the local server into `~/.silinx/rp2040/`, as the Pico's, and not shipped), as the
@@ -440,7 +440,7 @@ for the RP2350 waits by polling its timer (`time.sleep` too), so it runs about t
 A CircuitPython device whose firmware cannot be read is an error, as the Pico's.
 
 Where MicroPython's firmware cannot be read (the static site: no local server), the device is **behavioural**, as it was before
-(#6644, `core/system-sim-rp2350.js`), and each run says so (a warning): its program runs on the ESP32's engine
+(#6644, `core/bench-sim-rp2350.js`), and each run says so (a warning): its program runs on the ESP32's engine
 (MicroPython's WebAssembly port, each line 1 µs, a sleep its time) with the RP2 port's `machine`
 (`core/esp32-python.js`'s `rp2` flavour), as below:
 
@@ -476,7 +476,7 @@ Pico's pinout.
 
 ### The micro:bit
 
-A BBC micro:bit v2 (`board: 'microbit-v2'`, #6646, `core/system-sim-nrf52.js`) is a microcontroller device in
+A BBC micro:bit v2 (`board: 'microbit-v2'`, #6646, `core/bench-sim-nrf52.js`) is a microcontroller device in
 MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruction is emulated. Its device kind is
 `mcu:nrf52` (its nRF52833).
 
@@ -588,7 +588,7 @@ MicroPython, **behavioural and said so**, as the ESP32 is: no Cortex-M4 instruct
 A Nucleo-F401RE (`board: 'nucleo-f401re'`) or a Blue Pill (`board: 'bluepill'`) is a microcontroller device whose program
 is C (#6647). Its device kind is `mcu:stm32`.
 
-- **Its engine** is silinx-cortexm (`packages/silinx-cortexm`, `core/system-sim-stm32.js`): the Cortex-M4F or the
+- **Its engine** is silinx-cortexm (`packages/silinx-cortexm`, `core/bench-sim-stm32.js`): the Cortex-M4F or the
   Cortex-M3 instruction by instruction, and the part's RCC, GPIO, EXTI, USARTs, timers and ADC. Its SPI and I²C are not
   emulated yet. The board gives the part its external clock: the Nucleo's 8 MHz from its ST-Link (bypassed), the Blue
   Pill's 8 MHz crystal.
@@ -650,7 +650,7 @@ is C (#6647). Its device kind is `mcu:stm32`.
 An MSP-EXP430G2ET (`board: 'msp-exp430g2et'`) or an MSP-EXP430FR2433 (`board: 'msp-exp430fr2433'`) is a microcontroller
 device whose program is C or assembly (#6648). Its device kind is `mcu:msp430`.
 
-- **Its engine** is silinx-msp430 (`packages/silinx-msp430`, `core/system-sim-msp430.js`): the MSP430G2553's MSP430 CPU or
+- **Its engine** is silinx-msp430 (`packages/silinx-msp430`, `core/bench-sim-msp430.js`): the MSP430G2553's MSP430 CPU or
   the MSP430FR2433's CPUXv2 instruction by instruction, with TI's cycle tables, and the device's clocks, watchdog, ports,
   Timer_A, UARTs, ADC, (the G2553's) Comparator_A+ (#7361: its inputs a pin's level in a bench, 0 or 3.3 V, against its
   references), (the FR2433's) RTC counter and MPY32, and its SPI and I²C masters (#7360). Both boards'
@@ -720,7 +720,7 @@ device whose program is C or assembly (#6648). Its device kind is `mcu:msp430`.
 
 ### Network cables and the MQTT broker
 
-A bench's devices talk over a network (#5500, `core/system-mqtt.js`, `core/micropython-net.js`):
+A bench's devices talk over a network (#5500, `core/bench-mqtt.js`, `core/micropython-net.js`):
 
 - **An MQTT cable** (`kind: 'mqtt'`) joins a client's MQTT interface to a broker's. Its messages are values of two of the
   scheduler's wires (`<link>_up`, `<link>_down`), each delivered after the network's latency, 1 ms: exact and
@@ -775,7 +775,7 @@ it needs the emulation.
   toolchain's.
 - **Its device** (#5484): the Explorer 16/32 is a microcontroller's board of the bench (`explorer-1632`, `core/system-doc.js`
   MCU_BOARDS: the PIC24FJ1024GB610, its 84 port pins RA0–RG15 at 3.3 V, its UART the USB-UART's pins, TX RF5 and RX
-  RF4, whichever UART module the program maps there through PPS). Its engine (`core/system-sim-pic24.js`) is
+  RF4, whichever UART module the program maps there through PPS). Its engine (`core/bench-sim-pic24.js`) is
   silinx-pic24's `Pic24Node` with the board around it (`Explorer1632`: the buttons' pull-ups, the potentiometer, the
   temperature sensor, the LCD, the EEPROM), behind the device contract (`pic24Contract`, its fidelity notes); its firmware
   is a `.hex` (no `.elf`). The Parts panel's **Explorer 16/32** places one on the bench; the check warns of a 5 V output on its 3.3 V
@@ -786,7 +786,7 @@ it needs the emulation.
   RA14, SDA RA15, both sockets'). silinx-pic24 puts the modules' words and events on the pins as waveforms.
   A drawing in its folder is a unit of its C program on the device's registers (#5552: compiling a PIC24 device's
   firmware, below). The bench's Try it draws the
-  board (Silinx's own drawing, `web/js/emulator-explorer.js`; `core/system-emu-explorer.js`): its LCD's two rows, its
+  board (Silinx's own drawing, `web/js/emulator-explorer.js`; `core/bench-emu-explorer.js`): its LCD's two rows, its
   LEDs D3 to D10 (RA0 to RA7), its buttons S3 to S6 held down while pressed (their pins the device's inputs; a button
   whose pin a cable drives is not one), its potentiometer R6 and its temperature sensor set on the board's model; the
   MCP's `try_it` with `controls` sets them (`S3` on, `R6` a value from 0 to 1, `TC1047A` in °C) and says what the
@@ -931,7 +931,7 @@ project's devices (#5414, #5416's phase 2).
 **SPI** (#5214): an Arduino is the master on its board's SPI (SCK D13, MOSI D11, MISO D12; SS D10 its program's own
 pin), an FPGA device the peripheral on four ports of its module (`{ name, kind: 'spi', sck, mosi, miso, ss, hz, mode }`).
 The AVR device draws SCK and MOSI from the byte its program writes to SPDR, at its clock divider and mode
-(`core/system-sim-avr-spi.js`), and reads MISO at each sampling edge from the levels it got. Each of the cable's four
+(`core/bench-sim-avr-spi.js`), and reads MISO at each sampling edge from the levels it got. Each of the cable's four
 wires has a fixed latency of a sixteenth of the interface's SCK period, so that MISO's answer is back before the next
 edge; SS floating reads high (the cable's `pull`). The decoder (`decodeSpi`) gives each transfer's MOSI and MISO bytes,
 and warns when the program's SCK is faster than the interface says. A board part's **+ SPI** in its Properties adds either end (an
@@ -941,7 +941,7 @@ LEDs, its answer on the Arduino's D2..D7.
 **I²C** (#5214): an Arduino is the master on its board's `Wire` (SCL A5, SDA A4), an FPGA device the peripheral on two
 ports of its module (`{ name, kind: 'i2c', scl, sda, hz }`), its SDA an `inout` port (driven low or released, read
 back: the compiled engine's pads, #4709). The AVR device draws SCL and SDA from each step its program asks the TWI for (a
-START, an address, a byte written or read, a STOP: `core/system-sim-avr-twi.js`), at TWBR's rate, each line pulled low
+START, an address, a byte written or read, a STOP: `core/bench-sim-avr-twi.js`), at TWBR's rate, each line pulled low
 or released, and reads SDA at the middle of each SCL high (the peripheral's ACK, the bytes it sends). The cable is three
 wires: SCL to the peripheral, and SDA each way, what each end drives on it (0, or released: the pull-up's 1), at a
 sixteenth of SCL's period; each end reads the other's, and its own where it pulls the line low. The decoder
@@ -1067,7 +1067,7 @@ console when a run stops. The **regs-avr** example (step 3) shows it: the Arduin
 ## Simulating everything together
 
 **Simulate Bench** (#4701) runs the bench in a document of its own (`syssim:`, #5581; a panel of the System editor
-before #6678): the page compiles each FPGA device's module (Yosys) and reads the firmware (`core/system-run.js` systemInputs), a Web Worker builds and runs the bench (`core/system-host.js`,
+before #6678): the page compiles each FPGA device's module (Yosys) and reads the firmware (`core/bench-run.js` systemInputs), a Web Worker builds and runs the bench (`core/bench-host.js`,
 `core/system-build.js`: an FPGA device at its board's clock (a combinational top, no clock input, run by its board's
 clock's steps, #7808: systemPlan, `fpgaClock`'s virtual clock; an input named clk on a
 button's or a switch's pin, not a clock's, a manual clock, never driven, one edge per press, its board saying so, #347,
@@ -1079,7 +1079,7 @@ floats, #5561: an AVR's TX until its USART is enabled, a sketch's core starting 
 a fixed latency, a sixteenth of its bit), and the view shows the run: its time, a terminal for each terminal device, the
 link inspector (each wire's decoded bytes) and the waves in the waveform viewer. The worker sends each slice of the
 run what is new since the last (each wire's bytes decoded since, each terminal's text added, #6247:
-`core/system-report-delta.js`), and the page keeps each wire's last 200 bytes and each terminal's last 20 000
+`core/bench-report-delta.js`), and the page keeps each wire's last 200 bytes and each terminal's last 20 000
 characters, so a long run (the bench's Try it has no end) costs the same at each frame.
 
 **The Simulate and Implement tasks draw the Design pane's rows** (#6537): the project, its **Bench** (its
@@ -1232,13 +1232,13 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
     one device chosen; the Simulation and Try it Properties, the project's settings and the MCP's `simulate` refuse the
     rest with the same check and words (#6257, `core/system-alone.js` runTimeRefusal, runRefusal);
   - its stimulus file.
-- **The stimulus file** (`<name>.stim.json`, `core/system-stimulus.js`) makes a run repeatable:
+- **The stimulus file** (`<name>.stim.json`, `core/bench-stimulus.js`) makes a run repeatable:
   `{ "format": "silinx-stimulus", "version": 1, "controls": [{ "device", "control", "on" | "value", "at_ns" }], "type": [{
   "terminal", "text", "at_ns" }], "expect": [{ "device", "pin", "value", "at_ns" } | { "terminal", "text", "at_ns" }] }`.
   - Its controls are the MCP try_it's: a board's switch or button, a circuit's part, an Explorer 16/32's button or R6
-    (`core/system-controls.js`), a processor board's free header pin (0, 1 or `"z"`).
+    (`core/bench-controls.js`), a processor board's free header pin (0, 1 or `"z"`).
   - Its typed text goes into a terminal at its time.
-  - **Its assertions** (`expect`, #6555, `core/system-expect.js`) are checked at their times, after the controls and the
+  - **Its assertions** (`expect`, #6555, `core/bench-expect.js`) are checked at their times, after the controls and the
     text of the same time: a pin's level on the board (0, 1 or `"z"`: what its device drives, else what reaches it, as its
     wave shows it), or the text a terminal has received by then. One that holds is a line of the console
     (`Simulate Node uno: stimulus: expect[0]: uno.D13 is 1 at 500 µs, as expected`); one that does not, an ERROR with
@@ -1434,7 +1434,7 @@ the cable's kind: the console says why. The MCP's `edit_circuit` `cable { a, b, 
 board with none by its device alone and `add` the kind to give it (`uart`, `gpio`, `spi`, `i2c`, `mqtt`, `ps_uart`; none,
 or one its board does not take: refused, the kinds it takes listed). The check says a cable refused (an end on
 no board of the bench, no interface, two kinds, an interface on two cables, an id a cable's). In a run (Simulate,
-Try it, the MCP's `simulate`), the bench's cables are the run's (`withCableLinks`, `core/system-run.js`
+Try it, the MCP's `simulate`), the bench's cables are the run's (`withCableLinks`, `core/bench-run.js`
 systemInputs: the bench it runs, `inputs.system`): their traffic decoded, their terminals and checks a cable's; a cable
 refused is left out of the run (the check says why).
 
@@ -1453,7 +1453,7 @@ by `[dx, dy]` grid steps from its own, so it follows its boards when they move).
 { id, bend }` does the same. A selected cable highlights every one of its wires (a serial cable's TX and RX), each
 outlined and drawn thicker, the outlines all under the wires (`web/js/circuit-draw-cables.js`).
 
-**The bench's own circuit** (#5215, `core/system-circuit.js`, `core/system-sim-circuit.js`): to the engine the bench's
+**The bench's own circuit** (#5215, `core/system-circuit.js`, `core/bench-sim-circuit.js`): to the engine the bench's
 circuit is a device of kind `circuit` (`bench`), its parts other than the boards and instruments and its wires what lies
 between the boards. It has no interfaces: its boards are the bench's devices their labels name (an Uno labelled `uno` is
 the device uno), and each board pin the bench wires to something is joined to it. A microcontroller's pin (an Arduino's, an
@@ -1759,7 +1759,7 @@ clock of the Cortex-A9 (1.5 ns at 666.7 MHz). The PS is as Silinx's ps7_init set
 
 Any other address stops the run, and the address is said.
 
-In **Simulate and Try it** (#4689, part 5b; `core/system-sim-zynq.js`), a Zynq FPGA device with a PS program has its PS
+In **Simulate and Try it** (#4689, part 5b; `core/bench-sim-zynq.js`), a Zynq FPGA device with a PS program has its PS
 as a device of the run of its own, `<id>_ps` (the plan's `ps`, `core/system-build.js`). The interpreter cannot stop
 between two steps and go on later, so the program runs in a Worker of its own (`core/zynq-ps-engine.js`; the page's
 `web/js/zynq-ps-worker.js`, Device's `server/zynq-ps-worker.js`). It works in lockstep with the scheduler through the
@@ -1771,7 +1771,7 @@ an ESP32 does. The device's pins are:
 
 The program's end is said: returned (info), or an error that stops the device.
 
-**The PS–PL registers** (#4689, part 5c; `core/system-ps-pl.js`). With the device's PS–PL register map (its `psMap`, read
+**The PS–PL registers** (#4689, part 5c; `core/bench-ps-pl.js`). With the device's PS–PL register map (its `psMap`, read
 by `systemInputs`), the PS device is the map's AXI4-Lite slave too, transaction by transaction, wired to the module as the
 PL's top wires it (`plTopWiring`):
 - a write to M_AXI_GP0's window sets its register's pins at the write's time, each bit a wire to the module's input of
@@ -1978,7 +1978,7 @@ browser edition sees only a board it was given, when it programs it.
 is no Emulate. Try it on the bench runs everything on it, its boards drawn and run in real time with their programs,
 instruments and cables; a device's Try it runs that device alone on its board (#7785). Every Try it of an FPGA is the
 same, from the Design pane's rows, the bench, its toolbar, the Processes and the MCP's `try_it`: one engine, the bench's
-co-simulation scheduler (`core/system-sim.js`), a device alone one device on its bench. The bench's
+co-simulation scheduler (`core/bench-sim.js`), a device alone one device on its bench. The bench's
 Try it and a device's Try it are this section's runs (#8051's phase 5).
 
 **An FPGA in Try it** runs on its drawn board, with every peripheral the board has (#8051):
@@ -2016,10 +2016,10 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
 
 **Built** (#8051's phase 1a): a bench's FPGA device is compiled with what its board shows watched
 (`core/emulate-board-watch.js`: `boardWatch`, `BoardReader`, shared by `core/emulate-compiled.js` and
-`core/system-sim-compiled.js`): its LEDs and digits counted cycle by cycle, its LCD's transfers, its serial port's TX
-decoded, its VGA monitor's frame (`core/system-emu.js` `fpgaShows`: `{ leds, digits, lcd, serial, vga }`, the frame only
+`core/bench-sim-compiled.js`): its LEDs and digits counted cycle by cycle, its LCD's transfers, its serial port's TX
+decoded, its VGA monitor's frame (`core/bench-emu.js` `fpgaShows`: `{ leds, digits, lcd, serial, vga }`, the frame only
 where it is asked for); its clock its board's, at its period. Phase 1b: an FPGA's engine chosen
-per FPGA (`core/system-engines.js`: `ENGINES`, `nodeTiming`; compiled by default), the event-driven one an `EventNode`
+per FPGA (`core/bench-engines.js`: `ENGINES`, `nodeTiming`; compiled by default), the event-driven one an `EventNode`
 reading its board (its LEDs, digits and LCD; no VGA nor serial port), its timing generics divided
 (`autoTimeScale`, the console saying so) on the event-driven
 engine only; a module that does not compile for the compiled engine runs on the event-driven one, with a warning in the
@@ -2031,7 +2031,7 @@ says an FPGA's LCD, serial port and VGA monitor; `try_nodes`. Phase 3a: the benc
 with its LCD (its custom characters too), VGA monitor (640×480, its timing's summary under it, the frame
 asked of the worker at most 30 times a second while it is drawn) and serial terminal (what its TX pin sent, at the baud
 rate chosen, 9600 at first, Clear; its pins in the console), from what the worker says the board showed
-(`web/js/system-emu-fpga.js`; `core/system-host.js`' `run` with `vga`, `baud`); the VGA monitor and the serial terminal
+(`web/js/system-emu-fpga.js`; `core/bench-host.js`' `run` with `vga`, `baud`); the VGA monitor and the serial terminal
 with the compiled engine only, the console saying so on the event-driven one. Decided at night
 (#8051, for the maintainer to revisit): phase 3 in three parts, 3a the board's LCD, VGA monitor and serial terminal, 3b
 each FPGA's side panel (Watch, the scope, its model, its engine, its timing's scale) and the rates, 3c the encoder, the
@@ -2050,8 +2050,8 @@ view is open (Try it Properties… keep it with phase 5). Phase 3c: an FPGA boar
 and ROT_B in quadrature, a detent's four states 1000 of its clock's cycles each), the line typed to its serial port's RX
 (the line and a CR as UART frames at the baud rate chosen, Send or Enter) and its power switch (off: the board dark, what
 it sends not shown; on: its design started again from now, its registers as after configuration, its LCD blank; the
-event-driven engine's goes on as it was, the console saying so) are the worker's (`core/system-emu-fpga-io.js`;
-`core/system-host.js`' `sequence`, each board's sequences queued in the run's time, and `power`); the modules on its
+event-driven engine's goes on as it was, the console saying so) are the worker's (`core/bench-emu-fpga-io.js`;
+`core/bench-host.js`' `sequence`, each board's sequences queued in the run's time, and `power`); the modules on its
 headers (#5641) drawn and driven as the board's own parts. The MCP's `try_it` (and a stimulus file's) `controls` take an
 FPGA board's `rot` (`value`: detents, clockwise above 0), `rx` (`value`: a line sent with a CR, `baud`, 9600 by default)
 and `power` (`on`); a board switched off said "power off". Decided (#8051, for the maintainer to revisit): phase 3c in
@@ -2062,7 +2062,7 @@ waveforms, what changed since the last state; disabled on the compiled engine, w
 with an XADC, its analog inputs (its die temperature, VP / VN and VAUX0..15: the event-driven engine's, the compiled one
 has no model of it); the Watch and the scope kept in the project (`emulator: { <module>: … }`, its key kept
 from before #8051), shown again when the bench runs again. The worker reads them
-(`core/system-emu-watch.js`; `core/system-host.js`' `watch`, `scope`, each state's `looks`, and `xadc`). The MCP's `try_it`
+(`core/bench-emu-watch.js`; `core/bench-host.js`' `watch`, `scope`, each state's `looks`, and `xadc`). The MCP's `try_it`
 takes `watch` (`{ id: [signal] }`: their values at the end, its text's "<id>'s Watch: …" line, `data.watch`) and an
 `xadc` control (`input`: temp, vp or vaux0..15, `value` °C or V, `instance` when the design has several); the oscilloscope's
 waveforms are the view's (simulate gives a run's waves).
@@ -2161,13 +2161,13 @@ The bench's Try it:
 - **The peripherals are set while running**: a potentiometer turned, a sensor's temperature changed.
 - **A link inspector** (a foldable side panel) shows each cable's decoded traffic with its time.
 - **The bench's waves**: one VCD with every device's signals and the cables' named signals, in the waveform viewer. A
-  Simulate run records every pin of its processors (#6550: `core/system-waves.js` `recordNodes`, the scheduler's
+  Simulate run records every pin of its processors (#6550: `core/bench-waves.js` `recordNodes`, the scheduler's
   `record` and `hold`): each pin once, its level on the board (what the device drives; an input, or one it only pulls up,
   what reaches it: a cable, a header pin or a button held by the stimulus or a click), its pins on no cable too, those that
   were ever 0 or 1. A Try it run, which has no end, records none. The stimulus file's `controls` hold a processor's
   free header pin (`{ "node": "uno", "control": "D2", "value": 1, "at_ns": 1000000 }`, 0, 1 or `"z"`, as the Board
   Emulator's click, #5885).
-  Its FPGA devices' every output too (#6651: `systemFromInputs`'s `record`, `core/system-sim-compiled.js` `recordedPins`:
+  Its FPGA devices' every output too (#6651: `systemFromInputs`'s `record`, `core/bench-sim-compiled.js` `recordedPins`:
   their cables' pins first, then the top's other outputs and inouts, each bit; their cabled inputs as their cables reach
   them), and each UART cable's bytes beside its line (`<link>_byte`, 8 bits: a byte from its start bit to its frame's end,
   unknown between; its frame the plan's, `wireFrames`), so the bench's whole run reads on one time scale.
@@ -2193,7 +2193,7 @@ The bench's Try it:
   `_dw`): each hook writes the changes into its flag's buffer, and the device reads them as the hook ends, its clock still
   meanwhile; its program starts later (its setup typed first) and its watch's garbage moves its collections by some µs.
   A variable never an int is left out of the waves.
-- **Breakpoints and stepping** (#6565, `core/system-breaks.js`): a click in the gutter left of an assembly program's line
+- **Breakpoints and stepping** (#6565, `core/bench-breaks.js`): a click in the gutter left of an assembly program's line
   numbers (a processor's `.asm` or `.s`, `web/js/editor-breakpoints.js`) sets or clears a breakpoint, a red dot, kept in
   the Simulation Properties (`system.simulate.breakpoints: [{ file, line }]`; a line with no instruction its next
   one's). A Simulate run (Simulate Node, Simulate Bench) stops before its instruction: `Simulate Node uno: uno stopped
@@ -2204,7 +2204,7 @@ The bench's Try it:
   waits behind the system's time and catches up when it goes on, its changes at their own times, so its waves are a run's
   with no stop (a cable's delivery may come up to that microsecond late). The MCP: `set_process_properties`' `simulation:
   { breakpoints }`; `simulate` stops at the first reached (`stopped: { device, file, line, time, pc }`, its registers). A Try it run has none. A sketch's or a C program's lines (their `.elf`'s line table): a later issue.
-- **The debugger** (#6609, #6541's phase 4a, `core/system-debug.js`, after #6565's breakpoints): a stopped processor's
+- **The debugger** (#6609, #6541's phase 4a, `core/bench-debug.js`, after #6565's breakpoints): a stopped processor's
   steps in the view's bar, **Step Into** (to the next line's instruction, into a call), **Step Over** (to the next line
   in its routine or a caller: a call run through), **Step Out** (until its routine returns: the next line in a caller),
   **Run to Cursor** (the line of its source's editor's cursor, a breakpoint used once; a line with no instruction its
@@ -2231,7 +2231,7 @@ The bench's Try it:
   line, or at their own line's start again; a routine with no lines (the core's `main`, `digitalWrite`) is its name in
   the call stack, the start-up code's call of `main` left out. The MCP: Build (`run_process firmware`) keeps the ELF,
   `simulate`'s `debug` steps through the C lines.
-- **An STM32's C** (#7068, `core/stm32-debug.js`, `core/system-sim-stm32.js`): its firmware is its build's ELF (clang's
+- **An STM32's C** (#7068, `core/stm32-debug.js`, `core/bench-sim-stm32.js`): its firmware is its build's ELF (clang's
   or arm-none-eabi-gcc's, `-g`), so a Simulate run reads its own debug information: its DWARF line table (clang's
   DWARF 5 too: `core/elf-dwarf.js` reads a version 5 header's directory and file entries by their forms, `.debug_line_str`
   and `.debug_str` included), its C lines named as the project's (its build folder's `src/…` the device's folder's; Silinx's
@@ -2265,11 +2265,11 @@ The bench's Try it:
   line; its depth its frames' through `f_back`). Stopped, it sends its frames (`co_name:f_lineno`, the innermost first)
   and its globals (`repr`, 80 characters at most; MicroPython's frames give no locals) and waits (its Worker blocked, or
   JSPI's suspended call) until a command carries its step; its time stays where it stopped. The device
-  (`core/system-sim-esp32.js`) keeps the stop as the processors' (`takeBreak`, `resume`, `pause`, `debuggable`,
+  (`core/bench-sim-esp32.js`) keeps the stop as the processors' (`takeBreak`, `resume`, `pause`, `debuggable`,
   `debugging`); the view's **Variables** panel in place of the memory, its top level named as its file. Its breakpoints
   are its program's (its firmware `.py`'s) lines, the editor's gutter on an ESP32's `.py`; one on a line with no code
   never stops, Run to Cursor's line is its own. A `while` loop's header stops at its first check only.
-- **A Pico's MicroPython** (#6649, `core/micropython-debug.js`, `core/system-sim-rp2040.js`): its real firmware (on
+- **A Pico's MicroPython** (#6649, `core/micropython-debug.js`, `core/bench-sim-rp2040.js`): its real firmware (on
   rp2040js) has no `sys.settrace`, so its program runs with a hook on each of its lines, on the line itself (`pyHooks`:
   `_d(7, "bump");count += n`, `if _d(9, "f") or x:`, `for i in _d(4, "f") or range(3):`; none on `def`, `class`, `else`,
   `try`, `except`, `finally`, a decorator, `global`, `while True:`, a statement's continuation; a breakpoint there is the
@@ -2296,21 +2296,21 @@ The bench's Try it:
   again; **Run** goes on. A Try it run keeps no calls while it runs (at full speed): its call stack is what was called
   since its Pause (an ESP32's whole, from its frames). The MCP: `try_it` with `device` or `bench` takes `pause` and `debug` too.
 
-**Its core** (#5212, `core/system-emu.js`): each FPGA device's board is wired by its constraints (`boardWiring`: its module's
+**Its core** (#5212, `core/bench-emu.js`): each FPGA device's board is wired by its constraints (`boardWiring`: its module's
 ports on its board's pins, the device's `pins`), each device its own engine in the scheduler. Its switches and buttons are
 the inputs no cable drives (`setBoardInput`). Its LEDs and display are watched outputs, kept by the scheduler's `watch`
 and shown on its board (`boardOutputs`). An Arduino's board shows its pins' levels and its LED L
-(D13); an Explorer 16/32's its LEDs, buttons, R6, temperature and LCD (`core/system-emu-explorer.js`, #5484). The bench's worker (`core/system-host.js`) gets `init { emulate }`, `set`, and each `state` with what the
+(D13); an Explorer 16/32's its LEDs, buttons, R6, temperature and LCD (`core/bench-emu-explorer.js`, #5484). The bench's worker (`core/bench-host.js`) gets `init { emulate }`, `set`, and each `state` with what the
 boards show since the last.
 
 **A processor board's own serial port and header pins** (#5885). An Arduino Uno's or Nano's `Serial` (D1, D0) and the
 Explorer 16/32's USB-UART (the MCP2221A on RF5 and RF4, the UART the program maps there through PPS) are a terminal of
 their own, `<id>.usb` ("uno · Serial (USB) · 9600 8N1"), when the board is alone on its bench or with its shield (#6172), no cable takes the UART and no other wire (a shield's, a
-GPIO cable's) uses its pins (`core/system-usb-serial.js`: the plan's two wires and its terminal device `<id>_usb`); its baud
+GPIO cable's) uses its pins (`core/bench-usb-serial.js`: the plan's two wires and its terminal device `<id>_usb`); its baud
 and frame are the device's UART interface's when it declares one on no cable, else 9600 8N1, and a wrong baud gives garbage as
 on a real terminal. Its Real Board… joins the board's own USB serial port. A Pico's and an ESP32's USB console is their
 REPL's (`<id>.repl`). A header pin of an Arduino, a Pico or an ESP32 that no wire uses is an input
-(`core/system-emu-pins.js`, `web/js/system-emu-pins.js`): a click on it (or its right click, a long press) opens its menu,
+(`core/bench-emu-pins.js`, `web/js/system-emu-pins.js`): a click on it (or its right click, a long press) opens its menu,
 Not driven, Held at 0, Held at 1, Push button to 0 (GND) or Push button to 1 (its I/O voltage); a click on a held pin turns
 it over, a push button's pin is pressed while held down and floats when let go (its pull-up's or pull-down's level); each
 change is said in the console. The Explorer's are its buttons, and its port pins are inputs for the MCP. The MCP's
@@ -2355,7 +2355,7 @@ says:
   refused for its size, it is slowed down, and a run below half its chosen rate for 5 s is said once in the console, the
   browser edition's line suggesting Silinx on the user's computer (`core/emulation-load.js`).
 
-**An FPGA device's models** (#5612, `core/system-models.js`): an FPGA device is emulated on its RTL or on one of the models
+**An FPGA device's models** (#5612, `core/bench-models.js`): an FPGA device is emulated on its RTL or on one of the models
 its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as a lone FPGA's Try it is.
 
 - Its Try it has them under it, in its Processes (`Post-Synthesis Model`…: its Try it on that model).

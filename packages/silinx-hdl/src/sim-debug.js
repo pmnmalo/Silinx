@@ -1,4 +1,4 @@
-// Silinx simulator - its debugger (#6650, #6541's phase 2: the processors' debugger, core/system-debug.js, for VHDL and
+// Silinx simulator - its debugger (#6650, #6541's phase 2: the processors' debugger, core/bench-debug.js, for VHDL and
 // Verilog, as ISim and ModelSim have it): breakpoints on the lines of the processes' and always blocks' statements (and
 // of the tasks and procedures they call), its steps, and where it stopped. The interpreter (interp.js exec) asks check()
 // before each statement of a process; a stop is a request its process yields ({ stop }), the simulator (simulator.js)

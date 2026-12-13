@@ -1,9 +1,9 @@
-// A System's FPGA node's models (#5612, core/system-models.js): those its board's toolchain makes (the Basys2's four, the
+// A System's FPGA node's models (#5612, core/bench-models.js): those its board's toolchain makes (the Basys2's four, the
 // iCEBreaker's two), the steps that make each, its file as its build's reports name it (the board's own first), the
 // refusals; the Emulation Properties' models in silinx.json, kept with its nodes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MODEL_NAMES, nodeModels, modelSteps, nodeModelFile, nodeReportsPath, modelRefusal, emulateModelsOf, withEmulateModels } from '../core/system-models.js';
+import { MODEL_NAMES, nodeModels, modelSteps, nodeModelFile, nodeReportsPath, modelRefusal, emulateModelsOf, withEmulateModels } from '../core/bench-models.js';
 import { withEmulateNodes, emulateNodesOf } from '../core/system-alone.js';
 
 const FPGA = { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', interfaces: [] };

@@ -131,7 +131,7 @@ test('related tests: the data a source reads, named from its own place (#772)', 
 test('#6292 related tests: a worker\'s or a child process\'s entry file, an edge as an import is', () => {
   const here = 'path.dirname(fileURLToPath(import.meta.url))';
   assert.deepEqual(entryFiles('server/ngspice.js', "const w = new Worker(new URL('./ngspice-worker.js', import.meta.url), { workerData });"), ['server/ngspice-worker.js']);
-  assert.deepEqual(entryFiles('core/system-sim-zynq.js', "const w = new Worker('/js/zynq-ps-worker.js', { type: 'module' });"), ['web/js/zynq-ps-worker.js']);
+  assert.deepEqual(entryFiles('core/bench-sim-zynq.js', "const w = new Worker('/js/zynq-ps-worker.js', { type: 'module' });"), ['web/js/zynq-ps-worker.js']);
   assert.deepEqual(entryFiles('core/a.js', "new Worker('/core/b-worker.js'); new SharedWorker(\"/packages/p/src/w.mjs\");").sort(), ['core/b-worker.js', 'packages/p/src/w.mjs']);
   assert.deepEqual(entryFiles('server/grade.js', `const HERE = ${here};\nspawn(process.execPath, [path.join(HERE, 'grade-run.js')]);`), ['server/grade-run.js']);
   // data, a package's name, a worker of a variable: no entry file

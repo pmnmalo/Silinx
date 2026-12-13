@@ -1,6 +1,6 @@
 // The synchronous reactive model's C on the Arduino itself (#5486): each drawing's unit of its node's program
 // (core/reactive-c.js generateUnit) compiled by arduino-cli for the Uno, as C and as C++, with no compiler warning, and
-// its .hex run on avr8js (core/system-sim-avr.js, the Board Emulator's AVR) tick by tick against the model
+// its .hex run on avr8js (core/bench-sim-avr.js, the Board Emulator's AVR) tick by tick against the model
 // (core/reactive.js): the same inputs on its pins, the same outputs on its pins. The examples' drawings (#5486's list)
 // and the edge cases, in one firmware: a harness sketch selects a drawing, resets it (its <module>_init()) and steps it
 // (its <module>_tick()) through the AVR's GPIOR registers. Then the node's own sketch (core/reactive-c-main.js) of two
@@ -16,7 +16,7 @@ import { drawingToReactive } from '../core/reactive-from.js';
 import { generateUnit, TICK_MS } from '../core/reactive-c.js';
 import { nodeMain } from './node-main-helpers.mjs';
 import { compilerMessages } from '../core/avr-compile.js';
-import { AvrNode, CYCLE_PS, loadAvr8js } from '../core/system-sim-avr.js';
+import { AvrNode, CYCLE_PS, loadAvr8js } from '../core/bench-sim-avr.js';
 import { detectAvrCompiler } from '../server/avr-compile.js';
 import { EDGES, EXAMPLE_DRAWINGS, randomVectors, readJson, runModel, timerModel } from './reactive-lib.mjs';
 

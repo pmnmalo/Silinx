@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// An FPGA board's inputs in time and its power switch in the System Emulator's worker (#8051 phase 3c, core/system-host.js
-// `sequence` and `power`, core/system-emu-fpga-io.js): on the Spartan-3E Starter Kit, a design counting its rotary
+// An FPGA board's inputs in time and its power switch in the System Emulator's worker (#8051 phase 3c, core/bench-host.js
+// `sequence` and `power`, core/bench-emu-fpga-io.js): on the Spartan-3E Starter Kit, a design counting its rotary
 // encoder's ROT_A rising edges (LD3..LD0) and its RS-232 RX's falling edges (LD7..LD4). A turn clockwise and one
 // counter-clockwise: two edges of ROT_A; the line "A" and a CR as UART frames: as many RX falling edges as the frames
 // have (counted here from their bits); a second sequence queued after the first; the power switch off: the board dark;
@@ -11,7 +11,7 @@ import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { systemPlan } from '../core/system-build.js';
 import { normalizeSystem } from '../core/system-doc.js';
-import { hostSystemRun } from '../core/system-host.js';
+import { hostSystemRun } from '../core/bench-host.js';
 import { textBytes, uartFrames } from '../core/uart.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 

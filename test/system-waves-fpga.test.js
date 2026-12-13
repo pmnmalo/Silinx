@@ -1,12 +1,12 @@
 // An FPGA node's waves in a Simulate run (#6651, the bench's Simulate on one time scale): its top's every output recorded
-// (core/system-sim-compiled.js recordedPins: its links' first, then the others, each bit; its clock and inputs left out),
+// (core/bench-sim-compiled.js recordedPins: its links' first, then the others, each bit; its clock and inputs left out),
 // its linked inputs as their links reach them; the MCP's simulate of uart-avr: the FPGA's LEDs, display and tx in the VCD
 // beside the Uno's pins and each UART link's bytes, on one time scale; an Emulate run's FPGA its linked pins alone.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { recordedPins } from '../core/system-sim-compiled.js';
+import { recordedPins } from '../core/bench-sim-compiled.js';
 import { readVcd } from '../core/vcd.js';
 import { scratchEnv } from './server-helpers.js';
 

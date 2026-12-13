@@ -1,10 +1,10 @@
-// A System's controls resolved against its emulated boards (#5602, core/system-controls.js, moved from the MCP server):
+// A System's controls resolved against its emulated boards (#5602, core/bench-controls.js, moved from the MCP server):
 // an FPGA board's switch or button (its wiring's bit linked to the module), a circuit's switch and its temperature
 // sensor, an Explorer 16/32's button and R6; by their times; each control that cannot be refused with the MCP's
 // message (the same since the move: test/system-example.test.js runs them through simulate).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { controlSteps } from '../core/system-controls.js';
+import { controlSteps } from '../core/bench-controls.js';
 
 // an FPGA board: BTN0 and SW3 on its module's btn and sw[3]
 const bit = (res, idx, port, w, pos = 0) => ({ res: { name: res }, idx, port, pos, sig: { t: { w } } });

@@ -8,7 +8,7 @@
 // instruction that left its next one's address in LR (BL, BLX) and went elsewhere, or an exception taken between two
 // instructions (its return to where it came); a return, the PC back at a frame's return address. Isomorphic module.
 import { elfSymbols, dwarfLines } from './elf-dwarf.js';
-import { ProgramDebug } from './system-debug.js';
+import { ProgramDebug } from './bench-debug.js';
 import { debugElfPath, elfFromText } from './c-debug.js';
 
 // the SRAM's base, every STM32's (silinx-cortexm's SRAM_BASE, not imported: this module is a System run's, loaded where
@@ -45,7 +45,7 @@ export function elfDebug(elf, names, { ram }) {
   return { file: lines[0].file, lines, routines, data };
 }
 
-/** A Cortex-M's debugger (core/system-debug.js ProgramDebug's stops and steps), its call stack kept from LR and the
+/** A Cortex-M's debugger (core/bench-debug.js ProgramDebug's stops and steps), its call stack kept from LR and the
  *  exceptions: after(pc0, sp0, pc, lr) once an instruction ran (or an exception was taken: `taken`). */
 export class ArmCalls extends ProgramDebug {
   constructor(firmware) { super(firmware, { down: true, retBytes: 0, sizes: [] }); }

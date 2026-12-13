@@ -20,9 +20,9 @@ const ARCH_ALLOWED = new Map([
   ['web/js/circuit-draw-board.js', 1], ['web/js/system-emu-view.js', 3],
   ['web/js/system-implement-tree.js', 1], ['core/avr-compile.js', 1],
   ['core/drawing-code.js', 1], ['core/processor-board.js', 3],
-['core/system-check.js', 1], ['core/system-controls.js', 1], ['core/system-emu.js', 2],
+['core/system-check.js', 1], ['core/bench-controls.js', 1], ['core/bench-emu.js', 2],
   ['core/system-plan.js', 2],
-  ['core/system-sim-pic24.js', 1], ['core/system-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],
+  ['core/bench-sim-pic24.js', 1], ['core/bench-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],
 ]);
 // the conditions on a node's kind of today
 const KIND_ALLOWED = new Map([
@@ -40,9 +40,9 @@ const KIND_ALLOWED = new Map([
   ['core/serial-line.js', 1], ['core/source-types.js', 3],
   ['core/system-alone.js', 1], ['core/system-build.js', 14], ['core/system-check-circuit.js', 1],
   ['core/system-check.js', 12], ['core/system-circuit.js', 3], ['core/system-constraints.js', 1],
-  ['core/system-controls.js', 2], ['core/system-doc.js', 5], ['core/system-edit.js', 29], ['core/system-emu.js', 5],
-  ['core/system-host.js', 2], ['core/system-layout.js', 1], ['core/system-models.js', 2], ['core/system-node.js', 1],
-  ['core/system-plan.js', 2], ['core/system-run.js', 3],
+  ['core/bench-controls.js', 2], ['core/system-doc.js', 5], ['core/system-edit.js', 29], ['core/bench-emu.js', 5],
+  ['core/bench-host.js', 2], ['core/system-layout.js', 1], ['core/bench-models.js', 2], ['core/system-node.js', 1],
+  ['core/system-plan.js', 2], ['core/bench-run.js', 3],
   ['core/system-usb.js', 5], ['core/xcf.js', 1], ['core/zynq-ps.js', 1], ['core/zynq-ps-compile.js', 1], ['server/avr-compile.js', 1],
   ['server/mcp-link.js', 2],
   ['server/mcp-settings.js', 1], ['server/mcp-system-sim.js', 2], ['server/mcp-system.js', 3],

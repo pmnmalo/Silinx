@@ -13,9 +13,9 @@ import { scratchEnv } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
 import { SYSTEM_EXAMPLES } from '../core/project-kind.js';
 import { ROOT } from './examples-lib.mjs';
-import { AdapterNode, ContractNode, NodeEngine } from '../core/system-contract.js';
+import { AdapterNode, ContractNode, NodeEngine } from '../core/bench-contract.js';
 import { nodeKindOf } from '../core/system-kinds.js';
-import { disposeSystem } from '../core/system-run.js';
+import { disposeSystem } from '../core/bench-run.js';
 import { exampleSystem } from './example-system.mjs';
 
 let tmp;

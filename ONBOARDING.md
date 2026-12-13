@@ -134,9 +134,9 @@ core/          lint, quick fixes, rename;
                project-folder.js (a project imported from its folder), project-kind.js (a design and simulation
                project);
                the bench (docs/SPECIFICATION.md): system-doc.js, system-edit.js, system-check*.js, project-system.js and
-               project-nodes.js (any project's bench and devices), system-sim.js (the scheduler) and system-sim-*.js
-               (the devices' adapters: compiled, event, AVR, circuit, terminal), system-decode.js (the cables'
-               decoders), system-emu.js (the bench's Try it's core), system-node.js (an FPGA device as a project),
+               project-nodes.js (any project's bench and devices), bench-sim.js (the scheduler) and system-sim-*.js
+               (the devices' adapters: compiled, event, AVR, circuit, terminal), bench-decode.js (the cables'
+               decoders), bench-emu.js (the bench's Try it's core), system-node.js (an FPGA device as a project),
                avr-firmware.js, regmap*.js (a register map's both sides);
                hdl-to-sch.js (Convert to Schematic); synth-front.js (the toolchain's input); c-*.js (Silinx
                HLS); adept.js + xcf.js (WebUSB JTAG, FPGA and Platform Flash)

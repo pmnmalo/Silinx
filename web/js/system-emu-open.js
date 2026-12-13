@@ -19,7 +19,7 @@ import { partDef } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { flattenBench } from '/core/bench-flatten.js';
 import { runningSystem } from '/core/system-alone.js';
-import { MODEL_NAMES, emulateModelsOf, modelSteps, nodeModelFile, nodeReportsPath } from '/core/system-models.js';
+import { MODEL_NAMES, emulateModelsOf, modelSteps, nodeModelFile, nodeReportsPath } from '/core/bench-models.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 
 // the project's circuits as last read, { path: text }: a bench's sub-circuits, their devices its own (#7716, #7852)
@@ -105,7 +105,7 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
     system() { const { model: m, sys: s, nodes: ns } = this.run(); const all = m?.() || s; return runningSystem(all, ns, { circuits: circuitsOf(all) }).system || all; },
     // (`engines`: each FPGA's engine its side panel chose, #8051 phase 3b)
     // (an FPGA, a node with a module, no one chose an engine for: the user's last choice, else the default one, tryEngine, #8135)
-    // (`scales`: each FPGA's timing generics' divider its side panel chose, #8135; none chosen, core/system-engines.js's)
+    // (`scales`: each FPGA's timing generics' divider its side panel chose, #8135; none chosen, core/bench-engines.js's)
     prepare(system, { engines = {}, scales = {} } = {}) {
       const d = tryEngine().engine;
       return prepareHere(system, { emulate: true, models: this.run().nets, engines: Object.fromEntries(system.nodes.filter(n => n.module).map(n => [n.id, engines[n.id] ?? d])), scales });

@@ -9,7 +9,7 @@
 // ps, pl: the node simulates the PL's registers }); once the program returned or stopped, each command is answered at
 // once. The Workers: web/js/zynq-ps-worker.js (a page's), server/zynq-ps-worker.js (Node's).
 //
-//   runZynqPsEngine({ sab, ready })   (the Worker's side; the node's: core/system-sim-zynq.js)
+//   runZynqPsEngine({ sab, ready })   (the Worker's side; the node's: core/bench-sim-zynq.js)
 //
 // Isomorphic ES module, no DOM.
 import { mailbox } from './esp32-link.js';

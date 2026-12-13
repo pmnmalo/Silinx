@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Silinx - the Systems' scheduler's benchmark (#4696): two FPGA nodes of the `uart` example's modules (core/system-sim.js,
+// Silinx - the Systems' scheduler's benchmark (#4696): two FPGA nodes of the `uart` example's modules (core/bench-sim.js,
 // test/system-sim-lib.mjs) linked by a UART both ways, a at 50 MHz and b at 40 MHz (or 50), simulated together in
 // Node; the simulated time per second of the computer's time against the quantum, with the links idle, then busy (a's
 // message echoed back and forth: both links always active), adaptive and with a fixed latency (exact), and the nodes
@@ -12,7 +12,7 @@
 import { uartNode, uartSystem, uartModel, bytesOf } from '../test/system-sim-lib.mjs';
 import { echoProgram } from '../test/avr-asm.mjs';
 import { CompiledSim } from '../core/compiled-sim.js';
-import { AvrNode, AVR_HZ, loadAvr8js } from '../core/system-sim-avr.js';
+import { AvrNode, AVR_HZ, loadAvr8js } from '../core/bench-sim-avr.js';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };

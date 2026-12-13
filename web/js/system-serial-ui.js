@@ -7,7 +7,7 @@
 //
 //   const rb = realBoardControl({ id, system, out, say });   // rb.el: its button; rb.connected(); rb.send(bytes); rb.close()
 import { h } from './ui.js';
-import { usbSerialOf } from '/core/system-usb-serial.js';
+import { usbSerialOf } from '/core/bench-usb-serial.js';
 import { SerialLine, portFilters, serialPortText, terminalPeer, webSerialMissing } from '/core/serial-line.js';
 
 const LABEL = 'Real Board…', TITLE = 'Join this terminal to a real board\'s USB serial port (Web Serial), at its link\'s baud and frame';

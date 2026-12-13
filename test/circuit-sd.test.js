@@ -16,7 +16,7 @@ import { EXPORTED_PARTS } from '../core/kicad-export.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 
 const frame = (i, arg) => { const c = [0x40 | i, arg >>> 24, (arg >> 16) & 255, (arg >> 8) & 255, arg & 255]; return [...c, crc7(c)]; };
 
@@ -162,8 +162,8 @@ test('#5477 the card in the circuit\'s HDL: compiled with no warnings; its answe
 
 test('#5477 an Arduino\'s SPI (D10..D13) initialising the card, writing block 5 and reading it back (its sum) through a System', async () => {
   const { normalizeSystem } = await import('../core/system-doc.js');
-  const { systemInputs, systemFromInputs, systemReport } = await import('../core/system-run.js');
-  const { loadAvr8js } = await import('../core/system-sim-avr.js');
+  const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
+  const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
   await loadAvr8js();
   const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };

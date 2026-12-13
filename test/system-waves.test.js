@@ -1,19 +1,19 @@
-// a System's waves (core/system-waves.js, #4699): a scope per node with its linked pins (an output as it
+// a System's waves (core/bench-waves.js, #4699): a scope per node with its linked pins (an output as it
 // drove its link, an input as its link reached it), a scope `links` with each link's named signal and a UART link's
 // bytes (#6651: each from its start bit to its frame's end, at the plan's frame); unknown levels as x;
 // the system's VCD read back (core/vcd.js) with the scheduler's changes; an AVR and the uart example's FPGA.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { systemWaves, systemVcd } from '../core/system-waves.js';
+import { systemWaves, systemVcd } from '../core/bench-waves.js';
 import { readVcd } from '../core/vcd.js';
-import { decodeUart } from '../core/system-decode.js';
-import { SystemSim } from '../core/system-sim.js';
-import { AvrNode, loadAvr8js } from '../core/system-sim-avr.js';
+import { decodeUart } from '../core/bench-decode.js';
+import { SystemSim } from '../core/bench-sim.js';
+import { AvrNode, loadAvr8js } from '../core/bench-sim-avr.js';
 import { echoProgram } from './avr-asm.mjs';
 import { uartNode } from './system-sim-lib.mjs';
 import * as V from '../core/values.js';
 
-await loadAvr8js();   // (avr8js, before an AvrNode is made: core/system-sim-avr.js, #4701)
+await loadAvr8js();   // (avr8js, before an AvrNode is made: core/bench-sim-avr.js, #4701)
 
 // the changes as the waves keep them: a value null for unknown, a change to the same value dropped, the last of a time
 function kept(changes) {

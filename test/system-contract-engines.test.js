@@ -1,19 +1,19 @@
-// Every engine against the node contract (#5485, core/system-contract.js): a shared conformance test. Each engine
+// Every engine against the node contract (#5485, core/bench-contract.js): a shared conformance test. Each engine
 // behind the contract (the FPGA's compiled engine and event-driven simulator on the `uart` example's design, the AVR on
 // the echo program, the circuit on a 7404, the serial terminal, the PIC24's Pic24Node, a stimulus) meets it: its typed
 // ports and fidelity notes; run in windows, its inputs at their times, its outputs at theirs; its state saved mid-run and
 // restored on a new node giving the same run after it; no warnings. A node of the contract only in the scheduler
-// (core/system-sim.js NodeEngine), and a node's lookahead bounding its windows.
+// (core/bench-sim.js NodeEngine), and a node's lookahead bounding its windows.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { ContractNode, StimulusNode, contractProblems, fidelityProblem, adapterPorts, NodeEngine } from '../core/system-contract.js';
+import { ContractNode, StimulusNode, contractProblems, fidelityProblem, adapterPorts, NodeEngine } from '../core/bench-contract.js';
 import { port } from '../core/system-ports.js';
-import { SystemSim } from '../core/system-sim.js';
-import { compiledContract, CompiledNode, COMPILED_FIDELITY } from '../core/system-sim-compiled.js';
-import { eventContract, EVENT_FIDELITY } from '../core/system-sim-event.js';
-import { avrContract, loadAvr8js, CYCLE_PS, AVR_FIDELITY } from '../core/system-sim-avr.js';
-import { circuitContract, CIRCUIT_FIDELITY } from '../core/system-sim-circuit.js';
-import { terminalContract, TerminalNode, TERMINAL_FIDELITY } from '../core/system-sim-terminal.js';
+import { SystemSim } from '../core/bench-sim.js';
+import { compiledContract, CompiledNode, COMPILED_FIDELITY } from '../core/bench-sim-compiled.js';
+import { eventContract, EVENT_FIDELITY } from '../core/bench-sim-event.js';
+import { avrContract, loadAvr8js, CYCLE_PS, AVR_FIDELITY } from '../core/bench-sim-avr.js';
+import { circuitContract, CIRCUIT_FIDELITY } from '../core/bench-sim-circuit.js';
+import { terminalContract, TerminalNode, TERMINAL_FIDELITY } from '../core/bench-sim-terminal.js';
 import { PARTS } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { Pic24Node } from '../packages/silinx-pic24/src/index.js';

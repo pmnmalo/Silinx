@@ -10,10 +10,10 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { NODE_KIND_LIST, nodeKind, nodeKindOf, createNode, terminalView, loadKinds, psNodeId, ESP32_REFUSAL, MICROBIT_REFUSAL, PS_REFUSAL } from '../core/system-kinds.js';
-import { AdapterNode, contractProblems, fidelityProblem } from '../core/system-contract.js';
+import { AdapterNode, contractProblems, fidelityProblem } from '../core/bench-contract.js';
 import { NODE_KINDS, MCU_BOARDS } from '../core/system-doc.js';
-import { loadAvr8js, CYCLE_PS } from '../core/system-sim-avr.js';
-import { TerminalNode } from '../core/system-sim-terminal.js';
+import { loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
+import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { PARTS } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { intelHex, echoProgram } from './avr-asm.mjs';

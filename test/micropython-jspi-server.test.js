@@ -21,7 +21,7 @@ before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-mp-jspi-'));
   process.env.SILINX_MICROPYTHON_JSPI_CACHE = dir;
   ({ micropythonJspiPath } = await import('../server/micropython-jspi.js'));
-  ({ esp32Backend } = await import('../core/system-sim-esp32.js'));
+  ({ esp32Backend } = await import('../core/bench-sim-esp32.js'));
 });
 after(() => { delete process.env.SILINX_MICROPYTHON_JSPI_CACHE; fs.rmSync(dir, { recursive: true, force: true }); });
 

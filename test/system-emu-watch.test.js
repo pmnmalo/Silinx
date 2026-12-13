@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// An FPGA board's design looked into in the System Emulator's worker (#8051 phase 3d, core/system-host.js `watch`, `scope`
-// and `xadc`, core/system-emu-watch.js), as the Board Emulator does: a counter on a Basys2, its Watch's signals' values
+// An FPGA board's design looked into in the System Emulator's worker (#8051 phase 3d, core/bench-host.js `watch`, `scope`
+// and `xadc`, core/bench-emu-watch.js), as the Board Emulator does: a counter on a Basys2, its Watch's signals' values
 // after each run on both engines (the compiled one's nets, the event-driven one's signals, the same); its oscilloscope's
 // channel the event-driven engine's waveform of what changed since the last state (its value then first), none on the
 // compiled one; an XADC's VAUX6 set on a Basys 3 (test/xadc-design.mjs: its code's top bits on the LEDs), refused on the
@@ -10,8 +10,8 @@ import assert from 'node:assert/strict';
 import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { normalizeSystem } from '../core/system-doc.js';
-import { systemInputs } from '../core/system-run.js';
-import { hostSystemRun } from '../core/system-host.js';
+import { systemInputs } from '../core/bench-run.js';
+import { hostSystemRun } from '../core/bench-host.js';
 import { primitiveSources } from '../core/unisim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { XADC_TOP } from './xadc-design.mjs';

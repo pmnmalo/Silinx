@@ -1,9 +1,9 @@
 // A stopped processor's debugger in a System's views (#6609, #6627: Simulate's, web/js/system-sim-view.js, and the System
 // Emulator's, web/js/system-emu-view.js): its steps' buttons (shown only while one is stopped), each processor's
 // registers, its call stack (its routines, the innermost first) and its memory's rows, or a MicroPython program's
-// variables (#6619), from a run's report (core/system-run.js systemReport: its `registers`, its `debug`).
+// variables (#6619), from a run's report (core/bench-run.js systemReport: its `registers`, its `debug`).
 import { h } from './ui.js';
-import { nsText } from '/core/system-expect.js';
+import { nsText } from '/core/bench-expect.js';
 
 /** The steps' buttons (`btn(label, title, onclick, cls)` makes one; `step(mode)` takes one): { buttons, show(on) }. */
 export function stepButtons(btn, step) {

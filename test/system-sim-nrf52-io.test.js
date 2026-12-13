@@ -7,8 +7,8 @@
 // Each run asserts no warnings.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
-import { engineOf } from '../core/system-contract.js';
+import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js';
+import { engineOf } from '../core/bench-contract.js';
 import { TUNE_LENGTHS } from '../core/microbit-python-io.js';
 import { SOUND_THRESHOLDS } from '../core/microbit-sense.js';
 

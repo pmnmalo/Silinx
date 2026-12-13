@@ -5,8 +5,8 @@
 // offered (Step Into, Step Over, Step Out, Run to Cursor), each run in real time until it stops again.
 import { h } from './ui.js';
 import { stepButtons, registerSections, debugSections } from './system-debug-view.js';
-import { stopText } from '/core/system-breaks.js';
-import { stackText } from '/core/system-debug.js';
+import { stopText } from '/core/bench-breaks.js';
+import { stackText } from '/core/bench-debug.js';
 
 // Pause's window, its processor stopped before its next instruction in it (ps): 1 ms at most
 const PAUSE_PS = 1e9;

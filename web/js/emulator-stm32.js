@@ -102,7 +102,7 @@ export const STM32_ARTS = ['bluepill', 'nucleo-f401re'];
 /** A board's drawing by its id (bluepill, nucleo-f401re): the circuit editor's and the emulator's. */
 export const stm32Art = (id) => (id === 'bluepill' ? bluePillArt() : nucleoArt());
 
-/** The board in the System Emulator: { wrap, paint(shown) } (shown: core/system-emu.js boardStates' { pins, led }); `emu`
+/** The board in the System Emulator: { wrap, paint(shown) } (shown: core/bench-emu.js boardStates' { pins, led }); `emu`
  *  its emulated board (its button an input, `set(pin, value)` presses it: 1 pressed, 0 released). */
 export function stm32Layout({ h, emu, title, set }) {
   const board = emu.board, { art, W, H, at, l, b1 } = stm32Art(board.id);

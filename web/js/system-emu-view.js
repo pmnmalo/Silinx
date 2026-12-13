@@ -1,6 +1,6 @@
 // The System Emulator (#5212, docs/SYSTEMS.md, Emulation): a System's boards side by side, interactive, run
 // together in real time by the co-simulation scheduler in its Web Worker (web/js/system-remote.js, `emulate`: core/
-// system-emu.js). An FPGA node's board is the Board Emulator's drawing and parts (web/js/emulator-board.js
+// bench-emu.js). An FPGA node's board is the Board Emulator's drawing and parts (web/js/emulator-board.js
 // mountBoardParts: its switches and buttons set the node's pins, its LEDs and digits painted from what the worker says
 // they showed; its LCD, VGA monitor and serial terminal the Board Emulator's too, web/js/system-emu-fpga.js, #8051); an Arduino's is Silinx's own (web/js/emulator-arduino.js), an Explorer 16/32's too (web/js/emulator-explorer.js, #5484); a serial terminal per terminal node in the
 // side panel; a circuit node's circuit as the Circuit editor draws it (#5322: its LEDs lit from the run, a click on a
@@ -38,10 +38,10 @@ import { msp430Layout } from './emulator-msp430.js';
 import { statusLine } from './status-line.js';
 import { mountSideFold } from './side-fold.js';
 import { panelToggle, PROPS_KEY } from './narrow.js';
-import { emulationBoards, pinOf } from '/core/system-emu.js';
+import { emulationBoards, pinOf } from '/core/bench-emu.js';
 import { pressHolds } from '/core/emulate-press.js';
-import { runTimeText, esp32EngineText, readyText } from '/core/system-run.js';
-import { unsaid } from '/core/system-said.js';
+import { runTimeText, esp32EngineText, readyText } from '/core/bench-run.js';
+import { unsaid } from '/core/bench-said.js';
 import { nextFrame, watchSeen, hiddenPref, setHiddenPref } from './when-hidden.js';
 import { menuChoice, toolbarMenu } from './toolbar-menu.js';
 import { mountEmuModules } from './emulator-modules.js';
@@ -357,11 +357,11 @@ export function mountSystemEmulator(host, opts) {
       if (!x) throw new Error(`no ${res}${idx} on ${node}'s board`);
       ready.set(node, pinOf(x), on ? 1 : 0);
     },
-    /** A board's or a circuit's input set to `value` (its pin: core/system-emu.js setBoardInput's), as its click does. */
+    /** A board's or a circuit's input set to `value` (its pin: core/bench-emu.js setBoardInput's), as its click does. */
     set(node, pin, value) { ready?.set(node, pin, value); },
     send(node, bytes) { ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785)
     terminals: () => ready?.terminals ?? [],
-    /** The boards it runs (core/system-emu.js emulationBoards'), and the rate against real time it keeps (load: its text). */
+    /** The boards it runs (core/bench-emu.js emulationBoards'), and the rate against real time it keeps (load: its text). */
     boards: () => boards,
     load: () => (rate != null && running ? loadText(devices(), rate) : null),
     /** A processor board's header pin driven as its menu does (#5885: float, low, high, press-low, press-high). */

@@ -4,7 +4,7 @@
 // arguments by a caller generated in place of the program's main() (stm32Harness; the node's own C compiled with
 // -Dmain=__silinx_user_main, not run), the program built as Build builds the node by clang (core/stm32-clang.js: in the
 // page's worker, or in Node for the MCP), Silinx's start-up code run as on the board. The program runs on the emulated
-// STM32 (silinx-cortexm, core/system-sim-stm32.js) to the function's entry, then to its return (LR's return address):
+// STM32 (silinx-cortexm, core/bench-sim-stm32.js) to the function's entry, then to its return (LR's return address):
 // its result (AAPCS, soft float: r0, r1:r0 for a double), the global variables it changed (by their C names, the ELF's
 // objects in the SRAM), the board's pins it changed, its cycles from its entry to its return. The code editor's Try it
 // (web/js/try-routine-ui.js) and the MCP's try_it say the same lines (core/try-c.js cLines). Isomorphic module.
@@ -96,7 +96,7 @@ export async function tryStm32Function({ build, board, files, file, fn, args = [
 // the program (its ELF `elf`) run on the board's STM32 from its reset to the function's entry (`entry`, its Thumb bit
 // clear), then to its return (LR's address then)
 async function callIn(elf, b, entry, maxCycles) {
-  const { Stm32Board } = await import('./system-sim-stm32.js');
+  const { Stm32Board } = await import('./bench-sim-stm32.js');
   const board = new Stm32Board({ part: b.chip, hse: b.hse, firmware: { name: 'try.elf', data: elf } });
   if (board.finished) return { error: board.log[0]?.text ?? 'its program cannot be run' };
   const cpu = board.node.cpu, bus = cpu.bus;

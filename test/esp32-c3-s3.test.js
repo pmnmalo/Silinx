@@ -6,7 +6,7 @@
 // pin), machine.freq(), a UART's frames on its default pins, an SPI bus's default pins; the ESP32's own unchanged.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
+import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js';
 import { MCU_BOARDS, mcuBoard } from '../core/system-doc.js';
 import { ESP32_CHIPS, esp32Chip, chipPython } from '../core/esp32-chips.js';
 import { BOARD_ART, BOARD_PARTS, ESP32_DEVKIT_HEADERS } from '../core/circuit-boards.js';

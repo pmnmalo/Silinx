@@ -1,4 +1,4 @@
-// A bench's FPGA's engine and timing in Try it (#8051, phase 1b; core/system-engines.js): the compiled engine by default,
+// A bench's FPGA's engine and timing in Try it (#8051, phase 1b; core/bench-engines.js): the compiled engine by default,
 // the event-driven one chosen or (Try it's fallback) when the design cannot be compiled, said; the timing generics divided
 // by the scale (none with the compiled engine, the automatic one with the event-driven engine). An event-driven node on a
 // lone Basys2, through the System's run (systemInputs, emulationBoards, withBoards, systemFromInputs, boardStates), shows
@@ -11,9 +11,9 @@ import { designOf } from './compiled-diff.js';
 import { boardOf, round, powerUpZero } from './emulate-lib.js';
 import { Simulator } from '../core/simulator.js';
 import * as V from '../core/values.js';
-import { nodeTiming, eventDesign, ENGINES } from '../core/system-engines.js';
-import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/system-emu.js';
-import { systemInputs, systemFromInputs } from '../core/system-run.js';
+import { nodeTiming, eventDesign, ENGINES } from '../core/bench-engines.js';
+import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
+import { systemInputs, systemFromInputs } from '../core/bench-run.js';
 import { normalizeSystem } from '../core/system-doc.js';
 import { parseUcf } from '../packages/silinx-fpga/src/ucf.js';
 import { timingGenerics, autoTimeScale, scaledGenerics, boardWiring, emulatorClocks, boardOutputs } from '../core/emulate.js';
@@ -77,7 +77,7 @@ for (const name of ['stopwatch-fpga', 'traffic-fpga', 'clock-fpga']) {
     const generics = gens.length ? scaledGenerics(gens, autoTimeScale(gens) * 50) : undefined;
     const { text } = exampleUcf(name, { board: 'basys2', variant: '250' });
     // the reference: the Board Emulator's event-driven reading (as web/js/emulator.js reads it: the waveforms through
-    // boardOutputs), the simulator's clock rising at whole periods as the System's nodes' (core/system-sim-event.js)
+    // boardOutputs), the simulator's clock rising at whole periods as the System's nodes' (core/bench-sim-event.js)
     const ref = eventRef({ sources: ex.design, top: ex.project.top, generics, ucf: text, board: boardOf('basys2') });
     const { boards, r, notes } = await lone({ sources: ex.design, top: ex.project.top, board: 'basys2', variant: '250', ucf: text, gen: generics });
     assert.deepEqual(notes, []);

@@ -1,4 +1,4 @@
-// A Pico's MicroPython debugger (#6649, #6541's phase 4: core/micropython-debug.js, core/system-sim-rp2040.js): its
+// A Pico's MicroPython debugger (#6649, #6541's phase 4: core/micropython-debug.js, core/bench-sim-rp2040.js): its
 // firmware has no sys.settrace, so its program runs with a hook on each line, on that line (its numbers, its tracebacks
 // the same); its program stopped at a breakpoint on its line, before it runs; Step Into a function, Step Over, Step Out,
 // Run to Cursor, Continue, Pause; at each stop its call stack (its functions, its top level its file's name) and its
@@ -11,11 +11,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pyHooks, hookedLine, pyDebugSetup, stopRecord, PyLineDebug, AT, FLAG } from '../core/micropython-debug.js';
-import { prepareSystem } from '../core/system-run.js';
-import { stackText } from '../core/system-debug.js';
-import { engineOf } from '../core/system-contract.js';
-import { systemWaves, recordNodes } from '../core/system-waves.js';
-import { loadRp2040 } from '../core/system-sim-rp2040.js';
+import { prepareSystem } from '../core/bench-run.js';
+import { stackText } from '../core/bench-debug.js';
+import { engineOf } from '../core/bench-contract.js';
+import { systemWaves, recordNodes } from '../core/bench-waves.js';
+import { loadRp2040 } from '../core/bench-sim-rp2040.js';
 import { scratchEnv } from './server-helpers.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');

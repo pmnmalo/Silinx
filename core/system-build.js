@@ -1,9 +1,9 @@
 // Silinx - a multi-device project's System simulated (#4701, docs/SYSTEMS.md): the System document (core/system-doc.js)
-// made the co-simulation scheduler's system (core/system-sim.js): each node its engine's adapter (an FPGA node Silinx's
-// compiled engine, core/system-sim-compiled.js, at its board's clock; a microcontroller avr8js, core/system-sim-avr.js;
-// a serial terminal core/system-sim-terminal.js), each link its wires: a UART link two (a's TX to b's RX, b's TX to a's
+// made the co-simulation scheduler's system (core/bench-sim.js): each node its engine's adapter (an FPGA node Silinx's
+// compiled engine, core/bench-sim-compiled.js, at its board's clock; a microcontroller avr8js, core/bench-sim-avr.js;
+// a serial terminal core/bench-sim-terminal.js), each link its wires: a UART link two (a's TX to b's RX, b's TX to a's
 // RX), a GPIO link one a pin, from its `out` end, an SPI link four, an I²C link three (SCL, and SDA each way, #5214); a
-// circuit node its own (core/system-sim-circuit.js), a wire each way to an Arduino's pin it wires, one to or from an
+// circuit node its own (core/bench-sim-circuit.js), a wire each way to an Arduino's pin it wires, one to or from an
 // FPGA's port, as the port goes (core/system-circuit.js, #5215). The FPGA node's pins are its module's ports (a UART's tx and rx); a
 // microcontroller's its board's (Serial: D1, D0); a terminal's tx and rx. A UART's RX that no link drives idles at 1.
 // Every wire has a fixed latency, a sixteenth of the UART's bit (a wire's 1 µs): the run is exact and deterministic.
@@ -15,11 +15,11 @@
 // Isomorphic ES module, no DOM.
 import { mcuBoard, linkEnd } from './system-doc.js';
 import { resolveBoard } from './devices.js';
-import { SystemSim } from './system-sim.js';
+import { SystemSim } from './bench-sim.js';
 import { lookahead } from './system-links.js';
 import { nodePs } from './zynq-ps-clocks.js';
-import { psPlPlan } from './system-ps-pl.js';
-import { usbSerialPlan, usbSimNode } from './system-usb-serial.js';
+import { psPlPlan } from './bench-ps-pl.js';
+import { usbSerialPlan, usbSimNode } from './bench-usb-serial.js';
 import { nodeKind, nodeKindOf, createNode, psNodeId } from './system-kinds.js';
 import { circuitNodePins, circuitLatency } from './system-circuit.js';
 
@@ -78,9 +78,9 @@ const FIRMWARE_OF = { pic24: 'firmware: a .hex of the project (XC16\'s)', rp2040
  * the output pins its links read), circuits: [{ id, model, latency, pins }] (each circuit node: its circuit, its wires'
  * latency (circuitLatency's, #5384), its pins of the nodes, #5215), wires: [{ name, link, kind, from, to, baud, frame,
  * latency }], idle: [{ node, pin, value, held }] (held: a GPIO
- * input held at 0, its link cut, #5581), usb: [usbSerialOf's] (a board's USB serial port, core/system-usb-serial.js, #5885), ps: [{ id, node, program, pl }] (a Zynq FPGA node's PS and its program, #4689;
+ * input held at 0, its link cut, #5581), usb: [usbSerialOf's] (a board's USB serial port, core/bench-usb-serial.js, #5885), ps: [{ id, node, program, pl }] (a Zynq FPGA node's PS and its program, #4689;
  * pl: its PS–PL registers, { regs, fclkHz }, when its map is read, `psMaps`: { id: its psMap's register map }, its
- * registers' wires the plan's, core/system-ps-pl.js), errors: [text] }
+ * registers' wires the plan's, core/bench-ps-pl.js), errors: [text] }
  * (`ports`: { module: [{ name, dir, width }] }; `circuits`: { id: its circuit, read }). An error: the System cannot be
  * simulated (a node with no module, no clock, no firmware, no circuit; a circuit's board that names no node).
  */

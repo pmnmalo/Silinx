@@ -1,6 +1,6 @@
 // The Raspberry Pi Pico's examples on the Pico 2 (#6644; the Pico's: test/processor-examples-pico.test.js): each made on
 // the Pico 2 (new_project_from_example's board, as New Project's), its node's board and its bench's part the Pico 2's, and
-// run as the Board Emulator runs it, its RP2350 emulated on MicroPython's own firmware (#7038: core/system-sim-rp2350-emu.js;
+// run as the Board Emulator runs it, its RP2350 emulated on MicroPython's own firmware (#7038: core/bench-sim-rp2350-emu.js;
 // the firmware from the tests' shared folder, SILINX_RP2040_CACHE): the same LEDs and LCD as on the Pico at the same
 // times, its firmware's boot too (but where its timing is its own), no warning; uart-pico's echo on its console
 // (sys.stdin read a character at a time, its REPL's line ends), by its stimulus file.

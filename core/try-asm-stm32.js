@@ -3,7 +3,7 @@
 // PIC24's: core/try-routine.js, which calls this module's for an STM32 board): the node's program built as its Build
 // builds it, by clang and ld.lld in WebAssembly (core/stm32-clang.js: in the page's worker, or in Node for the MCP), its
 // sections all kept (no --gc-sections: a routine no C calls is in it too), run on the emulated STM32 (silinx-cortexm,
-// core/system-sim-stm32.js) from its reset to its main (the start-up code's .data, .bss and clock done), then the routine at
+// core/bench-sim-stm32.js) from its reset to its main (the start-up code's .data, .bss and clock done), then the routine at
 // one of its labels called as a BL calls it (LR main's address, its stack main's), its input registers r0..r12 set, until
 // it returns to LR or a limit of cycles. What it did: its registers and xPSR's flags (N, Z, C, V) after, the SRAM's bytes it
 // changed (its stack's left out; by their label where one names them), the board's pins it changed, its cycles. Its
@@ -83,7 +83,7 @@ export async function stm32AsmProgram(source, file, { build } = {}) {
  *  ({ r0: 5 }), as core/try-routine.js calls one: { cycles, returned, regs: { name: [before, after] }, flags, memory, pins,
  *  warnings } or { error }; `r.data` its data labels, set here (the SRAM's size the board's). */
 export async function callStm32(r, b, label, regs, maxCycles) {
-  const { Stm32Board } = await import('./system-sim-stm32.js');
+  const { Stm32Board } = await import('./bench-sim-stm32.js');
   const board = new Stm32Board({ part: b.chip, hse: b.hse, firmware: { name: 'try.elf', data: r.elf } });
   if (board.finished) return { error: board.log[0]?.text ?? 'its program cannot be run' };
   const cpu = board.node.cpu, bus = cpu.bus;

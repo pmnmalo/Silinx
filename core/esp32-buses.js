@@ -1,4 +1,4 @@
-// Silinx - an ESP32 node's PWM, SPI and I²C as pins (#5495; the node: core/system-sim-esp32.js; the program's side:
+// Silinx - an ESP32 node's PWM, SPI and I²C as pins (#5495; the node: core/bench-sim-esp32.js; the program's side:
 // core/esp32-python.js's machine.PWM, SPI and I2C, core/esp32-engine.js's bridge): each step the program asks for (a
 // PWM's frequency and duty, an SPI transfer, an I²C START, byte or STOP) becomes its pins' waveforms from the step's
 // time, and a step that reads (MISO's bits, an I²C ACK or byte) is given back to the program at its end, read from the
@@ -6,7 +6,7 @@
 // i2cStep), so the program waits exactly until its step's end. Behavioural: a master only (no SPI nor I²C peripheral
 // mode), one master on an I²C bus (no arbitration, no clock stretching), a PWM's new duty from its time (not at its
 // period's end). An I²C line is pulled low (0) or released (null: the bus's pull-up's 1), as the AVR's
-// (core/system-sim-avr-twi.js).
+// (core/bench-sim-avr-twi.js).
 //
 // Isomorphic ES module, no DOM, no imports.
 

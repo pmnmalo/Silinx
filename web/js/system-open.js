@@ -17,9 +17,9 @@ import { readSystem } from '/core/system-doc.js';
 import { relInNode } from '/core/system-layout.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 import { checkSystem } from '/core/system-check.js';
-import { systemInputs } from '/core/system-run.js';
+import { systemInputs } from '/core/bench-run.js';
 import { simulateSettingsOf, runningSystem, runName } from '/core/system-alone.js';
-import { readStimulus } from '/core/system-stimulus.js';
+import { readStimulus } from '/core/bench-stimulus.js';
 import { circuitsOf } from './system-emu-open.js';
 import { regmapFor, hierModules } from '/core/regmap.js';
 import { mountSystemSim } from './system-sim-view.js';
@@ -37,7 +37,7 @@ function projectModules(sys) {
   }
   return out;
 }
-// the System made ready to run (core/system-run.js systemInputs): its FPGA nodes' modules compiled by Yosys (the Board
+// the System made ready to run (core/bench-run.js systemInputs): its FPGA nodes' modules compiled by Yosys (the Board
 // Emulator's: the page's workers, the browser edition's own), its firmware read (a .hex's text, an .elf's bytes, #5198:
 // as the MCP's simulate of a System); then run in its Web Worker (system-remote.js), where the compiled engine may make its code
 export async function prepareHere(sys, { emulate = false, stimulus = null, models = null, breakpoints = [], engines = {}, scales = {} } = {}) {
@@ -52,8 +52,8 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   for (const m of new Set(sys.nodes.filter(n => n.kind === 'fpga' && n.module).map(n => String(n.module)))) {
     try { libs[m] = compile(withPrimitives(hierarchySources(hdl, m).sources)); designs[m] = elaborate(libs[m], m); ports[m] = designs[m].top.ports.map(ucfPort).map(p => ({ name: p.name, dir: p.dir, width: p.width })); } catch { /* said below */ }
   }
-  // (each FPGA's engine and timing, #8051: core/system-engines.js; `engines`, `scales`: Try it's, by node)
-  const { nodeTiming } = await import('/core/system-engines.js');
+  // (each FPGA's engine and timing, #8051: core/bench-engines.js; `engines`, `scales`: Try it's, by node)
+  const { nodeTiming } = await import('/core/bench-engines.js');
   const generics = {}, timing = {};   // (timing: each FPGA's timing generics and their scale, its side panel's, #8051 phase 3b)
   for (const n of sys.nodes.filter(x => x.module && designs[x.module])) {   // (its FPGAs: a node with a module)
     const t = nodeTiming(designs[n.module].top.params, { engine: engines[n.id] ?? 'compiled', scale: scales[n.id] ?? null });

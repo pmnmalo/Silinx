@@ -1,16 +1,16 @@
-// The System Emulator's Explorer 16/32 (#5484, core/system-emu-explorer.js through core/system-emu.js): a PIC24 node's
+// The System Emulator's Explorer 16/32 (#5484, core/bench-emu-explorer.js through core/bench-emu.js): a PIC24 node's
 // board to emulate (its buttons, those whose pins a link drives left out; R6 and the TC1047A; its LEDs' pins watched),
 // what it shows over a window (each LED's share of it lit, the buttons held, R6 and the temperature, the LCD's rows), its
 // buttons pressed through the node's pins (S3 lighting D3 in its firmware), R6 and the temperature on the board's model
 // (the A/D converter reads them), the wrong part or value refused; D10 following RA7 while the PIC24 reads S5 there (#5880).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/system-emu.js';
-import { systemFromInputs, readyText } from '../core/system-run.js';
+import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
+import { systemFromInputs, readyText } from '../core/bench-run.js';
 import { systemPlan } from '../core/system-build.js';
 import { normalizeSystem } from '../core/system-doc.js';
-import { explorerOf } from '../core/system-sim-pic24.js';
-import { EXPLORER_ANALOG } from '../core/system-emu-explorer.js';
+import { explorerOf } from '../core/bench-sim-pic24.js';
+import { EXPLORER_ANALOG } from '../core/bench-emu-explorer.js';
 import { explorerHex, buttonsHex } from './pic24-node-lib.mjs';
 
 const MS = 1e9;

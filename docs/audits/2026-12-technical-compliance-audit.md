@@ -165,8 +165,8 @@ Line numbers are at `28a129d38`.
 
 | Decision | Source | Status | Where |
 |---|---|---|---|
-| One scheduler, one worker | #4695, #7189 §7 | compliant | `core/system-sim.js`, `web/js/system-remote.js:15` |
-| ESP32 in MicroPython (WebAssembly); AVR first | #4695 | compliant | `core/system-sim-esp32.js`, `core/system-sim-avr.js` |
+| One scheduler, one worker | #4695, #7189 §7 | compliant | `core/bench-sim.js`, `web/js/system-remote.js:15` |
+| ESP32 in MicroPython (WebAssembly); AVR first | #4695 | compliant | `core/bench-sim-esp32.js`, `core/bench-sim-avr.js` |
 | A System document as a multi-device project's top | #4695 | decision outdated | the bench (#6431, #6477, #6590, #6678) |
 | No new System documents | #6590, #6678 | partly | `core/processor-board.js:212` writes `<name>.sys.json` |
 

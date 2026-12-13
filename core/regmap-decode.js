@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A register map's accesses on its bus (#5288; the map: core/regmap.js): an SPI link's or an I²C link's transfers
-// (core/system-decode.js decodeSpi, decodeI2c) read as the map's protocol has them, each register read or written with
+// (core/bench-decode.js decodeSpi, decodeI2c) read as the map's protocol has them, each register read or written with
 // its value, as Try it says them. Isomorphic ES module, no DOM.
 //
 //   regAccesses(map, { spi: transfers, ss })  or  regAccesses(map, { i2c: transfers })

@@ -15,7 +15,7 @@ import { EXPORTED_PARTS } from '../core/kicad-export.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 
 const MS = 1e6;   // (ns)
 const HALF = [1, 3, 2, 6, 4, 12, 8, 9], FULL = [1, 2, 4, 8];
@@ -99,8 +99,8 @@ test('#5476 the motor in the circuit\'s HDL: compiled with no warnings; where it
 
 test('#5476 an Arduino stepping the motor on D8..D11, 512 half steps 2 ms apart, its shaft at 45°, through a System\'s circuit node', async () => {
   const { normalizeSystem } = await import('../core/system-doc.js');
-  const { systemInputs, systemFromInputs, systemReport } = await import('../core/system-run.js');
-  const { loadAvr8js } = await import('../core/system-sim-avr.js');
+  const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
+  const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
   await loadAvr8js();
   const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };

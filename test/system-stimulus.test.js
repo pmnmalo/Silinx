@@ -1,4 +1,4 @@
-// A System's stimulus file (#5581's part 3, core/system-stimulus.js): read (its format, its version, its lists), its steps
+// A System's stimulus file (#5581's part 3, core/bench-stimulus.js): read (its format, its version, its lists), its steps
 // by time (a board's control, the text typed into a terminal; each that cannot be refused, said), and set in a run as it
 // goes: the uart example's FPGA and a terminal, a line typed at 2 ms echoed, BTN0 pressed at 1 ms sending the FPGA's
 // message; the same run with no stimulus as before.
@@ -6,10 +6,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { readStimulus, newStimulus, isStimulusFile, setsControls, stimulusSteps, runSteps, STIMULUS_FORMAT } from '../core/system-stimulus.js';
-import { emulationBoards, withBoards, watchBoards } from '../core/system-emu.js';
+import { readStimulus, newStimulus, isStimulusFile, setsControls, stimulusSteps, runSteps, STIMULUS_FORMAT } from '../core/bench-stimulus.js';
+import { emulationBoards, withBoards, watchBoards } from '../core/bench-emu.js';
 import { systemPlan } from '../core/system-build.js';
-import { systemFromInputs, systemReport } from '../core/system-run.js';
+import { systemFromInputs, systemReport } from '../core/bench-run.js';
 import { normalizeSystem } from '../core/system-doc.js';
 import { uartNetlist } from './system-sim-lib.mjs';
 import { ROOT } from './examples-lib.mjs';

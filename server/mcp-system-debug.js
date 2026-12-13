@@ -2,13 +2,13 @@
 // The MCP's simulate of a System as Simulate's debugger (#6609, #6541's phase 4a): `pause`, its processor stopped where it
 // runs at the run's end, as Pause; `debug`, its steps after each stop, in order, as Step Into ('into'), Step Over
 // ('over'), Step Out ('out'), Continue ('continue') and Run to Cursor ('cursor:N', N the stopped program's line), each
-// run for the run's time at most; each stop said with its call stack (core/system-debug.js, the same functions as the
+// run for the run's time at most; each stop said with its call stack (core/bench-debug.js, the same functions as the
 // view's).
 import { toolError } from './mcp-util.js';
-import { runSteps } from '../core/system-stimulus.js';
-import { stopText } from '../core/system-breaks.js';
-import { stackText } from '../core/system-debug.js';
-import { systemReport } from '../core/system-run.js';
+import { runSteps } from '../core/bench-stimulus.js';
+import { stopText } from '../core/bench-breaks.js';
+import { stackText } from '../core/bench-debug.js';
+import { systemReport } from '../core/bench-run.js';
 
 // Pause's window: its processor stopped before its next instruction in it
 const PAUSE_PS = 1e9;

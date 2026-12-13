@@ -95,7 +95,7 @@ export async function tryCFunction({ build, board, files, main = null, file, fn,
 
 // the program `elf` run on the board's AVR to the function's entry (word address `entry`), then to its return
 async function callIn(elf, b, entry, globals, maxCycles) {
-  const { AvrNode, loadAvr8js } = await import('./system-sim-avr.js');
+  const { AvrNode, loadAvr8js } = await import('./bench-sim-avr.js');
   const lib = await loadAvr8js();
   const node = new AvrNode({ board: b.id, firmware: { name: 'try.elf', data: elf } });
   if (node.finished) return { error: node.log[0]?.text ?? 'its program cannot be run' };

@@ -1,4 +1,4 @@
-// A System's MSP430 node (#6648, phase 4a; core/system-sim-msp430.js, packages/silinx-msp430/src/node.js): the node
+// A System's MSP430 node (#6648, phase 4a; core/bench-sim-msp430.js, packages/silinx-msp430/src/node.js): the node
 // contract met (its ports, the device's pins at 3.3 V; its fidelity notes), C built by TI's msp430-elf-gcc in WebAssembly
 // (@silinx/msp430-gcc, the version core/msp430-gcc-pin.js pins, kept in a folder the tests share) run by the contract's
 // run(t1, inputEvents) as the scheduler runs it: the G2553's P1.0 toggled by Timer0_A3 every millisecond, its P1.3
@@ -10,8 +10,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
-import { contractProblems, fidelityProblem } from '../core/system-contract.js';
-import { msp430Contract, msp430Image, Msp430Board, MSP430_FIDELITY } from '../core/system-sim-msp430.js';
+import { contractProblems, fidelityProblem } from '../core/bench-contract.js';
+import { msp430Contract, msp430Image, Msp430Board, MSP430_FIDELITY } from '../core/bench-sim-msp430.js';
 import { MSP430_GCC } from '../core/msp430-gcc-pin.js';
 
 process.env.SILINX_MSP430_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-msp430-gcc-tests', MSP430_GCC.version);

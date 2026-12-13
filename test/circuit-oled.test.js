@@ -16,7 +16,7 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 
 const ctl = (o, ...cmds) => { o.start(); for (const c of cmds) { o.write(0x80); o.write(c); } };   // (each command its own control byte, Co 1)
 const stream = (o, dc, bytes) => { o.start(); o.write(dc ? 0x40 : 0x00); for (const b of bytes) o.write(b); };
@@ -172,8 +172,8 @@ test('#5336 the OLED in the circuit\'s HDL: compiled with no warnings, its repor
 
 test('#5336 an Arduino\'s TWI writing to the OLED through a System\'s circuit node: its ACKs, its pixels, its report line, no warnings', async () => {
   const { normalizeSystem } = await import('../core/system-doc.js');
-  const { systemInputs, systemFromInputs, systemReport } = await import('../core/system-run.js');
-  const { loadAvr8js } = await import('../core/system-sim-avr.js');
+  const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
+  const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
   const { analyzeSystem } = await import('../core/system-check.js');
   await loadAvr8js();

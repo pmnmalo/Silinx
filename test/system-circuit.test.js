@@ -1,4 +1,4 @@
-// A circuit as a System's node (#5215, core/system-circuit.js, core/system-check-circuit.js, core/system-sim-circuit.js):
+// A circuit as a System's node (#5215, core/system-circuit.js, core/system-check-circuit.js, core/bench-sim-circuit.js):
 // its boards the nodes their labels name, the pins it wires each a node's pin (an Arduino's both ways, an FPGA's the way
 // its port goes); its check (its fields, its boards, its pins, a 5 V pin on a 3.3 V input, a pin both a link's and the
 // circuit's); the plan's wires; a run between an Uno and the uart example's FPGA (the Uno's D2 lights an LED and presses
@@ -13,14 +13,14 @@ import { circuitNodePins, boardNodeId } from '../core/system-circuit.js';
 import { analyzeSystem } from '../core/system-check.js';
 import { benchBoardRefusal } from '../core/system-check-circuit.js';
 import { systemPlan } from '../core/system-build.js';
-import { systemInputs, systemFromInputs, systemReport } from '../core/system-run.js';
+import { systemInputs, systemFromInputs, systemReport } from '../core/bench-run.js';
 import { addNode, changeNode, addInterface, describeSystem, editSystem } from '../core/system-edit.js';
-import { CircuitNode } from '../core/system-sim-circuit.js';
-import { loadAvr8js } from '../core/system-sim-avr.js';
+import { CircuitNode } from '../core/bench-sim-circuit.js';
+import { loadAvr8js } from '../core/bench-sim-avr.js';
 import { intelHex, avrAssemble } from './avr-asm.mjs';
 import { uartNetlist } from './system-sim-lib.mjs';
 import { buttonLedHex } from './pic24-node-lib.mjs';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 
 await loadAvr8js();
 
@@ -183,7 +183,7 @@ wires: [{ id: 'w1', points: [[8, 25], [9, 30]] }, { id: 'w5', points: [[11, 30],
   { id: 'w7', points: [[20, 20], [22, 22]] }, { id: 'w8', points: [[23, 22], [4, 30]] }] });
 
 test('#5322 a circuit node emulated: its switch set at 5 ms (the FPGA\'s message), its LEDs\' states, its clock ticking; its inputs; a wrong one refused', async () => {
-  const { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } = await import('../core/system-emu.js');
+  const { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } = await import('../core/bench-emu.js');
   const sys = system([FPGA, TERM, BENCH]);
   const inputs = await systemInputs(sys, { ports: PORTS, netlist: () => uartNetlist(), firmware: async () => '', circuit: async () => JSON.stringify(EMU_BENCH) });
   const boards = emulationBoards(sys, inputs);
@@ -212,7 +212,7 @@ test('#5322 a circuit\'s clock ticks at its frequency in the node; a DIP switch\
   assert.deepEqual(states, [false, true, true, false, false, true], 'its edges at 50, 100, 150 ms');
   n.setInput('DIP1', true, 2);
   assert.deepEqual(n.sim.inputs().DIP1, [false, false, true, false]);
-  const { emulationBoards } = await import('../core/system-emu.js');
+  const { emulationBoards } = await import('../core/bench-emu.js');
   const b = emulationBoards(system([{ ...BENCH }]), { plan: { wires: [], circuits: [{ id: 'bench', model: m, pins: [] }] }, netlists: {} });
   assert.deepEqual(b[0].inputs.map((x) => x.pin), ['DIP1:1', 'DIP1:2', 'DIP1:3', 'DIP1:4']);
 });

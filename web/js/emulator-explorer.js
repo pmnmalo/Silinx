@@ -12,7 +12,7 @@
 // USB-A J32, the USB-UART's micro-B J40 and its MCP2221A U10, the power jack J12), the PICkit header's footprint J14 at
 // the top left, the mikroBUS sockets A (J20) and B (J21) with the Pmod footprints JA (J16) and JB (J17) above them at the
 // top right, the I/O pin access headers J46 and J48 (2x25; J47 and J49 their footprints), the JTAG footprint J13, the
-// PICtail Plus edge connector and the prototype area on the right. Its parts' names are data (core/system-emu-explorer.js,
+// PICtail Plus edge connector and the prototype area on the right. Its parts' names are data (core/bench-emu-explorer.js,
 // silinx-pic24's EXPLORER_1632); what they do is the worker's.
 import { boardFrame, svgText, ic } from './emulator-pcb.js';
 import { esc } from './dom.js';
@@ -106,7 +106,7 @@ export function explorerArt() {
     + rect(26, 476, 28, 28, 'black', 3) + silk(22, 490, 'S7', 7, 'end') + silk(40, 507, 'Power', 6);
 }
 
-/** The board drawn: { wrap, paint(shown) } (emu: core/system-emu-explorer.js explorerBoard's, shown: its explorerState's);
+/** The board drawn: { wrap, paint(shown) } (emu: core/bench-emu-explorer.js explorerBoard's, shown: its explorerState's);
  *  set(part, value): a button pressed (1) or let go (0), R6 (0 to 1) or the TC1047A (°C) set; holds and clock: the System
  *  Emulator's (core/emulate-press.js pressHolds, the boards' time: { now, busy }), a button let go held down until the
  *  PIC24 has had it for a real press (#5618). */

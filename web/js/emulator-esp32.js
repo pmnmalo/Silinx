@@ -50,7 +50,7 @@ function esp32Art() {
 /** An ESP32 board's drawing: the DevKitC's, or the ESP32-C3's or ESP32-S3's DevKit's (#6645). */
 export const esp32BoardArt = (id) => (id === 'esp32-devkitc' ? esp32Art() : esp32DevkitArt(id));
 
-/** The board drawn: { wrap, paint(shown) } (shown: core/system-emu.js boardStates' { pins } of the board). */
+/** The board drawn: { wrap, paint(shown) } (shown: core/bench-emu.js boardStates' { pins } of the board). */
 export function esp32Layout({ h, board, title }) {
   const { art, W, H, at, on } = esp32BoardArt(board.id);
   const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote: `${board.mcu}, MicroPython (behavioural)` });

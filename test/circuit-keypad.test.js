@@ -101,8 +101,8 @@ test('#5364 its HDL, in VHDL and in Verilog: each key a port; compiled, elaborat
 
 test('#5364 an Arduino scanning the keypad through a System\'s circuit node: its rows D4..D7 low one at a time, its columns D8..D11 pulled up and read', async () => {
   const { normalizeSystem } = await import('../core/system-doc.js');
-  const { systemInputs, systemFromInputs, systemReport } = await import('../core/system-run.js');
-  const { loadAvr8js } = await import('../core/system-sim-avr.js');
+  const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
+  const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
   await loadAvr8js();
   const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
@@ -127,7 +127,7 @@ test('#5364 an Arduino scanning the keypad through a System\'s circuit node: its
   assert.equal(A(), '1111', 'no key');
   // key 6 (row 2, column 3) pressed as the System Emulator presses it (its pin KP1:7, the 7th key): row 2's columns 1101
   // (A2 low); key 1 (row 1) not seen in row 2's
-  const { emulationBoards, setBoardInput } = await import('../core/system-emu.js');
+  const { emulationBoards, setBoardInput } = await import('../core/bench-emu.js');
   const board = emulationBoards(sys, inputs).find((b) => b.id === 'bench');
   assert.deepEqual(board.inputs.map((x) => x.pin).slice(0, 8), ['KP1:1', 'KP1:2', 'KP1:3', 'KP1:4', 'KP1:5', 'KP1:6', 'KP1:7', 'KP1:8']);
   setBoardInput(r.sim, board, 'KP1:7', 1);
@@ -142,7 +142,7 @@ test('#5364 an Arduino scanning the keypad through a System\'s circuit node: its
 
 test('#5364 an FPGA scanning the keypad (VHDL) through a System\'s circuit node: its rows on the Basys2\'s JA, its columns on JB, pulled up', async () => {
   const { normalizeSystem } = await import('../core/system-doc.js');
-  const { systemInputs, systemFromInputs, systemReport } = await import('../core/system-run.js');
+  const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { netlistOf } = await import('../core/compiled-sim.js');
   const { yosysNode } = await import('../packages/silinx-fpga/src/synth-open-node.js');
   const { designOf } = await import('./compiled-diff.js');

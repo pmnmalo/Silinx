@@ -1,17 +1,17 @@
-// A System's stimulus file read and made without its run (#6059, part of #5093: core/system-stimulus-file.js, moved out of
-// core/system-stimulus.js so that the page's Simulation Properties load no emulator at its start): the same names as
-// core/system-stimulus.js's, and the module alone imports nothing of the System's emulation.
+// A System's stimulus file read and made without its run (#6059, part of #5093: core/bench-stimulus-file.js, moved out of
+// core/bench-stimulus.js so that the page's Simulation Properties load no emulator at its start): the same names as
+// core/bench-stimulus.js's, and the module alone imports nothing of the System's emulation.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as file from '../core/system-stimulus-file.js';
-import * as stimulus from '../core/system-stimulus.js';
+import * as file from '../core/bench-stimulus-file.js';
+import * as stimulus from '../core/bench-stimulus.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('#6059 core/system-stimulus.js gives the file\'s names as before, the same ones', () => {
+test('#6059 core/bench-stimulus.js gives the file\'s names as before, the same ones', () => {
   assert.deepEqual(Object.keys(file).sort(), ['STIMULUS_FORMAT', 'isStimulusFile', 'newStimulus', 'readStimulus', 'setsControls']);
   for (const k of Object.keys(file)) assert.equal(stimulus[k], file[k], k);
 });
@@ -29,6 +29,6 @@ test('#6059 a stimulus file: its name, a new one read back, the files refused', 
 });
 
 test('#6059 the file\'s module imports nothing (no emulator behind it)', () => {
-  const text = fs.readFileSync(path.join(ROOT, 'core/system-stimulus-file.js'), 'utf8');
+  const text = fs.readFileSync(path.join(ROOT, 'core/bench-stimulus-file.js'), 'utf8');
   assert.deepEqual(text.match(/^\s*(import|export)\b[^;]*\bfrom\b.*$/gm) || [], []);
 });

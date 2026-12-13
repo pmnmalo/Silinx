@@ -17,7 +17,7 @@ import { migrateToBench } from '../core/bench-migrate.js';
 import { projectNodes } from '../core/project-nodes.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { setBuildChannel } from '../core/build-channel.js';
-import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/system-sim-avr.js';
+import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
 
 setBuildChannel('dev');

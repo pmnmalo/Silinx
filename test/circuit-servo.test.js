@@ -14,7 +14,7 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 
 const MS = 1e6;   // (ns)
 
@@ -107,8 +107,8 @@ test('#5347 the servo in the circuit\'s HDL: compiled with no warnings, the angl
 
 test('#5347 an Arduino\'s Timer1 PWM on D9 (fast PWM, 20 ms, 2 ms pulses) moving the servo through a System\'s circuit node to 135°', async () => {
   const { normalizeSystem } = await import('../core/system-doc.js');
-  const { systemInputs, systemFromInputs, systemReport } = await import('../core/system-run.js');
-  const { loadAvr8js } = await import('../core/system-sim-avr.js');
+  const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
+  const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
   const { analyzeSystem } = await import('../core/system-check.js');
   await loadAvr8js();

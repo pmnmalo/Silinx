@@ -1,4 +1,4 @@
-// A System's Raspberry Pi Pico on CircuitPython (#5697, core/system-sim-rp2040.js, core/circuitpython-drive.js): its
+// A System's Raspberry Pi Pico on CircuitPython (#5697, core/bench-sim-rp2040.js, core/circuitpython-drive.js): its
 // real firmware (pinned, core/rp2040-firmware.js, downloaded once into the folder the tests share) on rp2040js, its
 // program code.py on its CIRCUITPY drive. Each module taught against the simulation: board and digitalio (the LED, an
 // input with its pull-up, then driven low), analogio (an ADC input at its pin's level), pwmio (1 kHz at 25 %: its
@@ -10,9 +10,9 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
-import { rp2040Contract, CIRCUITPYTHON_FIDELITY, loadRp2040 } from '../core/system-sim-rp2040.js';
-import { contractProblems } from '../core/system-contract.js';
-import { prepareSystem, systemReport, termCaption } from '../core/system-run.js';
+import { rp2040Contract, CIRCUITPYTHON_FIDELITY, loadRp2040 } from '../core/bench-sim-rp2040.js';
+import { contractProblems } from '../core/bench-contract.js';
+import { prepareSystem, systemReport, termCaption } from '../core/bench-run.js';
 import { checkSystem } from '../core/system-check.js';
 import { addNode, changeNode, describeSystem } from '../core/system-edit.js';
 import { newSystem, normalizeSystem, readSystem, writeSystem } from '../core/system-doc.js';

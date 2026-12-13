@@ -1,4 +1,4 @@
-// A processor's pins in a Simulate run's waves (#6550, #6541's phase 2: core/system-waves.js recordNodes, the
+// A processor's pins in a Simulate run's waves (#6550, #6541's phase 2: core/bench-waves.js recordNodes, the
 // scheduler's record): each pin once, as it is on the board: what the node drives; an input with its pull-up, what
 // reaches it (a button pulling it low), else its pull-up; an unlinked pin the program drives too (a board alone has
 // waves); a pin never 0 nor 1 left out; a node not recorded keeps its linked pins' two waves. On a real AVR (an
@@ -8,9 +8,9 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { recordNodes, systemWaves } from '../core/system-waves.js';
-import { SystemSim } from '../core/system-sim.js';
-import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/system-sim-avr.js';
+import { recordNodes, systemWaves } from '../core/bench-waves.js';
+import { SystemSim } from '../core/bench-sim.js';
+import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
 import { avrAssemble } from '../core/avr-asm.js';
 import { readVcd } from '../core/vcd.js';
 import * as V from '../core/values.js';

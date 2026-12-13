@@ -2,7 +2,7 @@
 // start waited for (its MicroPython loaded), not keeping the process alive. Imported for its effect, as
 // server/rp2040-firmware.js is, by what runs a System here (the MCP server's simulations, the tests).
 import { Worker } from 'node:worker_threads';
-import { setEsp32Spawner } from '../core/system-sim-esp32.js';
+import { setEsp32Spawner } from '../core/bench-sim-esp32.js';
 import './micropython-jspi.js';   // (where Node has JSPI: the build loaded from its download, #5658)
 
 setEsp32Spawner(async (sab) => {

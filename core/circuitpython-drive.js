@@ -1,4 +1,4 @@
-// Silinx - a CircuitPython node's CIRCUITPY drive (#5697, the RP2040 node: core/system-sim-rp2040.js): the FAT drive
+// Silinx - a CircuitPython node's CIRCUITPY drive (#5697, the RP2040 node: core/bench-sim-rp2040.js): the FAT drive
 // CircuitPython's Raspberry Pi Pico build mounts from its flash (1 MB from 0x100000, after its 1020 KB of firmware and
 // its 4 KB of NVM), made with the node's program as code.py and its other files at their places in its folder (lib/x.py).
 // Silinx adds what makes the run start at once and print from its first line, as on a board already connected:

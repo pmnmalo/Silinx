@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { MICROPYTHON_JSPI_FILES, MICROPYTHON_JSPI_RELEASE } from '../core/micropython-jspi.js';
-import { setEsp32JspiLoader } from '../core/system-sim-esp32.js';
+import { setEsp32JspiLoader } from '../core/bench-sim-esp32.js';
 
 const jspiDir = () => process.env.SILINX_MICROPYTHON_JSPI_CACHE || path.join(process.env.SILINX_CONFIG_DIR || path.join(os.homedir(), '.silinx'), 'micropython-jspi', MICROPYTHON_JSPI_RELEASE);
 const pending = new Map();

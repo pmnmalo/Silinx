@@ -1,5 +1,5 @@
 // A Pico's CircuitPython debugger (#6722, after the MicroPython one, #6649: core/micropython-debug.js,
-// core/system-sim-rp2040.js): CircuitPython has neither sys.settrace, uctypes nor micropython.stack_use(), so its code.py
+// core/bench-sim-rp2040.js): CircuitPython has neither sys.settrace, uctypes nor micropython.stack_use(), so its code.py
 // runs with its line hooks and a first line of its own (the hook's module of its drive imported, its globals given it),
 // its depth its node's stack pointer's, written as each hook begins, its flag's address read from its bytearray's object
 // (id()). Its program stopped at a breakpoint; Step Into, Step Over, Step Out, Run to Cursor, Continue, Pause; its call
@@ -11,11 +11,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pyDebugSetup, stopRecord, PyLineDebug, AT, CP_MODULE, CP_PRELUDE, cpData, cpTraceback } from '../core/micropython-debug.js';
-import { prepareSystem } from '../core/system-run.js';
-import { stackText } from '../core/system-debug.js';
-import { engineOf } from '../core/system-contract.js';
-import { systemWaves, recordNodes } from '../core/system-waves.js';
-import { loadRp2040 } from '../core/system-sim-rp2040.js';
+import { prepareSystem } from '../core/bench-run.js';
+import { stackText } from '../core/bench-debug.js';
+import { engineOf } from '../core/bench-contract.js';
+import { systemWaves, recordNodes } from '../core/bench-waves.js';
+import { loadRp2040 } from '../core/bench-sim-rp2040.js';
 import { scratchEnv } from './server-helpers.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');

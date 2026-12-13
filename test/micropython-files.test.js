@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { isNodeFile, nodeFilesSetup } from '../core/micropython-files.js';
-import { systemInputs } from '../core/system-run.js';
+import { systemInputs } from '../core/bench-run.js';
 import { normalizeSystem } from '../core/system-doc.js';
 
 test('isNodeFile: its modules and data files; not its drawings, its build folder\'s, nor another kind of file', () => {

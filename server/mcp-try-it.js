@@ -17,7 +17,7 @@ import { isSystemProject } from '../core/project-kind.js';
 import { noDevice } from '../core/project-devices.js';
 import { BENCH_PATH, systemFileOf, isNodePart } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
-import { MODEL_NAMES, nodeModels } from '../core/system-models.js';
+import { MODEL_NAMES, nodeModels } from '../core/bench-models.js';
 import { bareChipRefusal } from '../core/project-system.js';
 
 // a drawing's file (its Try it steps it), else a program's (a routine called)

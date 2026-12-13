@@ -7,7 +7,7 @@
 // System (server/mcp-try-it.js). Loaded when it runs (the menus' and the Processes rows' actions).
 import { S, app, projectBoard } from './app.js';
 import { uiLog, logError } from './console.js';
-import { MODEL_NAMES } from '/core/system-models.js';
+import { MODEL_NAMES } from '/core/bench-models.js';
 import { withShield } from '/core/processor-shield.js';
 import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/system-doc.js';

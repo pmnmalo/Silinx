@@ -2,7 +2,7 @@
 // connects at once) and `umqtt.simple` (MicroPython's MQTT client's API: connect, publish, subscribe, set_callback,
 // check_msg, wait_msg, disconnect), put into its sys.modules before its program runs. A message goes out as a
 // frame on the node's USB serial port (its REPL's: RS, its JSON, LF), which the node's adapter takes off its console and
-// puts on its network link (core/system-mqtt.js); the broker's come back as frames typed to it, read from sys.stdin.
+// puts on its network link (core/bench-mqtt.js); the broker's come back as frames typed to it, read from sys.stdin.
 // The same program runs on a real board with MicroPython's own modules (a Pico W, an ESP32).
 //
 // Isomorphic ES module, no DOM, no imports.

@@ -1,4 +1,4 @@
-// A System's PIC24 node (#5484, core/system-sim-pic24.js): the Explorer 16/32's PIC24FJ1024GB610 run by silinx-pic24
+// A System's PIC24 node (#5484, core/bench-sim-pic24.js): the Explorer 16/32's PIC24FJ1024GB610 run by silinx-pic24
 // behind the node contract, its firmware a .hex made by the tests' assembler (test/pic24-node-lib.mjs): a button
 // lighting an LED, a pin following a link's, a UART echo through the System's link to a terminal, two PIC24s by GPIO;
 // its firmware not read; the board in the System's check (its .hex, its UART, a 5 V output on its 3.3 V input), its
@@ -6,8 +6,8 @@
 // C not made yet).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Pic24Board, pic24Contract, PIC24_FIDELITY } from '../core/system-sim-pic24.js';
-import { contractProblems } from '../core/system-contract.js';
+import { Pic24Board, pic24Contract, PIC24_FIDELITY } from '../core/bench-sim-pic24.js';
+import { contractProblems } from '../core/bench-contract.js';
 import { MCU_BOARDS, mcuBoard, normalizeSystem } from '../core/system-doc.js';
 import { systemPlan, buildSystem } from '../core/system-build.js';
 import { checkSystem } from '../core/system-check.js';

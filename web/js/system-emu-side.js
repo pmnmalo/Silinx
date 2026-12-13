@@ -39,7 +39,7 @@ export function engineNotes(ready, boards, name, auto = null) {
 const REAL = [['1', 'Real time'], ['max', 'Max speed'], ['0.5', '1/2 of real time'], ['0.1', '1/10 of real time'], ['0.01', '1/100 of real time'], ['0.001', '1/1000 of real time']];
 const CLOCKS = [[1e5, '100 kHz'], [1e4, '10 kHz'], [1e3, '1 kHz'], [100, '100 Hz'], [10, '10 Hz'], [1, '1 Hz']];
 
-/** The rates of a bench (`boards`: core/system-emu.js emulationBoards'): [[value, label]]; its clock's too when it holds
+/** The rates of a bench (`boards`: core/bench-emu.js emulationBoards'): [[value, label]]; its clock's too when it holds
  *  one FPGA and no processor (a circuit does not count: it follows the FPGA). */
 function rateOptions(boards) {
   // (an FPGA's board its wiring; a processor's a board and no wiring; a circuit no board)

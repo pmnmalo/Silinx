@@ -59,11 +59,11 @@ test('the import map of web/index.html: every target installed; the editor\'s wh
   todo.push(...bareImports(modesSrc), ...dynamic(modesSrc));
   // (the System's AVR, #4701: avr8js, its ES modules importing each other with no extension, resolved by the
   // server as a bundler does)
-  const avr = dynamic(fs.readFileSync(path.join(ROOT, 'core/system-sim-avr.js'), 'utf8'));
+  const avr = dynamic(fs.readFileSync(path.join(ROOT, 'core/bench-sim-avr.js'), 'utf8'));
   assert.deepEqual(avr, ['avr8js']);
   todo.push(...avr);
   // (the System's RP2040, #5494: rp2040js, its ES modules importing each other by their files)
-  const rp = dynamic(fs.readFileSync(path.join(ROOT, 'core/system-sim-rp2040.js'), 'utf8'));
+  const rp = dynamic(fs.readFileSync(path.join(ROOT, 'core/bench-sim-rp2040.js'), 'utf8'));
   assert.deepEqual(rp, ['rp2040js']);
   todo.push(...rp);
   const relative = src => [...src.matchAll(/(?:^|[\s;}])(?:import|export)\s*(?:[\w*{}\s,$]+\sfrom\s*)?['"](\.\.?\/[^'"]+)['"]/g)].map(m => m[1]);

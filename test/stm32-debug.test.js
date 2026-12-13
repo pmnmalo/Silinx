@@ -1,17 +1,17 @@
 // An STM32's program in Simulate (#7068, after #6558, #6565, #6609 and #6651 for the AVR and the PIC24): its ELF's
 // DWARF 5 line table (clang's: core/elf-dwarf.js) against llvm-objdump -l's (an independent reader), its globals
-// against llvm-nm -S's; the adapter (core/system-sim-stm32.js): its variables recorded at each change, its registers'
+// against llvm-nm -S's; the adapter (core/bench-sim-stm32.js): its variables recorded at each change, its registers'
 // waves from their reset values, a breakpoint on a C line stopping before its first instruction at the time an
 // undebugged run reaches it, Step Over, Step Out, Run to Cursor, Continue, Pause, its call stack (BL's LR, an
 // exception's), its SRAM's rows; its pins the same watched, stopped or not.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildClang, clangRun } from './stm32-lib.mjs';
-import { Stm32Board, stm32Image } from '../core/system-sim-stm32.js';
+import { Stm32Board, stm32Image } from '../core/bench-sim-stm32.js';
 import { stm32Debug, stm32NodeDebug, isArmElf } from '../core/stm32-debug.js';
 import { dwarfLines } from '../core/elf-dwarf.js';
-import { nodeBreaks } from '../core/system-breaks.js';
-import { stackText } from '../core/system-debug.js';
+import { nodeBreaks } from '../core/bench-breaks.js';
+import { stackText } from '../core/bench-debug.js';
 
 const C = `#include "stm32.h"
 volatile uint32_t count;
@@ -165,7 +165,7 @@ test('#7068 an exception in the call stack: its handler called from where it was
 });
 
 test('#7068 a System run\'s inputs: an STM32 node\'s ELF gives its variables and its breakpoints\' addresses', { timeout: 120000 }, async () => {
-  const { systemInputs } = await import('../core/system-run.js');
+  const { systemInputs } = await import('../core/bench-run.js');
   const r = await build(), d = stm32Debug(r.elf, { 'src/main.c': 'n/main.c' });
   const sys = { format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'n', kind: 'mcu', board: 'nucleo-f401re', firmware: 'n/out/n.elf', interfaces: [] }], links: [] };
   const i = await systemInputs(sys, { firmware: async () => r.elf, nodeFiles: async () => ['n/main.c'], breakpoints: [{ file: 'n/main.c', line: 5 }, { file: 'other.c', line: 1 }] });

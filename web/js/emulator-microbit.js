@@ -10,7 +10,7 @@
 import { boardFrame } from './emulator-pcb.js';
 import { t } from './i18n.js';
 import { ledLook } from './emulator-paint.js';
-import { MICROBIT_LEDS } from '/core/system-sim-nrf52.js';
+import { MICROBIT_LEDS } from '/core/bench-sim-nrf52.js';
 import { MICROBIT_SENSES } from '/core/microbit-sense.js';
 import { microbitArt, microbitLedAt, microbitPinAt, MICROBIT_BUTTONS, MICROBIT_LOGO } from './emulator-microbit-art.js';
 
@@ -63,7 +63,7 @@ function sensorControls(h, set) {
   };
 }
 
-/** The board drawn: { wrap, paint(shown) } (shown: core/system-emu-microbit.js microbitState's: its pins, its display's
+/** The board drawn: { wrap, paint(shown) } (shown: core/bench-emu-microbit.js microbitState's: its pins, its display's
  *  brightness, its sensors); `emu` its emulated board (its inputs: buttons A and B pressed only on a free pin), `set(pin,
  *  value)` drives a pin or sets a sensor. */
 export function microbitLayout({ h, emu, title, set }) {

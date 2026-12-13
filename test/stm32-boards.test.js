@@ -3,7 +3,7 @@
 // browser edition builds it (core/stm32-node-build.js: its lines, its .hex the ELF's image, its memory report; a
 // compiler's error and warning by file and line) and by the local server's arm-none-eabi-gcc (server/stm32-node-build.js,
 // on test/fixtures/arm-gcc-stub: the .hex, the ELF kept for the debugger, the record, the memory report; no gcc on this
-// computer said); the starter run in the System Emulator (core/system-emu.js): the Nucleo's LD2 blinking at half
+// computer said); the starter run in the System Emulator (core/bench-emu.js): the Nucleo's LD2 blinking at half
 // brightness over a second, B1 pressed read by the program, the Blue Pill's LED on at 0; Program not refused (phase 5b);
 // the Intel HEX writer (silinx-cortexm's writeHex) against its reader.
 import { test } from 'node:test';
@@ -20,8 +20,8 @@ import { stm32Starter } from '../core/processor-board.js';
 import { buildStm32Node } from '../core/stm32-node-build.js';
 import { systemBuildPlan, planLines } from '../core/system-plan.js';
 import { systemPlan } from '../core/system-build.js';
-import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/system-emu.js';
-import { systemFromInputs } from '../core/system-run.js';
+import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
+import { systemFromInputs } from '../core/bench-run.js';
 import { programRefusal } from '../core/system-program.js';
 import { firmwareRefusal } from '../core/avr-compile.js';
 import { writeHex, readHex, readElf } from '../packages/silinx-cortexm/src/index.js';

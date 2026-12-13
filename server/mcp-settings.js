@@ -16,7 +16,7 @@ import { oneFpga, noDevice } from '../core/project-devices.js';
 import { systemFileOf, readSystem, mcuBoard, mcuType } from '../core/system-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
-import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-models.js';
+import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/bench-models.js';
 import { emulatorProperties } from './mcp-emulator-view.js';
 import { boardOnBench } from './mcp-board-bench.js';
 import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, hdlOf, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';

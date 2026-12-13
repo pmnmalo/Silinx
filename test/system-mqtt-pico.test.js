@@ -1,4 +1,4 @@
-// Two MicroPython nodes exchange messages through the MQTT broker (#5500, core/micropython-net.js, core/system-mqtt.js):
+// Two MicroPython nodes exchange messages through the MQTT broker (#5500, core/micropython-net.js, core/bench-mqtt.js):
 // two Pico Ws on rp2040js (#5494), each with Silinx's `network` and `umqtt.simple`, linked to a broker node. `a`
 // connects its WLAN, subscribes to room/+ and waits; `b` publishes room/t 21; a's callback prints it and lights its LED.
 // The broker's traffic, its view's text, the REPLs' consoles, no warning; with no broker linked, `connect` says so in a's
@@ -7,8 +7,8 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
-import { prepareSystem, systemReport } from '../core/system-run.js';
-import { loadRp2040 } from '../core/system-sim-rp2040.js';
+import { prepareSystem, systemReport } from '../core/bench-run.js';
+import { loadRp2040 } from '../core/bench-sim-rp2040.js';
 import { frameText, NETWORK_SETUP } from '../core/micropython-net.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');

@@ -59,7 +59,7 @@ export function picoArt(id = 'pico') {
   return { art, W, H, at, l };
 }
 
-/** The board in the System Emulator: { wrap, paint(shown) } (shown: core/system-emu.js boardStates' { pins, led } of the
+/** The board in the System Emulator: { wrap, paint(shown) } (shown: core/bench-emu.js boardStates' { pins, led } of the
  *  board; a Pico W's { pins }). */
 export function picoLayout({ h, board, title }) {
   const { art, W, H, at, l } = picoArt(board.id);

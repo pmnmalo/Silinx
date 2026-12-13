@@ -1,4 +1,4 @@
-// A System's Raspberry Pi Pico 2 node behavioural (#6644, core/system-sim-esp32.js with the RP2 port's machine of
+// A System's Raspberry Pi Pico 2 node behavioural (#6644, core/bench-sim-esp32.js with the RP2 port's machine of
 // core/esp32-python.js): since #7038 the node where MicroPython's firmware for the Pico 2 cannot be read (here: no local
 // server to read it, as on the static site; the emulated node's tests: test/system-sim-rp2350-emu.test.js), its
 // MicroPython run as an ESP32's, in a Node Worker (server/esp32-spawn.js), in lockstep with the scheduler, each run
@@ -8,15 +8,15 @@
 // its fidelity notes; the System's check and plan; an ESP32's run unchanged by the board's port (its prelude).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
+import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js';
 import { esp32Prelude } from '../core/esp32-python.js';
 import { esp32Chip } from '../core/esp32-chips.js';
-import { MICROPYTHON_ARCHS } from '../core/system-sim-esp32.js';
+import { MICROPYTHON_ARCHS } from '../core/bench-sim-esp32.js';
 import { checkSystem } from '../core/system-check.js';
 import { mcuBoard, mcuType, normalizeSystem } from '../core/system-doc.js';
 import { systemBuildPlan } from '../core/system-plan.js';
 import { nodeKindOf, RP2350_REFUSAL } from '../core/system-kinds.js';
-import { RP2350_FIDELITY } from '../core/system-sim-rp2350.js';
+import { RP2350_FIDELITY } from '../core/bench-sim-rp2350.js';
 
 before(async () => { await import('../server/esp32-spawn.js'); });
 const runs = [];

@@ -1,15 +1,15 @@
-// a System's link decoders (core/system-decode.js, #4699): a UART line's bytes from known frames (8N1, 7E2,
+// a System's link decoders (core/bench-decode.js, #4699): a UART line's bytes from known frames (8N1, 7E2,
 // 8O1), each at its start bit's time; a framing error, a parity error and a wrong baud, with their exact warnings; a
 // glitch, a break, a line unknown; the frames' text; a scheduler's links decoded (an AVR and the uart example's FPGA).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UartLinkDecoder, decodeUart, parseFrame, uartWarnings, linkTraffic, byteText, usText, decodeSpi, wiredAnd, uartFrameBits, lineLevelAt } from '../core/system-decode.js';
-import { SystemSim } from '../core/system-sim.js';
-import { AvrNode, loadAvr8js } from '../core/system-sim-avr.js';
+import { UartLinkDecoder, decodeUart, parseFrame, uartWarnings, linkTraffic, byteText, usText, decodeSpi, wiredAnd, uartFrameBits, lineLevelAt } from '../core/bench-decode.js';
+import { SystemSim } from '../core/bench-sim.js';
+import { AvrNode, loadAvr8js } from '../core/bench-sim-avr.js';
 import { echoProgram } from './avr-asm.mjs';
 import { uartNode } from './system-sim-lib.mjs';
 
-await loadAvr8js();   // (avr8js, before an AvrNode is made: core/system-sim-avr.js, #4701)
+await loadAvr8js();   // (avr8js, before an AvrNode is made: core/bench-sim-avr.js, #4701)
 
 // the changes of frames of `bytes` from t0 (ps), an independent encoder: [t, level…], the line idle at 1 first;
 // over: a frame's bits changed ({ parity: flipped, stop: 0 })

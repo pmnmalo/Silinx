@@ -5,8 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SerialLine, monitorConfig, portFilters, serialPortText, serialOptions, terminalPeer, webSerialMissing } from '../core/serial-line.js';
-import { TerminalNode } from '../core/system-sim-terminal.js';
-import { bytesText } from '../core/system-run.js';
+import { TerminalNode } from '../core/bench-sim-terminal.js';
+import { bytesText } from '../core/bench-run.js';
 
 /** A fake Web Serial port: open's options kept, its readable fed by push(bytes), failed by fail(error), its writes kept. */
 export function fakePort(info = { usbVendorId: 0x2341, usbProductId: 0x0043 }) {

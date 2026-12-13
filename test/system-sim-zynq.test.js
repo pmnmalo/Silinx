@@ -1,4 +1,4 @@
-// A System's Zynq PS in the scheduler (#4689, part 5b of #4688): core/system-sim-zynq.js's ZynqPsNode, its program in a
+// A System's Zynq PS in the scheduler (#4689, part 5b of #4688): core/bench-sim-zynq.js's ZynqPsNode, its program in a
 // Worker (core/zynq-ps-engine.js, Node's: server/zynq-ps-spawn.js) in lockstep with the scheduler. Against the PS's
 // model run alone (core/zynq-ps-sim.js runPs, the reference): the same bytes, each frame's start bit at its byte's time
 // on its TX, decoded by a terminal; LD4's changes at the model's times; the same run twice. The program's end and its
@@ -9,14 +9,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../server/zynq-ps-spawn.js';
-import { prepareZynqPs, ZynqPsNode, zynqPsProblem } from '../core/system-sim-zynq.js';
+import { prepareZynqPs, ZynqPsNode, zynqPsProblem } from '../core/bench-sim-zynq.js';
 import { runPs } from '../core/zynq-ps-sim.js';
 import { psOfBoard } from '../core/zynq-ps.js';
-import { SystemSim } from '../core/system-sim.js';
-import { TerminalNode } from '../core/system-sim-terminal.js';
+import { SystemSim } from '../core/bench-sim.js';
+import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { systemPlan, psNodeId } from '../core/system-build.js';
 import { readSystem } from '../core/system-doc.js';
-import { fidelityProblem } from '../core/system-contract.js';
+import { fidelityProblem } from '../core/bench-contract.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { withCableLinks } from '../core/circuit-cables.js';
 import { partDef } from '../core/circuit-parts.js';
@@ -88,7 +88,7 @@ test('#4689 the PS\'s program\'s end and errors: returned (info), an address wit
 });
 
 test('#4689 the plan: a Zynq node with a PS program, its PS a node of its own (<id>_ps), its UART\'s wires to the terminal; with none, no PS, no wires', () => {
-  // (its bench a node of its System, #6477: its circuit read, its cables its links as the run takes them, core/system-run.js)
+  // (its bench a node of its System, #6477: its circuit read, its cables its links as the run takes them, core/bench-run.js)
   const circuits = { bench: normalizeCircuit(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-zynq/bench/bench.circ.json'), 'utf8'))) };
   const sys = withCableLinks(readSystem(exampleSystemText('uart-zynq')).system, circuits, { isBoard: (t) => isNodePart(partDef(t)) });
   const ports = { leds: [{ name: 'clk', dir: 'in', width: 1 }, { name: 'sw', dir: 'in', width: 3 }, { name: 'led', dir: 'out', width: 4 }] };

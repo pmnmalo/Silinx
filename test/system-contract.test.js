@@ -1,4 +1,4 @@
-// A System node's contract (#5485, core/system-contract.js), its typed ports (core/system-ports.js) and its link kinds
+// A System node's contract (#5485, core/bench-contract.js), its typed ports (core/system-ports.js) and its link kinds
 // (core/system-links.js): the ports' fields and their errors; the link kinds, their protocols, their lookahead (as the
 // scheduler's links have it, core/system-build.js) and the ends they join; an engine's adapter run to t1 with its input
 // events at their times; an engine behind the contract, its state saved and restored giving the same run; a stimulus.
@@ -6,9 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { port, portProblem, portsProblems, PORT_KINDS, PORT_DIRS, PORT_ROLES, LEVELS, drives, reads } from '../core/system-ports.js';
 import { LINK_TYPES, LINK_TYPE_NAMES, BUS_PINS, linkTypeOf, lookahead, endsProblem, NETWORK_LATENCY, BUS_HZ, ANALOG_HZ } from '../core/system-links.js';
-import { ContractNode, StimulusNode, runEngine, contractProblems, fidelityProblem, FIDELITY_KINDS } from '../core/system-contract.js';
-import { TerminalNode } from '../core/system-sim-terminal.js';
-import { FINE, UART_DIV } from '../core/system-sim.js';
+import { ContractNode, StimulusNode, runEngine, contractProblems, fidelityProblem, FIDELITY_KINDS } from '../core/bench-contract.js';
+import { TerminalNode } from '../core/bench-sim-terminal.js';
+import { FINE, UART_DIV } from '../core/bench-sim.js';
 
 // ---------------------------------------------------------------- typed ports
 

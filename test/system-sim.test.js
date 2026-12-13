@@ -1,15 +1,15 @@
-// a System's co-simulation scheduler (#4696, core/system-sim.js) and its adapters of the compiled engine
-// (core/system-sim-compiled.js) and of the event-driven simulator (core/system-sim-event.js), on the `uart`
+// a System's co-simulation scheduler (#4696, core/bench-sim.js) and its adapters of the compiled engine
+// (core/bench-sim-compiled.js) and of the event-driven simulator (core/bench-sim-event.js), on the `uart`
 // example's modules (test/system-sim-lib.mjs): the bytes of a UART link the same at every quantum, a link with a
 // latency exact, the runs deterministic, a node's events at their own times, each adapter against its engine run
 // alone, the remote host (one Web Worker) and the errors.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MessageChannel } from 'node:worker_threads';
-import { SystemSim, parsePin, FINE, UART_DIV, WIDE } from '../core/system-sim.js';
-import { CompiledNode } from '../core/system-sim-compiled.js';
-import { EventNode } from '../core/system-sim-event.js';
-import { REMOTE_KINDS, hostSystem } from '../core/system-sim-remote.js';
+import { SystemSim, parsePin, FINE, UART_DIV, WIDE } from '../core/bench-sim.js';
+import { CompiledNode } from '../core/bench-sim-compiled.js';
+import { EventNode } from '../core/bench-sim-event.js';
+import { REMOTE_KINDS, hostSystem } from '../core/bench-sim-remote.js';
 import { CompiledSim, compileNetlist, netlistOf, portBit } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { Simulator } from '../core/simulator.js';

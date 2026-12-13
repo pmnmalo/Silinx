@@ -2,7 +2,7 @@
 // and .cpp too, #6618: web/js/c-source.js debuggable): a gutter left of the line
 // numbers, a click there sets or clears the line's (a red dot); kept in the project's Simulation Properties (silinx.json's
 // system.simulate.breakpoints, [{ file, line }]: core/system-alone.js), where Simulate Node and Simulate Bench read them
-// when their run is made (core/system-breaks.js). Loaded by the editor of such a file (web/js/editor.js), on first use.
+// when their run is made (core/bench-breaks.js). Loaded by the editor of such a file (web/js/editor.js), on first use.
 import { gutter, GutterMarker } from '@codemirror/view';
 import { StateEffect } from '@codemirror/state';
 import { S } from './app.js';

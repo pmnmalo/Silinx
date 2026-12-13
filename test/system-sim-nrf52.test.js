@@ -1,4 +1,4 @@
-// A System's micro:bit node (#6646, core/system-sim-nrf52.js, core/microbit-python.js): the ESP32's engine (its
+// A System's micro:bit node (#6646, core/bench-sim-nrf52.js, core/microbit-python.js): the ESP32's engine (its
 // Worker + Atomics back end here, server/esp32-spawn.js) with the micro:bit's own `microbit`. Its display (an image, a
 // character, a pixel's brightness, scrolled text at its times, an animation while the program goes on, off), its buttons
 // A and B on P5 and P11 (pressed, its presses counted between two reads), its pins (digital, analog, PWM, touch; the
@@ -7,10 +7,10 @@
 // micro:bit DAL's thresholds, its accelerometer, touch logo, light and temperature read, a shake waited for.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
+import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js';
 import { esp32Prelude } from '../core/esp32-python.js';
-import { esp32EngineText } from '../core/system-sim-esp32.js';
-import { MicrobitNode, MICROBIT_LEDS } from '../core/system-sim-nrf52.js';
+import { esp32EngineText } from '../core/bench-sim-esp32.js';
+import { MicrobitNode, MICROBIT_LEDS } from '../core/bench-sim-nrf52.js';
 import { glyph, IMAGES, displayPinText, MICROBIT_PINS } from '../core/microbit-python.js';
 import { gestureOf, senseValue, MICROBIT_SENSES } from '../core/microbit-sense.js';
 import { mcuBoard, newSystem, normalizeSystem } from '../core/system-doc.js';
@@ -18,7 +18,7 @@ import { addNode } from '../core/system-edit.js';
 import { systemBuildPlan } from '../core/system-plan.js';
 import { checkSystem } from '../core/system-check.js';
 import { DENIED_TEXT } from '../core/micropython-guard.js';
-import { engineOf } from '../core/system-contract.js';
+import { engineOf } from '../core/bench-contract.js';
 
 before(async () => { await import('../server/esp32-spawn.js'); });
 const runs = [];

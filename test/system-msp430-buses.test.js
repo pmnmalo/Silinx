@@ -14,7 +14,7 @@ import path from 'node:path';
 import { normalizeSystem } from '../core/system-doc.js';
 import { checkSystem } from '../core/system-check.js';
 import { systemPlan } from '../core/system-build.js';
-import { systemFromInputs, systemReport } from '../core/system-run.js';
+import { systemFromInputs, systemReport } from '../core/bench-run.js';
 import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';

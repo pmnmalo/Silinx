@@ -103,7 +103,7 @@ export const MSP430_ARTS = ['msp-exp430g2et', 'msp-exp430fr2433'];
 /** A board's drawing by its id: the circuit editor's and the emulator's. */
 export const msp430Art = (id) => (id === 'msp-exp430g2et' ? g2etArt() : fr2433Art());
 
-/** The board in the System Emulator: { wrap, paint(shown) } (shown: core/system-emu.js boardStates' { pins, lights }); `emu`
+/** The board in the System Emulator: { wrap, paint(shown) } (shown: core/bench-emu.js boardStates' { pins, lights }); `emu`
  *  its emulated board (its buttons inputs, `set(pin, value)` presses one: 1 pressed, 0 released). */
 export function msp430Layout({ h, emu, title, set }) {
   const board = emu.board, { art, W, H, at, leds, buttons } = msp430Art(board.id);

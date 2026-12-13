@@ -1,4 +1,4 @@
-// a System's AVR node (core/system-sim-avr.js, #4698): an Arduino Uno's ATmega328P run by avr8js from a
+// a System's AVR node (core/bench-sim-avr.js, #4698): an Arduino Uno's ATmega328P run by avr8js from a
 // given .hex / .elf. The reference program (test/avr-asm.mjs echoProgram) against avr8js run alone (its USART's bytes
 // and their times, its port B's writes); D0's frames received, D2 copied on D7, a pin's levels; a framing error and a
 // wrong baud; a firmware in error; an AVR and the `uart` example's FPGA exchanging bytes in one system, the same at
@@ -6,14 +6,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CPU, avrInstruction, AVRIOPort, AVRUSART, AVRTimer, portBConfig, portDConfig, usart0Config, timer0Config } from 'avr8js';
-import { AvrNode, CYCLE_PS, AVR_HZ, avrPin, loadAvr8js } from '../core/system-sim-avr.js';
-import { SystemSim } from '../core/system-sim.js';
+import { AvrNode, CYCLE_PS, AVR_HZ, avrPin, loadAvr8js } from '../core/bench-sim-avr.js';
+import { SystemSim } from '../core/bench-sim.js';
 import { UartDecoder, uartFrames } from '../core/uart.js';
 import { avrElf, echoProgram, intelHex } from './avr-asm.mjs';
 import { bytesOf, uartNode } from './system-sim-lib.mjs';
-import { decodeUart } from '../core/system-decode.js';
+import { decodeUart } from '../core/bench-decode.js';
 
-await loadAvr8js();   // (avr8js, before an AvrNode is made: core/system-sim-avr.js, #4701)
+await loadAvr8js();   // (avr8js, before an AvrNode is made: core/bench-sim-avr.js, #4701)
 
 const BIT = 1664 * CYCLE_PS;   // 9600 baud: UBRR 103, 16 cycles a bit
 const hexNode = (o = {}) => new AvrNode({ firmware: { name: 'fw/echo.hex', data: intelHex(echoProgram(o)) } });

@@ -45,7 +45,7 @@ test('#5093 the toolchain\'s flows load on first use, not at start-up', async ()
 
 test('#5093 the System\'s editor, its simulators and the PIC24 emulator load on first use (#6059)', async () => {
   const r = await size;
-  for (const heavy of ['web/js/system-open.js', 'core/system-run.js', 'core/system-emu.js', 'packages/silinx-pic24/src/index.js']) {
+  for (const heavy of ['web/js/system-open.js', 'core/bench-run.js', 'core/bench-emu.js', 'packages/silinx-pic24/src/index.js']) {
     assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
   }
 });

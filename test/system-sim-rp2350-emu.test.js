@@ -1,4 +1,4 @@
-// A System's Raspberry Pi Pico 2 node, emulated (#7038, phase 4; core/system-sim-rp2350-emu.js, the kind mcu:rp2350 of
+// A System's Raspberry Pi Pico 2 node, emulated (#7038, phase 4; core/bench-sim-rp2350-emu.js, the kind mcu:rp2350 of
 // core/system-kinds.js): its RP2350 run by silinx-cortexm on MicroPython's own firmware (RPI_PICO2 v1.24.1, from the
 // tests' shared folder: server/rp2040-firmware.js, SILINX_RP2040_CACHE). The node's contract; its program typed into
 // its raw REPL over its USB serial port: its LED's edges at its sleeps' times, its prints its console's, a traceback its
@@ -12,10 +12,10 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
-import { loadRp2350, rp2350Contract, RP2350_EMU_FIDELITY, RP2350_CP_FIDELITY } from '../core/system-sim-rp2350-emu.js';
-import { contractProblems, engineOf } from '../core/system-contract.js';
-import { prepareSystem, systemReport, disposeSystem } from '../core/system-run.js';
-import { stackText } from '../core/system-debug.js';
+import { loadRp2350, rp2350Contract, RP2350_EMU_FIDELITY, RP2350_CP_FIDELITY } from '../core/bench-sim-rp2350-emu.js';
+import { contractProblems, engineOf } from '../core/bench-contract.js';
+import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js';
+import { stackText } from '../core/bench-debug.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 before(async () => { await import('../server/rp2040-firmware.js'); await loadRp2350(['micropython', 'circuitpython']); });

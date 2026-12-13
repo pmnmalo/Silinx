@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pyFunctions, parsePyArguments, tryProgram, tryPythonFunction, runHere, TRY_PY_MS } from '../core/try-python.js';
-import { loadRp2040 } from '../core/system-sim-rp2040.js';
+import { loadRp2040 } from '../core/bench-sim-rp2040.js';
 import { scratchEnv } from './server-helpers.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');

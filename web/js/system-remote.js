@@ -1,11 +1,11 @@
-// A System's run in a Web Worker (#4701, core/system-host.js): started from its file on the local server
+// A System's run in a Web Worker (#4701, core/bench-host.js): started from its file on the local server
 // (web/js/system-worker.js, a module worker), from its embedded text in the browser edition (a Blob, a classic worker:
 // a file:// page cannot start a module one, #512), as the Board Emulator's engine (web/js/emulator.js). The page drives it
 // by messages, each answered: { nodes, wires, terminals, boards, run(until, { vga }) -> { report, finished, boards } (vga: an FPGA board's VGA frame too), resume(o),
 // pause() (#6609), send(node,
 // bytes), set(node, pin, value) (a board's switch or button, the System Emulator's, #5212), waves() -> { design, now },
 // close() }, or { error }.
-import { mergeReport } from '/core/system-report-delta.js';
+import { mergeReport } from '/core/bench-report-delta.js';
 import { micropythonJspiBase } from '/core/micropython-jspi.js';
 
 let workerUrl = null;
@@ -20,7 +20,7 @@ function spawn() {
 // of the two), else none: the one the run's worker has
 const esp32Forced = () => { const b = new URLSearchParams(globalThis.location?.search ?? '').get('esp32'); return b === 'worker' || b === 'jspi' ? b : null; };
 
-/** The run of `system` from its inputs (core/system-run.js systemInputs'), started in its worker. */
+/** The run of `system` from its inputs (core/bench-run.js systemInputs'), started in its worker. */
 export function startSystemRun(system, inputs, { emulate = false, stimulus = null } = {}) {
   let w;
   try { w = spawn(); } catch (e) { return Promise.resolve({ error: `no Web Worker to run it in: ${e.message}` }); }

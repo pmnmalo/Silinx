@@ -1,9 +1,9 @@
-// A System run's console lines said once each (#6248, core/system-said.js): the run's report rebuilds its errors and
+// A System run's console lines said once each (#6248, core/bench-said.js): the run's report rebuilds its errors and
 // warnings every time, the nodes' first, so a new line is not always the list's last; each said once, a text the report
 // has twice said twice, the order of a list's new lines kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unsaid } from '../core/system-said.js';
+import { unsaid } from '../core/bench-said.js';
 
 test('#6248 regression: a PIC24\'s error after an AVR\'s warning: the error said, the warning not again (by the list\'s index: the warning twice, the error never)', () => {
   const said = new Map();

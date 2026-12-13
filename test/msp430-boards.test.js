@@ -2,7 +2,7 @@
 // node's program (core/system-plan.js nodeMsp430) in the build plan (not built, given, not buildable: their lines);
 // built by TI's msp430-elf-gcc in WebAssembly (core/msp430-node-build.js, as the browser and the local server build it;
 // the pinned @silinx/msp430-gcc kept in a folder the tests share): its lines, its .hex and ELF, its memory report; a
-// compiler's error by file and line; the starter run in the System Emulator (core/system-emu.js): the G2ET's D1 and the
+// compiler's error by file and line; the starter run in the System Emulator (core/bench-emu.js): the G2ET's D1 and the
 // FR2433's LED1 blinking at half brightness, their buttons (the G2ET's S1 pulled up by the board; the FR2433's floating,
 // the program's pull-up's); the boards' crystals not connected (the G2553's ACLK from LFXT1 stopped, said; OFIFG set
 // again); the firmware as an ELF; the node's debugger (core/msp430-debug.js): a breakpoint at a C line, its call stack,
@@ -16,12 +16,12 @@ import { processorProject, msp430Starter, BOARD_TYPES, boardType } from '../core
 import { nodeMsp430, systemBuildPlan, planLines } from '../core/system-plan.js';
 import { buildMsp430Node } from '../core/msp430-node-build.js';
 import { systemPlan } from '../core/system-build.js';
-import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/system-emu.js';
-import { systemFromInputs } from '../core/system-run.js';
+import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
+import { systemFromInputs } from '../core/bench-run.js';
 import { programRefusal } from '../core/system-program.js';
 import { firmwareRefusal } from '../core/avr-compile.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
-import { Msp430Board } from '../core/system-sim-msp430.js';
+import { Msp430Board } from '../core/bench-sim-msp430.js';
 import { msp430Debug } from '../core/msp430-debug.js';
 import { Msp430, parseElf, parseHex } from '../packages/silinx-msp430/src/index.js';
 import { MSP430_GCC } from '../core/msp430-gcc-pin.js';
