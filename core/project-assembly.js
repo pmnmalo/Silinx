@@ -10,11 +10,11 @@ import { mcuBoard, BENCH_PATH } from './bench-doc.js';
 // the board a circuit's part is (core/circuit-boards.js BOARD_PARTS: a microcontroller's board its board's id, an FPGA
 // board `fpga-<board>`), or null
 const partBoard = type => (mcuBoard(type) ? type : /^fpga-(.+)$/.exec(String(type ?? ''))?.[1] ?? null);
-// a node's circuit, its .circ.json among its files (core/project-nodes.js's)
+// a node's circuit, its .circ.json among its files (core/project-device-info.js's)
 const circuitOf = n => n.files?.find(f => /\.circ\.json$/i.test(f)) ?? null;
 
 /**
- * The assemblies of a project's nodes (core/project-nodes.js's): [{ node (the circuit's node's id), circuit (its path),
+ * The assemblies of a project's nodes (core/project-device-info.js's): [{ node (the circuit's node's id), circuit (its path),
  * devices (the ids of the nodes its board parts name, each on that part's board, in the circuit's order) }]. `texts` the
  * project's texts (its circuits' at least). A circuit that cannot be read, or holds no board naming such a node, is no
  * assembly; a device sits in one assembly, the first that holds it. `board`: a single device project's processor board, whose

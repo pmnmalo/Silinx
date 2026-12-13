@@ -14,7 +14,7 @@ import { isSystemProject } from '../core/project-kind.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { migrateToBench } from '../core/bench-migrate.js';
-import { projectNodes } from '../core/project-nodes.js';
+import { projectNodes } from '../core/project-device-info.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { setBuildChannel } from '../core/build-channel.js';
 import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';

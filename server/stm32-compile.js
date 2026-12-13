@@ -9,7 +9,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { capture } from './jobs.js';
-import { emptyBuildFolder } from './system-plan.js';
+import { emptyBuildFolder } from './bench-plan.js';
 import { stm32Elf, stm32FileOf, stm32GccCommand, stm32Messages, stm32SilinxFiles, stm32Src } from '../core/stm32-compile.js';
 
 /**

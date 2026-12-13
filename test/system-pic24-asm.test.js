@@ -1,4 +1,4 @@
-// A PIC24 node's assembly program built by silinx-pic24's assembler (#5932, core/pic24-asm-node.js, server/xc16-compile.js):
+// A PIC24 node's assembly program built by silinx-pic24's assembler (#5932, core/pic24-asm-device.js, server/xc16-compile.js):
 // a folder of assembly and no C found, its .hex named; several files refused unless the firmware names one; the watchdog left
 // on warned; errors and warnings by file and line. On the local server with no XC16 anywhere (config.json's xc16 a missing
 // folder): the uart-fpga-pic24 example's program assembled to the .hex it shipped (none since #7787), its exact lines; Build All; the build plan;
@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
-import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-node.js';
+import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-device.js';
 import { asAssembly } from './xc16-example-build.mjs';
 
 let tmp;
@@ -20,7 +20,7 @@ after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const jobs = await import('../server/jobs.js');
 const { startFirmwareCompile } = await import('../server/avr-compile.js');
-const { startSystemBuild } = await import('../server/system-build-all.js');
+const { startSystemBuild } = await import('../server/bench-build-all.js');
 const { TOOLS } = await import('../server/mcp.js');
 const tool = (n) => TOOLS.find((t) => t.name === n);
 const NODE = { id: 'pic', board: 'explorer-1632', firmware: 'pic/blink.hex' };
@@ -106,7 +106,7 @@ test('#5931 #5932 each Explorer 16/32 example built by Compile Firmware to the .
   }
 });
 
-test('#6302 nodePic24Assembly, its own module\'s (no assembler), re-exported by pic24-asm-node.js as it was', async () => {
+test('#6302 nodePic24Assembly, its own module\'s (no assembler), re-exported by pic24-asm-device.js as it was', async () => {
   const own = await import('../core/pic24-asm-program.js');
   assert.equal(nodePic24Assembly, own.nodePic24Assembly);
   assert.deepEqual(own.nodePic24Assembly({ id: 'pic', firmware: '' }, ['pic/main.s', 'pic/notes.txt', 'pic/build/x.s']), { main: 'pic/main.s', hex: 'pic/build/main.hex', sources: ['pic/main.s'] });

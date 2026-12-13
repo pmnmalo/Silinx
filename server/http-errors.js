@@ -50,12 +50,12 @@ export const IMPLEMENT_BODY = {
     toolchain: { type: 'string', enum: ['silinx', 'open', 'vivado', 'quartus'] },   // ('open': the Silinx toolchain's older name; 'ise' no more, #6940)
     synthUpToDate: { type: 'boolean' },
     generateOnly: { type: 'boolean' },
-    node: { type: 'string' },   // (a System's FPGA node, its id, or '*' every one: server/system-implement.js, #5446)
+    node: { type: 'string' },   // (a System's FPGA node, its id, or '*' every one: server/bench-implement.js, #5446)
   },
 };
 export const FIRMWARE_BODY = {
   type: 'object', additionalProperties: false, required: ['node'],
-  properties: { node: { type: 'string' } },   // (a System's microcontroller node, its id, or '*' every Arduino one: server/avr-compile.js, #5503; a node to build, or '*' all: server/system-build-all.js, #5489)
+  properties: { node: { type: 'string' } },   // (a System's microcontroller node, its id, or '*' every Arduino one: server/avr-compile.js, #5503; a node to build, or '*' all: server/bench-build-all.js, #5489)
 };
 export const TRY_C_BODY = {
   type: 'object', additionalProperties: false, required: ['file', 'fn'],

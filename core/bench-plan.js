@@ -4,7 +4,7 @@
 // #6123), XC16 to a PIC24's C's, #5482), its image, its programmer, and its state: up to
 // date, out of date (a source changed, added or removed, or its description), not built, given (a .hex with no sketch:
 // nothing to build), or not buildable, said why. A node's build records what it was built from (`buildRecord`: its
-// description and its sources' hashes), written next to its output (server/system-plan.js) whichever process built it.
+// description and its sources' hashes), written next to its output (server/bench-plan.js) whichever process built it.
 //
 //   const plan = systemBuildPlan(sys, { files, hashes, records, exists, sketch });
 //   plan.nodes.map(planLine);   // the console's lines, one a node
@@ -91,14 +91,14 @@ function fpgaEntry(n, { files, hashes, records, exists }) {
 }
 
 // an STM32 node's program (#6647, phase 5: the Nucleo-F401RE, the Blue Pill; MCU_BOARDS' build 'stm32'): the C and
-// assembly of its folder (its build/ left out) built by arm-none-eabi-gcc (server/stm32-node-build.js) or the browser's
-// clang (core/stm32-node-build.js) into its ELF, written as <id>/build/<id>.hex (#7787), the node's firmware (a project's files are
+// assembly of its folder (its build/ left out) built by arm-none-eabi-gcc (server/stm32-device-build.js) or the browser's
+// clang (core/stm32-device-build.js) into its ELF, written as <id>/build/<id>.hex (#7787), the node's firmware (a project's files are
 // text; the ELF kept for its debugger in build/nodes/<id>/firmware.elf.b64, as an Arduino's), or a firmware given
 const STM32_SOURCE = /\.(c|h|s|S|ld)$/;
 const STM32_UNIT = /\.(c|s|S)$/;
 
 // an MSP430 node's program (#6648, phase 4b: the MSP-EXP430G2ET, the MSP-EXP430FR2433; MCU_BOARDS' build 'msp430'): the
-// C, headers and assembly of its folder (its build/ left out) built by @silinx/msp430-gcc (core/msp430-node-build.js)
+// C, headers and assembly of its folder (its build/ left out) built by @silinx/msp430-gcc (core/msp430-device-build.js)
 // into its ELF and Intel HEX, written as <id>/build/<id>.hex (#7787), the node's firmware (the ELF kept for its debugger in
 // build/nodes/<id>/firmware.elf.b64, as an STM32's), or a firmware given
 const MSP430_SOURCE = /\.(c|h|s|S)$/;

@@ -7,7 +7,7 @@
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf } from './mcp-util.js';
 import { isNodePart } from '../core/bench-system.js';
-import { systemTexts } from './system-texts.js';
+import { systemTexts } from './bench-texts.js';
 
 // the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
 async function benchShapeChange(name, before, after) {
@@ -471,11 +471,11 @@ export const CIRCUIT_TOOLS = [
       if (benchOnly) {
         const { layoutPlan } = await import('../core/bench-layout.js');
         const plan = layoutPlan(D.readSystem(text, { path: rel }).system, D.readSystem(JSON.stringify(m), { path: rel }).system, renames);
-        try { lines.push(...await (await import('./system-folders.js')).applyNodeFolders(name, plan, { deleteFolders })); } catch (e) { throw toolError(`${e.message} (the bench not written)`); }
+        try { lines.push(...await (await import('./bench-folders.js')).applyNodeFolders(name, plan, { deleteFolders })); } catch (e) { throw toolError(`${e.message} (the bench not written)`); }
       }
       if (singleMove) {
         try { await P.renameFile(name, singleMove.from, singleMove.to); } catch (e) { throw toolError(`${singleMove.from}/ cannot be renamed ${singleMove.to}/: ${e.message} (the bench not written)`); }
-        await (await import('./system-folders.js')).followLinks(name, singleMove.from, singleMove.to);
+        await (await import('./bench-folders.js')).followLinks(name, singleMove.from, singleMove.to);
         // (its description's paths with it: its constraints, its excluded files, its PS program, #7529)
         const { renameEntries } = await import('../core/project-entries.js'), { from: a, to: b } = singleMove;
         await P.updateProject(name, (pj) => ({ ...renameEntries(pj, a, b), ...(String(pj.ps ?? '').startsWith(`${a}/`) ? { ps: b + pj.ps.slice(a.length) } : {}) }));

@@ -4,7 +4,7 @@
 // drawings until #7197 (core/reactive-c-main.js, core/node-main-sync.js, retired: the node's program is the user's, set as
 // its top); the tests that run the drawings' C on the chips still call them so, as a student's program would.
 import { TICK_MS } from '../core/reactive-c.js';
-import { pinClashes } from '../core/node-units.js';
+import { pinClashes } from '../core/device-units.js';
 import { PIC24_FCY } from '../core/reactive-c-pic24.js';
 
 /** The first line of a sketch Silinx made from its node's drawings (one that is not is hand-written). */
@@ -22,7 +22,7 @@ export const nodeMainPath = (id) => `${id}/${id}.ino`;
 export function nodeMain(id, units, { tickMs = TICK_MS } = {}) {
   if (!units.length) return null;
   // (a pin two drawings read: both read it; one that one of them writes: said, the pins of the same two ports at once:
-  // core/node-units.js pinClashes, #7239)
+  // core/device-units.js pinClashes, #7239)
   const warnings = pinClashes(id, units);
   const decl = (u) => [`void ${u.module}_init(void);`, `void ${u.module}_tick(void);`];
   const c = units.filter((u) => !u.cpp), cpp = units.filter((u) => u.cpp);

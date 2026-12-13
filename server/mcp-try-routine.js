@@ -18,7 +18,7 @@ import { TRY_PY_MS } from '../core/try-python.js';
 
 // the processor node whose folder holds `file` (the project's System's), or the tool's error
 async function nodeOf(name, file) {
-  const { projectSystemOf } = await import('./system-plan.js');
+  const { projectSystemOf } = await import('./bench-plan.js');
   let model;
   try { ({ model } = await projectSystemOf(name)); } catch (e) { throw toolError(e.message); }
   const n = model.nodes.find(x => mcuBoard(x.board) && relInNode(file, x.id) != null);
@@ -83,7 +83,7 @@ async function tryMsp430(name, file, routine, args, regs, maxCycles) {
 // rp2040js, a micro:bit's the ESP32's engine, #6576), its folder's files on its file system
 async function tryPy(name, n, file, fn, args, ms) {
   const P = await import('./projects.js');
-  const { projectSystemOf } = await import('./system-plan.js');
+  const { projectSystemOf } = await import('./bench-plan.js');
   await import('./rp2040-firmware.js');   // (a Pico's firmware, the local server's copy, #5494)
   await import('./esp32-spawn.js');   // (an ESP32's MicroPython in a Node Worker, #5495)
   const { tryPythonFunction, runHere } = await import('../core/try-python.js');

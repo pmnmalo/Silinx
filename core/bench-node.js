@@ -57,7 +57,7 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH, sources = 
  * The bench `m` at `path` with its part `id`'s node renamed `to` (its part's label, #6477): checked as the System editor's
  * rename (core/bench-edit.js changeNode: an identifier, free), its files' paths in its folder renamed with it (its firmware,
  * its constraints, its PS program and map), its cables' ends: { model, rename: { from, to } } or { error }. The folder itself
- * is the caller's to rename (server/system-folders.js applyNodeFolders).
+ * is the caller's to rename (server/bench-folders.js applyNodeFolders).
  */
 export function renameNode(m, id, to, { path = BENCH_PATH } = {}) {
   const p = (m.parts ?? []).find((x) => lc(x.id) === lc(id));

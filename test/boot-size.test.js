@@ -82,7 +82,7 @@ test('#6117 the Explorer 16/32 drawn from its pins\' data, not the PIC24 emulato
 test('#6302 a PIC24 node\'s assembly program found at start-up (the build plan, Compile Firmware\'s menu), its assembler loaded on first use', async () => {
   const r = await size;
   assert.ok(why(r.graph, 'core/pic24-asm-program.js'));
-  for (const heavy of ['core/pic24-asm-node.js', 'packages/silinx-pic24/src/asm.js']) {
+  for (const heavy of ['core/pic24-asm-device.js', 'packages/silinx-pic24/src/asm.js']) {
     assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
   }
 });

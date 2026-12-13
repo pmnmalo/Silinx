@@ -21,7 +21,7 @@ import { emulatorProperties } from './mcp-emulator-view.js';
 import { boardOnBench } from './mcp-board-bench.js';
 import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, hdlOf, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
 import { folderForTarget, folderMovedLine, renamedBenchDevice, renamedBenchPaths } from '../core/device-folder.js';
-import { followLinks } from './system-folders.js';
+import { followLinks } from './bench-folders.js';
 
 // a project with its Preferred Language, if one is given (#6147)
 const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) : pj);

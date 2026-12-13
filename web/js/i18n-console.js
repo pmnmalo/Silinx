@@ -109,8 +109,8 @@ export const CONSOLE_PT_PATTERNS = [
   // (from a processor board's example, #5874: core/processor-board.js processorExampleText)
   [/^Single device project '(.+)' made from the example (\S+) for the (.+): its firmware (\S+)\.$/, "Projeto de dispositivo único '$1' criado a partir do exemplo $2 para a $3: o seu firmware $4."],
   // (a processor at a breakpoint, one not kept, #6565)
-  // (a microcontroller's drawing its program does not call, #7197: core/node-units.js)
-  // (an FPGA node's modules from outside its folder, #7197: server/system-implement.js)
+  // (a microcontroller's drawing its program does not call, #7197: core/device-units.js)
+  // (an FPGA node's modules from outside its folder, #7197: server/bench-implement.js)
   // (a module placed in a device's Modules, #7197: core/module-drop.js listModule, core/implement-in-apply.js)
   [/^(\w+) placed in (\S+): its Modules now (.+?)( \(its source (\S+) where it is\))?$/, (m, mod, d, l, src, f) => `${mod} colocado em ${d}: os seus Módulos agora ${l}${src ? ` (a sua fonte ${f} onde está)` : ''}`],
   [/^(\w+) placed in (\S+): its Modules had it already \(its source (\S+) where it is\)$/, '$1 colocado em $2: os seus Módulos já o tinham (a sua fonte $3 onde está)'],

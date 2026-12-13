@@ -1,14 +1,14 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The design's signals a bench's FPGA boards and chips show (#8070, core/bench-signals.js partSignals): the circuit
 // editor's bench (`bench()`: { path, system, project, read(file) }, web/js/drawings.js) read as a System, a single
-// device's its own (core/project-system.js singleBenchSystem), its FPGA nodes' pins read from their constraints files;
+// device's its own (core/project-bench-model.js singleBenchSystem), its FPGA nodes' pins read from their constraints files;
 // read again when a part of the bench changes and when a file is saved or changed on disk (I/O Pin Planning, its text
 // editor, the MCP server), the editor drawn again when they change. In design and while trying it alike.
 import { partDefOf } from '/core/circuit-parts.js';
 import { partSignals } from '/core/bench-signals.js';
 import { boardNodeId } from '/core/bench-circuit.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
-import { singleBenchSystem } from '/core/project-system.js';
+import { singleBenchSystem } from '/core/project-bench-model.js';
 import { constraintsPaths, withNodePins } from '/core/bench-constraints.js';
 
 const EVENTS = ['silinx:doc-saved', 'silinx:disk-changes', 'silinx:design-changed'];

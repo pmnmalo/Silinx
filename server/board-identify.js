@@ -14,7 +14,7 @@ import * as P from './projects.js';
 import { createJob } from './jobs.js';
 import { configDir, loadConfig } from './toolchain.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
-import { projectSystemOf } from './system-plan.js';
+import { projectSystemOf } from './bench-plan.js';
 import { listUsbDevices } from './usb-devices.js';
 import { localSerials, setLocalSerial } from './board-serials.js';
 import { matchBoards, nodeUsbIds, withSerials, deviceText } from '../core/system-usb.js';

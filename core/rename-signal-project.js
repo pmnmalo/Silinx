@@ -14,7 +14,7 @@ import { renameSignal, drawingSignals } from './signal-rename.js';
 import { renamePortInSource } from './port-rename-hdl.js';
 import { isSymbolFile, symbolText } from './symbol-layout.js';
 import { syncDrawing } from './drawing-sync.js';
-import { projectNodes } from './project-nodes.js';
+import { projectNodes } from './project-device-info.js';
 import { isSystemProject } from './project-kind.js';
 import { systemFileOf } from './bench-doc.js';
 import { escRegExp } from './escape.js';

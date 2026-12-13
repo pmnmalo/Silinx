@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The MCP's simulate of an HDL test bench as Simulate's debugger (#6650, as a System's processors', server/mcp-system-debug.js):
+// The MCP's simulate of an HDL test bench as Simulate's debugger (#6650, as a System's processors', server/mcp-bench-debug.js):
 // the project's breakpoints on VHDL and Verilog lines (its Simulation Properties', silinx.json's system.simulate.breakpoints,
 // as the editor's margin sets them), the run stopped at the first one reached; `pause`, the run stopped at the statement it
 // runs after its time, as Pause; `debug`, its steps after each stop, in order, as Step Into ('into'), Step Over ('over'),

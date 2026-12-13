@@ -3,7 +3,7 @@
 // device row and from the bench's own Try it alike: the bench's drawing opened, its Try it on, the chip running its top
 // (core/bench-circuit.js: its package's pins its ports'); every switch off, its LEDs dark (0 is no prime); sw[1] clicked
 // on the drawing (2), both lit; stopped, dark. The console's lines named Try it; Portuguese; no warnings. Its bench gone: its
-// Try it refused, one message, the MCP's too (core/project-system.js bareChipRefusal).
+// Try it refused, one message, the MCP's too (core/project-bench-model.js bareChipRefusal).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';

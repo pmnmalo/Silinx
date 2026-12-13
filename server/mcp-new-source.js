@@ -12,8 +12,8 @@ import { toolError, readProject, STR, PROJECT, cpuRefusal } from './mcp-util.js'
 import { NAME_RE, sourceBase, fileNameRefusal, newSourceRefusal, sourceLocation } from '../core/ident.js';
 import { CIRCUIT_TEMPLATES } from '../core/circuit-templates.js';
 import { FSM_TEMPLATES } from '../core/chart-templates.js';
-import { projectSystem } from '../core/project-system.js';
-import { projectNodes } from '../core/project-nodes.js';
+import { projectSystem } from '../core/project-bench-model.js';
+import { projectNodes } from '../core/project-device-info.js';
 import { systemFileOf, BENCH_PATH } from '../core/bench-doc.js';
 import { nodeOfPath, inLibrary } from '../core/bench-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
@@ -23,7 +23,7 @@ import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, languageName, 
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
 import { benchLoneOf, benchNodesOf } from '../core/bench-devices.js';
 import { takenMessage, LIBRARY_NODE } from '../core/bench-layout.js';
-import { systemTexts } from './system-texts.js';
+import { systemTexts } from './bench-texts.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
  *  one device its own. { place (core/bench-layout.js sourcePlace's; null: not a multi-device project, or a location in no

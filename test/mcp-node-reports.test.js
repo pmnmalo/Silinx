@@ -1,4 +1,4 @@
-// A System's FPGA node's reports (#5632, server/system-implement.js nodeReports): its build folder's reports.json
+// A System's FPGA node's reports (#5632, server/bench-implement.js nodeReports): its build folder's reports.json
 // (build/nodes/<id>/build/), the route's (GET /projects/:p/reports?node=<id>) and the MCP's get_report with node: before
 // its build none, said; after its Implement Design (the Silinx toolchain, the uart-zynq example's Zybo Z7 node) its Design
 // Summary (its device's utilization rows), its synthesis and timing reports (its files there), its map and place and

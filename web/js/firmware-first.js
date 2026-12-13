@@ -14,7 +14,7 @@ import { readSystem } from '/core/bench-doc.js';
 import { systemBuildPlan, buildRecord, buildRecordPath, firmwareFirst, firmwareFirstLine } from '/core/bench-plan.js';
 import { constraintsPaths, withNodePins } from '/core/bench-constraints.js';
 
-// a file's hash as the local server's (server/system-plan.js fileHashes: the first 16 hex digits of its SHA-256)
+// a file's hash as the local server's (server/bench-plan.js fileHashes: the first 16 hex digits of its SHA-256)
 async function hashOf(text) {
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
   return [...d].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);

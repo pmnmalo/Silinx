@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { capture } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
-import { projectSystemOf } from './system-plan.js';
+import { projectSystemOf } from './bench-plan.js';
 import { boardLines, matchBoards, withSerials } from '../core/system-usb.js';
 import { localSerials } from './board-serials.js';
 

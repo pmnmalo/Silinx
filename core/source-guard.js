@@ -9,7 +9,7 @@
 // A project opened with a file its device does not take is said in the console (misplacedSources), its files left as
 // they are. Isomorphic module (browser + Node).
 import { DEVICE_IMPORTS, deviceKind, deviceOf, deviceText, importsOf, sourceTypesOf, importRefusal } from './source-types.js';
-import { projectSystem } from './project-system.js';
+import { projectSystem } from './project-bench-model.js';
 import { benchPlaceOf } from './bench-devices.js';
 import { nodeOfPath, relInNode, inLibrary, baseLang } from './bench-layout.js';
 import { deviceDir } from './import-source.js';

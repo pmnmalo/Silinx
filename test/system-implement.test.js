@@ -1,4 +1,4 @@
-// A System's FPGA node implemented on its own board (#5446, core/bench-fpga-project.js, server/system-implement.js): its
+// A System's FPGA node implemented on its own board (#5446, core/bench-fpga-project.js, server/bench-implement.js): its
 // constraints made from its pins (the uart-avr example's FPGA node: the uart example's UCF on the Basys2, line for line);
 // the refusals; the node built by the Silinx toolchain in build/nodes/<id>/ (its bitstream the uart example's, the same
 // module on the same board and pins), the project's build/ and silinx.json not touched; Implement Bench.
@@ -21,7 +21,7 @@ before(async () => { tmp = await scratchEnv('silinx-system-implement-'); setBuil
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const jobs = await import('../server/jobs.js');
-const { startNodeImplementation } = await import('../server/system-implement.js');
+const { startNodeImplementation } = await import('../server/bench-implement.js');
 const { startImplementation } = await import('../server/impl-routes.js');
 
 const EX = path.join(ROOT, 'examples/uart-avr');

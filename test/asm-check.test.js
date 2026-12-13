@@ -1,14 +1,14 @@
 // An assembly program's check (#6465, core/asm-check.js): which assembly a file is (an AVR's .asm, a PIC24's .s or .asm);
 // every example's program checked clean, as Compile Firmware builds it; an error and a warning of each assembler, by line,
 // their column the statement's, the same messages as Compile Firmware's (core/avr-compile.js assembleNode,
-// core/pic24-asm-node.js assemblePic24Node, the independent reference).
+// core/pic24-asm-device.js assemblePic24Node, the independent reference).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { asmOf, asmName, checkAsm } from '../core/asm-check.js';
 import { assembleNode } from '../core/avr-compile.js';
-import { assemblePic24Node } from '../core/pic24-asm-node.js';
+import { assemblePic24Node } from '../core/pic24-asm-device.js';
 import { avrMessage } from '../core/avr-asm.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');

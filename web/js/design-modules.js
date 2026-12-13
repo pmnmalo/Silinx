@@ -11,7 +11,7 @@ import { h, popupMenu, runAction } from './ui.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
 import { moduleUses, usedModules, ownModule, deviceTops, useText } from '/core/module-uses.js';
-import { projectSystem } from '/core/project-system.js';
+import { projectSystem } from '/core/project-bench-model.js';
 import { filesState } from './state-files.js';
 import { appLog, commandError } from './console.js';
 

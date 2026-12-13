@@ -11,7 +11,7 @@ import { nodeStm32 } from '../core/bench-plan.js';
 import { isStm32Board, buildStm32Try, tryStm32Function, TRY_STM32_CYCLES } from '../core/try-c-stm32.js';
 import { buildStm32Asm } from '../core/try-asm-stm32.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
-import { clangHere } from './stm32-node-build.js';
+import { clangHere } from './stm32-device-build.js';
 
 /**
  * The function `fn` of the STM32 node's C file `file` (a project's path) of the project `name` called with `args`
@@ -20,7 +20,7 @@ import { clangHere } from './stm32-node-build.js';
  */
 // the STM32 node of the file and its program (`unit` the file's kind, its error's words `what`): { node, prog }
 async function nodeProgram(name, file, unit, what) {
-  const { projectSystemOf } = await import('./system-plan.js');
+  const { projectSystemOf } = await import('./bench-plan.js');
   const { model } = await projectSystemOf(name);
   const node = model.nodes.find(n => isStm32Board(n.board) && relInNode(file, n.id) != null);
   if (!node) throw new P.HttpError(400, `${file} is in no STM32 node's folder of the project '${name}'`);

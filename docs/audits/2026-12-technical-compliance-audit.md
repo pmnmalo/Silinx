@@ -134,7 +134,7 @@ Line numbers are at `28a129d38`.
 | Move to ▸, both ways, drag, still-used asked | #7603 | compliant | `core/module-moves.js:74,94,103`, `core/module-places.js:29` |
 | Rename into a device's folder | #7409 | partly | `core/import-source.js:130` renamedPath: a single device only |
 | A signal renamed everywhere (FSM, ASM, Petri net) | #7644 | compliant | `core/rename-signal-project.js:80`, `web/js/signal-rename-ui.js:35`, `server/mcp-signal.js` |
-| Docs, guide and MCP texts of the model; the implicit node gone | #7200 (open) | partly | step 3 open: `core/project-system.js:43` |
+| Docs, guide and MCP texts of the model; the implicit node gone | #7200 (open) | partly | step 3 open: `core/project-bench-model.js:43` |
 
 ### 1.3 Generated code, the language and the VHDL standard
 

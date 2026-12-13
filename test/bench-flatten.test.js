@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flattenBench, circuitsByName } from '../core/bench-flatten.js';
 import { readSystem } from '../core/bench-doc.js';
-import { projectSystem } from '../core/project-system.js';
+import { projectSystem } from '../core/project-bench-model.js';
 
 const circ = (name, parts, cables) => ({ format: 'silinx-circuit', version: 1, name, parts, wires: [], ...(cables ? { cables } : {}) });
 // a sub-circuit of a microcontroller board and a Terminal joined by a cable
@@ -92,7 +92,7 @@ test('a project\'s System: its bench\'s sub-circuits\' devices among its nodes w
   const full = { ...texts, 'src/station.circ.json': JSON.stringify(station()) };
   assert.deepEqual(projectSystem(pj, { files, texts: full }).model.nodes.map((n) => [n.id, n.within ?? null]), [['F1', null], ['uno', 'U1'], ['term', 'U1'], ['bench', null]]);
   // (the Design pane's and project_info's nodes the same, #7716)
-  const { projectNodes } = await import('../core/project-nodes.js');
+  const { projectNodes } = await import('../core/project-device-info.js');
   assert.deepEqual(projectNodes(pj, { files, texts: full }).nodes.map((n) => [n.id, n.within ?? null]), [['F1', null], ['uno', 'U1'], ['term', 'U1'], ['bench', null]]);
 });
 

@@ -52,7 +52,7 @@ async function build(name, node, prog, texts, harness, tool) {
 export async function tryPic24(name, { file, fn, args = [], text = null, maxCycles = TRY_PIC24_CYCLES, tool = null }) {
   const pj = await P.readProject(name);
   if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(name, 'XC16', pj));
-  const { projectSystemOf } = await import('./system-plan.js');
+  const { projectSystemOf } = await import('./bench-plan.js');
   const { model } = await projectSystemOf(name);
   const node = model.nodes.find(n => isPic24(n) && relInNode(file, n.id) != null);
   if (!node) throw new P.HttpError(400, `${file} is in no PIC24 node's folder of the project '${name}'`);

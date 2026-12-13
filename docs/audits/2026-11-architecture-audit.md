@@ -634,7 +634,7 @@ dispatched by `s.kind`/`s.programmer` checks (`server/system-program.js:62-63`).
   `core/bench-check.js`, web/js/system-side.js (removed since, #6678)). `systemReport` finds circuit features by duck typing over 11
   properties (`core/bench-run.js:130-152`); the AVR's pull-up reaches into a circuit node by `avr?.pulled?.()`
   (`core/bench-build.js:197-201`).
-- The MCP reuses the same core functions (`server/mcp-system-sim.js:9-26`): parity holds.
+- The MCP reuses the same core functions (`server/mcp-bench-sim.js:9-26`): parity holds.
 
 ---
 

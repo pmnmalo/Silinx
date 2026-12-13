@@ -1,8 +1,8 @@
 // The MCP server's project_info gives a project's nodes (#5414, #5416's phase 2), as the Design pane shows them, from
-// core/project-nodes.js: one node for an FPGA project (a System's, its device's folder, #7200's step 3) and for a design and
+// core/project-device-info.js: one node for an FPGA project (a System's, its device's folder, #7200's step 3) and for a design and
 // simulation project, its text as before;
 // a multi-device project's nodes from its System document, each with its board, module and files, said in a line of its own.
-// And its System (#5416's phase 3, core/project-system.js): a multi-device project's document's model, an FPGA or a design
+// And its System (#5416's phase 3, core/project-bench-model.js): a multi-device project's document's model, an FPGA or a design
 // project's implicit one (one node as silinx.json says, no link), nothing written. And its tree (#6537): the rows every view
 // of the interface draws.
 import { test, before, after } from 'node:test';
@@ -120,4 +120,18 @@ test('#6537 project_info: a System\'s and a single device project\'s tree, the r
   // (an FPGA project's: its bench, its board's node under it, #6834)
   assert.deepEqual(bl.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench.circ.json', children: [{ kind: 'node', node: 'basys2', label: 'Basys2 (xc3s250e-4-cp132)', children: [] }] });
   assert.match(bl.text, /\n {2}tree \(the rows of the Design pane and of Simulate and Implement\):\n {4}bl \(bench\.circ\.json\)\n {6}Basys2 \(xc3s250e-4-cp132\)\n/);
+});
+
+test('#7926 project_info: the devices in detail as deviceDetails, the bench\'s model as benchModel; nodes and system, their old keys, the same values for one release', async () => {
+  await P.createProject({ name: 'ua7926', template: 'uart-avr' });
+  const { data } = await call('project_info', { project: 'ua7926' });
+  assert.deepEqual(data.deviceDetails.find((n) => n.id === 'uno')?.kind, 'mcu');
+  assert.deepEqual(data.nodes, data.deviceDetails);
+  assert.equal(data.benchModel.name, 'uart_avr');
+  assert.deepEqual(data.system, data.benchModel);
+  // (a project with no device: the same keys)
+  await call('new_project', { name: 'nd7926', start: 'circuit' });
+  const nd = (await call('project_info', { project: 'nd7926' })).data;
+  assert.ok('deviceDetails' in nd && 'benchModel' in nd);
+  assert.deepEqual(nd.nodes, nd.deviceDetails);
 });

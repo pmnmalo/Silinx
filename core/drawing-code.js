@@ -23,7 +23,7 @@ import { PY_BOARDS } from './reactive-py-pins.js';
 import { mcuBoard } from './bench-doc.js';
 import { baseLang, nodeOfPath, relInNode } from './bench-layout.js';
 import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
-import { projectSystem } from './project-system.js';
+import { projectSystem } from './project-bench-model.js';
 import { port } from './bench-ports.js';
 
 /** A CPU node's base languages (core/bench-layout.js NODE_LANGS' mcu). */

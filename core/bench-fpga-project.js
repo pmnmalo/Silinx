@@ -2,7 +2,7 @@
 // phase 3, docs/SYSTEMS.md): its module the top, its board and variant the device, its constraints made from its pins
 // (port bit -> package pin) in the device's format, each pin with what its board's resource says of it (pull, drive,
 // slew, a clock's period and its route), as Update Constraints writes a board's (core/board-constraints.js). The
-// project's own description is not changed: the node's is derived, its build its own (server/system-implement.js:
+// project's own description is not changed: the node's is derived, its build its own (server/bench-implement.js:
 // build/nodes/<id>/). Isomorphic module (browser + Node).
 import { boardConstraintsText, bitName, constraintsExtOf, deviceLabel, periodNs } from '../packages/silinx-fpga/src/parts.js';
 import { resolveBoard, familyOf } from './devices.js';

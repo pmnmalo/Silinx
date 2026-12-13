@@ -2,7 +2,7 @@
 // (the Silinx toolchain in the page is the UI test's, test/ui/bench-fpga-browser): the project of #7984 (a Basys2 alone
 // on the bench of a project that says it is a System) built as the local server builds it: its lines, its project (its
 // module the top, its board's device, its constraints file, its folder's files alone), its outputs in build/nodes/<id>/,
-// the record of what it was built from the local server's (server/system-plan.js takeBuildRecord, the reference), its
+// the record of what it was built from the local server's (server/bench-plan.js takeBuildRecord, the reference), its
 // reports; a flow that fails: its ERROR line, no bitstream left, no record; a device with no constraints file: no pins,
 // refused; the refusals (no such device, no System, one already running), the local server's messages.
 import { test, before, after } from 'node:test';
@@ -76,7 +76,7 @@ test('#7984 the project of #7984: its Basys2 built as the local server builds it
   const pj = await P.readProject('lone'), paths = await P.fileTree('lone'), texts = { 'bench.circ.json': await P.readFile('lone', 'bench.circ.json') };
   const m = benchFpgaModel(pj, 'lone', { files: paths, texts }).model;
   const node = benchFpgaNodes(pj, m, { files: paths, texts, constraints: Object.fromEntries(await Promise.all(benchConstraintsPaths(m, paths).map(async (f) => [f, await P.readFile('lone', f)]))) })[0];
-  const { takeBuildRecord } = await import('../server/system-plan.js');
+  const { takeBuildRecord } = await import('../server/bench-plan.js');
   assert.deepEqual(Object.keys(s.written), ['lone:build/nodes/basys2/built-from.json']);
   assert.deepEqual(JSON.parse(s.written['lone:build/nodes/basys2/built-from.json']), JSON.parse(JSON.stringify(await takeBuildRecord('lone', node, fpgaSources(paths, 'basys2')))));
   // (its reports: this session's, with its node, module and folder)

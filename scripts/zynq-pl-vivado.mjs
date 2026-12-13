@@ -4,7 +4,7 @@
 // AXI4-Lite slave, the student's module) built by AMD Vivado (#5985): the example regs-zynq's node (zybo/counter.vhd, its
 // map zybo/cnt_regs.regs.json) on the Zybo Z7-20 and the Arty Z7-20, its top and its map's slave in VHDL and in Verilog,
 // the PS7's fixed IO brought out through BIBUFs (the top for Vivado), and once with no fixed IO (the Silinx toolchain's
-// top, server/system-implement.js's). Each through the application's Vivado flow (server/vivado.js's run.tcl: synth_design,
+// top, server/bench-implement.js's). Each through the application's Vivado flow (server/vivado.js's run.tcl: synth_design,
 // opt_design, place_design, route_design, the timing, write_bitstream), with FCLK0 constrained as Vivado's
 // processing_system7 wrapper does (a 20 ns clock on the PS7's FCLKCLK[0]): its warnings, utilisation, timing, DRC.
 // Vivado runs on the ISE runner's machine (its Docker image with Vivado ML Standard), alone, one build after another in

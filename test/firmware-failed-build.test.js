@@ -1,4 +1,4 @@
-// A microcontroller's build that fails keeps the record of its last good build (#7947, server/system-plan.js
+// A microcontroller's build that fails keeps the record of its last good build (#7947, server/bench-plan.js
 // emptyBuildFolder): its image, the last good build's, out of date once a source changed since, so the next run builds it
 // again and says why it fails, rather than running the old image as one written by hand (an image with no record is never
 // rebuilt). clock-pic24's Try it on the bench: built and run; its C broken: built first, its error by file and line, no
@@ -18,7 +18,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
-const { emptyBuildFolder } = await import('../server/system-plan.js');
+const { emptyBuildFolder } = await import('../server/bench-plan.js');
 let id = 0;
 async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;

@@ -49,7 +49,7 @@ with them. How the documents treat what only the development build has is the fi
    `SYSTEMS.md` §"What a project's circuits may hold" still has a Circuit project holding no board; "design and
    simulation project", "System document", "System editor", "Board mode" recur.
 4. **Facts gone stale:** `ARCHITECTURE.md` has msp430-gcc and the MSP430 emulator "not used yet" (both used,
-   `core/msp430-node-build.js`), the reactive model's C "planned" (done, `core/drawing-code.js`, #7842), "three flows"
+   `core/msp430-device-build.js`), the reactive model's C "planned" (done, `core/drawing-code.js`, #7842), "three flows"
    with ISE as one and no Quartus nor any microcontroller build; `toolchains.md` makes Area a new project's
    Optimization (it is Fast, `core/project-defaults.js:14`); `getting-started.md` says the Zynq's Cortex-A9 "is not set
    up yet" and links three README sections that no longer exist; `DEVELOPMENT.md` has the guide in Portuguese and one
@@ -194,7 +194,7 @@ Mostly **current** against the code; its problems are of structure.
 - **Contradicts (§ The System):** "the project kinds are its special cases, its profiles … each only limiting the node
   kinds"; the table's statuses: the reactive model's C and MicroPython "planned" (done: `core/drawing-code.js`,
   #7842), the PIC24's emulator "phase 1", XC16 "an experiment"; the layers' msp430-gcc "not used yet" and the MSP430
-  emulator "no board uses it yet" (both used: `core/msp430-node-build.js`, `core/bench-sim-msp430.js`). `silinx-xc16`
+  emulator "no board uses it yet" (both used: `core/msp430-device-build.js`, `core/bench-sim-msp430.js`). `silinx-xc16`
   "not used yet" is still right (no module of `core/` or `server/` imports it; #5491 is open).
 - **Outdated (§ Implementation: three flows):** ISE counted as a flow; Quartus Prime missing; no microcontroller build
   (`core/bench-plan.js`'s builds: avr-gcc, arduino-cli, avr-asm, xc16, pic24-asm, stm32, msp430).

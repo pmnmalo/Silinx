@@ -10,7 +10,7 @@ import { arduinoRam, firmwareMemory, memoryLines, memoryReportPath, memoryReport
 import { BOARDS as AVR_GCC_BOARDS } from '../packages/silinx-avr-gcc/src/flags.js';
 import { FLASH_WORDS, RAM_START, RAM_END } from '../packages/silinx-pic24/src/device.js';
 import { assembleNode } from '../core/avr-compile.js';
-import { assemblePic24Node } from '../core/pic24-asm-node.js';
+import { assemblePic24Node } from '../core/pic24-asm-device.js';
 
 const node = (id, board, more = {}) => ({ id, kind: 'mcu', board, ...more });
 

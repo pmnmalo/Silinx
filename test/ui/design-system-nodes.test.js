@@ -1,4 +1,4 @@
-// UI (#5414, #5416's phase 2): a multi-device project's nodes as branches of the Design pane (core/project-nodes.js). Under the
+// UI (#5414, #5416's phase 2): a multi-device project's nodes as branches of the Design pane (core/project-device-info.js). Under the
 // bench's row (the project's, its System document of before migrated onto it when it opens, #7925): the Arduino with its
 // firmware, the FPGA node with its module's hierarchy, the terminal; the circuit node the bench itself, no row of its own.
 // Their processes: the bench's View/Edit, Check and Emulate;

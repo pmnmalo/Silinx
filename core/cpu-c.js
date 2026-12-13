@@ -7,7 +7,7 @@
 // Isomorphic ES module: no DOM and no Node APIs.
 import { logicalLines, scan } from './c-lex.js';
 import { inCpuNode } from './drawing-code.js';
-import { projectSystem } from './project-system.js';
+import { projectSystem } from './project-bench-model.js';
 import { deviceKind } from './source-types.js';
 import { nodeOfPath } from './bench-layout.js';
 

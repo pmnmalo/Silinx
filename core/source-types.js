@@ -80,7 +80,7 @@ export const deviceViews = kind => (Object.hasOwn(DEVICE_VIEWS, kind ?? '') ? DE
 // a kind of device in a sentence
 const DEVICE_TEXT = { bench: 'the bench', library: 'the Library', fpga: 'an FPGA', design: 'the bench', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', rp2350: 'an RP2350 (Pico 2)', nrf52: 'an nRF52 (micro:bit)', stm32: 'an STM32', msp430: 'an MSP430 (LaunchPad)', pic24: 'a PIC24' };
 
-/** The kind of device of a node (core/project-nodes.js's, a System's or a project's implicit one): fpga, design, or its
+/** The kind of device of a node (core/project-device-info.js's, a System's or a project's implicit one): fpga, design, or its
  *  microcontroller's architecture (avr, rp2040, rp2350, esp32, nrf52, pic24, stm32, msp430); null for a node with no sources of its own (a terminal, a
  *  circuit, a broker). */
 export function deviceKind(node) {

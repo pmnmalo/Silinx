@@ -56,7 +56,7 @@ test('#7662 a microcontroller chip\'s pin wired on a bench: its board\'s pin of 
 // (#7685) its Part info: its package's form, it runs as its board; its node's language its board's (C), not an FPGA's default
 test('#7685 a microcontroller chip\'s Part info and its node\'s language', async () => {
   const { partInfo } = await import('../core/circuit-part-info.js');
-  const { projectNodes } = await import('../core/project-nodes.js');
+  const { projectNodes } = await import('../core/project-device-info.js');
   assert.equal(partInfo('chip:atmega328p-pdip28').about, 'The MICROCHIP ATMEGA328P in its PDIP28 package (its pins along its two long sides): it runs as the Arduino Uno does, each of its pins that board\'s pin (its PD0 the Arduino Uno\'s D0); its supply\'s, its crystal\'s and its reset\'s pins are not simulated.');
   assert.match(partInfo('chip:rp2040-qfn56').about, /^The RASPBERRY PI RP2040 in its QFN56 package \(its pins on its four sides\): it runs as the Raspberry Pi Pico does/);
   assert.match(partInfo('chip:xc3s250e-cp132').about, /its ball grid seen from above\): a device with no board on its bench; Try it runs its top on it, its pins those its constraints place, wired to the circuit around it\.$/);

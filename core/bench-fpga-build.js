@@ -1,15 +1,15 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The FPGA devices of a project's bench as their build reads them (#5446, #7984): the project's System (its bench) and
 // its FPGA nodes, each with its pins (its constraints file's, #5581) and its language resolved as the Design pane's (an
-// FPGA of none of its own the project's, #7629, #7718); one rule for the local server (server/system-implement.js) and
+// FPGA of none of its own the project's, #7629, #7718); one rule for the local server (server/bench-implement.js) and
 // the browser edition (web/js/api-local-node.js), each reading the project's files its own way.
 //
 //   const m = benchFpgaModel(pj, name, { files, texts });                       // { model } or { error }
 //   const nodes = benchFpgaNodes(pj, m.model, { files, texts, constraints });  // its FPGA nodes, ready to build
 //
 // Isomorphic ES module, no DOM.
-import { projectSystem } from './project-system.js';
-import { projectNodes } from './project-nodes.js';
+import { projectSystem } from './project-bench-model.js';
+import { projectNodes } from './project-device-info.js';
 import { constraintsPaths, withNodePins } from './bench-constraints.js';
 
 /** The System of the project `pj` (named `name`; `files` its paths, `texts` its bench's and circuits' texts): { model },

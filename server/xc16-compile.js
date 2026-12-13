@@ -1,6 +1,6 @@
 // Silinx - a System's PIC24 node's firmware compiled by XC16 (#5482, roadmap #5479's phase 1, docs/SYSTEMS.md): its
 // node's Compile Firmware (server/avr-compile.js's startFirmwareCompile, which hands a PIC24 node here; Build All's,
-// server/system-build-all.js). XC16 is the user's, as ISE is (Silinx installs nothing, ships nothing of it), found in one
+// server/bench-build-all.js). XC16 is the user's, as ISE is (Silinx installs nothing, ships nothing of it), found in one
 // of two places (detectXc16):
 //   - installed on this computer: config.json's paths.xc16 (its bin folder), the PATH, /Applications/microchip/xc16/
 //     <version>/bin (macOS's installer) or /opt/microchip/xc16/<version>/bin (Linux's);
@@ -27,10 +27,10 @@ import { isPic30Elf } from '../core/pic24-c-debug.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { readConfig } from '../packages/silinx-pic24/src/config.js';
 import { FLASH_END } from '../packages/silinx-pic24/src/device.js';
-import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './system-plan.js';
+import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './bench-plan.js';
 import { listedCode } from '../core/listed-code.js';
 import { pic24PlanSources } from '../core/bench-plan.js';
-import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-node.js';
+import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-device.js';
 import { firmwareMemory, memoryLines, xc16Ram } from '../core/mcu-memory.js';
 import { writeMemoryReport } from './mcu-memory.js';
 import { runOpenXc16, xc16OpenPresent } from './xc16-open.js';
@@ -129,7 +129,7 @@ async function runLocal(quiet, root, cmds, onLine) {
   return 0;
 }
 
-// the node's .s / .asm assembled (core/pic24-asm-node.js, as the browser edition does): its lines logged, its .hex written
+// the node's .s / .asm assembled (core/pic24-asm-device.js, as the browser edition does): its lines logged, its .hex written
 async function assembleOne(job, name, node, asm, files) {
   const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || asm.hex }, asm.sources);
   const r = assemblePic24Node(node, asm, await P.readFile(name, asm.main));
@@ -144,9 +144,9 @@ async function assembleOne(job, name, node, asm, files) {
   return { node: node.id, hex: asm.hex, size: r.words, warnings: r.warnings, set: !node.firmware };
 }
 
-// a drawing's unit its program does not call (#7197, core/node-units.js), a pin two of them take (#7239): said by its build
+// a drawing's unit its program does not call (#7197, core/device-units.js), a pin two of them take (#7239): said by its build
 async function sayUncalled(job, name, node, files) {
-  const { uncalledUnits, uncalledLine, unitSources, pinClashes, unitsOf } = await import('../core/node-units.js');
+  const { uncalledUnits, uncalledLine, unitSources, pinClashes, unitsOf } = await import('../core/device-units.js');
   const texts = Object.fromEntries(await Promise.all(unitSources(files, node.id).map(async (f) => [f, await P.readFile(name, f).catch(() => '')])));
   for (const u of uncalledUnits(texts)) job.log(uncalledLine(u, node.id));
   // (a pin two of its drawings take, one writing it, #7239)

@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A multi-device project's renamed nodes' folders moved (#5488, core/bench-layout.js layoutPlan's renames, as the MCP's
-// edit_circuit does, server/system-folders.js): a renamed node's folder renamed with it (app.js moveFolder, Rename
+// edit_circuit does, server/bench-folders.js): a renamed node's folder renamed with it (app.js moveFolder, Rename
 // Folder's: its documents and the drawings' links follow), when its bench is saved (#6683, web/js/circuit-node-rename.js).
 import { moveFolder } from './app.js';
 import { filesState } from './state-files.js';

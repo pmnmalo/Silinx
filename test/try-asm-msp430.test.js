@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { msp430AsmLabels } from '../core/try-asm-msp430.js';
 import { tryRoutine, routinesOf, parseRegisters } from '../core/try-routine.js';
-import { nodeTry } from '../core/node-try.js';
+import { nodeTry } from '../core/device-try.js';
 import { MSP430_GCC } from '../core/msp430-gcc-pin.js';
 import { scratchEnv } from './server-helpers.js';
 

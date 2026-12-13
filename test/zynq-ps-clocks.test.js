@@ -13,7 +13,7 @@ import { ps7Init } from '../core/zynq-ps7.js';
 import { normalizeSystem, readSystem, writeSystem } from '../core/bench-doc.js';
 import { changeNode } from '../core/bench-edit.js';
 import { analyzeSystem } from '../core/bench-check.js';
-import { projectSystem } from '../core/project-system.js';
+import { projectSystem } from '../core/project-bench-model.js';
 import { psLoadPlan } from '../core/zynq-ps-load.js';
 
 const ZYBO = psOfBoard('zybo-z7');

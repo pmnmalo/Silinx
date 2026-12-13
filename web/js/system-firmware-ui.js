@@ -90,9 +90,9 @@ async function browserProgram(id, file) {
   if (!node) return null;
   const files = filesState.diskTree || [];
   if (isPythonNode(node)) return { node, sys, py: files };   // (its program checked here, #6542)
-  // (an STM32's C built here by clang-arm in the flow's worker, #6647: core/stm32-node-build.js)
+  // (an STM32's C built here by clang-arm in the flow's worker, #6647: core/stm32-device-build.js)
   if (isStm32(node)) { const stm32 = nodeStm32(node, files); return stm32.error ? { error: stm32.error } : { node, sys, stm32 }; }
-  // (an MSP430's C built here by msp430-elf-gcc in WebAssembly, in its worker, #6648: core/msp430-node-build.js)
+  // (an MSP430's C built here by msp430-elf-gcc in WebAssembly, in its worker, #6648: core/msp430-device-build.js)
   if (isMsp430(node)) { const msp430 = nodeMsp430(node, files); return msp430.error ? { error: msp430.error } : { node, sys, msp430 }; }
   if (isPic24(node)) {
     const pic = nodePic24Assembly(node, files);
@@ -122,7 +122,7 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
     const read = f => api.readFile(S.project.name, f);
     // (a drawing's unit its sketch does not call, #7197, a pin two of them take, #7239: said)
     if (sketch || picC) {
-      const U = await import('/core/node-units.js');
+      const U = await import('/core/device-units.js');
       const texts = Object.fromEntries(await Promise.all(U.unitSources((sketch || picC).sources, node.id).map(async f => [f, await read(f).catch(() => '')])));
       for (const u of U.uncalledUnits(texts)) R.log(U.uncalledLine(u, node.id));
       for (const w of U.pinClashes(node.id, U.unitsOf(texts))) R.log(`WARNING: ${w}`, 'warn');   // (#7239)
@@ -143,9 +143,9 @@ async function buildHere({ node, sys, asm, sketch, pic, picC, py, stm32, msp430 
     const FF = await import('./firmware-first.js');
     const entry = systemBuildPlan(sys, { files: filesState.diskTree || [] }).nodes.find(e => e.id === node.id);
     const record = entry ? await FF.takePageRecord(node, (msp430 || stm32 || pic || picC || asm || sketch).hex, entry.sources) : null;
-    const r = msp430 ? await (await import('/core/msp430-node-build.js')).buildMsp430Node((await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log: l => R.log(l) }), node, { ...msp430, sources: own.sources }, own.read)
-      : stm32 ? await (await import('/core/stm32-node-build.js')).buildStm32Node(node, { ...stm32, sources: own.sources }, own.read, clangRunner(R))
-      : pic ? (await import('/core/pic24-asm-node.js')).assemblePic24Node(node, pic, await read(pic.main))
+    const r = msp430 ? await (await import('/core/msp430-device-build.js')).buildMsp430Node((await import('./msp430-gcc-browser.js')).browserMsp430Gcc({ log: l => R.log(l) }), node, { ...msp430, sources: own.sources }, own.read)
+      : stm32 ? await (await import('/core/stm32-device-build.js')).buildStm32Node(node, { ...stm32, sources: own.sources }, own.read, clangRunner(R))
+      : pic ? (await import('/core/pic24-asm-device.js')).assemblePic24Node(node, pic, await read(pic.main))
       : picC ? await (await import('/core/xc16-open-build.js')).buildPic24Node((await import('./xc16-browser.js')).browserXc16({ log: l => R.log(l) }), node, picC, read, picListed)
       : asm ? assembledWithMemory(node, assembleNode(node, asm, await read(asm.main)))
         : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l) }), node, sketch, read);

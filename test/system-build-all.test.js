@@ -1,4 +1,4 @@
-// A System built by its plan (#5489, server/system-plan.js, server/system-build-all.js): the uart-avr example's plan (its
+// A System built by its plan (#5489, server/bench-plan.js, server/bench-build-all.js): the uart-avr example's plan (its
 // FPGA node not built, its Arduino's .asm assembled by Silinx, #5933; a .hex alone given); Build All with a sketch in the Arduino's folder (arduino-cli's
 // stand-in, test/fixtures/arduino-cli-stub): the FPGA node first, then the Arduino, their records written; built again,
 // both up to date and skipped; a sketch changed, only its node built; the FPGA's constraints file changed, only the FPGA's out of
@@ -20,8 +20,8 @@ before(async () => { tmp = await scratchEnv('silinx-system-build-'); await write
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const jobs = await import('../server/jobs.js');
-const { readBuildPlan } = await import('../server/system-plan.js');
-const { startSystemBuild } = await import('../server/system-build-all.js');
+const { readBuildPlan } = await import('../server/bench-plan.js');
+const { startSystemBuild } = await import('../server/bench-build-all.js');
 const { TOOLS } = await import('../server/mcp.js');
 const tool = n => TOOLS.find(t => t.name === n);
 

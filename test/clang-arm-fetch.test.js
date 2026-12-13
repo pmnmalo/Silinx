@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT } from './server-helpers.js';
 import { fakeTgz } from './helpers-fake-tgz.mjs';
 import { clangArmPin, clangArmDir, clangArmFolder, clangArm } from '../server/clang-arm.js';
-import { clangRunner } from '../server/stm32-node-build.js';
+import { clangRunner } from '../server/stm32-device-build.js';
 import { exampleHex } from '../scripts/stm32-examples.mjs';
 
 const require = createRequire(import.meta.url);

@@ -41,7 +41,7 @@ test('#7197 listedFiles and nodeProject: the listed modules\' files outside the 
 test('#7197 the uart-avr FPGA node with its debounce in the Library (lib/, #7428): missing unlisted; listed by edit_circuit, synthesized from it', { timeout: 900000 }, async () => {
   const P = await import('../server/projects.js');
   const jobs = await import('../server/jobs.js');
-  const { startNodeImplementation } = await import('../server/system-implement.js');
+  const { startNodeImplementation } = await import('../server/bench-implement.js');
   const { handle } = await import('../server/mcp.js');
   let id = 0;
   const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, isError: r.isError }; };

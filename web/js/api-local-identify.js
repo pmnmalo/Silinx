@@ -9,7 +9,7 @@
 // serial number to Web Serial, so its boards cannot be stored: refused, said; an MSP430 LaunchPad's eZ-FET is not
 // reached from a browser. Loaded at Identify's first use (web/js/api-local.js: the start-up's budget, #5093).
 import { systemFileOf, mcuBoard } from '../../core/bench-doc.js';
-import { projectSystem } from '../../core/project-system.js';
+import { projectSystem } from '../../core/project-bench-model.js';
 import { nodeUsbIds, withSerials, deviceText } from '../../core/system-usb.js';
 import { NODE_FIELDS } from '../../core/bench-node.js';
 import { nodeBoard } from '../../core/bench-fpga-project.js';

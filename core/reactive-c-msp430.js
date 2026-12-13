@@ -9,7 +9,7 @@
 // board's: the inputs on its buttons (a press reads 0), the outputs on its LEDs (lit by a 1), then its BoosterPack
 // headers' other pins. The node's program, the user's `<id>/main.c`, stops the watchdog, calls each unit's
 // <module>_init(), then its <module>_tick() at every tick (Timer_A's, say). Compiled by msp430-elf-gcc
-// (core/msp430-node-build.js) and run on silinx-msp430.
+// (core/msp430-device-build.js) and run on silinx-msp430.
 // Isomorphic ES module: no DOM and no Node APIs.
 import { C_TAKEN, generateUnit } from './reactive-c.js';
 import { mcuBoard } from './bench-doc.js';

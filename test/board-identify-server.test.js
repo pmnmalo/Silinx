@@ -57,7 +57,7 @@ async function built(name) {
   const dir = path.join(P.projectDir(name), 'build/nodes/fpga/build');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'uart.bit'), makeBit({ design: 'uart.ncd;UserID=0xFFFFFFFF' }));
-  const { takeBuildRecord, writeBuildRecord } = await import('../server/system-plan.js');
+  const { takeBuildRecord, writeBuildRecord } = await import('../server/bench-plan.js');
   const sys = readSystem(fs.readFileSync(path.join(P.projectDir(name), 'bench.circ.json'), 'utf8'), { path: 'bench.circ.json' }).system;
   const node = sys.nodes.find(n => n.id === 'fpga');
   await writeBuildRecord(name, node, await takeBuildRecord(name, node, fpgaSources(await P.fileTree(name), 'fpga')));

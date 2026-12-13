@@ -1,5 +1,5 @@
 // Try it a node from the bench (#6651, #6541's "On the bench"): a node's own Try it, from its row of the Design pane (its
-// board part's Properties none since #7594). A processor's program (core/node-try.js nodeTry: its
+// board part's Properties none since #7594). A processor's program (core/device-try.js nodeTry: its
 // MicroPython file, its assembly program, its sketch) opened in the code editor with its Try it panel (web/js/try-routine-ui.js:
 // a routine or a function called, as the editor's own Try it); an FPGA node's top module's drawing, or a circuit node's
 // circuit, opened with its live simulation (web/js/try-drawing-open.js). What it opened, or why not, said in the console.
@@ -7,7 +7,7 @@ import { S, openFile, findDoc } from './app.js';
 import { api } from './api.js';
 import { uiLog, logError } from './console.js';
 import { filesState } from './state-files.js';
-import { nodeTry, tryDrawingFiles } from '/core/node-try.js';
+import { nodeTry, tryDrawingFiles } from '/core/device-try.js';
 
 /** The node `n` (a System's, as its bench describes it) tried: its program or its drawing opened with Try it on; whether
  *  it was. */

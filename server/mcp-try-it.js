@@ -3,7 +3,7 @@
 // the same functions. A drawing (`file`: an ASM chart, a state diagram, a schematic, a circuit) stepped as its Try it
 // steps it (server/mcp-simulate-drawing.js); a processor program's routine or function called (`file` and `routine`,
 // server/mcp-try-routine.js); a device (`device`: a bench's FPGA or microcontroller, a single device project's own) run
-// on its board, its controls set at their times, what its board shows said (server/mcp-system-sim.js, as the device's
+// on its board, its controls set at their times, what its board shows said (server/mcp-bench-sim.js, as the device's
 // Try it opens it: web/js/device-try.js, a processor board's with its bench); the whole bench (`bench`, or its file: the
 // bench's Try it on its drawing runs it whole, its devices too, #7785: web/js/circuit-try-bench.js), every device the
 // Try it Properties tick.
@@ -18,7 +18,7 @@ import { noDevice } from '../core/project-devices.js';
 import { BENCH_PATH, systemFileOf, isNodePart } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { MODEL_NAMES, nodeModels } from '../core/bench-models.js';
-import { bareChipRefusal } from '../core/project-system.js';
+import { bareChipRefusal } from '../core/project-bench-model.js';
 
 // a drawing's file (its Try it steps it), else a program's (a routine called)
 const DRAWING = /\.(asm|fsm|sch|circ)\.json$/i;
@@ -33,18 +33,18 @@ const OWN = {
 };
 
 // the project's System and the file it is read from: a multi-device project's bench, else a single device project's own
-// (its project file's, no bench: core/project-system.js)
+// (its project file's, no bench: core/project-bench-model.js)
 async function systemOfProject(name) {
   const pj = await P.readProject(name);
   if (isSystemProject(pj) && !pj.top) {
     const file = systemFileOf(await P.fileTree(name));
     if (!file) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
-    const { projectSystemOf } = await import('./system-plan.js');
+    const { projectSystemOf } = await import('./bench-plan.js');
     let model;
     try { ({ model } = await projectSystemOf(name)); } catch (e) { throw toolError(e.message); }
     return { file, model, own: false };
   }
-  const { projectSystem } = await import('../core/project-system.js');
+  const { projectSystem } = await import('../core/project-bench-model.js');
   const r = projectSystem(pj);
   if (!DEVICE_KINDS.includes(r.model.nodes[0]?.kind)) throw toolError(`the project '${name}' has no device to try: its drawings are tried by their file`);
   return { file: 'silinx.json', model: r.model, own: true };
@@ -54,7 +54,7 @@ async function systemOfProject(name) {
 async function tryBoard(name, { device, bench, controls = [], type, time_ns: timeNs, pause = false, debug = [], model, vga_image: vgaImage, engines = {}, timing = {}, watch = {} }) {
   if (!Array.isArray(controls)) throw toolError('controls: a list of { node, control, on | value, at_ns }');
   const ms = timeNs != null ? timeNs / 1e6 : undefined;
-  const { simulateSystem } = await import('./mcp-system-sim.js');
+  const { simulateSystem } = await import('./mcp-bench-sim.js');
   // (the bench by its file; a System document of before is no bench: only its migration reads it, #7925)
   if (typeof bench === 'string') {
     if (model != null) throw toolError('model: a device\'s (device), each bench\'s FPGA its Try it Properties\' (set_process_properties try_nodes)');
@@ -94,13 +94,13 @@ async function tryBoard(name, { device, bench, controls = [], type, time_ns: tim
   return simulateSystem(name, `${s.file}#${withShield(s.model, device).join(',')}`, { check: true, ms, type, controls, pause, debug, vgaImage, engines, timing, watch, as, models: model == null ? null : model === 'rtl' ? {} : { [device]: model } });
 }
 
-// a single FPGA project's bench as its System (core/project-system.js singleBenchSystem), or null: none, or neither its
+// a single FPGA project's bench as its System (core/project-bench-model.js singleBenchSystem), or null: none, or neither its
 // board nor its chip on it
 async function singleBench(name) {
   const pj = await P.readProject(name).catch(() => null);
   let m;
   try { m = JSON.parse(await P.readFile(name, BENCH_PATH)); } catch { return null; }
-  const { singleBenchSystem } = await import('../core/project-system.js');
+  const { singleBenchSystem } = await import('../core/project-bench-model.js');
   return pj ? singleBenchSystem(pj, m, BENCH_PATH) : null;
 }
 

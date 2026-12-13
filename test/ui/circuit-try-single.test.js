@@ -1,5 +1,5 @@
 // UI (#7785, phase 3 of its plan: the bench's Try it on its own drawing): a single FPGA project's bench (gates-fpga's: its
-// Basys2 alone) runs on its drawing too, its board's node the project's own device (core/project-system.js
+// Basys2 alone) runs on its drawing too, its board's node the project's own device (core/project-bench-model.js
 // singleBenchSystem): every switch off, its LEDs dark (0 is no prime); SW1 clicked on the drawing (2), both lit (the prime
 // function's sum of products and its NAND form); stopped, dark. Its console lines named Try it: bench; Portuguese; no
 // warnings.

@@ -1,5 +1,5 @@
 // Silinx - which files a PIC24 node's assembly program is (#5932; #6302: a module of its own, no assembler, for the System's
-// build plan and the page's start, core/pic24-asm-node.js assembling it): the node's folder holds assembly (.s, .asm) and no
+// build plan and the page's start, core/pic24-asm-device.js assembling it): the node's folder holds assembly (.s, .asm) and no
 // C, so silinx-pic24's assembler builds it, no XC16 (core/xc16-compile.js, #5482).
 import { relInNode, builtFirmwarePath } from './bench-layout.js';
 

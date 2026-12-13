@@ -137,7 +137,7 @@ test('#8232 two Nucleos: board 2\'s LD2 blinked twice a round by OpenOCD on its 
 test('#8232 an MSP430 LaunchPad\'s Identify refused, said; the MCP\'s program_board identify on a Nucleo', { skip: POSIX_ONLY }, async () => {
   await made('msp', 'msp-exp430g2et');
   boards([]);
-  const { projectSystemOf } = await import('../server/system-plan.js');
+  const { projectSystemOf } = await import('../server/bench-plan.js');
   const id = (await projectSystemOf('msp')).model.nodes[0].id;
   const c = await I.identifyCandidates('msp', id);
   assert.deepEqual([c.how, c.refused], [null, 'mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one MSP-EXP430G2ET at a time']);

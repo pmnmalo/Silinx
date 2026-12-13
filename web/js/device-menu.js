@@ -6,12 +6,12 @@
 import { popupMenu } from './ui.js';
 import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
-import { projectNodes } from '/core/project-nodes.js';
+import { projectNodes } from '/core/project-device-info.js';
 import { noDevice, severalDevices } from '/core/project-devices.js';
 import { boardNodeId } from '/core/bench-circuit.js';
 import { noFlowReason } from './design-only.js';
 import { BENCH_PATH, mcuBoard } from '/core/bench-doc.js';
-import { projectSystem } from '/core/project-system.js';
+import { projectSystem } from '/core/project-bench-model.js';
 import { designState } from './state-design.js';
 import { deviceTryItem } from './device-try.js';
 import { filesState } from './state-files.js';
@@ -50,13 +50,13 @@ export async function openPartPins(p) {
 }
 
 /** The program of a bench's microcontroller board part `p` opened in its editor (#8225: its chip double-clicked under Show
- *  inside): its node's (its sketch, main.py, main.c…, core/node-try.js), in a single device project as in a multi-device one. */
+ *  inside): its node's (its sketch, main.py, main.c…, core/device-try.js), in a single device project as in a multi-device one. */
 export async function openPartProgram(p) {
   const nodes = p ? (await import('./design-system.js')).shownSystem()?.system?.nodes ?? [] : [];
   const mcus = nodes.filter((n) => mcuBoard(n.board));
   const node = nodes.find((n) => n.id === boardNodeId(p)) ?? (!severalDevices(S.project) && mcus.length === 1 ? mcus[0] : null);
   if (!node || !mcuBoard(node.board)) return;
-  const t = (await import('/core/node-try.js')).nodeTry(node, filesState.diskTree || filesState.fileTree || []);
+  const t = (await import('/core/device-try.js')).nodeTry(node, filesState.diskTree || filesState.fileTree || []);
   if (t.error) { (await import('./console.js')).logError(t.error); return; }
   await app.openFile(t.file);
 }

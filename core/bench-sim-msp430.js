@@ -1,7 +1,7 @@
 // Silinx - a System's MSP430 node (#6648, phase 4a; the scheduler: core/bench-sim.js, the contract:
 // core/bench-contract.js): the MSP-EXP430G2ET's MSP430G2553 or the MSP-EXP430FR2433's MSP430FR2433 run by
 // silinx-msp430 (packages/silinx-msp430, MIT: the MSP430 and MSP430X CPUs, the devices' peripherals), its firmware the
-// program's ELF or Intel HEX (msp430-elf-gcc's, @silinx/msp430-gcc's build: core/msp430-node-build.js) or a TI-TXT. Its
+// program's ELF or Intel HEX (msp430-elf-gcc's, @silinx/msp430-gcc's build: core/msp430-device-build.js) or a TI-TXT. Its
 // pins are the device's port pins (P1.0..P2.7, the FR2433's P3.0..P3.2 too), each an input and an output of the node at
 // 3.3 V: a pin's value 0 or 1 when the device drives it (its port, or a peripheral's function: a UART's TXD, a timer's
 // output), else its level from outside (a link's, its own pull-up or pull-down), null floating. The LaunchPads around it

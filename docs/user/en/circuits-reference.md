@@ -154,7 +154,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   buttons S3-S6, R6, the TC1047A, the MCP2221A's UART, the crystal Y3, the 25LC256 and its CS jumper J27, the LCD (the
   mikroBUS sockets, the Pmod footprints and the USB jumpers not wired). The wires are the board's: drawn
   whatever the program does, none selected, moved or deleted. A double click on the chip opens the program (its node's:
-  the sketch, `core/node-try.js`). The MCP's `check_drawing` with `inside` says it, a line a board (`Inside uno (Arduino
+  the sketch, `core/device-try.js`). The MCP's `check_drawing` with `inside` says it, a line a board (`Inside uno (Arduino
   Uno): ATMEGA328P PDIP28, its pins wired by the board: PC6 → RESET, RESET button; PD0 → D0, 16U2 TX; …`), and gives each
   board's chip, pins and wires in its data.
 - **How the wires are drawn** (#4064, #4080, the ⋮ menu, as the schematic's, `core/wire-style.js`): **Wires**, Direct (a

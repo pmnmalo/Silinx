@@ -50,7 +50,7 @@ export function devicesApart(pj) {
   return !!d && d.length > 0 && !(oneFpga(pj) && !!pj?.constraints);
 }
 
-/** Whether the project `pj` is a multi-device one as its machinery reads it (its System: core/project-system.js): its bench
+/** Whether the project `pj` is a multi-device one as its machinery reads it (its System: core/project-bench-model.js): its bench
  *  holding several devices, an instrument or a processor board (whose machinery is a System's, #5874); read without its
  *  bench, not (one FPGA's). */
 export function systemOnBench(pj) {

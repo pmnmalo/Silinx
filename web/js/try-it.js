@@ -108,7 +108,7 @@ async function tryOwn(quiet) {
 // null: its board is not on it
 async function ownSystem() {
   const { api } = await import('./api.js');
-  const { singleBenchSystem } = await import('/core/project-system.js');
+  const { singleBenchSystem } = await import('/core/project-bench-model.js');
   let m = null;
   try { m = JSON.parse(await api.readFile(S.project.name, BENCH_PATH)); } catch { return null; }
   const sys = singleBenchSystem(S.project, m, BENCH_PATH);

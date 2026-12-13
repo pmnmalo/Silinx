@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // An FPGA device of the bench implemented in the browser edition (#7984): the job of web/js/api-local.js's implement
-// with a `node`, as the local server's (server/system-implement.js startNodeImplementation): the same devices and
+// with a `node`, as the local server's (server/bench-implement.js startNodeImplementation): the same devices and
 // refusals (core/bench-fpga-build.js), the same lines; each device built as a project of its own (core/bench-fpga-project.js
 // nodeProject: its module the top, its board's device, its constraints file, its folder's files and its Library
 // modules', #5488, #7197) by the Silinx toolchain in this browser, its outputs in build/nodes/<id>/ (its bitstream
@@ -20,7 +20,7 @@ const CIRCUIT = /\.circ\.json$/i;
 /** The folder an FPGA device of the bench is built in, the project's path (its own build/ inside). */
 const nodeBuildDir = (id) => `build/nodes/${id}`;
 
-// a text's hash as the local server's (server/system-plan.js fileHashes: the first 16 hex digits of its SHA-256)
+// a text's hash as the local server's (server/bench-plan.js fileHashes: the first 16 hex digits of its SHA-256)
 async function hashOf(text) {
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
   return [...d].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);

@@ -16,7 +16,7 @@ import { assignMsp430Pins, generateMsp430Unit, msp430Pin } from '../core/reactiv
 import { drawingC } from '../core/drawing-code.js';
 import { listedCode, withListed } from '../core/listed-code.js';
 import { nodeMsp430 } from '../core/bench-plan.js';
-import { buildMsp430Node } from '../core/msp430-node-build.js';
+import { buildMsp430Node } from '../core/msp430-device-build.js';
 import { mcuBoard } from '../core/bench-doc.js';
 import { MSP430_GCC } from '../core/msp430-gcc-pin.js';
 import { msp430Main, MSP430_SMCLK } from './node-main-helpers.mjs';

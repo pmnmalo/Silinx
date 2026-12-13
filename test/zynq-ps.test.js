@@ -15,7 +15,7 @@ import { changeNode, describeSystem } from '../core/bench-edit.js';
 import { analyzeSystem } from '../core/bench-check.js';
 import { fpgaSources } from '../core/bench-plan.js';
 import { nodeProject } from '../core/bench-fpga-project.js';
-import { projectSystem } from '../core/project-system.js';
+import { projectSystem } from '../core/project-bench-model.js';
 
 const zybo = { id: 'zybo', kind: 'fpga', module: 'top', board: 'zybo-z7', variant: '20', interfaces: [], x: 0, y: 0 };
 const sys = (...nodes) => normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes, links: [] });

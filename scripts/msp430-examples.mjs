@@ -10,7 +10,7 @@
 // are the MSP430's; board.c holds each LaunchPad's clock (8 MHz), inputs and UART. Each example: its silinx.json, its
 // bench (the board's part and the shield, each wire from a pin of its part down to a lane of its own below the shield,
 // along it, and up to the other pin), its node's folder (g2et/, fr2433/) with its C and its firmware, the .hex
-// msp430-elf-gcc builds (core/msp430-node-build.js, as the browser edition builds it), none shipped: built into <id>/build/
+// msp430-elf-gcc builds (core/msp430-device-build.js, as the browser edition builds it), none shipped: built into <id>/build/
 // when it first runs or by its Build (#7787).
 // node scripts/msp430-examples.mjs writes them; test/processor-examples-msp430.test.js checks the files are what it makes.
 import fs from 'node:fs';
@@ -142,7 +142,7 @@ export function msp430Examples() {
  *  it throws when the build has an error or a warning. */
 export async function exampleHex(n, k, gcc) {
   const { nodeMsp430 } = await import('../core/bench-plan.js');
-  const { buildMsp430Node } = await import('../core/msp430-node-build.js');
+  const { buildMsp430Node } = await import('../core/msp430-device-build.js');
   const src = exampleSources(n, k), node = { id: k, kind: 'mcu', board: BOARDS[k].board, firmware: `${k}/build/${k}.hex` };
   const prog = nodeMsp430(node, Object.keys(src).map((f) => `${k}/${f}`));
   const r = await buildMsp430Node(gcc, node, prog, async (f) => src[f.slice(k.length + 1)]);

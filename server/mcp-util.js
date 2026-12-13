@@ -8,7 +8,7 @@ import * as P from './projects.js';
 import { diagLocation, makeMessage, messageData } from '../core/message.js';
 import { escRegExp } from '../core/escape.js';
 import { hiddenName, nativeRealOf, readWithin, realOf, within } from './paths.js';
-import { systemTexts } from './system-texts.js';
+import { systemTexts } from './bench-texts.js';
 
 // ------------------------------------------------------------------ helpers
 export const toolError = (message) => Object.assign(new Error(message), { toolError: true });
@@ -178,7 +178,7 @@ export async function readProject(name) {
  *  (null: a node that is no device, a circuit, a processor board's shield), a file in no node's folder an FPGA's; a
  *  project of one device its own ('design', else 'fpga'). */
 async function fileDeviceKind(name, rel) {
-  const [{ projectSystem }, { systemFileOf, BENCH_PATH }, { nodeOfPath }, { deviceKind }] = await Promise.all([import('../core/project-system.js'),
+  const [{ projectSystem }, { systemFileOf, BENCH_PATH }, { nodeOfPath }, { deviceKind }] = await Promise.all([import('../core/project-bench-model.js'),
     import('../core/bench-doc.js'), import('../core/bench-layout.js'), import('../core/source-types.js')]);
   const pj = await P.readProject(name), files = await P.fileTree(name), doc = systemFileOf(files);
   const texts = await systemTexts(name, files, doc);

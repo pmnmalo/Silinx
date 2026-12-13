@@ -12,7 +12,7 @@ import { programDebug } from '../core/program-vars.js';
 import { stm32HexDebug } from '../core/stm32-debug.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { nodeStm32 } from '../core/bench-plan.js';
-import { buildStm32Node } from '../core/stm32-node-build.js';
+import { buildStm32Node } from '../core/stm32-device-build.js';
 import { clangRun } from './stm32-lib.mjs';
 import { scratchEnv } from './server-helpers.js';
 

@@ -111,13 +111,13 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   // (a System's Arduino node's firmware compiled by Silinx's avr-gcc or arduino-cli, #5503, #5934, a PIC24's by XC16, #5482: server/avr-compile.js, the
   // node's Compile Firmware)
   if (proc === 'firmware') return runFirmware(name, { toolchain, node, timeoutS, signal, progress });
-  // (a System built by its plan, the nodes not up to date, the FPGAs first, #5489: server/system-build-all.js, Build All)
+  // (a System built by its plan, the nodes not up to date, the FPGAs first, #5489: server/bench-build-all.js, Build All)
   if (proc === 'build') return runBuild(name, { toolchain, node, timeoutS, signal, progress });
   // (a Zynq board's PS program compiled by arm-none-eabi-gcc, #4687: server/zynq-ps-compile.js, Compile PS Program)
   if (proc === 'ps') return runPs(name, { toolchain, node, timeoutS, signal, progress });
   const steps = PROCESSES[proc];
   if (!steps) throw toolError(`process: one of ${[...Object.keys(PROCESSES), 'firmware', 'ps', 'build'].join(', ')}`);
-  // (a System's FPGA node, or every one, on its own board, #5446: server/system-implement.js; else its top's)
+  // (a System's FPGA node, or every one, on its own board, #5446: server/bench-implement.js; else its top's)
   // (no device chosen, its devices each in its folder: every one built, the maintainer's decision on #7925, as Build does;
   // by what its bench holds, core/project-devices.js devicesApart)
   if (node === undefined && !pj.top && devicesApart(pj) && ['synthesize', 'implement', 'bitstream'].includes(proc)) node = '*';
@@ -210,7 +210,7 @@ async function nodeReport(name, report, node) {
 async function runBuild(name, { toolchain, node = '*', timeoutS, signal, progress }) {
   if (toolchain !== undefined) throw toolError('toolchain: a bench\'s devices are built by their own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler)');
   let job;
-  try { job = await (await import('./system-build-all.js')).startSystemBuild(name, { node }); } catch (e) { throw toolError(e.message); }
+  try { job = await (await import('./bench-build-all.js')).startSystemBuild(name, { node }); } catch (e) { throw toolError(e.message); }
   const lines = await waitFor(job, 'build', { timeoutS, signal, progress });
   const paths = await P.fileTree(name).catch(() => []);
   const { errors, warnings, locations } = processMessages(lines, paths);
@@ -247,7 +247,7 @@ async function addBench(name, { toolchain, node }) {
   const file = devicesApart(pj) ? systemFileOf(await P.fileTree(name)) : null;
   if (!file) throw toolError(`add_bench: the project '${name}' is not a processor board's single device project`);
   const said = await (await import('./mcp-processor.js')).addShieldTo(name, file);
-  const { lines, errors, warnings } = await (await import('./mcp-system.js')).systemCheck(name, systemFileOf(await P.fileTree(name)));
+  const { lines, errors, warnings } = await (await import('./mcp-bench.js')).systemCheck(name, systemFileOf(await P.fileTree(name)));
   return { text: [said, ...lines].join('\n'), data: { project: name, process: 'add_bench', ok: !errors.length, errors, warnings }, isError: false,
     untrusted: 'the bench\'s names and its problems, which quote them' };
 }

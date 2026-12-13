@@ -179,8 +179,8 @@ export async function startScan(b = {}) {
 export async function startImplementation(name, body = {}) {
   const P = Projects;
   const bad = (msg, status = 400) => new P.HttpError(status, msg);
-  // (a System's FPGA node, or every one, on its own board: server/system-implement.js, #5446)
-  if (body.node !== undefined) return (await import('./system-implement.js')).startNodeImplementation(name, body);
+  // (a System's FPGA node, or every one, on its own board: server/bench-implement.js, #5446)
+  if (body.node !== undefined) return (await import('./bench-implement.js')).startNodeImplementation(name, body);
   const project = await P.readProject(name);
   const projectDir = P.projectDir(name);
   let steps;
@@ -247,9 +247,9 @@ function captureLeftOut(job, project, tool) {
 }
 
 /** A project's reports (GET /projects/:p/reports; the MCP server's get_report): { available: false } before any run. A
- *  System's FPGA node's (`node`, its id, #5632): server/system-implement.js nodeReports. */
+ *  System's FPGA node's (`node`, its id, #5632): server/bench-implement.js nodeReports. */
 export async function projectReports(name, { node } = {}) {
-  if (node != null && node !== '') return (await import('./system-implement.js')).nodeReports(name, String(node));
+  if (node != null && node !== '') return (await import('./bench-implement.js')).nodeReports(name, String(node));
   const P = Projects;
   const project = await P.readProject(name);
   const buildDir = path.join(P.projectDir(name), 'build');
@@ -314,8 +314,8 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
   // (… loaded over JTAG and started by OpenOCD: server/zynq-ps-run.js, #4687)
   api.post('/projects/:p/ps-run', checkBody(PS_BODY), wrap(async req => ({ job: (await (await import('./zynq-ps-run.js')).startPsRun(req.params.p, req.body)).id })));
 
-  // (a System built by its plan, the FPGA nodes first: server/system-build-all.js and server/system-plan.js, #5489)
-  api.get('/projects/:p/build-plan', wrap(async req => (await import('./system-plan.js')).readBuildPlan(req.params.p)));
+  // (a System built by its plan, the FPGA nodes first: server/bench-build-all.js and server/bench-plan.js, #5489)
+  api.get('/projects/:p/build-plan', wrap(async req => (await import('./bench-plan.js')).readBuildPlan(req.params.p)));
   // (the connected boards matched to the System's nodes by their USB id: server/usb-devices.js, #5489)
   api.get('/projects/:p/boards', wrap(async req => (await import('./usb-devices.js')).connectedBoards(req.params.p)));
   // (its nodes programmed on their boards, the FPGAs first: server/system-program.js, #5489, #5447; the steps first, for the
@@ -331,7 +331,7 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
   api.post('/projects/:p/identify', checkBody(IDENTIFY_BODY), wrap(async req => ({ job: (await (await import('./board-identify.js')).startIdentify(req.params.p, req.body)).id })));
   api.get('/projects/:p/board-serials', wrap(async req => (await import('./board-identify.js')).boardSerials(req.params.p)));
   api.put('/projects/:p/board-serial', checkBody(BOARD_SERIAL_BODY), wrap(async req => (await import('./board-identify.js')).rememberBoard(req.params.p, req.body)));
-  api.post('/projects/:p/build', checkBody(FIRMWARE_BODY), wrap(async req => ({ job: (await (await import('./system-build-all.js')).startSystemBuild(req.params.p, req.body)).id })));
+  api.post('/projects/:p/build', checkBody(FIRMWARE_BODY), wrap(async req => ({ job: (await (await import('./bench-build-all.js')).startSystemBuild(req.params.p, req.body)).id })));
 
   api.get('/projects/:p/reports', wrap(req => projectReports(req.params.p, { node: req.query?.node })));
 

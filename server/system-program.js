@@ -1,6 +1,6 @@
 // Silinx - a System's nodes programmed on their boards (#5489's part 3, #5447, docs/SYSTEMS.md): the System row's Program
 // All and a node's Program Node (POST /projects/:p/program-system with { node, chosen }), and the MCP's program_board
-// with node. The build plan (server/system-plan.js) and the boards matched by their USB id (server/usb-devices.js), or
+// with node. The build plan (server/bench-plan.js) and the boards matched by their USB id (server/usb-devices.js), or
 // the board the user picks (`chosen`), give the steps (core/system-program.js), in the plan's order: the FPGA nodes
 // first, each node's bitstream over JTAG by the board's programmer (server/programmer.js programJob, its board picked by
 // its serial number where the tool can), then the Arduinos, each .hex by arduino-cli upload (avrdude) on its board's
@@ -16,7 +16,7 @@ import * as P from './projects.js';
 import { createJob, getJob, runCommand } from './jobs.js';
 import { loadConfig } from './toolchain.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
-import { planOf, projectSystemOf } from './system-plan.js';
+import { planOf, projectSystemOf } from './bench-plan.js';
 import { listUsbDevices } from './usb-devices.js';
 import { matchBoards, withSerials } from '../core/system-usb.js';
 import { localSerials } from './board-serials.js';

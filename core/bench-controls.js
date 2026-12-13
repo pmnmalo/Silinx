@@ -1,4 +1,4 @@
-// Silinx - a System's controls (#5602, moved from server/mcp-system-sim.js for #5581's stimulus file): the MCP simulate's
+// Silinx - a System's controls (#5602, moved from server/mcp-bench-sim.js for #5581's stimulus file): the MCP simulate's
 // `controls` ([{ node, control, on | value, at_ns }]) resolved against the System's emulated boards (core/bench-emu.js
 // emulationBoards): an FPGA board's switch or button (its rotary encoder's detents, `rot`, the line sent to its serial
 // port's RX, `rx`, its power switch, `power`, #8051 phase 3c: core/bench-emu-fpga-io.js; its XADC's inputs, `xadc`, phase 3d), a circuit's switch, button or sensor (#5322, #5342, #5456), an

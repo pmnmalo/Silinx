@@ -1,7 +1,7 @@
 // TI's msp430-elf-gcc in the browser edition (#6648, phase 4b), the page's side: its Web Worker
 // (web/js/msp430-gcc-worker.js, started from its file, or in the single-file edition from its embedded text, as
 // avr-gcc's) builds an MSP430 LaunchPad's program; this is its build, as the package's (packages/silinx-msp430-gcc/src),
-// for core/msp430-node-build.js.
+// for core/msp430-device-build.js.
 let worker = null, next = 0;
 const waiting = new Map();
 function start() {

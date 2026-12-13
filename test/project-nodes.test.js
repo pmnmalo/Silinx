@@ -1,9 +1,9 @@
-// A project's nodes (#5414, #5416's phase 2, core/project-nodes.js): one node for an FPGA project, as a System's (its device's
+// A project's nodes (#5414, #5416's phase 2, core/project-device-info.js): one node for an FPGA project, as a System's (its device's
 // folder, #7200's step 3), and for a design and simulation project (nothing written), a multi-device project's nodes from its System document, each with its files.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { projectNodes } from '../core/project-nodes.js';
+import { projectNodes } from '../core/project-device-info.js';
 import { writeSystem, newSystem, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { EXAMPLE_ORDER, SYSTEM_ORDER } from '../core/examples.js';

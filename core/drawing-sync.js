@@ -21,7 +21,7 @@ import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
 
 import { drawingLanguageIn, hdlOf, isSvModel, modelLanguageId, pathDeviceLanguage, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
-import { projectNodes } from './project-nodes.js';
+import { projectNodes } from './project-device-info.js';
 import { circuitChipsOf } from './circuit-check.js';
 import { sourcesWithDrawn } from './drawn-sources.js';
 import { loadPrimitives } from './unisim-lazy.js';
@@ -229,7 +229,7 @@ function readOnce(P) {
   return out;
 }
 
-// a multi-device project's devices, their languages resolved (core/project-nodes.js: an FPGA of none of its own the
+// a multi-device project's devices, their languages resolved (core/project-device-info.js: an FPGA of none of its own the
 // project's, #7629) for core/preferred-language.js pathDeviceLanguage (a VHDL-93 FPGA's drawings in VHDL-93, #7723,
 // #7727): { nodes }, or null (a single device's language is the project's, #7191)
 async function devicesOf(P, name, pj) {
@@ -291,10 +291,10 @@ function editedWarning(target, path, kept) {
 const syncCode = async (P, name, path, link, at) => withClashes(P, name, at, await codeAgain(P, name, path, link, at));
 
 // the result's messages followed by the pins two of the node's drawings take, one writing it, when the drawing's code was
-// written (#7239: the generated sketch's warning until #7197, core/node-units.js pinClashes)
+// written (#7239: the generated sketch's warning until #7197, core/device-units.js pinClashes)
 async function withClashes(P, name, at, r) {
   if (!r?.written || (at.lang !== 'c' && at.lang !== 'cpp')) return r;   // (a MicroPython node's program: no C units')
-  const U = await import('./node-units.js');
+  const U = await import('./device-units.js');
   const files = U.unitSources(await P.fileTree(name), at.node.id);
   const units = U.unitsOf(Object.fromEntries(await Promise.all(files.map(async (f) => [f, await P.readFile(name, f).catch(() => '')]))));
   const warn = U.pinClashes(at.node.id, units).map((w) => `WARNING: ${w}`);

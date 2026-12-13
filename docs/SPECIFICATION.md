@@ -244,7 +244,7 @@ and its A pins by their numbers (`14 /* A0 */`: in C an initializer is a constan
 `<module>_init()` in `setup()` and its `<module>_tick()` every few milliseconds in `loop()`, the C ones declared
 `extern "C"` in a C++ sketch. Silinx makes no sketch from the drawings: a sketch it made before (its first line says
 so) is the user's when the project opens, its device's top, its first line its own, the rest as it was, so that it
-builds the same. A pin two drawings of a C or C++ device take is warned (#7239, `core/node-units.js` pinClashes: `uno: D5
+builds the same. A pin two drawings of a C or C++ device take is warned (#7239, `core/device-units.js` pinClashes: `uno: D5
 D6 D7 are timer's secs and waits's phase: give one of them its pins…`; none for a pin both only read) when a drawing's
 code is made (the editors, the MCP's `write_file`) and when the firmware is built (the server's Arduino and PIC24, the
 browser's Arduino).
@@ -601,8 +601,8 @@ is C (#6647). Its device kind is `mcu:stm32`.
   `{ node, control: 'B1', on: true }`.
 - **Its build** (`core/bench-plan.js` nodeStm32): its folder's C, headers, assembly and linker script are compiled with Silinx's
   `stm32.h` into its ELF, written as `<id>/build/<id>.hex` (the device's firmware) and kept for its debugger. The local server
-  uses this computer's arm-none-eabi-gcc (`server/stm32-node-build.js`), else (none, or the project not trusted) clang-arm
-  in WebAssembly, as the browser edition does (`core/stm32-node-build.js`), with picolibc and compiler-rt for the part's core (#7037: floating point,
+  uses this computer's arm-none-eabi-gcc (`server/stm32-device-build.js`), else (none, or the project not trusted) clang-arm
+  in WebAssembly, as the browser edition does (`core/stm32-device-build.js`), with picolibc and compiler-rt for the part's core (#7037: floating point,
   `<math.h>`, `snprintf`; `printf` writes nothing, as gcc's build with nosys, unless the program gives its own `stdout`).
   Check Bench warns while its .hex is not built yet.
 - **A drawing's C** (#7842, `core/reactive-c-stm32.js`): a state diagram, an ASM chart, a Petri net or a truth table in
@@ -676,7 +676,7 @@ device whose program is C or assembly (#6648). Its device kind is `mcu:msp430`.
   msp430-elf-gcc 9.3.1 in WebAssembly (@silinx/msp430-gcc, the version `core/msp430-gcc-pin.js` pins, downloaded from
   npm's registry by its first build and kept: `server/msp430-gcc.js` on the local server, `web/js/msp430-gcc-worker.js`
   in the browser's Cache Storage) into its ELF, written as `<id>/build/<id>.hex` (the device's firmware) and kept for its
-  debugger (`core/msp430-node-build.js`, the same on both). Nothing native runs. Check Bench warns while its .hex is not
+  debugger (`core/msp430-device-build.js`, the same on both). Nothing native runs. Check Bench warns while its .hex is not
   built yet.
 - **A drawing's C** (#7842, `core/reactive-c-msp430.js`): a state diagram, an ASM chart, a Petri net or a truth table in
   the device's folder is a unit of its program, `<module>.c` beside it, as a PIC24's is, on the device's port registers by
@@ -858,10 +858,10 @@ the MCP read. Nothing of it is stored apart from the bench: the bench is the one
 keeps the bench's name. A System document of before (`<name>.sys.json`, #4697) is read only to migrate its project
 onto its bench (#6477, below).
 
-Every project is read so (#5437, #5416's phase 3, `core/project-system.js`, read only), from its bench and its
+Every project is read so (#5437, #5416's phase 3, `core/project-bench-model.js`, read only), from its bench and its
 `silinx.json` with nothing written (format 6, #7925: its boards, devices and tops read from its bench): a lone FPGA is
 one device (its board, device, top module and constraints) and no cable, a device like any other (#7200), named by its
-folder (`basys2`), where its files are. The MCP's `project_info` gives it, and `core/project-nodes.js` gives any
+folder (`basys2`), where its files are. The MCP's `project_info` gives it, and `core/project-device-info.js` gives any
 project's devices (#5414, #5416's phase 2).
 
 - **Its canvas is the bench**, in the Circuit editor: the Parts panel places the boards and the instruments, the Cable
@@ -1051,7 +1051,7 @@ simulated against stand-ins of the PS7. Vivado's build with the real PS7 is #598
 A Zynq device uses the top when it has a **PS–PL register map** (#4688, part 2b, `core/zynq-ps-map.js`). Its `psMap` is
 an AXI4-Lite `.regs.json` of its folder, chosen in the device's Properties (the MCP's `edit_circuit` `set` of its part
 `psMap`). The bench's Check refuses it on a board with no PS, out of the device's folder, missing, or on another bus.
-The device's Implement (`server/system-implement.js`) writes the top, `<module>_zynq`, into its build folder
+The device's Implement (`server/bench-implement.js`) writes the top, `<module>_zynq`, into its build folder
 (`build/nodes/<id>/<id>/`, never the project) for the Silinx toolchain (no fixed IO), and builds that in place of the
 module. A module whose ports do not meet the map's registers refuses the build, the port named. The **regs-zynq** example
 (#4688, part 4) shows it.
@@ -1084,8 +1084,9 @@ characters, so a long run (the bench's Try it has no end) costs the same at each
 
 **The Simulate and Implement tasks draw the Design pane's rows** (#6537): the project, its **Bench** (its
 circuit's file beside it), its boards under it, the other devices under the project, in the bench's order; a processor
-board alone on its bench its Bench (or its board) under the project, with no row of its shield. One description makes them all (`core/project-nodes.js` `systemTree`, the MCP's `project_info`'s
-`tree` too). Each task puts its own runs under those rows; a device with none in a task (a terminal, a circuit in Implement)
+board alone on its bench its Bench (or its board) under the project, with no row of its shield. One description makes them all (`core/project-device-info.js` `systemTree`, the MCP's `project_info`'s
+`tree` too; its `deviceDetails`, each device with its files and folder, and its `benchModel`, the model the engine reads the
+bench as, #7926: their old keys `nodes` and `system` kept one release, then removed). Each task puts its own runs under those rows; a device with none in a task (a terminal, a circuit in Implement)
 keeps its row, disabled, its tip why. One device alone on its bench keeps under its top only Simulation Properties…,
 Build Plan and Connected Boards: its board's own Try it, Simulate Node, Build and Program run the whole project with its
 bench.
@@ -1109,7 +1110,7 @@ whole bench. A device with no board, its own chip on the bench (#8049), is tried
 its row, the bench's toolbar or the MCP's `try_it` (`device`, `bench` or the bench's file) alike, is the bench's Try it
 (below), the chip running its top with the circuit around it (`tryChipBench` in `web/js/circuit-try-bench.js`; on a bench of
 several devices, a chip device's Try it the bench's, `tryBench`); a bench that holds no chip of it refuses it with one
-message, the interface's and the MCP's (`bareChipRefusal`, `core/project-system.js`). What follows (`nodeTry`) is a
+message, the interface's and the MCP's (`bareChipRefusal`, `core/project-bench-model.js`). What follows (`nodeTry`) is a
 circuit device's Try it now.
 
 **The bench's Try it** (#7785, phase 3, `web/js/circuit-try-bench.js`): Try it on a project's bench drawing (its
@@ -1120,7 +1121,7 @@ bench's circuit device's lamps and displays, each board part's LEDs, digits and 
 and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the run. A circuit that is not the bench, or
 a bench with no device on it, keeps its own Try it. The MCP's `try_it` with the bench's file runs the bench (`bench`).
 A lone FPGA's bench (its board on it, or its device's own chip, #8049) runs the same, read as any bench
-(`singleBenchSystem`, `core/project-system.js`: the board's or the chip's part the device, its top module,
+(`singleBenchSystem`, `core/project-bench-model.js`: the board's or the chip's part the device, its top module,
 device, variant and constraints; the bench's circuit device; a board with no bench part, the iCEstick's, has its chip on its
 bench, tried on its board, #8174), its pins read from its constraints file (a chip's in its
 device's format, `nodeDevice` in `core/bench-fpga-project.js`); a chip's package pins wired on the bench are its device's pins,
@@ -1132,7 +1133,7 @@ over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`be
 bench's Try it's terminal panel's. A circuit that is not the bench says its boards run on the bench's Try it
 (`boardsNote`; on their device's Try it where benches of several devices are off).
 
-**Try it a device from the bench** (#6651, #6541's "On the bench", `core/node-try.js`, `web/js/node-try-ui.js`): a device's
+**Try it a device from the bench** (#6651, #6541's "On the bench", `core/device-try.js`, `web/js/node-try-ui.js`): a device's
 row in the Design pane has Try it among its processes (before Simulate Node; its board part's
 Properties no Try it button since #7594). `nodeTry` picks the file: a processor's
 program (its firmware's .py, else main.py, code.py, the first .py; its assembly program as its build picks it; its
@@ -1600,7 +1601,7 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
 ### Compiling a PIC24 device's firmware
 
 A PIC24 device's row (the Explorer 16/32's PIC24FJ1024GB610) has **Build** too. A device whose folder holds
-assembly alone (`.s` or `.asm`, no C) is built by **silinx-pic24's own assembler** (#5932, `core/pic24-asm-node.js`), with no
+assembly alone (`.s` or `.asm`, no C) is built by **silinx-pic24's own assembler** (#5932, `core/pic24-asm-device.js`), with no
 XC16, on the local server and in the browser edition alike: xc16-as's syntax (`.include "p24FJ1024GB610.inc"`, `.global
 __reset`, `config __FWDT, FWDTEN_OFF`, the registers and bits by name, XC16's own), linked as XC16's linker places it with the
 device's linker script (#7895): the reset vector, the vector table (0x004 to 0x0FE), then from 0x100 the jump table of the
@@ -1814,7 +1815,7 @@ variant, module, pins, firmware or language; its part's place on the bench does 
 **nothing to build** or **not buildable** (said why). A device's build writes what it was built from, `built-from.json`
 in its build's folder (its description and its sources' hashes, taken when it starts), whichever process started it.
 
-An FPGA device's **reports** (#5632, `web/js/system-node-reports.js`, `server/system-implement.js` nodeReports) are its
+An FPGA device's **reports** (#5632, `web/js/system-node-reports.js`, `server/bench-implement.js` nodeReports) are its
 build folder's, `build/nodes/<id>/build/reports.json` and its files. In Implement's tree, the device has its **Design Summary/Reports**: its own document, with its
 module, device and board, its utilization and timing, and its reports' links in its build folder. Its steps' reports
 sit under them: **View Synthesis Report** under Synthesize, **View Static Timing Report** under Implement Design. A

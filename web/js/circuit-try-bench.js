@@ -16,7 +16,7 @@ import { filesState } from './state-files.js';
 import { partDefOf, sensePin } from '/core/circuit-parts.js';
 import { emulateNodesOf } from '/core/bench-alone.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
-import { singleBenchSystem, bareChipRefusal } from '/core/project-system.js';
+import { singleBenchSystem, bareChipRefusal } from '/core/project-bench-model.js';
 
 /** The run's name in the console (as the MCP's try_it says it). */
 const BENCH_RUN = 'Try it: bench';

@@ -1,7 +1,7 @@
 // The STM32 boards as Silinx's processor boards (#6647, phase 5): the Nucleo-F401RE and the Blue Pill. A node's program
 // (core/bench-plan.js nodeStm32) in the build plan (not built, built, given, not buildable: their lines); built by clang as the
-// browser edition builds it (core/stm32-node-build.js: its lines, its .hex the ELF's image, its memory report; a
-// compiler's error and warning by file and line) and by the local server's arm-none-eabi-gcc (server/stm32-node-build.js,
+// browser edition builds it (core/stm32-device-build.js: its lines, its .hex the ELF's image, its memory report; a
+// compiler's error and warning by file and line) and by the local server's arm-none-eabi-gcc (server/stm32-device-build.js,
 // on test/fixtures/arm-gcc-stub: the .hex, the ELF kept for the debugger, the record, the memory report; no gcc on this
 // computer said); the starter run in the System Emulator (core/bench-emu.js): the Nucleo's LD2 blinking at half
 // brightness over a second, B1 pressed read by the program, the Blue Pill's LED on at 0; Program not refused (phase 5b);
@@ -17,7 +17,7 @@ import { normalizeSystem, readSystem } from '../core/bench-doc.js';
 import { processorProject } from '../core/processor-board.js';
 import { nodeStm32 } from '../core/bench-plan.js';
 import { stm32Starter } from '../core/processor-board.js';
-import { buildStm32Node } from '../core/stm32-node-build.js';
+import { buildStm32Node } from '../core/stm32-device-build.js';
 import { systemBuildPlan, planLines } from '../core/bench-plan.js';
 import { systemPlan } from '../core/bench-build.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
@@ -123,7 +123,7 @@ test('#6647 the System Emulator: the Nucleo\'s LD2 blinking, B1 pressed read by 
 });
 
 test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its .hex, the ELF kept, its record, its memory; no gcc said', { skip: WIN }, async () => {
-  const { compileStm32Node, stm32Gcc } = await import('../server/stm32-node-build.js');
+  const { compileStm32Node, stm32Gcc } = await import('../server/stm32-device-build.js');
   const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-stm32-ws-')), prev = process.env.SILINX_WORKSPACE;
   process.env.SILINX_WORKSPACE = ws;
   process.env.STUB_ADDR = String(0x08000000);

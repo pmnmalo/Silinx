@@ -2,7 +2,7 @@
 // A Zynq node's PS–PL register map (#4688, part 2b): `psMap`, an AXI4-Lite register map (core/regmap.js, bus 'axi') of the
 // node's folder, whose registers its module and its PS's program share. With one, the node's PL is built from Silinx's
 // top (core/zynq-pl-top.js: the PS7, its M_AXI_GP0 bridged to the map's slave, the module) in place of its module alone
-// (server/system-implement.js); its PS's program includes the map's header (the editor's Header, ps/<name>.h). Its place,
+// (server/bench-implement.js); its PS's program includes the map's header (the editor's Header, ps/<name>.h). Its place,
 // its checks and its description here. Isomorphic module (browser + Node).
 import { relInNode, relPathError } from './bench-layout.js';
 import { isRegmapFile, readRegmap } from './regmap.js';

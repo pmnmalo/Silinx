@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { projectAssemblies } from '../core/project-assembly.js';
-import { projectNodes } from '../core/project-nodes.js';
+import { projectNodes } from '../core/project-device-info.js';
 import { circuitNodePins } from '../core/bench-circuit.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { readSystem } from '../core/bench-doc.js';

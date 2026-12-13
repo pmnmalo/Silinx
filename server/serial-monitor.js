@@ -68,7 +68,7 @@ export async function serialPortOf({ project, node, port, baud, frame } = {}) {
     return { port, link, node: null };
   }
   if (!project) throw new Error('node: a device of a project\'s bench, with its project');
-  const { projectSystemOf } = await import('./system-plan.js');
+  const { projectSystemOf } = await import('./bench-plan.js');
   const { model } = await projectSystemOf(project);
   let n = model.nodes.find(x => x.id === node);
   if (!n) throw new Error(`no device '${node}' on the bench of '${project}' (${model.nodes.map(x => x.id).join(', ') || 'none'})`);

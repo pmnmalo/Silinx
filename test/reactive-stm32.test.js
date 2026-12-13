@@ -16,7 +16,7 @@ import { stm32Main } from './node-main-helpers.mjs';
 import { buildClang, clangRun } from './stm32-lib.mjs';
 import { listedCode, withListed } from '../core/listed-code.js';
 import { nodeStm32 } from '../core/bench-plan.js';
-import { buildStm32Node } from '../core/stm32-node-build.js';
+import { buildStm32Node } from '../core/stm32-device-build.js';
 import { Stm32Node, readElf } from '../packages/silinx-cortexm/src/index.js';
 import { EDGES, EXAMPLE_DRAWINGS, randomVectors, readJson, runModel, timerModel } from './reactive-lib.mjs';
 

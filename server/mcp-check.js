@@ -49,12 +49,12 @@ async function isBench(name, file) {
 // the signals at a single device's bench's board or chip (#8070, core/bench-signals.js): { signals, lines }, or null (not its
 // bench, no device on it)
 async function benchSignals(name, file, m) {
-  const { singleBenchSystem } = await import('../core/project-system.js');
+  const { singleBenchSystem } = await import('../core/project-bench-model.js');
   const { normalizeCircuit } = await import('../core/circuit.js');
   const c = normalizeCircuit(m), sys = singleBenchSystem(await readProject(name), c, file);
   if (!sys) return null;
   const { withNodePins } = await import('../core/bench-constraints.js');
-  const { constraintsTexts } = await import('./system-constraints.js');
+  const { constraintsTexts } = await import('./bench-constraints.js');
   const { partSignals, signalLines } = await import('../core/bench-signals.js');
   const P = await import('./projects.js');
   const tried = withNodePins(sys, await constraintsTexts(name, sys, await P.fileTree(name))).system, signals = partSignals(tried, c);
@@ -72,7 +72,7 @@ export const CHECK_TOOLS = [
     async run({ project: name, file, boards, inside }) {
       // (a multi-device project's bench, a processor board's assembly, a System document of before: Check Bench's, the System's
       // checks with the bench's own, #6590)
-      if (await isBench(name, file)) return (await import('./mcp-system.js')).checkBench(name, file, { boards: !!boards, inside: !!inside });
+      if (await isBench(name, file)) return (await import('./mcp-bench.js')).checkBench(name, file, { boards: !!boards, inside: !!inside });
       if (boards !== undefined) throw toolError('boards: the bench only (its devices\' connected boards)');
       if (inside !== undefined && !/\.circ\.json$/i.test(file)) throw toolError('inside: a circuit only (.circ.json: its boards\' chips)');
       const kind = KINDS.find(k => k.re.test(file));

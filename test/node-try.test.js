@@ -1,9 +1,9 @@
-// Try it a node from the bench (#6651): core/node-try.js nodeTry, the file a node's Try it opens: a processor's program
+// Try it a node from the bench (#6651): core/device-try.js nodeTry, the file a node's Try it opens: a processor's program
 // (MicroPython, AVR assembly, a sketch, a PIC24's assembly or C), an FPGA node's top module's drawing, a circuit node's
 // circuit; the refusals of a node with nothing to try.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nodeTry, tryDrawingFiles } from '../core/node-try.js';
+import { nodeTry, tryDrawingFiles } from '../core/device-try.js';
 
 const uno = { id: 'uno', kind: 'mcu', board: 'arduino-uno' };
 

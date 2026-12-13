@@ -13,7 +13,7 @@
 // Isomorphic ES module, no DOM.
 import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
 import { relInNode } from './bench-layout.js';
-import { projectSystem } from './project-system.js';
+import { projectSystem } from './project-bench-model.js';
 import { isTrusted, untrustedMessage } from './trust.js';
 import { readElf32 } from './elf32.js';
 import { xc16Messages } from './xc16-compile.js';

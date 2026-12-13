@@ -13,7 +13,7 @@ import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
 
 // the MSP430 node of the file and its program: { node, prog, files (its sources' texts by their names in the build) }
 async function nodeProgram(name, file, unit) {
-  const { projectSystemOf } = await import('./system-plan.js');
+  const { projectSystemOf } = await import('./bench-plan.js');
   const { model } = await projectSystemOf(name);
   const node = model.nodes.find(n => isMsp430(n) && relInNode(file, n.id) != null);
   if (!node) throw new P.HttpError(400, `${file} is in no MSP430 node's folder of the project '${name}'`);

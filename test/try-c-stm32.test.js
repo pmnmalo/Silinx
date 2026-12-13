@@ -4,14 +4,14 @@
 // (an int's, an int16_t's, a float's in r0, a double's in r1:r0, each against JavaScript's own arithmetic), the globals
 // it changed by their C names, the pins it changed (LD2's PA5), its cycles; a function that does not return stopped at
 // the limit; errors: no such function, the arguments' count, a program that does not build, not an STM32's board; the
-// node's Try it (core/node-try.js: its main.c); the MCP's try_it with an STM32's .c and with its node.
+// node's Try it (core/device-try.js: its main.c); the MCP's try_it with an STM32's .c and with its node.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { stm32Harness, buildStm32Try, tryStm32Function, stm32Globals, isStm32Board } from '../core/try-c-stm32.js';
 import { cFunctions } from '../core/try-c.js';
 import { nodeStm32 } from '../core/bench-plan.js';
-import { nodeTry } from '../core/node-try.js';
+import { nodeTry } from '../core/device-try.js';
 import { clangRun } from './stm32-lib.mjs';
 import { scratchEnv } from './server-helpers.js';
 

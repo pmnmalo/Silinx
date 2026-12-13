@@ -12,7 +12,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
-import { projectSystem } from '../core/project-system.js';
+import { projectSystem } from '../core/project-bench-model.js';
 import { systemFileOf, readSystem, systemFileText } from '../core/bench-doc.js';
 import { changeNode } from '../core/bench-edit.js';
 import { buildNodeSketch } from '../core/avr-sketch-build.js';
@@ -26,9 +26,9 @@ import { writeMemoryReport } from './mcu-memory.js';
 import { buildPythonNode, isPythonNode } from '../core/python-build.js';
 import { buildMicrobitHex, isMicrobitNode } from '../core/microbit-build.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
-import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './system-plan.js';
+import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './bench-plan.js';
 import { asmSources, sketchSources, microbitSources } from '../core/bench-plan.js';
-import { systemTexts } from './system-texts.js';
+import { systemTexts } from './bench-texts.js';
 
 const running = new Map();   // project -> job id
 /** The firmware compile of the project `name` running, its job, or null (one build of a project at a time, #5489). */
@@ -123,9 +123,9 @@ async function sketchDir(name, node, sketch) {
   return { root, dir };
 }
 
-// a drawing's unit its program does not call (#7197, core/node-units.js), a pin two of them take (#7239): said by its build
+// a drawing's unit its program does not call (#7197, core/device-units.js), a pin two of them take (#7239): said by its build
 async function sayUncalled(job, name, node, files) {
-  const { uncalledUnits, uncalledLine, unitSources, pinClashes, unitsOf } = await import('../core/node-units.js');
+  const { uncalledUnits, uncalledLine, unitSources, pinClashes, unitsOf } = await import('../core/device-units.js');
   const texts = Object.fromEntries(await Promise.all(unitSources(files, node.id).map(async (f) => [f, await P.readFile(name, f).catch(() => '')])));
   for (const u of uncalledUnits(texts)) job.log(uncalledLine(u, node.id));
   // (a pin two of its drawings take, one writing it, #7239)
@@ -133,7 +133,7 @@ async function sayUncalled(job, name, node, files) {
 }
 
 /** One node's firmware compiled (the System `sys`: systemOf's; arduino-cli `bin`, or none: Silinx's avr-gcc, #5934): its
- *  lines logged, its .hex written; its result (Build All's too, server/system-build-all.js). */
+ *  lines logged, its .hex written; its result (Build All's too, server/bench-build-all.js). */
 export async function compileOne(job, name, sys, node, bin) {
   // (its program the user's, set as its top: no sketch made from its drawings since #7197)
   const files = sys.files;
@@ -231,8 +231,8 @@ export async function setMadeFirmwares(j, name, sys, made) {
 /**
  * A job compiling the firmware of the microcontroller node `node` of the project `name` (its id), or of every one of
  * its Arduino, PIC24 and STM32 nodes ('*'), one after another: an Arduino's by arduino-cli, a PIC24's by XC16
- * (server/xc16-compile.js, #5482), an STM32's by arm-none-eabi-gcc (server/stm32-node-build.js, #6647), an MSP430's by
- * msp430-elf-gcc in WebAssembly (server/msp430-node-build.js, #6648). A node that fails is said and the next one goes on; the job fails when one did. The
+ * (server/xc16-compile.js, #5482), an STM32's by arm-none-eabi-gcc (server/stm32-device-build.js, #6647), an MSP430's by
+ * msp430-elf-gcc in WebAssembly (server/msp430-device-build.js, #6648). A node that fails is said and the next one goes on; the job fails when one did. The
  * nodes with no firmware get the one made (their System document written).
  */
 export async function startFirmwareCompile(name, { node } = {}) {
@@ -249,17 +249,17 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const { isPic24 } = await import('../core/xc16-compile.js');
   const { isStm32, isMsp430 } = await import('../core/bench-plan.js');
   const stms = chosen.filter(isStm32), pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n) && !isStm32(n) && !isMsp430(n) && !isMicrobitNode(n));
-  // (an MSP430's C by msp430-elf-gcc in WebAssembly, #6648: server/msp430-node-build.js)
-  const M = chosen.some(isMsp430) ? await import('./msp430-node-build.js') : null;
-  // (an STM32's C by this computer's arm-none-eabi-gcc, #6647: server/stm32-node-build.js; with none, by clang-arm in
+  // (an MSP430's C by msp430-elf-gcc in WebAssembly, #6648: server/msp430-device-build.js)
+  const M = chosen.some(isMsp430) ? await import('./msp430-device-build.js') : null;
+  // (an STM32's C by this computer's arm-none-eabi-gcc, #6647: server/stm32-device-build.js; with none, by clang-arm in
   // WebAssembly, installed or downloaded by its first use, #7817)
-  const S = stms.length ? await import('./stm32-node-build.js') : null;
+  const S = stms.length ? await import('./stm32-device-build.js') : null;
   const gcc = S && isTrusted(sys.pj) ? await S.stm32Gcc().catch(() => null) : null;   // (a trusted project's only, #7946)
   // (a sketch's compiler: Silinx's avr-gcc, or the arduino-cli config.json names, #5934; an assembly program Silinx's assembler, #5933)
   const tool = avrs.some(n => !nodeAssembly(n, sys.files)) ? await sketchCompiler() : null;
   const X = pics.length ? await import('./xc16-compile.js') : null;
   // (XC16 for the PIC24s' C only: an assembly program is silinx-pic24's assembler's, #5932)
-  const { nodePic24Assembly } = await import('../core/pic24-asm-node.js');
+  const { nodePic24Assembly } = await import('../core/pic24-asm-device.js');
   const needXc16 = pics.some(n => !nodePic24Assembly(n, sys.files));
   const xc16 = needXc16 ? await X.detectXc16() : null;
   const refused = nativeRefusal(name, sys.pj, { sketch: tool, xc16 });

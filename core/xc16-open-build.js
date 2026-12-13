@@ -53,7 +53,7 @@ export async function runOpenXc16Steps(xc16, steps, work, { log = () => {}, canc
  * modules it lists, core/listed-code.js's units) built in the page by `run({ files, id, mcpu, units })` (the worker's:
  * { code, log, out }), its files read by `read(path)`: { ok, hex, elf (its bytes), size (its program words), lines (the
  * console's: what it does, its ERROR and WARNING lines, the firmware made, its memory), errors, warnings (their counts),
- * error (why it failed), memory }, as core/msp430-node-build.js's.
+ * error (why it failed), memory }, as core/msp430-device-build.js's.
  */
 export async function buildPic24Node(run, node, prog, read, listed = []) {
   const b = mcuBoard(node.board), id = node.id;

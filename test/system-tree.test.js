@@ -1,14 +1,14 @@
-// A multi-device project's rows as every view draws them (#6537, core/project-nodes.js systemTree, treeRows, treeText): the
+// A multi-device project's rows as every view draws them (#6537, core/project-device-info.js systemTree, treeRows, treeText): the
 // System on top, or a single device project's Bench (its shield, #5898, #6314) or board; each bench where its circuit node is,
 // its devices under it; the other nodes under the top, in the System's order. The examples: every node once, no shield
 // row in a single device project.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { projectNodes, systemTree, treeRows, treeText } from '../core/project-nodes.js';
+import { projectNodes, systemTree, treeRows, treeText } from '../core/project-device-info.js';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { processorBoardOf } from '../core/processor-board.js';
-import { projectSystem } from '../core/project-system.js';
+import { projectSystem } from '../core/project-bench-model.js';
 import { SYSTEM_ORDER } from '../core/examples.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 

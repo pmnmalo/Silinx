@@ -1,6 +1,6 @@
 // The MSP430 LaunchPads as Silinx's processor boards (#6648, phase 4b): the MSP-EXP430G2ET and the MSP-EXP430FR2433. A
 // node's program (core/bench-plan.js nodeMsp430) in the build plan (not built, given, not buildable: their lines);
-// built by TI's msp430-elf-gcc in WebAssembly (core/msp430-node-build.js, as the browser and the local server build it;
+// built by TI's msp430-elf-gcc in WebAssembly (core/msp430-device-build.js, as the browser and the local server build it;
 // the pinned @silinx/msp430-gcc kept in a folder the tests share): its lines, its .hex and ELF, its memory report; a
 // compiler's error by file and line; the starter run in the System Emulator (core/bench-emu.js): the G2ET's D1 and the
 // FR2433's LED1 blinking at half brightness, their buttons (the G2ET's S1 pulled up by the board; the FR2433's floating,
@@ -14,7 +14,7 @@ import path from 'node:path';
 import { normalizeSystem, mcuBoard } from '../core/bench-doc.js';
 import { processorProject, msp430Starter, BOARD_TYPES, boardType } from '../core/processor-board.js';
 import { nodeMsp430, systemBuildPlan, planLines } from '../core/bench-plan.js';
-import { buildMsp430Node } from '../core/msp430-node-build.js';
+import { buildMsp430Node } from '../core/msp430-device-build.js';
 import { systemPlan } from '../core/bench-build.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
 import { systemFromInputs } from '../core/bench-run.js';

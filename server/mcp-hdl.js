@@ -237,7 +237,7 @@ export const HDL_TOOLS = [
     async run({ project: name, top, time_ns: timeGiven, type, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces }, { signal } = {}) {
       // (a multi-device project's System, #4701: Simulate Bench, 100 ms by default)
       const sysFile = await systemOf(name, top);
-      if (sysFile) return (await import('./mcp-system-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, pause, debug });
+      if (sysFile) return (await import('./mcp-bench-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, pause, debug });
       const timeNs = timeGiven ?? 1000;
       if (type) throw toolError('type: the bench\'s terminals (top: the bench)');
       if (!(timeNs > 0) || timeNs > 1e9) throw toolError('time_ns: from 0 to 1e9 ns');

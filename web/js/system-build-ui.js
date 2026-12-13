@@ -1,7 +1,7 @@
 // A System built by its plan, from the interface (#5489, roadmap #5479's phase 2): the System row's Build Plan (each
 // node's build, image, programmer and state, one line a node, the FPGA nodes first: GET /projects/:p/build-plan) and
 // Build All (the nodes not up to date built in that order: POST /projects/:p/build with { node: '*' },
-// server/system-build-all.js), and Connected Boards (the boards matched to the nodes by their USB id, #5489's part 2),
+// server/bench-build-all.js), and Connected Boards (the boards matched to the nodes by their USB id, #5489's part 2),
 // their lines in the console as a run of their own. The browser edition says a System is built
 // by the local server for now.
 import { S } from './app.js';

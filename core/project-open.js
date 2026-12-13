@@ -96,7 +96,7 @@ async function reservedStep(io) {
   await io.keepVersion();
   for (const { from, to } of r.renames) {
     if (io.files.some((f) => f.startsWith(`${from}/`))) await io.renameFile(from, to);
-    // (a drawing's link to its HDL file of the folder: followed, as a renamed node's, server/system-folders.js)
+    // (a drawing's link to its HDL file of the folder: followed, as a renamed node's, server/bench-folders.js)
     const views = io.files.filter((f) => VIEW_RE.test(f)).map((f) => (f.startsWith(`${from}/`) ? `${to}${f.slice(from.length)}` : f));
     for (const [f, t] of Object.entries(await texts(io, views))) {
       let d;

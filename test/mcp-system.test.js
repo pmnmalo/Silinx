@@ -1,4 +1,4 @@
-// The MCP server's check_drawing on a System (server/mcp-system.js, #4697, #2674; check_system's before, removed #7925): the project's bench checked as Check Bench does, with
+// The MCP server's check_drawing on a System (server/mcp-bench.js, #4697, #2674; check_system's before, removed #7925): the project's bench checked as Check Bench does, with
 // the project's modules (the uart example's top elaborated: its ports' directions) and files (the firmware); the exact
 // errors and warnings with their node or link; a file that is not a drawing, a System document of before not migrated (only its
 // migration reads one, #7925).

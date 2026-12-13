@@ -16,7 +16,7 @@ import { elfSections, elfSymbols } from '../core/elf-dwarf.js';
 import { programDebug } from '../core/program-vars.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
-import { assemblePic24Node } from '../core/pic24-asm-node.js';
+import { assemblePic24Node } from '../core/pic24-asm-device.js';
 import { Pic24Board } from '../core/bench-sim-pic24.js';
 import { nodeBreaks } from '../core/bench-breaks.js';
 import { stackText } from '../core/bench-debug.js';

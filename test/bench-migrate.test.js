@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project's System document migrated onto its bench (#6477, core/bench-migrate.js): every example with a System
-// document, migrated, read from its bench alone (core/project-system.js), has the System its document had (the reference),
+// document, migrated, read from its bench alone (core/project-bench-model.js), has the System its document had (the reference),
 // its FPGA nodes' interfaces on their board's pins giving back their ports through their constraints, its links its
 // document's and its bench's cables; a board with no bench part refused, the project kept.
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrateToBench, interfacePins, benchOnly } from '../core/bench-migrate.js';
-import { projectSystem } from '../core/project-system.js';
+import { projectSystem } from '../core/project-bench-model.js';
 import { withNodePins } from '../core/bench-constraints.js';
 import { withCableLinks } from '../core/circuit-cables.js';
 import { isNodePart, NODE_PROPS, writeSystem } from '../core/bench-doc.js';

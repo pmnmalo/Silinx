@@ -36,7 +36,7 @@ const KIND_ALLOWED = new Map([
   ['core/adept.js', 1], ['core/avr-compile.js', 1], ['core/bench-fpga-build.js', 1], ['core/drawing-code.js', 1],
   ['core/ftdi-jtag.js', 1], ['core/ila-link.js', 1], ['core/lattice-sram.js', 1],
   ['core/processor-shield.js', 3],
-  ['core/project-defaults.js', 1], ['core/project-devices.js', 1], ['core/project-migrations.js', 2], ['core/project-nodes.js', 4],
+  ['core/project-defaults.js', 1], ['core/project-devices.js', 1], ['core/project-migrations.js', 2], ['core/project-device-info.js', 4],
   ['core/serial-line.js', 1], ['core/source-types.js', 3],
   ['core/bench-alone.js', 1], ['core/bench-build.js', 14], ['core/bench-check-circuit.js', 1],
   ['core/bench-check.js', 12], ['core/bench-circuit.js', 3], ['core/bench-constraints.js', 1],
@@ -45,7 +45,7 @@ const KIND_ALLOWED = new Map([
   ['core/bench-plan.js', 2], ['core/bench-run.js', 3],
   ['core/system-usb.js', 5], ['core/xcf.js', 1], ['core/zynq-ps.js', 1], ['core/zynq-ps-compile.js', 1], ['server/avr-compile.js', 1],
   ['server/mcp-link.js', 2],
-  ['server/mcp-settings.js', 1], ['server/mcp-system-sim.js', 2], ['server/mcp-system.js', 3],
+  ['server/mcp-settings.js', 1], ['server/mcp-bench-sim.js', 2], ['server/mcp-bench.js', 3],
   ['server/serial-monitor.js', 2],
   ['server/system-program.js', 1],
 ]);

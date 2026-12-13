@@ -33,7 +33,7 @@ const same = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLower
 
 // a node's top by its kind (#5583, #7197): an FPGA's its module, a microcontroller's its program, the source its firmware
 // is built from (or, MicroPython's, is): its `firmware`, what its build and its run choose its program by (core/avr-compile.js
-// nodeSketch, core/node-try.js)
+// nodeSketch, core/device-try.js)
 const TOPS = {
   fpga: (sys, n, mod, file) => {
     if (String(n.module || '').toLowerCase() === String(mod).toLowerCase()) return { system: null, node: n.id, text: `'${mod}' is already ${n.id}'s top module` };

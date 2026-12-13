@@ -8,7 +8,7 @@
 // USART and clock (its internal oscillator: 16 MHz, 8 MHz). Each example: its silinx.json, its bench (the board's part
 // and the shield, each wire from a pin of its part down to a lane of its own below the shield, along it, and up to the
 // other pin, as the ESP32 boards' benches, scripts/esp32-examples.mjs), its node's folder (nucleo/, bluepill/) with its
-// C and its firmware, the .hex @silinx/clang-arm builds (core/stm32-node-build.js, as the browser edition builds it),
+// C and its firmware, the .hex @silinx/clang-arm builds (core/stm32-device-build.js, as the browser edition builds it),
 // none shipped: built into <id>/build/ when it first runs or by its Build (#7787).
 // node scripts/stm32-examples.mjs writes them; test/processor-examples-stm32.test.js checks the files are what it makes.
 import fs from 'node:fs';
@@ -129,7 +129,7 @@ export function stm32Examples() {
  *  text and the build's lines; it throws when the build has an error or a warning. */
 export async function exampleHex(n, k, run) {
   const { nodeStm32 } = await import('../core/bench-plan.js');
-  const { buildStm32Node } = await import('../core/stm32-node-build.js');
+  const { buildStm32Node } = await import('../core/stm32-device-build.js');
   const src = exampleSources(n, k), node = { id: k, kind: 'mcu', board: BOARDS[k].board, firmware: `${k}/build/${k}.hex` };
   const prog = nodeStm32(node, Object.keys(src).map((f) => `${k}/${f}`));
   const r = await buildStm32Node(node, prog, async (f) => src[f.slice(k.length + 1)], run);

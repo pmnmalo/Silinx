@@ -13,7 +13,7 @@ import { tryDevice } from './try-device.js';
 import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
 import { nodeMsp430 } from '../../core/bench-plan.js';
-import { buildMsp430Node } from '../../core/msp430-node-build.js';
+import { buildMsp430Node } from '../../core/msp430-device-build.js';
 import { MSP430_GCC } from '../../core/msp430-gcc-pin.js';
 
 process.env.SILINX_MSP430_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-msp430-gcc-tests', MSP430_GCC.version);

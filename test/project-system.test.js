@@ -1,4 +1,4 @@
-// Any project's System (#5416's phase 3, core/project-system.js), read only, on the repository's whole corpus: every
+// Any project's System (#5416's phase 3, core/project-bench-model.js), read only, on the repository's whole corpus: every
 // project with a silinx.json (the examples, the test designs, the exercises, the test fixtures), the ISE projects (.xise)
 // imported, the old kind id. Each one's System derived: a multi-device project's its System document as it reads, any other's
 // implicit (one node, a System's with no `implicit` of its own since #7200's step 3, its board, variant, device, top module and
@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { projectSystem } from '../core/project-system.js';
+import { projectSystem } from '../core/project-bench-model.js';
 import { checkSystem } from '../core/bench-check.js';
 import { resolveBoard } from '../core/devices.js';
 import { importXise } from '../core/xise.js';
@@ -190,7 +190,7 @@ test('#7892 a project of one node: its kind its bench\'s, not its profile: no de
 });
 
 test('#7785 a single FPGA project\'s bench as a System (its bench\'s Try it): its board\'s node the project\'s device, its circuit\'s; none for the others', async () => {
-  const { singleBenchSystem } = await import('../core/project-system.js');
+  const { singleBenchSystem } = await import('../core/project-bench-model.js');
   const { missingBench } = await import('../core/project-bench.js');
   const ROOT_EX = path.join(ROOT, 'examples'), read = (ex) => JSON.parse(fs.readFileSync(path.join(ROOT_EX, ex, 'silinx.json'), 'utf8'));
   for (const ex of ['gates-fpga', 'blinky-fpga']) {
