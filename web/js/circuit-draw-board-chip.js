@@ -34,7 +34,7 @@ function chipPoints(d, io, places) {
     // LEDG_N, the UPduino's rgb_n1), else by its kind's)
     const placed = (p) => PLACED[p.kind] && (p.part ? p.part === x.res || p.part === `${x.res}${x.k}` : (p.res ?? PLACED[p.kind]) === x.res && (p.k ?? 0) === x.k);
     const q = places.find(placed), r = c.points[x.res];
-    if (q && r) out[`${x.res} ${x.k}`] = { x: q.x + (r.dx ?? 0), y: q.y + (r.y ?? 0), exit: r.exit ?? 'bottom', via: r.via, i: x.k };
+    if (q && r) out[`${x.res} ${x.k}`] = { x: q.x + (r.dx ?? 0), y: q.y + (r.y ?? 0), exit: r.exit ?? 'bottom', via: typeof r.via === 'function' ? r.via(x.k) : r.via, i: x.k };
   }
   return out;
 }

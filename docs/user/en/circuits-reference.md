@@ -82,7 +82,9 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   the Spartan-6 boards, the Nexys3, the Atlys, the Mimas V2, the Cmod S6 and the EDGE Spartan 6, `core/board-chip-s6.js`;
   the iCE40 boards, the iCEBreaker and the UPduino, `core/board-chip-ice40.js`; the ECP5 boards, the ULX3S, the
   OrangeCrab and the Colorlight i5, `core/board-chip-ecp5.js`; the Gowin boards, the Tang Nano 9K, 20K, 4K and 1K and the
-  Tang Primer 20K and 25K Docks, `core/board-chip-gowin.js`; a board's -vga variant by its drawing's) shows its own chip: its FPGA (the
+  Tang Primer 20K and 25K Docks, `core/board-chip-gowin.js`; the 7-series boards, the Basys 3, the Nexys A7, the Arty A7,
+  the Cmod A7, the Arty S7, the Zybo Z7, the Arty Z7, the Boolean and the Urbana, `core/board-chip-xc7.js`; a board's -vga
+  variant by its drawing's) shows its own chip: its FPGA (the
   project's device, a Basys2-100's XC3S100E) in its real package over the drawing's chip, at the board's scale (the
   Basys2's CP132: its 14 × 14 balls, those a port is on lit, its marking and its reference IC3 above it); a connection
   point on each of the board's I/O, filled where a port of the design is, hollow where none is: each LED's and switch's
@@ -94,7 +96,11 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   its USB serial chip's RX and TX, its wings' pins on their pads; the Nexys3's VHDC and the Atlys's VHDCI connectors' pins
   down their edges, the Atlys's display on its VHDCI module, the Mimas V2's headers P6–P9 on their pads, the EDGE Spartan
   6's LCD header, ADC, DAC, buzzer, Wi-Fi and Bluetooth modules; a button enclosed by others reached through the gaps
-  between them, as the iCEBreaker's middle LEDs of its cross; a part the drawing names by its pin (the iCEBreaker's
+  between them, as the iCEBreaker's middle LEDs of its cross; a row of LEDs and of switches under a cross of buttons or
+  displays reached down a channel between them, each on a lane of its own, those right of it and those left of it the
+  farthest first (the Basys 3's, the Nexys A7's, the Boolean's, the Urbana's); a board with no oscillator drawn its clock's
+  point by its chip (the Arty's, the Zybo's, the Boolean's, the Urbana's); the Arduino shield's pins on their header's pads
+  (the Arty A7's, the Arty Z7's), the Cmod A7's Pmod on its pads; a part the drawing names by its pin (the iCEBreaker's
   LEDG_N and LEDR_N, the UPduino's and the OrangeCrab's RGB LEDs, the Colorlight i5's D2, the Tang boards' LEDs, keys and DIP switch; the OrangeCrab's reset at J2's
   RST pad) by that pin's resource; a QFP's leads on its body's edges; every I/O a point,
   `test/board-chip-wiring.test.js` checks it); and a wire from each pin a port is on to its point, by the device's constraints

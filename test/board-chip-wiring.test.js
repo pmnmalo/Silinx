@@ -64,7 +64,8 @@ test('#8225 a board\'s chip: its project\'s device, else its own; none for a boa
   assert.equal(boardChipType('no-such-board'), null);
   assert.deepEqual(chipWiring(part('basys2'), null, { part: 'xc3s100e', package: 'cp132' }).chip, { type: 'chip:xc3s100e-cp132', device: 'XC3S100E', package: 'CP132' });
   assert.deepEqual(Object.keys(BOARD_CHIP), ['basys2', 'nexys2', 's3e-starter', 'papilio-one', 'nexys3', 'atlys', 'mimas-v2', 'cmod-s6', 'edge-spartan6', 'icebreaker', 'upduino', 'ulx3s', 'orangecrab', 'colorlight-i5',
-    'tangnano9k', 'tangnano20k', 'tangnano4k', 'tangnano1k', 'tangprimer20k', 'tangprimer25k'], 'drawn so: the Spartan-3E, Spartan-6, iCE40, ECP5 and Gowin boards');
+    'tangnano9k', 'tangnano20k', 'tangnano4k', 'tangnano1k', 'tangprimer20k', 'tangprimer25k',
+    'basys3', 'nexys-a7', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'boolean', 'urbana'], 'drawn so: the Spartan-3E, Spartan-6, iCE40, ECP5, Gowin and 7-series boards');
 });
 
 test('#8225 blinky-fpga\'s Basys2: its 27 constrained pins wired, as its top.ucf says', () => {
@@ -116,7 +117,7 @@ test('#8225 each board drawn with its chip: its chip and its points on its drawi
   const { BOARD_ART } = await import('../core/circuit-boards.js');
   const { chipPads } = await import('../core/board-chip-route.js');
   // (the parts the Board Emulator places, each by its resource: their points by their resource's offset)
-  const PLACED = /^(led|sw|btn.*|an|ledg_n|ledr_n|rgb_n|led_n|rst_n|dip_n|led_dock)$/;
+  const PLACED = /^(led|sw|btn.*|an|ledg_n|ledr_n|rgb_n|led_n|rst_n|dip_n|led_dock|cpu_resetn|ck_rst)$/;
   for (const [id, c] of Object.entries(BOARD_CHIP)) {
     const a = BOARD_ART[id], r = c.chip, inArt = (x, y) => x >= 0 && y >= 0 && x <= a.w && y <= a.h;
     assert.ok(inArt(r.x, r.y) && inArt(r.x + r.w, r.y + r.h), `${id}: its chip on its drawing`);
@@ -124,18 +125,22 @@ test('#8225 each board drawn with its chip: its chip and its points on its drawi
     for (const [k, p] of Object.entries(c.points)) {
       if (p.x != null) assert.ok(inArt(p.x, p.y), `${id} ${k}: on its drawing`);
       else assert.match(k, PLACED, `${id} ${k}: a placed part's`);
-      for (const v of p.via ?? []) assert.equal(typeof v.v, 'number', `${id} ${k}: its lanes`);
+      // (a placed part's lanes may be a function of its index, its k-th part's lanes)
+      const vias = typeof p.via === 'function' ? [0, 7, 15].flatMap((i) => p.via(i)) : p.via ?? [];
+      for (const v of vias) assert.ok(Number.isFinite(v.v), `${id} ${k}: its lanes`);
     }
     const missing = boardIo(part(id)).filter((x) => !x.header && !c.points[`${x.res} ${x.k}`] && !(PLACED.test(x.res) && c.points[x.res])).map((x) => x.name);
     assert.deepEqual(missing, [], `${id}: a point for each of its I/O`);
   }
 });
 
-test('#8225 blinky-fpga on the Spartan-3E, Spartan-6, iCE40, ECP5 and Gowin boards: each one\'s wires, the MCP\'s line', async () => {
+test('#8225 blinky-fpga on the Spartan-3E, Spartan-6, iCE40, ECP5, Gowin and 7-series boards: each one\'s wires, the MCP\'s line', async () => {
   for (const [board, n, free] of [['nexys2', 27, 45], ['s3e-starter', 14, 27], ['papilio-one', 1, 50],
     ['nexys3', 27, 95], ['atlys', 27, 51], ['mimas-v2', 27, 52], ['cmod-s6', 7, 0], ['edge-spartan6', 27, 65],
     ['icebreaker', 24, 6], ['upduino', 18, 19], ['ulx3s', 27, 23], ['orangecrab', 21, 5], ['colorlight-i5', 27, 72],
-    ['tangnano9k', 27, 29], ['tangnano20k', 27, 12], ['tangnano4k', 27, 12], ['tangnano1k', 27, 2], ['tangprimer20k', 27, 23], ['tangprimer25k', 27, 42]]) {
+    ['tangnano9k', 27, 29], ['tangnano20k', 27, 12], ['tangnano4k', 27, 12], ['tangnano1k', 27, 2], ['tangprimer20k', 27, 23], ['tangprimer25k', 27, 42],
+    ['basys3', 27, 69], ['nexys-a7', 27, 74], ['arty-a7', 27, 81], ['cmod-a7', 27, 35], ['arty-s7', 27, 25], ['zybo-z7', 27, 21],
+    ['arty-z7', 27, 20], ['boolean', 27, 74], ['urbana', 27, 64]]) {
     const name = `S${board}`;
     await call('new_project_from_example', { example: 'blinky-fpga', name, board });
     const r = await call('check_drawing', { project: name, file: 'bench.circ.json', inside: true });
@@ -144,4 +149,15 @@ test('#8225 blinky-fpga on the Spartan-3E, Spartan-6, iCE40, ECP5 and Gowin boar
     assert.equal(Object.values(r.data.inside)[0].wires.length, n, board);
     for (const x of Object.values(r.data.inside)[0].wires) assert.equal(x.name, reference(board, x.loc), `${board} ${x.loc}`);
   }
+});
+
+test('#8225 the 7-series boards\' channels: each LED down its own lane, the farthest of each side on the first lane', async () => {
+  const { XC7_CHIPS } = await import('../core/board-chip-xc7.js');
+  // (the Basys 3's LEDs: LD0..LD3 right of the channel by its buttons, LD4..LD15 left of it)
+  const via = XC7_CHIPS.basys3.points.led.via, at = Array.from({ length: 16 }, (_, k) => via(k));
+  assert.deepEqual(at[0], [{ v: 632 }, { v: 390 }], 'LD0, the farthest right: the channel\'s rightmost lane, the first');
+  assert.deepEqual(at[15], [{ v: 632 - 1.2 * 15 }, { v: 390 }], 'LD15, the farthest left: the first lane too');
+  assert.equal(new Set(at.map(([x]) => x.v)).size, 16, 'each LED its own lane down the channel');
+  for (let k = 1; k < 4; k++) assert.ok(at[k][1].v > at[k - 1][1].v, `LD${k} under LD${k - 1}`);
+  for (let k = 4; k < 15; k++) assert.ok(at[k][1].v > at[k + 1][1].v, `LD${k} under LD${k + 1}`);
 });
