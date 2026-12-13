@@ -23,9 +23,11 @@ const FPGA = ['Boolean Algebra', 'Module (HDL)', 'Schematic', 'Finite State Mach
 const BENCH = ['Boolean Algebra', 'Digital Electronic Circuit', 'Module (HDL)', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Register Map', 'Test Bench', 'Memory Initialization File (.mem)', 'Guided Lab', 'C Function (HLS)', 'C++ Function (HLS)'];   // (register maps, memory files and HLS on the bench too, #8133)
 const AVR = ['Arduino Sketch', 'C Source', 'C++ Source', 'Assembly', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Boolean Algebra'];
 
+// (the rows' tags but the top's [I/O Pins], #8302: checked on its own)
+const ADD = '.row-tag:not([data-tag=pins])';
 // each row's tags: [its label, [its tags' texts], [their tips]]
-const tags = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.row-tags'))
-  .map((r) => [r.querySelector('.lbl').textContent.trim(), [...r.querySelectorAll('.row-tag')].map((b) => b.textContent), [...r.querySelectorAll('.row-tag')].map((b) => b.title)]));
+const tags = (page) => page.eval((a) => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector(a))
+  .map((r) => [r.querySelector('.lbl').textContent.trim(), [...r.querySelectorAll(a)].map((b) => b.textContent), [...r.querySelectorAll(a)].map((b) => b.title)]), ADD);
 const clickTag = (page, label, tag) => page.eval((l, t) => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelector(`.row-tag[data-tag=${t}]`).click(), label, tag);
 const types = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((r) => [...r.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')));   // (its label, not its icon's)
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|Created)/.test(l)));
@@ -72,7 +74,9 @@ uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above 
   // (the project's row, its bench's: its own modules' [Add Source], #7427; the device's row its own)
   const [[project, ptexts], [device, texts, tips], ...others] = await tags(page);
   assert.deepEqual([ptexts, texts, tips, others], [['Add'], ['Add'], ['Add Source…'], []]);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row-tags')].map((t) => t.closest('.row').dataset.key)), ['project', 'device']);
+  assert.deepEqual(await page.eval((a) => [...document.querySelectorAll(`#hier ${a}`)].map((t) => t.closest('.row').dataset.key), ADD), ['project', 'device']);
+  // (its top's row: its [I/O Pins], #8302)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row-tag[data-tag=pins]')].map((t) => [t.closest('.row').querySelector('.lbl').textContent.trim(), t.textContent, t.title])), [['gates', 'I/O Pins', 'I/O Pin Planning']]);
   // (the bench's own modules: a design's types, HDL modules, test benches and packages too, at the project's root, #7427)
   // (the bench's: no Language, a module's language its device's when it is part of one, #7483)
   assert.deepEqual(await newSourceOf(page, project), { list: BENCH });
@@ -137,7 +141,7 @@ uiTest('#5873 #6417 a System: its FPGA node\'s and its Arduino\'s [Add Source], 
   await page.openProject('TagsSys');
   await page.leftTab('design');
   // (the project's row first: its bench's own [Add Source], #7593)
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes\' tags' });
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tag:not([data-tag=pins])').length === 3, [], { what: 'the nodes\' tags' });
   assert.deepEqual(await tags(page), [['TagsSys', ['Add'], ['Add Source…']], ['uno', ['Add'], ['Add Source…']], ['fpga', ['Add'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'uno'), { list: AVR });
   assert.deepEqual(await newSourceOf(page, 'fpga'), { list: FPGA });
@@ -173,7 +177,7 @@ uiTest('#6093 #6417 a PIC24 node: [Add Source], its C, assembly, headers and dra
   await makeProject(env, { name: 'TagsPic', template: 'uart-fpga-pic24' });
   await page.openProject('TagsPic');
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes\' tags' });
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tag:not([data-tag=pins])').length === 3, [], { what: 'the nodes\' tags' });
   assert.deepEqual(await tags(page), [['TagsPic', ['Add'], ['Add Source…']], ['pic', ['Add'], ['Add Source…']], ['fpga', ['Add'], ['Add Source…']]]);   // (the project's first, #7593)
   assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24 });
   assert.deepEqual((await importOf(page, 'pic')).accept, '.c,.h,.s,.asm,.hex,.json');
@@ -200,7 +204,7 @@ uiTest('#6093 #6417 a single device project on the Explorer 16/32: its row\'s [A
   await makeProject(env, { name: 'TagsBoard', template: 'clock-pic24' });
   await page.openProject('TagsBoard');
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 1, [], { what: 'its row\'s tags' });
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tag:not([data-tag=pins])').length === 1, [], { what: 'its row\'s tags' });
   assert.deepEqual(await tags(page), [['pic', ['Add'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24 });
   await makeSource(page, 'pic', 'C Source', 'main');
@@ -236,10 +240,10 @@ uiTest('#6096 #6095 #6112 #6417 Add Source\'s Import Files takes the device\'s f
 });
 
 // a device row's tags' look: [their texts as shown (in capitals), their labels, background, text colour, weight]
-const tagLook = (page) => page.eval(() => [...document.querySelectorAll('#hier .row-tag')].map((b) => {
+const tagLook = (page) => page.eval((a) => [...document.querySelectorAll(`#hier ${a}`)].map((b) => {
   const c = getComputedStyle(b);
   return [b.innerText, b.textContent, c.backgroundColor, c.color, c.fontWeight];
-}));
+}), ADD);
 
 uiTest('#6155 #6417 a device\'s [Add Source] set apart from the badges: in capitals, the theme\'s text colour their background, its panel\'s their text (light and dark themes); Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TagsLook', template: 'gates-fpga' });
