@@ -121,7 +121,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   I/O: B8 → MCLK (clk), …; 35 of the board's I/O with no port`), and gives each board's chip, I/O and wires in its data
   (`inside`).
   A microcontroller board on the bench (#8225, `core/board-chip-mcu.js`, `web/js/circuit-draw-mcu-chip.js`; the Arduino Uno
-  and Nano, the ESP32 DevKitC, C3-DevKitM-1 and S3-DevKitC-1, the Pico and the Pico W, `MCU_CHIP`'s, the other families
+  and Nano, the ESP32 DevKitC, C3-DevKitM-1 and S3-DevKitC-1, the Pico and the Pico W, the Nucleo-F401RE and the Blue Pill, `MCU_CHIP`'s, the other families
   next; the Pico 2's RP2350A once its pin table is in) shows its microcontroller in its real package over the drawing's chip (the
   Uno's ATmega328P PDIP-28, its pin 1 at its bottom row's left; the Nano's TQFP-32, its four sides from pin 1 counter-
   clockwise), and the board's fixed wiring: a wire from each pin to each header pin and part the board ties it to (PD0 to
@@ -139,7 +139,13 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   nearest beyond its side of the chip; a point behind the chip is reached round its nearer end. A Pico's RP2040 is its
   QFN-56 (its exposed pad, its ground, not drawn): each GPIO to its header pin, RUN, ADC_VREF, 3V3, the crystal, the flash
   on its QSPI pins and BOOTSEL on QSPI_SS, the USB socket, the SWD pads; a Pico's GP25 to its LED, GP24 and GP29 to its
-  VBUS and VSYS senses, GP23 to its regulator; a Pico W's GP23, GP24, GP25 and GP29 to its wireless chip CYW43439. The wires are the board's: drawn
+  VBUS and VSYS senses, GP23 to its regulator; a Pico W's GP23, GP24, GP25 and GP29 to its wireless chip CYW43439. An
+  STM32 board's STM32 is its LQFP (the Nucleo's STM32F401RE's 64 pins, the Blue Pill's STM32F103C8's 48), its pins as ST's
+  datasheets number them: each port pin to its header pin (the Nucleo's morpho connectors, which carry every one; its
+  Arduino headers not wired again), its supply and reset to theirs; the Nucleo's LD2 (PA5), B1 (PC13), B2 (its reset), its
+  crystal X2 (PC14, PC15), its ST-LINK's virtual COM port (PA2, PA3) and SWD (PA13, PA14); the Blue Pill's PC13 LED, its
+  reset button, its 8 MHz crystal (PD0, PD1), its BOOT0 and BOOT1 (PB2) jumpers, its SWD header, its USB socket (PA11,
+  PA12). The wires are the board's: drawn
   whatever the program does, none selected, moved or deleted. A double click on the chip opens the program (its node's:
   the sketch, `core/node-try.js`). The MCP's `check_drawing` with `inside` says it, a line a board (`Inside uno (Arduino
   Uno): ATMEGA328P PDIP28, its pins wired by the board: PC6 → RESET, RESET button; PD0 → D0, 16U2 TX; …`), and gives each

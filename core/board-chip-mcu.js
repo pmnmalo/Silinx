@@ -80,6 +80,18 @@ const pico = (w) => {
   };
 };
 
+// the STM32s' pins, their datasheets' (the STM32F401RE's LQFP-64, the STM32F103C8's LQFP-48), their port pins by their names
+const F401RE_LQFP64 = ['VBAT', 'PC13', 'PC14', 'PC15', 'PH0', 'PH1', 'NRST', 'PC0', 'PC1', 'PC2', 'PC3', 'VSSA', 'VDDA', 'PA0', 'PA1', 'PA2',
+  'PA3', 'VSS', 'VDD', 'PA4', 'PA5', 'PA6', 'PA7', 'PC4', 'PC5', 'PB0', 'PB1', 'PB2', 'PB10', 'VCAP1', 'VSS', 'VDD',
+  'PB12', 'PB13', 'PB14', 'PB15', 'PC6', 'PC7', 'PC8', 'PC9', 'PA8', 'PA9', 'PA10', 'PA11', 'PA12', 'PA13', 'VSS', 'VDD',
+  'PA14', 'PA15', 'PC10', 'PC11', 'PC12', 'PD2', 'PB3', 'PB4', 'PB5', 'PB6', 'PB7', 'BOOT0', 'PB8', 'PB9', 'VSS', 'VDD'];
+const F103C8_LQFP48 = ['VBAT', 'PC13', 'PC14', 'PC15', 'PD0', 'PD1', 'NRST', 'VSSA', 'VDDA', 'PA0', 'PA1', 'PA2',
+  'PA3', 'PA4', 'PA5', 'PA6', 'PA7', 'PB0', 'PB1', 'PB2', 'PB10', 'PB11', 'VSS', 'VDD',
+  'PB12', 'PB13', 'PB14', 'PB15', 'PA8', 'PA9', 'PA10', 'PA11', 'PA12', 'PA13', 'VSS', 'VDD',
+  'PA14', 'PA15', 'PB3', 'PB4', 'PB5', 'PB6', 'PB7', 'BOOT0', 'PB8', 'PB9', 'VSS', 'VDD'];
+// (an STM32's pin's header pin: a port pin its own name, its supply's and its reset's the board's)
+const stm32Pin = (supply) => (s) => (/^P[A-H]\d+$/.test(s) || s === 'BOOT0' || s === 'VBAT' ? s : { VSS: 'GND', VSSA: 'GND', NRST: supply.NRST, VDD: supply.VDD, VDDA: supply.VDDA }[s] ?? null);
+
 export const MCU_CHIP = {
   'arduino-uno': {
     device: 'ATMEGA328P', package: 'PDIP28', form: 'dip', names: () => mcuChipPart('chip:atmega328p-pdip28').pins.map((q) => q.name),
@@ -114,6 +126,33 @@ export const MCU_CHIP = {
   },
   pico: pico(false),
   'pico-w': pico(true),
+  'nucleo-f401re': {
+    device: 'STM32F401RE', package: 'LQFP64', form: 'qfp', names: () => F401RE_LQFP64,
+    chip: { x: 210, y: 340, w: 76, h: 76 }, as: stm32Pin({ NRST: 'RESET', VDD: 'VDD', VDDA: 'AVDD' }),
+    to: { PA5: ['LD2'], PC13: ['B1'], NRST: ['B2'], PC14: ['X2 IN'], PC15: ['X2 OUT'], PA2: ['ST-LINK RX'], PA3: ['ST-LINK TX'], PA13: ['ST-LINK SWDIO'], PA14: ['ST-LINK SWCLK'] },
+    points: {
+      // (its LD2 on PA5, its buttons' tops (B1 on PC13, B2 its reset), its 32.768 kHz crystal X2, its ST-LINK's virtual COM
+      // port (USART2) and SWD on its chip's bottom edge)
+      LD2: { x: 330, y: 304, dir: 'out' }, B1: { x: 172, y: 504, dir: 'in' }, B2: { x: 324, y: 504, dir: 'in' },
+      'X2 IN': { x: 184, y: 303, dir: 'in' }, 'X2 OUT': { x: 184, y: 309, dir: 'in' },
+      'ST-LINK RX': { x: 226, y: 142, dir: 'io' }, 'ST-LINK TX': { x: 238, y: 142, dir: 'io' }, 'ST-LINK SWDIO': { x: 258, y: 142, dir: 'io' }, 'ST-LINK SWCLK': { x: 270, y: 142, dir: 'in' },
+    },
+    route: {},
+  },
+  bluepill: {
+    device: 'STM32F103C8', package: 'LQFP48', form: 'qfp', names: () => F103C8_LQFP48,
+    chip: { x: 232, y: 74, w: 68, h: 68 }, as: stm32Pin({ NRST: 'NRST', VDD: '3V3', VDDA: '3V3' }),
+    to: { PC13: ['LED'], NRST: ['RESET button'], PD0: ['XTAL IN'], PD1: ['XTAL OUT'], BOOT0: ['BOOT0 jumper'], PB2: ['BOOT1 jumper'],
+      PA13: ['SWD IO'], PA14: ['SWD CLK'], PA11: ['USB D-'], PA12: ['USB D+'] },
+    points: {
+      // (its PC13 LED, its reset button's top, its 8 MHz crystal's right edge, its BOOT0 and BOOT1 jumpers, its SWD header, its
+      // USB socket)
+      LED: { x: 102, y: 136, dir: 'out' }, 'RESET button': { x: 150, y: 92, dir: 'in' }, 'XTAL IN': { x: 216, y: 102, dir: 'in' }, 'XTAL OUT': { x: 216, y: 112, dir: 'in' },
+      'BOOT0 jumper': { x: 330, y: 86, dir: 'in' }, 'BOOT1 jumper': { x: 330, y: 108, dir: 'in' }, 'SWD IO': { x: 467, y: 96, dir: 'io' }, 'SWD CLK': { x: 467, y: 120, dir: 'in' },
+      'USB D-': { x: 42, y: 102, dir: 'io' }, 'USB D+': { x: 42, y: 114, dir: 'io' },
+    },
+    route: {},
+  },
   'esp32-devkitc': {
     device: 'ESP32-WROOM-32', package: 'module', form: 'module', names: () => WROOM32, sides: [['bottom', 14], ['right', 10], ['top', 14]],
     chip: { x: 66, y: 47, w: 177, h: 170 }, as: esp32Pin([3, 1], 'EN', { SENSOR_VP: 'GPIO36', SENSOR_VN: 'GPIO39' }),

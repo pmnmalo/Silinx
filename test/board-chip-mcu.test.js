@@ -85,6 +85,27 @@ test('#8225 the Picos: the RP2040\'s pins its datasheet\'s, each header pin of t
   assert.deepEqual(mcuWiring(partDef('pico')).wires.filter((x) => ['GPIO24', 'GPIO29_ADC3'].includes(x.pin)).map((x) => x.name), ['VBUS', 'VSYS']);
 });
 
+// the STM32 datasheets' pin tables (ST's: the STM32F401RE's LQFP-64, the STM32F103C8's LQFP-48), some of each
+const STM32 = {
+  'nucleo-f401re': ['STM32F401RE', 'LQFP64', { 1: 'VBAT', 2: 'PC13', 5: 'PH0', 7: 'NRST', 14: 'PA0', 21: 'PA5', 29: 'PB10', 30: 'VCAP1', 46: 'PA13', 49: 'PA14', 54: 'PD2', 55: 'PB3', 60: 'BOOT0', 64: 'VDD' }],
+  bluepill: ['STM32F103C8', 'LQFP48', { 1: 'VBAT', 2: 'PC13', 5: 'PD0', 7: 'NRST', 10: 'PA0', 20: 'PB2', 22: 'PB11', 34: 'PA13', 37: 'PA14', 39: 'PB3', 44: 'BOOT0', 48: 'VDD' }],
+};
+
+test('#8225 the STM32 boards: the chip\'s pins its datasheet\'s, each port pin of the board its own, its own parts\' wires', () => {
+  for (const [id, [device, pkg, table]] of Object.entries(STM32)) {
+    const d = partDef(id), w = mcuWiring(d);
+    assert.deepEqual(w.chip, { device, package: pkg }, id);
+    for (const [n, name] of Object.entries(table)) assert.equal(w.pins[n - 1][0], name, `${id}: pin ${n}`);
+    for (const p of mcuBoard(id).pins) assert.deepEqual(w.wires.filter((x) => x.name === p).map((x) => x.pin), [p], `${id}: ${p}`);
+  }
+  const parts = (id) => mcuWiring(partDef(id)).wires.filter((x) => !x.header).map((x) => `${x.pin} ${x.name}`);
+  assert.deepEqual(parts('nucleo-f401re'), ['PC13 B1', 'PC14 X2 IN', 'PC15 X2 OUT', 'NRST B2', 'PA2 ST-LINK RX', 'PA3 ST-LINK TX', 'PA5 LD2', 'PA13 ST-LINK SWDIO', 'PA14 ST-LINK SWCLK']);
+  assert.deepEqual(parts('bluepill'), ['PC13 LED', 'PD0 XTAL IN', 'PD1 XTAL OUT', 'NRST RESET button', 'PB2 BOOT1 jumper', 'PA11 USB D-', 'PA12 USB D+', 'PA13 SWD IO', 'PA14 SWD CLK', 'BOOT0 BOOT0 jumper']);
+  // (their supply and reset the board's names)
+  const to = (id, pin) => mcuWiring(partDef(id)).wires.filter((x) => x.pin === pin && x.header).map((x) => x.name);
+  assert.deepEqual([to('nucleo-f401re', 'NRST'), to('nucleo-f401re', 'VDDA'), to('bluepill', 'VDD'), to('bluepill', 'VSS')], [['RESET'], ['AVDD'], ['3V3'], ['GND']]);
+});
+
 test('#8225 each microcontroller board drawn with its chip: its chip and its points on its drawing, no wire across the chip', () => {
   for (const [id, c] of Object.entries(MCU_CHIP)) {
     const d = partDef(id), w = mcuWiring(d), a = BOARD_ART[id], r = c.chip, at = mcuPoints(d, w);
