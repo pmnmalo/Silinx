@@ -52,7 +52,8 @@ export async function programStm32Node({ project, node, image, via = 'stlink', l
     // (its board stored by Identify, #8232: its ST-Link taken among those this browser may use, without asking)
     try {
       usb = serial ? (await nav.usb.getDevices()).find(d => d.vendorId === STLINK_FILTERS[0].vendorId && d.serialNumber === serial) : null;
-      usb ||= await nav.usb.requestDevice({ filters: STLINK_FILTERS });
+      if (serial && !usb) log(`${node.id}: its board (serial ${serial}) is not among the boards this browser may use: the ST-Link chosen in the browser's list is programmed.`);
+      usb ||= await nav.usb.requestDevice({ filters: STLINK_FILTERS });   // (else the browser's list, every time: none taken silently)
     } catch (e) { return fail(usbError(e)); }
     log(`${node.id}: programming ${image} on the ${b.name}'s ${b.mcu} through its ST-Link (WebUSB).`);
     try {

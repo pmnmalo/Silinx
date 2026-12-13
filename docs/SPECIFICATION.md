@@ -1958,7 +1958,11 @@ chosen as the device's board on this computer, so Program takes it without askin
   boards from the local server`), an Arduino's (`Web Serial gives no serial number of an Arduino Uno's port: in this browser
   its board is chosen by its port at each Program; identify its boards from the local server`), an MSP430 LaunchPad's. The
   board stored is this browser's (its own storage); the browser's Program takes it among the boards it may use without
-  the chooser (an FPGA device's, an STM32 board's ST-Link), and asks the chooser when it is not one of them.
+  the chooser (an FPGA device's, an STM32 board's ST-Link; `core/usb-program.js` `grantedBoard`), and with none stored the
+  only board of its kind it may use. Never another board silently: the stored board not among them is said (`Its board
+  (serial D2) is not among the boards this browser may use: the one chosen in the browser's list is programmed.`) and the
+  browser's chooser asks at the click, as it does when several boards of its kind fit and none is stored (an FPGA's
+  Program, Initialize Chain, the PROM's; an STM32 board's chooser asks every time but for its stored board).
 - The MCP's `program_board` with `node` and `identify` (`true`: the boards listed, numbered, each with its sign; `N`: board N
   signals), `use` (a serial number stored as the device's board on this computer) and `forget`.
 

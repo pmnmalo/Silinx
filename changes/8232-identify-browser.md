@@ -10,6 +10,8 @@ In detail:
   granted devices, the FPGA's identifying design built by the Silinx toolchain in the browser once a session and loaded
   over the board's USB, an STM32's LED blinked through its ST-Link: `core/identify-mcu.js` `stm32IdentifyOps`, shared with
   OpenOCD's script); the dialog's Add a Board…, the board part's Identify… in the browser edition; the browser's Program of
-  an FPGA device and of an STM32 board takes the stored board's USB device (`api.program`'s `serial`, `usbPick`); an
+  an FPGA device and of an STM32 board takes the stored board's USB device (`api.program`'s `serial`, `usbPick`), or with
+  none stored the only one of its kind (`core/usb-program.js` `grantedBoard`): never another silently (its board missing
+  said, the browser's chooser at the click; several of its kind and none stored: the chooser, no longer the first); an
   Arduino's refused in the browser (Web Serial gives no serial number). `core/identify-design.js` `identifyProject`, the
   identifying project the local server and the browser build.

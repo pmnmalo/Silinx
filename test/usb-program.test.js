@@ -4,7 +4,7 @@
 // (a .bin, its flash), the Basys2's Adept; the WebUSB device asked by its vendor and product; the scans.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { programUsb, scanUsb, usbOf, usbTarget } from '../core/usb-program.js';
+import { grantedBoard, programUsb, scanUsb, usbOf, usbTarget } from '../core/usb-program.js';
 import { findBoard, resolveBoard } from '../core/devices.js';
 import { ftdiJtagBoard, xc7Bitstream } from './fixtures/ftdi-jtag-sim.js';
 import { ftdiBoard, ice40Image } from './fixtures/ftdi-sim.js';
@@ -18,6 +18,22 @@ const enc = s => new TextEncoder().encode(s);
 const chooser = usb => { const asked = []; return { asked, getUsb: async (vendor, filters) => { asked.push([vendor, filters]); return usb; } }; };
 const logOf = () => { const lines = []; return { lines, log: l => lines.push(l) }; };
 const B = id => findBoard(id);
+
+test('#8232 the board a browser\'s program takes without asking: the stored one, or the only one; never another silently', () => {
+  const b = (serialNumber, vendorId = 0x1443) => ({ vendorId, serialNumber });
+  const D1 = b('D1'), D2 = b('D2'), other = b('X', 0x0403);
+  const fits = d => d.vendorId === 0x1443;
+  // (its stored board among them: taken, whichever else is there)
+  assert.equal(grantedBoard([D1, D2, other], fits, 'D2'), D2);
+  // (its stored board not among them, another of its kind is: the chooser, not that one)
+  assert.equal(grantedBoard([D1, other], fits, 'D2'), null);
+  assert.equal(grantedBoard([other], d => d.vendorId === 0x0403, 'D2'), null);
+  // (none stored: the only one taken; several: the chooser)
+  assert.equal(grantedBoard([D1, other], fits), D1);
+  assert.equal(grantedBoard([D1, D2], fits), null);
+  assert.equal(grantedBoard([other], fits), null);
+  assert.equal(grantedBoard(null, fits), null);
+});
 
 test('the boards\' USB as the browser drives it', () => {
   assert.deepEqual(['basys3', 'nexys-a7', 'tangnano9k', 'icebreaker', 'icebreaker-vga', 'icestick', 'icestick-vga', 'ulx3s', 'basys2', 'nexys2', 'machxo3-sk', 'step-mxo2', 'orangecrab', 'orangecrab-vga'].map(b => usbOf(B(b))),

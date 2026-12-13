@@ -60,10 +60,11 @@ const markClicks = (page) => page.eval(() => {
 const mockUsb = (page, { granted = false, choose = 'board' } = {}) => page.eval((granted, choose) => {
   const real = (window.__realUsb ||= navigator.usb || null);
   const calls = (window.__usbCalls = []);
-  const board = { vendorId: 0x1443, productId: 0x0007, productName: 'Basys2', configuration: null,
+  const board = { vendorId: 0x1443, productId: 0x0007, productName: 'Basys2', serialNumber: 'D1', configuration: null,
     open: async () => { throw new DOMException('Access denied.', 'SecurityError'); }, close: async () => {} };
+  // (`granted` 2: two of its kind granted before, #8232)
   const usb = {
-    getDevices: async () => (granted ? [board] : []),
+    getDevices: async () => (granted === 2 ? [board, { ...board, serialNumber: 'D2' }] : granted ? [board] : []),
     requestDevice(opts) {
       const inClick = !!window.__inClick;
       calls.push({ inClick, filters: opts.filters });
@@ -152,6 +153,11 @@ uiTest('#4593 browser edition: the WebUSB chooser asked for in the click itself 
   await page.eval(() => new Promise((r) => setTimeout(r, 100)));   // (the page's getDevices answered)
   assert.deepEqual(await programFpga(), [`ERROR: Programming FPGA (SRAM) failed: ${OPENED}${HELP}`]);
   assert.deepEqual(await calls(), []);
+  // #8232 two of its kind granted before, none stored: the chooser in the click, never the first taken silently
+  await mockUsb(page, { granted: 2 });
+  await page.eval(() => new Promise((r) => setTimeout(r, 100)));
+  assert.deepEqual(await programFpga(), [`ERROR: Programming FPGA (SRAM) failed: ${OPENED}${HELP}`]);
+  assert.deepEqual(await calls(), [{ inClick: true, filters: ADEPT }]);
   // Initialize Chain (Scan), and the PROM's Back up PROM: the chooser in their click too
   await mockUsb(page);
   assert.deepEqual(await program('Scan', () => page.click('.doc:not([hidden]) .btn', { text: 'Initialize Chain (Scan)' }), /Scanning JTAG chain failed/),

@@ -30,7 +30,7 @@ import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
 import { localPsProgram } from './api-local-ps.js';
 import { localNodeImplement, localNodeReports } from './api-local-node.js';
 import { ADEPT_FILTERS, ADEPT_VENDOR, bitHeader } from '../../core/adept.js';
-import { programUsb, scanUsb, usbTarget } from '../../core/usb-program.js';
+import { grantedBoard, programUsb, scanUsb, usbTarget } from '../../core/usb-program.js';
 import { adeptLink, runCapture, captureRecord, captureLinkError } from '../../core/ila-link.js';
 import { promAdept, PROM_OPS } from '../../core/xcf.js';
 import { noWebUsb, usbError } from '../../core/webusb-support.js';
@@ -179,27 +179,32 @@ const sameTarget = (a, vendor, filters) => a && a.vendor === vendor && JSON.stri
 function usbPick({ board, device = null, file = '', op = 'program', serial = null } = {}) {
   picked = null;
   const usb = globalThis.navigator?.usb, t = usb && usbTarget({ board: findBoard(board), device, file, op });
-  // (its board stored by Identify, #8232: the chooser only when this browser may not use that one)
-  if (!t || granted.some(d => fits(t.vendor, t.filters)(d) && (!serial || d.serialNumber === serial))) return;
+  // (its board stored by Identify, or the only one this browser may use: no chooser; else the chooser, never another board
+  // taken silently, #8232)
+  if (!t || grantedBoard(granted, fits(t.vendor, t.filters), serial)) return;
   let request;
   try { request = Promise.resolve(usb.requestDevice({ filters: t.filters })); } catch (e) { request = Promise.reject(e); }
   picked = { ...t, device: request.then(d => { refreshGranted(); return d; }) };
   picked.device.catch(() => {});   // (read by the job; a click that ends before it, unread)
 }
-async function adeptDevice(vendor = ADEPT_VENDOR, filters = ADEPT_FILTERS, serial = null) {
+async function adeptDevice(vendor = ADEPT_VENDOR, filters = ADEPT_FILTERS, serial = null, log = () => {}) {
   const usb = globalThis.navigator?.usb;
   if (!usb) fail(noWebUsb());
   const pick = sameTarget(picked, vendor, filters) ? picked : null;
   picked = null;
+  let known;
   try {
-    // (the device's board stored by Identify, #8232: taken without asking)
-    const own = serial && (await usb.getDevices()).find(d => fits(vendor, filters)(d) && d.serialNumber === serial);
+    // (the device's board stored by Identify, or the only one this browser may use: taken without asking, #8232)
+    known = (await usb.getDevices()).filter(fits(vendor, filters));
+    const own = grantedBoard(known, () => true, serial);
     if (own) return own;
+    if (serial) log(`Its board (serial ${serial}) is not among the boards this browser may use: the one chosen in the browser's list is programmed.`);
     if (pick) return await pick.device;
-    const known = (await usb.getDevices()).filter(fits(vendor, filters));
-    if (known.length) return known[0];
-    return await usb.requestDevice({ filters });
+    if (!known.length) return await usb.requestDevice({ filters });
   } catch (e) { fail(usbError(e)); }
+  // (another board of its kind, or several: never taken silently, #8232)
+  fail(serial ? `its board (serial ${serial}) is not among the boards this browser may use: program it again and choose it in the browser's list, or Identify… which board is which`
+    : `${known.length} boards of its kind this browser may use: program it again and choose one in the browser's list, or Identify… which board is which`);
 }
 // what refuses programming before the file is read (#4592): a browser with no WebUSB (Firefox, Safari, an iPad) said
 // first, then an untrusted project's refusal (#2830: its Trust Project button, which the project needs in Chrome or
@@ -566,7 +571,7 @@ export const api = {
     const data = bitData || await bitOf(project, bitfile);
     if (!data) fail(/\.(bin|fs)$/i.test(bitfile || '') ? `no ${bitfile} in this browser: run Generate Programming File first`
       : `no bitstream ${bitfile || ''} in this browser: run Generate Programming File first, or choose a .bit file`);
-    return programUsb({ board: findBoard(board || pjb?.board), device: device || pjb?.device || null, file: bitfile || '', data, getUsb: (v, f) => adeptDevice(v, f, serial), log, force });
+    return programUsb({ board: findBoard(board || pjb?.board), device: device || pjb?.device || null, file: bitfile || '', data, getUsb: (v, f) => adeptDevice(v, f, serial, log), log, force });
   }),
   scan: async ({ board } = {}) => usbJob('scan', async log => scanUsb({ board: findBoard(board), getUsb: adeptDevice, log })),
   // the logic analyzer's capture (#3176): the core's spec and probes the page made (web/js/capture-ui.js, as Implement

@@ -25,6 +25,18 @@ export const DFU_FILTERS = [{ vendorId: 0x1209, productId: 0x5af0 }];
 export const usbOf = board => board?.programmer?.tools?.openFPGALoader?.webusb || null;
 
 /**
+ * The WebUSB device a program takes without asking (#8232, never another board silently), among the devices the browser
+ * may use (`granted`) that `fits`: the device's stored board's (`serial`, its USB serial number), else the one fitting when
+ * it is the only one and no board is stored; null: the browser's chooser asks (the stored board not among them, or
+ * several fitting).
+ */
+export function grantedBoard(granted, fits, serial = null) {
+  const mine = (granted || []).filter(fits);
+  if (serial) return mine.find(d => d.serialNumber === serial) || null;
+  return mine.length === 1 ? mine[0] : null;
+}
+
+/**
  * The board's USB device as the browser asks for it (#4593): { vendor, filters } for programming `file` (op 'program'), scanning
  * the chain ('scan'), or the Adept's own operations ('prom', 'capture'); null: no device (the board is not driven from the
  * browser). The page asks for it at the click itself (web/js/api-local.js usbPick), before any await: Chrome shows its chooser only
