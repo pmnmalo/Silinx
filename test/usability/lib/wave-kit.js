@@ -126,11 +126,14 @@ export function waveActions(page) {
     /** ⋮ ▸ Save Wave Configuration…, the name it offers kept: the line it writes in the simulator's console. */
     async saveConfig() {
       const [title, ok] = await tr(page, ['Save Wave Configuration', 'OK']);
+      const n = await page.eval(() => document.querySelector('.doc:not([hidden]) .isim-console')?.children.length ?? 0);
       await page.click('.doc:not([hidden]) .isim-toolbar .tb-more-btn');
       await page.click('.doc:not([hidden]) .isim-toolbar .tb-more-menu button:nth-of-type(1)');
       await page.waitDialog(title);
       await page.dialogButton(ok);
       await page.waitNoDialog();
+      // (its line written once the file is: after the dialog has closed, #8352)
+      await page.waitFor((k) => (document.querySelector('.doc:not([hidden]) .isim-console')?.children.length ?? 0) > k, [n], { what: 'the configuration\'s line' });
     },
     /** ⋮ ▸ Load Wave Configuration…, the one it offers. */
     async loadConfig() {
