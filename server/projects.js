@@ -505,6 +505,8 @@ export async function createProject({ name, template: given = 'empty', device, b
     }
     const was = `${pj.board}|${pj.device?.part}|${pj.device?.package}`, fromBoard = pj.board, fromDevice = pj.device;
     if (device) pj.device = device;
+    // (a board given alone, another than the example's: its own device, as the MCP's new_project_from_example gives it, #8241)
+    else if (board && board !== fromBoard) pj.device = boardsDevice(board) ?? pj.device;
     if (board !== undefined) pj.board = board;
     // another board than the example's: its clock and its buttons' and switches' levels as the top's generics (#3710)
     if (pj.board && pj.board !== fromBoard) await boardGenerics(dir, pj);
@@ -529,6 +531,8 @@ export async function createProject({ name, template: given = 'empty', device, b
     if (pj.board && `${pj.board}|${pj.device?.part}|${pj.device?.package}` !== was) await boardConstraints(dir, pj);
     return out;
   }
+  // (a board given alone: its own device, not the default chip, #8241)
+  if (board && !device && (!kind || kind === 'fpga')) device = boardsDevice(board) ?? undefined;
   // (its folders, as the browser edition's: none but its own for a multi-device project, #6111)
   await fs.mkdir(dir, { recursive: true });
   // (an FPGA project's files in its device's folder, #7013, always: one layout, #7925)
@@ -542,6 +546,12 @@ export async function createProject({ name, template: given = 'empty', device, b
   if (newSystemKind(kind)) for (const f of newSystemFiles(name, json.preferredLanguage)) { await fs.mkdir(path.dirname(safeJoin(dir, f.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, f.path), f.text); }
   await writeBench(dir, json, fromOutside);
   return writeProject(name, json);
+}
+
+// a board's device (its default variant's), as the MCP's boardDevice gives it; null: no such board (#8241)
+function boardsDevice(board) {
+  const r = resolveBoard(board);
+  return r && { family: r.device.family || 'spartan3e', part: r.device.part, package: r.device.package, speed: r.device.speed };
 }
 
 // an example's copy (`pj` its silinx.json, changed) moved into its device's folder (#7013, core/device-folder.js
