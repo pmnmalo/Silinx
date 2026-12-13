@@ -1130,7 +1130,11 @@ pressed while held (by its name, `bd-btn`; let go, held until the PIC24 has had 
 Emulator's, #5618), R6 and the temperature a step down or up by their − and + (`bd-nudge`: a twentieth of R6's travel,
 a degree). Every board's LEDs, switches, buttons and digits are drawn on the bench, checked against its description
 (`test/board-drawn-parts.test.js`; a resource on a breadboard kit or a Pmod module is the module's); the gaps it lists
-are known, each its issue (#8366, #8368). A board's RGB LEDs are places of its board too (#8363: red, green and
+are known, each its issue (#8368). The processor boards' own LEDs and buttons are drawn and live there too (#8366,
+`web/js/circuit-draw-mcu.js`): the micro:bit's display, its 25 LEDs lit at their brightness, and its buttons A and B (low
+while pressed, on a pin no wire uses; floating once let go), the MSP430 LaunchPads' LEDs (the G2ET's D1, D2 and RGB D3, its
+three colours side by side; the FR2433's LED1 and LED2) and buttons (S1; S1 and S2), the Nucleo-F401RE's B1, each button
+pressed while held and held for its processor as the Explorer's (`bd-btn`, by its name). A board's RGB LEDs are places of its board too (#8363: red, green and
 blue, numbered after its LEDs), drawn and lit on the bench as its other LEDs. A circuit that is not the bench, or
 a bench with no device on it, keeps its own Try it. The MCP's `try_it` with the bench's file runs the bench (`bench`).
 A lone FPGA's bench (its board on it, or its device's own chip, #8049) runs the same, read as any bench

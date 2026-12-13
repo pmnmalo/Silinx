@@ -30,6 +30,7 @@ import { stm32Art, STM32_ARTS } from './emulator-stm32.js';
 import { msp430Art, MSP430_ARTS } from './emulator-msp430.js';
 import { explorerArt } from './emulator-explorer.js';
 import { drawExplorerParts } from './circuit-draw-explorer.js';
+import { drawMcuParts } from './circuit-draw-mcu.js';
 import { basys2Art, basys2Places } from './emulator-basys2.js';
 import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
 import { makeDigit } from './emulator-style.js';
@@ -182,10 +183,12 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     if (inside && hasMcuChip(d)) drawMcuChip(art, d);
   } else {
     // (an Arduino's LED L and power LED; an ESP32's power LED, #5495, #6645; a Pico's LED, no power LED, #5898, #6644; a
-    // micro:bit on its edge connector's breakout, its display's LEDs the emulator's alone, #6646; an STM32 board's LED and
-    // power LED, #6647; an MSP430 LaunchPad's, its LEDs the emulator's alone, #6648)
+    // micro:bit on its edge connector's breakout, #6646; an STM32 board's LED and power LED, #6647; an MSP430 LaunchPad's,
+    // #6648; the micro:bit's display and buttons, the LaunchPads' LEDs and buttons, the Nucleo's B1, live on the bench's
+    // run, #8366)
     const { art: body, l, on } = mcuBoard(d.board)?.arch === 'esp32' ? esp32BoardArt(d.board) : d.board === 'microbit-v2' ? microbitArt({ breakout: true }) : STM32_ARTS.includes(d.board) ? stm32Art(d.board) : MSP430_ARTS.includes(d.board) ? msp430Art(d.board) : mcuType(mcuBoard(d.board)) === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
     art.append(svgEl(a.w, a.h, body), ...(l ? [sv('circle', { cx: l.x, cy: l.y, r: 6, class: `circ-bd-led${live?.led > 0.05 ? ' circ-bd-on' : ''}`, ...(live?.led > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * live.led } : {}) })] : []), ...(on ? [sv('circle', { cx: on.x, cy: on.y, r: 6, class: 'circ-bd-led circ-bd-on' })] : []));
+    drawMcuParts(art, d.board, live);
     // (Show inside, #8225: its microcontroller and the board's fixed wiring)
     if (inside && hasMcuChip(d)) drawMcuChip(art, d);
   }

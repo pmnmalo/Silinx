@@ -16,6 +16,7 @@ import { filesState } from './state-files.js';
 import { partDefOf, sensePin } from '/core/circuit-parts.js';
 import { emulateNodesOf } from '/core/bench-alone.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
+import { MICROBIT_BUTTONS } from './emulator-microbit-art.js';
 import { singleBenchSystem, bareChipRefusal } from '/core/project-bench-model.js';
 
 /** The run's name in the console (as the MCP's try_it says it). */
@@ -95,7 +96,15 @@ function benchFace(v, model, id) {
     board(id, res, k, on) {
       const p = part(id), node = p?.label || id, b = boards().find((x) => x.id === node);
       (ins[node] ??= {})[`${res}${k}`] = !!on;   // (shown as set, a button the design leaves unused too)
-      if (!b?.wiring) { if (b?.inputs.some((y) => y.pin === res && y.kind === 'button')) v.hold(node, res, !!on); return; }
+      if (!b?.wiring) {
+        // (a button by its name or its pin, held as the System Emulator's: the Explorer's, a LaunchPad's, the Nucleo's B1,
+        // #8366; a micro:bit's A and B low while pressed, on a free pin, floating once let go)
+        const y = b?.inputs.find((x) => (x.kind === 'button' || x.kind === 'btn') && (x.pin === res || x.name === res));
+        if (y) v.hold(node, y.pin, !!on);
+        const mb = MICROBIT_BUTTONS.find(([name]) => name === res)?.[1];
+        if (!y && mb && b?.inputs.some((x) => x.kind === 'pin' && x.pin === mb)) v.set(node, mb, on ? 0 : null);
+        return;
+      }
       const x = b.inputs.find((y) => y.res === res && y.idx === k);
       // (pressed 1, let go 0: an active-low button's level the run's, core/bench-emu.js, #8364)
       if (x) v.set(node, x.pin, on ? 1 : 0);

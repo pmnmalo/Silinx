@@ -22,14 +22,15 @@ const { EXPLORER_PLACES } = await import('../web/js/emulator-explorer.js');
 const { arduinoArt } = await import('../web/js/emulator-arduino.js');
 const { picoArt } = await import('../web/js/emulator-pico.js');
 const { stm32Art } = await import('../web/js/emulator-stm32.js');
+const { mcuPlaces, drawMcuParts } = await import('../web/js/circuit-draw-mcu.js');
 
 // the gaps the audit found (#8362), by board: what is not drawn on the bench, each with its issue
 const KNOWN_FPGA = {
   // (#8368: the Tang Nano 20K's WS2812, its art's: a serial LED, not lit by a pin's level)
   tangnano20k: ['rgb_led'],
 };
-// (#8366: drawn, but not live in the bench's Try it)
-const KNOWN_MCU = { 'microbit-v2': ['display', 'A', 'B'], 'nucleo-f401re': ['B1'], 'msp-exp430g2et': ['D1', 'D2', 'D3 red', 'D3 green', 'D3 blue', 'S1'], 'msp-exp430fr2433': ['LED1', 'LED2', 'S1', 'S2'] };
+// (the processor boards: none since #8366)
+const KNOWN_MCU = {};
 
 // the kinds of a resource's group drawn as a place of one of those kinds (a button's place a switch's on a few boards, a
 // reset its power button's)
@@ -75,11 +76,12 @@ function described(b) {
   const leds = b.leds ? Object.keys(b.leds) : b.arch === 'avr' || b.id === 'pico' || b.led ? ['LED'] : [];
   return [...leds, ...Object.keys(b.buttons ?? {})];
 }
-// what the bench draws live of it: the Explorer's parts (web/js/circuit-draw-explorer.js), else its one LED (its art's `l`)
+// what the bench draws live of it: the Explorer's parts (web/js/circuit-draw-explorer.js), else its LED (its art's `l`) and
+// its own parts (web/js/circuit-draw-mcu.js, #8366: the micro:bit's display and buttons, the LaunchPads', the Nucleo's B1)
 function live(b) {
   if (b.id === 'explorer-1632') return EXPLORER_PLACES.map((q) => q.part);
   const art = b.arch === 'avr' ? arduinoArt(b) : b.arch === 'stm32' ? stm32Art(b.id) : /^rp20|^rp23/.test(b.arch) ? picoArt(b.id) : null;
-  return art?.l ? ['LED'] : [];
+  return [...(art?.l ? ['LED'] : []), ...new Set(mcuPlaces(b.id).map((q) => q.part))];
 }
 
 test('#8362 every processor board\'s LEDs and buttons drawn live on the bench, but the known gaps', () => {
@@ -198,4 +200,33 @@ test('#8365 the iCEstick drawn on the bench: the board alone, its LEDs D1..D5 (D
     assert.deepEqual(leds.map((q) => [q.k, q.colour ?? 'green']), [[0, 'red'], [1, 'red'], [2, 'red'], [3, 'red'], [4, 'green']], id);
     for (const q of leds) assert.ok(q.x >= 0 && q.x + q.w <= a.w && q.y >= 0 && q.y + q.h <= a.h, `${id} LED${q.k + 1} on the board`);
   }
+});
+
+test('#8366 the processor boards\' own parts drawn on the bench, on their drawings: at rest, and as they show on the bench\'s run', () => {
+  const draw = (id, live) => withFakeDom(() => { const g = new FakeEl('g'); drawMcuParts(g, id, live); return g.all; });
+  const lit = (els) => els.filter((e) => /circ-bd-on/.test(e.attrs.class ?? '')).map((e) => [e.attrs['data-part'], e.attrs['data-k'] ?? null, Number(e.attrs['fill-opacity']).toFixed(2)]);
+  const inputs = (els) => els.filter((e) => e.attrs['data-input'] === 'bd-btn').map((e) => [e.attrs['data-res'], e.all.some((c) => /circ-bd-pressed/.test(c.attrs.class ?? ''))]);
+  // (each board's parts on its drawing, apart)
+  for (const id of ['microbit-v2', 'msp-exp430g2et', 'msp-exp430fr2433', 'nucleo-f401re']) {
+    const a = BOARD_ART[id], q = mcuPlaces(id);
+    for (const x of q) assert.ok(x.x - x.w / 2 >= -6 && x.x + x.w / 2 <= a.w + 6 && x.y - x.h / 2 >= 0 && x.y + x.h / 2 <= a.h, `${id} ${x.part}`);
+    assert.equal(new Set(q.map((x) => `${x.x},${x.y}`)).size, q.length, `${id}: apart`);
+    assert.deepEqual([lit(draw(id, null)), inputs(draw(id, null))], [[], []], `${id} at rest: dark, no input`);
+  }
+  // (the micro:bit: its display's 25 LEDs row after row, lit at their brightness; A held)
+  const mb = draw('microbit-v2', { brightness: [9, 0, 0, 0, 0, 0, 3, ...Array(18).fill(0)], ins: { A0: true } });
+  assert.equal(mb.filter((e) => e.attrs['data-part'] === 'display').length, 25);
+  assert.deepEqual(lit(mb), [['display', '0', '1.00'], ['display', '6', '0.53']]);
+  assert.deepEqual(inputs(mb), [['A', true], ['B', false]]);
+  // (the G2ET: D1 and D3's blue lit; its D3 three LEDs side by side; S1 an input)
+  const g2 = draw('msp-exp430g2et', { lights: { D1: 1, 'D3 blue': 0.5 }, ins: {} });
+  assert.deepEqual(lit(g2), [['D1', null, '1.00'], ['D3 blue', null, '0.65']]);
+  assert.deepEqual(mcuPlaces('msp-exp430g2et').filter((x) => /^D3/.test(x.part)).map((x) => [x.colour, x.x]), [['red', 250], ['green', 256], ['blue', 262]]);
+  assert.deepEqual(inputs(g2), [['S1', false]]);
+  // (the FR2433: S1 and S2 at its two sides; the Nucleo: B1)
+  assert.deepEqual(inputs(draw('msp-exp430fr2433', { lights: {}, ins: { S20: true } })), [['S1', false], ['S2', true]]);
+  assert.deepEqual(mcuPlaces('msp-exp430fr2433').filter((x) => x.kind === 'btn').map((x) => x.x), [11, BOARD_ART['msp-exp430fr2433'].w - 11]);
+  assert.deepEqual(inputs(draw('nucleo-f401re', { led: 0, ins: {} })), [['B1', false]]);
+  // (a board of no more than its LED: none)
+  assert.deepEqual(mcuPlaces('arduino-uno'), []);
 });
