@@ -1,4 +1,4 @@
-// UI: Try it on constraints made for another board (#3742; the Board Emulator's until #8051 phase 6): the clock example's Basys2 pins on a Numato
+// UI: Try it on constraints made for another board (#3742; the Board Emulator's until #8051 phase 6, on the bench's drawing since #8372): the clock example's Basys2 pins on a Numato
 // Mimas V2 (its board changed in Design Properties, Update Constraints declined). As Implement does, the emulator says
 // that they are another board's and offers to regenerate them from the board's pin table: declined, it does not run;
 // accepted, it runs on the board's pins. An input on the board's serial TX pin (the Basys2's clock pin B8 on the Mimas
@@ -6,7 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { TRY_DOC } from './try-device.js';
+import { BENCH_DOC, onBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -28,12 +28,12 @@ end rtl;
 const BASYS2 = 'NET "clk" LOC = "B8";\nNET "sw<0>" LOC = "P11";\nNET "sw<1>" LOC = "L3";\nNET "led<0>" LOC = "M5";\nNET "led<1>" LOC = "M11";\n';
 const BAD = 'WARNING: Try it: mimas_v2/constraints/top.ucf uses 4 pin(s) that are not on the Numato Mimas V2 (constraints made for another board): sw<0>=P11, sw<1>=L3, led<0>=M5, led<1>=M11';
 const TITLE = 'Constraints do not match the board';
-const DOC = '.doc:not([hidden])';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
-const emulator = (page) => page.eval((d) => !!window.SilinxApp.findDoc(d), TRY_DOC);
+// (Try it on the bench's drawing, #8372)
+const emulator = (page) => page.eval((d) => !!window.SilinxApp.findDoc(d)?.circuitEditor?.simulating(), BENCH_DOC);
 // Try it on the project's own device (its dialogs answered by the test: not awaited)
 const tryIt = (page) => page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({})); });
-const running = (page) => page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.running, [TRY_DOC], { what: 'Try it running', timeout: 120000 });
+const running = (page) => onBench(page, { what: 'Try it running' });
 const readUcf = (pj) => env.server.api('GET', `/api/projects/${pj}/file?path=${encodeURIComponent('mimas_v2/constraints/top.ucf')}`);
 const setLang = (page, l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
 
@@ -64,13 +64,11 @@ uiTest('#3742 Try it on another board\'s constraints: said, their regeneration o
   const ucf = await readUcf('EmuOtherBoard');
   assert.match(ucf, /NET "clk"\s+LOC = "V10"/);
   assert.doesNotMatch(ucf, /"(B8|P11|L3|M5|M11)"/);
-  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .sysemu-engine').value), 'compiled');
   const after = (await lines(page)).filter((t) => /^Try it|WARNING|ERROR|regenerated/.test(t)).slice(2);
   assert.deepEqual(after, [BAD, 'mimas_v2/constraints/top.ucf regenerated for Numato Mimas V2: clk, sw, led',
     'Try it: top on its board', 'Try it: bench: compiling…', 'Try it: bench: mimas_v2 ready, 1 board(s).',
     'Try it: bench: mimas_v2: the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; '
     + 'the event-driven engine shows X values and the design\'s messages.']);
-  assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-serial`), DOC), null);
   assert.deepEqual(page.dialogs, []);
 });
 
@@ -83,6 +81,5 @@ uiTest('#3742 an input on the board\'s serial TX pin is not the serial terminal\
   await running(page);
   // (the old code: "the serial terminal: TX: not connected in the UCF · RX: sw<0> (pin B8)." and a terminal)
   assert.deepEqual((await lines(page)).filter((t) => /WARNING|ERROR|serial/.test(t)), []);
-  assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-serial`), DOC), null);
   assert.deepEqual(page.dialogs, []);
 });

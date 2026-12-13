@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { onBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -33,14 +34,14 @@ uiTest('the processes on the top module (#223): with another module selected, Ge
     await page.waitNoDialog();
   }
   // Cancel: nothing ran, the top is still 'top'
-  assert.equal(await page.eval(() => !!window.Silinx.busy || window.Silinx.docs.some((d) => /^sysemu:/.test(d.id))), false);
+  assert.equal(await page.eval(() => !!window.Silinx.busy || window.Silinx.docs.some((d) => d.circuitEditor?.simulating())), false);
   assert.doesNotMatch(await page.consoleText(), /Process "|Started :/);
   assert.equal(await page.eval(() => window.Silinx.project.top), 'top');
   // OK: Try it runs the top
   await page.treeRow('#procs', 'Try it', { dbl: true, exact: true });
   await page.waitDialog('Try it');
   await page.dialogButton('OK');
-  await page.waitFor(() => /^sysemu:/.test(window.Silinx.active?.id ?? '') && window.Silinx.active.title === 'Try it (top)', [], { what: 'the top\'s Try it', timeout: 60000 });
+  await onBench(page, { what: 'the top\'s Try it, on the bench\'s drawing (#8372)' });
   assert.equal(await page.eval(() => window.Silinx.project.top), 'top');
 
   // the top selected: no question
@@ -50,7 +51,7 @@ uiTest('the processes on the top module (#223): with another module selected, Ge
   await page.waitFor(() => window.Silinx.sel?.module === 'top');
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
   await page.treeRow('#procs', 'Try it', { dbl: true, exact: true });
-  await page.waitFor(() => /^sysemu:/.test(window.Silinx.active?.id ?? '') && window.Silinx.active.title === 'Try it (top)', [], { what: 'the top\'s Try it', timeout: 60000 });
+  await onBench(page, { what: 'the top\'s Try it, on the bench\'s drawing (#8372)' });
   assert.deepEqual(page.dialogs, []);
   assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);

@@ -36,7 +36,7 @@ uiTest('#8135 Try it\'s timing generics divided by the FPGA box\'s Timing list: 
   await page.setViewport(1440, 900);
   await page.openProject('TryTiming');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   const box = `${EMU} .sysemu-fpga`;
   await page.waitFor((b) => document.querySelector(`${b} .sysemu-timing`) && window.Silinx.active?.emulator?.state()?.running, [box], { what: 'Try it running, its Timing list', timeout: 120000 });
   const look = () => page.eval((b) => ({ value: document.querySelector(`${b} .sysemu-timing`).value, options: [...document.querySelectorAll(`${b} .sysemu-timing option`)].map((o) => o.textContent),

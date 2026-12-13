@@ -55,7 +55,7 @@ uiTest('#5898 #6322 a Pico\'s single device project: Add Bench, its circuit open
   await boardRow(page, 'pico', 'Try it');
   // (Emulate Node: the board with its shield, the circuit drawn in the System Emulator)
   await page.treeRow('#procs', 'Try it', { exact: true, dbl: true });
-  await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="bench"]'), [], { what: 'the shield emulated', timeout: 60000 });
+  await page.waitFor(() => window.Silinx.active?.id === 'circ:bench.circ.json' && window.Silinx.active.circuitEditor?.simulating(), [], { what: 'the shield tried, on the bench\'s drawing (#8372)', timeout: 60000 });
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -134,7 +134,7 @@ uiTest('#6322 #8051 the board row\'s Try it of a board with its bench (the Emula
   await page.waitConsole(/PicoE: a bench for its Raspberry Pi Pico/);
   // (its row's menu's Try it, in the Design pane)
   await runRowItem(page, '#hier', 'pico', 'Try it');
-  await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="bench"]'), [], { what: 'the bench emulated', timeout: 60000 });
+  await page.waitFor(() => window.Silinx.active?.id === 'circ:bench.circ.json' && window.Silinx.active.circuitEditor?.simulating(), [], { what: 'the bench tried, on its drawing (#8372)', timeout: 60000 });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   assert.deepEqual(await warnings(page), []);
 });

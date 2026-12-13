@@ -60,7 +60,7 @@ async function tryOn(page, board, name) {
   await makeProject(env, { name, board, device: resolveBoard(board).device, files: { 'src/btns.vhd': DESIGN }, top: 'btns' });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-engine`) && window.Silinx.active?.emulator?.state()?.running, [EMU], { what: 'Try it\'s board', timeout: 60000 });
   await page.eval((e) => {
     // (Max speed, the Board Emulator's on the event-driven engine: unpaced, no warning that it runs slower than real time)

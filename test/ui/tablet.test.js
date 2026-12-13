@@ -6,7 +6,6 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, TABLET, chromeOnly } from './harness.js';
-import { runRowItem } from './row-menu.js';
 
 let env;
 
@@ -86,7 +85,10 @@ for (const orientation of ['landscape', 'portrait']) {
       await tapTask(page, 'edit');
       await page.leftTab('design');
       const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
-      await runRowItem(page, '#hier', dev, 'Try it');
+      // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until
+      // #8372's phase 6)
+      assert.ok(dev);
+      await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({}, { emu: true })); });
       const leds = () => page.eval(() => window.Silinx.active?.emulator?.state()?.boards && Object.values(window.Silinx.active.emulator.state().boards)[0]?.leds?.map((v) => (v > 0.5 ? 1 : 0)).join(''));
       await page.waitFor(() => window.Silinx.active?.id === 'sysemu:bench.circ.json' && window.Silinx.active.emulator?.state()?.running, [], { what: 'Try it\'s board', timeout: 60000 });
       await page.waitFor(() => window.Silinx.active.emulator.state()?.boards && Object.values(window.Silinx.active.emulator.state().boards)[0]?.leds, [], { what: 'its LEDs' });

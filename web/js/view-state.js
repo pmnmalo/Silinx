@@ -25,8 +25,9 @@ const REOPEN = [
   [/^asm:(.+)$/, p => inProject(p) && openAsm(p)], [/^tt:(.+)$/, p => inProject(p) && openTt(p)], [/^ttsch:(.+)$/, p => inProject(p) && openTtSchematic(p)],
   [/^fsm:(.+)$/, p => inProject(p) && openFsm(p)], [/^pn:(.+)$/, p => inProject(p) && openPetri(p)], [/^circ:(.+)$/, p => inProject(p) && openCircuit(p)], [/^rtl:(.+)$/, m => moduleInfo(m) && openSchematic(m, { task: null })],
   [/^isim:([^@]+)(?:@(\w+))?$/, async (mod, model) => await reopenable(mod, model) && runSimulation(mod, model || undefined)],
-  // (Try it's board, #8135: the project's own device's, a bench's device's, on its model; web/js/try-it.js reopenKey)
-  [/^try:(?:([^@]+)(?:@(\w+))?)?$/, async (node, model) => await tryReopenable(node) && (await import('./try-it.js')).tryIt(node ? { node: { id: node }, model: model || null } : {})],
+  // (Try it's board, #8135: the project's own device's, a bench's device's, on its model; web/js/try-it.js reopenKey: the
+  // System Emulator's view's, reopened there, #8372)
+  [/^try:(?:([^@]+)(?:@(\w+))?)?$/, async (node, model) => await tryReopenable(node) && (await import('./try-it.js')).tryIt(node ? { node: { id: node }, model: model || null } : {}, { emu: true })],
   [/^chdl:(.+)$/, p => inProject(p) && openCHdl(p)],   // (a C source's HDL, beside it: #1619)
   [/^summary$/, () => openSummary()], [/^pins$/, () => S.project.top && openPinPlanner()], [/^impact$/, () => openImpact()],
 ];

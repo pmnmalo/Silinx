@@ -21,7 +21,12 @@ in the Circuit editor. Its board and instrument parts are its devices (a part's 
 folder's), its **cables** drawn with the Cable tool; a part's Properties hold its device's settings and
 interfaces, a cable's its wiring pin by pin; the editor's **component view** draws the bench as blocks and cables. Its
 processes are Check Bench, Simulate Bench, Try it, Implement Bench, Build All and Program All (#7927, #8051: Try it runs
-the whole bench, and each device alone). The circuits the
+the whole bench, and each device alone). Every Try it runs on the bench's own drawing (#8372: the emulator has no view of
+its own; what the bench draws is what runs): a device's Try it (its row's, its Processes', the toolbar's, a link's) opens
+the bench and runs that device alone there (a processor board with its bench), on the model it was asked for, the other
+devices not run; the bench's own Try it runs every device its Try it Properties tick. The System Emulator's view of
+before is left only to what the bench's Try it does not do yet, its debugger, its side panels (scope, watch, XADC, USB),
+its Run / Pause / Step and its Print (#8372's phases 2–4), then removed with the boards' DOM drawings (its phase 6). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are devices of the bench as the bench's own are,
 their cables its cables; a Library circuit placed several times gives each placement its own devices, named after it

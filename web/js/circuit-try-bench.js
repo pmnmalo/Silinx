@@ -27,35 +27,43 @@ const BENCH_RUN = 'Try it: bench';
  * console). Its drawings saved first, its microcontrollers' firmware built first, as Emulate Bench's.
  */
 export async function startBenchTry({ path, root, render, model, single = null }) {
+  // (a device's own Try it, #8372: the devices it asked for and their models, else the Try it Properties')
+  const choice = asked;
+  asked = null;
   const { tryChecks, withOwnPins } = await import('./try-it.js');
   const { shownSystem } = await import('./design-bench.js');
   // (a single FPGA project's bench: its own System, `single`, its board's node the project's device; every node runs)
   const s = single ? { file: path, system: await withOwnPins(single) } : shownSystem();
   if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return null; }
-  const nodes = single ? null : emulateNodesOf(S.project, s.system);
+  const nodes = choice?.nodes ?? (single ? null : emulateNodesOf(S.project, s.system));
   // (Try it's checks first, #8051 phase 4: its documents saved, its drawings' code made, each FPGA that runs checked)
   if (!await tryChecks(s.system.nodes.filter((n) => !nodes || nodes.includes(n.id)).map((n) => n.module))) return null;
   const pj = S.project?.name;
-  const R = await (await import('./bench-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes, as: 'Try it', reopen: false });
+  const R = await (await import('./bench-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes, models: choice?.models ?? null, as: 'Try it', reopen: false });
   if (!R || S.project?.name !== pj) return null;
   const { mountSystemEmulator } = await import('./bench-emu-view.js');
   const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x) => R.prepare(x), models: () => R.models(),
     onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render() });
   // (its circuit node: the bench's)
   const id = () => R.system().nodes.find((n) => n.circuit === path)?.id;
-  const stopAgain = runAgain(v);
+  const stopAgain = runAgain(v, choice?.netlist ?? null);
   return { sim: benchFace(v, model, id), stop: () => { stopAgain(); v.destroy(); } };
 }
 
 // the bench's run `v` run again when the design changes (#8051 phase 4, as a device's Try it: a source saved, a drawing):
-// its devices compiled again, the bench's drawing as it is; what stops it
-function runAgain(v) {
+// its devices compiled again, the bench's drawing as it is; a `netlist` model's (a device's Try it on its Post-Synthesis…
+// model, #8372) said instead, as the Board Emulator's; what stops it
+function runAgain(v, netlist = null) {
   const now = () => JSON.stringify(designState.sources.map((x) => [x.path, x.text]));
-  let ran = now(), soon = null;
+  let ran = now(), soon = null, said = false;
   const changed = () => {
     clearTimeout(soon);
     soon = setTimeout(() => {
       if (now() === ran) return;
+      if (netlist) {
+        if (!said) { said = true; uiLog(`WARNING: ${BENCH_RUN}: the design changed — the ${netlist} model tried is the one before; try it again to update it.`, 'warn'); }
+        return;
+      }
       ran = now();
       uiLog(`${BENCH_RUN}: the design changed: run again.`);
       v.restart();
@@ -122,6 +130,23 @@ function benchFace(v, model, id) {
     load: () => v.load(),
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
   };
+}
+
+// the devices a device's Try it asked for (#8372: { nodes, models, netlist }), read by the next run of the bench's Try it
+let asked = null;
+
+/** A device's Try it on the bench's drawing (#8372: the emulator's view of its own gone, Try it runs on the circuit): the
+ *  bench opened, its Try it (re)started with `nodes` alone (the ids of the nodes that run; null: the Try it Properties')
+ *  on `models` (their FPGAs' models; null: the Try it Properties'), `netlist` the model's name when it is a netlist's.
+ *  Whether it started. */
+export async function tryOnBench({ nodes = null, models = null, netlist = null } = {}) {
+  await (await import('./drawings.js')).openCircuit(BENCH_PATH);
+  const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;
+  if (!ed) return false;
+  if (ed.simulating()) ed.toggleSim();
+  asked = { nodes, models, netlist };
+  ed.toggleSim();
+  return true;
 }
 
 /** The bench's Try it from its row's menu or its Processes (#7785): its drawing opened, its Try it on (a System document of

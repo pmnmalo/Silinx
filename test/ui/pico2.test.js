@@ -116,7 +116,8 @@ uiTest('#7038 the Pico 2 W: New Project in Portuguese (MicroPython alone), its m
     await page.treeRow('#hier', 'pico2w');
     // (its Try it, Experimentar: Emulate Node's before #8051 phase 5)
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(x => x.textContent.trim() === 'Experimentar'), [], { what: 'its processes' });
-    await page.eval(() => [...document.querySelectorAll('#procs .row')].find(x => x.querySelector('.lbl')?.textContent.trim() === 'Experimentar').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+    // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
+    await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'pico2w' } }, { emu: true }));
     const EMU = '.doc:not([hidden]) .sys-emu';
     await page.waitFor((e) => !!document.querySelector(`${e} [data-node=pico2w] .emu-pcb`), [EMU], { what: 'the board', timeout: 120000 });
     const drawn = await page.eval((e) => { const b = document.querySelector(`${e} [data-node=pico2w]`); return [b.querySelectorAll('.sys-pin').length, !!b.querySelector('.sys-pico-led'), b.querySelector('.emu-board-note').textContent, />RP2350</.test(b.innerHTML), />CYW43439</.test(b.innerHTML), />Raspberry Pi Pico 2 W</.test(b.innerHTML)]; }, EMU);
@@ -135,7 +136,8 @@ uiTest('#6644 #7038 Try it draws the Pico 2: its pads, its LED lit by GP25 (its 
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicoEmu2,pico2,main.py', [], { what: 'its rows' });
   await page.treeRow('#hier', 'pico2');
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Try it'), [], { what: 'its processes' });
-  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(x => x.querySelector('.lbl')?.textContent.trim() === 'Try it').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
+  await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'pico2' } }, { emu: true }));
   const EMU = '.doc:not([hidden]) .sys-emu';
   await page.waitFor((e) => !!document.querySelector(`${e} [data-node=pico2] .emu-pcb`), [EMU], { what: 'the board', timeout: 120000 });
   const drawn = await page.eval((e) => { const b = document.querySelector(`${e} [data-node=pico2]`); return [b.querySelectorAll('.sys-pin').length, !!b.querySelector('.sys-pico-led'), b.querySelector('.emu-board-note').textContent, />RP2350</.test(b.innerHTML), />Raspberry Pi Pico 2</.test(b.innerHTML)]; }, EMU);

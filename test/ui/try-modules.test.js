@@ -27,7 +27,7 @@ entity cnt is port (clk : in std_logic; led : out std_logic_vector(7 downto 0));
 architecture rtl of cnt is begin led <= (others => clk); end rtl;
 `;
 const tryIt = async (page) => {
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   await page.waitFor((e) => document.querySelector(`${e} .sys-emu-board`) && window.Silinx.active?.emulator?.state()?.running, [EMU], { what: 'Try it running', timeout: 120000 });
 };
 const forget = (page) => page.eval(async () => { const { prefKey } = await import('/js/prefs.js'); localStorage.removeItem(prefKey('silinx.emulator.module.vga')); });

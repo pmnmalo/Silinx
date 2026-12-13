@@ -49,7 +49,7 @@ uiTest('#8135 a viewer follows the owner\'s Try it: its switches and a button, t
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });
   const fp = await join(link, 'Rui');
   try {
-    await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+    await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
     await page.waitFor((id) => window.SilinxApp.findDoc(id)?.emulator?.state()?.running, [DOC], { what: 'the owner\'s Try it', timeout: 120000 });
     await fp.waitFor((id) => window.Silinx.active?.id === id && window.SilinxApp.findDoc(id)?.emulator?.state()?.running, [DOC], { what: 'the viewer\'s Try it', timeout: 120000 });
     const first = await same(page, fp, 'the same board');

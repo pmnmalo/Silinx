@@ -18,7 +18,7 @@ uiTest('#8135 Try it\'s board prints the board in its current state, the Watch a
   await makeProject(env, { name: 'PrTry', template: 'blinky-fpga' });
   await page.openProject('PrTry');
   await capturePrints(page);
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   await page.waitFor((e) => document.querySelector(`${e} .emu-sw`) && document.querySelector(`${e} .emu-watch-add`) && window.Silinx.active?.emulator?.state()?.running, [EMU], { what: 'Try it\'s board', timeout: 90000 });
   // a switch up (blinky's first, not wired to the design: no error, #8144), a signal watched, then paused (its state still)
   await page.eval((e) => {

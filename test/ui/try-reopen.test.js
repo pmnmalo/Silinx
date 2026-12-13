@@ -20,7 +20,7 @@ uiTest('#8135 a reload comes back to Try it\'s board, run again: the project\'s 
   await page.openProject('TryReopen');
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the project open', timeout: 30000 });
   // the project's own device (the toolbar's Try it)
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   await running(page, 'Try it\'s board');
   const before = await docs(page);
   assert.deepEqual(before, { docs: ['summary Design Summary', `${DOC} Try it (top)`], active: DOC });

@@ -30,7 +30,8 @@ async function emulated(page, name, board, node, hex = null) {
   if (hex) await env.server.api('PUT', `/api/projects/${name}/file?path=${encodeURIComponent(`${node}/build/blink.hex`)}`, hex);
   await page.treeRow('#hier', node, { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Try it', 'Experimentar'].includes(l.textContent.trim())), [], { what: 'its processes' });
-  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Try it', 'Experimentar'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
+  await page.eval(async (n) => (await import('/js/try-it.js')).tryIt({ node: { id: n } }, { emu: true }), node);
   await page.waitFor((e, n) => document.querySelector(`${e} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(`${e} [data-node="${n}"] .sys-pin`), [EMU, node], { what: 'running', timeout: 60000 });
 }
 
@@ -91,7 +92,7 @@ uiTest('#6172 an Arduino Uno on its bench, Add Bench completing it (#6322, #6539
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the project\'s row its bench (#6314, #6834)' });
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Try it', 'Experimentar'].includes(l.textContent.trim())), [], { what: 'its processes' });
-  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Try it', 'Experimentar'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'uno' } }, { emu: true }));   // (the System Emulator's view, #8372)
   await page.waitFor(e => document.querySelector(`${e} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(`${e} .sys-emu-circuit[data-node="bench"]`), [EMU], { what: 'the board and its bench running', timeout: 60000 });
   const term = `${EMU} .sys-term-out[data-term="uno.usb"]`;
   assert.deepEqual(await page.eval(e => [...document.querySelectorAll(`${e} .sys-term-out`)].map(t => t.dataset.term), EMU), ['uno.usb']);

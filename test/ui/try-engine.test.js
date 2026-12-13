@@ -19,7 +19,7 @@ const saved = (page) => page.eval(async () => { const [{ prefKey }, { ENGINE_KEY
 const engine = (page) => page.eval((e) => document.querySelector(`${e} .sysemu-engine`)?.value, EMU);
 async function tryIt(page, what) {
   await page.eval(async () => { const d = window.SilinxApp.findDoc('sysemu:bench.circ.json'); if (d) window.SilinxApp.closeDoc(d); });
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-engine`) && window.Silinx.active?.emulator?.state()?.running, [EMU], { what, timeout: 120000 });
 }
 const COMPILED = /^Try it: bench: basys2: the design is compiled \(its netlist, by Yosys\) and runs at up to the board's clock rate; .* Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board\.$/;

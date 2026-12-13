@@ -49,7 +49,7 @@ uiTest('#5849 Try it: the Basys2\'s BTN0 on the event-driven engine, a finger on
   await makeProject(env, { name: 'EmuBtnEvent-touch', board: 'basys2', files: { 'src/btns.vhd': DESIGN }, top: 'btns' });
   await page.openProject('EmuBtnEvent-touch');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-engine`) && document.querySelector(`${e} .emu-touch button`) && window.Silinx.active?.emulator?.state()?.running, [EMU], { what: 'Try it\'s board', timeout: 60000 });
   // the event-driven engine (its FPGA's box in the side panel), at Max speed
   await page.eval((e) => {

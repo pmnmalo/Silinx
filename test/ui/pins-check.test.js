@@ -25,13 +25,13 @@ uiTest('#1508 Emulate and Program FPGA with no pins set: "Pins not set", I/O Pin
   assert.deepEqual(await dlg(page), { title: 'Pins not set', text: "The design's pins are not set yet: no port is placed on a pin of the board. Set them before you emulate the design.", buttons: ['I/O Pin Planning', 'Cancel'] });
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('sysemu:bench.circ.json')), false, 'nothing emulated');
+  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.simulating()), false, 'nothing emulated');
   // I/O Pin Planning: the pin planner opened
   await emulate(page);
   await page.waitDialog('Pins not set');
   await page.dialogButton('I/O Pin Planning');
   await page.waitFor(() => /^pins/.test(window.Silinx.active?.id || ''), [], { what: 'the pin planner' });
-  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('sysemu:bench.circ.json')), false);
+  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.simulating()), false);
   // Program FPGA: asked too, the board's message; Cancel programs nothing (no "implement first" question after it)
   await program(page);
   await page.waitDialog('Pins not set');
@@ -49,7 +49,7 @@ uiTest('#1508 Emulate and Program FPGA with no pins set: "Pins not set", I/O Pin
   // a pin placed: Emulate goes on, no question
   await page.eval(async () => { const S = window.SilinxApp.S; await (await import('/js/api.js')).api.writeFile(S.project.name, 'basys2/constraints/inv.ucf', 'NET "a" LOC = "P11";\nNET "y" LOC = "M5";\n'); });
   await emulate(page);
-  await page.waitFor(() => !!window.SilinxApp.findDoc('sysemu:bench.circ.json') || !!document.querySelector('.dlg-overlay .pins-unset'), [], { what: 'the emulator', timeout: 20000 });
+  await page.waitFor(() => !!window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.simulating() || !!document.querySelector('.dlg-overlay .pins-unset'), [], { what: 'Try it on the bench\'s drawing (#8372)', timeout: 120000 });
   assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay .pins-unset')), false, 'not asked');
-  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('sysemu:bench.circ.json')), true);
+  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.simulating()), true);
 });

@@ -34,11 +34,11 @@ import { normalizeSystem } from '../../core/bench-doc.js';
 import { intelHex, echoProgram } from '../avr-asm.mjs';
 import { echoHex } from '../pic24-node-lib.mjs';
 import { MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
-import { TRY_DOC } from './try-device.js';
+import { BENCH_DOC } from './try-device.js';
 
-// (Try it of the project's own device (the Board Emulator's until #8051 phase 6) on the compiled engine, no reason nor
-// warning of another, the board's time running: its run in its worker, web/js/bench-remote.js's (a Blob in the
-// standalone edition, #427); its node's id)
+// (Try it of the project's own device (the Board Emulator's until #8051 phase 6, on the bench's drawing since #8372) on
+// the compiled engine, no reason nor warning of another, the board's time running: its run in its worker,
+// web/js/bench-remote.js's (a Blob in the standalone edition, #427); its board part's id)
 async function triedCompiled(page) {
   const start = (await page.consoleText()).length;
   // (its device row's Try it, as a person starts it: the one-file edition has no module to import)
@@ -46,11 +46,12 @@ async function triedCompiled(page) {
   const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
   await page.rightClick('#hier .row .lbl', { text: dev });
   await page.click('body > .menu-popup .mi', { text: 'Try it' });
-  const id = await page.waitFor((d) => { const e = window.SilinxApp.findDoc(d)?.emulator; return e?.state()?.running && document.querySelector('.doc:not([hidden]) .sys-emu .emu-pcb') ? e.boards().find((b) => b.board)?.id : null; },
-    [TRY_DOC], { what: 'Try it running on its board', timeout: 120000 });
-  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .sys-emu .sysemu-engine')?.value), 'compiled');
+  const id = await page.waitFor((d) => {
+    const e = window.SilinxApp.findDoc(d)?.circuitEditor, s = e?.simulating() ? e.sim() : null;
+    return s?.time > 0 ? Object.entries(s.boards()).find(([, b]) => b.leds)?.[0] ?? null : null;
+  }, [BENCH_DOC], { what: 'Try it running on its board', timeout: 120000 });
   assert.deepEqual((await page.consoleText()).slice(start).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|ERROR)|the event-driven engine (runs it|by default)/.test(l)), [], 'no reason, no warning');
-  await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.now > 1e11, [TRY_DOC], { what: '0.1 s of the board\'s time', timeout: 60000 });
+  await page.waitFor((d) => window.SilinxApp.findDoc(d)?.circuitEditor?.sim()?.time > 1e8, [BENCH_DOC], { what: '0.1 s of the board\'s time', timeout: 60000 });
   return id;
 }
 // (an AVR and a terminal linked by UART, as the System's worker takes them, #4701)
@@ -735,7 +736,7 @@ uiTest('browser edition: Try it runs blinky on the compiled engine, Yosys from t
   await page.waitFor(() => window.Silinx.project?.name === 'WebEmu' && window.Silinx.project.top);
   // (its run in its worker, #427) the board's time runs at the clock's rate (real time): blinky's knight rider moves
   const id = await triedCompiled(page);
-  assert.ok(await page.eval((d, n) => window.SilinxApp.findDoc(d).emulator.state().boards[n].leds.some((v) => v > 0), TRY_DOC, id), 'an LED lit');
+  assert.ok(await page.eval((d, n) => window.SilinxApp.findDoc(d).circuitEditor.sim().boards()[n].leds.some((v) => v > 0), BENCH_DOC, id), 'an LED lit');
 }, { url: () => 'about:blank', timeout: 240000 });
 
 uiTest('#280 browser edition: Generate Programming File again, the design unchanged: the synthesis up to date, not run again', E, async (page) => {
@@ -1883,7 +1884,7 @@ uiTest('#2894 regression, browser edition (the Pages site): a link opened in a n
       device: pj.device, top: pj.top, ucf: true }, what);
   }
   // Try it's: the device on its board, every top port on its pin (no warning of a port with none), the .ucf's text
-  await page.waitFor(() => window.Silinx.active?.id === 'sysemu:bench.circ.json', [], { what: 'its Try it', timeout: 120000 });
+  await page.waitFor(() => window.Silinx.active?.id === 'circ:bench.circ.json' && window.Silinx.active.circuitEditor?.simulating(), [], { what: 'its Try it, on the bench\'s drawing (#8372)', timeout: 120000 });
   assert.equal(await page.eval(() => window.Silinx.ucfText), ucf);
   // implemented to the bitstream, its pins the .ucf's
   await page.setView('impl');

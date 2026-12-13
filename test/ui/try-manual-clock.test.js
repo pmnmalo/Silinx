@@ -29,7 +29,7 @@ uiTest('#8135 Try it: a manual clock on a button (BTN0): the flip-flop takes the
   const fx = (f) => fs.readFileSync(path.join(ROOT, 'test/fixtures/open-flow/feat_manual_clock', f), 'utf8');
   await makeProject(env, { name: 'TryManual', board: 'basys2', top: 'top', constraints: 'basys2/constraints/manual.ucf', files: { 'basys2/src/top.vhd': fx('top.vhd'), 'basys2/constraints/manual.ucf': fx('manual.ucf') } });
   await page.openProject('TryManual');
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   await page.waitFor((e) => document.querySelector(`${e} .emu-pcb`) && window.Silinx.active?.emulator?.state()?.running, [EMU], { what: 'Try it running', timeout: 120000 });
   assert.match(await page.eval((e) => document.querySelector(`${e} .emu-board-note`)?.textContent ?? document.querySelector(e).textContent, EMU), /Manual clock clk \(BTN\): one edge per press/);
   // SW0 on: LD0 stays off (no clock edge) while it runs

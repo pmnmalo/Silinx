@@ -72,7 +72,7 @@ uiTest('#4421 a broken module inside the top\'s hierarchy still stops Synthesize
   assert.ok(synth.some(l => /^ERROR:HDLCompiler - "basys2\/src\/knight\.vhd" Line \d+: /.test(l)), synth.join('\n'));
   assert.ok(synth.includes(leftOut('top')) && !synth.includes(ERROR), synth.join('\n'));
   from = await lines(page);
-  await page.eval(async () => (await import('/js/try-it.js')).tryIt({}));
+  await page.eval(async () => (await import('/js/try-it.js')).tryIt({}, { emu: true }));
   await page.waitConsole(/Process "Check Syntax" failed/);
   assert.equal(await page.eval((d) => !!window.SilinxApp.findDoc(d), TRY_DOC), false);
 });

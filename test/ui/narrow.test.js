@@ -7,7 +7,6 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, chromeOnly } from './harness.js';
-import { runRowItem } from './row-menu.js';
 
 let env;
 
@@ -274,10 +273,10 @@ uiTest('narrow screen 820×1180: Try it\'s board in Design folds the side panel;
   const from = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
   assert.equal(await page.eval(() => document.querySelector('.task-btn[data-task="emu"]')), null, 'no Emulate task');
   assert.equal(await page.eval(() => document.documentElement.dataset.side), 'open');
-  // the device's Try it, its row's menu's in the Design pane
+  // the device's Try it in the System Emulator's view (its row's menu's runs on the bench's drawing since #8372; the view
+  // kept until #8372's phase 6)
   await page.leftTab('design');
-  const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
-  await runRowItem(page, '#hier', dev, 'Try it');
+  await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({}, { emu: true })); });
   await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state()?.running, [], { what: 'Try it\'s board', timeout: 60000 });
   await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded for the board' });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');

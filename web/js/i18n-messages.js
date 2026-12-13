@@ -70,7 +70,7 @@ export const MESSAGES_PT_PATTERNS = [
   // (Try it's one front door, #8051 phase 4: web/js/try-it.js, web/js/bench-emu-open.js, web/js/circuit-try-bench.js)
   [/^Try it: (bench: )?the design changed: run again\.$/, (m, b) => `Experimentar: ${b ? 'bancada: ' : ''}o projeto mudou: corre de novo.`],
   [/^the design changed: run again\.$/, 'o projeto mudou: corre de novo.'],
-  [/^Try it: the design changed — the (.+) model tried is the one before; try it again to update it\.$/, (m, x) => `Experimentar: o projeto mudou — o modelo ${tr(x)} experimentado é o anterior; experimente-o de novo para o atualizar.`],
+  [/^Try it: (bench: )?the design changed — the (.+) model tried is the one before; try it again to update it\.$/, (m, b, x) => `Experimentar: ${b ? 'bancada: ' : ''}o projeto mudou — o modelo ${tr(x)} experimentado é o anterior; experimente-o de novo para o atualizar.`],
   [/^Try it: (\S+): its board is not on its bench \(View\/Edit Bench\)$/, 'Experimentar: $1: a sua placa não está na sua bancada (Ver/Editar Bancada)'],
   [/^Try it: (\S+) uses (\d+) pin\(s\) that are not on the (.+) \(constraints made for another board\): (.+)$/, 'Experimentar: $1 usa $2 pino(s) que não existem na $3 (restrições feitas para outra placa): $4'],
   [/^Try it: not run: (\S+) is another board's; regenerate it for the (.+) \(Update Constraints\) or set its pins in I\/O Pin Planning\.$/, 'Experimentar: não corre: $1 é de outra placa; regenere-o para a $2 (Atualizar Restrições) ou defina os seus pinos no Planeamento de Pinos de E/S.'],

@@ -337,7 +337,7 @@ uiTest('#2884, #8051 phase 5: a link\'s Try it of an HDL top module is its devic
   await openLink(page, 'open=example:traffic-fpga&view=try', 'try=1');
   await linkOpened(page);
   await page.waitConsole(/Opened 'traffic-fpga' from a link: Try it\./);
-  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'sysemu:bench.circ.json'), [], { what: 'its Try it on its board', timeout: 120000 });
+  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'circ:bench.circ.json' && d.circuitEditor?.simulating()), [], { what: 'its Try it on its board', timeout: 120000 });
   // a module not the top, not a drawing: refused, the reason in the console
   await openLink(page, 'open=example:traffic-fpga&top=timer&view=try', 'try=2');
   await linkOpened(page);
@@ -483,7 +483,7 @@ uiTest('#2826 #2875 a changed project: replaced only when the user says so; or t
   await page.dialogButton('Replace');
   await linkOpened(page);
   await page.waitConsole(/Opened 'blinky-fpga' from a link: Try it\./);
-  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'sysemu:bench.circ.json'), [], { what: 'its Try it open', timeout: 120000 });
+  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'circ:bench.circ.json' && d.circuitEditor?.simulating()), [], { what: 'its Try it open', timeout: 120000 });
   assert.notEqual(await readWs(env, 'blinky-fpga', `basys2/sim/${name}`), '-- the student\'s work\n');
 });
 

@@ -279,7 +279,8 @@ uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, su
     'WARNING:ConstraintSystem - "basys2/constraints/top.ucf" Line 2: 7 port bit(s) of \'top\' have no LOC: sw<1>, sw<2>, sw<3>, led<0>, led<1>, led<2>, led<3>']);
   await run('Design Summary/Reports', () => window.Silinx.active?.id === 'summary' && /ProcPj Project Status/.test(document.querySelector('.doc:not([hidden])').innerText));
   await run('Manage Configuration Project (iMPACT)', () => window.Silinx.active?.id === 'impact');
-  await run('Try it', () => /^sysemu:/.test(window.Silinx.active?.id ?? ''));   // (Emulate Behavioral Model (RTL) before #8051 phase 5b)
+  // (on the bench's drawing, #8372; Emulate Behavioral Model (RTL) before #8051 phase 5b)
+  await run('Try it', () => window.Silinx.active?.id === 'circ:bench.circ.json' && window.Silinx.active.circuitEditor?.simulating());
   // groups collapse with their twisty and stay collapsed when the panel is redrawn (Implement's Processes)
   await page.click('#task-switch .task-btn[data-task="impl"]');
   const kids = () => page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Translate').getClientRects().length);

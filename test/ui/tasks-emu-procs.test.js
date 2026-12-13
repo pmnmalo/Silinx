@@ -2,19 +2,18 @@
 // Emulate, #1212: the top module's I/O Pin Planning and Emulate with its models, under the design's hierarchy, #5789) until
 // the Emulate task was retired (#8051): no Emulate task, tab, panel nor tree; Implement's tree has the top's Try it beside
 // its I/O Pin Planning (#5642: its Text view and Check button), no Emulate nor its models (web/js/processes.js tryProcs),
-// run by a double-click, its board (Try it's, sysemu:…) in the Design task; the toolbar's flow step Try it the same; I/O
+// run by a double-click, its board on the bench's drawing (#8372) in the Design task; the toolbar's flow step Try it the same; I/O
 // Pin Planning opened on the Design page (#8085); in Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { BENCH_PATH } from '../../core/bench-doc.js';
+import { onBench, stopBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
-const SYS = `sysemu:${BENCH_PATH}`;
 
 async function tasksInterface(page) {
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
@@ -28,11 +27,11 @@ async function noWarnings(page) {
 // Implement's tree: its rows' labels, shown
 const implRows = (page) => page.eval(() => [...document.querySelectorAll('#procs li')].filter((li) => li.getClientRects().length).map((li) => li.querySelector(':scope > .row .lbl').textContent));
 const go = async (page, t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t]); };
-// Try it's board opened, in front, in the Design task; closed
+// Try it running on the bench's drawing, in front, in the Design task (#8372); stopped
 async function tried(page, what) {
-  await page.waitFor((d) => window.Silinx.active?.id === d, [SYS], { what, timeout: 120000 });
+  await onBench(page, { what });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit', `${what}: in Design`);
-  await page.eval((d) => window.SilinxApp.closeDoc(window.SilinxApp.findDoc(d)), SYS);
+  await stopBench(page);
 }
 
 uiTest('#1204 #5642 #8051 Tasks: no Emulate; the top\'s Try it in Implement\'s tree beside its I/O Pin Planning and the toolbar\'s, run from there, its board in Design; in Portuguese', E, async (page) => {

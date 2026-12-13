@@ -45,7 +45,7 @@ uiTest('#8135 Try it\'s board fitted to its frame (wide, short, narrow), refitte
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   // (scrollbars that take room, as on Linux and Windows: macOS's overlay ones hid a fit that a scrollbar of its own made shrink)
   await page.eval(() => { const c = new CSSStyleSheet(); c.replaceSync('::-webkit-scrollbar { width: 15px; height: 15px; background: #ddd; }'); document.adoptedStyleSheets = [...document.adoptedStyleSheets, c]; });
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   await page.waitFor((e) => document.querySelector(`${e} .sys-emu-board`) && window.Silinx.active?.emulator?.state()?.running, [EMU], { what: 'Try it\'s board', timeout: 120000 });
   // a short frame (the console open): the whole board in it
   const short = await settled(page, 'short', (b) => b.inside && b.fills && /^Zoom \d+ % \(fit\)$/.test(b.stat));

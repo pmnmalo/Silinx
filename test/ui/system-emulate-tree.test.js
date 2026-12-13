@@ -42,7 +42,9 @@ uiTest('#5581 #8051 a System\'s Try it with no Emulate task: a device tried alon
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tag[data-tag=add]').length === 3, [], { what: 'the Design pane\'s nodes' });
   assert.equal((await rowItems(page, '#hier', 'fpga')).filter((i) => i === 'Try it').length, 1);
-  await runRowItem(page, '#hier', 'fpga', 'Try it');
+  // (its Try it in the System Emulator's view, whose terminal is tested here: the row's runs on the bench's drawing since
+  // #8372, the view kept until #8372's phase 6)
+  await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'fpga' } }, { emu: true }));
   // the FPGA alone: its board, in Design, the terminal in the Uno's place, said
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the FPGA alone', timeout: 90000 });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');

@@ -14,7 +14,7 @@ const EMU = '.doc:not([hidden]) .sys-emu';
 uiTest('#8135 Try it\'s status line rewritten twice a second at most while it runs; paused, at once', E, async (page) => {
   await makeProject(env, { name: 'TryStatus', template: 'blinky-fpga' });
   await page.openProject('TryStatus');
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   await page.waitFor((e) => document.querySelector(`${e} > .doc-status .ds-f`) && window.Silinx.active?.emulator?.state()?.running, [EMU], { what: 'Try it running', timeout: 120000 });
   // its first field, the time, over 3 s: changed at most twice a second (and some slack), but changed
   const changes = await page.eval(async (e) => {

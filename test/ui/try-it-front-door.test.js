@@ -1,19 +1,20 @@
 // UI (#8051 phase 4: Try it's one front door, web/js/try-it.js): a single FPGA project's device's Try it runs its bench of
-// one in the System Emulator, the Board Emulator's checks first: its pins not set, the alert (I/O Pin Planning one click
+// one on the bench's drawing (#8372; in the System Emulator before), the Board Emulator's checks first: its pins not set, the alert (I/O Pin Planning one click
 // away) and nothing run; its source with a syntax error, Check Syntax's errors and nothing run; then run, and run again
 // when a source is saved with a change (said once, the source kept in front), not when it is saved with none. In
-// Portuguese: its tab, its console's lines. The warnings: none; the errors: Check Syntax's alone.
+// Portuguese: its console's lines. The warnings: none; the errors: Check Syntax's alone.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { BENCH_PATH } from '../../core/bench-doc.js';
+import { BENCH_DOC, onBench, stopBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const SYS = `sysemu:${BENCH_PATH}`;
+// (Try it on the bench's drawing, #8372)
+const trying = (page) => page.eval((d) => !!window.SilinxApp.findDoc(d)?.circuitEditor?.simulating(), BENCH_DOC);
 const SRC = 'basys2/src/inv.vhd', CONS = 'basys2/constraints/inv.ucf';
 const INV = 'library ieee; use ieee.std_logic_1164.all;\nentity inv is port (sw : in std_logic; led : out std_logic); end inv;\narchitecture r of inv is begin led <= not sw; end r;\n';
 const UCF = 'NET "sw" LOC = "P11";\nNET "led" LOC = "M5";\n';
@@ -32,7 +33,6 @@ async function save(page, path, text) {
   await page.waitFor((p) => window.Silinx.active?.id === `file:${p}` && !!window.Silinx.active.editor, [path], { what: path });
   await page.eval(async (t) => { const d = window.Silinx.active; d.editor.setValue(t); await d.save(); }, text);
 }
-const close = (page) => page.eval((d) => { const x = window.SilinxApp.findDoc(d); if (x) window.SilinxApp.closeDoc(x); }, SYS);
 
 uiTest('#8051 phase 4 a single FPGA project\'s Try it: the pins and Check Syntax first, its bench of one run, run again on a change; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TryDoor', top: 'inv', board: 'basys2', files: { [SRC]: INV, [CONS]: '' }, constraints: CONS });
@@ -42,45 +42,44 @@ uiTest('#8051 phase 4 a single FPGA project\'s Try it: the pins and Check Syntax
   await page.waitDialog('Pins not set');
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  assert.equal(await page.eval((d) => !!window.SilinxApp.findDoc(d), SYS), false, 'nothing run');
+  assert.equal(await trying(page), false, 'nothing run');
   await save(page, CONS, UCF);
 
   // a syntax error: Check Syntax's errors, nothing run
   await save(page, SRC, INV.replace('begin', '@@@ begin'));
   await tryOwn(page);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^ERROR/.test(l.textContent)), [], { what: 'Check Syntax\'s errors', timeout: 30000 });
-  assert.equal(await page.eval((d) => !!window.SilinxApp.findDoc(d), SYS), false, 'nothing run');
+  assert.equal(await trying(page), false, 'nothing run');
   const errors = (await lines(page)).filter((l) => /^ERROR/.test(l));
   assert.ok(errors.length && errors.every((l) => /inv\.vhd|Check Syntax/.test(l)), JSON.stringify(await lines(page)));
 
-  // mended: its bench of one in the System Emulator, titled Try it, one board
+  // mended: its bench of one on the bench's drawing, one board
   await save(page, SRC, INV);
   await tryOwn(page);
-  await page.waitFor((d) => window.Silinx.active?.id === d && window.Silinx.active.emulator?.boards().length === 1, [SYS], { what: 'its board', timeout: 120000 });
-  assert.equal(await page.eval(() => window.Silinx.active.title), 'Try it (inv)');
+  await onBench(page, { what: 'its board' });
+  assert.equal(await page.eval((d) => Object.keys(window.SilinxApp.findDoc(d).circuitEditor.sim().boards()).length, BENCH_DOC), 1);
   await page.waitConsole(/^Try it: inv on its board$/m);
   // a save with no change: nothing run again; with a change: run again, said once, the source kept in front
-  const AGAIN = /^Try it: the design changed: run again\.$/;
+  const AGAIN = /^Try it: bench: the design changed: run again\.$/;
   await save(page, SRC, INV);
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(await count(page, AGAIN), 0, 'a save with no change');
   await save(page, SRC, INV.replace('led <= not sw;', 'led <= sw;'));
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'Try it: the design changed: run again.'), [], { what: 'run again', timeout: 60000 });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'Try it: bench: the design changed: run again.'), [], { what: 'run again', timeout: 60000 });
   assert.equal(await count(page, AGAIN), 1);
   assert.equal(await page.eval(() => window.Silinx.active.id), `file:${SRC}`, 'the source still in front');
-  await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.boards().length === 1, [SYS], { what: 'its board again', timeout: 60000 });
-  await close(page);
+  await page.waitFor((d) => window.SilinxApp.findDoc(d)?.circuitEditor?.simulating(), [BENCH_DOC], { what: 'its board again', timeout: 60000 });
+  await stopBench(page);
 
-  // Portuguese: its tab, its lines
+  // Portuguese: its lines
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await tryOwn(page, 'Experimentar');
-    await page.waitFor((d) => window.Silinx.active?.id === d, [SYS], { what: 'its board in Portuguese', timeout: 120000 });
-    await page.waitFor(() => window.Silinx.active?.tab?.querySelector('.tlabel')?.textContent === 'Experimentar (inv)', [], { what: 'its tab in Portuguese' });
+    await onBench(page, { what: 'its board in Portuguese' });
     await page.waitConsole(/^Experimentar: inv na sua placa$/m);
     await save(page, SRC, INV);
-    await page.waitConsole(/^Experimentar: o projeto mudou: corre de novo\.$/m, { timeout: 60000 });
-    await close(page);
+    await page.waitConsole(/^Experimentar: bancada: o projeto mudou: corre de novo\.$/m, { timeout: 60000 });
+    await stopBench(page);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual((await lines(page)).filter((l) => /^WARNING/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

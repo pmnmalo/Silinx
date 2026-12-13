@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { onBench, stopBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -35,21 +36,20 @@ uiTest('#5114 #8129 a project with no device: its Try it there (the bench\'s cir
   assert.ok(!(await buttons(page)).some(c => ['board', 'run', 'impact'].includes(c)));
 });
 
-uiTest('#8051 the toolbar\'s Try it and the flow\'s Try it step: the device\'s Try it, on its board in the System Emulator; in Portuguese', E, async (page) => {
+uiTest('#8051 the toolbar\'s Try it and the flow\'s Try it step: the device\'s Try it, on its board on the bench\'s drawing (#8372); in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TbTry', template: 'blinky-fpga' });
   await page.openProject('TbTry');
   await page.waitFor(() => window.SilinxApp.S.project?.top && !document.querySelector('#toolbar .m-step[data-step=try]').disabled, [], { what: 'Try it on with a top module' });
   const step = () => page.eval(() => { const b = document.querySelector('#toolbar .m-step[data-step=try]'); return { label: b.textContent, title: b.title }; });
   assert.deepEqual(await step(), { label: 'Try it', title: 'Try it: the design on its board' });
   await page.eval(() => document.querySelector('#toolbar .m-step[data-step=try]').click());   // (the steps shown in the Tasks interface)
-  await page.waitFor(() => /^sysemu:/.test(window.Silinx.active?.id ?? ''), [], { what: 'its Try it', timeout: 120000 });
-  assert.equal(await page.eval(() => window.Silinx.active.title), 'Try it (top)');
+  await onBench(page, { what: 'its Try it' });
   await page.waitConsole(/^Try it: top on its board$/m);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warnings');
-  await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
+  await stopBench(page);
   // (the toolbar's button: the same)
   await page.eval(() => document.querySelector('#toolbar .tb-btn[data-cmd=board]').click());   // (hidden in the Silinx interface: its step's)
-  await page.waitFor(() => /^sysemu:/.test(window.Silinx.active?.id ?? ''), [], { what: 'its Try it again', timeout: 120000 });
+  await onBench(page, { what: 'its Try it again' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#toolbar .m-step[data-step=try]').textContent === 'Experimentar', [], { what: 'its label in Portuguese' });
   assert.deepEqual(await step(), { label: 'Experimentar', title: 'Experimentar: o projeto na sua placa' });

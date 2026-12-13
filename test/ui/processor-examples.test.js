@@ -124,7 +124,9 @@ uiTest('#6171 #6172 New Project from uart-arduino: the Uno with its shield, its 
   assert.deepEqual([r.project.board, r.project.system], ['arduino-uno', { simulate: { stimulus: 'uart.stim.json', ms: 600 } }]);
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Try it'), [], { what: 'its processes' });
-  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(x => x.querySelector('.lbl')?.textContent.trim() === 'Try it').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  // (in the System Emulator's view, its terminal's: its row's Try it runs on the bench's drawing since #8372, the view kept
+  // until #8372's phase 6)
+  await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'uno' } }, { emu: true }));
   const EMU = '.doc:not([hidden]) .sys-emu', term = `${EMU} .sys-term-out[data-term="uno.usb"]`;
   await page.waitFor((e, t) => document.querySelector(`${e} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(t), [EMU, term], { what: 'running, its terminal', timeout: 60000 });
   assert.equal(await page.eval(t => document.querySelector(t).closest('.sys-term').querySelector('.sys-term-cap span').textContent, term), 'uno · Serial (USB) · 9600 8N1');

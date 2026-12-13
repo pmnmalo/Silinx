@@ -43,7 +43,9 @@ uiTest('#5612 an FPGA node emulated on its models: listed under its Try it; Post
   const procs = await procsOf(page, 'fpga', 'Post-Map Model');
   assert.deepEqual(procs.slice(procs.indexOf('Try it'), procs.indexOf('Try it') + 6), ['Try it', ...MODELS]);
   // its Post-Synthesis Model: made first by its node's flow, then the node alone on it
-  await run(page, 'fpga', 'Post-Synthesis Model');
+  // (in the System Emulator's view, its row's runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
+  await procsOf(page, 'fpga', 'Post-Synthesis Model');
+  await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'fpga' }, model: 'postsynth' }, { emu: true }));
   await page.waitConsole(/^Process "Generate Post-Synthesis Simulation Model \(fpga\)" completed successfully$/m, { timeout: 180000 });
   assert.ok((await lines(page)).includes('Try it: fpga: fpga\'s post-synthesis model is not made yet: its flow makes it first.'));
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the node on its model', timeout: 120000 });

@@ -136,11 +136,12 @@ uiTest('#6636 Circuit editor: the Cmod A7 across a breadboard\'s channel, drawn 
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 1, [ED], { what: 'the board drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
-  // its drawing: its name, its LEDs and buttons where the emulator puts them, its 48 pins
+  // its drawing: its name, its LEDs (LD1, LD2 and its RGB LED's three, #8363) and buttons where the emulator puts them, its
+  // 48 pins
   assert.deepEqual(await page.eval((ed) => {
     const g = document.querySelector(`${ed} [data-id=F1]`), a = g.querySelector('.circ-board-art');
     return [[...a.querySelectorAll('text')].map((t) => t.textContent).includes('CMOD A7'), a.querySelectorAll('rect.circ-bd-led').length, a.querySelectorAll('.circ-bd-btn').length, g.querySelectorAll('.circ-pin').length];
-  }, ED), [true, 2, 2, 48]);
+  }, ED), [true, 5, 2, 48]);
   // its pins in the breadboard's holes: Check says nothing
   await page.click(`${ED} .circ-check`);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /Check/.test(l.textContent)), [], { what: 'the Check' });

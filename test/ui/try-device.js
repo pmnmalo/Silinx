@@ -1,7 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // UI tests' Try it of a bench's device (#8051 phase 5: Emulate Bench retired): the device `id` of the shown bench (else its
 // first FPGA or microcontroller) tried on its board, as its row's Try it does (web/js/try-it.js), in the System Emulator's
-// document, sysemu:<the bench's file>; a processor board's with its bench (core/processor-shield.js withShield).
+// document, sysemu:<the bench's file>; a processor board's with its bench (core/processor-shield.js withShield). Its row's
+// Try it runs on the bench's drawing since #8372: these open the System Emulator's view (tryIt's `emu`), whose debugger and
+// side panels the tests here test, until #8372's phase 6 retires it.
 
 /** The device `id` (else the bench's first FPGA or microcontroller) tried on its board; `model` an FPGA's. */
 export async function tryDevice(page, id = null, { model = null } = {}) {
@@ -12,7 +14,7 @@ export async function tryDevice(page, id = null, { model = null } = {}) {
   await page.eval(async (x, m) => {
     const s = (await import('/js/design-bench.js')).shownSystem();
     const node = s.system.nodes.find((n) => (x ? n.id === x : n.kind === 'fpga' || n.kind === 'mcu'));
-    await (await import('/js/try-it.js')).tryIt({ node, model: m });
+    await (await import('/js/try-it.js')).tryIt({ node, model: m }, { emu: true });
   }, id, model);
 }
 
@@ -36,7 +38,7 @@ export const TRY_DOC = 'sysemu:bench.circ.json';
 /** The project's own device in Try it (web/js/try-it.js tryIt, its Design pane's Try it), once its board is drawn and it
  *  runs: its node's id. */
 export async function tryOwn(page, { timeout = 120000 } = {}) {
-  await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({})); });
+  await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({}, { emu: true })); });
   return page.waitFor((d) => {
     const e = window.SilinxApp.findDoc(d)?.emulator;
     return e?.state()?.running && document.querySelector('.doc:not([hidden]) .sys-emu .emu-pcb') ? e.boards().find((b) => b.board)?.id : null;
@@ -48,3 +50,17 @@ export const tryLeds = (page, node) => page.eval((d, n) => window.SilinxApp.find
 
 /** Try it closed. */
 export const closeTry = (page) => page.eval((d) => window.SilinxApp.closeDoc(window.SilinxApp.findDoc(d)), TRY_DOC);
+
+// ---- a device's Try it on the bench's drawing (#8372)
+
+/** The bench's drawing's document, where a device's Try it runs (#8372). */
+export const BENCH_DOC = 'circ:bench.circ.json';
+
+/** Try it running on the bench's drawing, in front (its time past 0). */
+export const onBench = (page, { what = 'Try it on the bench\'s drawing', timeout = 120000 } = {}) => page.waitFor((d) => {
+  const a = window.Silinx.active, ed = a?.id === d ? a.circuitEditor : null;
+  return !!ed?.simulating() && (ed.sim()?.time ?? 0) > 0;
+}, [BENCH_DOC], { what, timeout });
+
+/** The bench's Try it stopped (its drawing kept open). */
+export const stopBench = (page) => page.eval((d) => { const ed = window.SilinxApp.findDoc(d)?.circuitEditor; if (ed?.simulating()) ed.toggleSim(); }, BENCH_DOC);

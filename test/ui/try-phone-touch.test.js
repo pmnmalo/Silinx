@@ -28,7 +28,7 @@ const onOff = (page, i) => page.eval((e, k) => {
 }, EMU, i);
 const leds = (page) => page.eval((e) => [...document.querySelectorAll(`${e} .emu-led`)].map((l) => (l.style.boxShadow && l.style.boxShadow !== 'none' ? 1 : 0)).join(''), EMU);
 async function tryIt(page) {
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject());
+  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
   await page.waitFor((e) => document.querySelector(`${e} .sys-emu-boards`)?.style.zoom && window.Silinx.active?.emulator?.state()?.running, [EMU], { what: 'Try it\'s board, fitted', timeout: 120000 });
 }
 async function noWarnings(page) {
