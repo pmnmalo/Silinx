@@ -79,7 +79,8 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   A board on the bench (#8225, `web/js/circuit-draw-board-chip.js`, `core/board-chip-wiring.js`, `core/board-chip-route.js`;
   the boards drawn so `BOARD_CHIP`'s, a family's file each, `core/board-chip-<family>.js`, the others as before: the
   Spartan-3E boards, the Basys2, the Nexys2, the Spartan-3E Starter Kit and the Papilio One, `core/board-chip-s3.js`;
-  the Spartan-6 boards, the Nexys3, the Atlys, the Mimas V2, the Cmod S6 and the EDGE Spartan 6, `core/board-chip-s6.js`) shows its own chip: its FPGA (the
+  the Spartan-6 boards, the Nexys3, the Atlys, the Mimas V2, the Cmod S6 and the EDGE Spartan 6, `core/board-chip-s6.js`;
+  the iCE40 boards, the iCEBreaker and the UPduino, `core/board-chip-ice40.js`) shows its own chip: its FPGA (the
   project's device, a Basys2-100's XC3S100E) in its real package over the drawing's chip, at the board's scale (the
   Basys2's CP132: its 14 × 14 balls, those a port is on lit, its marking and its reference IC3 above it); a connection
   point on each of the board's I/O, filled where a port of the design is, hollow where none is: each LED's and switch's
@@ -91,7 +92,8 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   its USB serial chip's RX and TX, its wings' pins on their pads; the Nexys3's VHDC and the Atlys's VHDCI connectors' pins
   down their edges, the Atlys's display on its VHDCI module, the Mimas V2's headers P6–P9 on their pads, the EDGE Spartan
   6's LCD header, ADC, DAC, buzzer, Wi-Fi and Bluetooth modules; a button enclosed by others reached through the gaps
-  between them; a QFP's leads on its body's edges; every I/O a point,
+  between them, as the iCEBreaker's middle LEDs of its cross; a part the drawing names by its pin (the iCEBreaker's
+  LEDG_N and LEDR_N, the UPduino's RGB LED) by that pin's resource; a QFP's leads on its body's edges; every I/O a point,
   `test/board-chip-wiring.test.js` checks it); and a wire from each pin a port is on to its point, by the device's constraints
   as I/O Pin Planning sets them: horizontal and vertical lines out of the chip's side toward the point, in lanes (the
   nearest points the innermost), an input's cyan, an output's orange, a connector's pin's green, each with its tip

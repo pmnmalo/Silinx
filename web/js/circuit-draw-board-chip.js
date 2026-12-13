@@ -30,8 +30,10 @@ function chipPoints(d, io, places) {
     const own = c.points[`${x.res} ${x.k}`];
     if (own) { out[`${x.res} ${x.k}`] = own; continue; }
     // (by its part's place: its kind's offset from the part's top middle, its lanes, its index among them)
-    // (a part placed by its resource: the Spartan-3E Starter Kit's BTN_NORTH…, else its kind's)
-    const q = places.find((p) => (p.res ?? PLACED[p.kind]) === x.res && PLACED[p.kind] && (p.k ?? 0) === x.k), r = c.points[x.res];
+    // (a part placed by its resource: the Spartan-3E Starter Kit's BTN_NORTH…, or named by its pin (the iCEBreaker's
+    // LEDG_N, the UPduino's rgb_n1), else by its kind's)
+    const placed = (p) => PLACED[p.kind] && (p.part ? p.part === x.res || p.part === `${x.res}${x.k}` : (p.res ?? PLACED[p.kind]) === x.res && (p.k ?? 0) === x.k);
+    const q = places.find(placed), r = c.points[x.res];
     if (q && r) out[`${x.res} ${x.k}`] = { x: q.x + (r.dx ?? 0), y: q.y + (r.y ?? 0), exit: r.exit ?? 'bottom', via: r.via, i: x.k };
   }
   return out;
