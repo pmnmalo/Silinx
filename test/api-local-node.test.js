@@ -1,4 +1,4 @@
-// An FPGA device of the bench implemented in the browser edition (#7984, web/js/api-local-node.js), its flow a stand-in
+// An FPGA device of the bench implemented in the browser edition (#7984, web/js/api-local-device.js), its flow a stand-in
 // (the Silinx toolchain in the page is the UI test's, test/ui/bench-fpga-browser): the project of #7984 (a Basys2 alone
 // on the bench of a project that says it is a System) built as the local server builds it: its lines, its project (its
 // module the top, its board's device, its constraints file, its folder's files alone), its outputs in build/nodes/<id>/,
@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv, writeConfig } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
-import { localNodeImplement, localNodeReports } from '../web/js/api-local-node.js';
+import { localNodeImplement, localNodeReports } from '../web/js/api-local-device.js';
 import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../core/bench-fpga-build.js';
 import { fpgaSources } from '../core/bench-plan.js';
 import { loneBasys2System } from './bench-lone-system.mjs';

@@ -37,7 +37,7 @@ import { MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
 import { TRY_DOC } from './try-device.js';
 
 // (Try it of the project's own device (the Board Emulator's until #8051 phase 6) on the compiled engine, no reason nor
-// warning of another, the board's time running: its run in its worker, web/js/system-remote.js's (a Blob in the
+// warning of another, the board's time running: its run in its worker, web/js/bench-remote.js's (a Blob in the
 // standalone edition, #427); its node's id)
 async function triedCompiled(page) {
   const start = (await page.consoleText()).length;

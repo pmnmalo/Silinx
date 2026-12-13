@@ -30,12 +30,12 @@ uiTest('#5215 a circuit in a System: its bench\'s LED on the Uno\'s D8, checked,
   await makeProject(env, { name: 'CoCirc', template: 'uart-avr', files: { [BENCH]: JSON.stringify(WITH_LED, null, 2) } });
   await page.openProject('CoCirc');
   // Check Bench: the example's warning only (the Uno reached by the circuit)
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.checkBench(f)), BENCH);
+  await page.eval((f) => import('/js/bench-open.js').then((m) => m.checkBench(f)), BENCH);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim().startsWith('Process "Check Bench" completed')), [], { what: 'Check Bench' });
   const run = await page.eval(() => { const ls = [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean); return ls.slice(ls.lastIndexOf('Started : "Check Bench" of bench.circ.json.')); });
   assert.deepEqual(run, ['Started : "Check Bench" of bench.circ.json.', HOT, 'Process "Check Bench" completed successfully with 1 warning(s)']);
   // Simulate Bench, 100 ms: the LED on D8 (the bit 0 of each byte the FPGA echoes) lit and dark; its line when the run stops
-  await page.eval((f) => import('/js/system-sim-open.js').then((m) => m.openSystemSimulation(f)), BENCH);
+  await page.eval((f) => import('/js/bench-sim-open.js').then((m) => m.openSystemSimulation(f)), BENCH);
   await page.waitFor((d) => document.querySelector(`${d} .sys-sim-doc .sys-run-for`), [SIM], { what: 'the simulation view' });
   await page.click(`${SIM} .sys-run-for`);
   await page.waitFor((id) => { const s = window.SilinxApp.findDoc(id)?.sim?.state(); return s && !s.running && s.now >= 100e9; }, [`syssim:${BENCH}`], { what: '100 ms run', timeout: 90000 });

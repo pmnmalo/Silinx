@@ -550,7 +550,7 @@ export async function openCircuit(path) {
         const put = async () => { written = await writeBench(text); };
         if (!ownBench()) { if (stale()) return 'stale'; await put(); }
         else if (await benchChanged()) return false;
-        else if (await (await import('./circuit-node-rename.js')).saveBench(path, m, put, stale) === 'stale') return 'stale';
+        else if (await (await import('./circuit-device-rename.js')).saveBench(path, m, put, stale) === 'stale') return 'stale';
         return written === true && stale() ? 'stale' : written;
       }
       // (the model changed while it was being saved, #7867: a board placed meanwhile, its own save written, not written

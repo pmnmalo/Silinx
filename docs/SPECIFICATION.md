@@ -959,7 +959,7 @@ then reads its switches back, shown on the Arduino's D2..D7.
 - on a microcontroller, as a peripheral and its board's pins (`Serial` on D0 / D1, `SPI` on D10–D13, `Wire` on A4 / A5);
 - on a connector, as a pin map (a Pmod on the Arduino's header).
 
-**Check Bench** (`core/bench-check.js`, `web/js/system-open.js` `checkBench`, the MCP's `check_drawing` on the bench)
+**Check Bench** (`core/bench-check.js`, `web/js/bench-open.js` `checkBench`, the MCP's `check_drawing` on the bench)
 checks the bench as a circuit and the bench made from it, as it is edited, when Check Bench runs and when it is built,
 its messages in the console as every check's: a device's or a cable's id, kind, board, module or firmware unknown; an
 interface's baud, frame, pins and direction; an FPGA device's port not of its module, of the wrong direction (a TX that is
@@ -1119,7 +1119,7 @@ message, the interface's and the MCP's (`bareChipRefusal`, `core/project-bench-m
 circuit device's Try it now.
 
 **The bench's Try it** (#7785, phase 3, `web/js/circuit-try-bench.js`): Try it on a project's bench drawing (its
-toolbar's, the Bench's menu's and Processes' Try it, `tryBench`) runs the whole bench on that drawing (#8051): the same run (`prepareBenchRun` in `web/js/system-emu-open.js`: built first, the Try it Properties' devices and models)
+toolbar's, the Bench's menu's and Processes' Try it, `tryBench`) runs the whole bench on that drawing (#8051): the same run (`prepareBenchRun` in `web/js/bench-emu-open.js`: built first, the Try it Properties' devices and models)
 in the bench's Try it's worker, its view mounted headless (`mountSystemEmulator` with `headless`, `name: 'Try it:
 bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from its own simulation (`benchFace`: the
 bench's circuit device's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
@@ -1138,7 +1138,7 @@ over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`be
 bench's Try it's terminal panel's. A circuit that is not the bench says its boards run on the bench's Try it
 (`boardsNote`; on their device's Try it where benches of several devices are off).
 
-**Try it a device from the bench** (#6651, #6541's "On the bench", `core/device-try.js`, `web/js/node-try-ui.js`): a device's
+**Try it a device from the bench** (#6651, #6541's "On the bench", `core/device-try.js`, `web/js/device-try-ui.js`): a device's
 row in the Design pane has Try it among its processes (before Simulate Node; its board part's
 Properties no Try it button since #7594). `nodeTry` picks the file: a processor's
 program (its firmware's .py, else main.py, code.py, the first .py; its assembly program as its build picks it; its
@@ -1217,10 +1217,10 @@ own functions, then the call between two markers it prints with their times (`ti
 `monotonic_ns`), its globals' reprs compared. It runs on its device alone, as Simulate runs it (an ESP32's MicroPython, a
 Pico's rp2040js, a micro:bit's the ESP32's engine with its `microbit` module, #6576; its folder's other files on its file system), its pins recorded: its result (repr) or its exception, what
 it printed, the globals and the pins it changed (its waves' levels at the two markers), its time. The page runs it in the
-bench's worker (`web/js/system-remote.js`), the MCP's `try_it` with a `.py` and its `arguments` (numbers or Python's
+bench's worker (`web/js/bench-remote.js`), the MCP's `try_it` with a `.py` and its `arguments` (numbers or Python's
 texts; `max_ms`, 50 by default) in the server.
 
-**The Simulate task** of a bench of several devices (#5581's part 3, `web/js/system-simulate-ui.js`) shows the bench's tree in
+**The Simulate task** of a bench of several devices (#5581's part 3, `web/js/bench-simulate-ui.js`) shows the bench's tree in
 place of the test benches:
 
 - the Bench's row: **Simulation Properties…** and **Simulate Bench**;
@@ -1228,7 +1228,7 @@ place of the test benches:
   **Simulate Node**.
 
 Simulate Bench and Simulate Node open
-the bench's simulation view in a document of its own, `syssim:<file>`, in the Simulate task (`web/js/system-sim-open.js`):
+the bench's simulation view in a document of its own, `syssim:<file>`, in the Simulate task (`web/js/bench-sim-open.js`):
 its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The run goes on for the run's time.
 
 - **The Simulation Properties** are the project's (`silinx.json`'s `system.simulate`, `core/bench-alone.js`):
@@ -1501,7 +1501,7 @@ device, its other nodes (a terminal, a circuit's parts) in the document only (#8
 the bench alone would read it as a lone FPGA's, its document never migrated, its files moved into the FPGA's folder). A project the
 migration refuses (not trusted: it is migrated once trusted; a board no bench part draws; a bench elsewhere) keeps its
 document, which opens as a text file, the console saying in one line why it is not a bench
-(`web/js/system-doc-note.js`: the migration's reason, as `core/bench-migrate.js` says it); nothing runs from it.
+(`web/js/bench-doc-note.js`: the migration's reason, as `core/bench-migrate.js` says it); nothing runs from it.
 
 **A processor board's bench** (#5898, `core/processor-shield.js`): an Arduino, a Pico or an ESP32 alone on its bench
 (#5756) may have one circuit around its board: the bench's own circuit, `bench.circ.json`, as any bench's (#6788: `shield/shield.circ.json` and its device `shield` before, renamed when
@@ -1820,14 +1820,14 @@ variant, module, pins, firmware or language; its part's place on the bench does 
 **nothing to build** or **not buildable** (said why). A device's build writes what it was built from, `built-from.json`
 in its build's folder (its description and its sources' hashes, taken when it starts), whichever process started it.
 
-An FPGA device's **reports** (#5632, `web/js/system-node-reports.js`, `server/bench-implement.js` nodeReports) are its
+An FPGA device's **reports** (#5632, `web/js/bench-device-reports.js`, `server/bench-implement.js` nodeReports) are its
 build folder's, `build/nodes/<id>/build/reports.json` and its files. In Implement's tree, the device has its **Design Summary/Reports**: its own document, with its
 module, device and board, its utilization and timing, and its reports' links in its build folder. Its steps' reports
 sit under them: **View Synthesis Report** under Synthesize, **View Static Timing Report** under Implement Design. A
 report not made yet is said in the console. An open device summary is read again after the device's run. The MCP's
 `get_report` takes `node`, reading the same summary and reports (`GET /projects/:p/reports?node=<id>`).
 
-**In the browser edition** (#7984, `web/js/api-local-node.js`, `web/js/bench-fpga-program.js`) an FPGA device of the bench
+**In the browser edition** (#7984, `web/js/api-local-device.js`, `web/js/bench-fpga-program.js`) an FPGA device of the bench
 is implemented in the page and programmed over WebUSB, a lone FPGA as any other device. Its Implement runs the Silinx toolchain in the page on the same model as the local server's
 (`core/bench-fpga-build.js`: its folder's sources, the Library's, its constraints file's pins), with the same lines
 (`basys2: its module top on basys2 (250), its constraints basys2/constraints/top.ucf, built in
@@ -1882,14 +1882,14 @@ file system (the Pico's 1408 KiB, the Pico W's 848 KiB, the Pico 2's 3 MiB, Circ
 MicroPython's heap at run time. A memory past its size is warned, and an AVR's static data past three quarters of its
 2048 bytes (little left for the stack).
 
-**The Implement task** of a bench of several devices (#5581's part 4, `web/js/system-implement-tree.js`),
+**The Implement task** of a bench of several devices (#5581's part 4, `web/js/bench-implement-tree.js`),
 shows the bench's tree where it said "No top module is set":
 
 - the Bench's row: Build Plan, Connected Boards, Build All and Program All;
 - a row per device, in the Design pane's order (the Build Plan says the build's, the FPGA devices first), its plan's state its mark (✓ up to date or given, ! out of date) and
   its plan's line its tip;
 - an FPGA device's I/O Pin Planning, Synthesize, Implement Design, Generate Programming File (its build) and Program Node;
-- a processor device's Implement (#6542, `web/js/system-implement-tree.js`, the FPGA's shape): its **Build** (an Arduino's or
+- a processor device's Implement (#6542, `web/js/bench-implement-tree.js`, the FPGA's shape): its **Build** (an Arduino's or
   a PIC24's program to its `.hex`; a Python device's program checked by MicroPython's compiler; its firmware, when it is
   given and has no sources) with its **View Memory Report** under it, and its **Program** (a PIC24's and a MicroPython
   device's disabled, its tip why: MPLAB IPE, mpremote);
@@ -2037,12 +2037,12 @@ says an FPGA's LCD, serial port and VGA monitor; `try_nodes`. Phase 3a: the benc
 with its LCD (its custom characters too), VGA monitor (640×480, its timing's summary under it, the frame
 asked of the worker at most 30 times a second while it is drawn) and serial terminal (what its TX pin sent, at the baud
 rate chosen, 9600 at first, Clear; its pins in the console), from what the worker says the board showed
-(`web/js/system-emu-fpga.js`; `core/bench-host.js`' `run` with `vga`, `baud`); the VGA monitor and the serial terminal
+(`web/js/bench-emu-fpga.js`; `core/bench-host.js`' `run` with `vga`, `baud`); the VGA monitor and the serial terminal
 with the compiled engine only, the console saying so on the event-driven one. Decided at night
 (#8051, for the maintainer to revisit): phase 3 in three parts, 3a the board's LCD, VGA monitor and serial terminal, 3b
 each FPGA's side panel (Watch, the scope, its model, its engine, its timing's scale) and the rates, 3c the encoder, the
 XADC, the modules, the power switch and the line typed to the serial port's RX (their core with them). Phase 3b: the
-bench's Try it's side panel has each FPGA's box (`web/js/system-emu-side.js`): its model, its engine (Compiled, or
+bench's Try it's side panel has each FPGA's box (`web/js/bench-emu-side.js`): its model, its engine (Compiled, or
 Event-driven: the bench run again on it, its timing generics divided and said; the VGA monitor and serial terminal not run
 there, said) and its timing generics (their values, and divided their values in the run) with their divider, a
 Timing list (#8135: real (÷1), ÷10 … ÷100000; chosen, the bench run again with it, said; not chosen, the
@@ -2096,7 +2096,7 @@ its key kept from before #8051), else the compiled one, or on a slow device (a p
 the event-driven one, its console note saying why ("the event-driven engine by default on this device (2 processor
 cores): choose Engine ▸ Compiled…"); each run says in the console how each FPGA runs (compiled at up to the board's
 rate, or its HDL at a reduced rate) and, with a 7-segment display, the display's persistence (#5292;
-`web/js/system-emu-side.js` `tryEngine`, `engineNotes`). Decided at night (#8135, for the maintainer to revisit): the
+`web/js/bench-emu-side.js` `tryEngine`, `engineNotes`). Decided at night (#8135, for the maintainer to revisit): the
 engine is the user's preference, not the project's (not kept in Try it Properties).
 
 **A lone device's Try it: its Processes, the toolbar and the flow** (#8051's phase 5b, its second part): a lone device's
@@ -2129,7 +2129,7 @@ Files). Try it's board (`sysemu:…`) is a Design task's document
 (`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes,
 `arrangement`'s `board`), fitted to their room (`web/js/tasks-emu.js`; #6816, #8135: one board as large as fits, at most 1.5, at least 0.3, a phone's to its width; several, side by side, their largest
 fitted, never larger than drawn; its toolbar's Zoom In, Zoom Out and Zoom to Fit, its own zoom kept until Zoom to Fit;
-its status line's "Zoom 70 % (fit)", `web/js/system-emu-zoom.js`; on a phone (#5121), each
+its status line's "Zoom 70 % (fit)", `web/js/bench-emu-zoom.js`; on a phone (#5121), each
 board's switches and buttons repeated under it for a finger, 44 px at their own size, its name and the design's bit,
 `web/js/emulator-touch.js`, `web/css/phone.css`; its modules outside the board, the VGA monitor and the serial terminal,
 shown or hidden from its toolbar's menu under "Show", the choice remembered per module and the design going on, #2522,
@@ -2294,7 +2294,7 @@ The bench's Try it:
   taken back by one, `cpTraceback`); it prints its bytearray's `id()`, the object's address, and the device reads the
   data's pointer there (MicroPython's `mp_obj_array_t`'s fourth word, `cpData`); as each hook begins the device writes the
   stack's use (the RAM's end less the core's SP) into the buffer, the hook's depth in place of `stack_use()`.
-- **Try it's Pause** (#6627, #6541's phase 4d, `web/js/system-emu-debug.js`, the panels `web/js/system-debug-view.js`
+- **Try it's Pause** (#6627, #6541's phase 4d, `web/js/bench-emu-debug.js`, the panels `web/js/bench-debug-view.js`
   shared with Simulate's view): the bench's Try it's Pause stops its boards and its first processor with a source to
   debug where it runs (a window of 1 ms at most: it stops before its next instruction or line), says the stop and its
   call stack in the console and shows its **Debugger** in the side panel (its registers, its call stack, its memory or
@@ -2316,7 +2316,7 @@ GPIO cable's) uses its pins (`core/bench-usb-serial.js`: the plan's two wires an
 and frame are the device's UART interface's when it declares one on no cable, else 9600 8N1, and a wrong baud gives garbage as
 on a real terminal. Its Real Board… joins the board's own USB serial port. A Pico's and an ESP32's USB console is their
 REPL's (`<id>.repl`). A header pin of an Arduino, a Pico or an ESP32 that no wire uses is an input
-(`core/bench-emu-pins.js`, `web/js/system-emu-pins.js`): a click on it (or its right click, a long press) opens its menu,
+(`core/bench-emu-pins.js`, `web/js/bench-emu-pins.js`): a click on it (or its right click, a long press) opens its menu,
 Not driven, Held at 0, Held at 1, Push button to 0 (GND) or Push button to 1 (its I/O voltage); a click on a held pin turns
 it over, a push button's pin is pressed while held down and floats when let go (its pull-up's or pull-down's level); each
 change is said in the console. The Explorer's are its buttons, and its port pins are inputs for the MCP. The MCP's
@@ -2342,7 +2342,7 @@ change is said in the console. The Explorer's are its buttons, and its port pins
 its `[Circuit]` badge; each device's row its name, its board or part as meta; no button bar, #5939: the commands in
 the rows' menus), the emulation's options and runs alone (#5597: no firmware file, no Build or Compile Firmware):
 
-- the bench's row and Processes: Try it Properties… (`web/js/system-emulate-ui.js`) and Try it, the bench's;
+- the bench's row and Processes: Try it Properties… (`web/js/bench-emulate-ui.js`) and Try it, the bench's;
 - each device's row: its Try it; an FPGA device's I/O Pin Planning on the Design page (#5611, #8085).
 
 Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660).
@@ -2371,7 +2371,7 @@ its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Plac
 - The MCP: `set_process_properties`' `try_nodes` takes `fpga@postsynth`; `try_it` with `device` or `bench` runs the
   models; `run_process`' models take a `node`.
 
-**Its view** (#5212, `web/js/system-emu-view.js`): a document of its own, `sysemu:<file>`, opened by a device's Try it
+**Its view** (#5212, `web/js/bench-emu-view.js`): a document of its own, `sysemu:<file>`, opened by a device's Try it
 (and an old project's System document's, before its migration). An FPGA board is mounted with its board's parts
 (`mountBoardParts`; a switch or button no port is wired to does nothing when clicked, #8144;
 Print prints its boards as shown, its side panel and its time, `web/js/emulator-print.js` `sysEmuPrintView`, #8135; its
@@ -2400,7 +2400,7 @@ end, through the same functions.
 Web Serial is in Chrome, Edge and Firefox. It is not in Safari nor on the iPad, which have no WebUSB either.
 
 **A real board's serial terminal** (#5449, `core/serial-line.js`): a bench terminal's **Real Board…** in the bench's
-Try it (`web/js/system-serial-ui.js`) opens a board's USB serial port through Web Serial, at the terminal's cable's baud
+Try it (`web/js/bench-serial-ui.js`) opens a board's USB serial port through Web Serial, at the terminal's cable's baud
 and frame (7 or 8 data bits: a serial port's). The port chooser offers the ports of the board at the cable's other end (an
 Arduino's USB ids, `MCU_USB`; every port for an FPGA board, whose USB-UART is an adapter). While joined, the terminal
 shows the board's bytes as the simulation's text (`bytesText`), so a class compares the simulation, the emulation and the

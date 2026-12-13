@@ -62,7 +62,7 @@ uiTest('#8074 Try it\'s board, I/O Pin Planning\'s Board view and the System Emu
   await makeProject(env, { name: 'PmodSysEmu', template: 'uart-avr' });
   await page.openProject('PmodSysEmu');
   await page.click('#task-switch .task-btn[data-task="edit"]');   // (Try it's documents Design's, #8051)
-  await page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'] }));
+  await page.eval(async () => (await import('/js/bench-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'] }));
   const EMU = `${ED} .sys-emu [data-node=fpga]`;
   await waitPins(page, EMU, 'the System Emulator\'s Pmods');
   assert.deepEqual(await pinSignals(page, EMU), UART);

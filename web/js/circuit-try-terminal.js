@@ -2,7 +2,7 @@
 // A Terminal's line typed on the bench's Try it (#7785, its decision 1: the bench run on its own drawing, its Terminals with
 // it): a click on a Terminal's screen opens a line over it, Enter sends it (its newline added by the run) and keeps it
 // open for the next, Escape or a click elsewhere closes it; as the System Emulator's terminal panel's line
-// (web/js/system-emu-view.js). Loaded by the circuit editor's Try it (web/js/circuit-try-input.js).
+// (web/js/bench-emu-view.js). Loaded by the circuit editor's Try it (web/js/circuit-try-input.js).
 import { h } from './ui.js';
 
 let open = null;   // (the one line open: { el, close })

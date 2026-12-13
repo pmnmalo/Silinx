@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A System's STM32 node built by clang (#6647, phase 5): the browser edition's Build (web/js/system-firmware-ui.js, its
+// A System's STM32 node built by clang (#6647, phase 5): the browser edition's Build (web/js/bench-firmware-ui.js, its
 // clang-arm in the flow's worker), as the local server's by arm-none-eabi-gcc (server/stm32-device-build.js): its folder's
 // C and assembly (core/bench-plan.js nodeStm32) compiled and linked by core/stm32-clang.js, the ELF checked in the part's
 // flash (core/stm32-compile.js stm32Elf), its image as Intel HEX (the node's firmware, a text file of the project), its

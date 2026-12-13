@@ -119,7 +119,7 @@ uiTest('#5484 the Explorer 16/32 on the bench: placed, its .hex, linked to a ter
   assert.deepEqual(x1, { id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: 'pic/echo.hex', lang: 'c', interfaces: [{ name: 'UART', kind: 'uart', baud: 9600, frame: '8N1' }], x: x1.x, y: x1.y });
   assert.deepEqual(m.links, [{ id: 'c1', kind: 'uart', a: 'pic.UART', b: 'term.serial' }]);
   // Simulate Bench: the PIC24's prompt, then a line typed echoed
-  await page.eval((f) => import('/js/system-sim-open.js').then((mod) => { mod.openSystemSimulation(f); }), BENCH);
+  await page.eval((f) => import('/js/bench-sim-open.js').then((mod) => { mod.openSystemSimulation(f); }), BENCH);
   await page.waitFor((d, id) => window.Silinx.active?.id === id && document.querySelector(`${d} .sys-run-for`), [SIM, SIMDOC], { what: 'the simulation view' });
   await page.click(`${SIM} .sys-run-for`);
   await page.waitFor((d, id) => document.querySelector(`${d} .sys-term-out`)?.textContent === '>' && !window.SilinxApp.findDoc(id).sim.state()?.running, [SIM, SIMDOC], { what: 'its prompt', timeout: 60000 });

@@ -1,4 +1,4 @@
-// UI: Try it's serial terminal (web/js/system-emu-fpga.js; the Board Emulator's #2536 until #8051 phase 6): a UART echo
+// UI: Try it's serial terminal (web/js/bench-emu-fpga.js; the Board Emulator's #2536 until #8051 phase 6): a UART echo
 // on a Nexys2's RS-232 port (test/fixtures/compiled-sim/uart_echo.vhd): the line typed comes back; its pins, its
 // rate, shown or hidden with the other modules, in Portuguese; the event-driven engine cannot; no terminal on a
 // board whose UCF wires no serial port.

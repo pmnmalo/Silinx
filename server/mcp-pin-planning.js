@@ -67,7 +67,7 @@ function planLines(r, { path, has, top, board }) {
 }
 
 /** I/O Pin Planning of the FPGA device `node` of the multi-device project `name` (`pj` its silinx.json, #8301), as the
- *  interface's (web/js/system-constraints-ui.js openNodePins): its top module's ports (a Library module's too) on its
+ *  interface's (web/js/bench-constraints-ui.js openNodePins): its top module's ports (a Library module's too) on its
  *  board, in its constraints file (core/bench-constraints.js nodeConstraintsIn: its own, else its folder's), the file
  *  recorded as the device's when it named none. */
 async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
@@ -85,7 +85,7 @@ async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
   const fpgas = r0.system.nodes.filter(isFpga);
   const n = fpgas.find(x => String(x.id).toLowerCase() === String(node).toLowerCase());
   if (!n) throw toolError(`node: no FPGA device '${node}' on the bench (${fpgas.map(x => x.id).join(', ') || 'none'})`);
-  // (the interface's messages, web/js/system-constraints-ui.js openNodePins)
+  // (the interface's messages, web/js/bench-constraints-ui.js openNodePins)
   if (!n.module) throw toolError(`${n.id}: an FPGA node with no module`);
   const device = nodeDevice(n), board = nodeBoard(n);
   if (!device) throw toolError(`${n.id}: no FPGA board '${n.board}'`);

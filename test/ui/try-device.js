@@ -16,7 +16,7 @@ export async function tryDevice(page, id = null, { model = null } = {}) {
   }, id, model);
 }
 
-/** The whole bench in the System Emulator, every device its Try it Properties tick (web/js/system-emu-open.js
+/** The whole bench in the System Emulator, every device its Try it Properties tick (web/js/bench-emu-open.js
  *  openSystemEmulator; a bench's own Try it runs on its drawing, an old System document's Try it gone with it, #7925). */
 export async function tryWholeBench(page) {
   await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the bench\'s System', timeout: 60000 });
@@ -24,7 +24,7 @@ export async function tryWholeBench(page) {
     const s = (await import('/js/design-system.js')).shownSystem();
     const { emulateNodesOf } = await import('/core/bench-alone.js');
     await (await import('/js/drawing-check.js')).drawingsBeforeFlow();
-    await (await import('/js/system-emu-open.js')).openSystemEmulator(s.file, null, { nodes: emulateNodesOf((await import('/js/app.js')).S.project, s.system) });
+    await (await import('/js/bench-emu-open.js')).openSystemEmulator(s.file, null, { nodes: emulateNodesOf((await import('/js/app.js')).S.project, s.system) });
   });
 }
 

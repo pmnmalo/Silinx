@@ -5,7 +5,7 @@
 // constraints file, modules nor Try it here: its top by Set as Top Module, its constraints by I/O Pin Planning, its modules
 // its folder's and the Library's, Try it the bench's; old projects' still read, edit_circuit's set still sets them). Each
 // set through core/bench-node.js setNodeProps (the System's checks and words: a refusal in the console); an FPGA's
-// and a microcontroller's interfaces edited (#6656, web/js/circuit-node-ifaces.js); a Zynq's PS clocks and a board's USB id
+// and a microcontroller's interfaces edited (#6656, web/js/circuit-device-ifaces.js); a Zynq's PS clocks and a board's USB id
 // and serial number (#6675, as the System editor's side panel had them); on a bench-only project's bench, its node's id
 // (#6683: core/bench-node.js renameNode, its folder moved when saved), its Name (#7594). Its pins: edit_circuit's set.
 import { h } from './ui.js';
@@ -14,7 +14,7 @@ import { nodeLangs, LANG_NAMES } from '/core/bench-layout.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { LANGUAGES, fieldsLanguage, languageFields } from '/core/preferred-language.js';
 import { BOARDS } from '/core/boards.js';
-import { interfaceFields } from './circuit-node-ifaces.js';
+import { interfaceFields } from './circuit-device-ifaces.js';
 import { psOfBoard } from '/core/zynq-ps.js';
 import { NODE_FIELDS } from '/core/bench-node.js';
 import { readUsbId, usbIdText } from '/core/usb-id.js';

@@ -28,7 +28,7 @@ begin
 end rtl;
 `;
 const D = '.doc:not([hidden]) .sys-emu .emu-scope', W = '.doc:not([hidden]) .sys-emu .emu-watch';
-// the engine chosen for every Try it (its side panel's, remembered: web/js/system-emu-side.js)
+// the engine chosen for every Try it (its side panel's, remembered: web/js/bench-emu-side.js)
 const setEngine = (page, e) => page.eval(async (x) => { const [{ prefKey }, { ENGINE_KEY }] = await Promise.all([import('/js/prefs.js'), import('/core/emulate-engine.js')]); if (x) localStorage.setItem(prefKey(ENGINE_KEY), x); else localStorage.removeItem(prefKey(ENGINE_KEY)); }, e);
 // (the project's own device in Try it, on its event-driven engine: its node's id)
 const open = async (page) => {

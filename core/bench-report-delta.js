@@ -3,7 +3,7 @@
 // each slice's report (core/bench-run.js systemReport with `since`, a state this module makes) with each UART link's
 // bytes new since the last and each terminal's text added since, not the run's whole history again (each frame of the
 // System Emulator decoded, cloned and sent every byte so far: a long run got slower and bigger); the page
-// (web/js/system-remote.js) merges them into the report the views read, keeping the last bytes of each link and the
+// (web/js/bench-remote.js) merges them into the report the views read, keeping the last bytes of each link and the
 // last characters of each terminal (as a serial line keeps its last bytes, core/serial-line.js). Isomorphic module.
 
 /** A wire's last bytes kept on the page, a terminal's last characters. */

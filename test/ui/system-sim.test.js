@@ -33,7 +33,7 @@ async function systemProject(name, system) {
 // Simulate Bench: the project opened (its System document migrated onto its bench), its simulation in its own document
 async function simulateBench(page, name) {
   await page.openProject(name);
-  await page.eval((b) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(b); }), BENCH);
+  await page.eval((b) => import('/js/bench-sim-open.js').then((m) => { m.openSystemSimulation(b); }), BENCH);
   await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
 }
 const state = (page) => page.eval(() => window.SilinxApp.findDoc('syssim:bench.circ.json').sim?.state() ?? null);

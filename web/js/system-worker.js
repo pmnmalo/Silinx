@@ -1,9 +1,4 @@
-// Web Worker: a System's run (#4701), off the page's thread and where the compiled engine may make its code:
-// core/bench-host.js hostSystemRun on the worker's port; web/js/system-remote.js starts it (from this file on the local
-// server, from its embedded text in the browser edition) and drives it. A worker has no import map: avr8js is given to
-// the AVR's adapter here (core/bench-sim-avr.js), from the path the server serves it at (the browser edition bundles it).
-import * as avr8js from '/vendor/npm/avr8js/dist/esm/index.js';
-import { hostSystemRun } from '/core/bench-host.js';
-
-globalThis.SILINX_AVR8JS = avr8js;
-hostSystemRun(self);
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Moved to web/js/bench-worker.js (#7926, the System's retirement: the bench's words). Kept for one release, for the branches that
+// still import it here; then removed.
+export * from './bench-worker.js';

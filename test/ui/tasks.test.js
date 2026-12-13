@@ -571,7 +571,7 @@ uiTest('#801 #2713 #8051 Tasks: Try it in Design: the board fits, its switches a
 
 // #1021, #1999: the board fits the window (zoomed up on a large window; down on a smaller one, a tablet, to 0.3 at
 // least), Try it's toolbar above it, never under it; its VGA monitor under the board (in Try it part of the board's box,
-// .sys-emu-board, fitted with it: web/js/system-emu-fpga.js; the Board Emulator's wrapped to the next row and scrolled
+// .sys-emu-board, fitted with it: web/js/bench-emu-fpga.js; the Board Emulator's wrapped to the next row and scrolled
 // to), the area never scrolling across; its side panel (the Watch) at the board's right (#2666), behind its ☰ Terminals
 // when the window is narrow (under 1024 px, a tablet, #2713); a laptop, a tablet in landscape and in portrait
 const emuLayout = (page) => page.eval((x) => {

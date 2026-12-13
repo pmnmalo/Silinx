@@ -44,7 +44,7 @@ uiTest('#5216 the uart-avr\'s serial cable: a link of the components, its Proper
   await page.waitFor((ed) => !document.querySelector(`${ed} .circ-components`) && document.querySelectorAll(`${ed} .circ-canvas [data-kind=cable][data-id=serial] .circ-cable-wire`).length === 2, [ED], { what: 'its wires' });
   assert.deepEqual(await wiresPinByPin(page, 'serial'), [['uno.D1', 'fpga.JA3'], ['fpga.JA2', 'uno.D0']]);
   // Check Bench: the hot wire's warning, alone
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.checkBench(f)), BENCH);
+  await page.eval((f) => import('/js/bench-open.js').then((m) => m.checkBench(f)), BENCH);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim().startsWith('Process "Check Bench" completed')), [], { what: 'Check Bench' });
   const lines = await page.eval(() => { const ls = [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean); return ls.slice(ls.lastIndexOf('Started : "Check Bench" of bench.circ.json.')); });
   assert.deepEqual(lines, ['Started : "Check Bench" of bench.circ.json.', `WARNING: ${HOT}`, 'Process "Check Bench" completed successfully with 1 warning(s)']);

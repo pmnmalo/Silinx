@@ -19,7 +19,7 @@ const said = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)
 // (the console keeps every run's lines: the n-th time a line is written)
 const count = (page, text) => page.eval((t) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length, text);
 const nth = (page, text, n) => page.waitFor((t, k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length >= k, [text, n], { what: `${text} (${n})`, timeout: 60000 });
-const emulate = (page) => page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['uno'] }));
+const emulate = (page) => page.eval(async () => (await import('/js/bench-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['uno'] }));
 // (the page's own write: its file cache follows, as an edit in its editor)
 const edit = (page, more) => page.eval(async (m) => { const { api } = await import('/js/api.js'); const { S } = await import('/js/app.js'); await api.writeFile(S.project.name, 'uno/hello.asm', `${await api.readFile(S.project.name, 'uno/hello.asm')}${m}`); }, more);
 // (uno alone: its serial link's other end, the FPGA, not run: the terminal here, the run's one warning)

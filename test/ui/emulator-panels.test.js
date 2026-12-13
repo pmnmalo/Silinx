@@ -1,5 +1,5 @@
 // UI: Try it laid out as the diagram editors (#2666; the Board Emulator's until #8051 phase 6): its FPGA's box (its
-// engine, its Watch, its oscilloscope) and its terminals in a side panel at the boards' right (web/js/system-emu-view.js),
+// engine, its Watch, its oscilloscope) and its terminals in a side panel at the boards' right (web/js/bench-emu-view.js),
 // folded to a strip as their Properties (side-fold.js) and over the boards on a narrow screen, shown by the toolbar's
 // ☰ Terminals (#2713); what it does when hidden and the modules shown in the toolbar's menu, the three dots at its right
 // (toolbar-menu.js); in Portuguese too.

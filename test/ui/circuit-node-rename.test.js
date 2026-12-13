@@ -1,6 +1,6 @@
 // UI (#6683, part of #6590): a board's node renamed in its Properties on a bench-only project's bench, as the System
 // editor's id field did: uart-avr's Uno renamed uno → avr (core/bench-node.js renameNode: its firmware's path, its cable's
-// end), its folder moved when the bench is saved (web/js/circuit-node-rename.js), the console's lines; a name that is no
+// end), its folder moved when the bench is saved (web/js/circuit-device-rename.js), the console's lines; a name that is no
 // identifier, one used already and one of the root's own folders (#7426) refused with the System's words in the console; Undo and Redo; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';

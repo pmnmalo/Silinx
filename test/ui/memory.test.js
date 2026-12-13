@@ -151,13 +151,13 @@ uiTest('memory: ISim and Try it, run and closed, leave nothing behind', E, async
     await closeActive(page);
   }, { warmUp: 12 });   // the simulator's and the parsers' code is compiled and optimised over its first runs (on CI: 50 KB / run after 3; 40 after 8 once the parsers grew, #189)
   await page.setView('impl');
-  // (Try it's run workers, web/js/system-remote.js's, counted by the page's Worker: made and terminated; the Board
+  // (Try it's run workers, web/js/bench-remote.js's, counted by the page's Worker: made and terminated; the Board
   // Emulator's until #8051 phase 6)
   await page.eval(() => {
     if (window.__workers) return;
     const W = window.Worker, n = window.__workers = { made: 0, ended: 0 };
     window.Worker = class extends W {
-      constructor(url, ...a) { super(url, ...a); this.mine = /system-worker/.test(String(url)); if (this.mine) n.made++; }
+      constructor(url, ...a) { super(url, ...a); this.mine = /bench-worker/.test(String(url)); if (this.mine) n.made++; }
       terminate() { if (this.mine) n.ended++; super.terminate(); }
     };
   });

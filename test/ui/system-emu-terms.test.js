@@ -1,4 +1,4 @@
-// UI (#405, #8135): the System Emulator's terminals (web/js/system-emu-terms.js, out of mountSystemEmulator) mounted
+// UI (#405, #8135): the System Emulator's terminals (web/js/bench-emu-terms.js, out of mountSystemEmulator) mounted
 // alone: a run's two terminals, a UART's (its link's baud and frame in its caption) and an ESP32's MicroPython REPL; each
 // its output, its input (a line typed, Enter: the line and a newline sent to the run, the input emptied; another key
 // sends nothing) and its Real Board… control, kept by node; Portuguese. No warnings.
@@ -13,7 +13,7 @@ const E = () => env;
 
 uiTest('#405 #8135 the System Emulator\'s terminals mounted alone: their captions, a line sent with Enter, their Real Board controls kept; Portuguese', E, async (page) => {
   await page.eval(async () => {
-    const { terminalViews } = await import('/js/system-emu-terms.js');
+    const { terminalViews } = await import('/js/bench-emu-terms.js');
     const sys = { nodes: [{ id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 19200, frame: '7E1' }] },
       { id: 'esp', kind: 'mcu', board: 'esp32-devkit', runtime: 'micropython', interfaces: [] }] };
     const sent = window.__sent = [], reals = window.__reals = new Map();

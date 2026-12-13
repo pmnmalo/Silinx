@@ -18,14 +18,14 @@ const state = (page) => page.eval((d) => window.SilinxApp.findDoc(d)?.emulator?.
 const countWorkers = (page) => page.eval(() => {
   if (window.__workers) return;
   const W = window.Worker, n = window.__workers = { made: 0, ended: 0 };
-  // (the System run's, web/js/system-remote.js's: not the compile's own, Yosys's, kept for the next)
+  // (the System run's, web/js/bench-remote.js's: not the compile's own, Yosys's, kept for the next)
   window.Worker = class extends W {
-    constructor(url, ...a) { super(url, ...a); this.mine = /system-worker/.test(String(url)); if (this.mine) n.made++; }
+    constructor(url, ...a) { super(url, ...a); this.mine = /bench-worker/.test(String(url)); if (this.mine) n.made++; }
     terminate() { if (this.mine) n.ended++; super.terminate(); }
   };
 });
 const workers = (page) => page.eval(() => ({ ...window.__workers }));
-const open = (page) => page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'] }));
+const open = (page) => page.eval(async () => (await import('/js/bench-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'] }));
 
 uiTest('#6249 Run, Step and Power cycle while it compiles: one worker; a tab closed while it compiles: its worker closed', E, async (page) => {
   await makeProject(env, { name: 'SysWorkers', template: 'uart-avr' });

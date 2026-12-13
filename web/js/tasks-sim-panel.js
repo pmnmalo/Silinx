@@ -34,7 +34,7 @@ export function mountSimPanel(app, { simulate }) {
   const choices = h('ul', { class: 'tree task-sim-choices' },
     row('task-sim-choice', 'moduleTop', benchSelect(app)), row('task-sim-choice', 'wave', modelSelect(app)));
   const benches = h('ul', { class: 'tree task-sim-benches' });
-  // (a multi-device project's: its System's and its nodes' tree, #5581: web/js/system-simulate-ui.js, drawn by processes.js)
+  // (a multi-device project's: its System's and its nodes' tree, #5581: web/js/bench-simulate-ui.js, drawn by processes.js)
   const system = h('div', { class: 'task-sim-system', hidden: true });
   // (its commands above it, a test bench's menu and the empty space's, as Design's: #1385)
   const tabs = h('div', { class: 'task-sim-tabs', role: 'tablist' }, h('span', { class: 'tab active', role: 'tab' }, h('span', { class: 'tab-lbl' }, 'Simulation')));

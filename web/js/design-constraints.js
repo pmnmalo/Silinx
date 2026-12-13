@@ -25,8 +25,8 @@ export function constraintRows({ treeItem, select, ulOf, mark, menu }) {
 /** The constraints file `path` opened in I/O Pin Planning: a multi-device project's FPGA node's, its node's; the project's,
  *  its top's; another, in its editor. */
 async function openConstraints(path) {
-  const node = (await import('./system-constraints-ui.js')).constraintsNode(path);
-  if (node) return (await import('./system-constraints-ui.js')).openNodePins(node, { path });   // (its file, #8301)
+  const node = (await import('./bench-constraints-ui.js')).constraintsNode(path);
+  if (node) return (await import('./bench-constraints-ui.js')).openNodePins(node, { path });   // (its file, #8301)
   if (path === S.project?.constraints) return app.openPinPlanner();
   return app.openFile(path);
 }

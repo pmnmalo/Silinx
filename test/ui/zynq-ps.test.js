@@ -82,9 +82,9 @@ const part = (page, node) => page.eval((n) => window.Silinx.active.circuitEditor
 // a node setting's field (`prop`): its label, its value; null when the part has none
 const nodeField = (page, prop) => page.eval((ed, k) => { const i = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop="${k}"]`); return i ? [i.closest('.asm-field').querySelector('span').textContent, i.value] : null; }, CED, prop);
 const setNodeField = (page, prop, value) => page.eval((ed, k, v) => { const i = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop="${k}"]`); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); }, CED, prop, value);
-// Check Bench's lines (web/js/system-open.js checkBench)
+// Check Bench's lines (web/js/bench-open.js checkBench)
 async function checkBench(page) {
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.checkBench(f)), BENCH);
+  await page.eval((f) => import('/js/bench-open.js').then((m) => m.checkBench(f)), BENCH);
   await page.waitFor(() => /Process "Check Bench" (completed|failed)/.test(window.__console()), [], { what: 'Check Bench', timeout: 60000 });
   const ls = (await page.consoleText()).split('\n').map((l) => l.trim()).filter(Boolean);
   return ls.slice(ls.lastIndexOf('Started : "Check Bench" of bench.circ.json.'));

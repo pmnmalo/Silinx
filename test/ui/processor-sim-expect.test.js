@@ -33,7 +33,7 @@ uiTest('#6555 Simulate Node with a stimulus that expects: each assertion in the 
     const { filesState } = await import('/js/state-files.js');
     await api.writeFile('UnoExpect', 'check.stim.json', JSON.stringify(stim));
     await app.reloadProject();
-    // (as the Simulation Properties dialog sets them: web/js/system-simulate-ui.js)
+    // (as the Simulation Properties dialog sets them: web/js/bench-simulate-ui.js)
     const pj = withSimulateSettings(S.project, shownSystem().system, { nodes: ['uno'], ms: 5, stimulus: 'check.stim.json' }, filesState.fileTree || []);
     if (pj.error) throw new Error(pj.error);
     S.project = pj;

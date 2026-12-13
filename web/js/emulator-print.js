@@ -9,7 +9,7 @@ const DROP = ['select', '.emu-hint', '.emu-rot-btn', '.emu-watch-ch', '.emu-box:
 
 // (Try it's: its terminals' inputs and Real Board… controls, its side panel's fold, its zoom's and steps' buttons too)
 const SYS_DROP = [...DROP, '.sys-term-in', '.sys-term-real', '.asm-fold', 'button'];
-/** Try it's print view (the System Emulator, web/js/system-emu-view.js `root`, #8135: the Board Emulator's #1512): its
+/** Try it's print view (the System Emulator, web/js/bench-emu-view.js `root`, #8135: the Board Emulator's #1512): its
  *  boards as shown, its side panel (each FPGA's model, engine, Watch; its terminals' text) and its time (its status
  *  line's first field), one page. */
 export function sysEmuPrintView(root) {

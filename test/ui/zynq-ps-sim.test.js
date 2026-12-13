@@ -35,7 +35,7 @@ async function openBench(page, name, template = 'uart-zynq', files = {}, ms = nu
 }
 // Simulate Bench: its simulation in a document of its own
 async function simulateBench(page) {
-  await page.eval((b) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(b); }), BENCH);
+  await page.eval((b) => import('/js/bench-sim-open.js').then((m) => { m.openSystemSimulation(b); }), BENCH);
   await page.waitFor((ed, id) => window.Silinx.active?.id === id && document.querySelector(`${ed} .sys-run-for`), [ED, SIM], { what: 'the simulation view' });
 }
 

@@ -81,14 +81,14 @@ Where each part sits, what exists today and what is planned (its phase and issue
 
 | Part | `core/` | `server/` | `web/js/` | Status |
 |---|---|---|---|---|
-| The model: the bench, its edits and check | `bench-doc.js`, `bench-edit.js`, `system-check*.js`, `project-devices.js`, `project-bench-model.js`, `project-device-info.js` | `mcp-bench.js` (`check_drawing` on the bench, `edit_circuit`; `check_system` and `edit_system` removed, #7925) | the bench in `circuit-editor.js` (`circuit-node-props.js`, `circuit-node-ifaces.js`), `system-open.js` (Check Bench); the System editor removed, #6678 | exists |
-| The scheduler: ps time, windows bounded by the cables' lookahead | `bench-sim.js`, `bench-build.js`, `bench-run.js`, `bench-host.js` | `mcp-bench-sim.js` (`simulate`) | `system-worker.js`, `system-sim-view.js`, `system-waves-view.js` | exists |
+| The model: the bench, its edits and check | `bench-doc.js`, `bench-edit.js`, `system-check*.js`, `project-devices.js`, `project-bench-model.js`, `project-device-info.js` | `mcp-bench.js` (`check_drawing` on the bench, `edit_circuit`; `check_system` and `edit_system` removed, #7925) | the bench in `circuit-editor.js` (`circuit-node-props.js`, `circuit-device-ifaces.js`), `bench-open.js` (Check Bench); the System editor removed, #6678 | exists |
+| The scheduler: ps time, windows bounded by the cables' lookahead | `bench-sim.js`, `bench-build.js`, `bench-run.js`, `bench-host.js` | `mcp-bench-sim.js` (`simulate`) | `bench-worker.js`, `bench-sim-view.js`, `bench-waves-view.js` | exists |
 | **The device contract** (`run(t1, inputEvents)`) | `bench-contract.js` (the contract, `ContractNode`, `StimulusNode`), `bench-ports.js` (the typed ports); each engine's adapter: `bench-sim-compiled.js`, `bench-sim-event.js`, `system-sim-avr*.js`, `bench-sim-circuit.js`, `bench-sim-terminal.js` | — | — | exists as the scheduler's interface; formalised (typed ports and levels, lookahead, save / restore): phase 2, #5485 |
 | **The cable kinds** | `bench-links.js` (the kinds as types, their protocols and lookahead); pins and transaction buses: the adapters above, the decoders `bench-decode.js`, `uart.js`; the register map `regmap*.js` (a memory-mapped bus's both sides) | — | `regmap-editor.js` | GPIO, UART, SPI, I²C exist; the kinds formalised: #5485; AXI on the Zynq: #5412; analog: #5387; networks: #4695's phase 4 |
-| The engines | FPGA: `compiled-sim.js`, `simulator.js`; AVR: avr8js (npm) and `avr-firmware.js`; circuit: `circuit-sim.js` | — | the bench's Try it: `system-emu-view.js`, `emulator-arduino.js` (core: `bench-emu.js`) | exist; RP2040 (`bench-sim-rp2040.js`) and ESP32 (`bench-sim-esp32.js`, MicroPython in WebAssembly): #5494, #5495; **the PIC24's emulator**: phase 1, #5480, #5481, its node #5484 |
+| The engines | FPGA: `compiled-sim.js`, `simulator.js`; AVR: avr8js (npm) and `avr-firmware.js`; circuit: `circuit-sim.js` | — | the bench's Try it: `bench-emu-view.js`, `emulator-arduino.js` (core: `bench-emu.js`) | exist; RP2040 (`bench-sim-rp2040.js`) and ESP32 (`bench-sim-esp32.js`, MicroPython in WebAssembly): #5494, #5495; **the PIC24's emulator**: phase 1, #5480, #5481, its node #5484 |
 | **The synchronous reactive model and its generators** (FSM, ASM, Petri net, truth table → C, MicroPython; a HAL per target) | a model and one generator per language, beside `view-hdl.js` | — | the drawings' generated code shown as their HDL is | planned: phase 2, C for the Arduino #5486, MicroPython #5487 |
 | Devices as folders, the Design pane grouped by device | `bench-layout.js` (each node's folder, its paths, its base language), `project-device-info.js` | `projects.js` | `app.js`'s Design pane | the nodes' branches exist (#5414); the layout and each node's base language (#5488); the folders used: #5488 |
-| **Per-device toolchains** | — | FPGA: the three flows, a node at a time (`bench-implement.js`, `bench-fpga-project.js` in core); XC16: `toolchain.js`'s way, found and run | `system-implement-ui.js`, `system-processes.js` | FPGA nodes exist (#5446); avr-gcc / arduino-cli: #4695's phase 5; XC16: phase 1, #5482; XC16 in WebAssembly: an experiment, #5491 |
+| **Per-device toolchains** | — | FPGA: the three flows, a node at a time (`bench-implement.js`, `bench-fpga-project.js` in core); XC16: `toolchain.js`'s way, found and run | `bench-implement-ui.js`, `bench-processes.js` | FPGA nodes exist (#5446); avr-gcc / arduino-cli: #4695's phase 5; XC16: phase 1, #5482; XC16 in WebAssembly: an experiment, #5491 |
 | **Per-device programmers** and the plan (Program All, Program Node) | the plan; WebUSB JTAG (`usb-program.js`); Web Serial's STK500 / raw REPL | `programmer.js`; a PICkit through MPLAB IPE | `impact.js`; the bench's rows | FPGA exists; the plan, Web Serial, the PICkit: phase 2, #5489 (with #4695's phase 3) |
 
 - **The PIC24 emulator** is Silinx's own in JS (#5480): a monorepo package of its own, `packages/silinx-pic24`, as
@@ -135,8 +135,8 @@ toolchain receives that, and reads no VHDL itself.
   netgen-style netlists of the device's primitives (`core/unisim.js`, evaluated natively by `core/native.js`) and, after
   routing, their delays (`core/sdf.js`).
 - **Try it**: the design running on a picture of its board, its switches, buttons, LEDs, displays and VGA monitor
-  (`core/emulate.js`, `core/bench-emu.js`, `web/js/system-emu-view.js`, #8051), on a compiled
-  cycle simulator (`core/compiled-sim.js`) in a Web Worker of its own (`web/js/system-worker.js`), or on the event-driven
+  (`core/emulate.js`, `core/bench-emu.js`, `web/js/bench-emu-view.js`, #8051), on a compiled
+  cycle simulator (`core/compiled-sim.js`) in a Web Worker of its own (`web/js/bench-worker.js`), or on the event-driven
   one.
 
 ### Implementation: three flows

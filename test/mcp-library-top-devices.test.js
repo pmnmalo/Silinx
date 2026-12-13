@@ -3,7 +3,7 @@
 // to the Library (lib/top.vhd) and made fpga's top too; fpga names no constraints file, its silinx.json's constraints its
 // file (fpga/constraints/top.ucf), as the maintainer's project had them. project_info's flowFiles lists that file once, the
 // device's; check_constraints finds its device; pin_planning with node plans fpga's pins in that file and records it as
-// fpga's, the interface's I/O Pin Planning of that device (web/js/system-constraints-ui.js openNodePins); its refusals.
+// fpga's, the interface's I/O Pin Planning of that device (web/js/bench-constraints-ui.js openNodePins); its refusals.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

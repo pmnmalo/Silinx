@@ -39,7 +39,7 @@ uiTest('#5449 a System terminal on a real board over Web Serial: its link\'s set
   oldSystemProject(env, 'CoSer');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoSer');
   // (Emulate Bench: the System Emulator of the bench, its System document migrated onto it)
-  await page.eval(() => import('/js/system-emu-open.js').then((m) => { m.openSystemEmulator('bench.circ.json'); }));
+  await page.eval(() => import('/js/bench-emu-open.js').then((m) => { m.openSystemEmulator('bench.circ.json'); }));
   await page.waitFor(e => document.querySelector(`${e} .sys-term-real`), [EMU], { what: 'the terminal', timeout: 60000 });
   assert.equal(await page.eval(e => document.querySelector(`${e} .sys-term-real`).textContent, EMU), 'Real Board…');
   // (no Web Serial: said in the console, nothing joined)

@@ -667,7 +667,7 @@ resulting drift. There is no *core/source-types.js*: New Source's types are two 
 ### 7.4 Per-node-kind behaviour — needs work
 
 The System views test `kind === 'fpga' | 'mcu' | …` 59 times in 12 `web/js/system-*` files (Properties fields per
-kind in `system-side.js`, process lists per kind in `system-processes.js:63-86`).
+kind in `system-side.js`, process lists per kind in `bench-processes.js:63-86`).
 
 ### 7.5 UI↔MCP parity — needs work
 
@@ -749,9 +749,9 @@ The chains that pull heavy code into start-up:
 - `app.js → c-source.js → core/c-report.js → core/family-profile.js → packages/silinx-fpga/src/index.js` → the
   whole toolchain (bitgen, the Gowin packer and placer, `synth-open.js`…): `family-profile.js` imports its step lists
   from the package's barrel `index.js` instead of a data module.
-- `app.js → processes.js → system-simulate-ui.js → core/bench-stimulus.js → core/bench-emu.js →
+- `app.js → processes.js → bench-simulate-ui.js → core/bench-stimulus.js → core/bench-emu.js →
   core/bench-emu-explorer.js → packages/silinx-pic24/src/index.js` (the PIC24 emulator).
-- `app.js → processes.js → system-processes.js → system-open.js → core/bench-run.js → core/bench-sim-esp32.js`.
+- `app.js → processes.js → bench-processes.js → bench-open.js → core/bench-run.js → core/bench-sim-esp32.js`.
 - `app.js → core/unisim.js → silinx-hdl`'s primitive library; `app.js → i18n.js → i18n-circuit.js` (every
   language's tables).
 

@@ -212,9 +212,9 @@ const hdlWorkerRes = await esbuild.build({
   bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const hdlWorkerJs = hdlWorkerRes.outputFiles[0].text;
-// a System's run (web/js/system-worker.js, #4701), embedded the same way
+// a System's run (web/js/bench-worker.js, #4701), embedded the same way
 const sysWorkerRes = await esbuild.build({
-  entryPoints: [path.join(ROOT, 'web/js/system-worker.js')],
+  entryPoints: [path.join(ROOT, 'web/js/bench-worker.js')],
   bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', plugins: [plugin], logLevel: 'warning', platform: 'browser', define: workerDefine,
 });
 const sysWorkerJs = sysWorkerRes.outputFiles[0].text;

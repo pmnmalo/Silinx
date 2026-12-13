@@ -1,7 +1,7 @@
 // A microcontroller's firmware built before it runs, from the interface (#7787): Try it (the bench's, a device's) and Simulate
 // Bench run a node's .hex, a build's output, not a file of the project's (the examples ship none): each node that runs
 // whose firmware is not built or out of date (core/bench-plan.js firmwareFirst, by the record of its last build) is built
-// first by its Build (web/js/system-firmware-ui.js runNodeFirmware: the local server's job, or the page's own build in
+// first by its Build (web/js/bench-firmware-ui.js runNodeFirmware: the local server's job, or the page's own build in
 // the browser edition), a console line saying so; a build that fails stops the run, its lines shown (#7946). The browser
 // edition keeps the record of each build as the local server does (build/nodes/<id>/firmware/built-from.json), so it
 // knows a source edited since.
@@ -70,7 +70,7 @@ export async function buildFirmwareFirst(file, ids = null, { reopen = true } = {
       plan = await pagePlan(sys);
     } else plan = await api.buildPlan(S.project.name);
   } catch { return true; }   // (no plan to read: the run says what it misses)
-  const { runNodeFirmware } = await import('./system-firmware-ui.js');
+  const { runNodeFirmware } = await import('./bench-firmware-ui.js');
   for (const e of firmwareFirst(plan, ids)) {
     uiLog(firmwareFirstLine(e));   // (in the interface's language)
     if (!await runNodeFirmware(e.id, file, e.board, { reopen })) {

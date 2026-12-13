@@ -35,10 +35,10 @@ import { hierarchyDiags } from '/core/top-hierarchy.js';
 import { syncState } from './state-sync.js';
 import { cState } from './state-c.js';
 import { runState } from './state-run.js';
-import { systemProcesses } from './system-processes.js';
+import { systemProcesses } from './bench-processes.js';
 import { psProcesses } from './zynq-ps-ui.js';
-import { systemSimulateProcesses } from './system-simulate-ui.js';
-import { systemImplementProcesses } from './system-implement-tree.js';
+import { systemSimulateProcesses } from './bench-simulate-ui.js';
+import { systemImplementProcesses } from './bench-implement-tree.js';
 import { systemTop, shownSystem } from './design-system.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
@@ -185,7 +185,7 @@ function drawProcesses() {
   $('proc-caption').textContent = `Processes: ${sel.module || (sel.file ? sel.file.split('/').pop() : '')}`;
   // Implement with no top module: no processes, not even the Design Summary (#1287); why the list is empty, and a button to
   // set one (#1224)
-  // (a multi-device project's: its System's and its nodes' tree, #5581's part 4: web/js/system-implement-tree.js)
+  // (a multi-device project's: its System's and its nodes' tree, #5581's part 4: web/js/bench-implement-tree.js)
   const implSys = implTop() && systemTop() ? systemImplementProcesses() : null;
   const noTop = !implSys && implTop() && S.project && !S.project.top;
   // (the Tasks interface's Implement: under the project, its device and its top module, #5789)
@@ -194,7 +194,7 @@ function drawProcesses() {
   if (noTop) host.append(noTopNote());
   // (Build All and Program All, the System's, #5581's part 4: its row's menu, a bar above the tree before #5939)
   // (Emulate's list, the Tasks interface's, #1204, #5581: gone with the task, #8051)
-  // (Simulate's, a multi-device project's, #5581: web/js/system-simulate-ui.js)
+  // (Simulate's, a multi-device project's, #5581: web/js/bench-simulate-ui.js)
   const simSys = systemTop() ? systemSimulateProcesses() : null;
   for (const el of document.querySelectorAll('.task-sim-system')) { if (simSys) renderProcessTree(el, simSys); else el.replaceChildren(); }
 }

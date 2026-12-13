@@ -155,7 +155,7 @@ async function dropModule(name, key) {
   if (key === 'device') { appLog(`${name} is the device's already: instantiate it in its top`, 'info'); return; }
   if (key !== 'project') return listInDevice(what, name, key.split(':').pop());
   const { BENCH_PATH } = await import('/core/bench-doc.js');
-  const { systemDocOf, reopenSystemDoc } = await import('./system-doc-open.js');
+  const { systemDocOf, reopenSystemDoc } = await import('./bench-doc-open.js');
   if (systemDocOf(BENCH_PATH)?.dirty) return commandError(what, `${BENCH_PATH} has unsaved changes: save it first`);
   const { normalizeCircuit } = await import('/core/circuit.js');
   const { placeModule } = await import('/core/module-drop.js');
@@ -175,7 +175,7 @@ const redraw = () => import('./design.js').then((m) => m.renderHierarchy());
 // the module `name` placed in the bench's device `id`: its Modules (an FPGA's), the bench written and opened again on it
 async function listInDevice(what, name, id) {
   const { BENCH_PATH } = await import('/core/bench-doc.js');
-  const { systemDocOf, reopenSystemDoc } = await import('./system-doc-open.js');
+  const { systemDocOf, reopenSystemDoc } = await import('./bench-doc-open.js');
   if (systemDocOf(BENCH_PATH)?.dirty) return commandError(what, `${BENCH_PATH} has unsaved changes: save it first`);
   const { api } = await import('./api.js');
   const { normalizeCircuit } = await import('/core/circuit.js');

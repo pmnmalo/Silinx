@@ -2,7 +2,7 @@
 // A device's Try it (#7785: Try it runs whatever it is started on; a device's, the device on its board): its row's menu's
 // item and the Processes', each through Try it's one front door (#8051 phase 4, web/js/try-it.js tryIt): a single device
 // project's own device on its board (its bench of one), a bench's FPGA or microcontroller with what it needs, an FPGA's
-// on one of its models (#5612: its Processes row's children, web/js/system-processes.js); a device with no board, its
+// on one of its models (#5612: its Processes row's children, web/js/bench-processes.js); a device with no board, its
 // own chip, on its bench with the circuit around it (#8049). Loaded when it runs.
 import { S } from './app.js';
 
@@ -14,7 +14,7 @@ export async function tryDevice(n, { model = null } = {}) {
   return (await tried()).tryIt({ node: n, model });
 }
 
-// (a bench's node tried on its board: an FPGA, a microcontroller; a circuit's is its circuit's, web/js/node-try-ui.js)
+// (a bench's node tried on its board: an FPGA, a microcontroller; a circuit's is its circuit's, web/js/device-try-ui.js)
 const TRIED = ['fpga', 'mcu'];
 
 /** A device's Try it in its row's menu (`n` a bench's node, else the project's own device), or null: none. */

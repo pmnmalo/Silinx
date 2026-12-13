@@ -2,7 +2,7 @@
 // Properties… and Try it, a row per node with its I/O Pin Planning and Try it): no Emulate task, tab nor tree; the FPGA's
 // Try it (its row's menu, in the Design pane and in Implement's tree) runs it alone in the System Emulator, in the Design
 // task, the Uno's end of their link a terminal (its warning exact, a byte typed echoed); Try it Properties… (the bench's
-// Processes, web/js/system-processes.js) ticks the FPGA alone (silinx.json), which the bench's Try it (the project's row's
+// Processes, web/js/bench-processes.js) ticks the FPGA alone (silinx.json), which the bench's Try it (the project's row's
 // menu) then runs, on the bench's drawing; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';

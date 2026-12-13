@@ -1,6 +1,6 @@
 // UI: Try it's push buttons on the event-driven engine (#5849, #8134): a button clicked and let go is held down, lit, as a
 // real press (#3109) but never longer than a second of the user's time at the rate the board runs (core/emulate-press.js
-// pressEnd's rate, the System Emulator's measured rate: web/js/system-emu-view.js fpgaView). Without it the press was
+// pressEnd's rate, the System Emulator's measured rate: web/js/bench-emu-view.js fpgaView). Without it the press was
 // held until the design had seen 100 ms of the board's time, 5,000,000 cycles at 50 MHz, a minute or more of the
 // event-driven engine's, the button seen stuck (the Board Emulator's #5849, back in Try it: #8134). Every board's buttons
 // are web/js/emulator-board.js's mkButton: on the boards of every family (Spartan-3E, Spartan-6, 7-series, Zynq-7000,

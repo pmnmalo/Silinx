@@ -591,12 +591,12 @@ async function zoomOut(page, z) {
 }
 /** The open System's Simulate Bench: its simulation in a document of its own, ready to run. */
 async function simulateSystem(page) {
-  await page.eval(async () => (await import('/js/system-simulate-ui.js')).simulateSystem());
+  await page.eval(async () => (await import('/js/bench-simulate-ui.js')).simulateSystem());
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-run-for`), [SYS_SIM], { what: 'Simulate Bench', timeout: 60000 });
 }
 /** The open System's whole bench in the System Emulator, running (#8051: Emulate Bench's view, an old System's Try it). */
 async function emulateSystem(page) {
-  await page.eval(async () => (await import('/js/system-emulate-ui.js')).trySystemDocument((await import('/js/design-system.js')).shownSystem()));
+  await page.eval(async () => (await import('/js/bench-emulate-ui.js')).trySystemDocument((await import('/js/design-system.js')).shownSystem()));
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [SYS_EMU], { what: 'the System Emulator running', timeout: 120000 });
   await panels(page, { side: false, console: false });
   await sleep(1500);

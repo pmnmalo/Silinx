@@ -28,7 +28,7 @@ async function nodeTopEdit(title, f) {
   const pj = S.project;
   const sysFile = systemFileOf(filesState.fileTree || []);
   if (!sysFile) return commandError(title, `the project '${pj.name}' has no bench (bench.circ.json)`);
-  const { systemDocOf, reopenSystemDoc } = await import('./system-doc-open.js');   // (its open document: the bench's, #6678)
+  const { systemDocOf, reopenSystemDoc } = await import('./bench-doc-open.js');   // (its open document: the bench's, #6678)
   const doc = systemDocOf(sysFile);
   if (doc?.dirty) return commandError(title, `${sysFile} has unsaved changes: save it first`);
   const old = designState.viewTexts?.[sysFile] ?? await api.readFile(pj.name, sysFile).catch(() => '');

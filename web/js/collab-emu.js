@@ -8,7 +8,7 @@ import { viewKeyOf } from './view-state.js';
 import { emuActivity, followedEmu } from '/core/collab-emu.js';
 import { docsState } from './state-docs.js';
 
-// Try it's board (#8135, its document `try:…`, web/js/system-emu-view.js) as the Board Emulator's view: its switches and
+// Try it's board (#8135, its document `try:…`, web/js/bench-emu-view.js) as the Board Emulator's view: its switches and
 // buttons, always powered, running or paused, its rate list's value ('1' real time, 'max', a factor, 'hz:<rate>') as the
 // channel's ('real', 'max', 'f:<factor>', a number of Hz)
 const toSpeed = v => (v === '1' ? 'real' : v === 'max' ? 'max' : v.startsWith('hz:') ? Number(v.slice(3)) : `f:${v}`);

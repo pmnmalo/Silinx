@@ -28,7 +28,7 @@ const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
 
 /** Check Design: the top module's Check Syntax (disabled with no top); `system` a multi-device project's: Check Bench. */
 export function checkItem({ system = null } = {}) {
-  if (system) return { label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(system) };
+  if (system) return { label: 'Check Bench', action: async () => (await import('./bench-open.js')).checkBench(system) };
   return { label: 'Check Design', disabled: !S.project?.top, action: () => S.project?.top && import('./processes.js').then(p => p.checkSyntax(S.project.top)) };
 }
 
@@ -36,7 +36,7 @@ export function checkItem({ system = null } = {}) {
  *  page from any task's tree (#8085): its menu item, or null when the device has no pins to plan (no FPGA, no top module,
  *  a node with no module). */
 function pinsItem({ node = null } = {}) {
-  if (node) return node.kind === 'fpga' && node.module ? { label: 'I/O Pin Planning', action: () => import('./system-constraints-ui.js').then(m => m.openNodePins(node.id)) } : null;
+  if (node) return node.kind === 'fpga' && node.module ? { label: 'I/O Pin Planning', action: () => import('./bench-constraints-ui.js').then(m => m.openNodePins(node.id)) } : null;
   if (deviceKind(implicitNode()) !== 'fpga' || !S.project?.top) return null;
   return { label: 'I/O Pin Planning', action: () => app.openPinPlanner() };
 }
@@ -145,7 +145,7 @@ const benchTryItem = () => ({ label: 'Try it', action: () => import('./circuit-t
 export function taskItems(task, { node = null, pins = true, system = false } = {}) {
   if (noDevice(S.project) && !system) { const r = noDeviceTaskItems(task); if (r) return r; }
   if (task === 'impl') return system
-    ? [{ label: 'Build All', action: () => import('./system-implement-tree.js').then(m => m.buildAll()) }, { label: 'Program All', action: () => import('./system-implement-tree.js').then(m => m.programAll()) }]
+    ? [{ label: 'Build All', action: () => import('./bench-implement-tree.js').then(m => m.buildAll()) }, { label: 'Program All', action: () => import('./bench-implement-tree.js').then(m => m.programAll()) }]
     : [pins ? pinsItem() : null, { label: 'Program FPGA', action: programFpga }].filter(Boolean);
   if (task === 'sim') return [{ label: 'New Test Bench…', action: () => newBench(node) },
     { label: 'Import Test Bench…', action: wizard('addSourceDialog', { role: 'sim', title: 'Import Test Bench', node: node?.id ?? null }) }];   // (any project's, #8129)

@@ -1,5 +1,5 @@
 // Silinx - a real board's serial port from the local server (#5449, docs/SYSTEMS.md, Real boards): the MCP's
-// serial_terminal, the System terminal's Real Board of the interface (web/js/system-serial-ui.js, over Web Serial) done
+// serial_terminal, the System terminal's Real Board of the interface (web/js/bench-serial-ui.js, over Web Serial) done
 // by the server. arduino-cli's monitor (which the user installs; Silinx adds no serial library) opens the port at the
 // link's baud and frame (core/serial-line.js monitorConfig), the bytes given are sent, and what the board sends for a
 // while is read, as the terminal shows it (the simulation's text). The board's port: one given, or its System node's

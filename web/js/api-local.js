@@ -28,7 +28,7 @@ import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '.
 import { localSnapshots } from './snapshots-local.js';
 import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
 import { localPsProgram } from './api-local-ps.js';
-import { localNodeImplement, localNodeReports } from './api-local-node.js';
+import { localNodeImplement, localNodeReports } from './api-local-device.js';
 import { ADEPT_FILTERS, ADEPT_VENDOR, bitHeader } from '../../core/adept.js';
 import { grantedBoard, programUsb, scanUsb, usbTarget } from '../../core/usb-program.js';
 import { adeptLink, runCapture, captureRecord, captureLinkError } from '../../core/ila-link.js';
@@ -250,7 +250,7 @@ async function buildFileOf(name, path) {
   return (await store.readBinary(name, path).catch(() => null)) ?? undefined;
 }
 const buildOf = name => { if (!builds.has(name)) builds.set(name, { files: {}, report: null, view: null }); return builds.get(name); };
-// an FPGA device of the bench implemented here (#7984: web/js/api-local-node.js), its outputs in this session's build
+// an FPGA device of the bench implemented here (#7984: web/js/api-local-device.js), its outputs in this session's build
 const nodeImplement = localNodeImplement({ load: name => ops.load(name), sources: name => ops.sources(name), addJob, jobId: () => `local-${++jobSeq}`, buildOf,
   folder: () => (store.kind === 'folder' ? store : null), writeFile: (name, path, text) => ops.writeFile(name, path, text),
   reportsOf: (pj, r) => reportsOf(pj, r), resources: device => (findPart(device?.part) ? resourcesOf(findPart(device.part), device.package) : null) });

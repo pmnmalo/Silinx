@@ -1,7 +1,7 @@
 // A drawing opened with its Try it on (#2869, #4119; out of web/js/link-open.js for the bench's node Try it, #6651): a
 // schematic or a circuit opened, its live simulation started; a state diagram or a Petri net opened, its Simulate panel
 // shown; an ASM chart's simulation, once its editor has one (`note(path)` says so when it has not). Used by a link's
-// view=try and by a bench node's Try it (web/js/node-try-ui.js).
+// view=try and by a bench node's Try it (web/js/device-try-ui.js).
 import { app } from './app.js';
 
 /** The drawing `path` opened, its Try it started. */

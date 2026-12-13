@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A netlist model's elaboration errors (a cell or an entity with no model, which would run as an empty black box): the
 // Board Emulator's and Simulate's "Run anyway?" (web/js/viewers.js), Try it's on a bench FPGA's model (#8135,
-// web/js/system-emu-open.js) and the MCP's try_it's warning (server/mcp-bench-sim.js) say them the same way.
+// web/js/bench-emu-open.js) and the MCP's try_it's warning (server/mcp-bench-sim.js) say them the same way.
 //
 //   const errs = modelErrors(net, 'top'); if (errs.length) confirm(runAnywayText(errs))
 import { compile, elaborate } from './compile.js';

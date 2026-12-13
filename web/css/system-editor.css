@@ -1,6 +1,6 @@
-/* A System's simulation (web/js/system-sim-view.js, #4701) and its emulator (web/js/system-emu-view.js, #5212): the shared look of
+/* A System's simulation (web/js/bench-sim-view.js, #4701) and its emulator (web/js/bench-emu-view.js, #5212): the shared look of
    asm-editor.css (the System editor that drew its nodes and links, #4700, is gone: #6678). */
-/* the simulation view (web/js/system-sim-view.js, #4701): its bar, the terminals, the link inspector */
+/* the simulation view (web/js/bench-sim-view.js, #4701): its bar, the terminals, the link inspector */
 .system-editor .sys-sim-host { display: flex; flex-direction: column; min-height: 0; overflow: auto; color: var(--asm-fg); }
 .system-editor .sys-sim-bar { display: flex; gap: 6px; align-items: center; padding: 4px 8px; flex-wrap: wrap; }
 .system-editor .sys-sim-time { margin-left: 8px; font: 12px var(--asm-mono); color: var(--asm-muted); }
@@ -75,7 +75,7 @@
    document, its status line last */
 .sys-sim-doc { display: flex; flex-direction: column; height: 100%; }
 .sys-sim-doc .sys-sim-host { flex: 1; }
-/* a processor's registers when its run stops (#6558: web/js/system-sim-view.js) */
+/* a processor's registers when its run stops (#6558: web/js/bench-sim-view.js) */
 .sys-regs { display: contents; }
 .sys-reg { border: 1px solid var(--asm-border, color-mix(in srgb, var(--asm-fg) 20%, transparent)); border-radius: 4px; padding: 4px 6px; min-width: 260px; flex: 1 1 260px; }
 .sys-reg-cap { font: 600 12px system-ui, -apple-system, "Segoe UI", sans-serif; margin-bottom: 4px; }

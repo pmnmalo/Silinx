@@ -555,7 +555,7 @@ export async function openFile(path, line, col, { task } = {}) {
   if (path.endsWith('.pn.json')) return openPetri(path);
   if (path.endsWith('.circ.json')) return (await import('./drawings.js')).openCircuit(path);   // (a digital circuit, #3897)
   // (a System document of before, not migrated onto a bench, #6678: a text file, the console saying why)
-  if (path.endsWith('.sys.json') && !findDoc(`file:${path}`)) import('./system-doc-note.js').then(m => m.noteSystemDoc(path));
+  if (path.endsWith('.sys.json') && !findDoc(`file:${path}`)) import('./bench-doc-note.js').then(m => m.noteSystemDoc(path));
   if (path.endsWith('.regs.json')) return (await import('./drawings-regs.js')).openRegs(path);   // (a System's register map, #5288)
   if (/\.sym\.json$/i.test(path)) return (await import('./symbol-doc.js')).openSymbol(path);   // (a module's symbol, #3755)
   if (/\.silinx-part\.json$/i.test(path)) return (await import('./part-doc.js')).openPart(path);   // (a part package, the Part editor, #6394)

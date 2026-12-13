@@ -157,8 +157,8 @@ web/js/        the Project Navigator: app.js (the shell, Design pane, processes,
                link-field.js, share-how.js, short-links.js, grade-results-view.js,
                isim.js (simulator UI), impact.js, pinplanner.js, i18n*.js (Portuguese), ui.js (menus,
                dialogs, long press), narrow.js (tablet portrait); the bench (in the circuit editor):
-               system-open.js (Check Bench), system-sim-view.js, system-emu-view.js, emulator-arduino.js,
-               system-worker.js, system-implement-ui.js, regmap-editor.js
+               bench-open.js (Check Bench), bench-sim-view.js, bench-emu-view.js, emulator-arduino.js,
+               bench-worker.js, bench-implement-ui.js, regmap-editor.js
 server/        the local server: projects, the ISE flow, AMD Vivado's (vivado.js), the Silinx flow, programmers, the MCP
                server (mcp*.js; the bench's: mcp-system*.js), the bench's FPGA devices implemented (bench-implement.js),
                the sharing relay (collab-relay.js), Open in VS Code (open-editor.js)

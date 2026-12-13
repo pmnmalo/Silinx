@@ -17,8 +17,8 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARCHS = [...new Set(MCU_BOARDS.map(b => b.arch))];
 // the conditions on a microcontroller's architecture of today
 const ARCH_ALLOWED = new Map([
-  ['web/js/circuit-draw-board.js', 1], ['web/js/system-emu-view.js', 3],
-  ['web/js/system-implement-tree.js', 1], ['core/avr-compile.js', 1],
+  ['web/js/circuit-draw-board.js', 1], ['web/js/bench-emu-view.js', 3],
+  ['web/js/bench-implement-tree.js', 1], ['core/avr-compile.js', 1],
   ['core/drawing-code.js', 1], ['core/processor-board.js', 3],
 ['core/bench-check.js', 1], ['core/bench-controls.js', 1], ['core/bench-emu.js', 2],
   ['core/bench-plan.js', 2],
@@ -29,10 +29,10 @@ const KIND_ALLOWED = new Map([
   ['web/js/design-system.js', 8], ['web/js/device-menu.js', 1], ['web/js/drawings-regs.js', 1],
   ['web/js/link-open.js', 1], ['web/js/processor-shield-ui.js', 1],
   ['web/js/project-kind-step.js', 2], ['web/js/summary.js', 1],
-  ['web/js/system-constraints-ui.js', 2], ['web/js/system-emu-open.js', 1],
-  ['web/js/system-emu-view.js', 4], ['web/js/system-emulate-ui.js', 1], ['web/js/system-implement-tree.js', 4],
-  ['web/js/system-open.js', 3], ['web/js/system-processes.js', 5], ['web/js/system-program-ui.js', 1],
-  ['web/js/system-simulate-ui.js', 4], ['web/js/zynq-ps-ui.js', 1],
+  ['web/js/bench-constraints-ui.js', 2], ['web/js/bench-emu-open.js', 1],
+  ['web/js/bench-emu-view.js', 4], ['web/js/bench-emulate-ui.js', 1], ['web/js/bench-implement-tree.js', 4],
+  ['web/js/bench-open.js', 3], ['web/js/bench-processes.js', 5], ['web/js/system-program-ui.js', 1],
+  ['web/js/bench-simulate-ui.js', 4], ['web/js/zynq-ps-ui.js', 1],
   ['core/adept.js', 1], ['core/avr-compile.js', 1], ['core/bench-fpga-build.js', 1], ['core/drawing-code.js', 1],
   ['core/ftdi-jtag.js', 1], ['core/ila-link.js', 1], ['core/lattice-sram.js', 1],
   ['core/processor-shield.js', 3],

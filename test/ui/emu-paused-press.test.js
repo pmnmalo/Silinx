@@ -54,7 +54,7 @@ async function settledNow(page) {
 }
 const BOARD_BTN = `${EMU} [data-part=btn0] .emu-btn`;
 const STRIP_BTN = `${EMU} .emu-touch button:last-child`;   // (BTN0: the board's order, SW7 … BTN0)
-// (the engine chosen for every Try it: its side panel's, remembered, web/js/system-emu-side.js)
+// (the engine chosen for every Try it: its side panel's, remembered, web/js/bench-emu-side.js)
 const setEngine = (page, e) => page.eval(async (x) => { const [{ prefKey }, { ENGINE_KEY }] = await Promise.all([import('/js/prefs.js'), import('/core/emulate-engine.js')]); if (x) localStorage.setItem(prefKey(ENGINE_KEY), x); else localStorage.removeItem(prefKey(ENGINE_KEY)); }, e);
 const up = (page) => page.waitFor((b) => document.querySelector(b)?.classList.contains('on') === false, [BOARD_BTN], { what: 'BTN0 let go', timeout: 60000 });
 const btn0 = (page) => page.eval((b) => document.querySelector(b).classList.contains('on'), BOARD_BTN);

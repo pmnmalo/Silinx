@@ -56,11 +56,11 @@ uiTest('#5214 an SPI link: the Uno\'s SPI and the FPGA\'s joined by the Cable to
   for (let t = Date.now(); Date.now() - t < 15000;) { if ((await benchSaved(await readWs(env, 'CoSpi', BENCH))).links.length === 1) break; await new Promise((r) => setTimeout(r, 100)); }
   assert.deepEqual((await benchSaved(await readWs(env, 'CoSpi', BENCH))).links, [{ id: 'c1', kind: 'spi', a: 'uno.SPI', b: 'fpga.spi1' }]);
   // Check Bench: the three 5 V warnings
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.checkBench(f)), BENCH);
+  await page.eval((f) => import('/js/bench-open.js').then((m) => m.checkBench(f)), BENCH);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim().startsWith('Process "Check Bench" completed')), [], { what: 'Check Bench' });
   assert.deepEqual(await checkRun(page), ['Started : "Check Bench" of bench.circ.json.', `WARNING: ${W5('D13', 'sck', 'B2')}`, `WARNING: ${W5('D11', 'mosi', 'A3')}`, `WARNING: ${W5('D10', 'ss', 'B5')}`, 'Process "Check Bench" completed successfully with 3 warning(s)']);
   // Simulate Bench: in 100 ms 00, 01, 02 sent, each answered; its SPI wires in the link inspector
-  await page.eval((f) => import('/js/system-sim-open.js').then((m) => m.openSystemSimulation(f)), BENCH);
+  await page.eval((f) => import('/js/bench-sim-open.js').then((m) => m.openSystemSimulation(f)), BENCH);
   await page.waitFor((d) => document.querySelector(`${d} .sys-sim-doc .sys-run-for`), [SIM], { what: 'the simulation view' });
   await page.click(`${SIM} .sys-run-for`);
   await page.waitFor((id) => { const s = window.SilinxApp.findDoc(id)?.sim?.state(); return s && !s.running && s.now >= 100e9; }, [`syssim:${BENCH}`], { what: '100 ms run', timeout: 60000 });

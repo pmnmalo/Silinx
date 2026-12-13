@@ -15,7 +15,7 @@ import { NODE_PROPS, BENCH_PATH, benchSystem } from '/core/bench-doc.js';
 import { firstDeviceLabelled } from '/core/device-folder.js';
 
 import { cableAdds, addCableInterface, addKey, noCableInterface } from '/core/bench-node.js';
-import { addLabel } from './circuit-node-ifaces.js';
+import { addLabel } from './circuit-device-ifaces.js';
 
 // the root's folders of the project `pj`'s files
 const rootFolders = (pj) => [...new Set((pj?.files ?? []).map((f) => String(f.path ?? f).split('/')).filter((s) => s.length > 1).map((s) => s[0]))];

@@ -4,9 +4,9 @@
 // with the job's plan), the user's choice an
 // override of the match (Skip: not programmed); then the local server's job (POST /projects/:p/program-system,
 // server/system-program.js), its lines in the console as a run of their own. An Arduino node is loaded over Web Serial
-// in the browser (#5448, web/js/system-serial-program.js): in the browser edition, and in the local server's Program
+// in the browser (#5448, web/js/bench-serial-program.js): in the browser edition, and in the local server's Program
 // Node when the user chooses Web Serial for its board; an STM32 board's through its ST-Link over WebUSB, or the Blue Pill's
-// serial bootloader over Web Serial (#6647, web/js/system-stm32-program.js), the way chosen in a dialog before its node
+// serial bootloader over Web Serial (#6647, web/js/bench-stm32-program.js), the way chosen in a dialog before its node
 // (its click the browser's chooser's); an FPGA device over the board's USB (WebUSB), built first when it is not (#7984, web/js/bench-fpga-program.js). An
 // MSP430 LaunchPad's eZ-FET is not reached from a browser (#6648): its .hex offered for UniFlash, in the browser edition
 // and when the local server has neither mspdebug nor MSP430Flasher.
@@ -20,7 +20,7 @@ import { deviceText } from '/core/system-usb.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { programRefusal, summaryLines } from '/core/system-program.js';
 import { shownSystem } from './design-system.js';
-import { hasWebSerial, programOverWebSerial } from './system-serial-program.js';
+import { hasWebSerial, programOverWebSerial } from './bench-serial-program.js';
 import { isTrusted, untrustedMessage } from '/core/trust.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
@@ -29,7 +29,7 @@ const WAY_BUTTONS = { stlink: 'ST-Link (WebUSB)…', bootloader: 'its serial boo
 // how an STM32 board's node `s` is programmed from this browser, the user's choice: 'stlink', 'bootloader' (a board with
 // one), or null (skipped); its dialog's click the browser's chooser's (#6647)
 async function chooseWay(s) {
-  const { stm32Ways } = await import('./system-stm32-program.js');
+  const { stm32Ways } = await import('./bench-stm32-program.js');
   const ways = stm32Ways(s.board);
   return dialog({
     title: 'Program the STM32 Board',
@@ -110,8 +110,8 @@ async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
       const stm32 = node && mcuBoard(node.board)?.programmer === 'stlink';
       const way = stm32 ? await chooseWay({ id, board: node.board }) : null;
       if (stm32 && !way) { Object.assign(r, { status: 'refused', error: 'skipped', programmer: null }); log(`ERROR: ${id}: not programmed: skipped`); failed.push(id); continue; }
-      if (stm32) r.programmer = (await import('./system-stm32-program.js')).STM32_WAYS[way];
-      const ok = !node ? false : stm32 ? await (await import('./system-stm32-program.js')).programStm32Node({ project: S.project.name, node, image: images[id], via: way, log: said, serial: way === 'stlink' ? serialOf(node) : null })
+      if (stm32) r.programmer = (await import('./bench-stm32-program.js')).STM32_WAYS[way];
+      const ok = !node ? false : stm32 ? await (await import('./bench-stm32-program.js')).programStm32Node({ project: S.project.name, node, image: images[id], via: way, log: said, serial: way === 'stlink' ? serialOf(node) : null })
         : await programOverWebSerial({ project: S.project.name, node, image: images[id], log: said });
       if (ok) { done.push(id); r.status = 'programmed'; } else failed.push(id);
     }

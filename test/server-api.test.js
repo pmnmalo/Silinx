@@ -738,7 +738,7 @@ test('pages carry a Content-Security-Policy: scripts only from the server and th
   // worker, started from its file, which the server sends with no policy of the page's; the Board Emulator's before, #8051)
   assert.ok(!dir['script-src'].includes("'unsafe-inline'"));
   assert.deepEqual(dir['script-src'].filter(x => !x.startsWith("'sha256-")), ["'self'", "'wasm-unsafe-eval'"]);
-  const worker = await fetch(`${app.origin}/js/system-worker.js`);
+  const worker = await fetch(`${app.origin}/js/bench-worker.js`);
   assert.deepEqual([worker.status, worker.headers.get('content-security-policy')], [200, null]);
   // every inline script of index.html is allowed by its hash, nothing else inline
   const html = await r.text();

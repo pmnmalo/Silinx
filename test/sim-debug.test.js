@@ -184,7 +184,7 @@ test('#6650 blinky-fpga: a run with stops at its breakpoints (VHDL and Verilog) 
 });
 
 test('#6650 a run recorded, with no design (the System\'s waves): a debugger with no stops, its breakpoints said, no crash', () => {
-  // (the System's waves, web/js/system-waves-view.js: a run that has ended, no processes; it threw "procs of undefined")
+  // (the System's waves, web/js/bench-waves-view.js: a run that has ended, no processes; it threw "procs of undefined")
   const run = { now: 100, started: true, finished: 'recorded', run: () => ({ pending: false }) };
   const dbg = simDebugger(run);
   assert.equal(dbg.lines.size, 0);

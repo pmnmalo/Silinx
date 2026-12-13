@@ -1,8 +1,8 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The bench's Try it on its own drawing (#7785, its decision 1: the bench's Try it runs on the bench as every drawing's
 // does): the whole bench run as Emulate Bench runs it (its devices, its devices' chips and its sub-circuits, one scheduler,
-// in its Web Worker: web/js/system-emu-view.js mountSystemEmulator, headless, its run's engine and pace; the Try it
-// Properties' devices and models, web/js/system-emu-open.js prepareBenchRun), what it shows painted on the bench's
+// in its Web Worker: web/js/bench-emu-view.js mountSystemEmulator, headless, its run's engine and pace; the Try it
+// Properties' devices and models, web/js/bench-emu-open.js prepareBenchRun), what it shows painted on the bench's
 // drawing: its parts as Try it shows them (the run's circuit node's lamps, displays, inputs), each board's own LEDs,
 // digits, switches and buttons on its drawing (web/js/circuit-draw-board.js), its time and its load in the status line,
 // its messages in the console (Try it: bench). Its face is the circuit editor's simulation's (core/circuit-sim.js's,
@@ -36,9 +36,9 @@ export async function startBenchTry({ path, root, render, model, single = null }
   // (Try it's checks first, #8051 phase 4: its documents saved, its drawings' code made, each FPGA that runs checked)
   if (!await tryChecks(s.system.nodes.filter((n) => !nodes || nodes.includes(n.id)).map((n) => n.module))) return null;
   const pj = S.project?.name;
-  const R = await (await import('./system-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes, as: 'Try it', reopen: false });
+  const R = await (await import('./bench-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes, as: 'Try it', reopen: false });
   if (!R || S.project?.name !== pj) return null;
-  const { mountSystemEmulator } = await import('./system-emu-view.js');
+  const { mountSystemEmulator } = await import('./bench-emu-view.js');
   const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x) => R.prepare(x), models: () => R.models(),
     onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render() });
   // (its circuit node: the bench's)

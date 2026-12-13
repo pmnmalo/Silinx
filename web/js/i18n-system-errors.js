@@ -1,6 +1,6 @@
 // Portuguese of a System's own error texts (#6274, second part): its document read (core/bench-doc.js), edited
 // (core/bench-edit.js: the System editor's and edit_system's refusals), its run made ready (core/system-run.js,
-// system-models.js, system-host.js, web/js/system-open.js) and its stimulus file (core/system-stimulus-file.js). They
+// system-models.js, system-host.js, web/js/bench-open.js) and its stimulus file (core/system-stimulus-file.js). They
 // are the tail of a console line ("cannot open src/top.sys.json: …", "ERROR: Simulate Bench: …", "top: …"), each
 // translated by its own pattern here. Merged into the dictionary of i18n.js.
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
@@ -34,7 +34,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^not JSON: ([\s\S]*)$/, 'não é JSON: $1'],
   [/^not a stimulus file \(its format is not '(.+)'\)$/, "não é um ficheiro de estímulos (o seu formato não é '$1')"],
   [/^(controls|type): a list$/, '$1: uma lista'],
-  // its run made ready (core/system-run.js, system-models.js, system-host.js, web/js/system-open.js)
+  // its run made ready (core/system-run.js, system-models.js, system-host.js, web/js/bench-open.js)
   [/^([A-Za-z]\w*): its (circuit|firmware|file|PS's program|PS–PL register map) (\S+) cannot be read: ([\s\S]*)$/,
     (m, id, w, p, e) => `${id}: ${{ circuit: 'o seu circuito', firmware: 'o seu firmware', file: 'o seu ficheiro', "PS's program": 'o programa do seu PS', 'PS–PL register map': 'o seu mapa de registos PS–PL' }[w]} ${p} não pode ser lido: ${t(e)}`],
   [/^([A-Za-z]\w*): its PS–PL register map (\S+): ([\s\S]*)$/, (m, id, p, e) => `${id}: o seu mapa de registos PS–PL ${p}: ${t(e)}`],
@@ -109,7 +109,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): a link has no field '(.+)' to change \(id; its ends: remove it and add another\)$/, "$1: uma ligação não tem o campo '$2' para mudar (id; os seus extremos: remova-a e acrescente outra)"],
   [/^(\S+): which (.+)\? \(\2\)$/, '$1: qual $2? ($2)'],
   [/^no action '(.+)': (.+)$/, "nenhuma ação '$1': $2"],
-  // (a node or a link renamed, core/bench-edit.js idError; its folder moved, web/js/system-folders-ui.js, #6683)
+  // (a node or a link renamed, core/bench-edit.js idError; its folder moved, web/js/bench-folders-ui.js, #6683)
   [/^'(.*)' is not an id: a letter, then letters, digits and _$/, "'$1' não é um identificador: uma letra, depois letras, algarismos e _"],
   [/^the id '(.+)' is used already$/, "o identificador '$1' já está a ser usado"],
   // (a device's name one of the root's own folders, #7426: core/bench-layout.js reservedNameError, core/reserved-names.js)

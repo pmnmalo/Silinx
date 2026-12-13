@@ -70,7 +70,7 @@ const menu = (page) => page.waitFor(() => { const m = document.querySelector('bo
 const choose = (page, label) => page.click('body > .menu-popup .mi', { text: label });
 // Simulate Bench: its simulation in a document of its own (syssim:bench.circ.json), its state
 async function simulateBench(page) {
-  await page.eval((f) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(f); }), FILE);
+  await page.eval((f) => import('/js/bench-sim-open.js').then((m) => { m.openSystemSimulation(f); }), FILE);
   await page.waitFor((d) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${d} .sys-run-for`), [SIM], { what: 'the simulation view' });
 }
 const simState = (page) => page.eval(() => window.SilinxApp.findDoc('syssim:bench.circ.json')?.sim?.state() ?? null);

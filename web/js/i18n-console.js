@@ -52,7 +52,7 @@ const MODEL = { 'post-synthesis': 'Pós-Síntese', 'post-translate': 'Pós-Trans
 const model = m => MODEL[m.toLowerCase()] ?? m;
 const MODELS = '(Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)';
 // (the display's persistence, Try it's notes', #5292)
-// (a serial terminal's pin, web/js/system-emu-fpga.js)
+// (a serial terminal's pin, web/js/bench-emu-fpga.js)
 const serialPin = p => (p === 'not connected in the UCF' ? 'não ligado no UCF' : p.replace(/ \(pin (\S+)\)$/, ' (pino $1)'));
 const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 
@@ -134,7 +134,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Used (\d+) time\(s\): (.+)$/, (m, n, l) => `Usado ${n} vez(es): ${l.replace(/ in /g, ' em ').replace(/(^|, )top of /g, '$1topo de ')}`],   // (a device's top, #7531)
   [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
   [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
-  // (the debugger's panels and lines, #6609: web/js/system-sim-view.js)
+  // (the debugger's panels and lines, #6609: web/js/bench-sim-view.js)
   [/^Call stack of (\S+)$/, 'Pilha de chamadas de $1'], [/^Memory of (\S+)$/, 'Memória de $1'], [/^Variables of (\S+)$/, 'Variáveis de $1'],
   [/^Call stack: (.+)\.$/, 'Pilha de chamadas: $1.'],
   [/^Run to Cursor: (\S+) is not open in an editor$/, 'Correr até ao Cursor: $1 não está aberto num editor'],
@@ -301,10 +301,10 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): the Classroom template of (\S+) \((\d+) files: the starter project in (VHDL|Verilog), the visible tests, README\.md, the workflow\)\.$/,
     '$1: o modelo do Classroom de $2 ($3 ficheiros: o projeto inicial em $4, os testes visíveis, o README.md, o workflow).'],
   [/^(\S+): the reference, the project's design: (.+)$/, '$1: a referência, o projeto atual: $2'],
-  // a System's constraints (system-constraints-ui.js)
+  // a System's constraints (bench-constraints-ui.js)
   [/^(\S+): ([\s\S]+) \(a bench's pins are in its FPGAs' constraints files now\)\.$/, (m, f, l) => `${f}: ${t(l)} (os pinos de uma bancada estão agora nos ficheiros de restrições das suas FPGAs).`],
-  // the System's runs (web/js/system-emu-view.js, system-sim-view.js, system-serial-ui.js: their say(), the console's through
-  // system-open.js's and system-emu-open.js's onMessage; the runs' names, paused and ready: i18n-system.js's)
+  // the System's runs (web/js/bench-emu-view.js, bench-sim-view.js, bench-serial-ui.js: their say(), the console's through
+  // bench-open.js's and bench-emu-open.js's onMessage; the runs' names, paused and ready: i18n-system.js's)
   // (in a Worker where JSPI is: its build not loaded, #7784)
   [/^ESP32 (\S+): MicroPython (on this thread \(JSPI\)|in a Worker \(Atomics\))(?:: Silinx's MicroPython build for JSPI not loaded \(([\s\S]*)\))?$/,
     (m, id, w, e) => `ESP32 ${id}: MicroPython ${w.startsWith('on') ? 'nesta thread (JSPI)' : 'num Worker (Atomics)'}${e != null ? `: a compilação do MicroPython do Silinx para JSPI não foi carregada (${t(e)})` : ''}`],
@@ -319,7 +319,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): the symbol reset to the default one$/, '$1: o símbolo reposto no por omissão'],
   [/^(\S+): a (transition|connection) \((\S+)\) removed with what it connected, deleted by another participant\.$/,
     (m, p, w, id) => `${p}: ${w === 'transition' ? 'uma transição' : 'uma ligação'} (${id}) removida com o que ligava, apagado por outro participante.`],
-  // Try it's notes (web/js/system-emu-side.js, system-emu-fpga.js; the Board Emulator's before #8051)
+  // Try it's notes (web/js/bench-emu-side.js, bench-emu-fpga.js; the Board Emulator's before #8051)
   [/^the design is compiled \(its netlist, by Yosys\) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages\.( Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board\.)?$/,
     (m, d) => `o projeto é compilado (a sua netlist, pelo Yosys) e corre até ao ritmo do relógio da placa; os registos sem valor inicial começam a 0, como na FPGA; o motor por eventos mostra os valores X e as mensagens do projeto.${d ? ` ${DIGITS}` : ''}`],
   [/^the design is simulated from its HDL \(behavioural RTL\) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA(?:\.|(; each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board\.))$/,

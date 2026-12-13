@@ -24,7 +24,7 @@ uiTest('#6328 Simulate Bench on a System whose UART is a bench\'s cable: the cab
   await makeProject(env, { name: 'CableSim', template: 'uart-fpga', files: { 'uart_avr.sys.json': SYS, 'bench.circ.json': BENCH, 'fw/echo.hex': intelHex(echoProgram()) } });
   oldSystemProject(env, 'CableSim');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CableSim');
-  await page.eval(() => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation('bench.circ.json'); }));
+  await page.eval(() => import('/js/bench-sim-open.js').then((m) => { m.openSystemSimulation('bench.circ.json'); }));
   await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
   await page.click(`${ED} .sys-run-for`);
   await page.waitFor(() => { const s = window.SilinxApp.findDoc('syssim:bench.circ.json').sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 60000 });
@@ -43,7 +43,7 @@ uiTest('#6328 Check Bench checks a bench\'s cable as the System\'s link: its end
   await page.openProject('CableCheck');
   // (its System document moved onto its bench, #6477)
   assert.deepEqual((await env.server.api('GET', '/api/projects/CableCheck')).fileTree.filter((f) => /\.(sys|circ)\.json$/.test(f)), ['bench.circ.json']);
-  await page.eval(() => import('/js/system-open.js').then((m) => m.checkBench('bench.circ.json')));
+  await page.eval(() => import('/js/bench-open.js').then((m) => m.checkBench('bench.circ.json')));
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /Process "Check Bench" failed/.test(l.textContent)), [], { what: 'Check Bench' });
   const said = await lines(page);
   assert.deepEqual(said.slice(said.indexOf('Started : "Check Bench" of bench.circ.json.')),

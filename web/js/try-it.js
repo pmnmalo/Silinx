@@ -2,7 +2,7 @@
 // Try it's one front door (#8051 phase 4): every Try it of a device or of the bench goes through tryIt, the Board
 // Emulator's checks first (the open documents saved, the drawings' code made, each FPGA that runs its Check Syntax; a
 // single device's own FPGA its pins set and its constraints its board's), then the System Emulator (a single device's
-// bench of one, a bench's device with what it needs, web/js/system-emu-open.js; the bench on its own drawing,
+// bench of one, a bench's device with what it needs, web/js/bench-emu-open.js; the bench on its own drawing,
 // web/js/circuit-try-bench.js), run again when the design changes (its settings kept). The MCP's try_it runs the same
 // System (server/mcp-try-it.js). Loaded when it runs (the menus' and the Processes rows' actions).
 import { S, app, projectBoard } from './app.js';
@@ -57,7 +57,7 @@ export async function tryProject() {
 }
 
 // whether a bench's node (`n`: { kind }) is tried on its board: a device (an FPGA, a microcontroller); a circuit's is its
-// circuit's (web/js/node-try-ui.js)
+// circuit's (web/js/device-try-ui.js)
 const TRIED = ['fpga', 'mcu'];
 const triesDevice = (n) => !!n && TRIED.includes(n.kind);
 
@@ -77,7 +77,7 @@ async function tryNode(n, model, quiet) {
   const nodes = withShield(s.system, node.id);
   if (!await tryChecks(s.system.nodes.filter((x) => nodes.includes(x.id)).map((x) => x.module))) return false;
   if (!quiet) uiLog(`Try it: ${node.id} on its board${model && model !== 'rtl' ? `, its ${MODEL_NAMES[model]} model` : ''}`);
-  await (await import('./system-emu-open.js')).openSystemEmulator(s.file, null, { nodes, models: model ? { [node.id]: model } : null, as: AS, quiet,
+  await (await import('./bench-emu-open.js')).openSystemEmulator(s.file, null, { nodes, models: model ? { [node.id]: model } : null, as: AS, quiet,
     again: () => tryNode(n, model, true), netlist: model && model !== 'rtl' ? MODEL_NAMES[model] : null, reopen: reopenKey(node.id, model) });
   return true;
 }
@@ -100,7 +100,7 @@ async function tryOwn(quiet) {
   const sys = await ownSystem();
   if (!sys) { logError(`Try it: ${top}: its board is not on its bench (View/Edit Bench)`); return false; }
   if (!quiet) uiLog(`Try it: ${top} on its board`);
-  await (await import('./system-emu-open.js')).openSystemEmulator(BENCH_PATH, () => sys, { as: AS, title: `${AS} (${top})`, quiet, again: () => tryOwn(true), reopen: reopenKey() });
+  await (await import('./bench-emu-open.js')).openSystemEmulator(BENCH_PATH, () => sys, { as: AS, title: `${AS} (${top})`, quiet, again: () => tryOwn(true), reopen: reopenKey() });
   return true;
 }
 

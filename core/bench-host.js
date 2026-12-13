@@ -56,7 +56,7 @@ export function hostSystemRun(port) {
       // (each FPGA's watched signals' values, its oscilloscope's channels since the last state, #8051 phase 3d)
       const looked = Object.entries(looks).map(([node, l]) => [node, { values: watchValues(run.sim, node, l.watch ?? []), waves: scopeWaves(run.sim, node, l.scope ?? [], shown) }]);
       shown = run.sim.now;
-      // (what is new since the last state alone, #6247: web/js/system-remote.js merges it)
+      // (what is new since the last state alone, #6247: web/js/bench-remote.js merges it)
       post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows,
         ...(looked.length ? { looks: Object.fromEntries(looked) } : {}) });
     },

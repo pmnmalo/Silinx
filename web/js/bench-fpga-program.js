@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // An FPGA device of the bench programmed from the browser edition (#7984), as an FPGA project's board is (iMPACT's Program
 // FPGA over WebUSB, core/usb-program.js): its bitstream its build's (build/nodes/<id>/build/<module>.bit), built first here
-// when it is not built or out of date (web/js/api-local-node.js: the browser edition keeps a build for its session); a
+// when it is not built or out of date (web/js/api-local-device.js: the browser edition keeps a build for its session); a
 // dialog before it, whose click asks the browser for the board's USB (Chrome shows its chooser only at a click, #4593);
 // then the board's USB driver, its lines in the run. A browser with no WebUSB is said at once, nothing built.
 import { api, followJob } from './api.js';

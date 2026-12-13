@@ -51,7 +51,7 @@ uiTest('#4702 New Project ▸ System from uart-avr: its bench open, its Design r
   await page.waitFor(() => ['CoNew', 'uart'].every(n => [...document.querySelectorAll('#hier .row .lbl')].some(l => l.textContent.trim() === n)), [], { what: 'its Design rows' });
   // (its bench's file its tip, not on its row, #7593)
   assert.deepEqual(await page.eval(() => { const r = document.querySelector('#hier .row[data-key="project"]'); return [r.querySelector('.meta')?.textContent ?? null, r.title]; }), [null, 'bench.circ.json']);
-  await page.eval((b) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(b); }), BENCH);
+  await page.eval((b) => import('/js/bench-sim-open.js').then((m) => { m.openSystemSimulation(b); }), BENCH);
   await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
   await page.click(`${ED} .sys-run-for`);
   await page.waitFor(() => { const s = window.Silinx.active.sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 60000 });

@@ -44,7 +44,7 @@ function eventRef({ sources, top, generics, ucf, board }) {
 }
 const pinsOf = (ucf) => Object.fromEntries([...ucf.matchAll(/NET "([^"]+)"\s+LOC = "([^"]+)"/g)].map((m) => [m[1], m[2]]));
 const portsOf = (d) => d.top.ports.map((p) => ({ name: p.name, dir: p.dir, width: p.sig.t.w }));
-// a lone board's System, its FPGA `fpga` on the event-driven engine: what Try it runs (web/js/system-open.js prepareHere)
+// a lone board's System, its FPGA `fpga` on the event-driven engine: what Try it runs (web/js/bench-open.js prepareHere)
 async function lone({ sources, top, board, variant = null, ucf, gen = null, netlist = () => { throw new Error('no netlist here'); } }) {
   const sys = normalizeSystem({ format: 'silinx-system', version: 2, name: 'lone', nodes: [{ id: 'fpga', kind: 'fpga', module: top, board, ...(variant ? { variant } : {}), pins: pinsOf(ucf), interfaces: [] }], links: [] });
   const notes = [];

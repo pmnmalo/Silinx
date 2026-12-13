@@ -1,4 +1,4 @@
-// Portuguese strings of a multi-device project's bench, its check and its runs (web/js/system-open.js, the Properties of its parts,
+// Portuguese strings of a multi-device project's bench, its check and its runs (web/js/bench-open.js, the Properties of its parts,
 // design-system.js, #4700; merged into the dictionary of i18n.js). The core's edit and check messages are said in the
 // console as the MCP server says them.
 import { t } from './i18n.js';   // (an error's own text, read only inside its pattern's function: no cycle at load time)
@@ -23,7 +23,7 @@ export const SYSTEM_PT = {
   'Build Plan': 'Plano de Construção', 'Build All': 'Construir Tudo',   // (the System's build plan and its nodes built, #5489)
   'Every device (Program All)': 'Todos os dispositivos (Programar Tudo)',   // (Program's choice of a device, #7925: web/js/program-choose.js)
   'Program All': 'Programar Tudo', 'Program Node': 'Programar Nó', 'Choose the Board': 'Escolher a Placa', 'Skip': 'Saltar',   // (its nodes on their boards, #5489)
-  // (an STM32 board programmed from the browser, #6647: web/js/system-program-ui.js, web/js/system-stm32-program.js)
+  // (an STM32 board programmed from the browser, #6647: web/js/system-program-ui.js, web/js/bench-stm32-program.js)
   'Program the FPGA': 'Programar a FPGA', 'Program the STM32 Board': 'Programar a Placa STM32', 'Program the MSP430 LaunchPad': 'Programar a LaunchPad MSP430', 'Download .hex': 'Descarregar .hex', 'From This Browser…': 'A Partir Deste Navegador…', 'ST-Link (WebUSB)…': 'ST-Link (WebUSB)…',
   'its serial bootloader (Web Serial)…': 'o seu bootloader série (Web Serial)…',
   'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.': 'O seu bootloader série: um adaptador USB-série em PA9 e PA10, o seu jumper BOOT0 a 1 e o seu reset premido.',
@@ -80,29 +80,29 @@ export const SYSTEM_PT = {
   'Wiring': 'Fios',
   'No wires: no link joins two resolved interfaces': 'Sem fios: nenhuma ligação junta duas interfaces resolvidas',
   // the System Emulator (#5212)
-  // (a processor board's header pins as inputs, #5885: web/js/system-emu-pins.js)
+  // (a processor board's header pins as inputs, #5885: web/js/bench-emu-pins.js)
   'Not driven': 'Não ligado', 'Held at 0': 'Fixo a 0', 'Held at 1': 'Fixo a 1', 'Push button to 0 (GND)': 'Botão de pressão para 0 (GND)',
   'Emulate': 'Emular',
-  // (an FPGA node's constraints file, #5581: web/js/system-constraints-ui.js)
+  // (an FPGA node's constraints file, #5581: web/js/bench-constraints-ui.js)
   'Its module\'s ports on its board\'s pins, written to its constraints file': 'Os portos do seu módulo nos pinos da sua placa, escritos no seu ficheiro de restrições',
   'Each FPGA node\'s model:': 'O modelo de cada nó FPGA:',
-  // (the System Emulator's toolbar, #5613: web/js/system-emu-view.js)
+  // (the System Emulator's toolbar, #5613: web/js/bench-emu-view.js)
   'Run the bench at its rate until Pause': 'Correr a bancada ao seu ritmo até Pausa', 'Rate:': 'Ritmo:',
   'Advance one clock cycle of its FPGA board (a bench of several boards: one step of its scheduler, 100 µs)': 'Avançar um ciclo de relógio da sua placa FPGA (numa bancada de várias placas: um passo do seu escalonador, 100 µs)',
   'Power-cycle the boards: restart the bench from time 0 (its modules compiled again)': 'Desligar e ligar as placas: recomeçar a bancada do tempo 0 (os seus módulos compilados de novo)',
   'The emulation\'s rate against real time': 'O ritmo da emulação face ao tempo real',
-  // (the Simulate task's tree of a System, #5581: web/js/system-simulate-ui.js)
+  // (the Simulate task's tree of a System, #5581: web/js/bench-simulate-ui.js)
   'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.': 'Simular a Bancada: Simular a Bancada corre os seus nós juntos, Simular o Nó de um nó corre esse nó sozinho; a execução abre aqui.',
   'Simulate Bench': 'Simular a Bancada', 'Simulate Node': 'Simular o Nó', 'Simulation Properties…': 'Propriedades da Simulação…',
   'Simulation Properties': 'Propriedades da Simulação', 'The nodes Simulate Bench runs:': 'Os nós que Simular a Bancada corre:',
   'Run time (ms):': 'Tempo de execução (ms):', 'Stimulus file:': 'Ficheiro de estímulos:',
-  // (a System's bench rows, #5581, its Try it Properties, #8051: web/js/system-emulate-ui.js)
+  // (a System's bench rows, #5581, its Try it Properties, #8051: web/js/bench-emulate-ui.js)
   'Open Bench': 'Abrir a Bancada', 'Add Bench': 'Criar Bancada', 'Try it Properties…': 'Propriedades do Experimentar…', 'Try it Properties': 'Propriedades do Experimentar',
   'The devices Try it runs:': 'Os dispositivos que o Experimentar corre:',
   'the project has no bench of devices': 'o projeto não tem uma bancada de dispositivos',
   'Terminals': 'Terminais', '☰ Terminals': '☰ Terminais', 'Show / hide the terminals panel': 'Mostrar / ocultar o painel dos terminais',
   'Collapse the terminals panel': 'Recolher o painel dos terminais', 'Expand the terminals panel': 'Expandir o painel dos terminais',
-  // (a terminal joined to a real board over Web Serial, #5449: web/js/system-serial-ui.js)
+  // (a terminal joined to a real board over Web Serial, #5449: web/js/bench-serial-ui.js)
   'Real Board…': 'Placa Real…', 'Disconnect': 'Desligar', 'Give the terminal back to the emulation': 'Devolver o terminal à emulação',
   "Join this terminal to a real board's USB serial port (Web Serial), at its link's baud and frame": 'Ligar este terminal à porta série USB de uma placa real (Web Serial), com o baud e a trama da sua ligação',
   'LED L (D13)': 'LED L (pino D13)', 'Power': 'Alimentação',
@@ -184,13 +184,13 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\w+): a link's, a shield's or the USB serial port's$/, '$1: de uma ligação, de um shield ou da porta série USB'],
   [/^Button (S\d) \((R[A-G]\d+)\)$/, 'Botão $1 ($2)'], [/^Button (S\d): its pin is a link's$/, 'Botão $1: o seu pino é de uma ligação'],
   [/^LED (D\d+) \((R[A-G]\d+)\)$/, 'LED $1 ($2)'], [/^(PIC24\w+), its 8 MHz crystal$/, '$1, o seu cristal de 8 MHz'],
-  // (Find Boards in the browser edition, #5586: web/js/system-build-ui.js)
+  // (Find Boards in the browser edition, #5586: web/js/bench-build-ui.js)
   [/^(.+): the local server lists the boards connected to its computer \(the browser edition sees only a board it was given, when it programs it\)$/,
     '$1: o servidor local lista as placas ligadas ao seu computador (a edição para browser só vê uma placa que lhe foi dada, quando a programa)'],
-  // (the System Emulator's panel, web/js/system-emulate-ui.js)
+  // (the System Emulator's panel, web/js/bench-emulate-ui.js)
   [/^Try it Properties: Try it runs (every device|.+?)(; (.+))?$/, (m, w, x, models) => `Propriedades do Experimentar: o Experimentar corre ${w === 'every device' ? 'todos os dispositivos' : w}${models ? `; ${models.replace(/(\S+) on its (.+?) model/g, (y, id, mo) => `${id} no seu modelo ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[mo] ?? mo}`)}` : ''}`],
   [/^Try it Properties: ([\s\S]+)$/, 'Propriedades do Experimentar: $1'],   // (after the specific one above, #6273)
-  // (an FPGA node's constraints, #5601: web/js/system-constraints-ui.js)
+  // (an FPGA node's constraints, #5601: web/js/bench-constraints-ui.js)
   [/^([A-Za-z]\w*): an FPGA node with no module$/, '$1: um nó FPGA sem módulo'],
   [/^(\S+): no top module \(Set as Top Module on one of its modules\)$/, '$1: sem módulo de topo (Definir como Módulo de Topo num dos seus módulos)'],   // (core/bench-build.js, #7925)
   [/^([A-Za-z]\w*): the device's own chip \(([A-Z0-9-]+)\): run with the circuit its pins are wired to, not implemented on the bench; a board on the bench is$/, "$1: o próprio chip do dispositivo ($2): executado com o circuito a que os seus pinos estão ligados, não implementado na bancada; uma placa na bancada é"],   // (#7189, #8049)
@@ -202,7 +202,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(FPGA|Microcontroller|Serial terminal|Circuit) ([A-Za-z]\w*)$/, (m, k, id) => `${{ FPGA: 'FPGA', Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k]} ${id}`],
   [/^Link ([A-Za-z]\w*)$/, 'Ligação $1'], [/^Waves \((.+)\)$/, 'Ondas ($1)'],
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): compiling…$/, (m, w) => `${runName(w)}: a compilar…`],   // (its console line, #6256)
-  // (each FPGA's engine and why, the Board Emulator's notes, #8135: web/js/system-emu-side.js engineNotes; the note's
+  // (each FPGA's engine and why, the Board Emulator's notes, #8135: web/js/bench-emu-side.js engineNotes; the note's
   // own words its pattern's, web/js/i18n-console.js)
   [/^(Try it: [\w$]+(?:, [\w$]+)*): ([A-Za-z]\w*): ((?:the design is (?:compiled|simulated) |the event-driven engine by default )[\s\S]+)$/, (m, w, id, x) => `${runName(w)}: ${id}: ${t(x)}`],
   // (an FPGA's Watch: its signals no longer in the design, #8170)
@@ -251,7 +251,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\d+) (devices?): emulation at ([\d.]+)× real time$/, (m, n, d, r) => `${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}: emulação a ${r}× o tempo real`],
   [/^(Simulate Bench|Simulate Node \S+|Try it: [\w$]+(?:, [\w$]+)*): the emulation runs at ([\d.]+)× real time \((\d+) (devices?)\), slowed down to keep up(: Silinx on your computer \(its release's zip, run with Node\.js\) runs it faster)?$/,
     (m, w, r, n, d, more) => `${runName(w)}: a emulação corre a ${r}× o tempo real (${n} ${d === 'device' ? 'dispositivo' : 'dispositivos'}), abrandada para acompanhar${more ? ': o Silinx no seu computador (o zip da sua versão, corrido com Node.js) corre-a mais depressa' : ''}`],
-  // (a node's firmware compiled in the browser edition: web/js/system-firmware-ui.js, #4695 phase 5)
+  // (a node's firmware compiled in the browser edition: web/js/bench-firmware-ui.js, #4695 phase 5)
   [/^(.+): the node has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder (.+)\/: write one, or give the node a \.hex made elsewhere$/,
     '$1: o nó não tem sketch (um .ino) nem programa em assembly (um .asm) na sua pasta $2/: escreva um, ou dê ao nó um .hex feito noutro lado'],
   [/^(.+): (\w+): (\d+) assembly files in its folder (.+)\/ \((.+)\): Silinx's assembler builds one, the one named as the node's firmware \(its \.hex\)$/,
@@ -271,7 +271,7 @@ export const SYSTEM_PT_PATTERNS = [
   // (the System's simulation refused, its Simulation Properties' refusals, #5652: after the Simulation Properties' own lines)
   [/^cannot simulate (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível simular ${p}: ${t(e)}`],
   [/^cannot check (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível verificar ${p}: ${t(e)}`],   // (Check Bench, #6633)
-  // (a System document of before opened as a text file, #6678: web/js/system-doc-note.js)
+  // (a System document of before opened as a text file, #6678: web/js/bench-doc-note.js)
   [/^(\S+): opened as a text file, not migrated onto a bench: ([\s\S]*)$/, (m, p, e) => `${p}: aberto como ficheiro de texto, não migrado para uma bancada: ${t(e)}`],
   [/^the project is not trusted$/, 'o projeto não é de confiança'],
   [/^not a multi-device project$/, 'não é um projeto multidispositivo'],

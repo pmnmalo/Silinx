@@ -27,7 +27,7 @@ end;`;
 const COUNT_PINS = { mclk: 'B8', ...Object.fromEntries(['M5', 'M11', 'P7', 'P6', 'N5', 'N4', 'P4', 'G1'].map((p, k) => [`led<${k}>`, p])) };
 const XADC_PINS = { clk: 'W5', ...Object.fromEntries(['U16', 'E19', 'U19', 'V19', 'W18', 'U15', 'U14', 'V14'].map((p, k) => [`led<${k}>`, p])) };
 
-// a lone board's System run by the host (as web/js/system-open.js prepareHere: its engine Try it's), its FPGA `fpga`
+// a lone board's System run by the host (as web/js/bench-open.js prepareHere: its engine Try it's), its FPGA `fpga`
 async function host({ sources, top, board, pins, engine }) {
   const design = designOf(sources, top);
   const sys = normalizeSystem({ format: 'silinx-system', version: 2, name: 'w', nodes: [{ id: 'fpga', kind: 'fpga', module: top, board, pins, interfaces: [] }], links: [] });
@@ -46,7 +46,7 @@ async function host({ sources, top, board, pins, engine }) {
   return { design, next, send: (m) => port1.postMessage(m), ask: (m) => { port1.postMessage({ ...m, id: ++id }); return next(); },
     run: (ps) => { port1.postMessage({ type: 'run', id: ++id, until: (now += ps) }); return next(); }, close: () => port1.close() };
 }
-// a signal as the page names it (web/js/system-emu-look.js): its path, its net (its path less the top's), its width
+// a signal as the page names it (web/js/bench-emu-look.js): its path, its net (its path less the top's), its width
 const stub = (d, name) => { const s = d.signals.find((x) => x.name === name); return { path: s.path, net: s.path.slice(d.top.path.length + 1), w: s.t.w }; };
 const PERIOD = 20000;   // (the Basys2's 50 MHz)
 

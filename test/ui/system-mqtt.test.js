@@ -36,7 +36,7 @@ uiTest('#5500 the MQTT broker on the bench, the Pico Ws linked to it; Simulate B
   assert.deepEqual(bench.parts.map((p) => [p.id, p.type, p.links ?? null]), [['RP1', 'pico-w', null], ['RP2', 'pico-w', null],
     ['MB1', 'mqtt-broker', [{ id: 'wa', a: 'a.mqtt', b: 'broker.mqtt' }, { id: 'mqtt', a: 'b.mqtt', b: 'broker.mqtt' }]]]);
   // Simulate Bench: b's publication through the broker to a
-  await page.eval(() => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation('bench.circ.json'); }));
+  await page.eval(() => import('/js/bench-sim-open.js').then((m) => { m.openSystemSimulation('bench.circ.json'); }));
   await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
   await page.click(`${ED} .sys-run-for`);
   await page.waitFor((ed) => /broker -> a: message room\/t "21"/.test(document.querySelector(`${ed} .sys-term-out[data-term="broker"]`)?.textContent || '') && !window.SilinxApp.findDoc('syssim:bench.circ.json').sim.state()?.running, [ED], { what: 'the message through the broker', timeout: 240000 });

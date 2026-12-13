@@ -194,7 +194,7 @@ export async function runHere({ system, firmware, nodeFiles, done, limit, node }
   } finally { disposeSystem(r); }
 }
 
-/** `run` in the page: the System's worker (web/js/system-remote.js startSystemRun, given), its inputs read by
+/** `run` in the page: the System's worker (web/js/bench-remote.js startSystemRun, given), its inputs read by
  *  core/bench-run.js systemInputs. */
 export async function runInWorker(start, { system, firmware, nodeFiles, done, limit, node }) {
   const { systemInputs } = await import('./bench-run.js');

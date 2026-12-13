@@ -59,7 +59,7 @@ export async function deleteDeviceRow(node) {
   if (p) await deleteDevices(ed, [p.id], { always: true });
 }
 
-/** The devices `ids` placed on the bench again (its save's, web/js/circuit-node-rename.js): their folders' sources back in
+/** The devices `ids` placed on the bench again (its save's, web/js/circuit-device-rename.js): their folders' sources back in
  *  the project, each one's top module its folder's one root (`setTop(id, mod)`: its part's module set). */
 export async function addedBack(ids, setTop = null) {
   let changed = false;

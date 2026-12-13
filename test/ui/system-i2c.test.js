@@ -56,11 +56,11 @@ uiTest('#5214 an I²C link: the Uno\'s Wire and the FPGA\'s I²C joined by the C
   for (let t = Date.now(); Date.now() - t < 15000;) { if ((await benchSaved(await readWs(env, 'CoI2c', BENCH))).links.length === 1) break; await new Promise((r) => setTimeout(r, 100)); }
   assert.deepEqual((await benchSaved(await readWs(env, 'CoI2c', BENCH))).links, [{ id: 'c1', kind: 'i2c', a: 'uno.Wire', b: 'fpga.i2c1' }]);
   // Check Bench: the two 5 V warnings
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.checkBench(f)), BENCH);
+  await page.eval((f) => import('/js/bench-open.js').then((m) => m.checkBench(f)), BENCH);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim().startsWith('Process "Check Bench" completed')), [], { what: 'Check Bench' });
   assert.deepEqual(await checkRun(page), ['Started : "Check Bench" of bench.circ.json.', `WARNING: ${W5('A5', 'scl', 'B2')}`, `WARNING: ${W5('A4', 'sda', 'A3')}`, 'Process "Check Bench" completed successfully with 2 warning(s)']);
   // Simulate Bench: in 100 ms the counts 00, 01, 02 written, the switches (00) read after each; its three wires in the link inspector
-  await page.eval((f) => import('/js/system-sim-open.js').then((m) => m.openSystemSimulation(f)), BENCH);
+  await page.eval((f) => import('/js/bench-sim-open.js').then((m) => m.openSystemSimulation(f)), BENCH);
   await page.waitFor((d) => document.querySelector(`${d} .sys-sim-doc .sys-run-for`), [SIM], { what: 'the simulation view' });
   await page.click(`${SIM} .sys-run-for`);
   await page.waitFor((id) => { const s = window.SilinxApp.findDoc(id)?.sim?.state(); return s && !s.running && s.now >= 100e9; }, [`syssim:${BENCH}`], { what: '100 ms run', timeout: 60000 });

@@ -10,7 +10,7 @@
 //
 // avr8js: node_modules in Node, the page's import map, a Web Worker's own (#4701). Isomorphic ES module, no DOM.
 // avr8js's names, bound on first use (bind): node_modules in Node, the page's import map, the browser edition's bundle
-// (loadAvr8js); a Web Worker, which has no import map, gives it as SILINX_AVR8JS (web/js/system-worker.js, #4701)
+// (loadAvr8js); a Web Worker, which has no import map, gives it as SILINX_AVR8JS (web/js/bench-worker.js, #4701)
 let CPU, avrInstruction, AVRIOPort, AVRUSART, AVRTimer, AVRSPI, AVRTWI, AVRADC, AVREEPROM, EEPROMMemoryBackend, portBConfig, portCConfig, portDConfig, usart0Config, timer0Config, timer1Config, timer2Config, spiConfig, twiConfig, adcConfig, PinState;
 let lib = null;
 function bind(l) {

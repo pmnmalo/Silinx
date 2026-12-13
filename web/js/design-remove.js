@@ -100,7 +100,7 @@ async function benchUsesRemoved(jobs) {
     const text = JSON.stringify(m, null, 2);
     await api.writeFile(S.project.name, BENCH_PATH, text);
     designState.viewTexts = { ...designState.viewTexts, [BENCH_PATH]: text };
-    await (await import('./system-doc-open.js')).reopenSystemDoc(BENCH_PATH);
+    await (await import('./bench-doc-open.js')).reopenSystemDoc(BENCH_PATH);
   }
   if (top) { S.project.top = ''; await saveProjectJson(); }
   return lines;

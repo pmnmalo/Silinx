@@ -1,4 +1,4 @@
-// SSim's debugger (#6650, #6541's phase 2: as the processors' Simulate, web/js/system-debug-view.js): the project's
+// SSim's debugger (#6650, #6541's phase 2: as the processors' Simulate, web/js/bench-debug-view.js): the project's
 // breakpoints on its VHDL and Verilog lines (the editor's margin's, the Simulation Properties': `opts.breakpoints()`),
 // read again before each run, the run stopped at one (packages/silinx-hdl/src/sim-debug.js) said in the console (a link to
 // its line), with its variables and its calls, its process's instance shown in Instances and Processes and its variables
@@ -18,7 +18,7 @@ const ICONS = {
   out: S('<path d="M8 12V5" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 7.5L8 3.5l3.5 4z" fill="currentColor"/><circle cx="8" cy="14" r="1.4" fill="currentColor"/>'),
   cursor: S('<path d="M1.5 8h8" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 4.5L12 8l-3.5 3.5z" fill="currentColor"/><path d="M14 3v10" stroke="currentColor" stroke-width="1.4"/>'),
 };
-// the steps: their buttons' labels and titles, as the processors' (web/js/system-debug-view.js stepButtons)
+// the steps: their buttons' labels and titles, as the processors' (web/js/bench-debug-view.js stepButtons)
 const STEPS = [
   ['into', 'Step Into', 'To the next statement run, into a task or a procedure'],
   ['over', 'Step Over', 'To its process\'s next statement, a task or a procedure run through'],

@@ -1,4 +1,4 @@
-// Try it's board's switches' and buttons' tips (web/js/system-emu-view.js: "SW0: sw<0> (P11)", "SW15: not connected",
+// Try it's board's switches' and buttons' tips (web/js/bench-emu-view.js: "SW0: sw<0> (P11)", "SW15: not connected",
 // their action after them) in Portuguese (#8164, web/js/i18n.js), as the Board Emulator's ("SW0 = sw<0> (pin P11)").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

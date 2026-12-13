@@ -1,5 +1,5 @@
 // UI (#6274): the console's own lines in the interface's language: the start-up's line, a line written where a process's
-// go (uiLog) and the System's run lines (system-open.js's onMessage), drawn in Portuguese and again in English when the
+// go (uiLog) and the System's run lines (bench-open.js's onMessage), drawn in Portuguese and again in English when the
 // language changes; a tool's output (log) left as it is.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';

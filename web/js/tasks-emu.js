@@ -52,10 +52,10 @@ const shown = el => !!el && el.getClientRects().length > 0;
 function fitBoard(on) {
   for (const sys of document.querySelectorAll('#workspace .doc .sys-emu')) fitBoards(sys, on);
 }
-// Try it's boards (the System Emulator, web/js/system-emu-view.js, #8135: the Board Emulator's fit and zoom), zoomed
+// Try it's boards (the System Emulator, web/js/bench-emu-view.js, #8135: the Board Emulator's fit and zoom), zoomed
 // together: one board as the Board Emulator's, to its room, at most MAX_ZOOM; several, side by side and wrapping, their
 // largest to the room, never larger than drawn. Its status line's zoom from its root's data-zoom-text, said by an
-// 'emu-fitted' event (its status line rebuilt by the view, web/js/system-emu-zoom.js).
+// 'emu-fitted' event (its status line rebuilt by the view, web/js/bench-emu-zoom.js).
 // (its frame and its boards watched too: the frame narrowed by its side panel filling in, a board grown by a part, with
 // the workspace's size the same; each element once, held weakly)
 const watched = new WeakSet();
