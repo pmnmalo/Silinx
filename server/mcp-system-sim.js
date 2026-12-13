@@ -197,7 +197,8 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
       // (its drawings with no HDL file theirs made in memory, #8219, as the page's: core/drawn-sources.js)
       const hdl = (await sourcesWithDrawn(P, name)).map(x => ({ path: x.path, text: x.text, lang: x.lang }));
       const drawings = {};
-      for (const f of files.filter(x => /\.(fsm|asm|tt|bool|pn|circ)\.json$/i.test(x))) drawings[f] = await P.readFile(name, f).catch(() => '');
+      // (a schematic too, run by Try it's engine, #8219)
+      for (const f of files.filter(x => /\.(fsm|asm|tt|bool|pn|circ|sch)\.json$/i.test(x))) drawings[f] = await P.readFile(name, f).catch(() => '');
       return { hdl, drawings };
     },
   };

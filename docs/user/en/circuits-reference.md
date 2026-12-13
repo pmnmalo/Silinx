@@ -202,7 +202,10 @@ state diagram's, an ASM chart's, a truth table's or a Petri net's chip is an *vi
 drawing's own engine, the one its Simulate panel steps (a table: the expression its results show; a net: its clock step),
 as its HDL would run (its state from its reset state, its next one on its clock pin's rising edge, its reset
 synchronous or not as the diagram says); its clock and reset are pins wired on the bench like any other, nothing
-driving them for it. A module's chip with generics (or Verilog parameters) takes them as its instance's own
+driving them for it. A schematic's chip is run by the schematic's own Try it engine (#8219), the one its Try it sheet
+runs: the schematic elaborated in memory with its palette's symbols and its module symbols' modules (their HDL, a file's
+or made in memory), its inputs unknown until its pins say them, as an HDL chip's; a schematic that cannot run so (its
+errors, a module symbol whose module is nowhere) is run by its HDL as before (`core/sch-chip.js`). A module's chip with generics (or Verilog parameters) takes them as its instance's own
 (#7194): its Properties list them, each an integer (empty: its default), and `edit_circuit`'s `set` sets `generics`; its pins
 are its module's ports with them (a counter's `N=8` its eight bits), Try it runs it with them and the circuit's HDL writes
 them as its generic map. A

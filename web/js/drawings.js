@@ -21,6 +21,7 @@ import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.
 import { moduleParts } from '/core/circuit-modules.js';
 import { docsState } from './state-docs.js';
 import { modelRunners, withDrawingModels, instanceDefs } from '/core/circuit-live-model.js';
+import { loadPrimitives } from '/core/unisim-lazy.js';
 import { circuitChipsOf } from '/core/circuit-check.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
   openFile, setDirty } from './app.js';
@@ -428,7 +429,7 @@ function circuitModules() {
   if (!designState.lib) return {};
   if (designState.lib !== circuitHdlLib) {
     circuitHdlLib = designState.lib;
-    try { circuitHdl = { modules: modulesFromLibrary(designState.lib, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }), runner: withDrawingModels(modelRunners(designState.lib), designState.viewTexts || {}),
+    try { circuitHdl = { modules: modulesFromLibrary(designState.lib, { sources: Object.fromEntries(designState.sources.map((s) => [s.path, s.text])) }), runner: withDrawingModels(modelRunners(designState.lib), designState.viewTexts || {}, { sources: designState.sources }),
       circuitChips: circuitChipsOf(Object.fromEntries(Object.entries(designState.viewTexts || {}).filter(([f]) => /\.circ\.json$/i.test(f)))), bench: benchModule(designState.viewTexts || {}) }; } catch { circuitHdl = {}; }   // (#7195: a circuit holding itself through others; #7780: the bench's module, a chip of it said)
     // (every module of the project a part of the Circuit editor's, #6839: not a circuit's ICs' entities, #4216)
     const own = Object.fromEntries(Object.entries(circuitHdl.modules ?? {}).filter(([n]) => !designState.partModules?.has(n.toLowerCase())));
@@ -456,6 +457,7 @@ export async function openCircuit(path) {
   // (the project's KiCad parts, its parts/ folder, #4281)
   const K = await import('./circuit-kicad-import.js'), KB = await import('./circuit-kicad-browse.js'), KC = await import('./circuit-kicad-catalogue.js'), KX = await import('./circuit-kicad-export.js');
   await K.loadCircuitParts();
+  await loadPrimitives();   // (a schematic's chip run by Try it's engine, #8219: its palette's flip-flops' primitives)
   if (S.project?.name !== pj) return;   // another project opened meanwhile: not its drawing (#1231)
   // (a bench-only project's bench: its System itself, #6477)
   const ownBench = () => { const s = shownSystem(); return severalDevices(S.project) && s?.file === path; };

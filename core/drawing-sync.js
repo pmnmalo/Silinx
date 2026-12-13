@@ -24,6 +24,7 @@ import { drawingLanguageIn, hdlOf, isSvModel, modelLanguageId, pathDeviceLanguag
 import { projectNodes } from './project-nodes.js';
 import { circuitChipsOf } from './circuit-check.js';
 import { sourcesWithDrawn } from './drawn-sources.js';
+import { loadPrimitives } from './unisim-lazy.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
 const isVerilog = file => /\.s?v$/i.test(file);
@@ -50,13 +51,15 @@ export async function projectHdl(P, name) {
   // (a state diagram, an ASM chart, a truth table or a Petri net on the bench run by its own engine, #7194: an ideal
   // chip, core/circuit-live-model.js)
   const fsms = {};
-  for (const f of (await P.fileTree(name)).filter((x) => /\.(fsm|asm|tt|bool|pn)\.json$/i.test(x))) fsms[f] = await P.readFile(name, f).catch(() => '');
+  // (and a schematic by Try it's engine, #8219: core/sch-chip.js, the primitives its palette's flip-flops need loaded)
+  for (const f of (await P.fileTree(name)).filter((x) => /\.(fsm|asm|tt|bool|pn|sch)\.json$/i.test(x))) fsms[f] = await P.readFile(name, f).catch(() => '');
+  await loadPrimitives();
   // (the project's circuits' chips, #7195: a circuit holding itself through others refused by its Check)
   const circs = {};
   for (const f of (await P.fileTree(name)).filter((x) => /\.circ\.json$/i.test(x))) circs[f] = await P.readFile(name, f).catch(() => '');
   // (a circuit's chip run by the circuit simulation, its sub-circuits to any depth, #7195)
   // (the bench's module, #7780: a chip of it said by the Check)
-  return { modules: await projectModules(P, name, hdl), runner: withDrawingModels(modelRunners(lib), { ...fsms, ...circs }), circuitChips: circuitChipsOf(circs), bench: benchModule(circs) };
+  return { modules: await projectModules(P, name, hdl), runner: withDrawingModels(modelRunners(lib), { ...fsms, ...circs }, { sources: hdl }), circuitChips: circuitChipsOf(circs), bench: benchModule(circs) };
 }
 
 /** The project's symbol files: { path: text }. */

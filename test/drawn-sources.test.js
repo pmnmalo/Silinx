@@ -10,25 +10,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scratchEnv } from './server-helpers.js';
 import { drawnSources, sourcesWithDrawn } from '../core/drawn-sources.js';
-import { compile, elaborate } from '../core/compile.js';
-import { liveModel } from '../core/circuit-live-model.js';
+import { compile } from '../core/compile.js';
 import { readStamp } from '../core/hdl-cache.js';
+import { diskStore, rng, run } from './chip-equality.mjs';
 import { primitiveSources } from '../core/unisim.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DRAWING = /\.(sch|asm|fsm|tt|bool|pn|circ)\.json$/;
 
-// a project folder of the repository as the project store reads it (read only)
-function diskStore(dir, edit = (pj) => pj) {
-  const walk = (d, rel = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name), `${rel}${e.name}/`) : [`${rel}${e.name}`]));
-  const files = walk(dir);
-  const pj = edit(JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')));
-  const readFile = async (_, f) => { if (!files.includes(f)) throw new Error(`${f}: no such file`); return fs.readFileSync(path.join(dir, f), 'utf8'); };
-  return {
-    readProject: async () => pj, fileTree: async () => files, readFile,
-    readSources: async () => Promise.all((pj.files || []).map(async (f) => { try { return { ...f, text: await readFile(null, f.path) }; } catch { return { ...f, text: '', missing: true }; } })),
-  };
-}
 // an in-memory store: `files` { path: text }, its silinx.json `pj`
 function memStore(pj, files) {
   const readFile = async (_, f) => { if (!(f in files)) throw new Error(`${f}: no such file`); return files[f]; };
@@ -39,26 +28,6 @@ function memStore(pj, files) {
 }
 // the HDL file's text without its silinx-sync line (core/hdl-cache.js)
 const unstamped = (t) => String(t).split('\n').filter((l) => !/silinx-sync/.test(l)).join('\n').trim();
-
-// a seeded generator (the stimuli the same at every run)
-function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }; }
-// the module `name`'s input bits as a live model names them (`port` or `port[i]`)
-function inputBits(lib, name) {
-  const d = elaborate(lib, name);
-  return d.top.ports.filter((p) => p.dir === 'in').flatMap((p) => {
-    const t = p.sig.t, n = String(p.name).toLowerCase();
-    if (t.scalar || t.w === 1) return [n];
-    return Array.from({ length: t.w }, (_, k) => `${n}[${t.desc ? t.left - k : t.left + k}]`);
-  });
-}
-// the outputs of `steps` random input vectors (a seed's), each step's
-function run(lib, name, seed, steps = 64) {
-  const m = liveModel(lib, name);
-  assert.equal(m.reason, undefined, `${name}: ${m.reason}`);
-  const bits = inputBits(lib, name), r = rng(seed), out = [];
-  for (let i = 0; i < steps; i++) out.push(m.run(Object.fromEntries(bits.map((b) => [b, r() < 0.5 ? '0' : '1']))));
-  return out;
-}
 
 const PROJECTS = [...fs.readdirSync(path.join(ROOT, 'examples')).map((n) => `examples/${n}`), ...fs.readdirSync(path.join(ROOT, 'test-designs')).map((n) => `test-designs/${n}`)]
   .filter((d) => fs.existsSync(path.join(ROOT, d, 'silinx.json')));

@@ -12,6 +12,7 @@ import { normalizeFsm, fsmErrors, stepFsm, validateFsm } from './fsm.js';
 import { prepareAsmSim, asmSimReset, asmSimEval, asmSimStep, asmResetActive } from './asm-sim.js';
 import { normalizeTable, validateTable, outputForm, exprColumn } from './logic.js';
 import { normalizePetri, petriErrors, initialMarking, clockStep, outputsOf } from './petri.js';
+import { schChipModel, schContext } from './sch-chip.js';
 
 /** A step of a module's simulation after its inputs change (ps): long enough for its own `after` delays to mature. */
 const MODEL_STEP_PS = 50_000;
@@ -326,8 +327,12 @@ function outputLevels(ports, a, b) {
  * run so (fsmChipModel, asmChipModel, tableChipModel, petriChipModel), its HDL's runner otherwise; every other module
  * its HDL's.
  */
-export function withDrawingModels(runner, drawings = {}) {
+export function withDrawingModels(runner, drawings = {}, { sources = null } = {}) {
   const models = new Map();
+  // (a schematic's chip, #8219: run by its Try it's engine, core/sch-chip.js, its module symbols the project's `sources`,
+  // its HDL and its drawings' made in memory; read once, when a schematic's chip is first made)
+  let ctx = null;
+  const schCtx = () => (ctx ??= schContext(sources ?? []));
   for (const [p, text] of Object.entries(drawings)) {
     const kind = Object.keys(CHIP_MODELS).find((k) => CHIP_MODELS[k].re.test(p));
     if (!kind) continue;
@@ -341,6 +346,12 @@ export function withDrawingModels(runner, drawings = {}) {
     const k = lcName(name), d = models.get(k);
     if (!d) return runner(name);
     if (CHIP_MODELS[d.kind].nested) return { make: () => { const c = circuitChips?.(d.m, self, holding) ?? { reason: 'no circuit simulation' }; return c.reason ? runner(name)?.make?.() ?? c : c; }, engine: d.kind };
+    if (d.kind === 'sch') {
+      // (its instance's parameters, #7194: the schematic elaborated with them)
+      const make = (generics = null) => schChipModel(d.m, schCtx(), generics);
+      if (!tried.has(k)) tried.set(k, make().reason ? null : { make, engine: d.kind });
+      return tried.get(k) ?? runner(name);
+    }
     const make = () => CHIP_MODELS[d.kind].make(d.m);
     if (!tried.has(k)) tried.set(k, make().reason ? null : { make, engine: d.kind });
     // (an instance with parameters, #7194: its HDL's, elaborated with them; the drawings' engines run their defaults)
@@ -358,8 +369,9 @@ export function withDrawingModels(runner, drawings = {}) {
 export function chipRunner({ hdl = [], drawings = {} } = {}) {
   let lib;
   // (a drawing's HDL made in memory, #8219: its language said, its path the drawing's)
-  try { lib = compile(hdl.filter((s) => s.lang === 'vhdl' || s.lang === 'verilog' || /\.(vhdl?|v|sv)$/i.test(s.path))); } catch { lib = null; }
-  return withDrawingModels(lib ? modelRunners(lib) : () => ({ reason: 'the project\'s HDL does not compile' }), drawings);
+  const srcs = hdl.filter((s) => s.lang === 'vhdl' || s.lang === 'verilog' || /\.(vhdl?|v|sv)$/i.test(s.path));
+  try { lib = compile(srcs); } catch { lib = null; }
+  return withDrawingModels(lib ? modelRunners(lib) : () => ({ reason: 'the project\'s HDL does not compile' }), drawings, { sources: srcs });
 }
 /** The definitions of the module parts' instances with parameters (#7194, core/circuit-parts.js setInstanceDefs'
  *  resolver): its module (`lib`: the project's compiled HDL) elaborated with its `generics`, its pins its ports' bits then
@@ -386,7 +398,7 @@ export function instanceDefs(lib, files = {}) {
 }
 const CHIP_MODELS = { fsm: { re: /\.fsm\.json$/i, make: (m) => fsmChipModel(m) }, asm: { re: /\.asm\.json$/i, make: (m) => asmChipModel(m) },
   table: { re: /\.(tt|bool)\.json$/i, make: (m) => tableChipModel(m) }, petri: { re: /\.pn\.json$/i, make: (m) => petriChipModel(m) },
-  circuit: { re: /\.circ\.json$/i, nested: true } };
+  circuit: { re: /\.circ\.json$/i, nested: true }, sch: { re: /\.sch\.json$/i } };
 // (a circuit's chip's model, #7195: core/circuit-chip.js circuitChipModel, set when it loads, with the circuit simulation
 // that runs it, core/circuit-sim.js: not at the page's start-up)
 let circuitChips = null;
