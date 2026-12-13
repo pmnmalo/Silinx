@@ -85,7 +85,8 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   Tang Primer 20K and 25K Docks, `core/board-chip-gowin.js`; the 7-series boards, the Basys 3, the Nexys A7, the Arty A7,
   the Cmod A7, the Arty S7, the Zybo Z7, the Arty Z7, the Boolean and the Urbana, `core/board-chip-xc7.js`; the others, the
   Spartan-3 Starter Board, the Spartan-3A Starter Kit, the Elbert V2, the STEP MXO2, the MachXO3LF Starter Kit and the
-  GateMate evaluation board, `core/board-chip-other.js`; a board's -vga variant by its drawing's) shows its own chip: its FPGA (the
+  GateMate evaluation board, `core/board-chip-other.js`; the Terasic boards, the DE10-Lite, the DE0-CV, the DE0-Nano, the
+  DE1-SoC, the DE10-Nano and the DE2-115, `core/board-chip-intel.js`; a board's -vga variant by its drawing's) shows its own chip: its FPGA (the
   project's device, a Basys2-100's XC3S100E) in its real package over the drawing's chip, at the board's scale (the
   Basys2's CP132: its 14 × 14 balls, those a port is on lit, its marking and its reference IC3 above it); a connection
   point on each of the board's I/O, filled where a port of the design is, hollow where none is: each LED's and switch's
@@ -103,7 +104,10 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   point by its chip (the Arty's, the Zybo's, the Boolean's, the Urbana's); the Arduino shield's pins on their header's pads
   (the Arty A7's, the Arty Z7's), the Cmod A7's Pmod on its pads; the Spartan-3A Starter Kit's knob on its top, its LCD's
   pins on its header's pads, its FX2 connector's on its pads; the MachXO boards' and the GateMate's onboard LEDs, keys and
-  switches by their own points, the GateMate's banks' pins on their connectors' pads; a part the drawing names by its pin (the iCEBreaker's
+  switches by their own points, the GateMate's banks' pins on their connectors' pads; the Terasic boards' HEX displays' segments, wired one by one, on each
+  digit's top edge, from lanes of their own over the displays, their VGA connectors' pins on their bodies' edges, the
+  DE2-115's LCD's pins on its header's pads, its RS-232 and PS/2 connectors' and its SMA clocks', the DE0-Nano's LEDs reached
+  from the chip's top down a channel left of it; a part the drawing names by its pin (the iCEBreaker's
   LEDG_N and LEDR_N, the UPduino's and the OrangeCrab's RGB LEDs, the Colorlight i5's D2, the Tang boards' LEDs, keys and DIP switch; the OrangeCrab's reset at J2's
   RST pad) by that pin's resource; a QFP's leads on its body's edges; every I/O a point,
   `test/board-chip-wiring.test.js` checks it); and a wire from each pin a port is on to its point, by the device's constraints

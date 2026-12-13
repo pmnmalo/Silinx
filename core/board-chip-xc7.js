@@ -5,7 +5,7 @@
 // core/board-chip-s3.js's header says (a display's second digits, the Boolean's and the Urbana's DISP2, by their own points;
 // the Arduino shield's headers by their pads). In each board's drawing's coordinates (core/circuit-boards.js BOARD_ART).
 // Isomorphic module.
-import { pinsOf, row, segments } from './board-chip-points.js';
+import { channel, pinsOf, row, segments } from './board-chip-points.js';
 
 const VGA8 = [...pinsOf('vga_red', 3), ...pinsOf('vga_green', 3), ...pinsOf('vga_blue', 2), 'vga_hsync 0', 'vga_vsync 0'];
 // (a header's pads, `n` a row, from the first pad's centre (x, y), `p` apart: the k-th of `keys` in turn)
@@ -22,11 +22,6 @@ const cross = (x, y, [c, u, l, d, r]) => ({
   [`btn ${d}`]: { x: x + 17, y: y + 64, exit: 'right', via: [{ v: y - 92 }, { v: x + 36 }] },
   [`btn ${r}`]: { x: x + 64, y: y - 17, exit: 'right', via: [{ v: y - 95 }] },
 });
-// (a row's wires of `n` parts down the channel by the buttons' cross, the k-th at x - dx k, then each to its part along a
-// lane from y on (dy apart): those right of the channel the farthest first, those left of it likewise; `at(k)` the k-th
-// part's point's x)
-const channel = (x, dx, y, dy, n, at) => (k) => { const v = x - dx * k; return [{ v }, { v: y + dy * (at(k) > v ? k : n - 1 - k) }]; };
-
 export const XC7_CHIPS = {
   basys3: {
     chip: { x: 400, y: 140, w: 110, h: 110 },
