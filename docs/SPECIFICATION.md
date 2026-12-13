@@ -1123,7 +1123,14 @@ toolbar's, the Bench's menu's and Processes' Try it, `tryBench`) runs the whole 
 in the bench's Try it's worker, its view mounted headless (`mountSystemEmulator` with `headless`, `name: 'Try it:
 bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from its own simulation (`benchFace`: the
 bench's circuit device's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
-and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the run. A circuit that is not the bench, or
+and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the run. An Explorer 16/32 on the bench (#8362,
+`web/js/circuit-draw-explorer.js`) has its own parts drawn where the board has them (`EXPLORER_PLACES`): its LEDs D3–D10,
+its buttons S3, S6, S5, S4, its LCD's glass, R6's knob, the TC1047A; on the run its LEDs lit, its LCD's rows, a button
+pressed while held (by its name, `bd-btn`; let go, held until the PIC24 has had it for a real press, the System
+Emulator's, #5618), R6 and the temperature a step down or up by their − and + (`bd-nudge`: a twentieth of R6's travel,
+a degree). Every board's LEDs, switches, buttons and digits are drawn on the bench, checked against its description
+(`test/board-drawn-parts.test.js`; a resource on a breadboard kit or a Pmod module is the module's); the gaps it lists
+are known, each its issue (#8363–#8366). A circuit that is not the bench, or
 a bench with no device on it, keeps its own Try it. The MCP's `try_it` with the bench's file runs the bench (`bench`).
 A lone FPGA's bench (its board on it, or its device's own chip, #8049) runs the same, read as any bench
 (`singleBenchSystem`, `core/project-bench-model.js`: the board's or the chip's part the device, its top module,

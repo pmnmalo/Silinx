@@ -1,0 +1,162 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Every board's own parts drawn on the bench (#8362, #5636): each LED, switch, button and digit of a board's description
+// (core/boards*.js: the FPGA boards'; core/bench-doc.js MCU_BOARDS and silinx-pic24's EXPLORER_1632: the processor
+// boards') has a part of the bench's drawing (web/js/circuit-draw-board.js: an FPGA board's places, a processor board's
+// live parts), checked against the descriptions, not the drawings' own lists. A resource on a breadboard kit or a Pmod
+// module is the module's, not the board's: not asked for. The gaps found by the audit are known, each by its issue, and
+// listed exactly: a fix removes its entry. The Explorer 16/32's parts (#8362): where its Show inside wires them
+// (core/board-chip-mcu.js), in the board's order, apart, on the board; drawn at rest and live (its LEDs lit, a button
+// held, its LCD's rows, R6 and the TC1047A set by their − and +).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import './ui/core-hooks.js';
+import { BOARDS } from '../core/boards.js';
+import { BOARD_ART } from '../core/circuit-boards.js';
+import { MCU_BOARDS } from '../core/bench-doc.js';
+import { MCU_CHIP } from '../core/board-chip-mcu.js';
+import { MICROBIT_LEDS } from '../core/bench-sim-nrf52.js';
+import { EXPLORER_1632 } from '../packages/silinx-pic24/src/explorer1632-pins.js';
+
+const { boardDrawing } = await import('../web/js/circuit-draw-board.js');
+const { EXPLORER_PLACES } = await import('../web/js/emulator-explorer.js');
+const { arduinoArt } = await import('../web/js/emulator-arduino.js');
+const { picoArt } = await import('../web/js/emulator-pico.js');
+const { stm32Art } = await import('../web/js/emulator-stm32.js');
+
+// the gaps the audit found (#8362), by board: what is not drawn on the bench, each with its issue
+const KNOWN_FPGA = {
+  // (#8363: the RGB LEDs, the Board Emulator's layouts' own, not their places)
+  'arty-a7': ['led0_rgb', 'led1_rgb', 'led2_rgb', 'led3_rgb'], 'cmod-a7': ['led0_rgb'], 'arty-s7': ['led0_rgb', 'led1_rgb'], 'zybo-z7': ['led6_rgb'],
+  'arty-z7': ['led4_rgb', 'led5_rgb'], boolean: ['rgb0', 'rgb1'], urbana: ['rgb0', 'rgb1'], 'step-mxo2': ['rgb1_n', 'rgb2_n'], 'step-mxo2-vga': ['rgb1_n', 'rgb2_n'],
+  tangnano20k: ['rgb_led'],
+  // (#8364: the reset buttons)
+  orangecrab: ['rst_n'], 'orangecrab-vga': ['rst_n'], 'de0-cv': ['reset_n'],
+  // (#8365: no bench drawing at all)
+  icestick: ['(no drawing)'], 'icestick-vga': ['(no drawing)'],
+};
+// (#8366: drawn, but not live in the bench's Try it)
+const KNOWN_MCU = { 'microbit-v2': ['display', 'A', 'B'], 'nucleo-f401re': ['B1'], 'msp-exp430g2et': ['D1', 'D2', 'D3 red', 'D3 green', 'D3 blue', 'S1'], 'msp-exp430fr2433': ['LED1', 'LED2', 'S1', 'S2'] };
+
+// the kinds of a resource's group drawn as a place of one of those kinds (a button's place a switch's on a few boards, a
+// reset its power button's)
+const KINDS = { LEDs: ['led'], 'RGB LED': ['led'], Switches: ['sw', 'btn'], Buttons: ['btn', 'sw', 'power'], Reset: ['btn', 'power'] };
+// a resource that is a module's or a breadboard kit's (its label says so), not the board's own
+const OFF_BOARD = /breadboard|on Pmod|PmodSWT|on the header|on J\d/i;
+const hit = (q, r, i, kinds) => kinds.includes(q.kind) && (q.part === `${r.name}${i}` || (q.part === r.name && r.pins.length === 1)
+  || (q.part == null && (q.res ?? q.kind) === r.name && (q.k ?? 0) === i));
+
+// an FPGA board's resources with no place on its bench drawing (each by its name once), its digits counted
+async function fpgaGaps(b) {
+  const d = await boardDrawing(BOARD_ART[b.id] ? b.id : b.id.replace(/-vga$/, ''));
+  if (!d) return ['(no drawing)'];
+  const places = d[1](b), miss = new Set();
+  for (const r of b.resources) {
+    const kinds = KINDS[r.group];
+    if (!kinds || (OFF_BOARD.test(r.label) && !/snap-off/.test(r.label))) continue;
+    r.pins.forEach((_, i) => { if (!places.some((q) => hit(q, r, i, kinds))) miss.add(r.name); });
+  }
+  const segs = b.resources.filter((r) => /7-seg/.test(r.group) && !OFF_BOARD.test(r.label));
+  const digits = segs.filter((r) => /^an/.test(r.name)).reduce((s, r) => s + r.pins.length, 0) + segs.filter((r) => /^hex\d/.test(r.name)).length;
+  if (places.filter((q) => q.kind === 'digit').length !== digits) miss.add('(digits)');
+  return [...miss];
+}
+
+test('#8362 every FPGA board\'s LEDs, switches, buttons and digits drawn on the bench, but the known gaps', async () => {
+  const gaps = {};
+  for (const b of BOARDS) { const g = await fpgaGaps(b); if (g.length) gaps[b.id] = g; }
+  assert.deepEqual(gaps, KNOWN_FPGA);
+  // (the check finds a gap: a board's places without its first LED)
+  const basys2 = BOARDS.find((b) => b.id === 'basys2'), d = await boardDrawing('basys2'), places = d[1](basys2);
+  const r = basys2.resources.find((x) => x.name === 'led');
+  assert.equal(places.some((q) => hit(q, r, 0, ['led'])), true);
+  assert.equal(places.filter((q) => !(q.kind === 'led' && (q.k ?? 0) === 0)).some((q) => hit(q, r, 0, ['led'])), false);
+});
+
+// a processor board's own parts as its description gives them (core/bench-emu.js EMU_BOARDS: an Arduino's LED L on D13, a
+// Pico's on GP25; a micro:bit's display and its buttons A and B, P5 and P11)
+function described(b) {
+  if (b.id === 'explorer-1632') return [...Object.keys(EXPLORER_1632.leds), ...Object.keys(EXPLORER_1632.buttons), ...Object.keys(EXPLORER_1632.analog), 'LCD1'];
+  if (b.id === 'microbit-v2') return MICROBIT_LEDS.length === 25 ? ['display', 'A', 'B'] : [];
+  const leds = b.leds ? Object.keys(b.leds) : b.arch === 'avr' || b.id === 'pico' || b.led ? ['LED'] : [];
+  return [...leds, ...Object.keys(b.buttons ?? {})];
+}
+// what the bench draws live of it: the Explorer's parts (web/js/circuit-draw-explorer.js), else its one LED (its art's `l`)
+function live(b) {
+  if (b.id === 'explorer-1632') return EXPLORER_PLACES.map((q) => q.part);
+  const art = b.arch === 'avr' ? arduinoArt(b) : b.arch === 'stm32' ? stm32Art(b.id) : /^rp20|^rp23/.test(b.arch) ? picoArt(b.id) : null;
+  return art?.l ? ['LED'] : [];
+}
+
+test('#8362 every processor board\'s LEDs and buttons drawn live on the bench, but the known gaps', () => {
+  const gaps = {};
+  for (const b of MCU_BOARDS) {
+    const have = new Set(live(b)), miss = described(b).filter((p) => !have.has(p));
+    if (miss.length) gaps[b.id] = miss;
+  }
+  assert.deepEqual(gaps, KNOWN_MCU);
+});
+
+test('#8362 the Explorer 16/32\'s parts: where Show inside wires them, in the board\'s order, apart, on the board', () => {
+  const a = BOARD_ART['explorer-1632'], pts = MCU_CHIP['explorer-1632'].points, at = Object.fromEntries(EXPLORER_PLACES.map((q) => [q.part, q]));
+  assert.deepEqual(Object.keys(at), ['D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'S3', 'S6', 'S5', 'S4', 'LCD1', 'R6', 'TC1047A']);
+  // (D10 at the left, D3 at the right; S3, S6, S5, S4 left to right under them; 0.18 inch apart, a button 6 mm)
+  const xs = (ns) => ns.map((n) => at[n].x);
+  assert.deepEqual(xs(['D10', 'D9', 'D8', 'D7', 'D6', 'D5', 'D4', 'D3']), [...xs(['D10', 'D9', 'D8', 'D7', 'D6', 'D5', 'D4', 'D3'])].sort((p, q) => p - q));
+  assert.deepEqual(xs(['S3', 'S6', 'S5', 'S4']), [...xs(['S3', 'S6', 'S5', 'S4'])].sort((p, q) => p - q));
+  assert.ok(at.S3.y > at.D3.y + at.D3.h, 'the buttons under the LEDs');
+  assert.ok(Math.abs(at.S3.w - 6 / 25.4 * 10 * a.pitch) < 1, 'a 6 mm button');
+  // (each LED and button where Show inside's wire ends: its point at its middle, on its top or just above it)
+  for (const n of [...Object.keys(EXPLORER_1632.leds), ...Object.keys(EXPLORER_1632.buttons)]) {
+    const q = at[n], p = pts[n];
+    assert.ok(Math.abs(p.x - q.x) <= 1 && p.y <= q.y && q.y - p.y <= 3, `${n}: its point (${p.x}, ${p.y}) at its top (${q.x}, ${q.y})`);
+  }
+  // (on the board, none over another)
+  const box = (q) => ({ l: q.x - q.w / 2, r: q.x + q.w / 2, t: q.y, b: q.y + q.h });
+  for (const q of EXPLORER_PLACES) { const r = box(q); assert.ok(r.l >= 0 && r.t >= 0 && r.r <= a.w && r.b <= a.h, q.part); }
+  for (const [i, p] of EXPLORER_PLACES.entries()) for (const q of EXPLORER_PLACES.slice(i + 1)) {
+    const r = box(p), s = box(q);
+    assert.ok(r.r <= s.l || s.r <= r.l || r.b <= s.t || s.b <= r.t, `${p.part} over ${q.part}`);
+  }
+});
+
+// a small SVG document for the drawing (web/js/dom.js sv's createElementNS, setAttribute, append)
+class FakeNode {}
+class FakeEl extends FakeNode {
+  constructor(tag) { super(); this.tag = tag; this.attrs = {}; this.children = []; }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  append(...cs) { this.children.push(...cs); }
+  get all() { return this.children.flatMap((c) => (c instanceof FakeEl ? [c, ...c.all] : [])); }
+  get text() { return this.children.map((c) => (c instanceof FakeEl ? c.text : c.data)).join(''); }
+}
+function withFakeDom(fn) {
+  const saved = [globalThis.document, globalThis.Node];
+  globalThis.Node = FakeNode;
+  globalThis.document = { createElementNS: (_, tag) => new FakeEl(tag), createTextNode: (data) => Object.assign(new FakeNode(), { data: String(data) }) };
+  try { return fn(); } finally { [globalThis.document, globalThis.Node] = saved; }
+}
+
+test('#8362 the Explorer 16/32 drawn on the bench: at rest, and as it shows on the bench\'s run', async () => {
+  const { drawExplorerParts } = await import('../web/js/circuit-draw-explorer.js');
+  const draw = (live) => withFakeDom(() => { const g = new FakeEl('g'); drawExplorerParts(g, live); return g.all; });
+  const of = (els, f) => els.filter(f);
+  // (at rest: its LEDs dark, its buttons up and not inputs, R6 half way, no row on its LCD, no − and +)
+  const rest = draw(null);
+  const leds = of(rest, (e) => /circ-bd-led/.test(e.attrs.class ?? ''));
+  assert.deepEqual(leds.map((e) => [e.attrs['data-part'], /circ-bd-on/.test(e.attrs.class)]), Object.keys(EXPLORER_1632.leds).map((d) => [d, false]));
+  assert.equal(of(rest, (e) => /circ-bd-btn/.test(e.attrs.class ?? '')).length, 4);
+  assert.deepEqual([of(rest, (e) => e.attrs['data-input']).length, of(rest, (e) => e.attrs.class === 'circ-exp-lcd').length], [0, 0]);
+  const knob = (els) => Number(els.find((e) => e.attrs.class === 'circ-exp-knob').attrs.x), R6 = EXPLORER_PLACES.find((q) => q.part === 'R6');
+  assert.equal(knob(rest), R6.x - R6.w / 2 + 20 + (R6.w - 56) * 0.5);
+  // (on the run: D5 lit, D7 half, S4 held, its rows, R6 at its end, 31 °C; each button an input by its name, R6's and the
+  // TC1047A's − and +)
+  const run = draw({ leds: { D5: 1, D7: 0.5 }, held: { S4: true }, analog: { R6: 1, TC1047A: 31 }, lcd: ['Knight rider', 'Steps 0001  sp 5'], ins: {} });
+  assert.deepEqual(of(run, (e) => /circ-bd-on/.test(e.attrs.class ?? '')).map((e) => [e.attrs['data-part'], Number(e.attrs['fill-opacity']).toFixed(2)]), [['D5', '1.00'], ['D7', '0.65']]);
+  assert.deepEqual(of(run, (e) => e.attrs['data-input'] === 'bd-btn').map((e) => [e.attrs['data-res'], e.attrs['data-lever'], e.all.some((c) => /circ-bd-pressed/.test(c.attrs.class ?? ''))]),
+    [['S3', '0', false], ['S6', '0', false], ['S5', '0', false], ['S4', '0', true]]);
+  assert.deepEqual(of(run, (e) => e.attrs.class === 'circ-exp-lcd').map((e) => e.text), ['Knight rider', 'Steps 0001  sp 5']);
+  assert.equal(knob(run), R6.x - R6.w / 2 + 20 + (R6.w - 56));
+  assert.deepEqual(of(run, (e) => e.attrs['data-input'] === 'bd-nudge').map((e) => `${e.attrs['data-res']}${e.attrs['data-lever']}`), ['R6-1', 'R61', 'TC1047A-1', 'TC1047A1']);
+  assert.deepEqual(of(run, (e) => e.attrs.class === 'circ-exp-val').map((e) => e.text), ['100 %', '31 °C']);
+  // (a button pressed on the drawing, as set, before the run has it)
+  assert.equal(draw({ leds: {}, held: {}, analog: {}, lcd: [], ins: { S3: false, S30: true } }).filter((e) => /circ-bd-pressed/.test(e.attrs.class ?? '')).length, 1);
+});

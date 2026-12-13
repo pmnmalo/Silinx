@@ -90,12 +90,22 @@ function benchFace(v, model, id) {
     set(id, value, index = 0) { set(pinFor(id, index), value ? 1 : 0); },
     setTemp(id, t) { set(id, t); },
     setSensed(id, prop, value) { const p = part(id), x = partDefOf(p)?.sense?.find((y) => y.prop === prop); if (x) set(sensePin(p, x), value); },
-    /** A board's switch or button (`res`, its index `k`) on or off, as the Board Emulator's. */
+    /** A board's switch or button (`res`, its index `k`) on or off, as the Board Emulator's; a microcontroller board's
+     *  button by its name (`res`: the Explorer 16/32's S3, #8362), as the System Emulator's. */
     board(id, res, k, on) {
-      const p = part(id), node = p?.label || id, b = boards().find((x) => x.id === node && x.wiring);
+      const p = part(id), node = p?.label || id, b = boards().find((x) => x.id === node);
       (ins[node] ??= {})[`${res}${k}`] = !!on;   // (shown as set, a button the design leaves unused too)
-      const x = b?.inputs.find((y) => y.res === res && y.idx === k);
+      if (!b?.wiring) { if (b?.inputs.some((y) => y.pin === res && y.kind === 'button')) v.hold(node, res, !!on); return; }
+      const x = b.inputs.find((y) => y.res === res && y.idx === k);
       if (x) v.set(node, x.pin, on !== x.activeLow ? 1 : 0);
+    },
+    /** A board's analog part (`res`: the Explorer 16/32's R6, its TC1047A, #8362) a step down (dir −1) or up (1): R6 a
+     *  twentieth of its travel, the temperature a degree, within their ranges. */
+    nudge(id, res, dir) {
+      const p = part(id), node = p?.label || id, x = boards().find((y) => y.id === node)?.inputs.find((y) => y.pin === res && y.min != null);
+      if (!x) return;
+      const now = v.state()?.boards?.[node]?.analog?.[res] ?? (x.min + x.max) / 2, step = x.kind === 'pot' ? 0.05 : 1;
+      v.set(node, res, Math.min(x.max, Math.max(x.min, Math.round((now + Math.sign(dir) * step) / step) * step)));
     },
     /** What each board shows, by its part's id (its LEDs, digits, LED L) and its switches and buttons as set; a Terminal its text. */
     boards() {

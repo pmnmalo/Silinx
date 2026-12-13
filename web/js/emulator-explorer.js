@@ -36,6 +36,18 @@ const MIKRO = [{ x: 395, w: 120, rows: [401, 502], name: 'A', ref: 'J20', pmod: 
   { x: 526, w: 123, rows: [532, 637], name: 'B', ref: 'J21', pmod: 546, pmodName: ['JB', 634], pmodRef: ['J17', 613] }];
 // (each part put by its centre's x and its top's y: emulator-pcb.js boardFrame's put)
 
+/** The board's own parts, where they are (#8362: the bench's drawing, web/js/circuit-draw-explorer.js), each by its
+ *  silkscreen name (`part`, the board's I/O list's: silinx-pic24's EXPLORER_1632) and its centre's x and its top's y:
+ *  its LEDs D3 to D10 (0805s, 2 x 1.25 mm), its 6 mm buttons S3, S6, S5 and S4, its LCD's glass, the slide of R6 and the
+ *  TC1047A (U4). */
+export const EXPLORER_PLACES = [
+  ...Array.from({ length: 8 }, (_, k) => ({ kind: 'led', part: `D${k + 3}`, x: ledX(k), y: LED_Y - 3, w: 9, h: 6 })),
+  ...['S3', 'S6', 'S5', 'S4'].map((s, k) => ({ kind: 'btn', part: s, x: BTN_XS[k], y: BTN_Y - 14, w: 27, h: 27 })),
+  { kind: 'lcd', part: 'LCD1', x: GLASS.x + GLASS.w / 2, y: GLASS.y, w: GLASS.w, h: GLASS.h },
+  { kind: 'pot', part: 'R6', x: POT.x + POT.w / 2, y: POT.y, w: POT.w, h: POT.h },
+  { kind: 'temp', part: 'TC1047A', x: 340, y: 416, w: 16, h: 11 },
+];
+
 /** The board's drawing: its SVG's body (the circuit editor's too, #5484: web/js/circuit-draw-board.js). */
 export function explorerArt() {
   // a rectangle: its colours by their names (C's), its corners' radius a number (#1443: nothing but numbers and C's)
@@ -48,6 +60,8 @@ export function explorerArt() {
     + Array.from({ length: n * cols }, (_, i) => rect(x + PITCH / 2 - 2 + (i % cols) * PITCH, y + PITCH / 2 - 2 + Math.floor(i / cols) * PITCH, 4, 4, 'gold')).join('');
   const footprint = (x, y, rows, cols) => Array.from({ length: rows * cols }, (_, i) => hole(x + (i % cols) * PITCH, y + Math.floor(i / cols) * PITCH)).join('');
   const part = (name, body) => `<g data-part="${esc(name)}">${body}</g>`;
+  // a 6 mm button's round cap (MCLR's and S7's: S3 to S6 are the bench's, drawn with their state)
+  const cap = (x, y) => `<circle cx="${+x}" cy="${+y}" r="8" fill="${C.slider}"/>`;
   // a mikroBUS socket: its outline, its two 8-pin rows (J20, J21), its name; its Pmod footprint above (2 rows of 6, DNP)
   const mikro = (m) => `<rect x="${m.x}" y="12" width="${m.w}" height="128" rx="6" fill="none" stroke="${C.silk}"/>`
     + part(m.ref, header(m.rows[0], 34, 8, 1) + header(m.rows[1], 34, 8, 1))
@@ -102,8 +116,8 @@ export function explorerArt() {
     + rect(222, 448, 16, 13, 'black', 1) + silk(230, 445, 'JP2', 5)
     + ['S3', 'S6', 'S5', 'S4'].map((s, k) => silk(BTN_XS[k] + 17, BTN_Y + 19, s, 8, 'start')).join('')
     + rect(332, 416, 16, 11, 'black', 1) + silk(356, 426, 'U4', 5, 'start') + silk(305, 417, 'Temp Sensor', 7) + silk(305, 426, 'TC1047A', 7)
-    + rect(95, 184, 28, 28, 'black', 3) + silk(111, 180, 'MCLR', 7)
-    + rect(26, 476, 28, 28, 'black', 3) + silk(22, 490, 'S7', 7, 'end') + silk(40, 507, 'Power', 6);
+    + rect(95, 184, 28, 28, 'black', 3) + cap(109, 198) + silk(111, 180, 'MCLR', 7)
+    + rect(26, 476, 28, 28, 'black', 3) + cap(40, 490) + silk(22, 490, 'S7', 7, 'end') + silk(40, 507, 'Power', 6);
 }
 
 /** The board drawn: { wrap, paint(shown) } (emu: core/bench-emu-explorer.js explorerBoard's, shown: its explorerState's);

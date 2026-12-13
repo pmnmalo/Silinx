@@ -29,6 +29,7 @@ import { microbitArt } from './emulator-microbit-art.js';
 import { stm32Art, STM32_ARTS } from './emulator-stm32.js';
 import { msp430Art, MSP430_ARTS } from './emulator-msp430.js';
 import { explorerArt } from './emulator-explorer.js';
+import { drawExplorerParts } from './circuit-draw-explorer.js';
 import { basys2Art, basys2Places } from './emulator-basys2.js';
 import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
 import { makeDigit } from './emulator-style.js';
@@ -101,6 +102,12 @@ export const boardArtLoaded = (d) => { const id = d.art ?? d.board; return !LAZY
 export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }
 /** What showed a part not loaded yet drawn again (a microcontroller chip's pins loaded, #7662), as a board's drawing. */
 export function drawnAgain() { for (const fn of [...waiting]) fn(); }
+/** An FPGA board's drawing, its art and its places ([art(board), places(board)]), loaded if it is not yet; null for a
+ *  board drawn otherwise (a microcontroller's). */
+export async function boardDrawing(id) {
+  if (LAZY[id] && !FPGA[id]) await loadArt(id);
+  return FPGA[id] ?? null;
+}
 const loads = new Map();
 function loadArt(id) {
   if (!loads.has(id)) loads.set(id, LAZY[id]().then((art) => { FPGA[id] = art; for (const fn of [...waiting]) fn(); }));
@@ -167,8 +174,10 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
     // (Show inside, #8225: its chip, its I/O's connection points, the constraints' wires)
     if (inside && hasBoardChip(d)) drawBoardChip(art, d, places, sig, device);
   } else if (d.board === 'explorer-1632') {
-    // (the Explorer 16/32's: the System Emulator's drawing, #5484; its LEDs, buttons and LCD the emulator's alone)
+    // (the Explorer 16/32's: the System Emulator's drawing, #5484; its LEDs, buttons, LCD, R6 and TC1047A where they are,
+    // live on the bench's run, #8362)
     art.append(svgEl(a.w, a.h, explorerArt()));
+    drawExplorerParts(art, live);
     if (inside && hasMcuChip(d)) drawMcuChip(art, d);
   } else {
     // (an Arduino's LED L and power LED; an ESP32's power LED, #5495, #6645; a Pico's LED, no power LED, #5898, #6644; a

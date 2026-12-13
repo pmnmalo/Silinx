@@ -152,6 +152,10 @@
 .circuit-editor .circ-bd-cap-blue { fill: #2f6fd6; }
 /* (the Terasic boards' red power button, #6758) */
 .circuit-editor .circ-bd-pow-red { fill: #c8302a; stroke: #b9bcc0; stroke-width: 2; }
+/* the Explorer 16/32's LCD rows, R6's knob and its and the TC1047A's values on the bench's run (#8362) */
+.circuit-editor .circ-exp-lcd { font: bold 22px var(--asm-mono, monospace); fill: #1c2a08; white-space: pre; letter-spacing: 2px; }
+.circuit-editor .circ-exp-knob { fill: #d8dadb; stroke: #4a4d50; }
+.circuit-editor .circ-exp-val { font: bold 9px var(--asm-mono, monospace); fill: #ffcf66; pointer-events: none; }
 .circuit-editor .circ-label, .circuit-editor .circ-supply-text { font: 10px var(--asm-mono, monospace); fill: var(--asm-fg); }
 .circuit-editor .circ-supply-text { fill: var(--circ-silk); font-weight: bold; }
 /* a 5 mm LED: its dome and rim in its colour, see-through while dark, its legs, its shine (#5367) */

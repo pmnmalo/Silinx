@@ -13,7 +13,7 @@
 //
 //   const v = mountSystemEmulator(host, { system, prepare(system) -> { run, inputs } | { error }, onMessage(text, level), models(),
 //     cursor(file) (its editor's cursor's line, #6627) });
-//   v.run(); v.pause(); v.step(); v.restart(); v.rate(f); v.press(node, res, idx, on); v.set(node, pin, value); v.pin(node, pin, mode); v.state(); v.boards(); v.load(); v.held(); v.destroy();
+//   v.run(); v.pause(); v.step(); v.restart(); v.rate(f); v.press(node, res, idx, on); v.set(node, pin, value); v.hold(node, pin, on); v.pin(node, pin, mode); v.state(); v.boards(); v.load(); v.held(); v.destroy();
 // Its options name (its messages' run, Emulate Bench by default), headless, seen and onFrame: the bench's Try it on its own
 // drawing (#7785, web/js/circuit-try-bench.js).
 // While it is not seen (another browser tab, another document tab) it is held, as the Board Emulator (#5276:
@@ -39,7 +39,7 @@ import { statusLine } from './status-line.js';
 import { mountSideFold } from './side-fold.js';
 import { panelToggle, PROPS_KEY } from './narrow.js';
 import { emulationBoards, pinOf } from '/core/bench-emu.js';
-import { pressHolds } from '/core/emulate-press.js';
+import { pressHolds, PRESS_MS } from '/core/emulate-press.js';
 import { runTimeText, esp32EngineText, readyText } from '/core/bench-run.js';
 import { unsaid } from '/core/bench-said.js';
 import { nextFrame, watchSeen, hiddenPref, setHiddenPref } from './when-hidden.js';
@@ -359,6 +359,13 @@ export function mountSystemEmulator(host, opts) {
     },
     /** A board's or a circuit's input set to `value` (its pin: core/bench-emu.js setBoardInput's), as its click does. */
     set(node, pin, value) { ready?.set(node, pin, value); },
+    /** A processor board's button (its pin: the Explorer 16/32's S3, #8362) pressed (on) or let go as the System Emulator's
+     *  click does: let go, held down until its processor has had it for PRESS_MS of the boards' time (#5618). */
+    hold(node, pin, on) {
+      const key = `${node}.${pin}`;
+      if (on) { holds.press(key, { now: clock.now, busy: !!clock.busy }); ready?.set(node, pin, 1); return; }
+      holds.release(key, { until: from => from + PRESS_MS * 1e9, now: clock.now, go: () => ready?.set(node, pin, 0) });
+    },
     send(node, bytes) { ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785)
     terminals: () => ready?.terminals ?? [],
     /** The boards it runs (core/bench-emu.js emulationBoards'), and the rate against real time it keeps (load: its text). */
