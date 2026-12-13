@@ -27,7 +27,7 @@ const E = () => env;
 const asIs = (l) => new RegExp(`^${l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
 // (the example's own pins: the reference)
-const EXAMPLE = ucfPins(fs.readFileSync(path.join(ROOT, 'examples/stopwatch-fpga/constraints/top.ucf'), 'utf8'));
+const EXAMPLE = ucfPins(fs.readFileSync(path.join(ROOT, 'examples/stopwatch-fpga/constraints/stopwatch.ucf'), 'utf8'));
 const NETS = Object.keys(EXAMPLE.pins).length;
 const bus = (port, res, n, from = 0) => Array.from({ length: n }, (_, i) => `${port}<${i}> → ${res}<${from + i}>`).join(', ');
 // (the Check Syntax the implementation runs first)

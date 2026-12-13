@@ -22,7 +22,7 @@ test('a project ISE created: device, top, roles, ISE\'s defaults, no warnings', 
     ['/work/src/debounce.vhd', 'vhdl', 'design'], ['/work/src/to_decimal.vhd', 'vhdl', 'design'], ['/work/src/sevenseg.vhd', 'vhdl', 'design'],
     ['/work/src/stopwatch.vhd', 'vhdl', 'design'], ['/work/sim/tb_stopwatch.vhd', 'vhdl', 'sim'],
   ]);
-  assert.equal(p.constraints, '/work/constraints/top.ucf');
+  assert.equal(p.constraints, '/work/constraints/stopwatch.ucf');
   assert.deepEqual(p.impl, { optMode: 'Speed', optLevel: 1, startupClk: 'Cclk' });
   assert.deepEqual(p.warnings, []);
 });

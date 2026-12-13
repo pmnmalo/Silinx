@@ -110,8 +110,10 @@ test('the examples\' test projects on the 7-series (test/examples-lib.mjs, Vivad
   // test/boards-realdigital.test.js: the Urbana's bank 35 at 2.5 V)
   for (const t of XC7_TARGETS.filter(x => x.board !== 'cmod-a7' && !SPARTAN7_BOARDS.includes(x.board))) for (const name of ['blinky-fpga', 'vga-fpga']) {
     const { dir, project } = exampleProject(name, t, tmp);
-    assert.equal(project.constraints, 'constraints/top.xdc', `${name} ${t.board}`);
-    assert.deepEqual(fs.readdirSync(path.join(dir, 'constraints')), ['top.xdc'], `${name} ${t.board}`);
+    // (its top's, #8302)
+    const xdc = name === 'vga-fpga' ? 'vga.xdc' : 'top.xdc';
+    assert.equal(project.constraints, `constraints/${xdc}`, `${name} ${t.board}`);
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'constraints')), [xdc], `${name} ${t.board}`);
     const m = XDC.read(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
     assert.ok(Object.values(m.assignments).every(a => a.loc && a.iostandard === 'LVCMOS33'), `${name} ${t.board}`);
     assert.deepEqual(m.clocks.map(c => [c.net, c.period]), [['clk', 10]], `${name} ${t.board}`);

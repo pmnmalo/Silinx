@@ -1854,7 +1854,7 @@ uiTest('#2826 browser edition (the Pages site): a design\'s link and an example\
 
 uiTest('#2894 regression, browser edition (the Pages site): a link opened in a new browser keeps constraints/top.ucf: the project only and a module\'s link, the emulator with every top port on its pin, Generate Programming File with no warnings', E, async (page) => {
   const boot = () => page.waitFor(() => window.SilinxApp && window.Silinx.linkOpened, [], { what: 'the link opened', timeout: 60000 });
-  const ucf = await fs.readFile(path.join(ROOT, 'examples/pong-fpga/constraints/top.ucf'), 'utf8');
+  const ucf = await fs.readFile(path.join(ROOT, 'examples/pong-fpga/constraints/pong.ucf'), 'utf8');
   const pj = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/pong-fpga/silinx.json'), 'utf8'));
   await page.goto(`${siteUrl}?l=1#open=example:pong-fpga`);
   await boot();

@@ -231,7 +231,7 @@ uiTest('Example traffic (New Project…), the third example: the state diagram a
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['top', 'tb_traffic', 'basys2', 'basys2/constraints/top.ucf']);   // (named after its top, #8302)
   const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/traffic-fpga', f), 'utf8');
-  assert.equal(await readWs(env, 'Traffic', 'basys2/constraints/top.ucf'), await shipped('constraints/traffic.ucf'));
+  assert.equal(await readWs(env, 'Traffic', 'basys2/constraints/top.ucf'), await shipped('constraints/top.ucf'));
   // (New Project opens it on its bench, #6834: waited for, the diagram then opened over it, #6868)
   await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json', [], { what: 'its bench open' });
   // the state diagram: its 7 states drawn, CARS the initial one, no problem, synchronized with traffic.vhd

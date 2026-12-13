@@ -39,7 +39,7 @@ test('#5446 a node\'s constraints from its pins: the uart example\'s UCF on the 
   const c = nodeConstraints(NODE, PORTS);
   assert.equal(c.path, 'fpga.ucf');
   const body = t => t.split('\n').filter(l => !l.startsWith('#') && l.trim());
-  assert.deepEqual(body(c.text), body(fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/constraints/top.ucf'), 'utf8')));
+  assert.deepEqual(body(c.text), body(fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/constraints/uart.ucf'), 'utf8')));
   // (the example's node's own constraints file, #5581: the same, line for line)
   assert.deepEqual(body(UCF), body(c.text));
   assert.equal(NODE.constraints, 'fpga/uart.ucf');

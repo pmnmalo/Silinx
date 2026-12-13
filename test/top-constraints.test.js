@@ -137,8 +137,18 @@ function ofBefore(name) {
   for (const f of fs.readdirSync(dir, { recursive: true }).map((x) => String(x).split(path.sep).join('/'))) {
     if (f !== 'silinx.json' && f !== BENCH_PATH && f !== FOLDER_BENCH_PATH && fs.statSync(path.join(dir, f)).isFile()) texts[f] = fs.readFileSync(path.join(dir, f), 'utf8');
   }
-  return { json: JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), texts };
+  const json = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), was = BEFORE_8302[name];
+  // (its constraints file named as it was before #8302, when the examples' were not named after their tops)
+  if (was && json.constraints) {
+    const to = json.constraints.replace(/[^/]+(\.\w+)$/, `${was}$1`);
+    texts[to] = texts[json.constraints]; if (to !== json.constraints) delete texts[json.constraints];
+    json.constraints = to;
+  }
+  return { json, texts };
 }
+// the examples' constraints files' names before #8302
+const BEFORE_8302 = { 'clock-fpga': 'top', 'isqrt-fpga': 'top', 'lock-fpga': 'lock', 'micro80-fpga': 'top', 'pong-fpga': 'top', 'stopwatch-fpga': 'top',
+  'traffic-fpga': 'traffic', 'uart-fpga': 'top', 'vga-fpga': 'top' };
 // the FPGA devices of a bench (its text) whose top and constraints file are not its top's: [id, module, constraints]
 const astray = (text, files) => readSystem(text, { path: BENCH_PATH }).system.nodes.filter((n) => n.kind === 'fpga' && n.module)
   .map((n) => [n.id, n.module, n.constraints ?? null]).filter(([id, m, c]) => c !== topConstraintsPath(id, m, nodeDevice(readSystem(text, { path: BENCH_PATH }).system.nodes.find((x) => x.id === id))) || !files.includes(c));

@@ -41,8 +41,7 @@ test('#7013 a single device\'s project opened: its files into basys2/, its versi
   assert.ok(fs.existsSync(path.join(P.projectDir('Tr'), 'src/traffic.fsm.json')));
   const r = await srv.call('GET', '/projects/Tr');
   assert.equal(r.status, 200);
-  // (then, in the same opening, its constraints file named after its top, #8302)
-  assert.equal(r.body.moved, 'Project "Tr": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.\nProject "Tr": basys2: its constraints file basys2/constraints/traffic.ucf renamed basys2/constraints/top.ucf, its top top\'s (a constraints file per top module, #8302), its version before kept.');
+  assert.equal(r.body.moved, 'Project "Tr": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.');
   assert.equal(r.body.constraints, 'basys2/constraints/top.ucf');
   assert.ok(r.body.files.every((f) => /^basys2\/(src|sim)\//.test(f.path)), r.body.files.map((f) => f.path).join(', '));
   assert.ok(r.body.fileTree.includes('basys2/src/traffic.fsm.json') && !r.body.fileTree.some((f) => /^(src|sim|constraints)\//.test(f)));
@@ -96,7 +95,7 @@ test('#7013 left as they are: a multi-device project, a processor board\'s, a ci
   const cl = await srv.call('GET', '/projects/Cl');
   assert.equal(cl.body.trusted, false);
   assert.equal(cl.body.moved, undefined);
-  assert.equal(cl.body.constraints, 'constraints/top.ucf');
+  assert.equal(cl.body.constraints, 'constraints/digital_clock.ucf');
 });
 
 test('#7013 a new single device\'s project: its constraints, folders and bench\'s part in its device\'s folder; its new sources there', async () => {

@@ -122,10 +122,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   project (a new project's `top.ucf` before any module `top`) is renamed after the first top instead, its pins kept, the
   console saying it (`basys2: its constraints file basys2/constraints/top.ucf renamed basys2/constraints/counter.ucf, its top
   counter's (a constraints file per top module, #8302)`); the interface's Set as Top Module and the MCP's `set_top` alike,
-  a lone device's and a device's on a bench of several. Unset as Top Module leaves the constraints as they are (proposed,
-  to confirm with the maintainer). A project made from an example has its constraints file named after its top at once
-  (`stopwatch-fpga`'s `basys2/constraints/stopwatch.ucf`; the examples in `examples/` keep their names), and an example's
-  link compares the project with it so named. **Format 7**: a project of before format 7 that opens (trusted, as every
+  a lone device's and a device's on a bench of several. Unset as Top Module leaves the constraints in the project as they
+  are (the maintainer's decision of 2026-12-13). The examples are laid out so too (the maintainer's decision of
+  2026-12-13): each FPGA example's constraints file is named after its top in `examples/` itself (`stopwatch-fpga`'s
+  `constraints/stopwatch.ucf`, `traffic-fpga`'s `constraints/top.ucf`), a multi-device example's after its node's top in
+  its node's folder (`uart-avr`'s `fpga/uart.ucf`), so a project made from one has it as it is. A test design
+  (`test-designs/`) has it named after its top as its copy is made (`core/top-constraints.js` topNamedProject), and an
+  example's link compares the project with it so named. **Format 7**: a project of before format 7 that opens (trusted, as every
   migration) has each device's file named otherwise renamed after its top, once, one version kept first, the console
   saying it, its description then written in format 7 (`core/project-open.js` constraintsStep: in the opening that finds
   a project of before format 7, after its other steps, the project read again after them; nothing to rename: its

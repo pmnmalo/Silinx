@@ -27,7 +27,7 @@
       "role": "sim"
     }
   ],
-  "constraints": "constraints/top.ucf",
+  "constraints": "constraints/vga.ucf",
   "stimuli": {},
   "impl": {
     "optMode": "Speed",

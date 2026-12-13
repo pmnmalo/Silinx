@@ -84,8 +84,7 @@ test('#7201 a single device project of before: its bench made, its files moved i
   const run = memIo('T', old.json, old.texts);
   const r = await openMigration(run.io);
   assert.deepEqual(r, { migrated: [BENCH_PATH], removed: [], refused: null,
-    // (then, in the same opening, its constraints file named after its top, #8302)
-    moved: 'Project "T": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.\n' + 'Project "T": basys2: its constraints file basys2/constraints/traffic.ucf renamed basys2/constraints/top.ucf, its top top\'s (a constraints file per top module, #8302), its version before kept.' });
+      moved: 'Project "T": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.' });
   assert.deepEqual([...run.log.slice(0, 2), run.log.at(-1)], ['version', `write ${BENCH_PATH}`, 'silinx.json']);   // (its description last, #7191)
   assert.equal(run.io.saved.constraints, 'basys2/constraints/top.ucf');
   assert.equal(JSON.parse(run.files['basys2/src/traffic.fsm.json']).generatedFile, 'basys2/src/traffic.vhd');
@@ -181,7 +180,7 @@ test('#7426 a project of format 3: its bench, bench/bench.circ.json, moved to it
   const one = memIo('T', ex.json, ex.texts, { version: 3 });
   const r = await openMigration(one.io);
   assert.deepEqual(r.moved.split('\n'), ['Project "T": its bench moved to its root, bench.circ.json (bench/bench.circ.json before), its version before kept.',
-    'Project "T": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.', 'Project "T": basys2: its constraints file basys2/constraints/traffic.ucf renamed basys2/constraints/top.ucf, its top top\'s (a constraints file per top module, #8302), its version before kept.']);
+    'Project "T": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.']);
   assert.ok(r.migrated.includes(BENCH_PATH), r.migrated.join(', '));
   assert.deepEqual(one.log.filter((l) => l === 'version'), ['version']);
   assert.equal(one.log[1], `rename ${FOLDER_BENCH_PATH}`);
@@ -190,7 +189,10 @@ test('#7426 a project of format 3: its bench, bench/bench.circ.json, moved to it
 });
 
 test('#7925 a project of format 4 or 5 whose one FPGA\'s files sit at its root (made where the device folders were off): moved into basys2/, said, its version kept; opened again, nothing', async () => {
-  const { json, texts } = await withBench('traffic-fpga', BENCH_PATH);
+  // (its constraints file named as a project of before had it, traffic.ucf: the examples' are named after their tops since #8302)
+  const b0 = await withBench('traffic-fpga', BENCH_PATH), texts = { ...b0.texts, 'constraints/traffic.ucf': b0.texts['constraints/top.ucf'] };
+  delete texts['constraints/top.ucf'];
+  const json = { ...b0.json, constraints: 'constraints/traffic.ucf' };
   for (const v of [4, 5]) {
     const run = memIo('F', { ...json, version: v }, texts, { version: v, older: v < 5 });
     const r = await openMigration(run.io);

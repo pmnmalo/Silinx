@@ -19,8 +19,8 @@ async function call(name, args = {}) {
 }
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 const example = (...p) => read(ROOT, 'examples', 'stopwatch-fpga', ...p);
-// (a copy's file's in the example: its constraints file named after its top, #8302)
-const source = f => f.replace(/^basys2\//, '').replace(/^constraints\/stopwatch\.ucf$/, 'constraints/top.ucf');
+// (a copy's file's in the example: in its device's folder)
+const source = f => f.replace(/^basys2\//, '');
 // (a single device project's bench, its Basys2 on it: made with it, #6834)
 const BENCH = 'bench.circ.json';
 // (its board's part holding its device's settings, #7191: its top, constraints, language, VHDL standard)

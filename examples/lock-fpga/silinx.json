@@ -62,7 +62,7 @@
       "role": "sim"
     }
   ],
-  "constraints": "constraints/lock.ucf",
+  "constraints": "constraints/top.ucf",
   "stimuli": {},
   "impl": {
     "optMode": "Speed",

@@ -239,7 +239,7 @@ test('#5561 a UART line rests high while its transmitter is not enabled yet: the
 
 test('#5212 simulate of a System with controls (Emulate Bench): BTN0 pressed on the FPGA\'s board, its message in the terminal, what the boards show; the wrong controls refused', async () => {
   // the FPGA node's pins its UCF's: BTN0, LD7..LD0, the display
-  const ucf = fs.readFileSync(new URL('../examples/uart-fpga/constraints/top.ucf', import.meta.url), 'utf8');
+  const ucf = fs.readFileSync(new URL('../examples/uart-fpga/constraints/uart.ucf', import.meta.url), 'utf8');
   const pins = Object.fromEntries([...ucf.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map((m) => [m[1], m[2]]));
   const m = system();
   m.nodes = m.nodes.map((n) => (n.id === 'fpga' ? { ...n, pins } : n));

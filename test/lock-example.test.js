@@ -44,7 +44,7 @@ test('#5111 lock: every kind of source; each drawing the base of its HDL file, t
     assert.ok(ex.project.files.some((x) => x.path === j.generatedFile), f);
   }
   assert.deepEqual(ex.project.files.map((f) => f.path), ['src/sync.vhd', 'src/debounce.vhd', 'src/digit_ok.vhd', 'src/lock.vhd', 'src/alarm.vhd', 'src/timer.vhd', 'src/control.vhd', 'src/sevenseg.v', 'src/top.vhd', 'sim/tb_lock.vhd']);
-  assert.deepEqual([ex.project.top, ex.project.simTop, ex.project.board, ex.project.constraints], ['top', 'tb_lock', 'basys2', 'constraints/lock.ucf']);
+  assert.deepEqual([ex.project.top, ex.project.simTop, ex.project.board, ex.project.constraints], ['top', 'tb_lock', 'basys2', 'constraints/top.ucf']);
   // the schematic wires the controller's four drawings together
   const sch = JSON.parse(read('src/control.sch.json'));
   assert.deepEqual(sch.symbols.filter((s) => s.type === 'module').map((s) => s.params.module).sort(), ['alarm', 'digit_ok', 'lock', 'timer']);

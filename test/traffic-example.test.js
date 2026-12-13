@@ -32,7 +32,7 @@ test('traffic: the third example, after gates and breadboard (#3901)', () => {
 
 test('traffic: the project (top top, test bench tb_traffic, Basys2, VHDL), its sources', () => {
   assert.deepEqual([ex.project.name, ex.project.top, ex.project.simTop, ex.project.board, ex.project.device.part, ex.project.preferredLanguage, ex.project.constraints],
-    ['traffic-fpga', 'top', 'tb_traffic', 'basys2', 'xc3s250e', 'vhdl', 'constraints/traffic.ucf']);
+    ['traffic-fpga', 'top', 'tb_traffic', 'basys2', 'xc3s250e', 'vhdl', 'constraints/top.ucf']);
   assert.deepEqual(ex.project.files.map((f) => `${f.path}:${f.lang}:${f.role}`), [
     'src/traffic.vhd:vhdl:design', 'src/lamps.vhd:vhdl:design', 'src/timer.vhd:vhdl:design', 'src/sevenseg.v:verilog:design',
     'src/top.vhd:vhdl:design', 'sim/tb_traffic.vhd:vhdl:sim',
@@ -116,7 +116,7 @@ test('traffic: the board pins, on every board (BTN0, SW0 / SW1, LD7..LD0, the di
     const period = ['nexys3', 'atlys', 'mimas-v2'].includes(t.board) ? 10 : 20;
     assert.match(u.text, new RegExp(`TIMESPEC "TS_clk" = PERIOD "clk" ${period} ns HIGH 50% ;`), targetName(t));
   }
-  const b = read('constraints/traffic.ucf');
+  const b = read('constraints/top.ucf');
   assert.equal(b, exampleUcf('traffic-fpga', { board: 'basys2', variant: '250' }).text);
   // the Basys2: BTN0 = G12, SW0 = P11, SW1 = L3, LD7 = G1, LD0 = M5
   for (const [p, loc] of [['btn<0>', 'G12'], ['sw<0>', 'P11'], ['sw<1>', 'L3'], ['led<7>', 'G1'], ['led<0>', 'M5']]) assert.match(b, new RegExp(`NET "${p}" +LOC = "${loc}" ;`));

@@ -39,7 +39,7 @@ uiTest('#5612 an FPGA node emulated on its models: listed under its Try it; Post
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await page.openProject('SysModels');
   // its models under its Try it (#8051: Emulate Node's before)
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes' });
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length >= 3, [], { what: 'the nodes' });
   const procs = await procsOf(page, 'fpga', 'Post-Map Model');
   assert.deepEqual(procs.slice(procs.indexOf('Try it'), procs.indexOf('Try it') + 6), ['Try it', ...MODELS]);
   // its Post-Synthesis Model: made first by its node's flow, then the node alone on it

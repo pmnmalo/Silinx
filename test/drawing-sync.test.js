@@ -55,7 +55,7 @@ test('syncDrawing: a change written into the HDL file; a drawing with errors lea
   assert.equal(read('tr', 'basys2/src/traffic.vhd'), hdl);
   assert.deepEqual(await D.staleDrawings(P, 'tr'), [{ target: 'basys2/src/traffic.vhd', from: 'basys2/src/traffic.fsm.json', why: `it has errors: ${why}` }]);
   assert.equal(await D.syncDrawing(P, 'tr', 'basys2/src/top.vhd'), null);
-  assert.equal(await D.syncDrawing(P, 'tr', 'basys2/constraints/traffic.ucf'), null);
+  assert.equal(await D.syncDrawing(P, 'tr', 'basys2/constraints/top.ucf'), null);
 });
 
 test('drawingsInLanguage / setSourceLanguage: the drawings in Verilog, their HDL files with them; one of its own kept', async () => {

@@ -59,8 +59,8 @@ uiTest('#4609 #8051 Silinx ▸ Implement: a Files tab after its own, the constra
   await page.setViewport(1680, 1050);
   await page.openProject('FF_tasks');
   // the Design page: the design and its constraints (#8069), not the memory images; no Files tab of the flow in Edit
-  // (its constraints file the device's last row since #8069, opened in I/O Pin Planning)
-  assert.deepEqual((await rows(page, '#hier')).filter((r) => /ucf/.test(r)), ['    ucf top.ucf']);
+  // (its constraints file no row of the Design pane since #8302: the top's [I/O Pins] tag)
+  assert.deepEqual((await rows(page, '#hier')).filter((r) => /ucf/.test(r)), []);
   assert.equal(await page.eval(() => document.getElementById('task-flow-files-tab').getClientRects().length), 0);
   // (Implement's alone: Emulate's tree, its tab and its Files gone with its task, #8051)
   assert.deepEqual(await page.eval(() => ['task-emu-tab', 'task-emu-panel', 'task-emu-files'].map((id) => !!document.getElementById(id))), [false, false, false]);

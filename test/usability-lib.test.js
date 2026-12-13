@@ -554,7 +554,7 @@ test('usability: the Board Emulator\'s reference: the vga\'s first frame found f
 });
 
 test('usability: I/O Pin Planning\'s kit: a UCF\'s pins and its clock\'s period; the table\'s status line and the pins marked as given twice', () => {
-  const ex = ucfPins(fs.readFileSync(path.join(ROOT, 'examples/stopwatch-fpga/constraints/top.ucf'), 'utf8'));
+  const ex = ucfPins(fs.readFileSync(path.join(ROOT, 'examples/stopwatch-fpga/constraints/stopwatch.ucf'), 'utf8'));
   assert.equal(Object.keys(ex.pins).length, 26);
   assert.deepEqual([ex.pins.clk, ex.pins['led<0>'], ex.pins.dp, ex.periods], ['B8', 'M5', 'N13', { clk: '20 ns' }]);
   assert.deepEqual(ucfPins('NET "a" LOC = P1 ;\nNET "a" PERIOD = 10 ns ;\n'), { pins: { a: 'P1' }, periods: { a: '10 ns' } });

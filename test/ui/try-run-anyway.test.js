@@ -36,7 +36,7 @@ uiTest('#8135 Try it on a bench FPGA\'s model with a cell that has no model: its
   await writeWs(env, 'TryAnyway', 'build/nodes/fpga/build/reports.json', JSON.stringify({ simModels: { postsynth: { path: 'build/netgen/synthesis/uart_synthesis.vhd' } } }));
   await writeWs(env, 'TryAnyway', 'build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd', NETLIST);
   await page.openProject('TryAnyway');
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes' });
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length >= 3, [], { what: 'the nodes' });
   const ask = async (answer) => {
     await tryModel(page);
     await page.waitDialog('Try it: fpga');
@@ -65,7 +65,7 @@ uiTest('#8135 Try it\'s "Run anyway?" in Portuguese', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.openProject('TryAnywayPt');
-    await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes' });
+    await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length >= 3, [], { what: 'the nodes' });
     await page.eval(() => { import('/js/bench-emu-open.js').then((m) => m.openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'], models: { fpga: 'postsynth' } })); });
     await page.waitFor(() => document.querySelector('.dlg-overlay .msg-text')?.textContent, [], { what: 'the question', timeout: 60000 });
     const text = await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent);

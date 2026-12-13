@@ -27,7 +27,7 @@
       "role": "sim"
     }
   ],
-  "constraints": "constraints/top.ucf",
+  "constraints": "constraints/isqrt_top.ucf",
   "stimuli": {},
   "impl": {
     "optMode": "Speed",

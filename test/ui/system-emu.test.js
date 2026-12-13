@@ -18,7 +18,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const EMU = '.doc:not([hidden]) .sys-emu';
-const UCF = fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/constraints/top.ucf'), 'utf8');
+const UCF = fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/constraints/uart.ucf'), 'utf8');
 const PINS = Object.fromEntries([...UCF.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map((m) => [m[1], m[2]]));
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', nodes: [
   { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: PINS, interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx', baud: 9600, frame: '8N1' }], x: 300, y: 0 },

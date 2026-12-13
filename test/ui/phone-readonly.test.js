@@ -18,7 +18,7 @@ const E = () => env;
 
 // (the circuit: lock-circuit's, on its own project)
 const CIRCUIT = { template: 'lock-circuit', file: 'src/sync.circ.json' };
-const FILES = ['basys2/src/top.vhd', 'basys2/constraints/lock.ucf', 'basys2/src/control.sch.json', 'basys2/src/lock.fsm.json', 'basys2/src/timer.asm.json', 'basys2/src/alarm.pn.json', 'basys2/src/digit_ok.bool.json', 'basys2/src/sync.sch.json'];   // (sync a schematic, #8042)
+const FILES = ['basys2/src/top.vhd', 'basys2/constraints/top.ucf', 'basys2/src/control.sch.json', 'basys2/src/lock.fsm.json', 'basys2/src/timer.asm.json', 'basys2/src/alarm.pn.json', 'basys2/src/digit_ok.bool.json', 'basys2/src/sync.sch.json'];   // (sync a schematic, #8042)
 // the tools that change a document (their tips' beginnings): add, draw, delete, turn, fill, the language's templates, the
 // schematic's graphics; and a drawing's Check (a read-only view is not checked, #5248)
 const EDIT = /^(Add Wire|Add Graphics|Delete|Rotate|Click the drawing to add|Click a place then|Fill the|Draw a wire|Turn the selected part|Turn the selection|Language Templates|Check (Schematic|the ))/;

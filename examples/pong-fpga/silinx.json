@@ -32,7 +32,7 @@
       "role": "sim"
     }
   ],
-  "constraints": "constraints/top.ucf",
+  "constraints": "constraints/pong.ucf",
   "stimuli": {},
   "impl": {
     "optMode": "Speed",

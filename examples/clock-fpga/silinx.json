@@ -32,7 +32,7 @@
       "role": "sim"
     }
   ],
-  "constraints": "constraints/top.ucf",
+  "constraints": "constraints/digital_clock.ucf",
   "stimuli": {},
   "impl": {
     "optMode": "Speed",

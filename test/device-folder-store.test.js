@@ -25,8 +25,7 @@ test('#7013 the browser edition: a project of before moved into basys2/ as it op
   const { json, files } = example('traffic-fpga');
   await store.create('Tr', { ...json, name: 'Tr' }, files);
   const p = await ops.project('Tr');
-  // (then, in the same opening, its constraints file named after its top, #8302)
-  assert.equal(p.moved, 'Project "Tr": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.\nProject "Tr": basys2: its constraints file basys2/constraints/traffic.ucf renamed basys2/constraints/top.ucf, its top top\'s (a constraints file per top module, #8302), its version before kept.');
+  assert.equal(p.moved, 'Project "Tr": its files moved into its device\'s folder, basys2/ (constraints, sim, src), its version before kept.');
   assert.equal(p.constraints, 'basys2/constraints/top.ucf');
   assert.ok(p.files.every((f) => /^basys2\/(src|sim)\//.test(f.path)));
   assert.ok(p.fileTree.includes('basys2/src/traffic.fsm.json') && !p.fileTree.some((f) => /^(src|sim|constraints)\//.test(f)), p.fileTree.join(', '));

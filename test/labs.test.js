@@ -329,16 +329,16 @@ test('check drawing: a state diagram, an ASM chart, a truth table, a Petri net a
 test('check pins: a port or a bus\'s bit on its pin, in the project\'s constraints (case and the bit\'s brackets as written)', async () => {
   const sw = exampleIo('stopwatch-fpga');
   assert.deepEqual(await run({ check: 'pins', pins: [{ port: 'sw<0>', loc: 'P11' }, { port: 'btn(3)', loc: 'a7' }, { port: 'CLK', loc: 'B8' }, { port: 'led[7]', loc: 'G1' }] }, sw), []);
-  assert.deepEqual(await run({ check: 'pins', pins: [{ port: 'sw<0>', loc: 'N3' }, { port: 'sw<1>', loc: 'L3' }] }, sw), ['sw<0> is on the pin P11, not N3', 'sw<1> has no pin in constraints/top.ucf']);
-  assert.deepEqual(await run({ check: 'pins', pins: [{ port: 'sw<0>', loc: 'N3' }] }, exampleIo('stopwatch-fpga', { 'constraints/top.ucf': u => u.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "N3"') })), []);
-  assert.deepEqual(await run({ check: 'pins', pins: [{ port: 'sw<0>', loc: 'N3' }] }, exampleIo('stopwatch-fpga', { 'constraints/top.ucf': null })), ['the project has no constraints file']);
+  assert.deepEqual(await run({ check: 'pins', pins: [{ port: 'sw<0>', loc: 'N3' }, { port: 'sw<1>', loc: 'L3' }] }, sw), ['sw<0> is on the pin P11, not N3', 'sw<1> has no pin in constraints/stopwatch.ucf']);
+  assert.deepEqual(await run({ check: 'pins', pins: [{ port: 'sw<0>', loc: 'N3' }] }, exampleIo('stopwatch-fpga', { 'constraints/stopwatch.ucf': u => u.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "N3"') })), []);
+  assert.deepEqual(await run({ check: 'pins', pins: [{ port: 'sw<0>', loc: 'N3' }] }, exampleIo('stopwatch-fpga', { 'constraints/stopwatch.ucf': null })), ['the project has no constraints file']);
   assert.deepEqual(CHECKS.pins.problems({ check: 'pins', pins: [{ port: 'a' }] }), ['"pins": a list of { "port", "loc" }']);
   assert.deepEqual(CHECKS.pins.problems({ check: 'pins' }), ['"pins": a list of { "port", "loc" }']);
 });
 
 test('the stopwatch lab on its example: the project, the emulator (a step to try), the test bench as it is; the reset on SW7 after its action, not a wrong one', async () => {
   const lab = LABS.find(l => l.id === 'stopwatch-emulator');
-  const sw7 = loc => ({ 'constraints/top.ucf': u => u.replace('NET "sw<0>"  LOC = "P11"', `NET "sw<0>"  LOC = "${loc}"`) });
+  const sw7 = loc => ({ 'constraints/stopwatch.ucf': u => u.replace('NET "sw<0>"  LOC = "P11"', `NET "sw<0>"  LOC = "${loc}"`) });
   assert.deepEqual(await done(lab, exampleIo('stopwatch-fpga')), [true, true, true, false, false]);
   // the right pin: the first step's check of SW0 fails then (the project's pins as the example has them)
   assert.deepEqual(await done(lab, exampleIo('stopwatch-fpga', sw7('N3'))), [false, true, true, true, true]);
