@@ -55,27 +55,41 @@ const esp32Pin = (uart, en = 'EN', more = {}) => (s) => more[s] ?? (/^IO\d+$/.te
 // (each ESP32 board's module lies with its antenna on the left: its left side the drawing's bottom, its bottom the
 // drawing's right side, its right side the drawing's top, its top the left)
 
-// (an RP2040's pin's Pico pin: GPIO0 GP0, GPIO26_ADC0 GP26; its RUN, its supply's)
-const picoPin = (s) => { const m = /^GPIO(\d+)/.exec(s); return m ? `GP${m[1]}` : { RUN: 'RUN', ADC_AVDD: 'ADC_VREF', IOVDD: '3V3' }[s] ?? null; };
-// (a Pico's and a Pico W's RP2040, its flash, its crystal and its SWD pads: the W's chip and its parts 22 px to the left, its
-// SWD pads by the chip, its GP23, GP24, GP25 and GP29 its wireless chip's)
-const pico = (w) => {
+// the RP2350A's QFN-60 pins (a Pico 2's), Raspberry Pi's RP2350 datasheet's (its figure 2, PINNED: the datasheet's copy read)
+const RP2350A_QFN60 = ['IOVDD', 'GPIO0', 'GPIO1', 'GPIO2', 'GPIO3', 'DVDD', 'GPIO4', 'GPIO5', 'GPIO6', 'GPIO7', 'IOVDD', 'GPIO8', 'GPIO9', 'GPIO10', 'GPIO11',
+  'GPIO12', 'GPIO13', 'GPIO14', 'GPIO15', 'IOVDD', 'XIN', 'XOUT', 'DVDD', 'SWCLK', 'SWDIO', 'RUN', 'GPIO16', 'GPIO17', 'GPIO18', 'IOVDD',
+  'GPIO19', 'GPIO20', 'GPIO21', 'GPIO22', 'GPIO23', 'GPIO24', 'GPIO25', 'IOVDD', 'DVDD', 'GPIO26_ADC0', 'GPIO27_ADC1', 'GPIO28_ADC2', 'GPIO29_ADC3', 'ADC_AVDD', 'IOVDD',
+  'VREG_AVDD', 'VREG_PGND', 'VREG_LX', 'VREG_VIN', 'VREG_FB', 'USB_DM', 'USB_DP', 'USB_OTP_VDD', 'QSPI_IOVDD', 'QSPI_SD3', 'QSPI_SCLK', 'QSPI_SD0', 'QSPI_SD2', 'QSPI_SD1', 'QSPI_SS'];
+/** The sources read (#5649): the RP2350 datasheet RP2350A_QFN60 is read from. */
+export const PINNED = [{ kind: 'sha256', name: 'Raspberry Pi\'s RP2350 datasheet (the RP2350A\'s QFN-60 pins, core/board-chip-mcu.js)', url: 'https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf',
+  sha256: 'b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537', update: 'a new revision: its figure 2 (the QFN-60\'s pins) read again into RP2350A_QFN60, then its SHA-256 here' }];
+
+// (an RP2040's or an RP2350's pin's Pico pin: GPIO0 GP0, GPIO26_ADC0 GP26; its RUN, its supplies' (an RP2350's regulator's
+// input, its OTP's and its flash's supplies the 3V3's, its regulator's ground the GND); its core's supply, DVDD, and its
+// regulator's inductor and feedback (an RP2350's VREG_LX, VREG_FB) the chip's own, not drawn)
+const picoPin = (s) => { const m = /^GPIO(\d+)/.exec(s); return m ? `GP${m[1]}` : { RUN: 'RUN', ADC_AVDD: 'ADC_VREF', IOVDD: '3V3', VREG_AVDD: '3V3', USB_OTP_VDD: '3V3', QSPI_IOVDD: '3V3', VREG_PGND: 'GND' }[s] ?? null; };
+// (a Pico's and a Pico W's RP2040 (a Pico 2's and a Pico 2 W's RP2350A, `two`: its regulator's input the 3V3's, its SWD
+// pin SWDIO, its SMPS's PS the RT6154's), its flash, its crystal and its SWD pads: the W's chip and its parts 22 px to the
+// left, its SWD pads by the chip, its GP23, GP24, GP25 and GP29 its wireless chip's)
+const pico = (w, two = false) => {
   const dx = w ? -22 : 0, flash = (k) => ({ x: (w ? 160 : 168), y: 52 + 4 * k, dir: 'io' }), swd = w ? [272, 70] : [452, 77];
   return {
-    device: 'RP2040', package: 'QFN56', form: 'qfp', names: () => mcuChipPart('chip:rp2040-qfn56').pins.map((q) => q.name),
+    device: two ? 'RP2350A' : 'RP2040', package: two ? 'QFN60' : 'QFN56', form: 'qfp',
+    names: two ? () => RP2350A_QFN60 : () => mcuChipPart('chip:rp2040-qfn56').pins.map((q) => q.name),
     chip: { x: 198 + dx, y: 66, w: 66, h: 66 }, as: picoPin,
-    to: { XIN: ['XTAL1'], XOUT: ['XTAL2'], USB_DM: ['USB D-'], USB_DP: ['USB D+'], SWCLK: ['SWCLK'], SWD: ['SWDIO'], VREG_VIN: ['VSYS'],
+    to: { XIN: ['XTAL1'], XOUT: ['XTAL2'], USB_DM: ['USB D-'], USB_DP: ['USB D+'], SWCLK: ['SWCLK'], [two ? 'SWDIO' : 'SWD']: ['SWDIO'], VREG_VIN: [two ? '3V3' : 'VSYS'],
       QSPI_SD0: ['FLASH DI'], QSPI_SD1: ['FLASH DO'], QSPI_SD2: ['FLASH WP'], QSPI_SD3: ['FLASH HOLD'], QSPI_SCLK: ['FLASH CLK'], QSPI_SS: ['FLASH CS', 'BOOTSEL'],
       ...(w ? { GPIO23: ['WL_ON'], GPIO24: ['WL D'], GPIO25: ['WL CS'], GPIO29_ADC3: ['WL CLK'] }
         : { GPIO25: ['LED'], GPIO24: ['VBUS'], GPIO29_ADC3: ['VSYS'], GPIO23: ['SMPS PS'] }) },
     points: {
-      // (its crystal's right edge, its USB socket's, its flash's right edge, its BOOTSEL button's top, its SWD pads)
+      // (its crystal's right edge, its USB socket's, its flash's right edge, its BOOTSEL button's top, its SWD pads, its
+      // regulator's left edge (a Pico 2's RT6154's))
       XTAL1: { x: 162 + dx, y: 128, dir: 'in' }, XTAL2: { x: 162 + dx, y: 136, dir: 'in' },
       'USB D-': { x: 44, y: 92, dir: 'io' }, 'USB D+': { x: 44, y: 104, dir: 'io' },
       'FLASH CS': flash(0), 'FLASH CLK': flash(1), 'FLASH DI': flash(2), 'FLASH DO': flash(3), 'FLASH WP': flash(4), 'FLASH HOLD': flash(5),
       BOOTSEL: { x: 86, y: 112, dir: 'in' }, SWCLK: { x: swd[0], y: swd[1], dir: 'in' }, SWDIO: { x: swd[0], y: swd[1] + 44, dir: 'io' },
       ...(w ? { WL_ON: { x: 362, y: 60, dir: 'out' }, 'WL D': { x: 362, y: 72, dir: 'io' }, 'WL CS': { x: 362, y: 84, dir: 'out' }, 'WL CLK': { x: 362, y: 96, dir: 'out' } }
-        : { LED: { x: 70, y: 57, dir: 'out' }, 'SMPS PS': { x: 300, y: 131, dir: 'out' } }),
+        : { LED: { x: 70, y: 57, dir: 'out' }, 'SMPS PS': two ? { x: 296, y: 129, dir: 'out' } : { x: 300, y: 131, dir: 'out' } }),
     },
     route: {},
   };
@@ -157,6 +171,8 @@ export const MCU_CHIP = {
   },
   pico: pico(false),
   'pico-w': pico(true),
+  pico2: pico(false, true),
+  'pico2-w': pico(true, true),
   'nucleo-f401re': {
     device: 'STM32F401RE', package: 'LQFP64', form: 'qfp', names: () => F401RE_LQFP64,
     chip: { x: 210, y: 340, w: 76, h: 76 }, as: stm32Pin({ NRST: 'RESET', VDD: 'VDD', VDDA: 'AVDD' }),

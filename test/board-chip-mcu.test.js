@@ -86,6 +86,29 @@ test('#8225 the Picos: the RP2040\'s pins its datasheet\'s, each header pin of t
   assert.deepEqual(mcuWiring(partDef('pico')).wires.filter((x) => ['GPIO24', 'GPIO29_ADC3'].includes(x.pin)).map((x) => x.name), ['VBUS', 'VSYS']);
 });
 
+// the RP2350 datasheet's QFN-60 pins by number (the RP2350A's, its figure 2; its DVDD pin 23 its text's too)
+const RP2350A = { 1: 'IOVDD', 2: 'GPIO0', 6: 'DVDD', 15: 'GPIO11', 16: 'GPIO12', 21: 'XIN', 23: 'DVDD', 25: 'SWDIO', 26: 'RUN', 27: 'GPIO16', 31: 'GPIO19',
+  37: 'GPIO25', 40: 'GPIO26_ADC0', 43: 'GPIO29_ADC3', 46: 'VREG_AVDD', 48: 'VREG_LX', 51: 'USB_DM', 56: 'QSPI_SCLK', 60: 'QSPI_SS' };
+
+test('#8225 the Pico 2s: the RP2350A\'s pins its datasheet\'s, each header pin of the board one GPIO\'s, its own parts\' wires', () => {
+  for (const id of ['pico2', 'pico2-w']) {
+    const d = partDef(id), w = mcuWiring(d), header = new Set(d.pins.map((q) => q.name)), names = w.pins.map((q) => q[0]);
+    assert.deepEqual([w.chip, w.pins.length], [{ device: 'RP2350A', package: 'QFN60' }, 60], id);
+    for (const [n, name] of Object.entries(RP2350A)) assert.equal(names[n - 1], name, `${id}: pin ${n}`);
+    // (its 30 GPIOs, each once; its four ADC inputs GPIO26 to GPIO29)
+    assert.deepEqual(names.filter((n) => /^GPIO/.test(n)).map((n) => +/\d+/.exec(n)[0]).sort((a, b) => a - b), [...Array(30).keys()], id);
+    assert.deepEqual(names.filter((n) => /_ADC/.test(n)), ['GPIO26_ADC0', 'GPIO27_ADC1', 'GPIO28_ADC2', 'GPIO29_ADC3'], id);
+    for (const p of mcuBoard(id).pins.filter((x) => header.has(x))) assert.deepEqual(w.wires.filter((x) => x.name === p).map((x) => x.pin), [`GPIO${p.slice(2)}${+p.slice(2) >= 26 ? `_ADC${p.slice(2) - 26}` : ''}`], `${id}: ${p}`);
+    // (its supplies the 3V3's: its I/O's, its regulator's input, its OTP's, its flash's; its regulator's ground the GND)
+    assert.deepEqual([...new Set(w.wires.filter((x) => x.name === '3V3').map((x) => x.pin))].sort(), ['IOVDD', 'QSPI_IOVDD', 'USB_OTP_VDD', 'VREG_AVDD', 'VREG_VIN'], id);
+    assert.deepEqual(w.wires.filter((x) => x.name === 'GND').map((x) => x.pin), ['VREG_PGND'], id);
+  }
+  const parts = (id) => mcuWiring(partDef(id)).wires.filter((x) => !x.header && !/^FLASH/.test(x.name)).map((x) => `${x.pin} ${x.name}`);
+  assert.deepEqual(parts('pico2'), ['XIN XTAL1', 'XOUT XTAL2', 'SWCLK SWCLK', 'SWDIO SWDIO', 'GPIO23 SMPS PS', 'GPIO25 LED', 'USB_DM USB D-', 'USB_DP USB D+', 'QSPI_SS BOOTSEL']);
+  assert.deepEqual(parts('pico2-w'), ['XIN XTAL1', 'XOUT XTAL2', 'SWCLK SWCLK', 'SWDIO SWDIO', 'GPIO23 WL_ON', 'GPIO24 WL D', 'GPIO25 WL CS', 'GPIO29_ADC3 WL CLK', 'USB_DM USB D-', 'USB_DP USB D+', 'QSPI_SS BOOTSEL']);
+  assert.equal(mcuWiring(partDef('pico2')).wires.filter((x) => /^FLASH/.test(x.name)).length, 6);
+});
+
 // the STM32 datasheets' pin tables (ST's: the STM32F401RE's LQFP-64, the STM32F103C8's LQFP-48), some of each
 const STM32 = {
   'nucleo-f401re': ['STM32F401RE', 'LQFP64', { 1: 'VBAT', 2: 'PC13', 5: 'PH0', 7: 'NRST', 14: 'PA0', 21: 'PA5', 29: 'PB10', 30: 'VCAP1', 46: 'PA13', 49: 'PA14', 54: 'PD2', 55: 'PB3', 60: 'BOOT0', 64: 'VDD' }],

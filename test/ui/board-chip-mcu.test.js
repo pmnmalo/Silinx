@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // UI (#8225): the microcontroller boards' chips under Show inside (core/board-chip-mcu.js): blinky-arduino on the Uno and on
 // the Nano, each one's ATmega328P in its package (the Uno's PDIP-28, the Nano's TQFP-32) over its drawing's, the ESP32 boards'
-// blinky on theirs, each one's module's pads, the Pico's its RP2040's QFN-56, the STM32 boards' their
+// blinky on theirs, each one's module's pads, the Pico's its RP2040's QFN-56 (the Pico 2s' their RP2350A's QFN-60, on the Pico's bench), the STM32 boards' their
 // LQFP, the LaunchPads' their MSP430, the Explorer 16/32's its
 // PIC24; the board's fixed wiring (a
 // wire from each pin to its header's pin, its LED L, its reset button, its crystal, its USB serial chip, its supply),
@@ -21,6 +21,7 @@ const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-lo
 const BOARDS = [['arduino-uno', 'blinky-arduino', 'ATMEGA328P PDIP28', 33, 32, ['PB5 → D13', 'PB5 → L']], ['arduino-nano', 'blinky-arduino', 'ATMEGA328P TQFP32', 31, 30, ['ADC6 → A6', 'PC6 → RST button']],
   ['esp32-devkitc', 'blinky-esp32', 'ESP32-WROOM-32 module', 40, 40, ['SENSOR_VP → GPIO36', 'IO0 → BOOT button']], ['esp32-c3-devkitm', 'blinky-esp32c3', 'ESP32-C3-MINI-1 module', 24, 24, ['IO8 → RGB', 'RXD0 → GPIO20']],
   ['pico', 'blinky-pico', 'RP2040 QFN56', 47, 46, ['GPIO25 → LED', 'QSPI_SS → BOOTSEL']],
+  ['pico2', 'blinky-pico', 'RP2350A QFN60', 51, 47, ['GPIO25 → LED', 'VREG_VIN → 3V3']], ['pico2-w', 'blinky-pico', 'RP2350A QFN60', 51, 47, ['GPIO23 → WL_ON', 'SWDIO → SWDIO']],
   ['nucleo-f401re', 'blinky-nucleo', 'STM32F401RE LQFP64', 66, 65, ['PA5 → LD2', 'PC13 → B1']], ['bluepill', 'blinky-bluepill', 'STM32F103C8 LQFP48', 48, 46, ['PC13 → LED', 'PD0 → XTAL IN']],
   ['msp-exp430g2et', 'blinky-g2et', 'MSP430G2553 PDIP20', 33, 33, ['P1.0 → D1', 'P1.3 → S1']], ['msp-exp430fr2433', 'blinky-fr2433', 'MSP430FR2433 VQFN24', 31, 31, ['P2.7 → S2', 'P2.1 → Q1 XIN']],
   ['explorer-1632', 'blinky-pic24', 'PIC24FJ1024GB610 TQFP100', 119, 116, ['RA0 → D3', 'RG15 → P8']],
@@ -35,11 +36,12 @@ const inside = (page) => page.eval((ed) => {
 }, ED);
 
 async function openInside(page, name, board, template = 'blinky-arduino') {
-  // (a Nano: the Uno's bench, its board's part a Nano, as Change… makes it)
+  // (a Nano: the Uno's bench, its board's part a Nano, as Change… makes it; a Pico 2: the Pico's)
   await makeProject(env, { name, template });
-  if (board === 'arduino-nano') {
+  const from = { 'arduino-nano': 'arduino-uno', pico2: 'pico', 'pico2-w': 'pico' }[board];
+  if (from) {
     const at = `/api/projects/${encodeURIComponent(name)}/file?path=bench.circ.json`, text = await env.server.api('GET', at);
-    await env.server.api('PUT', at, (typeof text === 'string' ? text : JSON.stringify(text)).replaceAll('"arduino-uno"', `"${board}"`));
+    await env.server.api('PUT', at, (typeof text === 'string' ? text : JSON.stringify(text)).replace(new RegExp(`"type": *"${from}"`, 'g'), `"type": "${board}"`));
   }
   await page.openProject(name);
   await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
