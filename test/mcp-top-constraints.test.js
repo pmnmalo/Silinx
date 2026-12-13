@@ -4,7 +4,7 @@
 // file to its top's (knight's made by pin_planning, top's kept and taken back untouched); a new project's file, named after
 // no module, renamed after its first top; two devices sharing a Library top each with its own file, switched on its own;
 // remove_from_project with files delete deleting the module's constraints files too (the maintainer's decision of
-// 2026-12-13), with files keep leaving them.
+// 2026-12-13), with files keep leaving them; pin_planning of a top with no file yet starting from the board's pins.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -40,7 +40,8 @@ test('#8302 set_top on a lone device: its top\'s file, made by pin_planning; the
   assert.equal(s.data.constraints, 'basys2/constraints/knight.ucf');
   assert.deepEqual(await parts('bl'), [['basys2', 'knight', 'basys2/constraints/knight.ucf']]);
   assert.deepEqual(await ucfs('bl'), ['basys2/constraints/top.ucf']);   // (none yet: I/O Pin Planning makes it)
-  const r = await ok('pin_planning', { project: 'bl', auto: true });
+  // (no auto asked: its file not there yet, the board's pins by name, as the interface's [I/O Pins], phase 2)
+  const r = await ok('pin_planning', { project: 'bl' });
   assert.equal(r.text, 'I/O Pin Planning: created basys2/constraints/knight.ucf for knight: 12 of 12 net(s) on a pin of the Digilent Basys2.\nAuto-assign: 12 I/Os assigned from Digilent Basys2, 3 by direction (rst → sw<0>; step → sw<1>; mode → sw<2>).');
   assert.deepEqual(await ucfs('bl'), ['basys2/constraints/knight.ucf', 'basys2/constraints/top.ucf']);
   await ok('set_top', { project: 'bl', top: 'top' });

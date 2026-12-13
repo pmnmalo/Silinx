@@ -18,7 +18,7 @@ architecture rtl of top is begin led <= sw; end rtl;
 const P = '.doc:not([hidden]) .pin-planner';
 
 uiTest('#2671 I/O Pin Planning: the diagram editors\' toolbar and side panel: Board Resources folded to a strip and remembered, its groups folded, over the table on a narrow window; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PinPanel', board: 'basys2', files: { 'src/top.vhd': TOP }, top: 'top' });
+  await makeProject(env, { name: 'PinPanel', board: 'basys2', files: { 'src/top.vhd': TOP, 'basys2/constraints/top.ucf': '' }, top: 'top' });
   await page.setViewport(1366, 768);
   await page.eval(async () => {
     const [{ prefKey }, { RESOURCES_KEY }] = await Promise.all([import('/js/prefs.js'), import('/js/narrow.js')]);

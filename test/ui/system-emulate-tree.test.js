@@ -40,7 +40,7 @@ uiTest('#5581 #8051 a System\'s Try it with no Emulate task: a device tried alon
   assert.deepEqual(await rowItems(page, '#procs', 'uno'), ['Try it', 'Add Source…', 'Properties…']);
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.leftTab('design');
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the Design pane\'s nodes' });
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tag[data-tag=add]').length === 3, [], { what: 'the Design pane\'s nodes' });
   assert.equal((await rowItems(page, '#hier', 'fpga')).filter((i) => i === 'Try it').length, 1);
   await runRowItem(page, '#hier', 'fpga', 'Try it');
   // the FPGA alone: its board, in Design, the terminal in the Uno's place, said

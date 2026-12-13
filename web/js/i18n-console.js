@@ -58,6 +58,9 @@ const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou 
 
 export const CONSOLE_PT_PATTERNS = [
   // (a module's constraints files deleted with it, #8302: core/top-constraints.js constraintsDeletedMessage)
+  // (I/O Pin Planning of a top with no file yet, its board's pins, #8302)
+  // (after "I/O Pin Planning: ", i18n-messages.js's)
+  [/^(\S+) is new: (\S+)'s pins taken from the (.+)'s, written when it is saved\.$/, '$1 é novo: os pinos de $2 tomados dos da $3, escrito quando for guardado.'],
   [/^Deleted its constraints file (\S+)( \(moved to the workspace's \.trash folder\))?\.$/, (m, a, tr) => `Apagado o seu ficheiro de restrições ${a}${tr ? ' (movido para a pasta .trash da área de trabalho)' : ''}.`],
   [/^Deleted their constraints files (.+?)( \(moved to the workspace's \.trash folder\))?\.$/, (m, a, tr) => `Apagados os seus ficheiros de restrições ${a}${tr ? ' (movidos para a pasta .trash da área de trabalho)' : ''}.`],
   // (a device's constraints file named after its top, #8302: core/top-constraints.js renamedLine, the migration's lines)

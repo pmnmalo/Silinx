@@ -136,8 +136,8 @@ whose question it answers, never under a name of its own.
   Summary, I/O Pin Planning, iMPACT, the FPGA View on a bench with no FPGA) is disabled, its tip the reason ("Place an
   FPGA on the bench to implement or program it"), and enabled as soon as one is placed; it is never hidden.
 - **I/O Pin Planning is the design's, on the Design page** (#8085, the maintainer's decision): it opens there from every
-  way in, its Table, Board and Text views with it: the Design pane's constraints rows (#8069), a device's menu and its
-  `[I/O Pins]` tag, the Processes, Implement's tree (its I/O Pin Planning row kept, ISE's User Constraints, a way in that
+  way in, its Table, Board and Text views with it: a device's top module's `[I/O Pins]` tag in the Design pane (#8302,
+  its constraints files no rows of it), a device's menu, the Processes, Implement's tree (its I/O Pin Planning row kept, ISE's User Constraints, a way in that
   brings the Design page forward), the pins asked for before Try it or before
   programming, the toolbar's, a constraints file opened as text. A document's page is its kind's
   (`web/js/tasks.js` `taskOfDoc`), never the page it was opened from.
@@ -226,7 +226,8 @@ viewer of its own:
   kind's icon (VHD, V, UCF, C, C++, H, INO, ASM, LD, PY, HEX, MEM, DAT…), its tip its kind in Add Source's words (#6126).
 - A row's **tags** are commands, set apart from the modules' badges (#6155): in capitals and bold, the theme's text colour
   their background (`web/css/theme.css` `.tree .row-tag`), where badges are outlined. The project's row, each device's
-  and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place).
+  and the Library's have one `[Add Source]` (#6417, #7593: Add Source at that place). A device's top module's row has `[I/O Pins]`
+  (#8302: I/O Pin Planning for that device and module); a module that is not a top has none.
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
   project's and the device's rows; New Project… and Open Project… heading Project Commands). A device's row has one menu
   in the Design pane and in Implement and Simulate (#5878), each task's own items first.

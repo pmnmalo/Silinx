@@ -168,7 +168,7 @@ test('#7657 change_device to a device\'s own chip in a multi-device project: its
   assert.deepEqual([n?.kind, n?.board, n?.chip, n?.module, n?.folder], ['fpga', null, 'xc3s250e-cp132', 'uart', 'fpga']);
   // (its modules under its row, as a board's)
   const tree = (await ok('project_info', { project: 'Ch' })).text;
-  assert.match(tree, /\n {6}fpga\n {8}uart \(top\)\n/);
+  assert.match(tree, /\n {6}fpga\n {8}uart \(top\) \[I\/O Pins: fpga\/uart\.ucf\]\n/);   // (its pins, #8302)
   // (back to a board)
   const b = await ok('change_device', { project: 'Ch', device: 'fpga', board: 'basys2', variant: '250' });
   assert.match(b.text, /^fpga: its XC3S250E CP132 the Digilent Basys2 \(250\) now, where it was\n/);

@@ -366,8 +366,8 @@ uiTest('#799 Tasks ▸ Edit: one design tree (the design, its constraints file l
   assert.ok(at('TasksTree') === 0 && at('Basys2') === 1 && at('top') === 2, rows.join(' | '));
   assert.ok(rows.includes('u_speed : speed_ctrl ASM VHDL-2008'), 'a drawing\'s badge first, its HDL last');
   assert.ok(at('Test Benches') === -1 && at('tb_top') === -1, rows.join(' | '));   // (Simulate's, #1161)
-  // (no Constraints folder, #1250; its constraints file the device's last row, #8069)
-  assert.ok(at('Constraints') === -1 && rows.filter((r) => /\.ucf\b/.test(r)).join() === 'top.ucf' && at('top.ucf') === rows.length - 1, rows.join(' | '));
+  // (no Constraints folder, #1250; its constraints file no row, its top's [I/O Pins] instead, #8302)
+  assert.ok(at('Constraints') === -1 && !rows.some((r) => /\.ucf\b/.test(r)), rows.join(' | '));
   // Check of the selected module, no error
   await page.treeRow('#hier', 'top', { exact: true });
   await taskAction(page);

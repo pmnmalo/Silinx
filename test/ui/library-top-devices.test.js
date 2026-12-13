@@ -60,11 +60,12 @@ uiTest('#8298 #8299 #8300 #8301 two devices sharing a Library top: Unset / Set a
   await page.waitFor(() => document.querySelectorAll('#hier .row.top-mod[data-module="top"]').length === 2, [], { what: 'the two tops again' });
   assert.deepEqual(await tops(page), [['basys2', true, 'moduleTop', false], ['fpga', true, 'moduleTop', true]]);
 
-  // (#8300: fpga's top.ucf once, under fpga; basys2's under basys2)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row[data-constraints]')].map((r) => [r.dataset.constraints, r.closest('li').parentElement.closest('li').querySelector(':scope > .row .lbl').textContent]).sort()),
-    [['basys2/constraints/top.ucf', 'basys2'], ['fpga/constraints/top.ucf', 'fpga']]);
-  // (#8301: opened, fpga's I/O Pin Planning, for its top)
-  await page.eval(() => document.querySelector('#hier .row[data-constraints="fpga/constraints/top.ucf"] .lbl').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  // (#8300, #8302: each device's top its [I/O Pins], no constraints rows)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row.top-mod')].map((r) => [r.closest('li').parentElement.closest('li').querySelector(':scope > .row .lbl').textContent.split(' ')[0], !!r.querySelector('.row-tag[data-tag=pins]')]).sort()),
+    [['basys2', true], ['fpga', true]]);
+  assert.equal(await page.eval(() => document.querySelectorAll('#hier .row[data-constraints]').length), 0);
+  // (#8301: fpga's [I/O Pins], its I/O Pin Planning, for its top)
+  await page.eval(() => [...document.querySelectorAll('#hier .row.top-mod')].find((r) => r.closest('li').parentElement.closest('li').querySelector(':scope > .row .lbl').textContent.startsWith('fpga')).querySelector('.row-tag[data-tag=pins]').click());
   await page.waitFor(() => window.Silinx.active?.id === 'pins:fpga', [], { what: 'fpga\'s I/O Pin Planning' });
   assert.equal(await page.eval(() => window.Silinx.active.title), 'I/O Pin Planning (fpga)');
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);

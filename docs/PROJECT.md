@@ -107,13 +107,18 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   example built there as its files at the root (copied from outside, not trusted: left as they are), the same warnings,
   its `.bit` byte for byte (`test/device-folder-examples.test.js`), the MCP's tools (`test/mcp-device-folder.test.js`),
   the interface (`test/ui/device-folder*.test.js`).
-* **A constraints file per device and top module** (#8302, the maintainer's design of 2026-12-13; phase 1): an FPGA
+* **A constraints file per device and top module** (#8302, the maintainer's design of 2026-12-13): an FPGA
   device's pins are in `<its folder>/constraints/<its top><its family's extension>` (`basys2/constraints/top.ucf`,
   `basys2/constraints/counter.ucf`), the device's own even when its top is a Library module, so two boards sharing a
   Library top each keep their own pins (`core/top-constraints.js`). Set as Top Module switches the device's constraints
   file (its bench part's `constraints`) to its new top's: that file as it is when it is there (one named after its top in
-  the device's folder, as a bench's device of before had it, `fpga/uart.ucf`, is its top's too), else none yet (I/O Pin
-  Planning makes it); the file it had stays for when its module is the top again. A file named after no module of the
+  the device's folder, as a bench's device of before had it, `fpga/uart.ucf`, is its top's too), else none yet; the file
+  it had stays for when its module is the top again. A top with no file yet (the first time a module is its device's top,
+  phase 2): its I/O Pin Planning (the Design pane's `[I/O Pins]`, the device's menu) starts from the board's pins by its
+  ports' names, as New Project's (Auto-assign from Board), the console saying it (`I/O Pin Planning:
+  basys2/constraints/counter.ucf is new: counter's pins taken from the Digilent Basys2's, written when it is saved.`), the
+  file written when it is saved; the MCP's `pin_planning` of such a top alike, `auto` or not, its default file
+  `<device's folder>/constraints/<its top><ext>`. A file named after no module of the
   project (a new project's `top.ucf` before any module `top`) is renamed after the first top instead, its pins kept, the
   console saying it (`basys2: its constraints file basys2/constraints/top.ucf renamed basys2/constraints/counter.ucf, its top
   counter's (a constraints file per top module, #8302)`); the interface's Set as Top Module and the MCP's `set_top` alike,
@@ -241,13 +246,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     or another microcontroller's code, said in the console (`core/moved-code.js`).
   - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
     a double-click opening `bench.circ.json`, a bench of several devices' Implement / Check / Try it in its menu, #8051),
-    each device's row (its top's tree, then its modules no top instantiates, greyed, then its constraints files, #8069: a
-    lone FPGA's the project's, an FPGA's in its folder on a bench of several devices, a processor's none; each file once, a
-    device's file that `silinx.json` names as the project's too listed as the device's, #8300; a constraints
-    file's row opened, double-clicked or by its menu's first item, Open in I/O Pin Planning, in I/O Pin Planning on the
-    Design page, its Table, Board and Text views (I/O Pin Planning is the Design page's from every way in, #8085:
-    Implement's tree, the pins asked for before Try it, the toolbar's alike; docs/UI-GUIDELINES.md); the rest of its menu the file's; the MCP's `project_info` lists them in
-    `instances`, `{ kind: 'constraints', file }`, last in their device's row; its menu Open, Add Source…,
+    each device's row (its top's tree, then its modules no top instantiates, greyed; its top's row an `[I/O Pins]` tag,
+    #8302: I/O Pin Planning for that device and module, a lone FPGA's and an FPGA's on a bench of several, a processor's
+    none, a module that is not a top none; I/O Pin Planning is the Design page's from every way in, #8085: Implement's
+    tree, the pins asked for before Try it, the toolbar's alike; docs/UI-GUIDELINES.md. The constraints files are no rows
+    of it, #8069's gone: one per device and top module, the Files view lists them, Implement's Files page too; the MCP's
+    `project_info` gives the top's row in `instances` its `pins`, the device's constraints file, said
+    `[I/O Pins: <file>]`); its menu Open, Add Source…,
     Properties… with Change… beside it, Delete, then its processes, each group separated, #7606; double-clicked, or its
     Properties…, the bench's Circuit editor opened on its part, selected and in view, its Properties panel shown,
     unfolded, #7569, #7568: `web/js/device-menu.js` deviceProperties), the bench's own rows (its chips, then its

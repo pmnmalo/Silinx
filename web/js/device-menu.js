@@ -35,7 +35,7 @@ export function checkItem({ system = null } = {}) {
 /** I/O Pin Planning of a device (`node`: a System's node, { id, kind, module }; else the project's), opened on the Design
  *  page from any task's tree (#8085): its menu item, or null when the device has no pins to plan (no FPGA, no top module,
  *  a node with no module). */
-function pinsItem({ node = null } = {}) {
+export function pinsItem({ node = null } = {}) {
   if (node) return node.kind === 'fpga' && node.module ? { label: 'I/O Pin Planning', action: () => import('./bench-constraints-ui.js').then(m => m.openNodePins(node.id)) } : null;
   if (deviceKind(implicitNode()) !== 'fpga' || !S.project?.top) return null;
   return { label: 'I/O Pin Planning', action: () => app.openPinPlanner() };

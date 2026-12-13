@@ -26,7 +26,7 @@ export async function topPorts(name, pj, top) {
 }
 
 /** I/O Pin Planning's edits of project `name`'s constraints file; path: the file made when the project has none
- *  (default <device's folder>/constraints/top.<ext>, as the interface's). */
+ *  (default <device's folder>/constraints/<its top>.<ext>, #8302); a file not there yet starts from the board's pins. */
 async function planProject(name, { clear = false, auto = false, pins = {}, attributes, path: newPath = null, node = null }) {
   const pj = await readProject(name);
   // (a device of a multi-device project: its own constraints file, its top a Library module's too, #8301)
@@ -42,11 +42,12 @@ async function planProject(name, { clear = false, auto = false, pins = {}, attri
   const board = b ? { ...b.board, device: b.device, resources: b.resources } : null;
   const tree = await P.fileTree(name);
   const has = !!pj.constraints && tree.includes(pj.constraints);
-  const path = pj.constraints || newPath || `${deviceSub(pj, 'constraints')}/top${constraintsExtOf(pj.device)}`;
+  const path = pj.constraints || newPath || `${deviceSub(pj, 'constraints')}/${pj.top}${constraintsExtOf(pj.device)}`;
   if (!pj.constraints && tree.includes(path)) throw toolError(`${path} already exists: choose another name.`);
   const text = has ? await P.readFile(name, pj.constraints) : null;
   let r;
-  try { r = planPins({ device: pj.device, board, top: pj.top, ports, text, clear, auto, pins, attributes }); } catch (e) { throw toolError(e.message); }
+  // (no file yet, the first time a module is top: the board's pins by its ports' names, as the interface's, #8302)
+  try { r = planPins({ device: pj.device, board, top: pj.top, ports, text, clear, auto: auto || (!has && !!board), pins, attributes }); } catch (e) { throw toolError(e.message); }
   await P.writeFile(name, path, r.text);
   if (!pj.constraints) await P.updateProject(name, x => ({ ...x, constraints: path }));
   const { lines, n } = planLines(r, { path, has, top: pj.top, board });
@@ -92,7 +93,7 @@ async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
   const tree = await P.fileTree(name), path = nodeConstraintsIn(n, tree), has = tree.includes(path);
   const ports = await topPorts(name, pj, n.module);
   let r;
-  try { r = planPins({ device, board, top: n.module, ports, text: has ? await P.readFile(name, path) : null, clear, auto, pins, attributes }); } catch (e) { throw toolError(e.message); }
+  try { r = planPins({ device, board, top: n.module, ports, text: has ? await P.readFile(name, path) : null, clear, auto: auto || (!has && !!board), pins, attributes }); } catch (e) { throw toolError(e.message); }
   await P.writeFile(name, path, r.text);
   const { lines, n: count } = planLines(r, { path, has, top: n.module, board });
   if (n.constraints !== path) {
@@ -110,7 +111,7 @@ export const PIN_PLANNING_TOOLS = [
     description: 'Edit the project\'s constraints file as I/O Pin Planning does, in the device\'s format (UCF, PCF, LPF, CST, CCF, XDC, QSF): the top\'s port bits on pins. In order: the file\'s pins read; clear (Clear All); auto (Auto-assign from Board: each bit on a board pin by its name, clk, led, sw, btn, seg, an…, then by direction, the clock\'s period from the board); the pins given (x, or x<3>); the attributes the format writes. Refused, the file unchanged: a pin given twice and, in a PCF, LPF, CST, CCF or QSF, a pin not of the package or an I/O standard off its bank\'s voltage. With no constraints file, it makes the project\'s (constraints/top.<ext>). check_constraints checks it.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, clear: { type: 'boolean', description: 'Clear All first: every pin and clock taken off (default false).' },
-      auto: { type: 'boolean', description: 'Auto-assign from Board (default false).' }, pins: PINS, attributes: ATTRIBUTES,
+      auto: { type: 'boolean', description: 'Auto-assign from Board (default false; a file not there yet, its top\'s first, always starts from the board\'s pins).' }, pins: PINS, attributes: ATTRIBUTES,
       node: STR('A multi-device project\'s FPGA device: its top module\'s pins in its constraints file (its own, else the one of its folder, then recorded as its own).'),
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },

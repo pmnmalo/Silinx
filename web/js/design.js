@@ -37,7 +37,7 @@ import { inBench, inLibrary, nodeOfPath } from '/core/bench-layout.js';
 import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { treeName } from './i18n.js';
-import { constraintRows } from './design-constraints.js';
+import { pinsTag } from './design-constraints.js';
 import { benchChipRows, circuitChips } from '/core/circuit-rows.js';
 import { chipRows, circuitModel } from './design-ics.js';
 const $ = id => document.getElementById(id);
@@ -51,8 +51,8 @@ export const fileContextMenu = viaMenus('fileContextMenu');
 export const projectContextMenu = viaMenus('projectContextMenu');
 export const addFromFolderDialog = viaMenus('addFromFolderDialog');
 // the Silinx interface (#799): one tree, no views: the design (as the Implementation view shows it); the test
-// benches Simulate's (its Simulation, #1161); each device's constraints files under it, opened in I/O Pin Planning
-// (#8069: web/js/design-constraints.js; none before, #1250, the Files pages', #4609)
+// benches Simulate's (its Simulation, #1161); each device's top its [I/O Pins], its I/O Pin Planning (#8302:
+// web/js/design-constraints.js; its constraints files no rows, #8069's, the Files view's)
 
 export function renderHierarchy() {
   const host = $('hier');
@@ -160,10 +160,13 @@ export function renderHierarchy() {
     // (no HDL in a design project, #3780; in the Library and on the bench no target language, its source's type and its
     // drawing's views kept, #7516: a device's row its language)
     badges.splice(0, badges.length, ...badges.filter(b => !inLib || b.base || !isHdlBadge(b.text)));
+    // (a device's top: its [I/O Pins], I/O Pin Planning for that device and module, #8302; none on a Circuit's chip)
+    const pinsAt = isTop && !noDevice(S.project) ? rowDevice(String(path), info?.file) : null;
+    const pins = !isTop || noDevice(S.project) ? null : sysRow ? (pinsAt && sysRow.topOf(pinsAt) ? pinsTag({ id: pinsAt, module: modName }) : null) : pinsTag();
     const it = treeItem({
       // (its file in its tip, not on the row: its badges say what it is drawn as, #7576; a primitive's, a missing one's said)
       label, meta: info ? null : prim ? '(primitive)' : '(missing)', title: info ? (sch || file) : null, ico: isTop ? 'moduleTop' : sch ? viewIcon(sch) : cSrc ? 'file' : info ? (info.lang === 'vhdl' ? 'vhdl' : 'verilog') : prim ? 'chip' : 'err',
-      cls: isTop ? 'top-mod' : !instName && depth === 0 && hasTops && !inLibrary(file) ? 'unused' : '', key: `m:${path}`, open: depth < 2, badges, tags: [...(info && inLibrary(sch || file) ? [LIBRARY_TAG] : []), ...tags], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : missing ? { missing: modName } : null,
+      cls: isTop ? 'top-mod' : !instName && depth === 0 && hasTops && !inLibrary(file) ? 'unused' : '', key: `m:${path}`, open: depth < 2, badges, tags: [...(info && inLibrary(sch || file) ? [LIBRARY_TAG] : []), ...tags, ...(pins ? [pins] : [])], module: modName, mark: info ? gitMark([sch, file]) : null, source: info ? { file: drawn || file, pair: true } : missing ? { missing: modName } : null,
       onSelect: () => select(drawn ? { type: viewKind(drawn), file: drawn, module: modName, path, instName } : { type: 'module', module: modName, file, path, instName, sch, wizard: wz }),
       // (a design project's test bench, its HDL hidden: simulated, #3780)
       onOpen: () => info && (sch ? openView(sch) : wz ? openWizardModule(file) : openFile(file, info.line)),
@@ -277,8 +280,6 @@ export function renderHierarchy() {
       onSelect: () => select({ type: 'file', file: p.file }), onOpen: () => (drawn ? openView(drawn) : openFile(p.file, u.loc?.line)), onContext: e => fileContextMenu(e, p.file) });
     it.setLeaf(); under(p.file).append(it.li);
   }
-  // (each device's constraints files, after its modules, #8069)
-  constraintRows({ treeItem, select, ulOf: under, mark: gitMark, menu: (e, f, o) => fileContextMenu(e, f, o) });
   sysRow?.finish();   // (a node's branch with no row: a leaf, #5488)
   if (libRow) root.ul.append(libRow.li);   // (the Library's row last, #7516)
   host.append(tree);

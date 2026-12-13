@@ -17,7 +17,7 @@ architecture rtl of top is begin led <= sw; end rtl;
 const P = '.doc:not([hidden]) .pin-planner';
 
 uiTest('#2784 I/O Pin Planning: a pin assigned twice warned in the console once, nothing said on saving, the status line\'s fields kept; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PinMsgs', board: 'basys2', files: { 'src/top.vhd': TOP }, top: 'top' });
+  await makeProject(env, { name: 'PinMsgs', board: 'basys2', files: { 'src/top.vhd': TOP, 'basys2/constraints/top.ucf': '' }, top: 'top' });
   await page.openProject('PinMsgs');
   await page.menu('Tools', 'I/O Pin Planning');
   await page.waitFor((p) => window.Silinx.active?.id === 'pins' && document.querySelectorAll(`${p} .pp-table tr`).length === 5, [P], { what: 'the planner' });

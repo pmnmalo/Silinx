@@ -119,7 +119,7 @@ uiTest('#5642 #5878 #8085 #8051 Tasks ▸ Implement: I/O Pin Planning (its tree\
   await tasksInterface(page);
   await page.openProject('PinEmu');
   // (Emulate's tree, its [I/O Pins] tag, gone with its task, #8051)
-  assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), document.querySelectorAll('.row-tag[data-tag=pins]').length]), [false, 0]);
+  assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), [...document.querySelectorAll('.row-tag[data-tag=pins]')].filter((b) => !b.closest('#hier')).length]), [false, 0]);   // (the Design pane's top's own, #8302)
   await page.click('#task-switch .task-btn[data-task="impl"]');
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent === 'I/O Pin Planning' && e.getClientRects().length), [], { what: 'Implement\'s processes' });
   // its tree's: on the Design page (#8085)

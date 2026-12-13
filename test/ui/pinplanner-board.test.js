@@ -50,7 +50,7 @@ const ucfLocs = (ucf) => [...ucf.matchAll(/NET "([^"]+)"\s+LOC = "([^"]+)"/g)].m
 const menu = (page) => page.eval(() => [...document.querySelectorAll('.menu-popup .mi .lbl')].map((e) => e.textContent));
 
 async function openBoard(page, name, board) {
-  await makeProject(env, { name, board, files: { [`${board}/src/top.vhd`]: TOP }, top: 'top' });
+  await makeProject(env, { name, board, files: { [`${board}/src/top.vhd`]: TOP, [`${board}/constraints/top.ucf`]: '' }, top: 'top' });
   folder = board;
   await page.setViewport(1366, 900);
   await page.eval(async () => {

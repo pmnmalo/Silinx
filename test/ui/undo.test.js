@@ -181,7 +181,7 @@ uiTest('#5263 Edit ▸ Undo right after Remove from Project\'s question, the com
 });
 
 uiTest('Edit ▸ Undo / Redo reach every editor: text, truth table, pin planner (and a newer edit comes before a project command)', E, async (page) => {
-  await makeProject(env, { name: 'UndoEd', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/inv.vhd': INV }, top: 'top', board: 'basys2' });
+  await makeProject(env, { name: 'UndoEd', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/inv.vhd': INV, 'basys2/constraints/top.ucf': '' }, top: 'top', board: 'basys2' });   // (a file there: no pins taken at opening, #8302)
   await page.openProject('UndoEd');
   // a project command, then an edit in the text editor: Undo undoes the edit first
   await page.eval(() => window.SilinxApp.showLeftPage('files'));

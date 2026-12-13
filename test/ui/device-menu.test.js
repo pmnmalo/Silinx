@@ -74,7 +74,7 @@ uiTest('#5878 #5939 #7606 #8051 an FPGA project: the device\'s menu in Design, I
     assert.deepEqual(await tagsOf(page, host), [], t);
   }
   // no Emulate task, its tree, nor its [I/O Pins] (#8051)
-  assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), !!document.getElementById('task-emu-panel'), document.querySelectorAll('.row-tag[data-tag=pins]').length]), [false, false, 0]);
+  assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), !!document.getElementById('task-emu-panel'), [...document.querySelectorAll('.row-tag[data-tag=pins]')].filter((b) => !b.closest('#hier')).length]), [false, false, 0]);   // (the Design pane's top's own, #8302)
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -103,7 +103,9 @@ uiTest('#5878 #5939 #7606 #8051 a System: each node\'s device items in its menu 
   await page.openProject('DevSys');
   await page.leftTab('design');
   // (the nodes' and the project's, its bench's own [Add Source], #7593)
-  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 3, [], { what: 'the nodes' });
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tag[data-tag=add]').length === 3, [], { what: 'the nodes' });
+  // (the FPGA's top its [I/O Pins], #8302; the Arduino's none)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row-tag[data-tag=pins]')].map((b) => b.closest('.row').querySelector('.lbl').textContent)), ['uart']);
   // (#7606: Open first (the bench; its Check Bench on its own row alone, #7567), its device's items, its
   // processes in no task's tree last (#6423: its module's Check Syntax and View RTL Schematic))
   // (no I/O Pin Planning in the Design pane, #6808: the tasks' trees')

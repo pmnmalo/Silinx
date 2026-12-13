@@ -92,7 +92,7 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
 }, { build: DEV, timeout: 240000 });
 
 // (Edit Constraints (Text) of before, #5642: I/O Pin Planning's Text view, its Check)
-uiTest('#5581 #5642 I/O Pin Planning\'s Text view of an FPGA node with no constraints file: the table\'s text; its Check makes the file (no pin yet), the node told it, no warning', E, async (page) => {
+uiTest('#5581 #5642 I/O Pin Planning\'s Text view of an FPGA node with no constraints file: the table\'s text, its pins the board\'s (#8302); its Check makes the file, the node told it, no warning', E, async (page) => {
   const d = structuredClone(DOC);
   delete d.nodes.find((x) => x.kind === 'fpga').constraints;
   await makeProject(env, { name: 'SysPinsNew', template: 'uart-avr', files: { 'uart_avr.sys.json': JSON.stringify(d, null, 2) } });
@@ -111,7 +111,8 @@ uiTest('#5581 #5642 I/O Pin Planning\'s Text view of an FPGA node with no constr
   await page.waitConsole(/^Process "Check Constraints" completed successfully$/m);
   const made = fs.readFileSync(file('SysPinsNew', 'fpga/uart.ucf'), 'utf8');
   assert.equal(made, shown);
-  assert.deepEqual(nodePinsOf(DOC.nodes[1], made).pins, {});
+  // (its top's first file: the board's pins by its ports' names, #8302)
+  assert.ok(Object.keys(nodePinsOf(DOC.nodes[1], made).pins).length > 0, made);
   assert.equal(JSON.parse(fs.readFileSync(file('SysPinsNew', 'bench.circ.json'), 'utf8')).parts.find((x) => x.label === 'fpga').constraints, 'fpga/uart.ucf');
   assert.deepEqual(await problems(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

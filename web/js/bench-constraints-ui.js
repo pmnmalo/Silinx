@@ -17,7 +17,7 @@ import { systemFileOf, readSystem, systemFileText } from '/core/bench-doc.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { changeNode } from '/core/bench-edit.js';
 import { nodeBoard } from '/core/bench-fpga-project.js';
-import { constraintsNodeOf, constraintsPaths, nodeConstraintsIn, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';
+import { constraintsPaths, nodeConstraintsIn, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';
 
 /** The System `sys` with its FPGA nodes' pins read from their constraints files (as the project read them). */
 export const nodePinsHere = sys => withNodePins(sys, designState.viewTexts || {});
@@ -61,11 +61,6 @@ async function recordConstraints(id, path, title) {
 
 // the node `id` of the open System, as its document says it
 const nodeOf = id => projectSystemDoc()?.system.nodes.find(x => x.id === id && x.kind === 'fpga') ?? null;
-
-/** The id of the FPGA node whose constraints file is `path` (#8069: its row in the Design pane), or null: a node naming
- *  none, the file of its folder (#8301, core/bench-constraints.js constraintsNodeOf), with no top module too (its I/O Pin
- *  Planning says why it cannot open, not the project's). */
-export const constraintsNode = path => constraintsNodeOf(projectSystemDoc()?.system, path)?.id ?? null;
 
 /** I/O Pin Planning of the FPGA node `id`: its module's ports on its board, written to its constraints file, on the
  *  Design page (#8085); `view`: the view shown first; `path`: its file, when it names none (#8301: the file of its folder,

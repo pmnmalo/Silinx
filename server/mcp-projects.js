@@ -156,13 +156,14 @@ export async function moduleUsesOf(name, module) {
   const { modules } = await moduleViews(name, pj, nodes, tree);
   return modules.find((m) => String(m.name).toLowerCase() === String(module).toLowerCase())?.uses ?? [];
 }
-// each device's constraints files in its row, after its modules (#8069: the Design pane's, opened in I/O Pin Planning):
-// a multi-device project's FPGA node's in its folder, a single device's the project's
+// each device's top its pins, its row's `pins` the device's constraints file (#8302: the Design pane's [I/O Pins], opened in
+// I/O Pin Planning; its constraints files no rows, #8069's): a multi-device project's FPGA node's, a single device's
 function withConstraints(top, flow) {
   const rows = treeRows(top).map((r) => r.row).filter((r) => r.kind === 'node');
   for (const f of flow.filter((x) => x.kind === 'constraints')) {
     const row = f.node ? rows.find((r) => r.node === f.node) : rows.length === 1 ? rows[0] : null;
-    row?.children.push({ kind: 'constraints', file: f.path, children: [] });
+    const at = row?.children.find((c) => c.kind === 'instance' && c.top);
+    if (at) at.pins = f.path;
   }
 }
 // its instances' tree said: a device's row as the tree's, an instance `name : module`, a virtual chip's `[virtual]` (#7198,
@@ -173,9 +174,8 @@ const instanceLines = (top, name, lib = new Set()) => treeText(top, (r) => {
   if (r.kind === 'chip') return `${r.instance} : ${r.module} [virtual]${tag}`;
   if (r.kind === 'ic') return `${r.instance} : ${r.chip}`;   // (a circuit's IC, #8223: U1 : SN74LS04)
   if (r.kind === 'module') return r.module;   // (a Circuit project's module no chip uses, #8223: its name alone)
-  if (r.kind === 'constraints') return `${r.file.split('/').pop()} (constraints: I/O Pin Planning)`;
   if (r.kind === 'listed') return `${r.module}${tag}`;
-  if (r.kind === 'instance') return `${r.top ? `${r.module} (top)` : `${r.instance} : ${r.module}`}${tag}`;
+  if (r.kind === 'instance') return `${r.top ? `${r.module} (top)` : `${r.instance} : ${r.module}`}${tag}${r.pins ? ` [I/O Pins: ${r.pins}]` : ''}`;
   return r === top && r.kind === 'bench' ? `${name} (${r.circuit.split('/').pop()})` : treeLabel(r);
 }).map((l) => `    ${l}`);
 // (its source's file after its name, as its Modules row's, #7415)

@@ -45,7 +45,7 @@ const line = (page, root, sels) => page.eval((r, s) => {
 uiTest('#2725 a toolbar\'s informational text at its right end, the truth table\'s "Not in sync"; I/O Pin Planning\'s and the FPGA view\'s in their status line (#2763)', E, async (page) => {
   await page.setViewport(1366, 768);
   // I/O Pin Planning: the status, then the top, device and board, at the right end; the tools on their left
-  await makeProject(env, { name: 'InfoRight', board: 'basys2', files: { 'basys2/src/top.vhd': TOP }, top: 'top' });
+  await makeProject(env, { name: 'InfoRight', board: 'basys2', files: { 'basys2/src/top.vhd': TOP, 'basys2/constraints/top.ucf': '' }, top: 'top' });   // (a file there: no pins taken at opening, #8302)
   await page.openProject('InfoRight');
   await page.menu('Tools', 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.querySelector('.doc:not([hidden]) .pin-planner .doc-status .pp-status')?.textContent, [], { what: 'the planner' });

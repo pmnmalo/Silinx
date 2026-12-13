@@ -41,8 +41,9 @@ uiTest('#8085 I/O Pin Planning opens on the Design page from the Design pane, Im
   await page.setViewport(1680, 1050);
   await tasksInterface(page);
   await page.openProject('PinsDesign');
-  // the Design pane's constraints row
-  await page.treeRow('#hier', 'top.ucf', { dbl: true, exact: true });
+  // the Design pane's [I/O Pins], its top's (#8302: the constraints row before)
+  await page.waitFor(() => document.querySelector('#hier .row.top-mod .row-tag[data-tag=pins]'), [], { what: 'the [I/O Pins] tag' });
+  await page.eval(() => document.querySelector('#hier .row.top-mod .row-tag[data-tag=pins]').click());
   assert.deepEqual(await opened(page, 'pins'), ON_DESIGN, 'the Design pane');
   await closeFront(page);
   // Implement's tree: its row kept, I/O Pin Planning on the Design page, brought forward
@@ -52,7 +53,7 @@ uiTest('#8085 I/O Pin Planning opens on the Design page from the Design pane, Im
   assert.deepEqual(await opened(page, 'pins'), ON_DESIGN, 'Implement\'s tree');
   await closeFront(page);
   // (Emulate's tree and its device's [I/O Pins] tag gone with its task, #8051)
-  assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), document.querySelectorAll('.row-tag[data-tag=pins]').length]), [false, 0]);
+  assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), [...document.querySelectorAll('.row-tag[data-tag=pins]')].filter((b) => !b.closest('#hier')).length]), [false, 0]);   // (the Design pane's top's own, #8302)
   // its constraints file opened as text, from Implement: on the Design page too
   await toTask(page, 'impl');
   await page.eval(() => window.SilinxApp.openFile('basys2/constraints/top.ucf'));

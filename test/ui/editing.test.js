@@ -236,8 +236,9 @@ uiTest('Design hierarchy: modules, instances, files; set top by right-click; col
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_sub : sub'));
   // (the design alone, no constraints: #1250; the Simulate task's tree, the test bench at its root: test/ui/task-hierarchy.test.js;
   // the project's row its bench, #6834)
-  // (its constraints file the device's last row, #8069)
-  assert.deepEqual(await rows(), ['HierPj', 'Basys2 (xc3s250e-4-cp132)', 'top', 'u_sub : sub', 'top.ucf']);
+  // (its constraints file no row, its top's [I/O Pins] instead, #8302)
+  assert.deepEqual(await rows(), ['HierPj', 'Basys2 (xc3s250e-4-cp132)', 'top', 'u_sub : sub']);
+  assert.equal(await page.eval(() => document.querySelector('#hier .row.top-mod .row-tag[data-tag=pins]')?.textContent), 'I/O Pins');
   assert.ok(await page.eval(() => document.querySelector('#hier .row.top-mod .lbl').textContent === 'top'));
   // collapse 'top' (twisty): stays collapsed when the tree is redrawn (e.g. after a save)
   await page.click('#hier .row[data-key="m:top"] .twisty');
@@ -546,7 +547,7 @@ uiTest('I/O Pin Planning: Auto-assign from Board on ports no name matches (a, b,
 entity gate is port (a, b : in std_logic; y : out std_logic); end gate;
 architecture rtl of gate is begin y <= a and b; end rtl;
 `;
-  await makeProject(env, { name: 'PpGate', files: { 'basys2/src/gate.vhd': GATE }, top: 'gate', board: 'basys2' });
+  await makeProject(env, { name: 'PpGate', files: { 'basys2/src/gate.vhd': GATE, 'basys2/constraints/top.ucf': '' }, top: 'gate', board: 'basys2' });   // (a file there: no pins taken at opening, #8302)
   await page.openProject('PpGate');
   await page.eval(() => window.SilinxApp.openPinPlanner('gate'));
   await page.waitFor(() => document.querySelector('.pp-status')?.textContent === '0/3 I/Os assigned', [], { what: 'nothing assigned yet' });

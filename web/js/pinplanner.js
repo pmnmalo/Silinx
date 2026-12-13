@@ -36,6 +36,9 @@ import { following, followNotice } from './collab-state.js';
 import { phoneNotice } from './phone-readonly.js';
 import { lockFields } from './lock-fields.js';
 
+// a top's first, its file not there yet (#8302): its pins the board's by its ports' names, as New Project's, written when saved
+const newFileLine = (pj, top, board) => `I/O Pin Planning: ${pj.constraints} is new: ${top}'s pins taken from the ${board.name}'s, written when it is saved.`;
+
 // `target`: a System's FPGA node's (#5581: { board, device, constraints (its file), saved() }), else the project's;
 // `view`: the view shown first (the table's, else the text's: #5642)
 export function mountPinPlanner(el, doc, top, target = null, { view: first = 'table' } = {}) {
@@ -114,7 +117,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
       let text = null;
       try { text = await api.readFile(pj.name, pj.constraints); } catch (e) { logError(`cannot open ${pj.constraints}: ${e.message}`); }
       if (text != null) { parse(text); textView.load(text); }
-    }
+    } else if (pj.constraints && board && !readOnly) { snap(); app.log(newFileLine(pj, top, board)); autoAssign(); return; }   // (#8302)
     snap();
     render();
   };
