@@ -405,7 +405,7 @@ export const CIRCUIT_PT = {
   // (Part Info, #8289: web/js/part-info.js, core/part-datasheet.js)
   'Part Info…': 'Informação da Peça…', 'Part Info': 'Informação da Peça', 'Function': 'Função', 'Supply and electrical': 'Alimentação e características elétricas',
   'Its chip': 'O seu circuito integrado', 'Its pins wired to the board (Show inside)': 'Os seus pinos ligados à placa (Mostrar o interior)', 'Board I/O': 'E/S da placa',
-  'Datasheets': 'Folhas de dados', 'While ': 'Enquanto ', 'Integrated circuit': 'Circuito integrado', 'Breadboard': 'Breadboard', 'Power supply': 'Fonte de alimentação',
+  'Datasheets': 'Folhas de dados', 'While': 'Enquanto', 'Integrated circuit': 'Circuito integrado', 'Breadboard': 'Breadboard', 'Power supply': 'Fonte de alimentação',
   'Pull resistor': 'Resistência de pull', 'Instrument': 'Instrumento', 'Shield': 'Shield', 'Analog part': 'Peça analógica', 'Sensor': 'Sensor', 'Actuator': 'Atuador',
   'Memory card': 'Cartão de memória', 'Clear input': 'Entrada de limpeza', 'Preset input': 'Entrada de preset', 'Data input': 'Entrada de dados',
   'Enable input': 'Entrada de ativação', 'Load input': 'Entrada de carga', 'Set input': 'Entrada de set', 'Reset input': 'Entrada de reset',

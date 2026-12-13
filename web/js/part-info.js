@@ -21,7 +21,7 @@ function table(cls, head, rows, say = []) {
 const section = (title, ...kids) => h('section', { class: 'pi-section' }, h('h3', {}, title), ...kids);
 
 /** The part `type`'s datasheet, its body's element (the dialog's), or null. */
-export function partInfoBody(type) {
+function partInfoBody(type) {
   const s = partDatasheet(type);
   if (!s) return null;
   const box = h('div', { class: 'pi-body', 'data-part': s.type });
@@ -36,7 +36,7 @@ export function partInfoBody(type) {
   if (s.logic) box.append(section('Function', ...s.logic.map((l) => h('div', { class: 'pi-logic' }, /=/.test(l) ? raw(l) : l))));
   if (s.table) {
     const t = s.table;
-    box.append(section('Truth table', ...(t.enable ? [h('div', { class: 'pi-note' }, 'While ', raw(t.enable.join(', ')))] : []),
+    box.append(section('Truth table', ...(t.enable ? [h('div', { class: 'pi-note' }, 'While', ' ', raw(t.enable.join(', ')))] : []),
       table('pi-truth', [...t.cols.map(raw), raw(t.out)], t.rows.map((r) => [...r.in, r.out]))));
   }
   if (s.electrical.length) box.append(section('Supply and electrical', h('ul', { class: 'pi-electrical' }, ...s.electrical.map((l) => h('li', {}, l)))));
