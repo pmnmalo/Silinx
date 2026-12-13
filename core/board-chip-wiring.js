@@ -10,10 +10,11 @@ import { BOARDS } from './boards.js';
 import { chipPart, partDefOf } from './circuit-parts.js';
 import { boardNodeId } from './system-circuit.js';
 import { S3_CHIPS } from './board-chip-s3.js';
+import { S6_CHIPS } from './board-chip-s6.js';
 
 const up = (s) => String(s ?? '').toUpperCase();
 // each board drawn with its chip, by family (each file's header says how its chip and its points are written)
-export const BOARD_CHIP = { ...S3_CHIPS };
+export const BOARD_CHIP = { ...S3_CHIPS, ...S6_CHIPS };
 
 /** The board `id`'s (core/boards.js) own chip as a part's type (chip:<part>-<package>): `device` its project's ({ part,
  *  package }: a Basys2-100's XC3S100E), else the board's own; null for a board with no FPGA's. */
