@@ -226,7 +226,7 @@ export function tryDrawing(files, module) {
 
 /** The bench a link's `view=try` opens when the design has no top module (#8053): a circuit project's (its bench holds
  *  chips and breadboards, no device), its path in files ({ path: text }), or null. At the project's root, else in its
- *  folder bench/ (an example's, format 3, moved to the root as it opens: core/system-doc.js BENCH_PATH,
+ *  folder bench/ (an example's, format 3, moved to the root as it opens: core/bench-doc.js BENCH_PATH,
  *  FOLDER_BENCH_PATH). */
 export function tryBench(files) {
   return ['bench.circ.json', 'bench/bench.circ.json'].find(p => typeof files?.[p] === 'string') || null;

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PARTS, PART_ORDER, partDef, partPins, partsList, partCorners } from '../core/circuit-parts.js';
 import { BOARD_PARTS, BOARD_ART, PMOD_W, VGA_OVER, RD_PMODS, terasicGpio40, CMOD_A7_PIO } from '../core/circuit-boards.js';
-import { MCU_BOARDS } from '../core/system-doc.js';
+import { MCU_BOARDS } from '../core/bench-doc.js';
 import { BOARDS } from '../core/boards.js';
 import { ORANGECRAB_J1, ORANGECRAB_J2, I5_HEADER_PADS, I5_PMODS } from '../core/boards-ulx3s.js';
 import { PRIMER20K_PMODS, PRIMER20K_PMOD_COLS, PRIMER25K_PMODS, PRIMER25K_J3, PRIMER25K_PMOD_AT } from '../core/boards-tangnano9k.js';

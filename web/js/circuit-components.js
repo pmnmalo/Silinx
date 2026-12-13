@@ -9,7 +9,7 @@
 // look: web/css/circuit-editor.css.
 import { sv } from './dom.js';
 import { partDef, partDefOf } from '/core/circuit-parts.js';
-import { benchSystem, partNodeKind, linkEnd } from '/core/system-doc.js';
+import { benchSystem, partNodeKind, linkEnd } from '/core/bench-doc.js';
 
 const P = 20;   // (circuit-draw.js's grid step)
 const W = 9 * P, ROW = 18, HEAD = 3 * ROW;

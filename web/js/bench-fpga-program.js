@@ -7,8 +7,8 @@
 import { api, followJob } from './api.js';
 import { dialog, h } from './ui.js';
 import { noWebUsb } from '/core/webusb-support.js';
-import { nodeBoard } from '/core/system-node.js';
-import { NO_RECORD, needsBuild } from '/core/system-plan.js';
+import { nodeBoard } from '/core/bench-fpga-project.js';
+import { NO_RECORD, needsBuild } from '/core/bench-plan.js';
 
 /** The programmer an FPGA device is programmed by from this browser, as its summary says it. */
 export const WEBUSB_PROGRAMMER = 'the board\'s USB (WebUSB)';

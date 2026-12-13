@@ -13,7 +13,7 @@ import path from 'node:path';
 import { openMigration } from '../core/project-open.js';
 import { benchFromProject, projectFromBench } from '../core/device-settings.js';
 import { migrateProject } from '../core/project-json.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 import { DEFAULT_DEVICE } from '../core/project-defaults.js';
 import { devicesOnBench, noDevice, oneDevice, systemOnBench } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';

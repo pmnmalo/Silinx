@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The micro:bits' radio (#6646's phase 3): the air the micro:bit nodes of one run share (core/system-kinds.js makes one
+// The micro:bits' radio (#6646's phase 3): the air the micro:bit nodes of one run share (core/bench-kinds.js makes one
 // a run, its context's). A node posts each packet its program sends, at its time; every other node on the same channel,
 // group, address and data rate, its radio on, takes it once its time reaches the packet's arrival: its time sent and its
 // airtime (its bytes at the data rate, and the packet's preamble, address and CRC), after the sender's packet before it.

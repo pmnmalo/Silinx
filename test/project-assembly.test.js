@@ -1,15 +1,15 @@
 // A project's assemblies (#6314, the assembly model's phase 1, roadmap #6313; core/project-assembly.js): a circuit node
 // whose circuit holds boards is an assembly, its devices the nodes those boards name. Checked on every example against
-// core/system-circuit.js's own reading of a circuit node's boards (circuitNodePins), and on its edge cases.
+// core/bench-circuit.js's own reading of a circuit node's boards (circuitNodePins), and on its edge cases.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectNodes } from '../core/project-nodes.js';
-import { circuitNodePins } from '../core/system-circuit.js';
+import { circuitNodePins } from '../core/bench-circuit.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/bench-doc.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 
@@ -40,7 +40,7 @@ test('#6477 a single device project\'s bench holding its board alone is no assem
   assert.deepEqual(projectAssemblies(nodes, more, { board: 'pico' }), [{ node: 'bench', circuit: 'bench.circ.json', devices: ['pico'] }]);
 });
 
-test('#6314 every example: its assemblies, each circuit node\'s boards as core/system-circuit.js reads them', () => {
+test('#6314 every example: its assemblies, each circuit node\'s boards as core/bench-circuit.js reads them', () => {
   const seen = {};
   for (const name of examples) {
     const { pj, files, texts } = example(name);

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { BENCH_PATH } from '../../core/system-doc.js';
+import { BENCH_PATH } from '../../core/bench-doc.js';
 
 let env;
 before(async () => { env = await setupUi(); });

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, isolatedPath, writeConfig, ROOT, POSIX_ONLY } from './server-helpers.js';
-import { readSystem, systemFileText } from '../core/system-doc.js';
+import { readSystem, systemFileText } from '../core/bench-doc.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
 const CLI = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');

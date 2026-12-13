@@ -21,7 +21,7 @@ import { listUsbDevices } from './usb-devices.js';
 import { matchBoards, withSerials } from '../core/system-usb.js';
 import { localSerials } from './board-serials.js';
 import { programSteps, stepLine, toolBoard, summaryLines } from '../core/system-program.js';
-import { nodeBoard } from '../core/system-node.js';
+import { nodeBoard } from '../core/bench-fpga-project.js';
 import { AVR_FQBN } from '../core/avr-compile.js';
 import { deviceText } from '../core/system-usb.js';
 
@@ -109,7 +109,7 @@ async function programStlink(j, name, n, s) {
 // a CircuitPython node's program as code.py, and its folder's other .py files, onto the Pico's CIRCUITPY drive (#5697)
 async function copyCircuitpy(j, name, n, s) {
   const { circuitpyDrives, copyToDrive, copyHint } = await import('./circuitpy-copy.js');
-  const { relInNode } = await import('../core/system-layout.js');
+  const { relInNode } = await import('../core/bench-layout.js');
   // (another code.py of its folder not written over its program)
   const others = (s.sources || []).filter(f => f !== s.image && relInNode(f, n.id) !== 'code.py');
   const drives = circuitpyDrives();

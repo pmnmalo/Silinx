@@ -13,7 +13,7 @@ import { SystemSim } from '../core/bench-sim.js';
 import { systemWaves } from '../core/bench-waves.js';
 import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
 import { pic24Contract } from '../core/bench-sim-pic24.js';
-import { simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
+import { simulateSettingsOf, withSimulateSettings } from '../core/bench-alone.js';
 import { scratchEnv } from './server-helpers.js';
 
 await loadAvr8js();

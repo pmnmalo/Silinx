@@ -22,7 +22,7 @@ import { appLog } from './console.js';
 import { cleanLoc, portText, namedPages } from './wizard-util.js';
 
 import { asSourceChoice, hdlLanguageOf, sourceLanguageIn } from '/core/preferred-language.js';
-import { takenMessage } from '/core/system-layout.js';
+import { takenMessage } from '/core/bench-layout.js';
 
 // ---------------------------------------------------------------- page 1: name, language, description
 /** The first page: the name, the language, the location (the file), a description. Also the Petri Net Wizard's (web/js/petri-wizard.js: ext, hint, nameLabel). */

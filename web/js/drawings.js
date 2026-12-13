@@ -14,7 +14,7 @@ import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partRefusal, benchPlace } from '/core/mode-parts.js';
 import { subCircuitRefusal, benchDeviceCount, benchModule } from '/core/bench-flatten.js';
 import { systemsOn } from '/core/build-channel.js';
-import { readSystem, BENCH_PATH } from '/core/system-doc.js';
+import { readSystem, BENCH_PATH } from '/core/bench-doc.js';
 import { deviceDir } from '/core/import-source.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.js';

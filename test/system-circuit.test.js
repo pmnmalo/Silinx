@@ -1,4 +1,4 @@
-// A circuit as a System's node (#5215, core/system-circuit.js, core/system-check-circuit.js, core/bench-sim-circuit.js):
+// A circuit as a System's node (#5215, core/bench-circuit.js, core/bench-check-circuit.js, core/bench-sim-circuit.js):
 // its boards the nodes their labels name, the pins it wires each a node's pin (an Arduino's both ways, an FPGA's the way
 // its port goes); its check (its fields, its boards, its pins, a 5 V pin on a 3.3 V input, a pin both a link's and the
 // circuit's); the plan's wires; a run between an Uno and the uart example's FPGA (the Uno's D2 lights an LED and presses
@@ -6,15 +6,15 @@
 // short said); its edits and its description.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSystem } from '../core/system-doc.js';
+import { normalizeSystem } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { PARTS } from '../core/circuit-parts.js';
-import { circuitNodePins, boardNodeId } from '../core/system-circuit.js';
-import { analyzeSystem } from '../core/system-check.js';
-import { benchBoardRefusal } from '../core/system-check-circuit.js';
-import { systemPlan } from '../core/system-build.js';
+import { circuitNodePins, boardNodeId } from '../core/bench-circuit.js';
+import { analyzeSystem } from '../core/bench-check.js';
+import { benchBoardRefusal } from '../core/bench-check-circuit.js';
+import { systemPlan } from '../core/bench-build.js';
 import { systemInputs, systemFromInputs, systemReport } from '../core/bench-run.js';
-import { addNode, changeNode, addInterface, describeSystem, editSystem } from '../core/system-edit.js';
+import { addNode, changeNode, addInterface, describeSystem, editSystem } from '../core/bench-edit.js';
 import { CircuitNode } from '../core/bench-sim-circuit.js';
 import { loadAvr8js } from '../core/bench-sim-avr.js';
 import { intelHex, avrAssemble } from './avr-asm.mjs';

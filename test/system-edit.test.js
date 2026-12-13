@@ -1,12 +1,12 @@
-// A System document's edits (#4700, core/system-edit.js): nodes, interfaces and links added, changed and removed, as the
+// A System document's edits (#4700, core/bench-edit.js): nodes, interfaces and links added, changed and removed, as the
 // System editor and the MCP server's edit_system do them; every error's message; the System given never changed; the
-// System described (check_system's first lines). The edits' results checked by the System's check (core/system-check.js).
+// System described (check_system's first lines). The edits' results checked by the System's check (core/bench-check.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newSystem, writeSystem, readSystem } from '../core/system-doc.js';
-import { checkSystem } from '../core/system-check.js';
+import { newSystem, writeSystem, readSystem } from '../core/bench-doc.js';
+import { checkSystem } from '../core/bench-check.js';
 import { addNode, changeNode, removeNode, addInterface, changeInterface, removeInterface, addLink, changeLink, removeLink,
-  editSystem, describeSystem, freeId, EDIT_ACTIONS, UART_DEFAULTS, NODE_KIND_NAMES } from '../core/system-edit.js';
+  editSystem, describeSystem, freeId, EDIT_ACTIONS, UART_DEFAULTS, NODE_KIND_NAMES } from '../core/bench-edit.js';
 
 const ok = r => { assert.equal(r.error, undefined, r.error); return r; };
 const MODULES = { uart: [{ name: 'clk', dir: 'in', width: 1 }, { name: 'rx', dir: 'in', width: 1 }, { name: 'tx', dir: 'out', width: 1 }, { name: 'led', dir: 'out', width: 8 }] };

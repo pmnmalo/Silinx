@@ -13,7 +13,7 @@
 // Isomorphic ES module, no DOM: silinx-pic24 has no dependency (node_modules nor an import map needed).
 import { Pic24Node, Explorer1632, EXPLORER_1632, Ports } from '../packages/silinx-pic24/src/index.js';
 import { ContractNode } from './bench-contract.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { ProgramDebug, memoryRows } from './bench-debug.js';
 import { RAM_START, RAM_END } from '../packages/silinx-pic24/src/device.js';
 

@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A device's list of the modules placed in it from outside its folder (#7197, the maintainer's choice of 2026-12-05: a module
 // used by several devices, each listing it on its bench part, its source never moved): the list's normal form, the files it
-// adds to the device's build (core/system-node.js listedFiles, nodeProject); the MCP's edit_circuit set modules; the
+// adds to the device's build (core/bench-fpga-project.js listedFiles, nodeProject); the MCP's edit_circuit set modules; the
 // uart-avr example's FPGA node synthesized with its debounce moved out to src/: without the list, its module missing;
 // listed, built from src/, said, the project's files not touched; a listed name no source has, warned.
 import { test, before, after } from 'node:test';
@@ -9,8 +9,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob } from './server-helpers.js';
-import { nodeModules, normalizeSystem, partNodeProps } from '../core/system-doc.js';
-import { listedFiles, nodeProject } from '../core/system-node.js';
+import { nodeModules, normalizeSystem, partNodeProps } from '../core/bench-doc.js';
+import { listedFiles, nodeProject } from '../core/bench-fpga-project.js';
 import { partDef } from '../core/circuit-parts.js';
 import { setBuildChannel } from '../core/build-channel.js';
 

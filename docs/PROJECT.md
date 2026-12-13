@@ -146,7 +146,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **Reserved names** (#7426): `src`, `sim`, `lib` and `constraints` are the project root's own folders (the bench's sources
   and test benches, the Library, a device's constraints), so no device's folder (its part's label) may take one of them: a
   rename to one, a new device so named and the MCP's `edit_circuit` are refused with a console message
-  (`core/system-layout.js` reservedNameError); a default name skips them (`basys2`, `basys2_2`). A project of before with a
+  (`core/bench-layout.js` reservedNameError); a default name skips them (`basys2`, `basys2_2`). A project of before with a
   device so named has it renamed `<name>_2` as it opens, its folder, files and bench with it, the console warning
   (`core/reserved-names.js`).
 * **The two scopes of modules** (#7189, phases #7426–#7431): a module is a device's or the project's.
@@ -160,14 +160,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     device's root `src/`, `sim/` and `constraints/` moved into its folder; in format 4 a root `src/` is the bench's.
   - **A device's modules** are its folder's; **the Library's** are shared by reference, one file for every device and the
     bench that use them. A device's **Modules** (its bench part's `modules`, #7197) are the Library modules it uses: an
-    FPGA's build takes their HDL as it is, a microcontroller's makes a drawing's code for its pins (`core/system-node.js`
+    FPGA's build takes their HDL as it is, a microcontroller's makes a drawing's code for its pins (`core/bench-fpga-project.js`
     listedFiles, `core/listed-code.js`; a microcontroller lists drawn modules alone, a hand-written HDL module dropped
     on it refused and said, #7413); an FPGA's top module may be a Library module it lists (#8228): Set and Unset as Top
     Module on its row under the device are that device's (`core/system-top.js`, the MCP's `set_top` / `unset_top` with
     `node`), Set listing it when it did not; a module listed from elsewhere is said as no Library module, and a project of
     before has its listed modules moved into `lib/` as it opens (`core/library-migrate.js`). A module's name is unique in
     the whole project for now, not per device (#7428's comment): a name taken anywhere is refused, a Library module's
-    with its own words (`core/system-layout.js` takenMessage: New Source, the wizards, Rename, the MCP; Import Source and
+    with its own words (`core/bench-layout.js` takenMessage: New Source, the wizards, Rename, the MCP; Import Source and
     `import_source` refuse a copy outside `lib/` declaring a Library module's name, the other files copied, #7732).
   - **Add Source** asks neither place nor language (#7592, #7615, the maintainer's): one panel, *New or Imported Source*
     (its title and its step, the same on its New Source and Import Files tabs, #8036), the source type list with the
@@ -339,7 +339,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   kept nowhere in memory (#7925 A3: the profiles' module removed). A project whose bench holds several devices and
   whose top is no module has its bench as its top,
   `bench.circ.json` (#6590: its board and instrument parts the devices, its cables, `core/bench-system.js`;
-  checked by `core/system-check.js`, #4697; a System document of before, `<name>.sys.json`, migrated onto it when it
+  checked by `core/bench-check.js`, #4697; a System document of before, `<name>.sys.json`, migrated onto it when it
   opens, #6477); it has no `board`: each FPGA device's top is a module of the project on a board of its own (`board`,
   `variant`, its ports' `pins`).
   No tool of the MCP takes a profile nor says one (#7925 A2c: `new_project`'s and `set_design_properties`' `profile`,
@@ -444,7 +444,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (#7570), beside other devices too, its top its device's, in the interface as in the MCP (#8010). Its Undo is *Place
   Device* (*Place Devices*). A **processor board
   alone** (#5756, `core/processor-board.js`) is its one microcontroller device on the bench, its board its bench part's
-  (an Arduino, the Explorer 16/32, a Pico, an ESP32: `core/system-doc.js` MCU_BOARDS), which no bench of several devices
+  (an Arduino, the Explorer 16/32, a Pico, an ESP32: `core/bench-doc.js` MCU_BOARDS), which no bench of several devices
   has (theirs is `null`). A new one is bench
   only (#7735): its bench holds the board's part, its device, with its language the preferences' default (#7192), and no
   `<name>.sys.json` is written; it starts with a starter program (a blinking LED), a template that is the user's from

@@ -5,7 +5,7 @@ import * as P from './projects.js';
 
 const CIRCUIT = /\.circ\.json$/i;
 
-/** The texts of the project `name`'s System (`files` its paths, `doc` its System document's path, core/system-doc.js
+/** The texts of the project `name`'s System (`files` its paths, `doc` its System document's path, core/bench-doc.js
  *  systemFileOf's): { [doc]: its text }, a bench's with every circuit of the project (not its build's); {} when it has none. */
 export async function systemTexts(name, files, doc) {
   if (!doc) return {};

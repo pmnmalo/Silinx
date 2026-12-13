@@ -4,10 +4,10 @@
 // is a board of the microcontrollers'), with a processing system beside it: its board's `ps` (core/boards-vivado.js),
 // set up by Silinx's own ps7_init (core/zynq-ps7.js), and its program, a C file of the node's folder's `ps/` (`ps`, the
 // node's field: `<id>/ps/main.c`; a single device project's node's too, its device's folder's, #7200), compiled and run over JTAG by #4687. Its
-// starter program, its checks and its description here; the PL's build leaves `ps/` out (core/system-node.js,
-// core/system-plan.js). Isomorphic module (browser + Node).
+// starter program, its checks and its description here; the PL's build leaves `ps/` out (core/bench-fpga-project.js,
+// core/bench-plan.js). Isomorphic module (browser + Node).
 import { resolveBoard } from './devices.js';
-import { relInNode, relPathError } from './system-layout.js';
+import { relInNode, relPathError } from './bench-layout.js';
 import { ps7Init } from './zynq-ps7.js';
 import { nodePs, psClocksError } from './zynq-ps-clocks.js';
 

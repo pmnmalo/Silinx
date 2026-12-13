@@ -4,9 +4,9 @@
 // RP2040's Pico, an ESP32, a PIC24's Explorer 16/32), the Design pane's [New] and [Import] of its row, the MCP server's
 // new_source and import_source. A type is named as new_source names it. No constraints file: user constraints are made by
 // I/O Pin Planning (#5642), and Import Source takes an existing one. Isomorphic module (browser + Node).
-import { mcuBoard } from './system-doc.js';
-import { sourcePlace } from './system-layout.js';
-import { nodeBoard } from './system-node.js';
+import { mcuBoard } from './bench-doc.js';
+import { sourcePlace } from './bench-layout.js';
+import { nodeBoard } from './bench-fpga-project.js';
 import { CONSTRAINTS_EXTS, constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 // the drawings a microcontroller's program is generated from (#5486: core/reactive-from.js REACTIVE_KINDS)
@@ -59,9 +59,9 @@ export const DEVICE_IMPORTS = {
   rp2350: ['.py', '.toml', '.txt', '.csv', ...DRAWING],
   nrf52: ['.py', '.txt', '.csv'],
   pic24: ['.c', '.h', '.s', '.asm', '.hex', ...DRAWING],
-  // (an STM32's sources, a firmware made elsewhere, #6647: core/system-plan.js nodeStm32)
+  // (an STM32's sources, a firmware made elsewhere, #6647: core/bench-plan.js nodeStm32)
   stm32: ['.c', '.h', '.s', '.S', '.hex', ...DRAWING],
-  // (an MSP430's sources, a firmware made elsewhere, #6648: core/system-plan.js nodeMsp430)
+  // (an MSP430's sources, a firmware made elsewhere, #6648: core/bench-plan.js nodeMsp430)
   msp430: ['.c', '.h', '.s', '.S', '.hex', ...DRAWING],
 };
 // a source type's file's end of its own on a kind of device (a PIC24's assembly xc16-as's .s, #6093)
@@ -134,7 +134,7 @@ export const noSourcesText = kind => `${what(kind)[0].toUpperCase()}${what(kind)
 
 /** The device a new or imported source of a System `sys` goes to (#5873): the node `id` when it has sources of its own,
  *  else its first FPGA or design node, else its first node that has (a processor board's single device project's one): its place
- *  (core/system-layout.js sourcePlace: { node, location, lang }), its kind of device and its device (deviceOf's: an FPGA
+ *  (core/bench-layout.js sourcePlace: { node, location, lang }), its kind of device and its device (deviceOf's: an FPGA
  *  node's, #6096); null when no node has sources. */
 export function devicePlace(sys, { id = null, dir = 'src', preferred = null } = {}) {
   const nodes = sys?.nodes ?? [];

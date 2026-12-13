@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { stm32Harness, buildStm32Try, tryStm32Function, stm32Globals, isStm32Board } from '../core/try-c-stm32.js';
 import { cFunctions } from '../core/try-c.js';
-import { nodeStm32 } from '../core/system-plan.js';
+import { nodeStm32 } from '../core/bench-plan.js';
 import { nodeTry } from '../core/node-try.js';
 import { clangRun } from './stm32-lib.mjs';
 import { scratchEnv } from './server-helpers.js';

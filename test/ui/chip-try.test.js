@@ -1,7 +1,7 @@
 // UI (#8049): a device with no board (gates-fpga made with no evaluation board, #6898: its own chip on its bench, switches
 // and LEDs wired to the pins its constraints place its ports on) is tried as its chip on its bench, from the Design pane's
 // device row and from the bench's own Try it alike: the bench's drawing opened, its Try it on, the chip running its top
-// (core/system-circuit.js: its package's pins its ports'); every switch off, its LEDs dark (0 is no prime); sw[1] clicked
+// (core/bench-circuit.js: its package's pins its ports'); every switch off, its LEDs dark (0 is no prime); sw[1] clicked
 // on the drawing (2), both lit; stopped, dark. The console's lines named Try it; Portuguese; no warnings. Its bench gone: its
 // Try it refused, one message, the MCP's too (core/project-system.js bareChipRefusal).
 import { before, after } from 'node:test';

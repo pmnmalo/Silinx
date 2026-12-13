@@ -55,8 +55,8 @@ export class GateError extends Error {
 const KINDS = [
   ['hdl', /\.(v|vh|vhd|vhdl|sv|svh)$/i],
   ['c', /\.(c|h|cc|cpp|cxx|hpp|hh|ino)$/i],   // (an Arduino sketch's .ino too, #5873)
-  ['asm', /\.(asm|s)$/i],   // (a microcontroller's assembly: the AVR examples' firmware, core/system-layout.js sourceLang, #5535)
-  ['python', /\.py$/i],     // (a microcontroller node's MicroPython program, core/system-layout.js sourceLang, #5551)
+  ['asm', /\.(asm|s)$/i],   // (a microcontroller's assembly: the AVR examples' firmware, core/bench-layout.js sourceLang, #5535)
+  ['python', /\.py$/i],     // (a microcontroller node's MicroPython program, core/bench-layout.js sourceLang, #5551)
   ['constraints', new RegExp(`\\.(${CONSTRAINTS_ALT}|sdc)$`, 'i')],   // (the formats' registry's, #6071)
   ['xml', /\.(xise|sch|sym|pnml|wcfg|xml|svg)$/i],
   ['json', /\.json$/i],

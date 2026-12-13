@@ -9,7 +9,7 @@ import { logicalLines, scan } from './c-lex.js';
 import { inCpuNode } from './drawing-code.js';
 import { projectSystem } from './project-system.js';
 import { deviceKind } from './source-types.js';
-import { nodeOfPath } from './system-layout.js';
+import { nodeOfPath } from './bench-layout.js';
 
 // the C library's headers (XC16's, avr-libc's, newlib's)
 const C_LIB = ['assert.h', 'ctype.h', 'errno.h', 'float.h', 'inttypes.h', 'iso646.h', 'limits.h', 'locale.h', 'math.h', 'setjmp.h',

@@ -18,7 +18,7 @@
 //
 // rp2040js: node_modules in Node, the page's import map, a Web Worker's own (SILINX_RP2040JS). Isomorphic ES module.
 import { ContractNode } from './bench-contract.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { UartLinkDecoder, parseFrame, uartFrameBits, lineLevelAt } from './bench-decode.js';
 import { runtimeFiles } from './rp2040-firmware.js';
 import { FRAME_END, FRAME_START, NETWORK_SETUP, frameText } from './micropython-net.js';

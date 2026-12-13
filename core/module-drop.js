@@ -7,7 +7,7 @@ import { addPart } from './circuit-edit.js';
 import { partPins, partCorners, partDef } from './circuit-parts.js';
 import { modulePartType } from './circuit-modules.js';
 import { setNodeProps, NODE_FIELDS } from './bench-node.js';
-import { partNodeKind, mcuBoard } from './system-doc.js';
+import { partNodeKind, mcuBoard } from './bench-doc.js';
 import { deviceKind } from './source-types.js';
 import { sourceRefusal } from './source-guard.js';
 

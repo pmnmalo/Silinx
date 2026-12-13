@@ -13,7 +13,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
-import { newSystem } from '../../core/system-doc.js';
+import { newSystem } from '../../core/bench-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { tryWholeBench } from './try-device.js';
 import { oldSystemProject } from './old-system.js';

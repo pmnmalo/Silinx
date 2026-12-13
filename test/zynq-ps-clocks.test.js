@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 import { psClocksError, withPsClocks, nodePs, PS_CPU_MAX_HZ } from '../core/zynq-ps-clocks.js';
 import { psOfBoard, psProblems, psSummary } from '../core/zynq-ps.js';
 import { ps7Init } from '../core/zynq-ps7.js';
-import { normalizeSystem, readSystem, writeSystem } from '../core/system-doc.js';
-import { changeNode } from '../core/system-edit.js';
-import { analyzeSystem } from '../core/system-check.js';
+import { normalizeSystem, readSystem, writeSystem } from '../core/bench-doc.js';
+import { changeNode } from '../core/bench-edit.js';
+import { analyzeSystem } from '../core/bench-check.js';
 import { projectSystem } from '../core/project-system.js';
 import { psLoadPlan } from '../core/zynq-ps-load.js';
 

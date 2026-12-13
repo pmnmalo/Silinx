@@ -17,7 +17,7 @@
 // Isomorphic ES module, no DOM.
 import { createRp2350 } from '../packages/silinx-cortexm/src/index.js';
 import { ContractNode } from './bench-contract.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { rp2350File } from './rp2040-firmware.js';
 import { driveImage, DRIVE_OFFSET, ConsoleFilter } from './circuitpython-drive.js';
 import { Rp2040Node, rp2040Source } from './bench-sim-rp2040.js';

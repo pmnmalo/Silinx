@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop, nodesWithTop, programFirmware, NODE_UNSET_REFUSAL } from '../core/system-top.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { newSystem } from '../core/system-doc.js';
+import { newSystem } from '../core/bench-doc.js';
 import { asSystemProject } from '../core/project-kind.js';
 import { resolveBoard } from '../core/devices.js';
 

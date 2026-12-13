@@ -13,10 +13,10 @@ import { reactiveFromFile } from '../core/reactive-from.js';
 import { generateUnit } from '../core/reactive-c.js';
 import { generateMicroPython } from '../core/reactive-py.js';
 import { viewHdl } from '../core/view-hdl.js';
-import { port, portsProblems } from '../core/system-ports.js';
+import { port, portsProblems } from '../core/bench-ports.js';
 import { ROOT } from './reactive-lib.mjs';
 import { exampleFiles } from './example-system.mjs';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 
 const TRAFFIC = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 const BENCH = exampleFiles('uart-avr').texts[BENCH_PATH];   // (its System its bench's: a System document of before is its migration's alone, #7925)

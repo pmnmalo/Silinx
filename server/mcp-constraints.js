@@ -8,8 +8,8 @@ import { toolError, readProject, STR, PROJECT, diagLine, diagJson } from './mcp-
 import { boardOfProject, ucfPort } from '../core/board-constraints.js';
 import { constraintsFileDiagnostics } from '../core/constraints-diagnostics.js';
 import { isSystemProject } from '../core/project-kind.js';
-import { systemFileOf, readSystem } from '../core/system-doc.js';
-import { nodeConstraintsTarget } from '../core/system-constraints.js';
+import { systemFileOf, readSystem } from '../core/bench-doc.js';
+import { nodeConstraintsTarget } from '../core/bench-constraints.js';
 import { CONSTRAINTS_FILE } from '../core/flow-files.js';
 import { CONSTRAINTS_EXTS } from '../packages/silinx-fpga/src/parts.js';
 
@@ -32,7 +32,7 @@ async function nodeTarget(name, pj, path) {
   if (!path || !isSystemProject(pj)) return null;
   const f = systemFileOf(await P.fileTree(name));
   const sys = f ? readSystem(await P.readFile(name, f).catch(() => ''), { path: f, project: name }).system : null;
-  const target = nodeConstraintsTarget(sys, path);   // (core/system-constraints.js: the editor's too, #6476)
+  const target = nodeConstraintsTarget(sys, path);   // (core/bench-constraints.js: the editor's too, #6476)
   return target ? { ...pj, ...target } : null;
 }
 

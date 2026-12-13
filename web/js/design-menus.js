@@ -21,13 +21,13 @@ import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
 import { systemProject, systemTop, shownSystem } from './design-system.js';
 import { checkItem } from './device-menu.js';
-import { BENCH_PATH } from '/core/system-doc.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { following } from './collab-state.js';
 import { filesPageItems, openModuleSource, removeFile, removeModule, saveProjectJson, serialOp, setTop, topMenuItem, viewOfModule } from './design.js';
 import { removeItems, removeSources } from './design-remove.js';   // (its one Remove, #7625)
-import { inLibrary } from '/core/system-layout.js';
+import { inLibrary } from '/core/bench-layout.js';
 import { BENCH, LIBRARY, movePlaces, placeOfFile, placeText } from '/core/module-places.js';
 import { deviceDir } from '/core/import-source.js';
 

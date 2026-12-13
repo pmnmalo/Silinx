@@ -9,13 +9,13 @@
 // C or assembly program's, from its Build's ELF (#7071: core/msp430-debug.js). Isomorphic module.
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { sketchDebug, debugElfPath, elfFromText } from './c-debug.js';
-import { relInNode } from './system-layout.js';
+import { relInNode } from './bench-layout.js';
 import { readFirmware } from './avr-firmware.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
 import { isPic24, nodeProgram } from './xc16-compile.js';
 import { pic24CDebug } from './pic24-c-debug.js';
-import { mcuBoard } from './system-doc.js';
-import { isStm32, nodeStm32, isMsp430, nodeMsp430 } from './system-plan.js';
+import { mcuBoard } from './bench-doc.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430 } from './bench-plan.js';
 import { stm32HexDebug } from './stm32-debug.js';
 import { msp430HexDebug } from './msp430-debug.js';
 

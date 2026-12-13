@@ -15,7 +15,7 @@ import { ROOT } from './examples-lib.mjs';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
 import { createRefusal, boardRefusal, asSystemProject, isSystemProject, SYSTEM_EXAMPLES } from '../core/project-kind.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/bench-doc.js';
 import { benchLinks } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { exampleSystemText } from './example-system.mjs';

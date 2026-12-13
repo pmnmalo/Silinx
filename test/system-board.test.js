@@ -16,9 +16,9 @@ import { netlistOf } from '../core/compiled-sim.js';
 import { CompiledBoard } from '../core/emulate-compiled.js';
 import { CompiledNode, compiledNodeModel } from '../core/bench-sim-compiled.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
-import { systemPlan } from '../core/system-build.js';
+import { systemPlan } from '../core/bench-build.js';
 import { systemFromInputs } from '../core/bench-run.js';
-import { normalizeSystem } from '../core/system-doc.js';
+import { normalizeSystem } from '../core/bench-doc.js';
 import { hostSystemRun } from '../core/bench-host.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 

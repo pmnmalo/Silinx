@@ -1,11 +1,11 @@
 // Simulate Bench on the MCP server (#4701, #2674, docs/SYSTEMS.md): `simulate` of a multi-device project, or of a System
-// document (server/mcp-hdl.js; `<file>#a,b` its nodes a and b alone, #5581: core/system-alone.js), runs the System as Simulate Bench does (core/bench-run.js): each FPGA node's module elaborated and compiled (Yosys, the compiled engine), each
+// document (server/mcp-hdl.js; `<file>#a,b` its nodes a and b alone, #5581: core/bench-alone.js), runs the System as Simulate Bench does (core/bench-run.js): each FPGA node's module elaborated and compiled (Yosys, the compiled engine), each
 // microcontroller's firmware read, the terminals' text typed at the start, run for a time; each wire's decoded bytes, the
 // terminals' text, the warnings, and the System's waves written as a VCD (build/<name>.vcd).
 import fsp from 'node:fs/promises';
 import * as P from './projects.js';
 import { toolError, projectText, elaborateView, systemFileArg, viewSourcesOf } from './mcp-util.js';
-import { readSystem, isSystemSource } from '../core/system-doc.js';
+import { readSystem, isSystemSource } from '../core/bench-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/bench-run.js';
 import './rp2040-firmware.js';   // (a Pico's firmware read from the local server's copy, #5494)
@@ -13,14 +13,14 @@ import './esp32-spawn.js';   // (an ESP32's MicroPython in a Node Worker, #5495)
 import './zynq-ps-spawn.js';   // (a Zynq PS's program in a Node Worker, #4689)
 import { emulationBoards, withBoards, watchBoards, boardStates } from '../core/bench-emu.js';
 import { recordNodes, systemVcd } from '../core/bench-waves.js';
-import { wireFrames } from '../core/system-build.js';
+import { wireFrames } from '../core/bench-build.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { flattenBench } from '../core/bench-flatten.js';
 import { systemTexts } from './system-texts.js';
 
 const CIRCUIT = /\.circ\.json$/i;
-import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/system-alone.js';
+import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/bench-alone.js';
 import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/bench-stimulus.js';
 import { debugRun, memoryText } from './mcp-system-debug.js';
 import { nsText } from '../core/bench-expect.js';
@@ -29,7 +29,7 @@ import { compile, elaborate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
 import { scalarizeNetlist } from '../core/netlist-hier.js';
 import { MODEL_PROCESS } from './mcp-hdl.js';
-import { withNodePins } from '../core/system-constraints.js';
+import { withNodePins } from '../core/bench-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
 import { isRegmapFile, regmapFor, hierModules } from '../core/regmap.js';
 import { controlSteps } from '../core/bench-controls.js';

@@ -12,10 +12,10 @@ import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js
 import { esp32Prelude } from '../core/esp32-python.js';
 import { esp32Chip } from '../core/esp32-chips.js';
 import { MICROPYTHON_ARCHS } from '../core/bench-sim-esp32.js';
-import { checkSystem } from '../core/system-check.js';
-import { mcuBoard, mcuType, normalizeSystem } from '../core/system-doc.js';
-import { systemBuildPlan } from '../core/system-plan.js';
-import { nodeKindOf, RP2350_REFUSAL } from '../core/system-kinds.js';
+import { checkSystem } from '../core/bench-check.js';
+import { mcuBoard, mcuType, normalizeSystem } from '../core/bench-doc.js';
+import { systemBuildPlan } from '../core/bench-plan.js';
+import { nodeKindOf, RP2350_REFUSAL } from '../core/bench-kinds.js';
 import { RP2350_FIDELITY } from '../core/bench-sim-rp2350.js';
 
 before(async () => { await import('../server/esp32-spawn.js'); });

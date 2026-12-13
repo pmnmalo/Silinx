@@ -11,7 +11,7 @@ import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import path from 'node:path';
 import { echoHex, explorerHex, buttonsHex } from './pic24-node-lib.mjs';
-import { systemFileText } from '../core/system-doc.js';
+import { systemFileText } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 
 let tmp;

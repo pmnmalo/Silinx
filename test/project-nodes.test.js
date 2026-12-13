@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { projectNodes } from '../core/project-nodes.js';
-import { writeSystem, newSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { writeSystem, newSystem, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { EXAMPLE_ORDER, SYSTEM_ORDER } from '../core/examples.js';
 import { withBenchDevices } from '../core/bench-shape.js';

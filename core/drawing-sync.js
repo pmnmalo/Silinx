@@ -6,7 +6,7 @@
 // in that language and the other one removed (drawings.js drawnHdlLanguage); its device's language (else the project's
 // Preferred Language, #7191) and a drawing's own (Source Properties) put the drawings in it (drawings-lang.js, #1477, #2254). A drawing made from its
 // HDL (base 'hdl') is a view of it, not its base: none of this.
-import { systemFileOf } from './system-doc.js';
+import { systemFileOf } from './bench-doc.js';
 import { compile } from './compile.js';
 import { circuitPartModules } from './circuit-modules.js';
 import { benchModule } from './bench-flatten.js';

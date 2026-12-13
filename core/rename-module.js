@@ -14,7 +14,7 @@ import { reservedError } from './reserved.js';
 import { syncDrawing } from './drawing-sync.js';
 import { isName } from './ident.js';
 import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
-import { takenMessage } from './system-layout.js';
+import { takenMessage } from './bench-layout.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 const extOf = p => (VIEW.exec(p) || /\.[^./]+$/.exec(p) || [''])[0];

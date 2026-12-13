@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { moduleParts, C_ON_BENCH } from '../core/circuit-modules.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 import { scratchEnv } from './server-helpers.js';
 
 test('#7194 moduleParts: a C / C++ source\'s module left out, said; an HDL module a part', () => {

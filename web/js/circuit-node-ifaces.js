@@ -2,9 +2,9 @@
 // The circuit editor's Properties of a bench board part: its node's interfaces edited (#6656, the bench-only design #6431),
 // as the System editor's side panel did (the editor gone since, #6678): one of each kind added (+ UART, + GPIO, + SPI, + I²C, a
 // Zynq's + PS UART, a networked board's + MQTT), its fields changed, one removed. Each an edit of core/bench-node.js
-// editInterface (core/system-edit.js's checks and words: a refusal in the console), edit_circuit's interface op's.
+// editInterface (core/bench-edit.js's checks and words: a refusal in the console), edit_circuit's interface op's.
 import { h } from './ui.js';
-import { benchSystem, partNodeKind, mcuBoard } from '/core/system-doc.js';
+import { benchSystem, partNodeKind, mcuBoard } from '/core/bench-doc.js';
 import { partDef } from '/core/circuit-parts.js';
 import { interfaceAdds } from '/core/bench-node.js';
 
@@ -14,9 +14,9 @@ const SIGNALS = { uart: [['tx', 'TX (a pin of the board, or an output of the mod
   spi: [['sck', 'SCK (a pin of the board, or an input of the module)'], ['mosi', 'MOSI (a pin of the board, or an input)'], ['miso', 'MISO (a pin of the board, or an output)'], ['ss', 'SS (a pin of the board, or an input)']],
   i2c: [['scl', 'SCL (a pin of the board, or an input of the module)'], ['sda', 'SDA (a pin of the board, or an inout port)']] };
 // the node kinds whose board part's Properties edit its interfaces (#6656): an FPGA's are its module's ports, a
-// microcontroller's its board's pins and buses (core/system-doc.js's node kinds)
+// microcontroller's its board's pins and buses (core/bench-doc.js's node kinds)
 const IFACE_KINDS = { fpga: 'module', mcu: 'board' };
-// a microcontroller board's buses, the master, by its architecture (core/system-doc.js MCU_BOARDS' arch): [kind, label, title]
+// a microcontroller board's buses, the master, by its architecture (core/bench-doc.js MCU_BOARDS' arch): [kind, label, title]
 const BUSES = {
   esp32: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)'],
     ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)']],

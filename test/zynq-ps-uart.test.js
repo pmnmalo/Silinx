@@ -1,4 +1,4 @@
-// A Zynq board's PS UART as its FPGA node's interface (#4687, part 4; core/system-edit.js, core/system-check.js): added
+// A Zynq board's PS UART as its FPGA node's interface (#4687, part 4; core/bench-edit.js, core/bench-check.js): added
 // (named as its PS's, PS_UART1 on the Zybo Z7, PS_UART0 on the Arty Z7; 115200 baud, the starter's; no ports), changed,
 // refused (a board with no PS, a microcontroller, tx or rx ports, a second one), kept by the System document, described
 // (its MIO pins, the board's USB serial port), checked (linked to a terminal: no wires, the link left out of the
@@ -6,10 +6,10 @@
 // source: the regression of the PL's build warning on <id>/ps/main.c.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSystem, readSystem, writeSystem } from '../core/system-doc.js';
-import { addInterface, changeInterface, addLink, describeSystem } from '../core/system-edit.js';
-import { analyzeSystem } from '../core/system-check.js';
-import { nodeProject } from '../core/system-node.js';
+import { normalizeSystem, readSystem, writeSystem } from '../core/bench-doc.js';
+import { addInterface, changeInterface, addLink, describeSystem } from '../core/bench-edit.js';
+import { analyzeSystem } from '../core/bench-check.js';
+import { nodeProject } from '../core/bench-fpga-project.js';
 import { inCpuNode } from '../core/drawing-code.js';
 
 const zybo = { id: 'zybo', kind: 'fpga', module: 'leds', board: 'zybo-z7', variant: '20', interfaces: [], x: 0, y: 0 };

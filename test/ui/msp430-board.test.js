@@ -12,7 +12,7 @@ import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
 import { tryDevice } from './try-device.js';
 import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
-import { nodeMsp430 } from '../../core/system-plan.js';
+import { nodeMsp430 } from '../../core/bench-plan.js';
 import { buildMsp430Node } from '../../core/msp430-node-build.js';
 import { MSP430_GCC } from '../../core/msp430-gcc-pin.js';
 

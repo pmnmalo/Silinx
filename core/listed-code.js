@@ -5,11 +5,11 @@
 // interfaces, its board: core/drawing-code.js drawingC, nodeCodeOpts) in its build folder, beside its own sources; nothing
 // is written beside the drawing, as the code differs per device. Isomorphic module (browser + Node).
 import { drawingC, nodeCodeOpts, isCpuLang, pyBoardOf } from './drawing-code.js';
-import { mcuBoard } from './system-doc.js';
-import { baseLang } from './system-layout.js';
+import { mcuBoard } from './bench-doc.js';
+import { baseLang } from './bench-layout.js';
 import { VIEW_RE } from './view-hdl.js';
 import { isPythonNode } from './python-build.js';
-import { inLibrary } from './system-layout.js';
+import { inLibrary } from './bench-layout.js';
 
 // a drawing's module by its file's name (traffic.fsm.json: traffic), as a module's drawing is named
 const moduleOf = (path) => String(path).split('/').pop().replace(VIEW_RE, '');

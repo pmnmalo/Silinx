@@ -13,7 +13,7 @@ import { icon } from './icons.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { rowBadges, rowMeta } from './tree-badges.js';
-import { BENCH_PATH } from '../../core/system-doc.js';
+import { BENCH_PATH } from '../../core/bench-doc.js';
 import { instanceOrder } from '../../core/hier-order.js';   // (relative: tasks.js loads in Node too, #4843)
 import { noDevice } from '../../core/project-devices.js';
 import { BOARDS } from '../../core/boards.js';

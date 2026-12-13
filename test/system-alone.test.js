@@ -1,14 +1,14 @@
-// The nodes of a System that run (#5581, core/system-alone.js): the System cut to them, each link to a node that does not
+// The nodes of a System that run (#5581, core/bench-alone.js): the System cut to them, each link to a node that does not
 // run with its open end replaced (a UART's by a terminal, the others left open) and said, a circuit whose boards do not all
 // run left out; the Emulation Properties' nodes in silinx.json.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RUN_KINDS, runnableNodes, runRefusal, runningSystem, emulateNodesOf, withEmulateNodes, runName, simulateSettingsOf, withSimulateSettings, runTimeRefusal, SIMULATE_MS, SIMULATE_MS_MAX } from '../core/system-alone.js';
-import { readSystem } from '../core/system-doc.js';
+import { RUN_KINDS, runnableNodes, runRefusal, runningSystem, emulateNodesOf, withEmulateNodes, runName, simulateSettingsOf, withSimulateSettings, runTimeRefusal, SIMULATE_MS, SIMULATE_MS_MAX } from '../core/bench-alone.js';
+import { readSystem } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { checkSystem } from '../core/system-check.js';
+import { checkSystem } from '../core/bench-check.js';
 import { ROOT } from './examples-lib.mjs';
 import { exampleSystemText } from './example-system.mjs';
 

@@ -18,8 +18,8 @@ import { S } from './app.js';
 import { logError, uiLog } from './console.js';
 import { shownSystem } from './design-system.js';
 import { filesState } from './state-files.js';
-import { relInNode } from '/core/system-layout.js';
-import { mcuBoard } from '/core/system-doc.js';
+import { relInNode } from '/core/bench-layout.js';
+import { mcuBoard } from '/core/bench-doc.js';
 import { nodeSketch } from '/core/avr-compile.js';   // (the page's start's already: a dynamic import would make it a namespace there)
 import { isPic24 } from '/core/xc16-compile.js';
 import { parseRegisters, routinesOf, tryRoutine } from '/core/try-routine.js';
@@ -93,7 +93,7 @@ async function pic24InPage(d, node, path, name, args) {
 // an STM32's program (#7081, #7288): its node's sources as the editors have them (this one's text, the others' saved), clang
 // run in the page's worker, as its Build runs it (web/js/open-flow-browser.js runBrowserClang)
 async function stm32Program(d, node, path) {
-  const { nodeStm32 } = await import('/core/system-plan.js');
+  const { nodeStm32 } = await import('/core/bench-plan.js');
   const { runBrowserClang } = await import('./open-flow-browser.js');
   const prog = nodeStm32(node, filesState.diskTree || filesState.fileTree || []);
   if (prog.error) return prog;
@@ -140,7 +140,7 @@ const STM32_ASM = {
 // an MSP430's (#7082): its node's sources as the editors have them (this one's text, the others' saved), its program built
 // by msp430-elf-gcc in the page's worker (web/js/msp430-gcc-browser.js), as its Build builds it
 async function msp430Program(d, node, path) {
-  const { nodeMsp430 } = await import('/core/system-plan.js');
+  const { nodeMsp430 } = await import('/core/bench-plan.js');
   const prog = nodeMsp430(node, filesState.diskTree || filesState.fileTree || []);
   if (prog.error) return prog;
   const files = {};

@@ -8,7 +8,7 @@ import { appLog, commandError } from './console.js';
 import { reloadProject } from './project.js';
 import { pageStore, serialDrawings } from './page-store.js';
 import { systemDocOf, reopenSystemDoc } from './system-doc-open.js';
-import { BENCH_PATH } from '/core/system-doc.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 
 const what = 'Implement in';
 

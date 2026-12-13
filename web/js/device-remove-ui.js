@@ -13,7 +13,7 @@ import { api } from './api.js';
 import { confirmDlg, runAction } from './ui.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
-import { BENCH_PATH, partNodeKind } from '/core/system-doc.js';
+import { BENCH_PATH, partNodeKind } from '/core/bench-doc.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { partDef } from '/core/circuit-parts.js';
 import { deleteItems } from '/core/circuit-group.js';

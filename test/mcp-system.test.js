@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
-import { systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 
 let tmp;

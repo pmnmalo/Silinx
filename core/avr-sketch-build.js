@@ -2,7 +2,7 @@
 // in the browser and on the local server alike, with no arduino-cli: its folder's .ino, C, C++ and headers given to the
 // package's buildSketch (the .ino made one C++ file, compiled and linked with the Arduino core as arduino-cli does, no LTO),
 // its messages the console's lines by the project's file and line (core/avr-compile.js compilerMessages, as arduino-cli's).
-import { relInNode } from './system-layout.js';
+import { relInNode } from './bench-layout.js';
 import { compilerMessages } from './avr-compile.js';
 import { AVR_GCC_NAME } from './avr-gcc-pin.js';
 import { firmwareMemory, memoryLines } from './mcu-memory.js';

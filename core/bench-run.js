@@ -1,10 +1,10 @@
 // Silinx - Simulate Bench (#4701, docs/SYSTEMS.md): a multi-device project's System made ready to run, then its run said,
 // one set of steps and messages for the System's simulation view (web/js/system-sim-view.js) and the MCP server's
-// simulate of a System (server/mcp-system-sim.js). Ready: the plan (core/system-build.js), each FPGA node's module compiled for the compiled engine
+// simulate of a System (server/mcp-system-sim.js). Ready: the plan (core/bench-build.js), each FPGA node's module compiled for the compiled engine
 // (`netlist(module)`: its word-level netlist, by Yosys, the caller's), each microcontroller's firmware read
 // (`firmware(path)`); said: each wire's decoded bytes, the terminals' text, the nodes' and the decoders' warnings.
 // Isomorphic ES module, no DOM.
-import { systemPlan, buildSystem, wireFrames } from './system-build.js';
+import { systemPlan, buildSystem, wireFrames } from './bench-build.js';
 import { compiledNodeModel, recordedPins } from './bench-sim-compiled.js';
 import { compileNetlist } from './compiled-sim.js';
 import { eventDesign } from './bench-engines.js';
@@ -13,10 +13,10 @@ import { BrokerNode, messageText } from './bench-mqtt.js';
 import { CircuitNode } from './bench-sim-circuit.js';
 import { engineOf } from './bench-contract.js';
 import { esp32Engines, esp32EngineText } from './bench-sim-esp32.js';
-import { loadKinds } from './system-kinds.js';
-import { mcuBoard } from './system-doc.js';
+import { loadKinds } from './bench-kinds.js';
+import { mcuBoard } from './bench-doc.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
-import { relInNode } from './system-layout.js';
+import { relInNode } from './bench-layout.js';
 import { isNodeFile } from './micropython-files.js';
 import { listedCode } from './listed-code.js';
 import { programDebug } from './program-vars.js';
@@ -32,7 +32,7 @@ import { isNodePart } from './bench-system.js';
 import { pyVariables } from './micropython-vars.js';
 import { stm32NodeDebug } from './stm32-debug.js';
 import { msp430NodeDebug } from './msp430-debug.js';
-import { isMsp430 } from './system-plan.js';
+import { isMsp430 } from './bench-plan.js';
 
 import { sdText } from './circuit-sd.js';
 import { displayText } from './circuit-shields.js';
@@ -169,7 +169,7 @@ const eventOutputs = (d, clock) => d.top.ports.filter(p => p.dir !== 'in' && p.n
 
 /** The engines of the System `sys` loaded here (avr8js for an Arduino; rp2040js and MicroPython's or CircuitPython's
  *  firmware for a Pico, #5494, #5697; an ESP32's MicroPython, #5495; a Zynq PS's Worker, #4689): each node kind's `load`
- *  (core/system-kinds.js, #6197); `esp32`: an ESP32's back end forced ('worker', 'jspi', #5658), else the one it has here. */
+ *  (core/bench-kinds.js, #6197); `esp32`: an ESP32's back end forced ('worker', 'jspi', #5658), else the one it has here. */
 export const loadEngines = (sys, opts) => loadKinds(sys, opts);
 
 /** A run's nodes' resources freed (an ESP32's Worker), the run over. */

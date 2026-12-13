@@ -3,7 +3,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { BENCH_PATH } from '../../core/system-doc.js';
+import { BENCH_PATH } from '../../core/bench-doc.js';
 
 let env;
 before(async () => { env = await setupUi(); });

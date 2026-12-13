@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/bench-doc.js';
 import { benchOnly } from '../core/bench-migrate.js';
 import { exampleFiles, exampleSystemText } from './example-system.mjs';
 import { normalizeCircuit } from '../core/circuit.js';

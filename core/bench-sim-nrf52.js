@@ -14,7 +14,7 @@
 //
 // Isomorphic ES module, no DOM.
 import { Esp32Node } from './bench-sim-esp32.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { MICROBIT_SENSES, senseValue, radioHex } from './microbit-sense.js';
 import { RadioAir } from './microbit-radio.js';
 

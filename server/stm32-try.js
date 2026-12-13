@@ -6,8 +6,8 @@
 // (core/try-asm-stm32.js, through core/try-routine.js tryRoutine). clang runs in its sandbox, on the node's sources alone:
 // no trust is asked.
 import * as P from './projects.js';
-import { relInNode } from '../core/system-layout.js';
-import { nodeStm32 } from '../core/system-plan.js';
+import { relInNode } from '../core/bench-layout.js';
+import { nodeStm32 } from '../core/bench-plan.js';
 import { isStm32Board, buildStm32Try, tryStm32Function, TRY_STM32_CYCLES } from '../core/try-c-stm32.js';
 import { buildStm32Asm } from '../core/try-asm-stm32.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';

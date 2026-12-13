@@ -179,7 +179,7 @@ export async function readProject(name) {
  *  project of one device its own ('design', else 'fpga'). */
 async function fileDeviceKind(name, rel) {
   const [{ projectSystem }, { systemFileOf, BENCH_PATH }, { nodeOfPath }, { deviceKind }] = await Promise.all([import('../core/project-system.js'),
-    import('../core/system-doc.js'), import('../core/system-layout.js'), import('../core/source-types.js')]);
+    import('../core/bench-doc.js'), import('../core/bench-layout.js'), import('../core/source-types.js')]);
   const pj = await P.readProject(name), files = await P.fileTree(name), doc = systemFileOf(files);
   const texts = await systemTexts(name, files, doc);
   // (by what its bench holds, #7925: a circuit no device's, the bench's own modules a design's)
@@ -190,7 +190,7 @@ async function fileDeviceKind(name, rel) {
   if (!model || implicit) return deviceKind(model?.nodes[0]) === 'design' ? 'design' : 'fpga';
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
   if (rel === BENCH_PATH || model.nodes.some(n => n.circuit === rel)) return null;
-  if (/^lib\//i.test(rel)) return 'library';   // (a Library module's, #7428: core/system-layout.js inLibrary)
+  if (/^lib\//i.test(rel)) return 'library';   // (a Library module's, #7428: core/bench-layout.js inLibrary)
   const id = nodeOfPath(rel, model.nodes.map(n => n.id));
   return id == null ? 'fpga' : deviceKind(model.nodes.find(n => n.id === id));
 }
@@ -309,7 +309,7 @@ export async function boardDevice(board, variant) {
  *  project's bench (its System's, as the document's was). */
 export async function systemFileArg(name, file) {
   await readProject(name);
-  const { isSystemFile, systemFileOf, OLD_BENCH_PATH } = await import('../core/system-doc.js');
+  const { isSystemFile, systemFileOf, OLD_BENCH_PATH } = await import('../core/bench-doc.js');
   if (!isSystemFile(file) && file !== OLD_BENCH_PATH) return file;   // (a single device project's bench of before too, #6788)
   const tree = await P.fileTree(name);
   if (tree.includes(file) || !(await (await import('./bench-migrate.js')).migratedFrom(P, name)).includes(file)) return file;

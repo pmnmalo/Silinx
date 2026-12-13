@@ -6,10 +6,10 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, projectPath, readProject, deviceName, systemFileArg } from './mcp-util.js';
-import { isSystemSource, readSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { isSystemSource, readSystem, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop } from '../core/system-top.js';
 
-// the project's bench (#6477: core/system-doc.js systemFileOf; a System document of before is read only by its migration,
+// the project's bench (#6477: core/bench-doc.js systemFileOf; a System document of before is read only by its migration,
 // #7925), else none
 async function projectSystem(name) {
   for (const f of [BENCH_PATH, 'shield/shield.circ.json']) if (await fsp.stat(path.join(P.projectDir(name), f)).catch(() => null)) return f;

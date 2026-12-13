@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, makeFakes, isolatedPath, ROOT } from './server-helpers.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/bench-doc.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { pic24Main } from './node-main-helpers.mjs';
 import { asAssembly } from './xc16-example-build.mjs';

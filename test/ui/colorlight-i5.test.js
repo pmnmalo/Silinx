@@ -212,7 +212,7 @@ uiTest('#6899 Circuit editor: the Colorlight i5 under a breadboard, drawn as the
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check Circuit" completed successfully$/.test(l.textContent)), [], { what: 'Check' });
   assert.deepEqual([...await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))].filter((l) => /^(ERROR|WARNING)/.test(l)), []);
   // Try it: the circuit's first device its project's single device (format 6, #7925), its FPGA with no top module yet: not
-  // tried, said (core/system-build.js, as any FPGA node's); its power pins on the rails Check's above
+  // tried, said (core/bench-build.js, as any FPGA node's); its power pins on the rails Check's above
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((t) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === t), ['ERROR: Try it: bench: colorlight_i5: no top module (Set as Top Module on one of its modules)'], { what: 'its refusal' });
   await page.click(`${ED} .circ-sim-btn`);

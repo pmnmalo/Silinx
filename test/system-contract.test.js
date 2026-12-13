@@ -1,11 +1,11 @@
-// A System node's contract (#5485, core/bench-contract.js), its typed ports (core/system-ports.js) and its link kinds
-// (core/system-links.js): the ports' fields and their errors; the link kinds, their protocols, their lookahead (as the
-// scheduler's links have it, core/system-build.js) and the ends they join; an engine's adapter run to t1 with its input
+// A System node's contract (#5485, core/bench-contract.js), its typed ports (core/bench-ports.js) and its link kinds
+// (core/bench-links.js): the ports' fields and their errors; the link kinds, their protocols, their lookahead (as the
+// scheduler's links have it, core/bench-build.js) and the ends they join; an engine's adapter run to t1 with its input
 // events at their times; an engine behind the contract, its state saved and restored giving the same run; a stimulus.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { port, portProblem, portsProblems, PORT_KINDS, PORT_DIRS, PORT_ROLES, LEVELS, drives, reads } from '../core/system-ports.js';
-import { LINK_TYPES, LINK_TYPE_NAMES, BUS_PINS, linkTypeOf, lookahead, endsProblem, NETWORK_LATENCY, BUS_HZ, ANALOG_HZ } from '../core/system-links.js';
+import { port, portProblem, portsProblems, PORT_KINDS, PORT_DIRS, PORT_ROLES, LEVELS, drives, reads } from '../core/bench-ports.js';
+import { LINK_TYPES, LINK_TYPE_NAMES, BUS_PINS, linkTypeOf, lookahead, endsProblem, NETWORK_LATENCY, BUS_HZ, ANALOG_HZ } from '../core/bench-links.js';
 import { ContractNode, StimulusNode, runEngine, contractProblems, fidelityProblem, FIDELITY_KINDS } from '../core/bench-contract.js';
 import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { FINE, UART_DIV } from '../core/bench-sim.js';
@@ -65,7 +65,7 @@ test('the link kinds: their protocols, the ports they join, a protocol\'s kind',
 });
 
 test('a link\'s lookahead: the scheduler\'s latencies (a UART\'s sixteenth of a bit, SPI\'s and I²C\'s of a clock\'s period, a wire\'s FINE)', () => {
-  // (as core/system-build.js gives its wires' latencies)
+  // (as core/bench-build.js gives its wires' latencies)
   assert.equal(lookahead({ protocol: 'uart', baud: 9600 }), Math.round(1e12 / 9600 / UART_DIV));
   assert.equal(lookahead({ protocol: 'uart', baud: 115200 }), 542535);
   assert.equal(lookahead({ protocol: 'spi', hz: 125000 }), Math.round(1e12 / 125000 / 16));

@@ -8,9 +8,9 @@ import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { projectNodes } from '/core/project-nodes.js';
 import { noDevice, severalDevices } from '/core/project-devices.js';
-import { boardNodeId } from '/core/system-circuit.js';
+import { boardNodeId } from '/core/bench-circuit.js';
 import { noFlowReason } from './design-only.js';
-import { BENCH_PATH, mcuBoard } from '/core/system-doc.js';
+import { BENCH_PATH, mcuBoard } from '/core/bench-doc.js';
 import { projectSystem } from '/core/project-system.js';
 import { designState } from './state-design.js';
 import { deviceTryItem } from './device-try.js';
@@ -99,7 +99,7 @@ export function deviceItems({ node = null, extra = [], open = null, processes = 
 /** A device's part on the bench shown (#7569: its row double-clicked; its Properties…, #7568): the bench's Circuit editor
  *  opened, the part selected and brought into view, its Properties panel shown. */
 export async function deviceProperties(node) {
-  const [{ partNodeKind }, { partDef }, { deviceDir }, { openCircuit }] = await Promise.all([import('/core/system-doc.js'),
+  const [{ partNodeKind }, { partDef }, { deviceDir }, { openCircuit }] = await Promise.all([import('/core/bench-doc.js'),
     import('/core/circuit-parts.js'), import('/core/import-source.js'), import('./drawings.js')]);
   await openCircuit(BENCH_PATH);
   const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;

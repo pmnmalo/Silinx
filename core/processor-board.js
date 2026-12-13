@@ -9,20 +9,20 @@
 // It starts with a starter program, a template that is the user's from then on (#7735, #7189 §5 as amended), that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24's a C program, built by Silinx's XC16, #7896;
 // an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).
-import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem, BENCH_PATH } from './system-doc.js';
-import { addNode } from './system-edit.js';
+import { MCU_BOARDS, mcuBoard, mcuType, newSystem, writeSystem, BENCH_PATH } from './bench-doc.js';
+import { addNode } from './bench-edit.js';
 import { withBenchDevices } from './bench-shape.js';
 import { isSystemProject } from './project-kind.js';
 import { BOARD_SUFFIX } from './examples.js';
 import { migrateToBench } from './bench-migrate.js';
 import { partLanguage } from './device-languages.js';
 import { partDef } from './circuit-parts.js';
-import { builtFirmwarePath } from './system-layout.js';
+import { builtFirmwarePath } from './bench-layout.js';
 
-/** The processor boards a single device project can have: the microcontrollers' (core/system-doc.js MCU_BOARDS). */
+/** The processor boards a single device project can have: the microcontrollers' (core/bench-doc.js MCU_BOARDS). */
 export const PROCESSOR_BOARDS = MCU_BOARDS;
 /** The types of board a single device project chooses first (New Project's Board Type): the FPGA boards, then each processor's
- *  (its `type`, else its `arch`, core/system-doc.js MCU_BOARDS' mcuType: the Pico 2's the Pico's, #6644), its label the
+ *  (its `type`, else its `arch`, core/bench-doc.js MCU_BOARDS' mcuType: the Pico 2's the Pico's, #6644), its label the
  *  family a student knows it by. */
 export const BOARD_TYPES = [{ id: 'fpga', label: 'FPGA' }, { id: 'avr', label: 'Arduino' }, { id: 'pic24', label: 'PIC24' }, { id: 'rp2040', label: 'Raspberry Pi Pico' }, { id: 'esp32', label: 'ESP32' }, { id: 'nrf52', label: 'micro:bit' }, { id: 'stm32', label: 'STM32' }, { id: 'msp430', label: 'MSP430 LaunchPad' }];
 /** The type of the board `id` (BOARD_TYPES' id): a processor board's, else FPGA. */

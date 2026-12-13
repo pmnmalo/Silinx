@@ -1,4 +1,4 @@
-// The System's node kinds (#6183, core/system-kinds.js, the architecture audit #5902 §11.3): every node kind of the System
+// The System's node kinds (#6183, core/bench-kinds.js, the architecture audit #5902 §11.3): every node kind of the System
 // document and every microcontroller architecture has its kind; an unknown kind or architecture, or a design node, is an
 // error; every kind's node meets the contract (its typed ports, its fidelity notes, run, save, restore, messages); a
 // node of each kind that runs here (the FPGA's compiled engine, the AVR, the PIC24, a circuit, a terminal, a broker, a
@@ -9,9 +9,9 @@
 // set-up steps applied again after a restore, an engine's own save and restore used when it has them.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { NODE_KIND_LIST, nodeKind, nodeKindOf, createNode, terminalView, loadKinds, psNodeId, ESP32_REFUSAL, MICROBIT_REFUSAL, PS_REFUSAL } from '../core/system-kinds.js';
+import { NODE_KIND_LIST, nodeKind, nodeKindOf, createNode, terminalView, loadKinds, psNodeId, ESP32_REFUSAL, MICROBIT_REFUSAL, PS_REFUSAL } from '../core/bench-kinds.js';
 import { AdapterNode, contractProblems, fidelityProblem } from '../core/bench-contract.js';
-import { NODE_KINDS, MCU_BOARDS } from '../core/system-doc.js';
+import { NODE_KINDS, MCU_BOARDS } from '../core/bench-doc.js';
 import { loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
 import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { PARTS } from '../core/circuit-parts.js';

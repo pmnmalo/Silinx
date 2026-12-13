@@ -161,7 +161,7 @@ test('#5477 the card in the circuit\'s HDL: compiled with no warnings; its answe
 });
 
 test('#5477 an Arduino\'s SPI (D10..D13) initialising the card, writing block 5 and reading it back (its sum) through a System', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');

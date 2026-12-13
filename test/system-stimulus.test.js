@@ -8,9 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readStimulus, newStimulus, isStimulusFile, setsControls, stimulusSteps, runSteps, STIMULUS_FORMAT } from '../core/bench-stimulus.js';
 import { emulationBoards, withBoards, watchBoards } from '../core/bench-emu.js';
-import { systemPlan } from '../core/system-build.js';
+import { systemPlan } from '../core/bench-build.js';
 import { systemFromInputs, systemReport } from '../core/bench-run.js';
-import { normalizeSystem } from '../core/system-doc.js';
+import { normalizeSystem } from '../core/bench-doc.js';
 import { uartNetlist } from './system-sim-lib.mjs';
 import { ROOT } from './examples-lib.mjs';
 

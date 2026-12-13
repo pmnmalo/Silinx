@@ -5,7 +5,7 @@
 // FPGA board holds the board's part; a multi-device project's and a processor board's single device project's are theirs already
 // (#6477, #6788). A project with none gets it when it opens (server/bench-migrate.js, the browser's store), one made new
 // too (it opens). Isomorphic module (browser + Node).
-import { BENCH_PATH, mcuBoard } from './system-doc.js';
+import { BENCH_PATH, mcuBoard } from './bench-doc.js';
 import { isSystemProject } from './project-kind.js';
 import { noDevice, devicesOnBench } from './project-devices.js';
 import { describedShape } from './project-migrations.js';

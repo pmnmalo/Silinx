@@ -1,4 +1,4 @@
-// A System's FPGA node's constraints in the interface (#5581's part 2, core/system-constraints.js): its constraints
+// A System's FPGA node's constraints in the interface (#5581's part 2, core/bench-constraints.js): its constraints
 // file in its folder (`fpga/uart.ucf`), as an FPGA project's: I/O Pin Planning on its board, for its module, alone in the
 // trees (#5642: its Text view the file, Edit Constraints (Text) of before; its Check, Check Constraints'; the file made
 // when it has none yet by a save or a Check); the node told its file (its `constraints` in the System document) once it
@@ -13,11 +13,11 @@ import { filesState } from './state-files.js';
 import { following } from './collab-state.js';
 import { elaborate } from '/core/compile.js';
 import { ucfPort } from '/core/board-constraints.js';
-import { systemFileOf, readSystem, systemFileText } from '/core/system-doc.js';
+import { systemFileOf, readSystem, systemFileText } from '/core/bench-doc.js';
 import { isSystemProject } from '/core/project-kind.js';
-import { changeNode } from '/core/system-edit.js';
-import { nodeBoard } from '/core/system-node.js';
-import { constraintsPaths, nodeConstraintsPath, pinsToConstraints, withNodePins } from '/core/system-constraints.js';
+import { changeNode } from '/core/bench-edit.js';
+import { nodeBoard } from '/core/bench-fpga-project.js';
+import { constraintsPaths, nodeConstraintsPath, pinsToConstraints, withNodePins } from '/core/bench-constraints.js';
 
 /** The System `sys` with its FPGA nodes' pins read from their constraints files (as the project read them). */
 export const nodePinsHere = sys => withNodePins(sys, designState.viewTexts || {});

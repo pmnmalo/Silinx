@@ -5,7 +5,7 @@
 // edit_circuit says it.
 import { benchChange, benchChangeText, benchDevices } from '/core/bench-shape.js';
 import { isSystemProject } from '/core/project-kind.js';
-import { BENCH_PATH } from '/core/system-doc.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 import { api } from './api.js';
 import { S, app } from './app.js';
 import { appLog } from './console.js';

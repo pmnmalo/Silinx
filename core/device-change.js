@@ -13,7 +13,7 @@
 import { BOARD_PARTS } from './circuit-boards.js';
 import { partDef, partDefOf, partPins, chipType } from './circuit-parts.js';
 import { LANGUAGE_FIELDS, fieldsLanguage, languageFields, languageName } from './preferred-language.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { resolveBoard } from './devices.js';
 import { resourceOfPin } from './pin-board.js';
 import { readPins } from './constraints-format.js';

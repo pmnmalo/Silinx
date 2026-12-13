@@ -10,9 +10,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { normalizeSystem } from '../core/system-doc.js';
-import { checkSystem } from '../core/system-check.js';
-import { systemPlan } from '../core/system-build.js';
+import { normalizeSystem } from '../core/bench-doc.js';
+import { checkSystem } from '../core/bench-check.js';
+import { systemPlan } from '../core/bench-build.js';
 import { systemFromInputs, systemReport } from '../core/bench-run.js';
 import { decodeI2c, i2cWarnings, wiredAnd } from '../core/bench-decode.js';
 import { loadAvr8js } from '../core/bench-sim-avr.js';
@@ -113,7 +113,7 @@ test('#5214 the I²C decoder: a write and a read, a repeated START, an address n
 });
 
 test('#5214 an I²C interface added and changed as the editor and edit_system do: the Uno\'s its board\'s Wire, the FPGA\'s its ports; described; a link named i2c', async () => {
-  const { addInterface, changeInterface, describeSystem, addLink } = await import('../core/system-edit.js');
+  const { addInterface, changeInterface, describeSystem, addLink } = await import('../core/bench-edit.js');
   const s0 = normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes: [
     { id: 'fpga', kind: 'fpga', module: 'i2c_leds', board: 'basys2', variant: '250', pins: { scl: 'B2', sda: 'A3' }, interfaces: [{ name: 'u', kind: 'uart', tx: 'tx', rx: 'rx', baud: 9600, frame: '8N1' }] },
     { id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }], links: [] });

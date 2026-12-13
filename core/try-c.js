@@ -8,7 +8,7 @@
 // symbols), the board's pins it changed, its cycles from its entry to its return. The code editor's Try it
 // (web/js/try-routine-ui.js) and the MCP's try_it say the same lines. Isomorphic module, no DOM.
 import { inoFunctions } from '../packages/silinx-avr-gcc/src/sketch.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { elfSymbols } from './elf-dwarf.js';
 
 // the most cycles the program runs, to the function's entry and then to its return

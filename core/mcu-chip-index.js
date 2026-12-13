@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The bare microcontroller chips' index (#7662): their types and boards, what the bench's reader and a part's node need
-// (core/system-doc.js benchPartDef, partNodeKind), small; their pins' tables (core/mcu-chips.js) loaded when first used, as
+// (core/bench-doc.js benchPartDef, partNodeKind), small; their pins' tables (core/mcu-chips.js) loaded when first used, as
 // the boards' drawings are (#6815): a chip drawn or listed in the Parts panel loads them (web/js/circuit-draw-chip.js), the
 // server and the tests import them. Till then a chip's description is its index's, no pins yet (`loading`). Isomorphic.
 

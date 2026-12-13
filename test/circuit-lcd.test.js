@@ -147,11 +147,11 @@ test('#5330 the LCD in the circuit\'s HDL: in VHDL and in Verilog, its lines rep
 });
 
 test('#5330 an Arduino writing to the LCD through a System\'s circuit node: 8-bit mode, D0..D7 its data, D8 RS, D9 E; its lines in the run\'s report', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
-  const { analyzeSystem } = await import('../core/system-check.js');
+  const { analyzeSystem } = await import('../core/bench-check.js');
   await loadAvr8js();
   const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
   // the LCD over the Uno: its D0..D7 to the Uno's, RS to D8, E to D9, VDD to 5V, VSS and RW to GND

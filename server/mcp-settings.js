@@ -13,9 +13,9 @@ import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
 import { DESIGN_ONLY_MESSAGES, isSystemProject } from '../core/project-kind.js';
 import { oneFpga, noDevice } from '../core/project-devices.js';
-import { systemFileOf, readSystem, mcuBoard, mcuType } from '../core/system-doc.js';
+import { systemFileOf, readSystem, mcuBoard, mcuType } from '../core/bench-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
-import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
+import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/bench-alone.js';
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/bench-models.js';
 import { emulatorProperties } from './mcp-emulator-view.js';
 import { boardOnBench } from './mcp-board-bench.js';
@@ -50,7 +50,7 @@ async function setProgrammer(name, pj, { tool, cable }) {
 
 
 // the device database (server/devices.js) and the toolchain package's checks, loaded on first use
-// a multi-device project's Try it and Simulation Properties (#5581, #8051, core/system-alone.js): the nodes the bench's Try it runs (none:
+// a multi-device project's Try it and Simulation Properties (#5581, #8051, core/bench-alone.js): the nodes the bench's Try it runs (none:
 // every node); Simulate Bench's nodes, run time and stimulus file; in its silinx.json, as their dialogs write them
 async function systemProperties(name, pj, { nodes, simulation }, others) {
   const what = nodes !== undefined ? 'try_nodes' : 'simulation';

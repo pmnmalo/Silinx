@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
-import { relInNode } from '../core/system-layout.js';
+import { relInNode } from '../core/bench-layout.js';
 import { isPic24, nodeProgram, pic24FileOf, xc16Messages, xc16TryCommands } from '../core/xc16-compile.js';
 import { TRY_HARNESS, TRY_PIC24_CYCLES, tryPic24Function } from '../core/try-c-pic24.js';
 

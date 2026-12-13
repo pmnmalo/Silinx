@@ -7,7 +7,7 @@
 // node's .hex or .elf written, verified, the part reset to run it, OpenOCD left. OpenOCD's lines read back as the run's:
 // its errors (no ST-Link, no target, a flash that would not write or verify) as ERROR lines, its progress as its own.
 // Isomorphic module.
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 
 /** The OpenOCD target configuration of each part. */
 const TARGETS = { stm32f401re: 'target/stm32f4x.cfg', stm32f103c8: 'target/stm32f1x.cfg' };

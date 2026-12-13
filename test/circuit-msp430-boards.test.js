@@ -1,12 +1,12 @@
 // The MSP430 LaunchPads as the circuit editor's parts (#6648, core/circuit-boards.js): their BoosterPack headers J1 and J2
 // as TI's user's guides give them (SLAU772's and SLAU739's pinouts, typed out here again, the reference), J2 1.8 inch
-// right of J1, J3's 5V and GND by J1's top; each port pin once, at 3.3 V, the System's board's pins (core/system-doc.js
+// right of J1, J3's 5V and GND by J1's top; each port pin once, at 3.3 V, the System's board's pins (core/bench-doc.js
 // MCU_BOARDS, named P1_0 as Energia names them); TEST and RST not connected; the supplies joined inside the board; their
 // bodies their drawings' (BOARD_ART); their details.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARD_PARTS, BOARD_ART } from '../core/circuit-boards.js';
-import { mcuBoard } from '../core/system-doc.js';
+import { mcuBoard } from '../core/bench-doc.js';
 import { partInfo } from '../core/circuit-part-info.js';
 
 const part = (type) => BOARD_PARTS.find((p) => p.type === type);

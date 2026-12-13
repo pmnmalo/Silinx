@@ -1,11 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A bench part's node settings set (#6433, core/bench-node.js setNodeProps): checked as a System document's node is
-// (core/system-edit.js changeNode's words), written back onto the part; the System made from the bench then has them.
+// (core/bench-edit.js changeNode's words), written back onto the part; the System made from the bench then has them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setNodeProps, NODE_FIELDS, editInterface, renameNode, benchRenames } from '../core/bench-node.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { benchSystem } from '../core/system-doc.js';
+import { benchSystem } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 
 const bench = () => normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 'pico', label: 'pico' }, { id: 'F1', type: 'fpga-zybo-z7', label: 'zybo', module: 'top' },

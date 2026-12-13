@@ -1,16 +1,16 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A device's language changed with content (#7192): a microcontroller's change refused when its sources written by hand
-// cannot run in the new language, the console's (the MCP's) message naming them (core/system-layout.js
+// cannot run in the new language, the console's (the MCP's) message naming them (core/bench-layout.js
 // langChangeRefusal, core/bench-node.js setNodeProps' sources, nodeSources); an FPGA's always taken, its HDL written by hand
 // staying (VHDL and Verilog mix); the MCP's edit_circuit set: a single device's drawings' HDL made again in its new
 // language (traffic's state diagram: its .v, no .vhd; its hand-written top.vhd as it was), compiled and simulated.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { langChangeRefusal } from '../core/system-layout.js';
+import { langChangeRefusal } from '../core/bench-layout.js';
 import { setNodeProps, nodeSources } from '../core/bench-node.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 import { scratchEnv } from './server-helpers.js';
 
 

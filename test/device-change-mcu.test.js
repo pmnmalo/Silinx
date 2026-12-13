@@ -1,13 +1,13 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Change… a processor board (#7604's second part, core/device-change-mcu.js): the boards it can become (its type's; its
 // program in MicroPython, the other types' that run it), its interfaces the new board's of their kind in order (core/
-// system-doc.js MCU_BOARDS' buses, the reference), its MQTT on a board with a network, its cables following, its Python
+// bench-doc.js MCU_BOARDS' buses, the reference), its MQTT on a board with a network, its cables following, its Python
 // firmware, its name its old board's default following the new one; the refusals.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as M from '../core/device-change-mcu.js';
-import { mcuBoard } from '../core/system-doc.js';
+import { mcuBoard } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import * as C from '../core/device-change.js';
 import { partPins } from '../core/circuit-parts.js';

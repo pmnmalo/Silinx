@@ -21,13 +21,13 @@ import { withPlaces } from './project-places.js';
 import { designProjectInfo } from './mcp-design-only.js';
 import { newProcessorProject, newProcessorExampleProject } from './mcp-processor.js';
 import { isProcessorBoard, processorBoardOf, BOARD_TYPES } from '../core/processor-board.js';
-import { mcuBoard } from '../core/system-doc.js';
+import { mcuBoard } from '../core/bench-doc.js';
 import { loadConfig } from './toolchain.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
 import { firstDocument, opensText } from '../core/first-document.js';
-import { isSystemFile, isSystemSource, systemFileOf, BENCH_PATH } from '../core/system-doc.js';
+import { isSystemFile, isSystemSource, systemFileOf, BENCH_PATH } from '../core/bench-doc.js';
 import { projectNodes, systemTree, treeRows, treeText } from '../core/project-nodes.js';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectSystem } from '../core/project-system.js';
@@ -126,11 +126,11 @@ async function moduleViews(name, pj, nodes, tree, roots = null) {
     try { const g = JSON.parse(await P.readFile(name, f))?.generatedFile; if (g) drawnOf[g] = f; } catch { /* not read */ }
   }
   // (a Library module's said so, #7429: the Design pane's Library row's; the bench's own (src/), its bench row's)
-  const { inBench, inLibrary } = await import('../core/system-layout.js');
+  const { inBench, inLibrary } = await import('../core/bench-layout.js');
   const benchOwn = (f) => !noDevice(pj) && inBench(f);
   const withSource = (u) => ({ ...u, source: VIEW_RE.test(u.file ?? '') ? u.file : drawnOf[u.file] ?? u.file ?? null, ...(inLibrary(u.file) ? { library: true } : benchOwn(u.file) ? { bench: true } : {}) });
   // (the Library modules a device lists, its row's where it uses them, #7492: the bench's parts' Modules)
-  const { BENCH_PATH } = await import('../core/system-doc.js');
+  const { BENCH_PATH } = await import('../core/bench-doc.js');
   const libNames = new Set([...lib.modules.values()].filter((m) => inLibrary(m.file)).map((m) => m.name.toLowerCase()));
   for (const f of files) if (inLibrary(f) && VIEW_RE.test(f)) libNames.add(f.split('/').pop().replace(VIEW_RE, '').toLowerCase());
   const listedOf = (id) => (circuits[BENCH_PATH]?.parts ?? []).filter((p) => String(p.label || p.id) === id).flatMap((p) => p.modules ?? []).filter((m) => libNames.has(String(m).toLowerCase()));
@@ -399,7 +399,7 @@ export const PROJECT_TOOLS = [
         Object.assign(r.data, { devices: devicesOf(pj), nodes, system, benches, ...(tree ? { tree } : {}) });
         if (tree) r.text = [r.text, '  tree (the rows of the Design pane: its bench its top, #6834):', ...treeLines(tree, name)].join('\n');
         // (its instances as the Design pane's rows, #8223: its bench's chips, then its modules no chip uses, the Library's none)
-        const { inLibrary } = await import('../core/system-layout.js');
+        const { inLibrary } = await import('../core/bench-layout.js');
         const { compile } = await import('../core/compile.js');
         let lib = null;
         try { lib = compile(await viewSourcesOf(name, pj, false)); } catch { lib = null; }

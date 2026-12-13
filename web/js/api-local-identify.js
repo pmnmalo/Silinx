@@ -8,11 +8,11 @@
 // part halted, core/identify-mcu.js's register writes, its program reset and run again). An Arduino's port gives no
 // serial number to Web Serial, so its boards cannot be stored: refused, said; an MSP430 LaunchPad's eZ-FET is not
 // reached from a browser. Loaded at Identify's first use (web/js/api-local.js: the start-up's budget, #5093).
-import { systemFileOf, mcuBoard } from '../../core/system-doc.js';
+import { systemFileOf, mcuBoard } from '../../core/bench-doc.js';
 import { projectSystem } from '../../core/project-system.js';
 import { nodeUsbIds, withSerials, deviceText } from '../../core/system-usb.js';
 import { NODE_FIELDS } from '../../core/bench-node.js';
-import { nodeBoard } from '../../core/system-node.js';
+import { nodeBoard } from '../../core/bench-fpga-project.js';
 import { findBoard, resolveBoard } from '../../core/devices.js';
 import { isTrusted, untrustedMessage } from '../../core/trust.js';
 import { identifyProject, identifyRefusal, identifySign } from '../../core/identify-design.js';

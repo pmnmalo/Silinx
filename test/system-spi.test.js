@@ -8,9 +8,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { normalizeSystem } from '../core/system-doc.js';
-import { checkSystem } from '../core/system-check.js';
-import { systemPlan } from '../core/system-build.js';
+import { normalizeSystem } from '../core/bench-doc.js';
+import { checkSystem } from '../core/bench-check.js';
+import { systemPlan } from '../core/bench-build.js';
 import { systemFromInputs, systemReport } from '../core/bench-run.js';
 import { decodeSpi, spiWarnings } from '../core/bench-decode.js';
 import { loadAvr8js } from '../core/bench-sim-avr.js';
@@ -94,7 +94,7 @@ test('#5214 the SPI decoder: each mode\'s sampling edge, LSB first, SS high, a s
 });
 
 test('#5214 an SPI interface added and changed as the editor and edit_system do: the Uno\'s its board\'s, the FPGA\'s its ports; described', async () => {
-  const { addInterface, changeInterface, describeSystem } = await import('../core/system-edit.js');
+  const { addInterface, changeInterface, describeSystem } = await import('../core/bench-edit.js');
   const s0 = normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes: [
     { id: 'fpga', kind: 'fpga', module: 'spi_echo', board: 'basys2', variant: '250', pins: { sck: 'B2', mosi: 'A3', miso: 'J3', ss: 'B5' }, interfaces: [] },
     { id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }], links: [] });
@@ -112,7 +112,7 @@ test('#5214 an SPI interface added and changed as the editor and edit_system do:
 });
 
 test('#5214 an SPI link added as the Link tool does: its id spi (a UART\'s serial, GPIO\'s wires)', async () => {
-  const { addLink } = await import('../core/system-edit.js');
+  const { addLink } = await import('../core/bench-edit.js');
   assert.equal(addLink(system(), { a: 'uno.SPI', b: 'fpga.bus' }).error, 'uno.SPI is linked already (spi): an interface joins one link');
   const s = system();
   s.links = [];

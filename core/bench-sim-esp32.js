@@ -16,7 +16,7 @@
 //   const node = new Esp32Node({ id: 'esp', program: { name: 'esp/main.py', data } });
 //
 // Isomorphic ES module, no DOM.
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { UartLinkDecoder, parseFrame, uartFrameBits, lineLevelAt } from './bench-decode.js';
 import { esp32Buffer, hostLink } from './esp32-link.js';
 import { esp32JspiEngine } from './esp32-engine.js';
@@ -27,7 +27,7 @@ import { esp32Chip } from './esp32-chips.js';
 import { pyVarValue } from './micropython-vars.js';
 import { micropythonJspiBase } from './micropython-jspi.js';
 
-/** The boards whose MicroPython runs behaviourally on this node (core/system-doc.js MCU_BOARDS' arch): an ESP32's, a
+/** The boards whose MicroPython runs behaviourally on this node (core/bench-doc.js MCU_BOARDS' arch): an ESP32's, a
  *  Raspberry Pi Pico 2's RP2350 (#6644: no RP2350 emulator; its `machine` the RP2 port's, its pins GP<n>). */
 export const MICROPYTHON_ARCHS = ['esp32', 'rp2350', 'nrf52'];
 const workers = new Map();   // (a node's engine made before its run: { sab, terminate } or { jspi })

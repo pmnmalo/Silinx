@@ -9,12 +9,12 @@
 //   nodeTry(node, files, texts) -> { file, how: 'program' | 'drawing' } | { error }
 //
 // Isomorphic ES module, no DOM.
-import { mcuBoard } from './system-doc.js';
-import { relInNode } from './system-layout.js';
+import { mcuBoard } from './bench-doc.js';
+import { relInNode } from './bench-layout.js';
 import { nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, isPic24 } from './xc16-compile.js';
 import { nodePic24Assembly } from './pic24-asm-program.js';
-import { isStm32, nodeStm32, isMsp430, nodeMsp430 } from './system-plan.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430 } from './bench-plan.js';
 import { TRY_DRAWING, tryDrawing } from './design-link.js';
 
 // a node's own files (its folder's, its build's left out)
@@ -27,7 +27,7 @@ function program(n, files) {
   const b = mcuBoard(n.board);
   if (!b) return { error: `${n.id}: no microcontroller board '${n.board ?? ''}'` };
   const own = mine(files, n.id);
-  // (a Python board's, its board's languages': core/system-doc.js MCU_BOARDS)
+  // (a Python board's, its board's languages': core/bench-doc.js MCU_BOARDS)
   if (n.lang === 'micropython' || (b.langs?.includes('micropython') && !b.langs.includes('c'))) {
     const py = own.filter(f => /\.py$/i.test(f));
     const f = py.find(x => x === n.firmware) || py.find(x => /\/main\.py$/i.test(x)) || py.find(x => /\/code\.py$/i.test(x)) || py[0];

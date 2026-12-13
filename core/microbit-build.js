@@ -4,13 +4,13 @@
 // its folder's other files at their names (core/microbit-hex.js). The micro:bit's file system has no folders: a file in one
 // is refused. The .hex is `<id>/build/<id>.hex` (its folder's build/: none of its files on the board), its Program's image
 // (copied to the MICROBIT drive). In the browser and on the local server alike. Isomorphic module, no DOM.
-import { mcuBoard } from './system-doc.js';
-import { relInNode } from './system-layout.js';
+import { mcuBoard } from './bench-doc.js';
+import { relInNode } from './bench-layout.js';
 import { pythonNodeFiles } from './python-build.js';
 import { listedCode } from './listed-code.js';
 import { microbitHex } from './microbit-hex.js';
 import { MICROBIT_FIRMWARE } from './microbit-firmware.js';
-import { microbitHexPath } from './system-plan.js';
+import { microbitHexPath } from './bench-plan.js';
 
 /** Whether the node `n` is a micro:bit's (its board's MicroPython port the micro:bit's; #6051: no architecture named). */
 export const isMicrobitNode = n => mcuBoard(n?.board)?.port === 'microbit';

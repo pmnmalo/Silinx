@@ -7,7 +7,7 @@
 // data past three quarters of its RAM (arduino-cli's "Low memory available"), are warned. The console's lines
 // (memoryLines) and the report's text (memoryReportText, View Memory Report's, the MCP's get_report memory) are the same
 // report's. Isomorphic module, no DOM.
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 
 // the memories of each processor board's device (#6051: by its board, no architecture named): its flash (an AVR's bytes
 // under Arduino's bootloader, as arduino-cli counts them; the PIC24FJ1024GB610's program words to its last page,

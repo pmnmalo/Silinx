@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { renameOldBench, migrateToBench } from '../core/bench-migrate.js';
-import { OLD_BENCH_PATH, BENCH_PATH, systemFileOf } from '../core/system-doc.js';
+import { OLD_BENCH_PATH, BENCH_PATH, systemFileOf } from '../core/bench-doc.js';
 import { SHIELD_PATH, SHIELD_ID } from '../core/processor-shield.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';

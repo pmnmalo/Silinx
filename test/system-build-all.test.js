@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
-import { planLine } from '../core/system-plan.js';
+import { planLine } from '../core/bench-plan.js';
 
 const STUB = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
 const WIN = process.platform === 'win32' ? 'the stand-in for arduino-cli is a script run by its #! line, not on Windows' : false;

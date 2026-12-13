@@ -33,9 +33,9 @@ import { systemProject, topRow, psBranch, fileDevices, isDeviceTop } from './des
 import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
-import { inBench, inLibrary } from '/core/system-layout.js';
+import { inBench, inLibrary } from '/core/bench-layout.js';
 import { deviceDir } from '/core/import-source.js';
-import { BENCH_PATH } from '/core/system-doc.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 import { treeName } from './i18n.js';
 import { constraintRows } from './design-constraints.js';
 import { benchChipRows, circuitChips } from '/core/circuit-rows.js';

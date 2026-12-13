@@ -1,4 +1,4 @@
-// A System's FPGA node implemented on its own board (#5446, core/system-node.js, server/system-implement.js): its
+// A System's FPGA node implemented on its own board (#5446, core/bench-fpga-project.js, server/system-implement.js): its
 // constraints made from its pins (the uart-avr example's FPGA node: the uart example's UCF on the Basys2, line for line);
 // the refusals; the node built by the Silinx toolchain in build/nodes/<id>/ (its bitstream the uart example's, the same
 // module on the same board and pins), the project's build/ and silinx.json not touched; Implement Bench.
@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, ROOT } from './server-helpers.js';
-import { nodeConstraints, nodeProject, nodeRefusal, nodeBoard } from '../core/system-node.js';
-import { readSystem, writeSystem } from '../core/system-doc.js';
-import { checkSystem } from '../core/system-check.js';
-import { withNodePins } from '../core/system-constraints.js';
+import { nodeConstraints, nodeProject, nodeRefusal, nodeBoard } from '../core/bench-fpga-project.js';
+import { readSystem, writeSystem } from '../core/bench-doc.js';
+import { checkSystem } from '../core/bench-check.js';
+import { withNodePins } from '../core/bench-constraints.js';
 import { compile, elaborate } from '../core/compile.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { setBuildChannel } from '../core/build-channel.js';

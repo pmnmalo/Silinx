@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { isNodeFile, nodeFilesSetup } from '../core/micropython-files.js';
 import { systemInputs } from '../core/bench-run.js';
-import { normalizeSystem } from '../core/system-doc.js';
+import { normalizeSystem } from '../core/bench-doc.js';
 
 test('isNodeFile: its modules and data files; not its drawings, its build folder\'s, nor another kind of file', () => {
   for (const f of ['helper.py', 'lib/tools.py', 'settings.toml', 'data.txt', 'conf.json', 'table.CSV']) assert.equal(isNodeFile(f), true, f);

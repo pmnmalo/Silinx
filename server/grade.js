@@ -18,7 +18,7 @@ import { summarize } from '../core/grade.js';
 import { gateEntries, gateZip } from '../core/import-gate.js';
 import { hiddenIn, within } from './paths.js';
 import { projectFromBench } from '../core/device-settings.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');

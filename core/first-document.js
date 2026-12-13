@@ -3,7 +3,7 @@
 // single device project's of before till it opens, #6788), else in a Circuit project its first circuit; none for a project with
 // none (a processor board's program, as before). New Project's (web/js/wizards.js, web/js/processor-new.js) and the MCP's
 // new_project_from_example.
-import { systemFileOf } from './system-doc.js';
+import { systemFileOf } from './bench-doc.js';
 
 const CIRCUIT = /\.circ\.json$/i;
 

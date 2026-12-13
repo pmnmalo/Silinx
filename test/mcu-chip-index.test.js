@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MCU_CHIP_TYPES, mcuChipPart, loadMcuChips } from '../core/mcu-chip-index.js';
 import { partDef } from '../core/circuit-parts.js';
-import { benchPartDef, partNodeKind } from '../core/system-doc.js';
+import { benchPartDef, partNodeKind } from '../core/bench-doc.js';
 
 test('#7662 a microcontroller chip before and after its tables load', async () => {
   const d = partDef('chip:atmega328p-pdip28');

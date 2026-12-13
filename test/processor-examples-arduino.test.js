@@ -15,7 +15,7 @@ import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { PROCESSOR_EXAMPLES } from '../core/examples.js';
 import { oneDevice } from '../core/project-devices.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { readFirmware } from '../core/avr-firmware.js';
 import { AVR_GCC, AVR_GCC_NAME } from '../core/avr-gcc-pin.js';

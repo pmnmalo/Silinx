@@ -11,8 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, writeConfig, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
-import { withNodePins } from '../core/system-constraints.js';
-import { nodeConstraints } from '../core/system-node.js';
+import { withNodePins } from '../core/bench-constraints.js';
+import { nodeConstraints } from '../core/bench-fpga-project.js';
 import { psOfBoard, psStarter } from '../core/zynq-ps.js';
 import { exampleFiles, exampleSystem } from './example-system.mjs';
 

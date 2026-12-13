@@ -6,10 +6,10 @@
 // editor, the MCP server), the editor drawn again when they change. In design and while trying it alike.
 import { partDefOf } from '/core/circuit-parts.js';
 import { partSignals } from '/core/bench-signals.js';
-import { boardNodeId } from '/core/system-circuit.js';
-import { BENCH_PATH } from '/core/system-doc.js';
+import { boardNodeId } from '/core/bench-circuit.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 import { singleBenchSystem } from '/core/project-system.js';
-import { constraintsPaths, withNodePins } from '/core/system-constraints.js';
+import { constraintsPaths, withNodePins } from '/core/bench-constraints.js';
 
 const EVENTS = ['silinx:doc-saved', 'silinx:disk-changes', 'silinx:design-changed'];
 

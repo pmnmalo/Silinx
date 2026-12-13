@@ -10,7 +10,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { missingBench, benchedProject, fpgaBoardPart, benchText, benchWithBoard } from '../core/project-bench.js';
 import { ownBench } from '../core/project-kind.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { projectFromBench } from '../core/device-settings.js';
 import { normalizeCircuit } from '../core/circuit.js';
@@ -53,7 +53,7 @@ test('a Circuit project\'s bench: a breadboard and its supply; an FPGA single de
   // (none: a bench there already, a multi-device project, a processor board's single device project, a board with no bench part)
   assert.equal(missingBench(FPGA, [BENCH_PATH]), null);
   assert.equal(missingBench(SYSTEM, []), null);
-  // (a new multi-device project's bench made with it, empty, core/system-doc.js newSystemFiles: none other)
+  // (a new multi-device project's bench made with it, empty, core/bench-doc.js newSystemFiles: none other)
   assert.equal(missingBench(newProjectJson('s', { kind: 'system' }), [BENCH_PATH]), null);
   assert.equal(missingBench({ ...newProjectJson('u', { kind: 'embedded' }), board: 'arduino-uno' }, []), null);
   assert.equal(fpgaBoardPart('no-such-board'), null);

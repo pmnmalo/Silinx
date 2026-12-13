@@ -1,14 +1,14 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A System's STM32 node built by clang (#6647, phase 5): the browser edition's Build (web/js/system-firmware-ui.js, its
 // clang-arm in the flow's worker), as the local server's by arm-none-eabi-gcc (server/stm32-node-build.js): its folder's
-// C and assembly (core/system-plan.js nodeStm32) compiled and linked by core/stm32-clang.js, the ELF checked in the part's
+// C and assembly (core/bench-plan.js nodeStm32) compiled and linked by core/stm32-clang.js, the ELF checked in the part's
 // flash (core/stm32-compile.js stm32Elf), its image as Intel HEX (the node's firmware, a text file of the project), its
 // memory report. The browser's build links picolibc and compiler-rt, as gcc's links newlib-nano and libgcc (#7037).
 //
 //   const r = await buildStm32Node(node, prog, read, run);   // { ok, lines, hex, elf, memory } or { ok: false, lines, error }
 //
 // Isomorphic ES module, no DOM.
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { stm32Program, stm32Elf } from './stm32-compile.js';
 import { stm32ClangBuild } from './stm32-clang.js';
 import { firmwareMemory, memoryLines } from './mcu-memory.js';

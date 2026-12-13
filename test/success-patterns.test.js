@@ -1,4 +1,4 @@
-// A run with warnings ends "completed successfully with N warning(s)" (server/mcp-check.js, core/system-check.js,
+// A run with warnings ends "completed successfully with N warning(s)" (server/mcp-check.js, core/bench-check.js,
 // web/js/processes.js…): a test's pattern that stops at "completed successfully" takes it for a clean run, and a new
 // warning passes unseen (#6288). So every pattern of the tests that names a run's success says where it ends: the line's
 // end (`$`, `\.`), what follows (` \(…`), its warnings (` with 2 warning`), or none (`(?! with)`). An alternation with

@@ -8,8 +8,8 @@
 // is not changed: the user instantiates the module in it. Here the plan, one for the interface and the MCP. Isomorphic.
 import { partDef, partPins } from './circuit-parts.js';
 import { circuitNets } from './circuit-net.js';
-import { partNodeKind } from './system-doc.js';
-import { boardPinLocs } from './system-constraints.js';
+import { partNodeKind } from './bench-doc.js';
+import { boardPinLocs } from './bench-constraints.js';
 
 /** What each kind of device takes, by the chip's source (`drawing` a drawing's module, `hdl` a hand-written VHDL or
  *  Verilog module): the devices' kinds. */

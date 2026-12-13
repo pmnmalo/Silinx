@@ -141,7 +141,7 @@ export function msp430Examples() {
  *  .hex's text (its lines' ends LF, as the repository keeps it: msp430-elf-objcopy writes CRLF) and the build's lines;
  *  it throws when the build has an error or a warning. */
 export async function exampleHex(n, k, gcc) {
-  const { nodeMsp430 } = await import('../core/system-plan.js');
+  const { nodeMsp430 } = await import('../core/bench-plan.js');
   const { buildMsp430Node } = await import('../core/msp430-node-build.js');
   const src = exampleSources(n, k), node = { id: k, kind: 'mcu', board: BOARDS[k].board, firmware: `${k}/build/${k}.hex` };
   const prog = nodeMsp430(node, Object.keys(src).map((f) => `${k}/${f}`));

@@ -8,8 +8,8 @@ import { S, activateDoc, findDoc, openDoc } from './app.js';
 import { logError } from './console.js';
 import { h } from './ui.js';
 import { statusLine } from './status-line.js';
-import { readSystem } from '/core/system-doc.js';
-import { runName } from '/core/system-alone.js';
+import { readSystem } from '/core/bench-doc.js';
+import { runName } from '/core/bench-alone.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 
 const docTitle = (sys, nodes) => (nodes?.length === 1 ? `Simulate (${sys.name}: ${nodes[0]})` : `Simulate (${sys.name})`);

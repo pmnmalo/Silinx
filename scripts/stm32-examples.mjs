@@ -128,7 +128,7 @@ export function stm32Examples() {
 /** The firmware of the example `n` on the board `k`, built by clang (`run`: core/stm32-clang.js's runner): its .hex's
  *  text and the build's lines; it throws when the build has an error or a warning. */
 export async function exampleHex(n, k, run) {
-  const { nodeStm32 } = await import('../core/system-plan.js');
+  const { nodeStm32 } = await import('../core/bench-plan.js');
   const { buildStm32Node } = await import('../core/stm32-node-build.js');
   const src = exampleSources(n, k), node = { id: k, kind: 'mcu', board: BOARDS[k].board, firmware: `${k}/build/${k}.hex` };
   const prog = nodeStm32(node, Object.keys(src).map((f) => `${k}/${f}`));

@@ -17,7 +17,7 @@ import { generateUnit } from '../core/reactive-c.js';
 import { generateMicroPython } from '../core/reactive-py.js';
 import { ROOT } from './reactive-lib.mjs';
 import { exampleSystem } from './example-system.mjs';
-import { systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { readStamp, cacheState } from '../core/hdl-cache.js';
 

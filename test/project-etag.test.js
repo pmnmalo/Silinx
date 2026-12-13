@@ -9,7 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { scratchEnv, startApp } from './server-helpers.js';
 import { benchSettingsKey } from '../core/device-settings.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 
 let tmp, app, P;
 before(async () => { tmp = await scratchEnv('silinx-project-etag-'); P = await import('../server/projects.js'); app = await startApp(); });

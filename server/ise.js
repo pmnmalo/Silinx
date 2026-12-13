@@ -11,7 +11,7 @@
 // runImplementation() runs run.sh in the configured toolchain mode (local/docker/ssh) inside a
 // job, then parses the reports into build/reports.json.
 
-import { systemFileOf } from '../core/system-doc.js';
+import { systemFileOf } from '../core/bench-doc.js';
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';

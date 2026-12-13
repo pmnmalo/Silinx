@@ -4,7 +4,7 @@
 // pin"), the ADC's pins (`adc`), the hardware SPI buses and their default SCK, MOSI and MISO (`spi`: { id: [sck, mosi,
 // miso] }), the I²C buses and their default SCL and SDA (`i2c`: { id: [scl, sda] }), the UARTs and their default TX and
 // RX (`uart`: { id: [tx, rx] }; UART(0) the REPL's), machine.freq() (`freq`, Hz). The board's own pins (those on its
-// headers) are its MCU_BOARDS' (core/system-doc.js), its chip's id its `chip`. Isomorphic module, no imports.
+// headers) are its MCU_BOARDS' (core/bench-doc.js), its chip's id its `chip`. Isomorphic module, no imports.
 
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 

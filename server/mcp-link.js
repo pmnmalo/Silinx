@@ -6,7 +6,7 @@
 // network but GitHub's API): the client downloads it into the exchange folder and imports it (import_project). A short
 // link (#3223, core/gist-link.js): project_link short makes one (a secret gist of the account of the server's GH_TOKEN),
 // open_link opens one (its gist read through GitHub's API, no token needed).
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';

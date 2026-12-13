@@ -7,7 +7,7 @@
 // not bring out (its crystal's, its reset, its flash's) not simulated. Drawn as the FPGAs' chips are (core/circuit-parts.js
 // chipPart, web/js/circuit-draw-chip.js): a DIP's two rows (pin 1 at its bottom row's left, numbered counter-clockwise), a
 // QFN's four sides. Loaded when first used (core/mcu-chip-index.js: the index the bench's reader needs). Isomorphic module.
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { MCU_CHIP_BOARDS, registerMcuChips } from './mcu-chip-index.js';
 
 // a DIP's pins, seen from above: 1…n/2 along its bottom row left to right, then back along its top row, `rows` steps apart

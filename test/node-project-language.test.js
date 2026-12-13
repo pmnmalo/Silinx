@@ -1,4 +1,4 @@
-// An FPGA node's build project in its device's language (#7718, after #7710): core/system-node.js nodeProject gives the
+// An FPGA node's build project in its device's language (#7718, after #7710): core/bench-fpga-project.js nodeProject gives the
 // project a node implements its language (deviceLanguage: the node's own, else the project's), so what reads that
 // project's VHDL standard reads the node's: Vivado's run.tcl (server/vivado.js vivadoTcl, its read_vhdl's -vhdl2008, per
 // file through fileStandard, and the project's) and ISE's project (core/xise.js usesVhdl2008: VHDL-200X). A VHDL-93
@@ -6,7 +6,7 @@
 // node of no language of its own: the project's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nodeProject } from '../core/system-node.js';
+import { nodeProject } from '../core/bench-fpga-project.js';
 import { fileStandard, usesVhdl2008, hdlLanguageOf } from '../core/preferred-language.js';
 import { vivadoTcl } from '../server/vivado.js';
 

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { stm32AsmLabels, buildStm32Asm } from '../core/try-asm-stm32.js';
 import { tryRoutine, routinesOf } from '../core/try-routine.js';
-import { nodeStm32 } from '../core/system-plan.js';
+import { nodeStm32 } from '../core/bench-plan.js';
 import { clangRun } from './stm32-lib.mjs';
 import { scratchEnv } from './server-helpers.js';
 

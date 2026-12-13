@@ -143,7 +143,7 @@ export const SYSTEM_PT = {
 };
 export const SYSTEM_PT_PATTERNS = [
   // a micro:bit's radio (#6646)
-  // (an FPGA's modules, #7197: core/system-edit.js changeNode)
+  // (an FPGA's modules, #7197: core/bench-edit.js changeNode)
   [/^(\S+): modules: (.+): not a module's name$/, '$1: módulos: $2: não é nome de um módulo'],
   [/^channel (\d+), group (\d+): (\d+) sent, (\d+) received$/, 'canal $1, grupo $2: $3 enviados, $4 recebidos'],
   [/^no node of (\S+) is chosen to run$/, 'nenhum nó de $1 está escolhido para correr'],   // (Simulation and Emulation Properties' refusal, #6257)
@@ -192,7 +192,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Try it Properties: ([\s\S]+)$/, 'Propriedades do Experimentar: $1'],   // (after the specific one above, #6273)
   // (an FPGA node's constraints, #5601: web/js/system-constraints-ui.js)
   [/^([A-Za-z]\w*): an FPGA node with no module$/, '$1: um nó FPGA sem módulo'],
-  [/^(\S+): no top module \(Set as Top Module on one of its modules\)$/, '$1: sem módulo de topo (Definir como Módulo de Topo num dos seus módulos)'],   // (core/system-build.js, #7925)
+  [/^(\S+): no top module \(Set as Top Module on one of its modules\)$/, '$1: sem módulo de topo (Definir como Módulo de Topo num dos seus módulos)'],   // (core/bench-build.js, #7925)
   [/^([A-Za-z]\w*): the device's own chip \(([A-Z0-9-]+)\): run with the circuit its pins are wired to, not implemented on the bench; a board on the bench is$/, "$1: o próprio chip do dispositivo ($2): executado com o circuito a que os seus pinos estão ligados, não implementado na bancada; uma placa na bancada é"],   // (#7189, #8049)
   [/^([A-Za-z]\w*): no FPGA board '(.*)'$/, "$1: não há a placa FPGA '$2'"],
   // (a CPU node's drawing's last badge, #5488: web/js/design.js)

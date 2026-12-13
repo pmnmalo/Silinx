@@ -10,7 +10,7 @@ import { uiLog, logError } from './console.js';
 import { MODEL_NAMES } from '/core/bench-models.js';
 import { withShield } from '/core/processor-shield.js';
 import { deviceDir } from '/core/import-source.js';
-import { BENCH_PATH } from '/core/system-doc.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 
 /** Its name, in its titles and its messages. */
 const AS = 'Try it';
@@ -26,11 +26,11 @@ export async function tryChecks(modules) {
 }
 
 // a single FPGA project's bench's System with its board's pins, its constraints file's (not among the texts a System's
-// nodes' pins are read from: core/system-constraints.js withNodePins), each node then its pins alone (as a document of
+// nodes' pins are read from: core/bench-constraints.js withNodePins), each node then its pins alone (as a document of
 // before's, read again as they are)
 export async function withOwnPins(sys) {
   const { api } = await import('./api.js');
-  const { withNodePins, constraintsPaths } = await import('/core/system-constraints.js');
+  const { withNodePins, constraintsPaths } = await import('/core/bench-constraints.js');
   const texts = {};
   for (const p of constraintsPaths(sys)) { try { texts[p] = await api.readFile(S.project.name, p); } catch { /* none yet: said by the run */ } }
   const r = withNodePins(sys, texts).system;

@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A System's STM32 node built by the local server (#6647, phase 5): its node's Build (POST /projects/:p/firmware, the
-// System's Build All, the MCP's run_process build). Its folder's C and assembly (core/system-plan.js nodeStm32) compiled by the
+// System's Build All, the MCP's run_process build). Its folder's C and assembly (core/bench-plan.js nodeStm32) compiled by the
 // user's arm-none-eabi-gcc (server/zynq-ps-compile.js detectArmGcc: this computer's; its ISE machine's image is not used
 // for an STM32 yet) in build/nodes/<id>/firmware/ (server/stm32-compile.js), the ELF checked in the part's flash, its
 // image written as the node's firmware <id>/<id>.hex (a project's files are text), the ELF kept for its debugger
@@ -11,8 +11,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
-import { mcuBoard } from '../core/system-doc.js';
-import { nodeStm32 } from '../core/system-plan.js';
+import { mcuBoard } from '../core/bench-doc.js';
+import { nodeStm32 } from '../core/bench-plan.js';
 import { stm32Program } from '../core/stm32-compile.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
 import { firmwareMemory, memoryLines } from '../core/mcu-memory.js';

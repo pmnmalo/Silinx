@@ -5,7 +5,7 @@
 // refused (server/projects.js writeFile, the browser edition's store). One in an older format is read in the new one
 // and written so on its next save, a version of the project kept before that write (migratingWrite: the stores'). The
 // numbers are the documents' own (core/schdoc.js DOC_VERSION, core/fsm.js, core/asm.js, core/logic.js, core/petri.js,
-// core/circuit.js, core/regmap.js, core/symbol-layout.js, core/system-doc.js, core/bench-stimulus.js:
+// core/circuit.js, core/regmap.js, core/symbol-layout.js, core/bench-doc.js, core/bench-stimulus.js:
 // test/doc-format.test.js and test/doc-envelope.test.js check them). Isomorphic.
 import { DOCUMENTS, documentKind, checkEnvelope, versionField, newerMessage, an } from './doc-envelope.js';
 

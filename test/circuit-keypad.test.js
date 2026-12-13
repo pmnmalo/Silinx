@@ -100,7 +100,7 @@ test('#5364 its HDL, in VHDL and in Verilog: each key a port; compiled, elaborat
 });
 
 test('#5364 an Arduino scanning the keypad through a System\'s circuit node: its rows D4..D7 low one at a time, its columns D8..D11 pulled up and read', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
@@ -141,7 +141,7 @@ test('#5364 an Arduino scanning the keypad through a System\'s circuit node: its
 });
 
 test('#5364 an FPGA scanning the keypad (VHDL) through a System\'s circuit node: its rows on the Basys2\'s JA, its columns on JB, pulled up', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { netlistOf } = await import('../core/compiled-sim.js');
   const { yosysNode } = await import('../packages/silinx-fpga/src/synth-open-node.js');

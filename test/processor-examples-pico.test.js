@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { oneDevice } from '../core/project-devices.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { ok, lines, EX, PICO, sysName, made, emulate, press } from './processor-examples-pico-lib.mjs';
 

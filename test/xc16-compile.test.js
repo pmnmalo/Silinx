@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { XC16_DEVICES, XC16_OPT, XC16_HEAP, XC16_IMAGE, isPic24, jtagWarning, nodeProgram, pic24FileOf, pic24Sources, xc16Commands, xc16Messages, xc16Script } from '../core/xc16-compile.js';
-import { mcuBoard } from '../core/system-doc.js';
+import { mcuBoard } from '../core/bench-doc.js';
 
 const PIC = { id: 'pic', kind: 'mcu', board: 'explorer-1632', lang: 'c', firmware: 'pic/lcd_uart.hex' };
 const FILES = ['uart_fpga_pic24.sys.json', 'pic/lcd_uart.asm', 'pic/lcd_uart.hex', 'pic/main.c', 'pic/lcd.h', 'pic/lib/delay.s', 'pic/lib/start.S',

@@ -8,8 +8,8 @@ import { S } from './app.js';
 import { uiLog } from './console.js';
 import { moveNodeFolders } from './system-folders-ui.js';
 import { benchRenames } from '/core/bench-node.js';
-import { readSystem } from '/core/system-doc.js';
-import { layoutPlan } from '/core/system-layout.js';
+import { readSystem } from '/core/bench-doc.js';
+import { layoutPlan } from '/core/bench-layout.js';
 
 /** The bench `m` at `path` saved by `write()`, its renamed nodes' folders moved first. Throws when one cannot be (its
  *  save's error: the bench not written, its changes kept). 'stale' when `stale()` says its editor's model changed since

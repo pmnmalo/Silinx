@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sourceKindOf, takesText, sourceRefusal, placeOfPath, pathRefusal, renameRefusal, misplacedSources } from '../core/source-guard.js';
 import { DEVICE_SOURCES, sourceTypesOf } from '../core/source-types.js';
-import { systemFileOf } from '../core/system-doc.js';
+import { systemFileOf } from '../core/bench-doc.js';
 import { listModule } from '../core/module-drop.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { withBenchDevices } from '../core/bench-shape.js';

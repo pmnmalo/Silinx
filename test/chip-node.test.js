@@ -4,16 +4,16 @@
 // node settings (its top module, constraints, language) through the circuit's normal form, edit_circuit's set sets them as
 // a board's, the System made from the bench has its node (no board, its chip named), whose check says it is not implemented
 // in a System, a warning, not the error of an FPGA node with no board. Its pins (#8049): read from its constraints in its
-// chip's device's format, each wired on the bench its port's in a run (core/system-circuit.js), a single device's bench its
+// chip's device's format, each wired on the bench its port's in a run (core/bench-circuit.js), a single device's bench its
 // System (core/project-system.js singleBenchSystem).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { partNodeKind, isNodePart, benchSystem, BENCH_PATH } from '../core/system-doc.js';
+import { partNodeKind, isNodePart, benchSystem, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { checkSystem } from '../core/system-check.js';
-import { nodeRefusal } from '../core/system-node.js';
+import { checkSystem } from '../core/bench-check.js';
+import { nodeRefusal } from '../core/bench-fpga-project.js';
 import { setNodeProps } from '../core/bench-node.js';
 import { scratchEnv } from './server-helpers.js';
 
@@ -77,7 +77,7 @@ test('#7189 the MCP: an FPGA example with no board, its chip\'s settings set by 
 });
 
 test('#7657 a multi-device project\'s System read from its bench keeps a device\'s own chip: its node, no board, its chip; shown with it', async () => {
-  const { benchPartDef, readSystem } = await import('../core/system-doc.js');
+  const { benchPartDef, readSystem } = await import('../core/bench-doc.js');
   const { projectNodes } = await import('../core/project-nodes.js');
   assert.deepEqual(benchPartDef(CHIP), { kind: 'chip' });
   assert.equal(benchPartDef('chip:nonsense'), null);
@@ -92,9 +92,9 @@ test('#7657 a multi-device project\'s System read from its bench keeps a device\
 });
 
 test('#8049 its device its chip\'s; its pins read from its constraints; the bench\'s wires on its package\'s pins its ports\'; a single device\'s bench its System', async () => {
-  const { nodeDevice } = await import('../core/system-node.js');
-  const { withNodePins, nodeConstraintsPath } = await import('../core/system-constraints.js');
-  const { circuitNodePins } = await import('../core/system-circuit.js');
+  const { nodeDevice } = await import('../core/bench-fpga-project.js');
+  const { withNodePins, nodeConstraintsPath } = await import('../core/bench-constraints.js');
+  const { circuitNodePins } = await import('../core/bench-circuit.js');
   const { singleBenchSystem } = await import('../core/project-system.js');
   // (its device: its chip's part and package, its family the part's; a board's its board's; none for neither)
   assert.deepEqual(nodeDevice({ id: 'fpga', kind: 'fpga', chip: 'xc3s250e-cp132', speed: '-4' }), { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' });

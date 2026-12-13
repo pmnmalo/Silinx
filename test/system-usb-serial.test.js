@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { usbSerialOf, usbSerialPlan, isUsbTerminal, usbCaption } from '../core/bench-usb-serial.js';
 import { headerInputs, pinLevel } from '../core/bench-emu-pins.js';
-import { systemPlan, buildSystem } from '../core/system-build.js';
+import { systemPlan, buildSystem } from '../core/bench-build.js';
 import { loadAvr8js } from '../core/bench-sim-avr.js';
 import { systemReport, termCaption } from '../core/bench-run.js';
 import { emulationBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';

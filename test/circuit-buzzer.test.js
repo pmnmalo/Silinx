@@ -92,7 +92,7 @@ test('#5454 the buzzer in the circuit\'s HDL: compiled with no warnings; it says
 });
 
 test('#5454 an Arduino\'s Timer1 toggling OC1A (D9) at 440 Hz (CTC, prescaler 8) sounding the buzzer through a System\'s circuit node', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');

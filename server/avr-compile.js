@@ -13,8 +13,8 @@ import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { projectSystem } from '../core/project-system.js';
-import { systemFileOf, readSystem, systemFileText } from '../core/system-doc.js';
-import { changeNode } from '../core/system-edit.js';
+import { systemFileOf, readSystem, systemFileText } from '../core/bench-doc.js';
+import { changeNode } from '../core/bench-edit.js';
 import { buildNodeSketch } from '../core/avr-sketch-build.js';
 import { listedCode, listedDrawings } from '../core/listed-code.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
@@ -27,7 +27,7 @@ import { buildPythonNode, isPythonNode } from '../core/python-build.js';
 import { buildMicrobitHex, isMicrobitNode } from '../core/microbit-build.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './system-plan.js';
-import { asmSources, sketchSources, microbitSources } from '../core/system-plan.js';
+import { asmSources, sketchSources, microbitSources } from '../core/bench-plan.js';
 import { systemTexts } from './system-texts.js';
 
 const running = new Map();   // project -> job id
@@ -247,7 +247,7 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const why = node !== '*' && firmwareRefusal(chosen[0]);
   if (why) throw new P.HttpError(400, why);
   const { isPic24 } = await import('../core/xc16-compile.js');
-  const { isStm32, isMsp430 } = await import('../core/system-plan.js');
+  const { isStm32, isMsp430 } = await import('../core/bench-plan.js');
   const stms = chosen.filter(isStm32), pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n) && !isStm32(n) && !isMsp430(n) && !isMicrobitNode(n));
   // (an MSP430's C by msp430-elf-gcc in WebAssembly, #6648: server/msp430-node-build.js)
   const M = chosen.some(isMsp430) ? await import('./msp430-node-build.js') : null;

@@ -6,7 +6,7 @@
 // and the entries of a zip (or of a folder read as one) made into a new project: its .xise (an ISE project) or its
 // silinx.json (a Silinx one), every other file kept with its path.
 import { withoutDeviceSettings, projectFromBench } from '../core/device-settings.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 import { withoutSerials } from '../core/usb-id.js';
 import fs from 'node:fs/promises';
 import fss from 'node:fs';

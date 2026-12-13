@@ -16,7 +16,7 @@
 import { isSystemProject } from './project-kind.js';
 import { devicesOnBench } from './project-devices.js';
 import { describedShape } from './project-migrations.js';
-import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH, FOLDER_BENCH_PATH } from './system-doc.js';
+import { isSystemFile, OLD_BENCH_PATH, BENCH_PATH, FOLDER_BENCH_PATH } from './bench-doc.js';
 import { missingBench } from './project-bench.js';
 import { singleDeviceLayout, deviceFolderLine, EXERCISE_RE } from './device-folder.js';
 import { migrateToBench } from './bench-migrate.js';

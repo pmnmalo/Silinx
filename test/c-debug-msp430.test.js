@@ -13,7 +13,7 @@ import path from 'node:path';
 import { programDebug } from '../core/program-vars.js';
 import { msp430HexDebug, msp430NodeDebug } from '../core/msp430-debug.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';
-import { nodeMsp430 } from '../core/system-plan.js';
+import { nodeMsp430 } from '../core/bench-plan.js';
 import { buildMsp430Node } from '../core/msp430-node-build.js';
 import { MSP430_GCC } from '../core/msp430-gcc-pin.js';
 import { scratchEnv } from './server-helpers.js';

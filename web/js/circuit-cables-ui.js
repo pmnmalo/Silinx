@@ -8,10 +8,10 @@ import { popupMenu } from './ui.js';
 import { partDef, partPins, partDefOf } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { addCable, cableWires, cableLabel, placeBoard, boardNodeText, withBenchInterfaces } from '/core/circuit-cables.js';
-import { addNode, freeId } from '/core/system-edit.js';
-import { analyzeSystem } from '/core/system-check.js';
+import { addNode, freeId } from '/core/bench-edit.js';
+import { analyzeSystem } from '/core/bench-check.js';
 import { isNodePart } from '/core/bench-system.js';
-import { NODE_PROPS, BENCH_PATH, benchSystem } from '/core/system-doc.js';
+import { NODE_PROPS, BENCH_PATH, benchSystem } from '/core/bench-doc.js';
 import { firstDeviceLabelled } from '/core/device-folder.js';
 
 import { cableAdds, addCableInterface, addKey, noCableInterface } from '/core/bench-node.js';

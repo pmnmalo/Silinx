@@ -2,7 +2,7 @@
 // What a bench's change says (core/bench-shape.js benchChangeText, the console's and the MCP's edit_circuit's lines): what
 // its bench holds now, each device its part's title and its label, never a kind of project (there is none: the project is
 // what its bench holds, the maintainer's decision, #7925); a Try it of an FPGA with no top module says what to do
-// (core/system-build.js); the project opened names its bench's devices. Each in Portuguese (web/js/i18n-project.js,
+// (core/bench-build.js); the project opened names its bench's devices. Each in Portuguese (web/js/i18n-project.js,
 // i18n-system.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

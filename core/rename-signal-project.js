@@ -16,7 +16,7 @@ import { isSymbolFile, symbolText } from './symbol-layout.js';
 import { syncDrawing } from './drawing-sync.js';
 import { projectNodes } from './project-nodes.js';
 import { isSystemProject } from './project-kind.js';
-import { systemFileOf } from './system-doc.js';
+import { systemFileOf } from './bench-doc.js';
 import { escRegExp } from './escape.js';
 
 const KIND = [[/\.fsm\.json$/i, normalizeFsm], [/\.asm\.json$/i, normalizeModel], [/\.pn\.json$/i, normalizePetri]];

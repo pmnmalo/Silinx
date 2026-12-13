@@ -1,7 +1,7 @@
 // Silinx - the System Emulator's Arduino Uno and Nano (#5212): Silinx's own drawing, as the FPGA boards' (web/js/
 // emulator-pcb.js): the board, its microcontroller, its USB connector, its headers with each pin's level (lit high,
 // dark low, hollow floating: a pin no program drives and nothing links), its LED L (D13) and its power LED. The pins'
-// names are data (the board's, core/system-doc.js MCU_BOARDS). Its headers are where the circuit's part has its pins
+// names are data (the board's, core/bench-doc.js MCU_BOARDS). Its headers are where the circuit's part has its pins
 // (core/circuit-boards.js: BOARD_ART, the part's pins), and its drawing (arduinoArt) is the circuit editor's too (#5366).
 import { boardFrame, svgText, ic, mountingHoles } from './emulator-pcb.js';
 import { ledLook } from './emulator-paint.js';

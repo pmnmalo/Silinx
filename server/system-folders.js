@@ -1,11 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A multi-device project's nodes' folders as its System is saved (#5488, core/system-layout.js layoutPlan): a renamed node's
+// A multi-device project's nodes' folders as its System is saved (#5488, core/bench-layout.js layoutPlan): a renamed node's
 // folder renamed with it (its files' entries in silinx.json with them, server/projects.js renameFile), a removed node's
 // moved to the workspace's trash when the user says so (deleteFile's trash, as Delete Folder), else kept and said. The
 // MCP server's edit_circuit's on a bench-only project's bench (the interface's System editor did it through its store until
 // #6678; the bench's, #6683; edit_system's, gone, #6590).
 import * as P from './projects.js';
-import { nodeDir } from '../core/system-layout.js';
+import { nodeDir } from '../core/bench-layout.js';
 import { VIEW_RE } from '../core/view-hdl.js';
 
 /** The drawings linked to an HDL file of the renamed folder `a` (now `b`) follow it (as rename_file's, server/mcp-sources.js;

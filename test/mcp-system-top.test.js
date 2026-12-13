@@ -10,7 +10,7 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { unlabelled } from './mcp-label.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/bench-doc.js';
 
 const BENCH = 'bench.circ.json';
 

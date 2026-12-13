@@ -14,7 +14,7 @@ import { filesState } from './state-files.js';
 import { saveAll } from './processes.js';
 import { isPsPath, psOfBoard, psNodeRoot } from '/core/zynq-ps.js';
 import { deviceDir } from '/core/import-source.js';
-import { relInNode } from '/core/system-layout.js';
+import { relInNode } from '/core/bench-layout.js';
 
 const RUNS = {
   // (the browser edition's: clang and lld in this browser, web/js/api-local-ps.js, #5904)

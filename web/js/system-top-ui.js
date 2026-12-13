@@ -8,7 +8,7 @@ import { api } from './api.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
-import { systemFileOf, readSystem, systemFileText } from '/core/system-doc.js';
+import { systemFileOf, readSystem, systemFileText } from '/core/bench-doc.js';
 import { nodeTop, nodeUntop } from '/core/system-top.js';
 
 const what = 'Set as Top Module';

@@ -33,7 +33,7 @@
 //
 // The node contract (core/bench-contract.js, #5485) is these adapters' run(t1, inputEvents): ContractNode puts one
 // behind it; a node of the contract only is put behind an adapter here (NodeEngine), and its lookahead bounds the
-// windows as a link's latency does (the links' lookahead by their protocols: core/system-links.js).
+// windows as a link's latency does (the links' lookahead by their protocols: core/bench-links.js).
 import { NodeEngine, engineOf } from './bench-contract.js';
 
 /** The wide quantum by default (ps): 100 µs. */

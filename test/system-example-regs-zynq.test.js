@@ -13,13 +13,13 @@ import path from 'node:path';
 import { scratchEnv, writeConfig, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { readRegmap } from '../core/regmap.js';
-import { readSystem } from '../core/system-doc.js';
-import { nodeConstraints } from '../core/system-node.js';
+import { readSystem } from '../core/bench-doc.js';
+import { nodeConstraints } from '../core/bench-fpga-project.js';
 import { generateRegmap } from '../core/regmap-hdl.js';
 import { zynqPlTop, GP0 } from '../core/zynq-pl-top.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { otherPs7Ports } from './ps7-standin.mjs';
-import { withNodePins } from '../core/system-constraints.js';
+import { withNodePins } from '../core/bench-constraints.js';
 import { exampleFiles, exampleSystem } from './example-system.mjs';
 
 const EX = path.join(ROOT, 'examples/regs-zynq');

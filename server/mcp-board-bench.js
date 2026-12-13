@@ -5,7 +5,7 @@
 // moved, no top module; its lines those edit_circuit says.
 import * as P from './projects.js';
 import { toolError, readProject, boardDevice } from './mcp-util.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 import { benchWithBoard } from '../core/project-bench.js';
 import { benchChange, benchChangeText } from '../core/bench-shape.js';
 

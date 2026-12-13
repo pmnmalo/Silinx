@@ -12,7 +12,7 @@ import { scratchEnv, writeConfig } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
 import { localNodeImplement, localNodeReports } from '../web/js/api-local-node.js';
 import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../core/bench-fpga-build.js';
-import { fpgaSources } from '../core/system-plan.js';
+import { fpgaSources } from '../core/bench-plan.js';
 import { loneBasys2System } from './bench-lone-system.mjs';
 
 let tmp, P;
@@ -101,7 +101,7 @@ test('#7984 a System example\'s FPGA node: every one (*), its constraints file\'
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.equal(j.lines[0], 'fpga: its module uart on basys2 (250), its constraints fpga/uart.ucf, built in build/nodes/fpga/.');
   assert.deepEqual(s.written, {}, 'no record: not built down to its bitstream');
-  // (its constraints file gone: its pins none, refused as the local server refuses it, core/system-node.js nodeRefusal)
+  // (its constraints file gone: its pins none, refused as the local server refuses it, core/bench-fpga-project.js nodeRefusal)
   const t = setup({ drop: ['fpga/uart.ucf'] });
   const k = await t.done((await t.implement('ua', { node: 'fpga' })).job);
   assert.deepEqual([k.status, k.error, k.lines], ['error', 'the device(s) fpga failed', ['ERROR: fpga: fpga: its module\'s ports are on no pin of its board (its I/O Pin Planning)']]);

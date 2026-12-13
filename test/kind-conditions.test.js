@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NODE_KINDS, MCU_BOARDS } from '../core/system-doc.js';
+import { NODE_KINDS, MCU_BOARDS } from '../core/bench-doc.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARCHS = [...new Set(MCU_BOARDS.map(b => b.arch))];
@@ -20,8 +20,8 @@ const ARCH_ALLOWED = new Map([
   ['web/js/circuit-draw-board.js', 1], ['web/js/system-emu-view.js', 3],
   ['web/js/system-implement-tree.js', 1], ['core/avr-compile.js', 1],
   ['core/drawing-code.js', 1], ['core/processor-board.js', 3],
-['core/system-check.js', 1], ['core/bench-controls.js', 1], ['core/bench-emu.js', 2],
-  ['core/system-plan.js', 2],
+['core/bench-check.js', 1], ['core/bench-controls.js', 1], ['core/bench-emu.js', 2],
+  ['core/bench-plan.js', 2],
   ['core/bench-sim-pic24.js', 1], ['core/bench-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],
 ]);
 // the conditions on a node's kind of today
@@ -38,11 +38,11 @@ const KIND_ALLOWED = new Map([
   ['core/processor-shield.js', 3],
   ['core/project-defaults.js', 1], ['core/project-devices.js', 1], ['core/project-migrations.js', 2], ['core/project-nodes.js', 4],
   ['core/serial-line.js', 1], ['core/source-types.js', 3],
-  ['core/system-alone.js', 1], ['core/system-build.js', 14], ['core/system-check-circuit.js', 1],
-  ['core/system-check.js', 12], ['core/system-circuit.js', 3], ['core/system-constraints.js', 1],
-  ['core/bench-controls.js', 2], ['core/system-doc.js', 5], ['core/system-edit.js', 29], ['core/bench-emu.js', 5],
-  ['core/bench-host.js', 2], ['core/system-layout.js', 1], ['core/bench-models.js', 2], ['core/system-node.js', 1],
-  ['core/system-plan.js', 2], ['core/bench-run.js', 3],
+  ['core/bench-alone.js', 1], ['core/bench-build.js', 14], ['core/bench-check-circuit.js', 1],
+  ['core/bench-check.js', 12], ['core/bench-circuit.js', 3], ['core/bench-constraints.js', 1],
+  ['core/bench-controls.js', 2], ['core/bench-doc.js', 5], ['core/bench-edit.js', 29], ['core/bench-emu.js', 5],
+  ['core/bench-host.js', 2], ['core/bench-layout.js', 1], ['core/bench-models.js', 2], ['core/bench-fpga-project.js', 1],
+  ['core/bench-plan.js', 2], ['core/bench-run.js', 3],
   ['core/system-usb.js', 5], ['core/xcf.js', 1], ['core/zynq-ps.js', 1], ['core/zynq-ps-compile.js', 1], ['server/avr-compile.js', 1],
   ['server/mcp-link.js', 2],
   ['server/mcp-settings.js', 1], ['server/mcp-system-sim.js', 2], ['server/mcp-system.js', 3],
@@ -104,9 +104,9 @@ test('#6051 the scan finds the conditions it is for, and not their ids elsewhere
 });
 
 test('#6051 no microcontroller architecture tested by its name, but those still listed', () => {
-  ratchet(archConditions, ARCH_ALLOWED, 'conditions on a microcontroller\'s architecture: ask the board\'s or the architecture\'s description instead (core/system-doc.js MCU_BOARDS)');
+  ratchet(archConditions, ARCH_ALLOWED, 'conditions on a microcontroller\'s architecture: ask the board\'s or the architecture\'s description instead (core/bench-doc.js MCU_BOARDS)');
 });
 
 test('#6051 no System node kind tested by its name, but those still listed', () => {
-  ratchet(kindConditions, KIND_ALLOWED, 'conditions on a node\'s kind: ask the node kind\'s description instead (core/system-doc.js, core/system-edit.js NODE_KIND_NAMES)');
+  ratchet(kindConditions, KIND_ALLOWED, 'conditions on a node\'s kind: ask the node kind\'s description instead (core/bench-doc.js, core/bench-edit.js NODE_KIND_NAMES)');
 });

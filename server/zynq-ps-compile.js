@@ -13,7 +13,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
-import { systemFileOf } from '../core/system-doc.js';
+import { systemFileOf } from '../core/bench-doc.js';
 import { ARM_GCC_IMAGE, PS_LINKER_SCRIPT, PS_STARTUP, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psMessages, psNodeOfProject, psProgram, psScript, psStartLine } from '../core/zynq-ps-compile.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
 

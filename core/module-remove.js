@@ -7,7 +7,7 @@
 // Isomorphic module.
 import { deleteItems } from './circuit-group.js';
 import { setNodeProps } from './bench-node.js';
-import { BENCH_PATH } from './system-doc.js';
+import { BENCH_PATH } from './bench-doc.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 const eq = (a, b) => lc(a) === lc(b);

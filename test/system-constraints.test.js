@@ -1,4 +1,4 @@
-// A System's FPGA node's constraints file (#5581's part 2, core/system-constraints.js): its path (its `constraints`, else
+// A System's FPGA node's constraints file (#5581's part 2, core/bench-constraints.js): its path (its `constraints`, else
 // <id>/<module> in its board's format: UCF, a 7-series' XDC, an iCE40's PCF); its pins read from it; the System with its
 // nodes' pins filled (a file missing: a warning, no pin; one that cannot be read: an error; a document of before keeps
 // its own); a file made or changed with pins (a new one as Implement wrote a node's: its board's attributes, its clock's
@@ -7,9 +7,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { nodeConstraintsPath, nodePinsOf, withNodePins, constraintsPaths, pinsText, pinsToConstraints } from '../core/system-constraints.js';
-import { readSystem } from '../core/system-doc.js';
-import { nodeConstraints } from '../core/system-node.js';
+import { nodeConstraintsPath, nodePinsOf, withNodePins, constraintsPaths, pinsText, pinsToConstraints } from '../core/bench-constraints.js';
+import { readSystem } from '../core/bench-doc.js';
+import { nodeConstraints } from '../core/bench-fpga-project.js';
 import { ROOT } from './examples-lib.mjs';
 import { exampleSystemText } from './example-system.mjs';
 
@@ -87,7 +87,7 @@ test('#5581 a System\'s pins moved into its nodes\' constraints files: written o
 });
 
 test('#6433 an FPGA board\'s pins on its connectors (its bench part\'s), and an interface\'s signals on them named by the ports its constraints put there', async () => {
-  const { boardPinLocs, interfacePorts } = await import('../core/system-constraints.js');
+  const { boardPinLocs, interfacePorts } = await import('../core/bench-constraints.js');
   const basys2 = boardPinLocs('basys2');
   // (the Basys2's JA: JA1 and JA4 its JA resource's, JA2 and JA3 its UART's, core/boards.js)
   assert.deepEqual(['JA1', 'JA2', 'JA3', 'JA4'].map((p) => basys2.get(p)), ['B2', 'A3', 'J3', 'B5']);

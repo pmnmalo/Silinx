@@ -6,7 +6,7 @@
 // FPGA design's module, #6809). (Before, #6590: a Circuit project's circuits
 // no board, a single device project's one board and no instrument.) Isomorphic module.
 import { partDef, partDefOf } from './circuit-parts.js';
-import { BENCH_PATH } from './system-doc.js';
+import { BENCH_PATH } from './bench-doc.js';
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { isSystemProject } from './project-kind.js';
 import { deviceDir } from './import-source.js';

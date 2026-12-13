@@ -12,7 +12,7 @@ import path from 'node:path';
 import { readIntelHex, flashRegions, microbitHex, readMicrobitFiles, fileChunksBytes } from '../core/microbit-hex.js';
 import { microbitFiles, buildMicrobitHex, microbitHexPath, isMicrobitNode } from '../core/microbit-build.js';
 import { MICROBIT_FIRMWARE, MICROBIT_FS_BYTES, PINNED } from '../core/microbit-firmware.js';
-import { systemBuildPlan } from '../core/system-plan.js';
+import { systemBuildPlan } from '../core/bench-plan.js';
 import { memorySizes } from '../core/mcu-memory.js';
 
 process.env.SILINX_MICROBIT_CACHE ??= path.join(os.tmpdir(), 'silinx-microbit');

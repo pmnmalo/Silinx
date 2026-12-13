@@ -11,7 +11,7 @@ import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { saveAll } from './processes.js';
 import { refreshSystem } from './system-firmware-ui.js';
-import { planLines } from '/core/system-plan.js';
+import { planLines } from '/core/bench-plan.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 const LOCAL = name => `${name}: a bench of several devices is built by the local server for now (the browser edition implements a lone FPGA and takes a microcontroller's .hex made elsewhere)`;

@@ -14,7 +14,7 @@
 import { systemFromInputs, systemReport, loadEngines, disposeSystem } from './bench-run.js';
 import { reportState } from './bench-report-delta.js';
 import { recordNodes, systemWaves } from './bench-waves.js';
-import { wireFrames } from './system-build.js';
+import { wireFrames } from './bench-build.js';
 import { esp32Engines, setEsp32JspiBase } from './bench-sim-esp32.js';
 import { engineOf } from './bench-contract.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './bench-emu.js';

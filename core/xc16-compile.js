@@ -8,8 +8,8 @@
 // ELF object format (its default, said all the same), -T the device's linker script, which the command line always needs
 // (`<install>/support/<family>/gld/p<device>.gld`), and a heap (-Wl,--heap=<size>), which the standard C library's input
 // and output (printf) need. The free licence optimises at -O0, -O1 and -O2 (-O3, -Os and -mpa are PRO's): -O1.
-import { mcuBoard } from './system-doc.js';
-import { relInNode, builtFirmwarePath } from './system-layout.js';
+import { mcuBoard } from './bench-doc.js';
+import { relInNode, builtFirmwarePath } from './bench-layout.js';
 import { compilerMessages } from './avr-compile.js';
 
 /** Each PIC24 board's device for XC16: its -mcpu, its family (the folder of its linker script) and its script. */

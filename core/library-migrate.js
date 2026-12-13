@@ -6,7 +6,7 @@
 // the listing device's own folder is its own and stays, as does one of a name lib/ has already (the Library's: a copy
 // elsewhere is not used); one not found stays (its build says it is no Library module). Isomorphic module (browser + Node).
 import { VIEW_RE } from './view-hdl.js';
-import { relInNode } from './system-layout.js';
+import { relInNode } from './bench-layout.js';
 
 const HDL_RE = /\.(vhd|vhdl|v|sv)$/i;
 const base = (p) => String(p).split('/').pop();

@@ -2,7 +2,7 @@
 // SystemC/TLM's loosely-timed models and FMI's co-simulation: every engine (the FPGA's compiled and event-driven
 // engines, the AVR, the PIC24, the circuit, the terminal, a stimulus) meets it.
 //
-//   ports                  its typed ports (core/system-ports.js: a direction, a kind, a level)
+//   ports                  its typed ports (core/bench-ports.js: a direction, a kind, a level)
 //   run(t1, inputEvents)   the node advanced to t1 (ps), each input event { pin, t, value } applied at its time t (from
 //                          its time now to t1, in time order): { outputs: its outputs' changes since the last run, in time
 //                          order, each { pin, t, value }, t: the time it reached (t1, or past it: an instruction that ends
@@ -11,7 +11,7 @@
 //                          grading, a run rewound, #3191)
 //   messages()             its log since the last call: [{ kind ('error', 'warning', 'info'…), text, time }]
 //   lookahead              optional: the time (ps) it can run ahead without an input, the scheduler's window's bound
-//                          (null: none of its own, its links' only, core/system-links.js)
+//                          (null: none of its own, its links' only, core/bench-links.js)
 //   fidelity               optional: what its engine models and what it does not, [{ kind, text }] (#5499)
 //   value(pin)             optional: a port's value now (its outputs' at the start)
 //
@@ -19,7 +19,7 @@
 // behind the contract, its state saved as its inputs and restored by replaying them on a new engine (an engine is
 // deterministic: the same inputs at the same times give the same state). StimulusNode is a node's test bench: its
 // outputs' events given. Isomorphic module (browser + Node).
-import { port, portsProblems, drives, reads } from './system-ports.js';
+import { port, portsProblems, drives, reads } from './bench-ports.js';
 
 /** A fidelity note's kinds: what the engine models, what it approximates (a timing, a peripheral's behaviour), what it
  *  leaves out. */

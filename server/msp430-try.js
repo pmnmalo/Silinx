@@ -6,8 +6,8 @@
 // (core/try-routine.js tryRoutine, core/try-asm-msp430.js), run on the emulated MSP430. The compiler runs in its sandbox,
 // on the node's sources alone: no trust is asked.
 import * as P from './projects.js';
-import { relInNode } from '../core/system-layout.js';
-import { isMsp430, nodeMsp430 } from '../core/system-plan.js';
+import { relInNode } from '../core/bench-layout.js';
+import { isMsp430, nodeMsp430 } from '../core/bench-plan.js';
 import { buildMsp430Try, tryMsp430Function } from '../core/try-c-msp430.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
 

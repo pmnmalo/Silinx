@@ -5,7 +5,7 @@
 // module yet a row of its file's name), the project's files on disk (silinx.json's sources and their roles, every file
 // of the folder), the modules their HDL holds, the editors open and the one in front, the drawings' errors.
 
-import { BENCH_PATH } from '../../../core/system-doc.js';
+import { BENCH_PATH } from '../../../core/bench-doc.js';
 
 // each kind: its files (the first its own, `hdl` the HDL it has on disk), its role in silinx.json, its row's badges
 // (the project's language VHDL: a Verilog module's translation after its own), the rows of its instances, its editor's

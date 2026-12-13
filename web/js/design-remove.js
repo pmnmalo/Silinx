@@ -17,7 +17,7 @@ import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { saveProjectJson, serialOp } from './design.js';
 import { deleteEntries, removeFromProject, removedMessage } from '/core/project-entries.js';
-import { inBench, inLibrary } from '/core/system-layout.js';
+import { inBench, inLibrary } from '/core/bench-layout.js';
 import { systemProject } from './design-system.js';
 import { deviceDir } from '/core/import-source.js';
 import { designState } from './state-design.js';
@@ -70,7 +70,7 @@ export { removeItems } from './ui.js';
 const singleDevice = () => (systemProject() ? null : { id: deviceDir(S.project), top: S.project.top || null });
 // the bench's model (null: none)
 async function benchModel() {
-  const [{ BENCH_PATH }, { normalizeCircuit }] = await Promise.all([import('/core/system-doc.js'), import('/core/circuit.js')]);
+  const [{ BENCH_PATH }, { normalizeCircuit }] = await Promise.all([import('/core/bench-doc.js'), import('/core/circuit.js')]);
   try { return normalizeCircuit(JSON.parse(await api.readFile(S.project.name, BENCH_PATH))); } catch { return null; }
 }
 
@@ -86,7 +86,7 @@ async function usesWarnings(libs) {
 // the bench's uses removed (#7625): `jobs` [module, place (null: everywhere), missing: a missing module's references,
 // #7940]; written once, the single device's top unset with it: the console's lines, or null (refused: said)
 async function benchUsesRemoved(jobs) {
-  const [M, { BENCH_PATH }] = await Promise.all([import('/core/module-remove.js'), import('/core/system-doc.js')]);
+  const [M, { BENCH_PATH }] = await Promise.all([import('/core/module-remove.js'), import('/core/bench-doc.js')]);
   let m = await benchModel(), changed = false, top = false;
   const lines = [], single = singleDevice();
   for (const [mod, place, missing] of jobs) {

@@ -1,5 +1,5 @@
 // UI (#6657, web/js/circuit-cable-wiring.js): a selected cable's Properties show its wiring pin by pin, as the System
-// editor's Wiring view did (#5216), from the same analysis (core/system-check.js analyzeSystem's wires, the cable's only).
+// editor's Wiring view did (#5216), from the same analysis (core/bench-check.js analyzeSystem's wires, the cable's only).
 // The uart-avr example's bench: its UART cable `serial` between the Uno and the FPGA board, selected: its two wires, the
 // Uno's on the left (its first end's), each with its pins, the FPGA's package pin, the levels and its arrow towards the
 // input; the Uno's 5 V D1 into the FPGA's 3.3 V rx (J3) marked hot, its warning its tip, the FPGA pin's tip what its board

@@ -2,8 +2,8 @@
 // The places a module moves between (#7603, core/module-moves.js's Move to ▸): each device (its folder), the bench (the
 // root's src/ and sim/) and the Library (lib/); the place of a file, a place's name, the places of a module's menu. Small,
 // for the Design pane's menu (web/js/design-menus.js). Isomorphic module.
-import { inLibrary, nodeLangs } from './system-layout.js';
-import { benchSystem, mcuBoard } from './system-doc.js';
+import { inLibrary, nodeLangs } from './bench-layout.js';
+import { benchSystem, mcuBoard } from './bench-doc.js';
 import { partDef } from './circuit-parts.js';
 import { isSystemProject } from './project-kind.js';
 import { deviceDir } from './import-source.js';

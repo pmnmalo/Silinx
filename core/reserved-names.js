@@ -2,11 +2,11 @@
 // A device of a project of before named as one of the project root's own folders (src, sim, lib, constraints: #7426, the
 // maintainer's decision on #7189) renamed as it opens: its id and folder `<name>_2` (the next free one), its bench's part,
 // its files' and drawings' paths with it (core/bench-node.js renameNode), the console warned. A new name is refused where
-// it is given (core/system-edit.js, core/system-layout.js reservedNameError). Isomorphic module.
+// it is given (core/bench-edit.js, core/bench-layout.js reservedNameError). Isomorphic module.
 import { normalizeCircuit } from './circuit.js';
 import { benchDevices } from './bench-shape.js';
 import { renameNode } from './bench-node.js';
-import { RESERVED_NAMES } from './system-layout.js';
+import { RESERVED_NAMES } from './bench-layout.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();
 

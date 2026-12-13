@@ -13,14 +13,14 @@ import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { saveAll } from './processes.js';
 import { reloadProject } from './project.js';
-import { readSystem, systemFileText } from '/core/system-doc.js';
-import { changeNode } from '/core/system-edit.js';
+import { readSystem, systemFileText } from '/core/bench-doc.js';
+import { changeNode } from '/core/bench-edit.js';
 import { assembleNode, nodeAssembly, nodeSketch } from '/core/avr-compile.js';
 import { buildNodeSketch } from '/core/avr-sketch-build.js';
 import { debugElfPath, elfText } from '/core/c-debug.js';
 import { nodePic24Assembly } from '/core/pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24, nodeProgram } from '/core/xc16-compile.js';
-import { isStm32, nodeStm32, isMsp430, nodeMsp430, systemBuildPlan } from '/core/system-plan.js';
+import { isStm32, nodeStm32, isMsp430, nodeMsp430, systemBuildPlan } from '/core/bench-plan.js';
 import { buildPythonNode, isPythonNode } from '/core/python-build.js';
 import { firmwareMemory, memoryReportPath, memoryReportText, withMemory } from '/core/mcu-memory.js';
 import { browserAvrGcc } from './avr-gcc-browser.js';

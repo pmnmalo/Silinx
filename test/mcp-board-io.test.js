@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
-import { systemFileText } from '../core/system-doc.js';
+import { systemFileText } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { intelHex, echoProgram } from './avr-asm.mjs';
 import { echoHex, buttonLedHex } from './pic24-node-lib.mjs';

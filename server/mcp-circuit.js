@@ -76,7 +76,7 @@ async function singleBench(name, before, after) {
 // is no System's, #6834)
 async function projectSystemOf(name) {
   if (!(await import('../core/project-kind.js')).isSystemProject(await P.readProject(name))) return null;
-  const { readSystem, systemFileOf } = await import('../core/system-doc.js');
+  const { readSystem, systemFileOf } = await import('../core/bench-doc.js');
   const files = await P.fileTree(name), f = systemFileOf(files);
   // (its bench's sub-circuits' devices among its nodes, #7716: their circuits read with it)
   const texts = await systemTexts(name, files, f);
@@ -88,7 +88,7 @@ async function projectSystemOf(name) {
 // (core/circuit-cables.js placeBoard, as the Circuit editor's); { model, system, line } or null
 async function boardNode(m, sys, partId, bench = null) {
   const [{ placeBoard, boardNodeText }, { partDef, partDefOf }, { addNode, freeId }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit-parts.js'),
-    import('../core/system-edit.js')]);
+    import('../core/bench-edit.js')]);
   const r = placeBoard(m, sys, partId, { defOf: partDef, addNode, freeId, bench });
   if (!r || r.error) return r;
   // (every node kind allowed, #6906's phase 4: no profile limits it; an Embedded / SoC project's Terminal too)
@@ -100,7 +100,7 @@ async function boardNode(m, sys, partId, bench = null) {
 // project, one way to place a device, as the interface's): its System, the bench's, its devices named as its nodes, their
 // labels their folders'; else null
 async function freshSystem(m, operations) {
-  const [D, { benchDevices }, { partDef }] = await Promise.all([import('../core/system-doc.js'), import('../core/bench-shape.js'), import('../core/circuit-parts.js')]);
+  const [D, { benchDevices }, { partDef }] = await Promise.all([import('../core/bench-doc.js'), import('../core/bench-shape.js'), import('../core/circuit-parts.js')]);
   const types = [];
   for (const op of operations) types.push(...(op?.op === 'add' ? [op.type] : op?.op === 'template' ? await templateTypes(op) : []));
   const added = benchDevices({ parts: types.map((type, k) => ({ id: `P${k}`, type })) }).length;
@@ -144,7 +144,7 @@ export async function drawingsAfterLanguage(name, m, id) {
   const p = m.parts.find((x) => x.id.toLowerCase() === String(id).toLowerCase());
   if (!p) return [];
   const node = String(p.label || p.id);
-  const { relInNode } = await import('../core/system-layout.js');
+  const { relInNode } = await import('../core/bench-layout.js');
   const DS = await import('./drawing-sync.js');
   const pj = await readProject(name);
   const { settingsPart } = await import('../core/device-settings.js');
@@ -155,7 +155,7 @@ export async function drawingsAfterLanguage(name, m, id) {
   }
   const inNode = (f) => relInNode(f, node) != null;
   // (an FPGA's: its own language, or with none (its (default), #7629) the project's; an FPGA by its board, no processor's)
-  const { mcuBoard } = await import('../core/system-doc.js');
+  const { mcuBoard } = await import('../core/bench-doc.js');
   const { partDefOf } = await import('../core/circuit-parts.js');
   if (p.lang === 'vhdl' || p.lang === 'verilog' || (p.lang == null && !mcuBoard(partDefOf(p)?.board))) {
     const lang = (await import('../core/preferred-language.js')).deviceLanguage(p, pj);
@@ -362,9 +362,9 @@ export const CIRCUIT_TOOLS = [
       const fresh = !S && rel === 'bench.circ.json' ? (S = await freshSystem(m, operations)) : null;
       let sys = S?.system ?? null;
       const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
-      const D = await import('../core/system-doc.js');
+      const D = await import('../core/bench-doc.js');
       const [MP, { partDef }, { subCircuitRefusal, benchDeviceCount }, { inLibrary }] = await Promise.all([import('../core/mode-parts.js'),
-        import('../core/circuit-parts.js'), import('../core/bench-flatten.js'), import('../core/system-layout.js')]);
+        import('../core/circuit-parts.js'), import('../core/bench-flatten.js'), import('../core/bench-layout.js')]);
       const pj = await P.readProject(name), inBench = MP.benchPlace(rel, pj);
       // (a circuit of a multi-device project's bench, #7716: its devices the System's, named, cabled among themselves)
       const sub = !!S && !bench && rel !== D.BENCH_PATH && inBench;
@@ -469,7 +469,7 @@ export const CIRCUIT_TOOLS = [
       // (its nodes' folders first, #5488, #6477: a node renamed its folder renamed, one deleted its folder kept or trashed; one
       // that cannot be renamed, the bench not written)
       if (benchOnly) {
-        const { layoutPlan } = await import('../core/system-layout.js');
+        const { layoutPlan } = await import('../core/bench-layout.js');
         const plan = layoutPlan(D.readSystem(text, { path: rel }).system, D.readSystem(JSON.stringify(m), { path: rel }).system, renames);
         try { lines.push(...await (await import('./system-folders.js')).applyNodeFolders(name, plan, { deleteFolders })); } catch (e) { throw toolError(`${e.message} (the bench not written)`); }
       }

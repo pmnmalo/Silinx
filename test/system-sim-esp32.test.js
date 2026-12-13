@@ -11,10 +11,10 @@ import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js
 import { esp32Problem } from '../core/bench-sim-esp32.js';
 import { esp32Buffer, hostLink } from '../core/esp32-link.js';
 import { LINE_PS, esp32Prelude, timeWhileLoops } from '../core/esp32-python.js';
-import { checkSystem } from '../core/system-check.js';
-import { addNode } from '../core/system-edit.js';
-import { newSystem, normalizeSystem } from '../core/system-doc.js';
-import { systemBuildPlan } from '../core/system-plan.js';
+import { checkSystem } from '../core/bench-check.js';
+import { addNode } from '../core/bench-edit.js';
+import { newSystem, normalizeSystem } from '../core/bench-doc.js';
+import { systemBuildPlan } from '../core/bench-plan.js';
 
 before(async () => { await import('../server/esp32-spawn.js'); });
 const runs = [];

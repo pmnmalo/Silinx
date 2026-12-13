@@ -1,16 +1,16 @@
-// A multi-device project starts on a bench (#6328's third step, core/system-doc.js newSystemFiles, core/circuit-cables.js
+// A multi-device project starts on a bench (#6328's third step, core/bench-doc.js newSystemFiles, core/circuit-cables.js
 // placeBoard): its files, its bench alone (#6477: no System document, its System its bench's, its one node the bench), the
 // bench empty; a board placed on it, its node added to the
 // System (a microcontroller's with its UART, an FPGA's), the part labelled with it; a board already a node's, nothing; a
 // label of the part's own its node's id when free; the ids not taken twice; a part that is no board, nothing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newSystemFiles, readSystem, BENCH_PATH } from '../core/system-doc.js';
+import { newSystemFiles, readSystem, BENCH_PATH } from '../core/bench-doc.js';
 import { placeBoard } from '../core/circuit-cables.js';
-import { addNode, freeId } from '../core/system-edit.js';
+import { addNode, freeId } from '../core/bench-edit.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { checkSystem } from '../core/system-check.js';
+import { checkSystem } from '../core/bench-check.js';
 import { checkCircuit } from '../core/circuit-check.js';
 
 const ctx = { defOf: partDef, addNode, freeId };

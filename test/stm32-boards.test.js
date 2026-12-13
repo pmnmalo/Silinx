@@ -1,5 +1,5 @@
 // The STM32 boards as Silinx's processor boards (#6647, phase 5): the Nucleo-F401RE and the Blue Pill. A node's program
-// (core/system-plan.js nodeStm32) in the build plan (not built, built, given, not buildable: their lines); built by clang as the
+// (core/bench-plan.js nodeStm32) in the build plan (not built, built, given, not buildable: their lines); built by clang as the
 // browser edition builds it (core/stm32-node-build.js: its lines, its .hex the ELF's image, its memory report; a
 // compiler's error and warning by file and line) and by the local server's arm-none-eabi-gcc (server/stm32-node-build.js,
 // on test/fixtures/arm-gcc-stub: the .hex, the ELF kept for the debugger, the record, the memory report; no gcc on this
@@ -13,13 +13,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clangRun } from './stm32-lib.mjs';
-import { normalizeSystem, readSystem } from '../core/system-doc.js';
+import { normalizeSystem, readSystem } from '../core/bench-doc.js';
 import { processorProject } from '../core/processor-board.js';
-import { nodeStm32 } from '../core/system-plan.js';
+import { nodeStm32 } from '../core/bench-plan.js';
 import { stm32Starter } from '../core/processor-board.js';
 import { buildStm32Node } from '../core/stm32-node-build.js';
-import { systemBuildPlan, planLines } from '../core/system-plan.js';
-import { systemPlan } from '../core/system-build.js';
+import { systemBuildPlan, planLines } from '../core/bench-plan.js';
+import { systemPlan } from '../core/bench-build.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
 import { systemFromInputs } from '../core/bench-run.js';
 import { programRefusal } from '../core/system-program.js';

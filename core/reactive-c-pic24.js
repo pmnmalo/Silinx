@@ -8,7 +8,7 @@
 // Compiled by XC16 (server/xc16-compile.js, #5482) and run on silinx-pic24.
 // Isomorphic ES module: no DOM and no Node APIs.
 import { C_TAKEN, generateUnit } from './reactive-c.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 
 // the board's buttons and LEDs (packages/silinx-pic24/src/explorer1632.js), and the pins it leaves free: not its
 // programming pins (RB0, RB1), its analog inputs (RB4, RB5), its USB-UART (RF4, RF5), its LCD (RE0-RE7, RB15, RD4, RD5),

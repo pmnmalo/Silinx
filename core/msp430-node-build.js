@@ -1,18 +1,18 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A System's MSP430 node built by TI's msp430-elf-gcc in WebAssembly (#6648, phase 4b; @silinx/msp430-gcc, the version
 // core/msp430-gcc-pin.js pins), in the browser and on the local server alike: its folder's C, headers and assembly
-// (core/system-plan.js nodeMsp430) given to the package's build for the board's device (-mmcu), with -g (its debugger's
+// (core/bench-plan.js nodeMsp430) given to the package's build for the board's device (-mmcu), with -g (its debugger's
 // lines); its messages the console's lines by the project's file and line (core/avr-compile.js compilerMessages, gcc's
 // as avr-gcc's); its ELF (kept for its debugger) and Intel HEX (the node's firmware); its memory report.
 //
 //   const r = await buildMsp430Node(gcc, node, prog, read);   // { ok, hex, elf, size, lines, errors, warnings, memory } or { ok: false, …, error }
 //
 // Isomorphic ES module, no DOM.
-import { relInNode } from './system-layout.js';
+import { relInNode } from './bench-layout.js';
 import { compilerMessages } from './avr-compile.js';
 import { MSP430_GCC_NAME } from './msp430-gcc-pin.js';
 import { firmwareMemory, memoryLines } from './mcu-memory.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 
 /**
  * The node's program (nodeMsp430's: its device, its sources, its .hex) built by `gcc` (the package's createMsp430Gcc), its

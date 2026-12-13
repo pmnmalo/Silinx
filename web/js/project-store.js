@@ -24,7 +24,7 @@ import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js'
 import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, isSystemProject, newSystemKind } from '../../core/project-kind.js';
 import { ON_BENCH, noDevice } from '../../core/project-devices.js';
 import { exampleName } from '../../core/examples.js';
-import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard } from '../../core/system-doc.js';
+import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard } from '../../core/bench-doc.js';
 import { describedShape } from '../../core/project-migrations.js';
 // (a single device's settings on its bench's part, #7191: loaded on first use, not at start-up, #5093)
 const deviceSettings = () => import('../../core/device-settings.js');

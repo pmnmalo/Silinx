@@ -1,5 +1,5 @@
 // Silinx - a System's nodes programmed on their boards (#5489's part 3, #5447, roadmap #5479's phase 2, docs/SYSTEMS.md):
-// Program All and Program Node over the build plan (core/system-plan.js: the FPGA nodes first, then the microcontrollers)
+// Program All and Program Node over the build plan (core/bench-plan.js: the FPGA nodes first, then the microcontrollers)
 // and the boards matched by their USB id (core/system-usb.js), or the board the user picks instead (`chosen`: { id: a
 // connected board's serial number or port }). Each node's step: an FPGA node's bitstream over JTAG, an Arduino's .hex by
 // avrdude (arduino-cli upload) on its board's serial port, an STM32's .hex by OpenOCD over its ST-Link (#6647), an MSP430

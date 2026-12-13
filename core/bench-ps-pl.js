@@ -4,7 +4,7 @@
 // transaction, as the PL's top wires them (core/zynq-pl-top.js plTopWiring): the PS node holds the map's AXI4-Lite slave's
 // registers, each written register's bits a wire to the module's input of its name (a strobe's <name>_wr too), each ro
 // register's bits a wire from the module's output back to the PS node. The module's clk is FCLK_CLK0, as the top gives it.
-// The plan's part (core/system-build.js systemPlan). Isomorphic ES module, no DOM.
+// The plan's part (core/bench-build.js systemPlan). Isomorphic ES module, no DOM.
 //
 //   const r = psPlPlan(n, map, ports, psId)
 //   r -> { wires: [{ name, link, kind, from, to }], reads: [module's output pins], fclkHz, regs, errors }

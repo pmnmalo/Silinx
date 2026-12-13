@@ -9,8 +9,8 @@
 // and serial number (#6675, as the System editor's side panel had them); on a bench-only project's bench, its node's id
 // (#6683: core/bench-node.js renameNode, its folder moved when saved), its Name (#7594). Its pins: edit_circuit's set.
 import { h } from './ui.js';
-import { partNodeKind, mcuBoard } from '/core/system-doc.js';
-import { nodeLangs, LANG_NAMES } from '/core/system-layout.js';
+import { partNodeKind, mcuBoard } from '/core/bench-doc.js';
+import { nodeLangs, LANG_NAMES } from '/core/bench-layout.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { LANGUAGES, fieldsLanguage, languageFields } from '/core/preferred-language.js';
 import { BOARDS } from '/core/boards.js';

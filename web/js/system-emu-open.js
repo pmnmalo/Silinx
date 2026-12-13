@@ -1,7 +1,7 @@
 // The System Emulator opened (#5212): a multi-device project's System emulated in a document of its own, `sysemu:<file>`
 // (the Board Emulator's is its one 'emulator'), from Try it (web/js/try-it.js: a device's on its board, a single device's
 // bench of one; an old System document's, its System as saved). One emulator runs every node, or the nodes chosen (#5581:
-// the Try it Properties' ticked ones, a device alone), the System cut to them (core/system-alone.js runningSystem), each
+// the Try it Properties' ticked ones, a device alone), the System cut to them (core/bench-alone.js runningSystem), each
 // link's open end said in the console; a second run of another choice restarts it with that one. Systems not in a release
 // yet (#5202): said in the console, nothing opened.
 import { api } from './api.js';
@@ -13,12 +13,12 @@ import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { sysEmuPrintView } from './emulator-print.js';
 import { tryEngine } from './system-emu-side.js';
-import { readSystem, isNodePart } from '/core/system-doc.js';
+import { readSystem, isNodePart } from '/core/bench-doc.js';
 import { withCableLinks } from '/core/circuit-cables.js';
 import { partDef } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { flattenBench } from '/core/bench-flatten.js';
-import { runningSystem } from '/core/system-alone.js';
+import { runningSystem } from '/core/bench-alone.js';
 import { MODEL_NAMES, emulateModelsOf, modelSteps, nodeModelFile, nodeReportsPath } from '/core/bench-models.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 

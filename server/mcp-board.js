@@ -16,7 +16,7 @@ const TIMEOUT_MS = 600000;
 // a System's nodes programmed (node: its id, or * every one; connected: its board picked by hand), program_board's result
 // the ids of the devices the project `name`'s bench holds that Program programs (core/bench-devices.js benchProgrammable)
 async function programmable(name, pj) {
-  const [{ benchProgrammable }, { BENCH_PATH }] = await Promise.all([import('../core/bench-devices.js'), import('../core/system-doc.js')]);
+  const [{ benchProgrammable }, { BENCH_PATH }] = await Promise.all([import('../core/bench-devices.js'), import('../core/bench-doc.js')]);
   const files = await P.fileTree(name), text = await P.readFile(name, BENCH_PATH).catch(() => null);
   return benchProgrammable(pj, { files, texts: text == null ? {} : { [BENCH_PATH]: text } }) ?? [];
 }

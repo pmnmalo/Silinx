@@ -86,7 +86,7 @@ export async function folderEntries(dir, skip = () => false) {
 // board with no PS; else null
 async function psRefusal(name, pj, at, Z) {
   if (!at) return Z.boardPsRefusal(pj);
-  const [{ projectNodes }, { systemFileOf }] = await Promise.all([import('../core/project-nodes.js'), import('../core/system-doc.js')]);
+  const [{ projectNodes }, { systemFileOf }] = await Promise.all([import('../core/project-nodes.js'), import('../core/bench-doc.js')]);
   const tree = await P.fileTree(name), doc = systemFileOf(tree);
   const n = projectNodes(pj, { files: tree, texts: await systemTexts(name, tree, doc) }).nodes.find(x => x.id === at);
   return Z.psOfBoard(n?.board, n?.variant) ? null : `${at} has no PS: a Zynq board's (the Zybo Z7, the Arty Z7)`;

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { interfaceAdds, cableAdds, addCableInterface, addKey, noCableInterface, editInterface } from '../core/bench-node.js';
 import { withBenchInterfaces, addCable } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { benchSystem, isNodePart } from '../core/system-doc.js';
+import { benchSystem, isNodePart } from '../core/bench-doc.js';
 import { partDef, partDefOf } from '../core/circuit-parts.js';
 
 const isBoard = (t) => isNodePart(partDef(t));

@@ -5,7 +5,7 @@
 // alone, its starter firmware opened; or, from one of its type's examples (#5874: core/examples.js PROCESSOR_EXAMPLES), that
 // example on the board chosen, its program opened.
 import { PROCESSOR_BOARDS, boardType, boardsOfType, isProcessorBoard, processorProject, processorProjectText, processorNodeId, processorNodeOf, starterFiles, processorExampleText } from '/core/processor-board.js';
-import { systemFileOf, mcuBoard, mcuType, readSystem } from '/core/system-doc.js';
+import { systemFileOf, mcuBoard, mcuType, readSystem } from '/core/bench-doc.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { systemsOn } from '/core/build-channel.js';
 import { api } from './api.js';

@@ -28,7 +28,7 @@ import { ucfPort } from '../core/board-constraints.js';
 import { readRegmap } from '../core/regmap.js';
 import { generateRegmap } from '../core/regmap-hdl.js';
 import { zynqPlTop } from '../core/zynq-pl-top.js';
-import { nodeConstraints, nodeBoard } from '../core/system-node.js';
+import { nodeConstraints, nodeBoard } from '../core/bench-fpga-project.js';
 import { jobContainers } from './xc7-timing-vivado.mjs';
 import { buildNumbers } from './xc7-vivado-compare.mjs';
 

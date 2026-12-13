@@ -14,7 +14,7 @@ import * as V from '../core/values.js';
 import { nodeTiming, eventDesign, ENGINES } from '../core/bench-engines.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
 import { systemInputs, systemFromInputs } from '../core/bench-run.js';
-import { normalizeSystem } from '../core/system-doc.js';
+import { normalizeSystem } from '../core/bench-doc.js';
 import { parseUcf } from '../packages/silinx-fpga/src/ucf.js';
 import { timingGenerics, autoTimeScale, scaledGenerics, boardWiring, emulatorClocks, boardOutputs } from '../core/emulate.js';
 

@@ -20,7 +20,7 @@ import { oneDevice } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { BOARD_TYPES, boardType, processorBoardOf, processorExampleText } from '../core/processor-board.js';
 import { exampleOnBoard } from '../core/processor-example.js';
-import { readSystem, isSystemFile, systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { readSystem, isSystemFile, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 
 let tmp;

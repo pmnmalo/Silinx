@@ -7,7 +7,7 @@ import { DEVICE_SOURCES, DEVICE_IMPORTS, deviceKind, deviceOf, sourceTypesOf, im
 import { firmwareSources } from '../core/avr-compile.js';
 import { findBoard } from '../core/devices.js';
 import { SOURCE_KINDS, sourceText } from '../core/new-source-text.js';
-import { MCU_BOARDS } from '../core/system-doc.js';
+import { MCU_BOARDS } from '../core/bench-doc.js';
 import * as DEVICE_VIEWS_MODULE from '../core/source-types.js';
 
 const WIZARDS = ['clock_manager', 'block_memory', 'xadc'];   // (their own tools in the MCP server: New Source's Wizard >)

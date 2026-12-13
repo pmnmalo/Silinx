@@ -12,7 +12,7 @@
 // (core/msp430-node-build.js) and run on silinx-msp430.
 // Isomorphic ES module: no DOM and no Node APIs.
 import { C_TAKEN, generateUnit } from './reactive-c.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { assignBoardPins, readBits } from './reactive-c-board-pins.js';
 
 const pinOf = (pin) => { const m = /^P(\d)_(\d)$/.exec(pin); return { port: Number(m[1]), bit: Number(m[2]) }; };

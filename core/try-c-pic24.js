@@ -10,7 +10,7 @@
 // cycles from its entry to its return. The code editor's Try it (web/js/try-routine-ui.js) and the MCP's try_it say
 // the same lines (core/try-c.js cLines). Isomorphic module, no DOM.
 import { cFunctions, cLines, TYPES } from './try-c.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { isPic24 } from './xc16-compile.js';
 import { elfSections, elfSymbols } from './elf-dwarf.js';
 

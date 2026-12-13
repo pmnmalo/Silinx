@@ -106,11 +106,11 @@ test('#5347 the servo in the circuit\'s HDL: compiled with no warnings, the angl
 });
 
 test('#5347 an Arduino\'s Timer1 PWM on D9 (fast PWM, 20 ms, 2 ms pulses) moving the servo through a System\'s circuit node to 135°', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
-  const { analyzeSystem } = await import('../core/system-check.js');
+  const { analyzeSystem } = await import('../core/bench-check.js');
   await loadAvr8js();
   const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
   const circ = normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'M1', type: 'servo-sg90', x: 30, y: 30 }],

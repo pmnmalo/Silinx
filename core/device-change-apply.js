@@ -12,8 +12,8 @@
 // (web/js/device-change-ui.js, web/js/device-change-mcu-ui.js, through the page's store) and the MCP's change_device
 // alike. Isomorphic module.
 import * as C from './device-change.js';
-import { BENCH_PATH } from './system-doc.js';
-import { nodeConstraintsPath } from './system-constraints.js';
+import { BENCH_PATH } from './bench-doc.js';
+import { nodeConstraintsPath } from './bench-constraints.js';
 import { renameNode } from './bench-node.js';
 import { deviceDir, deviceSub } from './import-source.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';

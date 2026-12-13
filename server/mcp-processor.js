@@ -10,7 +10,7 @@ import { toolError, readProject } from './mcp-util.js';
 import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, processorExampleText } from '../core/processor-board.js';
 import { exampleOnBoard } from '../core/processor-example.js';
 import { addShield, shieldText, shieldable } from '../core/processor-shield.js';
-import { systemFileOf, readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
+import { systemFileOf, readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { firstDocument, opensText } from '../core/first-document.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 

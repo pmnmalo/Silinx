@@ -1,17 +1,17 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // An FPGA device of the bench implemented in the browser edition (#7984): the job of web/js/api-local.js's implement
 // with a `node`, as the local server's (server/system-implement.js startNodeImplementation): the same devices and
-// refusals (core/bench-fpga-build.js), the same lines; each device built as a project of its own (core/system-node.js
+// refusals (core/bench-fpga-build.js), the same lines; each device built as a project of its own (core/bench-fpga-project.js
 // nodeProject: its module the top, its board's device, its constraints file, its folder's files and its Library
 // modules', #5488, #7197) by the Silinx toolchain in this browser, its outputs in build/nodes/<id>/ (its bitstream
 // build/nodes/<id>/build/<module>.bit, Program's), kept with the browser's build (in a workspace folder, written there
-// too), and the record of what it was built from (core/system-plan.js buildRecord) written as the local server writes it.
-import { systemFileOf } from '../../core/system-doc.js';
+// too), and the record of what it was built from (core/bench-plan.js buildRecord) written as the local server writes it.
+import { systemFileOf } from '../../core/bench-doc.js';
 import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../../core/bench-fpga-build.js';
-import { listedFiles, nodeConstraints, nodeProject, nodeRefusal } from '../../core/system-node.js';
-import { nodeConstraintsPath } from '../../core/system-constraints.js';
-import { baseLang, relInNode } from '../../core/system-layout.js';
-import { buildRecord, buildRecordPath, fpgaSources } from '../../core/system-plan.js';
+import { listedFiles, nodeConstraints, nodeProject, nodeRefusal } from '../../core/bench-fpga-project.js';
+import { nodeConstraintsPath } from '../../core/bench-constraints.js';
+import { baseLang, relInNode } from '../../core/bench-layout.js';
+import { buildRecord, buildRecordPath, fpgaSources } from '../../core/bench-plan.js';
 
 // (the flow's worker, loaded with the first run: a test gives its own)
 const runBrowserFlow = (o) => import('./open-flow-browser.js').then((m) => m.runBrowserFlow(o));

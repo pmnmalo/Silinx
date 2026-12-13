@@ -105,7 +105,7 @@ Line numbers are at `28a129d38`.
 | A newer project opens read-only, never written | #7190 | compliant | `server/projects.js:254,343`, `core/doc-envelope.js:64` |
 | Migration in memory, written at the first save after a `before-migrate` version | #7189 (12-04 comment) | diverges | `core/project-open.js`, `server/projects.js:350` |
 | A device holds its top, constraints, language, standard (format 3) | #7191 | compliant | `core/device-settings.js`, `core/device-change.js:164` |
-| Reserved names, format 4, `_2` suffix | #7426 | compliant | `core/system-layout.js:78`, `core/reserved-names.js` |
+| Reserved names, format 4, `_2` suffix | #7426 | compliant | `core/bench-layout.js:78`, `core/reserved-names.js` |
 | Device renames move its folder | #6683, #7410, #7522, #7529 | compliant | `core/device-folder.js` folderForTarget, `core/device-change.js:148`, `web/js/device-menu.js:49` |
 | An ideal chip: its own model, clk and reset wired, nothing implicit | #7194, #7189 (12-04) | compliant | `core/circuit-live-model.js:105,154` |
 | Sub-circuits to any depth, recursion refused | #7195 | compliant | `core/circuit-check.js:25,73` (nested by the runner rather than flattened: same behaviour) |
@@ -124,9 +124,9 @@ Line numbers are at `28a129d38`.
 
 | Decision | Source | Status | Where |
 |---|---|---|---|
-| The bench's own modules in root `src/`, `sim/` | #7427 | compliant | `core/system-layout.js:163,184` |
-| The Library in `lib/`; a device's Modules are Library modules | #7428 (open) | partly | `core/system-node.js:66` listedFiles, `core/listed-code.js:19`, `core/library-migrate.js` |
-| A Library module's name refused elsewhere | #7428 | partly | `core/system-layout.js:192` takenMessage; not in `core/import-source.js:35`, `server/mcp-transfer.js:213` |
+| The bench's own modules in root `src/`, `sim/` | #7427 | compliant | `core/bench-layout.js:163,184` |
+| The Library in `lib/`; a device's Modules are Library modules | #7428 (open) | partly | `core/bench-fpga-project.js:66` listedFiles, `core/listed-code.js:19`, `core/library-migrate.js` |
+| A Library module's name refused elsewhere | #7428 | partly | `core/bench-layout.js:192` takenMessage; not in `core/import-source.js:35`, `server/mcp-transfer.js:213` |
 | One tree in the Design pane, Library tag, ×N, unused greyed | #7429 (open) | compliant | `web/js/design.js:90,176`, `web/js/design-modules.js:43` (the Library row last, #7516) |
 | Move to Library, Make Local Copy | #7430 | partly | `core/library-moves.js:58,81` (Make Local Copy for a device's use only, not the bench's) |
 | Remove: its 5 rules | #7625 | compliant | `core/module-remove.js:43,70`, `web/js/design-remove.js:40`, `web/js/ui.js:441`, `server/mcp-sources.js:87` |
@@ -152,14 +152,14 @@ Line numbers are at `28a129d38`.
 | Language defaults per kind of device, in the preferences | #7192 | compliant | `core/device-languages.js`, `server/toolchain.js:139,322` |
 | A device added takes its kind's default | #7192 | partly | a new processor board project ignores the C / C++ default (`core/processor-board.js:212`, `server/mcp-processor.js:21`) |
 | Properties ▸ Language, its badge, `(default)` | #7192, #7629 | compliant | `web/js/design-system.js:141,263`, `core/preferred-language.js:34` |
-| Language changed: drawings regenerated, a microcontroller's sources refuse | #7189 §4 | compliant | `core/system-layout.js:48` langChangeRefusal, `server/mcp-circuit.js:139` |
+| Language changed: drawings regenerated, a microcontroller's sources refuse | #7189 §4 | compliant | `core/bench-layout.js:48` langChangeRefusal, `server/mcp-circuit.js:139` |
 | A multi-device example's device carries the standard | #7544 | compliant | `examples/` |
 | A drawing under a VHDL-93 FPGA stays VHDL-93 | #7710 | diverges | `core/drawing-sync.js:219` toVhdl2008 |
 | A per-drawing language over the device's | #7189 §4 | partly | `core/preferred-language.js:98` ownLanguage (Source Properties' own language still wins) |
-| An FPGA node's build in its device's language | #7718 (open) | not implemented | `core/system-node.js:81` nodeProject (PR 7719) |
+| An FPGA node's build in its device's language | #7718 (open) | not implemented | `core/bench-fpga-project.js:81` nodeProject (PR 7719) |
 | No generated main; an old one the user's | #7189 §5, #7197 | compliant | `core/project-open.js` |
 | No wizard creates a top | #7189 §5 | diverges | `core/processor-board.js:209`, `core/zynq-ps.js:171` (starter programs) |
-| The Zynq PL wrapper an internal file; the PS program in `<id>/ps/` | #4686, #7189 | compliant | `core/zynq-pl-top.js`, `core/system-node.js:84` |
+| The Zynq PL wrapper an internal file; the PS program in `<id>/ps/` | #4686, #7189 | compliant | `core/zynq-pl-top.js`, `core/bench-fpga-project.js:84` |
 
 ### 1.4 Co-design
 
@@ -295,7 +295,7 @@ not confirmed by the maintainer.
 - #7708: a deleted CPU target is not made from its badge nor before the flows, and there is no `make_target`
   (draft PR 7711). The asymmetry itself (FPGA HDL remade on read, CPU code on click or flow) is the maintainer's
   ruling on #7708 and is right.
-- #7718: `nodeProject` (`core/system-node.js:81`) builds an FPGA node with the project's language and standard, latent
+- #7718: `nodeProject` (`core/bench-fpga-project.js:81`) builds an FPGA node with the project's language and standard, latent
   while nodes build with the Silinx toolchain only (PR 7719).
 
 ### 2.12 The start-up budget — compliant, no headroom (#5093)

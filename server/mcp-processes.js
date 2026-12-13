@@ -186,8 +186,8 @@ async function nodeReport(name, report, node) {
   if (r.available === false) return { text: `No report yet for ${at} of '${name}': run_process implement with node ${node}.`, data: { project: name, node, report, available: false } };
   if (report === 'summary') {
     const pj = await readProject(name);
-    const { nodeProject } = await import('../core/system-node.js');
-    const { readSystem, systemFileOf } = await import('../core/system-doc.js');
+    const { nodeProject } = await import('../core/bench-fpga-project.js');
+    const { readSystem, systemFileOf } = await import('../core/bench-doc.js');
     const files = await P.fileTree(name), sys = systemFileOf(files);
     const n = readSystem(await P.readFile(name, sys), { path: sys, project: name }).system.nodes.find((x) => x.id === r.node);
     const device = nodeProject(pj, n, '').device;
@@ -242,7 +242,7 @@ const PROCESS_LIMITS = Object.freeze({ timeoutS: 7200, logLines: 1000 });
 async function addBench(name, { toolchain, node }) {
   if (toolchain !== undefined || node !== undefined) throw toolError(`${toolchain !== undefined ? 'toolchain' : 'node'}: add_bench makes a processor board's bench (no toolchain, no node)`);
   const pj = await readProject(name);
-  const { systemFileOf } = await import('../core/system-doc.js');
+  const { systemFileOf } = await import('../core/bench-doc.js');
   // (a Circuit or an FPGA project's bench is no System's, #6834)
   const file = devicesApart(pj) ? systemFileOf(await P.fileTree(name)) : null;
   if (!file) throw toolError(`add_bench: the project '${name}' is not a processor board's single device project`);

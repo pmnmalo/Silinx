@@ -1,5 +1,5 @@
 // Silinx - a System's build plan on the local server (#5489, roadmap #5479's phase 2, docs/SYSTEMS.md): the plan of
-// core/system-plan.js from the project's files (their hashes, the images there, each node's record of its last build),
+// core/bench-plan.js from the project's files (their hashes, the images there, each node's record of its last build),
 // for the System row's Build Plan (GET /projects/:p/build-plan), the MCP's check_drawing on the bench (plan) and Build All. A node's
 // record, `built-from.json`, is written by its build (server/system-implement.js: build/nodes/<id>/; server/avr-compile.js:
 // build/nodes/<id>/firmware/) once it succeeded, its sources' hashes taken before it started.
@@ -8,14 +8,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import * as P from './projects.js';
 import { projectSystem } from '../core/project-system.js';
-import { systemFileOf, isNodePart } from '../core/system-doc.js';
+import { systemFileOf, isNodePart } from '../core/bench-doc.js';
 import { flattenBench } from '../core/bench-flatten.js';
-import { buildRecord, buildRecordPath, systemBuildPlan } from '../core/system-plan.js';
-import { withNodePins } from '../core/system-constraints.js';
+import { buildRecord, buildRecordPath, systemBuildPlan } from '../core/bench-plan.js';
+import { withNodePins } from '../core/bench-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
 import { systemTexts } from './system-texts.js';
 
-// where a node's record is (core/system-plan.js buildRecordPath: an FPGA node's build/nodes/<id>/, a microcontroller's firmware/ in it)
+// where a node's record is (core/bench-plan.js buildRecordPath: an FPGA node's build/nodes/<id>/, a microcontroller's firmware/ in it)
 const recordPath = buildRecordPath;
 const RECORD = 'built-from.json';   // (its file's name, as buildRecordPath's)
 
@@ -79,7 +79,7 @@ export async function projectSystemOf(name) {
   return { pj, files, file, text, model };
 }
 
-/** The plan of the System `model` of the project `name` (its files `files`): core/system-plan.js systemBuildPlan's, its
+/** The plan of the System `model` of the project `name` (its files `files`): core/bench-plan.js systemBuildPlan's, its
  *  sketches' compiler server/avr-compile.js sketchCompiler's, as the build's. */
 export async function planOf(name, model, files) {
   // (an Arduino's sketch: the compiler that builds it here, Silinx's avr-gcc or arduino-cli, #6123)

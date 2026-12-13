@@ -2,13 +2,13 @@
 // A bench's communication cables (#6328, the assembly model's phase 3, roadmap #6313): a System's link drawn and stored
 // as an object of the bench, as a ribbon or a bundle of jumpers on the real one. A cable joins an interface of one board
 // on the bench to an interface of the same kind on another (`uno.Serial` and `fpga.uart`: a UART), each end
-// `node.interface`, the board the part labelled with that node's id (core/system-circuit.js boardNodeId). It is stored in
+// `node.interface`, the board the part labelled with that node's id (core/bench-circuit.js boardNodeId). It is stored in
 // the bench's circuit file (`cables: [{ id, a, b, bend? }]`: its route's bend, #7818); its kind and its settings (baud, frame, an SPI's mode) are its
-// interfaces', the System's. Its wires are the link's as the System's wiring resolves them (core/system-check.js
+// interfaces', the System's. Its wires are the link's as the System's wiring resolves them (core/bench-check.js
 // analyzeSystem: TX crossed with RX, an FPGA's port on its package pin), each from one board part's pin to the other's.
 // The bench is the one source of truth: its cables are the System's links (benchLinks), nothing kept in step elsewhere.
 // Isomorphic module.
-import { linkEnd, mcuBoard, NODE_PROPS, benchSystem, BENCH_PATH } from './system-doc.js';
+import { linkEnd, mcuBoard, NODE_PROPS, benchSystem, BENCH_PATH } from './bench-doc.js';
 import { isName } from './ident.js';
 import { cableBend, MAX_BEND } from './circuit.js';
 const lc = (s) => String(s ?? '').toLowerCase();
@@ -147,7 +147,7 @@ export function cableLabel(sys, c) {
 /**
  * The System `sys` with its benches' cables among its links (#6328): each circuit node's circuit (`circuits`: { node id:
  * its circuit, normalized }) gives its cables, each a link of its interfaces' kind, as the run takes them (the System's
- * check says the ones refused, core/system-check-circuit.js withBenchCables; here they are left out). `isBoard(type)`:
+ * check says the ones refused, core/bench-check-circuit.js withBenchCables; here they are left out). `isBoard(type)`:
  * whether a part is a board. The System itself when no bench has a cable.
  */
 export function withCableLinks(sys, circuits, { isBoard }) {
@@ -168,7 +168,7 @@ const NODE_BASE = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'esp32-devkitc
 /**
  * A board part placed on the bench `m` (its id `partId`; #6328's third step): its node of the System `sys`. A part
  * labelled with a node's id that is on its board is that node's already (null: nothing to do); else a node of its board is
- * added (`addNode`, core/system-edit.js's: a microcontroller's, its UARTs its interfaces, or an FPGA's), its id the
+ * added (`addNode`, core/bench-edit.js's: a microcontroller's, its UARTs its interfaces, or an FPGA's), its id the
  * label's when free, else its board's (uno, esp32, fpga…), and the part labelled with it. `defOf(type)`: a part's
  * definition; `bench`: the circuit node's id, marked the System's bench (#6328). Returns { model, system, id } or null or { error }.
  */

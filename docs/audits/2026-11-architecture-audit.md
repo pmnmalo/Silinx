@@ -170,7 +170,7 @@ flowchart LR
   end
   subgraph Board["A board (id string)"]
     B1["core/boards.js BOARDS (FPGA, 31)"]
-    B2["core/system-doc.js MCU_BOARDS (6)"]
+    B2["core/bench-doc.js MCU_BOARDS (6)"]
     B3["core/processor-board.js"]
     B4["web/js/emulator-layouts.js (21 drawings)"]
     B5["core/circuit-boards.js BOARD_ART"]
@@ -189,7 +189,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph Page["Page / MCP server"]
-    DOC[".sys.json — core/system-doc.js"] --> INP["systemInputs() — netlists (Yosys), firmware, circuits"]
+    DOC[".sys.json — core/bench-doc.js"] --> INP["systemInputs() — netlists (Yosys), firmware, circuits"]
     INP --> PLAN["systemPlan() — links to wires (SPI 4, I²C 3, MQTT pairs)"]
   end
   subgraph Worker["Web Worker: core/bench-host.js (or the MCP in-process)"]
@@ -413,7 +413,7 @@ extension list `ucf|pcf|lpf|cst|ccf|xdc|qsf` is written by hand in at least 16 p
 
 ### 4.4 Boards: two models and five parallel tables — needs work
 
-- FPGA `BOARDS` (31, `core/boards.js`) and `MCU_BOARDS` (6, `core/system-doc.js:67-82`) have unrelated shapes: an MCU
+- FPGA `BOARDS` (31, `core/boards.js`) and `MCU_BOARDS` (6, `core/bench-doc.js:67-82`) have unrelated shapes: an MCU
   board has `pins` as strings, `uarts/spis/i2cs`, no `resources`, no `programmer`, no provenance.
 - Keyed by board id elsewhere: `BOARD_LAYOUTS` (21 drawings; 10 FPGA boards have none), `BOARD_ART` and the header
   pinouts in `core/circuit-boards.js`, USB ids in `core/system-usb.js`, `NODE_ID`/`BOARD_TYPES` in
@@ -427,8 +427,8 @@ extension list `ucf|pcf|lpf|cst|ccf|xdc|qsf` is written by hand in at least 16 p
 
 ### 4.5 MCU architectures — risk
 
-`arch === 'avr' | 'pic24' | 'rp2040' | 'esp32'` chains appear in ~15 files (`core/system-build.js:181-185`,
-`core/bench-run.js:74-82`, `core/system-plan.js:86-110`, `core/bench-emu.js:56-63`, `core/processor-board.js:83-86`,
+`arch === 'avr' | 'pic24' | 'rp2040' | 'esp32'` chains appear in ~15 files (`core/bench-build.js:181-185`,
+`core/bench-run.js:74-82`, `core/bench-plan.js:86-110`, `core/bench-emu.js:56-63`, `core/processor-board.js:83-86`,
 web/js/system-side.js:77-90 (removed since, #6678)…), AVR being the implicit `else`. Nothing checks the chains are exhaustive: the
 `rp2040` branch is missing from `core/bench-emu.js` (section 10).
 
@@ -471,15 +471,15 @@ mode. One serialiser for every serialisation; a `validateProject` used by both e
 ### 5.2 The System document — needs work (the best discipline of all)
 
 `format: 'silinx-system', version: 2`, version 1 refused on purpose (#5488), one serialiser `writeSystem`
-(`core/system-doc.js:153-171`) used by all eight writing modules. Gaps:
+(`core/bench-doc.js:153-171`) used by all eight writing modules. Gaps:
 
-- `PROFILES[].nodes` (core/project-profile.js:13-16 (removed by #7925 A3)) has no `broker`, yet `core/system-edit.js:51,70` can add one;
+- `PROFILES[].nodes` (core/project-profile.js:13-16 (removed by #7925 A3)) has no `broker`, yet `core/bench-edit.js:51,70` can add one;
   `profileRefusal` is called only when the profile changes (core/profile-change.js:21, removed by #6906), never when a node is added.
 - `.sys.json` writes have no precondition: the System editor and the MCP's `edit_system` overwrite each other
   (`server/projects.js:672-714`).
-- An FPGA node's pins can live in `node.pins` and in its constraints file (`core/system-doc.js:116-119`).
+- An FPGA node's pins can live in `node.pins` and in its constraints file (`core/bench-doc.js:116-119`).
 - `normalNode` keeps only known fields per kind: a field a later minor addition writes is dropped on the next save.
-- `core/system-doc.js:5` and `docs/SPECIFICATION.md:554` say "version 1".
+- `core/bench-doc.js:5` and `docs/SPECIFICATION.md:554` say "version 1".
 
 ### 5.3 Drawings — needs work
 
@@ -565,7 +565,7 @@ them.
 - **Vendor flows — needs work.** `startImplementation` (`server/impl-routes.js:173-245`) picks Quartus, Vivado, the
   Silinx toolchain or ISE through ~12 guards mixing the request, `synthTool`, the configuration's mode and device
   predicates; each vendor module has its own `runX`, step normaliser and report collector, with no shared interface.
-- **MCU builds — needs work.** `mcuEntry` (`core/system-plan.js:86-110`) branches on language, runtime and arch
+- **MCU builds — needs work.** `mcuEntry` (`core/bench-plan.js:86-110`) branches on language, runtime and arch
   (arduino-cli as the fallback, XC16, MicroPython, CircuitPython); the programmer names are a fixed map (`:22`).
 
 ### 6.2 Simulators and emulators: at least five time-advance APIs
@@ -585,7 +585,7 @@ them.
 ### 6.3 The node contract is bypassed in production — risk
 
 Contract factories exist for every engine (`compiledContract`, `eventContract`, `avrContract`, `circuitContract`,
-`terminalContract`) but **only tests use them**. `buildSystem` (`core/system-build.js:168-195`) adds raw adapters; only
+`terminalContract`) but **only tests use them**. `buildSystem` (`core/bench-build.js:168-195`) adds raw adapters; only
 the PIC24 and the RP2040 go through `ContractNode`. So only 2 of 8 node kinds can save and restore, and nothing calls
 `save`/`restore` anyway: grading or rewinding a System run, the contract's stated purpose
 (`core/bench-contract.js:11-12`), is not wired. The `fidelity` notes are never read; the circuit's says it "omits
@@ -617,23 +617,23 @@ dispatched by `s.kind`/`s.programmer` checks (`server/system-program.js:62-63`).
 
 - **The scheduler — sound.** One global time in ps; conservative windows ending at the quantum, the next delivery, a
   node's next event or its lookahead (`core/bench-sim.js:215`); an adaptive quantum (1/16 of a UART bit while a link
-  is active, 100 µs idle); links with a protocol lookahead (`core/system-links.js`) are exact. Deterministic; `runAsync`
+  is active, 100 µs idle); links with a protocol lookahead (`core/bench-links.js`) are exact. Deterministic; `runAsync`
   for the ESP32 under JSPI. Docs drift: `docs/SPECIFICATION.md:664` says the MCUs run first (the code runs nodes in document
   order); the docs say a tenth of a UART bit (the code a sixteenth); "no SharedArrayBuffer" is untrue once an ESP32
   node is present.
 - **Links — needs work.** The scheduler knows two link kinds, `wire` and `uart` (`core/bench-sim.js:107`). SPI and
-  I²C are split into pin wires by the plan (`core/system-build.js:103-131`) and decoded after the run from the traces
-  (`core/bench-run.js:178-205`). `LINK_TYPES` (`core/system-links.js:17-23`) lists onewire, CAN, AXI, analog, Wi-Fi
+  I²C are split into pin wires by the plan (`core/bench-build.js:103-131`) and decoded after the run from the traces
+  (`core/bench-run.js:178-205`). `LINK_TYPES` (`core/bench-links.js:17-23`) lists onewire, CAN, AXI, analog, Wi-Fi
   and BLE, none implemented and none marked as planned.
 - **Analog/digital boundary — sound as designed.** The boundary lives inside a circuit node (`core/circuit-analog.js`:
   digital drivers as sources through their output resistance, thresholds with hysteresis, capacitors integrated
   between digital events). No System link carries a voltage; ngspice is a batch tool. Keeping analog inside circuit
   nodes is right for teaching; an `analog` port carrying volts with a sample-rate lookahead is the extension point.
 - **No node-kind registry — risk.** About 223 per-kind or per-arch condition sites in 64 files: 115 in 22 `core/system*`
-  files, 65 in 16 `web/js` files, 18 in 11 `server` files (worst: `core/system-edit.js`, `core/system-build.js`,
-  `core/system-check.js`, web/js/system-side.js (removed since, #6678)). `systemReport` finds circuit features by duck typing over 11
+  files, 65 in 16 `web/js` files, 18 in 11 `server` files (worst: `core/bench-edit.js`, `core/bench-build.js`,
+  `core/bench-check.js`, web/js/system-side.js (removed since, #6678)). `systemReport` finds circuit features by duck typing over 11
   properties (`core/bench-run.js:130-152`); the AVR's pull-up reaches into a circuit node by `avr?.pulled?.()`
-  (`core/system-build.js:197-201`).
+  (`core/bench-build.js:197-201`).
 - The MCP reuses the same core functions (`server/mcp-system-sim.js:9-26`): parity holds.
 
 ---
@@ -720,7 +720,7 @@ The difference is CSS (~650 `data-ui`/`data-layout` selectors) plus ~30 JavaScri
 Git history confirms the cost: Intel (#5376) took 12 commits over 145 files, four of them follow-ups fixing 26 files
 (mostly tests listing families by hand); ESP32 (#5495) touched 94 files, RP2040 (#5494) 66.
 
-**Coupling hot spots**, in order: `core/system-edit.js`, `core/system-build.js`, `core/system-check.js`,
+**Coupling hot spots**, in order: `core/bench-edit.js`, `core/bench-build.js`, `core/bench-check.js`,
 `core/bench-run.js`, `core/bench-emu.js` (node and link kinds); web/js/system-side.js (removed since, #6678), `web/js/drawings.js`,
 `web/js/design.js`, `web/js/processes.js`, `web/js/new-source.js` (kinds and modes in the page);
 `server/impl-routes.js` and `server/programmer.js` (toolchains and programmers); `core/tool-descriptors.js`'s `toolOf`;
@@ -832,7 +832,7 @@ Each needs checking in the app and, if confirmed, an issue with a regression tes
 | 8 | The System editor and `edit_system` overwrite each other's `.sys.json` | no If-Match on file writes, `server/projects.js:672-714` |
 | 9 | Find in Project never searches circuits or register maps (perhaps on purpose) | `core/find.js:64` |
 | 10 | The co-simulation benchmark has no MCU node | `scripts/bench-system-sim.mjs` (`--b avr`) |
-| 11 | Documentation drift | `docs/PROJECT.md:57` (default optimisation); `docs/SPECIFICATION.md:554` and `core/system-doc.js:5` ("version 1"); `docs/SPECIFICATION.md:664` (node order), the UART quantum (1/10 against 1/16), "no SharedArrayBuffer"; `docs/SPECIFICATION.md:98-103` (every engine "meets it through its factory"); `docs/ARCHITECTURE.md` (`silinx-pic24` "possible"; `bench-sim-remote.js`); the circuit's stale fidelity note |
+| 11 | Documentation drift | `docs/PROJECT.md:57` (default optimisation); `docs/SPECIFICATION.md:554` and `core/bench-doc.js:5` ("version 1"); `docs/SPECIFICATION.md:664` (node order), the UART quantum (1/10 against 1/16), "no SharedArrayBuffer"; `docs/SPECIFICATION.md:98-103` (every engine "meets it through its factory"); `docs/ARCHITECTURE.md` (`silinx-pic24` "possible"; `bench-sim-remote.js`); the circuit's stale fidelity note |
 
 ---
 
@@ -1014,7 +1014,7 @@ corpus). The waves can overlap; items within a wave are independent unless noted
 | 3.2 | Family descriptors; `FAMILIES`, `FAMILY_INFO`, `FAMILY_PROFILES`, `familyOfPart` as views (three PRs: ISE, open, Intel families) | 0.1, 0.4 |
 | 3.3 | Back-end choice as data: `toolOf` reads `family.backEnds`; a core `toolFor()` replaces the page's `vivadoMode`/`openMode`; a matrix test; the server's `openFamilyOf` renamed | 3.2 |
 | 3.4 | Board descriptors one file per board; a `role` field beside `group` (checked equal to today's derivation), then its five consumers; connector pinouts in `headers` | 0.4 |
-| 3.5 | MCU architecture registry: `system-build.js`, then `bench-emu.js`, `system-plan.js`, `processor-board.js`, the page's panels | 0.2 |
+| 3.5 | MCU architecture registry: `bench-build.js`, then `bench-emu.js`, `system-plan.js`, `processor-board.js`, the page's panels | 0.2 |
 | 3.6 | Drawings registered by descriptor (`BOARD_LAYOUTS` derived) | 3.4 |
 
 ### Wave 4 — the System's kinds (moves, then the contract)

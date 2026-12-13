@@ -1,10 +1,10 @@
-// A System document's check (core/system-check.js, #4697): no warnings on a valid system; every check's exact errors and
+// A System document's check (core/bench-check.js, #4697): no warnings on a valid system; every check's exact errors and
 // warnings, each on its node or link (the nodes, the interfaces, the links, the wires, the levels); the console's lines.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSystem, systemCheckLines, analyzeSystem, wiringLines } from '../core/system-check.js';
-import { normalizeSystem, LINK_KINDS } from '../core/system-doc.js';
-import { linkTypeOf } from '../core/system-links.js';
+import { checkSystem, systemCheckLines, analyzeSystem, wiringLines } from '../core/bench-check.js';
+import { normalizeSystem, LINK_KINDS } from '../core/bench-doc.js';
+import { linkTypeOf } from '../core/bench-links.js';
 
 // the uart example's top (its ports), and a module of the project whose ports are not known (it does not elaborate)
 const MODULES = { uart: [{ name: 'clk', dir: 'in', width: 1 }, { name: 'rx', dir: 'in', width: 1 }, { name: 'tx', dir: 'out', width: 1 },

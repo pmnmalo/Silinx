@@ -8,10 +8,10 @@ import assert from 'node:assert/strict';
 import { mcuChipPart } from '../core/mcu-chips.js';
 import { MCU_CHIP_TYPES } from '../core/mcu-chip-index.js';
 import { partDef } from '../core/circuit-parts.js';
-import { partNodeKind, benchPartDef, benchSystem } from '../core/system-doc.js';
+import { partNodeKind, benchPartDef, benchSystem } from '../core/bench-doc.js';
 import { benchDevices } from '../core/bench-shape.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { circuitNodePins } from '../core/system-circuit.js';
+import { circuitNodePins } from '../core/bench-circuit.js';
 import { CHIP_TYPES } from '../core/chip-parts.js';
 
 const as = (type) => Object.fromEntries(partDef(type).pins.map((q) => [q.name, q.as ?? null]));

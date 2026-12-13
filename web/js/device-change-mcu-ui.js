@@ -12,7 +12,7 @@ import { commandError } from './console.js';
 import { t } from './i18n.js';
 import { field } from './wizards.js';
 import { filesState } from './state-files.js';
-import { mcuBoard, mcuType } from '/core/system-doc.js';
+import { mcuBoard, mcuType } from '/core/bench-doc.js';
 import { BOARD_TYPES } from '/core/processor-board.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { partDef, partDefOf } from '/core/circuit-parts.js';

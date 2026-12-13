@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 // an example's files as a store holds them (its texts by path), silinx.json apart

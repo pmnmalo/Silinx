@@ -6,10 +6,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { partSignals, resourceSignal, signalLines } from '../core/bench-signals.js';
-import { benchSystem } from '../core/system-doc.js';
+import { benchSystem } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { withNodePins } from '../core/system-constraints.js';
+import { withNodePins } from '../core/bench-constraints.js';
 import { BOARDS } from '../core/boards.js';
 
 const UCF = await fs.readFile(new URL('../examples/gates-fpga/constraints/gates.ucf', import.meta.url), 'utf8');

@@ -1,14 +1,14 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A processor board's shield (#5898): what an Arduino, a Raspberry Pi Pico or an ESP32 alone has not, its buttons,
 // switches, displays and LEDs, a circuit around the board in its single device project (#5756: core/processor-board.js). Kept as
-// the way a System wires a board into a circuit (core/system-circuit.js, #5215): a circuit node of the project's System,
+// the way a System wires a board into a circuit (core/bench-circuit.js, #5215): a circuit node of the project's System,
 // `bench`, its circuit `bench.circ.json` as a multi-device project's (#6788: `shield/shield.circ.json` before, renamed when
 // the project opens, core/bench-migrate.js), whose board part is the project's board, labelled with its node's id.
 // The project stays a single device project (its bench holding its board alone, core/project-devices.js oneDevice); its Try it and
 // Simulate Node run the board with its shield. The Explorer 16/32 has its own buttons and display: no shield (its part
 // is a System's circuit's, #5484). Isomorphic module.
-import { mcuBoard, readSystem, writeSystem, BENCH_PATH } from './system-doc.js';
-import { addNode } from './system-edit.js';
+import { mcuBoard, readSystem, writeSystem, BENCH_PATH } from './bench-doc.js';
+import { addNode } from './bench-edit.js';
 import { processorBoardOf } from './processor-board.js';
 import { newCircuit, newId, normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';

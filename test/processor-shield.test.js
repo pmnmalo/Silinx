@@ -16,11 +16,11 @@ import { unlabelled } from './mcp-label.js';
 import { addShield, bareBench, shieldOf, shieldRefusal, shieldable, shieldText, withShield, SHIELD_PATH } from '../core/processor-shield.js';
 import { processorProject } from '../core/processor-board.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { readSystem, BENCH_PATH, newSystem, writeSystem } from '../core/system-doc.js';
-import { addNode } from '../core/system-edit.js';
-import { checkSystem } from '../core/system-check.js';
+import { readSystem, BENCH_PATH, newSystem, writeSystem } from '../core/bench-doc.js';
+import { addNode } from '../core/bench-edit.js';
+import { checkSystem } from '../core/bench-check.js';
 import { partDef } from '../core/circuit-parts.js';
-import { circuitNodePins } from '../core/system-circuit.js';
+import { circuitNodePins } from '../core/bench-circuit.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let tmp;

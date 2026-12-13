@@ -12,7 +12,7 @@ import { processorProject, processorProjectText, processorBoardOf, processorNode
 import { ON_BENCH, oneDevice } from '../core/project-devices.js';
 import { isSystemProject } from '../core/project-kind.js';
 import { withBenchDevices } from '../core/bench-shape.js';
-import { readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
+import { readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { migrateToBench } from '../core/bench-migrate.js';
 import { projectNodes } from '../core/project-nodes.js';
 import { newProjectJson } from '../core/project-defaults.js';

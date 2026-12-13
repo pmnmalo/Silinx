@@ -4,8 +4,8 @@
 // (core/py-check.js, as Check Syntax) and reports what its files take of the firmware's file system
 // (core/mcu-memory.js pythonMemory); its program and files are written on the board by Program. In the browser and on the
 // local server alike. Isomorphic module, no DOM.
-import { mcuBoard } from './system-doc.js';
-import { relInNode } from './system-layout.js';
+import { mcuBoard } from './bench-doc.js';
+import { relInNode } from './bench-layout.js';
 import { isNodeFile } from './micropython-files.js';
 import { memoryLines, pythonMemory } from './mcu-memory.js';
 import { listedCode } from './listed-code.js';

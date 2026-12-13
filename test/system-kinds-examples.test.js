@@ -1,4 +1,4 @@
-// Every node of the System examples saved, run and restored (#6189, core/system-kinds.js, the node contract): each
+// Every node of the System examples saved, run and restored (#6189, core/bench-kinds.js, the node contract): each
 // example built as Simulate Bench builds it (server/mcp-system-sim.js systemRun: its FPGA modules synthesised, its
 // firmware assembled or read, its circuits), every node through its kind; run to the middle of its simulation time,
 // each node's state saved; run to its end; each node then restored on a new node of its own engine from the middle and
@@ -14,7 +14,7 @@ import { setBuildChannel } from '../core/build-channel.js';
 import { SYSTEM_EXAMPLES } from '../core/project-kind.js';
 import { ROOT } from './examples-lib.mjs';
 import { AdapterNode, ContractNode, NodeEngine } from '../core/bench-contract.js';
-import { nodeKindOf } from '../core/system-kinds.js';
+import { nodeKindOf } from '../core/bench-kinds.js';
 import { disposeSystem } from '../core/bench-run.js';
 import { exampleSystem } from './example-system.mjs';
 

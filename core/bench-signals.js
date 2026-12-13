@@ -4,13 +4,13 @@
 // switches', buttons', digits' led<1>, sw<0>…: web/js/circuit-draw-board.js, web/js/circuit-draw-chip.js), in design and
 // while trying it. Isomorphic module (browser + Node).
 import { partDefOf } from './circuit-parts.js';
-import { boardNodeId } from './system-circuit.js';
+import { boardNodeId } from './bench-circuit.js';
 import { BOARDS } from './boards.js';
 
 /**
  * The signals at the boards and chips of the circuit `m` (a bench): { part id: { package pin (upper case): port } } for
  * each board or chip part that is an FPGA node of the System `sys` (its nodes' `pins` read from their constraints:
- * core/system-constraints.js withNodePins); a part of no FPGA node left out (its parts drawn with no signal).
+ * core/bench-constraints.js withNodePins); a part of no FPGA node left out (its parts drawn with no signal).
  */
 export function partSignals(sys, m) {
   const out = {};

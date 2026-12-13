@@ -12,7 +12,7 @@ import { projectFromBench } from '../core/device-settings.js';
 import { projectJsonText } from '../core/project-defaults.js';
 import { CIRCUIT_ORDER } from '../core/examples.js';
 import { isSystemProject } from '../core/project-kind.js';
-import { mcuBoard, FOLDER_BENCH_PATH } from '../core/system-doc.js';
+import { mcuBoard, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const bench = (parts) => JSON.stringify({ name: 'bench', parts, wires: [] });

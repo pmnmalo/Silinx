@@ -17,7 +17,7 @@ import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { dialog, h, downloadText } from './ui.js';
 import { deviceText } from '/core/system-usb.js';
-import { mcuBoard } from '/core/system-doc.js';
+import { mcuBoard } from '/core/bench-doc.js';
 import { programRefusal, summaryLines } from '/core/system-program.js';
 import { shownSystem } from './design-system.js';
 import { hasWebSerial, programOverWebSerial } from './system-serial-program.js';

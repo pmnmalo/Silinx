@@ -7,9 +7,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { matchBoards, boardLines, nodeUsbIds, deviceText, MCU_USB } from '../core/system-usb.js';
 import { readUsbId, usbIdText, usbError, normalUsb } from '../core/usb-id.js';
-import { normalizeSystem, readSystem, writeSystem } from '../core/system-doc.js';
-import { changeNode } from '../core/system-edit.js';
-import { checkSystem } from '../core/system-check.js';
+import { normalizeSystem, readSystem, writeSystem } from '../core/bench-doc.js';
+import { changeNode } from '../core/bench-edit.js';
+import { checkSystem } from '../core/bench-check.js';
 
 const FPGA = { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: {}, interfaces: [] };
 const UNO = { id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] };

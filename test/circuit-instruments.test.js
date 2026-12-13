@@ -11,8 +11,8 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { addPart } from '../core/circuit-edit.js';
 import { newCircuit, normalizeCircuit } from '../core/circuit.js';
 import { placeBoard, addCable, cableRefusal, withCableLinks } from '../core/circuit-cables.js';
-import { addNode, freeId } from '../core/system-edit.js';
-import { newSystem } from '../core/system-doc.js';
+import { addNode, freeId } from '../core/bench-edit.js';
+import { newSystem } from '../core/bench-doc.js';
 import { benchSystem, isNodePart } from '../core/bench-system.js';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 

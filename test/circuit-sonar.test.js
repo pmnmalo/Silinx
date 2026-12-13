@@ -122,7 +122,7 @@ test('#5456 the sensor in the circuit\'s HDL: compiled with no warnings; its ech
 });
 
 test('#5456 an Arduino triggering the sensor on D8 and timing its echo on D7 with Timer1 (0.5 µs a count) through a System\'s circuit node', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');

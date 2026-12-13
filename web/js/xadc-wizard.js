@@ -15,7 +15,7 @@ import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
-import { takenMessage } from '/core/system-layout.js';
+import { takenMessage } from '/core/bench-layout.js';
 
 // the board's oscillator, else 100 MHz
 function boardMHz() {

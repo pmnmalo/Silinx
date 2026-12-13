@@ -10,8 +10,8 @@
 import { implementInPlan, benchDevices, IMPLEMENT_IN } from './implement-in.js';
 import { normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';
-import { benchSystem, BENCH_PATH } from './system-doc.js';
-import { nodeConstraintsPath, pinsText } from './system-constraints.js';
+import { benchSystem, BENCH_PATH } from './bench-doc.js';
+import { nodeConstraintsPath, pinsText } from './bench-constraints.js';
 import { isSystemProject } from './project-kind.js';
 import { sourceTypesOf } from './source-types.js';
 

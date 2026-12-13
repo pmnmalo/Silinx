@@ -8,7 +8,7 @@ import { reservedError } from './reserved.js';
 import { withBoardPs } from './zynq-ps.js';
 import { CONSTRAINTS_FORMATS } from '../packages/silinx-fpga/src/parts.js';
 import { isName } from './ident.js';
-import { inLibrary, takenMessage } from './system-layout.js';
+import { inLibrary, takenMessage } from './bench-layout.js';
 import { isSystemProject } from './project-kind.js';
 
 /** The associations of a copy: All, Implementation only, Simulation only (Import Test Bench's). */
@@ -20,7 +20,7 @@ const extOf = name => String(name).split('.').pop().toLowerCase();
 export const isConstraintsFile = name => CONSTRAINTS.includes(extOf(name));
 
 /** The path in the project of the copy of a file named `name`: constraints/, sim/ (association sim), else src/; in a
- *  System's node `node`, its folder (#5873, core/system-layout.js sourcePlace: its sources at its root, constraints/ and
+ *  System's node `node`, its folder (#5873, core/bench-layout.js sourcePlace: its sources at its root, constraints/ and
  *  sim/ inside it); `ps`: a Zynq's PS program's file, in ps/ (a single device project's, the node's, #6100); `device`: a single
  *  device's folder (core/import-source.js deviceDir, #7013), its sub-folders in it. */
 export function importSourcePath(name, role, node = null, { ps = false, device = null } = {}) {

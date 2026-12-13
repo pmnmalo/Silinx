@@ -1,15 +1,15 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A bench part's node settings set (#6433, the bench-only design #6431): a board part's an FPGA's top module, variant,
 // constraints, pins, Zynq PS program, clocks and register map, a microcontroller's firmware, language and runtime, a
-// board's USB id; the bench's own SPI clock. Checked as the System document's node is (core/system-edit.js changeNode,
-// the System editor's and edit_system's checks and words), on the System made from the bench (core/system-doc.js
+// board's USB id; the bench's own SPI clock. Checked as the System document's node is (core/bench-edit.js changeNode,
+// the System editor's and edit_system's checks and words), on the System made from the bench (core/bench-doc.js
 // benchSystem), then written back onto the part: the Circuit editor's Properties panel and edit_circuit's set. A node's
 // id is its part's label, its board its part's type, its place its part's: not set here. Isomorphic module.
-import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd, mcuBoard } from './system-doc.js';
+import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd, mcuBoard } from './bench-doc.js';
 import { renamedInBench } from './circuit-cables.js';
-import { changeNode, addInterface, changeInterface, removeInterface } from './system-edit.js';
+import { changeNode, addInterface, changeInterface, removeInterface } from './bench-edit.js';
 import { partDef, partDefOf } from './circuit-parts.js';
-import { langChangeRefusal, relInNode, sourceLang } from './system-layout.js';
+import { langChangeRefusal, relInNode, sourceLang } from './bench-layout.js';
 import { LANGUAGE_FIELDS } from './preferred-language.js';
 const lc = (s) => String(s ?? '').toLowerCase();
 
@@ -55,7 +55,7 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH, sources = 
 
 /**
  * The bench `m` at `path` with its part `id`'s node renamed `to` (its part's label, #6477): checked as the System editor's
- * rename (core/system-edit.js changeNode: an identifier, free), its files' paths in its folder renamed with it (its firmware,
+ * rename (core/bench-edit.js changeNode: an identifier, free), its files' paths in its folder renamed with it (its firmware,
  * its constraints, its PS program and map), its cables' ends: { model, rename: { from, to } } or { error }. The folder itself
  * is the caller's to rename (server/system-folders.js applyNodeFolders).
  */
@@ -74,7 +74,7 @@ export function renameNode(m, id, to, { path = BENCH_PATH } = {}) {
 
 /**
  * The bench `m` at `path` with its part `id`'s node's interfaces edited as the System editor's side panel did (#6656, the
- * Circuit editor's Properties and edit_circuit's interface): `op` { add: { kind, name?, ps?, … } } (core/system-edit.js
+ * Circuit editor's Properties and edit_circuit's interface): `op` { add: { kind, name?, ps?, … } } (core/bench-edit.js
  * addInterface), { change: name, fields } (changeInterface) or { remove: name } (removeInterface), each with its checks
  * and words; written back onto the part (its node kind's interfaces by default: none written), its new name in the
  * cables' and the brokers' links' ends, those that reach an interface removed gone: { model, id (node.iface), node } or
@@ -101,7 +101,7 @@ export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
   return { model: { ...m, parts, ...(m.cables ? { cables: ends(m.cables) } : {}) }, id: r.id, node: n };
 }
 
-// a microcontroller board's buses that can be added, the master, by its architecture (core/system-doc.js MCU_BOARDS' arch;
+// a microcontroller board's buses that can be added, the master, by its architecture (core/bench-doc.js MCU_BOARDS' arch;
 // an STM32's SPI and I²C not emulated yet, #6647; an MSP430's, #7360; a Pico's none here)
 const MCU_BUSES = { esp32: ['spi', 'i2c'], pic24: ['spi', 'i2c'], rp2040: [], stm32: [], msp430: [], rp2350: ['spi', 'i2c'], avr: ['spi', 'i2c'] };
 const isZynq = (board) => /zybo|arty-z7|zynq/i.test(board ?? '');

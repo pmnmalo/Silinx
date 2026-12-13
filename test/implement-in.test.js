@@ -8,7 +8,7 @@ import { implementInPlan, benchDevices, IMPLEMENT_IN } from '../core/implement-i
 import { modulePart } from '../core/circuit-modules.js';
 import { setModuleParts, partPins } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { boardPinLocs } from '../core/system-constraints.js';
+import { boardPinLocs } from '../core/bench-constraints.js';
 
 
 const port = (name, dir, width = 1) => ({ name, dir, width });

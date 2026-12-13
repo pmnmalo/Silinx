@@ -5,10 +5,10 @@
 // the board is alone in its System (a single device project's, #5756), or with its shield (#5898, #6172: the single device project's circuit
 // around it, its bench, #6477), no link takes the UART and no other wire uses its pins: what the program sends shows there, a line typed reaches the
 // program, at the node's UART's baud and frame when it declares one, else 9600 8N1 (a wrong baud gives garbage, as on a
-// real terminal). A Raspberry Pi Pico's and an ESP32's USB console is their REPL's (`<id>.repl`, core/system-build.js).
-// The terminal is a node of the scheduler, `<id>_usb`, its two wires the plan's (core/system-build.js systemPlan).
+// real terminal). A Raspberry Pi Pico's and an ESP32's USB console is their REPL's (`<id>.repl`, core/bench-build.js).
+// The terminal is a node of the scheduler, `<id>_usb`, its two wires the plan's (core/bench-build.js systemPlan).
 // Isomorphic module (browser + Node).
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 
 /** The UART behind each processor's USB serial port, by its board's arch (a board's own `usbUart` first: an STM32 board's,
  *  #6647). */

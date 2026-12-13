@@ -17,7 +17,7 @@ import { mountVectorsPage } from './tbwizard-vectors.js';
 import { NAME_RE } from '/core/ident.js';
 import { designState } from './state-design.js';
 import { simOf } from '/core/import-source.js';
-import { takenMessage } from '/core/system-layout.js';
+import { takenMessage } from '/core/bench-layout.js';
 
 
 export const designSources = () => designState.sources.filter(s => s.role === 'design' && (s.lang === 'vhdl' || s.lang === 'verilog'));

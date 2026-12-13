@@ -6,7 +6,7 @@
 // to its GPIO's registers, its program then reset and run again; its flash untouched. An MSP430 LaunchPad's eZ-FET
 // cannot be picked by its serial number (mspdebug, MSP430Flasher): refused, said; the other boards give none yet.
 // Isomorphic module.
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { AVR_FQBN } from './avr-compile.js';
 
 // each STM32 board's user LED: its name, the register that clocks its port, the port's mode bits, its set / reset writes

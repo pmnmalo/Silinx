@@ -101,7 +101,7 @@ test('#5463 the sensor in the circuit\'s HDL: compiled with no warnings; its OUT
 });
 
 test('#5463 an Arduino reading the sensor\'s OUT on D2 and lighting its LED (D13) through a System\'s circuit node', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');

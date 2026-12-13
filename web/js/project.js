@@ -23,7 +23,7 @@ import { setKindFlag } from './project-kind-flag.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { noDevice } from '/core/project-devices.js';
 import { processorBoardOf } from '/core/processor-board.js';
-import { mcuBoard } from '/core/system-doc.js';
+import { mcuBoard } from '/core/bench-doc.js';
 import { reopenWaiting, forgetWaiting } from './storage-late.js';
 import { afterOpening } from './prefetch-schedule.js';
 import { resetSync } from './state-sync.js';

@@ -30,7 +30,7 @@ holds none. Each such device carries its placement (`within`: `U1`, `U1/U3`), wh
 `project_info` say: `U1_uno (Arduino Uno, in U1)`. The bench's run (its Try it, the MCP's `try_it` and `simulate`) runs them too (#7852): the bench read with the project's circuits, its circuit device's circuit the flattened bench (`flattenBench`: their device parts and cables on it), so their cables are the bench's. The bench itself is never a module (#7780): no circuit holds it. There is no System
 document and no System editor any more (#6678, #7925): an old project's System document (`<name>.sys.json`, the format
 of before, read only by that migration) is migrated onto its bench when it opens (#6477). The engine reads the bench
-as its devices and cables (`core/bench-system.js`), in the model `core/system-doc.js` describes (the engine's names,
+as its devices and cables (`core/bench-system.js`), in the model `core/bench-doc.js` describes (the engine's names,
 `system-*`, kept for now: #7926).
 
 There is no kind of project (#7925): Circuit, Single device and Multi-device only choose what a new project starts with.
@@ -115,14 +115,14 @@ spirit of SystemC/TLM's loosely-timed models and FMI's co-simulation:
 - **the state saved and restored**, so that a run is deterministic and can be repeated from any point: grading needs
   it.
 
-Where it is in the code: the typed ports are `core/system-ports.js` (`port`: a direction, a kind of `PORT_KINDS`, a level
-in volts, a width, a bus's protocol and role), the cable kinds `core/system-links.js` (`LINK_TYPES`: each kind's protocols
+Where it is in the code: the typed ports are `core/bench-ports.js` (`port`: a direction, a kind of `PORT_KINDS`, a level
+in volts, a width, a bus's protocol and role), the cable kinds `core/bench-links.js` (`LINK_TYPES`: each kind's protocols
 and the port kinds it joins, `lookahead`, `endsProblem`), the contract `core/bench-contract.js` (`contractProblems`;
 `ContractNode`, an engine behind it, its state its inputs, restored by replaying them on a new engine; `StimulusNode`, a
 device's test bench; the fidelity notes, `[{ kind, text }]`, the hook of #5499). Each engine has a factory that puts it
 behind the contract, with its notes: `compiledContract`, `eventContract`, `avrContract`, `circuitContract`,
 `terminalContract`, the PIC24's `pic24Contract` and the RP2040's `rp2040Contract`. A bench's run builds every device
-through its kind (`core/system-build.js`, #6189), each kind registered once (`core/system-kinds.js`, #6183:
+through its kind (`core/bench-build.js`, #6189), each kind registered once (`core/bench-kinds.js`, #6183:
 `NODE_KIND_LIST`, one kind per device kind or microcontroller architecture, its `create`, what pulls its pins, how its
 state is saved: its inputs replayed, its engine's own, or a refusal, the ESP32's and the Zynq PS's engines in Workers of
 their own; its engines' `load`, #6197; the bench's Try it's board of each kind, `core/bench-emu.js`); an unknown kind
@@ -132,7 +132,7 @@ or board is an error. The PIC24's and the RP2040's devices are their factories';
 (`engineOf`). Every device of the bench examples is saved mid-run and restored to the same end
 (`test/system-kinds-examples.test.js`); the scheduler puts a device of the contract only behind an adapter
 (`NodeEngine`), and a device's lookahead bounds its windows as a cable's latency does. One conformance test runs every
-engine against it (`test/system-contract-engines.test.js`). The bench's check (`core/system-check.js`) makes each device's
+engine against it (`test/system-contract-engines.test.js`). The bench's check (`core/bench-check.js`) makes each device's
 resolved pins its typed ports, each with its level (a board's I/O voltage, an FPGA bank's standard), and checks each
 wire's ends against its cable's kind (`endsProblem`); the MCP's `check_drawing` gives the ports (`ports`), the levels
 #5498's 3.3 V / 5 V check reads.
@@ -286,7 +286,7 @@ the bench's Try it, a device's Build, Check Syntax, the MCP's flows) makes it fi
 gets its C instead, its HDL file removed (and one whose sketch of its own, `<module>.ino`, was made before, #5486's
 first form: its unit). The pins of its ports are its
 device's GPIO interfaces named as the ports (their pins, bit 0 first), the others the board's next free ones; its ports are
-the device contract's typed ports (`core/system-ports.js`, at the board's 5 V). A schematic, a circuit and a register map
+the device contract's typed ports (`core/bench-ports.js`, at the board's 5 V). A schematic, a circuit and a register map
 are refused in a CPU device, with their messages. In a MicroPython device (#5487) the drawing's file is its MicroPython
 program, `<node>/<module>.py`, in the same way, its ports at 3.3 V; until the ESP32's and the Pico's devices (#5495,
 #5494) such a device is on an Arduino's board, which does not run MicroPython: the program is the ESP32 DevKit's, on its
@@ -599,7 +599,7 @@ is C (#6647). Its device kind is `mcu:stm32`.
 - **Its LED and its button**: the Nucleo's LD2 is PA5 and B1 is PC13 (pulled up by the board, 0 while pressed); the Blue
   Pill's LED is PC13, on at 0, and it has no button. The MCP's `simulate` presses B1 with
   `{ node, control: 'B1', on: true }`.
-- **Its build** (`core/system-plan.js` nodeStm32): its folder's C, headers, assembly and linker script are compiled with Silinx's
+- **Its build** (`core/bench-plan.js` nodeStm32): its folder's C, headers, assembly and linker script are compiled with Silinx's
   `stm32.h` into its ELF, written as `<id>/build/<id>.hex` (the device's firmware) and kept for its debugger. The local server
   uses this computer's arm-none-eabi-gcc (`server/stm32-node-build.js`), else (none, or the project not trusted) clang-arm
   in WebAssembly, as the browser edition does (`core/stm32-node-build.js`), with picolibc and compiler-rt for the part's core (#7037: floating point,
@@ -672,7 +672,7 @@ device whose program is C or assembly (#6648). Its device kind is `mcu:msp430`.
     up: the program sets their pull-ups (PxREN, PxOUT), and a button released floats.
 
   The MCP's `simulate` presses one with `{ node, control: 'S1', on: true }` and says which LEDs are lit.
-- **Its build** (`core/system-plan.js` nodeMsp430): its folder's C, headers and assembly are compiled by TI's
+- **Its build** (`core/bench-plan.js` nodeMsp430): its folder's C, headers and assembly are compiled by TI's
   msp430-elf-gcc 9.3.1 in WebAssembly (@silinx/msp430-gcc, the version `core/msp430-gcc-pin.js` pins, downloaded from
   npm's registry by its first build and kept: `server/msp430-gcc.js` on the local server, `web/js/msp430-gcc-worker.js`
   in the browser's Cache Storage) into its ELF, written as `<id>/build/<id>.hex` (the device's firmware) and kept for its
@@ -773,7 +773,7 @@ it needs the emulation.
   ISE machine (#5482: compiling a PIC24 device's firmware, below).
 - **MPLAB X's simulator is the oracle** (#5483): the same `.hex` in both, compared trace by trace, as ISE is the open
   toolchain's.
-- **Its device** (#5484): the Explorer 16/32 is a microcontroller's board of the bench (`explorer-1632`, `core/system-doc.js`
+- **Its device** (#5484): the Explorer 16/32 is a microcontroller's board of the bench (`explorer-1632`, `core/bench-doc.js`
   MCU_BOARDS: the PIC24FJ1024GB610, its 84 port pins RA0–RG15 at 3.3 V, its UART the USB-UART's pins, TX RF5 and RX
   RF4, whichever UART module the program maps there through PPS). Its engine (`core/bench-sim-pic24.js`) is
   silinx-pic24's `Pic24Node` with the board around it (`Explorer1632`: the buttons' pull-ups, the potentiometer, the
@@ -852,7 +852,7 @@ it begins with (#5041): Circuit, Single device (one board), or Multi-device, an 
 - **an MQTT broker** joins the boards that name it, a network with no cable.
 
 `core/bench-system.js` `benchSystem` reads the bench as the engine's model: one device per board and instrument part, in
-the bench's order, the bench's circuit after them, the cables; it is the model `core/system-doc.js` describes (`{ name,
+the bench's order, the bench's circuit after them, the cables; it is the model `core/bench-doc.js` describes (`{ name,
 nodes, links }`, the engine's names, #7926), which the check, the simulation, Try it, the build and programming plan and
 the MCP read. Nothing of it is stored apart from the bench: the bench is the one source of truth, and its `system` field
 keeps the bench's name. A System document of before (`<name>.sys.json`, #4697) is read only to migrate its project
@@ -866,7 +866,7 @@ project's devices (#5414, #5416's phase 2).
 
 - **Its canvas is the bench**, in the Circuit editor: the Parts panel places the boards and the instruments, the Cable
   tool joins their interfaces, and a part's Properties edit its device's settings and interfaces; each edit is one of
-  `core/system-edit.js` (`core/bench-node.js`), with the same checks and words as the MCP's `edit_circuit`'s.
+  `core/bench-edit.js` (`core/bench-node.js`), with the same checks and words as the MCP's `edit_circuit`'s.
 - **Each device of a kind with sources** (an FPGA, a design, a microcontroller) has its **base language** (`lang`,
   #5488): VHDL or Verilog for an FPGA or a design device (Verilog in SystemVerilog with its `verilogStandard: 'sv'`, #8034),
   C, C++ or MicroPython for a microcontroller. An FPGA with none of its own follows the project's Preferred Language and
@@ -874,7 +874,7 @@ project's devices (#5414, #5416's phase 2).
   `core/preferred-language.js` deviceLanguage, its badge and `project_info`'s `langDefault` saying which, `edit_circuit`
   `set` `lang: ''` clearing it); a drawing's or a new source's HDL in an FPGA's folder follows its device's language and
   VHDL standard, VHDL-93 too (#7710, #7727: pathDeviceLanguage, the interface and the MCP's `new_source` alike); a
-  microcontroller with none is C. Its folder is named by its id (`core/system-layout.js`: the device's paths, the traversals
+  microcontroller with none is C. Its folder is named by its id (`core/bench-layout.js`: the device's paths, the traversals
   refused, what mixes in a device: VHDL with Verilog, C with C++ and assembly).
 - **A device is a folder** (#5488): its files (an FPGA device's modules, a microcontroller's firmware) in `<id>/`, the
   bench in `bench/`; the edits refuse a firmware outside its device's folder. A device renamed (its part's label, in its
@@ -959,7 +959,7 @@ then reads its switches back, shown on the Arduino's D2..D7.
 - on a microcontroller, as a peripheral and its board's pins (`Serial` on D0 / D1, `SPI` on D10–D13, `Wire` on A4 / A5);
 - on a connector, as a pin map (a Pmod on the Arduino's header).
 
-**Check Bench** (`core/system-check.js`, `web/js/system-open.js` `checkBench`, the MCP's `check_drawing` on the bench)
+**Check Bench** (`core/bench-check.js`, `web/js/system-open.js` `checkBench`, the MCP's `check_drawing` on the bench)
 checks the bench as a circuit and the bench made from it, as it is edited, when Check Bench runs and when it is built,
 its messages in the console as every check's: a device's or a cable's id, kind, board, module or firmware unknown; an
 interface's baud, frame, pins and direction; an FPGA device's port not of its module, of the wrong direction (a TX that is
@@ -988,7 +988,7 @@ GPIO cable its ends' pins in order. A System document of before is read only by 
 interfaces as its part's above and its `x`, `y` on the old canvas, each link a cable; one of version 1 (its files in
 `src/` and `firmware/`) is not read at all: no backward compatibility (roadmap #5479), its project's opening says so.
 
-**An FPGA device's pins are in its constraints file** (#5581's part 2, `core/system-constraints.js`), as a lone FPGA's
+**An FPGA device's pins are in its constraints file** (#5581's part 2, `core/bench-constraints.js`), as a lone FPGA's
 are:
 
 - The file is in the device's folder, in its board's family's format: `fpga/uart.ucf`, a 7-series' `.xdc`, an iCE40's
@@ -1068,7 +1068,7 @@ console when a run stops. The **regs-avr** example (step 3) shows it: the Arduin
 
 **Simulate Bench** (#4701) runs the bench in a document of its own (`syssim:`, #5581; a panel of the System editor
 before #6678): the page compiles each FPGA device's module (Yosys) and reads the firmware (`core/bench-run.js` systemInputs), a Web Worker builds and runs the bench (`core/bench-host.js`,
-`core/system-build.js`: an FPGA device at its board's clock (a combinational top, no clock input, run by its board's
+`core/bench-build.js`: an FPGA device at its board's clock (a combinational top, no clock input, run by its board's
 clock's steps, #7808: systemPlan, `fpgaClock`'s virtual clock; an input named clk on a
 button's or a switch's pin, not a clock's, a manual clock, never driven, one edge per press, its board saying so, #347,
 #8135; the bench's Try it, a device's
@@ -1123,9 +1123,9 @@ A lone FPGA's bench (its board on it, or its device's own chip, #8049) runs the 
 (`singleBenchSystem`, `core/project-system.js`: the board's or the chip's part the device, its top module,
 device, variant and constraints; the bench's circuit device; a board with no bench part, the iCEstick's, has its chip on its
 bench, tried on its board, #8174), its pins read from its constraints file (a chip's in its
-device's format, `nodeDevice` in `core/system-node.js`); a chip's package pins wired on the bench are its device's pins,
+device's format, `nodeDevice` in `core/bench-fpga-project.js`); a chip's package pins wired on the bench are its device's pins,
 each its top's port its constraints place there, as a board's header pins are (`circuitNodePins`,
-`core/system-circuit.js`; a chip is not implemented in a bench, its check's warning says so); where benches of several
+`core/bench-circuit.js`; a chip is not implemented in a bench, its check's warning says so); where benches of several
 devices are on (`systemsOn`, the development build's), else its own Try it. The MCP's `try_it` with `bench` or the bench's file runs it so too.
 A Terminal on the bench shows its text's last lines on its screen (`drawNodePart`'s `live`); a click on it opens a line
 over it (`web/js/circuit-try-terminal.js`), each line sent with its newline (`benchFace.type`, the view's `send`), as the
@@ -1225,12 +1225,12 @@ Simulate Bench and Simulate Node open
 the bench's simulation view in a document of its own, `syssim:<file>`, in the Simulate task (`web/js/system-sim-open.js`):
 its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The run goes on for the run's time.
 
-- **The Simulation Properties** are the project's (`silinx.json`'s `system.simulate`, `core/system-alone.js`):
+- **The Simulation Properties** are the project's (`silinx.json`'s `system.simulate`, `core/bench-alone.js`):
   - the devices Simulate Bench runs, cut as Try it's are, each open end said (`WARNING: Simulate Node fpga: link serial:
     …`);
   - the run's time, 100 ms by default (the view's `Run 100 ms`): more than 0 and at most 10000 ms (10 s), and at least
     one device chosen; the Simulation and Try it Properties, the project's settings and the MCP's `simulate` refuse the
-    rest with the same check and words (#6257, `core/system-alone.js` runTimeRefusal, runRefusal);
+    rest with the same check and words (#6257, `core/bench-alone.js` runTimeRefusal, runRefusal);
   - its stimulus file.
 - **The stimulus file** (`<name>.stim.json`, `core/bench-stimulus.js`) makes a run repeatable:
   `{ "format": "silinx-stimulus", "version": 1, "controls": [{ "device", "control", "on" | "value", "at_ns" }], "type": [{
@@ -1267,7 +1267,7 @@ back end, above).
     their exact times (an FPGA's at their exact cycles). Their outputs reach the other devices at the window's end, so
     they arrive at most one window late.
   - The window follows the fastest cable: a sixteenth of a UART bit (`UART_DIV`), a sixteenth of an SPI or I²C
-    clock period, 1 µs for a GPIO (`FINE`; `core/system-links.js` `lookahead`). The
+    clock period, 1 µs for a GPIO (`FINE`; `core/bench-links.js` `lookahead`). The
     user does not see it.
   - The measured limit: a UART at 9600 baud gives the right result up to a 10 µs window and goes wrong at 100 µs.
 - **The cables are pin by pin on the FPGA's side and in the logic analyzer.**
@@ -1443,7 +1443,7 @@ selected cable's Properties show what it carries (`UART · 9600 8N1`), its two e
 row for each wire, its first end on the left. A row shows the signal (TX, SCK, MOSI, SDA, a GPIO wire's index), the pin
 at each end (an FPGA's port and its package pin, `rx · J3`, the board's label of that pin as its tip; an Arduino's
 `D1`), the levels, and an arrow towards the input. A wire the check warns of (a 5 V output on a 3.3 V input) is marked
-hot (`⚠`), its warning its tip. Its wires are the check's (`analyzeSystem` of `core/system-check.js`), so the table and
+hot (`⚠`), its warning its tip. Its wires are the check's (`analyzeSystem` of `core/bench-check.js`), so the table and
 the warnings cannot disagree. The MCP server's `check_drawing` says them too, a line each after the bench described
 (`wiringLines`), and gives them in its data (`wires`).
 
@@ -1453,7 +1453,7 @@ by `[dx, dy]` grid steps from its own, so it follows its boards when they move).
 { id, bend }` does the same. A selected cable highlights every one of its wires (a serial cable's TX and RX), each
 outlined and drawn thicker, the outlines all under the wires (`web/js/circuit-draw-cables.js`).
 
-**The bench's own circuit** (#5215, `core/system-circuit.js`, `core/bench-sim-circuit.js`): to the engine the bench's
+**The bench's own circuit** (#5215, `core/bench-circuit.js`, `core/bench-sim-circuit.js`): to the engine the bench's
 circuit is a device of kind `circuit` (`bench`), its parts other than the boards and instruments and its wires what lies
 between the boards. It has no interfaces: its boards are the bench's devices their labels name (an Uno labelled `uno` is
 the device uno), and each board pin the bench wires to something is joined to it. A microcontroller's pin (an Arduino's, an
@@ -1464,14 +1464,14 @@ wire of 1 µs each way. The check says a board that names no device or a device 
 pin both a cable's and a wire's, and a 5 V Arduino pin on one net with a 3.3 V FPGA input. A run says each circuit's
 lamps (lit at the end, the times each lit) and a short. Its clocks tick at their frequency. A bench holding boards alone
 (no wire) is left out of the run (`core/circuit-cables.js` `withoutBareBenches`), and a bench is not run on its own (no
-Simulate Node, its own Try it nor a row in the Simulation and Try it Properties' devices: `core/system-alone.js`
+Simulate Node, its own Try it nor a row in the Simulation and Try it Properties' devices: `core/bench-alone.js`
 `runnableNodes`): it runs with its boards. The bench's Try it draws it beside the boards as the Circuit editor draws it
 (#5322): its LEDs lit from the run, a click on a switch or a DIP switch's lever turning it, a button held down while
 pressed; the MCP's `try_it` takes its switches and buttons as controls (`S1`, a lever `DIP1:2`) and says which of its
 lamps are lit. Its SPI parts' clock (`spiHz`, #5384) is the bench's own setting, in its Properties (SPI clock).
 
 **A new project starts on its bench** (#6328's third step): Multi-device's empty start is its bench alone (its circuit
-`bench.circ.json`, empty: `core/system-doc.js` `newSystemFiles`, both stores and the MCP's `new_project`). A board
+`bench.circ.json`, empty: `core/bench-doc.js` `newSystemFiles`, both stores and the MCP's `new_project`). A board
 placed on any project's bench (no type of project, #7925: one way to place a device; the first FPGA of a bench that held
 none named by its board's folder, `basys2`: PROJECT.md) (the Circuit editor's Parts panel, the MCP's `edit_circuit` `add`) is a device of the bench
 (`core/circuit-cables.js` `placeBoard`: a microcontroller's, its UARTs its interfaces, or an FPGA's; its id the part's
@@ -1488,7 +1488,7 @@ describes the cables among the bench's devices.
 **Old projects migrate onto their bench** (#6477, `core/bench-migrate.js` `migrateToBench`, `server/bench-migrate.js`):
 New Project makes a bench and no System document, and an older project's System document is moved onto its
 bench when the project opens: a version "before-migrate" kept first; each node's settings onto its board's part
-(`core/system-doc.js` `benchFromSystem`), its links the bench's cables, its name kept (the bench's `system`),
+(`core/bench-doc.js` `benchFromSystem`), its links the bench's cables, its name kept (the bench's `system`),
 an FPGA node's interfaces on its board's pins, found through its constraints; then the document is removed. Such a project
 is told by its description of before (its profile `system`) while its document is there, even when its bench holds one
 device, its other nodes (a terminal, a circuit's parts) in the document only (#8043: since no profile is kept, #7925 A3,
@@ -1760,7 +1760,7 @@ clock of the Cortex-A9 (1.5 ns at 666.7 MHz). The PS is as Silinx's ps7_init set
 Any other address stops the run, and the address is said.
 
 In **Simulate and Try it** (#4689, part 5b; `core/bench-sim-zynq.js`), a Zynq FPGA device with a PS program has its PS
-as a device of the run of its own, `<id>_ps` (the plan's `ps`, `core/system-build.js`). The interpreter cannot stop
+as a device of the run of its own, `<id>_ps` (the plan's `ps`, `core/bench-build.js`). The interpreter cannot stop
 between two steps and go on later, so the program runs in a Worker of its own (`core/zynq-ps-engine.js`; the page's
 `web/js/zynq-ps-worker.js`, Device's `server/zynq-ps-worker.js`). It works in lockstep with the scheduler through the
 ESP32's shared buffer (`core/esp32-link.js`), so the run is deterministic, and needs the page cross-origin isolated, as
@@ -1797,7 +1797,7 @@ boot-mode jumper on JTAG. The browser edition will run Silinx's own engine over 
 
 ### The build and programming plan
 
-A bench has a **build plan** (#5489, `core/system-plan.js`): each FPGA and microcontroller device's steps, the FPGA devices
+A bench has a **build plan** (#5489, `core/bench-plan.js`): each FPGA and microcontroller device's steps, the FPGA devices
 first (in the document's order), then the microcontrollers, which leave reset once the FPGAs are configured.
 
 | Device | Built by | Its image | Programmed |
@@ -2317,7 +2317,7 @@ change is said in the console. The Explorer's are its buttons, and its port pins
 `simulate` types into `<id>.usb` with `type` and holds a pin with a control `{ node, control: 'D2', value: 0 | 1 | 'z' }`
 (`on` for 1 or 0); the board's line says `D2 held at 0`.
 
-**The devices it runs** (#5581, `core/system-alone.js`). There is one bench's Try it, and it runs the devices chosen:
+**The devices it runs** (#5581, `core/bench-alone.js`). There is one bench's Try it, and it runs the devices chosen:
 
 - The bench's **Try it** runs the devices the project's **Try it Properties** tick (`silinx.json`'s `system.emulate.nodes`,
   its key kept, #8051's D5; every device when none is ticked off), on the bench's drawing (an old project's System

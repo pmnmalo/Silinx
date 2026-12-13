@@ -8,8 +8,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { projectSystem } from '../core/project-system.js';
 import { devicesOnBench } from '../core/project-devices.js';
-import { withNodePins } from '../core/system-constraints.js';
-import { writeSystem, readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
+import { withNodePins } from '../core/bench-constraints.js';
+import { writeSystem, readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 
 const EX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');

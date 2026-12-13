@@ -1,11 +1,11 @@
 // The STM32 boards as the circuit editor's parts (#6647, core/circuit-boards.js): the Blue Pill's two rows as its
 // silkscreen names them, the Nucleo-64's morpho connectors CN7 and CN10 as UM1724's table gives them (typed out here
-// again, the reference), each port pin once, at 3.3 V, the System's board's pins (core/system-doc.js MCU_BOARDS); the
+// again, the reference), each port pin once, at 3.3 V, the System's board's pins (core/bench-doc.js MCU_BOARDS); the
 // supplies joined inside the board; the pins not connected; their bodies their drawings' (BOARD_ART); their details.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARD_PARTS, BOARD_ART } from '../core/circuit-boards.js';
-import { mcuBoard } from '../core/system-doc.js';
+import { mcuBoard } from '../core/bench-doc.js';
 import { partInfo } from '../core/circuit-part-info.js';
 
 const part = (type) => BOARD_PARTS.find((p) => p.type === type);

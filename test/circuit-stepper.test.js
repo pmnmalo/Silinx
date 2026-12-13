@@ -98,7 +98,7 @@ test('#5476 the motor in the circuit\'s HDL: compiled with no warnings; where it
 });
 
 test('#5476 an Arduino stepping the motor on D8..D11, 512 half steps 2 ms apart, its shaft at 45°, through a System\'s circuit node', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');

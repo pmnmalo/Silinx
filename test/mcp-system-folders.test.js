@@ -1,4 +1,4 @@
-// A multi-device project's nodes as folders (#5488, server/system-folders.js, core/system-layout.js), on its bench (#6477: its
+// A multi-device project's nodes as folders (#5488, server/system-folders.js, core/bench-layout.js), on its bench (#6477: its
 // System its bench's, edit_circuit): the uart-avr example's files in its nodes' folders; a board's label
 // renamed renames its node and its folder (its firmware's path and silinx.json's entries with it), a deleted board's
 // node's folder kept or moved to the trash (delete_folders); a folder that cannot be renamed writes nothing; ids and files
@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/bench-doc.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-system-folders-'); });

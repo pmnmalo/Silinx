@@ -13,10 +13,10 @@ import { esp32EngineText } from '../core/bench-sim-esp32.js';
 import { MicrobitNode, MICROBIT_LEDS } from '../core/bench-sim-nrf52.js';
 import { glyph, IMAGES, displayPinText, MICROBIT_PINS } from '../core/microbit-python.js';
 import { gestureOf, senseValue, MICROBIT_SENSES } from '../core/microbit-sense.js';
-import { mcuBoard, newSystem, normalizeSystem } from '../core/system-doc.js';
-import { addNode } from '../core/system-edit.js';
-import { systemBuildPlan } from '../core/system-plan.js';
-import { checkSystem } from '../core/system-check.js';
+import { mcuBoard, newSystem, normalizeSystem } from '../core/bench-doc.js';
+import { addNode } from '../core/bench-edit.js';
+import { systemBuildPlan } from '../core/bench-plan.js';
+import { checkSystem } from '../core/bench-check.js';
 import { DENIED_TEXT } from '../core/micropython-guard.js';
 import { engineOf } from '../core/bench-contract.js';
 

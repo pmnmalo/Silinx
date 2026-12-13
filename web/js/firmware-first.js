@@ -1,6 +1,6 @@
 // A microcontroller's firmware built before it runs, from the interface (#7787): Try it (the bench's, a device's) and Simulate
 // Bench run a node's .hex, a build's output, not a file of the project's (the examples ship none): each node that runs
-// whose firmware is not built or out of date (core/system-plan.js firmwareFirst, by the record of its last build) is built
+// whose firmware is not built or out of date (core/bench-plan.js firmwareFirst, by the record of its last build) is built
 // first by its Build (web/js/system-firmware-ui.js runNodeFirmware: the local server's job, or the page's own build in
 // the browser edition), a console line saying so; a build that fails stops the run, its lines shown (#7946). The browser
 // edition keeps the record of each build as the local server does (build/nodes/<id>/firmware/built-from.json), so it
@@ -10,9 +10,9 @@ import { api } from './api.js';
 import { uiLog, logError } from './console.js';
 import { showCommandLines } from './messages.js';
 import { filesState } from './state-files.js';
-import { readSystem } from '/core/system-doc.js';
-import { systemBuildPlan, buildRecord, buildRecordPath, firmwareFirst, firmwareFirstLine } from '/core/system-plan.js';
-import { constraintsPaths, withNodePins } from '/core/system-constraints.js';
+import { readSystem } from '/core/bench-doc.js';
+import { systemBuildPlan, buildRecord, buildRecordPath, firmwareFirst, firmwareFirstLine } from '/core/bench-plan.js';
+import { constraintsPaths, withNodePins } from '/core/bench-constraints.js';
 
 // a file's hash as the local server's (server/system-plan.js fileHashes: the first 16 hex digits of its SHA-256)
 async function hashOf(text) {

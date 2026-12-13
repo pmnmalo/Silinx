@@ -2,11 +2,11 @@
 // A project's files moved into a device's folder (#7013, #7316): the moves that put its root's entries in a folder, the
 // files a project owns, a path after the moves and a drawing's HDL path following them. Moved as they were from
 // core/mode-change.js when Change Mode's plans went (#7925 A3). Isomorphic module (browser + Node).
-import { isSystemFile } from './system-doc.js';
+import { isSystemFile } from './bench-doc.js';
 import { VIEW_RE } from './view-hdl.js';
 
 // the files and folders at a project's root that stay there when its node gets a folder: its silinx.json, its builds, its
-// hidden folders (git's, Silinx's), its labs (a System's are at its root: core/system-layout.js sourcePlace), its read-me,
+// hidden folders (git's, Silinx's), its labs (a System's are at its root: core/bench-layout.js sourcePlace), its read-me,
 // licence and git files, its System documents, its bench (bench.circ.json at the root, format 4's, #7426; bench/ of format
 // 3, #6834: the System's then), its Library (lib/, #7426)
 const STAYS = /^(silinx\.json|build|labs|bench|bench\.circ\.json|lib|\..*|readme(\..*)?|licen[sc]e(\..*)?|notice(\..*)?)$/i;

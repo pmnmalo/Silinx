@@ -8,7 +8,7 @@
 // Isomorphic module.
 import { fileEntry, addToProject, removeFromProject } from './project-entries.js';
 import { VIEW_RE } from './view-hdl.js';
-import { inLibrary } from './system-layout.js';
+import { inLibrary } from './bench-layout.js';
 import { deviceDir, folderBase } from './import-source.js';
 
 const under = (p, id) => String(p).startsWith(`${id}/`) && !inLibrary(p);

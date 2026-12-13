@@ -10,9 +10,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { normalizeSystem } from '../core/system-doc.js';
-import { checkSystem } from '../core/system-check.js';
-import { systemPlan } from '../core/system-build.js';
+import { normalizeSystem } from '../core/bench-doc.js';
+import { checkSystem } from '../core/bench-check.js';
+import { systemPlan } from '../core/bench-build.js';
 import { systemFromInputs, systemReport } from '../core/bench-run.js';
 import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
@@ -101,7 +101,7 @@ test('#6074 a PIC24\'s I²C link: I2C1\'s pins, checked with no warning; 0x07 wr
 });
 
 test('#6074 a PIC24\'s SPI or I²C interface: its board\'s buses (mikroBUS_A, mikroBUS_B, I2C1), the editor\'s and edit_system\'s default the first; described', async () => {
-  const { addInterface, describeSystem } = await import('../core/system-edit.js');
+  const { addInterface, describeSystem } = await import('../core/bench-edit.js');
   const s0 = normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'pic', kind: 'mcu', board: 'explorer-1632', interfaces: [] }], links: [] });
   let r = addInterface(s0, 'pic', { kind: 'spi' });
   assert.deepEqual([r.id, r.system.nodes[0].interfaces], ['pic.mikroBUS_A', [{ name: 'mikroBUS_A', kind: 'spi', hz: 125000, mode: 0 }]]);

@@ -1,6 +1,6 @@
 // The MSP430 LaunchPads' SPI and I²C links (#7360), as the PIC24's are (#6074, test/system-pic24-buses.test.js): the
 // LaunchPad the master, its program C built by TI's msp430-elf-gcc in WebAssembly (MCLK and SMCLK 8 MHz), on its
-// BoosterPack's pins (core/system-doc.js MCU_BOARDS: the G2ET's USCI_B0, the FR2433's eUSCI_A1 for SPI and eUSCI_B0 for
+// BoosterPack's pins (core/bench-doc.js MCU_BOARDS: the G2ET's USCI_B0, the FR2433's eUSCI_A1 for SPI and eUSCI_B0 for
 // I²C). SPI with the spi-avr example's FPGA (examples/spi-avr/fpga/spi_echo.vhd: each byte on its LEDs, answered with the
 // last one plus one) at 125 kHz, mode 0 (UCCKPH 1); I²C with the i2c-avr example's (examples/i2c-avr/fpga/i2c_leds.vhd: at
 // 0x42, a byte written on its LEDs, a read answered with its switches) at 100 kHz. Each System checked (3.3 V at both
@@ -11,9 +11,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { normalizeSystem } from '../core/system-doc.js';
-import { checkSystem } from '../core/system-check.js';
-import { systemPlan } from '../core/system-build.js';
+import { normalizeSystem } from '../core/bench-doc.js';
+import { checkSystem } from '../core/bench-check.js';
+import { systemPlan } from '../core/bench-build.js';
 import { systemFromInputs, systemReport } from '../core/bench-run.js';
 import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';

@@ -10,7 +10,7 @@
 // Isomorphic ES module, no DOM.
 import { projectSystem } from './project-system.js';
 import { projectNodes } from './project-nodes.js';
-import { constraintsPaths, withNodePins } from './system-constraints.js';
+import { constraintsPaths, withNodePins } from './bench-constraints.js';
 
 /** The System of the project `pj` (named `name`; `files` its paths, `texts` its bench's and circuits' texts): { model },
  *  or { error } when it does not read or its top is no System (an FPGA project's own flow). */

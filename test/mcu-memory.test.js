@@ -5,7 +5,7 @@
 // (arduino-cli's static data, XC16's linker map); the builds' reports (Silinx's AVR assembler, silinx-pic24's assembler).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MCU_BOARDS } from '../core/system-doc.js';
+import { MCU_BOARDS } from '../core/bench-doc.js';
 import { arduinoRam, firmwareMemory, memoryLines, memoryReportPath, memoryReportText, memorySizes, pythonMemory, withMemory, xc16Ram } from '../core/mcu-memory.js';
 import { BOARDS as AVR_GCC_BOARDS } from '../packages/silinx-avr-gcc/src/flags.js';
 import { FLASH_WORDS, RAM_START, RAM_END } from '../packages/silinx-pic24/src/device.js';

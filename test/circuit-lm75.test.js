@@ -202,11 +202,11 @@ test('#5342 the LM75 in the circuit\'s HDL: compiled with no warnings, the bytes
 });
 
 test('#5342 an Arduino\'s TWI reading the LM75 through a System\'s circuit node: its pointer written, a repeated START, two bytes read (ACK, NACK)', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
-  const { analyzeSystem } = await import('../core/system-check.js');
+  const { analyzeSystem } = await import('../core/bench-check.js');
   await loadAvr8js();
   const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
   // the LM75 (26.5 °C, at 0x48: its A pins on GND) beside the Uno: SCL to A5, SDA to A4, VCC to 5V, GND to GND; pull-ups

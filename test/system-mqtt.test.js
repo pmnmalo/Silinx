@@ -8,11 +8,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BrokerNode, topicMatches, filterError, messageText } from '../core/bench-mqtt.js';
 import { SystemSim } from '../core/bench-sim.js';
-import { lookahead } from '../core/system-links.js';
-import { checkSystem } from '../core/system-check.js';
-import { addNode, addLink, addInterface } from '../core/system-edit.js';
-import { newSystem, normalizeSystem } from '../core/system-doc.js';
-import { systemPlan } from '../core/system-build.js';
+import { lookahead } from '../core/bench-links.js';
+import { checkSystem } from '../core/bench-check.js';
+import { addNode, addLink, addInterface } from '../core/bench-edit.js';
+import { newSystem, normalizeSystem } from '../core/bench-doc.js';
+import { systemPlan } from '../core/bench-build.js';
 
 test('#5500 topic filters: MQTT 3.1.1\'s examples (its section 4.7: the wildcards, the topics starting with $); a filter that is none', () => {
   const t = 'sport/tennis/player1';

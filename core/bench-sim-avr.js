@@ -25,7 +25,7 @@ export async function loadAvr8js() {
 import { readFirmware } from './avr-firmware.js';
 import { AvrSpi } from './bench-sim-avr-spi.js';
 import { AvrTwi } from './bench-sim-avr-twi.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { ContractNode } from './bench-contract.js';
 import { ProgramDebug, memoryRows } from './bench-debug.js';
 import { uartFrameBits, lineLevelAt } from './bench-decode.js';
@@ -51,7 +51,7 @@ export function avrPin(name) {
 const level = (s) => (s === PinState.Low ? 0 : s === PinState.High || s === PinState.InputPullUp ? 1 : null);
 
 export class AvrNode {
-  /** board: a microcontroller's board (core/system-doc.js MCU_BOARDS); firmware: { name, data } (a .hex's text, an
+  /** board: a microcontroller's board (core/bench-doc.js MCU_BOARDS); firmware: { name, data } (a .hex's text, an
    *  .elf's bytes) or { program } (the flash's words). A firmware in error: the node finished at once, its message
    *  logged. */
   constructor({ board = 'arduino-uno', firmware }) {

@@ -5,8 +5,8 @@
 // pins are the device's port pins (P1.0..P2.7, the FR2433's P3.0..P3.2 too), each an input and an output of the node at
 // 3.3 V: a pin's value 0 or 1 when the device drives it (its port, or a peripheral's function: a UART's TXD, a timer's
 // output), else its level from outside (a link's, its own pull-up or pull-down), null floating. The LaunchPads around it
-// (their LEDs, buttons, the eZ-FET's backchannel UART) are its board's (core/system-doc.js MCU_BOARDS, core/bench-emu.js),
-// its kind 'mcu:msp430' (core/system-kinds.js). Its debugger (#7071, phase 4b): its breakpoints, steps and call stack
+// (their LEDs, buttons, the eZ-FET's backchannel UART) are its board's (core/bench-doc.js MCU_BOARDS, core/bench-emu.js),
+// its kind 'mcu:msp430' (core/bench-kinds.js). Its debugger (#7071, phase 4b): its breakpoints, steps and call stack
 // (core/msp430-debug.js Msp430Calls), its variables and registers in a Simulate run's waves, as an STM32's.
 //
 //   const node = msp430Contract({ device: 'MSP430G2553', crystal: false, firmware: { name: 'n/n.hex', data: text } });

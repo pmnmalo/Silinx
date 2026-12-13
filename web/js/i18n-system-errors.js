@@ -1,11 +1,11 @@
-// Portuguese of a System's own error texts (#6274, second part): its document read (core/system-doc.js), edited
-// (core/system-edit.js: the System editor's and edit_system's refusals), its run made ready (core/system-run.js,
+// Portuguese of a System's own error texts (#6274, second part): its document read (core/bench-doc.js), edited
+// (core/bench-edit.js: the System editor's and edit_system's refusals), its run made ready (core/system-run.js,
 // system-models.js, system-host.js, web/js/system-open.js) and its stimulus file (core/system-stimulus-file.js). They
 // are the tail of a console line ("cannot open src/top.sys.json: …", "ERROR: Simulate Bench: …", "top: …"), each
 // translated by its own pattern here. Merged into the dictionary of i18n.js.
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
-// a node's kind, an interface's kind (core/system-layout.js KIND_TEXT, core/system-edit.js kindText)
+// a node's kind, an interface's kind (core/bench-layout.js KIND_TEXT, core/bench-edit.js kindText)
 const KIND = { 'an FPGA node': 'um nó FPGA', 'a design node': 'um nó de projeto', 'a microcontroller node': 'um nó microcontrolador', 'a terminal node': 'um nó terminal',
   'a circuit node': 'um nó circuito' };
 const kind = k => KIND[k] ?? k;
@@ -19,13 +19,13 @@ export const SYSTEM_ERRORS_PT = {
 };
 
 export const SYSTEM_ERRORS_PT_PATTERNS = [
-  // its document read (core/system-doc.js) and its stimulus file (core/system-stimulus-file.js)
+  // its document read (core/bench-doc.js) and its stimulus file (core/system-stimulus-file.js)
   [/^not a System document: ([\s\S]*)$/, 'não é um documento System: $1'],
   [/^not a System document \(its format is not '(.+)'\)$/, "não é um documento System (o seu formato não é '$1')"],
   [/^a (System document|stimulus file) of version (\d+): this Silinx reads version (\d+)$/,
     (m, w, v, r) => `${w === 'System document' ? 'um documento System' : 'um ficheiro de estímulos'} da versão ${v}: este Silinx lê a versão ${r}`],
   [/^node ([A-Za-z]\w*): ([\s\S]+)$/, (m, id, e) => `nó ${id}: ${t(e)}`],
-  // (a System document migrated onto its bench, #6433: core/system-doc.js benchFromSystem)
+  // (a System document migrated onto its bench, #6433: core/bench-doc.js benchFromSystem)
   [/^(\S+): a circuit of no board, not on the bench \((.+)\)$/, '$1: um circuito sem placa, fora da bancada ($2)'],
   [/^(\S+): its board (\S+) has no part to place on the bench$/, '$1: a sua placa $2 não tem peça para pôr na bancada'],
   [/^(an FPGA node|a design node|a microcontroller node|a terminal node|a circuit node|a \S+ node) has no base language$/, (m, k) => `${kind(k)} não tem linguagem de base`],
@@ -45,7 +45,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^no module '(.+)' that elaborates \(Check Syntax says why\)$/, "nenhum módulo '$1' que elabore (Verificar Sintaxe diz porquê)"],
   [/^([A-Za-z]\w*): no such node in (.+)$/, '$1: não há esse nó em $2'],
   [/^its stimulus file: ([\s\S]*)$/, (m, e) => `o seu ficheiro de estímulos: ${t(e)}`],
-  // its run's warnings and refusals (core/system-build.js, system-alone.js, system-check.js, system-circuit.js: the tail of
+  // its run's warnings and refusals (core/bench-build.js, bench-alone.js, bench-check.js, bench-circuit.js: the tail of
   // "Emulate Bench: …", "Simulate Bench: …", Check Bench's lines, #6428)
   [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?$/, (m, id, w, ext, x) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace(' or ', ' ou ')})` : ''}`],
   [/^([A-Za-z]\w*): no circuit: a \.circ\.json of the project$/, '$1: sem circuito: um .circ.json do projeto'],
@@ -66,7 +66,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
     '$1: $2 $3 é o $5 de $4, uma porta inout: ainda não junta ao circuito (uma entrada ou uma saída)'],
   [/^([A-Za-z]\w*): (\S+) (\S+) \(([A-Za-z]\w*)'s, 5 V\) and (\S+) (\S+) \(([A-Za-z]\w*)'s (\S+), pin (\S+), a ([\d.]+) V input\) are on one net: a level shifter or a divider on the real boards$/,
     "$1: $2 $3 (de $4, 5 V) e $5 $6 (porta $8 de $7, pino $9, uma entrada de $10 V) estão numa só rede: um conversor de nível ou um divisor nas placas reais"],
-  // its edits (core/system-edit.js: the System editor's, edit_system's)
+  // its edits (core/bench-edit.js: the System editor's, edit_system's)
   [/^no node kind '(.+)': (.+)$/, "nenhum tipo de nó '$1': $2"],
   [/^no microcontroller board '(.+)': (.+)$/, "nenhuma placa de microcontrolador '$1': $2"],
   [/^the (.+) runs (.+), not (.+)$/, 'a $1 corre $2, não $3'],
@@ -109,10 +109,10 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): a link has no field '(.+)' to change \(id; its ends: remove it and add another\)$/, "$1: uma ligação não tem o campo '$2' para mudar (id; os seus extremos: remova-a e acrescente outra)"],
   [/^(\S+): which (.+)\? \(\2\)$/, '$1: qual $2? ($2)'],
   [/^no action '(.+)': (.+)$/, "nenhuma ação '$1': $2"],
-  // (a node or a link renamed, core/system-edit.js idError; its folder moved, web/js/system-folders-ui.js, #6683)
+  // (a node or a link renamed, core/bench-edit.js idError; its folder moved, web/js/system-folders-ui.js, #6683)
   [/^'(.*)' is not an id: a letter, then letters, digits and _$/, "'$1' não é um identificador: uma letra, depois letras, algarismos e _"],
   [/^the id '(.+)' is used already$/, "o identificador '$1' já está a ser usado"],
-  // (a device's name one of the root's own folders, #7426: core/system-layout.js reservedNameError, core/reserved-names.js)
+  // (a device's name one of the root's own folders, #7426: core/bench-layout.js reservedNameError, core/reserved-names.js)
   [/^(\S+) is a reserved name of the project \(its root's src, sim, lib, constraints\): name the device otherwise$/, '$1 é um nome reservado do projeto (as pastas src, sim, lib e constraints da sua raiz): dê outro nome ao dispositivo'],
   [/^the device (\S+) renamed (\S+): (\S+) is a reserved name of the project \(its root's src, sim, lib, constraints\); its folder (\S+)\/ is (\S+)\/ now$/, 'o dispositivo $1 passou a chamar-se $2: $3 é um nome reservado do projeto (as pastas src, sim, lib e constraints da sua raiz); a sua pasta $4/ é agora $5/'],
   [/^the device (\S+): (\S+) is a reserved name of the project, and it could not be renamed: (.+)$/, (m, a, b, c) => `o dispositivo ${a}: ${b} é um nome reservado do projeto, e não foi possível mudar-lhe o nome: ${t(c)}`],

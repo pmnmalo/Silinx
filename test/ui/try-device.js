@@ -22,7 +22,7 @@ export async function tryWholeBench(page) {
   await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the bench\'s System', timeout: 60000 });
   await page.eval(async () => {
     const s = (await import('/js/design-system.js')).shownSystem();
-    const { emulateNodesOf } = await import('/core/system-alone.js');
+    const { emulateNodesOf } = await import('/core/bench-alone.js');
     await (await import('/js/drawing-check.js')).drawingsBeforeFlow();
     await (await import('/js/system-emu-open.js')).openSystemEmulator(s.file, null, { nodes: emulateNodesOf((await import('/js/app.js')).S.project, s.system) });
   });
@@ -30,7 +30,7 @@ export async function tryWholeBench(page) {
 
 // ---- the project's own device in Try it (#8051 phase 6b: the Board Emulator's tests moved to Try it)
 
-/** Try it's document of a project's own device (core/system-doc.js BENCH_PATH). */
+/** Try it's document of a project's own device (core/bench-doc.js BENCH_PATH). */
 export const TRY_DOC = 'sysemu:bench.circ.json';
 
 /** The project's own device in Try it (web/js/try-it.js tryIt, its Design pane's Try it), once its board is drawn and it

@@ -18,9 +18,9 @@ import { GOWIN_PARTS } from '../packages/silinx-fpga/src/open-flow-gowin.js';
 import { GATEMATE_PARTS } from '../packages/silinx-fpga/src/open-flow-gatemate.js';
 import { MISTRAL_PARTS } from '../packages/silinx-fpga/src/open-flow-mistral.js';
 import { MACHXO2_PARTS, MACHXO3_PARTS } from '../packages/silinx-fpga/src/open-flow-machxo2.js';
-import { MCU_BOARDS, newSystem } from '../core/system-doc.js';
-import { addNode } from '../core/system-edit.js';
-import { systemBuildPlan } from '../core/system-plan.js';
+import { MCU_BOARDS, newSystem } from '../core/bench-doc.js';
+import { addNode } from '../core/bench-edit.js';
+import { systemBuildPlan } from '../core/bench-plan.js';
 import { emulationBoards } from '../core/bench-emu.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,7 +67,7 @@ test('#6053 every FPGA board has its Board Emulator drawing, but those drawn as 
 
 // each microcontroller architecture's System Emulator drawing (web/js/emulator-<x>.js's layout, web/js/system-emu-view.js's)
 const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoLayout'], pic24: ['emulator-explorer.js', 'explorerLayout'], rp2040: ['emulator-pico.js', 'picoLayout'], esp32: ['emulator-esp32.js', 'esp32Layout'], rp2350: ['emulator-pico.js', 'picoLayout'], nrf52: ['emulator-microbit.js', 'microbitLayout'] , stm32: ['emulator-stm32.js', 'stm32Layout'], msp430: ['emulator-msp430.js', 'msp430Layout'] };
-const PROGRAMMERS = Object.keys(Object.fromEntries([...read('core/system-plan.js').match(/const PROGRAMMERS = \{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m => [m[1], 1])));
+const PROGRAMMERS = Object.keys(Object.fromEntries([...read('core/bench-plan.js').match(/const PROGRAMMERS = \{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m => [m[1], 1])));
 
 test('#6053 every microcontroller board has its engine, its System Emulator board and drawing, and its build plan\'s programmer', () => {
   assert.deepEqual([...new Set(MCU_BOARDS.map(b => b.arch))].sort(), Object.keys(DRAWINGS).sort(), 'an architecture with no drawing listed here: draw it and list it');

@@ -57,7 +57,7 @@ const serialPin = p => (p === 'not connected in the UCF' ? 'não ligado no UCF' 
 const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 
 export const CONSOLE_PT_PATTERNS = [
-  // (a microcontroller's firmware built before it runs, #7787: web/js/firmware-first.js; its plan's reason, core/system-plan.js)
+  // (a microcontroller's firmware built before it runs, #7787: web/js/firmware-first.js; its plan's reason, core/bench-plan.js)
   [/^Building (\S+)'s firmware first \((.+)\)$/, (m, id, why) => `A construir primeiro o firmware de ${id} (${t(why)})`],
   [/^no (\S+) yet$/, 'ainda não há $1'],
   [/^its last build left no record of its sources$/, 'a sua última construção não deixou registo das suas fontes'],

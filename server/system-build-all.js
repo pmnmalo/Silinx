@@ -6,7 +6,7 @@
 // own Build builds it whatever its state. A node that fails is said and the next goes on; the job fails when one did.
 import * as P from './projects.js';
 import { createJob, getJob } from './jobs.js';
-import { needsBuild, planLine, planLines } from '../core/system-plan.js';
+import { needsBuild, planLine, planLines } from '../core/bench-plan.js';
 import { isTrusted } from '../core/trust.js';
 import { planOf, projectSystemOf } from './system-plan.js';
 
@@ -67,7 +67,7 @@ export async function startSystemBuild(name, { node } = {}) {
 // XC16 (#5482: server/xc16-compile.js); its firmware set in the System document when it had none
 async function compileFirmware(j, name, sys, n) {
   const { isPic24 } = await import('../core/xc16-compile.js');
-  const { isStm32, isMsp430 } = await import('../core/system-plan.js');
+  const { isStm32, isMsp430 } = await import('../core/bench-plan.js');
   if (isMsp430(n)) {
     // (an MSP430's C by msp430-elf-gcc in WebAssembly, #6648: nothing native runs)
     const M = await import('./msp430-node-build.js');

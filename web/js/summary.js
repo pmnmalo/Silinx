@@ -9,12 +9,12 @@ import { h } from './ui.js';
 import { S, app } from './app.js';
 import { procState } from './state-proc.js';
 import { shownSystem } from './design-system.js';
-import { nodeProject } from '/core/system-node.js';
-import { nodeConstraintsPath } from '/core/system-constraints.js';
+import { nodeProject } from '/core/bench-fpga-project.js';
+import { nodeConstraintsPath } from '/core/bench-constraints.js';
 import { bitMadeTime } from '/core/bit-time.js';
 
 // a System's FPGA node as its build sees it (#5632): an FPGA project, its top the node's module, its board and device the
-// node's (core/system-node.js nodeProject); null when the System shown has no such node
+// node's (core/bench-fpga-project.js nodeProject); null when the System shown has no such node
 function nodeView(id) {
   const s = shownSystem(), n = s?.system?.nodes.find(x => x.id === id && x.kind === 'fpga');
   return n ? { ...nodeProject(S.project, n, nodeConstraintsPath(n)), system: s.file } : null;

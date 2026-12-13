@@ -5,7 +5,7 @@
 // terminal, a line typed echoed back; no warnings; + SPI and + I²C add mikroBUS_A and I2C1. Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { newSystem } from '../../core/system-doc.js';
+import { newSystem } from '../../core/bench-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { oldSystemProject } from './old-system.js';
 import { benchSaved } from './system-helpers.js';

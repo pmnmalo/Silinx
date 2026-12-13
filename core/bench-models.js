@@ -5,7 +5,7 @@
 // each FPGA node's model for Emulate Bench (silinx.json's system.emulate.models: { id: model }; none: its RTL).
 // Isomorphic module (browser + Node).
 import { simModelsOf, toolOf } from './tool-descriptors.js';
-import { nodeBoard } from './system-node.js';
+import { nodeBoard } from './bench-fpga-project.js';
 
 /** The models' names, as Emulate's processes and the status line say them. */
 export const MODEL_NAMES = { rtl: 'Behavioral (RTL)', postsynth: 'Post-Synthesis', posttrans: 'Post-Translate', postmap: 'Post-Map', postpar: 'Post-Place & Route' };

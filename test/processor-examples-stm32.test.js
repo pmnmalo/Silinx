@@ -14,7 +14,7 @@ import { unlabelled } from './mcp-label.js';
 import { clangRun } from './stm32-lib.mjs';
 import { PROCESSOR_EXAMPLES, exampleBoardOf } from '../core/examples.js';
 import { oneDevice } from '../core/project-devices.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { stm32Examples, exampleHex, BOARDS, NAMES } from '../scripts/stm32-examples.mjs';
 

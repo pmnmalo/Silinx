@@ -2,8 +2,8 @@
 // Compile Firmware needs besides arduino-cli itself (server/avr-compile.js): the node's sketch (its folder's C and C++,
 // a hand-written sketch or the one a drawing generates, core/drawing-code.js), its board's FQBN, the .hex it makes, and
 // the compiler's messages as the console says them, by the project's file and line. Isomorphic ES module, no DOM.
-import { mcuBoard } from './system-doc.js';
-import { relInNode, builtFirmwarePath } from './system-layout.js';
+import { mcuBoard } from './bench-doc.js';
+import { relInNode, builtFirmwarePath } from './bench-layout.js';
 import { avrAssemble, avrMessage } from './avr-asm.js';
 
 /** The boards arduino-cli compiles for (a sketch), and Silinx's AVR assembler assembles for (an .asm, #5933): their Fully Qualified Board Name (the Arduino AVR core's, arduino:avr). */
@@ -19,8 +19,8 @@ export function firmwareRefusal(node) {
   if (node?.kind !== 'mcu') return `${node?.id}: a firmware is compiled for a microcontroller node (this one is ${node?.kind})`;
   const b = mcuBoard(node.board);
   if (b?.arch === 'pic24') return null;   // (its C and assembly by XC16, #5482: core/xc16-compile.js)
-  if (b?.build === 'stm32') return null;   // (its C by arm-none-eabi-gcc, #6647: core/system-plan.js nodeStm32)
-  if (b?.build === 'msp430') return null;   // (its C by msp430-elf-gcc, #6648: core/system-plan.js nodeMsp430)
+  if (b?.build === 'stm32') return null;   // (its C by arm-none-eabi-gcc, #6647: core/bench-plan.js nodeStm32)
+  if (b?.build === 'msp430') return null;   // (its C by msp430-elf-gcc, #6648: core/bench-plan.js nodeMsp430)
   if (!AVR_FQBN[node.board]) return `${node.id}: no compiler for its board ${node.board}`;
   if (node.lang === 'micropython') return `${node.id}: a MicroPython node's program is not compiled (it runs as it is, #5487)`;
   return null;

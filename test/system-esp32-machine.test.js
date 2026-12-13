@@ -13,9 +13,9 @@ import { prepareSystem, systemFromInputs, systemReport, disposeSystem } from '..
 import { prepareEsp32 } from '../core/bench-sim-esp32.js';
 import { Esp32Buses, i2cStep, spiTime } from '../core/esp32-buses.js';
 import { decodeSpi, decodeI2c, wiredAnd } from '../core/bench-decode.js';
-import { normalizeSystem } from '../core/system-doc.js';
-import { systemPlan } from '../core/system-build.js';
-import { checkSystem } from '../core/system-check.js';
+import { normalizeSystem } from '../core/bench-doc.js';
+import { systemPlan } from '../core/bench-build.js';
+import { checkSystem } from '../core/bench-check.js';
 import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';

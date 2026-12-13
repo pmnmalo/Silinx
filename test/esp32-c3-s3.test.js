@@ -1,4 +1,4 @@
-// The ESP32-C3-DevKitM-1 and the ESP32-S3-DevKitC-1 (#6645; core/esp32-chips.js, core/system-doc.js MCU_BOARDS,
+// The ESP32-C3-DevKitM-1 and the ESP32-S3-DevKitC-1 (#6645; core/esp32-chips.js, core/bench-doc.js MCU_BOARDS,
 // core/circuit-boards.js): their boards' pins and buses against their chips' MicroPython (v1.29.0's esp32 port: its
 // GPIOs, its buses' default pins, compared with the values read from its sources, not with the module's tables), their
 // circuit parts (each header's pins in order, as Espressif's user guides give them, 0.9 inch apart), their memories; and
@@ -7,7 +7,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { prepareSystem, systemReport, disposeSystem } from '../core/bench-run.js';
-import { MCU_BOARDS, mcuBoard } from '../core/system-doc.js';
+import { MCU_BOARDS, mcuBoard } from '../core/bench-doc.js';
 import { ESP32_CHIPS, esp32Chip, chipPython } from '../core/esp32-chips.js';
 import { BOARD_ART, BOARD_PARTS, ESP32_DEVKIT_HEADERS } from '../core/circuit-boards.js';
 import { partInfo } from '../core/circuit-part-info.js';

@@ -3,7 +3,7 @@
 // sources and its documents are web/js/find-project.js's.
 import { escRegExp } from './escape.js';
 import { CONSTRAINTS_FILE } from './flow-files.js';
-import { sourceLang } from './system-layout.js';
+import { sourceLang } from './bench-layout.js';
 
 /** The expression of a search: { text, matchCase, word, regex } → a global RegExp, or null (nothing to find, or a
  *  regular expression with an error: `error` its message). */
@@ -62,7 +62,7 @@ export function findInDrawing(json, re, { max = 1000 } = {}) {
 
 // ------------------------------------------------------------------ Find in Project (#3546: the page's and the MCP's)
 /** The text sources Find in Project searches (their lines): an HDL, C, C++, assembly or Python source (a node's too,
- *  core/system-layout.js sourceLang), a constraints file of any family's format, a memory's or a firmware's file; and
+ *  core/bench-layout.js sourceLang), a constraints file of any family's format, a memory's or a firmware's file; and
  *  its drawings (their texts), a circuit's and a register map's too (#5911). */
 const FIND_TEXT_FILE = /\.(mem|hex|coe|txt)$/i;
 const findText = p => FIND_TEXT_FILE.test(p) || CONSTRAINTS_FILE.test(p) || sourceLang(p) != null;

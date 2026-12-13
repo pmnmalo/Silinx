@@ -16,14 +16,14 @@
 import { boardWiring, lcdState, lcdText } from './emulate.js';
 import { eventDesign } from './bench-engines.js';
 import { resolveBoard } from './devices.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { partInputs } from './circuit-io.js';
 import { sensePin, partDefOf } from './circuit-parts.js';
 import { explorerBoard, explorerState, setExplorerInput } from './bench-emu-explorer.js';
 import { headerInputs, setHeaderPin } from './bench-emu-pins.js';
 import { uartPins } from './uart.js';
 import { engineOf } from './bench-contract.js';
-import { nodeKindOf } from './system-kinds.js';
+import { nodeKindOf } from './bench-kinds.js';
 import { microbitBoard, microbitState, setMicrobitInput } from './bench-emu-microbit.js';
 
 // a netlist's top's ports: [{ name, dir, width }]
@@ -50,7 +50,7 @@ export function emulationBoards(sys, inputs) {
   const driven = new Set([...inputs.plan.wires.map(w => w.to), ...(inputs.plan.idle ?? []).filter(i => i.held).map(i => `${i.node}.${i.pin}`)]);
   // (a wire's either end: not a header pin to drive, #5885)
   const used = new Set([...driven, ...inputs.plan.wires.map(w => w.from)]);
-  // (each node's board by its kind, core/system-kinds.js, #6197: none for a terminal, a broker)
+  // (each node's board by its kind, core/bench-kinds.js, #6197: none for a terminal, a broker)
   return sys.nodes.map(n => EMU_BOARDS[kindId(n)]?.(n, { inputs, driven, used })).filter(Boolean);
 }
 

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkCpuC, cpuC, cpuOfSources, isCpuSource } from '../core/cpu-c.js';
 import { checkC } from '../core/c-check.js';
-import { systemFileOf } from '../core/system-doc.js';
+import { systemFileOf } from '../core/bench-doc.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 
 const ex = (d) => new URL(`../examples/${d}/`, import.meta.url);

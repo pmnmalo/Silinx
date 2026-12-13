@@ -13,8 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, makeFakes, isolatedPath, writeConfig, makeBit, waitJob, ROOT, POSIX_ONLY } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
-import { fpgaSources } from '../core/system-plan.js';
-import { readSystem } from '../core/system-doc.js';
+import { fpgaSources } from '../core/bench-plan.js';
+import { readSystem } from '../core/bench-doc.js';
 import { avrAssemble } from '../core/avr-asm.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');

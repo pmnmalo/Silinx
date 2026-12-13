@@ -1,7 +1,7 @@
 // A processor's assembly program's breakpoints in the code editor (#6565, #6541's phase 2d; an Arduino sketch's .ino, .c
 // and .cpp too, #6618: web/js/c-source.js debuggable): a gutter left of the line
 // numbers, a click there sets or clears the line's (a red dot); kept in the project's Simulation Properties (silinx.json's
-// system.simulate.breakpoints, [{ file, line }]: core/system-alone.js), where Simulate Node and Simulate Bench read them
+// system.simulate.breakpoints, [{ file, line }]: core/bench-alone.js), where Simulate Node and Simulate Bench read them
 // when their run is made (core/bench-breaks.js). Loaded by the editor of such a file (web/js/editor.js), on first use.
 import { gutter, GutterMarker } from '@codemirror/view';
 import { StateEffect } from '@codemirror/state';
@@ -10,7 +10,7 @@ import { t } from './i18n.js';
 import { logError } from './console.js';
 import { saveProjectJson } from './design.js';
 import { shownSystem } from './design-system.js';
-import { simulateSettingsOf, withSimulateSettings } from '/core/system-alone.js';
+import { simulateSettingsOf, withSimulateSettings } from '/core/bench-alone.js';
 
 const redraw = StateEffect.define();
 

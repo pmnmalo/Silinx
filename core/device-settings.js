@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A single device's settings on its bench part (#7191, the project model #7189's phase 3): its top, its constraints file,
 // its language and its VHDL standard are its board part's (`module`, `constraints`, `lang`, `vhdlStandard`), as a
-// multi-device project's nodes' are (core/system-doc.js NODE_PROPS), not silinx.json's. On the disk (the project's format 3)
+// multi-device project's nodes' are (core/bench-doc.js NODE_PROPS), not silinx.json's. On the disk (the project's format 3)
 // silinx.json has none of them; in memory the project is read as before, its `top`, `constraints`, `preferredLanguage` and
 // `vhdlStandard` filled from the part (projectFromBench), so that what reads them (the flows, the editors, the MCP's tools)
 // reads them as it did; a write puts them back on the part (benchFromProject). A project of before (format 2) has them in
@@ -13,7 +13,7 @@
 // read from its bench too, silinx.json without its top, profile, board and device (BENCH_FIELDS): no device on its bench, a
 // circuit (its top the bench's own `module`); one FPGA or chip, a single device (its part's, as above); one processor board,
 // its board its part's, its program its part's firmware (#7197); several, or an instrument, a multi-device project.
-import { partNodeKind, mcuBoard } from './system-doc.js';
+import { partNodeKind, mcuBoard } from './bench-doc.js';
 import { isSystemProject } from './project-kind.js';
 import { describedShape } from './project-migrations.js';
 import { ON_BENCH } from './project-devices.js';

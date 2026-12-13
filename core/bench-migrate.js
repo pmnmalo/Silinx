@@ -1,10 +1,10 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project's System document migrated onto its bench (#6477, the bench-only design #6431's phase 2): its nodes' settings
-// onto their parts (core/system-doc.js benchFromSystem), an FPGA node's interfaces' signals named by its board's pins
+// onto their parts (core/bench-doc.js benchFromSystem), an FPGA node's interfaces' signals named by its board's pins
 // (the pin its constraints put the port on: a UART's tx on JA2), its document then gone. A board with no bench part yet
 // (one not drawn: an Arty S7…) keeps its project on its System document (the migration refused, said).
-import { readSystem, benchFromSystem, systemFileOf, isSystemFile, BENCH_PATH, OLD_BENCH_PATH } from './system-doc.js';
-import { withNodePins, boardPinLocs } from './system-constraints.js';
+import { readSystem, benchFromSystem, systemFileOf, isSystemFile, BENCH_PATH, OLD_BENCH_PATH } from './bench-doc.js';
+import { withNodePins, boardPinLocs } from './bench-constraints.js';
 import { normalizeCircuit } from './circuit.js';
 import { partDef, partDefOf } from './circuit-parts.js';
 import { BOARD_PARTS } from './circuit-boards.js';

@@ -7,7 +7,7 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { ContractNode, StimulusNode, contractProblems, fidelityProblem, adapterPorts, NodeEngine } from '../core/bench-contract.js';
-import { port } from '../core/system-ports.js';
+import { port } from '../core/bench-ports.js';
 import { SystemSim } from '../core/bench-sim.js';
 import { compiledContract, CompiledNode, COMPILED_FIDELITY } from '../core/bench-sim-compiled.js';
 import { eventContract, EVENT_FIDELITY } from '../core/bench-sim-event.js';

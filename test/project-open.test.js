@@ -11,7 +11,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { openMigration } from '../core/project-open.js';
 import { benchFromProject, projectFromBench } from '../core/device-settings.js';
-import { BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH } from '../core/bench-doc.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { missingBench } from '../core/project-bench.js';
 import { asSystemProject } from '../core/project-kind.js';

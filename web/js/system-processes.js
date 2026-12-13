@@ -11,7 +11,7 @@
 import { S } from './app.js';
 import { systemTop, shownSystem } from './design-system.js';
 import { openView } from './drawings.js';
-import { RUN_KINDS } from '/core/system-alone.js';
+import { RUN_KINDS } from '/core/bench-alone.js';
 import { nodeConstraintsProcs } from './system-constraints-ui.js';
 import { buildRow, canBuild, programRow, unprogrammed, planEntry } from './system-implement-tree.js';
 import { psProcesses } from './zynq-ps-ui.js';

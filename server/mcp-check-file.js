@@ -4,7 +4,7 @@
 // blackboxes it calls); an AVR's or a PIC24's assembly program by the assembler Compile Firmware uses (core/asm-check.js,
 // #6465); a JSON or TOML file by core/data-check.js (#6475); a Python program by MicroPython's compiler (core/py-check.js,
 // #6479). Its lines and messages as the Console's.
-import { systemFileOf } from '../core/system-doc.js';
+import { systemFileOf } from '../core/bench-doc.js';
 import * as P from './projects.js';
 import { toolError, readProject, projectText, diagLine, diagJson, diagMessage } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';

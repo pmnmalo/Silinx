@@ -100,7 +100,7 @@ test('#5451 its checks: its switch floating into an input while released; a shor
 });
 
 test('#5451 an Arduino counting the encoder\'s detents through a System\'s circuit node: CLK on D2, DT on D3, its count on D8..D13', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { emulationBoards, setBoardInput } = await import('../core/bench-emu.js');

@@ -66,13 +66,11 @@ test('no module of the repository imports a renamed module by its old place but 
   assert.deepEqual(users.filter((u) => !LATER.some((l) => u.startsWith(l))), []);
 });
 
-// the files other work is changing tonight (#8232, #8234, #8236, #8241, the Show inside's): their imports are renamed in
-// #7926's last part, after they land; this list then empties
+// the files other work is changing tonight (#8236's Library moves, #8259, the Show inside's): their imports are renamed
+// in #7926's last part, after they land; this list then empties
 const LATER = [
-  'core/system-top.js', 'core/system-program.js', 'core/system-usb.js', 'core/module-moves.js',
-  'server/system-program.js', 'server/mcp-system-top.js', 'server/projects.js',
-  'web/js/design-system.js', 'web/js/system-top-ui.js', 'web/js/system-program-ui.js', 'web/js/circuit-node-props.js',
-  'test/system-usb.test.js', 'test/mcp-system-top.test.js', 'test/system-top.test.js', 'test/ui/circuit-node-psclocks-usb.test.js',
-  'test/ui/system-boards.test.js', 'test/ui/library-top-node.test.js', 'test/ui/system-top.test.js',
-  'core/board-chip-', 'web/js/circuit-draw-board',   // (a name's beginning: the Show inside's modules)
+  'core/module-moves.js', 'server/mcp-library-moves.js', 'web/js/library-moves-ui.js', 'web/js/i18n-project.js',
+  'test/mcp-module-moves.test.js', 'test/ui/library-ask.test.js', 'core/project-kind.js', 'server/projects.js',
+  'test/ui/circuit-node-ifaces.test.js',
+  'core/board-chip-', 'web/js/circuit-draw-board', 'test/board-chip-',   // (a name's beginning: the Show inside's modules)
 ];

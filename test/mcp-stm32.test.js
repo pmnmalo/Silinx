@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { clangRun } from './stm32-lib.mjs';
-import { nodeStm32 } from '../core/system-plan.js';
+import { nodeStm32 } from '../core/bench-plan.js';
 import { buildStm32Node } from '../core/stm32-node-build.js';
 
 let tmp;

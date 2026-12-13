@@ -4,7 +4,7 @@
 // bench (web/js/bench-shape-ui.js).
 import { exampleStarts, exampleBoardType, exampleBoardOf } from '/core/examples.js';
 import { boardsOfType, examplesFit } from '/core/processor-board.js';
-import { systemFileOf } from '/core/system-doc.js';
+import { systemFileOf } from '/core/bench-doc.js';
 import { api } from './api.js';
 import { app } from './app.js';
 

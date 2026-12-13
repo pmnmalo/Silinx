@@ -1,4 +1,4 @@
-// A microcontroller's firmware built before it runs (#7787, core/system-plan.js firmwareFirst, server/firmware-first.js):
+// A microcontroller's firmware built before it runs (#7787, core/bench-plan.js firmwareFirst, server/firmware-first.js):
 // the plan's entries built first (not built; out of date by its last build's record) and those left (up to date; a .hex
 // with no record, written by hand: never overwritten; an FPGA's; a micro:bit's; the nodes that do not run); the MCP's
 // simulate of the examples with no .hex: an AVR's assembly, a PIC24's assembly, an MSP430's C (msp430-elf-gcc in
@@ -13,7 +13,7 @@ import { scratchEnv } from './server-helpers.js';
 import { MSP430_GCC } from '../core/msp430-gcc-pin.js';
 import { XC16_OPEN_NAME } from '../core/xc16-pin.js';
 import './xc16-example-build.mjs';   // (Silinx's XC16 kept in the tests' shared folder)
-import { systemBuildPlan, buildRecord, firmwareFirst, firmwareFirstLine, NO_RECORD } from '../core/system-plan.js';
+import { systemBuildPlan, buildRecord, firmwareFirst, firmwareFirstLine, NO_RECORD } from '../core/bench-plan.js';
 
 process.env.SILINX_MSP430_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-msp430-gcc-tests', MSP430_GCC.version);
 

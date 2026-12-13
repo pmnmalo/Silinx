@@ -1,15 +1,15 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The project's Library (#7428, the two scopes' phase C, core/system-layout.js's): lib/ and lib/sim/; a Library module's place
+// The project's Library (#7428, the two scopes' phase C, core/bench-layout.js's): lib/ and lib/sim/; a Library module's place
 // (New Source's), kind of device and test bench; the refusal of its name; a device's Modules the Library's alone, one
 // Library drawing listed by two devices of different families (an FPGA's HDL, a microcontroller's code made for its pins).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { LIB_DIR, LIB_SIM, inLibrary, LIBRARY_NODE, takenMessage } from '../core/system-layout.js';
+import { LIB_DIR, LIB_SIM, inLibrary, LIBRARY_NODE, takenMessage } from '../core/bench-layout.js';
 import { deviceKind, devicePlace, DEVICE_SOURCES, deviceViews } from '../core/source-types.js';
 import { simOf } from '../core/import-source.js';
-import { listedFiles } from '../core/system-node.js';
+import { listedFiles } from '../core/bench-fpga-project.js';
 import { listedCode, listedDrawings } from '../core/listed-code.js';
 
 test('#7428 lib/ and lib/sim/: a path the Library\'s in any case, none other', () => {

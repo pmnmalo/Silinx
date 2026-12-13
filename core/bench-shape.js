@@ -11,7 +11,7 @@
 // follows its bench both ways (format 6, #7925: core/device-settings.js). Isomorphic module.
 import { partDefOf } from './circuit-parts.js';
 import { ON_BENCH } from './project-devices.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { placedFolder } from './device-remove.js';
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { deviceFolderName } from './device-folder.js';

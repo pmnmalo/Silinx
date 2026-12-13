@@ -14,7 +14,7 @@ import { createScopeRecorder, scopeSettings } from '/core/circuit-scope.js';
 import { turnKnob } from '/core/scope.js';
 import { spiceNetlist, readSpiceResult, spiceReadings } from '/core/circuit-spice.js';
 import { partDefOf } from '/core/circuit-parts.js';
-import { BENCH_PATH, isNodePart } from '/core/system-doc.js';
+import { BENCH_PATH, isNodePart } from '/core/bench-doc.js';
 import { singleBenchSystem } from '/core/project-system.js';
 import { systemsOn } from '/core/build-channel.js';
 

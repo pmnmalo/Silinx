@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
-import { normalizeSystem } from '../core/system-doc.js';
+import { normalizeSystem } from '../core/bench-doc.js';
 import { systemInputs } from '../core/bench-run.js';
 import { hostSystemRun } from '../core/bench-host.js';
 import { primitiveSources } from '../core/unisim.js';

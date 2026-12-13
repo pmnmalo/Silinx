@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A selected cable's wiring in the circuit editor's Properties (#6657, the System editor's Wiring view's, #5216, as a
-// table): a row per wire of the cable (core/system-check.js analyzeSystem's wires, its link the cable): its signal, the
+// table): a row per wire of the cable (core/bench-check.js analyzeSystem's wires, its link the cable): its signal, the
 // pin at each end (an FPGA's package pin after it, what its board says the pin is its tip), the levels, its arrow towards
 // the input; a wire whose levels the check warned of (a 5 V output on a 3.3 V input) marked hot, its warning its tip (the
 // warning itself the console's, the System's check). The cable's first end (`a`) on the left, as in the Wiring view.

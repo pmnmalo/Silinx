@@ -8,7 +8,7 @@ import { modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, viewHdl } from './view-hdl.js';
 import { inCpuNode } from './drawing-code.js';
 import { ownBench } from './project-kind.js';
-import { systemFileOf } from './system-doc.js';
+import { systemFileOf } from './bench-doc.js';
 
 const isHdl = (s) => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog');
 

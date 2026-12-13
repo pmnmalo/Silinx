@@ -9,9 +9,9 @@ import { benchDevices, chipDevice, withBenchDevices } from './bench-shape.js';
 import { folderBase, deviceDir } from './import-source.js';
 import { nodeMoves, ownedOf, moved, relinked } from './file-moves.js';
 import { renameEntries } from './project-entries.js';
-import { relInNode, RESERVED_NAMES, reservedNameError } from './system-layout.js';
+import { relInNode, RESERVED_NAMES, reservedNameError } from './bench-layout.js';
 import { isName } from './ident.js';
-import { BENCH_PATH, isSystemFile } from './system-doc.js';
+import { BENCH_PATH, isSystemFile } from './bench-doc.js';
 import { isSystemProject } from './project-kind.js';
 
 export { folderBase } from './import-source.js';

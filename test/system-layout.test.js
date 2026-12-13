@@ -1,11 +1,11 @@
-// A multi-device project's layout (core/system-layout.js, #5488): each node a folder named by its id, its files' paths in it,
+// A multi-device project's layout (core/bench-layout.js, #5488): each node a folder named by its id, its files' paths in it,
 // the traversal attempts refused (through a node's id and through a file's name); each node's base language, its
 // kind's languages and what mixes in a node.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NODE_LANGS, nodeLangs, baseLang, langError, langMixes, sourceLang, relPathError, nodeDir, nodePath, nodeOfPath,
-  relInNode, renamedPath, nodeFilesOf, groupByNode, layoutPlan, sourcePlace } from '../core/system-layout.js';
-import { NODE_KINDS } from '../core/system-doc.js';
+  relInNode, renamedPath, nodeFilesOf, groupByNode, layoutPlan, sourcePlace } from '../core/bench-layout.js';
+import { NODE_KINDS } from '../core/bench-doc.js';
 
 test('#5488 a node\'s folder: its id; a file\'s path in it; ids and names that would leave it refused', () => {
   assert.equal(nodeDir('fpga'), 'fpga');

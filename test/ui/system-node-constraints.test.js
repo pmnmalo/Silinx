@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { ROOT } from '../examples-lib.mjs';
-import { nodePinsOf } from '../../core/system-constraints.js';
+import { nodePinsOf } from '../../core/bench-constraints.js';
 import { exampleSystemText } from '../example-system.mjs';
 
 let env;

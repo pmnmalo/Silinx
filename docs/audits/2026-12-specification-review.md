@@ -81,9 +81,9 @@ The statement, point by point, and what the code does today:
 | The top of a project is always a circuit, the lab bench | Yes: every project has `bench.circ.json`, the Design pane's top row is the bench's (#6834, #7642) | Said in `PROJECT.md` (l. 228), `UI-GUIDELINES.md`, `designing.md`; not in the README, `what-is-silinx.md`, `circuits.md` |
 | Draw it / Run it / Build it | Draw it: every drawing and HDL; Run it: Try it, Simulate, Emulate (Try it taking Emulate's place, #7785, open); Build it: Implement | The interface's four steps (`UI-GUIDELINES.md`, `designing.md`); the pillars nowhere |
 | Circuits: ICs, wires, inputs, outputs | Yes: 178 74xx and 4000 chips (`core/circuit-ics.js`), analog parts, instruments | `circuits.md`, `circuits-reference.md`: good; their FPGA-only "from the bench to the FPGA" |
-| Devices: FPGAs (~10 families), microcontrollers and their boards | 54 FPGA boards in 21 families (`core/boards*.js`, `core/devices.js`); 15 microcontroller boards in 8 architectures (`MCU_BOARDS`, `core/system-doc.js`); bare chips of both | The README lists the FPGA boards; no front document a microcontroller |
+| Devices: FPGAs (~10 families), microcontrollers and their boards | 54 FPGA boards in 21 families (`core/boards*.js`, `core/devices.js`); 15 microcontroller boards in 8 architectures (`MCU_BOARDS`, `core/bench-doc.js`); bare chips of both | The README lists the FPGA boards; no front document a microcontroller |
 | Classes, instances, capabilities | Implicit (section 3) | `SYSTEMS.md`'s node tables, incomplete (no STM32, MSP430, micro:bit in them) |
-| Several devices linked by communication mechanisms drawn by the user | Yes: cables on the bench, GPIO, UART, SPI, I²C (`core/system-links.js`); development build | `SYSTEMS.md`, `systems.md` ("an FPGA and a microcontroller together") |
+| Several devices linked by communication mechanisms drawn by the user | Yes: cables on the bench, GPIO, UART, SPI, I²C (`core/bench-links.js`); development build | `SYSTEMS.md`, `systems.md` ("an FPGA and a microcontroller together") |
 | AI-ready: what the interface does, the MCP server does | Yes, checked by `core/mcp-parity*.js` (#2674, #4751, #7729) | `ai-mcp.md`, CLAUDE.md's rule; not in the README's cells; the MCP's own instructions FPGA-first |
 
 ---
@@ -126,10 +126,10 @@ Statuses: **current**, **outdated** (true once, no longer), **contradicts** (the
 
 - **Outdated (l. 3–9):** "ISE-like FPGA IDE", a board list stopping at the 7-series; no microcontroller, no packages but
   the FPGA's. The second paragraph (nextpnr, ISE the oracle) is current.
-- **Outdated (§4, the map):** "the Project Navigator" (`web/js/`), "the System (docs/SYSTEMS.md): system-doc.js …",
-  `project-profile.js` "the node kinds a project's System allows", `system-node.js` "an FPGA node as a project", the
+- **Outdated (§4, the map):** "the Project Navigator" (`web/js/`), "the System (docs/SYSTEMS.md): bench-doc.js …",
+  `project-profile.js` "the node kinds a project's System allows", `bench-fpga-project.js` "an FPGA node as a project", the
   examples without their `-fpga` suffix (#6180); none of the device registries (`core/boards*.js`, `MCU_BOARDS`,
-  `core/system-kinds.js`, `core/source-types.js`, `core/family-profile.js`) named as such.
+  `core/bench-kinds.js`, `core/source-types.js`, `core/family-profile.js`) named as such.
 - **Outdated (§5):** "a design and simulation project shows no HDL" (a Circuit project's, see 2.2).
 - **Current:** the setup, the sessions' rules, the ISE machine, the lessons.
 
@@ -197,7 +197,7 @@ Mostly **current** against the code; its problems are of structure.
   emulator "no board uses it yet" (both used: `core/msp430-node-build.js`, `core/bench-sim-msp430.js`). `silinx-xc16`
   "not used yet" is still right (no module of `core/` or `server/` imports it; #5491 is open).
 - **Outdated (§ Implementation: three flows):** ISE counted as a flow; Quartus Prime missing; no microcontroller build
-  (`core/system-plan.js`'s builds: avr-gcc, arduino-cli, avr-asm, xc16, pic24-asm, stm32, msp430).
+  (`core/bench-plan.js`'s builds: avr-gcc, arduino-cli, avr-asm, xc16, pic24-asm, stm32, msp430).
 - **Outdated (§ Constraints, boards and programming):** "write the UCF", the boards in `core/boards.js` alone, iMPACT;
   no constraints registry (`CONSTRAINTS_FORMATS`), no `MCU_BOARDS`, no Web Serial or ST-Link programming.
 - **Gap:** no section on devices (section 3's model, as it is and what it lacks); the drawings table has no register
@@ -278,18 +278,18 @@ Mostly **current** against the code; its problems are of structure.
 
 **Classes.** No module defines a device class. What decides one:
 
-- **A board is a microcontroller's** if `mcuBoard(id)` finds it in `MCU_BOARDS` (`core/system-doc.js:95`, `:175`),
+- **A board is a microcontroller's** if `mcuBoard(id)` finds it in `MCU_BOARDS` (`core/bench-doc.js:95`, `:175`),
   else an FPGA's (`BOARDS`, `core/boards.js:170` and six `boards-*.js`). The test is written at least five times:
-  `partNodeKind` (`core/system-doc.js:367`), `isProcessorBoard` (`core/processor-board.js:41`), `isProcessorDevice`
+  `partNodeKind` (`core/bench-doc.js:367`), `isProcessorBoard` (`core/processor-board.js:41`), `isProcessorDevice`
   (`core/device-change-mcu.js:26`), `isFpgaDevice` (`core/device-change.js:29-31`), `KIND_OF_NODE`
   (`core/device-languages.js:39`).
 - **A sub-class** is an FPGA's family (`familyOfPart`'s regexes, `packages/silinx-fpga/src/family.js`) or a
   microcontroller board's `arch` (avr, pic24, stm32, msp430, rp2040, rp2350, esp32, nrf52), with a `type` beside it
   so that the Pico 2 shows as a Pico.
-- **Four sets of class ids** coexist: the System's node kinds (`NODE_KINDS`, `core/system-doc.js:46`: fpga, mcu,
+- **Four sets of class ids** coexist: the System's node kinds (`NODE_KINDS`, `core/bench-doc.js:46`: fpga, mcu,
   terminal, circuit, design, broker); the source kinds (`deviceKind`, `core/source-types.js:81`: fpga, design, bench,
   library and the eight archs: places and classes in one list); the languages' kinds (`DEVICE_LANGUAGE_KINDS`,
-  `core/device-languages.js:12`: fpga, python, c); the run's kinds (`NODE_KIND_LIST`, `core/system-kinds.js:66`: fpga,
+  `core/device-languages.js:12`: fpga, python, c); the run's kinds (`NODE_KIND_LIST`, `core/bench-kinds.js:66`: fpga,
   `mcu:<arch>` for each architecture, circuit, broker, terminal, design, `zynq-ps`).
 - **The Zynq's processing system** is no class: a `ps` field on two FPGA boards (`core/boards-vivado.js`), a run kind
   `zynq-ps`, a source type `ps`.
@@ -308,19 +308,19 @@ MSP430 alone. The circuits' 178 chips (74xx, 4000) are parts, not devices (`part
 |---|---|---|
 | The source kinds | `DEVICE_SOURCES`, `DEVICE_IMPORTS` (`core/source-types.js`), one guard (`core/source-guard.js`, #7863) | data, one module, keyed by `deviceKind` |
 | Simulation, an FPGA's | one HDL simulator for every family (`packages/silinx-hdl`); post-synthesis models per toolchain (`simModelsOf`, `core/tool-descriptors.js`) | not per device |
-| Simulation and emulation, a microcontroller's | `NODE_KIND_LIST` per arch (`core/system-kinds.js:79-164`, #6183, its `nodeKindOf` throwing on an unknown arch); `EMU_BOARDS` (`core/bench-emu.js`) | data |
+| Simulation and emulation, a microcontroller's | `NODE_KIND_LIST` per arch (`core/bench-kinds.js:79-164`, #6183, its `nodeKindOf` throwing on an unknown arch); `EMU_BOARDS` (`core/bench-emu.js`) | data |
 | Implementation, an FPGA's | `FAMILY_INFO` (`family.js`), `FAMILY_PROFILES` (10 families, `core/family-profile.js`), `toolchainsFor` (`core/family-profile.js:137`) and `toolOf` (`core/tool-descriptors.js:434`, a nested ternary on the families) | data and two deciding functions |
-| Build, a microcontroller's | `mcuEntry` (`core/system-plan.js:151-200`), `buildOne` (`server/firmware-first.js`): `build` tested (stm32, msp430), then `arch` (pic24), then a hand-written list of the MicroPython archs, the AVR the fall-through | code branches |
-| Target languages | an FPGA: the same three for every family, written twice (`LANGUAGES`, `core/preferred-language.js:10`; `DEVICE_LANGUAGE_KINDS.fpga`), chosen per device (`lang`, `vhdlStandard`, #7710); a microcontroller: its board's `langs` (none on the AVR: all), and `NODE_LANGS.mcu` (`core/system-layout.js:13`) for every arch | constants per class, refined per board for microcontrollers alone |
+| Build, a microcontroller's | `mcuEntry` (`core/bench-plan.js:151-200`), `buildOne` (`server/firmware-first.js`): `build` tested (stm32, msp430), then `arch` (pic24), then a hand-written list of the MicroPython archs, the AVR the fall-through | code branches |
+| Target languages | an FPGA: the same three for every family, written twice (`LANGUAGES`, `core/preferred-language.js:10`; `DEVICE_LANGUAGE_KINDS.fpga`), chosen per device (`lang`, `vhdlStandard`, #7710); a microcontroller: its board's `langs` (none on the AVR: all), and `NODE_LANGS.mcu` (`core/bench-layout.js:13`) for every arch | constants per class, refined per board for microcontrollers alone |
 | Programming | `programmersFor` (`core/family-profile.js:170`), `server/programmer.js`, the microcontrollers' in `system-plan.js` | code |
 
 **Since the November audit's §4** (`2026-11-architecture-audit.md`): the registries agree, checked by
 `test/registries-agree.test.js` (#6053); the constraints formats have one registry (`CONSTRAINTS_FORMATS`); the
-architectures have one (`core/system-kinds.js`); the family-name comparisons fell from 22 to 16 in `core/` and 14 to 10
+architectures have one (`core/bench-kinds.js`); the family-name comparisons fell from 22 to 16 in `core/` and 14 to 10
 in `server/`. Still open: three family registries (`FAMILIES` 21, `FAMILY_INFO` 22: `virtex7` in the latter alone,
 `FAMILY_PROFILES` 10), two board shapes, a resource's role read from its English group label (`core/emulate.js:30`),
 about 14 `arch ===` and 20 `build ===` tests in `core/` and `server/`, the MicroPython architectures listed by hand
-twice (`core/system-plan.js:155`, `core/system-edit.js:422`).
+twice (`core/bench-plan.js:155`, `core/bench-edit.js:422`).
 
 ### 3.2 What one device-class model would look like
 
@@ -341,7 +341,7 @@ One module (say a `device-classes.js` in core/), holding each class and what it 
 - **What it replaces:** the five membership tests; `DEVICE_LANGUAGE_KINDS` and `NODE_LANGS`; `FAMILY_PROFILES`'
   toolchain part and `toolOf`'s ternary; `mcuEntry`'s and `buildOne`'s branches (a build named by the class, its
   function in a table); `source-types.js` keyed by class and arch instead of its own ids. `source-types.js` and
-  `system-kinds.js` already have the shape to follow (data, one module, a test that each class has its row).
+  `bench-kinds.js` already have the shape to follow (data, one module, a test that each class has its row).
 - **What it gives the documents:** one table in `DEVICES.md` made from it, as the MCP's `list_devices` and New
   Project's Start could be; a new board or architecture a row, its capabilities checked by one test.
 - **A question for the maintainer** (6, question 5): whether the Zynq is a class of its own (a SoC: an FPGA and a

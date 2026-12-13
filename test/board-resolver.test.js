@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARDS, getDeviceDb, projectBoardOf, resolveBoard } from '../core/devices.js';
-import { mcuBoard } from '../core/system-doc.js';
+import { mcuBoard } from '../core/bench-doc.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 // The page's resolver before #5092, as it was: the reference.

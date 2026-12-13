@@ -154,7 +154,7 @@ async function dropModule(name, key) {
   const pj = S.project;
   if (key === 'device') { appLog(`${name} is the device's already: instantiate it in its top`, 'info'); return; }
   if (key !== 'project') return listInDevice(what, name, key.split(':').pop());
-  const { BENCH_PATH } = await import('/core/system-doc.js');
+  const { BENCH_PATH } = await import('/core/bench-doc.js');
   const { systemDocOf, reopenSystemDoc } = await import('./system-doc-open.js');
   if (systemDocOf(BENCH_PATH)?.dirty) return commandError(what, `${BENCH_PATH} has unsaved changes: save it first`);
   const { normalizeCircuit } = await import('/core/circuit.js');
@@ -174,7 +174,7 @@ const redraw = () => import('./design.js').then((m) => m.renderHierarchy());
 
 // the module `name` placed in the bench's device `id`: its Modules (an FPGA's), the bench written and opened again on it
 async function listInDevice(what, name, id) {
-  const { BENCH_PATH } = await import('/core/system-doc.js');
+  const { BENCH_PATH } = await import('/core/bench-doc.js');
   const { systemDocOf, reopenSystemDoc } = await import('./system-doc-open.js');
   if (systemDocOf(BENCH_PATH)?.dirty) return commandError(what, `${BENCH_PATH} has unsaved changes: save it first`);
   const { api } = await import('./api.js');
@@ -185,7 +185,7 @@ async function listInDevice(what, name, id) {
   const { VIEW_RE } = await import('/core/view-hdl.js');
   const drawing = (filesState.fileTree || []).find((f) => VIEW_RE.test(f) && f.split('/').pop().replace(VIEW_RE, '').toLowerCase() === String(name).toLowerCase()) ?? null, drawn = !!drawing;
   // (a Library module's alone, #7428: its drawing or its HDL file in lib/)
-  const { inLibrary } = await import('/core/system-layout.js');
+  const { inLibrary } = await import('/core/bench-layout.js');
   const same = (n) => String(n).toLowerCase() === String(name).toLowerCase();
   const library = (filesState.fileTree || []).some((f) => inLibrary(f) && VIEW_RE.test(f) && same(f.split('/').pop().replace(VIEW_RE, '')))
     || (designState.modules || []).some((m) => same(m.name) && inLibrary(m.file));

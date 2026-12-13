@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A System's MSP430 node built by the local server (#6648, phase 4b): its node's Build (POST /projects/:p/firmware, the
-// System's Build All, the MCP's run_process build). Its folder's C and assembly (core/system-plan.js nodeMsp430) compiled
+// System's Build All, the MCP's run_process build). Its folder's C and assembly (core/bench-plan.js nodeMsp430) compiled
 // by TI's msp430-elf-gcc in WebAssembly (@silinx/msp430-gcc, downloaded once and kept: server/msp430-gcc.js) as the
 // browser's Build does (core/msp430-node-build.js), its Intel HEX written as the node's firmware <id>/<id>.hex, its ELF
 // kept for its debugger (build/nodes/<id>/firmware.elf.b64, as an STM32's), the compiler's errors and warnings by the
@@ -8,7 +8,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
-import { nodeMsp430 } from '../core/system-plan.js';
+import { nodeMsp430 } from '../core/bench-plan.js';
 import { buildMsp430Node } from '../core/msp430-node-build.js';
 import { listedCode, withListed } from '../core/listed-code.js';
 import { debugElfPath, elfText } from '../core/c-debug.js';

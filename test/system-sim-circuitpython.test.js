@@ -13,10 +13,10 @@ import path from 'node:path';
 import { rp2040Contract, CIRCUITPYTHON_FIDELITY, loadRp2040 } from '../core/bench-sim-rp2040.js';
 import { contractProblems } from '../core/bench-contract.js';
 import { prepareSystem, systemReport, termCaption } from '../core/bench-run.js';
-import { checkSystem } from '../core/system-check.js';
-import { addNode, changeNode, describeSystem } from '../core/system-edit.js';
-import { newSystem, normalizeSystem, readSystem, writeSystem } from '../core/system-doc.js';
-import { systemBuildPlan } from '../core/system-plan.js';
+import { checkSystem } from '../core/bench-check.js';
+import { addNode, changeNode, describeSystem } from '../core/bench-edit.js';
+import { newSystem, normalizeSystem, readSystem, writeSystem } from '../core/bench-doc.js';
+import { systemBuildPlan } from '../core/bench-plan.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 before(async () => { await import('../server/rp2040-firmware.js'); await loadRp2040(['circuitpython']); });

@@ -13,7 +13,7 @@
 // or clang (core/stm32-compile.js) and run on silinx-cortexm.
 // Isomorphic ES module: no DOM and no Node APIs.
 import { C_TAKEN, generateUnit } from './reactive-c.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { assignBoardPins, readBits } from './reactive-c-board-pins.js';
 
 const PIN = /^P([A-H])(\d{1,2})$/;

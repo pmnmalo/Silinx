@@ -10,7 +10,7 @@
 //   const out = msp430ProgramLines('mspdebug', text, code);   // { lines, errors, ok }
 //
 // Isomorphic module.
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 
 /** The programmers, as the run names them. */
 export const MSP430_PROGRAMMERS = { mspdebug: 'mspdebug (eZ-FET)', MSP430Flasher: 'MSP430Flasher (eZ-FET)' };

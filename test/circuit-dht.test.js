@@ -144,7 +144,7 @@ test('#5470 the sensors in the circuit\'s HDL: compiled with no warnings; their 
 });
 
 test('#5470 an Arduino reading a DHT22 on D2 through a System: its start, the 40 bits\' highs timed by Timer1, decoded', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');

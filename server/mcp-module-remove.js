@@ -6,7 +6,7 @@ import * as P from './projects.js';
 import { toolError } from './mcp-util.js';
 import { isSystemProject } from '../core/project-kind.js';
 import { deviceDir } from '../core/import-source.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { leavingUses, libraryModuleOf, missingRemovedLine, removeMissing, removeUses, usesWarning, useRemovedLine } from '../core/module-remove.js';
 

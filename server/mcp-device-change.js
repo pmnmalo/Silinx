@@ -15,7 +15,7 @@ const lc = (s) => String(s ?? '').toLowerCase();
 
 // the bench's model of the project `name`, or a refusal
 async function benchOf(name) {
-  const { BENCH_PATH } = await import('../core/system-doc.js');
+  const { BENCH_PATH } = await import('../core/bench-doc.js');
   if (!(await P.fileTree(name)).includes(BENCH_PATH)) throw toolError(`the project '${name}' has no bench (${BENCH_PATH}): no device to change`);
   const { normalizeCircuit } = await import('../core/circuit.js');
   try { return normalizeCircuit(JSON.parse(await P.readFile(name, BENCH_PATH))); } catch (e) { throw toolError(`${BENCH_PATH} cannot be read: ${e.message}`); }

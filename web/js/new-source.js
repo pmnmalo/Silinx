@@ -22,7 +22,7 @@ import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-p
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';
 import { deviceSub } from '/core/import-source.js';
-import { takenMessage } from '/core/system-layout.js';
+import { takenMessage } from '/core/bench-layout.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
 const SOURCE_TYPES = [

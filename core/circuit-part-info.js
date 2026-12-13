@@ -3,7 +3,7 @@
 // typical delay, its outputs (open collector) and how an input left open reads; each pin's role. From the parts'
 // descriptions (core/circuit-parts.js) and their simulation's rules (readInput). Isomorphic module.
 import { PARTS, partDef, readInput } from './circuit-parts.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 
 // what a part that is not an IC does
 const ABOUT = {

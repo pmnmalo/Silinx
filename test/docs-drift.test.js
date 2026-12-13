@@ -1,6 +1,6 @@
 // The docs and the comments that said what the code no longer does (#5913, found by the architecture audit #5902): each
 // statement checked against the code, so it cannot drift again unseen. A new project's Optimization (docs/PROJECT.md:
-// core/project-defaults.js NEW_IMPL's), the System document's version (core/system-doc.js's header: SYSTEM_VERSION),
+// core/project-defaults.js NEW_IMPL's), the System document's version (core/bench-doc.js's header: SYSTEM_VERSION),
 // the PIC24's emulator (docs/ARCHITECTURE.md: the package the code uses), a module the architecture names (one the
 // application imports), the circuit node's fidelity notes (its analog parts are solved). The user's guide's project folder
 // (#7549: its bench, a folder per device, lib/).
@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { NEW_IMPL } from '../core/project-defaults.js';
-import { SYSTEM_VERSION, BENCH_PATH } from '../core/system-doc.js';
+import { SYSTEM_VERSION, BENCH_PATH } from '../core/bench-doc.js';
 import { CIRCUIT_FIDELITY } from '../core/bench-sim-circuit.js';
 import { UART_DIV, FINE } from '../core/bench-sim.js';
 
@@ -21,9 +21,9 @@ test('#5913 docs/PROJECT.md names the Optimization a new project has (Speed 1: F
   assert.doesNotMatch(doc, /\*\*Area\*\* \(the default of a new project/);
 });
 
-test('#5913 core/system-doc.js\'s header shows the System document\'s version', () => {
+test('#5913 core/bench-doc.js\'s header shows the System document\'s version', () => {
   assert.equal(SYSTEM_VERSION, 2);
-  assert.match(read('core/system-doc.js'), new RegExp(`\\{ format: 'silinx-system', version: ${SYSTEM_VERSION}, name,`));
+  assert.match(read('core/bench-doc.js'), new RegExp(`\\{ format: 'silinx-system', version: ${SYSTEM_VERSION}, name,`));
 });
 
 test('#5913 docs/ARCHITECTURE.md: the PIC24\'s emulator is the package the code uses; the scheduler\'s modules are the application\'s', () => {
@@ -51,7 +51,7 @@ test('#5913 docs/SPECIFICATION.md (docs/SYSTEMS.md before #7925): the format\'s 
   assert.doesNotMatch(doc, /a tenth of a UART bit|the microcontrollers run first/);
   // (the System's run: every node through its kind, behind the contract, #6189: the PIC24's and the RP2040's through
   // their factories, the others as AdapterNodes; no raw adapter in buildSystem)
-  const build = read('core/system-build.js'), kinds = read('core/system-kinds.js');
+  const build = read('core/bench-build.js'), kinds = read('core/bench-kinds.js');
   assert.match(build, /createNode\(/);
   assert.doesNotMatch(build, /new (CompiledNode|AvrNode|CircuitNode|TerminalNode|BrokerNode|Esp32Node|ZynqPsNode)\(/);
   assert.match(kinds, /pic24Contract\(/);

@@ -1,6 +1,6 @@
 // Silinx - a System's adapter of a circuit (#5215; the scheduler: core/bench-sim.js): a circuit node, what
 // lies between the boards, run by the circuit's own simulation (core/circuit-sim.js: event driven, in ns, each IC with its
-// delay). Its pins are its boards' pins the circuit wires to something ('A1:D2', core/system-circuit.js), each an input
+// delay). Its pins are its boards' pins the circuit wires to something ('A1:D2', core/bench-circuit.js), each an input
 // and an output of the node: set (setPin), it drives the board's pin in the circuit (strong, or weak while `weak(pin)`
 // says so: an AVR's input with its pull-up); its value is the pin's net's level (1, 0, null: open or unknown). Its
 // switches and buttons are as saved, or set (setInput: the System Emulator's clicks, the MCP's controls, #5322); its

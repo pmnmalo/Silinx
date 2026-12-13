@@ -8,7 +8,7 @@ import * as P from './projects.js';
 import { toolError, projectPath, readProject, viewSourcesOf, STR, PROJECT } from './mcp-util.js';
 import { isSystemProject } from '../core/project-kind.js';
 import { renamedPath } from '../core/import-source.js';
-import { inBench, inLibrary } from '../core/system-layout.js';
+import { inBench, inLibrary } from '../core/bench-layout.js';
 import { NODE_UNSET_REFUSAL } from '../core/system-top.js';
 import { addToProject, addsToProject, addedMessage, declares, drawnHdlOf, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
 

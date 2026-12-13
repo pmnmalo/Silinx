@@ -1,8 +1,8 @@
-// A multi-device project's System document (core/system-doc.js, #4697): its format read and written back, normalized; the
+// A multi-device project's System document (core/bench-doc.js, #4697): its format read and written back, normalized; the
 // documents that are not a System; the microcontrollers' boards; a link's ends.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readSystem, writeSystem, newSystem, normalizeSystem, isSystemFile, linkEnd, mcuBoard, MCU_BOARDS, SYSTEM_FORMAT, SYSTEM_VERSION, OLD_SYSTEM } from '../core/system-doc.js';
+import { readSystem, writeSystem, newSystem, normalizeSystem, isSystemFile, linkEnd, mcuBoard, MCU_BOARDS, SYSTEM_FORMAT, SYSTEM_VERSION, OLD_SYSTEM } from '../core/bench-doc.js';
 import { exampleSystemText } from './example-system.mjs';
 
 const UART_AVR = {
@@ -89,8 +89,8 @@ test('the files, the links\' ends, the microcontrollers\' boards', () => {
 
 test('#6252 regression: a link\'s ends read in any case as their node and interface spell themselves, so the run finds them as the check does; an end of no node left as written', async () => {
   const fs = await import('node:fs');
-  const { checkSystem } = await import('../core/system-check.js');
-  const { systemPlan } = await import('../core/system-build.js');
+  const { checkSystem } = await import('../core/bench-check.js');
+  const { systemPlan } = await import('../core/bench-build.js');
   const text = exampleSystemText('uart-avr');
   // (a stored link of its UART: its bench's cable, #6328, here a link of the document)
   const l = { id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }, sys = readSystem(JSON.stringify({ ...readSystem(text).system, links: [l] })).system;

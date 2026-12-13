@@ -250,7 +250,7 @@ async function runSimulationInner(mod, model, stale) {
   R.log(`Simulation model ready: ${designSize(design)}. Launching SSim view.`, 'ok');
   setStatus(procId, 'ok');
   const { mountISim } = await import('./isim.js');
-  const { simulateSettingsOf } = await import('/core/system-alone.js');   // (its breakpoints, #6650)
+  const { simulateSettingsOf } = await import('/core/bench-alone.js');   // (its breakpoints, #6650)
   if (stale?.()) return;
   // (one document per module and model: several simulations open side by side, #1161; this one's run again replaces it)
   const id = `isim:${mod}${model ? `@${model}` : ''}`;

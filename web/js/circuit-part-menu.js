@@ -11,7 +11,7 @@
 // constraints'; a microcontroller board's chip, its program (`openProgram(part)`).
 import { popupMenu } from './ui.js';
 import { partDef } from '/core/circuit-parts.js';
-import { partNodeKind } from '/core/system-doc.js';
+import { partNodeKind } from '/core/bench-doc.js';
 import { api } from './api.js';
 
 // the node of a bench's part whose boards Identify tells apart (an FPGA's, a microcontroller's), or null

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { benchDevicesOf, benchPlaceOf, benchKindOf, benchCircuitsOf, benchLoneOf, benchNodesOf } from '../core/bench-devices.js';
 import { missingBench } from '../core/project-bench.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 
 const FPGA = { name: 'f', profile: 'fpga', board: 'basys2', device: { part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: 'top', files: [] };
 const CIRCUIT = { name: 'c', profile: 'logic', files: [] };

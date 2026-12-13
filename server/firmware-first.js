@@ -1,14 +1,14 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A microcontroller's firmware built before it runs (#7787): Try it (the bench's, a device's) and Simulate Bench run a node's
 // .hex, a build's output, not a file of the project's: the MCP's simulate (server/mcp-system-sim.js systemRun) builds
-// first each node that runs whose firmware is not built or out of date (core/system-plan.js firmwareFirst, by the record
+// first each node that runs whose firmware is not built or out of date (core/bench-plan.js firmwareFirst, by the record
 // of its last build), as its Build does, a console line saying so. What runs in its sandbox needs no trust: an AVR's
 // assembly and sketch (Silinx's assembler, Silinx's avr-gcc in WebAssembly), an MSP430's C (msp430-elf-gcc in
 // WebAssembly), a PIC24's assembly (silinx-pic24's assembler), an STM32's C by clang-arm in WebAssembly when this
 // computer has no arm-none-eabi-gcc or the project is not trusted; arduino-cli, XC16 and arm-none-eabi-gcc, the
 // computer's own, only for a trusted project, as Build.
-import { firmwareFirst, firmwareFirstLine } from '../core/system-plan.js';
-import { mcuBoard } from '../core/system-doc.js';
+import { firmwareFirst, firmwareFirstLine } from '../core/bench-plan.js';
+import { mcuBoard } from '../core/bench-doc.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import * as P from './projects.js';
 import { planOf } from './system-plan.js';

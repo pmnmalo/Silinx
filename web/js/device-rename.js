@@ -12,7 +12,7 @@ import { filesState } from './state-files.js';
 /** The single device's part `part` (its label its folder's) renamed `to`, its folder with it; the bench opened again on it. */
 export async function renameSingleDevice(part, to) {
   const { deviceRename, renamedDevicePart } = await import('/core/device-folder.js');
-  const { BENCH_PATH } = await import('/core/system-doc.js');
+  const { BENCH_PATH } = await import('/core/bench-doc.js');
   const r = deviceRename(S.project, to, filesState.fileTree || []);
   if (!r) return;
   if (r.error) { commandError('Rename', r.error); return; }

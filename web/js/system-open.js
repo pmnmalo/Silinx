@@ -1,5 +1,5 @@
 // A multi-device project's System (its bench, bench.circ.json, #6633; docs/SYSTEMS.md) checked and run: Check Bench
-// (core/system-check.js) with the project's modules (the FPGA nodes' modules elaborated: their ports' directions and
+// (core/bench-check.js) with the project's modules (the FPGA nodes' modules elaborated: their ports' directions and
 // widths) and files (the firmware), its problems in the console's Errors and Warnings, as the MCP server's check_drawing on the bench
 // says them; its simulation (mountSimulation) and its run made ready (prepareHere). The System editor is gone (#6678).
 import { api } from './api.js';
@@ -13,12 +13,12 @@ import { primitiveSources } from '/core/unisim.js';
 import { hierarchySources } from '/core/top-hierarchy.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { normalizeCircuit } from '/core/circuit.js';
-import { readSystem } from '/core/system-doc.js';
-import { relInNode } from '/core/system-layout.js';
+import { readSystem } from '/core/bench-doc.js';
+import { relInNode } from '/core/bench-layout.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
-import { checkSystem } from '/core/system-check.js';
+import { checkSystem } from '/core/bench-check.js';
 import { systemInputs } from '/core/bench-run.js';
-import { simulateSettingsOf, runningSystem, runName } from '/core/system-alone.js';
+import { simulateSettingsOf, runningSystem, runName } from '/core/bench-alone.js';
 import { readStimulus } from '/core/bench-stimulus.js';
 import { circuitsOf } from './system-emu-open.js';
 import { regmapFor, hierModules } from '/core/regmap.js';

@@ -9,12 +9,12 @@ import { execFileSync } from 'node:child_process';
 import { psOfBoard, psProgramPath, psProgramError, psProblems, psSummary, psStarter, psWrites, isPsPath, boardPsStarter, boardPsRefusal, withBoardPs, PS_IMPORTS, psImportRefusal } from '../core/zynq-ps.js';
 import { inCpuNode, hlsRefusal } from '../core/drawing-code.js';
 import { sourceText } from '../core/new-source-text.js';
-import { normalizeSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { normalizeSystem, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
-import { changeNode, describeSystem } from '../core/system-edit.js';
-import { analyzeSystem } from '../core/system-check.js';
-import { fpgaSources } from '../core/system-plan.js';
-import { nodeProject } from '../core/system-node.js';
+import { changeNode, describeSystem } from '../core/bench-edit.js';
+import { analyzeSystem } from '../core/bench-check.js';
+import { fpgaSources } from '../core/bench-plan.js';
+import { nodeProject } from '../core/bench-fpga-project.js';
 import { projectSystem } from '../core/project-system.js';
 
 const zybo = { id: 'zybo', kind: 'fpga', module: 'top', board: 'zybo-z7', variant: '20', interfaces: [], x: 0, y: 0 };

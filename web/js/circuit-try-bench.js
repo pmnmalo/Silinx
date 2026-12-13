@@ -14,8 +14,8 @@ import { uiLog, logError } from './console.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { partDefOf, sensePin } from '/core/circuit-parts.js';
-import { emulateNodesOf } from '/core/system-alone.js';
-import { BENCH_PATH } from '/core/system-doc.js';
+import { emulateNodesOf } from '/core/bench-alone.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 import { singleBenchSystem, bareChipRefusal } from '/core/project-system.js';
 
 /** The run's name in the console (as the MCP's try_it says it). */

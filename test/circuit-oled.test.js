@@ -171,11 +171,11 @@ test('#5336 the OLED in the circuit\'s HDL: compiled with no warnings, its repor
 });
 
 test('#5336 an Arduino\'s TWI writing to the OLED through a System\'s circuit node: its ACKs, its pixels, its report line, no warnings', async () => {
-  const { normalizeSystem } = await import('../core/system-doc.js');
+  const { normalizeSystem } = await import('../core/bench-doc.js');
   const { systemInputs, systemFromInputs, systemReport } = await import('../core/bench-run.js');
   const { loadAvr8js } = await import('../core/bench-sim-avr.js');
   const { avrAssemble, intelHex } = await import('./avr-asm.mjs');
-  const { analyzeSystem } = await import('../core/system-check.js');
+  const { analyzeSystem } = await import('../core/bench-check.js');
   await loadAvr8js();
   const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
   // the OLED beside the Uno: SCL to A5, SDA to A4, VCC to 5V, GND to GND; a pull-up on each line

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { DEVICE_LANGUAGE_KINDS, deviceLanguagesOf, deviceLanguagesError, partLanguage } from '../core/device-languages.js';
 import { partDef } from '../core/circuit-parts.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 import { scratchEnv } from './server-helpers.js';
 
 const at = (type) => [{ type }, partDef(type)];

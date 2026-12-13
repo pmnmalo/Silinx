@@ -12,7 +12,7 @@
 // .bss zeroed by the startup. A ps/ startup.S (or crt0.S) of the user's replaces Silinx's, a ps/ .ld its linker script.
 // Isomorphic ES module, no DOM.
 import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
-import { relInNode } from './system-layout.js';
+import { relInNode } from './bench-layout.js';
 import { projectSystem } from './project-system.js';
 import { isTrusted, untrustedMessage } from './trust.js';
 import { readElf32 } from './elf32.js';

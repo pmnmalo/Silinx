@@ -15,7 +15,7 @@ import { stm32OpenocdScript, stm32OpenocdLines } from '../core/stm32-openocd.js'
 import { programSteps, stepLine } from '../core/system-program.js';
 import { matchBoards } from '../core/system-usb.js';
 import { processorProject } from '../core/processor-board.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/bench-doc.js';
 import { writeHex } from '../packages/silinx-cortexm/src/image.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');

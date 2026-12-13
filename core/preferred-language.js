@@ -6,8 +6,8 @@
 // [SystemVerilog] (.sv). A drawing generates VHDL, Verilog or SystemVerilog (#8034's phase 4: its model's verilogStandard:
 // 'sv', its HDL core/sv-writer.js's, its file .sv).
 
-import { nodeOfPath } from './system-layout.js';
-import { NODE_PROPS } from './system-doc.js';
+import { nodeOfPath } from './bench-layout.js';
+import { NODE_PROPS } from './bench-doc.js';
 
 /** The four choices, as New Project and Design Properties offer them, and the MCP takes them. */
 export const LANGUAGES = [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog'], ['systemverilog', 'SystemVerilog']];

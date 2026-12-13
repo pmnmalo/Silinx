@@ -4,14 +4,14 @@
 // on-board debugger, Microchip's), or the node's own (`usb`: { vendor, product, serial }, its board's serial number told
 // apart from another of the same kind), matched to the devices the computer sees (server/usb-devices.js). A node with no
 // board, and a board that could be one of two nodes or two boards that could be one node, are said, their exact messages
-// the console's and the MCP's. The plan's order (core/system-plan.js): the FPGA nodes first, then the microcontrollers.
+// the console's and the MCP's. The plan's order (core/bench-plan.js): the FPGA nodes first, then the microcontrollers.
 //
 //   const m = matchBoards(sys, devices);   // devices: [{ vendor: '2341', product: '0043', serial, name, port }]
 //   m.nodes: [{ id, device, message, candidates, stale }]; boardLines(m, devices)
 //
 // Isomorphic ES module, no DOM.
-import { mcuBoard } from './system-doc.js';
-import { nodeBoard } from './system-node.js';
+import { mcuBoard } from './bench-doc.js';
+import { nodeBoard } from './bench-fpga-project.js';
 import { usbTarget } from './usb-program.js';
 import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { usbIdText } from './usb-id.js';

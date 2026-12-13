@@ -5,7 +5,7 @@
 // code follows.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSystem } from '../core/system-doc.js';
+import { normalizeSystem } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { partPins } from '../core/circuit-parts.js';
 import { systemInputs, systemFromInputs, systemReport } from '../core/bench-run.js';

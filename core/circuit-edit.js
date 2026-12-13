@@ -271,7 +271,7 @@ export const setWireProps = (m, id, props = {}) => edit(m, (c) => {
 });
 
 /** A circuit node's SPI clock (#5384, #6658: its SPI parts' SCK, Hz; null or '': the default 3.125 MHz), as its Properties' SPI
- *  clock and edit_circuit's set of spiHz; the System editor's node field's check (core/system-edit.js). */
+ *  clock and edit_circuit's set of spiHz; the System editor's node field's check (core/bench-edit.js). */
 export const setCircuitSpiHz = (m, hz) => edit(m, (c) => {
   if (hz == null || hz === '') { delete c.spiHz; return null; }
   const n = Number(hz);

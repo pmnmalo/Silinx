@@ -1,5 +1,5 @@
 // Silinx - a USB id and a System node's `usb` ({ vendor, product, serial }: its board told apart by its USB id, #5489's
-// part 2): read, written and checked, for the System document (core/system-doc.js), its edits (core/system-edit.js), its
+// part 2): read, written and checked, for the System document (core/bench-doc.js), its edits (core/bench-edit.js), its
 // check and the boards' match (core/system-usb.js). Isomorphic ES module, no DOM, no imports.
 
 const HEX4 = /^[0-9a-f]{4}$/;

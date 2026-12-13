@@ -6,7 +6,7 @@
 // settings. A device placed on the bench (its part: an FPGA board, a device's own chip, a microcontroller board) takes
 // its kind's default, stored then on its part (its `lang`, an FPGA's `vhdlStandard` or `verilogStandard`, a Python board's `runtime`), so that
 // the project opens the same on any computer; New Project's language is the FPGA's default too. Isomorphic.
-import { partNodeKind, mcuBoard } from './system-doc.js';
+import { partNodeKind, mcuBoard } from './bench-doc.js';
 import { LANGUAGES, languageFields } from './preferred-language.js';
 
 /** The kinds of device and their languages: { id, name, choices: [[id, name]] }, the first choice the default. */

@@ -11,9 +11,9 @@
 import { DEVICE_IMPORTS, deviceKind, deviceOf, deviceText, importsOf, sourceTypesOf, importRefusal } from './source-types.js';
 import { projectSystem } from './project-system.js';
 import { benchPlaceOf } from './bench-devices.js';
-import { nodeOfPath, relInNode, inLibrary, baseLang } from './system-layout.js';
+import { nodeOfPath, relInNode, inLibrary, baseLang } from './bench-layout.js';
 import { deviceDir } from './import-source.js';
-import { BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard, systemFileOf } from './system-doc.js';
+import { BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard, systemFileOf } from './bench-doc.js';
 import { isPsPath, PS_IMPORTS } from './zynq-ps.js';
 
 // a drawing's file and its source type (New Source's name), its kind in a sentence and in a list

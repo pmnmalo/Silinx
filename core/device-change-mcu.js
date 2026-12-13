@@ -11,11 +11,11 @@
 // device, Change… makes it a board of its type, or its chip again from a board, each wire on the pin its board names the same
 // (PB5 the Uno's D13), its name its part's (atmega328p) following as a board's. The interface's (web/js/device-change-ui.js)
 // and the MCP server's change_device (server/mcp-device-change.js); one set of messages. Isomorphic module.
-import { MCU_BOARDS, mcuBoard, mcuType, benchSystem } from './system-doc.js';
+import { MCU_BOARDS, mcuBoard, mcuType, benchSystem } from './bench-doc.js';
 import { partDef, partDefOf } from './circuit-parts.js';
 import { BOARD_TYPES, processorNodeId } from './processor-board.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
-import { LANG_NAMES } from './system-layout.js';
+import { LANG_NAMES } from './bench-layout.js';
 import { movedWires, followName } from './device-change.js';
 import { MCU_CHIP_TYPES, MCU_CHIP_BOARDS } from './mcu-chip-index.js';
 

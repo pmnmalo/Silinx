@@ -11,7 +11,7 @@
 // and the simulator's toVCD writes their VCD (core/simulator.js). Isomorphic ES module.
 import * as V from './values.js';
 import { toVCD } from './simulator.js';
-import { mcuBoard } from './system-doc.js';
+import { mcuBoard } from './bench-doc.js';
 import { decodeUart, parseFrame } from './bench-decode.js';
 
 const X = V.allX(1);
@@ -51,7 +51,7 @@ const scope = (name, signals, parent = null) => {
 // (the node kinds recorded whatever their board, #6651: an FPGA's every output, a processor's by its board)
 const RECORDED_KINDS = new Set(['fpga']);
 
-/** The nodes whose every pin a Simulate run records (#6550: the processors', core/system-doc.js mcuBoard; #6651: the FPGA
+/** The nodes whose every pin a Simulate run records (#6550: the processors', core/bench-doc.js mcuBoard; #6651: the FPGA
  *  nodes', their every output watched by systemFromInputs's `record`; their pins in the waves each once, linked or not):
  *  `sim` the run's scheduler, `system` its System. Before the run starts. */
 export function recordNodes(sim, system) {
@@ -97,7 +97,7 @@ function byteChanges(l, frame = '8N1', end = Infinity) {
 
 /** The system's waves: { design: { top, signals } } (the scopes `system` ▸ each node, `links`). A recorded node's pins
  *  (#6550: a Simulate run's processor; #6651: its FPGA nodes) each once, its level on the board, those that were ever 0
- *  or 1; a UART link's bytes beside its line (`frames`: { link: '8N1' }, the plan's, core/system-build.js wireFrames). */
+ *  or 1; a UART link's bytes beside its line (`frames`: { link: '8N1' }, the plan's, core/bench-build.js wireFrames). */
 export function systemWaves(sys, { name = 'system', frames = {} } = {}) {
   const pins = new Map([...sys.nodes.keys()].map((n) => [n, []]));
   const rec = sys.recorded ?? new Map();

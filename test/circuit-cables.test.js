@@ -10,8 +10,8 @@ import { normalCables, cableRefusal, addCable, deleteCable, benchLinks, cableWir
 import { normalizeCircuit } from '../core/circuit.js';
 import { deleteItem } from '../core/circuit-edit.js';
 import { partDef, partPins } from '../core/circuit-parts.js';
-import { readSystem, benchSystem } from '../core/system-doc.js';
-import { analyzeSystem } from '../core/system-check.js';
+import { readSystem, benchSystem } from '../core/bench-doc.js';
+import { analyzeSystem } from '../core/bench-check.js';
 import { exampleSystemText } from './example-system.mjs';
 
 const ex = (f) => fs.readFileSync(new URL(`../examples/uart-fpga-esp32/${f}`, import.meta.url), 'utf8');

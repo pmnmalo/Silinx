@@ -9,9 +9,9 @@
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { asSystemProject, isSystemProject } from './project-kind.js';
 import { noDevice } from './project-devices.js';
-import { changeNode, NODE_KIND_NAMES } from './system-edit.js';
-import { nodeOfPath, builtFirmwarePath, inLibrary } from './system-layout.js';
-import { mcuBoard } from './system-doc.js';
+import { changeNode, NODE_KIND_NAMES } from './bench-edit.js';
+import { nodeOfPath, builtFirmwarePath, inLibrary } from './bench-layout.js';
+import { mcuBoard } from './bench-doc.js';
 
 /** Why the project `pj` cannot have a System as its top, or null. */
 export function systemTopRefusal(pj) {
@@ -58,7 +58,7 @@ export function programFirmware(n, file) {
   const kinds = mcuBoard(n.board)?.firmwares ?? [];
   const py = kinds.includes('py'), name = String(file).split('/').pop();
   if (py ? !/\.py$/i.test(name) : !/\.(ino|c|cpp|s|asm)$/i.test(name)) return { error: `${file} is no program of ${n.id} (${py ? 'a MicroPython .py' : 'an .ino, a C or C++ source, or an assembly program'})` };
-  // (a .hex in the node's build/, #7787, as its build names it: core/system-layout.js builtFirmwarePath)
+  // (a .hex in the node's build/, #7787, as its build names it: core/bench-layout.js builtFirmwarePath)
   const ext = kinds[0] || 'hex', base = name.replace(/\.\w+$/, '');
   return { firmware: py ? file : ext === 'hex' ? builtFirmwarePath(n.id, base) : `${file.slice(0, file.length - name.length)}${base}.${ext}` };
 }

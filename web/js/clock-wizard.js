@@ -18,7 +18,7 @@ import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
-import { takenMessage } from '/core/system-layout.js';
+import { takenMessage } from '/core/bench-layout.js';
 const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
 
 // the board's oscillator (its Clock resource with a period), else 50 MHz

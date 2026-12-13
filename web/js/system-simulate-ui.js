@@ -1,6 +1,6 @@
 // The Simulate task of a multi-device project (#5581's part 3, docs/SYSTEMS.md, Simulating everything together): its panel's
 // tree (web/js/processes.js draws it, as Emulate's): the System's row, its Simulation Properties (silinx.json's
-// system.simulate: the nodes Simulate Bench runs, its run's time, its stimulus file: core/system-alone.js,
+// system.simulate: the nodes Simulate Bench runs, its run's time, its stimulus file: core/bench-alone.js,
 // core/bench-stimulus.js) and Simulate Bench; a row per node, its simulation's runs only (as Emulate's, #5597): an FPGA
 // node's test benches (its folder's sim/, each simulated as an FPGA project's) and each node's Simulate Node (that node
 // alone, in its Simulate document, its links' open ends as Emulate Node's). A run goes on for its time.
@@ -12,8 +12,8 @@ import { saveProjectJson } from './design.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { api } from './api.js';
-import { relInNode } from '/core/system-layout.js';
-import { runnableNodes, simulateSettingsOf, withSimulateSettings, runRefusal, runTimeRefusal } from '/core/system-alone.js';
+import { relInNode } from '/core/bench-layout.js';
+import { runnableNodes, simulateSettingsOf, withSimulateSettings, runRefusal, runTimeRefusal } from '/core/bench-alone.js';
 import { isStimulusFile, newStimulus } from '/core/bench-stimulus-file.js';
 import { withShield } from '/core/processor-shield.js';
 

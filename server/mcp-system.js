@@ -1,20 +1,20 @@
 // The MCP server's check of a multi-device project's System (#4697, #2674, docs/SYSTEMS.md): checkBench, check_drawing's on the
-// bench (#6590), the System's Check (core/system-check.js), with the project's modules (their ports, the FPGA nodes' modules
+// bench (#6590), the System's Check (core/bench-check.js), with the project's modules (their ports, the FPGA nodes' modules
 // elaborated) and its files (the firmware), each message as the console says it, after the System described
-// (core/system-edit.js). Its tools of before, check_system and edit_system, removed with no alias (#7925): check_drawing
+// (core/bench-edit.js). Its tools of before, check_system and edit_system, removed with no alias (#7925): check_drawing
 // and edit_circuit on the bench.
 import * as P from './projects.js';
 import { toolError, projectText, readProject, elaborateView, systemFileArg } from './mcp-util.js';
-import { readSystem, isSystemSource, isNodePart } from '../core/system-doc.js';
+import { readSystem, isSystemSource, isNodePart } from '../core/bench-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
-import { describeSystem } from '../core/system-edit.js';
-import { analyzeSystem, systemCheckLines, wiringLines } from '../core/system-check.js';
+import { describeSystem } from '../core/bench-edit.js';
+import { analyzeSystem, systemCheckLines, wiringLines } from '../core/bench-check.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { planLines } from '../core/system-plan.js';
+import { planLines } from '../core/bench-plan.js';
 import { boardLines, matchBoards } from '../core/system-usb.js';
 import { constraintsTexts } from './system-constraints.js';
-import { withNodePins } from '../core/system-constraints.js';
+import { withNodePins } from '../core/bench-constraints.js';
 
 // the circuit nodes' circuits ({ path: circuit }; one that cannot be read left out: its node's check says so, #5215)
 async function projectCircuits(name, sys, files) {

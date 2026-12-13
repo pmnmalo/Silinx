@@ -11,7 +11,7 @@ import { DESIGN_KIND, DESIGN_ONLY_MESSAGES as M, asDesignProject, asSystemProjec
 import { ON_BENCH, noDevice, oneFpga } from '../core/project-devices.js';
 import { startById } from '../core/project-start.js';
 import { withBenchDevices } from '../core/bench-shape.js';
-import { FOLDER_BENCH_PATH } from '../core/system-doc.js';
+import { FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const design = { name: 'd', kind: 'design', board: null, constraints: null, device: { part: 'xc3s250e' }, files: [], [ON_BENCH]: [] };

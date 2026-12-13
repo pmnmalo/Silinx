@@ -11,7 +11,7 @@ import { elfDebug } from './stm32-debug.js';
 import { ProgramDebug, memoryRows } from './bench-debug.js';
 import { elfSymbols } from './elf-dwarf.js';
 import { debugElfPath, elfFromText } from './c-debug.js';
-import { relInNode } from './system-layout.js';
+import { relInNode } from './bench-layout.js';
 import { deviceByName } from '../packages/silinx-msp430/src/devices.js';
 
 const EM_MSP430 = 105;

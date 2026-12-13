@@ -1,7 +1,7 @@
 // Silinx - a System's FPGA nodes implemented, each on its own board (#5446, roadmap #4695's phase 3, docs/SYSTEMS.md):
 // a node's Implement and Implement Bench (every FPGA node, one after another), for the interface (POST
 // /projects/:p/implement with { node }) and the MCP's run_process (node). Each node is built as a project of its own
-// (core/system-node.js nodeProject: its module the top, its board's device, its constraints file, #5581: its folder's) in a
+// (core/bench-fpga-project.js nodeProject: its module the top, its board's device, its constraints file, #5581: its folder's) in a
 // folder of its own, build/nodes/<id>/ (the node's folder, <id>/, copied there, #5488; its own build/ inside), by the Silinx toolchain;
 // the project's build/ and silinx.json are not touched.
 import fs from 'node:fs/promises';
@@ -11,17 +11,17 @@ import { createJob, getJob } from './jobs.js';
 import { runOpenImplementation, openSteps } from './open-flow.js';
 import { openFamilyOf, deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 import { benchFpgaModel, benchFpgaNodes } from '../core/bench-fpga-build.js';
-import { systemFileOf } from '../core/system-doc.js';
-import { nodeConstraints, nodeProject, nodeRefusal, listedFiles } from '../core/system-node.js';
+import { systemFileOf } from '../core/bench-doc.js';
+import { nodeConstraints, nodeProject, nodeRefusal, listedFiles } from '../core/bench-fpga-project.js';
 import { ucfPort } from '../core/board-constraints.js';
-import { relInNode } from '../core/system-layout.js';
-import { fpgaSources } from '../core/system-plan.js';
-import { nodeConstraintsPath } from '../core/system-constraints.js';
+import { relInNode } from '../core/bench-layout.js';
+import { fpgaSources } from '../core/bench-plan.js';
+import { nodeConstraintsPath } from '../core/bench-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { readRegmap } from '../core/regmap.js';
 import { zynqPlTop } from '../core/zynq-pl-top.js';
-import { baseLang } from '../core/system-layout.js';
+import { baseLang } from '../core/bench-layout.js';
 import { readOwn } from './own-files.js';
 import { systemTexts } from './system-texts.js';
 

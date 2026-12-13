@@ -10,7 +10,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { scratchEnv, HERE } from './server-helpers.js';
 import { projectFromBench, benchFromProject } from '../core/device-settings.js';
-import { BENCH_PATH } from '../core/system-doc.js';
+import { BENCH_PATH } from '../core/bench-doc.js';
 import { fakeDirectory, dump } from './fixtures/fs-access-fake.js';
 import { byLastUsed, browserStore, folderStore, projectOps as storeOps, copyProjects, projectJsonText, saveBuildResults, readBuildResults, BUILD_REPORTS, BUILD_VIEW, RACY_MS } from '../web/js/project-store.js';
 

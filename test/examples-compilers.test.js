@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { assertThere, compilersConfig, microchipOnly, skipWithout } from './compilers-lib.mjs';
-import { readSystem, systemFileOf } from '../core/system-doc.js';
+import { readSystem, systemFileOf } from '../core/bench-doc.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { isPic24 } from '../core/xc16-compile.js';
 import { Explorer1632, Pic24Node } from '../packages/silinx-pic24/src/index.js';

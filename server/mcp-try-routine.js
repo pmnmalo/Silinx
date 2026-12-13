@@ -9,10 +9,10 @@
 // board, its routine by its label and its input registers, or its function and its arguments; its lines and what it
 // changed.
 import { toolError, projectText } from './mcp-util.js';
-import { mcuBoard } from '../core/system-doc.js';
+import { mcuBoard } from '../core/bench-doc.js';
 import { isPic24 } from '../core/xc16-compile.js';
-import { isStm32, isMsp430 } from '../core/system-plan.js';
-import { relInNode } from '../core/system-layout.js';
+import { isStm32, isMsp430 } from '../core/bench-plan.js';
+import { relInNode } from '../core/bench-layout.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
 

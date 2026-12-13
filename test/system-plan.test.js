@@ -1,10 +1,10 @@
-// A System's build and programming plan (#5489, core/system-plan.js): each node's build, image and programmer, the FPGA
+// A System's build and programming plan (#5489, core/bench-plan.js): each node's build, image and programmer, the FPGA
 // nodes first then the microcontrollers; its state from its record (up to date; out of date: a source changed, new or
 // removed, its description changed, its place on the canvas not; not built; given; nothing to build; not buildable,
 // why); a sketch's compiler the one given (Silinx's avr-gcc or arduino-cli, #6123); the console's lines, exact.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { systemBuildPlan, buildRecord, describedNode, fpgaSources, sketchSources, needsBuild, planLine, planLines, PLAN_KINDS } from '../core/system-plan.js';
+import { systemBuildPlan, buildRecord, describedNode, fpgaSources, sketchSources, needsBuild, planLine, planLines, PLAN_KINDS } from '../core/bench-plan.js';
 
 const FPGA = { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { tx: 'A3', rx: 'J3' }, lang: 'vhdl', interfaces: [], x: 0, y: 0 };
 const UNO = { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/hello.hex', lang: 'c', interfaces: [], x: 100, y: 0 };

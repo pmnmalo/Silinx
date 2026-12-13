@@ -19,7 +19,7 @@ const SIM_MODELS = { postsynth: 'Post-Synthesis', posttrans: 'Post-Translate', p
 // the System `simulate` runs (#4701): `top` its bench (bench.circ.json, #6433; a .sys.json of before, migrated), or a System
 // project's with no top given
 async function systemOf(name, top) {
-  const { isSystemFile, isSystemSource, systemFileOf } = await import('../core/system-doc.js');
+  const { isSystemFile, isSystemSource, systemFileOf } = await import('../core/bench-doc.js');
   const pj = await P.readProject(name).catch(() => null);
   // (#a,b: its nodes a and b alone, #5581; the project's System's when no file is named; a multi-device project's bench, its
   // System when it has no System document, #6433; a System document's name, its bench's once migrated, refused else, #7925)
@@ -292,7 +292,7 @@ export const HDL_TOOLS = [
       const sim = new Simulator(design, { files: await dataFiles(name, simSrcs), waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
       if (forces) for (const line of applyForces(sim, design, forces)) head.push(line);
       // (the project's breakpoints on its HDL lines, Pause and the steps, #6650: server/mcp-hdl-debug.js)
-      const { simulateSettingsOf } = await import('../core/system-alone.js');
+      const { simulateSettingsOf } = await import('../core/bench-alone.js');
       const { debugHdlRun } = await import('./mcp-hdl-debug.js');
       const process = model === 'behavioral' ? 'Simulate Behavioral Model' : `Simulate ${SIM_MODELS[model]} Model`;
       const breakpoints = simulateSettingsOf(await P.readProject(name), { nodes: [] }).breakpoints;

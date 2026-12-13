@@ -1,5 +1,5 @@
 // A System's Raspberry Pi Pico 2 node, emulated (#7038, phase 4; core/bench-sim-rp2350-emu.js, the kind mcu:rp2350 of
-// core/system-kinds.js): its RP2350 run by silinx-cortexm on MicroPython's own firmware (RPI_PICO2 v1.24.1, from the
+// core/bench-kinds.js): its RP2350 run by silinx-cortexm on MicroPython's own firmware (RPI_PICO2 v1.24.1, from the
 // tests' shared folder: server/rp2040-firmware.js, SILINX_RP2040_CACHE). The node's contract; its program typed into
 // its raw REPL over its USB serial port: its LED's edges at its sleeps' times, its prints its console's, a traceback its
 // error; its folder's other files as modules; an input pin read, its pull-up a weak level; UART(0) on GP0 and GP1 to a

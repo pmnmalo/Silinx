@@ -9,7 +9,7 @@ import { isName } from './ident.js';
 import { LM75_TEMP } from './circuit-lm75.js';
 import { PIR_HOLD, PIR_RETRIGGER } from './circuit-pir.js';
 import { wireStyleOf } from './wire-style.js';
-import { linkEnd, partNodeProps } from './system-doc.js';
+import { linkEnd, partNodeProps } from './bench-doc.js';
 import { parseSi, sig3 } from './circuit-analog-parts.js';
 import { scopeSettings } from './circuit-scope.js';
 
@@ -68,9 +68,9 @@ export function normalizeCircuit(m = {}) {
   // (how its wires are drawn, #4064, #4080: core/circuit-wires.js; direct, the default, not written)
   if (wireStyleOf(m, 'direct') !== 'direct') out.wireStyle = m.wireStyle;
   if (m.description) out.description = String(m.description);
-  // (a bench's SPI parts' clock, #6431: its circuit node's, core/system-circuit.js; none, its default)
+  // (a bench's SPI parts' clock, #6431: its circuit node's, core/bench-circuit.js; none, its default)
   if (Number(m.spiHz) > 0) out.spiHz = Number(m.spiHz);
-  // (a bench's System's name, a System document's migrated onto it, #6477: core/system-doc.js readSystem)
+  // (a bench's System's name, a System document's migrated onto it, #6477: core/bench-doc.js readSystem)
   if (m.system && isName(String(m.system))) out.system = String(m.system);
   // (a bench with no device, a circuit project's: its top module, the project's top since format 6, #7925:
   // core/device-settings.js; none, not written)

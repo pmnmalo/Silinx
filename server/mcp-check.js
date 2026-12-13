@@ -40,7 +40,7 @@ export async function checkDrawing(file, m, ctx = {}) {
 // processor board's (bench.circ.json, #6788); a System document of before named once its migration made its bench (only
 // the migration reads one, #7925). The bench's own circuit check is edit_circuit's result's, as its editor's Check
 async function isBench(name, file) {
-  const D = await import('../core/system-doc.js');
+  const D = await import('../core/bench-doc.js');
   if (D.isSystemFile(file)) return true;   // (one not migrated refused by Check Bench: not the project's bench)
   if (!D.isSystemSource(await systemFileArg(name, file))) return false;
   return (await import('../core/project-kind.js')).isSystemProject(await readProject(name));
@@ -53,7 +53,7 @@ async function benchSignals(name, file, m) {
   const { normalizeCircuit } = await import('../core/circuit.js');
   const c = normalizeCircuit(m), sys = singleBenchSystem(await readProject(name), c, file);
   if (!sys) return null;
-  const { withNodePins } = await import('../core/system-constraints.js');
+  const { withNodePins } = await import('../core/bench-constraints.js');
   const { constraintsTexts } = await import('./system-constraints.js');
   const { partSignals, signalLines } = await import('../core/bench-signals.js');
   const P = await import('./projects.js');

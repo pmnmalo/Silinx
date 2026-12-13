@@ -1,11 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project's assemblies (#6313, the assembly model's phase 1, #6314): what the project builds, a bench where its devices
-// sit. Read from the files as they are: a node of the project's System with a circuit (core/system-circuit.js, #5215; a
+// sit. Read from the files as they are: a node of the project's System with a circuit (core/bench-circuit.js, #5215; a
 // processor board's shield, #5898) whose circuit holds board parts is an assembly, its devices the nodes those parts name
-// (a board labelled `uno` the node uno; no label, its id, as core/system-circuit.js boardNodeId) when the node is on that
+// (a board labelled `uno` the node uno; no label, its id, as core/bench-circuit.js boardNodeId) when the node is on that
 // board. The Design pane draws each one as the row its devices sit under (web/js/design-system.js), and the MCP's
 // project_info says them (`assemblies`). Isomorphic module (browser + Node), light: the page's start-up loads it.
-import { mcuBoard, BENCH_PATH } from './system-doc.js';
+import { mcuBoard, BENCH_PATH } from './bench-doc.js';
 
 // the board a circuit's part is (core/circuit-boards.js BOARD_PARTS: a microcontroller's board its board's id, an FPGA
 // board `fpga-<board>`), or null

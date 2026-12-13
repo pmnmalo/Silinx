@@ -3,7 +3,7 @@
 // emulated one (core/bench-sim-rp2350-emu.js) everywhere else. No emulator runs the RP2350's cores (rp2040js has the RP2040's Cortex-M0+ only), so its program
 // runs as an ESP32's does (core/bench-sim-esp32.js: MicroPython's WebAssembly port in a Worker of its own, or under JSPI,
 // each line of Python 1 µs) with the RP2 port's `machine` (core/esp32-python.js: its pins GP<n>, "LED" its GP25,
-// Pin.toggle(), ADC's channels, the default pins of its UART, SPI and I2C buses: core/system-doc.js MCU_BOARDS' pico2).
+// Pin.toggle(), ADC's channels, the default pins of its UART, SPI and I2C buses: core/bench-doc.js MCU_BOARDS' pico2).
 //
 //   await prepareEsp32(['pico2']);
 //   const node = new Rp2350Node({ id: 'pico2', program: { name: 'pico2/main.py', data } });

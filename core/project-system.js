@@ -1,15 +1,15 @@
 // Any project's System (roadmap #5416's phase 3: every project a System), read only: the model of a System document
-// (core/system-doc.js: format, version, name, nodes, links) for every project. A multi-device project's is its System document
+// (core/bench-doc.js: format, version, name, nodes, links) for every project. A multi-device project's is its System document
 // as it reads (its top: one whose bench holds several devices, with no module as its top); any other's is derived here from its silinx.json (its node a System's, #7200) and
 // nothing written (no .sys.json; silinx.json as it is): one node, no link. The FPGA node carries its project's board (its
 // variant the board's for the device), device, top module and constraints as silinx.json says them; a design project's node
 // (kind design: drawings simulated, no board) its top module. core/project-nodes.js reads its nodes from here.
 // Isomorphic module (browser + Node).
 import { isSystemProject } from './project-kind.js';
-import { SYSTEM_FORMAT, SYSTEM_VERSION, systemFileOf, readSystem, BENCH_PATH } from './system-doc.js';
+import { SYSTEM_FORMAT, SYSTEM_VERSION, systemFileOf, readSystem, BENCH_PATH } from './bench-doc.js';
 import { noDevice } from './project-devices.js';
 import { resolveBoard } from './devices.js';
-import { baseLang } from './system-layout.js';
+import { baseLang } from './bench-layout.js';
 import { deviceDir } from './import-source.js';
 import { BOARD_PARTS } from './circuit-boards.js';
 

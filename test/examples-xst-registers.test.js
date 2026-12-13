@@ -9,8 +9,8 @@ import { execFileSync } from 'node:child_process';
 import { cToHdl } from '../core/c-hdl.js';
 import { isPsPath } from '../core/zynq-ps.js';
 import { exampleBoardType } from '../core/examples.js';
-import { readSystem, systemFileOf } from '../core/system-doc.js';
-import { nodeOfPath } from '../core/system-layout.js';
+import { readSystem, systemFileOf } from '../core/bench-doc.js';
+import { nodeOfPath } from '../core/bench-layout.js';
 
 // an example's System's microcontroller nodes' ids (its folders of firmware), none with no System
 const mcus = new Map();

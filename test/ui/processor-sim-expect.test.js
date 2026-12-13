@@ -29,7 +29,7 @@ uiTest('#6555 Simulate Node with a stimulus that expects: each assertion in the 
     const { S, app } = await import('/js/app.js');
     const { saveProjectJson } = await import('/js/design.js');
     const { shownSystem } = await import('/js/design-system.js');
-    const { withSimulateSettings } = await import('/core/system-alone.js');
+    const { withSimulateSettings } = await import('/core/bench-alone.js');
     const { filesState } = await import('/js/state-files.js');
     await api.writeFile('UnoExpect', 'check.stim.json', JSON.stringify(stim));
     await app.reloadProject();

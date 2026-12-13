@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A bench-only multi-device project (#6433, the bench-only design #6431's phase 1): a multi-device project with no System document,
-// its System its bench's (core/system-doc.js readSystem of a bench, systemFileOf). The System examples made bench-only (their
+// its System its bench's (core/bench-doc.js readSystem of a bench, systemFileOf). The System examples made bench-only (their
 // System documents moved onto their bench, #6477; the reference their System as a document again, migrated onto the bench when
 // the project is read, #7925) check, simulate and show their nodes as they do from their System document (the reference):
 // project_info's nodes, check_drawing's wires, errors and warnings,
@@ -12,7 +12,7 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { exampleSystemText } from './example-system.mjs';
 import { setBuildChannel } from '../core/build-channel.js';
-import { readSystem, BENCH_PATH, systemFileOf, isSystemSource, benchPartDef, NODE_PROPS } from '../core/system-doc.js';
+import { readSystem, BENCH_PATH, systemFileOf, isSystemSource, benchPartDef, NODE_PROPS } from '../core/bench-doc.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 
 let tmp;
@@ -32,7 +32,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.error, false, r.text); return r; };
 
 // the project `name` (made from `example`, bench-only since #6477) made a multi-device project of before: its System a
-// document again, its bench's parts without their node settings (core/system-doc.js NODE_PROPS), trusted so that its migration
+// document again, its bench's parts without their node settings (core/bench-doc.js NODE_PROPS), trusted so that its migration
 // runs when it is next read (server/bench-migrate.js migrateOnOpen: only the migration reads a System document, #7925); the
 // reference its bench-only runs are compared with. benchOnly() puts the example's own bench back.
 const shipped = new Map();

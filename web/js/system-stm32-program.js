@@ -9,7 +9,7 @@
 //
 //   const ok = await programStm32Node({ project, node, image, via: 'stlink' | 'bootloader', log });
 import { api } from './api.js';
-import { mcuBoard } from '/core/system-doc.js';
+import { mcuBoard } from '/core/bench-doc.js';
 import { readHex, readElf } from '/packages/silinx-cortexm/src/image.js';
 import { STLINK_FILTERS, openStLink } from '/core/stlink.js';
 import { programStm32 } from '/core/stm32-program.js';

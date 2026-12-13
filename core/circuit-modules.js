@@ -10,7 +10,7 @@ import { blockMarkOf } from './schdoc-hdl.js';
 import { composition } from './symlib.js';
 import { BENCH_NOT_MODULE } from './bench-flatten.js';
 
-// the project's bench's circuit (#7780: core/system-doc.js BENCH_PATH's)
+// the project's bench's circuit (#7780: core/bench-doc.js BENCH_PATH's)
 const BENCH_FILE = 'bench.circ.json';
 
 // (a description of several lines, its others indented, #6315)

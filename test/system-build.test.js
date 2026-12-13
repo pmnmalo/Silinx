@@ -1,14 +1,14 @@
-// A System simulated (#4701, core/system-build.js, core/bench-sim-terminal.js): an FPGA node's clock from its board;
+// A System simulated (#4701, core/bench-build.js, core/bench-sim-terminal.js): an FPGA node's clock from its board;
 // the plan of a System (its FPGA nodes' modules, clocks and pins; a UART link's two wires, a GPIO link's wires; a UART's
 // RX idle; what cannot be simulated); the scheduler's system built from it and run: the uart example's FPGA and an AVR
 // echoing by UART ('HiIjJk', the decoded traffic of each wire, no warnings), a terminal typing to the FPGA and reading
 // its echo; a terminal's frames (7E2) against the decoder, a wrong baud's framing errors as its warnings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fpgaClock, systemPlan, buildSystem, wireFrames } from '../core/system-build.js';
+import { fpgaClock, systemPlan, buildSystem, wireFrames } from '../core/bench-build.js';
 import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { linkTraffic, decodeUart } from '../core/bench-decode.js';
-import { normalizeSystem } from '../core/system-doc.js';
+import { normalizeSystem } from '../core/bench-doc.js';
 import { intelHex, echoProgram, avrAssemble } from './avr-asm.mjs';
 import { uartModel, uartNetlist } from './system-sim-lib.mjs';
 import { systemFromInputs, systemReport } from '../core/bench-run.js';

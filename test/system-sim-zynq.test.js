@@ -2,7 +2,7 @@
 // Worker (core/zynq-ps-engine.js, Node's: server/zynq-ps-spawn.js) in lockstep with the scheduler. Against the PS's
 // model run alone (core/zynq-ps-sim.js runPs, the reference): the same bytes, each frame's start bit at its byte's time
 // on its TX, decoded by a terminal; LD4's changes at the model's times; the same run twice. The program's end and its
-// errors said; the plan's PS node and its UART's wires (core/system-build.js); where it cannot run, said.
+// errors said; the plan's PS node and its UART's wires (core/bench-build.js); where it cannot run, said.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,8 +14,8 @@ import { runPs } from '../core/zynq-ps-sim.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { SystemSim } from '../core/bench-sim.js';
 import { TerminalNode } from '../core/bench-sim-terminal.js';
-import { systemPlan, psNodeId } from '../core/system-build.js';
-import { readSystem } from '../core/system-doc.js';
+import { systemPlan, psNodeId } from '../core/bench-build.js';
+import { readSystem } from '../core/bench-doc.js';
 import { fidelityProblem } from '../core/bench-contract.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { withCableLinks } from '../core/circuit-cables.js';

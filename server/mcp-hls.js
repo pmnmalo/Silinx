@@ -3,7 +3,7 @@
 // replayed on the HDL made from it, core/c-cosim.js), View C Synthesis Report (core/c-report.js), and the HDL and the
 // state machine (an ASM chart) made from it; scheduled for the board's clock, the device's delays and multiplier
 // blocks, the project's RTL blackboxes, as in the interface. Their messages as the Console's.
-import { systemFileOf } from '../core/system-doc.js';
+import { systemFileOf } from '../core/bench-doc.js';
 import * as P from './projects.js';
 import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';

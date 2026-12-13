@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { AVR_GCC } from '../core/avr-gcc-pin.js';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
-import { readSystem, systemFileText } from '../core/system-doc.js';
+import { readSystem, systemFileText } from '../core/bench-doc.js';
 import { readFirmware } from '../core/avr-firmware.js';
 import { nodeMain } from './node-main-helpers.mjs';
 
