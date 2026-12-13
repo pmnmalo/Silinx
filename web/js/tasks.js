@@ -354,6 +354,9 @@ function followActive() {
   if (closed && taskOf(d) !== current()) { tagDocs(); return; }
   // (a document opened behind, with the project (its Design Summary): the task stays the viewer's, until it is brought to the front)
   if (d.background && !d._taskSeen) { d._taskSeen = true; tagDocs(); return; }
+  // (a project's documents reopened as it opens: each stays its task's, none brings its task forward, #8359; the project
+  // opens in Design, #1171, or at start-up in the task that was in front, #1337)
+  if (document.documentElement.hasAttribute('data-restoring')) { d._taskSeen = true; tagDocs(); return; }
   d._taskSeen = true;
   const t = taskOf(d);
   state.tasks[t].doc = d.id;
@@ -486,7 +489,7 @@ let startTask = null;
 export function restoreStartTask() {
   const t = startTask;
   startTask = null;
-  if (on() && t && t !== current()) setTask(t);
+  if (on() && t) setTask(t);   // (in it already, its own document brought to the front: the reopened ones switched none, #8359)
 }
 
 /** The Tasks interface's behaviour; its parts are built while it is the interface. `a` is the app (web/js/app.js). */
@@ -516,6 +519,7 @@ export function initTasks(a) {
   addEventListener('silinx:doc-activated', e => {
     const { doc, background } = e.detail;
     if (!on() || background || doc !== lastActive || taskOf(doc) === current()) return;
+    if (document.documentElement.hasAttribute('data-restoring')) return;   // (a project's documents reopened: #8359)
     state.tasks[taskOf(doc)].doc = doc.id;
     keep();
     setTask(taskOf(doc), { fromDoc: true });

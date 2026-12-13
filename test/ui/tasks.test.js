@@ -1554,6 +1554,35 @@ uiTest('#1171 #1191 Tasks: a project opens in Design, its Design page; at start-
   await noWarnings(page);
 }, { build: DEV });
 
+// #8359: a project's reopened documents switch no task as it opens: one left with an Implement document in front (its
+// Design Summary) opens straight in Design, its Design document in front, the task bar never in Implement on the way;
+// the Design Summary stays Implement's, in front once Implement is chosen
+uiTest('#8359 Tasks: a project left in Implement opens in Design, never showing Implement for an instant', E, async (page) => {
+  await makeProject(env, { name: 'TasksBlinkA', template: 'blinky-fpga' });
+  await makeProject(env, { name: 'TasksBlinkB', template: 'gates-fpga' });
+  await page.setViewport(1366, 768);
+  await tasksInterface(page);
+  await page.openProject('TasksBlinkA');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/knight.vhd', [], { what: 'knight.vhd' });
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
+  await page.openProject('TasksBlinkB');
+  await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
+  // (every task the bar shows, from now on: each change, not only the last)
+  await page.eval(() => { window.__tasks = []; new MutationObserver(() => { const t = document.documentElement.dataset.task; if (window.__tasks.at(-1) !== t) window.__tasks.push(t); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-task'] }); });
+  await page.openProject('TasksBlinkA');
+  await page.waitFor(() => window.Silinx?.project?.name === 'TasksBlinkA' && window.SilinxApp.findDoc('summary') && !document.documentElement.hasAttribute('data-restoring'), [], { what: 'reopened' });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual((await page.eval(() => window.__tasks)).filter((t) => t !== 'edit'), [], 'Implement never shown');
+  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.task, window.Silinx.active?.id]), ['edit', 'file:basys2/src/knight.vhd']);
+  // Implement chosen: its own document, the Design Summary, in front
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary in Implement' });
+  await noWarnings(page);
+}, { build: DEV });
+
 // #1218: the side panel, messages and maximize buttons in the header, right of the theme button, at its right end;
 // none in the toolbar's task bar; they still fold and maximize
 uiTest('#1218 Tasks: the layout buttons at the top right, after the theme button', E, async (page) => {

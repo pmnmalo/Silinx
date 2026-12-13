@@ -141,6 +141,11 @@ whose question it answers, never under a name of its own.
   brings the Design page forward), the pins asked for before Try it or before
   programming, the toolbar's, a constraints file opened as text. A document's page is its kind's
   (`web/js/tasks.js` `taskOfDoc`), never the page it was opened from.
+- **A project opens in Design** (#1171, #8359): a document brought to the front brings its task forward, but not the
+  project's documents reopened as it opens (`data-restoring`): each stays its task's, the task bar never passes through
+  another task on the way, and Design's last document is in front; another task's (a Design Summary, a simulation) is
+  in front once that task is chosen. A reload is the exception (#1337): the page comes back in the task that was in
+  front when it was left, with that task's document in front.
 
 ## The status line
 
