@@ -72,16 +72,16 @@ function planLines(r, { path, has, top, board }) {
  *  board, in its constraints file (core/bench-constraints.js nodeConstraintsIn: its own, else its folder's), the file
  *  recorded as the device's when it named none. */
 async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
-  const { projectSystem } = await import('./mcp-system-top.js');
-  const { readSystem, systemFileText } = await import('../core/bench-doc.js');
+  const { projectBenchModel } = await import('./mcp-system-top.js');
+  const { readBenchModel, systemFileText } = await import('../core/bench-doc.js');
   const { nodeConstraintsIn, isFpga } = await import('../core/bench-constraints.js');
   const { nodeBoard, nodeDevice } = await import('../core/bench-fpga-project.js');
   const { changeNode } = await import('../core/bench-edit.js');
   const { planPins } = await import('../core/pin-planning.js');
-  const file = await projectSystem(name);
+  const file = await projectBenchModel(name);
   if (!file) throw toolError(`node: the project '${name}' has no bench (bench.circ.json)`);
   const old = await P.readFile(name, file);
-  const r0 = readSystem(old, { path: file, project: name });
+  const r0 = readBenchModel(old, { path: file, project: name });
   if (r0.error) throw toolError(`${file}: ${r0.error}`);
   const fpgas = r0.system.nodes.filter(isFpga);
   const n = fpgas.find(x => String(x.id).toLowerCase() === String(node).toLowerCase());

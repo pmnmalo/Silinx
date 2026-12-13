@@ -13,7 +13,7 @@ import path from 'node:path';
 import { topConstraintsPath, topConstraints, projectTopConstraints, topNamedProject, constraintsMigration, renamedLine } from '../core/top-constraints.js';
 import { openMigration } from '../core/project-open.js';
 import { benchFromProject } from '../core/device-settings.js';
-import { BENCH_PATH, FOLDER_BENCH_PATH, readSystem } from '../core/bench-doc.js';
+import { BENCH_PATH, FOLDER_BENCH_PATH, readBenchModel } from '../core/bench-doc.js';
 import { nodeDevice } from '../core/bench-fpga-project.js';
 import { scratchEnv } from './server-helpers.js';
 
@@ -150,8 +150,8 @@ function ofBefore(name) {
 const BEFORE_8302 = { 'clock-fpga': 'top', 'isqrt-fpga': 'top', 'lock-fpga': 'lock', 'micro80-fpga': 'top', 'pong-fpga': 'top', 'stopwatch-fpga': 'top',
   'traffic-fpga': 'traffic', 'uart-fpga': 'top', 'vga-fpga': 'top' };
 // the FPGA devices of a bench (its text) whose top and constraints file are not its top's: [id, module, constraints]
-const astray = (text, files) => readSystem(text, { path: BENCH_PATH }).system.nodes.filter((n) => n.kind === 'fpga' && n.module)
-  .map((n) => [n.id, n.module, n.constraints ?? null]).filter(([id, m, c]) => c !== topConstraintsPath(id, m, nodeDevice(readSystem(text, { path: BENCH_PATH }).system.nodes.find((x) => x.id === id))) || !files.includes(c));
+const astray = (text, files) => readBenchModel(text, { path: BENCH_PATH }).system.nodes.filter((n) => n.kind === 'fpga' && n.module)
+  .map((n) => [n.id, n.module, n.constraints ?? null]).filter(([id, m, c]) => c !== topConstraintsPath(id, m, nodeDevice(readBenchModel(text, { path: BENCH_PATH }).system.nodes.find((x) => x.id === id))) || !files.includes(c));
 
 test('#8302 every FPGA example as a project of before, opened by the local server until nothing is left: each device\'s file its top\'s, said', async () => {
   const { migrateOnOpen } = await import('../server/bench-migrate.js');

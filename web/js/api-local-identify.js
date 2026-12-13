@@ -8,8 +8,8 @@
 // part halted, core/identify-mcu.js's register writes, its program reset and run again). An Arduino's port gives no
 // serial number to Web Serial, so its boards cannot be stored: refused, said; an MSP430 LaunchPad's eZ-FET is not
 // reached from a browser. Loaded at Identify's first use (web/js/api-local.js: the start-up's budget, #5093).
-import { systemFileOf, mcuBoard } from '../../core/bench-doc.js';
-import { projectSystem } from '../../core/project-bench-model.js';
+import { benchFileOf, mcuBoard } from '../../core/bench-doc.js';
+import { projectBenchModel } from '../../core/project-bench-model.js';
 import { nodeUsbIds, withSerials, deviceText } from '../../core/system-usb.js';
 import { NODE_FIELDS } from '../../core/bench-node.js';
 import { nodeBoard } from '../../core/bench-fpga-project.js';
@@ -40,9 +40,9 @@ export function localIdentify({ load, serials, job, run, resources = () => null,
   async function systemNode(name, id) {
     const p = await load(name);
     if (!isTrusted(p.json)) throw new Error(untrustedMessage(name, 'programming the boards', p.json));
-    const paths = Object.keys(p.files), doc = systemFileOf(paths);
+    const paths = Object.keys(p.files), doc = benchFileOf(paths);
     const texts = Object.fromEntries(paths.filter(f => (f === doc || CIRCUIT.test(f)) && !f.startsWith('build/') && typeof p.files[f] === 'string').map(f => [f, p.files[f]]));
-    const r = projectSystem(p.json, { files: paths, texts });
+    const r = projectBenchModel(p.json, { files: paths, texts });
     if (r.error || !r.model) throw new Error(r.error || `the project '${name}' has no device on its bench`);
     const model = withSerials(r.model, serials(name));
     const nodes = model.nodes.filter(n => NODE_FIELDS[n.kind]?.includes('usb'));

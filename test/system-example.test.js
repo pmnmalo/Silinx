@@ -15,7 +15,7 @@ import { ROOT } from './examples-lib.mjs';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
 import { createRefusal, boardRefusal, asSystemProject, isSystemProject, SYSTEM_EXAMPLES } from '../core/project-kind.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { benchLinks } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { exampleSystemText } from './example-system.mjs';
@@ -52,7 +52,7 @@ test('#4702 uart-avr: its FPGA module the uart example\'s sources, its firmware 
   assert.equal(crypto.createHash('sha256').update(intelHex(avrAssemble(asm))).digest('hex'), '79662a4627f3c716c10880a92dd1043adf9d725f2f15b3f244e16e1ef8f72bed');
   const pj = JSON.parse(fs.readFileSync(path.join(EX, 'silinx.json'), 'utf8'));
   assert.deepEqual([pj.kind, pj.board, pj.constraints, pj.top], ['system', null, null, '']);   // (the example's own silinx.json: a kind of before #5440, read as the System profile)
-  const sys = readSystem(exampleSystemText('uart-avr'));
+  const sys = readBenchModel(exampleSystemText('uart-avr'));
   assert.deepEqual([sys.system.links, linksOf(EX, sys.system)], [[], [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }]]);   // (a cable of its bench, #6328)
   assert.deepEqual(SYSTEM_EXAMPLES, ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-microbit', 'uart-zynq', 'regs-zynq', 'uart-two-fpga']);
 });
@@ -112,7 +112,7 @@ test('#5214 spi-avr: its firmware spi.asm assembled; made with the MCP server, i
   // (no .hex shipped, #7787: the one built, as the one it shipped, its SHA-256)
   assert.ok(!fs.existsSync(path.join(SPI, 'uno/build/spi.hex')));
   assert.equal(crypto.createHash('sha256').update(intelHex(avrAssemble(fs.readFileSync(path.join(SPI, 'uno/spi.asm'), 'utf8').split('\n')))).digest('hex'), '04a0785e856a6a149a84008a0b23dbe57f870fe3b21e40390c086721e54544b2');
-  assert.deepEqual(linksOf(SPI, readSystem(exampleSystemText('spi-avr')).system), [{ id: 'spi', kind: 'spi', a: 'uno.SPI', b: 'fpga.bus' }]);
+  assert.deepEqual(linksOf(SPI, readBenchModel(exampleSystemText('spi-avr')).system), [{ id: 'spi', kind: 'spi', a: 'uno.SPI', b: 'fpga.bus' }]);
   await ok('new_project_from_example', { name: 'sa', example: 'spi-avr' });
   const W = (pin, port, loc) => `WARNING: spi: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;
   const c = await ok('check_drawing', { project: 'sa', file: 'bench.circ.json' });
@@ -130,7 +130,7 @@ test('#5214 spi-avr: its firmware spi.asm assembled; made with the MCP server, i
   // (#6328); a bench-only project's System its bench's (#6477: its parts' properties, edit_circuit)
   await ok('edit_circuit', { project: 'sa', path: 'bench.circ.json', operations: [{ op: 'set', id: 'F1', interfaces: [] },
     { op: 'set', id: 'F1', interfaces: [{ kind: 'spi', name: 'bus', sck: 'JA1', mosi: 'JA2', miso: 'JA3', ss: 'JA4' }] }] });
-  const sys = readSystem(fs.readFileSync(path.join(tmp, 'ws', 'sa', 'bench.circ.json'), 'utf8'), { path: 'bench.circ.json' }).system;
+  const sys = readBenchModel(fs.readFileSync(path.join(tmp, 'ws', 'sa', 'bench.circ.json'), 'utf8'), { path: 'bench.circ.json' }).system;
   assert.deepEqual([linksOf(path.join(tmp, 'ws', 'sa'), sys), sys.nodes.find((n) => n.id === 'fpga').interfaces], [[{ id: 'spi', kind: 'spi', a: 'uno.SPI', b: 'fpga.bus' }], [{ name: 'bus', kind: 'spi', sck: 'JA1', mosi: 'JA2', miso: 'JA3', ss: 'JA4', hz: 125000, mode: 0 }]]);
 });
 
@@ -139,7 +139,7 @@ test('#5214 i2c-avr: its firmware i2c.asm assembled; made with the MCP server, i
   // (no .hex shipped, #7787: the one built, as the one it shipped, its SHA-256)
   assert.ok(!fs.existsSync(path.join(I2C, 'uno/build/i2c.hex')));
   assert.equal(crypto.createHash('sha256').update(intelHex(avrAssemble(fs.readFileSync(path.join(I2C, 'uno/i2c.asm'), 'utf8').split('\n')))).digest('hex'), 'a00794e42fab6e278bf54405111afa0ed584b0ec622d65c97bab819f2f80fcc8');
-  assert.deepEqual(linksOf(I2C, readSystem(exampleSystemText('i2c-avr')).system), [{ id: 'i2c', kind: 'i2c', a: 'uno.Wire', b: 'fpga.bus' }]);
+  assert.deepEqual(linksOf(I2C, readBenchModel(exampleSystemText('i2c-avr')).system), [{ id: 'i2c', kind: 'i2c', a: 'uno.Wire', b: 'fpga.bus' }]);
   await ok('new_project_from_example', { name: 'ia', example: 'i2c-avr' });
   const W = (pin, port, loc) => `WARNING: i2c: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;
   const c = await ok('check_drawing', { project: 'ia', file: 'bench.circ.json' });
@@ -160,7 +160,7 @@ test('#5214 i2c-avr: its firmware i2c.asm assembled; made with the MCP server, i
   // (#6328; edit_circuit, a bench-only project's, #6477)
   await ok('edit_circuit', { project: 'ia', path: 'bench.circ.json', operations: [{ op: 'set', id: 'F1', interfaces: [] },
     { op: 'set', id: 'F1', interfaces: [{ kind: 'i2c', name: 'bus', scl: 'JA1', sda: 'JA2' }] }] });
-  const sys = readSystem(fs.readFileSync(path.join(tmp, 'ws', 'ia', 'bench.circ.json'), 'utf8'), { path: 'bench.circ.json' }).system;
+  const sys = readBenchModel(fs.readFileSync(path.join(tmp, 'ws', 'ia', 'bench.circ.json'), 'utf8'), { path: 'bench.circ.json' }).system;
   assert.deepEqual([linksOf(path.join(tmp, 'ws', 'ia'), sys), sys.nodes.find((n) => n.id === 'fpga').interfaces], [[{ id: 'i2c', kind: 'i2c', a: 'uno.Wire', b: 'fpga.bus' }], [{ name: 'bus', kind: 'i2c', scl: 'JA1', sda: 'JA2', hz: 100000 }]]);
 });
 

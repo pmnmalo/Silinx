@@ -15,7 +15,7 @@ import { psOfBoard } from '../core/zynq-ps.js';
 import { SystemSim } from '../core/bench-sim.js';
 import { TerminalNode } from '../core/bench-sim-terminal.js';
 import { systemPlan, psNodeId } from '../core/bench-build.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { fidelityProblem } from '../core/bench-contract.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { withCableLinks } from '../core/circuit-cables.js';
@@ -90,7 +90,7 @@ test('#4689 the PS\'s program\'s end and errors: returned (info), an address wit
 test('#4689 the plan: a Zynq node with a PS program, its PS a node of its own (<id>_ps), its UART\'s wires to the terminal; with none, no PS, no wires', () => {
   // (its bench a node of its System, #6477: its circuit read, its cables its links as the run takes them, core/bench-run.js)
   const circuits = { bench: normalizeCircuit(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-zynq/bench/bench.circ.json'), 'utf8'))) };
-  const sys = withCableLinks(readSystem(exampleSystemText('uart-zynq')).system, circuits, { isBoard: (t) => isNodePart(partDef(t)) });
+  const sys = withCableLinks(readBenchModel(exampleSystemText('uart-zynq')).system, circuits, { isBoard: (t) => isNodePart(partDef(t)) });
   const ports = { leds: [{ name: 'clk', dir: 'in', width: 1 }, { name: 'sw', dir: 'in', width: 3 }, { name: 'led', dir: 'out', width: 4 }] };
   const p = systemPlan(sys, { ports, circuits });
   assert.equal(psNodeId('zybo'), 'zybo_ps');

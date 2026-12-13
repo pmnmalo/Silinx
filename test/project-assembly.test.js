@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { projectAssemblies } from '../core/project-assembly.js';
-import { projectNodes } from '../core/project-device-info.js';
+import { projectDeviceInfo } from '../core/project-device-info.js';
 import { circuitNodePins } from '../core/bench-circuit.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 
@@ -44,11 +44,11 @@ test('#6314 every example: its assemblies, each circuit node\'s boards as core/b
   const seen = {};
   for (const name of examples) {
     const { pj, files, texts } = example(name);
-    const { nodes, system } = projectNodes(pj, { files, texts });
+    const { nodes, system } = projectDeviceInfo(pj, { files, texts });
     const got = projectAssemblies(nodes, texts);
     if (got.length) seen[name] = got;
     // (the reference: the System's check's boards of each circuit node, in the circuit's order)
-    const sys = system ? readSystem(texts[system], { path: system }).system : null;   // (a bench's or a shield's, #6477)
+    const sys = system ? readBenchModel(texts[system], { path: system }).system : null;   // (a bench's or a shield's, #6477)
     const want = (sys?.nodes ?? []).filter(n => n.kind === 'circuit').map(n => ({ node: n.id, circuit: n.circuit,
       devices: [...new Set(circuitNodePins(sys, n, normalizeCircuit(JSON.parse(texts[n.circuit]))).boards.map(b => b.node))] })).filter(a => a.devices.length);
     assert.deepEqual(got, want, name);

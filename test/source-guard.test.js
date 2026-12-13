@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sourceKindOf, takesText, sourceRefusal, placeOfPath, pathRefusal, renameRefusal, misplacedSources } from '../core/source-guard.js';
 import { DEVICE_SOURCES, sourceTypesOf } from '../core/source-types.js';
-import { systemFileOf } from '../core/bench-doc.js';
+import { benchFileOf } from '../core/bench-doc.js';
 import { listModule } from '../core/module-drop.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { withBenchDevices } from '../core/bench-shape.js';
@@ -93,7 +93,7 @@ test('#7863 the refusals: their words; a case of the end kept (an AVR\'s .S, not
 function example(name) {
   const dir = path.join(ROOT, 'examples', name);
   const walk = (d, b = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name), `${b}${e.name}/`) : [b + e.name]));
-  const files = walk(dir).filter(f => f !== 'silinx.json'), doc = systemFileOf(files), texts = {};
+  const files = walk(dir).filter(f => f !== 'silinx.json'), doc = benchFileOf(files), texts = {};
   for (const f of files.filter(x => x === doc || /\.circ\.json$/.test(x))) texts[f] = fs.readFileSync(path.join(dir, f), 'utf8');
   // (read with its bench, as the project is opened, #7925: what its bench holds, no type of project read; one of no bench
   // with the bench its migration makes, a Circuit example's)

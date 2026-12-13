@@ -567,7 +567,7 @@ const BENCH_ED = '.doc:not([hidden]) .circuit-editor', SYS_SIM = '.doc:not([hidd
 async function system(page, env, name) {
   await example(page, env, name, name);
   await task(page, 'edit');
-  await page.eval(async () => { const { systemFileOf } = await import('/core/bench-doc.js'); (await import('/js/app.js')).openFile(systemFileOf(window.SilinxApp.S.fileTree)); });
+  await page.eval(async () => { const { benchFileOf } = await import('/core/bench-doc.js'); (await import('/js/app.js')).openFile(benchFileOf(window.SilinxApp.S.fileTree)); });
   await page.waitFor((ed) => document.querySelector(ed), [BENCH_ED], { what: 'the bench', timeout: 30000 });
   await panels(page, { console: false });
   await sleep(800);

@@ -33,13 +33,13 @@ async function benchRun(name, { time_ns: timeNs = 1000, ...rest }) {
 }
 
 async function systemOf(name, top) {
-  const { isSystemFile, isSystemSource, systemFileOf } = await import('../core/bench-doc.js');
+  const { isSystemFile, isSystemSource, benchFileOf } = await import('../core/bench-doc.js');
   const pj = await P.readProject(name).catch(() => null);
   // (#a,b: its nodes a and b alone, #5581; the project's System's when no file is named; a multi-device project's bench, its
   // System when it has no System document, #6433; a System document's name, its bench's once migrated, refused else, #7925)
   if (top && !top.startsWith('#')) { const f = top.replace(/#.*$/, ''); return isSystemFile(f) || (isSystemSource(f) && isSystemProject(pj)) ? top : null; }
   if (!isSystemProject(pj)) { if (top) throw toolError(`top: ${top}: the project '${name}' is not a multi-device project`); return null; }
-  const f = systemFileOf(await P.fileTree(name));
+  const f = benchFileOf(await P.fileTree(name));
   if (!f) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
   return f + (top || '');
 }

@@ -31,7 +31,7 @@ import { api } from './api.js';
 import { icons } from './icons.js';
 import { layoutToggled } from './layout-fit.js';
 import { messagesTask, initMessages } from './messages.js';
-import { mountSimPanel, systemTree } from './tasks-sim-panel.js';
+import { mountSimPanel, benchTree } from './tasks-sim-panel.js';
 import { mountSimSplit } from './tasks-sim-split.js';
 import { fitSimTabs, placeSimSide, placeSimToolbar, refreshBench, simChoices, simTarget, simulate } from './tasks-sim.js';
 import { initEmulate } from './tasks-emu.js';
@@ -306,7 +306,7 @@ function tagDocs() {
     empty.querySelector('h2').textContent = TASK_LABEL[current()];
     empty.querySelector('h2').dataset.i18nTask = 'Design';   // ("Projetar", not "Projeto": the Design pane's, #1046, #4953)
     // (Simulate with no test bench yet: one to create, or a module simulated with stimuli drawn in SSim: #917, #1291)
-    const sysSim = current() === 'sim' && systemTree(app.S.project);
+    const sysSim = current() === 'sim' && benchTree(app.S.project);
     const noBench = current() === 'sim' && !!app.S.project && !sysSim && !simChoices(app.S.project, app.S.modules).benches.length;
     empty.querySelector('p').textContent = sysSim ? SYSTEM_SIM : noBench ? NO_BENCH : HINT[current()];
     // (Simulate's side panel: the wizard's row whenever there is a design module to test, a bench or not, #1312, #1376)

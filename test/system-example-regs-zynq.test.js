@@ -13,7 +13,7 @@ import path from 'node:path';
 import { scratchEnv, writeConfig, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { readRegmap } from '../core/regmap.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { nodeConstraints } from '../core/bench-fpga-project.js';
 import { generateRegmap } from '../core/regmap-hdl.js';
 import { zynqPlTop, GP0 } from '../core/zynq-pl-top.js';

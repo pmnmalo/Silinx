@@ -7,7 +7,7 @@
 // Isomorphic ES module: no DOM and no Node APIs.
 import { logicalLines, scan } from './c-lex.js';
 import { inCpuNode } from './drawing-code.js';
-import { projectSystem } from './project-bench-model.js';
+import { projectBenchModel } from './project-bench-model.js';
 import { deviceKind } from './source-types.js';
 import { nodeOfPath } from './bench-layout.js';
 
@@ -40,7 +40,7 @@ export const isCpuSource = (path) => /\.(c|cc|cpp|cxx|h|hh|hpp|ino)$/i.test(Stri
  */
 export function cpuOfSources(pj, { files = [], texts = {} } = {}) {
   const inCpu = inCpuNode(pj, { files, texts });
-  const { model, implicit } = projectSystem(pj, { files, texts });
+  const { model, implicit } = projectBenchModel(pj, { files, texts });
   const nodes = implicit || !model ? [] : model.nodes;
   return (path) => {
     const c = inCpu(path);

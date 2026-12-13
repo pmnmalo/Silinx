@@ -12,9 +12,9 @@ import { processorProject, processorProjectText, processorBoardOf, processorNode
 import { ON_BENCH, oneDevice } from '../core/project-devices.js';
 import { isSystemProject } from '../core/project-kind.js';
 import { withBenchDevices } from '../core/bench-shape.js';
-import { readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
+import { readBenchModel, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { migrateToBench } from '../core/bench-migrate.js';
-import { projectNodes } from '../core/project-device-info.js';
+import { projectDeviceInfo } from '../core/project-device-info.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { setBuildChannel } from '../core/build-channel.js';
 import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/bench-sim-avr.js';
@@ -29,7 +29,7 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   const made = PROCESSOR_BOARDS.map(b => {
     const r = processorProject(fresh('p'), b.id);
     assert.equal(r.error, undefined, b.id);
-    const sys = readSystem(r.writes[0].text, { path: BENCH_PATH }).system;
+    const sys = readBenchModel(r.writes[0].text, { path: BENCH_PATH }).system;
     return [b.id, oneDevice(r.project), processorBoardOf(r.project), r.node, r.firmware, r.writes.map(w => w.path), sys.nodes.filter(n => n.kind === 'mcu').map(n => [n.id, n.kind, n.board, n.firmware]), sys.links.length];
   });
   assert.deepEqual(made, [
@@ -62,14 +62,14 @@ test('#5756 each processor board\'s project: a System of its one node (its bench
   assert.equal(processorProjectText('p', 'microbit-v2', 'microbit/main.py'), 'Single device project \'p\' made for the BBC micro:bit v2: its firmware microbit/main.py, which beats a heart on its display.');
   // (a Pico under CircuitPython: its code.py; the runtime written on its node)
   const cp = processorProject(fresh('p'), 'pico', { runtime: 'circuitpython' });
-  assert.deepEqual([cp.firmware, readSystem(cp.writes[0].text, { path: BENCH_PATH }).system.nodes[0].runtime], ['pico/code.py', 'circuitpython']);
+  assert.deepEqual([cp.firmware, readBenchModel(cp.writes[0].text, { path: BENCH_PATH }).system.nodes[0].runtime], ['pico/code.py', 'circuitpython']);
   assert.match(cp.writes[1].text, /digitalio\.DigitalInOut\(board\.LED\)/);
   // (its silinx.json: no profile, its bench's devices with it (#7925 A3), a System's machinery; its System its top, no constraints)
   const r = processorProject(fresh('p'), 'pico');
   assert.deepEqual([r.project[ON_BENCH], isSystemProject(r.project), 'profile' in r.project, r.project.top, 'topSourceType' in r.project, r.project.constraints, r.project.kind],
     [[{ id: 'RP1', kind: 'mcu', board: 'pico', type: 'pico' }], true, false, '', false, null, undefined]);
   // (its nodes, as the Design pane and project_info read them)
-  assert.deepEqual(projectNodes(r.project, { files: [BENCH_PATH, 'pico/main.py'], texts: { [BENCH_PATH]: r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']], ['bench', 'circuit', [BENCH_PATH]]]);
+  assert.deepEqual(projectDeviceInfo(r.project, { files: [BENCH_PATH, 'pico/main.py'], texts: { [BENCH_PATH]: r.writes[0].text } }).nodes.map(n => [n.id, n.kind, n.files]), [['pico', 'mcu', ['pico/main.py']], ['bench', 'circuit', [BENCH_PATH]]]);
   // (refused: no such board, an FPGA board, another board's runtime)
   assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, explorer-1632, pico, pico-w, pico2, pico2-w, esp32-devkitc, esp32-c3-devkitm, esp32-s3-devkitc, microbit-v2, nucleo-f401re, bluepill, msp-exp430g2et, msp-exp430fr2433)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
@@ -91,7 +91,7 @@ test('#7735 a new processor project bench only: no System document, its bench it
     assert.ok(paths.length > 1, b.id);
     assert.ok(paths.slice(1).every(f => f.startsWith(`${r.node}/`)), `${b.id}: ${paths}`);
     // (its System, as the machinery reads it: its node, and the bench's)
-    assert.deepEqual(readSystem(r.writes[0].text, { path: BENCH_PATH }).system.nodes.map(n => [n.id, n.kind]), [[r.node, 'mcu'], ['bench', 'circuit']], b.id);
+    assert.deepEqual(readBenchModel(r.writes[0].text, { path: BENCH_PATH }).system.nodes.map(n => [n.id, n.kind]), [[r.node, 'mcu'], ['bench', 'circuit']], b.id);
   }
   // (the preferences' defaults, #7192: a C board C++ where it takes it, an STM32's and an MSP430's C alone; a Python board
   // CircuitPython where it runs it, its starter code.py; a runtime chosen wins)
@@ -111,7 +111,7 @@ test('#7735 a new processor project bench only: no System document, its bench it
 test('#6086 a single device project\'s processor node: its node on a processor board, by the board, not by the kind\'s name', () => {
   for (const b of PROCESSOR_BOARDS) {
     const r = processorProject(fresh('p'), b.id);
-    const sys = readSystem(r.writes[0].text).system;
+    const sys = readBenchModel(r.writes[0].text).system;
     assert.equal(processorNodeOf(sys)?.id, r.node, b.id);
     assert.equal(processorNodeOf(sys).board, b.id, b.id);
   }
@@ -153,7 +153,7 @@ test('#6477 a bench-only System: nothing to migrate; its bench holding its Ardui
   const unoAlone = JSON.stringify({ ...m, parts: m.parts.filter(p => p.label !== 'fpga'), cables: [] });
   const one = withBenchDevices(pj, unoAlone);
   assert.deepEqual([one[ON_BENCH].map(d => [d.id, d.kind, d.board]), oneDevice(one), isSystemProject(one)], [[['M1', 'mcu', 'arduino-uno']], true, true]);
-  assert.deepEqual(readSystem(unoAlone, { path: BENCH_PATH }).system.nodes.map(n => n.id), ['uno', 'bench']);
+  assert.deepEqual(readBenchModel(unoAlone, { path: BENCH_PATH }).system.nodes.map(n => n.id), ['uno', 'bench']);
 });
 
 // #7631: a processor board's single device project is no multi-device project; a bench of several devices is; an FPGA's, a

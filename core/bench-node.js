@@ -3,9 +3,9 @@
 // constraints, pins, Zynq PS program, clocks and register map, a microcontroller's firmware, language and runtime, a
 // board's USB id; the bench's own SPI clock. Checked as the System document's node is (core/bench-edit.js changeNode,
 // the System editor's and edit_system's checks and words), on the System made from the bench (core/bench-doc.js
-// benchSystem), then written back onto the part: the Circuit editor's Properties panel and edit_circuit's set. A node's
+// benchModelOf), then written back onto the part: the Circuit editor's Properties panel and edit_circuit's set. A node's
 // id is its part's label, its board its part's type, its place its part's: not set here. Isomorphic module.
-import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd, mcuBoard } from './bench-doc.js';
+import { benchModelOf, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd, mcuBoard } from './bench-doc.js';
 import { renamedInBench } from './circuit-cables.js';
 import { changeNode, addInterface, changeInterface, removeInterface } from './bench-edit.js';
 import { partDef, partDefOf } from './circuit-parts.js';
@@ -33,7 +33,7 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH, sources = 
   if ('pins' in fields && allowed.includes('constraints')) return { error: `${p.id} (${node}): its pins are in its constraints file${p.constraints ? `, ${p.constraints}` : ''}: write them there (write_file, Edit Constraints), not on its part` };
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${p.id} (${node}) has no node setting '${k}' (${allowed.join(', ') || 'none'})` };
   const { interfaces, ...rest } = fields;
-  let r = changeNode(benchSystem(m, { path, defOf: partDef }), node, rest);
+  let r = changeNode(benchModelOf(m, { path, defOf: partDef }), node, rest);
   if (r.error) return { error: r.error };
   // (its language changed, #7192: one its kind takes, then refused when its sources written by hand cannot run in it,
   // `sources` its node's)
@@ -65,7 +65,7 @@ export function renameNode(m, id, to, { path = BENCH_PATH } = {}) {
   const kind = partNodeKind(p, partDefOf(p)), from = String(p.label || p.id);
   if (!kind) return { error: `${p.id} (${p.type}) is no device of the bench: a board, a Terminal or an MQTT broker is` };
   if (String(to) === from) return { model: m, rename: null };
-  const r = changeNode(benchSystem(m, { path, defOf: partDef }), from, { id: String(to) });
+  const r = changeNode(benchModelOf(m, { path, defOf: partDef }), from, { id: String(to) });
   if (r.error) return { error: r.error };
   const n = r.system.nodes.find((x) => x.id === r.id), keys = NODE_FIELDS[kind].filter((k) => k in p);
   const renamed = renamedInBench(m, [{ from, to: r.id }]);
@@ -85,13 +85,13 @@ export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
   if (i < 0) return { error: `no part ${id} in the circuit` };
   const p = m.parts[i], kind = partNodeKind(p, partDefOf(p));
   if (!kind) return { error: `${p.id} (${p.type}) is no device of the bench: a board, a Terminal or an MQTT broker is` };
-  const node = String(p.label || p.id), sys = benchSystem(m, { path, defOf: partDef });
+  const node = String(p.label || p.id), sys = benchModelOf(m, { path, defOf: partDef });
   const r = op.add ? addInterface(sys, node, op.add) : op.change != null ? changeInterface(sys, node, String(op.change), op.fields ?? {})
     : op.remove != null ? removeInterface(sys, node, String(op.remove)) : { error: `${node}: an interface's edit is add, change or remove` };
   if (r.error) return { error: r.error };
   const n = r.system.nodes.find((x) => lc(x.id) === lc(node));
   // (its node kind's interfaces when its part says none: not written)
-  const { interfaces: _, ...bare } = p, def = benchSystem({ parts: [bare] }, { path, defOf: partDef }).nodes[0].interfaces;
+  const { interfaces: _, ...bare } = p, def = benchModelOf({ parts: [bare] }, { path, defOf: partDef }).nodes[0].interfaces;
   const out = { ...bare, ...(JSON.stringify(n.interfaces) === JSON.stringify(def) ? {} : { interfaces: n.interfaces }) };
   // (its ends: renamed with it, or gone with it)
   const from = op.change != null ? `${lc(node)}.${lc(op.change)}` : op.remove != null ? `${lc(node)}.${lc(op.remove)}` : null;
@@ -117,7 +117,7 @@ const KIND_NAME = { uart: 'UART', gpio: 'GPIO', spi: 'SPI', i2c: 'I²C', mqtt: '
  */
 export function interfaceAdds(p, d) {
   const adds = ADDS[partNodeKind(p, d)];
-  return adds ? adds(benchSystem({ parts: [p] }, { defOf: partDef }).nodes[0]) : [];
+  return adds ? adds(benchModelOf({ parts: [p] }, { defOf: partDef }).nodes[0]) : [];
 }
 // (each board's node kind's, by its node `n`: an FPGA's, a microcontroller's; #7846: by kind, not tested by its name)
 const ADDS = {

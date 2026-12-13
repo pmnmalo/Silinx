@@ -8,7 +8,7 @@ import * as P from './projects.js';
 import { diagLocation, makeMessage, messageData } from '../core/message.js';
 import { escRegExp } from '../core/escape.js';
 import { hiddenName, nativeRealOf, readWithin, realOf, within } from './paths.js';
-import { systemTexts } from './bench-texts.js';
+import { benchTexts } from './bench-texts.js';
 
 // ------------------------------------------------------------------ helpers
 export const toolError = (message) => Object.assign(new Error(message), { toolError: true });
@@ -178,14 +178,14 @@ export async function readProject(name) {
  *  (null: a node that is no device, a circuit, a processor board's shield), a file in no node's folder an FPGA's; a
  *  project of one device its own ('design', else 'fpga'). */
 async function fileDeviceKind(name, rel) {
-  const [{ projectSystem }, { systemFileOf, BENCH_PATH }, { nodeOfPath }, { deviceKind }] = await Promise.all([import('../core/project-bench-model.js'),
+  const [{ projectBenchModel }, { benchFileOf, BENCH_PATH }, { nodeOfPath }, { deviceKind }] = await Promise.all([import('../core/project-bench-model.js'),
     import('../core/bench-doc.js'), import('../core/bench-layout.js'), import('../core/source-types.js')]);
-  const pj = await P.readProject(name), files = await P.fileTree(name), doc = systemFileOf(files);
-  const texts = await systemTexts(name, files, doc);
+  const pj = await P.readProject(name), files = await P.fileTree(name), doc = benchFileOf(files);
+  const texts = await benchTexts(name, files, doc);
   // (by what its bench holds, #7925: a circuit no device's, the bench's own modules a design's)
   const kind = (await import('../core/bench-devices.js')).benchKindOf(pj, rel, { files, texts });
   if (kind !== undefined) return kind;
-  const { model, implicit } = projectSystem(pj, { files, texts });
+  const { model, implicit } = projectBenchModel(pj, { files, texts });
   // (a project of one node: its kind, design when its bench holds no device, #7892)
   if (!model || implicit) return deviceKind(model?.nodes[0]) === 'design' ? 'design' : 'fpga';
   // (a node's circuit, the bench's at the project's root among them: a drawing alone, no device's, #7426, #7427)
@@ -309,9 +309,9 @@ export async function boardDevice(board, variant) {
  *  project's bench (its System's, as the document's was). */
 export async function systemFileArg(name, file) {
   await readProject(name);
-  const { isSystemFile, systemFileOf, OLD_BENCH_PATH } = await import('../core/bench-doc.js');
+  const { isSystemFile, benchFileOf, OLD_BENCH_PATH } = await import('../core/bench-doc.js');
   if (!isSystemFile(file) && file !== OLD_BENCH_PATH) return file;   // (a single device project's bench of before too, #6788)
   const tree = await P.fileTree(name);
   if (tree.includes(file) || !(await (await import('./bench-migrate.js')).migratedFrom(P, name)).includes(file)) return file;
-  return systemFileOf(tree) ?? file;
+  return benchFileOf(tree) ?? file;
 }

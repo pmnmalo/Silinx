@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { AVR_GCC } from '../core/avr-gcc-pin.js';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
-import { readSystem, systemFileText } from '../core/bench-doc.js';
+import { readBenchModel, systemFileText } from '../core/bench-doc.js';
 import { readFirmware } from '../core/avr-firmware.js';
 import { nodeMain } from './node-main-helpers.mjs';
 
@@ -117,14 +117,14 @@ test('#5503 a node with no firmware gets the one made: its System document writt
   const name = await project({ 'uno/blink.ino': SKETCH });
   const file = 'bench.circ.json';
   const old = await P.readFile(name, file);
-  const sys = readSystem(old, { path: file }).system;
+  const sys = readBenchModel(old, { path: file }).system;
   sys.nodes.find(n => n.id === 'uno').firmware = null;
   await P.writeFile(name, file, systemFileText(file, sys, old));
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines.slice(-5), ['uno: its firmware uno/build/blink.hex, 2 bytes of the flash.', 'Memory of uno (ATmega328P, Arduino Uno):',
     '  Flash: 2 of 32256 bytes (0%)', '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)', 'uno: its firmware set to uno/build/blink.hex in bench.circ.json.']);
-  assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'uno').firmware, 'uno/build/blink.hex');
+  assert.equal(readBenchModel(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'uno').firmware, 'uno/build/blink.hex');
 });
 
 test('#5503 the refusals: an FPGA node, no such node, no sketch, a project with no System as its top', { skip: WIN }, async () => {

@@ -11,7 +11,7 @@ import { addCable, cableWires, cableLabel, placeBoard, boardNodeText, withBenchI
 import { addNode, freeId } from '/core/bench-edit.js';
 import { analyzeSystem } from '/core/bench-check.js';
 import { isNodePart } from '/core/bench-system.js';
-import { NODE_PROPS, BENCH_PATH, benchSystem } from '/core/bench-doc.js';
+import { NODE_PROPS, BENCH_PATH, benchModelOf } from '/core/bench-doc.js';
 import { firstDeviceLabelled } from '/core/device-folder.js';
 
 import { cableAdds, addCableInterface, addKey, noCableInterface } from '/core/bench-node.js';
@@ -111,7 +111,7 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
     const b = ctx();
     // (a bench with no System yet, whatever its project began as: its devices named as a System's all the same, from the
     // bench before this part, its label its node's and its folder's, #7925: no type of project, one way to place a device)
-    const fresh = !b?.saveSystem && bench?.()?.path === BENCH_PATH ? benchSystem({ ...M(), parts: (M().parts ?? []).filter((p) => p.id !== id) }, { defOf: partDef }) : null;
+    const fresh = !b?.saveSystem && bench?.()?.path === BENCH_PATH ? benchModelOf({ ...M(), parts: (M().parts ?? []).filter((p) => p.id !== id) }, { defOf: partDef }) : null;
     const sys = fresh ?? (b?.saveSystem ? b.system : null);
     const model = fresh ? firstDeviceLabelled(M(), id, rootFolders(bench?.()?.project)) : M();
     const r = sys ? placeBoard(model, sys, id, { defOf: partDef, addNode, freeId, bench: sys.nodes.find((n) => n.circuit === BENCH_PATH || n.circuit === b?.path)?.id ?? null }) : null;

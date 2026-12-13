@@ -8,14 +8,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { benchOnly } from '../core/bench-migrate.js';
 import { exampleFiles, exampleSystemText } from './example-system.mjs';
 import { normalizeCircuit } from '../core/circuit.js';
 import { partDef } from '../core/circuit-parts.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 import { withCableLinks } from '../core/circuit-cables.js';
-import { benchSystem, benchFromSystem, partNodeKind, partNodeProps, benchNodeId, isNodePart, INSTRUMENT_PARTS, NODE_PROPS } from '../core/bench-system.js';
+import { benchModelOf, benchFromSystem, partNodeKind, partNodeProps, benchNodeId, isNodePart, INSTRUMENT_PARTS, NODE_PROPS } from '../core/bench-system.js';
 import { isSystemProject } from '../core/project-kind.js';
 
 const EXAMPLES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
@@ -64,7 +64,7 @@ test('a bench\'s System: its boards and instruments, its own circuit node, its b
     { id: 'T1', type: 'terminal', label: 'term' },
     { id: 'MB1', type: 'mqtt-broker', label: 'mb', links: [{ id: 'net', a: 'pico.mqtt', b: 'mb.mqtt' }] },
   ], { cables: [{ id: 'c1', a: 'uno.Serial', b: 'term.serial' }, { id: 'c2', a: 'pico.UART0', b: 'nobody.serial' }] });
-  const s = benchSystem(m, { path: 'bench.circ.json', name: 'lab', defOf: partDef });
+  const s = benchModelOf(m, { path: 'bench.circ.json', name: 'lab', defOf: partDef });
   assert.equal(s.name, 'lab');
   assert.deepEqual(s.nodes.map((n) => `${n.id}:${n.kind}`), ['uno:mcu', 'pico:mcu', 'term:terminal', 'mb:broker', 'bench:circuit']);
   const [uno, pico, term, mb, bench] = s.nodes;
@@ -80,7 +80,7 @@ test('a bench\'s System: its boards and instruments, its own circuit node, its b
   // (its cables the bench's, links as the run takes them: one to an interface of no node left out)
   assert.deepEqual(withCableLinks(s, { bench: m }, { isBoard: (t) => isNodePart(partDef(t)) }).links.map((l) => l.id), ['net', 'c1']);
   // (a single device project's bench: its folder's name its node's id; its SPI clock its node's)
-  const shield = benchSystem(circuit([], { spiHz: 1e6 }), { path: 'shield/shield.circ.json', defOf: partDef });
+  const shield = benchModelOf(circuit([], { spiHz: 1e6 }), { path: 'shield/shield.circ.json', defOf: partDef });
   assert.deepEqual(shield.nodes, [{ id: 'shield', kind: 'circuit', circuit: 'shield/shield.circ.json', spiHz: 1e6, interfaces: [], x: 0, y: 0 }]);
   assert.equal(benchNodeId('x.circ.json'), 'bench');
 });
@@ -93,7 +93,7 @@ test('every example\'s System as a document, migrated onto its bench then derive
     // (a Circuit example's bench, #7044: a circuit, no System; one FPGA's, adc-pmod's, #7925: its bench's devices say it)
     if (!isSystemProject(exampleFiles(ex).pj)) continue;
     // (its System as the document it had, #6477: the examples bench-only)
-    const sys = readSystem(exampleSystemText(ex)).system;
+    const sys = readBenchModel(exampleSystemText(ex)).system;
     const circuits = Object.fromEntries(sys.nodes.filter((x) => x.circuit).map((x) => [x.id, normalizeCircuit(JSON.parse(exampleFiles(ex).texts[x.circuit]))]));   // (its copy's: its bench at the root, #7426)
     const r = benchFromSystem(sys, circuits, opts);
     assert.ok(!r.error, `${ex}: ${r.error}`);
@@ -101,7 +101,7 @@ test('every example\'s System as a document, migrated onto its bench then derive
     const had = sys.nodes.find((x) => x.kind === 'circuit');
     assert.equal(r.path, had?.circuit ?? 'bench.circ.json', ex);
     const m = normalizeCircuit(JSON.parse(JSON.stringify(r.model)));
-    const back = benchSystem(m, { path: r.path, name: sys.name, defOf: partDef });
+    const back = benchModelOf(m, { path: r.path, name: sys.name, defOf: partDef });
     // (a System with no bench gets one: its circuit node, the rest as it was)
     const want = had ? sys : { ...sys, nodes: [...sys.nodes, { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', bench: true, interfaces: [], x: 0, y: 0 }] };
     assert.deepEqual(nodesOf(back), nodesOf(want), ex);
@@ -118,7 +118,7 @@ test('every example\'s System as a document, migrated onto its bench then derive
 });
 
 test('a migration: a board on the bench given its settings, the others placed beside it, the instruments\' parts, the links as cables', () => {
-  const sys = readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [
+  const sys = readBenchModel(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [
     { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/a.hex', interfaces: [{ name: 'Serial', kind: 'uart', baud: 115200, frame: '8N1' }] },
     { id: 'pw', kind: 'mcu', board: 'pico-w', firmware: 'pw/main.py', interfaces: [{ name: 'mqtt', kind: 'mqtt' }] },
     { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 115200, frame: '8N1' }] },
@@ -140,25 +140,25 @@ test('a migration: a board on the bench given its settings, the others placed be
   assert.ok(m.parts[3].x > pw.x && m.parts[4].x > m.parts[3].x);
   assert.deepEqual(m.parts[4].links, [{ id: 'n1', a: 'pw.mqtt', b: 'mb.mqtt' }]);
   assert.deepEqual(m.cables, [{ id: 's1', a: 'uno.Serial', b: 'term.serial' }]);
-  const back = benchSystem(m, { path: r.path, name: 's', defOf: partDef });
+  const back = benchModelOf(m, { path: r.path, name: 's', defOf: partDef });
   assert.deepEqual(withCableLinks(back, { bench: m }, { isBoard: (t) => isNodePart(partDef(t)) }).links.map((l) => l.id).sort(), sys.links.map((l) => l.id).sort());
   assert.deepEqual(nodesOf(back), nodesOf({ nodes: sys.nodes.filter((n) => n.id !== 'leds') }));
 });
 
 test('a migration refuses a board that has no bench part', () => {
-  const sys = readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board: 'old-board', module: 'top', interfaces: [] }], links: [] })).system;
+  const sys = readBenchModel(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board: 'old-board', module: 'top', interfaces: [] }], links: [] })).system;
   assert.deepEqual(benchFromSystem(sys, {}, opts), { error: 'f: its board old-board has no part to place on the bench' });
-  const none = readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board: null, interfaces: [] }], links: [] })).system;
+  const none = readBenchModel(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board: null, interfaces: [] }], links: [] })).system;
   assert.deepEqual(benchFromSystem(none, {}, opts), { error: 'f: its board (none) has no part to place on the bench' });
   // (#6602: the Basys 3, the Nexys A7 and the Arty Z7 have theirs; #6607: the Nexys3 and the Atlys; #6610: the Spartan-3
   // boards; #6612: the Mimas V2 and the Cmod S6; #6617: the
   // Lattice and Gowin boards; #6748: the GateMate Evaluation Board; #6750: the Arty S7 and the EDGE Spartan 6; #6753: their + VGA boards; #6755: the DE10-Lite, the DE0-CV and the DE0-Nano; #6758: the DE1-SoC, the DE10-Nano and the DE2-115)
   for (const board of ['basys3', 'nexys-a7', 'arty-z7', 'nexys3', 'atlys', 's3e-starter', 's3a-starter', 's3-starter', 'papilio-one', 'elbert-v2', 'mimas-v2', 'cmod-s6', 'icebreaker', 'ulx3s', 'step-mxo2', 'machxo3-sk', 'tangnano9k', 'gatemate-evb', 'arty-s7', 'edge-spartan6',
     'icebreaker-vga', 'ulx3s-vga', 'step-mxo2-vga', 'machxo3-sk-vga', 'tangnano9k-vga', 'de10-lite', 'de0-cv', 'de0-nano', 'de1-soc', 'de10-nano', 'de2-115', 'gatemate-evb-vga']) {
-    const x7 = readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board, module: 'top', interfaces: [] }], links: [] })).system;
+    const x7 = readBenchModel(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board, module: 'top', interfaces: [] }], links: [] })).system;
     assert.deepEqual(benchFromSystem(x7, {}, opts).model?.parts.map((p) => [p.type, p.label]), [[`fpga-${board}`, 'f']], board);
   }
   // (an empty System: an empty bench, its language the one asked)
-  const empty = benchFromSystem(readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [], links: [] })).system, {}, { ...opts, lang: 'verilog' });
+  const empty = benchFromSystem(readBenchModel(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [], links: [] })).system, {}, { ...opts, lang: 'verilog' });
   assert.deepEqual(normalizeCircuit(empty.model), { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'verilog', parts: [], wires: [] });
 });

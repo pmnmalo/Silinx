@@ -113,8 +113,8 @@ export async function ucfDiagnostics(text, file, target = null) {
 /** A System's FPGA node's target for the constraints file `path`, as Check Constraints and the MCP's check it: { top,
  *  board, device }, or null (not a node's file); its module (core/bench-constraints.js) loaded on first use (#6476). */
 export async function constraintsTargetOf(path) {
-  const [{ nodeConstraintsTarget }, { projectSystem }] = await Promise.all([import('/core/bench-constraints.js'), import('/core/project-bench-model.js')]);
-  const { model, implicit } = projectSystem(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
+  const [{ nodeConstraintsTarget }, { projectBenchModel }] = await Promise.all([import('/core/bench-constraints.js'), import('/core/project-bench-model.js')]);
+  const { model, implicit } = projectBenchModel(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
   return implicit ? null : nodeConstraintsTarget(model, path);
 }
 

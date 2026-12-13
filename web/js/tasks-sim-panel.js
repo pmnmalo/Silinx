@@ -21,7 +21,7 @@ import { systemsOn } from '../../core/build-channel.js';
 /** The panel, appended to the work area: `simulate` runs the test bench chosen. */
 // (a multi-device project's tree in place of the test benches, #5581: its System the top; its devices each in its folder by
 // what its bench holds, #7925: core/project-devices.js devicesApart)
-export const systemTree = pj => !!pj && devicesApart(pj) && systemsOn() && !pj.top;
+export const benchTree = pj => !!pj && devicesApart(pj) && systemsOn() && !pj.top;
 
 export function mountSimPanel(app, { simulate }) {
   const row = (cls, ico, ...kids) => h('li', {}, h('div', { class: `row ${cls}` }, h('span', { class: 'twisty' }), icon(ico), ...kids));
@@ -60,7 +60,7 @@ export function mountSimPanel(app, { simulate }) {
     /** Its rows as the project is now (`shown`: the panel shown, else as it is). */
     refresh(shown = !panel.hidden) {
       pages.refresh();
-      const S = app.S, sys = systemTree(S.project), names = S.project && !sys ? simChoices(S.project, designState.modules).benches : [];
+      const S = app.S, sys = benchTree(S.project), names = S.project && !sys ? simChoices(S.project, designState.modules).benches : [];
       promptChoices(shown && !names.length && !sys);
       panel.hidden = !shown;
       choices.hidden = true;

@@ -5,7 +5,7 @@
 // label of the part's own its node's id when free; the ids not taken twice; a part that is no board, nothing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newSystemFiles, readSystem, BENCH_PATH } from '../core/bench-doc.js';
+import { newSystemFiles, readBenchModel, BENCH_PATH } from '../core/bench-doc.js';
 import { placeBoard } from '../core/circuit-cables.js';
 import { addNode, freeId } from '../core/bench-edit.js';
 import { partDef } from '../core/circuit-parts.js';
@@ -14,12 +14,12 @@ import { checkSystem } from '../core/bench-check.js';
 import { checkCircuit } from '../core/circuit-check.js';
 
 const ctx = { defOf: partDef, addNode, freeId };
-const start = () => { const [b] = newSystemFiles('lab'); return { sys: readSystem(b.text, { path: b.path }).system, m: normalizeCircuit(JSON.parse(b.text)) }; };
+const start = () => { const [b] = newSystemFiles('lab'); return { sys: readBenchModel(b.text, { path: b.path }).system, m: normalizeCircuit(JSON.parse(b.text)) }; };
 
 test('#6328 #6477 a new multi-device project\'s files: its bench alone, its System\'s one node; the bench empty; no problem', () => {
   const f = newSystemFiles('lab', 'verilog');
   assert.deepEqual(f.map((x) => x.path), [BENCH_PATH]);
-  const { system, error } = readSystem(f[0].text, { path: f[0].path });
+  const { system, error } = readBenchModel(f[0].text, { path: f[0].path });
   assert.equal(error, undefined);
   assert.deepEqual(system.nodes.map((n) => [n.id, n.kind, n.circuit, n.bench]), [['bench', 'circuit', 'bench.circ.json', true]]);
   assert.deepEqual(system.links, []);

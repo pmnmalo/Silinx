@@ -10,10 +10,10 @@ import assert from 'node:assert/strict';
 import { psClocksError, withPsClocks, nodePs, PS_CPU_MAX_HZ } from '../core/zynq-ps-clocks.js';
 import { psOfBoard, psProblems, psSummary } from '../core/zynq-ps.js';
 import { ps7Init } from '../core/zynq-ps7.js';
-import { normalizeSystem, readSystem, writeSystem } from '../core/bench-doc.js';
+import { normalizeSystem, readBenchModel, writeSystem } from '../core/bench-doc.js';
 import { changeNode } from '../core/bench-edit.js';
 import { analyzeSystem } from '../core/bench-check.js';
-import { projectSystem } from '../core/project-bench-model.js';
+import { projectBenchModel } from '../core/project-bench-model.js';
 import { psLoadPlan } from '../core/zynq-ps-load.js';
 
 const ZYBO = psOfBoard('zybo-z7');
@@ -63,7 +63,7 @@ test('#5896 a node\'s PS clocks: kept by the document, edited (merged, one remov
   assert.deepEqual(a.system.nodes[0].psClocks, { fclk0: 100e6 });
   const b = changeNode(a.system, 'zybo', { psClocks: { cpu: 444444444 } });
   assert.deepEqual(b.system.nodes[0].psClocks, { fclk0: 100e6, cpu: 444444444 });
-  assert.deepEqual(readSystem(writeSystem(b.system)).system.nodes[0].psClocks, { cpu: 444444444, fclk0: 100e6 });
+  assert.deepEqual(readBenchModel(writeSystem(b.system)).system.nodes[0].psClocks, { cpu: 444444444, fclk0: 100e6 });
   assert.deepEqual(changeNode(b.system, 'zybo', { psClocks: { cpu: null } }).system.nodes[0].psClocks, { fclk0: 100e6 });
   assert.equal('psClocks' in changeNode(b.system, 'zybo', { psClocks: null }).system.nodes[0], false);
   assert.deepEqual(changeNode(s, 'zybo', { psClocks: { fclk0: 7e6 } }), { error: 'zybo: FCLK0 at 7 MHz: its IO PLL\'s 1000 MHz divided by two divisors of 1 to 63: the nearest it makes, 6.993 MHz or 7.092 MHz' });
@@ -83,7 +83,7 @@ test('#5896 a node\'s PS clocks: kept by the document, edited (merged, one remov
 
 test('#5896 a single device project\'s PS clocks (its silinx.json\'s), its node\'s; the load\'s plan made from a node\'s own clocks', () => {
   const pj = { name: 'p', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, top: 'top', constraints: 'top.xdc', ps: 'ps/main.c', psClocks: { fclk0: 100e6 } };
-  const [n] = projectSystem(pj).model.nodes;
+  const [n] = projectBenchModel(pj).model.nodes;
   assert.deepEqual(n.psClocks, { fclk0: 100e6 });
   const plan = psLoadPlan({ elf: { entry: 0, segments: [{ addr: 0, bytes: new Uint8Array(4), memsz: 4 }], size: 4, memsz: 4 }, ps: nodePs(n) });
   assert.equal(plan.init.find((o) => o.reg === 'FPGA0_CLK_CTRL').value, 0x00200500);

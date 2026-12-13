@@ -13,7 +13,7 @@ import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
 import { DESIGN_ONLY_MESSAGES, isSystemProject } from '../core/project-kind.js';
 import { oneFpga, noDevice } from '../core/project-devices.js';
-import { systemFileOf, readSystem, mcuBoard, mcuType } from '../core/bench-doc.js';
+import { benchFileOf, readBenchModel, mcuBoard, mcuType } from '../core/bench-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/bench-alone.js';
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/bench-models.js';
@@ -58,8 +58,8 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   if (!isSystemProject(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => k === 'breakpoints')) return hdlBreakpoints(name, pj, simulation.breakpoints, others);
   if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a multi-device project${what === 'simulation' ? ' (another project\'s: { breakpoints } alone)' : ''}`);
   if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: the bench's, given alone (its FPGAs' properties are not the project's)`);
-  const files = await P.fileTree(name), f = systemFileOf(files);
-  const r = f ? readSystem(await P.readFile(name, f), { path: f, project: name }) : { error: 'no bench (bench.circ.json)' };
+  const files = await P.fileTree(name), f = benchFileOf(files);
+  const r = f ? readBenchModel(await P.readFile(name, f), { path: f, project: name }) : { error: 'no bench (bench.circ.json)' };
   if (r.error) throw toolError(`${what}: ${f || name}: ${r.error}`);
   let next = pj;
   // (fpga@postsynth: the node and its model, #5612; a node named alone: its RTL)

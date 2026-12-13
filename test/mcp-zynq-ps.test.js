@@ -104,8 +104,8 @@ test('#6100 import_source with ps: a Zynq PS program\'s C, header, assembly and 
   assert.deepEqual([pj.ps, pj.constraints], ['zybo_z7/ps/main.c', 'zybo_z7/constraints/top.xdc']);   // (its constraints its board's, as they were)
   const { psProgram } = await import('../core/zynq-ps-compile.js');
   // (the project's one node, its device's folder, as Compile PS Program takes it, #7200's step 3)
-  const { projectSystem } = await import('../core/project-bench-model.js');
-  const [node] = projectSystem(pj).model.nodes;
+  const { projectBenchModel } = await import('../core/project-bench-model.js');
+  const [node] = projectBenchModel(pj).model.nodes;
   assert.equal(node.id, 'zybo_z7');
   const prog = psProgram(node, await P.fileTree('zps'));
   assert.deepEqual([prog.dir, prog.elf], ['zybo_z7/ps', 'out/zybo_z7.elf']);

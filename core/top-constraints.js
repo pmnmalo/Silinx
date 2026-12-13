@@ -7,7 +7,7 @@
 // and a device's on a bench of several); a project of before has each device's file renamed after its top as it opens
 // (constraintsMigration, core/project-open.js). Isomorphic module (browser + Node).
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
-import { readSystem } from './bench-doc.js';
+import { readBenchModel } from './bench-doc.js';
 import { nodeDevice } from './bench-fpga-project.js';
 import { oneFpga } from './project-devices.js';
 import { deviceDir } from './import-source.js';
@@ -57,7 +57,7 @@ export const renamedLine = (id, from, to, top) => `${id}: its constraints file $
  */
 export function constraintsMigration(benchText, files = []) {
   let m, sys;
-  try { m = JSON.parse(benchText); sys = readSystem(benchText, { path: 'bench.circ.json' }).system; } catch { return null; }
+  try { m = JSON.parse(benchText); sys = readBenchModel(benchText, { path: 'bench.circ.json' }).system; } catch { return null; }
   if (!m || !Array.isArray(m.parts) || !sys?.nodes) return null;
   const renames = [], lines = [], set = new Map();
   for (const n of sys.nodes.filter((x) => isFpga(x) && x.module)) {

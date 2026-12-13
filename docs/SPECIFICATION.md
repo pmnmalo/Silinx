@@ -851,7 +851,7 @@ it begins with (#5041): Circuit, Single device (one board), or Multi-device, an 
   switches, a level shifter, a sensor) and their wires to the boards' pins;
 - **an MQTT broker** joins the boards that name it, a network with no cable.
 
-`core/bench-system.js` `benchSystem` reads the bench as the engine's model: one device per board and instrument part, in
+`core/bench-system.js` `benchModelOf` reads the bench as the engine's model: one device per board and instrument part, in
 the bench's order, the bench's circuit after them, the cables; it is the model `core/bench-doc.js` describes (`{ name,
 nodes, links }`, the engine's names, #7926), which the check, the simulation, Try it, the build and programming plan and
 the MCP read. Nothing of it is stored apart from the bench: the bench is the one source of truth, and its `system` field
@@ -1089,7 +1089,7 @@ characters, so a long run (the bench's Try it has no end) costs the same at each
 
 **The Simulate and Implement tasks draw the Design pane's rows** (#6537): the project, its **Bench** (its
 circuit's file beside it), its boards under it, the other devices under the project, in the bench's order; a processor
-board alone on its bench its Bench (or its board) under the project, with no row of its shield. One description makes them all (`core/project-device-info.js` `systemTree`, the MCP's `project_info`'s
+board alone on its bench its Bench (or its board) under the project, with no row of its shield. One description makes them all (`core/project-device-info.js` `benchTree`, the MCP's `project_info`'s
 `tree` too; its `deviceDetails`, each device with its files and folder, and its `benchModel`, the model the engine reads the
 bench as, #7926: their old keys `nodes` and `system` kept one release, then removed). Each task puts its own runs under those rows; a device with none in a task (a terminal, a circuit in Implement)
 keeps its row, disabled, its tip why. One device alone on its bench keeps under its top only Simulation Properties…,

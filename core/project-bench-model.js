@@ -6,7 +6,7 @@
 // (kind design: drawings simulated, no board) its top module. core/project-device-info.js reads its nodes from here.
 // Isomorphic module (browser + Node).
 import { isSystemProject } from './project-kind.js';
-import { SYSTEM_FORMAT, SYSTEM_VERSION, systemFileOf, readSystem, BENCH_PATH } from './bench-doc.js';
+import { SYSTEM_FORMAT, SYSTEM_VERSION, benchFileOf, readBenchModel, BENCH_PATH } from './bench-doc.js';
 import { noDevice } from './project-devices.js';
 import { resolveBoard } from './devices.js';
 import { baseLang } from './bench-layout.js';
@@ -24,7 +24,7 @@ function variantOf(board, device) {
 // a change of mode rewrote in memory) its profile as it was kept
 function benchHoldsNone(pj, texts) {
   if (texts?.[BENCH_PATH] != null) {
-    const r = readSystem(texts[BENCH_PATH], { path: BENCH_PATH, project: pj.name });
+    const r = readBenchModel(texts[BENCH_PATH], { path: BENCH_PATH, project: pj.name });
     if (!r.error) return r.system.nodes.every((n) => n.circuit != null);   // (its circuits' nodes alone)
   }
   return noDevice(pj);
@@ -51,18 +51,18 @@ const circuitTexts = (texts) => { const c = Object.entries(texts).filter(([f]) =
  *  cannot be read), implicit (derived from silinx.json, nothing written), system (its System document's path, or null),
  *  error (why it cannot be read, or null) }. `files` the project's paths (its file tree), `texts` their texts (its
  *  System document's at least; its circuits' for a bench's sub-circuits' devices, #7716). */
-export function projectSystem(pj, { files = [], texts = {} } = {}) {
+export function projectBenchModel(pj, { files = [], texts = {} } = {}) {
   const p = pj || {};
   // (a System document the project's System when it is its top: a multi-device project's with no module as its top, #5440)
   if (!isSystemProject(p) || p.top) {   // (what its bench holds, #7925: a System document of before is read by its migration alone)
     return { model: { format: SYSTEM_FORMAT, version: SYSTEM_VERSION, name: String(p.name ?? 'system'), nodes: [singleNode(p, texts)], links: [] },
       implicit: true, system: null, error: null };
   }
-  const system = systemFileOf(files) || null;
+  const system = benchFileOf(files) || null;
   if (!system) return { model: null, implicit: false, system: null, error: null };
   // (a bench-only project's System, its bench's, #6433: named after the project)
   // (its sub-circuits' devices its own, #7716: the circuits among `texts`)
-  const r = readSystem(texts[system] ?? '', { path: system, project: p.name, circuits: circuitTexts(texts) });
+  const r = readBenchModel(texts[system] ?? '', { path: system, project: p.name, circuits: circuitTexts(texts) });
   return r.error ? { model: null, implicit: false, system, error: r.error } : { model: r.system, implicit: false, system, error: null };
 }
 
@@ -76,12 +76,12 @@ export const bareChipRefusal = (id) => `${id}: a device with no board is tried a
  *  null for any other project, or a bench with neither its board nor its chip on it. */
 export function singleBenchSystem(pj, m, path) {
   if (isSystemProject(pj) && !pj?.top) return null;
-  const own = projectSystem(pj).model.nodes[0];
+  const own = projectBenchModel(pj).model.nodes[0];
   // (its board's node, else its own chip's, #8049: a device with no board on its bench as its chip, chip:<part>-<package>)
   // (a board with no bench part, the iCEstick's, #8174: its bench holds its chip, tried on its board)
   const chip = own.device?.part && own.device?.package ? `${own.device.part}-${own.device.package}`.toLowerCase() : null;
   if (!own.board && !chip) return null;   // (a design and simulation project's: no board)
-  const r = readSystem(JSON.stringify(m), { path, project: pj.name });
+  const r = readBenchModel(JSON.stringify(m), { path, project: pj.name });
   const onChip = (n) => !n.board && n.chip === chip;
   const fpga = r.system?.nodes.find((n) => (own.board ? n.board === own.board : onChip(n)))
     ?? (own.board && chip && !BOARD_PARTS.some((d) => d.board === own.board) ? r.system?.nodes.find(onChip) : null);

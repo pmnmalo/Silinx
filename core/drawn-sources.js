@@ -8,7 +8,7 @@ import { modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, viewHdl } from './view-hdl.js';
 import { inCpuNode } from './drawing-code.js';
 import { ownBench } from './project-kind.js';
-import { systemFileOf } from './bench-doc.js';
+import { benchFileOf } from './bench-doc.js';
 import { circuitPartModules, moduleParts } from './circuit-modules.js';
 import { setModuleParts } from './circuit-parts.js';
 
@@ -26,7 +26,7 @@ export async function drawnSources(P, name, hdl = null) {
   const pj = await P.readProject(name);
   const files = await P.fileTree(name);
   const sys = {};
-  for (const f of [systemFileOf(files)].filter(Boolean)) { try { sys[f] = await P.readFile(name, f); } catch { /* unreadable: no System */ } }
+  for (const f of [benchFileOf(files)].filter(Boolean)) { try { sys[f] = await P.readFile(name, f); } catch { /* unreadable: no System */ } }
   const cpu = inCpuNode(pj, { files, texts: sys });
   const out = pj.excluded || [];
   const views = files.filter((f) => VIEW_RE.test(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f) && !ownBench(pj, f));

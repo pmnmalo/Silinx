@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, ROOT } from './server-helpers.js';
 import { nodeConstraints, nodeProject, nodeRefusal, nodeBoard } from '../core/bench-fpga-project.js';
-import { readSystem, writeSystem } from '../core/bench-doc.js';
+import { readBenchModel, writeSystem } from '../core/bench-doc.js';
 import { checkSystem } from '../core/bench-check.js';
 import { withNodePins } from '../core/bench-constraints.js';
 import { compile, elaborate } from '../core/compile.js';
@@ -27,7 +27,7 @@ const { startImplementation } = await import('../server/impl-routes.js');
 const EX = path.join(ROOT, 'examples/uart-avr');
 // (its pins its constraints file's, #5581)
 const UCF = fs.readFileSync(path.join(EX, 'fpga/uart.ucf'), 'utf8');
-const NODE = withNodePins(readSystem(exampleSystemText('uart-avr')).system, { 'fpga/uart.ucf': UCF }).system.nodes.find(n => n.kind === 'fpga');
+const NODE = withNodePins(readBenchModel(exampleSystemText('uart-avr')).system, { 'fpga/uart.ucf': UCF }).system.nodes.find(n => n.kind === 'fpga');
 const PORTS = (() => {
   const srcs = fs.readdirSync(path.join(EX, 'fpga')).filter(f => f.endsWith('.vhd')).map(f => ({ path: `fpga/${f}`, lang: 'vhdl', text: fs.readFileSync(path.join(EX, 'fpga', f), 'utf8') }));
   return elaborate(compile(srcs), 'uart').top.ports.map(ucfPort);
@@ -102,7 +102,7 @@ const idError = (id) => `'${id}' is not a node's id: a letter, then letters, dig
 test('#5446 a node\'s id is an identifier: refused by the reading, the check and the implementation, with their messages', () => {
   for (const id of BAD_IDS) {
     const text = JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ ...NODE, id }], links: [] });
-    assert.deepEqual(readSystem(text), { error: idError(id) }, id);
+    assert.deepEqual(readBenchModel(text), { error: idError(id) }, id);
     assert.deepEqual(checkSystem({ name: 's', nodes: [{ ...NODE, id }], links: [] }).filter((d) => d.severity === 'error').map((d) => d.message), [idError(id)], id);
     assert.equal(nodeRefusal({ ...NODE, id }), idError(id), id);
   }

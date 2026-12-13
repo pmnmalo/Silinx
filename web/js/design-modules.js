@@ -11,7 +11,7 @@ import { h, popupMenu, runAction } from './ui.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
 import { moduleUses, usedModules, ownModule, deviceTops, useText } from '/core/module-uses.js';
-import { projectSystem } from '/core/project-bench-model.js';
+import { projectBenchModel } from '/core/project-bench-model.js';
 import { filesState } from './state-files.js';
 import { appLog, commandError } from './console.js';
 
@@ -58,7 +58,7 @@ export function renderModules() {
 
 // the project's devices and their tops (#7396, #7531): a single device's, a System's FPGA nodes'
 function devicesTops() {
-  try { return deviceTops(projectSystem(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model?.nodes ?? [], S.project.top || null); } catch { return []; }
+  try { return deviceTops(projectBenchModel(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model?.nodes ?? [], S.project.top || null); } catch { return []; }
 }
 
 const DRAG = 'application/x-silinx-module';

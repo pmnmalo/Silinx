@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, isolatedPath, writeConfig, ROOT, POSIX_ONLY } from './server-helpers.js';
-import { readSystem, systemFileText } from '../core/bench-doc.js';
+import { readBenchModel, systemFileText } from '../core/bench-doc.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
 const CLI = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
@@ -59,7 +59,7 @@ test('#5449 a System node\'s port: its board by its USB id, its UART\'s baud and
   // (a terminal node: the board at its link's other end, at the terminal's settings)
   // (its System its bench's, #6477: the terminal a part of it, its link a cable, the bench's only one)
   const BENCH = 'bench.circ.json', file = path.join(P.projectDir('ser'), BENCH), text = fs.readFileSync(file, 'utf8');
-  const sys = readSystem(text, { path: BENCH }).system;
+  const sys = readBenchModel(text, { path: BENCH }).system;
   sys.nodes.push({ id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 19200, frame: '8N2' }], x: 0, y: 300 });
   sys.links = [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'uno.Serial' }];
   fs.writeFileSync(file, systemFileText(BENCH, sys, text, { cables: true }));

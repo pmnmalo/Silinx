@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { interfaceAdds, cableAdds, addCableInterface, addKey, noCableInterface, editInterface } from '../core/bench-node.js';
 import { withBenchInterfaces, addCable } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { benchSystem, isNodePart } from '../core/bench-doc.js';
+import { benchModelOf, isNodePart } from '../core/bench-doc.js';
 import { partDef, partDefOf } from '../core/circuit-parts.js';
 
 const isBoard = (t) => isNodePart(partDef(t));
@@ -53,7 +53,7 @@ test('an interface added for the cable, as its Properties add it: on the part, i
   assert.deepEqual(r.model, editInterface(m, 'F1', { add: { kind: 'uart' } }).model);
   assert.deepEqual(part(r.model, 'F1').interfaces, [{ name: 'uart1', kind: 'uart', baud: 9600, frame: '8N1' }]);
   // (the System of the bench as saved, its FPGA with none: its bench's interfaces over it)
-  const saved = benchSystem(m, { defOf: partDef }), now = withBenchInterfaces(saved, r.model, { defOf: partDef });
+  const saved = benchModelOf(m, { defOf: partDef }), now = withBenchInterfaces(saved, r.model, { defOf: partDef });
   assert.deepEqual(now.nodes.find((n) => n.id === 'fpga').interfaces, [{ name: 'uart1', kind: 'uart', baud: 9600, frame: '8N1' }]);
   assert.deepEqual(now.nodes.find((n) => n.id === 'uno'), saved.nodes.find((n) => n.id === 'uno'));
   assert.equal(withBenchInterfaces(saved, m, { defOf: partDef }), saved);

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { mcuChipPart } from '../core/mcu-chips.js';
 import { MCU_CHIP_TYPES } from '../core/mcu-chip-index.js';
 import { partDef } from '../core/circuit-parts.js';
-import { partNodeKind, benchPartDef, benchSystem } from '../core/bench-doc.js';
+import { partNodeKind, benchPartDef, benchModelOf } from '../core/bench-doc.js';
 import { benchDevices } from '../core/bench-shape.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { circuitNodePins } from '../core/bench-circuit.js';
@@ -40,7 +40,7 @@ test('#7662 a microcontroller chip\'s node: its board\'s, a microcontroller\'s; 
   assert.deepEqual(benchPartDef('chip:xc3s250e-cp132'), { kind: 'chip' });
   const m = { parts: [{ id: 'X1', type: 'chip:atmega328p-pdip28', x: 0, y: 0, label: 'atmega328p' }] };
   assert.deepEqual(benchDevices(m).map((d) => [d.id, d.kind, d.board]), [['X1', 'mcu', 'arduino-uno']]);
-  const n = benchSystem(m, { defOf: partDef }).nodes[0];
+  const n = benchModelOf(m, { defOf: partDef }).nodes[0];
   assert.deepEqual([n.id, n.kind, n.board, n.chip], ['atmega328p', 'mcu', 'arduino-uno', 'atmega328p-pdip28']);
 });
 
@@ -48,7 +48,7 @@ test('#7662 a microcontroller chip\'s pin wired on a bench: its board\'s pin of 
   // (PB5 its pin 19, on its top row: x 27 − 18 = 9, y −3)
   const m = normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'b', parts: [{ id: 'X1', type: 'chip:atmega328p-pdip28', x: 0, y: 0, label: 'atmega328p' }, { id: 'D1', type: 'led', x: 9, y: -7 }],
     wires: [{ id: 'w', points: [[9, -3], [9, -7]] }] });
-  const sys = benchSystem(m, { defOf: partDef }), bench = sys.nodes.find((x) => x.kind === 'circuit');
+  const sys = benchModelOf(m, { defOf: partDef }), bench = sys.nodes.find((x) => x.kind === 'circuit');
   const r = circuitNodePins(sys, bench, m);
   assert.deepEqual([r.boards, r.pins.map((p) => [p.name, p.nodePin, p.node]), r.problems], [[{ part: 'X1', title: 'ATMEGA328P PDIP28', node: 'atmega328p' }], [['X1:PB5', 'D13', 'atmega328p']], []]);
 });
@@ -56,7 +56,7 @@ test('#7662 a microcontroller chip\'s pin wired on a bench: its board\'s pin of 
 // (#7685) its Part info: its package's form, it runs as its board; its node's language its board's (C), not an FPGA's default
 test('#7685 a microcontroller chip\'s Part info and its node\'s language', async () => {
   const { partInfo } = await import('../core/circuit-part-info.js');
-  const { projectNodes } = await import('../core/project-device-info.js');
+  const { projectDeviceInfo } = await import('../core/project-device-info.js');
   assert.equal(partInfo('chip:atmega328p-pdip28').about, 'The MICROCHIP ATMEGA328P in its PDIP28 package (its pins along its two long sides): it runs as the Arduino Uno does, each of its pins that board\'s pin (its PD0 the Arduino Uno\'s D0); its supply\'s, its crystal\'s and its reset\'s pins are not simulated.');
   assert.match(partInfo('chip:rp2040-qfn56').about, /^The RASPBERRY PI RP2040 in its QFN56 package \(its pins on its four sides\): it runs as the Raspberry Pi Pico does/);
   assert.match(partInfo('chip:xc3s250e-cp132').about, /its ball grid seen from above\): a device with no board on its bench; Try it runs its top on it, its pins those its constraints place, wired to the circuit around it\.$/);
@@ -64,7 +64,7 @@ test('#7685 a microcontroller chip\'s Part info and its node\'s language', async
   // (read with its bench, as the project is opened, #7925: what its bench holds, no type of project read)
   const { withBenchDevices } = await import('../core/bench-shape.js');
   const pj = withBenchDevices({ name: 'p', files: [], preferredLanguage: 'vhdl' }, bench);
-  const { nodes } = projectNodes(pj, { files: ['bench.circ.json'], texts: { 'bench.circ.json': JSON.stringify(bench) } });
+  const { nodes } = projectDeviceInfo(pj, { files: ['bench.circ.json'], texts: { 'bench.circ.json': JSON.stringify(bench) } });
   const n = nodes.find((x) => x.id === 'atmega328p'), f = nodes.find((x) => x.id === 'fpga');
   assert.deepEqual([n?.kind, n?.lang, n?.langDefault], ['mcu', 'c', undefined]);
   assert.deepEqual([f?.lang, f?.langDefault], ['vhdl', true]);

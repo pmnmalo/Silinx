@@ -10,7 +10,7 @@ import { normalCables, cableRefusal, addCable, deleteCable, benchLinks, cableWir
 import { normalizeCircuit } from '../core/circuit.js';
 import { deleteItem } from '../core/circuit-edit.js';
 import { partDef, partPins } from '../core/circuit-parts.js';
-import { readSystem, benchSystem } from '../core/bench-doc.js';
+import { readBenchModel, benchModelOf } from '../core/bench-doc.js';
 import { analyzeSystem } from '../core/bench-check.js';
 import { exampleSystemText } from './example-system.mjs';
 
@@ -19,7 +19,7 @@ const isBoard = (t) => partDef(t)?.kind === 'board';
 const CONS = { 'fpga/uart.ucf': ex('fpga/uart.ucf') };
 // the System with a bench node and no stored link; the bench its two boards, a cable when given
 function setup(cables = []) {
-  const s = readSystem(exampleSystemText('uart-fpga-esp32')).system;
+  const s = readBenchModel(exampleSystemText('uart-fpga-esp32')).system;
   // (the example's own bench left out, #6328: this one's in its place)
   const sys = { ...s, links: [], nodes: [...s.nodes.filter((n) => !n.circuit), { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 0, y: 300 }] };
   const m = normalizeCircuit({ name: 'bench', parts: [{ id: 'E1', type: 'esp32-devkitc', x: 0, y: 0, label: 'esp' }, { id: 'B1', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }], wires: [], cables });
@@ -60,7 +60,7 @@ test('#6701 an MQTT link: a board\'s MQTT interface to the broker\'s, kept by th
   const m = normalizeCircuit({ name: 'bench', wires: [], parts: [{ id: 'RP1', type: 'pico-w', x: 0, y: 0, label: 'w' }, { id: 'RP2', type: 'pico-w', x: 0, y: 40, label: 'v' },
     { id: 'MB1', type: 'mqtt-broker', x: 60, y: 0, label: 'broker' }] });
   const isNode = (t) => ['board', 'node'].includes(partDef(t)?.kind);
-  const sys = (x) => benchSystem(x, { defOf: partDef });
+  const sys = (x) => benchModelOf(x, { defOf: partDef });
   // (made, its client's end first whichever end is given first)
   const r = addCable(m, sys(m), { a: 'broker.mqtt', b: 'w.mqtt' }, { isBoard: isNode });
   assert.deepEqual([r.error, r.id, r.model.parts.find((p) => p.id === 'MB1').links, r.model.cables], [undefined, 'c1', [{ id: 'c1', a: 'w.mqtt', b: 'broker.mqtt' }], undefined]);

@@ -14,7 +14,7 @@ import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partRefusal, benchPlace } from '/core/mode-parts.js';
 import { subCircuitRefusal, benchDeviceCount, benchModule } from '/core/bench-flatten.js';
 import { systemsOn } from '/core/build-channel.js';
-import { readSystem, BENCH_PATH } from '/core/bench-doc.js';
+import { readBenchModel, BENCH_PATH } from '/core/bench-doc.js';
 import { deviceDir } from '/core/import-source.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { setModuleParts, partDefOf, setInstanceDefs } from '/core/circuit-parts.js';
@@ -534,7 +534,7 @@ export async function openCircuit(path) {
         tag = textTag(text);
         // (a Zynq node's PS program named and not in the project: its starter, as the System editor's save wrote it, #6674:
         // core/zynq-ps.js, loaded when a bench is saved)
-        const sys = readSystem(text, { path, project: S.project.name }).system, starters = sys ? (await import('/core/zynq-ps.js')).psWrites(sys, filesState.fileTree || []) : [];
+        const sys = readBenchModel(text, { path, project: S.project.name }).system, starters = sys ? (await import('/core/zynq-ps.js')).psWrites(sys, filesState.fileTree || []) : [];
         for (const w of starters) { await api.writeFile(S.project.name, w.path, w.text); uiLog(`${path}: ${w.path}: the PS's starter program written`, 'info'); }
         if (starters.length) await (await import('./project.js')).reloadProject();
         return true;

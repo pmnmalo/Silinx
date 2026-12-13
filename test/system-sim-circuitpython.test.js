@@ -15,7 +15,7 @@ import { contractProblems } from '../core/bench-contract.js';
 import { prepareSystem, systemReport, termCaption } from '../core/bench-run.js';
 import { checkSystem } from '../core/bench-check.js';
 import { addNode, changeNode, describeSystem } from '../core/bench-edit.js';
-import { newSystem, normalizeSystem, readSystem, writeSystem } from '../core/bench-doc.js';
+import { newSystem, normalizeSystem, readBenchModel, writeSystem } from '../core/bench-doc.js';
 import { systemBuildPlan } from '../core/bench-plan.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
@@ -102,7 +102,7 @@ test('#5697 the node\'s folder\'s files on its drive (a module, settings.toml); 
 test('#5697 the node\'s firmware: written, checked, edited (MCP\'s and Properties\' edit), its plan, its console\'s caption', () => {
   const s = normalizeSystem(SYS());
   assert.equal(s.nodes[0].runtime, 'circuitpython');
-  assert.equal(readSystem(writeSystem(s)).system.nodes[0].runtime, 'circuitpython');
+  assert.equal(readBenchModel(writeSystem(s)).system.nodes[0].runtime, 'circuitpython');
   assert.equal(normalizeSystem({ ...SYS(), nodes: [{ ...SYS().nodes[0], runtime: undefined }] }).nodes[0].runtime, undefined);
   const said = sys => checkSystem(normalizeSystem(sys), { files: ['pico/code.py'] }).map(d => `${d.severity}: ${d.message}`);
   assert.deepEqual(said(SYS()), []);

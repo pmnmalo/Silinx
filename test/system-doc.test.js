@@ -2,7 +2,7 @@
 // documents that are not a System; the microcontrollers' boards; a link's ends.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readSystem, writeSystem, newSystem, normalizeSystem, isSystemFile, linkEnd, mcuBoard, MCU_BOARDS, SYSTEM_FORMAT, SYSTEM_VERSION, OLD_SYSTEM } from '../core/bench-doc.js';
+import { readBenchModel, writeSystem, newSystem, normalizeSystem, isSystemFile, linkEnd, mcuBoard, MCU_BOARDS, SYSTEM_FORMAT, SYSTEM_VERSION, OLD_SYSTEM } from '../core/bench-doc.js';
 import { exampleSystemText } from './example-system.mjs';
 
 const UART_AVR = {
@@ -18,11 +18,11 @@ const UART_AVR = {
 
 test('a System read and written back: the same text, the same model', () => {
   const text = `${JSON.stringify(UART_AVR, null, 2)}\n`;
-  const r = readSystem(text);
+  const r = readBenchModel(text);
   assert.equal(r.error, undefined);
   assert.deepEqual(r.system, UART_AVR);
   assert.equal(writeSystem(r.system), text, 'written as it was read');
-  assert.deepEqual(readSystem(writeSystem(r.system)).system, r.system);
+  assert.deepEqual(readBenchModel(writeSystem(r.system)).system, r.system);
 });
 
 test('normalized: the missing fields given, a kind\'s fields only, in their order', () => {
@@ -50,24 +50,24 @@ test('#5488 a node\'s base language: its own kept, its kind\'s default when not 
     { id: 't', kind: 'terminal', lang: 'c' }, { id: 'c', kind: 'circuit' }] });
   assert.deepEqual(m.nodes.map(n => n.lang), ['verilog', 'micropython', 'vhdl', undefined, undefined]);
   const doc = l => JSON.stringify({ format: 'silinx-system', version: 2, nodes: [{ id: 'f', kind: 'fpga', lang: l }] });
-  assert.deepEqual(readSystem(doc('c')), { error: 'node f: \'c\' is not an FPGA node\'s base language: vhdl, verilog' });
-  assert.deepEqual(readSystem(doc('Verilog')), { error: 'node f: \'Verilog\' is not an FPGA node\'s base language: vhdl, verilog' });
-  assert.equal(readSystem(doc('verilog')).system.nodes[0].lang, 'verilog');
+  assert.deepEqual(readBenchModel(doc('c')), { error: 'node f: \'c\' is not an FPGA node\'s base language: vhdl, verilog' });
+  assert.deepEqual(readBenchModel(doc('Verilog')), { error: 'node f: \'Verilog\' is not an FPGA node\'s base language: vhdl, verilog' });
+  assert.equal(readBenchModel(doc('verilog')).system.nodes[0].lang, 'verilog');
   // (a terminal's language ignored: its kind has none)
-  assert.equal(readSystem(JSON.stringify({ format: 'silinx-system', version: 2, nodes: [{ id: 't', kind: 'terminal', lang: 'x' }] })).system.nodes[0].lang, undefined);
+  assert.equal(readBenchModel(JSON.stringify({ format: 'silinx-system', version: 2, nodes: [{ id: 't', kind: 'terminal', lang: 'x' }] })).system.nodes[0].lang, undefined);
 });
 
 test('not a System: not JSON, another format, no version, a newer version, an old one (#5488)', () => {
-  assert.match(readSystem('{ nodes').error, /^not a System document: /);
-  assert.deepEqual(readSystem('[]'), { error: 'not a System document (its format is not \'silinx-system\')' });
-  assert.deepEqual(readSystem('{"format":"silinx-schematic","version":1}'), { error: 'not a System document (its format is not \'silinx-system\')' });
-  assert.deepEqual(readSystem('{"format":"silinx-system"}'), { error: 'not a System document (no version)' });
-  assert.deepEqual(readSystem('{"format":"silinx-system","version":0}'), { error: 'not a System document (no version)' });
-  assert.deepEqual(readSystem('{"format":"silinx-system","version":3}'), { error: 'a System document of version 3: this Silinx reads version 2' });
-  assert.deepEqual(readSystem('{"format":"silinx-system","version":2}').system, { format: SYSTEM_FORMAT, version: 2, name: 'system', nodes: [], links: [] });
+  assert.match(readBenchModel('{ nodes').error, /^not a System document: /);
+  assert.deepEqual(readBenchModel('[]'), { error: 'not a System document (its format is not \'silinx-system\')' });
+  assert.deepEqual(readBenchModel('{"format":"silinx-schematic","version":1}'), { error: 'not a System document (its format is not \'silinx-system\')' });
+  assert.deepEqual(readBenchModel('{"format":"silinx-system"}'), { error: 'not a System document (no version)' });
+  assert.deepEqual(readBenchModel('{"format":"silinx-system","version":0}'), { error: 'not a System document (no version)' });
+  assert.deepEqual(readBenchModel('{"format":"silinx-system","version":3}'), { error: 'a System document of version 3: this Silinx reads version 2' });
+  assert.deepEqual(readBenchModel('{"format":"silinx-system","version":2}').system, { format: SYSTEM_FORMAT, version: 2, name: 'system', nodes: [], links: [] });
   // (version 1's, before a node was a folder, #5488: not read, no backward compatibility, its message)
   assert.equal(OLD_SYSTEM, 'a System document of version 1, made before each node was a folder of its project (#5488): this Silinx does not read it; make the System again in a new multi-device project, each node\'s files in its folder');
-  assert.deepEqual(readSystem('{"format":"silinx-system","version":1,"nodes":[{"id":"uno","kind":"mcu","firmware":"firmware/a.hex"}]}'), { error: OLD_SYSTEM });
+  assert.deepEqual(readBenchModel('{"format":"silinx-system","version":1,"nodes":[{"id":"uno","kind":"mcu","firmware":"firmware/a.hex"}]}'), { error: OLD_SYSTEM });
 });
 
 test('the files, the links\' ends, the microcontrollers\' boards', () => {
@@ -93,8 +93,8 @@ test('#6252 regression: a link\'s ends read in any case as their node and interf
   const { systemPlan } = await import('../core/bench-build.js');
   const text = exampleSystemText('uart-avr');
   // (a stored link of its UART: its bench's cable, #6328, here a link of the document)
-  const l = { id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }, sys = readSystem(JSON.stringify({ ...readSystem(text).system, links: [l] })).system;
-  const shout = readSystem(JSON.stringify({ ...sys, links: [{ ...l, a: l.a.toUpperCase(), b: l.b.toUpperCase() }] })).system;
+  const l = { id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }, sys = readBenchModel(JSON.stringify({ ...readBenchModel(text).system, links: [l] })).system;
+  const shout = readBenchModel(JSON.stringify({ ...sys, links: [{ ...l, a: l.a.toUpperCase(), b: l.b.toUpperCase() }] })).system;
   assert.deepEqual([shout.links[0].a, shout.links[0].b], [l.a, l.b]);
   assert.deepEqual(checkSystem(shout).map(x => x.message), checkSystem(sys).map(x => x.message));
   assert.deepEqual(systemPlan(shout, { ports: {} }).errors, systemPlan(sys, { ports: {} }).errors);

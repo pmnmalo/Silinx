@@ -13,7 +13,7 @@ import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { sysEmuPrintView } from './emulator-print.js';
 import { tryEngine } from './bench-emu-side.js';
-import { readSystem, isNodePart } from '/core/bench-doc.js';
+import { readBenchModel, isNodePart } from '/core/bench-doc.js';
 import { withCableLinks } from '/core/circuit-cables.js';
 import { partDef } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
@@ -84,7 +84,7 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
   if (!sys) {
     let r;
     let text;
-    try { text = await api.readFile(pj, path); r = readSystem(text, { path, project: pj, circuits: benchCircuits() }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return null; }
+    try { text = await api.readFile(pj, path); r = readBenchModel(text, { path, project: pj, circuits: benchCircuits() }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return null; }
     if (r.error) { logError(`cannot emulate ${path}: ${r.error}`); return null; }
     sys = r.system;
     // (a bench-only project's, its bench not open: its cables its links, from the bench just read, #6654)

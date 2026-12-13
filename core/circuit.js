@@ -70,7 +70,7 @@ export function normalizeCircuit(m = {}) {
   if (m.description) out.description = String(m.description);
   // (a bench's SPI parts' clock, #6431: its circuit node's, core/bench-circuit.js; none, its default)
   if (Number(m.spiHz) > 0) out.spiHz = Number(m.spiHz);
-  // (a bench's System's name, a System document's migrated onto it, #6477: core/bench-doc.js readSystem)
+  // (a bench's System's name, a System document's migrated onto it, #6477: core/bench-doc.js readBenchModel)
   if (m.system && isName(String(m.system))) out.system = String(m.system);
   // (a bench with no device, a circuit project's: its top module, the project's top since format 6, #7925:
   // core/device-settings.js; none, not written)

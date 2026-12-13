@@ -4,7 +4,7 @@
 // core/bench-node.js), its folder; and the place a file of the project is in: a device's folder, the bench's own src/ and
 // sim/ at the root (#7427), the Library's lib/ (#7428). Read from bench.circ.json (its sub-circuits' devices too, #7716),
 // never from what the project was said to be. Isomorphic module (browser + Node).
-import { readSystem, BENCH_PATH, isSystemFile } from './bench-doc.js';
+import { readBenchModel, BENCH_PATH, isSystemFile } from './bench-doc.js';
 import { relInNode, inLibrary, baseLang } from './bench-layout.js';
 import { deviceKind, deviceOf } from './source-types.js';
 import { isPsPath } from './zynq-ps.js';
@@ -34,7 +34,7 @@ export function benchDevicesOf(pj, { files = [], texts = {} } = {}) {
 function benchNodes(pj, files, texts) {
   const text = texts?.[BENCH_PATH];
   if (text == null || files.some(isSystemFile)) return null;
-  const r = readSystem(text, { path: BENCH_PATH, project: pj?.name ?? null, circuits: circuitTexts(texts) });
+  const r = readBenchModel(text, { path: BENCH_PATH, project: pj?.name ?? null, circuits: circuitTexts(texts) });
   return r.error ? null : r.system.nodes;
 }
 

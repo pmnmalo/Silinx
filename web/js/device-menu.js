@@ -6,12 +6,12 @@
 import { popupMenu } from './ui.js';
 import { S, app, findDoc } from './app.js';
 import { deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
-import { projectNodes } from '/core/project-device-info.js';
+import { projectDeviceInfo } from '/core/project-device-info.js';
 import { noDevice, severalDevices } from '/core/project-devices.js';
 import { boardNodeId } from '/core/bench-circuit.js';
 import { noFlowReason } from './design-only.js';
 import { BENCH_PATH, mcuBoard } from '/core/bench-doc.js';
-import { projectSystem } from '/core/project-bench-model.js';
+import { projectBenchModel } from '/core/project-bench-model.js';
 import { designState } from './state-design.js';
 import { deviceTryItem } from './device-try.js';
 import { filesState } from './state-files.js';
@@ -20,7 +20,7 @@ import { filesState } from './state-files.js';
 const implicitNode = () => {
   const at = { files: filesState.fileTree || [], texts: designState.viewTexts || {} };
   // (a project's System derived, not a multi-device one: its one node, a System's with a module as its top too, #5440, #7200's step 3)
-  return projectSystem(S.project, at).implicit ? projectNodes(S.project, at).nodes[0] ?? null : null;
+  return projectBenchModel(S.project, at).implicit ? projectDeviceInfo(S.project, at).nodes[0] ?? null : null;
 };
 // a device Change… changes (#7604): an FPGA's, on a board or on its own chip, a processor board (by its fields, #6051)
 const changeable = (n) => !!n && (!!n.board || !!n.device || !!n.chip);   // (a device's own chip's too, #7657)

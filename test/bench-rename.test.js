@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { renameOldBench, migrateToBench } from '../core/bench-migrate.js';
-import { OLD_BENCH_PATH, BENCH_PATH, systemFileOf } from '../core/bench-doc.js';
+import { OLD_BENCH_PATH, BENCH_PATH, benchFileOf } from '../core/bench-doc.js';
 import { SHIELD_PATH, SHIELD_ID } from '../core/processor-shield.js';
 import { browserStore, projectOps } from '../web/js/project-store.js';
 import { memStorage } from './fixtures/mem-storage.js';
@@ -39,7 +39,7 @@ test('the bench\'s path and node a multi-device project\'s; an old one renamed, 
   assert.equal(renameOldBench([OLD_BENCH_PATH, BENCH_PATH], {}), null);
   assert.equal(renameOldBench(['uno/a.ino'], {}), null);
   // (read as the bench till it opens)
-  assert.equal(systemFileOf([OLD_BENCH_PATH, 'uno/a.ino']), OLD_BENCH_PATH);
+  assert.equal(benchFileOf([OLD_BENCH_PATH, 'uno/a.ino']), OLD_BENCH_PATH);
 });
 
 test('the local server: an old single device project\'s bench renamed when it opens, its version kept first; the MCP reading it, its old path too', async () => {

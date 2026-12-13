@@ -1,4 +1,4 @@
-// UI (#6537): the Simulate and Implement panels (Emulate's too until its task went, #8051) draw a project's hierarchy (core/project-device-info.js systemTree,
+// UI (#6537): the Simulate and Implement panels (Emulate's too until its task went, #8051) draw a project's hierarchy (core/project-device-info.js benchTree,
 // web/js/design-system.js shownTree and systemTaskTree, web/js/task-hierarchy.js) as the Design pane does (#7660): the
 // project its bench (#6834), its device under it (an FPGA project's), its Design (a Circuit project's, in the tasks' trees),
 // its board (a processor board's single device project's: no shield row), its boards (a multi-device project's, in the

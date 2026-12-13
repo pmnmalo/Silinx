@@ -3,7 +3,7 @@
 // Project loads it on first use (#6477: the start-up's budget). Isomorphic module (browser + Node).
 import { BOARD_TYPES, boardsOfType, examplesFit } from './processor-board.js';
 import { BOARD_SUFFIX } from './examples.js';
-import { mcuBoard, mcuType, readSystem } from './bench-doc.js';
+import { mcuBoard, mcuType, readBenchModel } from './bench-doc.js';
 
 /**
  * A processor board's example (#5874: core/examples.js PROCESSOR_EXAMPLES), its project `pj` (its silinx.json) and its
@@ -23,7 +23,7 @@ export function exampleOnBoard(pj, { path, text }, board) {
     const own = BOARD_SUFFIX[board] && BOARD_SUFFIX[pj.board] ? pj.name.replace(new RegExp(`-${BOARD_SUFFIX[pj.board]}$`), `-${BOARD_SUFFIX[board]}`) : null;
     return { error: `${pj.name} is wired to the ${from.name}'s pins, not the ${to.name}'s: ${own ? `its own is ${own}` : `start the ${to.name}'s project empty`}` };
   }
-  const r = readSystem(text, { path });
+  const r = readBenchModel(text, { path });
   if (r.error) return { error: `${path}: ${r.error}` };
   // (its bench's, #6477: its board's part of the other board, its node)
   const m = JSON.parse(text);

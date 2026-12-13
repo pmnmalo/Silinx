@@ -10,14 +10,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { psPlPlan, sigPins } from '../core/bench-ps-pl.js';
 import { systemPlan } from '../core/bench-build.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { readRegmap } from '../core/regmap.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { exampleSystemText } from './example-system.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EX = path.join(ROOT, 'examples/regs-zynq');
-const SYS = readSystem(exampleSystemText('regs-zynq')).system;
+const SYS = readBenchModel(exampleSystemText('regs-zynq')).system;
 const MAP = readRegmap(fs.readFileSync(path.join(EX, 'zybo/cnt_regs.regs.json'), 'utf8')).regmap;
 const PORTS = [['clk', 'in', 1], ['enable', 'in', 1], ['period', 'in', 32], ['clear', 'in', 1], ['clear_wr', 'in', 1], ['count', 'out', 16], ['led', 'out', 4]]
   .map(([name, dir, width]) => ({ name, dir, width }));

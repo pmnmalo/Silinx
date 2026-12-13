@@ -11,7 +11,7 @@ import { createJob, getJob } from './jobs.js';
 import { runOpenImplementation, openSteps } from './open-flow.js';
 import { openFamilyOf, deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 import { benchFpgaModel, benchFpgaNodes } from '../core/bench-fpga-build.js';
-import { systemFileOf } from '../core/bench-doc.js';
+import { benchFileOf } from '../core/bench-doc.js';
 import { nodeConstraints, nodeProject, nodeRefusal, listedFiles } from '../core/bench-fpga-project.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { relInNode } from '../core/bench-layout.js';
@@ -23,7 +23,7 @@ import { readRegmap } from '../core/regmap.js';
 import { zynqPlTop } from '../core/zynq-pl-top.js';
 import { baseLang } from '../core/bench-layout.js';
 import { readOwn } from './own-files.js';
-import { systemTexts } from './bench-texts.js';
+import { benchTexts } from './bench-texts.js';
 
 const running = new Map();   // project -> job id
 /** The implementation of the project `name` running, its job, or null (one build of a project at a time, #5489). */
@@ -42,7 +42,7 @@ function nodeDir(name, id) {
 async function systemOf(name) {
   const pj = await P.readProject(name);
   const files = await P.fileTree(name);
-  const texts = await systemTexts(name, files, systemFileOf(files));
+  const texts = await benchTexts(name, files, benchFileOf(files));
   const m = benchFpgaModel(pj, name, { files, texts });
   if (m.error) throw new P.HttpError(400, m.error);
   // (each FPGA node's pins its constraints file's, #5581)

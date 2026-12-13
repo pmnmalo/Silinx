@@ -10,7 +10,7 @@ import { toolError, readProject } from './mcp-util.js';
 import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, processorExampleText } from '../core/processor-board.js';
 import { exampleOnBoard } from '../core/processor-example.js';
 import { addShield, shieldText, shieldable } from '../core/processor-shield.js';
-import { systemFileOf, readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
+import { benchFileOf, readBenchModel, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { firstDocument, opensText } from '../core/first-document.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 
@@ -49,7 +49,7 @@ export async function newProcessorExampleProject(name, example, { board, variant
   if (variant !== undefined) throw toolError('variant: a processor board has none');
   const dir = path.join(P.EXAMPLES_DIR, example);
   const ex = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
-  const exSys = systemFileOf(fs.readdirSync(dir, { recursive: true }).map(f => String(f).split(path.sep).join('/')));   // (its bench, #6477)
+  const exSys = benchFileOf(fs.readdirSync(dir, { recursive: true }).map(f => String(f).split(path.sep).join('/')));   // (its bench, #6477)
   // (its copy's bench at the project's root, #7426: an example's of format 3 in bench/ moved there by the copy)
   const sys = exSys === FOLDER_BENCH_PATH ? BENCH_PATH : exSys;
   // (checked before anything is made: the board, one of the example's type)
@@ -58,7 +58,7 @@ export async function newProcessorExampleProject(name, example, { board, variant
   try { await P.createProject({ name, template: example, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
   for (const w of on.writes) await P.writeFile(name, w.path, w.text);
   if (on.writes.length) await P.updateProject(name, pj => ({ ...pj, board: on.project.board }));
-  const node = processorNodeOf(readSystem(await P.readFile(name, sys), { path: sys, project: name }).system);
+  const node = processorNodeOf(readBenchModel(await P.readFile(name, sys), { path: sys, project: name }).system);
   // (the document New Project opens it on, #6786: its bench, over its program; not the Explorer 16/32's, its board alone)
   const opens = shieldable(on.project.board) ? firstDocument(await P.fileTree(name), { top: ex.top }) : null;
   return { text: processorExampleText(name, example, on.project.board, node.firmware) + opensText(opens), data: { project: name, board: on.project.board, node: node.id, firmware: node.firmware, system: sys, opens, trusted: false } };

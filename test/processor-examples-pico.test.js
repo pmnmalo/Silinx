@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { oneDevice } from '../core/project-devices.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { ok, lines, EX, PICO, sysName, made, emulate, press } from './processor-examples-pico-lib.mjs';
 
@@ -19,7 +19,7 @@ test('#5874 the Pico\'s examples: single device projects of the Pico with its sh
   for (const n of PICO) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, oneDevice(pj), pj.board, pj.top], [n, true, 'pico', ''], n);
-    const sys = readSystem(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8'), { path: sysName(n) }).system;   // (the example's, format 3's, read as its copy's at the root, #7426)
+    const sys = readBenchModel(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8'), { path: sysName(n) }).system;   // (the example's, format 3's, read as its copy's at the root, #7426)
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['pico', 'mcu', 'pico', 'pico/main.py'], ['bench', 'circuit', 'bench.circ.json', null]], n);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), ['RP1', ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], n);

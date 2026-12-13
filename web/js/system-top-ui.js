@@ -8,7 +8,7 @@ import { api } from './api.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
-import { systemFileOf, readSystem, systemFileText } from '/core/bench-doc.js';
+import { benchFileOf, readBenchModel, systemFileText } from '/core/bench-doc.js';
 import { nodeTop, nodeUntop } from '/core/system-top.js';
 
 const what = 'Set as Top Module';
@@ -26,13 +26,13 @@ export const unsetNodeTop = (mod, file, node = null) => nodeTopEdit('Unset as To
 // bench; the Design and Processes panes drawn again; a line in the console
 async function nodeTopEdit(title, f) {
   const pj = S.project;
-  const sysFile = systemFileOf(filesState.fileTree || []);
+  const sysFile = benchFileOf(filesState.fileTree || []);
   if (!sysFile) return commandError(title, `the project '${pj.name}' has no bench (bench.circ.json)`);
   const { systemDocOf, reopenSystemDoc } = await import('./bench-doc-open.js');   // (its open document: the bench's, #6678)
   const doc = systemDocOf(sysFile);
   if (doc?.dirty) return commandError(title, `${sysFile} has unsaved changes: save it first`);
   const old = designState.viewTexts?.[sysFile] ?? await api.readFile(pj.name, sysFile).catch(() => '');
-  const r0 = readSystem(old, { path: sysFile, project: pj.name });
+  const r0 = readBenchModel(old, { path: sysFile, project: pj.name });
   if (r0.error) return commandError(title, `${sysFile}: ${r0.error}`);
   const r = f(r0.system);
   if (r.error) return commandError(title, r.error);

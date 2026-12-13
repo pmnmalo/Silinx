@@ -3,7 +3,7 @@
 // onto their parts (core/bench-doc.js benchFromSystem), an FPGA node's interfaces' signals named by its board's pins
 // (the pin its constraints put the port on: a UART's tx on JA2), its document then gone. A board with no bench part yet
 // (one not drawn: an Arty S7…) keeps its project on its System document (the migration refused, said).
-import { readSystem, benchFromSystem, systemFileOf, isSystemFile, BENCH_PATH, OLD_BENCH_PATH } from './bench-doc.js';
+import { readBenchModel, benchFromSystem, benchFileOf, isSystemFile, BENCH_PATH, OLD_BENCH_PATH } from './bench-doc.js';
 import { withNodePins, boardPinLocs } from './bench-constraints.js';
 import { normalizeCircuit } from './circuit.js';
 import { partDef, partDefOf } from './circuit-parts.js';
@@ -30,7 +30,7 @@ export function interfacePins(n, pins) {
 export function migrateToBench(files, texts) {
   const doc = files.find(isSystemFile);
   if (!doc) return renameOldBench(files, texts);
-  const r0 = readSystem(texts[doc] ?? '', { path: doc });
+  const r0 = readBenchModel(texts[doc] ?? '', { path: doc });
   if (r0.error) return { error: `${doc}: ${r0.error}` };
   const sys = r0.system, pinned = withNodePins(sys, texts).system;
   const circuits = {};
@@ -42,7 +42,7 @@ export function migrateToBench(files, texts) {
   // (a node left out of the bench, a circuit of no board: its System would lose it, kept as it is)
   if (r.warnings?.length) return { error: `${doc}: ${r.warnings.join('; ')}: kept as it is` };
   // (a bench elsewhere than a multi-device project's, src/bench.circ.json: the project's System not found on it, kept as it is)
-  if (systemFileOf([r.path]) !== r.path) return { error: `${doc}: its bench ${r.path} is not a multi-device project's (${BENCH_PATH}): kept as it is` };
+  if (benchFileOf([r.path]) !== r.path) return { error: `${doc}: its bench ${r.path} is not a multi-device project's (${BENCH_PATH}): kept as it is` };
   // (an FPGA node's interfaces on its board's pins, its ports found again through its constraints)
   const parts = r.model.parts.map((p) => {
     // (an FPGA node: its pins read from its constraints, withNodePins's)
@@ -54,7 +54,7 @@ export function migrateToBench(files, texts) {
 }
 
 /** Whether a project (`files` its paths) is read from its bench alone (no System document; its bench, #6433). */
-export const benchOnly = (files) => !files.some(isSystemFile) && !!systemFileOf(files);
+export const benchOnly = (files) => !files.some(isSystemFile) && !!benchFileOf(files);
 
 /**
  * A processor board's single device project's bench of before, shield/shield.circ.json, moved to bench.circ.json as a System

@@ -8,14 +8,14 @@
 //   const nodes = benchFpgaNodes(pj, m.model, { files, texts, constraints });  // its FPGA nodes, ready to build
 //
 // Isomorphic ES module, no DOM.
-import { projectSystem } from './project-bench-model.js';
-import { projectNodes } from './project-device-info.js';
+import { projectBenchModel } from './project-bench-model.js';
+import { projectDeviceInfo } from './project-device-info.js';
 import { constraintsPaths, withNodePins } from './bench-constraints.js';
 
 /** The System of the project `pj` (named `name`; `files` its paths, `texts` its bench's and circuits' texts): { model },
  *  or { error } when it does not read or its top is no System (an FPGA project's own flow). */
 export function benchFpgaModel(pj, name, { files = [], texts = {} } = {}) {
-  const r = projectSystem(pj, { files, texts });
+  const r = projectBenchModel(pj, { files, texts });
   if (r.error) return { error: `${r.system}: ${r.error}` };
   if (!r.model || r.implicit) return { error: `the project '${name}' has no device on its bench: implement its FPGA` };
   return { model: r.model };
@@ -29,7 +29,7 @@ export const benchConstraintsPaths = (model, files = []) => constraintsPaths(mod
  *  (`constraints`: { path: text }), their language the Design pane's. */
 export function benchFpgaNodes(pj, model, { files = [], texts = {}, constraints = {} } = {}) {
   const pinned = withNodePins(model, constraints).system;
-  const shown = new Map(projectNodes(pj, { files, texts }).nodes.map((n) => [n.id, n]));
+  const shown = new Map(projectDeviceInfo(pj, { files, texts }).nodes.map((n) => [n.id, n]));
   const resolved = (n) => {
     const x = shown.get(n.id);
     if (!x) return n;

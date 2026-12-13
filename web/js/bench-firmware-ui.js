@@ -13,7 +13,7 @@ import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
 import { saveAll } from './processes.js';
 import { reloadProject } from './project.js';
-import { readSystem, systemFileText } from '/core/bench-doc.js';
+import { readBenchModel, systemFileText } from '/core/bench-doc.js';
 import { changeNode } from '/core/bench-edit.js';
 import { assembleNode, nodeAssembly, nodeSketch } from '/core/avr-compile.js';
 import { buildNodeSketch } from '/core/avr-sketch-build.js';
@@ -85,7 +85,7 @@ function failedRun(R, what, id, e) {
 // node's, #6542: the project's files), { node, sys, stm32 } (an STM32's C, #6647), { node, sys, msp430 } (an MSP430's C,
 // #6648), { error }, or null (none)
 async function browserProgram(id, file) {
-  const sys = readSystem(await api.readFile(S.project.name, file).catch(() => ''), { path: file, project: S.project.name }).system;
+  const sys = readBenchModel(await api.readFile(S.project.name, file).catch(() => ''), { path: file, project: S.project.name }).system;
   const node = sys?.nodes?.find(n => n.id === id);
   if (!node) return null;
   const files = filesState.diskTree || [];

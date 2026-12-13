@@ -8,7 +8,7 @@
 // analyzeSystem: TX crossed with RX, an FPGA's port on its package pin), each from one board part's pin to the other's.
 // The bench is the one source of truth: its cables are the System's links (benchLinks), nothing kept in step elsewhere.
 // Isomorphic module.
-import { linkEnd, mcuBoard, NODE_PROPS, benchSystem, BENCH_PATH } from './bench-doc.js';
+import { linkEnd, mcuBoard, NODE_PROPS, benchModelOf, BENCH_PATH } from './bench-doc.js';
 import { isName } from './ident.js';
 import { cableBend, MAX_BEND } from './circuit.js';
 const lc = (s) => String(s ?? '').toLowerCase();
@@ -56,7 +56,7 @@ export function cableRefusal(sys, m, { a, b }, { isBoard, except = null } = {}) 
 export function withBenchInterfaces(sys, m, { path = BENCH_PATH, defOf }) {
   const carried = (m?.parts ?? []).filter((p) => Array.isArray(p.interfaces));
   if (!sys?.nodes || !carried.length) return sys;
-  const mine = benchSystem({ parts: carried }, { path, defOf }).nodes;
+  const mine = benchModelOf({ parts: carried }, { path, defOf }).nodes;
   return { ...sys, nodes: sys.nodes.map((n) => { const x = mine.find((q) => lc(q.id) === lc(n.id)); return x ? { ...n, interfaces: x.interfaces } : n; }) };
 }
 

@@ -12,9 +12,9 @@ import { toolError, readProject, STR, PROJECT, cpuRefusal } from './mcp-util.js'
 import { NAME_RE, sourceBase, fileNameRefusal, newSourceRefusal, sourceLocation } from '../core/ident.js';
 import { CIRCUIT_TEMPLATES } from '../core/circuit-templates.js';
 import { FSM_TEMPLATES } from '../core/chart-templates.js';
-import { projectSystem } from '../core/project-bench-model.js';
-import { projectNodes } from '../core/project-device-info.js';
-import { systemFileOf, BENCH_PATH } from '../core/bench-doc.js';
+import { projectBenchModel } from '../core/project-bench-model.js';
+import { projectDeviceInfo } from '../core/project-device-info.js';
+import { benchFileOf, BENCH_PATH } from '../core/bench-doc.js';
 import { nodeOfPath, inLibrary } from '../core/bench-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
 import { isSystemProject } from '../core/project-kind.js';
@@ -23,7 +23,7 @@ import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlExtOf, hdlOf, languageName, 
 import { deviceSub, deviceDir, inDeviceLocation } from '../core/import-source.js';
 import { benchLoneOf, benchNodesOf } from '../core/bench-devices.js';
 import { takenMessage, LIBRARY_NODE } from '../core/bench-layout.js';
-import { systemTexts } from './bench-texts.js';
+import { benchTexts } from './bench-texts.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a multi-device project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
  *  one device its own. { place (core/bench-layout.js sourcePlace's; null: not a multi-device project, or a location in no
@@ -33,13 +33,13 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
   // (a location that names the Library's or the bench's place, as New Source's list of places does, #7592: lib/…, the
   // root's src/ and sim/ in a project of device folders)
   const at0 = location == null ? '' : String(location).trim().replace(/^\.\//, '');
-  const files = await P.fileTree(name), doc = systemFileOf(files);
-  const texts = await systemTexts(name, files, doc);
+  const files = await P.fileTree(name), doc = benchFileOf(files);
+  const texts = await benchTexts(name, files, doc);
   // (by what its bench holds, #7925: its lone device's layout, else its devices', each in its folder)
   const lone = benchLoneOf(pj, { files, texts });
   if (node == null && at0 && inLibrary(`${at0}/`)) node = LIBRARY_NODE.id;
   else if (node == null && /^(src|sim)(\/|$)/i.test(at0) && (deviceDir(pj) || (lone === undefined ? isSystemProject(pj) : !lone))) node = 'bench';
-  const { model, implicit } = lone === undefined ? projectSystem(pj, { files, texts })
+  const { model, implicit } = lone === undefined ? projectBenchModel(pj, { files, texts })
     : lone ? { model: { nodes: [lone] }, implicit: true } : { model: { nodes: benchNodesOf(pj, { files, texts }) }, implicit: false };
   // (the bench's own modules, any project's: at the root, its src/ and sim/, #7427)
   if (node === 'bench') {
@@ -66,7 +66,7 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
   }
   const place = devicePlace(model, { id: node ?? at, dir, preferred: pj.preferredLanguage });
   // (sys: its devices, their languages resolved (an FPGA of none of its own the project's, #7629), #7727)
-  return { place: location != null && !at ? null : place, kind: place?.kind ?? 'fpga', device: place ? place.device : pj.device ?? null, sys: { nodes: projectNodes(pj, { files, texts }).nodes } };
+  return { place: location != null && !at ? null : place, kind: place?.kind ?? 'fpga', device: place ? place.device : pj.device ?? null, sys: { nodes: projectDeviceInfo(pj, { files, texts }).nodes } };
 }
 
 const TYPES = {

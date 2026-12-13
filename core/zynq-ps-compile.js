@@ -13,7 +13,7 @@
 // Isomorphic ES module, no DOM.
 import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
 import { relInNode } from './bench-layout.js';
-import { projectSystem } from './project-bench-model.js';
+import { projectBenchModel } from './project-bench-model.js';
 import { isTrusted, untrustedMessage } from './trust.js';
 import { readElf32 } from './elf32.js';
 import { xc16Messages } from './xc16-compile.js';
@@ -129,7 +129,7 @@ export function psNodeOfProject(name, pj, files, texts, node, tool) {
   // (a compiler run on the project's own text, its includes read from this computer: a trusted project's only, as ISE's, #2830)
   if (!isTrusted(pj)) return { status: 403, error: untrustedMessage(name, tool, pj) };
   const no = (error) => ({ status: 400, error });
-  const r = projectSystem(pj, { files, texts });
+  const r = projectBenchModel(pj, { files, texts });
   if (r.error) return no(`${r.system}: ${r.error}`);
   if (!r.model) return no(`the project '${name}' has no Zynq board on its bench: a PS program is a Zynq board's`);
   const zynq = r.model.nodes.filter((n) => n.kind === 'fpga' && psOfBoard(n.board, n.variant));

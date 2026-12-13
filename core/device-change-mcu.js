@@ -11,7 +11,7 @@
 // device, Change… makes it a board of its type, or its chip again from a board, each wire on the pin its board names the same
 // (PB5 the Uno's D13), its name its part's (atmega328p) following as a board's. The interface's (web/js/device-change-ui.js)
 // and the MCP server's change_device (server/mcp-device-change.js); one set of messages. Isomorphic module.
-import { MCU_BOARDS, mcuBoard, mcuType, benchSystem } from './bench-doc.js';
+import { MCU_BOARDS, mcuBoard, mcuType, benchModelOf } from './bench-doc.js';
 import { partDef, partDefOf } from './circuit-parts.js';
 import { BOARD_TYPES, processorNodeId } from './processor-board.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
@@ -40,7 +40,7 @@ export function processorTargets(p, lang) {
 }
 
 // a node's interfaces as its part's (its own, else its board's default ones)
-const interfacesOf = (p) => benchSystem({ parts: [p] }, { defOf: partDef }).nodes[0]?.interfaces ?? [];
+const interfacesOf = (p) => benchModelOf({ parts: [p] }, { defOf: partDef }).nodes[0]?.interfaces ?? [];
 // a board's buses of a kind, by name, in order
 const BUSES = { uart: 'uarts', spi: 'spis', i2c: 'i2cs' };
 
@@ -69,7 +69,7 @@ export function remapProcessorInterfaces(list, from, to) {
 }
 
 /** A processor board's part's language (its node's: its own, else its board's first). */
-export const processorLanguage = (p) => benchSystem({ parts: [p] }, { defOf: partDef }).nodes[0]?.lang ?? null;
+export const processorLanguage = (p) => benchModelOf({ parts: [p] }, { defOf: partDef }).nodes[0]?.lang ?? null;
 
 
 /**

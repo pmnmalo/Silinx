@@ -3,7 +3,7 @@
 // root's src/ and sim/) and the Library (lib/); the place of a file, a place's name, the places of a module's menu. Small,
 // for the Design pane's menu (web/js/design-menus.js). Isomorphic module.
 import { inLibrary, nodeLangs } from './bench-layout.js';
-import { benchSystem, mcuBoard } from './bench-doc.js';
+import { benchModelOf, mcuBoard } from './bench-doc.js';
 import { partDef } from './circuit-parts.js';
 import { isSystemProject } from './project-kind.js';
 import { deviceDir } from './import-source.js';
@@ -20,7 +20,7 @@ export const placeText = (id) => (id === BENCH ? 'the bench' : id === LIBRARY ? 
 /** The project's devices, their places: [{ id, kind (its node's), lang, module (its top), modules }] (a
  *  multi-device project's nodes on its bench `bench` (its model); a single device's, its folder's). */
 export function devicesOf(pj, bench) {
-  if (isSystemProject(pj)) return (bench ? benchSystem(bench, { defOf: partDef }).nodes : []).filter((n) => nodeLangs(n.kind).length);   // (a node that holds sources)
+  if (isSystemProject(pj)) return (bench ? benchModelOf(bench, { defOf: partDef }).nodes : []).filter((n) => nodeLangs(n.kind).length);   // (a node that holds sources)
   const id = deviceDir(pj);
   return id ? [{ id, kind: mcuBoard(pj.board) ? 'mcu' : 'fpga', lang: pj.preferredLanguage ?? null, module: pj.top || null, modules: [] }] : [];
 }

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { partSignals, resourceSignal, signalLines } from '../core/bench-signals.js';
-import { benchSystem } from '../core/bench-doc.js';
+import { benchModelOf } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { withNodePins } from '../core/bench-constraints.js';
@@ -15,7 +15,7 @@ import { BOARDS } from '../core/boards.js';
 const UCF = await fs.readFile(new URL('../examples/gates-fpga/constraints/gates.ucf', import.meta.url), 'utf8');
 const GATES = { P11: 'sw<0>', L3: 'sw<1>', K3: 'sw<2>', B4: 'sw<3>', M5: 'led<0>', M11: 'led<1>' };
 const bench = (parts) => normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires: [] });
-const signalsOf = (m, texts) => partSignals(withNodePins(benchSystem(m, { defOf: partDef }), texts).system, m);
+const signalsOf = (m, texts) => partSignals(withNodePins(benchModelOf(m, { defOf: partDef }), texts).system, m);
 const basys2 = BOARDS.find((b) => b.id === 'basys2');
 
 test('#8070 a Basys2 on the bench: the port gates.ucf puts on each package pin', () => {

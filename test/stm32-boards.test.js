@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clangRun } from './stm32-lib.mjs';
-import { normalizeSystem, readSystem } from '../core/bench-doc.js';
+import { normalizeSystem, readBenchModel } from '../core/bench-doc.js';
 import { processorProject } from '../core/processor-board.js';
 import { nodeStm32 } from '../core/bench-plan.js';
 import { stm32Starter } from '../core/processor-board.js';
@@ -132,7 +132,7 @@ test('#6647 the local server\'s build: arm-none-eabi-gcc (a stand-in) makes its 
     await P.createProject({ name: 'nu', kind: 'embedded', bench: false });
     const r = processorProject(await P.readProject('nu'), 'nucleo-f401re');
     for (const w of r.writes) await P.writeFile('nu', w.path, w.text);
-    const n = readSystem(r.writes[0].text).system.nodes[0];
+    const n = readBenchModel(r.writes[0].text).system.nodes[0];
     const log = [], job = { log: (l) => log.push(l), checkCancelled() {} };
     const made = await compileStm32Node(job, 'nu', { files: await P.fileTree('nu') }, n, { path: path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc'), version: '13.2' });
     assert.deepEqual(made, { node: 'nucleo', hex: 'nucleo/build/nucleo.hex', size: 8, warnings: 0, set: false });

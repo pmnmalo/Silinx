@@ -14,7 +14,7 @@ import path from 'node:path';
 import { scratchEnv, makeFakes, isolatedPath, writeConfig, makeBit, waitJob, ROOT, POSIX_ONLY } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
 import { fpgaSources } from '../core/bench-plan.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { avrAssemble } from '../core/avr-asm.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
@@ -58,7 +58,7 @@ async function built(name) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'uart.bit'), makeBit({ design: 'uart.ncd;UserID=0xFFFFFFFF' }));
   const { takeBuildRecord, writeBuildRecord } = await import('../server/bench-plan.js');
-  const sys = readSystem(fs.readFileSync(path.join(P.projectDir(name), 'bench.circ.json'), 'utf8'), { path: 'bench.circ.json' }).system;
+  const sys = readBenchModel(fs.readFileSync(path.join(P.projectDir(name), 'bench.circ.json'), 'utf8'), { path: 'bench.circ.json' }).system;
   const node = sys.nodes.find(n => n.id === 'fpga');
   await writeBuildRecord(name, node, await takeBuildRecord(name, node, fpgaSources(await P.fileTree(name), 'fpga')));
 }

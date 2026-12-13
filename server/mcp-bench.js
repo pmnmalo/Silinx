@@ -5,7 +5,7 @@
 // and edit_circuit on the bench.
 import * as P from './projects.js';
 import { toolError, projectText, readProject, elaborateView, systemFileArg } from './mcp-util.js';
-import { readSystem, isSystemSource, isNodePart } from '../core/bench-doc.js';
+import { readBenchModel, isSystemSource, isNodePart } from '../core/bench-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { describeSystem } from '../core/bench-edit.js';
 import { analyzeSystem, systemCheckLines, wiringLines } from '../core/bench-check.js';
@@ -51,7 +51,7 @@ async function projectModules(name, sys) {
 // a System's Check (its text, `file` its path in the project `name`): { lines, errors, warnings: { message, item }, wires,
 // ports (each node's typed ports, #5485) }
 async function checkSystemFile(name, file, text) {
-  const r = readSystem(text, { path: file, project: name });
+  const r = readBenchModel(text, { path: file, project: name });
   if (r.error) throw toolError(`${file}: ${r.error}`);
   await readProject(name);
   const files = await P.fileTree(name);
@@ -68,7 +68,7 @@ async function readSystemFile(name, file) {
   file = await systemFileArg(name, file);   // (a multi-device project of before migrated onto its bench first, #6477)
   if (!isSystemSource(file)) throw toolError(`'${file}' is not the project's bench (bench.circ.json)`);
   const text = await projectText(name, file, `no bench '${file}' in the project '${name}'`);
-  const r = readSystem(text, { path: file, project: name });
+  const r = readBenchModel(text, { path: file, project: name });
   if (r.error) throw toolError(`${file}: ${r.error}`);
   return { text, system: r.system, file };
 }

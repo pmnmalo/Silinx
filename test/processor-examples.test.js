@@ -20,7 +20,7 @@ import { oneDevice } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { BOARD_TYPES, boardType, processorBoardOf, processorExampleText } from '../core/processor-board.js';
 import { exampleOnBoard } from '../core/processor-example.js';
-import { readSystem, isSystemFile, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
+import { readBenchModel, isSystemFile, systemFileText, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 
 let tmp;
@@ -40,7 +40,7 @@ const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l)
 const EX = name => path.join(ROOT, 'examples', name);
 const sysOf = () => 'bench.circ.json';   // (the examples bench-only, #6477: the System their bench's, at their copy's root, #7426)
 const EX_BENCH = 'bench/bench.circ.json';   // (the example's own, format 3's)
-const firmwareOf = name => readSystem(fs.readFileSync(path.join(EX(name), EX_BENCH), 'utf8'), { path: sysOf(name) }).system.nodes[0].firmware;
+const firmwareOf = name => readBenchModel(fs.readFileSync(path.join(EX(name), EX_BENCH), 'utf8'), { path: sysOf(name) }).system.nodes[0].firmware;
 // a project made from the example, its System's file
 async function made(example) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
@@ -99,7 +99,7 @@ test('#5874 #7898 each example: a single device project of its board alone (its 
     // (read with its bench's devices, as the stores read it, #7925)
     const pj = withBenchDevices(JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8')), fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'));
     assert.deepEqual([pj.name, oneDevice(pj), processorBoardOf(pj), boardType(pj.board), pj.top, pj.constraints], [n, true, 'explorer-1632', 'pic24', '', null], n);
-    const r = readSystem(fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'), { path: sysOf(n) });
+    const r = readBenchModel(fs.readFileSync(path.join(EX(n), EX_BENCH), 'utf8'), { path: sysOf(n) });
     assert.deepEqual([fs.readdirSync(EX(n)).filter(isSystemFile), r.system.name, r.system.links, r.system.nodes.map(x => [x.id, x.kind, x.board, x.firmware])], [[], n.replace(/-/g, '_'), [], [['pic', 'mcu', 'explorer-1632', `pic/build/${n.replace(/-pic24$/, '')}.hex`], ['bench', 'circuit', undefined, undefined]]], n);
     const name = n.replace(/-pic24$/, '');
     assert.deepEqual(fs.readdirSync(path.join(EX(n), 'pic')).sort(), [`${name}.c`, 'explorer.c', 'explorer.h'].sort(), n);
@@ -114,7 +114,7 @@ test('#5874 exampleOnBoard: an example on another board of its type (its node\'s
   const sys = { path: BENCH_PATH, text: systemFileText(BENCH_PATH, { format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/x.hex', interfaces: [] }], links: [] }, '', { defOf: partDef }) };
   const pj = { name: 'ex', board: 'arduino-uno', profile: 'embedded', top: '' };
   const r = exampleOnBoard(pj, sys, 'arduino-nano');
-  assert.deepEqual([r.project.board, r.writes.map(w => w.path), readSystem(r.writes[0].text, { path: BENCH_PATH }).system.nodes.map(x => [x.id, x.board, x.firmware])], ['arduino-nano', [BENCH_PATH], [['uno', 'arduino-nano', 'uno/x.hex'], ['bench', undefined, undefined]]]);
+  assert.deepEqual([r.project.board, r.writes.map(w => w.path), readBenchModel(r.writes[0].text, { path: BENCH_PATH }).system.nodes.map(x => [x.id, x.board, x.firmware])], ['arduino-nano', [BENCH_PATH], [['uno', 'arduino-nano', 'uno/x.hex'], ['bench', undefined, undefined]]]);
   assert.deepEqual(exampleOnBoard(pj, sys, 'arduino-uno'), { project: pj, writes: [] });
   assert.deepEqual(exampleOnBoard(pj, sys, 'pico'), { error: '\'pico\' is not a board of its type, Arduino (arduino-uno, arduino-nano)' });
   assert.deepEqual(exampleOnBoard({ ...pj, board: 'explorer-1632' }, sys, 'basys2'), { error: '\'basys2\' is not a board of its type, PIC24 (explorer-1632)' });

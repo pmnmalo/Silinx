@@ -15,7 +15,7 @@ import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 import { PROCESSOR_EXAMPLES } from '../core/examples.js';
 import { oneDevice } from '../core/project-devices.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { readFirmware } from '../core/avr-firmware.js';
 import { AVR_GCC, AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
@@ -63,7 +63,7 @@ test('#5874 the Arduino\'s examples: single device projects of the Uno with its 
   for (const n of UNO) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, oneDevice(pj), pj.board, pj.top], [n, true, 'arduino-uno', ''], n);
-    const sys = readSystem(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8'), { path: sysName(n) }).system;   // (the example's, format 3's, read as its copy's at the root, #7426)
+    const sys = readBenchModel(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8'), { path: sysName(n) }).system;   // (the example's, format 3's, read as its copy's at the root, #7426)
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['uno', 'mcu', 'arduino-uno', `uno/build/${design(n)}.hex`], ['bench', 'circuit', 'bench.circ.json', null]], n);
     assert.deepEqual(fs.readdirSync(path.join(EX(n), 'uno')).sort(), [`${design(n)}.ino`], `${n}: its sketch, no .hex (#7787)`);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8')));

@@ -9,14 +9,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkCpuC, cpuC, cpuOfSources, isCpuSource } from '../core/cpu-c.js';
 import { checkC } from '../core/c-check.js';
-import { systemFileOf } from '../core/bench-doc.js';
+import { benchFileOf } from '../core/bench-doc.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 
 const ex = (d) => new URL(`../examples/${d}/`, import.meta.url);
 function cpuOfExample(d) {
   const pj = JSON.parse(fs.readFileSync(new URL('silinx.json', ex(d)), 'utf8'));
   // (its System its bench's, #6477)
-  const sys = systemFileOf(fs.readdirSync(ex(d), { recursive: true }).map((f) => String(f).split(path.sep).join('/')));
+  const sys = benchFileOf(fs.readdirSync(ex(d), { recursive: true }).map((f) => String(f).split(path.sep).join('/')));
   const texts = sys ? { [sys]: fs.readFileSync(new URL(sys, ex(d)), 'utf8') } : {};
   // (read with its bench, as the project is opened, #7925: what its bench holds, no type of project read)
   return cpuOfSources(withBenchDevices(pj, texts[sys]), { files: sys ? [sys] : [], texts });

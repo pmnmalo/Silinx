@@ -6,7 +6,7 @@
 // in that language and the other one removed (drawings.js drawnHdlLanguage); its device's language (else the project's
 // Preferred Language, #7191) and a drawing's own (Source Properties) put the drawings in it (drawings-lang.js, #1477, #2254). A drawing made from its
 // HDL (base 'hdl') is a view of it, not its base: none of this.
-import { systemFileOf } from './bench-doc.js';
+import { benchFileOf } from './bench-doc.js';
 import { compile } from './compile.js';
 import { circuitPartModules } from './circuit-modules.js';
 import { benchModule } from './bench-flatten.js';
@@ -21,7 +21,7 @@ import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
 
 import { drawingLanguageIn, hdlOf, isSvModel, modelLanguageId, pathDeviceLanguage, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
-import { projectNodes } from './project-device-info.js';
+import { projectDeviceInfo } from './project-device-info.js';
 import { circuitChipsOf } from './circuit-check.js';
 import { sourcesWithDrawn } from './drawn-sources.js';
 import { loadPrimitives } from './unisim-lazy.js';
@@ -96,7 +96,7 @@ const noHdlNode = at => !!at && !isCpuLang(at.lang) && !deviceViews(deviceKind(a
 export async function nodeOfDrawing(P, name, path) {
   const tree = await P.fileTree(name);
   const texts = {};
-  for (const f of [systemFileOf(tree)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable: no System */ } }
+  for (const f of [benchFileOf(tree)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable: no System */ } }
   return drawingNode(await P.readProject(name), path, { files: tree, texts });
 }
 
@@ -238,8 +238,8 @@ function readOnce(P) {
 // #7727): { nodes }, or null (a single device's language is the project's, #7191)
 async function devicesOf(P, name, pj) {
   if (!isSystemProject(pj)) return null;
-  const tree = await P.fileTree(name), f = systemFileOf(tree);
-  return { nodes: projectNodes(pj, { files: tree, texts: f ? { [f]: await P.readFile(name, f).catch(() => '') } : {} }).nodes };
+  const tree = await P.fileTree(name), f = benchFileOf(tree);
+  return { nodes: projectDeviceInfo(pj, { files: tree, texts: f ? { [f]: await P.readFile(name, f).catch(() => '') } : {} }).nodes };
 }
 
 // The drawings in VHDL-2008 (their own, else their device's, #7723, else the project's) whose model does not say it, from before #6820 (its

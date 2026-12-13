@@ -21,7 +21,7 @@ export function nodeConstraintsPath(n) {
   return `${n.id}/${n.module || n.id}${d ? constraintsExtOf(d) : '.ucf'}`;
 }
 
-/** The FPGA node of `sys` (readSystem's) whose constraints file is `path` (#8301): the one whose file it is
+/** The FPGA node of `sys` (readBenchModel's) whose constraints file is `path` (#8301): the one whose file it is
  *  (nodeConstraintsPath), else the one whose folder holds it and that names none (its `constraints`: a device placed on a
  *  bench of several devices names none), or null. */
 export function constraintsNodeOf(sys, path) {
@@ -44,7 +44,7 @@ export function nodeConstraintsIn(n, tree = []) {
 }
 
 /** The target a System's FPGA node checks its constraints file `path` against: { top (its module), board, device (its
- *  board's) }, or null (no node's file). `sys`: the System (readSystem's). Check Constraints' (the MCP's), the editor's
+ *  board's) }, or null (no node's file). `sys`: the System (readBenchModel's). Check Constraints' (the MCP's), the editor's
  *  live check and completion (#6476). */
 export function nodeConstraintsTarget(sys, path) {
   const n = constraintsNodeOf(sys, path);   // (a node naming no constraints file, its folder's, #8301)

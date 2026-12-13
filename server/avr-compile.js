@@ -12,8 +12,8 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
-import { projectSystem } from '../core/project-bench-model.js';
-import { systemFileOf, readSystem, systemFileText } from '../core/bench-doc.js';
+import { projectBenchModel } from '../core/project-bench-model.js';
+import { benchFileOf, readBenchModel, systemFileText } from '../core/bench-doc.js';
 import { changeNode } from '../core/bench-edit.js';
 import { buildNodeSketch } from '../core/avr-sketch-build.js';
 import { listedCode, listedDrawings } from '../core/listed-code.js';
@@ -28,7 +28,7 @@ import { buildMicrobitHex, isMicrobitNode } from '../core/microbit-build.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { takeBuildRecord, writeBuildRecord, emptyBuildFolder } from './bench-plan.js';
 import { asmSources, sketchSources, microbitSources } from '../core/bench-plan.js';
-import { systemTexts } from './bench-texts.js';
+import { benchTexts } from './bench-texts.js';
 
 const running = new Map();   // project -> job id
 /** The firmware compile of the project `name` running, its job, or null (one build of a project at a time, #5489). */
@@ -88,9 +88,9 @@ async function systemOf(name) {
   const pj = await P.readProject(name);
   // (its trust asked by the tools that need it, startFirmwareCompile's nativeRefusal: a compiler of this computer only, #7946)
   const files = await P.fileTree(name);
-  const file = systemFileOf(files);
-  const texts = await systemTexts(name, files, file), text = file ? texts[file] : '';
-  const r = projectSystem(pj, { files, texts });
+  const file = benchFileOf(files);
+  const texts = await benchTexts(name, files, file), text = file ? texts[file] : '';
+  const r = projectBenchModel(pj, { files, texts });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
   if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no device on its bench: a firmware is compiled for a microcontroller of the bench`);
   return { pj, files, file, text, nodes: r.model.nodes, preferred: pj.preferredLanguage ?? null };
@@ -220,7 +220,7 @@ export async function setMadeFirmwares(j, name, sys, made) {
   const unset = made.filter(m => m.set);
   if (!unset.length || !sys.file || j.cancelled) return;
   // (read again: the document as it is now, an edit during the compile kept)
-  let m = readSystem(await P.readFile(name, sys.file).catch(() => sys.text), { path: sys.file, project: name }).system;
+  let m = readBenchModel(await P.readFile(name, sys.file).catch(() => sys.text), { path: sys.file, project: name }).system;
   for (const u of m ? unset : []) { const r = changeNode(m, u.node, { firmware: u.hex }); if (!r.error) m = r.system; }
   if (m) {
     await P.writeFile(name, sys.file, systemFileText(sys.file, m, await P.readFile(name, sys.file).catch(() => '')));   // (a bench-only project's: its bench, #6477)

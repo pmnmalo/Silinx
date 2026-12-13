@@ -7,7 +7,7 @@
 // HDL (the maintainer's D3). Isomorphic module.
 import { placeOfPath } from './source-guard.js';
 import { VIEW_RE } from './view-hdl.js';
-import { BENCH_PATH, FOLDER_BENCH_PATH, systemFileOf } from './bench-doc.js';
+import { BENCH_PATH, FOLDER_BENCH_PATH, benchFileOf } from './bench-doc.js';
 import { cacheState } from './hdl-cache.js';
 
 /** Whether `path` is a drawing of the bench of the project `pj` (`files` its paths, `texts` their texts: its bench's or its
@@ -26,7 +26,7 @@ export const benchTestBenchRefusal = (module) => `${module} is a module of the b
  *  bench's. */
 export async function placeTexts(files, read) {
   const out = {};
-  for (const f of [systemFileOf(files)].filter(Boolean)) { try { out[f] = await read(f); } catch { /* unreadable: no System */ } }
+  for (const f of [benchFileOf(files)].filter(Boolean)) { try { out[f] = await read(f); } catch { /* unreadable: no System */ } }
   return out;
 }
 

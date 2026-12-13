@@ -7,7 +7,7 @@
 // The project stays a single device project (its bench holding its board alone, core/project-devices.js oneDevice); its Try it and
 // Simulate Node run the board with its shield. The Explorer 16/32 has its own buttons and display: no shield (its part
 // is a System's circuit's, #5484). Isomorphic module.
-import { mcuBoard, readSystem, writeSystem, BENCH_PATH } from './bench-doc.js';
+import { mcuBoard, readBenchModel, writeSystem, BENCH_PATH } from './bench-doc.js';
 import { addNode } from './bench-edit.js';
 import { processorBoardOf } from './processor-board.js';
 import { newCircuit, newId, normalizeCircuit } from './circuit.js';
@@ -55,7 +55,7 @@ export function shieldRefusal(pj, sys, bare = null) {
  * settings) moved below the breadboard, the one file written; its System is its bench's (no System document).
  */
 export function addShield(pj, { path, text }) {
-  const r = readSystem(text, { path });
+  const r = readBenchModel(text, { path });
   if (r.error) return { error: `${path}: ${r.error}` };
   const bare = bareBench(r.system, { path, text });
   const why = shieldRefusal(pj, r.system, bare);

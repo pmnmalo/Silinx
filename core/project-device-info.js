@@ -3,7 +3,7 @@
 // phase 3): an FPGA project or a design and simulation project has one node, derived (nothing written: no
 // .sys.json); a multi-device project's nodes are its System document's (its .sys.json, core/bench-doc.js), each with the files
 // it uses. Isomorphic module (browser + Node).
-import { projectSystem } from './project-bench-model.js';
+import { projectBenchModel } from './project-bench-model.js';
 import { nodeFilesOf } from './bench-layout.js';
 import { BENCH_PATH, mcuBoard } from './bench-doc.js';
 import { partDefOf } from './circuit-parts.js';
@@ -46,8 +46,8 @@ function withDefaultLanguage(n, pj, parts) {
  *  device?, chip? (a device's own chip, #7657), within? (a sub-circuit's device's placement, #7716), module, lang, vhdlStandard?, runtime?, langDefault? (#7629: an FPGA's language the project's, none of its own), files, folder and inFolder (a System's node: its folder, the files in it, #5488) }], owned (the files a node uses, shown under it, not among the project's other rows), error
  *  (its System document unreadable, or null) }. `files` the project's paths (its file tree), `texts` their texts (the
  *  System document's at least). A multi-device project with no System document, or one that cannot be read, has no node. */
-export function projectNodes(pj, { files = [], texts = {} } = {}) {
-  const { model, system, error } = projectSystem(pj, { files, texts });
+export function projectDeviceInfo(pj, { files = [], texts = {} } = {}) {
+  const { model, system, error } = projectBenchModel(pj, { files, texts });
   const nodes = (model?.nodes ?? []).map(n => shown(withDefaultLanguage(n, pj, benchParts(texts[system])), files));
   return { system, nodes, owned: [...new Set(nodes.flatMap(n => n.files))], error };
 }
@@ -66,7 +66,7 @@ export function projectNodes(pj, { files = [], texts = {} } = {}) {
  * node (its circuit node's id), circuit, children } or { kind: 'node', node (its id), children }; a single device project's top
  * also says its board's node (`board`).
  */
-export function systemTree({ name = '', nodes = [], assemblies = [], board = null } = {}) {
+export function benchTree({ name = '', nodes = [], assemblies = [], board = null } = {}) {
   // (a single device project: its one microcontroller, the others its bench's circuits)
   const mcus = nodes.filter(n => n.kind === 'mcu');
   const single = board && mcus.length === 1 && nodes.every(n => n.kind === 'mcu' || n.kind === 'circuit') ? mcus[0].id : null;

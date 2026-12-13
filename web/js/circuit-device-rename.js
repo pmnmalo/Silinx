@@ -8,7 +8,7 @@ import { S } from './app.js';
 import { uiLog } from './console.js';
 import { moveNodeFolders } from './bench-folders-ui.js';
 import { benchRenames } from '/core/bench-node.js';
-import { readSystem } from '/core/bench-doc.js';
+import { readBenchModel } from '/core/bench-doc.js';
 import { layoutPlan } from '/core/bench-layout.js';
 
 /** The bench `m` at `path` saved by `write()`, its renamed nodes' folders moved first. Throws when one cannot be (its
@@ -17,7 +17,7 @@ import { layoutPlan } from '/core/bench-layout.js';
 export async function saveBench(path, m, write, stale = () => false) {
   let before = null;
   try { before = JSON.parse(await api.readFile(S.project.name, path)); } catch { /* (not saved yet: no folder to move) */ }
-  const sys = (x) => readSystem(JSON.stringify(x), { path }).system;
+  const sys = (x) => readBenchModel(JSON.stringify(x), { path }).system;
   const renames = before ? layoutPlan(sys(before), sys(m), benchRenames(before, m)).renames : [];
   // (its model changed in its editor meanwhile, #7867: nothing moved nor written, 'stale', saved again; once its folders
   // are moved, written as it was, with them)

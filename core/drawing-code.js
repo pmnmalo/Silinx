@@ -23,7 +23,7 @@ import { PY_BOARDS } from './reactive-py-pins.js';
 import { mcuBoard } from './bench-doc.js';
 import { baseLang, nodeOfPath, relInNode } from './bench-layout.js';
 import { psOfBoard, isPsPath, psNodeRoot } from './zynq-ps.js';
-import { projectSystem } from './project-bench-model.js';
+import { projectBenchModel } from './project-bench-model.js';
 import { port } from './bench-ports.js';
 
 /** A CPU node's base languages (core/bench-layout.js NODE_LANGS' mcu). */
@@ -51,7 +51,7 @@ export function cpuDrawingRefusal(path, lang) {
 /** The drawing's node in its project's System: { node, lang (its base language) }, or null (none: an FPGA or a design
  *  project's drawing, or one at the project's root). `files` the project's paths, `texts` its System document's. */
 export function drawingNode(pj, path, { files = [], texts = {} } = {}) {
-  const { model, implicit } = projectSystem(pj, { files, texts });
+  const { model, implicit } = projectBenchModel(pj, { files, texts });
   if (implicit || !model) return null;
   const id = nodeOfPath(path, model.nodes.map((n) => n.id));
   const node = id == null ? null : model.nodes.find((n) => n.id === id);
@@ -64,7 +64,7 @@ export function drawingNode(pj, path, { files = [], texts = {} } = {}) {
  * module of the FPGA's design (the flows' sources leave them out).
  */
 export function inCpuNode(pj, { files = [], texts = {} } = {}) {
-  const { model, implicit } = projectSystem(pj, { files, texts });
+  const { model, implicit } = projectBenchModel(pj, { files, texts });
   if (!model) return () => false;
   // (a Zynq board's PS's program, its node's ps/, a single device project's at its root: 'ps', #4686)
   const zynq = model.nodes.filter((n) => n.kind === 'fpga' && psOfBoard(n.board, n.variant));

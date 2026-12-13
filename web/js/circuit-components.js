@@ -9,7 +9,7 @@
 // look: web/css/circuit-editor.css.
 import { sv } from './dom.js';
 import { partDef, partDefOf } from '/core/circuit-parts.js';
-import { benchSystem, partNodeKind, linkEnd } from '/core/bench-doc.js';
+import { benchModelOf, partNodeKind, linkEnd } from '/core/bench-doc.js';
 
 const P = 20;   // (circuit-draw.js's grid step)
 const W = 9 * P, ROW = 18, HEAD = 3 * ROW;
@@ -34,7 +34,7 @@ const keyOf = (n) => {
  *  ([{ id, a, b, label, cable }]: its cables, then its MQTT links), hidden (how many parts are not drawn) }. `labels`: the
  *  cables' labels by id (core/circuit-cables.js cableLabel's). */
 export function componentsOf(m, { path, labels = {} } = {}) {
-  const sys = benchSystem(m, { path, defOf: partDef });
+  const sys = benchModelOf(m, { path, defOf: partDef });
   const nodes = [];
   for (const p of m.parts) {
     const kind = partNodeKind(p, partDefOf(p));

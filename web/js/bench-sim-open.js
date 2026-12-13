@@ -8,7 +8,7 @@ import { S, activateDoc, findDoc, openDoc } from './app.js';
 import { logError } from './console.js';
 import { h } from './ui.js';
 import { statusLine } from './status-line.js';
-import { readSystem } from '/core/bench-doc.js';
+import { readBenchModel } from '/core/bench-doc.js';
 import { runName } from '/core/bench-alone.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 
@@ -21,7 +21,7 @@ export async function openSystemSimulation(path, { nodes } = {}) {
   if (!await (await import('./firmware-first.js')).buildFirmwareFirst(path, nodes ?? null)) return null;
   const id = `syssim:${path}`, pj = S.project.name;
   let r;
-  try { r = readSystem(await api.readFile(pj, path), { path, project: pj }); } catch (e) { logError(`${runName('Simulate', nodes)}: ${path}: ${e.message}`); return null; }
+  try { r = readBenchModel(await api.readFile(pj, path), { path, project: pj }); } catch (e) { logError(`${runName('Simulate', nodes)}: ${path}: ${e.message}`); return null; }
   if (r.error) { logError(`${runName('Simulate', nodes)}: ${path}: ${r.error}`); return null; }
   const sys = r.system;
   const { mountSimulation } = await import('./bench-open.js');

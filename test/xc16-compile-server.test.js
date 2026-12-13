@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, makeFakes, isolatedPath, ROOT } from './server-helpers.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { pic24Main } from './node-main-helpers.mjs';
 import { asAssembly } from './xc16-example-build.mjs';
@@ -182,14 +182,14 @@ test('#5482 a node with no firmware gets the one made, <id>/build/<id>.hex (#778
   const bench = JSON.parse(await P.readFile(name, file));
   delete bench.parts.find(p => p.label === 'pic').firmware;
   await P.writeFile(name, file, `${JSON.stringify(bench, null, 2)}\n`);
-  assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware ?? null, null);
+  assert.equal(readBenchModel(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware ?? null, null);
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines.slice(-5), [`pic: its firmware pic/build/pic.hex, ${WORDS} program word(s).`, ...MEMORY, 'pic: its firmware set to pic/build/pic.hex in bench.circ.json.']);
   const after = JSON.parse(await P.readFile(name, file));
   assert.equal(after.format, 'silinx-circuit', 'still a circuit');
   assert.equal(after.parts.find(p => p.label === 'pic').firmware, 'pic/build/pic.hex');
-  assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware, 'pic/build/pic.hex');
+  assert.equal(readBenchModel(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware, 'pic/build/pic.hex');
   // (the build plan: up to date, compiled by XC16)
   const c = await tool('check_drawing').run({ project: name, file });
   assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/build/pic.hex, programmed by a PICkit (MPLAB IPE)');

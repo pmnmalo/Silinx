@@ -287,7 +287,7 @@ export const nodeIdError = id => `'${id}' is not a node's id: a letter, then let
 /** A System document's text read: { system } or { error } (not JSON, not a System, a newer version, a node's id that is
  *  no identifier). A bench's: `circuits` the project's circuits ({ path: text }), its sub-circuits' devices among its
  *  nodes (#7716, core/bench-flatten.js), each with its placement on the bench (`within`: U1, U1/U3). */
-export function readSystem(text, { path = BENCH_PATH, project = null, circuits = null } = {}) {
+export function readBenchModel(text, { path = BENCH_PATH, project = null, circuits = null } = {}) {
   let m;
   try { m = JSON.parse(text); } catch (e) { return { error: `not a System document: ${e.message}` }; }
   // (a bench-only project's System: its bench's, #6433)
@@ -406,7 +406,7 @@ export const benchNodeId = (path) => /^([^/]+)\//.exec(String(path ?? ''))?.[1] 
  * the bench's, the System's links as the run and the check take a bench's (core/circuit-cables.js withCableLinks,
  * core/bench-check-circuit.js withBenchCables). `defOf(type)`: a part's definition.
  */
-export function benchSystem(m, { path = BENCH_PATH, name = 'system', defOf }) {
+export function benchModelOf(m, { path = BENCH_PATH, name = 'system', defOf }) {
   const nodes = [], mqtt = [];
   for (const p of m?.parts ?? []) {
     const d = defOf(p.type), kind = partNodeKind(p, d);
@@ -495,7 +495,7 @@ export function benchPartDef(type) {
 function readBench(m, path, project) {
   // (its System's name its own, `system`, a migrated document's; else after its project when it is known, as a new System
   // project's document was)
-  const system = benchSystem(m, { path, name: m.system ? String(m.system) : project ? String(project).replace(/\W/g, '_') : String(m.name ?? benchNodeId(path)), defOf: benchPartDef });
+  const system = benchModelOf(m, { path, name: m.system ? String(m.system) : project ? String(project).replace(/\W/g, '_') : String(m.name ?? benchNodeId(path)), defOf: benchPartDef });
   const bad = system.nodes.find((n) => !isName(n.id));
   return bad ? { error: nodeIdError(bad.id) } : { system };
 }
@@ -510,7 +510,7 @@ export const OLD_BENCH_PATH = 'shield/shield.circ.json';
  *  (`shield/shield.circ.json`, #6477, till it opens, #6788); null when it has none. A System document of before
  *  (`.sys.json`) is never it: only the migration reads one (core/bench-migrate.js, #7925), and one it refused is shown as
  *  a file, nothing run from it. */
-export const systemFileOf = (files = []) => [BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH].find((p) => files.includes(p)) ?? null;
+export const benchFileOf = (files = []) => [BENCH_PATH, FOLDER_BENCH_PATH, OLD_BENCH_PATH].find((p) => files.includes(p)) ?? null;
 
 /** A System's text as written to its file `path` (#6477): a System document's (writeSystem), or a bench-only project's
  *  bench's (`text` the bench's now; the System editor's save on it till it is retired): each node's settings written onto

@@ -7,13 +7,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import * as P from './projects.js';
-import { projectSystem } from '../core/project-bench-model.js';
-import { systemFileOf, isNodePart } from '../core/bench-doc.js';
+import { projectBenchModel } from '../core/project-bench-model.js';
+import { benchFileOf, isNodePart } from '../core/bench-doc.js';
 import { flattenBench } from '../core/bench-flatten.js';
 import { buildRecord, buildRecordPath, systemBuildPlan } from '../core/bench-plan.js';
 import { withNodePins } from '../core/bench-constraints.js';
 import { constraintsTexts } from './bench-constraints.js';
-import { systemTexts } from './bench-texts.js';
+import { benchTexts } from './bench-texts.js';
 
 // where a node's record is (core/bench-plan.js buildRecordPath: an FPGA node's build/nodes/<id>/, a microcontroller's firmware/ in it)
 const recordPath = buildRecordPath;
@@ -61,9 +61,9 @@ async function readRecord(name, node) {
 export async function projectSystemOf(name) {
   const pj = await P.readProject(name);
   const files = await P.fileTree(name);
-  const file = systemFileOf(files);
-  const texts = await systemTexts(name, files, file), text = file ? texts[file] : '';
-  const r = projectSystem(pj, { files, texts });
+  const file = benchFileOf(files);
+  const texts = await benchTexts(name, files, file), text = file ? texts[file] : '';
+  const r = projectBenchModel(pj, { files, texts });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
   if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no device on its bench: a build plan is a bench's`);
   // (each FPGA node's pins its constraints file's, #5581)

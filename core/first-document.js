@@ -3,14 +3,14 @@
 // single device project's of before till it opens, #6788), else in a Circuit project its first circuit; none for a project with
 // none (a processor board's program, as before). New Project's (web/js/wizards.js, web/js/processor-new.js) and the MCP's
 // new_project_from_example.
-import { systemFileOf } from './bench-doc.js';
+import { benchFileOf } from './bench-doc.js';
 
 const CIRCUIT = /\.circ\.json$/i;
 
 /** The path of the circuit a project made from an example opens on, or null. `files`: its files' paths; `top`: its top;
  *  `circuitProject`: a project with no device on its bench (its drawings its design, core/project-devices.js noDevice). */
 export function firstDocument(files = [], { top = '', circuitProject = false } = {}) {
-  const bench = systemFileOf(files);
+  const bench = benchFileOf(files);
   const circuits = files.filter((f) => CIRCUIT.test(f) && f !== bench).sort();
   // (its top's circuit first, the bench else: every project has one since #6834, an FPGA example's Basys2 alone on it)
   return (top && circuits.find((f) => f.replace(/^.*\//, '').replace(CIRCUIT, '') === top)) || bench || (circuitProject ? circuits[0] : null) || null;

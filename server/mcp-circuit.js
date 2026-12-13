@@ -7,7 +7,7 @@
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf } from './mcp-util.js';
 import { isNodePart } from '../core/bench-system.js';
-import { systemTexts } from './bench-texts.js';
+import { benchTexts } from './bench-texts.js';
 
 // the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
 async function benchShapeChange(name, before, after) {
@@ -76,11 +76,11 @@ async function singleBench(name, before, after) {
 // is no System's, #6834)
 async function projectSystemOf(name) {
   if (!(await import('../core/project-kind.js')).isSystemProject(await P.readProject(name))) return null;
-  const { readSystem, systemFileOf } = await import('../core/bench-doc.js');
-  const files = await P.fileTree(name), f = systemFileOf(files);
+  const { readBenchModel, benchFileOf } = await import('../core/bench-doc.js');
+  const files = await P.fileTree(name), f = benchFileOf(files);
   // (its bench's sub-circuits' devices among its nodes, #7716: their circuits read with it)
-  const texts = await systemTexts(name, files, f);
-  const system = f ? readSystem(texts[f] ?? '', { path: f, project: name, circuits: texts }).system ?? null : null;
+  const texts = await benchTexts(name, files, f);
+  const system = f ? readBenchModel(texts[f] ?? '', { path: f, project: name, circuits: texts }).system ?? null : null;
   return system ? { file: f, system, texts } : null;
 }
 
@@ -105,7 +105,7 @@ async function freshSystem(m, operations) {
   for (const op of operations) types.push(...(op?.op === 'add' ? [op.type] : op?.op === 'template' ? await templateTypes(op) : []));
   const added = benchDevices({ parts: types.map((type, k) => ({ id: `P${k}`, type })) }).length;
   if (!added) return null;
-  return { file: D.BENCH_PATH, system: D.benchSystem(m, { defOf: partDef }), texts: {}, added };
+  return { file: D.BENCH_PATH, system: D.benchModelOf(m, { defOf: partDef }), texts: {}, added };
 }
 
 const POINT = { description: 'A place: a grid point [x, y] (0.1 inch steps), a breadboard\'s hole (BB1.f10, BB1.tp3) or a part\'s pin (U1.3, S1.out, D1.A).' };
@@ -370,7 +370,7 @@ export const CIRCUIT_TOOLS = [
       const sub = !!S && !bench && rel !== D.BENCH_PATH && inBench;
       // (the project's circuits, read once when a circuit holding devices is placed)
       let circs = null;
-      const circuitTexts = async () => (circs ??= S?.texts ?? await systemTexts(name, await P.fileTree(name), D.BENCH_PATH));
+      const circuitTexts = async () => (circs ??= S?.texts ?? await benchTexts(name, await P.fileTree(name), D.BENCH_PATH));
       // (a bench-only project's, #6477: a board's label its node's id, renamed with its folder; a board deleted, its node)
       const benchOnly = bench && S.file === rel, renames = [];
       // (a single device's renamed: its folder with it, #7529, as a node's)
@@ -378,9 +378,9 @@ export const CIRCUIT_TOOLS = [
       for (const [k, op] of operations.entries()) {
         // (a bench-only project's System its bench's as edited so far: an interface added or a node renamed by an operation
         // before, a cable's end, #6590)
-        if (benchOnly && k) sys = D.readSystem(JSON.stringify(m), { path: rel, project: name, circuits: S.texts }).system ?? sys;
+        if (benchOnly && k) sys = D.readBenchModel(JSON.stringify(m), { path: rel, project: name, circuits: S.texts }).system ?? sys;
         // (a circuit of the bench, #7716: its own devices its cables' ends, its board's interfaces)
-        if (sub) sys = D.benchSystem(m, { path: rel, defOf: partDef });
+        if (sub) sys = D.benchModelOf(m, { path: rel, defOf: partDef });
         const had = new Set(m.parts.map((p) => p.id));
         if (!benchOnly && rel === D.BENCH_PATH && op?.op === 'set' && 'label' in op) {
           const { deviceDir } = await import('../core/import-source.js');
@@ -470,7 +470,7 @@ export const CIRCUIT_TOOLS = [
       // that cannot be renamed, the bench not written)
       if (benchOnly) {
         const { layoutPlan } = await import('../core/bench-layout.js');
-        const plan = layoutPlan(D.readSystem(text, { path: rel }).system, D.readSystem(JSON.stringify(m), { path: rel }).system, renames);
+        const plan = layoutPlan(D.readBenchModel(text, { path: rel }).system, D.readBenchModel(JSON.stringify(m), { path: rel }).system, renames);
         try { lines.push(...await (await import('./bench-folders.js')).applyNodeFolders(name, plan, { deleteFolders })); } catch (e) { throw toolError(`${e.message} (the bench not written)`); }
       }
       if (singleMove) {
@@ -485,10 +485,10 @@ export const CIRCUIT_TOOLS = [
       // (a single device's, or one a circuit's device placed again made: its folder's sources back, #7570, #7925)
       if (rel === D.BENCH_PATH && !benchOnly && (!shape || shape.to === 'single')) lines.push(...await singleBench(name, text, m));
       // (a device placed again in a folder of its name: its sources back, its top its folder's one root, #7570)
-      if (benchOnly) lines.push(...await placedBack(name, D.readSystem(text, { path: rel }).system, D.readSystem(JSON.stringify(m), { path: rel }).system, renames));
+      if (benchOnly) lines.push(...await placedBack(name, D.readBenchModel(text, { path: rel }).system, D.readBenchModel(JSON.stringify(m), { path: rel }).system, renames));
       // (a Zynq node's PS program named and not in the project: its starter, as the bench's save writes it, #6674, #6590)
       if (bench) {
-        const now = benchOnly ? D.readSystem(JSON.stringify(m), { path: rel }).system : sys;
+        const now = benchOnly ? D.readBenchModel(JSON.stringify(m), { path: rel }).system : sys;
         for (const w of (await import('../core/zynq-ps.js')).psWrites(now, await P.fileTree(name))) { await P.writeFile(name, w.path, w.text); lines.push(`${w.path}: the PS's starter program written`); }
       }
       // (a device whose language changed, #7192: its drawings' code made again in it)

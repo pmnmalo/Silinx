@@ -187,9 +187,9 @@ async function nodeReport(name, report, node) {
   if (report === 'summary') {
     const pj = await readProject(name);
     const { nodeProject } = await import('../core/bench-fpga-project.js');
-    const { readSystem, systemFileOf } = await import('../core/bench-doc.js');
-    const files = await P.fileTree(name), sys = systemFileOf(files);
-    const n = readSystem(await P.readFile(name, sys), { path: sys, project: name }).system.nodes.find((x) => x.id === r.node);
+    const { readBenchModel, benchFileOf } = await import('../core/bench-doc.js');
+    const files = await P.fileTree(name), sys = benchFileOf(files);
+    const n = readBenchModel(await P.readFile(name, sys), { path: sys, project: name }).system.nodes.find((x) => x.id === r.node);
     const device = nodeProject(pj, n, '').device;
     const { findPart } = await import('./devices.js');
     r.designSummary = { utilization: designUtilization(r, findPart(device.part) || null, device.package) };
@@ -242,12 +242,12 @@ const PROCESS_LIMITS = Object.freeze({ timeoutS: 7200, logLines: 1000 });
 async function addBench(name, { toolchain, node }) {
   if (toolchain !== undefined || node !== undefined) throw toolError(`${toolchain !== undefined ? 'toolchain' : 'node'}: add_bench makes a processor board's bench (no toolchain, no node)`);
   const pj = await readProject(name);
-  const { systemFileOf } = await import('../core/bench-doc.js');
+  const { benchFileOf } = await import('../core/bench-doc.js');
   // (a Circuit or an FPGA project's bench is no System's, #6834)
-  const file = devicesApart(pj) ? systemFileOf(await P.fileTree(name)) : null;
+  const file = devicesApart(pj) ? benchFileOf(await P.fileTree(name)) : null;
   if (!file) throw toolError(`add_bench: the project '${name}' is not a processor board's single device project`);
   const said = await (await import('./mcp-processor.js')).addShieldTo(name, file);
-  const { lines, errors, warnings } = await (await import('./mcp-bench.js')).systemCheck(name, systemFileOf(await P.fileTree(name)));
+  const { lines, errors, warnings } = await (await import('./mcp-bench.js')).systemCheck(name, benchFileOf(await P.fileTree(name)));
   return { text: [said, ...lines].join('\n'), data: { project: name, process: 'add_bench', ok: !errors.length, errors, warnings }, isError: false,
     untrusted: 'the bench\'s names and its problems, which quote them' };
 }

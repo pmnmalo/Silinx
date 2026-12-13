@@ -3,7 +3,7 @@
 // System described (check_system's first lines). The edits' results checked by the System's check (core/bench-check.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newSystem, writeSystem, readSystem } from '../core/bench-doc.js';
+import { newSystem, writeSystem, readBenchModel } from '../core/bench-doc.js';
 import { checkSystem } from '../core/bench-check.js';
 import { addNode, changeNode, removeNode, addInterface, changeInterface, removeInterface, addLink, changeLink, removeLink,
   editSystem, describeSystem, freeId, EDIT_ACTIONS, UART_DEFAULTS, NODE_KIND_NAMES } from '../core/bench-edit.js';
@@ -32,7 +32,7 @@ test('#4700 a system built by edits: its nodes, interfaces and link as the forma
   assert.deepEqual(s.nodes[2], { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 200 });
   assert.deepEqual(s.links, [{ id: 'serial', kind: 'uart', a: 'mcu.Serial', b: 'fpga.uart' }]);
   // (its text read back the same)
-  assert.deepEqual(readSystem(writeSystem(s)).system, s);
+  assert.deepEqual(readBenchModel(writeSystem(s)).system, s);
   const diags = checkSystem(s, { modules: MODULES, files: null }).map(d => `${d.severity}: ${d.message}`);
   assert.deepEqual(diags, [
     "warning: serial: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards",

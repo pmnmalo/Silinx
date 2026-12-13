@@ -15,7 +15,7 @@ import { msp430ProgramArgs, msp430ProgramLines, mspdebugQuoted } from '../core/m
 import { programSteps, stepLine, programRefusal } from '../core/system-program.js';
 import { matchBoards } from '../core/system-usb.js';
 import { processorProject } from '../core/processor-board.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { writeHex } from '../packages/silinx-cortexm/src/image.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
@@ -55,7 +55,7 @@ async function made(name, board = 'msp-exp430g2et') {
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   await P.updateProject(name, () => r.project);
   await P.writeFile(name, r.firmware, writeHex([{ address: 0xc000, bytes: Uint8Array.from({ length: 16 }, (_, i) => i) }]));
-  return readSystem(r.writes[0].text).system.nodes[0];
+  return readBenchModel(r.writes[0].text).system.nodes[0];
 }
 const run = async (name, o = {}) => waitJob(jobs, (await startSystemProgram(name, o)).id, { timeoutMs: 30000 });
 const argsOf = (name, tool) => JSON.parse(fs.readFileSync(path.join(P.projectDir(name), `${tool}-args.json`), 'utf8'));

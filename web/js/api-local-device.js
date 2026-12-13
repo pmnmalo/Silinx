@@ -6,7 +6,7 @@
 // modules', #5488, #7197) by the Silinx toolchain in this browser, its outputs in build/nodes/<id>/ (its bitstream
 // build/nodes/<id>/build/<module>.bit, Program's), kept with the browser's build (in a workspace folder, written there
 // too), and the record of what it was built from (core/bench-plan.js buildRecord) written as the local server writes it.
-import { systemFileOf } from '../../core/bench-doc.js';
+import { benchFileOf } from '../../core/bench-doc.js';
 import { benchConstraintsPaths, benchFpgaModel, benchFpgaNodes } from '../../core/bench-fpga-build.js';
 import { listedFiles, nodeConstraints, nodeProject, nodeRefusal } from '../../core/bench-fpga-project.js';
 import { nodeConstraintsPath } from '../../core/bench-constraints.js';
@@ -28,7 +28,7 @@ async function hashOf(text) {
 
 // the project `p` ({ json, files }) its System and its FPGA nodes, or throws why (the local server's systemOf)
 function systemOf(name, p) {
-  const paths = Object.keys(p.files), doc = systemFileOf(paths);
+  const paths = Object.keys(p.files), doc = benchFileOf(paths);
   const texts = doc ? Object.fromEntries([doc, ...(CIRCUIT.test(doc) ? paths.filter((f) => f !== doc && CIRCUIT.test(f) && !f.startsWith('build/')) : [])].map((f) => [f, p.files[f] ?? ''])) : {};
   const m = benchFpgaModel(p.json, name, { files: paths, texts });
   if (m.error) throw new Error(m.error);

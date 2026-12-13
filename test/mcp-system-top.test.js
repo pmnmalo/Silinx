@@ -10,7 +10,7 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { unlabelled } from './mcp-label.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 
 const BENCH = 'bench.circ.json';
 
@@ -54,7 +54,7 @@ test('#5583 set_top / unset_top in a multi-device project: a module of an FPGA n
   const ent = n => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (clk : in std_logic; led : out std_logic);\nend ${n};\narchitecture rtl of ${n} is\nbegin\n  led <= clk;\nend rtl;\n`;
   await ok('write_file', { project: 's2', path: 'fpga/other.vhd', text: ent('other') });
   // (its System its bench's, #6477: its nodes its parts', then the bench)
-  const sysText = () => readSystem(fs.readFileSync(path.join(P.projectDir('s2'), BENCH), 'utf8'), { path: BENCH }).system;
+  const sysText = () => readBenchModel(fs.readFileSync(path.join(P.projectDir('s2'), BENCH), 'utf8'), { path: BENCH }).system;
   // (before #5583: the project made an FPGA project, its System gone from its top)
   const r = await ok('set_top', { project: 's2', top: 'other' });
   assert.deepEqual([r.text.split('\n')[0], unlabelled(r.data)], ['s2: \'other\' is now fpga\'s top module (the bench stays the project\'s top).', { project: 's2', top: BENCH, node: 'fpga', nodeTop: 'other', changed: true, constraints: 'fpga/constraints/other.ucf' }]);
@@ -139,7 +139,7 @@ test('#5446 run_process node: a System whose node\'s id is no identifier refused
 
 test('#7533 unset_top of an FPGA board\'s top module in a multi-device project: that board none, the other device\'s top kept; set again; refusals, nothing written', async () => {
   await ok('new_project_from_example', { name: 'u7533', example: 'uart-avr' });
-  const sysText = () => readSystem(fs.readFileSync(path.join(P.projectDir('u7533'), BENCH), 'utf8'), { path: BENCH }).system;
+  const sysText = () => readBenchModel(fs.readFileSync(path.join(P.projectDir('u7533'), BENCH), 'utf8'), { path: BENCH }).system;
   const tops = () => sysText().nodes.map(n => [n.id, n.module ?? n.firmware ?? null]);
   assert.deepEqual(tops(), [['uno', 'uno/build/hello.hex'], ['fpga', 'uart'], ['bench', null]]);
   const r = await ok('unset_top', { project: 'u7533', top: 'UART' });

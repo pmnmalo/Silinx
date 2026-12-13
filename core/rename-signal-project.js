@@ -14,9 +14,9 @@ import { renameSignal, drawingSignals } from './signal-rename.js';
 import { renamePortInSource } from './port-rename-hdl.js';
 import { isSymbolFile, symbolText } from './symbol-layout.js';
 import { syncDrawing } from './drawing-sync.js';
-import { projectNodes } from './project-device-info.js';
+import { projectDeviceInfo } from './project-device-info.js';
 import { isSystemProject } from './project-kind.js';
-import { systemFileOf } from './bench-doc.js';
+import { benchFileOf } from './bench-doc.js';
 import { escRegExp } from './escape.js';
 
 const KIND = [[/\.fsm\.json$/i, normalizeFsm], [/\.asm\.json$/i, normalizeModel], [/\.pn\.json$/i, normalizePetri]];
@@ -113,9 +113,9 @@ export async function renameSignalInProject(P, name, file, from, to, { before = 
     // the constraints of the devices whose top it is
     const pj = await P.readProject(name);
     const files = tree.filter((f) => !/^build\//.test(f));
-    const system = isSystemProject(pj) ? systemFileOf(files) : null;
+    const system = isSystemProject(pj) ? benchFileOf(files) : null;
     const texts = system ? { [system]: await P.readFile(name, system).catch(() => '') } : {};
-    const tops = projectNodes(pj, { files, texts }).nodes.filter((n) => eq(n.module, module));
+    const tops = projectDeviceInfo(pj, { files, texts }).nodes.filter((n) => eq(n.module, module));
     const ucfs = new Set([...tops.flatMap((n) => n.files), ...(eq(pj.top, module) && !tops.length ? (pj.files || []).map((x) => x.path) : [])].filter((f) => CONSTRAINTS.test(f) && tree.includes(f)));
     for (const f of ucfs) {
       const x = renameNetInConstraints(await P.readFile(name, f).catch(() => ''), f.replace(/^.*\./, ''), from, to);

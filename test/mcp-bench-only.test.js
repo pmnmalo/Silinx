@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A bench-only multi-device project (#6433, the bench-only design #6431's phase 1): a multi-device project with no System document,
-// its System its bench's (core/bench-doc.js readSystem of a bench, systemFileOf). The System examples made bench-only (their
+// its System its bench's (core/bench-doc.js readBenchModel of a bench, benchFileOf). The System examples made bench-only (their
 // System documents moved onto their bench, #6477; the reference their System as a document again, migrated onto the bench when
 // the project is read, #7925) check, simulate and show their nodes as they do from their System document (the reference):
 // project_info's nodes, check_drawing's wires, errors and warnings,
@@ -12,7 +12,7 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { exampleSystemText } from './example-system.mjs';
 import { setBuildChannel } from '../core/build-channel.js';
-import { readSystem, BENCH_PATH, systemFileOf, isSystemSource, benchPartDef, NODE_PROPS } from '../core/bench-doc.js';
+import { readBenchModel, BENCH_PATH, benchFileOf, isSystemSource, benchPartDef, NODE_PROPS } from '../core/bench-doc.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 
 let tmp;
@@ -60,11 +60,11 @@ const trafficOf = (d) => (d.traffic ?? []).map((t) => `${t.link} ${t.from} ${t.t
 
 test('#6433 a project\'s System file: its bench, never a System document of before (#7925); a bench part read without the parts\' library', () => {
   // (a System document of before read by its migration alone, #7925: never the project's System, there with its bench or not)
-  assert.equal(systemFileOf(['a.sys.json', BENCH_PATH, 'x.vhd']), BENCH_PATH);
-  assert.equal(systemFileOf(['a.sys.json', 'x.vhd']), null);
-  assert.equal(systemFileOf([BENCH_PATH, 'x.vhd']), BENCH_PATH);
-  assert.equal(systemFileOf(['shield/shield.circ.json', 'x.vhd']), 'shield/shield.circ.json');   // (a single device project's assembly, #6477)
-  assert.equal(systemFileOf(['other/o.circ.json', 'x.vhd']), null);
+  assert.equal(benchFileOf(['a.sys.json', BENCH_PATH, 'x.vhd']), BENCH_PATH);
+  assert.equal(benchFileOf(['a.sys.json', 'x.vhd']), null);
+  assert.equal(benchFileOf([BENCH_PATH, 'x.vhd']), BENCH_PATH);
+  assert.equal(benchFileOf(['shield/shield.circ.json', 'x.vhd']), 'shield/shield.circ.json');   // (a single device project's assembly, #6477)
+  assert.equal(benchFileOf(['other/o.circ.json', 'x.vhd']), null);
   assert.deepEqual([isSystemSource('a.sys.json'), isSystemSource(BENCH_PATH), isSystemSource('shield/shield.circ.json'), isSystemSource('b/c.circ.json')], [false, true, true, false]);
   // (the light definition agrees with the library's on every node part)
   for (const d of Object.values(BOARD_PARTS)) assert.deepEqual(benchPartDef(d.type), { kind: 'board', board: d.board }, d.type);
@@ -72,8 +72,8 @@ test('#6433 a project\'s System file: its bench, never a System document of befo
     [{ kind: 'node', node: 'terminal', prefix: 'T' }, { kind: 'node', node: 'broker', prefix: 'MB' }, null, null]);
   // (a bench read as a System; a node id that is no identifier refused, as a System document's)
   const bench = (label) => JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label, firmware: 'uno/a.hex' }], wires: [] });
-  assert.deepEqual(readSystem(bench('uno')).system.nodes.map((n) => [n.id, n.kind, n.firmware ?? null]), [['uno', 'mcu', 'uno/a.hex'], ['bench', 'circuit', null]]);
-  assert.deepEqual(readSystem(bench('2uno')), { error: "'2uno' is not a node's id: a letter, then letters, digits and _" });
+  assert.deepEqual(readBenchModel(bench('uno')).system.nodes.map((n) => [n.id, n.kind, n.firmware ?? null]), [['uno', 'mcu', 'uno/a.hex'], ['bench', 'circuit', null]]);
+  assert.deepEqual(readBenchModel(bench('2uno')), { error: "'2uno' is not a node's id: a letter, then letters, digits and _" });
 });
 
 for (const [example, ns] of [['uart-avr', 30e6], ['spi-avr', 30e6], ['uart-fpga-esp32', 20e6]]) {

@@ -4,7 +4,7 @@
 // System as one on the bench itself. The bench flattened: its sub-circuits' devices among its parts, their cables among
 // its cables. A sub-circuit of the Library (lib/) may be placed several times, each placement's devices named after it
 // (U1's F1: U1_F1, its folder U1_F1/); one elsewhere once only, its devices keeping their names (a second placement
-// left out, said). Read by core/bench-doc.js readSystem (the two import each other, neither at load time). Isomorphic module.
+// left out, said). Read by core/bench-doc.js readBenchModel (the two import each other, neither at load time). Isomorphic module.
 import { benchPartDef, isNodePart, linkEnd, BENCH_PATH } from './bench-doc.js';
 
 const lc = (s) => String(s ?? '').toLowerCase();

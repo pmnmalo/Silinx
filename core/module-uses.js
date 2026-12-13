@@ -63,7 +63,7 @@ export const deviceTops = (nodes = [], own = null) => nodes.filter((n) => device
   .map((n, _, ds) => ({ node: n.id, module: n.module || (ds.length === 1 ? own : null) })).filter((t) => t.node && t.module);
 
 /**
- * The Design pane's tree `tree` (core/project-device-info.js systemTree's rows) with its instances (the Hierarchy view): under each
+ * The Design pane's tree `tree` (core/project-device-info.js benchTree's rows) with its instances (the Hierarchy view): under each
  * device's row its top's instances (`topOf(nodeId)`: its top module, or null), on each bench's row its chips
  * (`chipsOf(circuitPath)`: core/circuit-rows.js circuitChips's, its ICs and its virtual chips, #8223), and the Library
  * modules a device lists but its top does not instantiate (`listedOf(nodeId)`: their names, #7492: a microcontroller's

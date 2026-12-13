@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setNodeProps, NODE_FIELDS, editInterface, renameNode, benchRenames } from '../core/bench-node.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { benchSystem } from '../core/bench-doc.js';
+import { benchModelOf } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 
 const bench = () => normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 'pico', label: 'pico' }, { id: 'F1', type: 'fpga-zybo-z7', label: 'zybo', module: 'top' },
@@ -24,7 +24,7 @@ test('a microcontroller\'s firmware and Python firmware, an FPGA\'s variant, PS 
   assert.equal('runtime' in r.model.parts[0], false);
   r = setNodeProps(bench(), 'F1', { variant: '20', ps: 'zybo/ps/main.c', module: '' });
   assert.deepEqual(r.model.parts[1], { id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'zybo', variant: '20', ps: 'zybo/ps/main.c' });
-  const sys = benchSystem(normalizeCircuit(r.model), { defOf: partDef });
+  const sys = benchModelOf(normalizeCircuit(r.model), { defOf: partDef });
   assert.deepEqual(sys.nodes.find((n) => n.id === 'zybo'), { id: 'zybo', kind: 'fpga', module: null, board: 'zybo-z7', variant: '20', ps: 'zybo/ps/main.c', lang: 'vhdl', interfaces: [], x: 0, y: 0 });
   // (the other parts as they were)
   assert.deepEqual(r.model.parts.slice(2), bench().parts.slice(2));
@@ -92,7 +92,7 @@ test('an interface added to a board part: an FPGA\'s of each kind, a microcontro
   // (an Uno's: its board's SPI and Wire, its Serial kept; the System made from the bench has them)
   r = editInterface(editInterface(board(), 'M1', { add: { kind: 'spi' } }).model, 'm1', { add: { kind: 'i2c' } });
   assert.deepEqual(r.model.parts[0].interfaces, [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'SPI', kind: 'spi', hz: 125000, mode: 0 }, { name: 'Wire', kind: 'i2c', hz: 100000 }]);
-  assert.deepEqual(benchSystem(r.model, { defOf: partDef }).nodes[0].interfaces.map((f) => f.name), ['Serial', 'SPI', 'Wire']);
+  assert.deepEqual(benchModelOf(r.model, { defOf: partDef }).nodes[0].interfaces.map((f) => f.name), ['Serial', 'SPI', 'Wire']);
   // (a Pico W's MQTT removed, then added again: its board's interfaces, none written)
   r = editInterface(board(), 'P1', { remove: 'mqtt' });
   assert.deepEqual(r.model.parts[2].interfaces.map((f) => f.name), ['UART0', 'UART1']);

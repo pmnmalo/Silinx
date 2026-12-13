@@ -4,7 +4,7 @@
 // bench (web/js/bench-shape-ui.js).
 import { exampleStarts, exampleBoardType, exampleBoardOf } from '/core/examples.js';
 import { boardsOfType, examplesFit } from '/core/processor-board.js';
-import { systemFileOf } from '/core/bench-doc.js';
+import { benchFileOf } from '/core/bench-doc.js';
 import { api } from './api.js';
 import { app } from './app.js';
 
@@ -38,6 +38,6 @@ export function syncTemplates(tplSel, start, type = 'fpga', board = null) {
 
 /** A new multi-device project's System opened in its editor (#4702): its top. */
 export async function openNewSystem(name) {
-  const f = systemFileOf((await api.project(name)).fileTree || []);
+  const f = benchFileOf((await api.project(name)).fileTree || []);
   if (f) await app.openFile(f);
 }

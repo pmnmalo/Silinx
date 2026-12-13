@@ -6,10 +6,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { projectSystem } from '../core/project-bench-model.js';
+import { projectBenchModel } from '../core/project-bench-model.js';
 import { devicesOnBench } from '../core/project-devices.js';
 import { withNodePins } from '../core/bench-constraints.js';
-import { writeSystem, readSystem, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
+import { writeSystem, readBenchModel, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 
 const EX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
@@ -25,13 +25,13 @@ export function exampleFiles(name) {
   return { pj: withBenchDevices(JSON.parse(texts['silinx.json']), texts[BENCH_PATH] ?? null), files: files.map(at), texts };
 }
 
-// the project's System as projectSystem gives it; a bench of one FPGA and the parts around it (adc-pmod's, #7925: a single
+// the project's System as projectBenchModel gives it; a bench of one FPGA and the parts around it (adc-pmod's, #7925: a single
 // device's, what its bench holds), its bench's System, as its Try it runs it (#7785)
 function systemOf(pj, files, texts) {
-  const r = projectSystem(pj, { files, texts });
+  const r = projectBenchModel(pj, { files, texts });
   if (!r.implicit || !devicesOnBench(pj)?.length || texts[BENCH_PATH] == null) return r;
   const circuits = Object.fromEntries(Object.entries(texts).filter(([f]) => /\.circ\.json$/.test(f) && f !== BENCH_PATH));
-  const b = readSystem(texts[BENCH_PATH], { path: BENCH_PATH, project: pj.name, circuits });
+  const b = readBenchModel(texts[BENCH_PATH], { path: BENCH_PATH, project: pj.name, circuits });
   return b.error ? { model: null, implicit: false, system: BENCH_PATH, error: b.error } : { model: b.system, implicit: false, system: BENCH_PATH, error: null };
 }
 

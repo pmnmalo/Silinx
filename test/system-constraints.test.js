@@ -8,13 +8,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { constraintsNodeOf, nodeConstraintsIn, nodeConstraintsTarget, nodeConstraintsPath, nodePinsOf, withNodePins, constraintsPaths, pinsText, pinsToConstraints } from '../core/bench-constraints.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { nodeConstraints } from '../core/bench-fpga-project.js';
 import { ROOT } from './examples-lib.mjs';
 import { exampleSystemText } from './example-system.mjs';
 
 const EX = path.join(ROOT, 'examples/uart-avr');
-const SYS = readSystem(exampleSystemText('uart-avr')).system;
+const SYS = readBenchModel(exampleSystemText('uart-avr')).system;
 const UCF = fs.readFileSync(path.join(EX, 'fpga/uart.ucf'), 'utf8');
 const FPGA = { id: 'f', kind: 'fpga', module: 'top', board: 'basys2', variant: '250', lang: 'vhdl', interfaces: [], x: 0, y: 0 };
 const PORTS = [{ name: 'clk', dir: 'in', width: 1, msb: null }, { name: 'tx', dir: 'out', width: 1, msb: null }, { name: 'led', dir: 'out', width: 2, msb: 1, lsb: 0 }];

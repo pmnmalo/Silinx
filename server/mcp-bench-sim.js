@@ -5,7 +5,7 @@
 import fsp from 'node:fs/promises';
 import * as P from './projects.js';
 import { toolError, projectText, elaborateView, systemFileArg, viewSourcesOf } from './mcp-util.js';
-import { readSystem, isSystemSource } from '../core/bench-doc.js';
+import { readBenchModel, isSystemSource } from '../core/bench-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/bench-run.js';
 import './rp2040-firmware.js';   // (a Pico's firmware read from the local server's copy, #5494)
@@ -17,7 +17,7 @@ import { wireFrames } from '../core/bench-build.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { flattenBench } from '../core/bench-flatten.js';
-import { systemTexts } from './bench-texts.js';
+import { benchTexts } from './bench-texts.js';
 
 const CIRCUIT = /\.circ\.json$/i;
 import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/bench-alone.js';
@@ -136,8 +136,8 @@ export async function systemRun(name, top, { ms, controls = null, debug = false,
   if (!system && !isSystemSource(at)) throw toolError(`'${file}' is not the project's bench (bench.circ.json)`);
   // (a bench's sub-circuits' devices its own, #7716, #7852: read with the project's circuits, its circuit node's the bench
   // flattened, their devices and cables in it)
-  const texts = system || !CIRCUIT.test(at) ? null : await systemTexts(name, await P.fileTree(name), at);
-  const r = system ?? readSystem(texts?.[at] ?? await projectText(name, at, `no bench '${file}' in the project '${name}'`), { path: at, project: name, circuits: texts });
+  const texts = system || !CIRCUIT.test(at) ? null : await benchTexts(name, await P.fileTree(name), at);
+  const r = system ?? readBenchModel(texts?.[at] ?? await projectText(name, at, `no bench '${file}' in the project '${name}'`), { path: at, project: name, circuits: texts });
   if (r.error) throw toolError(`${at}: ${r.error}`);
   const pj = await P.readProject(name), set = controls ? null : simulateSettingsOf(pj, r.system);
   // (its circuit nodes' own parts, #6559: its part packages and KiCad parts, as try_it reads them)

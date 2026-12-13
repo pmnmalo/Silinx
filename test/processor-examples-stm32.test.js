@@ -14,7 +14,7 @@ import { unlabelled } from './mcp-label.js';
 import { clangRun } from './stm32-lib.mjs';
 import { PROCESSOR_EXAMPLES, exampleBoardOf } from '../core/examples.js';
 import { oneDevice } from '../core/project-devices.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { stm32Examples, exampleHex, BOARDS, NAMES } from '../scripts/stm32-examples.mjs';
 
@@ -71,7 +71,7 @@ test('#6647 the STM32 examples: single device projects of the board with its shi
     assert.equal(exampleBoardOf(ex), BOARDS[k].board, ex);
     const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, oneDevice(pj), pj.board, pj.top], [ex, true, BOARDS[k].board, ''], ex);
-    const sys = readSystem(fs.readFileSync(path.join(dir, EX_SYS), 'utf8'), { path: SYS }).system;
+    const sys = readBenchModel(fs.readFileSync(path.join(dir, EX_SYS), 'utf8'), { path: SYS }).system;
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [[k, 'mcu', BOARDS[k].board, `${k}/build/${k}.hex`], ['bench', 'circuit', SYS, null]], ex);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, EX_SYS), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), [BOARDS[k].id, ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], ex);

@@ -1,12 +1,12 @@
 // The devices of a bench's sub-circuits (#7716, core/bench-flatten.js): a board, a chip or an instrument inside a circuit
 // the bench holds, at any depth, a device of the bench's System; a Library's sub-circuit placed several times, each
-// placement's devices named after it; one elsewhere once only. Read through readSystem and projectSystem as the
+// placement's devices named after it; one elsewhere once only. Read through readBenchModel and projectBenchModel as the
 // projects read their System.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flattenBench, circuitsByName } from '../core/bench-flatten.js';
-import { readSystem } from '../core/bench-doc.js';
-import { projectSystem } from '../core/project-bench-model.js';
+import { readBenchModel } from '../core/bench-doc.js';
+import { projectBenchModel } from '../core/project-bench-model.js';
 
 const circ = (name, parts, cables) => ({ format: 'silinx-circuit', version: 1, name, parts, wires: [], ...(cables ? { cables } : {}) });
 // a sub-circuit of a microcontroller board and a Terminal joined by a cable
@@ -32,7 +32,7 @@ test('a Library sub-circuit placed twice: each placement\'s devices, cables and 
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(r.within, { u1_uno: 'U1', u1_term: 'U1', u2_uno: 'U2', u2_term: 'U2' });
   assert.deepEqual(r.model.cables, [{ id: 'U1_C1', a: 'U1_uno.Serial', b: 'U1_term.serial' }, { id: 'U2_C1', a: 'U2_uno.Serial', b: 'U2_term.serial' }]);
-  const sys = readSystem(JSON.stringify(bench(at('U1', 'module:station'), at('U2', 'module:station', 0, 40))), { project: 'p', circuits: { 'lib/station.circ.json': JSON.stringify(station()) } });
+  const sys = readBenchModel(JSON.stringify(bench(at('U1', 'module:station'), at('U2', 'module:station', 0, 40))), { project: 'p', circuits: { 'lib/station.circ.json': JSON.stringify(station()) } });
   assert.deepEqual(nodeIds(sys), ['U1_uno', 'U1_term', 'U2_uno', 'U2_term', 'bench']);
   // (each with its placement, #7716's rows: (Arduino Uno, in U1))
   assert.deepEqual(sys.system.nodes.map((n) => n.within ?? null), ['U1', 'U1', 'U2', 'U2', null]);
@@ -88,12 +88,12 @@ test('a project\'s System: its bench\'s sub-circuits\' devices among its nodes w
   const pj = { name: 'p', onBench: projectFromBench({ name: 'p' }, texts['bench.circ.json'], { 'src/station.circ.json': JSON.stringify(station()) }).onBench };
   assert.deepEqual(pj.onBench.map((d) => d.kind), ['fpga', 'mcu', 'instrument']);
   const files = ['silinx.json', 'bench.circ.json', 'src/station.circ.json'];
-  assert.deepEqual(projectSystem(pj, { files, texts }).model.nodes.map((n) => n.id), ['F1', 'bench']);
+  assert.deepEqual(projectBenchModel(pj, { files, texts }).model.nodes.map((n) => n.id), ['F1', 'bench']);
   const full = { ...texts, 'src/station.circ.json': JSON.stringify(station()) };
-  assert.deepEqual(projectSystem(pj, { files, texts: full }).model.nodes.map((n) => [n.id, n.within ?? null]), [['F1', null], ['uno', 'U1'], ['term', 'U1'], ['bench', null]]);
+  assert.deepEqual(projectBenchModel(pj, { files, texts: full }).model.nodes.map((n) => [n.id, n.within ?? null]), [['F1', null], ['uno', 'U1'], ['term', 'U1'], ['bench', null]]);
   // (the Design pane's and project_info's nodes the same, #7716)
-  const { projectNodes } = await import('../core/project-device-info.js');
-  assert.deepEqual(projectNodes(pj, { files, texts: full }).nodes.map((n) => [n.id, n.within ?? null]), [['F1', null], ['uno', 'U1'], ['term', 'U1'], ['bench', null]]);
+  const { projectDeviceInfo } = await import('../core/project-device-info.js');
+  assert.deepEqual(projectDeviceInfo(pj, { files, texts: full }).nodes.map((n) => [n.id, n.within ?? null]), [['F1', null], ['uno', 'U1'], ['term', 'U1'], ['bench', null]]);
 });
 
 test('#7716 a circuit holding devices placed: never in a device\'s circuit; out of the Library once, in no Library circuit; a Library one anywhere on the bench', async () => {

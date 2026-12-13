@@ -15,7 +15,7 @@ import { TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
 import { isSystemProject } from '../core/project-kind.js';
 import { noDevice } from '../core/project-devices.js';
-import { BENCH_PATH, systemFileOf, isNodePart } from '../core/bench-doc.js';
+import { BENCH_PATH, benchFileOf, isNodePart } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { MODEL_NAMES, nodeModels } from '../core/bench-models.js';
 import { bareChipRefusal } from '../core/project-bench-model.js';
@@ -37,15 +37,15 @@ const OWN = {
 async function systemOfProject(name) {
   const pj = await P.readProject(name);
   if (isSystemProject(pj) && !pj.top) {
-    const file = systemFileOf(await P.fileTree(name));
+    const file = benchFileOf(await P.fileTree(name));
     if (!file) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
     const { projectSystemOf } = await import('./bench-plan.js');
     let model;
     try { ({ model } = await projectSystemOf(name)); } catch (e) { throw toolError(e.message); }
     return { file, model, own: false };
   }
-  const { projectSystem } = await import('../core/project-bench-model.js');
-  const r = projectSystem(pj);
+  const { projectBenchModel } = await import('../core/project-bench-model.js');
+  const r = projectBenchModel(pj);
   if (!DEVICE_KINDS.includes(r.model.nodes[0]?.kind)) throw toolError(`the project '${name}' has no device to try: its drawings are tried by their file`);
   return { file: 'silinx.json', model: r.model, own: true };
 }
@@ -110,7 +110,7 @@ async function benchFile(name, file) {
   if (!/\.circ\.json$/i.test(file)) return false;
   const pj = await P.readProject(name).catch(() => null);
   if (pj && file === BENCH_PATH && (!isSystemProject(pj) || pj.top)) return !!await singleBench(name);   // (a single FPGA project's)
-  if (!pj || !isSystemProject(pj) || pj.top || systemFileOf(await P.fileTree(name)) !== file) return false;
+  if (!pj || !isSystemProject(pj) || pj.top || benchFileOf(await P.fileTree(name)) !== file) return false;
   let m;
   try { m = JSON.parse(await P.readFile(name, file)); } catch { return false; }
   return (m?.parts ?? []).some((p) => isNodePart(partDef(p.type)));

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-system-folders-'); });
@@ -25,7 +25,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const tree = async p => (await P.fileTree(p)).filter(f => f !== 'silinx.json');
 const BENCH = 'bench.circ.json';
-const doc = async p => readSystem(await P.readFile(p, BENCH), { path: BENCH }).system;   // (its System its bench's, #6477)
+const doc = async p => readBenchModel(await P.readFile(p, BENCH), { path: BENCH }).system;   // (its System its bench's, #6477)
 const bench = async p => JSON.parse(await P.readFile(p, BENCH));
 const circ = (project, operations, more = {}) => call('edit_circuit', { project, path: BENCH, operations, ...more });
 const WARN = "serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";

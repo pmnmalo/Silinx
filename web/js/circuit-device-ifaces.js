@@ -4,7 +4,7 @@
 // Zynq's + PS UART, a networked board's + MQTT), its fields changed, one removed. Each an edit of core/bench-node.js
 // editInterface (core/bench-edit.js's checks and words: a refusal in the console), edit_circuit's interface op's.
 import { h } from './ui.js';
-import { benchSystem, partNodeKind, mcuBoard } from '/core/bench-doc.js';
+import { benchModelOf, partNodeKind, mcuBoard } from '/core/bench-doc.js';
 import { partDef } from '/core/circuit-parts.js';
 import { interfaceAdds } from '/core/bench-node.js';
 
@@ -55,7 +55,7 @@ const FPGA_ADDS = {
 export function interfaceFields(p, d, edit, field) {
   const kind = partNodeKind(p, d);
   if (!IFACE_KINDS[kind]) return [];
-  const n = benchSystem({ parts: [p] }, { defOf: partDef }).nodes[0];
+  const n = benchModelOf({ parts: [p] }, { defOf: partDef }).nodes[0];
   const btn = (label, title, onClick, cls) => { const b = h('button', { type: 'button', class: `asm-small ${cls}`, title }, label); b.addEventListener('click', onClick); return b; };
   const add = (label, title, f, cls) => btn(label, title, () => edit({ add: f }), `circ-add-iface ${cls}`);
   const out = [];

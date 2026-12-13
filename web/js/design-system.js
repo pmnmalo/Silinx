@@ -1,6 +1,6 @@
 // The Design pane's row of a multi-device project's System (#4700, docs/SYSTEMS.md): the project's bench (bench.circ.json,
 // #6590: Change Mode up to System makes it, #6714; an old project's System document, .sys.json, until it is migrated), its top, shown as `<name> [System]` in place of the device, and under it one branch per node (#5414,
-// #5416's phase 2: core/project-device-info.js projectNodes, the MCP's project_info's too), grouped by node (#5488: a node a
+// #5416's phase 2: core/project-device-info.js projectDeviceInfo, the MCP's project_info's too), grouped by node (#5488: a node a
 // folder, each row under the node whose folder holds its file): an FPGA node its module's hierarchy (its rows as any
 // module's) and its folder's other modules and drawings, a microcontroller its firmware and its folder's sources, a
 // circuit its drawing, a terminal none; the rows in no node's folder under the System. A project with one node (an FPGA or a design project) is drawn as before: its node implicit, no branch.
@@ -14,7 +14,7 @@ import { systemsOn } from '/core/build-channel.js';
 import { mcuBoard, BENCH_PATH } from '/core/bench-doc.js';
 import { inLibrary, LIBRARY_NODE } from '/core/bench-layout.js';
 import { boardShortName } from '/core/devices.js';
-import { projectSystem } from '/core/project-bench-model.js';
+import { projectBenchModel } from '/core/project-bench-model.js';
 import { benchDevicesOf, benchCircuitsOf, benchKindOf, benchLoneOf, benchNodesOf } from '/core/bench-devices.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/bench-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
@@ -26,7 +26,7 @@ import { deviceDir } from '/core/import-source.js';
 import { onLanguageChange, treeName } from './i18n.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { withMenus } from './device-menu-rows.js';
-import { projectNodes, systemTree } from '/core/project-device-info.js';
+import { projectDeviceInfo, benchTree } from '/core/project-device-info.js';
 
 // (a multi-device project's bench opened, #6633: its System's storage; an old System document's, not migrated yet, as a text
 // file, #6678)
@@ -63,13 +63,13 @@ export const systemProject = () => {
 };
 
 /** The open project's nodes (core/project-device-info.js), its System document's text the view's. */
-const shownNodes = () => projectNodes(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
+const shownNodes = () => projectDeviceInfo(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
 /** The open multi-device project's devices, their languages resolved (an FPGA of none of its own the project's, #7629):
  *  { nodes } for core/preferred-language.js pathDeviceLanguage (#7710, #7723), or null (a single device's language is the
  *  project's). */
 export const shownDevices = () => (systemProject() ? { nodes: shownNodes().nodes } : null);
 // the open multi-device project's System, as its project reads it (a bench-only project's named after it, #6433), or null
-const shownModel = () => projectSystem(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model;
+const shownModel = () => projectBenchModel(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model;
 
 const NODE_ICON = { fpga: 'chip', mcu: 'board', circuit: 'circuit', terminal: 'system' };
 // a node's board, as the user knows it (its name, else its id)
@@ -168,14 +168,14 @@ export function shownSystem() {
   return f ? { file: f, system: shownModel() } : null;
 }
 
-/** The open multi-device project's rows as every view draws them (#6537, core/project-device-info.js systemTree): { tree, assemblies }, its nodes
+/** The open multi-device project's rows as every view draws them (#6537, core/project-device-info.js benchTree): { tree, assemblies }, its nodes
  *  `nodes` (core/project-device-info.js's, the shown ones by default). Its benches once their module is loaded (the tree drawn
  *  again then). */
 function shownTree(nodes = shownNodes().nodes) {
   if (!assembliesOf) loadAssemblies();
   const board = processorBoardOf(S.project);
   const assemblies = assembliesOf ? assembliesOf(nodes, designState.viewTexts || {}, { board }) : [];
-  return { tree: systemTree({ name: shownModel()?.name ?? '', nodes, assemblies, board }), assemblies };
+  return { tree: benchTree({ name: shownModel()?.name ?? '', nodes, assemblies, board }), assemblies };
 }
 
 // a device's language as its row's badge says it (#7192): an FPGA's VHDL-93, VHDL-2008, Verilog or SystemVerilog (`std`
@@ -295,7 +295,7 @@ function systemRow(treeItem, select, project = null) {
     const open = single ? null : { label: 'Open', action: () => openBench(f) };
     ui.popupMenu(m.deviceItems({ node: n, open, processes: p.rowMenuProcesses(nodeSel(f, n)), pins: false, remove: true }), e.clientX, e.clientY);
   });
-  // (its rows as every view's, #6537: core/project-device-info.js systemTree; a processor board's single device project, #5756: its one node the top
+  // (its rows as every view's, #6537: core/project-device-info.js benchTree; a processor board's single device project, #5756: its one node the top
   // row, its board's, no System row, its shield's Bench its top, #5898, #6314; a bench, a circuit node holding boards, its
   // devices' rows under its own, core/project-assembly.js)
   const { tree: rows, assemblies } = shownTree(nodes);

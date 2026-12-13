@@ -9,7 +9,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { partNodeKind, isNodePart, benchSystem, BENCH_PATH } from '../core/bench-doc.js';
+import { partNodeKind, isNodePart, benchModelOf, BENCH_PATH } from '../core/bench-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { checkSystem } from '../core/bench-check.js';
@@ -32,7 +32,7 @@ test('#7189 its part keeps its node settings through the normal form; the System
   const m = bench([{ id: 'U1', type: CHIP, x: 0, y: 0, label: 'fpga', module: 'top', constraints: 'fpga/top.ucf', lang: 'verilog', firmware: 'x.hex' },
     { id: 'B1', type: 'arduino-uno', x: 30, y: 0, label: 'uno' }]);
   assert.deepEqual(m.parts[0], { id: 'U1', type: CHIP, x: 0, y: 0, label: 'fpga', module: 'top', constraints: 'fpga/top.ucf', lang: 'verilog' }, 'an FPGA\'s settings, not a microcontroller\'s');
-  const sys = benchSystem(m, { defOf: partDef });
+  const sys = benchModelOf(m, { defOf: partDef });
   assert.deepEqual(sys.nodes.map((n) => [n.id, n.kind, n.board ?? null, n.chip ?? null, n.module ?? null, n.lang ?? null]),
     [['fpga', 'fpga', null, 'xc3s250e-cp132', 'top', 'verilog'], ['uno', 'mcu', 'arduino-uno', null, null, 'c'], ['bench', 'circuit', null, null, null, null]]);
   // (its check: not run, a warning; no error; its run refused with the same words)
@@ -77,17 +77,17 @@ test('#7189 the MCP: an FPGA example with no board, its chip\'s settings set by 
 });
 
 test('#7657 a multi-device project\'s System read from its bench keeps a device\'s own chip: its node, no board, its chip; shown with it', async () => {
-  const { benchPartDef, readSystem } = await import('../core/bench-doc.js');
-  const { projectNodes } = await import('../core/project-device-info.js');
+  const { benchPartDef, readBenchModel } = await import('../core/bench-doc.js');
+  const { projectDeviceInfo } = await import('../core/project-device-info.js');
   assert.deepEqual(benchPartDef(CHIP), { kind: 'chip' });
   assert.equal(benchPartDef('chip:nonsense'), null);
   const text = JSON.stringify(bench([{ id: 'U1', type: CHIP, x: 0, y: 0, label: 'fpga', module: 'uart', lang: 'vhdl' }, { id: 'X1', type: 'explorer-1632', x: 30, y: 0, label: 'pic' }]));
-  const sys = readSystem(text, { path: BENCH_PATH }).system;
+  const sys = readBenchModel(text, { path: BENCH_PATH }).system;
   assert.deepEqual(sys.nodes.map((n) => [n.id, n.kind, n.board ?? null, n.chip ?? null]), [['fpga', 'fpga', null, 'xc3s250e-cp132'], ['pic', 'mcu', 'explorer-1632', null], ['bench', 'circuit', null, null]]);
   // (read with its bench's devices, as the stores read it, #7925: not its kind)
   const { withBenchDevices } = await import('../core/bench-shape.js');
   const pj = withBenchDevices({ name: 'p', board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: [] }, text);
-  const n = projectNodes(pj, { files: [BENCH_PATH, 'fpga/uart.vhd'], texts: { [BENCH_PATH]: text } }).nodes.find((x) => x.id === 'fpga');
+  const n = projectDeviceInfo(pj, { files: [BENCH_PATH, 'fpga/uart.vhd'], texts: { [BENCH_PATH]: text } }).nodes.find((x) => x.id === 'fpga');
   assert.deepEqual([n.kind, n.board, n.chip, n.module, n.folder], ['fpga', null, 'xc3s250e-cp132', 'uart', 'fpga']);
 });
 
@@ -109,7 +109,7 @@ test('#8049 its device its chip\'s; its pins read from its constraints; the benc
   const { partPins } = await import('../core/circuit-parts.js');
   const at = (id, name) => { const p = m.parts.find((x) => x.id === id); const q = partPins(p).find((x) => x.name === name); return [q.x, q.y]; };
   m.wires = [{ id: 'w1', points: [at('S1', 'out'), at('U1', 'P11')] }, { id: 'w2', points: [at('U1', 'M5'), at('D1', 'A')] }, { id: 'w3', points: [at('U1', 'A4'), at('D2', 'A')] }];
-  const sys = benchSystem(m, { defOf: partDef });
+  const sys = benchModelOf(m, { defOf: partDef });
   assert.equal(nodeConstraintsPath(sys.nodes[0]), 'fpga/gates.ucf');
   const UCF = 'NET "sw<0>" LOC = "P11" ;\nNET "led<0>" LOC = "M5" ;\n';
   const pinned = withNodePins(sys, { 'fpga/gates.ucf': UCF });

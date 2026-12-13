@@ -6,7 +6,7 @@
 // source: the regression of the PL's build warning on <id>/ps/main.c.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSystem, readSystem, writeSystem } from '../core/bench-doc.js';
+import { normalizeSystem, readBenchModel, writeSystem } from '../core/bench-doc.js';
 import { addInterface, changeInterface, addLink, describeSystem } from '../core/bench-edit.js';
 import { analyzeSystem } from '../core/bench-check.js';
 import { nodeProject } from '../core/bench-fpga-project.js';
@@ -22,7 +22,7 @@ test('#4687 a PS UART added: its PS\'s name, 115200 baud 8N1, no ports; the Arty
   assert.deepEqual([r.error, r.id, r.system.nodes[0].interfaces], [undefined, 'zybo.PS_UART1', [{ name: 'PS_UART1', kind: 'uart', ps: true, baud: 115200, frame: '8N1' }]]);
   assert.equal(addInterface(sys({ ...zybo, board: 'arty-z7', variant: undefined }), 'zybo', { ps: true }).id, 'zybo.PS_UART0');
   assert.deepEqual(addInterface(sys(zybo), 'zybo', { ps: true, name: 'console', baud: 9600 }).system.nodes[0].interfaces, [{ name: 'console', kind: 'uart', ps: true, baud: 9600, frame: '8N1' }]);
-  assert.deepEqual(readSystem(writeSystem(r.system)).system.nodes[0].interfaces[0], { name: 'PS_UART1', kind: 'uart', ps: true, baud: 115200, frame: '8N1' });
+  assert.deepEqual(readBenchModel(writeSystem(r.system)).system.nodes[0].interfaces[0], { name: 'PS_UART1', kind: 'uart', ps: true, baud: 115200, frame: '8N1' });
   // (changed: its name, baud and frame; no ports)
   const c = changeInterface(r.system, 'zybo', 'PS_UART1', { baud: 57600 });
   assert.equal(c.system.nodes[0].interfaces[0].baud, 57600);

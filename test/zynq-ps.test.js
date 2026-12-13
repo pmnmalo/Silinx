@@ -15,7 +15,7 @@ import { changeNode, describeSystem } from '../core/bench-edit.js';
 import { analyzeSystem } from '../core/bench-check.js';
 import { fpgaSources } from '../core/bench-plan.js';
 import { nodeProject } from '../core/bench-fpga-project.js';
-import { projectSystem } from '../core/project-bench-model.js';
+import { projectBenchModel } from '../core/project-bench-model.js';
 
 const zybo = { id: 'zybo', kind: 'fpga', module: 'top', board: 'zybo-z7', variant: '20', interfaces: [], x: 0, y: 0 };
 const sys = (...nodes) => normalizeSystem({ format: 'silinx-system', version: 2, name: 's', nodes, links: [] });
@@ -99,9 +99,9 @@ test('#4686 the System\'s check says a PS\'s problem; the PL\'s build leaves the
 
 test('#4686 a single device project on a Zynq board: its implicit node\'s PS program its silinx.json\'s `ps`, at the root; none when it has none', () => {
   const pj = { name: 'p', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, top: 'top', constraints: 'top.xdc' };
-  assert.equal(projectSystem({ ...pj, ps: 'ps/main.c' }).model.nodes[0].ps, 'ps/main.c');
-  assert.equal('ps' in projectSystem(pj).model.nodes[0], false);
-  assert.deepEqual(psProblems(projectSystem({ ...pj, ps: 'ps/main.c' }).model.nodes[0], ['ps/main.c']), []);
+  assert.equal(projectBenchModel({ ...pj, ps: 'ps/main.c' }).model.nodes[0].ps, 'ps/main.c');
+  assert.equal('ps' in projectBenchModel(pj).model.nodes[0], false);
+  assert.deepEqual(psProblems(projectBenchModel({ ...pj, ps: 'ps/main.c' }).model.nodes[0], ['ps/main.c']), []);
 });
 
 test('#4686 a single device project\'s PS program (Add Source\'s PS Program): its starter, the refusals, the first one its `ps`', async () => {

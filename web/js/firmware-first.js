@@ -10,7 +10,7 @@ import { api } from './api.js';
 import { uiLog, logError } from './console.js';
 import { showCommandLines } from './messages.js';
 import { filesState } from './state-files.js';
-import { readSystem } from '/core/bench-doc.js';
+import { readBenchModel } from '/core/bench-doc.js';
 import { systemBuildPlan, buildRecord, buildRecordPath, firmwareFirst, firmwareFirstLine } from '/core/bench-plan.js';
 import { constraintsPaths, withNodePins } from '/core/bench-constraints.js';
 
@@ -65,7 +65,7 @@ export async function buildFirmwareFirst(file, ids = null, { reopen = true } = {
   let plan;
   try {
     if (api.standalone) {
-      const sys = readSystem(await api.readFile(S.project.name, file), { path: file, project: S.project.name }).system;
+      const sys = readBenchModel(await api.readFile(S.project.name, file), { path: file, project: S.project.name }).system;
       if (!sys) return true;
       plan = await pagePlan(sys);
     } else plan = await api.buildPlan(S.project.name);

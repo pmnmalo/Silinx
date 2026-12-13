@@ -27,15 +27,15 @@ import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
 import { firstDocument, opensText } from '../core/first-document.js';
-import { isSystemFile, isSystemSource, systemFileOf, BENCH_PATH } from '../core/bench-doc.js';
-import { projectNodes, systemTree, treeRows, treeText } from '../core/project-device-info.js';
+import { isSystemFile, isSystemSource, benchFileOf, BENCH_PATH } from '../core/bench-doc.js';
+import { projectDeviceInfo, benchTree, treeRows, treeText } from '../core/project-device-info.js';
 import { projectAssemblies } from '../core/project-assembly.js';
-import { projectSystem } from '../core/project-bench-model.js';
+import { projectBenchModel } from '../core/project-bench-model.js';
 import { toolError, clip, projectPath, readProject, cpuRefusal, viewSourcesOf, STR, PROJECT, deviceName, boardDevice, redactor } from './mcp-util.js';
 import { backupOfDir } from './backup-store.js';
 import { lastBackup, BACKUP_HOW } from '../core/backup.js';
 import { documentNotices, formatVersion, newerProject } from '../core/doc-format.js';
-import { systemTexts } from './bench-texts.js';
+import { benchTexts } from './bench-texts.js';
 import { projectTopConstraints, renamedLine } from '../core/top-constraints.js';
 import { deviceDir } from '../core/import-source.js';
 
@@ -85,11 +85,11 @@ async function systemOf(name, pj) {
   const files = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
   // (its devices each in its folder or not, by what its bench holds, #7925: core/project-devices.js devicesApart)
   // (its bench read whatever it holds: what its nodes are read from)
-  const apart = devicesApart(pj), texts = await systemTexts(name, files, systemFileOf(files));
-  const nodes = projectNodes(pj, { files, texts }).nodes;
+  const apart = devicesApart(pj), texts = await benchTexts(name, files, benchFileOf(files));
+  const nodes = projectDeviceInfo(pj, { files, texts }).nodes;
   // (its benches, #6314, #6466: its circuit nodes' circuits read, those holding boards)
   for (const f of nodes.flatMap(n => n.files).filter(f => /\.circ\.json$/i.test(f))) texts[f] = await P.readFile(name, f).catch(() => '');
-  const model = projectSystem(pj, { files, texts }).model, benches = projectAssemblies(nodes, texts, { board: processorBoardOf(pj) });
+  const model = projectBenchModel(pj, { files, texts }).model, benches = projectAssemblies(nodes, texts, { board: processorBoardOf(pj) });
   // (its rows as every view of the interface draws them, #6537: a multi-device project's, a single device project's)
   // (a Circuit project's or an FPGA single device project's bench its top row, #6834: a Circuit project's modules under it, an
   // FPGA single device project's board's node)
@@ -101,7 +101,7 @@ async function systemOf(name, pj) {
   const label = boardTitle ? `${boardTitle}${dev ? ` (${dev})` : ''}` : dev;
   const bench = !apart && files.includes(BENCH_PATH) ? { kind: 'bench', node: 'bench', circuit: BENCH_PATH,
     children: noDevice(pj) ? [] : nodes.map(n => ({ kind: 'node', node: n.id, ...(label ? { label } : {}), children: [] })) } : null;
-  const tree = apart && model ? systemTree({ name: model.name, nodes, assemblies: benches, board: processorBoardOf(pj) }) : bench;
+  const tree = apart && model ? benchTree({ name: model.name, nodes, assemblies: benches, board: processorBoardOf(pj) }) : bench;
   return { system: model, nodes, benches, tree };
 }
 // project_info's devices in detail and the bench's model (#7926, decided at night 2026-12-13): deviceDetails and benchModel;
@@ -180,7 +180,7 @@ const instanceLines = (top, name, lib = new Set()) => treeText(top, (r) => {
 }).map((l) => `    ${l}`);
 // (its source's file after its name, as its Modules row's, #7415)
 const usesLine = (u) => `${u.name}${u.source ? ` (${u.source.split('/').pop()})` : ''} ×${u.uses.length}`;
-// a row of a System's tree, as its views name it (core/project-device-info.js systemTree)
+// a row of a System's tree, as its views name it (core/project-device-info.js benchTree)
 const treeLabel = r => (r.kind === 'system' ? `${r.name} (bench)` : r.kind === 'bench' ? `Bench (${r.circuit.split('/').pop()})` : r.label ?? r.node);
 // the tree `top` said, its top row the project's when it is a bench (#6834: a project is its bench, named after it)
 const treeLines = (top, name) => treeText(top, r => (r === top && r.kind === 'bench' ? `${name} (${r.circuit.split('/').pop()})` : treeLabel(r))).map(l => `    ${l}`);

@@ -9,11 +9,11 @@
 // A project opened with a file its device does not take is said in the console (misplacedSources), its files left as
 // they are. Isomorphic module (browser + Node).
 import { DEVICE_IMPORTS, deviceKind, deviceOf, deviceText, importsOf, sourceTypesOf, importRefusal } from './source-types.js';
-import { projectSystem } from './project-bench-model.js';
+import { projectBenchModel } from './project-bench-model.js';
 import { benchPlaceOf } from './bench-devices.js';
 import { nodeOfPath, relInNode, inLibrary, baseLang } from './bench-layout.js';
 import { deviceDir } from './import-source.js';
-import { BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard, systemFileOf } from './bench-doc.js';
+import { BENCH_PATH, FOLDER_BENCH_PATH, mcuBoard, benchFileOf } from './bench-doc.js';
 import { isPsPath, PS_IMPORTS } from './zynq-ps.js';
 
 // a drawing's file and its source type (New Source's name), its kind in a sentence and in a list
@@ -94,7 +94,7 @@ export function placeOfPath(pj, path, { files = [], texts = {} } = {}) {
   if (at !== undefined) return at;
   if (inLibrary(p)) return { id: 'lib', kind: 'library', device: null, ps: false };
   const bench = /^(src|sim)\//i.test(p);
-  const { model, implicit } = projectSystem(pj, { files, texts });
+  const { model, implicit } = projectBenchModel(pj, { files, texts });
   if (implicit && model) {
     const node = model.nodes[0], dir = deviceDir(pj);
     // (a single device in its folder: the root's src/ and sim/ the bench's, #7427; one of before at the root: its own)
@@ -159,7 +159,7 @@ export function misplacedSources(pj, { files = [], texts = {} } = {}) {
 /** What the guard reads of the project `name` on the store `P` (server/projects.js's, the page's): { pj, files, texts
  *  (its System document's, its circuits') }, for pathRefusal's and renameRefusal's `opts` (and `pj`). */
 export async function guardContext(P, name) {
-  const pj = await P.readProject(name), files = await P.fileTree(name), doc = systemFileOf(files), texts = {};
+  const pj = await P.readProject(name), files = await P.fileTree(name), doc = benchFileOf(files), texts = {};
   for (const f of files.filter(x => x === doc || /\.circ\.json$/i.test(x))) { try { texts[f] = await P.readFile(name, f); } catch { /* not read */ } }
   return { pj, files, texts };
 }

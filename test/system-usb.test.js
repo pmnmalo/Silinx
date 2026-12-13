@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { matchBoards, boardLines, nodeUsbIds, deviceText, MCU_USB } from '../core/system-usb.js';
 import { readUsbId, usbIdText, usbError, normalUsb } from '../core/usb-id.js';
-import { normalizeSystem, readSystem, writeSystem } from '../core/bench-doc.js';
+import { normalizeSystem, readBenchModel, writeSystem } from '../core/bench-doc.js';
 import { changeNode } from '../core/bench-edit.js';
 import { checkSystem } from '../core/bench-check.js';
 
@@ -102,7 +102,7 @@ test('#5489 a serial number takes its own board, the others what is left; its bo
 
 test('#5489 the node\'s usb in the document, its edit and its check', () => {
   const text = writeSystem(normalizeSystem({ name: 's', nodes: [{ ...UNO, usb: { vendor: '2341', product: '0043', serial: 'A1' } }, { id: 'term', kind: 'terminal', usb: { serial: 'x' }, interfaces: [] }], links: [] }));
-  const back = readSystem(text).system;
+  const back = readBenchModel(text).system;
   assert.deepEqual(back.nodes[0].usb, { vendor: '2341', product: '0043', serial: 'A1' });
   assert.equal(back.nodes[1].usb, undefined, 'a terminal has no board');
   let r = changeNode(back, 'uno', { usb: { serial: 'B2' } });

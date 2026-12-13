@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { cToHdl } from '../core/c-hdl.js';
 import { isPsPath } from '../core/zynq-ps.js';
 import { exampleBoardType } from '../core/examples.js';
-import { readSystem, systemFileOf } from '../core/bench-doc.js';
+import { readBenchModel, benchFileOf } from '../core/bench-doc.js';
 import { nodeOfPath } from '../core/bench-layout.js';
 
 // an example's System's microcontroller nodes' ids (its folders of firmware), none with no System
@@ -17,8 +17,8 @@ const mcus = new Map();
 function mcuNodes(ex) {
   if (!mcus.has(ex)) {
     const files = fs.readdirSync(new URL(`../examples/${ex}`, import.meta.url), { recursive: true }).map((f) => String(f).split('\\').join('/'));
-    const file = systemFileOf(files);
-    mcus.set(ex, file ? (readSystem(read(`${ex}/${file}`), { path: file }).system?.nodes ?? []).filter((n) => n.kind === 'mcu').map((n) => n.id) : []);
+    const file = benchFileOf(files);
+    mcus.set(ex, file ? (readBenchModel(read(`${ex}/${file}`), { path: file }).system?.nodes ?? []).filter((n) => n.kind === 'mcu').map((n) => n.id) : []);
   }
   return mcus.get(ex);
 }

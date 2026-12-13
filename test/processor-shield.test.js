@@ -16,7 +16,7 @@ import { unlabelled } from './mcp-label.js';
 import { addShield, bareBench, shieldOf, shieldRefusal, shieldable, shieldText, withShield, SHIELD_PATH } from '../core/processor-shield.js';
 import { processorProject } from '../core/processor-board.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { readSystem, BENCH_PATH, newSystem, writeSystem } from '../core/bench-doc.js';
+import { readBenchModel, BENCH_PATH, newSystem, writeSystem } from '../core/bench-doc.js';
 import { addNode } from '../core/bench-edit.js';
 import { checkSystem } from '../core/bench-check.js';
 import { partDef } from '../core/circuit-parts.js';
@@ -38,7 +38,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 // a single device project of `board` of before (its silinx.json and its System document, as New Project made it till #7735)
 const fresh = board => {
-  const r = processorProject(newProjectJson('t', { kind: 'embedded' }), board), n = readSystem(r.writes[0].text, { path: BENCH_PATH }).system.nodes[0];
+  const r = processorProject(newProjectJson('t', { kind: 'embedded' }), board), n = readBenchModel(r.writes[0].text, { path: BENCH_PATH }).system.nodes[0];
   const a = addNode(newSystem('t'), { kind: 'mcu', id: n.id, board, runtime: n.runtime ?? null });
   return { pj: r.project, sys: { path: 't.sys.json', text: writeSystem({ ...a.system, nodes: a.system.nodes.map(x => ({ ...x, firmware: r.firmware })) }) } };
 };
@@ -46,10 +46,10 @@ const fresh = board => {
 test('#5898 a shield for each processor board with a part: its circuit (a half breadboard, its supply, the board labelled with its node), its System\'s circuit node; checked, no problem', () => {
   for (const [board, node, part] of [['arduino-uno', 'uno', 'A1'], ['arduino-nano', 'nano', 'A1'], ['pico', 'pico', 'RP1'], ['pico-w', 'picow', 'RP1'], ['pico2', 'pico2', 'RP1'], ['esp32-devkitc', 'esp32', 'E1']]) {
     const { pj, sys } = fresh(board);
-    assert.equal(shieldRefusal(pj, readSystem(sys.text).system), null, board);
+    assert.equal(shieldRefusal(pj, readBenchModel(sys.text).system), null, board);
     const r = addShield(pj, sys);
     assert.deepEqual([r.node, r.circuit, r.writes.map(w => w.path)], [node, SHIELD_PATH, [SHIELD_PATH, sys.path]], board);
-    const c = JSON.parse(r.writes[0].text), s = readSystem(r.writes[1].text).system;
+    const c = JSON.parse(r.writes[0].text), s = readBenchModel(r.writes[1].text).system;
     assert.deepEqual(c.parts.map(p => [p.id, p.type, p.label ?? null]), [['BB1', 'breadboard-half', null], ['P1', 'supply', null], [part, board, node]], board);
     assert.ok(c.parts[2].y + partDef(board).size.y0 >= 16, `${board}: below the breadboard's rails`);
     assert.deepEqual([s.nodes.map(n => [n.id, n.kind]), shieldOf(s).circuit, s.links], [[[node, 'mcu'], ['bench', 'circuit']], SHIELD_PATH, []], board);
@@ -119,7 +119,7 @@ const onBench = board => { const r = processorProject(newProjectJson('t', { kind
 
 test('#6539 a bench-only single device project\'s bench holding its board alone: Add Bench completes it (its breadboard and supply, the board below, its node\'s settings kept); then refused', () => {
   for (const board of ['arduino-uno', 'pico', 'esp32-devkitc']) {
-    const { pj, sys } = onBench(board), before = readSystem(sys.text, { path: BENCH_PATH }).system;
+    const { pj, sys } = onBench(board), before = readBenchModel(sys.text, { path: BENCH_PATH }).system;
     assert.ok(bareBench(before, sys), board);
     assert.equal(shieldRefusal(pj, before, bareBench(before, sys)), null, board);
     const r = addShield(pj, sys);
@@ -135,7 +135,7 @@ test('#6539 a bench-only single device project\'s bench holding its board alone:
     assert.deepEqual([rest, x, y], [rest0, 0, Math.ceil(17 - partDef(board).size.y0)], board);
     assert.deepEqual(Object.keys(m), Object.keys(was), board);
     // (its System the same nodes, the board's settings kept; their places the parts', moved)
-    const after = readSystem(r.writes[0].text, { path: BENCH_PATH }).system, place = ns => ns.map(({ x, y, ...n }) => n);
+    const after = readBenchModel(r.writes[0].text, { path: BENCH_PATH }).system, place = ns => ns.map(({ x, y, ...n }) => n);
     assert.deepEqual(place(after.nodes), place(before.nodes), board);
     assert.equal(bareBench(after, r.writes[0]), null, board);
     assert.deepEqual(addShield(pj, r.writes[0]), { error: `t has a bench already: ${BENCH_PATH}` }, board);
@@ -143,10 +143,10 @@ test('#6539 a bench-only single device project\'s bench holding its board alone:
   // (a bench with something else on it, or a System document: not bare)
   const { pj, sys } = onBench('pico'), m = JSON.parse(sys.text);
   const more = { path: BENCH_PATH, text: JSON.stringify({ ...m, parts: [...m.parts, { id: 'D1', type: 'led', x: 2, y: 2 }] }) };
-  assert.equal(bareBench(readSystem(more.text, { path: BENCH_PATH }).system, more), null);
+  assert.equal(bareBench(readBenchModel(more.text, { path: BENCH_PATH }).system, more), null);
   assert.deepEqual(addShield(pj, more), { error: `t has a bench already: ${BENCH_PATH}` });
   const doc = fresh('pico').sys;
-  assert.equal(bareBench(readSystem(doc.text).system, doc), null);
+  assert.equal(bareBench(readBenchModel(doc.text).system, doc), null);
   assert.equal(bareBench({ nodes: [] }, { path: BENCH_PATH, text: '{' }), null);
 });
 
@@ -191,7 +191,7 @@ test('#6590 run_process add_bench: the bench made, its text the bench\'s line th
     'Process "Check Bench" of bench.circ.json completed successfully.']);
   const { untrusted, ...data } = r.data;
   assert.deepEqual([data, untrusted.content], [{ project: 'ak', process: 'add_bench', ok: true, errors: [], warnings: [] }, 'the bench\'s names and its problems, which quote them']);
-  assert.equal(shieldOf(readSystem(await P.readFile('ak', BENCH_PATH), { path: BENCH_PATH }).system)?.circuit, SHIELD_PATH);
+  assert.equal(shieldOf(readBenchModel(await P.readFile('ak', BENCH_PATH), { path: BENCH_PATH }).system)?.circuit, SHIELD_PATH);
   const again = await call('run_process', { project: 'ak', process: 'add_bench' });
   assert.deepEqual([again.isError, lines(again.text)], [true, ['run_process: add_bench: ak has a bench already: bench.circ.json (nothing written)']]);
   // (a project not a processor board's: an FPGA's, with no System; a multi-device project's, its bench of its own)

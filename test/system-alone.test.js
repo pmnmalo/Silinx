@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RUN_KINDS, runnableNodes, runRefusal, runningSystem, emulateNodesOf, withEmulateNodes, runName, simulateSettingsOf, withSimulateSettings, runTimeRefusal, SIMULATE_MS, SIMULATE_MS_MAX } from '../core/bench-alone.js';
-import { readSystem } from '../core/bench-doc.js';
+import { readBenchModel } from '../core/bench-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { checkSystem } from '../core/bench-check.js';
 import { ROOT } from './examples-lib.mjs';
@@ -16,7 +16,7 @@ import { exampleSystemText } from './example-system.mjs';
 const uartAvr = () => {
   const doc = JSON.parse(exampleSystemText('uart-avr'));
   for (const n of doc.nodes) if (n.circuit === 'bench.circ.json') n.bench = true;
-  return readSystem(JSON.stringify(doc)).system;
+  return readBenchModel(JSON.stringify(doc)).system;
 };
 // (its bench, its UART a cable of it, #6328: the circuits a run is given)
 const BENCH = { circuits: { 'bench.circ.json': normalizeCircuit(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/bench/bench.circ.json'), 'utf8'))) } };

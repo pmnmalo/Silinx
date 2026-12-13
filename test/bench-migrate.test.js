@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrateToBench, interfacePins, benchOnly } from '../core/bench-migrate.js';
-import { projectSystem } from '../core/project-bench-model.js';
+import { projectBenchModel } from '../core/project-bench-model.js';
 import { withNodePins } from '../core/bench-constraints.js';
 import { withCableLinks } from '../core/circuit-cables.js';
 import { isNodePart, NODE_PROPS, writeSystem } from '../core/bench-doc.js';
@@ -38,7 +38,7 @@ const asRun = (model, texts) => {
 // an example's System as a System document of before #6477: its FPGA nodes' interfaces on their ports, no pins; its board
 // parts without their node settings, its bench without its System's name
 function asDocument(pj, files, texts) {
-  const sys = projectSystem(pj, { files, texts });
+  const sys = projectBenchModel(pj, { files, texts });
   const ported = withNodePins(sys.model, texts).system;
   const nodes = ported.nodes.map(({ pins, bench, ...n }) => n);   // (its bench a circuit node, as the documents had it)
   const doc = `${pj.name ?? 'example'}.sys.json`.replace(/\W(?=.*\.sys\.json$)/g, '_');
@@ -60,7 +60,7 @@ test('#6477 every System example bench-only; its System made a document of befor
     assert.ok(r && !r.error, `${name}: ${r?.error}`);
     const texts2 = { ...old.texts, ...Object.fromEntries(r.writes.map((w) => [w.path, w.text])) };
     for (const f of r.removes) delete texts2[f];
-    const now = projectSystem(pj, { files, texts: texts2 });
+    const now = projectBenchModel(pj, { files, texts: texts2 });
     assert.ok(now.model, `${name}: ${now.error}`);
     assert.deepEqual(asRun(now.model, texts2), asRun(old.was.model, texts), name);
     n++;
