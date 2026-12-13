@@ -55,7 +55,7 @@ test('#3709 a header pin a port took by name is not taken again; a board with no
   assert.deepEqual(by.unmatched, ['y[1..]']);
 });
 
-test('#6660 by direction, a display\'s and a VGA\'s ports go whole to the headers, never on the board\'s spare LEDs (an RGB LED); with no headers, on them', () => {
+test('#6660 by direction, a display\'s and a VGA\'s ports go whole to the headers, never on the board\'s spare LEDs (an RGB LED); with no headers, unconnected (#8356)', () => {
   // (a board with a spare RGB LED and a header, as the Cmod A7: led takes its LEDs by name, seg, dp and an none)
   const board = { name: 'RGB board', resources: [...BOARD.resources, { name: 'rgb', pins: ['R1', 'R2', 'R3'], dir: 'out', group: 'LEDs', extra: { activeLow: true } },
     { name: 'dip', pins: Array.from({ length: 12 }, (_, i) => `D${i + 1}`), dir: 'inout', group: 'Headers' }] };
@@ -72,9 +72,10 @@ test('#6660 by direction, a display\'s and a VGA\'s ports go whole to the header
   assert.deepEqual(boardAutoAssign([{ name: 'vga_hsync', dir: 'out', width: 1, msb: null, lsb: null }], board, { byDirection: true }).onHeaders.map(h => h.nets), [[['vga_hsync', 'hdr<0>']]]);
   // (sseg, an alias, the same)
   assert.deepEqual(boardAutoAssign([{ name: 'sseg', dir: 'out', width: 2, msb: 1, lsb: 0 }], board, { byDirection: true }).onHeaders.map(h => h.port), ['sseg']);
-  // a board with no headers: the display's ports on the spare LEDs, as before
+  // a board with no headers: the display's ports left unconnected, never on the spare LEDs (#8356); y on them
   const none = boardAutoAssign(ports, { name: 'No headers', resources: board.resources.filter(x => x.group !== 'Headers') }, { byDirection: true });
-  assert.deepEqual(none.byDirection, [{ port: 'seg', nets: [['seg<0>', 'rgb<0>'], ['seg<1>', 'rgb<1>'], ['seg<2>', 'rgb<2>']] }]);
+  assert.deepEqual(none.byDirection, [{ port: 'y', nets: [['y', 'rgb<0>']] }]);
+  assert.deepEqual(none.unmatched, ['seg', 'dp', 'an']);
 });
 
 test('#3709 ISE\'s build of the clock example on the Mimas V2: not refused, its an<3> on a header pin warned', async () => {
@@ -136,7 +137,7 @@ test('#3872 ISE\'s build of the examples on the Spartan-3A Starter Kit: the disp
       const { dir, project } = exampleProject(name, { board: 's3a-starter' }, path.join(tmp, name));
       const g = await ise.generateBuild(project, dir);
       assert.deepEqual(g.warnings, s3aHeaderWarnings(name), name);
-      if (name === 'clock-fpga') assert.match(fs.readFileSync(path.join(g.buildDir, 'digital_clock.ucf'), 'utf8'), /^NET "dp"\s+LOC = "A17" /m);
+      if (name === 'clock-fpga') assert.match(fs.readFileSync(path.join(g.buildDir, 'digital_clock.ucf'), 'utf8'), /^NET "dp"\s+LOC = "B15" /m);
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
 import { topForBoardText } from '../core/board-generics.js';
+import { boardOfProject } from '../core/board-constraints.js';
 import { intelOrderingCode } from '../core/devices-intel.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from './mcp-util.js';
 import { DESIGN_ONLY_MESSAGES, isSystemProject } from '../core/project-kind.js';
@@ -304,6 +305,12 @@ export const SETTINGS_TOOLS = [
       const pins = [];
       if (constraints) await P.boardConstraints(P.projectDir(name), after);
       else if (changed && !nextBoard && after.constraints && fs.existsSync(path.join(P.projectDir(name), after.constraints))) pins.push(`WARNING: check the pin locations in ${after.constraints} — they must exist on the ${next.package.toUpperCase()} package.`);
+      // (another board, its constraints kept: their ports on another kind's part of it said, #8356, as the dialog's No)
+      else if (changed && nextBoard && after.constraints && fs.existsSync(path.join(P.projectDir(name), after.constraints))) {
+        const { misplacedFileLine } = await import('../core/board-port-lines.js');
+        const line = misplacedFileLine(after.constraints, await P.readFile(name, after.constraints), { device: next, board: boardOfProject(after) });
+        if (line) pins.push(line);
+      }
       warnings.push(...pins);
       // (after the device, as the dialog's console says it)
       const noFlow = experimental && !vivado && !quartus ? [`WARNING: ${R.noFlowMessage(next)}.`] : iseOnlyDevice(next) ? [`WARNING: ${iseOnlyMessage(next)}.`] : [];

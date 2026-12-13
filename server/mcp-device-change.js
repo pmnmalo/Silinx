@@ -53,8 +53,9 @@ function hooks(name, lines) {
       const set = await SETTINGS_TOOLS.find((x) => x.name === 'set_design_properties').run({ project: name,
         ...(r.same ? {} : t.board ? { board: t.board.id, ...(t.variant ? { variant: t.variant } : {}) } : { board: 'none', part: t.device.part, package: t.device.package, ...(t.device.speed ? { speed: t.device.speed } : {}) }),
         ...(r.lang ? { preferred_language: r.lang } : {}) });
-      // (a device on its own chip: its pins' line the change's, #8078: chosen by Silinx, or kept to check)
-      return set.text.split('\n').filter((l) => l && !(t.board && /was not converted\.$/.test(l)) && !(!t.board && /^WARNING: check the pin locations in /.test(l)));
+      // (a device on its own chip: its pins' line the change's, #8078: chosen by Silinx, or kept to check; on a board, its
+      // constraints remapped after: the old file's ports on another kind's part not said, #8356)
+      return set.text.split('\n').filter((l) => l && !(t.board && (/was not converted\.$/.test(l) || / port\(s\) on parts of the .* of another kind: /.test(l))) && !(!t.board && /^WARNING: check the pin locations in /.test(l)));
     },
     chipLine: true,
   };

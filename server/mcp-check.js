@@ -15,7 +15,7 @@ const KINDS = [
   // a schematic's (#6854): its editor's Check, the netlist's problems and its HDL generation's (web/js/sch-check.js), in
   // its language, with the project's modules
   { re: /\.sch\.json$/i, what: 'Check Schematic', check: async (m, ctx) => { const S = await import('../core/schdoc.js'); const modules = ctx.modules ?? {}; const doc = S.normalizeDoc(m, { modules }); return S.generateHdl(doc, { lang: doc.lang, modules }).diagnostics; } },
-  { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null, bench: ctx.bench ?? null }) },
+  { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null, bench: ctx.bench ?? null, signals: ctx.signals ?? null }) },
 ];
 // the item a message is about (the editor selects it when the message is clicked)
 const itemOf = d => d.ref?.id ?? d.nodeId ?? d.state ?? d.transition ?? null;
@@ -88,9 +88,10 @@ export const CHECK_TOOLS = [
         await (await import('../core/circuit-kicad.js')).useProjectParts(P, name);
         ctx = await (await import('./drawing-sync.js')).projectHdl(P, name);   // (its modules and their live models, #4283, #4284)
       }
-      const { lines, errors, warnings } = await checkDrawing(file, m, ctx);
-      // (a single device's bench: the design's signals at its board's parts or its chip's pins, as its drawing shows them, #8070)
+      // (a single device's bench: the design's signals at its board's parts or its chip's pins, as its drawing shows them, #8070;
+      // its check's too: a port on another kind's part, #8356)
       const sig = /\.circ\.json$/i.test(file) ? await benchSignals(name, file, m) : null;
+      const { lines, errors, warnings } = await checkDrawing(file, m, { ...ctx, signals: sig?.signals ?? null });
       // (Show inside's, #8225: its board's chip wired to its I/O by its constraints)
       const W = inside && sig ? await import('../core/board-chip-wiring.js') : null;
       const ins = W ? W.insideLines(sig.circuit, sig.signals, sig.sys) : [];

@@ -409,6 +409,16 @@ const ALIASES = {
 // byDirection: the ports no name matches (a, b, y of a student's schematic) take the board's free
 // switches then buttons (inputs) and LEDs (outputs), bit by bit, in the order of the ports;
 // returned in byDirection: [{ port, nets: [[net, resource label]] }]
+// a group's resources as one for a port of `width` bits (#8356): its first when it is the only one or the port has one
+// bit, else every one of them in the board's order, its pins one after another (the Spartan-3E Starter Kit's buttons,
+// btn_east, btn_north, btn_south, btn_west: a btn bus on all four), each pin's own resource in `of` (its pull, its drive)
+function groupOf(res, group, width) {
+  const all = res.filter(x => x.group === group);
+  if (all.length < 2 || width < 2) return all[0];
+  const pins = all.flatMap(x => x.pins);
+  return { ...all[0], name: group, pins, of: new Map(all.flatMap(x => x.pins.map(pin => [pin, x]))) };
+}
+
 export function boardAutoAssign(ports, board, { byDirection = false } = {}) {
   const assignments = {}, clocks = [], matched = [], unmatched = [], directed = [];
   const res = board?.resources || [];
@@ -419,7 +429,7 @@ export function boardAutoAssign(ports, board, { byDirection = false } = {}) {
     let r = byName.get(key) || byName.get(alias);
     // fall back to the board's resource group (e.g. Numato boards call their switches "dip")
     const GROUP = { clk: 'Clock', led: 'LEDs', sw: 'Switches', btn: 'Buttons' };
-    if (!r && Object.hasOwn(GROUP, alias)) r = res.find(x => x.group === GROUP[alias] && x.pins.length >= Math.min(p.width || 1, 2)) || res.find(x => x.group === GROUP[alias]);
+    if (!r && Object.hasOwn(GROUP, alias)) r = res.find(x => x.group === GROUP[alias] && x.pins.length >= Math.min(p.width || 1, 2)) || groupOf(res, GROUP[alias], p.width || 1);
     // rx / tx: the board's serial port, whatever it calls them (rs232_rx, uart_tx, rs232_dce_txd…: the first, #2537)
     const SERIAL = { rx: 'in', tx: 'out' };
     if (!r && Object.hasOwn(SERIAL, alias)) r = res.find(x => ['UART', 'RS-232', 'USB-UART'].includes(x.group) && x.dir === SERIAL[alias]);
@@ -435,11 +445,11 @@ export function boardAutoAssign(ports, board, { byDirection = false } = {}) {
     }
     if (!r) { unmatched.push(p.name); continue; }
     const attrs = pin => {
-      const a = { loc: pin };   // I/O standard: the default (none written) unless the user picks one
-      if (r.pull) a.pull = r.pull;
-      if (r.drive) a.drive = r.drive;
-      if (r.slew) a.slew = r.slew;
-      if (r.clockDedicatedRoute === false) a.clockDedicatedRoute = false;
+      const a = { loc: pin }, of = r.of?.get(pin) ?? r;   // I/O standard: the default (none written) unless the user picks one
+      if (of.pull) a.pull = of.pull;
+      if (of.drive) a.drive = of.drive;
+      if (of.slew) a.slew = of.slew;
+      if (of.clockDedicatedRoute === false) a.clockDedicatedRoute = false;
       return a;
     };
     const width = p.width || 1;
@@ -461,12 +471,16 @@ export function boardAutoAssign(ports, board, { byDirection = false } = {}) {
   const pools = { in: free(['Switches', 'Buttons']), out: free(['LEDs']) };
   // (a display's ports, its segments, point and digits, and a VGA's, a module's whole: on the headers when the board has
   // them, never on its spare LEDs, a Cmod A7's or an Arty Z7's RGB LEDs, #6660)
-  const headers = res.some(x => x.group === 'Headers'), display = n => ['seg', 'dp', 'an'].includes((Object.hasOwn(ALIASES, n) && ALIASES[n]) || n) || /^vga_/.test(n);
+  // (and a port named after another kind of part, a serial line's or a clock's, #8356: never on a switch, a button or an
+  // LED, left unconnected, its New Project's warning; a switch's and a button's ports on each other's parts, both inputs
+  // of the user's)
+  const display = n => ['seg', 'dp', 'an'].includes((Object.hasOwn(ALIASES, n) && ALIASES[n]) || n) || /^vga_/.test(n);
+  const kinded = n => display(n) || ['rx', 'tx', 'clk'].includes((Object.hasOwn(ALIASES, n) && ALIASES[n]) || n);
   const left = [];
   for (const name of unmatched) {
     const p = ports.find(q => q.name === name);
     const pool = p && pools[p.dir];
-    if (!pool || (headers && display(p.name.toLowerCase()))) { left.push(name); continue; }
+    if (!pool || kinded(p.name.toLowerCase())) { left.push(name); continue; }
     const width = p.width || 1, bus = !(width === 1 && (p.msb === null || p.msb === undefined));
     const lo = bus ? Math.min(p.msb, p.lsb) : 0;
     const nets = [];

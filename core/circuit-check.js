@@ -11,6 +11,8 @@ import { resistiveLinks } from './circuit-analog-parts.js';
 import { headerPins, shieldOffBoard } from './circuit-shields.js';
 import { benchOnlyWarnings } from './mode-parts.js';
 import { BENCH_NOT_MODULE } from './bench-flatten.js';
+import { BOARDS } from './boards.js';
+import { misplacedSignals, misplacedText } from './board-constraints.js';
 
 // a name of the HDL: an identifier (core/ident.js), not a reserved word of VHDL or Verilog (core/reserved.js), nor a
 // name the generated VHDL uses itself
@@ -50,7 +52,7 @@ export function circuitChipsOf(circuits = {}) {
   return out;
 }
 
-export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null, circuitChips = null, bench = null } = {}) {
+export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null, circuitChips = null, bench = null, signals = null } = {}) {
   const out = [];
   const say = { err: (message, ref) => out.push({ severity: 'error', message, ref }), warn: (message, ref) => out.push({ severity: 'warning', message, ref }) };
   // (`bench`: the project's bench's module, lower case, #7780: a chip of it said)
@@ -92,6 +94,12 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     // (a device's own chip, #6840: its pins its top's in a run, #8049; nothing said of them here)
     else if (d?.kind === 'chip') continue;
     else if (d && d.kind !== 'breadboard') checkOther(p, d, nets, say, cabled);
+  }
+  // (a port of the design on another kind's part of its board, #8356: `signals` core/bench-signals.js partSignals', by part id;
+  // an LED's on the VGA connector's pin: its constraints another board's)
+  for (const p of signals ? m.parts : []) {
+    const d = partDefOf(p), b = d?.kind === 'board' ? BOARDS.find((x) => x.id === d.board) : null;
+    for (const x of misplacedSignals(b, signals[p.id])) say.warn(`${p.id} (${d.title}): ${misplacedText(x)}: its constraints are another board's (Update Constraints, or I/O Pin Planning)`, part(p.id));
   }
   // (its own module's chips said above: refused, their module none of the project's then, a drawing of the bench's, #8219)
   const own = (p) => partDefOf(p)?.module?.toLowerCase() === String(m.name ?? '').toLowerCase();

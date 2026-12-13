@@ -5,6 +5,13 @@
 // (an error's) translated after them. Merged into the dictionary of i18n.js.
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
+// a kind of part in words (core/board-constraints.js KIND_WORDS, #8356)
+const KIND_PT = { 'a clock': 'um relógio', 'an LED': 'um LED', 'a switch or a button': 'um interruptor ou um botão', 'a button or a switch': 'um botão ou um interruptor',
+  'a display\'s segment': 'um segmento de um mostrador', 'a display\'s point': 'o ponto de um mostrador', 'a digit\'s anode': 'o ânodo de um dígito',
+  'a serial input': 'uma entrada série', 'a serial output': 'uma saída série', 'a VGA red line': 'uma linha do vermelho da VGA', 'a VGA green line': 'uma linha do verde da VGA',
+  'a VGA blue line': 'uma linha do azul da VGA', 'the VGA HSYNC': 'o HSYNC da VGA', 'the VGA VSYNC': 'o VSYNC da VGA' };
+const kindPt = (k) => KIND_PT[k] ?? k;
+
 export const CONSOLE_PT = {
   // (a device deleted from the bench, #7570: its confirmation's title)
   'Delete Device': 'Apagar Dispositivo',
@@ -99,6 +106,11 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): (\S+) written for the (.+): (\d+) I\/O\(s\) on pins chosen by Silinx among its free I\/O pins \(its pins of before another package's\); change them in I\/O Pin Planning$/, '$1: $2 escrito para o $3: $4 E/S em pinos escolhidos pelo Silinx entre os seus pinos de E/S livres (os seus pinos de antes eram de outro encapsulamento); altere-os no Planeamento de Pinos de E/S'],
   [/^(\S+): no pin Silinx knows of the (.+) for (.+) \(I\/O Pin Planning\)$/, '$1: nenhum pino que o Silinx conheça do $2 para $3 (Planeamento de Pinos de E/S)'],
   [/^(\S+): no pin of the (.+) for (.+) \(I\/O Pin Planning\)$/, '$1: nenhum pino da $2 para $3 (Planeamento de Pinos de E/S)'],
+  // (a port on another kind's part of its board, a port with no part of it, #8356: core/board-constraints.js)
+  [/^(\S+) \((.+)\): (\S+) on (\S+), its (\S+), not (.+): its constraints are another board's \(Update Constraints, or I\/O Pin Planning\)$/, (m, id, b, net, loc, part, k) => `${id} (${b}): ${net} em ${loc}, a sua ${part}, não ${kindPt(k)}: as suas restrições são de outra placa (Atualizar Restrições, ou Planeamento de Pinos de E/S)`],
+  [/^(\S+) on (\S+), the (.+)'s (\S+), not (.+): its pins are another board's \(Update Constraints, or I\/O Pin Planning\)$/, (m, net, loc, b, part, k) => `${net} em ${loc}, a ${part} da ${b}, não ${kindPt(k)}: os seus pinos são de outra placa (Atualizar Restrições, ou Planeamento de Pinos de E/S)`],
+  [/^(\S+) puts (\d+) port\(s\) on parts of the (.+) of another kind: (.+): its pins are another board's \(Update Constraints, or I\/O Pin Planning\)$/, (m, f, n, b, list) => `${f} põe ${n} porto(s) em peças da ${b} de outro tipo: ${list.split('; ').map((x) => x.replace(/^(\S+) on (\S+), its (\S+), not (.+)$/, (q, net, loc, part, k) => `${net} em ${loc}, a sua ${part}, não ${kindPt(k)}`).replace(/^and (\d+) more$/, 'e mais $1')).join('; ')}: os seus pinos são de outra placa (Atualizar Restrições, ou Planeamento de Pinos de E/S)`],
+  [/^(\S+): the (.+) has no part for (.+): left unconnected \(I\/O Pin Planning puts them on a connector's pins\)$/, '$1: a $2 não tem peça para $3: deixados sem ligação (o Planeamento de Pinos de E/S põe-nos nos pinos de um conector)'],
   [/^(\S+): (\S+) kept, no longer its constraints file$/, '$1: $2 mantido, já não é o seu ficheiro de restrições'],
   [/^(\S+): its constraints not written: (.+) \(I\/O Pin Planning\)$/, (m, id, why) => `${id}: as suas restrições não escritas: ${why.replace(/^no top module$/, 'sem módulo de topo').replace(/^the ports of (\S+) cannot be read$/, 'os portos de $1 não podem ser lidos')} (Planeamento de Pinos de E/S)`],
   [/^(\S+) is a (.+) already$/, '$1 já é uma $2'],

@@ -202,6 +202,19 @@ async function chipDevice(part, pkg, speed) {
   return { family: p.family, part: p.part, package: k, ...(speed ?? plain ? { speed: String(speed ?? plain) } : {}) };
 }
 
+// what New Project says of the constraints it wrote for an example on a board (#8356, core/board-port-lines.js
+// newProjectPinLines): the top's ports the board has no part for, left unconnected; none when its top does not elaborate
+async function newProjectPins(name, pj) {
+  if (!pj.top || !pj.constraints) return [];
+  try {
+    const { elaborateView } = await import('./mcp-util.js');
+    const { boardOfProject, ucfPort } = await import('../core/board-constraints.js');
+    const { newProjectPinLines } = await import('../core/board-port-lines.js');
+    const ports = ((await elaborateView(name, { top: pj.top, lint: false })).design?.top?.ports || []).map(ucfPort);
+    return newProjectPinLines(pj.constraints, await P.readFile(name, pj.constraints), { ports, device: pj.device, board: boardOfProject(pj) });
+  } catch { return []; }
+}
+
 export const PROJECT_TOOLS = [
   {
     name: 'list_examples', title: 'List the example projects',
@@ -299,7 +312,9 @@ export const PROJECT_TOOLS = [
       // (no board: its bench's chip and the parts around it said, #6898)
       // (its pins chosen by Silinx on another package, #8049: its constraints' header says so)
       const chip = none ? (await import('../core/chip-bench.js')).chipBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null')), pj.constraints ? await P.readFile(name, pj.constraints).catch(() => null) : null) : null;
-      return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}${inLanguage.lines.map((l) => `\n${l}`).join('')}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, language: languageOf(pj), warnings: inLanguage.warnings, opens, trusted: false } };
+      // (on a board: the ports it has no part for, left unconnected, said, #8356, as New Project's)
+      const pins = pj.board ? await newProjectPins(name, pj) : [];
+      return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}${[...inLanguage.lines, ...pins].map((l) => `\n${l}`).join('')}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, language: languageOf(pj), warnings: [...inLanguage.warnings, ...pins], opens, trusted: false } };
     },
   },
   {

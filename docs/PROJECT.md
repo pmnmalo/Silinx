@@ -143,6 +143,29 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   extension its new family's (`uart.ucf` → `uart.xdc`); New Project names it `top` before any top, renamed after the
   first (above). The guided labs' texts name a project's file after its top (the stopwatch's
   `constraints/stopwatch.ucf`).
+* **A port on a part of its kind, or on none** (#8356): a top port named after a kind of the boards' parts (`clk`, `led`,
+  `sw`, `btn`, `seg`, `dp`, `an`, `rx`, `tx`, `vga_red`…`vga_vsync`) goes to a part of the board of its kind (its
+  resources, `core/boards.js`, by their names: `led`, `led_n`, `rgb_n` are LEDs, `btn_east` a button, `rs232_dce_rxd` a serial
+  input, `core/board-constraints.js`) or to a connector's pin (a Pmod's, a header's: a module of the user's may be there),
+  never to another part's pin; a switch's and a button's ports go on each other's parts (both inputs of the user's). A
+  port of no kind (`a`, `start`) goes anywhere, by direction as before. New Project from an example on another board (and
+  Auto-assign from Board, Update Constraints) therefore: matches the ports by name, a bus with no resource of its name on
+  its group's parts one after another (the Spartan-3E Starter Kit's `btn` on BTN_EAST, BTN_NORTH, BTN_SOUTH, BTN_WEST, each
+  pin with its own pull), the ports left by direction on the free switches, buttons and LEDs only when they are of no
+  kind or a switch's or a button's; **a port the board has no part for is left unconnected**, its bits commented out in
+  the file as before, and the console says it (`WARNING: s3e_starter/constraints/digital_clock.ucf: the Xilinx Spartan-3E
+  Starter Kit (Digilent, rev D) has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a
+  connector's pins)`), the MCP's `new_project_from_example` alike (its `warnings` too); the browser edition's Update
+  Constraints its own line as before. A constraints file that puts a port on another kind's part (another board's,
+  kept when the board changed: an LED on the Nexys3's VGA VSYNC, a digit's anode on the Spartan-3E Starter Kit's RS-232 DTE
+  port) is drawn as it is (Show inside wires what the constraints say) and said: by Design Properties when the board
+  changes and Update Constraints is declined (the MCP's `set_design_properties` with no `update_constraints`: `WARNING:
+  nexys3/constraints/digital_clock.ucf puts 6 port(s) on parts of the Digilent Nexys3 of another kind: clk on B8, its BTN0,
+  not a clock; led<2> on P7, its VGA_VSYNC, not an LED; …: its pins are another board's (Update Constraints, or I/O Pin
+  Planning)`), by the bench's Check Circuit at the board part (`F1 (Digilent Nexys3): led<2> on P7, its VGA_VSYNC, not an
+  LED: its constraints are another board's (…)`, the MCP's `check_drawing` alike) and by Check Constraints at its line
+  (the MCP's `check_constraints` alike); the browser edition's New Project regenerates an example's file whose pins are
+  on other kinds' parts of the new board, as one whose pins are on none of its parts.
 * **The kinds of source each device takes** (#7863, the maintainer's): one table, `core/source-types.js` (`DEVICE_SOURCES`,
   the types New Source makes; `DEVICE_IMPORTS`, the files' ends Import Source copies), by kind of device and refined by
   board where one differs (an FPGA's constraints its family's alone; a Zynq's PS's `ps/` its `.c`, `.h`, `.s`, `.S`,

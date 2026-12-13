@@ -579,3 +579,26 @@ test('#5765 boardAutoAssign: a port named after a button, an LED, a switch or a 
   const bus = boardAutoAssign([{ name: 'btn', dir: 'in', width: 4, msb: 3, lsb: 0 }, { name: 'led', dir: 'out', width: 1 }], { ...b2.board, device: b2.device, resources: b2.resources });
   assert.deepEqual([bus.assignments['btn<3>'].loc, bus.assignments.led.loc], ['A7', 'M5']);
 });
+
+// #8356: a bus with no resource of its name takes its group's parts together (the Spartan-3E Starter Kit's buttons, one pin
+// each, each with its own pull); a port named after another kind of part never goes by direction to a switch, a button or
+// an LED (left unconnected), a switch's on a button still
+test('#8356 boardAutoAssign: a group\'s one-pin parts for a bus; no display, serial or clock port by direction', () => {
+  const board = { name: 'Kit', resources: [
+    { name: 'btn_east', pins: ['H13'], dir: 'in', pull: 'down', group: 'Buttons' }, { name: 'btn_north', pins: ['V4'], dir: 'in', pull: 'up', group: 'Buttons' },
+    { name: 'btn_south', pins: ['K17'], dir: 'in', group: 'Buttons' }, { name: 'led', pins: ['F12', 'E12', 'E11'], dir: 'out', drive: 8, group: 'LEDs' },
+    { name: 'sw', pins: ['L13'], dir: 'in', group: 'Switches' }] };
+  const btn = { name: 'btn', dir: 'in', width: 4, msb: 3, lsb: 0 };
+  const r = boardAutoAssign([btn], board);
+  assert.deepEqual(r.assignments, { 'btn<0>': { loc: 'H13', pull: 'down' }, 'btn<1>': { loc: 'V4', pull: 'up' }, 'btn<2>': { loc: 'K17' } });
+  assert.deepEqual([r.matched, r.unmatched], [['btn'], ['btn[3..]']]);
+  // (one bit: the group's first, as before)
+  assert.deepEqual(boardAutoAssign([{ name: 'btn', dir: 'in', width: 1, msb: null, lsb: null }], board).assignments, { btn: { loc: 'H13', pull: 'down' } });
+  // (by direction: the display, the serial lines, a clock left unconnected; a's input on a free button and y's output on an LED as before)
+  const ports = [{ name: 'seg', dir: 'out', width: 2, msb: 1, lsb: 0 }, { name: 'tx', dir: 'out', width: 1, msb: null, lsb: null }, { name: 'rx', dir: 'in', width: 1, msb: null, lsb: null },
+    { name: 'clk', dir: 'in', width: 1, msb: null, lsb: null }, { name: 'a', dir: 'in', width: 1, msb: null, lsb: null }, { name: 'y', dir: 'out', width: 1, msb: null, lsb: null },
+    { name: 'sw', dir: 'in', width: 2, msb: 1, lsb: 0 }];
+  const d = boardAutoAssign(ports, { name: 'Kit', resources: board.resources.filter((x) => x.name !== 'btn_east') }, { byDirection: true });
+  assert.deepEqual(Object.fromEntries(Object.entries(d.assignments).map(([n, a]) => [n, a.loc])), { 'sw<0>': 'L13', a: 'V4', y: 'F12' });
+  assert.deepEqual(d.unmatched, ['seg', 'tx', 'rx', 'clk', 'sw[1..]']);
+});

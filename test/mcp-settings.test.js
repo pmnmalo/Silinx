@@ -53,9 +53,11 @@ test('set_design_properties: another board and its variant, its pins written int
   assert.deepEqual(pj.device, { family: 'spartan3e', part: 'xc3s1200e', package: 'fg320', speed: '-4' });
   // the Nexys2's clock pin, B8, in the constraints file
   assert.match(fs.readFileSync(path.join(P.projectDir('b1'), 'nexys2/constraints/top.ucf'), 'utf8'), /NET "clk"\s+LOC\s*=\s*"?B8"?/i);
-  // the board's default variant
+  // the board's default variant; its constraints kept, the Nexys2's: their ports on the Basys2's parts of another kind said (#8356)
   const d = await ok('set_design_properties', { project: 'b1', board: 'basys2' });
-  assert.equal(d.text, 'Its device\'s folder nexys2/ renamed basys2/ with its board.\nits bench bench.circ.json: its Digilent Nexys2 the Digilent Basys2 now, where it was\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.');
+  const kept = 'WARNING: basys2/constraints/top.ucf puts 3 port(s) on parts of the Digilent Basys2 of another kind: led<0> on J14, its VGA_HSYNC, not an LED; led<3> on K14, its AN3, not an LED; seg<4> on G14, its VGA_GREEN2, not a display\'s segment: its pins are another board\'s (Update Constraints, or I/O Pin Planning)';
+  assert.equal(d.text, `Its device's folder nexys2/ renamed basys2/ with its board.\nits bench bench.circ.json: its Digilent Nexys2 the Digilent Basys2 now, where it was\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.\n${kept}`);
+  assert.deepEqual(d.data.warnings, [kept]);
 });
 
 test('set_design_properties: a device with no board, the pins to check; the synthesis tool', async () => {

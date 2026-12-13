@@ -114,6 +114,8 @@ test('new_source, pin_planning and check_constraints on the DE1-SoC: QSF files, 
     [3, 'IO_STANDARD "2.5 V" of sw[0]: the pin PIN_AF14 (clk) is in a bank at 3.3 V on the Terasic DE1-SoC (3.3-V LVTTL), not 2.5 V'],
   ]);
   assert.deepEqual(bad.data.warnings.map(e => [e.line, e.message]), [
+    // (sw[0] on the clock's pin: a part of another kind, #8356)
+    [2, 'sw<0> on PIN_AF14, the Terasic DE1-SoC\'s CLK, not a switch or a button: its pins are another board\'s (Update Constraints, or I/O Pin Planning)'],
     [4, 'set_location_assignment sw[1]: the pin PIN_A1 is on no resource of the Terasic DE1-SoC'],
     [5, 'IO_STANDARD "3.3-V FOO" of led[0]: not an I/O standard Silinx knows of the Cyclone V ("3.3-V LVTTL", "3.3-V LVCMOS", "3.0-V LVTTL", "3.0-V LVCMOS"…)'],
     [6, 'set_location_assignment nope: the top has no such port'],

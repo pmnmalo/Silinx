@@ -326,6 +326,9 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (noFlowWarning(pj.device)) appLog(noFlowWarning(pj.device), 'warn');
     for (const l of inLanguage.lines) appLog(l, /^WARNING/.test(l) ? 'warn' : 'info');
     if (api.standalone && tplSel.value !== 'empty' && !asSystem) await app.boardUcf();   // (the chosen board's pins, as the server's, #2430)
+    // (on a board: the ports it has no part for, left unconnected, said, #8356, as the MCP's new_project_from_example; the
+    // browser edition's Update Constraints says them)
+    else if (example && pj.board && pj.constraints) await (await import('./board-ports-ui.js')).sayNewProjectPins();
     // (an example with no board: its bench the chip and the parts around it, said, #6898)
     if (tplSel.value !== 'empty' && !design && !asSystem && !pj.board) {
       // (its pins chosen by Silinx on another package, #8049: its constraints' header says so)
@@ -600,6 +603,9 @@ export async function projectProperties() {
     await app.regenerateUcf(board);
   } else if (changed && !board && filesState.fileTree.includes(pj.constraints)) {
     appLog(`WARNING: check the pin locations in ${pj.constraints} — they must exist on the ${pj.device.package.toUpperCase()} package.`, 'warn');
+  } else if (changed && board && filesState.fileTree.includes(pj.constraints)) {
+    // (its constraints kept on another board: their ports on another kind's part of it said, #8356, as the MCP's)
+    await (await import('./board-ports-ui.js')).sayKeptPins(pj, board);
   }
 }
 

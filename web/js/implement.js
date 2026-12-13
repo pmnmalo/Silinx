@@ -2,7 +2,7 @@
 // (synthesis to bitstream), Check Constraints and the UCF made from the board, the open synthesis (Yosys in
 // the browser), the optional processes (simulation models, timing, power, pin back-annotation) and Stop.
 import { constraintsExt, readPins } from './constraints-format.js';
-import { boardConstraintsFile } from '/core/board-constraints.js';
+import { boardConstraintsFile, misplacedPorts } from '/core/board-constraints.js';
 import { constraintsFileDiagnostics } from '/core/constraints-diagnostics.js';
 import { noFlowWarning } from './device-picker.js';
 import { api, followJob } from './api.js';
@@ -232,14 +232,15 @@ export async function regenerateUcf(board = projectBoard()) {
   return unmatched.length === 0;
 }
 /** The UCF of a new project from an example on another board (the browser edition; the server writes it, #36): made
- *  from the board's pin table when its pins are not on the board (#2430). */
+ *  from the board's pin table when its pins are not on the board (#2430) or are on parts of other kinds (#8356). */
 export async function boardUcf() {
   const pj = S.project, board = projectBoard(pj);
   if (board && pj.top && pj.constraints && !filesState.fileTree.includes(pj.constraints) && !/\.ucf$/i.test(pj.constraints)) return regenerateUcf(board);   // (an XDC or a PCF: the board's, #3142)
   if (!board || !pj.top || !pj.constraints || !filesState.fileTree.includes(pj.constraints)) return false;
   const { parseUcf, locsNotOnBoard } = await import('/packages/silinx-fpga/src/parts.js');
   let bad = [];
-  try { bad = locsNotOnBoard(parseUcf(await api.readFile(pj.name, pj.constraints), { ports: topUcfPorts() }).assignments, board); } catch { return false; }
+  // (a pin of no part of the board, or of another kind's part than its port's: an LED's on the VGA connector's, #8356)
+  try { const a = parseUcf(await api.readFile(pj.name, pj.constraints), { ports: topUcfPorts() }).assignments; bad = [...locsNotOnBoard(a, board), ...misplacedPorts(board, a)]; } catch { return false; }
   return bad.length ? regenerateUcf(board) : false;
 }
 export async function runImpl(mod, steps, opts = {}) {
