@@ -133,6 +133,13 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   so the interface's Rename is never undone). Remove and Delete Files of a module (the Design pane's Remove, the MCP's
   `remove_from_project` with `files: delete`) deletes its constraints files too, each device's `<module>.<ext>`, into the
   workspace's .trash, the console saying it (the maintainer's decision of 2026-12-13); Remove from Project leaves them.
+  Rename of a module (the interface's, the MCP's `rename_module`, `core/rename-module.js`, phase 3) renames its
+  constraints files with it, each device's `<folder>/constraints/<module>.<ext>` (`basys2/constraints/a.ucf` →
+  `basys2/constraints/alpha.ucf`, in its message's moves), the bench's parts and the project's description that name
+  them following, so its pins stay its own. A device changed (Change…, `change_device`) keeps its file's name, its
+  extension its new family's (`uart.ucf` → `uart.xdc`); New Project names it `top` before any top, renamed after the
+  first (above). The guided labs' texts name a project's file after its top (the stopwatch's
+  `constraints/stopwatch.ucf`).
 * **The kinds of source each device takes** (#7863, the maintainer's): one table, `core/source-types.js` (`DEVICE_SOURCES`,
   the types New Source makes; `DEVICE_IMPORTS`, the files' ends Import Source copies), by kind of device and refined by
   board where one differs (an FPGA's constraints its family's alone; a Zynq's PS's `ps/` its `.c`, `.h`, `.s`, `.S`,

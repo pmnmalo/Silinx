@@ -81,3 +81,25 @@ uiTest('#8302 in Portuguese: the rename and the deletion said in the console', E
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
 });
+
+// Rename… of module `mod` (its file `file`) to `to`, as the dialog does
+async function rename(page, file, mod, to) {
+  page.eval(async (f, m) => (await import('/js/rename.js')).renameDialog(f, m), file, mod).catch(() => {});
+  await page.waitDialog('Rename');
+  await page.eval((t) => { const i = document.querySelector('.dlg-overlay .form-grid input'); i.value = t; i.dispatchEvent(new Event('input')); }, to);
+  await page.dialogButton('Rename');
+  await page.waitNoDialog();
+}
+
+uiTest('#8302 Rename of a module: its constraints file renamed with it, the device\'s following; the top\'s [I/O Pins] its file\'s', E, async (page) => {
+  await made(page, 'TR');
+  await setTop(page, 'a');
+  await page.waitConsole(/^Set as Top Module: basys2: its constraints file /m);
+  await rename(page, 'basys2/src/a.vhd', 'a', 'alpha');
+  await page.waitConsole(/^Rename: module 'a' renamed to 'alpha'/m);
+  assert.ok((await lines(page, /^Rename: /))[0].includes('basys2/constraints/a.ucf → basys2/constraints/alpha.ucf'), (await lines(page, /^Rename: /)).join('\n'));
+  assert.deepEqual([(await project('TR')).top, (await project('TR')).constraints, await ucfs('TR')], ['alpha', 'basys2/constraints/alpha.ucf', ['basys2/constraints/alpha.ucf']]);
+  assert.equal(fs.readFileSync(path.join(env.server.workspace, 'TR', 'basys2/constraints/alpha.ucf'), 'utf8'), UCF);
+  await page.waitFor(() => window.Silinx.project.constraints === 'basys2/constraints/alpha.ucf', [], { what: 'the page\'s project' });
+  assert.deepEqual(await lines(page, /^(WARNING|ERROR)\b/), []);
+});

@@ -3,8 +3,8 @@
 // projects.js), as the interface's Rename of a module does (web/js/rename.js renameDialog's
 // checks, renameSource): the module in every HDL source (its declaration, its instances, core/rename.js), the
 // schematics' symbols of it and the drawing it is generated from (its name; the drawing, named after it, renamed
-// with it), its symbol file (<module>.sym.json, #3829: renamed with it, beside its file), the project's top and test
-// bench, its stimuli; optionally its file (the drawings' links follow), and the
+// with it), its symbol file (<module>.sym.json, #3829: renamed with it, beside its file), its constraints files (each
+// device's <folder>/constraints/<module>.<ext>, #8302), the project's top and test bench, its stimuli; optionally its file (the drawings' links follow), and the
 // drawings changed make their HDL again (core/drawing-sync.js). The files are moved all or nothing. Isomorphic module
 // (browser + Node).
 import { compile } from './compile.js';
@@ -16,6 +16,7 @@ import { isName } from './ident.js';
 import { isSymbolFile, renameSymbolFile } from './symbol-layout.js';
 import { takenMessage } from './bench-layout.js';
 import { sourcesWithDrawn } from './drawn-sources.js';
+import { moduleConstraintsFiles } from './top-constraints.js';
 
 const VIEW = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 const extOf = p => (VIEW.exec(p) || /\.[^./]+$/.exec(p) || [''])[0];
@@ -89,6 +90,16 @@ export async function renameModule(P, name, oldName, newName, { to = null, befor
       // a synchronized view named after the module follows it
       if (linked && eq(baseOf(f), oldName)) moved.set(f, dirOf(f) + newName + extOf(f));
     }
+    // its constraints files (each device's <folder>/constraints/<module>.<ext>, #8302) named after it with it, the bench's
+    // parts and the project's description that name them following
+    const pins = new Map(moduleConstraintsFiles([oldName], tree).map(f => [f, dirOf(f) + newName + extOf(f)]));
+    for (const [a, b] of pins) moved.set(a, b);
+    for (const [f, d] of Object.entries(views).filter(([f, d]) => pins.size && /\.circ\.json$/i.test(f) && Array.isArray(d.parts))) {
+      let ch = false;
+      for (const x of d.parts) if (x.constraints && pins.has(x.constraints)) { x.constraints = pins.get(x.constraints); ch = true; }
+      if (ch) changed.set(f, JSON.stringify(d, null, 2));
+    }
+    if (pins.has(pj.constraints)) settings.constraints = pins.get(pj.constraints);
     if (eq(settings.top, oldName)) settings.top = newName;
     if (eq(settings.simTop, oldName)) settings.simTop = newName;
     if (settings.stimuli?.[oldName]) { settings.stimuli = { ...settings.stimuli, [newName]: settings.stimuli[oldName] }; delete settings.stimuli[oldName]; }
@@ -123,7 +134,7 @@ export async function renameModule(P, name, oldName, newName, { to = null, befor
   // 2. the updated contents, at their new paths
   for (const [p, text] of changed) await P.writeFile(name, moved.get(p) || p, text);
   // 3. the project's settings on the file list the moves made
-  await P.updateProject(name, cur => ({ ...cur, top: settings.top, simTop: settings.simTop, ...(settings.stimuli ? { stimuli: settings.stimuli } : {}) }));
+  await P.updateProject(name, cur => ({ ...cur, top: settings.top, simTop: settings.simTop, ...(settings.stimuli ? { stimuli: settings.stimuli } : {}), ...(settings.constraints ? { constraints: settings.constraints } : {}) }));
   // the drawings renamed: their HDL made again, its header's names with them
   const hdl = [];
   if (newName !== oldName) {

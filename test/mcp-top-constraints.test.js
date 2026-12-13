@@ -81,3 +81,24 @@ test('#8302 two devices sharing a Library top: each its own file, switched on it
   assert.deepEqual(await parts('two'), [['basys2', 'knight', 'basys2/constraints/knight.ucf'], ['fpga', 'top', 'fpga/constraints/top.ucf']]);
   assert.deepEqual(await ucfs('two'), ['basys2/constraints/top.ucf']);
 });
+
+test('#8302 rename_module: a module\'s constraints files renamed with it, its device\'s part and the project\'s description following', async () => {
+  await ok('new_project_from_example', { name: 'rn', example: 'blinky-fpga' });
+  const pins = await P.readFile('rn', 'basys2/constraints/top.ucf');
+  const r = await ok('rename_module', { project: 'rn', module: 'top', to: 'blinky', file: 'keep' });
+  assert.match(r.text, /basys2\/constraints\/top\.ucf → basys2\/constraints\/blinky\.ucf/, r.text);
+  assert.deepEqual(await ucfs('rn'), ['basys2/constraints/blinky.ucf']);
+  assert.equal(await P.readFile('rn', 'basys2/constraints/blinky.ucf'), pins);
+  assert.deepEqual(await parts('rn'), [['basys2', 'blinky', 'basys2/constraints/blinky.ucf']]);
+  assert.equal((await P.readProject('rn')).constraints, 'basys2/constraints/blinky.ucf');
+  // (a module that is not the top, with its own file: renamed with it, the top's untouched)
+  await ok('set_top', { project: 'rn', top: 'knight' });
+  await ok('pin_planning', { project: 'rn' });
+  await ok('set_top', { project: 'rn', top: 'blinky' });
+  await ok('rename_module', { project: 'rn', module: 'knight', to: 'rider', file: 'keep' });
+  assert.deepEqual(await ucfs('rn'), ['basys2/constraints/blinky.ucf', 'basys2/constraints/rider.ucf']);
+  assert.deepEqual(await parts('rn'), [['basys2', 'blinky', 'basys2/constraints/blinky.ucf']]);
+  // (Set as Top takes its renamed file)
+  await ok('set_top', { project: 'rn', top: 'rider' });
+  assert.deepEqual(await parts('rn'), [['basys2', 'rider', 'basys2/constraints/rider.ucf']]);
+});

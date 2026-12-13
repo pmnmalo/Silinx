@@ -15,7 +15,8 @@ the test bench's unit under test), and **Wizard >** opens the kind's wizard (a m
 states…). Its *Import Files* tab copies files in, only those the place takes: an FPGA's HDL, drawings, wizards
 and C / C++ for Silinx HLS; an Arduino's sketch, C, C++ and assembly; a Pico's or an ESP32's Python; a PIC24's .hex. A
 constraints file is not a new source: I/O Pin Planning makes it. Each device keeps one per top module
-(`basys2/constraints/counter.ucf`), and Set as Top Module switches to the new top's. In the Design pane, the top
+(`basys2/constraints/counter.ucf`), and Set as Top Module switches to the new top's; renaming a module renames its file
+with it. In the Design pane, the top
 module's row has an **[I/O Pins]** tag: click it to open I/O Pin Planning for that device and module (its Table, Board
 and Text views). The first time a module is the top, its pins start from the board's, matched by its ports' names
 (clk, led, sw, btn…); saving writes the file. The Files view lists the constraints files. I/O Pin Planning always opens

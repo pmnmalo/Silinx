@@ -290,10 +290,10 @@ uiTest('#3179 the stopwatch lab: Try it on the board (a step to try, #8051), the
     assert.ok(out.includes(`Lab "Try it on the board", step ${k} of 5: ${title}`) && /Step done\./.test(out) && !/WARNING/.test(out), out);
   }
   // the reset on SW6 (wrong), then on SW7
-  const ucf = await readWs(env, 'stopwatch-fpga', 'basys2/constraints/top.ucf');
-  await writeWs(env, 'stopwatch-fpga', 'basys2/constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "E2"'));
+  const ucf = await readWs(env, 'stopwatch-fpga', 'basys2/constraints/stopwatch.ucf');
+  await writeWs(env, 'stopwatch-fpga', 'basys2/constraints/stopwatch.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "E2"'));
   assert.match(await checkStepOf(page, 4, 5), /WARNING: sw<0> is on the pin E2, not N3\nHint: On the Basys2, SW7 is the pin N3/);
-  await writeWs(env, 'stopwatch-fpga', 'basys2/constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "N3"'));
+  await writeWs(env, 'stopwatch-fpga', 'basys2/constraints/stopwatch.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "N3"'));
   assert.match(await checkStepOf(page, 4, 5), /Step done\./);
   assert.match(await checkStepOf(page, 5, 5), /Step done\.\nEvery step of the lab "Try it on the board" is done\./);
   assert.equal(await ticks(page), '✓ ✓ ✓ ✓ ✓<');

@@ -213,8 +213,8 @@ const STOPWATCH_EMULATOR = {
       id: 'project',
       title: { en: 'The project', pt: 'O projeto' },
       text: {
-        en: 'The top module `stopwatch` has the board\'s 50 MHz clock, the switch SW0 (`sw`, its reset), the four buttons (`btn`), the eight LEDs (`led`) and the display (`seg`, `dp`, `an`). Its constraints, constraints/top.ucf, put each of them on its pin of the Basys2.',
-        pt: 'O módulo de topo `stopwatch` tem o relógio de 50 MHz da placa, o interruptor SW0 (`sw`, o seu reset), os quatro botões (`btn`), os oito LEDs (`led`) e o mostrador (`seg`, `dp`, `an`). As suas restrições, constraints/top.ucf, põem cada um no seu pino da Basys2.',
+        en: 'The top module `stopwatch` has the board\'s 50 MHz clock, the switch SW0 (`sw`, its reset), the four buttons (`btn`), the eight LEDs (`led`) and the display (`seg`, `dp`, `an`). Its constraints, constraints/stopwatch.ucf, put each of them on its pin of the Basys2.',
+        pt: 'O módulo de topo `stopwatch` tem o relógio de 50 MHz da placa, o interruptor SW0 (`sw`, o seu reset), os quatro botões (`btn`), os oito LEDs (`led`) e o mostrador (`seg`, `dp`, `an`). As suas restrições, constraints/stopwatch.ucf, põem cada um no seu pino da Basys2.',
       },
       hint: { en: 'Open the stopwatch example (File ▸ New Project, the stopwatch example): its board is the Basys2.', pt: 'Abra o exemplo stopwatch (File ▸ New Project, o exemplo stopwatch): a sua placa é a Basys2.' },
       checks: [{ check: 'project', top: 'stopwatch', simTop: 'tb_stopwatch', board: 'basys2' }, { check: 'pins', pins: [{ port: 'sw<0>', loc: 'P11' }, { port: 'btn<0>', loc: 'G12' }] }],
@@ -242,8 +242,8 @@ const STOPWATCH_EMULATOR = {
       id: 'pin',
       title: { en: 'The reset on SW7', pt: 'O reset no SW7' },
       text: {
-        en: 'Move the reset from SW0 to SW7, the switch at the other end: open **Tools ▸ I/O Pin Planning** and give `sw<0>` the pin N3 (SW7) instead of P11 (SW0), or change its line in constraints/top.ucf. Save, and Check Syntax: no warnings.',
-        pt: 'Passe o reset de SW0 para SW7, o interruptor na outra ponta: abra **Tools ▸ I/O Pin Planning** e dê a `sw<0>` o pino N3 (SW7) em vez de P11 (SW0), ou mude a sua linha em constraints/top.ucf. Guarde, e verifique a sintaxe: sem avisos.',
+        en: 'Move the reset from SW0 to SW7, the switch at the other end: open **Tools ▸ I/O Pin Planning** and give `sw<0>` the pin N3 (SW7) instead of P11 (SW0), or change its line in constraints/stopwatch.ucf. Save, and Check Syntax: no warnings.',
+        pt: 'Passe o reset de SW0 para SW7, o interruptor na outra ponta: abra **Tools ▸ I/O Pin Planning** e dê a `sw<0>` o pino N3 (SW7) em vez de P11 (SW0), ou mude a sua linha em constraints/stopwatch.ucf. Guarde, e verifique a sintaxe: sem avisos.',
       },
       hint: { en: 'On the Basys2, SW7 is the pin N3: the constraints must say NET "sw<0>" LOC = "N3".', pt: 'Na Basys2, o SW7 é o pino N3: as restrições têm de dizer NET "sw<0>" LOC = "N3".' },
       checks: [{ check: 'pins', pins: [{ port: 'sw<0>', loc: 'N3' }] }, { check: 'syntax', warnings: [] }],
