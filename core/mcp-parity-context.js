@@ -120,8 +120,10 @@ export const CONTEXT_PARITY = {
     'Versions…': VERSIONS,
     'Source Properties…': ['set_source_properties'],
   }).map(([k, v]) => [`Row > uc > ${k}`, v])),
-  // (the bench's part menu, #7570: its Properties panel, a device's Change…, Delete)
+  // (the bench's part menu, #7570: its Properties panel, its datasheet (#8289), a device's Identify (#8232), Change…, Delete)
   'Part > Properties…': ['edit_circuit'],
+  'Part > Part Info…': ['part_info'],
+  'Part > Identify…': ['program_board'],   // (its identify, use and forget, #8232)
   'Part > Change…': ['change_device'],
   'Part > Delete': ['edit_circuit'],
 };
@@ -144,6 +146,8 @@ export const PROPERTY_PARITY = {
   'FCLK0, the PL\'s clock (MHz)': { setting: 'psClocks', tools: ['edit_circuit'] },
   'USB id': { setting: 'usb', tools: ['edit_circuit'] },
   'USB serial': { setting: 'usb', tools: ['edit_circuit'] },
+  'Identify…': { setting: 'usb', tools: ['edit_circuit', 'program_board'] },   // (the board signalled and its serial stored on this computer: program_board's identify and use, #8232)
+  'Forget': { setting: 'usb', tools: ['edit_circuit', 'program_board'] },   // (program_board's forget)
   '+ UART': { setting: 'interfaces', tools: ['edit_circuit'] },
   '+ GPIO': { setting: 'interfaces', tools: ['edit_circuit'] },
   '+ SPI': { setting: 'interfaces', tools: ['edit_circuit'] },
