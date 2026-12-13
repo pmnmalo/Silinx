@@ -63,7 +63,7 @@ test('#8225 a board\'s chip: its project\'s device, else its own; none for a boa
   assert.equal(boardChipType('arduino-uno'), null);
   assert.equal(boardChipType('no-such-board'), null);
   assert.deepEqual(chipWiring(part('basys2'), null, { part: 'xc3s100e', package: 'cp132' }).chip, { type: 'chip:xc3s100e-cp132', device: 'XC3S100E', package: 'CP132' });
-  assert.deepEqual(Object.keys(BOARD_CHIP), ['basys2', 'nexys2', 's3e-starter', 'papilio-one', 'nexys3', 'atlys', 'mimas-v2', 'cmod-s6', 'edge-spartan6', 'icebreaker', 'upduino', 'ulx3s', 'orangecrab', 'colorlight-i5',
+  assert.deepEqual(Object.keys(BOARD_CHIP), ['basys2', 'nexys2', 's3e-starter', 'papilio-one', 'nexys3', 'atlys', 'mimas-v2', 'cmod-s6', 'edge-spartan6', 'icebreaker', 'upduino', 'icestick', 'ulx3s', 'orangecrab', 'colorlight-i5',
     'tangnano9k', 'tangnano20k', 'tangnano4k', 'tangnano1k', 'tangprimer20k', 'tangprimer25k',
     'basys3', 'nexys-a7', 'arty-a7', 'cmod-a7', 'arty-s7', 'zybo-z7', 'arty-z7', 'boolean', 'urbana',
     's3-starter', 's3a-starter', 'elbert-v2', 'step-mxo2', 'machxo3-sk', 'gatemate-evb',
@@ -143,7 +143,7 @@ test('#8225 each board drawn with its chip: its chip and its points on its drawi
 test('#8225 blinky-fpga on every FPGA board: each one\'s wires, the MCP\'s line', async () => {
   for (const [board, n, free] of [['nexys2', 27, 45], ['s3e-starter', 15, 26], ['papilio-one', 1, 50],
     ['nexys3', 27, 95], ['atlys', 27, 51], ['mimas-v2', 27, 52], ['cmod-s6', 7, 0], ['edge-spartan6', 27, 65],
-    ['icebreaker', 24, 6], ['upduino', 15, 22], ['ulx3s', 27, 23], ['orangecrab', 21, 5], ['colorlight-i5', 27, 72],
+    ['icebreaker', 24, 6], ['upduino', 15, 22], ['icestick', 24, 11], ['ulx3s', 27, 23], ['orangecrab', 21, 5], ['colorlight-i5', 27, 72],
     ['tangnano9k', 27, 29], ['tangnano20k', 27, 12], ['tangnano4k', 27, 12], ['tangnano1k', 27, 2], ['tangprimer20k', 27, 23], ['tangprimer25k', 27, 42],
     ['basys3', 27, 69], ['nexys-a7', 27, 74], ['arty-a7', 27, 81], ['cmod-a7', 27, 35], ['arty-s7', 27, 25], ['zybo-z7', 27, 21],
     ['arty-z7', 27, 20], ['boolean', 27, 74], ['urbana', 27, 64],

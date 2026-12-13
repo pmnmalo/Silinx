@@ -1130,13 +1130,13 @@ pressed while held (by its name, `bd-btn`; let go, held until the PIC24 has had 
 Emulator's, #5618), R6 and the temperature a step down or up by their − and + (`bd-nudge`: a twentieth of R6's travel,
 a degree). Every board's LEDs, switches, buttons and digits are drawn on the bench, checked against its description
 (`test/board-drawn-parts.test.js`; a resource on a breadboard kit or a Pmod module is the module's); the gaps it lists
-are known, each its issue (#8365, #8366, #8368). A board's RGB LEDs are places of its board too (#8363: red, green and
+are known, each its issue (#8366, #8368). A board's RGB LEDs are places of its board too (#8363: red, green and
 blue, numbered after its LEDs), drawn and lit on the bench as its other LEDs. A circuit that is not the bench, or
 a bench with no device on it, keeps its own Try it. The MCP's `try_it` with the bench's file runs the bench (`bench`).
 A lone FPGA's bench (its board on it, or its device's own chip, #8049) runs the same, read as any bench
 (`singleBenchSystem`, `core/project-bench-model.js`: the board's or the chip's part the device, its top module,
-device, variant and constraints; the bench's circuit device; a board with no bench part, the iCEstick's, has its chip on its
-bench, tried on its board, #8174), its pins read from its constraints file (a chip's in its
+device, variant and constraints; the bench's circuit device; a board with no bench part has its chip on its bench, tried
+on its board, #8174, and so does an iCEstick bench made before the iCEstick had its part, #8365), its pins read from its constraints file (a chip's in its
 device's format, `nodeDevice` in `core/bench-fpga-project.js`); a chip's package pins wired on the bench are its device's pins,
 each its top's port its constraints place there, as a board's header pins are (`circuitNodePins`,
 `core/bench-circuit.js`; a chip is not implemented in a bench, its check's warning says so); where benches of several
@@ -1373,7 +1373,10 @@ pin, its 5V, 3V3 and GND the breadboard's power; no + VGA board, #6847), the Tan
 P6_1…P6_22, pin 1 of each at its HDMI's end, each its FPGA's pin at its bank's voltage, 1.8, 2.5 or 3.3 V, its 5V, 3V3 and GND the
 breadboard's power, its 1V8 and 2V5 drawn, not pins; its + VGA board's VGA over P7_1…P7_10), the Tang Nano 1K (#6984: its P5 and P4,
 P5_1…P5_20 and P4_1…P4_20, pin 1 of each at its LCD connector's end, each its FPGA's pin at 3.3 V, its 5V, 3V3 and GND the
-breadboard's power, its BL702's BL_IO23, BL_IO26 and BL_IO27 drawn, not pins; its + VGA board's VGA over P4_1…P4_9 and P4_13), the GateMate Evaluation Board (#6748: alone, its Pmods J17A and J17B its pins, its GPIO bank
+breadboard's power, its BL702's BL_IO23, BL_IO26 and BL_IO27 drawn, not pins; its + VGA board's VGA over P4_1…P4_9 and P4_13), the iCEstick
+(#8365: the board alone, its J1 and J3 along its long edges, pin 1, 3V3, at their right end, J3 9 pitches under J1, 8.65 on
+the board, J1_3…J1_10 and J3_3…J3_10 its FPGA pins, its Pmod J2 upright between them, J2_1…J2_4 and J2_7…J2_10; its 3V3 and
+GND the breadboard's power; its + VGA the same board, its VGA on a breadboard wired to J2 and J3), the GateMate Evaluation Board (#6748: alone, its Pmods J17A and J17B its pins, its GPIO bank
 connectors, 1.27 mm apart, drawn, not pins), the Arty S7 (#6750: its JA..JD along its top edge, its shield headers drawn,
 not pins) and the EDGE Spartan 6 (its expansion header J5 upright on its right edge: its 5V, 3V3, GND and GPIO0..15,
 `EDGE_J5`), their + VGA boards (#6753: their base board's drawing with their VGA module, the PmodVGA or a

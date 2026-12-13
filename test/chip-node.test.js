@@ -129,17 +129,20 @@ test('#8049 its device its chip\'s; its pins read from its constraints; the benc
   assert.equal(singleBenchSystem(pj, { ...m, parts: m.parts.filter((p) => p.id !== 'U1') }, BENCH_PATH), null);
 });
 
-test('#8174 a board with no bench part (the iCEstick): its bench its chip, a single device\'s System its board on it; a board with one still needs it', async () => {
+test('#8174 #8365 the iCEstick\'s bench its board, since it has its part; one made before, of its chip, still its board\'s System; a board with one always had it needs it', async () => {
   const { singleBenchSystem } = await import('../core/project-bench-model.js');
   const { missingBench } = await import('../core/project-bench.js');
   const { resolveBoard } = await import('../core/devices.js');
   const pj = { name: 'Stick', board: 'icestick', device: resolveBoard('icestick').device, top: 'stick', constraints: 'icestick/constraints/top.pcf', files: [] };
   const m = JSON.parse(missingBench(pj).text);
-  assert.deepEqual(m.parts.map((p) => p.type), ['chip:ice40hx1k-tq144']);
-  const sys = singleBenchSystem(pj, m, BENCH_PATH);
-  const node = sys.nodes.find((n) => n.kind === 'fpga');
+  assert.deepEqual(m.parts.map((p) => p.type), ['fpga-icestick']);
+  const own = singleBenchSystem(pj, m, BENCH_PATH).nodes.find((n) => n.kind === 'fpga');
+  assert.deepEqual([own.board, own.chip ?? null, own.module, own.device], ['icestick', null, 'stick', pj.device]);
+  // (a bench of before, #8174: its chip, tried on its board)
+  const old = { ...m, parts: [{ id: 'U1', type: 'chip:ice40hx1k-tq144', x: 0, y: 0, label: 'fpga' }] };
+  const node = singleBenchSystem(pj, old, BENCH_PATH).nodes.find((n) => n.kind === 'fpga');
   assert.deepEqual([node.board, 'chip' in node, node.module, node.device], ['icestick', false, 'stick', pj.device]);
-  // (the Basys2 has its bench part: a bench of its chip alone is not its bench)
+  // (the Basys2 has had its bench part: a bench of its chip alone is not its bench)
   const b2 = { ...pj, board: 'basys2', device: resolveBoard('basys2').device };
-  assert.equal(singleBenchSystem(b2, { ...m, parts: [{ ...m.parts[0], type: 'chip:xc3s100e-cp132' }] }, BENCH_PATH), null);
+  assert.equal(singleBenchSystem(b2, { ...old, parts: [{ ...old.parts[0], type: 'chip:xc3s100e-cp132' }] }, BENCH_PATH), null);
 });

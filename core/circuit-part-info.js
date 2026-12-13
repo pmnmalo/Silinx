@@ -144,6 +144,9 @@ const ABOUT = {
   'fpga-de10-nano': "Its GPIO headers' pins (JP1_1…JP1_40, JP7_1…JP7_40) and its Arduino header's (IO0…IO15, RESET; its analog pins, the ADC's, drawn, not pins), each its FPGA's pin: its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
   'fpga-de2-115': "Its GPIO header's pins (JP5_1…JP5_40, each its FPGA's pin; its HSMC connector drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
   // (#6638: the UPduino v3, a DIP module)
+  // (#8365)
+  'fpga-icestick': "A USB stick, its pins its headers' (J1_3…J1_10 and J3_3…J3_10 along its long edges, J2_1…J2_4 and J2_7…J2_10 its Pmod's, each its FPGA's pin): its 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
+  'fpga-icestick-vga': "The iCEstick, its VGA on a breadboard (its colours on the Pmod J2's pins, its syncs on J3_3 and J3_4): its J1, J3 and J2 pins (each its FPGA's pin) are its design's when the bench is tried (Try it); its 3V3 and GND power the breadboard.",
   'fpga-upduino': "A DIP-48 that straddles a breadboard's channel, its pins its headers' (J2_1…J2_24, J3_1…J3_24, each its FPGA's pin; VIO, RST, DONE, the flash's SS, SCK, SI, SO and the oscillator's 12M drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",
   // (#6893: the OrangeCrab, a Feather board)
   'fpga-orangecrab': "A Feather board that straddles a breadboard's channel, its pins its headers' as its silkscreen names them (J2's A0…A5, SCK, MOSI, MISO, 0, 1; J1's 13…5, SCL, SDA; each its FPGA's ball; VBAT, EN, RST and AREF drawn, not pins): its VUSB, 3V3 and GND power the breadboard; its other pins are its design's when the bench is tried (Try it).",

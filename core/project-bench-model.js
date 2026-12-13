@@ -70,6 +70,8 @@ export function projectBenchModel(pj, { files = [], texts = {} } = {}) {
  *  around it, and its bench holds no chip of it. The interface's and the MCP's. */
 export const bareChipRefusal = (id) => `${id}: a device with no board is tried as its chip on its bench, with the circuit around it, and its bench holds no chip of it: place its chip on the bench, or choose its board (Design Properties)`;
 
+// (the boards whose benches held their chip before the board had a bench part: the iCEstick's, #8174 then #8365)
+const CHIP_BENCHED = new Set(['icestick', 'icestick-vga']);
 /** A single FPGA project's bench as a System (#7785, the bench's Try it on its drawing): the bench's (`m` its circuit, at
  *  `path`: its board's node, its circuit's, their wires' links), its FPGA node the project's own device (its top module,
  *  device, board's variant, constraints: the project's System's node); a device with no board, its own chip's node (#8049);
@@ -78,13 +80,14 @@ export function singleBenchSystem(pj, m, path) {
   if (isSystemProject(pj) && !pj?.top) return null;
   const own = projectBenchModel(pj).model.nodes[0];
   // (its board's node, else its own chip's, #8049: a device with no board on its bench as its chip, chip:<part>-<package>)
-  // (a board with no bench part, the iCEstick's, #8174: its bench holds its chip, tried on its board)
+  // (a board with no bench part, #8174: its bench holds its chip, tried on its board; the iCEstick's made before it had
+  // one, #8365, too)
   const chip = own.device?.part && own.device?.package ? `${own.device.part}-${own.device.package}`.toLowerCase() : null;
   if (!own.board && !chip) return null;   // (a design and simulation project's: no board)
   const r = readBenchModel(JSON.stringify(m), { path, project: pj.name });
   const onChip = (n) => !n.board && n.chip === chip;
   const fpga = r.system?.nodes.find((n) => (own.board ? n.board === own.board : onChip(n)))
-    ?? (own.board && chip && !BOARD_PARTS.some((d) => d.board === own.board) ? r.system?.nodes.find(onChip) : null);
+    ?? (own.board && chip && (CHIP_BENCHED.has(own.board) || !BOARD_PARTS.some((d) => d.board === own.board)) ? r.system?.nodes.find(onChip) : null);
   if (!fpga) return null;
   const keep = { module: own.module, device: own.device, constraints: own.constraints, lang: own.lang, ...(own.variant != null ? { variant: own.variant } : {}),
     ...(own.board && !fpga.board ? { board: own.board } : {}) };

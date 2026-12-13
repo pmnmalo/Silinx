@@ -27,8 +27,6 @@ const { stm32Art } = await import('../web/js/emulator-stm32.js');
 const KNOWN_FPGA = {
   // (#8368: the Tang Nano 20K's WS2812, its art's: a serial LED, not lit by a pin's level)
   tangnano20k: ['rgb_led'],
-  // (#8365: no bench drawing at all)
-  icestick: ['(no drawing)'], 'icestick-vga': ['(no drawing)'],
 };
 // (#8366: drawn, but not live in the bench's Try it)
 const KNOWN_MCU = { 'microbit-v2': ['display', 'A', 'B'], 'nucleo-f401re': ['B1'], 'msp-exp430g2et': ['D1', 'D2', 'D3 red', 'D3 green', 'D3 blue', 'S1'], 'msp-exp430fr2433': ['LED1', 'LED2', 'S1', 'S2'] };
@@ -187,4 +185,17 @@ test('#8364 the DE0-CV\'s KEY4 (RESET_N) a button of its places, where its art d
   const oc = BOARDS.find((x) => x.id === 'orangecrab');
   assert.equal(oc.resources.find((r) => r.name === 'rst_n').dir, 'out');
   assert.equal((await boardDrawing('orangecrab'))[1](oc).some((q) => q.res === 'rst_n'), false);
+});
+
+test('#8365 the iCEstick drawn on the bench: the board alone, its LEDs D1..D5 (D5 green) on it, its + VGA drawn as it', async () => {
+  const { BOARD_PARTS } = await import('../core/circuit-boards.js');
+  for (const id of ['icestick', 'icestick-vga']) {
+    const d = BOARD_PARTS.find((x) => x.board === id), b = BOARDS.find((x) => x.id === id);
+    const [art, placesOf] = await boardDrawing(d.art ?? d.board), a = BOARD_ART[d.art ?? d.board];
+    assert.match(art(), /iCE40HX1K/, id);
+    assert.doesNotMatch(art(), /BREADBOARD/, `${id}: its breadboards not the board's`);
+    const leds = placesOf(b).filter((q) => q.kind === 'led');
+    assert.deepEqual(leds.map((q) => [q.k, q.colour ?? 'green']), [[0, 'red'], [1, 'red'], [2, 'red'], [3, 'red'], [4, 'green']], id);
+    for (const q of leds) assert.ok(q.x >= 0 && q.x + q.w <= a.w && q.y >= 0 && q.y + q.h <= a.h, `${id} LED${q.k + 1} on the board`);
+  }
 });

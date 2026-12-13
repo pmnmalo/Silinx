@@ -85,8 +85,8 @@ const row = (x, y, n, o, d = 12) => Array.from({ length: n }, (_, i) => {
   return `<rect x="${cx}" y="${cy}" width="${w}" height="${hgt}" fill="#161616"/><rect x="${cx + (o === 'h' ? 3 : 0)}" y="${cy + (o === 'h' ? 0 : 3)}" width="${o === 'h' ? 8 : 6}" height="${o === 'h' ? 6 : 8}" fill="${LEAD}"/>`;
 }).join('');
 
-/** Its drawing alone: the PCB, its parts and silkscreen. */
-function icestickArt() {
+/** Its drawing alone: the PCB, its parts and silkscreen (the bench's too, #8365). */
+export function icestickArt() {
   return `
     <rect x="0" y="59" width="160" height="121" rx="3" fill="#c7cbd1" stroke="#6b7079" stroke-width="2"/><rect x="30" y="80" width="28" height="18" fill="#6b7079"/><rect x="30" y="141" width="28" height="18" fill="#6b7079"/>
     <defs><linearGradient id="istpcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PCB}"/><stop offset="1" stop-color="#155530"/></linearGradient></defs>

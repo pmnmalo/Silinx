@@ -8,7 +8,7 @@
 // web/js/emulator-*.js): its drawing's size in pixels, its pitch (0.1 inch) and where its pin 1 (the part's place) is on
 // it are ART's, its body on the grid the drawing's. Isomorphic module.
 import { mcuBoard } from './bench-doc.js';
-import { BOARDS, UPDUINO_J2, UPDUINO_J3 } from './boards.js';
+import { BOARDS, UPDUINO_J2, UPDUINO_J3, ICESTICK_J1, ICESTICK_J3, ICESTICK_PMOD } from './boards.js';
 import { ORANGECRAB_J1, ORANGECRAB_J2, I5_HEADER_PADS } from './boards-ulx3s.js';
 import { TANG20K_J5, TANG20K_J6, TANG4K_P6, TANG4K_P7, tang4kStandard, TANG1K_P4, TANG1K_P5, PRIMER20K_PMODS, PRIMER20K_PMOD_COLS, PRIMER25K_PMODS, PRIMER25K_J3, PRIMER25K_PMOD_AT } from './boards-tangnano9k.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
@@ -89,6 +89,8 @@ export const BOARD_ART = {
   // the left); P6 8 pitches under P7)
   tangnano4k: { w: 895, h: 341, pitch: 37.9, pin1: [874, 17] },
   tangnano1k: { w: 871, h: 318, pitch: 37.9, pin1: [853, 26] },   // (#6984: 58.4 x 21.3 mm, its headers 0.7 inch apart)
+  // (#8365) the iCEstick alone, its USB plug on the left: J1's pin 1 (3.3 V), the right end of its top edge's header
+  icestick: { w: 1000, h: 236, pitch: 23.7, pin1: [965, 15] },
   'step-mxo2': { w: 1040, h: 360, pitch: 50.8, pin1: [38, 28] },
   'machxo3-sk': { w: 762, h: 762, pitch: 25.4, pin1: [600, 657] },
   ulx3s: { w: 940, h: 508, pitch: 25.4, pin1: [13, 62.8] },
@@ -541,6 +543,15 @@ const dockPmod = (J, locs, c0, r0) => [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5]
 const tangPrimer20k = () => kitBoard('tangprimer20k', 'Sipeed Tang Primer 20K', PRIMER20K_PMODS.flatMap((locs, g) => dockPmod(`PMOD${g}`, locs, PRIMER20K_PMOD_COLS[g], 0)));
 const tangPrimer25k = () => kitBoard('tangprimer25k', 'Sipeed Tang Primer 25K', [...header('J3', PRIMER25K_J3, (n) => [col(n), odd(n) ? 0 : -1]),
   ...PRIMER25K_PMODS.flatMap((locs, g) => dockPmod(`J${4 + g}`, locs, PRIMER25K_PMOD_AT.cols[g], PRIMER25K_PMOD_AT.row))]);
+// (#8365) the iCEstick, seen from above, its USB plug on the left: J1 along its top edge and J3 along its bottom edge (9
+// pitches under it, 8.65 on the board), pin 1 (3.3 V) at their right end, 2 GND, 3..10 their FPGA pins leftwards; the Pmod
+// J2 upright between them (2 and 3 pitches from pin 1's column, its rows 2..7 under J1): pins 1..6 its right column bottom
+// to top (1..4 its FPGA pins, 5 GND, 6 3V3), 7..12 its left column
+const icestickRow = (J, locs, dy) => ['3V3', 'GND', ...locs].map((loc, j) => [`${J}_${j + 1}`, -j || 0, dy, loc]);
+const icestickPmod = () => [0, 1].flatMap((c) => [0, 1, 2, 3, 4, 5].map((i) => [`J2_${c * 6 + i + 1}`, -2 - c, 7 - i, i < 4 ? ICESTICK_PMOD[c * 4 + i] : i === 4 ? 'GND' : '3V3']));
+const icestick = () => kitBoard('icestick', 'Lattice iCEstick', [...icestickRow('J1', ICESTICK_J1, 0), ...icestickRow('J3', ICESTICK_J3, 9), ...icestickPmod()]);
+// (its VGA on a breadboard, wired to J2 and J3: the board's pins all its, drawn as the iCEstick's)
+const icestickVga = () => ({ ...icestick(), type: 'fpga-icestick-vga', title: 'Lattice iCEstick + VGA', board: 'icestick-vga', art: 'icestick' });
 const KIT_BOARDS = [
   kitBoard('icebreaker', '1BitSquared iCEBreaker', [[ICEBREAKER_PMOD1A, '1A', 0], [ICEBREAKER_PMOD1B, '1B', 10]].flatMap(([locs, P, dx]) =>
     [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
@@ -660,7 +671,7 @@ const TERASIC_BOARDS = [
 
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636). */
-export const BOARD_PARTS = [uno(), nano(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), ...VGA_BOARDS.map(vgaBoard)];
+export const BOARD_PARTS = [uno(), nano(), esp32(), esp32Devkit('esp32-c3-devkitm'), esp32Devkit('esp32-s3-devkitc'), pico('pico'), pico('pico-w'), pico('pico2'), pico('pico2-w'), microbit(), bluepill(), nucleo(), launchpad('msp-exp430g2et', G2ET_HEADERS), launchpad('msp-exp430fr2433', FR2433_HEADERS), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), realDigital('boolean'), realDigital('urbana'), icestick(), ...VGA_BOARDS.map(vgaBoard), icestickVga()];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART

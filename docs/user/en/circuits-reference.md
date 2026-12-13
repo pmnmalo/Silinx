@@ -80,7 +80,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   the boards drawn so `BOARD_CHIP`'s, a family's file each, `core/board-chip-<family>.js`, the others as before: the
   Spartan-3E boards, the Basys2, the Nexys2, the Spartan-3E Starter Kit and the Papilio One, `core/board-chip-s3.js`;
   the Spartan-6 boards, the Nexys3, the Atlys, the Mimas V2, the Cmod S6 and the EDGE Spartan 6, `core/board-chip-s6.js`;
-  the iCE40 boards, the iCEBreaker and the UPduino, `core/board-chip-ice40.js`; the ECP5 boards, the ULX3S, the
+  the iCE40 boards, the iCEBreaker, the UPduino and the iCEstick (#8365), `core/board-chip-ice40.js`; the ECP5 boards, the ULX3S, the
   OrangeCrab and the Colorlight i5, `core/board-chip-ecp5.js`; the Gowin boards, the Tang Nano 9K, 20K, 4K and 1K and the
   Tang Primer 20K and 25K Docks, `core/board-chip-gowin.js`; the 7-series boards, the Basys 3, the Nexys A7, the Arty A7,
   the Cmod A7, the Arty S7, the Zybo Z7, the Arty Z7, the Boolean and the Urbana, `core/board-chip-xc7.js`; the others, the

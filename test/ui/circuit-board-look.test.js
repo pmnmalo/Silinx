@@ -44,13 +44,14 @@ uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their
   await page.click(`${ED} .circ-check`);
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F3 \(Digilent Zybo Z7\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
   assert.deepEqual(await warnings(page), said);
-  // the emulators' drawings: their names, an FPGA board's 8 LEDs, 8 switches (and its power switch), 4 buttons, 4 digits
+  // the emulators' drawings: their names, an FPGA board's 8 LEDs, 8 switches (and its power switch), 4 buttons, 4 digits;
+  // the Explorer 16/32's LEDs D3-D10 and buttons S3-S6 (#8362), the Zybo Z7's RGB LED's three (#8363)
   const look = (id) => page.eval((ed, pid) => {
     const a = document.querySelector(`${ed} [data-id=${pid}] .circ-board-art`);
     const n = (s) => a.querySelectorAll(s).length;
     return [[...a.querySelectorAll('text')].map((t) => t.textContent).find((t) => /^(UNO|NANO|ESP32-DevKitC V4|BASYS 2|NEXYS 2|EXPLORER 16\/32|ZYBO Z7)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
   }, ED, id);
-  assert.deepEqual([await look('A1'), await look('A2'), await look('E1'), await look('F1'), await look('F2'), await look('X1'), await look('F3')], [['UNO', 0, 0, 0, 0], ['NANO', 0, 0, 0, 0], ['ESP32-DevKitC V4', 0, 0, 0, 0], ['BASYS 2', 8, 9, 4, 4], ['NEXYS 2', 8, 9, 4, 4], ['EXPLORER 16/32', 0, 0, 0, 0], ['ZYBO Z7', 4, 5, 4, 0]]);
+  assert.deepEqual([await look('A1'), await look('A2'), await look('E1'), await look('F1'), await look('F2'), await look('X1'), await look('F3')], [['UNO', 0, 0, 0, 0], ['NANO', 0, 0, 0, 0], ['ESP32-DevKitC V4', 0, 0, 0, 0], ['BASYS 2', 8, 9, 4, 4], ['NEXYS 2', 8, 9, 4, 4], ['EXPLORER 16/32', 8, 0, 4, 0], ['ZYBO Z7', 7, 5, 4, 0]]);
   // every pin of each where the drawing has it (the Explorer's: J46's and J48's 100 holes; the Zybo Z7's Pmods along its
   // bottom edge and its right edge's JA, #6433)
   for (const id of ['A1', 'A2', 'E1', 'F1', 'F2', 'X1', 'F3']) assert.deepEqual(await unmatched(page, id), [], `${id}: its pins on its drawing's`);
