@@ -1,10 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Show inside's microcontroller boards (#8225, core/board-chip-mcu.js): each one's chip and its fixed wiring, against the
 // boards' pin maps written out here from their schematics (an independent reference): each header pin of the board's its
-// one chip's pin, the board's own parts' wires, every point on the drawing, no wire across the chip's body.
+// one chip's pin, the board's own parts' wires, every point on the drawing, no wire across the chip's body nor off the
+// board.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MCU_CHIP, hasMcuChip, mcuWiring, mcuPoints, mcuInsideData, mcuInsideLines } from '../core/board-chip-mcu.js';
+import { MCU_CHIP, MCU_LANES, hasMcuChip, mcuWiring, mcuPoints, mcuInsideData, mcuInsideLines } from '../core/board-chip-mcu.js';
 import { partDef } from '../core/circuit-parts.js';
 import { BOARD_ART } from '../core/circuit-boards.js';
 import { routeWires } from '../core/board-chip-route.js';
@@ -42,6 +43,30 @@ test('#8225 the Arduinos: each of the board\'s pins its one chip\'s pin, as thei
   assert.equal(mcuWiring(partDef('fpga-basys2')), null);
 });
 
+// the ESP32 modules' datasheets' pin tables (Espressif's: pin number → name), some of each
+const MODULES = {
+  'esp32-devkitc': { 1: 'GND', 3: 'EN', 4: 'SENSOR_VP', 5: 'SENSOR_VN', 14: 'IO12', 15: 'GND', 17: 'SD2', 20: 'CLK', 24: 'IO2', 25: 'IO0', 32: 'NC', 34: 'RXD0', 35: 'TXD0', 38: 'GND' },
+  'esp32-s3-devkitc': { 1: 'GND', 3: 'EN', 8: 'IO15', 12: 'IO8', 14: 'IO20', 15: 'IO3', 16: 'IO46', 26: 'IO45', 27: 'IO0', 36: 'RXD0', 37: 'TXD0', 39: 'IO1', 40: 'GND' },
+  'esp32-c3-devkitm': { 3: '3V3', 5: 'IO2', 8: 'EN', 12: 'IO0', 16: 'IO10', 18: 'IO4', 23: 'IO9', 26: 'IO18', 30: 'RXD0', 31: 'TXD0', 36: 'GND', 48: 'GND' },
+};
+
+test('#8225 the ESP32 boards: each module\'s pins its datasheet\'s, each of the board\'s pins one module pin\'s, its own parts\' wires', () => {
+  for (const [id, table] of Object.entries(MODULES)) {
+    const d = partDef(id), w = mcuWiring(d);
+    for (const [n, name] of Object.entries(table)) assert.equal(w.pins[n - 1][0], name, `${id}: pin ${n}`);
+    for (const p of mcuBoard(id).pins) assert.equal(w.wires.filter((x) => x.name === p).length, 1, `${id}: ${p}`);
+  }
+  const parts = (id) => mcuWiring(partDef(id)).wires.filter((x) => !x.header).map((x) => `${x.pin} ${x.name}`);
+  assert.deepEqual(parts('esp32-devkitc'), ['3V3 LDO', 'EN EN button', 'IO0 BOOT button', 'RXD0 CP2102 TX', 'TXD0 CP2102 RX']);
+  assert.deepEqual(parts('esp32-c3-devkitm'), ['3V3 LDO', 'EN RST button', 'IO8 RGB', 'IO9 BOOT button', 'RXD0 USB-UART TX', 'TXD0 USB-UART RX']);
+  assert.deepEqual(parts('esp32-s3-devkitc'), ['3V3 LDO', 'EN RST button', 'IO19 USB D-', 'IO20 USB D+', 'IO0 BOOT button', 'IO38 RGB', 'RXD0 USB-UART TX', 'TXD0 USB-UART RX']);
+  // (a module's pin its board's: the DevKitC's SENSOR_VP GPIO36, RXD0 GPIO3; the S3's RXD0 GPIO44, EN its RST)
+  const to = (id, pin) => mcuWiring(partDef(id)).wires.filter((x) => x.pin === pin && x.header).map((x) => x.name);
+  assert.deepEqual([to('esp32-devkitc', 'SENSOR_VP'), to('esp32-devkitc', 'RXD0'), to('esp32-s3-devkitc', 'RXD0'), to('esp32-s3-devkitc', 'EN'), to('esp32-c3-devkitm', 'TXD0')],
+    [['GPIO36'], ['GPIO3'], ['GPIO44'], ['RST'], ['GPIO21']]);
+  assert.deepEqual(mcuWiring(partDef('esp32-devkitc')).chip, { device: 'ESP32-WROOM-32', package: 'module' });
+});
+
 test('#8225 each microcontroller board drawn with its chip: its chip and its points on its drawing, no wire across the chip', () => {
   for (const [id, c] of Object.entries(MCU_CHIP)) {
     const d = partDef(id), w = mcuWiring(d), a = BOARD_ART[id], r = c.chip, at = mcuPoints(d, w);
@@ -50,10 +75,11 @@ test('#8225 each microcontroller board drawn with its chip: its chip and its poi
     at.forEach((p, n) => assert.ok(Number.isFinite(p.x) && inArt(p.x, p.y), `${id}: ${w.wires[n].name}'s point on its drawing`));
     // (its pins on its body's edges)
     for (const [name, [x, y]] of w.pins) assert.ok(x === r.x || x === r.x + r.w || y === r.y || y === r.y + r.h || Math.abs(x - r.x) < 1e-9 || Math.abs(y - r.y - r.h) < 1e-9, `${id}: ${name} on an edge`);
-    const paths = routeWires(r, w.wires.map((x, n) => ({ from: x.from, to: at[n] })));
+    const paths = routeWires(r, w.wires.map((x, n) => ({ from: x.from, to: at[n] })), MCU_LANES);
     const inside = (x, y) => x > r.x + 0.5 && x < r.x + r.w - 0.5 && y > r.y + 0.5 && y < r.y + r.h - 0.5;
     paths.forEach((p, n) => {
       assert.ok(p.every((q, i) => !i || q[0] === p[i - 1][0] || q[1] === p[i - 1][1]), `${id}: ${w.wires[n].pin}'s wire horizontal and vertical`);
+      assert.ok(p.every(([x, y]) => inArt(x, y)), `${id}: ${w.wires[n].pin} → ${w.wires[n].name} on the board`);
       for (let i = 1; i < p.length - 1; i++) for (let t = 0; t <= 1; t += 0.05) {
         assert.ok(!inside(p[i][0] + (p[i + 1][0] - p[i][0]) * t, p[i][1] + (p[i + 1][1] - p[i][1]) * t), `${id}: ${w.wires[n].pin} → ${w.wires[n].name} across the chip`);
       }

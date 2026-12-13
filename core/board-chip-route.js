@@ -36,13 +36,24 @@ export function exitSide(r, t) {
 }
 
 /** The paths of the wires `ws` ([{ from: [x, y] (its pin), to: { x, y, exit, via, i } (its point; i its index in its
- *  via's group, each next one a lane further) }]) out of the chip's rectangle `r`: a list of points each, in ws's order. */
-export function routeWires(r, ws) {
+ *  via's group, each next one a lane further) }]) out of the chip's rectangle `r`: a list of points each, in ws's order.
+ *  `pack` (a microcontroller board's, close to its headers): the wires whose runs along a side do not overlap share a lane,
+ *  `lane0` and `lane` its first lane's offset and the step between two. */
+export function routeWires(r, ws, { pack = false, lane0 = LANE0, lane: step = LANE } = {}) {
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-  // (each side's lanes: the nearest points the innermost)
-  const lane = new Map(), next = { top: 0, bottom: 0, left: 0, right: 0 };
+  // (each side's lanes: the nearest points the innermost; packed, the first lane free along a wire's run)
+  const lane = new Map(), next = { top: 0, bottom: 0, left: 0, right: 0 }, runs = { top: [], bottom: [], left: [], right: [] };
+  const run = (w, side) => { const along = side === 'top' || side === 'bottom' ? 0 : 1, v = w.to.via?.[0] ? w.to.via[0].v + (w.to.via[0].d ?? 0) * (w.to.i ?? 0) : along ? w.to.y : w.to.x;
+    return [Math.min(w.from[along], v) - 1, Math.max(w.from[along], v) + 1]; };
   ws.map((w, n) => ({ n, side: exitSide(r, w.to), dist: Math.hypot(w.to.x - cx, w.to.y - cy) })).sort((a, b) => a.dist - b.dist || a.n - b.n)
-    .forEach((x) => lane.set(x.n, { side: x.side, off: LANE0 + LANE * next[x.side]++ }));
+    .forEach((x) => {
+      if (!pack) { lane.set(x.n, { side: x.side, off: lane0 + step * next[x.side]++ }); return; }
+      const [a, b] = run(ws[x.n], x.side), used = runs[x.side];
+      let k = 0;
+      while (used.some((u) => u.k === k && u.a < b && a < u.b)) k++;
+      used.push({ k, a, b });
+      lane.set(x.n, { side: x.side, off: lane0 + step * k });
+    });
   return ws.map((w, n) => {
     const { side, off } = lane.get(n), [bx, by] = w.from, t = w.to;
     // (out of the chip, across its side, to its lane)

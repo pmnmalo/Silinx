@@ -12,13 +12,19 @@ import { boardNodeId } from './system-circuit.js';
 import { mcuChipPart } from './mcu-chips.js';
 
 // (a DIP's pins over the rectangle r: 1…n/2 along its bottom edge left to right, then back along its top edge; a QFP's from
-// its left side's top, counter-clockwise: its left side down, its bottom, its right side up, its top)
+// its left side's top, counter-clockwise: its left side down, its bottom, its right side up, its top; a module's along the
+// sides `sides` lists ([side, count]), counter-clockwise likewise)
 const dipPads = (names, r) => { const h = names.length / 2, s = r.w / (h - 1); return names.map((n, i) => [n, i < h ? [r.x + i * s, r.y + r.h] : [r.x + (names.length - 1 - i) * s, r.y], i < h ? 'bottom' : 'top']); };
-const qfpPads = (names, r) => {
-  const q = names.length / 4, sx = r.w / (q + 1), sy = r.h / (q + 1);
-  return names.map((n, i) => { const side = Math.floor(i / q), j = (i % q) + 1;
-    return [n, [[r.x, r.y + j * sy], [r.x + j * sx, r.y + r.h], [r.x + r.w, r.y + r.h - j * sy], [r.x + r.w - j * sx, r.y]][side], ['left', 'bottom', 'right', 'top'][side]]; });
+const sidePads = (names, r, sides) => {
+  const out = [];
+  let i = 0;
+  for (const [side, n] of sides) for (let j = 1; j <= n; j++, i++) {
+    const sx = (r.w / (n + 1)) * j, sy = (r.h / (n + 1)) * j;
+    out.push([names[i], { left: [r.x, r.y + sy], bottom: [r.x + sx, r.y + r.h], right: [r.x + r.w, r.y + r.h - sy], top: [r.x + r.w - sx, r.y] }[side], side]);
+  }
+  return out;
 };
+const qfpPads = (names, r) => sidePads(names, r, ['left', 'bottom', 'right', 'top'].map((s) => [s, names.length / 4]));
 
 // the ATmega328P's TQFP-32 (the Nano's), its datasheet's pins (its ADC6 and ADC7 the Nano's A6 and A7)
 const ATMEGA328P_TQFP32 = ['PD3', 'PD4', 'GND', 'VCC', 'GND', 'VCC', 'PB6', 'PB7', 'PD5', 'PD6', 'PD7', 'PB0', 'PB1', 'PB2',
@@ -26,11 +32,28 @@ const ATMEGA328P_TQFP32 = ['PD3', 'PD4', 'GND', 'VCC', 'GND', 'VCC', 'PB6', 'PB7
 // (an ATmega328P's pin's Arduino pin: PD0 D0, PB0 D8, PC0 A0, ADC6 A6)
 const arduinoPin = (s) => (/^PD[0-7]$/.test(s) ? `D${s[2]}` : /^PB[0-5]$/.test(s) ? `D${8 + +s[2]}` : /^PC[0-5]$/.test(s) ? `A${s[2]}` : /^ADC[67]$/.test(s) ? `A${s[3]}` : null);
 
-/** Each microcontroller board drawn with its chip: { device, package, form ('dip' | 'qfp'), names (its pins in their
+/** Each microcontroller board drawn with its chip: { device, package, form ('dip' | 'qfp' | 'module': its pads along
+ *  `sides`), names (its pins in their
  *  order: the bare chip's, core/mcu-chips.js, where it is one), chip: its body's place { x, y, w, h }, as(pin) the board's
  *  pin a chip's pin is (a header's), to: { pin: [what else it is wired to: a header's pin's name or a points' name] },
  *  points: { name: { x, y, dir ('in' | 'out' | 'io' | 'pwr'), exit, via } } (its own parts' places), route: { header pin:
  *  { exit, via } } }. */
+// the ESP32 modules' pins, their datasheets' (seen from above, the antenna at the top: down the left side, along the bottom,
+// up the right side, along the top; their middle's ground pads not drawn), and each one's board's pin
+const WROOM32 = ['GND', '3V3', 'EN', 'SENSOR_VP', 'SENSOR_VN', 'IO34', 'IO35', 'IO32', 'IO33', 'IO25', 'IO26', 'IO27', 'IO14', 'IO12',
+  'GND', 'IO13', 'SD2', 'SD3', 'CMD', 'CLK', 'SD0', 'SD1', 'IO15', 'IO2',
+  'IO0', 'IO4', 'IO16', 'IO17', 'IO5', 'IO18', 'IO19', 'NC', 'IO21', 'RXD0', 'TXD0', 'IO22', 'IO23', 'GND'];
+const S3_WROOM1 = ['GND', '3V3', 'EN', 'IO4', 'IO5', 'IO6', 'IO7', 'IO15', 'IO16', 'IO17', 'IO18', 'IO8', 'IO19', 'IO20',
+  'IO3', 'IO46', 'IO9', 'IO10', 'IO11', 'IO12', 'IO13', 'IO14', 'IO21', 'IO47', 'IO48', 'IO45',
+  'IO0', 'IO35', 'IO36', 'IO37', 'IO38', 'IO39', 'IO40', 'IO41', 'IO42', 'RXD0', 'TXD0', 'IO2', 'IO1', 'GND'];
+const C3_MINI1 = ['GND', 'GND', '3V3', 'NC', 'IO2', 'IO3', 'NC', 'EN', 'NC', 'NC', 'GND',
+  'IO0', 'IO1', 'GND', 'NC', 'IO10', 'NC', 'IO4', 'IO5', 'IO6', 'IO7', 'IO8', 'IO9', 'NC',
+  'NC', 'IO18', 'IO19', 'NC', 'NC', 'RXD0', 'TXD0', 'NC', 'NC', 'NC', 'NC', ...Array(13).fill('GND')];
+// (a module's pin's board pin: IO4 GPIO4, its UART0's the board's, EN its reset's)
+const esp32Pin = (uart, en = 'EN', more = {}) => (s) => more[s] ?? (/^IO\d+$/.test(s) ? `GPIO${s.slice(2)}` : s === 'RXD0' ? `GPIO${uart[0]}` : s === 'TXD0' ? `GPIO${uart[1]}` : s === 'EN' ? en : s);
+// (each ESP32 board's module lies with its antenna on the left: its left side the drawing's bottom, its bottom the
+// drawing's right side, its right side the drawing's top, its top the left)
+
 export const MCU_CHIP = {
   'arduino-uno': {
     device: 'ATMEGA328P', package: 'PDIP28', form: 'dip', names: () => mcuChipPart('chip:atmega328p-pdip28').pins.map((q) => q.name),
@@ -63,7 +86,45 @@ export const MCU_CHIP = {
     },
     route: {},
   },
+  'esp32-devkitc': {
+    device: 'ESP32-WROOM-32', package: 'module', form: 'module', names: () => WROOM32, sides: [['bottom', 14], ['right', 10], ['top', 14]],
+    chip: { x: 66, y: 47, w: 177, h: 170 }, as: esp32Pin([3, 1], 'EN', { SENSOR_VP: 'GPIO36', SENSOR_VN: 'GPIO39' }),
+    to: { EN: ['EN button'], IO0: ['BOOT button'], TXD0: ['CP2102 RX'], RXD0: ['CP2102 TX'], '3V3': ['LDO'] },
+    points: {
+      // (its EN and BOOT buttons, its USB serial chip CP2102's pins, its regulator)
+      'EN button': { x: 418, y: 71, dir: 'in' }, 'BOOT button': { x: 418, y: 197, dir: 'in' },
+      'CP2102 RX': { x: 318, y: 124, dir: 'io' }, 'CP2102 TX': { x: 318, y: 136, dir: 'io' }, LDO: { x: 268, y: 73, dir: 'pwr' },
+    },
+    route: {},
+  },
+  'esp32-c3-devkitm': {
+    device: 'ESP32-C3-MINI-1', package: 'module', form: 'module', names: () => C3_MINI1, sides: [['bottom', 11], ['right', 13], ['top', 11], ['left', 13]],
+    chip: { x: 45, y: 58, w: 113, h: 125 }, as: esp32Pin([20, 21], 'RST'),
+    to: { EN: ['RST button'], IO9: ['BOOT button'], TXD0: ['USB-UART RX'], RXD0: ['USB-UART TX'], IO8: ['RGB'], '3V3': ['LDO'] },
+    points: {
+      // (its RST and BOOT buttons, its USB serial chip's pins, its RGB LED on IO8, its regulator)
+      'RST button': { x: 318, y: 74, dir: 'in' }, 'BOOT button': { x: 318, y: 166, dir: 'in' },
+      'USB-UART RX': { x: 250, y: 114, dir: 'io' }, 'USB-UART TX': { x: 250, y: 126, dir: 'io' }, RGB: { x: 195, y: 160, dir: 'out' }, LDO: { x: 192, y: 78, dir: 'pwr' },
+    },
+    route: {},
+  },
+  'esp32-s3-devkitc': {
+    device: 'ESP32-S3-WROOM-1', package: 'module', form: 'module', names: () => S3_WROOM1, sides: [['bottom', 14], ['right', 12], ['top', 14]],
+    chip: { x: 62, y: 35, w: 181, h: 170 }, as: esp32Pin([44, 43], 'RST'),
+    to: { EN: ['RST button'], IO0: ['BOOT button'], TXD0: ['USB-UART RX'], RXD0: ['USB-UART TX'], IO38: ['RGB'], IO19: ['USB D-'], IO20: ['USB D+'], '3V3': ['LDO'] },
+    points: {
+      // (its RST and BOOT buttons, its USB serial chip's pins, its RGB LED on IO38, its USB socket's D- and D+ (the ESP32-S3's
+      // own USB), its regulator)
+      'RST button': { x: 478, y: 74, dir: 'in' }, 'BOOT button': { x: 478, y: 162, dir: 'in' },
+      'USB-UART RX': { x: 404, y: 113, dir: 'io' }, 'USB-UART TX': { x: 404, y: 125, dir: 'io' }, RGB: { x: 290, y: 150, dir: 'out' },
+      'USB D-': { x: 545, y: 64, dir: 'io' }, 'USB D+': { x: 545, y: 76, dir: 'io' }, LDO: { x: 356, y: 72, dir: 'pwr' },
+    },
+    route: {},
+  },
 };
+
+/** How a microcontroller board's wires are routed (core/board-chip-route.js routeWires): its lanes packed, close. */
+export const MCU_LANES = { pack: true, lane0: 3, lane: 2.2 };
 
 /** Whether the board part `d` (its definition, core/circuit-boards.js BOARD_PARTS') is a microcontroller board drawn with
  *  its chip under Show inside. */
@@ -75,7 +136,7 @@ export const hasMcuChip = (d) => !!MCU_CHIP[d?.board] && d?.kind === 'board';
 export function mcuWiring(d) {
   const c = MCU_CHIP[d?.board];
   if (!c) return null;
-  const names = c.names(), pins = (c.form === 'dip' ? dipPads : qfpPads)(names, c.chip);
+  const names = c.names(), pins = c.form === 'dip' ? dipPads(names, c.chip) : c.form === 'module' ? sidePads(names, c.chip, c.sides) : qfpPads(names, c.chip);
   const header = new Set((d.pins ?? []).map((q) => q.name)), wires = [], seen = new Set();
   for (const [pin, from, side] of pins) {
     if (seen.has(pin)) continue;
@@ -87,22 +148,30 @@ export function mcuWiring(d) {
 }
 
 /** The connection point of each of the board part `d`'s wires (`w` mcuWiring's), in their order: { x, y, exit, via }, a
- *  header's pin's on its pad (the nearest of its name's: a GND's), a part's its own; its route `route`'s for that wire ('pin
- *  name'), else for its point's name, else out of the chip by its pin's side, and from a side to a point over or under the
- *  chip along a lane of its own short of it (the farther the pin from the chip's middle, the nearer the point). */
+ *  header's pin's on its pad (of those of its name, the nearest beyond the pin's side of the chip: a GND's), a part's its
+ *  own; its route `route`'s for that wire ('pin name'), else for its point's name, else out of the chip by its pin's side:
+ *  to a point beyond another side, along a lane of its own short of it, round the chip by its nearer end where the point is
+ *  behind it. */
 export function mcuPoints(d, w) {
   const c = MCU_CHIP[d.board], a = BOARD_ART[d.art ?? d.board], r = c.chip;
-  const mid = { x: r.x + r.w / 2, y: r.y + r.h / 2 }, lanes = {};
+  const mid = { x: r.x + r.w / 2, y: r.y + r.h / 2 }, lanes = {}, lane = (k) => (lanes[k] = (lanes[k] ?? -1) + 1);
+  const beyond = (s, p) => (s === 'bottom' ? p.y > r.y + r.h : s === 'top' ? p.y < r.y : s === 'left' ? p.x < r.x : p.x > r.x + r.w);
   return w.wires.map((x) => {
-    const route = c.route[`${x.pin} ${x.name}`] ?? c.route[x.name];
-    const at = x.header ? (d.pins ?? []).filter((q) => q.name === x.name).map((q) => ({ x: a.pin1[0] + q.dx * a.pitch, y: a.pin1[1] + q.dy * a.pitch }))
-      .sort((u, v) => Math.hypot(u.x - mid.x, u.y - mid.y) - Math.hypot(v.x - mid.x, v.y - mid.y))[0] : c.points[x.name];
-    if (route || at.exit) return { ...at, ...route };
-    const s = x.side, up = at.y < r.y, down = at.y > r.y + r.h;
-    if ((s === 'left' || s === 'right') && (up || down)) {
-      const k = `${s} ${up}`, j = (lanes[k] = (lanes[k] ?? -1) + 1);
-      return { ...at, exit: s, via: [{ v: at.y + (up ? 1 : -1) * (12 + 2 * j) }] };
+    const route = c.route[`${x.pin} ${x.name}`] ?? c.route[x.name], s = x.side;
+    let at = c.points[x.name];
+    if (x.header) {
+      const all = (d.pins ?? []).filter((q) => q.name === x.name).map((q) => ({ x: a.pin1[0] + q.dx * a.pitch, y: a.pin1[1] + q.dy * a.pitch }));
+      const near = (u, v) => Math.hypot(u.x - x.from[0], u.y - x.from[1]) - Math.hypot(v.x - x.from[0], v.y - x.from[1]);
+      at = [...all.filter((p) => beyond(s, p)).sort(near), ...all.filter((p) => !beyond(s, p)).sort(near)][0];
     }
+    if (route || at.exit) return { ...at, ...route };
+    const up = at.y < r.y, down = at.y > r.y + r.h, out = (j) => 12 + 2 * j;
+    // (behind the chip: out by its side, round its nearer end, along a lane short of the point)
+    if ((s === 'bottom' && up) || (s === 'top' && down)) {
+      const j = lane(`${s} round`), v = at.x < mid.x ? r.x - 8 - 2 * j : r.x + r.w + 8 + 2 * j;
+      return { ...at, exit: s, via: [{ v }, { v: at.y + (up ? 1 : -1) * out(j) }] };
+    }
+    if ((s === 'left' || s === 'right') && (up || down)) return { ...at, exit: s, via: [{ v: at.y + (up ? 1 : -1) * out(lane(`${s} ${up}`)) }] };
     return { ...at, exit: s };
   });
 }

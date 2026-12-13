@@ -6,7 +6,7 @@
 // (`PB5 → D13`). Read only: no wire is the circuit's; a double click on the chip opens the program
 // (web/js/circuit-part-menu.js). In the board's drawing's coordinates (web/js/circuit-draw-board.js draws it).
 import { sv } from './dom.js';
-import { MCU_CHIP, mcuWiring, mcuPoints } from '/core/board-chip-mcu.js';
+import { MCU_CHIP, MCU_LANES, mcuWiring, mcuPoints } from '/core/board-chip-mcu.js';
 import { routeWires } from '/core/board-chip-route.js';
 
 /** The chip of the microcontroller board part `d` drawn into its drawing's group `art`: its body, its pins, its wiring's
@@ -21,7 +21,7 @@ export function drawMcuChip(art, d) {
   g.append(sv('rect', { x: r.x - 1, y: r.y - 1, width: r.w + 2, height: r.h + 2, rx: 2, class: 'circ-board-chip-body' }),
     sv('text', { x: r.x + r.w / 2, y: r.y - 3, 'text-anchor': 'middle', class: 'circ-board-chip-name' }, `${w.chip.device} ${w.chip.package}`),
     sv('title', {}, `${w.chip.device} ${w.chip.package}`));
-  const paths = routeWires(r, w.wires.map((x, n) => ({ from: x.from, to: at[n] })));
+  const paths = routeWires(r, w.wires.map((x, n) => ({ from: x.from, to: at[n] })), MCU_LANES);
   w.wires.forEach((x, n) => g.append(sv('polyline', { points: paths[n].map(([px, py]) => `${+px.toFixed(2)},${+py.toFixed(2)}`).join(' '), class: `circ-chip-wire circ-chip-${x.dir}`, 'data-pin': x.pin, 'data-io': x.name },
     sv('title', {}, `${x.pin} → ${x.name}`))));
   // (its pins over the wires, those the board wires lit)
