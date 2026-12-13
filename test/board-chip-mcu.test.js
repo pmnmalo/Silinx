@@ -7,7 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MCU_CHIP, MCU_LANES, hasMcuChip, mcuWiring, mcuPoints, mcuInsideData, mcuInsideLines } from '../core/board-chip-mcu.js';
 import { partDef } from '../core/circuit-parts.js';
-import { BOARD_ART } from '../core/circuit-boards.js';
+import { BOARD_ART, EXPLORER_NC } from '../core/circuit-boards.js';
+import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 import { routeWires } from '../core/board-chip-route.js';
 import { mcuBoard } from '../core/system-doc.js';
 
@@ -124,6 +125,26 @@ test('#8225 the MSP430 LaunchPads: the chip\'s pins its datasheet\'s, each port 
     'RST Reset', 'RST J101 SBWTDIO', 'TEST J101 SBWTCK', 'P2.7 Y1 XOUT', 'P2.6 Y1 XIN']);
   assert.deepEqual(parts('msp-exp430fr2433'), ['RST Reset', 'RST J101 SBWTDIO', 'TEST J101 SBWTCK', 'P1.4 J101 TXD', 'P1.5 J101 RXD', 'P1.0 LED1', 'P1.1 LED2',
     'P2.3 S1', 'P2.7 S2', 'P2.0 Q1 XOUT', 'P2.1 Q1 XIN']);
+});
+
+// Microchip's datasheet's TQFP-100 (DS30010074, table 5: the PIC24FJxxxGB610's), some of its pins
+const GB610 = { 1: 'RG15', 2: 'VDD', 13: 'MCLR', 17: 'RA0', 24: 'RB1', 25: 'RB0', 30: 'AVDD', 55: 'VUSB3V3', 63: 'RC12', 85: 'VCAP', 86: 'N/C', 92: 'RA7', 100: 'RE4' };
+
+test('#8225 the Explorer 16/32: the PIC24\'s pins its datasheet\'s, each pin of its I/O headers the PIM\'s device pin\'s, its own parts\' wires', () => {
+  const d = partDef('explorer-1632'), w = mcuWiring(d);
+  assert.deepEqual([w.chip, w.pins.length], [{ device: 'PIC24FJ1024GB610', package: 'TQFP100' }, 100]);
+  for (const [n, name] of Object.entries(GB610)) assert.equal(w.pins[n - 1][0], name, `pin ${n}`);
+  // (each header pin P<n> the PIM's pin n: the device pin PIM_PINS puts on it, none on those not connected)
+  for (const q of d.pins.filter((x) => /^P\d+$/.test(x.name))) {
+    const n = q.name.slice(1), want = EXPLORER_NC.has(q.name) || !PIM_PINS[n] ? (n === '13' ? ['MCLR'] : []) : [PIM_PINS[n]];
+    assert.deepEqual(w.wires.filter((x) => x.name === q.name).map((x) => x.pin), want, q.name);
+  }
+  assert.deepEqual(w.wires.filter((x) => !x.header).map((x) => `${x.pin} ${x.name}`), ['RE5 LCD DB5', 'RE6 LCD DB6', 'RE7 LCD DB7', 'RG6 U5 SCK', 'RG7 U5 SO', 'RG8 U5 SI',
+    'MCLR MCLR', 'RA0 D3', 'RB5 R6', 'RB4 U4', 'RA1 D4', 'RB15 LCD RS', 'RF4 U10 TX', 'RF5 U10 RX', 'RA2 D5', 'RA3 D6', 'RA4 D7', 'RA5 D8', 'RC12 Y3 OSCI',
+    'RC15 Y3 OSCO', 'RD13 S4', 'RD4 LCD E', 'RD5 LCD R/W', 'RD6 S3', 'RD7 S6', 'RG0 J27 CS', 'RA6 D9', 'RA7 D10', 'RA7 S5', 'RE0 LCD DB0', 'RE1 LCD DB1',
+    'RE2 LCD DB2', 'RE3 LCD DB3', 'RE4 LCD DB4']);
+  // (its supplies the PIM's)
+  assert.deepEqual([...new Set(w.wires.filter((x) => ['VDD', 'AVDD', 'VSS', 'AVSS'].includes(x.pin)).map((x) => `${x.pin} ${x.name}`))], ['VDD VDD_PIM', 'VSS GND', 'AVDD VDD_PIM', 'AVSS GND']);
 });
 
 test('#8225 each microcontroller board drawn with its chip: its chip and its points on its drawing, no wire across the chip', () => {

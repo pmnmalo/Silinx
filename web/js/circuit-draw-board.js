@@ -169,6 +169,7 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
   } else if (d.board === 'explorer-1632') {
     // (the Explorer 16/32's: the System Emulator's drawing, #5484; its LEDs, buttons and LCD the emulator's alone)
     art.append(svgEl(a.w, a.h, explorerArt()));
+    if (inside && hasMcuChip(d)) drawMcuChip(art, d);
   } else {
     // (an Arduino's LED L and power LED; an ESP32's power LED, #5495, #6645; a Pico's LED, no power LED, #5898, #6644; a
     // micro:bit on its edge connector's breakout, its display's LEDs the emulator's alone, #6646; an STM32 board's LED and

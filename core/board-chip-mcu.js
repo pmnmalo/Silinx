@@ -6,7 +6,8 @@
 // USB serial chip, its supply. The wires are the board's, not the program's: none changes; a double click on the chip
 // opens the program. The boards drawn so: MCU_CHIP's, by family (the Arduinos first). In the board's drawing's
 // coordinates (core/circuit-boards.js BOARD_ART). Isomorphic module.
-import { BOARD_ART } from './circuit-boards.js';
+import { BOARD_ART, EXPLORER_NC } from './circuit-boards.js';
+import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 import { partDef } from './circuit-parts.js';
 import { boardNodeId } from './system-circuit.js';
 import { mcuChipPart } from './mcu-chips.js';
@@ -103,6 +104,25 @@ const mspPin = (s) => (/^P\d\.\d$/.test(s) ? s.replace('.', '_') : { DVCC: '3V3'
 const j101 = (x0, y) => ({ 'J101 RXD': { x: x0 + 54, y, dir: 'io' }, 'J101 TXD': { x: x0 + 72, y, dir: 'io' },
   'J101 SBWTDIO': { x: x0 + 90, y, dir: 'io' }, 'J101 SBWTCK': { x: x0 + 108, y, dir: 'in' } });
 
+// the PIC24FJ1024GB610's TQFP-100, Microchip's datasheet's pins (DS30010074, its table 5: each pin's port, else its name)
+const GB610_TQFP100 = [
+  'RG15', 'VDD', 'RE5', 'RE6', 'RE7', 'RC1', 'RC2', 'RC3', 'RC4', 'RG6', 'RG7', 'RG8', 'MCLR',
+  'RG9', 'VSS', 'VDD', 'RA0', 'RE8', 'RE9', 'RB5', 'RB4', 'RB3', 'RB2', 'RB1', 'RB0', 'RB6',
+  'RB7', 'RA9', 'RA10', 'AVDD', 'AVSS', 'RB8', 'RB9', 'RB10', 'RB11', 'VSS', 'VDD', 'RA1', 'RF13',
+  'RF12', 'RB12', 'RB13', 'RB14', 'RB15', 'VSS', 'VDD', 'RD14', 'RD15', 'RF4', 'RF5', 'RF3', 'RF2',
+  'RF8', 'RF7', 'VUSB3V3', 'RG3', 'RG2', 'RA2', 'RA3', 'RA4', 'RA5', 'VDD', 'RC12', 'RC15', 'VSS',
+  'RA14', 'RA15', 'RD8', 'RD9', 'RD10', 'RD11', 'RD0', 'RC13', 'RC14', 'VSS', 'RD1', 'RD2', 'RD3',
+  'RD12', 'RD13', 'RD4', 'RD5', 'RD6', 'RD7', 'VCAP', 'N/C', 'RF0', 'RF1', 'RG1', 'RG0', 'RA6',
+  'RA7', 'RE0', 'RE1', 'RG14', 'RG12', 'RG13', 'RE2', 'RE3', 'RE4'];
+// (the Explorer 16/32's: each device pin to the I/O pin access headers' pins the PIM puts it on, PIM_PINS; its supply's the
+// PIM's, its MCLR on the PIM's pin 13)
+const explorerTo = () => {
+  const to = { MCLR: ['P13', 'MCLR'] };
+  for (const [n, dev] of Object.entries(PIM_PINS)) if (!EXPLORER_NC.has(`P${n}`)) (to[dev] ??= []).push(`P${n}`);
+  return to;
+};
+const ledX = (k) => 241 + (7 - k) * 18;
+
 export const MCU_CHIP = {
   'arduino-uno': {
     device: 'ATMEGA328P', package: 'PDIP28', form: 'dip', names: () => mcuChipPart('chip:atmega328p-pdip28').pins.map((q) => q.name),
@@ -189,6 +209,32 @@ export const MCU_CHIP = {
       LED1: { x: 116, y: 439, dir: 'out' }, LED2: { x: 286, y: 439, dir: 'out' }, S1: { x: 22, y: 224, dir: 'in' }, S2: { x: 408, y: 224, dir: 'in' },
       Reset: { x: 336, y: 21, dir: 'in' }, 'Q1 XIN': { x: 207, y: 302, dir: 'in' }, 'Q1 XOUT': { x: 221, y: 302, dir: 'in' },
       ...j101(84, 215),
+    },
+    route: {},
+  },
+  'explorer-1632': {
+    device: 'PIC24FJ1024GB610', package: 'TQFP100', form: 'qfp', names: () => GB610_TQFP100,
+    chip: { x: 265, y: 282, w: 69, h: 60 }, as: (s) => ({ VDD: 'VDD_PIM', AVDD: 'VDD_PIM', VUSB3V3: 'VDD_PIM', VSS: 'GND', AVSS: 'GND' }[s] ?? null),
+    to: (() => {
+      const to = explorerTo(), add = (pin, ...names) => to[pin].push(...names);
+      ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RA5', 'RA6', 'RA7'].forEach((p, k) => add(p, `D${k + 3}`));
+      add('RD6', 'S3'); add('RD7', 'S6'); add('RA7', 'S5'); add('RD13', 'S4'); add('RB5', 'R6'); add('RB4', 'U4');
+      add('RF4', 'U10 TX'); add('RF5', 'U10 RX'); add('RC12', 'Y3 OSCI'); add('RC15', 'Y3 OSCO');
+      add('RG6', 'U5 SCK'); add('RG7', 'U5 SO'); add('RG8', 'U5 SI'); add('RG0', 'J27 CS');
+      ['RE0', 'RE1', 'RE2', 'RE3', 'RE4', 'RE5', 'RE6', 'RE7'].forEach((p, k) => add(p, `LCD DB${k}`));
+      add('RB15', 'LCD RS'); add('RD4', 'LCD E'); add('RD5', 'LCD R/W');
+      return to;
+    })(),
+    points: {
+      // (its LEDs D3-D10 (RA0-RA7) and its buttons S3-S6 below the PIM, MCLR (S1), the potentiometer R6's wiper, the
+      // TC1047A (U4), the MCP2221A (U10), the 8 MHz crystal Y3, the 25LC256 (U5) and its CS jumper J27, the LCD's lines at
+      // its module's bottom right)
+      ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => [`D${k + 3}`, { x: ledX(k), y: 446, dir: 'out' }])),
+      S3: { x: 240, y: 472, dir: 'in' }, S6: { x: 295, y: 472, dir: 'in' }, S5: { x: 351, y: 472, dir: 'in' }, S4: { x: 417, y: 472, dir: 'in' },
+      MCLR: { x: 123, y: 198, dir: 'in' }, R6: { x: 245, y: 184, dir: 'in' }, U4: { x: 340, y: 416, dir: 'in' },
+      'U10 TX': { x: 74, y: 367, dir: 'in' }, 'U10 RX': { x: 74, y: 379, dir: 'out' }, 'Y3 OSCI': { x: 401, y: 304, dir: 'in' }, 'Y3 OSCO': { x: 401, y: 324, dir: 'in' },
+      'U5 SCK': { x: 417, y: 214, dir: 'out' }, 'U5 SO': { x: 417, y: 219, dir: 'in' }, 'U5 SI': { x: 417, y: 224, dir: 'out' }, 'J27 CS': { x: 393, y: 175, dir: 'out' },
+      ...Object.fromEntries(['DB0', 'DB1', 'DB2', 'DB3', 'DB4', 'DB5', 'DB6', 'DB7', 'RS', 'E', 'R/W'].map((n, i) => [`LCD ${n}`, { x: 350 + 2.8 * i, y: 139, dir: n === 'R/W' || n === 'E' || n === 'RS' ? 'out' : 'io' }])),
     },
     route: {},
   },

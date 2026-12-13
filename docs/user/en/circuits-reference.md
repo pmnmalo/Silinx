@@ -121,7 +121,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   I/O: B8 → MCLK (clk), …; 35 of the board's I/O with no port`), and gives each board's chip, I/O and wires in its data
   (`inside`).
   A microcontroller board on the bench (#8225, `core/board-chip-mcu.js`, `web/js/circuit-draw-mcu-chip.js`; the Arduino Uno
-  and Nano, the ESP32 DevKitC, C3-DevKitM-1 and S3-DevKitC-1, the Pico and the Pico W, the Nucleo-F401RE and the Blue Pill, the MSP-EXP430G2ET and MSP-EXP430FR2433, `MCU_CHIP`'s, the other families
+  and Nano, the ESP32 DevKitC, C3-DevKitM-1 and S3-DevKitC-1, the Pico and the Pico W, the Nucleo-F401RE and the Blue Pill, the MSP-EXP430G2ET and MSP-EXP430FR2433, the Explorer 16/32, `MCU_CHIP`'s, the other boards
   next; the Pico 2's RP2350A once its pin table is in) shows its microcontroller in its real package over the drawing's chip (the
   Uno's ATmega328P PDIP-28, its pin 1 at its bottom row's left; the Nano's TQFP-32, its four sides from pin 1 counter-
   clockwise), and the board's fixed wiring: a wire from each pin to each header pin and part the board ties it to (PD0 to
@@ -148,7 +148,11 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   PA12). A LaunchPad's MSP430 (the G2ET's MSP430G2553 in its DIP-20 socket, the FR2433's MSP430FR2433 in its VQFN-24),
   its pins as TI's datasheets number them: each port pin to its header pin, its supply to 3V3 and GND; its LEDs' jumpers
   (the G2ET's D1, D2 and RGB D3, the FR2433's LED1 and LED2), its buttons (S1; the FR2433's S2), its 32 kHz crystal, the
-  reset button and the eZ-FET's J101 (the back-channel UART, Spy-Bi-Wire on RST and TEST). The wires are the board's: drawn
+  reset button and the eZ-FET's J101 (the back-channel UART, Spy-Bi-Wire on RST and TEST). The Explorer 16/32's PIM's
+  PIC24FJ1024GB610, its TQFP-100 as Microchip's datasheet numbers its pins: each device pin to the I/O pin access headers'
+  pins the PIM puts it on, MCLR on its pin 13 and the MCLR button, its supplies to VDD_PIM and GND; the LEDs D3-D10, the
+  buttons S3-S6, R6, the TC1047A, the MCP2221A's UART, the crystal Y3, the 25LC256 and its CS jumper J27, the LCD (the
+  mikroBUS sockets, the Pmod footprints and the USB jumpers not wired). The wires are the board's: drawn
   whatever the program does, none selected, moved or deleted. A double click on the chip opens the program (its node's:
   the sketch, `core/node-try.js`). The MCP's `check_drawing` with `inside` says it, a line a board (`Inside uno (Arduino
   Uno): ATMEGA328P PDIP28, its pins wired by the board: PC6 → RESET, RESET button; PD0 → D0, 16U2 TX; …`), and gives each
