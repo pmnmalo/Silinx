@@ -37,7 +37,7 @@ test('#4591 flowFiles: only the project\'s own constraints file, and only when i
 });
 
 test('#4591 flowFiles: none in a design and simulation project, none without a project', () => {
-  assert.deepEqual(flowFiles(pj(null, { kind: 'design' }), ['src/a.mem', 'constraints/top.ucf']), []);
+  assert.deepEqual(flowFiles(pj(null, { onBench: [] }), ['src/a.mem', 'constraints/top.ucf']), []);
   assert.deepEqual(flowFiles(null, ['constraints/top.ucf']), []);
   assert.deepEqual(flowFiles(undefined), []);
   // (the file tree left out: none)
@@ -45,8 +45,9 @@ test('#4591 flowFiles: none in a design and simulation project, none without a p
 });
 
 test('#6316 flowFiles: a multi-device project\'s FPGA nodes\' constraints, each in its node\'s folder (no project constraints of its own); not build/\'s', () => {
-  const sys = { name: 's', profile: 'system', top: '', constraints: null, files: [] };
-  const tree = ['s.sys.json', 'fpga/uart.vhd', 'fpga/uart.ucf', 'zybo/counter.xdc', 'uno/hello.asm', 'build/nodes/fpga/x.ucf', 'top.ucf'];
+  // (several devices on its bench, #7925: what its bench holds, no type of project read)
+  const sys = { name: 's', top: '', constraints: null, files: [], onBench: [{ id: 'F1', kind: 'fpga', board: 'basys2' }, { id: 'Z1', kind: 'fpga', board: 'zybo' }, { id: 'U1', kind: 'mcu', board: 'arduino-uno' }] };
+  const tree = ['bench.circ.json', 'fpga/uart.vhd', 'fpga/uart.ucf', 'zybo/counter.xdc', 'uno/hello.asm', 'build/nodes/fpga/x.ucf', 'top.ucf'];
   assert.deepEqual(flowFiles(sys, tree), [{ path: 'fpga/uart.ucf', kind: 'constraints', node: 'fpga' }, { path: 'zybo/counter.xdc', kind: 'constraints', node: 'zybo' }]);
   // (an FPGA project: its own only, as before)
   assert.deepEqual(flowFiles(pj('top.ucf'), tree), [{ path: 'top.ucf', kind: 'constraints' }]);

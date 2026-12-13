@@ -92,7 +92,8 @@ test('#7409 a rename\'s new path: a file of the device\'s folder typed outside i
 });
 
 test('#7733 a rename\'s new path in a multi-device project: a device\'s file typed outside its folder in it; into another device\'s, lib/, its own path as typed; another file as typed', () => {
-  const pj = { kind: 'system', files: [{ path: 'u1/a.vhd' }, { path: 'u1/sim/tb.vhd' }, { path: 'f2/b.vhd' }, { path: 'lib/c.vhd' }, { path: 'src/d.vhd' }] };
+  // (several devices on its bench, #7925: what its bench holds, no type of project read)
+  const pj = { onBench: [{ id: 'U1', kind: 'fpga', board: 'basys2' }, { id: 'F2', kind: 'fpga', board: 'nexys2' }], files: [{ path: 'u1/a.vhd' }, { path: 'u1/sim/tb.vhd' }, { path: 'f2/b.vhd' }, { path: 'lib/c.vhd' }, { path: 'src/d.vhd' }] };
   assert.deepEqual(['rtl/a.vhd', ' a2.vhd ', 'U1/x/a.vhd', 'f2/a.vhd', 'lib/a.vhd', 'labs/a.vhd'].map((t) => renamedPath(pj, 'u1/a.vhd', t)),
     ['u1/rtl/a.vhd', 'u1/a2.vhd', 'U1/x/a.vhd', 'f2/a.vhd', 'lib/a.vhd', 'labs/a.vhd']);
   assert.equal(renamedPath(pj, 'u1/sim/tb.vhd', 'sim/tb2.vhd'), 'u1/sim/tb2.vhd');
