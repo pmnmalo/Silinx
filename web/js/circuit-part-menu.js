@@ -3,7 +3,7 @@
 // Properties panel shown, #7568), a bench's device's Change… (another board, #7604: web/js/device-change-ui.js) and Delete
 // (the editor's: a bench's device asked about first, web/js/device-remove-ui.js), and a bench's FPGA or microcontroller board's
 // Identify… (#8232: which connected board is which, web/js/board-identify-ui.js; in the browser edition, among the boards
-// this browser may use).
+// this browser may use), and Part Info… (#8289: its datasheet, web/js/part-info.js), in a read-only editor too.
 // Not in a read-only editor, nor while trying it out. A double click on a chip that is a project module's instance (a
 // virtual chip, U2 : bool) opens its module (#7621: `openModule(name)`, its drawing, else its HDL file); a catalogue IC's
 // (74xx) none, nor while trying it out (its inputs'). A double click on a board's chip under Show inside opens its device's
@@ -15,6 +15,12 @@ import { partNodeKind } from '/core/bench-doc.js';
 import { api } from './api.js';
 
 // the node of a bench's part whose boards Identify tells apart (an FPGA's, a microcontroller's), or null
+/** The part `type`'s Part Info over `host` (the editor's element; #8289: web/js/part-info.js, loaded only then). */
+export async function showPartInfo(host, type) {
+  const { openPartInfo } = await import('./part-info.js');
+  return openPartInfo({ container: host, type });
+}
+
 const identifiable = (p) => (p && ['fpga', 'mcu'].includes(partNodeKind(p, partDef(p.type))) ? String(p.label || p.id) : null);
 
 /** The part menu on the canvas `svg`: select(id) and render() the editor's selection, deleteSelection(), showProperties();
@@ -37,15 +43,17 @@ export function mountPartMenu({ svg, readOnly, trying, select, render, deleteSel
   svg.addEventListener('contextmenu', (e) => {
     // (the element under the pointer: the canvas holds the pointer since its press, its event's target the canvas)
     const g = (document.elementFromPoint(e.clientX, e.clientY) ?? e.target).closest?.('[data-kind=part]');
-    if (!g || readOnly || trying()) return;
+    if (!g || trying()) return;
     e.preventDefault();
     select(g.dataset.id);
     render();
+    const info = { label: 'Part Info…', action: () => showPartInfo(svg.closest('.circuit-editor') ?? svg.parentElement, part?.(g.dataset.id)?.type) };
+    if (readOnly) { popupMenu([info], e.clientX, e.clientY); return; }
     // (a device's Change…: its command's name, `can`'s, its Undo's and its version's, #7604)
     const id = g.dataset.id, command = change?.can(id);
     // (a bench's board: Identify…, #8232)
     const node = change ? identifiable(part?.(id)) : null;
-    popupMenu([{ label: 'Properties…', action: () => showProperties() }, command ? { label: 'Change…', command, action: () => change.run(id) } : null,
+    popupMenu([info, { label: 'Properties…', action: () => showProperties() }, command ? { label: 'Change…', command, action: () => change.run(id) } : null,
       node ? { label: 'Identify…', action: async () => (await import('./board-identify-ui.js')).identifyBoard(node) } : null,
       { label: 'Delete', action: () => deleteSelection() }].filter(Boolean), e.clientX, e.clientY);
   });

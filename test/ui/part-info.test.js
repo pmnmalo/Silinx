@@ -1,0 +1,84 @@
+// UI (#8289): Part Info, a circuit part's datasheet, opened from a part's menu on the canvas (a 7408 on blinky-fpga's
+// bench: its pins, its AND truth table, its TTL levels; the board: its chip and Show inside's wiring) and from a row of
+// the Parts panel (a right-click: the 7400's); in Portuguese, its labels translated. No errors.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const ED = '.doc:not([hidden]) .circuit-editor';
+const DLG = '.pi-dlg .pi-body';
+const rows = (page, sel) => page.eval((s) => [...document.querySelectorAll(s)].map((r) => [...r.cells].map((c) => c.textContent).join(' ')), sel);
+const heads = (page) => page.eval((d) => [...document.querySelectorAll(`${d} h3`)].map((x) => x.textContent), DLG);
+async function closeIt(page) {
+  await page.click('.pi-dlg .dlg-buttons button');
+  await page.waitFor((d) => !document.querySelector(d), [DLG], { what: 'Part Info closed' });
+}
+// the part `id`'s menu ▸ Part Info…
+async function fromCanvas(page, id, label = 'Part Info…') {
+  await page.eval((x) => window.Silinx.active.circuitEditor.reveal({ id: x }), id);
+  await page.rightClick(`${ED} [data-kind=part][data-id=${id}]`);
+  await page.waitFor(() => document.querySelector('.menu-popup'), [], { what: 'the part\'s menu' });
+  await page.click('.menu-popup .mi', { text: label });
+}
+
+uiTest('#8289 Part Info: a part\'s menu and the Parts panel\'s row; a gate IC, a board; Portuguese', () => env, async (page) => {
+  await makeProject(env, { name: 'PartInfo', template: 'blinky-fpga' });
+  await page.openProject('PartInfo');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => window.Silinx.active?.path === 'bench.circ.json' && !!window.Silinx.active.circuitEditor, [], { what: 'the bench' });
+  await page.eval(() => {
+    const ed = window.Silinx.active.circuitEditor, m = ed.getModel();
+    ed.applyModel({ ...m, parts: [...m.parts, { id: 'U3', type: '7408', x: 80, y: 60 }] }, { mine: true });
+  });
+  await page.waitFor((ed) => !!document.querySelector(`${ed} [data-kind=part][data-id=U3]`), [ED], { what: 'U3 drawn' });
+
+  // ---- a 7408: its pins, its function, its truth table, its electrical notes
+  await fromCanvas(page, 'U3');
+  await page.waitFor((d) => document.querySelector(d)?.dataset.part === '7408', [DLG], { what: '7408\'s Part Info' });
+  assert.match(await page.eval((d) => document.querySelector(`${d} .pi-head`).textContent, DLG), /^Quad 2-input AND \(7408\) — Integrated circuit$/);
+  assert.deepEqual(await heads(page), ['Pins', 'Function', 'Truth table', 'Supply and electrical']);
+  const pins = await rows(page, `${DLG} .pi-pins tbody tr`);
+  assert.equal(pins[0], '1 1A input Input of gate 1');
+  assert.equal(pins[2], '3 1Y output Output of gate 1');
+  assert.equal(pins[13], '14 VCC supply +5 V ');
+  assert.deepEqual(await rows(page, `${DLG} .pi-truth tbody tr`), ['0 0 0', '0 1 0', '1 0 0', '1 1 1']);
+  assert.ok((await page.eval((d) => document.querySelector(`${d} .pi-electrical`).textContent, DLG)).includes('Input levels: VIH ≥ 2.0 V (a 1), VIL ≤ 0.8 V (a 0)'));
+  await closeIt(page);
+
+  // ---- the board: its chip, Show inside's wiring, its family's datasheet
+  const board = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.type === 'fpga-basys2').id);
+  await fromCanvas(page, board);
+  await page.waitFor((d) => document.querySelector(d)?.dataset.part === 'fpga-basys2', [DLG], { what: 'the Basys2\'s Part Info' });
+  assert.deepEqual(await heads(page), ['Pins', 'Its chip', 'Datasheets']);
+  assert.match(await page.eval((d) => document.querySelector(`${d} .pi-chip`).textContent, DLG), /^XC3S250E CP132/);
+  assert.ok((await rows(page, `${DLG} .pi-wiring tbody tr`)).includes('B2 JA1 inout'));
+  await closeIt(page);
+
+  // ---- the Parts panel: a right-click on the 7400's row
+  await page.fill(`${ED} .circ-search`, '7400');
+  await page.eval((ed) => document.querySelector(`${ed} .circ-search`).dispatchEvent(new Event('input')), ED);
+  await page.rightClick(`${ED} .circ-lib-part[data-part="7400"]`);
+  await page.click('.menu-popup .mi', { text: 'Part Info…' });
+  await page.waitFor((d) => document.querySelector(d)?.dataset.part === '7400', [DLG], { what: '7400\'s Part Info' });
+  assert.deepEqual(await rows(page, `${DLG} .pi-truth tbody tr`), ['0 0 1', '0 1 1', '1 0 1', '1 1 0']);
+  await closeIt(page);
+
+  // ---- in Portuguese
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await fromCanvas(page, 'U3', 'Informação da Peça…');
+    await page.waitFor((d) => document.querySelector(d)?.dataset.part === '7408', [DLG], { what: '7408\'s Informação da Peça' });
+    await page.waitFor((d) => document.querySelector(`${d} h3`)?.textContent === 'Pinos', [DLG], { what: 'translated' });
+    assert.deepEqual(await heads(page), ['Pinos', 'Função', 'Tabela de verdade', 'Alimentação e características elétricas']);
+    const pt = await rows(page, `${DLG} .pi-pins tbody tr`);
+    assert.equal(pt[0], '1 1A entrada Entrada da porta 1');
+    assert.equal(await page.eval(() => document.querySelector('.pi-dlg .dlg-title span').textContent), 'Informação da Peça');
+    assert.ok((await page.eval((d) => document.querySelector(`${d} .pi-electrical`).textContent, DLG)).includes('Níveis de entrada: VIH ≥ 2,0 V (um 1), VIL ≤ 0,8 V (um 0)'));
+    await closeIt(page);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+});

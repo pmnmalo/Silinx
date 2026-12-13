@@ -541,3 +541,16 @@ html[data-theme="dark"] .circuit-editor .circ-simbar { color: var(--m-fg); }
 .circuit-editor .circ-cable-wiring td.volts { color: var(--asm-muted); white-space: nowrap; }
 .circuit-editor .circ-cable-wiring td.dir { text-align: center; white-space: nowrap; }
 .circuit-editor .circ-cable-wiring tr.hot td.dir, .circuit-editor .circ-cable-wiring tr.hot td.pin { color: var(--warning); }
+
+/* Part Info (#8289, web/js/part-info.js): a circuit part's datasheet */
+.pi-dlg .pi-body { max-height: 70vh; overflow: auto; font-size: 13px; }
+.pi-dlg .pi-head { margin-bottom: 6px; }
+.pi-dlg .pi-title { font-size: 15px; }
+.pi-dlg .pi-section h3 { margin: 12px 0 4px; font-size: 13px; }
+.pi-dlg .pi-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 6px 0; }
+.pi-dlg .pi-facts dd { margin: 0; }
+.pi-dlg .pi-table { border-collapse: collapse; }
+.pi-dlg .pi-table th, .pi-dlg .pi-table td { border: 1px solid var(--border); padding: 1px 8px; text-align: left; }
+.pi-dlg .pi-truth td { text-align: center; font-family: var(--mono); }
+.pi-dlg .pi-logic { font-family: var(--mono); }
+.pi-dlg .pi-note { color: var(--muted); margin: 2px 0; }

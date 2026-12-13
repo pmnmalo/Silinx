@@ -21,6 +21,7 @@ import { attachSymbolTip, hideSymbolTip, TIP_W, TIP_H } from './symbol-tip.js';
 import { hasLibraryParts } from './part-library-key.js';
 import { CHIP_TYPES } from '/core/chip-parts.js';
 import { loadMcuChips } from '/core/mcu-chip-index.js';
+import { showPartInfo } from './circuit-part-menu.js';
 
 const CHIPS = 'Chips';
 const GROUPS = [['Breadboards', ['breadboard-half', 'breadboard-full']], ['Power', ['supply', 'pull-up', 'pull-down']],
@@ -305,7 +306,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   if (packages) readLibrary().then((changed) => { if (changed) renderParts(); }, () => {});
   // a part's ⋮ menu: the project's part package's, or your library's
   const pkgMenu = (e, items) => { e.stopPropagation(); e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); popupMenu(items, r.left, r.bottom); };
-  const projectMenu = (t) => [{ label: 'Edit Part…', action: () => pkgRun('editPartDialog', t) }, { label: 'Export Part…', action: () => pkgRun('exportPart', t) }, { label: 'Copy Part Link', action: () => pkgRun('copyPartLink', t) },
+  const projectMenu = (t) => [{ label: 'Part Info…', action: () => showPartInfo(root.closest('.circuit-editor') ?? root, t) }, { label: 'Edit Part…', action: () => pkgRun('editPartDialog', t) }, { label: 'Export Part…', action: () => pkgRun('exportPart', t) }, { label: 'Copy Part Link', action: () => pkgRun('copyPartLink', t) },
     { label: 'Save to Your Library', action: () => pkgRun('saveToLibrary', t) }, '-', { label: 'Remove…', action: () => pkgRun('removePart', t) }];
   const pkgRow = (row, items) => {
     const more = h('button', { type: 'button', class: 'circ-pkg-more', title: 'More actions on this part', 'aria-label': 'More actions on this part', onclick: (e) => pkgMenu(e, items) }, '⋮');
@@ -314,6 +315,13 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   };
   const folded = new Set([CAT, CHIPS, ...(foldedAtFirst ?? [])]);   // (the chips, 277, folded at first too, #7658)   // (the catalogue folded at first: its parts found by a search, or opened, #4305)
   search.addEventListener('input', () => renderParts());
+  // (a library part's row: its Part Info…, #8289, as the schematic palette's Symbol Info…; a package's its ⋮ menu's)
+  list.addEventListener('contextmenu', (e) => {
+    const row = e.target.closest?.('.circ-lib-part[data-part]');
+    if (!row) return;
+    e.preventDefault();
+    popupMenu([{ label: 'Part Info…', action: () => showPartInfo(root.closest('.circuit-editor') ?? root, row.dataset.part) }], e.clientX, e.clientY);
+  });
   // (the functions in the interface's language, #4495)
   const off = onLanguageChange(() => { if (!root.isConnected) off(); else renderParts(); });
 

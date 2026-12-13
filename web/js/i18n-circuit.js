@@ -402,6 +402,18 @@ export const CIRCUIT_PT = {
   'An MQTT broker on the bench: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.':
     'Um broker MQTT na bancada: as placas cuja interface MQTT o nomeia publicam e subscrevem através dele, uma rede (sem cabo). Sem pinos.',
   Instruments: 'Instrumentos',
+  // (Part Info, #8289: web/js/part-info.js, core/part-datasheet.js)
+  'Part Info…': 'Informação da Peça…', 'Part Info': 'Informação da Peça', 'Function': 'Função', 'Supply and electrical': 'Alimentação e características elétricas',
+  'Its chip': 'O seu circuito integrado', 'Its pins wired to the board (Show inside)': 'Os seus pinos ligados à placa (Mostrar o interior)', 'Board I/O': 'E/S da placa',
+  'Datasheets': 'Folhas de dados', 'While ': 'Enquanto ', 'Integrated circuit': 'Circuito integrado', 'Breadboard': 'Breadboard', 'Power supply': 'Fonte de alimentação',
+  'Pull resistor': 'Resistência de pull', 'Instrument': 'Instrumento', 'Shield': 'Shield', 'Analog part': 'Peça analógica', 'Sensor': 'Sensor', 'Actuator': 'Atuador',
+  'Memory card': 'Cartão de memória', 'Clear input': 'Entrada de limpeza', 'Preset input': 'Entrada de preset', 'Data input': 'Entrada de dados',
+  'Enable input': 'Entrada de ativação', 'Load input': 'Entrada de carga', 'Set input': 'Entrada de set', 'Reset input': 'Entrada de reset',
+  'Supply VCC 5 V ± 5 %': 'Alimentação VCC 5 V ± 5 %', 'Input levels: VIH ≥ 2.0 V (a 1), VIL ≤ 0.8 V (a 0)': 'Níveis de entrada: VIH ≥ 2,0 V (um 1), VIL ≤ 0,8 V (um 0)',
+  'Output levels: VOH ≥ 2.7 V, VOL ≤ 0.5 V': 'Níveis de saída: VOH ≥ 2,7 V, VOL ≤ 0,5 V', 'Supply VDD 3 V to 15 V (5 V on this bench)': 'Alimentação VDD de 3 V a 15 V (5 V nesta bancada)',
+  'Input levels: VIH ≥ 70 % of VDD (a 1), VIL ≤ 30 % of VDD (a 0)': 'Níveis de entrada: VIH ≥ 70 % de VDD (um 1), VIL ≤ 30 % de VDD (um 0)',
+  'Outputs swing from rail to rail': 'As saídas vão de uma alimentação à outra', 'Outputs: open collector (a pull-up resistor gives their 1)': 'Saídas: coletor aberto (uma resistência de pull-up dá o seu 1)',
+  'Outputs: three-state (high impedance while disabled)': 'Saídas: tri-state (alta impedância enquanto desativadas)', 'Inputs: Schmitt trigger (hysteresis)': 'Entradas: Schmitt trigger (histerese)',
   // (a board's node settings in its Properties, #6433)
   'counter, decoder': 'contador, descodificador',   // (an FPGA's Modules' example, #7197)
   'Top module': 'Módulo de topo', 'Variant': 'Variante', 'Constraints file': 'Ficheiro de restrições', 'PS program': 'Programa do PS',
@@ -755,7 +767,16 @@ export const CIRCUIT_PT_PATTERNS = [
     (m, p, n, q, k, d, x, l) => `${p}: o seu pino ${n} (${q}) é ${IO[k]}, o porto ${x} do seu módulo ${d} ${IO[l.replace(/^an /, '')] ?? l}`],
   [/^(\S+ \(.+?\)): its module (\S+)'s port (\S+) is (\d+) bits wide, a pin one$/, '$1: o porto $3 do seu módulo $2 tem $4 bits, um pino tem um'],
   [/^(\S+ \(.+?\)): its module (\S+)'s port (\S+) has no pin$/, '$1: o porto $3 do seu módulo $2 não tem pino'],
+  // (Part Info, #8289: core/part-datasheet.js)
+  [/^(Input|Output) of gate (\d+)$/, (m, k, n) => `${k === 'Input' ? 'Entrada' : 'Saída'} da porta ${n}`],
+  [/^Enable of gate (\d+) \(active (high|low)\)$/, (m, n, a) => `Ativação da porta ${n} (ativa a ${a === 'high' ? '1' : '0'})`],
+  [/^(Clock|Output|Input|Clear input|Preset input|Data input|Enable input|Load input|Set input|Reset input) \(active low\)$/, (m, k) => `${PIN_FN[k]} (ativa a 0)`],
+  [/^package pin (\S+)$/, 'pino $1 do encapsulamento'], [/^Supply pins: (.+)$/, 'Pinos de alimentação: $1'],
+  [/^Typical propagation delay: (\S+) ns$/, 'Atraso de propagação típico: $1 ns'], [/^An input left open reads (\S+)$/, 'Uma entrada deixada aberta lê $1'],
+  [/^([\s\S]+): simulated by its model, in Try it and in the circuit's HDL\.$/, "$1: simulada pelo seu modelo, no Experimentar e no HDL do circuito."],
 ];
+const PIN_FN = { Clock: 'Relógio', Output: 'Saída', Input: 'Entrada', 'Clear input': 'Entrada de limpeza', 'Preset input': 'Entrada de preset', 'Data input': 'Entrada de dados',
+  'Enable input': 'Entrada de ativação', 'Load input': 'Entrada de carga', 'Set input': 'Entrada de set', 'Reset input': 'Entrada de reset' };
 // (a list of pins, a net's: core/circuit-check.js pinText, core/circuit-net.js netText: "U1 1Y and U2 1Y", "U1 pin 14 (VCC)")
 const pins = (s) => s.replace(/ pin (\d+) \(/g, ' pino $1 (').replace(/ and /g, ' e ').replace(/the supply's ([+−])/g, 'o $1 da fonte');
 const IO = { input: 'uma entrada', output: 'uma saída' };

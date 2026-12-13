@@ -237,6 +237,20 @@ outputs come first (1Y 1, 1A 2, 1B 3, …). Each part's pinout is shown in its P
 its **Part info** (#4126): what the part does, an IC's chip, family, package, supply pins, logic (1Y = NAND(1A, 1B)…),
 typical delay, open-collector outputs and how an input left open reads (a TTL input 1, a CMOS one X); each pin's role.
 
+**Part Info** (#8289) is a part's datasheet, as Symbol Info is a schematic symbol's: **Part Info…** in a part's menu (a
+right-click on it on the canvas, in a read-only circuit too) and in a part's row of the Parts panel (a right-click; a part
+package's ⋮ menu) opens it in a dialog over the editor. It shows what the part is (its title, its kind, what it does); its
+chip, family and package; its pins, each one's number, name, direction and function (a gate IC's pin, which gate's input,
+output or enable; another IC's by its name: clock, clear, preset, data, enable, load, active low with its bar); its
+function (a gate IC's logic, and its first gate's truth table, computed from its gates; another IC's what it does, simulated
+by its model); its supply and electrical notes (its supply pins, its logic family's typical levels: 74LS VCC 5 V ± 5 %,
+VIH ≥ 2.0 V, VIL ≤ 0.8 V, VOH ≥ 2.7 V, VOL ≤ 0.5 V; 4000 VDD 3 V to 15 V, VIH ≥ 70 % and VIL ≤ 30 % of VDD; its typical
+delay, open-collector or three-state outputs, Schmitt-trigger inputs, how an input left open reads); a board's chip (its
+device and package, its FPGA family) with Show inside's wiring, each package pin to the board's I/O it drives or reads (a
+microcontroller board's, its fixed wiring); and its datasheets, where the part's data has them: a KiCad part's link, an
+FPGA family's document (Xilinx DS312…). No link is made up for a part whose data has none. A sequential or MSI IC's truth
+table is not computed (its function line and its pins). The MCP's `part_info` gives the same.
+
 Every 4000 quad 2-input gate shares the 4001's pinout (1A 1, 1B 2, 1Y 3, 2Y 4, 2A 5, 2B 6, VSS 7, 3A 8, 3B 9, 3Y 10, 4Y 11,
 4A 12, 4B 13, VDD 14), not the 7400's. The 7410, 7411 and 7427: 1A 1, 1B 2, 2A 3, 2B 4, 2C 5, 2Y 6, 3Y 8, 3A 9, 3B 10,
 3C 11, 1Y 12, 1C 13; the 7420's pins 3 and 11 and the 7430's 9, 10 and 13 are not connected. A 7-segment display's pins
@@ -717,6 +731,8 @@ What the interface does, the MCP server does (CLAUDE.md, #2674):
 - `new_source` type `circuit` (a half breadboard and its supply, or the wizard's setup: `template` boards, io,
   seg7, counter, adder, gates, comparator, decoder, shift or flipflop (an unknown one, `empty` too, refused naming the
   valid ones, #4161), `template_params`: a chip, a display, a clock's frequency);
+- `part_info` (#8289): a part's datasheet, as Part Info shows it: by its type, or a part of a circuit of the project by its
+  label or id;
 - `circuit_parts`: the library, a part's pins, its logic and delay; one part's Part info too; with a project, its KiCad
   parts (as which IC, or drawn only; their file, source and licence) and the symbols that are no part, with why;
 - `part_libraries`: KiCad's own and the KiCad PCM's libraries (searched), and what one holds; with `catalogue`, the
