@@ -19,7 +19,7 @@ import { sv } from './dom.js';
 import { drawMcuChip } from './circuit-draw-mcu-chip.js';
 import { hasMcuChip } from '/core/board-chip-mcu.js';
 import { BOARD_ART, VGA_OVER } from '/core/circuit-boards.js';
-import { mcuBoard, mcuType } from '/core/system-doc.js';
+import { mcuBoard, mcuType } from '/core/bench-doc.js';
 import { BOARDS } from '/core/boards.js';
 import { svgEl } from './emulator-pcb.js';
 import { arduinoArt } from './emulator-arduino.js';
@@ -207,7 +207,7 @@ function vgaBoardOver(p, over, module) {
 // the EDGE Spartan 6's, #6750; a red push button: `round`, Terasic's, #6758); a name dark on a white board (`ink`, the Arty S7's)
 function placed(art, q, live = null) {
   const { x, y } = q;
-  // (tried on the bench, #7785: `live` what the board shows ({ leds, digits }, core/system-emu.js boardStates') and its
+  // (tried on the bench, #7785: `live` what the board shows ({ leds, digits }, core/bench-emu.js boardStates') and its
   // switches' and buttons' states ({ sw, btn }: { res+k: on }); a switch or a button a Try it's input, its resource and
   // index its lever)
   const input = (kind, res) => (live ? { 'data-input': kind, 'data-res': res, 'data-lever': String(q.k) } : {});

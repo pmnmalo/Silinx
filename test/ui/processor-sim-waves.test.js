@@ -35,7 +35,7 @@ uiTest('#6550 Simulate Node of an Arduino alone: its pins in the waves each once
     const { api } = await import('/js/api.js');
     const { S, app } = await import('/js/app.js');
     const { saveProjectJson } = await import('/js/design.js');
-    const { shownSystem } = await import('/js/design-system.js');
+    const { shownSystem } = await import('/js/design-bench.js');
     const { withSimulateSettings } = await import('/core/bench-alone.js');
     const { filesState } = await import('/js/state-files.js');
     await api.writeFile('UnoWaves', 'press.stim.json', JSON.stringify({ format: 'silinx-stimulus', version: 1, controls: [{ node: 'uno', control: 'D2', value: 1, at_ns: 1e6 }, { node: 'uno', control: 'D2', value: 0, at_ns: 2e6 }] }));

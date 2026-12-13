@@ -56,7 +56,7 @@ async function madeG2et(name) {
   await api('PUT', `/api/projects/${encodeURIComponent(name)}/file?path=${encodeURIComponent(r.firmware)}`, hex);
   await api('PUT', `/api/projects/${encodeURIComponent(name)}`, r.project);
 }
-const program = (page) => page.eval(async () => (await import('/js/system-program-ui.js')).runProgramNodes('g2et', 'Program'));
+const program = (page) => page.eval(async () => (await import('/js/bench-program-ui.js')).runProgramNodes('g2et', 'Program'));
 
 uiTest('#6648 a G2ET\'s Program: the local server\'s mspdebug; with neither tool there, its .hex offered for UniFlash; Portuguese', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)

@@ -17,7 +17,7 @@ import { noDevice } from '/core/project-devices.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
 import { systemsOn } from '/core/build-channel.js';
-import { benchDrawingOf, newSourcePlace, shownDevices } from './design-system.js';
+import { benchDrawingOf, newSourcePlace, shownDevices } from './design-bench.js';
 import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
 import { hdlExtOf, hdlOf, languageName, languageOf, pathDeviceLanguage, sourceLanguageIn } from '/core/preferred-language.js';

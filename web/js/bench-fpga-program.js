@@ -16,7 +16,7 @@ export const WEBUSB_PROGRAMMER = 'the board\'s USB (WebUSB)';
 const BITGEN = ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'];
 
 /** Why the browser does not program the FPGA device of the plan's entry `e`, or null: what no build here mends (no
- *  WebUSB; it cannot be built: core/system-program.js programRefusal's). */
+ *  WebUSB; it cannot be built: core/bench-program.js programRefusal's). */
 export function fpgaRefusal(e, programRefusal) {
   if (e.state === 'not buildable') return programRefusal(e);
   return noWebUsb() || null;

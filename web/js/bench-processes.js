@@ -9,7 +9,7 @@
 // project's rows have no View/Edit Bench (#6322: its System is its storage), its Bench's row its bench and the board's
 // Try it and Simulate Node.
 import { S } from './app.js';
-import { systemTop, shownSystem } from './design-system.js';
+import { systemTop, shownSystem } from './design-bench.js';
 import { openView } from './drawings.js';
 import { RUN_KINDS } from '/core/bench-alone.js';
 import { nodeConstraintsProcs } from './bench-constraints-ui.js';
@@ -30,8 +30,8 @@ const runIds = sel => (shownSystem()?.system ? withShield(shownSystem().system, 
 const impl = (node, steps, label) => async () => (await import('./bench-implement-ui.js')).runNodeImpl(node, steps, label);
 const FLOW = [['node-synth', 'Synthesize', ['synth']], ['node-impl', 'Implement Design', ['synth', 'translate', 'map', 'par']], ['node-bitgen', 'Generate Programming File', ['synth', 'translate', 'map', 'par', 'trce', 'bitgen']]];
 
-// a node's (or every node's, '*') Program on its board, #5489: web/js/system-program-ui.js
-const program = node => async () => (await import('./system-program-ui.js')).runProgramNodes(node);
+// a node's (or every node's, '*') Program on its board, #5489: web/js/bench-program-ui.js
+const program = node => async () => (await import('./bench-program-ui.js')).runProgramNodes(node);
 
 // (View/Edit Bench, #6633: the bench; a System document of before is read only by its migration, #7925)
 const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => openView(file) });
@@ -83,7 +83,7 @@ export function systemProcesses(sel, view, { check, rtl }) {
     { id: 'sys-build', label: 'Build All', ico: 'process', run: async () => (await import('./bench-build-ui.js')).runBuildAll(sel.file) },
     // (its nodes' boards by their USB id, #5489's part 2)
     { id: 'sys-boards', label: 'Connected Boards', ico: 'board', run: async () => (await import('./bench-build-ui.js')).runConnectedBoards() },
-    // (every node on its board, the FPGAs first, #5489: web/js/system-program-ui.js)
+    // (every node on its board, the FPGAs first, #5489: web/js/bench-program-ui.js)
     { id: 'sys-program', label: 'Program All', ico: 'board', run: program('*') },
   ];
   // (a single device project's Bench, #6322, #6466: its bench opened; its board run with it, as the board's row's)

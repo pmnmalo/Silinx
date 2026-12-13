@@ -10,7 +10,7 @@ import { partDef } from '../core/circuit-parts.js';
 import { BOARD_ART, EXPLORER_NC } from '../core/circuit-boards.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 import { routeWires } from '../core/board-chip-route.js';
-import { mcuBoard } from '../core/system-doc.js';
+import { mcuBoard } from '../core/bench-doc.js';
 
 // the Arduino Uno R3's and Nano's schematics: each ATmega328P port pin's Arduino pin
 const ARDUINO = { PD0: 'D0', PD1: 'D1', PD2: 'D2', PD3: 'D3', PD4: 'D4', PD5: 'D5', PD6: 'D6', PD7: 'D7', PB0: 'D8', PB1: 'D9',

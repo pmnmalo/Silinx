@@ -70,7 +70,7 @@ uiTest('#6647 a Nucleo\'s Program: its ST-Link connected, the local server\'s Op
   if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)
   await madeStm32('NuProg', 'nucleo-f401re');
   await page.openProject('NuProg');
-  const program = () => page.eval(async () => (await import('/js/system-program-ui.js')).runProgramNodes('nucleo', 'Program'));
+  const program = () => page.eval(async () => (await import('/js/bench-program-ui.js')).runProgramNodes('nucleo', 'Program'));
   // (its ST-Link connected: the local server's OpenOCD)
   await program();
   await page.waitConsole(/^Process "Program \(nucleo\)" completed successfully$/m, { timeout: 30000 });
@@ -123,7 +123,7 @@ uiTest('#6647 the browser edition: a Blue Pill through its serial bootloader (We
   try {
     // (regression, #7174: the Git menu as it reads it while api.standalone is set: no TypeError)
     assert.deepEqual(await page.eval(async () => (await import('/js/git.js')).gitMenuItems().filter((i) => i !== '-').at(-1).label), 'Sign in with GitHub…');
-    const run = page.eval(async () => (await import('/js/system-program-ui.js')).runProgramNodes('bluepill', 'Program'));
+    const run = page.eval(async () => (await import('/js/bench-program-ui.js')).runProgramNodes('bluepill', 'Program'));
     await dialogTitled(page, 'Program the STM32 Board');
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .dlg-buttons button')].map((b) => b.textContent)), ['ST-Link (WebUSB)…', 'its serial bootloader (Web Serial)…', 'Skip']);
     await press(page, 'its serial bootloader (Web Serial)…');

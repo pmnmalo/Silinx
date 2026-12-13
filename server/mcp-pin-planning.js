@@ -72,7 +72,7 @@ function planLines(r, { path, has, top, board }) {
  *  board, in its constraints file (core/bench-constraints.js nodeConstraintsIn: its own, else its folder's), the file
  *  recorded as the device's when it named none. */
 async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
-  const { projectBenchModel } = await import('./mcp-system-top.js');
+  const { projectBenchModel } = await import('./mcp-bench-top.js');
   const { readBenchModel, systemFileText } = await import('../core/bench-doc.js');
   const { nodeConstraintsIn, isFpga } = await import('../core/bench-constraints.js');
   const { nodeBoard, nodeDevice } = await import('../core/bench-fpga-project.js');

@@ -29,7 +29,7 @@ import { designState } from './state-design.js';
 import { openFocused } from './doc-focus.js';
 import { inSelection, multiClick, paint, selectionKeys, selectionMenu, selectOne } from './design-select.js';
 import { removal } from './design-removal.js';
-import { systemProject, topRow, psBranch, fileDevices, isDeviceTop } from './design-system.js';
+import { systemProject, topRow, psBranch, fileDevices, isDeviceTop } from './design-bench.js';
 import { deviceViews } from '/core/source-types.js';
 import { deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';

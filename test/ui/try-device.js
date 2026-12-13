@@ -6,11 +6,11 @@
 /** The device `id` (else the bench's first FPGA or microcontroller) tried on its board; `model` an FPGA's. */
 export async function tryDevice(page, id = null, { model = null } = {}) {
   await page.waitFor(async (x) => {
-    const s = (await import('/js/design-system.js')).shownSystem();
+    const s = (await import('/js/design-bench.js')).shownSystem();
     return !!s?.system?.nodes.some((n) => (x ? n.id === x : n.kind === 'fpga' || n.kind === 'mcu'));
   }, [id], { what: 'the bench\'s device', timeout: 60000 });
   await page.eval(async (x, m) => {
-    const s = (await import('/js/design-system.js')).shownSystem();
+    const s = (await import('/js/design-bench.js')).shownSystem();
     const node = s.system.nodes.find((n) => (x ? n.id === x : n.kind === 'fpga' || n.kind === 'mcu'));
     await (await import('/js/try-it.js')).tryIt({ node, model: m });
   }, id, model);
@@ -19,9 +19,9 @@ export async function tryDevice(page, id = null, { model = null } = {}) {
 /** The whole bench in the System Emulator, every device its Try it Properties tick (web/js/bench-emu-open.js
  *  openSystemEmulator; a bench's own Try it runs on its drawing, an old System document's Try it gone with it, #7925). */
 export async function tryWholeBench(page) {
-  await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the bench\'s System', timeout: 60000 });
+  await page.waitFor(async () => !!(await import('/js/design-bench.js')).shownSystem()?.system, [], { what: 'the bench\'s System', timeout: 60000 });
   await page.eval(async () => {
-    const s = (await import('/js/design-system.js')).shownSystem();
+    const s = (await import('/js/design-bench.js')).shownSystem();
     const { emulateNodesOf } = await import('/core/bench-alone.js');
     await (await import('/js/drawing-check.js')).drawingsBeforeFlow();
     await (await import('/js/bench-emu-open.js')).openSystemEmulator(s.file, null, { nodes: emulateNodesOf((await import('/js/app.js')).S.project, s.system) });

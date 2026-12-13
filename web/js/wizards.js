@@ -457,7 +457,7 @@ export { newSourceWizard } from './new-source.js';
  *  Simulation only, #1385, #1501; `node`: a System's node, else the selected one, else the project's first): the files
  *  picked, then importSources. Add Source's Import Files tab is the same, #6417. */
 export async function addSourceDialog({ role = 'design', title = 'Add Copy to Project', node = null } = {}) {
-  const D = await import('./design-system.js'), at = D.newSourcePlace('src', node);
+  const D = await import('./design-bench.js'), at = D.newSourcePlace('src', node);
   const device = at?.kind ?? D.singleKind(), part = at ? at.device : S.project?.device;   // (an FPGA's family's constraints only, #6096)
   const inp = h('input', { type: 'file', multiple: true, accept: importAcceptOf(device, part) });
   // (no association asked: Add Copy to Project's All, Import Test Bench's Simulation only, #1501)
@@ -473,7 +473,7 @@ export async function addSourceDialog({ role = 'design', title = 'Add Copy to Pr
  *  of the device's kind only (core/source-types.js), in its node's folder (`node`, as addSourceDialog's); `ps`: a Zynq's
  *  PS row's, its program's files into its ps/, #6100; `role` their association; `title` the messages'. */
 export async function importSources(files, { role: first = 'design', title = 'Add Source', node = null, ps = false } = {}) {
-  const D = await import('./design-system.js'), at = D.newSourcePlace('src', node);
+  const D = await import('./design-bench.js'), at = D.newSourcePlace('src', node);
   const device = at?.kind ?? D.singleKind(), part = at ? at.device : S.project?.device;
   // (a Zynq's PS row's: its program's files into its ps/, #6100)
   const Z = ps ? await import('/core/zynq-ps.js') : null;

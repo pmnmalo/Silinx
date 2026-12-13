@@ -37,7 +37,7 @@ before(async () => {
   P = await import('../server/projects.js');
   jobs = await import('../server/jobs.js');
   I = await import('../server/board-identify.js');
-  S = await import('../server/system-program.js');
+  S = await import('../server/bench-program.js');
   ({ TOOLS } = await import('../server/mcp.js'));
   // (board 2's identifying design built before: in the cache, as a first Identify leaves it)
   const { resolveBoard } = await import('../server/devices.js');
@@ -127,22 +127,22 @@ test('#8232 a microcontroller\'s Identify with none of its boards connected; the
   assert.deepEqual([uno.how, uno.refused, uno.candidates], ['reset', null, []]);
   await assert.rejects(I.startIdentify('mcp', { node: 'uno', number: 1 }), { message: 'uno: no connected Arduino Uno numbered 1 (none connected)' });
   const pb = tool('program_board');
-  const list = await pb.run({ project: 'mcp', node: 'fpga', identify: true });
+  const list = await pb.run({ project: 'mcp', device: 'fpga', identify: true });
   assert.equal(list.text, [
     'fpga (Digilent Basys2): 2 connected board(s) of its kind. identify N makes board N signal; use <serial> stores the one picked.',
     '  1: USB 1443:0007, serial D1 (Digilent USB Device): LEDs blinking 1 (1 in binary), display "b 1"',
     '  2: USB 1443:0007, serial D2 (Digilent USB Device): LEDs blinking 10 (2 in binary), display "b 2"'].join('\n'));
-  const sig = await pb.run({ project: 'mcp', node: 'fpga', identify: 1 });
+  const sig = await pb.run({ project: 'mcp', device: 'fpga', identify: 1 });
   assert.equal(sig.isError, false);
   assert.equal(sig.text.split('\n')[0], 'fpga: board 1 (serial D1) signals: LEDs blinking 1 (1 in binary), display "b 1". use \'D1\' stores it as fpga\'s board.');
   assert.match(progLog(), /^djtgcfg prog -d SN:D1 -i 0 -f .*identify\.bit$/m);
-  assert.equal((await pb.run({ project: 'mcp', node: 'fpga', use: 'D1' })).text, 'fpga: its board is the one with the serial number D1, on this computer: Program takes it without asking.');
-  assert.match((await pb.run({ project: 'mcp', node: 'fpga', identify: true })).text, /^fpga \(Digilent Basys2\): 2 connected board\(s\) of its kind; its own: serial D1\. /);
-  assert.equal((await pb.run({ project: 'mcp', node: 'fpga', forget: true })).text, 'fpga: any board of its kind (its serial number forgotten on this computer).');
+  assert.equal((await pb.run({ project: 'mcp', device: 'fpga', use: 'D1' })).text, 'fpga: its board is the one with the serial number D1, on this computer: Program takes it without asking.');
+  assert.match((await pb.run({ project: 'mcp', device: 'fpga', identify: true })).text, /^fpga \(Digilent Basys2\): 2 connected board\(s\) of its kind; its own: serial D1\. /);
+  assert.equal((await pb.run({ project: 'mcp', device: 'fpga', forget: true })).text, 'fpga: any board of its kind (its serial number forgotten on this computer).');
   // (their refusals)
-  await assert.rejects(pb.run({ project: 'mcp', identify: true }), { message: 'node: the device whose boards to identify (its id, not *)' });
-  await assert.rejects(pb.run({ project: 'mcp', node: 'fpga', identify: 1, use: 'D1' }), { message: 'identify, or use / forget: one at a time' });
-  await assert.rejects(pb.run({ project: 'mcp', node: 'fpga', use: 'D1', forget: true }), { message: 'use or forget, not both' });
-  await assert.rejects(pb.run({ project: 'mcp', node: 'fpga', identify: true, connected: 'D1' }), { message: 'identify, use and forget take node alone (no tool, position, force, connected or ps)' });
-  await assert.rejects(pb.run({ project: 'mcp', node: 'uno', identify: 1 }), { message: 'uno: no connected Arduino Uno numbered 1 (none connected)' });
+  await assert.rejects(pb.run({ project: 'mcp', identify: true }), { message: 'device: the device whose boards to identify (its id, not *)' });
+  await assert.rejects(pb.run({ project: 'mcp', device: 'fpga', identify: 1, use: 'D1' }), { message: 'identify, or use / forget: one at a time' });
+  await assert.rejects(pb.run({ project: 'mcp', device: 'fpga', use: 'D1', forget: true }), { message: 'use or forget, not both' });
+  await assert.rejects(pb.run({ project: 'mcp', device: 'fpga', identify: true, connected: 'D1' }), { message: 'identify, use and forget take device alone (no tool, position, force, connected or ps)' });
+  await assert.rejects(pb.run({ project: 'mcp', device: 'uno', identify: 1 }), { message: 'uno: no connected Arduino Uno numbered 1 (none connected)' });
 });

@@ -52,7 +52,7 @@ export async function tryIt(target = {}, { quiet = false } = {}) {
 /** The project's Try it (the toolbar's and the flow's, #8051 phase 5b: Emulate's before): a bench of several devices' the
  *  whole bench's, else its own device's. Whether it opened. */
 export async function tryProject() {
-  const { systemTop } = await import('./design-system.js');
+  const { systemTop } = await import('./design-bench.js');
   return tryIt(systemTop() ? { bench: true } : {});
 }
 
@@ -67,7 +67,7 @@ export const reopenKey = (node = null, model = null) => `try:${node ?? ''}${node
 
 // a bench's device on its board, with what it needs (its processor board's bench)
 async function tryNode(n, model, quiet) {
-  const { shownSystem } = await import('./design-system.js');
+  const { shownSystem } = await import('./design-bench.js');
   const s = shownSystem();
   if (!s?.system) { logError(`Try it: ${n?.id ?? 'the device'}: ${s ? `${s.file} is not read` : 'the project has no bench'}`); return false; }
   const node = s.system.nodes.find((x) => x.id === n.id) ?? n;

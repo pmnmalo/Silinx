@@ -2,7 +2,7 @@
 // The bench's instruments that are a System's nodes (#6433, core/circuit-boards.js): a Terminal and an MQTT broker,
 // parts of kind 'node' with no pins, their details; the Systems' (listed and added in the development build only);
 // placed on a bench, each a node of its kind (core/circuit-cables.js placeBoard); a Terminal a cable's end; the System
-// made from the bench (core/bench-system.js) with them.
+// made from the bench (core/bench-doc.js) with them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TERMINAL, MQTT_BROKER, INSTRUMENTS } from '../core/circuit-boards.js';
@@ -13,7 +13,7 @@ import { newCircuit, normalizeCircuit } from '../core/circuit.js';
 import { placeBoard, addCable, cableRefusal, withCableLinks } from '../core/circuit-cables.js';
 import { addNode, freeId } from '../core/bench-edit.js';
 import { newSystem } from '../core/bench-doc.js';
-import { benchModelOf, isNodePart } from '../core/bench-system.js';
+import { benchModelOf, isNodePart } from '../core/bench-doc.js';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 
 const isBoard = (t) => isNodePart(partDef(t));

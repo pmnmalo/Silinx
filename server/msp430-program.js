@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// An MSP430 LaunchPad's node programmed on the local server (#6648, phase 4c; server/system-program.js's step,
+// An MSP430 LaunchPad's node programmed on the local server (#6648, phase 4c; server/bench-program.js's step,
 // core/msp430-program.js's command lines): by the user's mspdebug (its tilib driver), else TI's MSP430Flasher, over the
 // board's eZ-FET; config.json's paths.mspdebug or paths.msp430flasher first, then the PATH's and the usual folders'.
 // Silinx installs neither. Their own lines in the log, their errors said; the first LaunchPad they find is programmed.

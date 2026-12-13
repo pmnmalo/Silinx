@@ -33,7 +33,7 @@ export const WIZARDS_PT = {
   "A bench of several devices is not in this release yet: it is in the development build (the site's dev/) until it is stable.": 'Uma bancada de vários dispositivos ainda não está nesta versão: está na versão de desenvolvimento (a dev/ do site) até estar estável.',
   'A multi-device project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.':
     'Um projeto multidispositivo não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.',
-  // a System as the top (#5402, core/system-top.js)
+  // a System as the top (#5402, core/bench-top.js)
   'Replace Project': 'Substituir Projeto',   // (New Project's and the imports', #3538)
   // Rename Project… (#4641)
   'Rename Project…': 'Mudar o Nome do Projeto…', 'Rename Project': 'Mudar o Nome do Projeto',
@@ -161,11 +161,11 @@ export const WIZARDS_PT_PATTERNS = [
   [/^Toolchain settings saved \(([^:]+): (.+)\)\.$/, 'Definições da Toolchain guardadas ($1: $2).'],
   [/^Silinx (.+) is the version this site serves\.$/, 'O Silinx $1 é a versão que este site serve.'],
   [/^Silinx (.+) is up to date \(latest release on GitHub: (.+)\)\.$/, 'O Silinx $1 está atualizado (última versão no GitHub: $2).'],
-  // (a System as the top, #5402: web/js/system-top-ui.js)
+  // (a System as the top, #5402: web/js/bench-top-ui.js)
   [/^the project '(.+)' has no device on its bench: its top is a drawing \(devices placed on its bench make the bench its top\)$/, "o projeto '$1' não tem nenhum dispositivo na bancada: o seu topo é um desenho (dispositivos colocados na bancada fazem da bancada o seu topo)"],
   [/^the multi-device project '(.+)' has no bench \((\S+)\)$/, "o projeto multidispositivo '$1' não tem bancada ($2)"],
   [/^the project '(.+)' has no bench \((\S+)\)$/, "o projeto '$1' não tem bancada ($2)"],
-  // (Set as Top Module on a System document of a project that is no multi-device project, refused, #6714: core/system-top.js)
+  // (Set as Top Module on a System document of a project that is no multi-device project, refused, #6714: core/bench-top.js)
   [/^the project '(.+)' is no multi-device project: a multi-device project's top is its bench \((\S+)\), a second device placed on it makes it one \(#6906; the MCP's edit_circuit\)$/,
     "o projeto '$1' não é um projeto multidispositivo: o topo de um projeto multidispositivo é a sua bancada ($2), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)"],
   // (a module of a multi-device project: its FPGA node's top, #5583)

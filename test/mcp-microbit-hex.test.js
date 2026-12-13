@@ -1,4 +1,4 @@
-// The MCP's micro:bit Build and Program (#6646's phase 4, server/avr-compile.js, server/system-program.js,
+// The MCP's micro:bit Build and Program (#6646's phase 4, server/avr-compile.js, server/bench-program.js,
 // server/microbit-drive.js), as the interface's: run_process firmware makes its .hex (its program main.py and its folder's
 // files in MicroPython's file system; its memory report; its plan up to date, then out of date once its program changes);
 // program_board copies it to its MICROBIT drive (a folder of the test's, SILINX_MICROBIT, its DETAILS.TXT DAPLink's); none

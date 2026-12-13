@@ -8,7 +8,7 @@ import { toolOf } from './tool-descriptors.js';
 import { h } from './ui.js';
 import { S, app } from './app.js';
 import { procState } from './state-proc.js';
-import { shownSystem } from './design-system.js';
+import { shownSystem } from './design-bench.js';
 import { nodeProject } from '/core/bench-fpga-project.js';
 import { nodeConstraintsPath } from '/core/bench-constraints.js';
 import { bitMadeTime } from '/core/bit-time.js';

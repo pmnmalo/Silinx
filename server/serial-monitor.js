@@ -3,7 +3,7 @@
 // by the server. arduino-cli's monitor (which the user installs; Silinx adds no serial library) opens the port at the
 // link's baud and frame (core/serial-line.js monitorConfig), the bytes given are sent, and what the board sends for a
 // while is read, as the terminal shows it (the simulation's text). The board's port: one given, or its System node's
-// board matched by its USB id (core/system-usb.js), as Program Node's.
+// board matched by its USB id (core/bench-usb.js), as Program Node's.
 //
 //   const r = await serialSession({ port: '/dev/cu.usbmodem101', link: { baud: 9600, frame: '8N1' }, send, listenMs });
 //   r.text, r.bytes, r.sent
@@ -13,7 +13,7 @@ import { arduinoCliPath } from './avr-compile.js';
 import { listUsbDevices } from './usb-devices.js';
 import { monitorConfig, serialOptions, terminalPeer } from '../core/serial-line.js';
 import { bytesText } from '../core/bench-run.js';
-import { deviceText, matchBoards } from '../core/system-usb.js';
+import { deviceText, matchBoards } from '../core/bench-usb.js';
 
 // (the most a session listens, ms)
 const MAX_LISTEN_MS = 30000;

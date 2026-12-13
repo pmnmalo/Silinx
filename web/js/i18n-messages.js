@@ -82,7 +82,7 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Try it: (\S+) on its board, its (.+) model$/, (m, d, x) => `Experimentar: ${d} na sua placa, o seu modelo ${tr(x)}`],
   [/^Try it: (\S+): a (\S+) has no Try it of its own \(its circuit's\)$/, 'Experimentar: $1: um $2 não tem Experimentar próprio (é o do seu circuito)'],
   [/^Save PNG: ([\s\S]*)$/, (m, e) => `${tr('Save PNG')}: ${tr(e)}`],
-  [/^Try it: (?![\w$]+(?:, [\w$]+)*: )([\s\S]*)$/, (m, e) => `${tr('Try it')}: ${tr(e)}`],   // (a run's devices' lines: i18n-system.js)
+  [/^Try it: (?![\w$]+(?:, [\w$]+)*: )([\s\S]*)$/, (m, e) => `${tr('Try it')}: ${tr(e)}`],   // (a run's devices' lines: i18n-bench.js)
   [/^Cannot save the stimuli: ([\s\S]*)$/, (m, e) => `Não foi possível guardar os estímulos: ${tr(e)}`],
   // (iMPACT's and Program's jobs, web/js/impact.js, program-open.js)
   [/^(Programming|Verifying|Erasing|Backing up) (.+?) failed: ([\s\S]*)$/, (m, w, x, e) => `${{ Programming: 'A programação', Verifying: 'A verificação', Erasing: 'O apagamento', 'Backing up': 'A cópia de segurança' }[w]} ${of(x)} falhou: ${failure(e)}`],

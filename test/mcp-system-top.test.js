@@ -1,4 +1,4 @@
-// The MCP server's System as a project's top (#5402, server/mcp-system-top.js), as the interface's: set_top with a System
+// The MCP server's System as a project's top (#5402, server/mcp-bench-top.js), as the interface's: set_top with a System
 // document in an FPGA project refused (#6714: a multi-device project by set_design_properties mode system), with its bench in a
 // multi-device project its top as it is; set_top with one of its modules sets its FPGA node's
 // top module, the System still its top (#5583); new_project mode system makes a multi-device project (no Top-Level Source

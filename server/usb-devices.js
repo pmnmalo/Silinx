@@ -1,5 +1,5 @@
 // Silinx - the USB devices connected to the local server's computer (#5489's part 2, docs/SYSTEMS.md): what a System's
-// nodes are matched to by their USB id (core/system-usb.js), for the System row's Connected Boards (GET
+// nodes are matched to by their USB id (core/bench-usb.js), for the System row's Connected Boards (GET
 // /projects/:p/boards) and the MCP's check_drawing on the bench (boards). Listed by the operating system, read only, nothing opened:
 // macOS's system_profiler (SPUSBHostDataType, SPUSBDataType before macOS 15), Linux's /sys/bus/usb/devices, Windows's
 // Get-PnpDevice; a board's serial port (an Arduino's, an FTDI's) added by arduino-cli's board list when it is installed
@@ -10,7 +10,7 @@ import path from 'node:path';
 import { capture } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { projectSystemOf } from './bench-plan.js';
-import { boardLines, matchBoards, withSerials } from '../core/system-usb.js';
+import { boardLines, matchBoards, withSerials } from '../core/bench-usb.js';
 import { localSerials } from './board-serials.js';
 
 const hex4 = v => {

@@ -1,4 +1,4 @@
-// UI (#6314, the bench model's phase 1, roadmap #6313; web/js/design-system.js, core/project-assembly.js): a project's
+// UI (#6314, the bench model's phase 1, roadmap #6313; web/js/design-bench.js, core/project-assembly.js): a project's
 // bench in the Design pane (Bench, #6466; the project is its bench, #6834). A single device project with a shield (clock-arduino):
 // its top row the project's, its bench's (bench.circ.json), [Circuit], opening the bench; the board under it, its program
 // under the board, the sources before the firmware; no shield folder row; the board's double-click opens its program, not

@@ -30,7 +30,7 @@ holds none. Each such device carries its placement (`within`: `U1`, `U1/U3`), wh
 `project_info` say: `U1_uno (Arduino Uno, in U1)`. The bench's run (its Try it, the MCP's `try_it` and `simulate`) runs them too (#7852): the bench read with the project's circuits, its circuit device's circuit the flattened bench (`flattenBench`: their device parts and cables on it), so their cables are the bench's. The bench itself is never a module (#7780): no circuit holds it. There is no System
 document and no System editor any more (#6678, #7925): an old project's System document (`<name>.sys.json`, the format
 of before, read only by that migration) is migrated onto its bench when it opens (#6477). The engine reads the bench
-as its devices and cables (`core/bench-system.js`), in the model `core/bench-doc.js` describes (the engine's names,
+as its devices and cables (`core/bench-doc.js`), in the model `core/bench-doc.js` describes (the engine's names,
 `system-*`, kept for now: #7926).
 
 There is no kind of project (#7925): Circuit, Single device and Multi-device only choose what a new project starts with.
@@ -851,7 +851,7 @@ it begins with (#5041): Circuit, Single device (one board), or Multi-device, an 
   switches, a level shifter, a sensor) and their wires to the boards' pins;
 - **an MQTT broker** joins the boards that name it, a network with no cable.
 
-`core/bench-system.js` `benchModelOf` reads the bench as the engine's model: one device per board and instrument part, in
+`core/bench-doc.js` `benchModelOf` reads the bench as the engine's model: one device per board and instrument part, in
 the bench's order, the bench's circuit after them, the cables; it is the model `core/bench-doc.js` describes (`{ name,
 nodes, links }`, the engine's names, #7926), which the check, the simulation, Try it, the build and programming plan and
 the MCP read. Nothing of it is stored apart from the bench: the bench is the one source of truth, and its `system` field
@@ -1848,7 +1848,7 @@ Implement's tree stay the local server's. The MCP's `program_board` is the local
 - The MCP's `run_process` process `build` (a device's id, built whatever its state; `*` Build All) and `check_drawing`'s
   `plan`.
 - **Program All** (the Bench row), **Program Node** (an FPGA's row) and **Program** (a processor's row, #6542) program the devices in the plan's
-  order (#5489's part 3, #5447, `core/system-program.js`, `server/system-program.js`), only on the user's action and a
+  order (#5489's part 3, #5447, `core/bench-program.js`, `server/bench-program.js`), only on the user's action and a
   trusted project's: an FPGA device's bitstream over JTAG by its board's programmer, its board picked by its serial
   number where the tool can (djtgcfg's `-d SN:<serial>`, openFPGALoader's `--ftdi-serial`; else the first board the
   tool finds, said); then an Arduino's `.hex` by `arduino-cli upload --verify` (avrdude) on its board's serial port.
@@ -1859,8 +1859,8 @@ Implement's tree stay the local server's. The MCP's `program_board` is the local
   `summaryLines`: `Program summary (each board in turn):`, a line a device: `fpga: programmed, <bit> by djtgcfg on <board>`,
   `uno: failed, …: <why>`, `pic: not programmed: <why>`) and `Program: 2 device(s) programmed (fpga, uno), 0 failed, 0 not
   programmed.`; a device that fails, the next goes on. The job's result has each device's outcome (`devices`: its status, image,
-  programmer, board, what its programmer said, its error), kept when the job fails. The MCP's `program_board` with `node`
-  (`*` Program All; its `data.nodes` those outcomes) and `connected` (its board by hand: a serial number or a port). The browser edition programs an FPGA
+  programmer, board, what its programmer said, its error), kept when the job fails. The MCP's `program_board` with `device`
+  (`*` Program All; its `data.devices` those outcomes; `node` and `data.nodes` their old names, kept one release, #7926) and `connected` (its board by hand: a serial number or a port). The browser edition programs an FPGA
   device over WebUSB and a microcontroller over Web Serial, as below (#7984). Not done: the microcontrollers leaving reset together (each upload resets its own board).
 
 
@@ -1897,7 +1897,7 @@ shows the bench's tree where it said "No top module is set":
 
 The MCP's: `check_drawing`'s `plan`
 (each device's state), `run_process` (`build`, `firmware`, a flow's steps with `node`) and `program_board` with `node`.
-**The boards by their USB id** (#5489's part 2, `core/system-usb.js`). Each FPGA and microcontroller device is matched to
+**The boards by their USB id** (#5489's part 2, `core/bench-usb.js`). Each FPGA and microcontroller device is matched to
 a board connected to the computer by its USB id:
 
 - a device's ids are its board's: an FPGA board's programmer, as the browser drives it (`core/usb-program.js`: the
@@ -1969,7 +1969,7 @@ chosen as the device's board on this computer, so Program takes it without askin
   (serial D2) is not among the boards this browser may use: the one chosen in the browser's list is programmed.`) and the
   browser's chooser asks at the click, as it does when several boards of its kind fit and none is stored (an FPGA's
   Program, Initialize Chain, the PROM's; an STM32 board's chooser asks every time but for its stored board).
-- The MCP's `program_board` with `node` and `identify` (`true`: the boards listed, numbered, each with its sign; `N`: board N
+- The MCP's `program_board` with `device` and `identify` (`true`: the boards listed, numbered, each with its sign; `N`: board N
   signals), `use` (a serial number stored as the device's board on this computer) and `forget`.
 
 The local server lists the devices, read only (`server/usb-devices.js`): macOS's `system_profiler`, Linux's
@@ -2406,7 +2406,7 @@ Arduino's USB ids, `MCU_USB`; every port for an FPGA board, whose USB-UART is an
 shows the board's bytes as the simulation's text (`bytesText`), so a class compares the simulation, the emulation and the
 board, and the line typed goes to the board; Disconnect, or the board unplugged (said), gives it back to the emulation.
 The local server does the same for the MCP's `serial_terminal` (`server/serial-monitor.js`) through arduino-cli's monitor
-(no serial library of Silinx's): a device's board matched by its USB id as Program Node's and Program's, or a port given.
+(no serial library of Silinx's): a device's board (`device`; `node` its old name, kept one release, #7926) matched by its USB id as Program Node's and Program's, or a port given.
 
 **Hardware in the loop.** Each device is either simulated or real.
 
@@ -2663,7 +2663,7 @@ changelog fragment.
   `new_project start multi`: a project of the multi-device examples, or with none chosen an empty bench; the start is
   only how it begins, the project what its bench holds, no kind of its own (format 6, #7925, the maintainer's decision).
   Set as Top Module on the bench (the MCP's `set_top` with `bench.circ.json`) makes it the project's top again
-  (`core/system-top.js`, #5402); a System document of before is no top (#7925): only the migration reads it, and
+  (`core/bench-top.js`, #5402); a System document of before is no top (#7925): only the migration reads it, and
   `set_top` refuses one that was not migrated, as not the project's bench. A top module is a device's, not the bench's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
   module of an FPGA device's folder makes it that device's top module (its `module`, which Build Node, Implement and
   Program Node use), and the bench stays the project's top. A Library module is a device's top too (#8228): Set as Top
@@ -2672,7 +2672,7 @@ changelog fragment.
   in the Library, another device's, or a microcontroller's, is refused. Unset as Top Module (`unset_top` with `top`, its
   `path` when two boards have a module of that name, its `node` when several boards have a Library module as their top;
   in the Design pane its row's device) on an
-  FPGA device's top module leaves that device with none, the other devices keeping theirs (#7533, `core/system-top.js` nodeUntop);
+  FPGA device's top module leaves that device with none, the other devices keeping theirs (#7533, `core/bench-top.js` nodeUntop);
   one Undo sets it again. The Design pane marks each FPGA device's top module as a top.
 - The AVR comes first; the ESP32 comes in MicroPython.
 - The firmware is a given `.hex` or `.elf` first; a compiler on the server comes later.

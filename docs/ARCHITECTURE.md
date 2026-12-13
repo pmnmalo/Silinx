@@ -72,7 +72,7 @@ of project; [SPECIFICATION.md](SPECIFICATION.md#the-general-model)): a graph of 
 microcontroller, a SoC, a digital or an analog circuit, a terminal, an instrument, a network) joined by typed cables (a
 digital pin, a transaction bus, a memory-mapped bus, an analog signal, a network): no device, one, or several
 (`core/project-devices.js`; the profiles of #5440 removed, #7925 A3). The bench is `bench.circ.json`, read by the engine
-as its devices and cables (`core/bench-system.js`, the model of `core/bench-doc.js`, the engine's names kept for now,
+as its devices and cables (`core/bench-doc.js`, the model of `core/bench-doc.js`, the engine's names kept for now,
 #7926; #6590; a System document of before, `<name>.sys.json`, migrated onto it, #6477); a lone device is one device
 like any other (#7200), named by its folder (`basys2`), where its files are, a project with no device's own modules a
 `design` one (`core/project-bench-model.js`, `core/project-device-info.js`).

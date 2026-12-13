@@ -5,7 +5,7 @@
 import { circuitNodePins } from './bench-circuit.js';
 import { partDef } from './circuit-parts.js';
 import { benchLinks, cableRefusal } from './circuit-cables.js';
-import { isNodePart } from './bench-system.js';
+import { isNodePart } from './bench-doc.js';
 
 const node = (id) => ({ kind: 'node', id });
 const up = (s) => String(s).toUpperCase();

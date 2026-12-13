@@ -174,7 +174,7 @@ flowchart LR
     B3["core/processor-board.js"]
     B4["web/js/emulator-layouts.js (21 drawings)"]
     B5["core/circuit-boards.js BOARD_ART"]
-    B6["core/system-usb.js USB ids"]
+    B6["core/bench-usb.js USB ids"]
   end
   subgraph Format["A constraints format (no registry)"]
     C1["16 hand-written extension lists"]
@@ -416,7 +416,7 @@ extension list `ucf|pcf|lpf|cst|ccf|xdc|qsf` is written by hand in at least 16 p
 - FPGA `BOARDS` (31, `core/boards.js`) and `MCU_BOARDS` (6, `core/bench-doc.js:67-82`) have unrelated shapes: an MCU
   board has `pins` as strings, `uarts/spis/i2cs`, no `resources`, no `programmer`, no provenance.
 - Keyed by board id elsewhere: `BOARD_LAYOUTS` (21 drawings; 10 FPGA boards have none), `BOARD_ART` and the header
-  pinouts in `core/circuit-boards.js`, USB ids in `core/system-usb.js`, `NODE_ID`/`BOARD_TYPES` in
+  pinouts in `core/circuit-boards.js`, USB ids in `core/bench-usb.js`, `NODE_ID`/`BOARD_TYPES` in
   `core/processor-board.js`.
 - A resource's role (LED, switch, 7-segment, clock) is never a field: at least five modules derive it from the English
   `group` label or the resource's name (`core/emulate.js:27-35`, `web/js/emulator-board.js:118,159`,
@@ -611,7 +611,7 @@ The server's programmer is one module with a `switch (tool)` per operation over 
 iMPACT and adepttool (`server/programmer.js:147-180,363-370`). In the browser, `FtdiJtag` takes the Adept's `Djtg`
 methods (`core/ftdi-jtag.js:1-12`), so one JTAG chain driver runs over the Adept, the FT2232H and the FT231X: a real
 port interface. MCU programmers (STK500 over Web Serial, the raw REPL, the CircuitPython drive copy, PICkit) are
-dispatched by `s.kind`/`s.programmer` checks (`server/system-program.js:62-63`).
+dispatched by `s.kind`/`s.programmer` checks (`server/bench-program.js:62-63`).
 
 ### 6.6 System co-simulation
 
@@ -678,8 +678,8 @@ kind in `system-side.js`, process lists per kind in `bench-processes.js:63-86`).
 - **Shared rules, duplicated orchestration.** The best pattern is a core operation over a store, run with
   `server/projects.js` on the server and `pageStore()` in the page (`web/js/page-store.js:11`): `renameModule`,
   `duplicateSource`, `syncDrawing`, `adoptDrawing`. Elsewhere the read-check-write-message sequence is written twice:
-  Set as Top (`web/js/design.js:543-558` / `server/mcp-projects.js:176-202`), a node's top (`web/js/system-top-ui.js`
-  / `server/mcp-system-top.js`), renaming a file (three copies of one loop). `run_process` uses ISE's process names for
+  Set as Top (`web/js/design.js:543-558` / `server/mcp-projects.js:176-202`), a node's top (`web/js/bench-top-ui.js`
+  / `server/mcp-bench-top.js`), renaming a file (three copies of one loop). `run_process` uses ISE's process names for
   every family while the page shows each tool's own tree, with no test mapping one to the other.
 
 ### 7.6 Page architecture — needs work

@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A micro:bit node programmed on a real micro:bit (#6646's phase 4, server/system-program.js): its .hex (its Build's,
+// A micro:bit node programmed on a real micro:bit (#6646's phase 4, server/bench-program.js): its .hex (its Build's,
 // core/microbit-build.js) copied to the micro:bit's MICROBIT drive, as a user does; its interface chip (DAPLink) writes it
 // into the nRF52833's flash and the micro:bit starts again with its program. The drive is the one mounted that DAPLink
 // made (its DETAILS.TXT says "DAPLink"): SILINX_MICROBIT names its folder (the tests'), else where the operating system

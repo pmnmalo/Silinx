@@ -40,7 +40,7 @@ async function reopenable(mod, model) {
 // Try it's device still there: the project's top, a bench's node (no message when it is gone)
 async function tryReopenable(node) {
   if (!node) return !!S.project.top;
-  return !!(await import('./design-system.js')).shownSystem()?.system?.nodes.some(n => n.id === node);
+  return !!(await import('./design-bench.js')).shownSystem()?.system?.nodes.some(n => n.id === node);
 }
 const reopenKey = d => d.reopen || d.id;
 /** A document's key as a view state has it (`file:<path>`, `isim:<module>`, `summary`…). */

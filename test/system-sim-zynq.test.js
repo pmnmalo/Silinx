@@ -20,7 +20,7 @@ import { fidelityProblem } from '../core/bench-contract.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { withCableLinks } from '../core/circuit-cables.js';
 import { partDef } from '../core/circuit-parts.js';
-import { isNodePart } from '../core/bench-system.js';
+import { isNodePart } from '../core/bench-doc.js';
 import { exampleSystemText } from './example-system.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

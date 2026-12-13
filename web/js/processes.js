@@ -39,7 +39,7 @@ import { systemProcesses } from './bench-processes.js';
 import { psProcesses } from './zynq-ps-ui.js';
 import { systemSimulateProcesses } from './bench-simulate-ui.js';
 import { systemImplementProcesses } from './bench-implement-tree.js';
-import { systemTop, shownSystem } from './design-system.js';
+import { systemTop, shownSystem } from './design-bench.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';

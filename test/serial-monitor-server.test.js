@@ -76,13 +76,15 @@ test('#5449 MCP: serial_terminal on a node\'s board, its text and data; on a por
   await P.createProject({ name: 'mser', template: 'uart-avr' });
   boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
   const tool = TOOLS.find(t => t.name === 'serial_terminal');
-  const r = await tool.run({ project: 'mser', node: 'uno', send: 'hi\n', send_after_ms: 50, listen_ms: 600 });
+  const r = await tool.run({ project: 'mser', device: 'uno', send: 'hi\n', send_after_ms: 50, listen_ms: 600 });
   assert.equal(r.isError, undefined);
   assert.deepEqual(r.text.split('\n'), ['Serial port /dev/cu.usbmodem101 (the board of uno) at 9600 baud, 8N1: 25 byte(s) received in 600 ms, 3 sent.', '', 'Hello from the board\r', 'hi', '']);
-  assert.deepEqual(r.data, { port: '/dev/cu.usbmodem101', node: 'uno', baud: 9600, frame: '8N1', sent: 3, received: 25, text: 'Hello from the board\r\nhi\n', warnings: [] });
+  assert.deepEqual(r.data, { port: '/dev/cu.usbmodem101', device: 'uno', node: 'uno', baud: 9600, frame: '8N1', sent: 3, received: 25, text: 'Hello from the board\r\nhi\n', warnings: [] });
   assert.equal(r.untrusted, 'what the board sent on its serial port');
   const p = await tool.run({ port: '/dev/cu.usbserial-1', baud: 57600, listen_ms: 300 });
   assert.equal(p.text.split('\n')[0], 'Serial port /dev/cu.usbserial-1 at 57600 baud, 8N1: 22 byte(s) received in 300 ms, 0 sent.');
   assert.equal(monitorArgs()[4], 'baudrate=57600,bits=8,parity=none,stop_bits=1');
+  await assert.rejects(tool.run({ project: 'mser', device: 'fpga' }), { toolError: true });
+  // (node, device's old name, kept one release, #7926)
   await assert.rejects(tool.run({ project: 'mser', node: 'fpga' }), { toolError: true });
 });

@@ -14,7 +14,7 @@ import { partInfo } from '/core/circuit-part-info.js';
 import { lockFields } from './lock-fields.js';
 import { nodeFields } from './circuit-node-props.js';
 import { cableWiringBlock } from './circuit-cable-wiring.js';
-import { isNodePart } from '/core/bench-system.js';
+import { isNodePart } from '/core/bench-doc.js';
 import { benchDevices } from '/core/implement-in.js';
 
 // the selected part's details (#4126, core/circuit-part-info.js): what it does; an IC's chip, family, package, supply,

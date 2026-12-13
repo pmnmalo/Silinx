@@ -9,7 +9,7 @@
 import { BOARD_ART, EXPLORER_NC } from './circuit-boards.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 import { partDef } from './circuit-parts.js';
-import { boardNodeId } from './system-circuit.js';
+import { boardNodeId } from './bench-circuit.js';
 import { mcuChipPart } from './mcu-chips.js';
 
 // (a DIP's pins over the rectangle r: 1…n/2 along its bottom edge left to right, then back along its top edge; a QFP's from

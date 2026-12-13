@@ -1,5 +1,5 @@
 // The STM32 boards programmed by the local server and the MCP (#6647, phase 5b; core/stm32-openocd.js,
-// server/system-program.js), never a real board: OpenOCD's and the USB listing's stand-ins (test/fixtures/openocd-stub,
+// server/bench-program.js), never a real board: OpenOCD's and the USB listing's stand-ins (test/fixtures/openocd-stub,
 // test/fixtures/usb-devices-stub). Its OpenOCD script (the ST-Link, by its serial number; the part's target; a Blue
 // Pill's IDCODE not checked; `program … verify reset exit`) and OpenOCD's lines read back (its errors with what to do).
 // A Nucleo's node: Program Node finds its ST-Link by its USB id, OpenOCD programs its .hex, the lines and the summary;
@@ -12,8 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, writeConfig, waitJob, isolatedPath, ROOT, POSIX_ONLY } from './server-helpers.js';
 import { stm32OpenocdScript, stm32OpenocdLines } from '../core/stm32-openocd.js';
-import { programSteps, stepLine } from '../core/system-program.js';
-import { matchBoards } from '../core/system-usb.js';
+import { programSteps, stepLine } from '../core/bench-program.js';
+import { matchBoards } from '../core/bench-usb.js';
 import { processorProject } from '../core/processor-board.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { writeHex } from '../packages/silinx-cortexm/src/image.js';
@@ -33,7 +33,7 @@ before(async () => {
   await writeConfig({ mode: 'silinx', paths: { openocd: OPENOCD, 'usb-devices': USB } });
   P = await import('../server/projects.js');
   jobs = await import('../server/jobs.js');
-  ({ startSystemProgram, programPlan } = await import('../server/system-program.js'));
+  ({ startSystemProgram, programPlan } = await import('../server/bench-program.js'));
   ({ TOOLS } = await import('../server/mcp.js'));
 });
 afterEach(() => { delete process.env.STUB_OPENOCD_NO_BOARD; delete process.env.STUB_OPENOCD_VERIFY_FAIL; });

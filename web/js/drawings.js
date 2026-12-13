@@ -8,7 +8,7 @@ import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage } from '/core/view-
 import { drawingChoice, modelLanguageId, withProjectStandard } from '/core/preferred-language.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
-import { benchDrawingOf, fileDevices, shownSystem } from './design-system.js';
+import { benchDrawingOf, fileDevices, shownSystem } from './design-bench.js';
 import { oneDevice, severalDevices } from '/core/project-devices.js';
 import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partRefusal, benchPlace } from '/core/mode-parts.js';

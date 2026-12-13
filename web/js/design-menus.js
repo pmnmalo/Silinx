@@ -19,7 +19,7 @@ import { addedMessage } from '/core/project-entries.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { docsState } from './state-docs.js';
-import { systemProject, systemTop, shownSystem } from './design-system.js';
+import { systemProject, systemTop, shownSystem } from './design-bench.js';
 import { checkItem } from './device-menu.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { inCpuNode } from '/core/drawing-code.js';
@@ -149,7 +149,7 @@ export function fileContextMenu(e, file, { files = false, open = null } = {}) {
     ...removeItems((how) => removeFile(file, how)),   // (after Duplicate, #5897)
     // (a microcontroller's program source: its node's program, its top, #7197)
     systemProject() && /\.(ino|c|cpp|s|asm|py)$/i.test(file) && inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(file) === true
-      ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeNodeTop(null, file) } : null,
+      ? { label: 'Set as Top Module', action: async () => (await import('./bench-top-ui.js')).makeNodeTop(null, file) } : null,
     /\.(vhdl?|v|sv|c)$/i.test(file) ? { label: 'Check Syntax', action: () => checkFileSyntax(file) } : null,   // (.c: Silinx HLS, #1524)
     CONSTRAINTS_FILE.test(file) ? { label: 'Check Syntax', action: () => checkUcfFile(file) } : null,
     // (no Delete File… of its own: Remove above, its question deleting the files too, #7399, #7625)

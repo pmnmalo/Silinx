@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // Set as Top Module and Unset as Top Module of the Design pane (#1220), loaded on their first use (#8258: out of start-up,
-// web/js/design.js keeping their names): the project's top, or in a multi-device project a device's (web/js/system-top-ui.js).
+// web/js/design.js keeping their names): the project's top, or in a multi-device project a device's (web/js/bench-top-ui.js).
 import { S, app, moduleInfo } from './app.js';
 import { api } from './api.js';
 import { filesState } from './state-files.js';
@@ -10,13 +10,13 @@ import { markStale, renderProcesses } from './processes.js';
 import { topRefusal } from '/core/project-entries.js';
 import { cState } from './state-c.js';
 import { panes } from './state-panes.js';
-import { systemProject } from './design-system.js';
+import { systemProject } from './design-bench.js';
 import { inView, renderHierarchy, saveProjectJson } from './design.js';
 
 /** Unset as Top Module (#1220): the project's top; in a multi-device project the top module `mod` (its file `file`) of the
- *  FPGA device whose folder holds it (#7533: web/js/system-top-ui.js). */
+ *  FPGA device whose folder holds it (#7533: web/js/bench-top-ui.js). */
 export async function unsetTop(mod = null, file = null, node = null) {
-  if (systemProject()) return (await import('./system-top-ui.js')).unsetNodeTop(mod ?? panes.sel?.module, file ?? moduleInfo(mod ?? panes.sel?.module)?.file ?? null, node);
+  if (systemProject()) return (await import('./bench-top-ui.js')).unsetNodeTop(mod ?? panes.sel?.module, file ?? moduleInfo(mod ?? panes.sel?.module)?.file ?? null, node);
   return unsetProjectTop();
 }
 async function unsetProjectTop() {
@@ -41,7 +41,7 @@ export async function setTop(mod, sim, node = null) {
   if (refusal) { uiLog(`ERROR: Set as Top Module: ${refusal}.`, 'err'); return; }
   // (a module of a multi-device project: the top module of the FPGA node whose folder holds it, the System still the project's
   // top, #5583)
-  if (!sim && systemProject()) return (await import('./system-top-ui.js')).makeNodeTop(mod, moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
+  if (!sim && systemProject()) return (await import('./bench-top-ui.js')).makeNodeTop(mod, moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
   // (a lone FPGA's constraints file its top's, #8302: core/top-constraints.js, the MCP's set_top's; its current one renamed
   // when it is named after no module)
   // (loaded when needed: the start-up's budget, #5093)

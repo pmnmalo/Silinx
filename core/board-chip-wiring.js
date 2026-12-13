@@ -8,7 +8,7 @@
 // BOARD_ART). Isomorphic module.
 import { BOARDS } from './boards.js';
 import { chipPart, partDefOf } from './circuit-parts.js';
-import { boardNodeId } from './system-circuit.js';
+import { boardNodeId } from './bench-circuit.js';
 import { S3_CHIPS } from './board-chip-s3.js';
 import { S6_CHIPS } from './board-chip-s6.js';
 import { ICE40_CHIPS } from './board-chip-ice40.js';

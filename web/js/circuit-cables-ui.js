@@ -10,7 +10,7 @@ import { normalizeCircuit } from '/core/circuit.js';
 import { addCable, cableWires, cableLabel, placeBoard, boardNodeText, withBenchInterfaces } from '/core/circuit-cables.js';
 import { addNode, freeId } from '/core/bench-edit.js';
 import { analyzeSystem } from '/core/bench-check.js';
-import { isNodePart } from '/core/bench-system.js';
+import { isNodePart } from '/core/bench-doc.js';
 import { NODE_PROPS, BENCH_PATH, benchModelOf } from '/core/bench-doc.js';
 import { firstDeviceLabelled } from '/core/device-folder.js';
 

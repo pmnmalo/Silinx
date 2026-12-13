@@ -12,7 +12,7 @@ import { analyzeSystem, systemCheckLines, wiringLines } from '../core/bench-chec
 import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { planLines } from '../core/bench-plan.js';
-import { boardLines, matchBoards } from '../core/system-usb.js';
+import { boardLines, matchBoards } from '../core/bench-usb.js';
 import { constraintsTexts } from './bench-constraints.js';
 import { withNodePins } from '../core/bench-constraints.js';
 

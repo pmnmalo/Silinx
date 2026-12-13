@@ -323,7 +323,7 @@ export const CONSOLE_PT_PATTERNS = [
   // a System's constraints (bench-constraints-ui.js)
   [/^(\S+): ([\s\S]+) \(a bench's pins are in its FPGAs' constraints files now\)\.$/, (m, f, l) => `${f}: ${t(l)} (os pinos de uma bancada estão agora nos ficheiros de restrições das suas FPGAs).`],
   // the System's runs (web/js/bench-emu-view.js, bench-sim-view.js, bench-serial-ui.js: their say(), the console's through
-  // bench-open.js's and bench-emu-open.js's onMessage; the runs' names, paused and ready: i18n-system.js's)
+  // bench-open.js's and bench-emu-open.js's onMessage; the runs' names, paused and ready: i18n-bench.js's)
   // (in a Worker where JSPI is: its build not loaded, #7784)
   [/^ESP32 (\S+): MicroPython (on this thread \(JSPI\)|in a Worker \(Atomics\))(?:: Silinx's MicroPython build for JSPI not loaded \(([\s\S]*)\))?$/,
     (m, id, w, e) => `ESP32 ${id}: MicroPython ${w.startsWith('on') ? 'nesta thread (JSPI)' : 'num Worker (Atomics)'}${e != null ? `: a compilação do MicroPython do Silinx para JSPI não foi carregada (${t(e)})` : ''}`],
@@ -359,6 +359,6 @@ export const CONSOLE_PT_PATTERNS = [
   [/^([A-Za-z]\w*): its design not started again: the event-driven engine cannot \(the toolbar's Reset does\)\.$/, (m, id) => `${id}: o seu design não recomeçou: o motor por eventos não o consegue (o Reset da barra de ferramentas consegue).`],
   [/^([A-Za-z]\w*): the (VGA monitor: [\s\S]+|serial terminal: TX: .+ · RX: .+\.|serial terminal needs the compiled engine \(the event-driven one is too slow for a frame\)\.)$/, (m, id, x) => `${id}: ${t(`the ${x}`)}`],
   // the catch-alls, after the specific ones above: a serial terminal's, the toolchain's reason
-  [/^Serial terminal (\S+): ([\s\S]+)$/, (m, id, e) => `Terminal série ${id}: ${t(e)}`],   // (the System's runs' names: i18n-system.js's)
+  [/^Serial terminal (\S+): ([\s\S]+)$/, (m, id, e) => `Terminal série ${id}: ${t(e)}`],   // (the System's runs' names: i18n-bench.js's)
   [/^Toolchain: ([\s\S]+)\.$/, (m, r) => `Toolchain: ${t(r)}.`],
 ];

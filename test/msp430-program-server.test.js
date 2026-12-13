@@ -1,5 +1,5 @@
 // The MSP430 LaunchPads programmed by the local server and the MCP (#6648, phase 4c; core/msp430-program.js,
-// server/msp430-program.js, server/system-program.js), never a real board: mspdebug's, MSP430Flasher's and the USB
+// server/msp430-program.js, server/bench-program.js), never a real board: mspdebug's, MSP430Flasher's and the USB
 // listing's stand-ins (test/fixtures/mspdebug-stub, test/fixtures/msp430flasher-stub, test/fixtures/usb-devices-stub).
 // Their command lines (mspdebug's tilib with prog and verify; MSP430Flasher's device, write, verify, VCC) and their lines
 // read back (their errors with what to do). A G2ET's node: Program Node finds its eZ-FET by its USB id, mspdebug programs
@@ -12,8 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, writeConfig, waitJob, isolatedPath, ROOT, POSIX_ONLY } from './server-helpers.js';
 import { msp430ProgramArgs, msp430ProgramLines, mspdebugQuoted } from '../core/msp430-program.js';
-import { programSteps, stepLine, programRefusal } from '../core/system-program.js';
-import { matchBoards } from '../core/system-usb.js';
+import { programSteps, stepLine, programRefusal } from '../core/bench-program.js';
+import { matchBoards } from '../core/bench-usb.js';
 import { processorProject } from '../core/processor-board.js';
 import { readBenchModel } from '../core/bench-doc.js';
 import { writeHex } from '../packages/silinx-cortexm/src/image.js';
@@ -39,7 +39,7 @@ before(async () => {
   await config({ mspdebug: MSPDEBUG });
   P = await import('../server/projects.js');
   jobs = await import('../server/jobs.js');
-  ({ startSystemProgram, programPlan } = await import('../server/system-program.js'));
+  ({ startSystemProgram, programPlan } = await import('../server/bench-program.js'));
   ({ TOOLS } = await import('../server/mcp.js'));
 });
 afterEach(async () => {

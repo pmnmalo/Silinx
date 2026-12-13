@@ -10,7 +10,7 @@
 // reached from a browser. Loaded at Identify's first use (web/js/api-local.js: the start-up's budget, #5093).
 import { benchFileOf, mcuBoard } from '../../core/bench-doc.js';
 import { projectBenchModel } from '../../core/project-bench-model.js';
-import { nodeUsbIds, withSerials, deviceText } from '../../core/system-usb.js';
+import { nodeUsbIds, withSerials, deviceText } from '../../core/bench-usb.js';
 import { NODE_FIELDS } from '../../core/bench-node.js';
 import { nodeBoard } from '../../core/bench-fpga-project.js';
 import { findBoard, resolveBoard } from '../../core/devices.js';
@@ -24,7 +24,7 @@ import { noWebUsb, usbError } from '../../core/webusb-support.js';
 
 const CIRCUIT = /\.circ\.json$/i;
 const hex4 = v => Number(v).toString(16).padStart(4, '0');
-// a WebUSB device as the USB listing gives one ({ vendor, product, serial, name }: core/system-usb.js's)
+// a WebUSB device as the USB listing gives one ({ vendor, product, serial, name }: core/bench-usb.js's)
 const listed = d => ({ vendor: hex4(d.vendorId), product: hex4(d.productId), serial: d.serialNumber || null, name: d.productName || null });
 const fitsFilters = filters => d => filters.some(f => f.vendorId === d.vendorId && (f.productId == null || f.productId === d.productId));
 // (the identifying bitstreams built in this session: board, part, package and candidate -> its bytes)

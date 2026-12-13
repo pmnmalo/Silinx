@@ -111,7 +111,7 @@ async function openProjectNow(name, { startup = false } = {}) {
   const proc = mcuBoard(processorBoardOf(S.project));
   // (several devices on its bench: each, #7547 (what its bench holds, no kind of the project's, #7925); one device on its
   // bench, its board's or its device's line, core/bench-shape.js, #7627)
-  const all = isSystemProject(S.project) ? (await import('./design-system.js')).systemDevices() : null;
+  const all = isSystemProject(S.project) ? (await import('./design-bench.js')).systemDevices() : null;
   const devices = all?.length === 1 ? null : all;
   appLog(devices ? (devices.length ? `Project "${name}" opened (on its bench: ${devices.join(', ')}).` : `Project "${name}" opened (no device on its bench).`)
     : noDevice(S.project) ? `Project "${name}" opened (no device on its bench).` : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
@@ -128,7 +128,7 @@ async function openProjectNow(name, { startup = false } = {}) {
   // (a file its device does not take: said, left as it is, #7863)
   await (await import('./source-guard-ui.js')).warnMisplaced().catch(() => {});
   // (a multi-device project whose System cannot be read, said: one made before its nodes were folders, #5488, or damaged)
-  const sysError = (await import('./design-system.js')).systemProblem();
+  const sysError = (await import('./design-bench.js')).systemProblem();
   if (sysError) logError(sysError);
   // (saved by a newer Silinx: said, #4756, core/doc-format.js; read-only, #7190)
   const newer = newerProject(S.project);

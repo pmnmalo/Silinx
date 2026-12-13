@@ -200,7 +200,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     FPGA's build takes their HDL as it is, a microcontroller's makes a drawing's code for its pins (`core/bench-fpga-project.js`
     listedFiles, `core/listed-code.js`; a microcontroller lists drawn modules alone, a hand-written HDL module dropped
     on it refused and said, #7413); an FPGA's top module may be a Library module it lists (#8228): Set and Unset as Top
-    Module on its row under the device are that device's (`core/system-top.js`, the MCP's `set_top` / `unset_top` with
+    Module on its row under the device are that device's (`core/bench-top.js`, the MCP's `set_top` / `unset_top` with
     `node`), Set listing it when it did not; its row under each device is that device's own (#8298: the row stays
     selected after Set or Unset, never another device's row of the same module), marked as the top (its icon, bold)
     only under the device whose top it is (#8299); a module listed from elsewhere is said as no Library module, and a project of
@@ -211,7 +211,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   - **Add Source** asks neither place nor language (#7592, #7615, the maintainer's): one panel, *New or Imported Source*
     (its title and its step, the same on its New Source and Import Files tabs, #8036), the source type list with the
     File name under it, apart from it, a wizard's steps on its left (#7794); its place the `[Add Source]` row's, else the selected
-    row's, else the default (`web/js/design-system.js` newSourcePlace), its language the place's (its device's, else the
+    row's, else the default (`web/js/design-bench.js` newSourcePlace), its language the place's (its device's, else the
     project's Preferred Language and VHDL standard; a bench's or the Library's drawing none of its own, #7483). The MCP's
     `new_source` keeps its optional `location` and `language`.
   - **Moves** (#7430, `core/library-moves.js`): Move to Library (a module, its drawing, HDL file, symbol and `tb_` test
@@ -417,7 +417,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   (`core/project-migrations.js` describedShape; format 6's line says where it differs from the bench, which is kept), and
   kept nowhere in memory (#7925 A3: the profiles' module removed). A project whose bench holds several devices and
   whose top is no module has its bench as its top,
-  `bench.circ.json` (#6590: its board and instrument parts the devices, its cables, `core/bench-system.js`;
+  `bench.circ.json` (#6590: its board and instrument parts the devices, its cables, `core/bench-doc.js`;
   checked by `core/bench-check.js`, #4697; a System document of before, `<name>.sys.json`, migrated onto it when it
   opens, #6477); it has no `board`: each FPGA device's top is a module of the project on a board of its own (`board`,
   `variant`, its ports' `pins`).
@@ -474,7 +474,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   bench's too (`benchLoneOf`): with no device on the bench, the bench's; with one FPGA alone and the project holding its
   constraints file, that FPGA's, its sources in its folder's `src/` (or at the root for a project of before); else the chosen or selected device's folder (the first FPGA's by default). Until #7925's A2 lays
   out every device alike, the lone FPGA's layout is told by its constraints file, not by the project's profile. The
-  Design pane reads the same (`web/js/design-system.js` `systemProject`): its top row is the bench's; a bench holding no
+  Design pane reads the same (`web/js/design-bench.js` `systemProject`): its top row is the bench's; a bench holding no
   device has the bench's own modules under it, no device row, whatever the project's profile; a lone
   FPGA whose sources sit in its folder's `src/` (or at the root) as its row under the bench's; else each device its row,
   its folder's. No kind of project is named or told apart: the rows follow what the bench holds.

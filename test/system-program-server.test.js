@@ -1,4 +1,4 @@
-// A System's nodes programmed on their boards (#5489's part 3, #5447, server/system-program.js), never a real board: the
+// A System's nodes programmed on their boards (#5489's part 3, #5447, server/bench-program.js), never a real board: the
 // FPGA programmers faked (test/server-helpers.js makeFakes), arduino-cli's upload and the USB listing stand-ins
 // (test/fixtures/arduino-cli-stub, test/fixtures/usb-devices-stub). The uart-avr example built: Program All, the FPGA
 // node first by djtgcfg on its board by its serial number, then the Uno by arduino-cli upload on its port, their exact
@@ -41,7 +41,7 @@ before(async () => {
   setBuildChannel('dev');
   P = await import('../server/projects.js');
   jobs = await import('../server/jobs.js');
-  ({ startSystemProgram } = await import('../server/system-program.js'));
+  ({ startSystemProgram } = await import('../server/bench-program.js'));
   ({ TOOLS } = await import('../server/mcp.js'));
 });
 afterEach(() => { delete process.env.FAKE_PROG_FAIL; delete process.env.STUB_UPLOAD_FAIL; fs.rmSync(cfgFile('uploads.json'), { force: true }); });
@@ -155,21 +155,25 @@ test('#5489 the refusals: an untrusted project, no such node, a node not built; 
   assert.deepEqual(nb.lines.filter(l => /^ERROR/.test(l)), ['ERROR: fpga: not programmed: not built yet (no build/nodes/fpga/build/uart.bit yet): Build All first', 'ERROR: the device(s) fpga not programmed']);
   // MCP
   const tool = TOOLS.find(t => t.name === 'program_board');
-  const r = await tool.run({ project: 'mc', node: 'uno' });
+  const r = await tool.run({ project: 'mc', device: 'uno' });
   assert.equal(r.isError, false, r.text);
   assert.equal(r.text.split('\n')[0], 'Programmed uno: 1 node(s) programmed (uno), 0 failed, 0 not programmed.');
   assert.deepEqual([r.data.programmed, r.data.warnings, r.data.errors], [['uno'], [], []]);
   // (its node's outcome and what avrdude said, #6651)
-  assert.deepEqual(r.data.nodes, [{ id: 'uno', status: 'programmed', image: 'uno/build/hello.hex', programmer: 'arduino-cli upload', board: 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', said: ['avrdude: 2 bytes of flash verified'], error: null }]);
-  const h = await tool.run({ project: 'mc', node: 'uno', connected: 'A1' });
+  assert.deepEqual(r.data.devices, [{ id: 'uno', status: 'programmed', image: 'uno/build/hello.hex', programmer: 'arduino-cli upload', board: 'USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)', said: ['avrdude: 2 bytes of flash verified'], error: null }]);
+  // (node, device's old name, kept one release, #7926: the same; data.node and data.nodes the same as device and devices)
+  const o = await tool.run({ project: 'mc', node: 'uno' });
+  assert.deepEqual([o.text.split('\n')[0], o.data.device, o.data.node, o.data.nodes], [r.text.split('\n')[0], 'uno', 'uno', r.data.devices]);
+  await assert.rejects(tool.run({ project: 'mc', device: 'uno', node: 'fpga' }), { message: 'device or node (its old name), not both' });
+  const h = await tool.run({ project: 'mc', device: 'uno', connected: 'A1' });
   assert.deepEqual(h.data.warnings, ['uno: its board chosen by hand: USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)']);
-  const all = await tool.run({ project: 'mc', node: '*' });
+  const all = await tool.run({ project: 'mc', device: '*' });
   assert.equal(all.isError, true);
   assert.deepEqual(all.data.errors, ['fpga: not programmed: not built yet (no build/nodes/fpga/build/uart.bit yet): Build All first', 'the device(s) fpga not programmed']);
-  await assert.rejects(tool.run({ project: 'mc', node: '*', connected: 'A1' }), { message: 'connected: one node\'s board (node its id, not *)' });
-  await assert.rejects(tool.run({ project: 'mc', node: 'uno', tool: 'djtgcfg' }), { message: 'node: a device of the bench is programmed with its board\'s own programmer (no tool, position or force)' });
+  await assert.rejects(tool.run({ project: 'mc', device: '*', connected: 'A1' }), { message: 'connected: one device\'s board (device its id, not *)' });
+  await assert.rejects(tool.run({ project: 'mc', device: 'uno', tool: 'djtgcfg' }), { message: 'device: a device of the bench is programmed with its board\'s own programmer (no tool, position or force)' });
   // (no device chosen on a bench of two: which one asked first, #7925)
-  await assert.rejects(tool.run({ project: 'mc', connected: 'A1' }), { message: 'node: which device to program: uno, fpga (or * every one, Program All)' });
+  await assert.rejects(tool.run({ project: 'mc', connected: 'A1' }), { message: 'device: which device to program: uno, fpga (or * every one, Program All)' });
 });
 
 test('#7925 program_board with no device chosen: several on the bench asked for, none programmed on its own; one alone programmed; none refused', { skip: POSIX_ONLY }, async () => {
@@ -179,7 +183,7 @@ test('#7925 program_board with no device chosen: several on the bench asked for,
   const tool = TOOLS.find(t => t.name === 'program_board');
   const before0 = [uploads().length, progLog()];
   // (two devices, an FPGA and an Uno: asked which, whatever its top; nothing run)
-  await assert.rejects(tool.run({ project: 'ask' }), { message: 'node: which device to program: uno, fpga (or * every one, Program All)' });
+  await assert.rejects(tool.run({ project: 'ask' }), { message: 'device: which device to program: uno, fpga (or * every one, Program All)' });
   assert.deepEqual([uploads().length, progLog()], before0, 'nothing programmed');
   // (the FPGA taken off its bench: the Uno alone, programmed)
   const file = path.join(P.projectDir('ask'), 'bench.circ.json'), m = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -194,7 +198,7 @@ test('#7925 program_board with no device chosen: several on the bench asked for,
 });
 
 test('#6236 programPlan refuses an untrusted project (the plan the browser\'s Web Serial upload asks for first, its Trust Project button\'s text); a trusted one\'s plan as before', { skip: POSIX_ONLY }, async () => {
-  const { programPlan } = await import('../server/system-program.js');
+  const { programPlan } = await import('../server/bench-program.js');
   const { refusedProject } = await import('../core/trust.js');
   await built('unw', { madeBy: 'mcp' });
   const refusal = 'project \'unw\' was made through the MCP server (by an assistant): programming the boards runs only once you trust it (Trust Project, in the console when the project opens)';

@@ -5,7 +5,7 @@
 // (bench.circ.json, holding the board's part alone till Add Bench, #6539; no System document since #7735: the machinery's,
 // Implement's Build and Program, Emulate Node, the MCP's simulate, read it there) with its board named in silinx.json's
 // `board`, which no other multi-device project has (theirs is null): that makes it a single device project (its bench
-// holding it alone, core/project-devices.js oneDevice), its Design pane's top row the board (web/js/design-system.js), no System row.
+// holding it alone, core/project-devices.js oneDevice), its Design pane's top row the board (web/js/design-bench.js), no System row.
 // It starts with a starter program, a template that is the user's from then on (#7735, #7189 §5 as amended), that blinks the board's LED (the micro:bit's beats a heart on its display; the PIC24's a C program, built by Silinx's XC16, #7896;
 // an STM32 board's a main.c, its .hex built by its Build, #6647; an MSP430 LaunchPad's too, #6648).
 // Isomorphic module (browser + Node).

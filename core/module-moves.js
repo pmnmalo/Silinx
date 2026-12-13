@@ -20,7 +20,7 @@ import { syncDrawing, adoptDrawing } from './drawing-sync.js';
 import { dropBenchHdl } from './bench-hdl.js';
 import { codeOf, codeAgain } from './moved-code.js';
 import { VIEW_RE } from './view-hdl.js';
-import { BENCH_PATH } from './system-doc.js';
+import { BENCH_PATH } from './bench-doc.js';
 import { normalizeCircuit } from './circuit.js';
 import { listModule, placeModule } from './module-drop.js';
 import { modulePartType } from './circuit-modules.js';
@@ -29,7 +29,7 @@ import { useProjectParts } from './circuit-kicad.js';
 import { setNodeProps } from './bench-node.js';
 import { moveToLibrary, makeLocalCopy } from './library-moves.js';
 import { BENCH, LIBRARY, placeOfFile, placeText, devicesOf } from './module-places.js';
-import { nodeLangs } from './system-layout.js';
+import { nodeLangs } from './bench-layout.js';
 import { storeRefusal } from './source-guard.js';
 
 const eq = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();

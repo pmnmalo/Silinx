@@ -68,7 +68,7 @@ export const PS_BODY = {
 };
 export const PROGRAM_SYSTEM_BODY = {
   type: 'object', additionalProperties: false, required: ['node'],
-  // (a System's node, or '*' every one; the boards chosen by hand, a node's serial number or port: server/system-program.js, #5489)
+  // (a System's node, or '*' every one; the boards chosen by hand, a node's serial number or port: server/bench-program.js, #5489)
   properties: { node: { type: 'string' }, chosen: { type: 'object', additionalProperties: { type: 'string' } } },
 };
 // (Identify, #8232: a device's candidate made to signal, by its serial number or its number; its board stored on this

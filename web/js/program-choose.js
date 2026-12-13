@@ -30,5 +30,5 @@ export async function programOnBench() {
   if (!ids.length) return commandError('Program', `the project '${S.project?.name}' has no device to program on its bench`);
   const node = ids.length === 1 ? ids[0] : await askDevice(ids);
   if (node == null) return null;
-  return (await import('./system-program-ui.js')).runProgramNodes(node, node === ALL ? 'Program All' : 'Program Node');
+  return (await import('./bench-program-ui.js')).runProgramNodes(node, node === ALL ? 'Program All' : 'Program Node');
 }

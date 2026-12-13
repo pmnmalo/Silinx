@@ -9,7 +9,7 @@ import { S } from './app.js';
 import { t } from './i18n.js';
 import { logError } from './console.js';
 import { saveProjectJson } from './design.js';
-import { shownSystem } from './design-system.js';
+import { shownSystem } from './design-bench.js';
 import { simulateSettingsOf, withSimulateSettings } from '/core/bench-alone.js';
 
 const redraw = StateEffect.define();

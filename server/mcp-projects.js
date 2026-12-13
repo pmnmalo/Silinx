@@ -25,7 +25,7 @@ import { mcuBoard } from '../core/bench-doc.js';
 import { loadConfig } from './toolchain.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
-import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
+import { makeSystemTop, makeNodeTop } from './mcp-bench-top.js';
 import { firstDocument, opensText } from '../core/first-document.js';
 import { isSystemFile, isSystemSource, benchFileOf, BENCH_PATH } from '../core/bench-doc.js';
 import { projectDeviceInfo, benchTree, treeRows, treeText } from '../core/project-device-info.js';

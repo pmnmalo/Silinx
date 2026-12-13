@@ -8,18 +8,18 @@
 // The plan is the local server's (GET /projects/:p/build-plan), asked again once the design or a build changed it.
 import { S, app } from './app.js';
 import { api } from './api.js';
-import { nodeNamed, shownSystem, systemTaskTree } from './design-system.js';
+import { nodeNamed, shownSystem, systemTaskTree } from './design-bench.js';
 import { nodeConstraintsProcs } from './bench-constraints-ui.js';
 import { mcuBoard } from '/core/bench-doc.js';
 import { PLAN_KINDS, planLine } from '/core/bench-plan.js';
-import { programRefusal } from '/core/system-program.js';
+import { programRefusal } from '/core/bench-program.js';
 import { firmwareRefusal } from '/core/avr-compile.js';
 import { nodeStepReports, nodeSummaryRow } from './bench-device-reports.js';
 
 // a node's (or the System's, '*') steps, as the Processes panel's (web/js/bench-processes.js)
 const FLOW = [['synth', 'Synthesize', ['synth']], ['impl', 'Implement Design', ['synth', 'translate', 'map', 'par']], ['bitgen', 'Generate Programming File', ['synth', 'translate', 'map', 'par', 'trce', 'bitgen']]];
 const impl = (node, steps, label) => async () => (await import('./bench-implement-ui.js')).runNodeImpl(node, steps, label);
-const program = node => async () => (await import('./system-program-ui.js')).runProgramNodes(node);
+const program = node => async () => (await import('./bench-program-ui.js')).runProgramNodes(node);
 const build = async () => (await import('./bench-build-ui.js'));
 
 // the plan of the open project, as the server last said it: { project, nodes } (nodes null: not asked yet, or failed)
@@ -63,9 +63,9 @@ export const buildRow = (n, file, { id, report }) => ({ id, label: 'Build', ico:
 /** A processor node's Program row (`node` its id, `id` the row's): disabled, its tip `refused`, when Silinx does not
  *  program it yet. */
 export const programRow = (node, id, refused = null) => ({ id, label: 'Program', ico: 'board',
-  ...(refused ? { disabled: true, title: refused } : { run: async () => (await import('./system-program-ui.js')).runProgramNodes(node, 'Program') }) });
+  ...(refused ? { disabled: true, title: refused } : { run: async () => (await import('./bench-program-ui.js')).runProgramNodes(node, 'Program') }) });
 
-/** Why Silinx does not program the node `n` yet (a PIC24's, a MicroPython node's: core/system-program.js), its plan's
+/** Why Silinx does not program the node `n` yet (a PIC24's, a MicroPython node's: core/bench-program.js), its plan's
  *  entry `e` if known, or null: its Program Node disabled, its tip this. */
 export function unprogrammed(n, e) {
   const by = n.kind === 'mcu' ? programmerOf(n, e) : 'jtag';

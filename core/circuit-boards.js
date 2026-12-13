@@ -665,7 +665,7 @@ export const BOARD_PARTS = [uno(), nano(), esp32(), esp32Devkit('esp32-c3-devkit
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART
 // joined to a board's by a cable) and an MQTT broker (a network the boards whose MQTT interface names it join: no cable,
-// its `links` its own). Each is a part of kind 'node' (`node` its node kind, core/bench-system.js). The Terminal's TX and
+// its `links` its own). Each is a part of kind 'node' (`node` its node kind, core/bench-doc.js). The Terminal's TX and
 // RX are its USB-serial cable's end, under its screen, where a cable's wires land (its UART `serial`'s, as the System's
 // wiring names them: `as`); the broker has no pins. Drawn by web/js/circuit-draw-node.js, its size here from its place
 // (its pin 1; the editor's Fit, its body).

@@ -26,12 +26,12 @@ const ARCH_ALLOWED = new Map([
 ]);
 // the conditions on a node's kind of today
 const KIND_ALLOWED = new Map([
-  ['web/js/design-system.js', 8], ['web/js/device-menu.js', 1], ['web/js/drawings-regs.js', 1],
+  ['web/js/design-bench.js', 8], ['web/js/device-menu.js', 1], ['web/js/drawings-regs.js', 1],
   ['web/js/link-open.js', 1], ['web/js/processor-shield-ui.js', 1],
   ['web/js/project-kind-step.js', 2], ['web/js/summary.js', 1],
   ['web/js/bench-constraints-ui.js', 2], ['web/js/bench-emu-open.js', 1],
   ['web/js/bench-emu-view.js', 4], ['web/js/bench-emulate-ui.js', 1], ['web/js/bench-implement-tree.js', 4],
-  ['web/js/bench-open.js', 3], ['web/js/bench-processes.js', 5], ['web/js/system-program-ui.js', 1],
+  ['web/js/bench-open.js', 3], ['web/js/bench-processes.js', 5], ['web/js/bench-program-ui.js', 1],
   ['web/js/bench-simulate-ui.js', 4], ['web/js/zynq-ps-ui.js', 1],
   ['core/adept.js', 1], ['core/avr-compile.js', 1], ['core/bench-fpga-build.js', 1], ['core/drawing-code.js', 1],
   ['core/ftdi-jtag.js', 1], ['core/ila-link.js', 1], ['core/lattice-sram.js', 1],
@@ -43,11 +43,11 @@ const KIND_ALLOWED = new Map([
   ['core/bench-controls.js', 2], ['core/bench-doc.js', 5], ['core/bench-edit.js', 29], ['core/bench-emu.js', 5],
   ['core/bench-host.js', 2], ['core/bench-layout.js', 1], ['core/bench-models.js', 2], ['core/bench-fpga-project.js', 1],
   ['core/bench-plan.js', 2], ['core/bench-run.js', 3],
-  ['core/system-usb.js', 5], ['core/xcf.js', 1], ['core/zynq-ps.js', 1], ['core/zynq-ps-compile.js', 1], ['server/avr-compile.js', 1],
+  ['core/bench-usb.js', 5], ['core/xcf.js', 1], ['core/zynq-ps.js', 1], ['core/zynq-ps-compile.js', 1], ['server/avr-compile.js', 1],
   ['server/mcp-link.js', 2],
   ['server/mcp-settings.js', 1], ['server/mcp-bench-sim.js', 2], ['server/mcp-bench.js', 3],
   ['server/serial-monitor.js', 2],
-  ['server/system-program.js', 1],
+  ['server/bench-program.js', 1],
 ]);
 
 // `field` (arch, kind) compared with one of `ids` on either side, or a list of ids tested with includes(field)

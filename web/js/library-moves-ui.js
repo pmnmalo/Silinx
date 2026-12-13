@@ -114,7 +114,7 @@ export async function copyDropCmd(mod, from, to) {
     // (Make Library Module of a module with sub-modules: asked whether they go too, #8236)
     await run(what, (a) => copyModule(pageStore(), S.project.name, mod, to, { as, submodules: a.submodules ?? null }), keep, submodulesQuestion(what));
     // (the bench written, its chip or its device's listing: its open document read again)
-    const [{ BENCH_PATH }, { reopenSystemDoc }] = await Promise.all([import('/core/system-doc.js'), import('./system-doc-open.js')]);
+    const [{ BENCH_PATH }, { reopenSystemDoc }] = await Promise.all([import('/core/bench-doc.js'), import('./bench-doc-open.js')]);
     await reopenSystemDoc(BENCH_PATH);
   });
 }

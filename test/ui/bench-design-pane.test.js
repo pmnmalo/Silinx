@@ -1,4 +1,4 @@
-// UI: the Design pane read from what the bench holds (#7925, web/js/design-system.js systemProject over
+// UI: the Design pane read from what the bench holds (#7925, web/js/design-bench.js systemProject over
 // core/bench-devices.js benchLoneOf): a bench holding no device has the bench's own modules under its row, no device row
 // (Add Source's place and kind the bench's); its devices placed, each its row; whatever the project's profile says.
 import { before, after } from 'node:test';
@@ -14,7 +14,7 @@ const bench = (parts) => `${JSON.stringify({ format: 'silinx-circuit', version: 
 // what the Design pane reads of the open project: its rows' labels, whether its devices are each in its folder, Add
 // Source's place and kind of device
 const read = (page) => page.eval(async () => {
-  const D = await import('/js/design-system.js');
+  const D = await import('/js/design-bench.js');
   return { rows: [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent), devices: D.systemProject(), place: D.newSourcePlace('src')?.node ?? null, kind: D.singleKind() };
 });
 

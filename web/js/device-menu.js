@@ -44,7 +44,7 @@ export function pinsItem({ node = null } = {}) {
 /** The I/O Pin Planning of a bench's board part `p` (a double click on its chip under Show inside, #8225): its node's in a
  *  multi-device project, else the project's, as pinsItem opens it; nothing when its device has no pins to plan. */
 export async function openPartPins(p) {
-  const node = p && severalDevices(S.project) ? (await import('./design-system.js')).shownSystem()?.system?.nodes.find((n) => n.id === boardNodeId(p)) ?? null : null;
+  const node = p && severalDevices(S.project) ? (await import('./design-bench.js')).shownSystem()?.system?.nodes.find((n) => n.id === boardNodeId(p)) ?? null : null;
   if (p && severalDevices(S.project) && !node) return;
   pinsItem({ node })?.action();
 }
@@ -52,7 +52,7 @@ export async function openPartPins(p) {
 /** The program of a bench's microcontroller board part `p` opened in its editor (#8225: its chip double-clicked under Show
  *  inside): its node's (its sketch, main.py, main.c…, core/device-try.js), in a single device project as in a multi-device one. */
 export async function openPartProgram(p) {
-  const nodes = p ? (await import('./design-system.js')).shownSystem()?.system?.nodes ?? [] : [];
+  const nodes = p ? (await import('./design-bench.js')).shownSystem()?.system?.nodes ?? [] : [];
   const mcus = nodes.filter((n) => mcuBoard(n.board));
   const node = nodes.find((n) => n.id === boardNodeId(p)) ?? (!severalDevices(S.project) && mcus.length === 1 ? mcus[0] : null);
   if (!node || !mcuBoard(node.board)) return;
@@ -128,7 +128,7 @@ async function programFpga() {
 // Simulate's New Test Bench… (`node` a System's: in its folder, of its module)
 async function newBench(node) {
   if (!node) return (await import('./tasks-sim.js')).newBench(app);
-  const at = (await import('./design-system.js')).newSourcePlace('sim', node.id);
+  const at = (await import('./design-bench.js')).newSourcePlace('sim', node.id);
   return (await import('./tbwizard.js')).testBenchWizard({ module: node.module, location: at?.location, task: 'sim' });
 }
 

@@ -21,7 +21,7 @@ import { readRegmap, writeRegmap, checkRegmap } from '/core/regmap.js';
 // folder (#5488, <id>/<name>.h), else firmware/<name>.h; an AXI4-Lite map's its Zynq node's ps/ (#4688: the node whose
 // folder holds the map, <id>/ps/<name>.h; a single device project's ps/<name>.h)
 const headerPath = async (m, path) => {
-  const D = await import('./design-system.js');
+  const D = await import('./design-bench.js');
   if (m.bus === 'axi') {
     const id = String(path).includes('/') ? String(path).split('/')[0] : null;
     return `${id && D.shownSystem()?.system?.nodes.some(n => n.id === id && n.kind === 'fpga') ? `${id}/` : ''}ps/${m.name}.h`;

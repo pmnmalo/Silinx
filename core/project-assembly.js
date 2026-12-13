@@ -3,7 +3,7 @@
 // sit. Read from the files as they are: a node of the project's System with a circuit (core/bench-circuit.js, #5215; a
 // processor board's shield, #5898) whose circuit holds board parts is an assembly, its devices the nodes those parts name
 // (a board labelled `uno` the node uno; no label, its id, as core/bench-circuit.js boardNodeId) when the node is on that
-// board. The Design pane draws each one as the row its devices sit under (web/js/design-system.js), and the MCP's
+// board. The Design pane draws each one as the row its devices sit under (web/js/design-bench.js), and the MCP's
 // project_info says them (`assemblies`). Isomorphic module (browser + Node), light: the page's start-up loads it.
 import { mcuBoard, BENCH_PATH } from './bench-doc.js';
 

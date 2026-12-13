@@ -16,7 +16,7 @@ import { h } from './ui.js';
 import { api } from './api.js';
 import { S } from './app.js';
 import { logError, uiLog } from './console.js';
-import { shownSystem } from './design-system.js';
+import { shownSystem } from './design-bench.js';
 import { filesState } from './state-files.js';
 import { relInNode } from '/core/bench-layout.js';
 import { mcuBoard } from '/core/bench-doc.js';

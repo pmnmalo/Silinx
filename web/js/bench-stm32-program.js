@@ -5,7 +5,7 @@
 // identified, its flash erased, programmed, verified, reset to run), or through the system bootloader of a board that
 // has one on a USART a USB-serial adapter reaches (the Blue Pill's, its BOOT0 at 1 and its reset pressed: ST's AN3155
 // over Web Serial at 8E1, core/stm32-uart-boot.js). Its lines in the run's log, as the local server's programming says
-// them. Loaded on first use (web/js/system-program-ui.js): start-up's budget (#5093).
+// them. Loaded on first use (web/js/bench-program-ui.js): start-up's budget (#5093).
 //
 //   const ok = await programStm32Node({ project, node, image, via: 'stlink' | 'bootloader', log });
 import { api } from './api.js';

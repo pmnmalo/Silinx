@@ -1,11 +1,11 @@
-// A System as a project's top (#5402, core/system-top.js): refused in a release, in a design and simulation project and
+// A System as a project's top (#5402, core/bench-top.js): refused in a release, in a design and simulation project and
 // (#6714) in an FPGA project (a multi-device project is made by a second device on its bench, #6906); a System
 // project's top its System again, what it kept kept; a module of a multi-device project as the top: its FPGA node's top
 // module, the System still the project's top (#5583).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
-import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop, nodesWithTop, programFirmware, NODE_UNSET_REFUSAL } from '../core/system-top.js';
+import { systemTopRefusal, toSystemTop, nodeTop, nodeUntop, nodesWithTop, programFirmware, NODE_UNSET_REFUSAL } from '../core/bench-top.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { newSystem } from '../core/bench-doc.js';
 import { asSystemProject } from '../core/project-kind.js';

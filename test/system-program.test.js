@@ -1,11 +1,11 @@
-// A System's programming steps (#5489's part 3, #5447, core/system-program.js): over the build plan and the boards
+// A System's programming steps (#5489's part 3, #5447, core/bench-program.js): over the build plan and the boards
 // matched by their USB id, in the plan's order; a board chosen by hand in place of the match; the refusals (not built, no
 // board, two boards, a PIC24, a MicroPython node, an Arduino with no serial port) and the warnings (out of date, a board
 // chosen by hand), their exact lines; a programmer's option that picks the board by its serial number.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { programSteps, stepLine, toolBoard, deviceByKey, programRefusal, summaryLines } from '../core/system-program.js';
-import { matchBoards } from '../core/system-usb.js';
+import { programSteps, stepLine, toolBoard, deviceByKey, programRefusal, summaryLines } from '../core/bench-program.js';
+import { matchBoards } from '../core/bench-usb.js';
 
 const FPGA = { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { tx: 'A3' }, interfaces: [] };
 const UNO = { id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] };

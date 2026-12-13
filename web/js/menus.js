@@ -24,7 +24,7 @@ import { hasTask } from './tool-descriptors.js';
 import { flowOnly, noFlowReason } from './design-only.js';
 import { noDevice } from '/core/project-devices.js';
 import { addFromFolderDialog, setTop, unsetTop } from './design.js';
-import { benchDrawingOf, isDeviceTop, systemTop } from './design-system.js';
+import { benchDrawingOf, isDeviceTop, systemTop } from './design-bench.js';
 import { openSchematic, runSimulation } from './viewers.js';
 import { hasGit, hookGitStatus, openFromRepositoryDialog, gitMenuItems } from './git.js';
 import { besideItems, splitState, toggleSplit } from './split-view.js';

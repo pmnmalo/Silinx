@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A microcontroller's program as its top (#7197, the project model #7189's phase 9: core/system-top.js nodeTop's
+// A microcontroller's program as its top (#7197, the project model #7189's phase 9: core/bench-top.js nodeTop's
 // microcontroller, programFirmware): the MCP's set_top with a program source's path (main.py, a sketch's .ino) makes it
 // its node's program, its firmware built from it (a MicroPython's .py itself), written on its bench's part; what Try it
 // and the build run then; refused for a file that is no program of its node.

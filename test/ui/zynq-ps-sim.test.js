@@ -54,7 +54,7 @@ uiTest('#4689 the uart-zynq example: Simulate Bench, its PS\'s program run in a 
 uiTest('#4689 the uart-zynq example: the whole bench\'s Try it (#8051), its PS\'s hello on the terminal; no warnings', E, async (page) => {
   const EMU = '.doc:not([hidden]) .sys-emu';
   await openBench(page, 'ZynqEmu');
-  await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
+  await page.waitFor(async () => !!(await import('/js/design-bench.js')).shownSystem()?.system, [], { what: 'the System read' });
   await tryWholeBench(page);
   await page.waitFor((e, hello) => [...document.querySelectorAll(`${e} .sys-term-out`)].some((t) => t.textContent === hello), [EMU, HELLO], { what: 'the hello', timeout: 120000 });
   const s = await page.eval((id) => window.SilinxApp.findDoc(id).emulator.state(), `sysemu:${BENCH}`);

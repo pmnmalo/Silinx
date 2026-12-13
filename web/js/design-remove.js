@@ -18,7 +18,7 @@ import { saveAll } from './processes.js';
 import { saveProjectJson, serialOp } from './design.js';
 import { deleteEntries, removeFromProject, removedMessage } from '/core/project-entries.js';
 import { inBench, inLibrary } from '/core/bench-layout.js';
-import { systemProject } from './design-system.js';
+import { systemProject } from './design-bench.js';
 import { deviceDir } from '/core/import-source.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
@@ -62,7 +62,7 @@ async function askInUse(used) {
 export { removeItems } from './ui.js';
 
 // the project's single device ({ id, top }; null: a multi-device project's), its top the project's (#7625)
-// (by what its bench holds, #7925: design-system.js systemProject)
+// (by what its bench holds, #7925: design-bench.js systemProject)
 const singleDevice = () => (systemProject() ? null : { id: deviceDir(S.project), top: S.project.top || null });
 // the bench's model (null: none)
 async function benchModel() {

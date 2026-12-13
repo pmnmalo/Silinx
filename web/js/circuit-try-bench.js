@@ -28,7 +28,7 @@ const BENCH_RUN = 'Try it: bench';
  */
 export async function startBenchTry({ path, root, render, model, single = null }) {
   const { tryChecks, withOwnPins } = await import('./try-it.js');
-  const { shownSystem } = await import('./design-system.js');
+  const { shownSystem } = await import('./design-bench.js');
   // (a single FPGA project's bench: its own System, `single`, its board's node the project's device; every node runs)
   const s = single ? { file: path, system: await withOwnPins(single) } : shownSystem();
   if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return null; }
@@ -116,7 +116,7 @@ function benchFace(v, model, id) {
 /** The bench's Try it from its row's menu or its Processes (#7785): its drawing opened, its Try it on (a System document of
  *  before, not a bench: the System Emulator). */
 export async function tryBench() {
-  const { shownSystem } = await import('./design-system.js');
+  const { shownSystem } = await import('./design-bench.js');
   const s = shownSystem();
   if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return; }
   const path = s.file;

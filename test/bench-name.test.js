@@ -65,7 +65,7 @@ test('#6466 the Portuguese dictionary: no "Montagem"; an "Assembly" kept Assembl
 test('#6466 the Design pane\'s row: Bench, Bancada in Portuguese; no Assembly row', () => {
   assert.equal(treeName('Bench'), 'Bancada');
   assert.equal(treeName('Assembly'), 'Assembly');
-  const src = fs.readFileSync(path.join(ROOT, 'web/js/design-system.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'web/js/design-bench.js'), 'utf8');
   assert.match(src, /treeName\('Bench'\)/);
   assert.doesNotMatch(src, /treeName\('Assembly'\)/);
   assert.match(fs.readFileSync(path.join(ROOT, 'web/js/bench-processes.js'), 'utf8'), /label: 'Add Bench'.*label: 'Open Bench'|label: 'Open Bench'[\s\S]*label: 'Add Bench'/);

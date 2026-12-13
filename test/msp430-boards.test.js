@@ -18,7 +18,7 @@ import { buildMsp430Node } from '../core/msp430-device-build.js';
 import { systemPlan } from '../core/bench-build.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/bench-emu.js';
 import { systemFromInputs } from '../core/bench-run.js';
-import { programRefusal } from '../core/system-program.js';
+import { programRefusal } from '../core/bench-program.js';
 import { firmwareRefusal } from '../core/avr-compile.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 import { Msp430Board } from '../core/bench-sim-msp430.js';

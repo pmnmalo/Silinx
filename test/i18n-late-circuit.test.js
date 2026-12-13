@@ -10,7 +10,7 @@ import fs from 'node:fs';
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
 const I = await import('../web/js/i18n.js');
 const { CIRCUIT_PT, CIRCUIT_PT_PATTERNS } = await import('../web/js/i18n-circuit.js');
-const { SYSTEM_PT_PATTERNS } = await import('../web/js/i18n-system.js');
+const { SYSTEM_PT_PATTERNS } = await import('../web/js/i18n-bench.js');
 const { SYMBOL_PT_PATTERNS } = await import('../web/js/i18n-symbol.js');
 
 test('#6596 the circuit editor\'s dictionary is no start-up import of i18n.js: loaded by lateDictionaries', () => {

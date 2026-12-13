@@ -151,7 +151,7 @@ Line numbers are at `28a129d38`.
 | The VHDL standard the project's | #6147 | decision outdated | now the project's default; the device's wins (#7192, #7629, #7710) |
 | Language defaults per kind of device, in the preferences | #7192 | compliant | `core/device-languages.js`, `server/toolchain.js:139,322` |
 | A device added takes its kind's default | #7192 | partly | a new processor board project ignores the C / C++ default (`core/processor-board.js:212`, `server/mcp-processor.js:21`) |
-| Properties ▸ Language, its badge, `(default)` | #7192, #7629 | compliant | `web/js/design-system.js:141,263`, `core/preferred-language.js:34` |
+| Properties ▸ Language, its badge, `(default)` | #7192, #7629 | compliant | `web/js/design-bench.js:141,263`, `core/preferred-language.js:34` |
 | Language changed: drawings regenerated, a microcontroller's sources refuse | #7189 §4 | compliant | `core/bench-layout.js:48` langChangeRefusal, `server/mcp-circuit.js:139` |
 | A multi-device example's device carries the standard | #7544 | compliant | `examples/` |
 | A drawing under a VHDL-93 FPGA stays VHDL-93 | #7710 | diverges | `core/drawing-sync.js:219` toVhdl2008 |

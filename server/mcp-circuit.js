@@ -6,7 +6,7 @@
 // core/circuit-kicad.js): import_part (server/mcp-kicad.js), and circuit_parts and edit_circuit with them.
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText, viewSourcesOf } from './mcp-util.js';
-import { isNodePart } from '../core/bench-system.js';
+import { isNodePart } from '../core/bench-doc.js';
 import { benchTexts } from './bench-texts.js';
 
 // the bench's change of the project `name` (#6906, core/bench-shape.js), its bench `before` its text, `after` its model
@@ -45,7 +45,7 @@ async function placedBack(name, before, after, renames) {
   const was = new Set((before?.nodes ?? []).map((n) => n.id));
   for (const n of (after?.nodes ?? []).filter((x) => !was.has(x.id) && !renames.some((r) => r.to === x.id))) {
     // (a node with a top module, nodeTop's: an FPGA's; another's refused, no top said)
-    const line = await addBack(name, n.id, n.module ? null : async (top, file) => (await import('./mcp-system-top.js')).makeNodeTop(name, top, file));
+    const line = await addBack(name, n.id, n.module ? null : async (top, file) => (await import('./mcp-bench-top.js')).makeNodeTop(name, top, file));
     if (line) lines.push(line);
   }
   return lines;

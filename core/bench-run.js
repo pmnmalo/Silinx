@@ -28,7 +28,7 @@ import { normalizeCircuit } from './circuit.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 import { partDef } from './circuit-parts.js';
 import { readRegmap } from './regmap.js';
-import { isNodePart } from './bench-system.js';
+import { isNodePart } from './bench-doc.js';
 import { pyVariables } from './micropython-vars.js';
 import { stm32NodeDebug } from './stm32-debug.js';
 import { msp430NodeDebug } from './msp430-debug.js';

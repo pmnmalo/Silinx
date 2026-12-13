@@ -24,7 +24,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
 // the whole bench in the System Emulator (test/ui/try-device.js; the Emulate task's tree's before #8051) once its System is read
 const emulateBench = async (page) => {
-  await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
+  await page.waitFor(async () => !!(await import('/js/design-bench.js')).shownSystem()?.system, [], { what: 'the System read' });
   await tryWholeBench(page);
 };
 const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state() ?? null);

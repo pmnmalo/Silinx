@@ -45,8 +45,8 @@ test('every renamed module: its old place holds only the re-export, in the new m
   }
 });
 
-test('no module of the repository imports a renamed module by its old place but the others\' files', () => {
-  // (the files other work changes at the same time keep the old places until it lands: #7926's last part)
+test('no module of the repository imports a renamed module by its old place', () => {
+  // (#7926's last part: the files other work was changing renamed too once it landed, no exception left)
   const olds = new Set(moved().map(([o]) => o));
   const files = [];
   const walk = (d) => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) {
@@ -58,19 +58,11 @@ test('no module of the repository imports a renamed module by its old place but 
   for (const f of files) {
     if (olds.has(f)) continue;
     const t = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    for (const m of t.matchAll(/\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]|\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
-      const p = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1] ?? m[2]));
+    for (const m of t.matchAll(/\bfrom\s*['"]((?:\.{1,2}|\/js|\/core)\/[^'"]+)['"]|\bimport\(\s*['"]((?:\.{1,2}|\/js|\/core)\/[^'"]+)['"]/g)) {
+      const s = m[1] ?? m[2];   // (a page's module by the server's path: /js/ is web/js/, /core/ core/)
+      const p = s.startsWith('/js/') ? `web${s}` : s.startsWith('/core/') ? s.slice(1) : path.posix.normalize(path.posix.join(path.posix.dirname(f), s));
       if (olds.has(p)) users.push(`${f} -> ${p}`);
     }
   }
-  assert.deepEqual(users.filter((u) => !LATER.some((l) => u.startsWith(l))), []);
+  assert.deepEqual(users, []);
 });
-
-// the files other work is changing tonight (#8236's Library moves, #8259, the Show inside's): their imports are renamed
-// in #7926's last part, after they land; this list then empties
-const LATER = [
-  'core/module-moves.js', 'server/mcp-library-moves.js', 'web/js/library-moves-ui.js', 'web/js/i18n-project.js',
-  'test/mcp-module-moves.test.js', 'test/ui/library-ask.test.js', 'core/project-kind.js', 'server/projects.js',
-  'test/ui/circuit-node-ifaces.test.js',
-  'core/board-chip-', 'web/js/circuit-draw-board', 'test/board-chip-',   // (a name's beginning: the Show inside's modules)
-];

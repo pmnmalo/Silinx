@@ -5,7 +5,7 @@
 // SILINX_CONFIG_DIR's), by project (its id, silinx.json's; its name for a project with none) and device (its node's id):
 // a serial number, or null (Forget: any board of its kind, the project's own serial number ignored too). A project's own
 // `usb.serial` (bench.circ.json's, written before #8232, or by edit_circuit) is read when this computer has none for its
-// device (core/system-usb.js withSerials). A test run whose configuration folder is the user's own keeps them in memory
+// device (core/bench-usb.js withSerials). A test run whose configuration folder is the user's own keeps them in memory
 // (server/toolchain.js refuseUserConfigInTests), as server/trust-store.js does.
 import fs from 'node:fs';
 import path from 'node:path';

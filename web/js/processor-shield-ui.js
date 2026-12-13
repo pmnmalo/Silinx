@@ -5,7 +5,7 @@
 import { S, app } from './app.js';
 import { api } from './api.js';
 import { appLog, commandError } from './console.js';
-import { shownSystem } from './design-system.js';
+import { shownSystem } from './design-bench.js';
 import { addShield, bareBench, shieldOf, shieldText, shieldable } from '/core/processor-shield.js';
 import { designState } from './state-design.js';
 import { processorBoardOf } from '/core/processor-board.js';

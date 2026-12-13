@@ -20,7 +20,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'pic', n
   { id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: 'pic/explorer.hex', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
 // the whole bench in the System Emulator (test/ui/try-device.js; the Emulate task's tree's before #8051) once its System is read
 const emulateBench = async (page) => {
-  await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
+  await page.waitFor(async () => !!(await import('/js/design-bench.js')).shownSystem()?.system, [], { what: 'the System read' });
   await tryWholeBench(page);
 };
 const state = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state() ?? null);

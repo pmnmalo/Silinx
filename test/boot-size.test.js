@@ -134,7 +134,7 @@ test('#6396 the same measure with node_modules a real directory or a symlink to 
 
 test('#8258 Set / Unset as Top Module and Share Project… load on first use', async () => {
   const r = await size;
-  for (const late of ['web/js/project-top-ui.js', 'web/js/system-top-ui.js', 'web/js/share-how.js']) {
+  for (const late of ['web/js/project-top-ui.js', 'web/js/bench-top-ui.js', 'web/js/share-how.js']) {
     assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
   }
 });

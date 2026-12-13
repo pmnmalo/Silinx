@@ -318,13 +318,13 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
   api.get('/projects/:p/build-plan', wrap(async req => (await import('./bench-plan.js')).readBuildPlan(req.params.p)));
   // (the connected boards matched to the System's nodes by their USB id: server/usb-devices.js, #5489)
   api.get('/projects/:p/boards', wrap(async req => (await import('./usb-devices.js')).connectedBoards(req.params.p)));
-  // (its nodes programmed on their boards, the FPGAs first: server/system-program.js, #5489, #5447; the steps first, for the
+  // (its nodes programmed on their boards, the FPGAs first: server/bench-program.js, #5489, #5447; the steps first, for the
   // interface to ask for a board the match left open)
   api.get('/projects/:p/program-plan', wrap(async req => {
-    const { steps, devices } = await (await import('./system-program.js')).programPlan(req.params.p, { node: String(req.query.node || '*') });
+    const { steps, devices } = await (await import('./bench-program.js')).programPlan(req.params.p, { node: String(req.query.node || '*') });
     return { steps, devices };
   }));
-  api.post('/projects/:p/program-system', checkBody(PROGRAM_SYSTEM_BODY), wrap(async req => ({ job: (await (await import('./system-program.js')).startSystemProgram(req.params.p, req.body)).id })));
+  api.post('/projects/:p/program-system', checkBody(PROGRAM_SYSTEM_BODY), wrap(async req => ({ job: (await (await import('./bench-program.js')).startSystemProgram(req.params.p, req.body)).id })));
   // (Identify, #8232: a device's candidate boards, one made to signal, the one picked stored on this computer:
   // server/board-identify.js)
   api.get('/projects/:p/identify', wrap(async req => (await import('./board-identify.js')).identifyCandidates(req.params.p, String(req.query.node || ''))));

@@ -7,7 +7,7 @@
 import { S, app } from './app.js';
 import { h, dialog } from './ui.js';
 import { logError, log, uiLog } from './console.js';
-import { nodeNamed, shownSystem, systemTaskTree } from './design-system.js';
+import { nodeNamed, shownSystem, systemTaskTree } from './design-bench.js';
 import { saveProjectJson } from './design.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';

@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The System made from its bench alone (#6431, core/bench-system.js): a board part's node settings as its properties,
+// The System made from its bench alone (#6431, core/bench-doc.js): a board part's node settings as its properties,
 // the circuit's normal form keeping them, the System derived from the bench, and a System document migrated onto it:
 // every example's System as a document (its bench's, #6477), migrated then derived, gives back its System (the reference), but its diagram's
 // places and the bench a System with none gets.
@@ -15,7 +15,7 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { partDef } from '../core/circuit-parts.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 import { withCableLinks } from '../core/circuit-cables.js';
-import { benchModelOf, benchFromSystem, partNodeKind, partNodeProps, benchNodeId, isNodePart, INSTRUMENT_PARTS, NODE_PROPS } from '../core/bench-system.js';
+import { benchModelOf, benchFromSystem, partNodeKind, partNodeProps, benchNodeId, isNodePart, INSTRUMENT_PARTS, NODE_PROPS } from '../core/bench-doc.js';
 import { isSystemProject } from '../core/project-kind.js';
 
 const EXAMPLES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');

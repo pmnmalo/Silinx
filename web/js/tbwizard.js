@@ -18,7 +18,7 @@ import { NAME_RE } from '/core/ident.js';
 import { designState } from './state-design.js';
 import { simOf } from '/core/import-source.js';
 import { takenMessage } from '/core/bench-layout.js';
-import { benchDrawingOf } from './design-system.js';
+import { benchDrawingOf } from './design-bench.js';
 
 
 export const designSources = () => designState.sources.filter(s => s.role === 'design' && (s.lang === 'vhdl' || s.lang === 'verilog'));

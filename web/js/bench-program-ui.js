@@ -1,0 +1,205 @@
+// A System's nodes programmed on their boards, from the interface (#5489's part 3, #5447): the System row's Program All
+// and a node's Program Node. The steps first (GET /projects/:p/program-plan: each node's board matched by its USB id);
+// a node whose board is missing or not told apart from another asks which connected board it is (why, in the console
+// with the job's plan), the user's choice an
+// override of the match (Skip: not programmed); then the local server's job (POST /projects/:p/program-system,
+// server/bench-program.js), its lines in the console as a run of their own. An Arduino node is loaded over Web Serial
+// in the browser (#5448, web/js/bench-serial-program.js): in the browser edition, and in the local server's Program
+// Node when the user chooses Web Serial for its board; an STM32 board's through its ST-Link over WebUSB, or the Blue Pill's
+// serial bootloader over Web Serial (#6647, web/js/bench-stm32-program.js), the way chosen in a dialog before its node
+// (its click the browser's chooser's); an FPGA device over the board's USB (WebUSB), built first when it is not (#7984, web/js/bench-fpga-program.js). An
+// MSP430 LaunchPad's eZ-FET is not reached from a browser (#6648): its .hex offered for UniFlash, in the browser edition
+// and when the local server has neither mspdebug nor MSP430Flasher.
+import { S } from './app.js';
+import { api, followJob } from './api.js';
+import { logError, startRun } from './console.js';
+import { runState } from './state-run.js';
+import { procState } from './state-proc.js';
+import { dialog, h, downloadText } from './ui.js';
+import { deviceText } from '/core/bench-usb.js';
+import { mcuBoard } from '/core/bench-doc.js';
+import { programRefusal, summaryLines } from '/core/bench-program.js';
+import { shownSystem } from './design-bench.js';
+import { hasWebSerial, programOverWebSerial } from './bench-serial-program.js';
+import { isTrusted, untrustedMessage } from '/core/trust.js';
+
+const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
+
+const WAY_BUTTONS = { stlink: 'ST-Link (WebUSB)…', bootloader: 'its serial bootloader (Web Serial)…' };
+// how an STM32 board's node `s` is programmed from this browser, the user's choice: 'stlink', 'bootloader' (a board with
+// one), or null (skipped); its dialog's click the browser's chooser's (#6647)
+async function chooseWay(s) {
+  const { stm32Ways } = await import('./bench-stm32-program.js');
+  const ways = stm32Ways(s.board);
+  return dialog({
+    title: 'Program the STM32 Board',
+    body: h('div', {}, h('p', {}, `How to program the node ${s.id} from this browser:`),
+      ...(ways.includes('bootloader') ? [h('p', {}, 'Its serial bootloader: a USB-serial adapter on PA9 and PA10, its BOOT0 jumper at 1 and its reset pressed.')] : [])),
+    buttons: [...ways.map((w, i) => ({ label: WAY_BUTTONS[w], value: w, primary: !i })), { label: 'Skip', value: null }],
+  });
+}
+
+// an MSP430 LaunchPad's .hex (`s`: its step, { id, image }) offered to the user, to load it with TI's UniFlash (#6648)
+async function offerHex(s) {
+  const yes = await dialog({ title: 'Program the MSP430 LaunchPad', body: h('p', {}, `${s.id}: download its ${s.image} to load it with UniFlash?`),
+    buttons: [{ label: 'Download .hex', value: 'yes', primary: true }, { label: 'Cancel', value: null }] });
+  if (yes) downloadText(s.image.split('/').pop(), await api.readFile(S.project.name, s.image));
+}
+
+// the board of the step `s` picked by the user among `devices`: its serial number or port, WEB_SERIAL (an Arduino's, over
+// Web Serial in the browser, `webSerial`), BROWSER (an STM32's, from this browser), STORED (its board stored on this
+// computer by Identify or Use This Board, #8232: the plan's match takes it), or null (skipped)
+const WEB_SERIAL = Symbol('Web Serial'), BROWSER = Symbol('this browser'), STORED = Symbol('stored');
+async function pickBoard(s, devices, webSerial = false) {
+  // (its stored board not connected, one other of its kind there: never taken silently, #8232)
+  const other = s.stale && s.candidates?.length === 1 ? s.candidates[0] : null;
+  if (other?.serial) {
+    const v = await dialog({
+      title: 'Use Another Board',
+      body: h('div', {}, h('p', {}, `${s.id}: its board (serial ${s.stale}) is not connected; another of its kind is:`), h('p', { 'data-no-i18n': 'true' }, deviceText(other)),
+        h('p', {}, 'Use it, and store it as its board on this computer?')),
+      buttons: [{ label: 'Use This Board', value: 'use', primary: true }, { label: 'Identify…', value: 'identify' }, { label: 'Skip', value: null }],
+    });
+    if (v === 'use') { try { await api.rememberBoard(S.project.name, s.id, other.serial); return STORED; } catch (e) { logError(`${s.id}: ${e.message}`); return null; } }
+    if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) ? STORED : null;
+    return null;
+  }
+  const keyed = devices.filter(d => d.serial || d.port);
+  if (!keyed.length && !webSerial) return null;
+  const sel = keyed.length ? h('select', { class: 'sys-pick-board' }, ...keyed.map(d => h('option', { value: d.serial || d.port }, deviceText(d)))) : null;
+  const v = await dialog({
+    title: 'Choose the Board',
+    body: h('div', {}, h('p', {}, `The board to program the node ${s.id} on:`), sel || h('p', {}, 'No connected board was found by the local server.')),
+    buttons: [...(sel ? [{ label: 'Program', value: 'pick', primary: true }] : []),
+      // (several boards of its kind: which is which, #8232)
+      ...(s.candidates?.length > 1 ? [{ label: 'Identify…', value: 'identify' }] : []), ...(webSerial ? [{ label: 'Web Serial…', value: 'web', primary: !sel }] : []),
+      ...(s.programmer === 'stlink' ? [{ label: 'From This Browser…', value: 'browser', primary: !sel }] : []), { label: 'Skip', value: null }],
+  });
+  if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) ? STORED : null;
+  return v === 'web' ? WEB_SERIAL : v === 'browser' ? BROWSER : v ? sel.value : null;
+}
+
+// the nodes `ids` programmed from this browser, one after another, as a run of its own named `name` (`images`: each one's
+// firmware; `refused`: { id: why } the others of the run, said first): an Arduino's over Web Serial, an STM32 board's the
+// way the user chooses before it (#6647); whether all ended well
+async function overWebSerial(name, ids, images, refused = {}, entries = {}) {
+  const sys = shownSystem()?.system;
+  procState.busy = true;
+  const R = startRun({ process: name, source: 'impl' });
+  try {
+    const done = [], failed = [], log = (l, c) => R.log(l, c ?? cls(l));
+    // (each node's outcome, the summary's, #6651: core/bench-program.js summaryLines)
+    const nodes = Object.entries(refused).map(([id, error]) => ({ id, status: 'refused', error }));
+    // (each device's board stored by Identify, #8232: this browser's, else the project's own)
+    const stored = (await api.boardSerials(S.project.name).catch(() => ({ serials: {} }))).serials;
+    const serialOf = n => (n && Object.hasOwn(stored, n.id) ? stored[n.id] : n?.usb?.serial ?? null);
+    for (const [id, why] of Object.entries(refused)) log(`ERROR: ${id}: not programmed: ${why}`);
+    for (const id of ids) {
+      const node = sys?.nodes.find(n => n.id === id), r = { id, status: 'failed', image: images[id], programmer: 'Web Serial (its bootloader)', board: null, error: 'no such node' };
+      nodes.push(r);
+      // (its error, as it said it)
+      const said = (l, c) => { const m = new RegExp(`^ERROR: ${id}: (.*)$`).exec(l); if (m) r.error = m[1]; log(l, c); };
+      // (an FPGA device over its board's USB, #7984)
+      if (entries[id]) {
+        const { programFpgaHere, WEBUSB_PROGRAMMER } = await import('./bench-fpga-program.js');
+        Object.assign(r, { programmer: WEBUSB_PROGRAMMER, error: null });
+        const f = await programFpgaHere({ project: S.project.name, node, e: entries[id], log: said, serial: serialOf(node) });
+        if (f.ok) { done.push(id); r.status = 'programmed'; } else { failed.push(id); r.error ??= f.error; if (f.skipped) Object.assign(r, { status: 'refused', programmer: null, error: 'skipped' }); }
+        continue;
+      }
+      const stm32 = node && mcuBoard(node.board)?.programmer === 'stlink';
+      const way = stm32 ? await chooseWay({ id, board: node.board }) : null;
+      if (stm32 && !way) { Object.assign(r, { status: 'refused', error: 'skipped', programmer: null }); log(`ERROR: ${id}: not programmed: skipped`); failed.push(id); continue; }
+      if (stm32) r.programmer = (await import('./bench-stm32-program.js')).STM32_WAYS[way];
+      const ok = !node ? false : stm32 ? await (await import('./bench-stm32-program.js')).programStm32Node({ project: S.project.name, node, image: images[id], via: way, log: said, serial: way === 'stlink' ? serialOf(node) : null })
+        : await programOverWebSerial({ project: S.project.name, node, image: images[id], log: said });
+      if (ok) { done.push(id); r.status = 'programmed'; } else failed.push(id);
+    }
+    for (const l of summaryLines(nodes)) log(l);
+    const no = [...failed, ...Object.keys(refused)];
+    log(`Program: ${done.length} node(s) programmed${done.length ? ` (${done.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${Object.keys(refused).length} not programmed${Object.keys(refused).length ? ` (${Object.keys(refused).join(', ')})` : ''}.`);
+    if (!no.length) { R.log(`\nProcess "${name}" completed successfully`, 'ok'); return true; }
+    R.log(`\nProcess failed: the device(s) ${no.join(', ')} not programmed`, 'err');
+    return false;
+  } finally { procState.busy = false; }
+}
+
+// the browser edition's Program All / Program Node: the FPGA devices over their boards' USB (#7984), the Arduino nodes over
+// Web Serial, the STM32 boards' over WebUSB or Web Serial (#6647), the others refused (a PIC24's and a MicroPython node's
+// not by Silinx yet; a CircuitPython node's copied by hand, #5697)
+async function inBrowser(name, node) {
+  const sys = shownSystem()?.system;
+  if (!sys) { logError(`${name}: the bench is not open`); return false; }
+  // (its builds' records read, #7787)
+  const plan = await (await import('./firmware-first.js')).pagePlan(sys);
+  const steps = plan.nodes.filter(e => node === '*' || e.id === node);
+  if (!steps.length) { logError(`${name}: no device '${node}' to program on the bench`); return false; }
+  const refused = {}, ids = [], images = {}, entries = {};
+  const { fpgaRefusal } = steps.some(e => e.programmer === 'jtag') ? await import('./bench-fpga-program.js') : {};
+  for (const e of steps) {
+    if (e.programmer === 'jtag') entries[e.id] = e;
+    const why = e.programmer === 'jtag' ? fpgaRefusal(e, programRefusal)
+      : e.programmer === 'circuitpy' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} as code.py, with its folder's other .py files, to the Pico's CIRCUITPY drive`
+        : e.programmer === 'microbit' ? programRefusal(e) || `the browser edition writes no drive: copy ${e.image} to the micro:bit's MICROBIT drive`
+          : e.programmer === 'mspdebug' ? programRefusal(e) || `the browser edition reaches no eZ-FET: load its ${e.image} with UniFlash, or program it from the local server` : programRefusal(e);
+    if (why) refused[e.id] = why; else { ids.push(e.id); images[e.id] = e.image; }
+  }
+  const ok = await overWebSerial(name, ids, images, refused, entries);
+  for (const e of steps) if (e.programmer === 'mspdebug' && !programRefusal(e)) await offerHex(e);
+  return ok;
+}
+
+/** The node `node` (its id), or every node of the System ('*'), programmed on its board; whether it ended well. One run
+ *  at a time, as an implementation. `label`: the process's name (an FPGA node's Program Node, a processor's Program, #6542). */
+export async function runProgramNodes(node = '*', label = 'Program Node') {
+  const name = node === '*' ? 'Program All' : `${label} (${node})`;
+  if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
+  // (an untrusted project's refused before any board or port is asked for, Web Serial's too, #6236: its Trust Project button)
+  if (!isTrusted(S.project)) { logError(`${name}: ${untrustedMessage(S.project.name, 'programming the boards', S.project)}`); return false; }
+  // (its microcontrollers' firmware built first when not built or out of date, #7787)
+  const file = shownSystem()?.file;
+  if (file && !await (await import('./firmware-first.js')).buildFirmwareFirst(file, node === '*' ? null : [node])) return false;
+  if (api.standalone) return inBrowser(name, node);
+  let plan;
+  try { plan = await api.programPlan(S.project.name, node); } catch (e) { logError(`${name}: ${e.message}`); return false; }
+  // (an Arduino's Program Node whose board the local server does not see: Web Serial offered, #5448)
+  const lone = node !== '*' && plan.steps[0];
+  const web = !!lone && lone.kind === 'mcu' && lone.programmer === 'avrdude' && !!lone.image && (lone.choose || /has no serial port/.test(lone.refused || '')) && hasWebSerial();
+  // (an STM32's Program whose board the local server does not see, or with no OpenOCD there: from this browser, #6647)
+  if (lone?.programmer === 'stlink' && lone.image && (lone.choose || lone.tool?.available === false)) {
+    const why = lone.tool?.available === false ? `the local server has no OpenOCD (${lone.tool.reason})` : 'the local server does not see its board';
+    if (await dialog({ title: 'Program the STM32 Board', body: h('p', {}, `${lone.id}: ${why}: program it from this browser?`), buttons: [{ label: 'From This Browser…', value: 'yes', primary: true }, { label: 'Cancel', value: null }] })) return overWebSerial(name, [lone.id], { [lone.id]: lone.image });
+    return false;
+  }
+  // (an MSP430 LaunchPad's Program with neither mspdebug nor MSP430Flasher on the local server: its .hex for UniFlash, #6648)
+  if (lone?.programmer === 'mspdebug' && lone.image && lone.tool?.available === false) {
+    logError(`${name}: ${lone.id}: the local server cannot program it: ${lone.tool.reason}`);
+    await offerHex(lone);
+    return false;
+  }
+  if (web && !lone.choose) {
+    if (await pickBoard(lone, [], true) === WEB_SERIAL) return overWebSerial(name, [lone.id], { [lone.id]: lone.image });
+    return false;
+  }
+  const chosen = {};
+  for (const s of plan.steps.filter(x => x.choose)) {
+    const key = await pickBoard(s, plan.devices, web);
+    if (key === WEB_SERIAL || key === BROWSER) return overWebSerial(name, [s.id], { [s.id]: s.image });
+    if (key != null && key !== STORED) chosen[s.id] = key;
+  }
+  procState.busy = true;
+  const R = startRun({ process: name, source: 'impl' });
+  try {
+    const { job } = await api.programSystem(S.project.name, node, chosen);
+    runState.currentJob = job;
+    runState.stopRequested = false;
+    const res = await followJob(job, line => R.log(line, cls(line)));
+    if (runState.stopRequested) { R.log('\nProcess stopped by the user.', 'info'); return false; }
+    if (res.status === 'ok') { R.log(`\nProcess "${name}" completed successfully`, 'ok'); return true; }
+    R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err', { diag: !!res.error });
+    return false;
+  } catch (e) {
+    R.log(`Process "${name}" failed: ${e.message}`, 'err');
+    return false;
+  } finally { procState.busy = false; runState.currentJob = null; }
+}

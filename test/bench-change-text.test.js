@@ -3,7 +3,7 @@
 // its bench holds now, each device its part's title and its label, never a kind of project (there is none: the project is
 // what its bench holds, the maintainer's decision, #7925); a Try it of an FPGA with no top module says what to do
 // (core/bench-build.js); the project opened names its bench's devices. Each in Portuguese (web/js/i18n-project.js,
-// i18n-system.js).
+// i18n-bench.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { benchChange, benchChangeText } from '../core/bench-shape.js';

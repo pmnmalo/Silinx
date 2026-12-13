@@ -29,7 +29,7 @@ uiTest('#6558 Simulate Node of an Arduino with its own program: its registers wh
     const { api } = await import('/js/api.js');
     const { S, app } = await import('/js/app.js');
     const { saveProjectJson } = await import('/js/design.js');
-    const { shownSystem } = await import('/js/design-system.js');
+    const { shownSystem } = await import('/js/design-bench.js');
     const { withSimulateSettings } = await import('/core/bench-alone.js');
     const { filesState } = await import('/js/state-files.js');
     await api.writeFile('UnoVars', 'uno/blink.asm', src);
@@ -79,7 +79,7 @@ uiTest('#7070 Simulate Node of an ESP32: its MicroPython globals in the waves, a
     const { api } = await import('/js/api.js');
     const { S, app } = await import('/js/app.js');
     const { saveProjectJson } = await import('/js/design.js');
-    const { shownSystem } = await import('/js/design-system.js');
+    const { shownSystem } = await import('/js/design-bench.js');
     const { withSimulateSettings } = await import('/core/bench-alone.js');
     const { filesState } = await import('/js/state-files.js');
     await api.writeFile('EspVars', (filesState.fileTree || []).find((x) => /\.py$/.test(x)), src);

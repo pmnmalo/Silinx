@@ -17,7 +17,7 @@ import { LINT_PT } from './i18n-lint.js';
 import { EDITOR_PT, EDITOR_PT_PATTERNS } from './i18n-editor.js';
 import { FSM_PT, FSM_PT_PATTERNS } from './i18n-fsm.js';
 import { PETRI_PT, PETRI_PT_PATTERNS } from './i18n-petri.js';
-import { SYSTEM_PT, SYSTEM_PT_PATTERNS } from './i18n-system.js';
+import { SYSTEM_PT, SYSTEM_PT_PATTERNS } from './i18n-bench.js';
 import { SYMBOL_PT, SYMBOL_PT_PATTERNS } from './i18n-symbol.js';
 import { FPGA_PT, FPGA_PT_PATTERNS } from './i18n-fpga.js';
 import { SCH_PT, SCH_PT_PATTERNS } from './i18n-schematic.js';
@@ -651,7 +651,7 @@ export function onLanguageChange(fn) { langListeners.add(fn); return () => langL
  *  start, #5093; the circuit editor's, #6596, where it was), merged when they come, after every other module's patterns (the console's catch-alls, "Board
  *  Emulator: …", "… saved.", last); the page's texts and the console's lines drawn again then. Resolves once merged (the
  *  tests wait for it). */
-export const lateDictionaries = Promise.all([import('./i18n-system-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js'), import('./i18n-git.js'), import('./i18n-merge.js')]).then(([e, c, circ, git, merge]) => {
+export const lateDictionaries = Promise.all([import('./i18n-bench-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js'), import('./i18n-git.js'), import('./i18n-merge.js')]).then(([e, c, circ, git, merge]) => {
   // (git's and Merge Contribution's, #7555: the later one first, each at its place counted from the front, the patterns
   // unshifted after it ahead of it; then the circuit's, counted from the end)
   const late = { git: [git.GIT_PT, git.GIT_PT_PATTERNS], merge: [merge.MERGE_PT, merge.MERGE_PT_PATTERNS] };

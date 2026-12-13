@@ -62,5 +62,5 @@ async function benchAfterSave(r) {
   // (a device placed again beside another, the bench several devices now: its folder's sources back, its top its node's, as
   // a multi-device bench's save does, web/js/circuit-device-rename.js, #7570, #7925)
   const again = r.to === 'multi' ? (r.added ?? []).filter((d) => d.kind !== 'instrument' && d.label).map((d) => d.label) : [];
-  if (again.length) await (await import('./device-remove-ui.js')).addedBack(again, async (id, mod) => (await import('./system-top-ui.js')).makeNodeTop(mod, (await import('./app.js')).moduleInfo(mod)?.file));
+  if (again.length) await (await import('./device-remove-ui.js')).addedBack(again, async (id, mod) => (await import('./bench-top-ui.js')).makeNodeTop(mod, (await import('./app.js')).moduleInfo(mod)?.file));
 }

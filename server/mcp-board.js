@@ -13,7 +13,6 @@ import { devicesApart, noDevice } from '../core/project-devices.js';
 
 // (the most a programming waits: openFPGALoader writing a flash of 16 MB, iMPACT's Identify)
 const TIMEOUT_MS = 600000;
-// a System's nodes programmed (node: its id, or * every one; connected: its board picked by hand), program_board's result
 // the ids of the devices the project `name`'s bench holds that Program programs (core/bench-devices.js benchProgrammable)
 async function programmable(name, pj) {
   const [{ benchProgrammable }, { BENCH_PATH }] = await Promise.all([import('../core/bench-devices.js'), import('../core/bench-doc.js')]);
@@ -21,24 +20,27 @@ async function programmable(name, pj) {
   return benchProgrammable(pj, { files, texts: text == null ? {} : { [BENCH_PATH]: text } }) ?? [];
 }
 
+// the bench's devices programmed (device: its id, or * every one; connected: its board picked by hand), program_board's result
 async function programNodes(name, { node, connected, tool, position, force }, signal) {
-  if (tool !== undefined || position !== undefined || force) throw toolError('node: a device of the bench is programmed with its board\'s own programmer (no tool, position or force)');
-  if (connected !== undefined && node === '*') throw toolError('connected: one node\'s board (node its id, not *)');
-  const { startSystemProgram } = await import('./system-program.js');
+  if (tool !== undefined || position !== undefined || force) throw toolError('device: a device of the bench is programmed with its board\'s own programmer (no tool, position or force)');
+  if (connected !== undefined && node === '*') throw toolError('connected: one device\'s board (device its id, not *)');
+  const { startSystemProgram } = await import('./bench-program.js');
   const job = await waited(() => startSystemProgram(name, { node, chosen: connected !== undefined ? { [node]: connected } : {} }), signal, 'programming');
   const redact = await redactor(), lines = job.lines.map(redact), ok = job.status === 'ok', r = job.result || {};
   const warnings = lines.filter(l => /^WARNING: /.test(l)).map(l => l.slice(9)), errors = lines.filter(l => /^ERROR: /.test(l)).map(l => l.slice(7));
+  const devices = (r.nodes || []).map(x => ({ ...x, said: x.said.map(redact), error: x.error && redact(x.error) }));
   const head = ok ? `Programmed ${node === '*' ? 'every device of the bench' : node}: ${lines.filter(l => /^Program: /.test(l)).pop()?.slice(9) || ''}` : `Programming failed: ${redact(job.error || 'see the log')}`;
   return { text: [head, ...warnings.map(w => `WARNING: ${w}`), '', ...lines.slice(-40)].join('\n'), isError: !ok,
-    // (each node's outcome, its board and what its programmer said, #6651: Program All's summary)
-    data: { project: name, node, ok, programmed: r.programmed || [], nodes: (r.nodes || []).map(x => ({ ...x, said: x.said.map(redact), error: x.error && redact(x.error) })), errors, warnings, log: lines },
+    // (each device's outcome, its board and what its programmer said, #6651: Program All's summary; node and nodes their old
+    // names, kept one release, #7926)
+    data: { project: name, device: node, ok, programmed: r.programmed || [], devices, node, nodes: devices, errors, warnings, log: lines },
     untrusted: 'the programmers\' log, which quotes the project\'s file names' };
 }
 
 // Identify (#8232: server/board-identify.js, the interface's Identify dialog): a device's candidate boards listed
 // (identify true), one made to signal (identify N), the one picked stored on this computer (use), or forgotten (forget)
 async function identifyNode(name, { node, identify, use, forget }, signal) {
-  if (node === undefined || node === '*') throw toolError('node: the device whose boards to identify (its id, not *)');
+  if (node === undefined || node === '*') throw toolError('device: the device whose boards to identify (its id, not *)');
   const I = await import('./board-identify.js');
   if (forget || use !== undefined) {
     if (forget && use !== undefined) throw toolError('use or forget, not both');
@@ -56,7 +58,7 @@ async function identifyNode(name, { node, identify, use, forget }, signal) {
   const job = await waited(() => I.startIdentify(name, { node, number: identify }), signal, 'Identify');
   const redact = await redactor(), lines = job.lines.map(l => pathless(redact(l))), ok = job.status === 'ok', r = job.result || {};
   return { text: [ok ? `${node}: board ${r.number} (serial ${r.serial}) signals: ${r.sign}. use '${r.serial}' stores it as ${node}'s board.` : `Identify failed: ${redact(job.error || 'see the log')}`, '', ...lines.slice(-20)].join('\n'), isError: !ok,
-    data: { project: name, node, ok, ...r, log: lines }, untrusted: 'the programmer\'s log' };
+    data: { project: name, device: node, node, ok, ...r, log: lines }, untrusted: 'the programmer\'s log' };
 }
 
 // a job of the server's (impl-routes.js) started and waited for, as the interface follows it: stopped when the call is
@@ -89,7 +91,7 @@ async function runPsProgram(name, { node, tool, position, connected }, signal) {
   const { startPsRun } = await import('./zynq-ps-run.js');
   const job = await waited(() => startPsRun(name, node === undefined ? {} : { node }), signal, 'the PS program\'s run');
   const redact = await redactor(), lines = job.lines.map(redact), ok = job.status === 'ok';
-  const head = ok ? `Started the PS program${node ? ` of node ${node}` : ''} (${job.result?.elf}).` : `The PS program was not started: ${redact(job.error || 'see the log')}`;
+  const head = ok ? `Started the PS program${node ? ` of ${node}` : ''} (${job.result?.elf}).` : `The PS program was not started: ${redact(job.error || 'see the log')}`;
   return { text: [head, ...lines].join('\n'), isError: !ok, data: { ok, lines, ...(job.result || {}) } };
 }
 
@@ -116,42 +118,51 @@ function toolchainLines(supported, own) {
   return lines;
 }
 
+// a device of the bench: device, or node, its old name (kept one release, #7926: the System's retirement, #7925)
+const OLD_NODE = STR('device\'s old name (kept one release).');
+function deviceOf(device, node) {
+  if (device !== undefined && node !== undefined && device !== node) throw toolError('device or node (its old name), not both');
+  return device ?? node;
+}
+
 export const BOARD_TOOLS = [
   {
     name: 'program_board', title: 'Program the board',
-    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, the ULX3S\'s ECP5), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. node: a device of the bench, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an Arduino by arduino-cli upload, an STM32 by OpenOCD, an MSP430 by mspdebug or MSP430Flasher; each node\'s outcome, its board and what its programmer said (data.nodes). A trusted project only. Returns the log.',
+    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, the ULX3S\'s ECP5), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. device: a device of the bench, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an Arduino by arduino-cli upload, an STM32 by OpenOCD, an MSP430 by mspdebug or MSP430Flasher; each device\'s outcome, its board and what its programmer said (data.devices). A trusted project only. Returns the log.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       tool: { type: 'string', enum: TOOLS, description: 'The programmer (default: the board\'s, else Toolchain Settings\').' },
       position: { type: 'integer', minimum: 1, maximum: 32, description: 'The FPGA\'s position in the JTAG chain, iMPACT\'s numbering from 1 (the Program view\'s "position N"), whatever the programmer (default: the board\'s FPGA). A Spartan-3E / 6 or 7-series .bit only.' },
       force: { type: 'boolean', description: 'Program a bitstream built for another device than the project\'s anyway (default false), warned.' },
-      node: STR('A device of the bench (* every one, Program All). With none and several on the bench, which one is asked; the one alone is programmed.'),
+      device: STR('A device of the bench (* every one, Program All). With none and several on the bench, which one is asked; the one alone is programmed.'),
+      node: OLD_NODE,
       connected: STR('Its board by hand: a serial number or port.'),
-      ps: { type: 'boolean', description: 'A Zynq\'s PS program (run_process ps\'s ELF) loaded over JTAG and started by OpenOCD (node: a device of the bench).' },
-      identify: { type: ['boolean', 'integer'], description: 'Identify (node: a device): true lists the connected boards of its kind, numbered; N makes board N signal (an FPGA\'s LEDs blink N in binary, its display "b N"; an Arduino reset; an STM32\'s LED blinking N times). No flash written.' },
-      use: STR('The board with this serial number stored as the device\'s (node), on this computer: Program takes it without asking (Identify\'s This One, Use This Board).'),
-      forget: { type: 'boolean', description: 'The device\'s (node) stored serial number forgotten on this computer: any board of its kind.' },
+      ps: { type: 'boolean', description: 'A Zynq\'s PS program (run_process ps\'s ELF) loaded over JTAG and started by OpenOCD (device: a device of the bench).' },
+      identify: { type: ['boolean', 'integer'], description: 'Identify (device): true lists the connected boards of its kind, numbered; N makes board N signal (an FPGA\'s LEDs blink N in binary, its display "b N"; an Arduino reset; an STM32\'s LED blinking N times). No flash written.' },
+      use: STR('The board with this serial number stored as the device\'s, on this computer: Program takes it without asking (Identify\'s This One, Use This Board).'),
+      forget: { type: 'boolean', description: 'The device\'s stored serial number forgotten on this computer: any board of its kind.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-    async run({ project: name, tool, position, force = false, node, connected, ps, identify, use, forget }, { signal } = {}) {
+    async run({ project: name, tool, position, force = false, device, node: old, connected, ps, identify, use, forget }, { signal } = {}) {
+      const node = deviceOf(device, old);
       // (Identify, #8232: a device's boards told apart, the one picked stored on this computer)
       if (identify !== undefined && identify !== false || use !== undefined || forget) {
-        if (tool !== undefined || position !== undefined || force || connected !== undefined || ps) throw toolError('identify, use and forget take node alone (no tool, position, force, connected or ps)');
+        if (tool !== undefined || position !== undefined || force || connected !== undefined || ps) throw toolError('identify, use and forget take device alone (no tool, position, force, connected or ps)');
         if (identify !== undefined && identify !== false && (use !== undefined || forget)) throw toolError('identify, or use / forget: one at a time');
         return identifyNode(name, { node, identify, use, forget }, signal);
       }
       // (a Zynq board's PS program loaded and started by OpenOCD, #4687: server/zynq-ps-run.js, Run PS Program)
       if (ps) return runPsProgram(name, { node, tool, position, connected }, signal);
-      // (a System's node, or every one, on its board, #5489, #5447: server/system-program.js, Program All / Program Node)
+      // (a device of the bench, or every one, on its board, #5489, #5447: server/bench-program.js, Program All / Program Node)
       if (node !== undefined) return programNodes(name, { node, connected, tool, position, force }, signal);
       const pj = await readProject(name);
       // (no device chosen, its devices each in its folder (#7925, the maintainer's decision): the one alone programmed, several
-      // asked for (node), never one of them taken on its own; * every one, Program All, the explicit choice)
+      // asked for (device), never one of them taken on its own; * every one, Program All, the explicit choice)
       const ids = devicesApart(pj) ? await programmable(name, pj) : null;
       if (ids && ids.length === 1) return programNodes(name, { node: ids[0], connected, tool, position, force }, signal);
-      if (ids) throw toolError(ids.length ? `node: which device to program: ${ids.join(', ')} (or * every one, Program All)` : `the project '${name}' has no device to program on its bench`);
+      if (ids) throw toolError(ids.length ? `device: which device to program: ${ids.join(', ')} (or * every one, Program All)` : `the project '${name}' has no device to program on its bench`);
       if (noDevice(pj)) throw toolError(`the project '${name}' has no device on its bench: place a board or a device on it, then program it`);
-      if (connected !== undefined) throw toolError('connected: the board of a device of the bench (node)');
+      if (connected !== undefined) throw toolError('connected: the board of a device of the bench (device)');
       if (!pj.top) throw toolError(`'${name}' has no top module: set_top first`);
       const { startProgramming } = await import('./impl-routes.js');
       const job = await waited(() => startProgramming({ project: name, ...(tool && { tool }), ...(position != null && { position }), force }), signal, 'programming');
@@ -281,18 +292,19 @@ export const BOARD_TOOLS = [
     name: 'serial_terminal', title: 'A real board\'s serial terminal',
     description: 'A real board\'s USB serial port, as a bench\'s terminal\'s Real Board: send text, read the answer for listen_ms (default 2000). The port: given, or a device\'s board by USB id (a terminal: its cable\'s board), at its UART\'s baud and frame. Through arduino-cli\'s monitor.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, node: STR('A device of the bench (its label).'), port: STR('A port address (COM3).'), baud: { type: 'integer', minimum: 1 }, frame: { type: 'string', pattern: '^[5-8][NEOneo][12]$' },
+      project: PROJECT, device: STR('A device of the bench (its label).'), node: OLD_NODE, port: STR('A port address (COM3).'), baud: { type: 'integer', minimum: 1 }, frame: { type: 'string', pattern: '^[5-8][NEOneo][12]$' },
       send: STR('Text sent (\\n: Enter).'), send_after_ms: { type: 'integer', minimum: 0, maximum: 30000 }, listen_ms: { type: 'integer', minimum: 0, maximum: 30000 },
     }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-    async run({ project, node, port, baud, frame, send = '', send_after_ms: after = 0, listen_ms: listen = 2000 }) {
+    async run({ project, device, node: old, port, baud, frame, send = '', send_after_ms: after = 0, listen_ms: listen = 2000 }) {
+      const node = deviceOf(device, old);
       const { serialPortOf, serialSession } = await import('./serial-monitor.js');
       let at, r;
-      try { at = await serialPortOf({ project, node, port, baud, frame }); } catch (e) { throw toolError(e.message); }
+      try { at = await serialPortOf({ project, node, port, baud, frame }); } catch (e) { throw toolError(e.message.replace(/^node:/, 'device:')); }
       try { r = await serialSession({ port: at.port, link: at.link, send: [...Buffer.from(send, 'utf8')], sendAfterMs: after, listenMs: listen }); } catch (e) { throw toolError(e.message); }
       const head = `Serial port ${at.port}${at.node ? ` (the board of ${at.node})` : ''} at ${at.link.baud} baud, ${at.link.frame}: ${r.bytes.length} byte(s) received in ${listen} ms, ${r.sent} sent.`;
       return { text: [head, '', r.text].join('\n'),
-        data: { port: at.port, node: at.node, baud: at.link.baud, frame: at.link.frame, sent: r.sent, received: r.bytes.length, text: r.text, warnings: [] },
+        data: { port: at.port, device: at.node, node: at.node, baud: at.link.baud, frame: at.link.frame, sent: r.sent, received: r.bytes.length, text: r.text, warnings: [] },
         untrusted: 'what the board sent on its serial port' };
     },
   },

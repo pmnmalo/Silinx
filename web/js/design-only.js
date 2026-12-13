@@ -6,7 +6,7 @@ import { noDevice } from '/core/project-devices.js';
 import { fileStandard, pathDeviceLanguage } from '/core/preferred-language.js';
 import { S } from './app.js';
 import { designState } from './state-design.js';
-import { shownDevices } from './design-system.js';
+import { shownDevices } from './design-bench.js';
 
 /** Why the flow is off in the open project (its bench holding no device), or null: an FPGA's item's tooltip. */
 export const noFlowReason = () => (S.project && noDevice(S.project) ? 'Place an FPGA on the bench to implement or program it' : null);

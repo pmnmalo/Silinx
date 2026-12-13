@@ -55,7 +55,7 @@ export function normalizeCircuit(m = {}) {
       const hz = Number(p.hz);
       out.hz = Number.isFinite(hz) ? Math.min(CLOCK_HZ.max, Math.max(CLOCK_HZ.min, Math.round(hz * 10) / 10)) : CLOCK_HZ.default;
     }
-    // (a board's or an instrument's node settings, #6431: the System made from the bench, core/bench-system.js)
+    // (a board's or an instrument's node settings, #6431: the System made from the bench, core/bench-doc.js)
     Object.assign(out, partNodeProps(p, d));
     return out;
   });

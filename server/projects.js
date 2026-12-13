@@ -23,7 +23,7 @@ import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../core/project-name.js';
 import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newFpgaKind, newSystemKind } from '../core/project-kind.js';
 import { exampleName } from '../core/examples.js';
-import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/system-doc.js';
+import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
 import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings } from '../core/device-settings.js';
 import { ON_BENCH } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';

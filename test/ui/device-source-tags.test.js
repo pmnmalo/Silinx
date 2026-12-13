@@ -1,4 +1,4 @@
-// UI (#5873, #6417): the Design pane's [Add Source] on each device's row (web/js/design-system.js sourceTags), the
+// UI (#5873, #6417): the Design pane's [Add Source] on each device's row (web/js/design-bench.js sourceTags), the
 // buttons above the tree gone: Add Source for that device, its New Source tab's types and its Import Files tab's files
 // its own only (core/source-types.js), in its node's folder, a file imported for real; no Implementation Constraints File
 // in New Source. An FPGA project's device row, a Circuit

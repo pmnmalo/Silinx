@@ -9,12 +9,12 @@
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { SYSTEM_ORDER, CIRCUIT_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER } from './examples.js';
 import { ON_BENCH, systemOnBench } from './project-devices.js';
-import { BENCH_PATH } from './system-doc.js';
+import { BENCH_PATH } from './bench-doc.js';
 
 export const DESIGN_KIND = 'design';
 
 /** A multi-device project's kind (roadmap #4695, #4702): FPGA and microcontroller nodes linked in its one System document
- *  (`<name>.sys.json`, core/system-doc.js; its bench since), its top; no board of its own (each FPGA node names its own):
+ *  (`<name>.sys.json`, core/bench-doc.js; its bench since), its top; no board of its own (each FPGA node names its own):
  *  New Project's kind for a multi-device start (core/project-start.js), none kept (#7925 A3). */
 export const SYSTEM_KIND = 'system';
 /** The System examples (New Project's Start from for a multi-device project; the others are FPGA projects'). */

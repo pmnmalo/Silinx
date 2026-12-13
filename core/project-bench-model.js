@@ -38,7 +38,7 @@ function singleNode(pj, texts) {
   if (benchHoldsNone(pj, texts)) return { id: 'design', kind: 'design', module: pj.top || null, board: null, device: null, constraints: null, lang: baseLang({ kind: 'design' }, pj.preferredLanguage), ...at };
   const variant = variantOf(pj.board, pj.device);
   // (its id its device's folder, its bench's part's label, when its files are in one (#7013, #7200's step 2: a single
-  // device's node a real one, as a multi-device project's, core/bench-system.js); else fpga, a project of before at its root)
+  // device's node a real one, as a multi-device project's, core/bench-doc.js); else fpga, a project of before at its root)
   // (a Zynq board's PS's program, in its device's folder's ps/, #4686, #7200)
   return { id: deviceDir(pj) ?? 'fpga', kind: 'fpga', module: pj.top || null, board: pj.board ?? null, ...(variant != null ? { variant: String(variant) } : {}),
     device: pj.device ?? null, constraints: pj.constraints ?? null, ...(pj.ps ? { ps: String(pj.ps) } : {}), ...(pj.psClocks ? { psClocks: pj.psClocks } : {}), lang: baseLang({ kind: 'fpga' }, pj.preferredLanguage), ...at };

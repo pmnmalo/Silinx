@@ -9,7 +9,7 @@ import { toolError, projectPath, readProject, viewSourcesOf, STR, PROJECT } from
 import { isSystemProject } from '../core/project-kind.js';
 import { renamedPath } from '../core/import-source.js';
 import { inBench, inLibrary } from '../core/bench-layout.js';
-import { NODE_UNSET_REFUSAL } from '../core/system-top.js';
+import { NODE_UNSET_REFUSAL } from '../core/bench-top.js';
 import { addToProject, addsToProject, addedMessage, declares, drawnHdlOf, missingTops, removeFromProject, removedMessage } from '../core/project-entries.js';
 
 const VIEW_RE = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
@@ -72,7 +72,7 @@ export const SOURCE_TOOLS = [
       // (a multi-device project: its top its System, an FPGA board's top module unset, #5583, #7533)
       if (!simulation && isSystemProject(pj)) {
         if (!top) throw toolError(`top: the FPGA board's top module to unset (${NODE_UNSET_REFUSAL})`);
-        return (await import('./mcp-system-top.js')).unsetNodeTop(name, top, rel ?? null, node ?? null);
+        return (await import('./mcp-bench-top.js')).unsetNodeTop(name, top, rel ?? null, node ?? null);
       }
       if (node != null) throw toolError(`node: a board of a multi-device project; the project '${name}' has one top`);
       // (top, when given: the project's own, its one top)

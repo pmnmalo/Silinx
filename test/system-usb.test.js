@@ -1,11 +1,11 @@
-// A System's nodes matched to the connected boards by their USB id (#5489's part 2, core/system-usb.js, core/usb-id.js):
+// A System's nodes matched to the connected boards by their USB id (#5489's part 2, core/bench-usb.js, core/usb-id.js):
 // a USB id read and a node's usb checked; each node's ids (an FPGA board's the browser's programmer's, an Arduino's USB
 // serial chips, the Explorer 16/32's Microchip debugger, the node's own); the match (a board each, a serial number's own
 // board, a node with none, two boards one node could be, one board two nodes could be, a board with no known id) and
 // its exact lines; the node's usb in the document, its edit and its check, their messages.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchBoards, boardLines, nodeUsbIds, deviceText, MCU_USB } from '../core/system-usb.js';
+import { matchBoards, boardLines, nodeUsbIds, deviceText, MCU_USB } from '../core/bench-usb.js';
 import { readUsbId, usbIdText, usbError, normalUsb } from '../core/usb-id.js';
 import { normalizeSystem, readBenchModel, writeSystem } from '../core/bench-doc.js';
 import { changeNode } from '../core/bench-edit.js';

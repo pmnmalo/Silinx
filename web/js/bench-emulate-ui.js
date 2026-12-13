@@ -5,7 +5,7 @@
 import { S } from './app.js';
 import { h, dialog } from './ui.js';
 import { logError, log } from './console.js';
-import { shownSystem } from './design-system.js';
+import { shownSystem } from './design-bench.js';
 import { saveProjectJson } from './design.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, runRefusal } from '/core/bench-alone.js';
 import { MODEL_NAMES, nodeModels, emulateModelsOf, withEmulateModels } from '/core/bench-models.js';

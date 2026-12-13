@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // An MSP430 LaunchPad's node programmed by the user's mspdebug or TI's MSP430Flasher over the board's eZ-FET (#6648, phase
-// 4c): the local server's Program and the MCP's program_board (server/system-program.js). Their arguments: mspdebug's
+// 4c): the local server's Program and the MCP's program_board (server/bench-program.js). Their arguments: mspdebug's
 // tilib driver (TI's MSP430 library, the eZ-FET's) with its `prog` and `verify` of the node's .hex; MSP430Flasher's device
 // (-n), its .hex written (-w) and verified (-v), the part left powered and running (-z [VCC]). Their lines read back as
 // the run's: their errors (no eZ-FET, no target, a write or a verify that failed) as ERROR lines, with what to do, their

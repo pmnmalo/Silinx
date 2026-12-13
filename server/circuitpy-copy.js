@@ -1,4 +1,4 @@
-// Silinx - a CircuitPython node programmed on a real Raspberry Pi Pico (#5697, server/system-program.js): its program
+// Silinx - a CircuitPython node programmed on a real Raspberry Pi Pico (#5697, server/bench-program.js): its program
 // copied as code.py, with its folder's other files (lib/x.py at lib/x.py), to the Pico's CIRCUITPY drive, as a user
 // does; CircuitPython runs it again when the drive's files change. The drive is the one mounted that CircuitPython made
 // (its boot_out.txt says "Adafruit CircuitPython"): SILINX_CIRCUITPY names its folder (the tests'), else where the

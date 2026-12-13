@@ -339,7 +339,7 @@ export function newSystemFiles(name, lang = 'vhdl') {
 // (a UART's settings by default, core/bench-edit.js's: not imported, the page's start-up loading this module)
 const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
 
-/** The node kinds a part of a bench is (#6431, #6433: core/bench-system.js), each described (#6051: no node kind tested
+/** The node kinds a part of a bench is (#6431, #6433), each described (#6051: no node kind tested
  *  by its name): its settings as its part's properties (`props`, in their order), whether a board part is it (`board`: a
  *  microcontroller's board or an FPGA's), an instrument's part type and id prefix (`part`, `prefix`), its interfaces when
  *  its part says none (core/bench-edit.js addNode's: a microcontroller's its board's UARTs and its network's MQTT, a
@@ -387,7 +387,7 @@ export function partNodeProps(p, d) {
   return Object.fromEntries(given.map((k) => [k, k === 'links' ? normalLinks(p.links) : node[k]]).filter(([, v]) => v != null));
 }
 
-// ------------------------------------------------------------------ the System made from its bench (#6431: core/bench-system.js's)
+// ------------------------------------------------------------------ the System made from its bench (#6431)
 const lc = (s) => String(s ?? '').toLowerCase();
 // the diagram's place of a node: its part's on the bench, in the System diagram's pixels
 const SCALE = 20;

@@ -12,7 +12,7 @@
 import { isUsbTerminal } from './bench-usb-serial.js';
 import { parseFrame } from './bench-decode.js';
 import { bytesText } from './bench-run.js';
-import { nodeUsbIds } from './system-usb.js';
+import { nodeUsbIds } from './bench-usb.js';
 
 const PARITY = { N: 'none', E: 'even', O: 'odd' };
 const MAX_BYTES = 20000;   // (the bytes a terminal keeps)
