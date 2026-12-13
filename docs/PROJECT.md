@@ -162,7 +162,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     bench that use them. A device's **Modules** (its bench part's `modules`, #7197) are the Library modules it uses: an
     FPGA's build takes their HDL as it is, a microcontroller's makes a drawing's code for its pins (`core/system-node.js`
     listedFiles, `core/listed-code.js`; a microcontroller lists drawn modules alone, a hand-written HDL module dropped
-    on it refused and said, #7413); a module listed from elsewhere is said as no Library module, and a project of
+    on it refused and said, #7413); an FPGA's top module may be a Library module it lists (#8228): Set and Unset as Top
+    Module on its row under the device are that device's (`core/system-top.js`, the MCP's `set_top` / `unset_top` with
+    `node`), Set listing it when it did not; a module listed from elsewhere is said as no Library module, and a project of
     before has its listed modules moved into `lib/` as it opens (`core/library-migrate.js`). A module's name is unique in
     the whole project for now, not per device (#7428's comment): a name taken anywhere is refused, a Library module's
     with its own words (`core/system-layout.js` takenMessage: New Source, the wizards, Rename, the MCP; Import Source and

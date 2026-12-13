@@ -111,7 +111,7 @@ a file written by hand in the other language would break is refused, said, nothi
 Every device has exactly one top:
 
 - an FPGA's is a module: **Set as Top Module** on it (**Unset as Top Module** on the top leaves that device with none,
-  the other devices keeping theirs);
+  the other devices keeping theirs), a module of its folder or of the Library, from its row under the device;
 - a microcontroller's is its program, a file you write (`main.py`, a sketch's `.ino`, the PIC24's `main.c`, an
   assembly program): **Set as Top Module** on it in the Files page, and its firmware is built from it.
 

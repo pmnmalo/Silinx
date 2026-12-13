@@ -136,7 +136,7 @@ export function renderHierarchy() {
     // (a drawing on a device with no HDL: its drawing's menu, #6157)
     // (a missing module's, #7940: its Remove takes its references away, no file of it)
     const missing = !info && !prim;
-    const rowMenu = e => (missing ? missingContextMenu(e, modName) : drawn || (sch && !views.hdl) ? viewContextMenu(e, drawn || sch) : moduleContextMenu(e, modName, file));
+    const rowMenu = e => rowContextMenu(e, () => (missing ? missingContextMenu(e, modName) : drawn || (sch && !views.hdl) ? viewContextMenu(e, drawn || sch) : moduleContextMenu(e, modName, file)));
     const badges = !info ? [] : cSrc ? cBadges(cSrc, info.lang, rowMenu) : [
       sch ? { text: viewBadge(sch), base: true, title: drawn || !views.hdl || cpu ? 'Open' : 'Base: its HDL is generated from it', open: () => openView(sch), context: rowMenu } : null,
       !cpu && views.gates && isTt(sch) ? { text: 'Schematic', title: 'Generated from the Boolean algebra, in its HDL logic form', open: () => openTtSchematic(sch), context: rowMenu } : null,
@@ -521,15 +521,23 @@ export function inView(role, sim) {
 // tree whatever the view a test bench made left (#6161); none for a drawing (`file`) on a device with no top: a
 // microcontroller's, a node that is no device (#6157); a device's top in a multi-device project (`file` its module's or its
 // drawing's): Unset as Top Module of that device's (#7533)
-export const topMenuItem = (mod, set, file = null) => (file && !deviceViews(fileDevices()(file)).gates ? null
+export const topMenuItem = (mod, set, file = null, node = rowNode) => (file && !deviceViews(fileDevices()(file)).gates ? null
   : mod && S.project?.top && mod.toLowerCase() === S.project.top.toLowerCase()
     ? { label: 'Unset as Top Module', action: () => unsetTop() }
-    : isDeviceTop(mod, file ?? moduleInfo(mod)?.file) ? { label: 'Unset as Top Module', action: () => unsetTop(mod, file ?? moduleInfo(mod)?.file) }
-    : { label: 'Set as Top Module', action: set });
+    : isDeviceTop(mod, file ?? moduleInfo(mod)?.file, node) ? { label: 'Unset as Top Module', action: () => unsetTop(mod, file ?? moduleInfo(mod)?.file, node) }
+    : { label: 'Set as Top Module', action: async () => { topNode = node; try { return await set(); } finally { topNode = null; } } });
+// the device whose Design pane row's menu is open (#8228: its Set / Unset as Top Module that device's, a Library module's
+// file being no device's folder), while the menu is made; the one its Set as Top Module chose, until setTop reads it
+let rowNode = null, topNode = null;
+// a row's menu (made by menu(e)), its row's device known to its Set / Unset as Top Module (#8228)
+function rowContextMenu(e, menu) {
+  rowNode = systemProject() && menusLoaded ? menusLoaded.deviceOfRow(e?.target) : null;   // (design-menus.js's, loaded with the pane)
+  try { return menu(e); } finally { rowNode = null; }
+}
 /** Unset as Top Module (#1220): the project's top; in a multi-device project the top module `mod` (its file `file`) of the
  *  FPGA device whose folder holds it (#7533: web/js/system-top-ui.js). */
-export async function unsetTop(mod = null, file = null) {
-  if (systemProject()) return (await import('./system-top-ui.js')).unsetNodeTop(mod ?? panes.sel?.module, file ?? moduleInfo(mod ?? panes.sel?.module)?.file ?? null);
+export async function unsetTop(mod = null, file = null, node = null) {
+  if (systemProject()) return (await import('./system-top-ui.js')).unsetNodeTop(mod ?? panes.sel?.module, file ?? moduleInfo(mod ?? panes.sel?.module)?.file ?? null, node);
   return unsetProjectTop();
 }
 async function unsetProjectTop() {
@@ -548,7 +556,8 @@ async function unsetProjectTop() {
 export const filesPageItems = ({ free = true } = {}) => ['-', free ? { label: 'Add to Project…', action: () => addFromFolderDialog() } : null,
   { label: 'Add Copy to Project…', command: 'Add Copy to Project', action: () => wiz.addSourceDialog() }].filter(Boolean);
 
-export async function setTop(mod, sim = designState.view === 'sim') {
+export async function setTop(mod, sim = designState.view === 'sim', node = null) {
+  node ??= topNode; topNode = null;   // (its row's device, #8228)
   // (core/project-entries.js topRefusal, the MCP's set_top's rule, #4733: a module of the view, even one with errors; a C
   // source's module not made for now too, #2995)
   const same = n => String(n || '').toLowerCase() === String(mod).toLowerCase();
@@ -557,7 +566,7 @@ export async function setTop(mod, sim = designState.view === 'sim') {
   if (refusal) { uiLog(`ERROR: Set as Top Module: ${refusal}.`, 'err'); return; }
   // (a module of a multi-device project: the top module of the FPGA node whose folder holds it, the System still the project's
   // top, #5583)
-  if (!sim && systemProject()) return (await import('./system-top-ui.js')).makeNodeTop(mod, moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null);
+  if (!sim && systemProject()) return (await import('./system-top-ui.js')).makeNodeTop(mod, moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null, node);
   if (sim) S.project.simTop = mod; else S.project.top = mod;
   await saveProjectJson();
   markStale();

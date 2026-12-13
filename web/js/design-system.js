@@ -145,12 +145,14 @@ export function systemProblem() {
 
 /** Whether the open project's top is its System (#5443): a multi-device project with no module as its top, its document read. */
 export const systemTop = () => systemProject() && !!shownNodes().system;
-/** Whether the module `mod` (its file `file`) is an FPGA node's top module (#7533: its Unset as Top Module): the node whose
- *  folder holds the file, else any. */
-export function isDeviceTop(mod, file = null) {
+/** Whether the module `mod` (its file `file`) is an FPGA node's top module (#7533: its Unset as Top Module): the node
+ *  `node`'s (its row's, #8228), else the node whose folder holds the file, else (no file, a Library module's) any. */
+export function isDeviceTop(mod, file = null, node = null) {
   if (!mod || !systemProject()) return false;
-  const { nodes } = shownNodes(), id = file ? nodeOfPath(file, nodes.map(n => n.id)) : null;
-  return nodes.some(n => n.module && (!file || n.id === id) && String(n.module || '').toLowerCase() === String(mod).toLowerCase());
+  // (`node` the row's device, a Library module's file being no device's folder, #8228)
+  const { nodes } = shownNodes(), id = node ?? (file && !inLibrary(file) ? nodeOfPath(file, nodes.map(n => n.id)) : null);
+  const any = node == null && (!file || inLibrary(file));
+  return nodes.some(n => n.module && (any || n.id === id) && String(n.module || '').toLowerCase() === String(mod).toLowerCase());
 }
 
 /** The open multi-device project's System: { file, system } (system null when it is not read), or null (no System). */

@@ -10,7 +10,7 @@ import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { asSystemProject, isSystemProject } from './project-kind.js';
 import { noDevice } from './project-devices.js';
 import { changeNode, NODE_KIND_NAMES } from './system-edit.js';
-import { nodeOfPath, builtFirmwarePath } from './system-layout.js';
+import { nodeOfPath, builtFirmwarePath, inLibrary } from './system-layout.js';
 import { mcuBoard } from './system-doc.js';
 
 /** Why the project `pj` cannot have a System as its top, or null. */
@@ -29,13 +29,17 @@ export function toSystemTop(pj, file) {
   return { pj: { ...asSystemProject(pj), ...(pj.fpga ? { fpga: pj.fpga } : {}) }, file };
 }
 
+const same = (a, b) => String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase();
+
 // a node's top by its kind (#5583, #7197): an FPGA's its module, a microcontroller's its program, the source its firmware
 // is built from (or, MicroPython's, is): its `firmware`, what its build and its run choose its program by (core/avr-compile.js
 // nodeSketch, core/node-try.js)
 const TOPS = {
-  fpga: (sys, n, mod) => {
+  fpga: (sys, n, mod, file) => {
     if (String(n.module || '').toLowerCase() === String(mod).toLowerCase()) return { system: null, node: n.id, text: `'${mod}' is already ${n.id}'s top module` };
-    const r = changeNode(sys, n.id, { module: mod });
+    // (a Library module, #8228: listed by the device too, its build taking it so)
+    const list = inLibrary(file) && !(n.modules ?? []).some(x => same(x, mod)) ? { modules: [...(n.modules ?? []), mod] } : {};
+    const r = changeNode(sys, n.id, { module: mod, ...list });
     return r.error ? r : { system: r.system, node: n.id, text: `'${mod}' is now ${n.id}'s top module (the bench stays the project's top)` };
   },
   mcu: (sys, n, mod, file) => {
@@ -59,15 +63,36 @@ export function programFirmware(n, file) {
   return { firmware: py ? file : ext === 'hex' ? builtFirmwarePath(n.id, base) : `${file.slice(0, file.length - name.length)}${base}.${ext}` };
 }
 
+// the node whose top the module `mod` (its file `file`) is to be (#8228): `node` (the device whose row it is, the MCP's
+// node), which a module of another device's folder is not; else the one whose folder holds it; a Library module's, the one
+// board listing it: the node, or { error }
+function topNode(sys, mod, file, node) {
+  const ids = sys.nodes.map(y => y.id), at = nodeOfPath(file, ids);
+  if (node != null) {
+    const n = sys.nodes.find(x => same(x.id, node));
+    if (!n) return { error: `no board '${node}' on the bench (${sys.nodes.filter(x => TOPS[x.kind]).map(x => x.id).join(', ') || 'none'})` };
+    if ((at && !same(at, n.id)) || (!at && !inLibrary(file))) return { error: `'${mod || file}' is neither in ${n.id}'s folder nor in the Library` };
+    return n;
+  }
+  if (at) return sys.nodes.find(x => x.id === at);
+  if (inLibrary(file)) {
+    const users = sys.nodes.filter(x => TOPS[x.kind] && (x.modules ?? []).some(m => same(m, mod)));
+    if (users.length === 1) return users[0];
+    return { error: `'${mod}' is a Library module: say which board's top it is (${users.map(x => x.id).join(', ') || 'none lists it'})` };
+  }
+  return { error: `'${mod || file}' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder` };
+}
+
 /**
  * Set as Top Module of the module `mod` (its file `file`) in a multi-device project (#5583): the FPGA node whose folder holds it
  * gets it as its top module (its `module`, what Build Node, Implement and Program Node use); the System stays the
  * project's top. A microcontroller's program source (`file`; `mod` none, #7197): its node's program, its `firmware` built
- * from it. { system, node, text } (system null: already its top), or { error }.
+ * from it. `node` (#8228): the device whose row it is (a Library module's: that device's top, listed by it); with none, a
+ * Library module's is the one board listing it. { system, node, text } (system null: already its top), or { error }.
  */
-export function nodeTop(sys, mod, file) {
-  const n = sys.nodes.find(x => x.id === nodeOfPath(file, sys.nodes.map(y => y.id)));
-  if (!n) return { error: `'${mod || file}' is in no board's folder of the bench: a multi-device project's top is its bench, and an FPGA board's top module is a module of its folder` };
+export function nodeTop(sys, mod, file, { node = null } = {}) {
+  const n = topNode(sys, mod, file, node);
+  if (n.error) return n;
   const top = TOPS[n.kind];
   if (!top) return { error: `'${mod || file}' is in the folder of ${n.id}, a ${NODE_KIND_NAMES[n.kind] || n.kind} node: only an FPGA node has a top module, a microcontroller a program` };
   return top(sys, n, mod, file);
@@ -80,13 +105,15 @@ export const nodesWithTop = (sys, mod) => (sys?.nodes ?? []).filter(n => n.modul
 /**
  * Unset as Top Module of the module `mod` (its file `file`) in a multi-device project (#7533): the FPGA node whose folder
  * holds it, it its top module, has none then; the other nodes keep theirs (another node's module of the same name too), the
- * System stays the project's top. With no file: the one node whose top module it is. { system, node, text }, or { error }.
+ * System stays the project's top. With no file (or a Library module's, #8228): the one node whose top module it is; `node`:
+ * that board's. { system, node, text }, or { error }.
  */
-export function nodeUntop(sys, mod, file = null) {
-  const id = file ? nodeOfPath(file, sys.nodes.map(y => y.id)) : null;
-  const ids = nodesWithTop(sys, mod).filter(x => !file || x === id);
-  if (!ids.length) return { error: `'${mod}' is the top module of no FPGA board of the bench: ${NODE_UNSET_REFUSAL}` };
-  if (ids.length > 1) return { error: `'${mod}' is the top module of ${ids.join(', ')}: give its file, in the folder of the board whose top it is no longer` };
+export function nodeUntop(sys, mod, file = null, { node = null } = {}) {
+  // (a Library module's file is no board's folder, #8228: the node said, else every board whose top it is)
+  const id = node != null ? node : file && !inLibrary(file) ? nodeOfPath(file, sys.nodes.map(y => y.id)) : null;
+  const ids = nodesWithTop(sys, mod).filter(x => (node == null && (!file || inLibrary(file))) || same(x, id));
+  if (!ids.length) return { error: node != null && nodesWithTop(sys, mod).length ? `'${mod}' is not ${node}'s top module (it is ${nodesWithTop(sys, mod).join(', ')}'s)` : `'${mod}' is the top module of no FPGA board of the bench: ${NODE_UNSET_REFUSAL}` };
+  if (ids.length > 1) return { error: `'${mod}' is the top module of ${ids.join(', ')}: say which board's top it is no longer` };
   const r = changeNode(sys, ids[0], { module: null });
   return r.error ? r : { system: r.system, node: ids[0], text: `'${mod}' is no longer ${ids[0]}'s top module: ${ids[0]} has none (Set as Top Module makes one; the bench stays the project's top)` };
 }

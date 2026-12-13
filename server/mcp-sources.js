@@ -64,16 +64,17 @@ const tops = async name => { const pj = await P.readProject(name); return { top:
 export const SOURCE_TOOLS = [
   {
     name: 'unset_top', title: 'Unset as Top Module',
-    description: 'Unset a project\'s top module (or, with simulation, its test bench), as Unset as Top Module does: the project has none then, until set_top. A multi-device project: an FPGA board\'s top module (top, its path when two boards have one of that name), that board none then.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, simulation: { type: 'boolean', description: 'Unset the test bench (the simulation top) instead.' }, top: STR('A multi-device project: the FPGA board\'s top module to unset.'), path: STR('Its file (the board whose folder holds it).') }, required: ['project'], additionalProperties: false },
+    description: 'Unset a project\'s top module (or, with simulation, its test bench), as Unset as Top Module does: the project has none then, until set_top. A multi-device project: an FPGA board\'s top module (top, its path when two boards have one of that name; node, the board, when several boards have a Library module as their top), that board none then.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, simulation: { type: 'boolean', description: 'Unset the test bench (the simulation top) instead.' }, top: STR('A multi-device project: the FPGA board\'s top module to unset.'), path: STR('Its file (the board whose folder holds it).'), node: STR('A multi-device project: the FPGA board whose top it is no longer (its label on the bench), a Library module\'s too.') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, simulation = false, top, path: rel }) {
+    async run({ project: name, simulation = false, top, path: rel, node }) {
       const pj = await readProject(name);
       // (a multi-device project: its top its System, an FPGA board's top module unset, #5583, #7533)
       if (!simulation && isSystemProject(pj)) {
         if (!top) throw toolError(`top: the FPGA board's top module to unset (${NODE_UNSET_REFUSAL})`);
-        return (await import('./mcp-system-top.js')).unsetNodeTop(name, top, rel ?? null);
+        return (await import('./mcp-system-top.js')).unsetNodeTop(name, top, rel ?? null, node ?? null);
       }
+      if (node != null) throw toolError(`node: a board of a multi-device project; the project '${name}' has one top`);
       // (top, when given: the project's own, its one top)
       if (top != null && String(top).toLowerCase() !== String(pj[simulation ? 'simTop' : 'top'] || '').toLowerCase()) throw toolError(`'${top}' is not the ${simulation ? 'test bench' : 'top module'} of the project '${name}'${pj[simulation ? 'simTop' : 'top'] ? ` (${pj[simulation ? 'simTop' : 'top']})` : ''}`);
       const key = simulation ? 'simTop' : 'top';

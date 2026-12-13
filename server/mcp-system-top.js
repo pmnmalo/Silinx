@@ -36,14 +36,15 @@ export async function makeSystemTop(name, file = null) {
 }
 
 /** A multi-device project's set_top of the module `mod` (its file `file`, #5583): the top module of the FPGA node whose folder
- *  holds it, written in its System document; the System stays the project's top. */
-export async function makeNodeTop(name, mod, file) {
+ *  holds it (`node`: that board's, a Library module's too, #8228), written in its System document; the System stays the
+ *  project's top. */
+export async function makeNodeTop(name, mod, file, node = null) {
   const sys = await projectSystem(name);
   if (!sys) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
   const old = await fsp.readFile(await projectPath(name, sys), 'utf8');
   const r0 = readSystem(old, { path: sys, project: name });
   if (r0.error) throw toolError(`${sys}: ${r0.error}`);
-  const r = nodeTop(r0.system, mod, file);
+  const r = nodeTop(r0.system, mod, file, { node });   // (the board said, a Library module's, #8228)
   if (r.error) throw toolError(r.error);
   // (a bench-only project's: its FPGA part's module, #6477)
   if (r.system) await fsp.writeFile(await projectPath(name, sys, 'write'), systemFileText(sys, r.system, old));
@@ -52,13 +53,13 @@ export async function makeNodeTop(name, mod, file) {
 
 /** A multi-device project's unset_top of the module `mod` (its file `file`, #7533): the FPGA node whose top module it is has
  *  none then, written in its bench; the other nodes keep theirs, the System stays the project's top. */
-export async function unsetNodeTop(name, mod, file = null) {
+export async function unsetNodeTop(name, mod, file = null, node = null) {
   const sys = await projectSystem(name);
   if (!sys) throw toolError(`the multi-device project '${name}' has no bench (bench.circ.json)`);
   const old = await fsp.readFile(await projectPath(name, sys), 'utf8');
   const r0 = readSystem(old, { path: sys, project: name });
   if (r0.error) throw toolError(`${sys}: ${r0.error}`);
-  const r = nodeUntop(r0.system, mod, file);
+  const r = nodeUntop(r0.system, mod, file, { node });
   if (r.error) throw toolError(r.error);
   await fsp.writeFile(await projectPath(name, sys, 'write'), systemFileText(sys, r.system, old));
   return { text: `${name}: ${r.text}.`, data: { project: name, top: sys, node: r.node, unset: mod } };

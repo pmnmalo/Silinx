@@ -341,16 +341,17 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'set_top', title: 'Set the top module and the test bench',
-    description: 'Choose a project\'s top module (what run_process builds) and / or its test bench (what simulate runs), as Set as Top Module does: any module of its view, even one with errors; the bench (bench.circ.json) of a bench of several devices (a device\'s module: its device\'s top; a microcontroller\'s program source, its path: main.c, main.py, a sketch\'s .ino: its node\'s program, its firmware built from it). update_constraints: as Update Constraints does.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The top module (an entity or module of the project\'s design sources).'), sim_top: STR('The test bench (a simulation source\'s entity or module).'), update_constraints: { type: 'boolean', description: 'Write the constraints file again from the board\'s pins (default false).' } }, required: ['project'], additionalProperties: false },
+    description: 'Choose a project\'s top module (what run_process builds) and / or its test bench (what simulate runs), as Set as Top Module does: any module of its view, errors or not; the bench (bench.circ.json) of several devices (a device\'s module: its device\'s top; a microcontroller\'s program source, its path (main.c, main.py, .ino): its node\'s program). update_constraints: as Update Constraints does.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The top module (an entity or module of the project\'s design sources).'), sim_top: STR('The test bench (a simulation source\'s entity or module).'), node: STR('Its board.'), update_constraints: { type: 'boolean', description: 'Write the constraints file again from the board\'s pins (default false).' } }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
-    async run({ project: name, top, sim_top: simTop, update_constraints: constraints = false }) {
+    async run({ project: name, top, sim_top: simTop, node, update_constraints: constraints = false }) {
       const before = await readProject(name);
       if (!top && !simTop) throw toolError('give top, sim_top or both');
+      if (node != null && !(top && isSystemProject(before))) throw toolError('node: the board of a multi-device project whose top module top is to be');
       // (a System: the project made a multi-device project, it its top, #5402)
       if (top && (isSystemSource(top) || isSystemFile(top))) { if (simTop) throw toolError('the bench as the top: give no sim_top with it'); return makeSystemTop(name, top); }
       // (a microcontroller's program source of a multi-device or processor board project: its node's program, its top, #7197)
-      if (top && isSystemProject(before) && /\.(ino|c|cpp|s|asm|py)$/i.test(top)) { if (simTop) throw toolError('a microcontroller\'s program as the top: give no sim_top with it'); return makeNodeTop(name, null, top); }
+      if (top && isSystemProject(before) && /\.(ino|c|cpp|s|asm|py)$/i.test(top)) { if (simTop) throw toolError('a microcontroller\'s program as the top: give no sim_top with it'); return makeNodeTop(name, null, top, node ?? null); }
       // each a module of its view, even one with errors (core/project-entries.js topRefusal, the interface's rule, #4733:
       // check_syntax says its errors); a C source's or a drawing's module not made for now too (#2995)
       let topFile = null;   // (the top's file: a multi-device project's node is the one whose folder holds it, #5583)
@@ -367,7 +368,7 @@ export const PROJECT_TOOLS = [
         if (!sim) topFile = mods.find(m => same(m.name))?.file ?? failed.find(v => same(v.module))?.path ?? null;
       }
       // (a module of a multi-device project: its FPGA node's top module, the System still the project's top, #5583)
-      if (top && isSystemProject(before)) { const r = await makeNodeTop(name, top, topFile); if (simTop) await P.updateProject(name, pj => ({ ...pj, simTop })); return r; }
+      if (top && isSystemProject(before)) { const r = await makeNodeTop(name, top, topFile, node ?? null); if (simTop) await P.updateProject(name, pj => ({ ...pj, simTop })); return r; }
       if (constraints && !before.board) throw toolError(`the project '${name}' has no board: its constraints cannot come from a board's pins`);
       await P.updateProject(name, pj => ({ ...pj, ...(top ? { top } : {}), ...(simTop ? { simTop } : {}) }));
       const pj = await P.readProject(name);

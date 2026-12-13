@@ -109,9 +109,10 @@ function scopeMoves(e, mod, src) {
   const devices = [...new Set((filesState.fileTree || []).map(f => f.split('/')).filter(s => s.length > 1 && !/^(src|sim|constraints|lib|labs|build)$/i.test(s[0])).map(s => s[0]))].sort();
   return devices.length ? [...out, { label: 'Make Local Copy', submenu: devices.map(d => ({ label: d, raw: true, action: () => moves().then(m => m.makeLocalCopyCmd(mod, d)) })) }] : out;
 }
-// the device whose branch of the tree the element `el` is in: a System's node's id, a single device's folder; null (the
-// Library's row, the project's)
-function deviceOfRow(el) {
+/** The device whose branch of the Design pane's tree the element `el` is in: a System's node's id, a single device's folder;
+ *  null (the Library's row, the project's): a Library module's Make Local Copy (#7430) and its Set / Unset as Top Module
+ *  (#8228) are that device's. */
+export function deviceOfRow(el) {
   for (let li = el?.closest?.('li'); li; li = li.parentElement?.closest('li')) {
     const key = li.querySelector(':scope > .row')?.dataset.key ?? '';
     if (key === 'library') return null;
@@ -120,6 +121,7 @@ function deviceOfRow(el) {
   }
   return null;
 }
+
 // a source's Versions… (#6529): the versions that changed its file (none on a follower's page: the owner keeps them)
 const versionsItem = file => (following() ? null : { label: 'Versions…', action: () => import('./versions.js').then(m => m.fileVersionsDialog(file)) });
 // a file the user's editor opens as text (#4017): not a drawing, a symbol, an image

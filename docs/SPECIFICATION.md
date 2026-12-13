@@ -2636,8 +2636,12 @@ changelog fragment.
   (`core/system-top.js`, #5402); a System document of before is no top (#7925): only the migration reads it, and
   `set_top` refuses one that was not migrated, as not the project's bench. A top module is a device's, not the bench's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
   module of an FPGA device's folder makes it that device's top module (its `module`, which Build Node, Implement and
-  Program Node use), and the bench stays the project's top. A module in no device's folder, or in a microcontroller's, is
-  refused. Unset as Top Module (`unset_top` with `top`, and its `path` when two boards have a module of that name) on an
+  Program Node use), and the bench stays the project's top. A Library module is a device's top too (#8228): Set as Top
+  Module on its row under a device makes it that device's (the device listing it), the MCP's `set_top` with `node`, the
+  device (with none, the one board listing it, else refused, the boards named). A module in no device's folder nor
+  in the Library, another device's, or a microcontroller's, is refused. Unset as Top Module (`unset_top` with `top`, its
+  `path` when two boards have a module of that name, its `node` when several boards have a Library module as their top;
+  in the Design pane its row's device) on an
   FPGA device's top module leaves that device with none, the other devices keeping theirs (#7533, `core/system-top.js` nodeUntop);
   one Undo sets it again. The Design pane marks each FPGA device's top module as a top.
 - The AVR comes first; the ESP32 comes in MicroPython.

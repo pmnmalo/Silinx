@@ -73,7 +73,7 @@ test('#7533 a device\'s top unset: the FPGA node whose folder holds it none then
   assert.deepEqual([b.node, tops(b.system)], ['f3', ['Bool', 'bool', null, 'uno/a.hex']]);
   assert.equal(nodeTop(b.system, 'other', 'f3/other.vhd').system.nodes[2].module, 'other');
   // refused: two nodes' top and no file; a module that is no node's top; a file in another node's folder
-  assert.deepEqual(nodeUntop(sys, 'bool'), { error: '\'bool\' is the top module of f1, f2: give its file, in the folder of the board whose top it is no longer' });
+  assert.deepEqual(nodeUntop(sys, 'bool'), { error: '\'bool\' is the top module of f1, f2: say which board\'s top it is no longer' });
   assert.deepEqual(nodeUntop(sys, 'none'), { error: `'none' is the top module of no FPGA board of the bench: ${NODE_UNSET_REFUSAL}` });
   assert.deepEqual(nodeUntop(sys, 'other', 'f1/other.vhd'), { error: `'other' is the top module of no FPGA board of the bench: ${NODE_UNSET_REFUSAL}` });
 });
@@ -97,4 +97,32 @@ test('#7197 a microcontroller\'s program as its top: its firmware built from it 
   // (a PIC24's C, an STM32's: their .hex, their .elf)
   assert.deepEqual(programFirmware({ id: 'pic', board: 'explorer-1632' }, 'pic/main.c'), { firmware: 'pic/build/main.hex' });
   assert.deepEqual(programFirmware({ id: 'st', board: 'nucleo-f401re' }, 'st/main.c'), { firmware: 'st/main.elf' });
+});
+
+test('#8228 a Library module as a board\'s top: the board said (its row\'s) sets and unsets it, it listed then; the one board listing it when none is said; refusals', () => {
+  setBuildChannel('dev');
+  const sys = { ...newSystem('lab'), nodes: [
+    { id: 'basys2', kind: 'fpga', module: 'top', modules: ['top'], board: 'basys2', variant: '250', lang: 'vhdl', interfaces: [] },
+    { id: 'fpga', kind: 'fpga', board: 'basys2', variant: '250', lang: 'vhdl', interfaces: [] },
+    { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'uno/a.hex', lang: 'c', interfaces: [] }] };
+  // (before #8228: refused, a Library module's file in no board's folder)
+  const a = nodeTop(sys, 'top', 'lib/top.vhd', { node: 'fpga' });
+  assert.deepEqual([a.node, a.text, a.system.nodes[1].module, a.system.nodes[1].modules], ['fpga', '\'top\' is now fpga\'s top module (the bench stays the project\'s top)', 'top', ['top']]);
+  assert.equal(sys.nodes[1].module, undefined, 'the System given unchanged');
+  assert.deepEqual(nodeTop(sys, 'top', 'lib/top.vhd', { node: 'basys2' }), { system: null, node: 'basys2', text: '\'top\' is already basys2\'s top module' });
+  // (no board said: the one FPGA board listing it; a module of its folder with its own board, as before)
+  assert.equal(nodeTop({ ...sys, nodes: [{ ...sys.nodes[0], module: null }, sys.nodes[1]] }, 'top', 'lib/top.vhd').node, 'basys2');
+  assert.equal(nodeTop(sys, 'knight', 'basys2/src/knight.vhd', { node: 'basys2' }).system.nodes[0].module, 'knight');
+  // unset: the board said, else the one board whose top it is (its file the Library's)
+  const u = nodeUntop(a.system, 'top', 'lib/top.vhd', { node: 'basys2' });
+  assert.deepEqual([u.node, u.system.nodes.map((n) => n.module ?? null)], ['basys2', [null, 'top', null]]);
+  assert.equal(nodeUntop(sys, 'top', 'lib/top.vhd').node, 'basys2');
+  // refusals
+  assert.deepEqual(nodeUntop(a.system, 'top', 'lib/top.vhd'), { error: '\'top\' is the top module of basys2, fpga: say which board\'s top it is no longer' });
+  assert.deepEqual(nodeUntop(sys, 'top', 'lib/top.vhd', { node: 'fpga' }), { error: '\'top\' is not fpga\'s top module (it is basys2\'s)' });
+  assert.deepEqual(nodeTop(sys, 'top', 'lib/top.vhd', { node: 'nexys9' }), { error: 'no board \'nexys9\' on the bench (basys2, fpga, uno)' });
+  assert.deepEqual(nodeTop(sys, 'knight', 'basys2/src/knight.vhd', { node: 'fpga' }), { error: '\'knight\' is neither in fpga\'s folder nor in the Library' });
+  assert.deepEqual(nodeTop(sys, 'lone', 'src/lone.vhd', { node: 'fpga' }), { error: '\'lone\' is neither in fpga\'s folder nor in the Library' });
+  assert.deepEqual(nodeTop(a.system, 'top', 'lib/top.vhd'), { error: '\'top\' is a Library module: say which board\'s top it is (basys2, fpga)' });
+  assert.deepEqual(nodeTop(sys, 'shared', 'lib/shared.vhd'), { error: '\'shared\' is a Library module: say which board\'s top it is (none lists it)' });
 });

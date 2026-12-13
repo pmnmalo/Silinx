@@ -122,6 +122,11 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^(Unset as Top Module: )?'(.+)' is no longer (\S+)'s top module: (\S+) has none \(Set as Top Module makes one; the bench stays the project's top\)\.?$/,
     (m, p, mod, n, n2) => `${p ? 'Retirar como Módulo de Topo: ' : ''}'${mod}' deixou de ser o módulo de topo de ${n}: ${n2} não tem nenhum (Definir como Módulo de Topo define um; a bancada continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],
   [/^'(.+)' is the top module of no FPGA board of the bench: (.+)$/, (m, mod, why) => `'${mod}' não é o módulo de topo de nenhuma placa FPGA da bancada: ${t(why)}`],
-  [/^'(.+)' is the top module of (.+): give its file, in the folder of the board whose top it is no longer$/, "'$1' é o módulo de topo de $2: indique o seu ficheiro, na pasta da placa de que deixa de ser o topo"],
+  // (a device's top chosen by its row, a Library module's too, #8228)
+  [/^no board '(\S+)' on the bench \((.+)\)$/, "nenhuma placa '$1' na bancada ($2)"],
+  [/^'(.+)' is neither in (\S+)'s folder nor in the Library$/, "'$1' não está na pasta de $2 nem na Biblioteca"],
+  [/^'(.+)' is a Library module: say which board's top it is \((.+)\)$/, (m, a, b) => `'${a}' é um módulo da Biblioteca: diga de que placa é o topo (${b === 'none lists it' ? 'nenhuma o lista' : b})`],
+  [/^'(.+)' is the top module of (.+): say which board's top it is no longer$/, "'$1' é o módulo de topo de $2: diga de que placa deixa de o ser"],
+  [/^'(.+)' is not (\S+)'s top module \(it is (.+)'s\)$/, "'$1' não é o módulo de topo de $2 (é o de $3)"],
   [/^a multi-device project's top is its bench: Unset as Top Module unsets an FPGA board's top module$/, 'o topo de um projeto multidispositivo é a sua bancada: Retirar como Módulo de Topo retira o módulo de topo de uma placa FPGA'],
 ];

@@ -15,12 +15,12 @@ const what = 'Set as Top Module';
 
 /** Set as Top Module of the module `mod` (its file `file`) in a multi-device project (#5583): the top module of the FPGA node
  *  whose folder holds it, written in the bench (its open document opened again on it, #6678); the bench stays the
- *  project's top. */
-export const makeNodeTop = (mod, file) => nodeTopEdit(what, (sys) => nodeTop(sys, mod, file));
+ *  project's top. `node` (#8228): the board whose row it is, a Library module's top too (that board listing it). */
+export const makeNodeTop = (mod, file, node = null) => nodeTopEdit(what, (sys) => nodeTop(sys, mod, file, { node }));
 
 /** Unset as Top Module of the module `mod` (its file `file`) in a multi-device project (#7533): the FPGA node whose folder
  *  holds it, it its top module, has none then; the other nodes keep theirs. */
-export const unsetNodeTop = (mod, file) => nodeTopEdit('Unset as Top Module', (sys) => nodeUntop(sys, mod, file));
+export const unsetNodeTop = (mod, file, node = null) => nodeTopEdit('Unset as Top Module', (sys) => nodeUntop(sys, mod, file, { node }));
 
 // a node's top changed by f (the System -> { system, text } or { error }), as the command `title`, written in the System's
 // bench; the Design and Processes panes drawn again; a line in the console

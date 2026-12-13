@@ -159,3 +159,29 @@ test('#7533 unset_top of an FPGA board\'s top module in a multi-device project: 
   await ok('new_project', { name: 'v7533', board: 'nexys2' });
   await fails('unset_top', { project: 'v7533', top: 'other' }, '\'other\' is not the top module of the project \'v7533\'');
 });
+
+test('#8228 set_top / unset_top of a Library module two boards use as their top: node says which board, it listed then; refused with none', async () => {
+  // (the maintainer's project: blinky-fpga, a second Basys2 on its bench, top made a Library module both list)
+  await ok('new_project_from_example', { name: 'lt', example: 'blinky-fpga' });
+  await ok('edit_circuit', { project: 'lt', path: BENCH, operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 900] }] });
+  await ok('copy_module', { project: 'lt', module: 'top', to: 'fpga', as: 'library', submodules: false });
+  const parts = () => JSON.parse(fs.readFileSync(path.join(P.projectDir('lt'), BENCH), 'utf8')).parts.map(p => [p.label, p.module ?? null, p.modules ?? []]);
+  assert.deepEqual(parts(), [['basys2', 'top', ['top']], ['fpga', null, ['top']]]);
+  // (before #8228: refused, its file lib/top.vhd in no board's folder)
+  await fails('set_top', { project: 'lt', top: 'top' }, '\'top\' is a Library module: say which board\'s top it is (basys2, fpga)');
+  const r = await ok('set_top', { project: 'lt', top: 'top', node: 'fpga' });
+  assert.deepEqual([r.text.split('\n')[0], r.data.node, r.data.changed], ['lt: \'top\' is now fpga\'s top module (the bench stays the project\'s top).', 'fpga', true]);
+  assert.deepEqual(parts(), [['basys2', 'top', ['top']], ['fpga', 'top', ['top']]]);
+  await fails('unset_top', { project: 'lt', top: 'top', path: 'lib/top.vhd' }, '\'top\' is the top module of basys2, fpga: say which board\'s top it is no longer');
+  const u = await ok('unset_top', { project: 'lt', top: 'top', node: 'basys2' });
+  assert.equal(u.text.split('\n')[0], 'lt: \'top\' is no longer basys2\'s top module: basys2 has none (Set as Top Module makes one; the bench stays the project\'s top).');
+  assert.deepEqual(parts(), [['basys2', null, ['top']], ['fpga', 'top', ['top']]]);
+  await fails('unset_top', { project: 'lt', top: 'top', node: 'basys2' }, '\'top\' is not basys2\'s top module (it is fpga\'s)');
+  assert.equal((await ok('set_top', { project: 'lt', top: 'top', node: 'basys2' })).data.node, 'basys2');
+  await fails('set_top', { project: 'lt', top: 'knight', node: 'fpga' }, '\'knight\' is neither in fpga\'s folder nor in the Library');
+  await fails('set_top', { project: 'lt', top: 'top', node: 'nexys9' }, 'no board \'nexys9\' on the bench (basys2, fpga)');
+  // (node outside a multi-device project refused)
+  await ok('new_project_from_example', { name: 'lt1', example: 'blinky-fpga' });
+  await fails('set_top', { project: 'lt1', top: 'top', node: 'basys2' }, 'node: the board of a multi-device project whose top module top is to be');
+  await fails('unset_top', { project: 'lt1', top: 'top', node: 'basys2' }, 'node: a board of a multi-device project; the project \'lt1\' has one top');
+});
