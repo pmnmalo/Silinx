@@ -7,7 +7,7 @@
 // the console's and the MCP's. The plan's order (core/system-plan.js): the FPGA nodes first, then the microcontrollers.
 //
 //   const m = matchBoards(sys, devices);   // devices: [{ vendor: '2341', product: '0043', serial, name, port }]
-//   m.nodes: [{ id, device, message }]; boardLines(m, devices)
+//   m.nodes: [{ id, device, message, candidates, stale }]; boardLines(m, devices)
 //
 // Isomorphic ES module, no DOM.
 import { mcuBoard } from './system-doc.js';
@@ -61,7 +61,9 @@ export function deviceText(d) {
  * or null) }] } in the plan's order. A node with a serial number takes the device with it; the others a device of their
  * ids that no other node could take. A node with no device (`<id>: no board connected for it (…)`), with two devices
  * that could be it, or one device two nodes could take (`… could be …: give … its board's serial number`), has its
- * message; a node with no known USB id too.
+ * message; a node with no known USB id too. A node with no device has its `candidates`: the connected boards of its kind
+ * that no node took (Identify's, #8232); one whose serial number is not connected, `stale` (that serial number): another
+ * board of its kind is never taken in its place, its message says it is there (use it, or identify it).
  */
 export function matchBoards(sys, devices = []) {
   const all = (sys?.nodes || []).filter(n => n.kind === 'fpga' || n.kind === 'mcu');
@@ -73,7 +75,7 @@ export function matchBoards(sys, devices = []) {
   for (const n of nodes.filter(x => x.usb?.serial)) {
     const ids = nodeUsbIds(n);
     const d = devices.find(x => x.serial === n.usb.serial && (!ids.length || ids.some(id => fits(x, id))));
-    if (d) { out.get(n.id).device = d; taken.add(d); } else out.get(n.id).message = `${n.id}: no board connected for it (${want(n)}, serial ${n.usb.serial})`;
+    if (d) { out.get(n.id).device = d; taken.add(d); } else Object.assign(out.get(n.id), { stale: n.usb.serial, message: `${n.id}: no board connected for it (${want(n)}, serial ${n.usb.serial})` });
   }
   // (the others: a node whose one board is no other's alone takes it, until none is left to take; a Nano that can only be
   // the CH340 leaves the Uno its ATmega16U2)
@@ -101,7 +103,31 @@ export function matchBoards(sys, devices = []) {
       r.message = `${rivals.map(o => o.id).join(', ')}: one connected board could be any of them (${deviceText(mine[0])}): give each its board's serial number`;
     }
   }
+  // (the free boards of a node's kind: Identify's candidates; its board's serial number not connected, another of its kind
+  // said, never taken silently, #8232)
+  for (const n of nodes) {
+    const r = out.get(n.id);
+    if (r.device || !nodeUsbIds(n).length) continue;
+    r.candidates = cands(n);
+    if (!r.stale || !r.candidates.length) continue;
+    const one = r.candidates.length === 1;
+    r.message = `${n.id}: its board (serial ${r.stale}) is not connected; ${one ? `another ${boardName(n)} is (${deviceText(r.candidates[0])}): use it, or identify it` : `${r.candidates.length} other boards of its kind are (${r.candidates.map(deviceText).join('; ')}): identify the one to use`}`;
+  }
   return { nodes: [...out.values()] };
+}
+
+/** The System `sys` with this computer's serial numbers of its devices (`serials`: { node id: serial, or null: any board
+ *  of its kind }, server/board-serials.js's, #8232) in place of its nodes' own: a node this computer has none for keeps
+ *  the project's. */
+export function withSerials(sys, serials = {}) {
+  if (!sys?.nodes || !Object.keys(serials).length) return sys;
+  const nodes = sys.nodes.map(n => {
+    if (!Object.hasOwn(serials, n.id) || (n.kind !== 'fpga' && n.kind !== 'mcu')) return n;
+    const { serial, ...rest } = n.usb || {};
+    const usb = serials[n.id] ? { ...rest, serial: serials[n.id] } : rest;
+    return { ...n, usb: Object.keys(usb).length ? usb : undefined };
+  });
+  return { ...sys, nodes };
 }
 
 /** The console's lines of a match (`devices`: those listed): each device, then each node's board, or its problem as a

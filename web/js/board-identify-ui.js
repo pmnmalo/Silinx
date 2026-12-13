@@ -1,0 +1,65 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Identify (#8232): which physical board is which, among the connected boards of a device's kind. Its dialog lists them
+// (GET /projects/:p/identify: numbered, each with the device it is matched to now and the sign it gives), each with a
+// Signal button (its board loaded with Silinx's identifying design: its LEDs blinking its number, its display showing
+// "b N"; the job's lines in the console as a run of their own) and a choice; This One stores the one chosen as the
+// device's board on this computer (PUT /projects/:p/board-serial), so Program takes it without asking. Opened from
+// Program's Choose the Board, from Properties' USB serial and from a board's context menu on the bench. A device whose
+// boards give no sign (a microcontroller's, until #8232's phase 2) still lists them, said why. The browser edition lists no
+// connected board (this needs the local server), said.
+import { S } from './app.js';
+import { api, followJob } from './api.js';
+import { logError, startRun } from './console.js';
+import { procState } from './state-proc.js';
+import { runState } from './state-run.js';
+import { dialog, h } from './ui.js';
+
+const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
+
+// candidate `number` of the device `node` made to signal: a run of its own in the console; whether it ended well
+async function signal(node, number) {
+  if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
+  procState.busy = true;
+  const R = startRun({ process: `Identify (${node}, board ${number})`, source: 'impl' });
+  try {
+    const { job } = await api.identify(S.project.name, node, number);
+    runState.currentJob = job;
+    const res = await followJob(job, line => R.log(line, cls(line)));
+    if (res.status === 'ok') { R.log(`\nProcess "Identify" completed successfully`, 'ok'); return true; }
+    R.log(`\nProcess failed: ${res.error || 'see log'}`, 'err');
+    return false;
+  } catch (e) {
+    R.log(`Process "Identify" failed: ${e.message}`, 'err');
+    return false;
+  } finally { procState.busy = false; runState.currentJob = null; }
+}
+
+/** The Identify dialog of the device `node` (its id): the serial number of the board the user chose, stored on this
+ *  computer as its board (This One), or null (Cancel). */
+export async function identifyBoard(node) {
+  let c;
+  try { c = await api.identifyCandidates(S.project.name, node); } catch (e) { logError(`Identify ${node}: ${e.message}`); return null; }
+  if (!c.candidates.length) { logError(`Identify ${node}: no ${c.board} connected`); return null; }
+  let chosen = c.candidates.find(x => x.device.serial && x.device.serial === c.serial)?.device.serial ?? null;
+  const rows = c.candidates.map(x => {
+    const radio = h('input', { type: 'radio', name: 'identify-board', value: x.device.serial || '', class: 'identify-pick', disabled: !x.device.serial, checked: !!chosen && x.device.serial === chosen });
+    radio.addEventListener('change', () => { chosen = x.device.serial; });
+    const sig = h('button', { class: 'btn identify-signal', type: 'button', disabled: !!c.refused || !x.device.serial, title: x.sign || '' }, 'Signal');
+    sig.addEventListener('click', async () => { sig.disabled = true; try { await signal(node, x.number); } finally { sig.disabled = false; } });
+    return h('div', { class: 'identify-row' }, h('label', {}, radio, ' ', h('b', { 'data-no-i18n': 'true' }, `${x.number}`), ' ', h('span', { 'data-no-i18n': 'true' }, x.text),
+      x.of ? h('span', { class: 'identify-of' }, ' ', `(now ${x.of}'s)`) : null), ' ', sig, x.sign ? h('div', { class: 'identify-sign', 'data-no-i18n': 'true' }, x.sign) : null);
+  });
+  const body = h('div', { class: 'identify-dlg' },
+    h('p', {}, `The connected boards of ${node}'s kind (${c.board}):`), ...rows,
+    c.refused ? h('p', { class: 'identify-refused' }, c.refused) : h('p', {}, 'Signal loads Silinx\'s identifying design into that board\'s FPGA (not its flash): program it again afterwards.'));
+  const v = await dialog({ title: 'Identify the Board', body, width: 560,
+    buttons: [{ label: 'This One', value: 'pick', primary: true, validate: () => !!chosen }, { label: 'Cancel', value: null }] });
+  if (v !== 'pick' || !chosen) return null;
+  try { await api.rememberBoard(S.project.name, node, chosen); } catch (e) { logError(`Identify ${node}: ${e.message}`); return null; }
+  return chosen;
+}
+
+/** The device `node`'s stored board forgotten on this computer: any board of its kind. Whether it was. */
+export async function forgetBoard(node) {
+  try { await api.rememberBoard(S.project.name, node, null); return true; } catch (e) { logError(`Forget ${node}'s board: ${e.message}`); return false; }
+}

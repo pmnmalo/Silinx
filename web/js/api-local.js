@@ -318,6 +318,17 @@ const SITE_RELAYS = typeof __SILINX_SITE_RELAYS__ !== 'undefined' ? __SILINX_SIT
 // git through GitHub's REST API (#3196)
 const git = browserGit({ store: () => store, ops, prefix: DEV_SITE ? 'silinx.dev.' : 'silinx.' });
 
+// this browser's serial numbers of a project's devices (#8232, server/board-serials.js's in the local server), by project
+const SERIALS_KEY = 'silinx.boardSerials';
+const allBoardSerials = () => { try { const j = JSON.parse(localStorage.getItem(SERIALS_KEY) || '{}'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } };
+const localBoardSerials = name => ({ ...(allBoardSerials()[name] || {}) });
+function setLocalBoardSerial(name, node, serial) {
+  const all = allBoardSerials(), own = { ...(all[name] || {}) };
+  own[node] = serial == null ? null : String(serial).trim();
+  all[name] = own;
+  try { localStorage.setItem(SERIALS_KEY, JSON.stringify(all)); } catch { /* storage unavailable */ }
+}
+
 export const api = {
   standalone: true,
   usbPick,
@@ -515,6 +526,11 @@ export const api = {
   reports: async (name, node) => (node ? localNodeReports(builds.get(name), node, path => buildFileOf(name, path)) : (await savedBuild(name))?.report || { available: false }),   // (an FPGA device's, #5632, #7984)
   fpgaView: async name => ((await savedBuild(name))?.view || { available: false, reason: 'no-ncd' }),
   buildFile: (name, path) => buildFileOf(name, path),
+  // (Identify's serial numbers on this computer, #8232: the browser's own storage, by project and device; Identify itself
+  // needs the local server in this edition)
+  boardSerials: async name => ({ serials: localBoardSerials(name) }),
+  rememberBoard: async (name, node, serial) => { setLocalBoardSerial(name, node, serial); return { node, serial }; },
+  identifyCandidates: async () => fail('Identify needs the local server (silinx serve): this edition does not list the connected boards'),
   bitinfo: async name => {
     let top = null;
     try { top = (await projectJson(name)).top; } catch { /* no project */ }

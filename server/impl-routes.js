@@ -34,7 +34,7 @@ import { normalizePath } from '../core/import-gate.js';
 import { foldName } from '../core/fold-name.js';
 import { defaultUcf } from '../core/import-source.js';
 import { familyProfile } from '../core/family-profile.js';
-import { checkBody, pathFree, IMPLEMENT_BODY, CAPTURE_BODY, FIRMWARE_BODY, TRY_C_BODY, PS_BODY, PROGRAM_SYSTEM_BODY } from './http-errors.js';
+import { checkBody, pathFree, IMPLEMENT_BODY, CAPTURE_BODY, FIRMWARE_BODY, TRY_C_BODY, PS_BODY, PROGRAM_SYSTEM_BODY, IDENTIFY_BODY, BOARD_SERIAL_BODY } from './http-errors.js';
 
 // files that only Silinx understands: not part of an exported Xilinx ISE project
 export const SILINX_ONLY = /(^|\/)(silinx\.json|[^/]+\.(asm|sch|tt|bool|fsm|sym|regs)\.json)$|^(bench\/)?bench\.circ\.json$/i;   // (a module's symbol too, #3828; the project's bench, #6834)
@@ -325,6 +325,12 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
     return { steps, devices };
   }));
   api.post('/projects/:p/program-system', checkBody(PROGRAM_SYSTEM_BODY), wrap(async req => ({ job: (await (await import('./system-program.js')).startSystemProgram(req.params.p, req.body)).id })));
+  // (Identify, #8232: a device's candidate boards, one made to signal, the one picked stored on this computer:
+  // server/board-identify.js)
+  api.get('/projects/:p/identify', wrap(async req => (await import('./board-identify.js')).identifyCandidates(req.params.p, String(req.query.node || ''))));
+  api.post('/projects/:p/identify', checkBody(IDENTIFY_BODY), wrap(async req => ({ job: (await (await import('./board-identify.js')).startIdentify(req.params.p, req.body)).id })));
+  api.get('/projects/:p/board-serials', wrap(async req => (await import('./board-identify.js')).boardSerials(req.params.p)));
+  api.put('/projects/:p/board-serial', checkBody(BOARD_SERIAL_BODY), wrap(async req => (await import('./board-identify.js')).rememberBoard(req.params.p, req.body)));
   api.post('/projects/:p/build', checkBody(FIRMWARE_BODY), wrap(async req => ({ job: (await (await import('./system-build-all.js')).startSystemBuild(req.params.p, req.body)).id })));
 
   api.get('/projects/:p/reports', wrap(req => projectReports(req.params.p, { node: req.query?.node })));

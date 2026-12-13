@@ -2,7 +2,7 @@
 // the System editor's side panel had them. uart-zynq's bench, an Uno placed on it: the Zybo Z7's FCLK0 and CPU clock set,
 // an FCLK0 its IO PLL cannot make refused with the System's words in the console, its CPU clock emptied (its board's
 // again); the Uno's USB id and serial number set, a vendor id that is none refused; no PS clocks on the Uno. Saved on the
-// bench and read back; Portuguese.
+// bench and read back; its serial number on this computer, not on the bench (#8232), Forget emptying it; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -60,14 +60,26 @@ uiTest('#6675 a Zynq\'s PS clocks and a board\'s USB id in its Properties: set, 
   await set('circ-usb-id', '2341:0043');
   await until('M1', 'usb', { vendor: '2341', product: '0043' });
   await set('circ-usb-serial', 'A1B2');
-  await until('M1', 'usb', { vendor: '2341', product: '0043', serial: 'A1B2' });
+  // (on this computer, not on the bench, #8232)
+  const local = () => page.eval(async () => (await (await fetch(`/api/projects/BenchClocks/board-serials`)).json()).serials);
+  await page.waitFor(async () => (await (await fetch('/api/projects/BenchClocks/board-serials')).json()).serials.uno === 'A1B2', [], { what: 'its serial number on this computer' });
+  assert.deepEqual((await part('M1')).usb, { vendor: '2341', product: '0043' });
   await set('circ-usb-id', 'xyz');
   await page.waitFor((w) => window.__console().includes(w), [BAD_USB], { what: 'its USB refusal' });
-  assert.deepEqual((await part('M1')).usb, { vendor: '2341', product: '0043', serial: 'A1B2' });
+  assert.deepEqual((await part('M1')).usb, { vendor: '2341', product: '0043' });
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-usb-id`)?.value === '2341:0043', [ED], { what: 'its USB id as it was' });
+  // (its Identify… and Forget; Forget: any board of its kind, null on this computer)
+  await select('M1', 'uno');
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-usb-serial`)?.value === 'A1B2', [ED], { what: 'its serial number shown' });
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-usb-serial-row button`)].map((b) => b.textContent), ED), ['Identify…', 'Forget']);
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-usb-serial`).placeholder, ED), 'any board of its kind');
+  await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-usb-forget`).click(), ED);
+  await page.waitFor(async () => (await (await fetch('/api/projects/BenchClocks/board-serials')).json()).serials.uno === null, [], { what: 'forgotten' });
+  assert.equal(await value('circ-usb-serial'), '');
+  assert.deepEqual(await local(), { uno: null });
 
   // saved on the bench, as the editor has it
-  const want = { F1: [{ fclk0: 100e6 }, { vendor: '0403', product: '6010' }], M1: [null, { vendor: '2341', product: '0043', serial: 'A1B2' }] };
+  const want = { F1: [{ fclk0: 100e6 }, { vendor: '0403', product: '6010' }], M1: [null, { vendor: '2341', product: '0043' }] };
   const of = (b) => Object.fromEntries(['F1', 'M1'].map((id) => { const p = b.parts.find((x) => x.id === id); return [id, [p.psClocks ?? null, p.usb ?? null]]; }));
   let saved = null;
   for (let t = Date.now(); Date.now() - t < 15000; await new Promise((r) => setTimeout(r, 100))) {
@@ -85,7 +97,7 @@ uiTest('#6675 a Zynq\'s PS clocks and a board\'s USB id in its Properties: set, 
     for (const s of ['Relógio do CPU (MHz)', 'FCLK0, o relógio da PL (MHz)', 'Identificador USB', 'Número de série USB']) assert.ok(spans.includes(s), `${s}: ${spans.join(', ')}`);
     assert.deepEqual(await page.eval((ed) => ['circ-ps-cpu', 'circ-ps-fclk0', 'circ-usb-id', 'circ-usb-serial'].map((c) => document.querySelector(`${ed} .circ-selection .${c}`).title), ED),
       ['o seu PLL ARM dividido por 1 a 63, no máximo 667 MHz; vazio: o da placa', 'o relógio da PL vindo do PS: o seu PLL de E/S dividido por dois divisores; vazio: o da placa',
-        'fabricante:produto, em hexadecimal (vazio: o da placa)', 'distingue a sua placa de outra do mesmo tipo']);
+        'fabricante:produto, em hexadecimal (vazio: o da placa)', 'a sua placa distinguida de outra do mesmo tipo, neste computador']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

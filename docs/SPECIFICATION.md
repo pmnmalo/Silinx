@@ -1412,7 +1412,7 @@ board's twice; `edit_circuit`'s `delete` removes one as any item.
 name, the part's label, its **Name**; an FPGA's variant and base language (its top module, constraints file and modules no
 longer there, #7594: Set as Top Module, I/O Pin Planning, its folder and the Library; `edit_circuit` still sets them); a Zynq's PS program, its PS clocks,
 CPU clock and FCLK0 in MHz, and its register map; a microcontroller's firmware, language and runtime; a board's USB id
-and serial number), checked as the MCP's `edit_circuit` `set` checks them. Its interfaces are there too: an FPGA
+and serial number, the latter this computer's, with Identify… and Forget, #8232), checked as the MCP's `edit_circuit` `set` checks them. Its interfaces are there too: an FPGA
 board's `+ UART`, `+ GPIO`, `+ SPI`, `+ I²C` (a Zynq's `+ PS UART`), a microcontroller board's `+ GPIO`, its board's
 buses and a Pico W's `+ MQTT`; each one's fields; Remove Interface (a microcontroller's UARTs are its board's: they
 stay). A renamed interface's cables follow it, a removed one's go with it; a refusal is said in the console. The MCP's
@@ -1898,14 +1898,49 @@ a board connected to the computer by its USB id:
   Digilent Adept's vendor 1443, the FT2232H's 0403:6010, the ULX3S's FT231X 0403:6015); an Arduino Uno's ATmega16U2
   (2341:0043, 2341:0001, 2341:0243, 2a03:0043) and its clones' CH340 (1a86:7523); a Nano's FT232RL (0403:6001) and
   CH340; the Explorer 16/32's debugger, a Microchip device (04d8);
-- a device may give its own (`usb`: `{ vendor, product, serial }`, a board part's **USB id** in its Properties, the
-  MCP's `edit_circuit`): its board's serial number tells it apart from another of the same kind; the check refuses an
-  id that is not 4 hexadecimal digits and two devices with one serial number;
+- a device may give its own USB id (`usb`: `{ vendor, product }`, a board part's **USB id** in its Properties, the
+  MCP's `edit_circuit`); the check refuses an id that is not 4 hexadecimal digits and two devices with one serial number;
+- **its board's serial number is this computer's, not the project's** (#8232, the maintainer's decision): it names one
+  physical board on one bench, so a project shared between students never carries one student's board to another. The
+  local server keeps it in the configuration folder (`~/.silinx/board-serials.json`, `server/board-serials.js`), the
+  browser edition in its own storage, by project (its id; its name for a project with none) and device: a serial number,
+  or none (**Forget**: any board of its kind). Properties' **USB serial** shows and sets it, with **Identify…** and
+  **Forget**; the MCP's `program_board` `use` and `forget`. A project's own `usb.serial` (written before, or by
+  `edit_circuit`) is read when this computer has none for its device (a fallback, never migrated on its own), and taken
+  off the part when Properties stores one here;
 - a device with a serial number takes its board; the others a board of their ids that no other device could take (a Nano
   that can only be the CH340 leaves the Uno its ATmega16U2);
+- a device whose stored board is not connected never takes another of its kind silently (#8232): with one other there,
+  Program asks **Use Another Board** (its board's serial number and the other's; **Use This Board** stores the other and
+  programs it, **Identify…**, **Skip**), with several, Identify;
 - the problems are warnings in the console: `uno: no board connected for it (Arduino Uno, USB 2341:0043 or …)`, `uno:
   2 connected boards could be it (…): give it its board's serial number`, `uno, nano: one connected board could be
-  any of them (…): give each its board's serial number`.
+  any of them (…): give each its board's serial number`, `uno: its board (serial C3) is not connected; another Arduino
+  Uno is (…): use it, or identify it`, `uno: its board (serial C3) is not connected; 2 other boards of its kind are (…):
+  identify the one to use`.
+
+**Identify** (#8232, `server/board-identify.js`, `core/identify-design.js`, `web/js/board-identify-ui.js`): which physical
+board is which, among the connected boards of a device's kind. Opened from Choose the Board (its **Identify…**, several
+boards of its kind), Use Another Board, Properties' USB serial and a board part's context menu on the bench (not in the
+browser edition, which lists no connected board). Its dialog, **Identify the Board**, lists the connected boards of the
+device's kind, numbered 1, 2… in the listing's order, each with the device it is matched to now and its sign; a board's
+**Signal** makes it give its sign (a run of its own in the console, `Identify (fpga, board 2)`), **This One** stores the one
+chosen as the device's board on this computer, so Program takes it without asking.
+
+- An FPGA board's sign: Silinx's identifying design, made from the board's description (its clock, LEDs, display and their
+  levels) in Verilog, built once by the Silinx toolchain and kept in the configuration folder
+  (`~/.silinx/identify/<board>-<part><package>-<N>/`): its LEDs blink N in binary twice a second, its seven-segment
+  display shows `b N` (b leftmost, N rightmost). It is loaded into the FPGA's SRAM only, by djtgcfg (`-d SN:<serial>`) or
+  openFPGALoader (`--ftdi-serial`): the board's design is back at its next Program or power cycle. Refused, said: a board
+  programmed into its flash (the iCE40's: Identify would overwrite its design), one with neither LEDs nor a display, and a
+  programmer that cannot pick a board by its serial number (iMPACT, xc3sprog, adepttool: `Identify needs djtgcfg (Digilent
+  Adept) or openFPGALoader`).
+- A microcontroller's sign comes in #8232's next phase (an Arduino's reset through its serial port's DTR, its bootloader
+  flashing L; an STM32's user LED toggled by OpenOCD over its ST-Link, nothing written; an MSP430 LaunchPad's eZ-FET
+  cannot be picked by its serial number: said). Until then its boards are listed, `the Arduino Uno gives no Identify sign
+  yet: tell its boards apart by their serial numbers or ports`.
+- The MCP's `program_board` with `node` and `identify` (`true`: the boards listed, numbered, each with its sign; `N`: board N
+  signals), `use` (a serial number stored as the device's board on this computer) and `forget`.
 
 The local server lists the devices, read only (`server/usb-devices.js`): macOS's `system_profiler`, Linux's
 `/sys/bus/usb/devices`, Windows's `Get-PnpDevice`, and arduino-cli's `board list` for a serial port's address (an

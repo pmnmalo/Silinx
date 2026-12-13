@@ -10,7 +10,8 @@ import path from 'node:path';
 import { capture } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { projectSystemOf } from './system-plan.js';
-import { boardLines, matchBoards } from '../core/system-usb.js';
+import { boardLines, matchBoards, withSerials } from '../core/system-usb.js';
+import { localSerials } from './board-serials.js';
 
 const hex4 = v => {
   const m = /^(?:0x)?([0-9a-f]{1,4})\b/i.exec(String(v ?? '').trim());
@@ -129,10 +130,12 @@ export async function listUsbDevices(cfg = null) {
   return devices;
 }
 
-/** The project `name`'s System's nodes matched to the connected boards: { devices, nodes (matchBoards's), lines }. */
+/** The project `name`'s System's nodes matched to the connected boards: { devices, nodes (matchBoards's), lines }; each
+ *  device's serial number this computer's when it has one (server/board-serials.js, #8232). */
 export async function connectedBoards(name) {
-  const { model } = await projectSystemOf(name);
+  const { pj, model } = await projectSystemOf(name);
   const devices = await listUsbDevices();
-  const m = matchBoards(model, devices);
+  // (this computer's serial numbers of its devices in place of the project's, #8232)
+  const m = matchBoards(withSerials(model, localSerials(pj, name)), devices);
   return { devices, nodes: m.nodes, lines: boardLines(m, devices) };
 }

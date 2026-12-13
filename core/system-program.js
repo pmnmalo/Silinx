@@ -32,7 +32,8 @@ export function programRefusal(e) {
  * The programming steps (`plan`: systemBuildPlan's; `match`: matchBoards's; `devices`: the connected ones): one a node of
  * the plan (`node`: its id alone, or '*'), in its order: { id, kind, programmer, image, device (the board it is
  * programmed on, or null), warning (out of date, or a board chosen by hand), refused (why it is not programmed, or
- * null), choose (true: its board missing or not told apart, one the user may pick) }. `chosen`: { id: a board's serial number or port } in place of the match.
+ * null), choose (true: its board missing or not told apart, one the user may pick), candidates (then: the connected boards of
+ * its kind no node took), stale (its stored serial number, not connected) }. `chosen`: { id: a board's serial number or port } in place of the match.
  */
 export function programSteps(plan, match, devices = [], { node = '*', chosen = {} } = {}) {
   const out = [];
@@ -53,7 +54,9 @@ export function programSteps(plan, match, devices = [], { node = '*', chosen = {
       s.warning = `its board chosen by hand: ${deviceText(s.device)}`;
     } else if (m?.device) s.device = m.device;
     // (no board, or more than one it could be: the user may pick one, `choose`)
-    else { s.refused = (m?.message || `${e.id}: no board for it`).replace(new RegExp(`^${e.id}: `), ''); s.choose = true; continue; }
+    // (its candidates, the boards of its kind no node took, and its stored board's serial number when it is not connected:
+    // Identify's and Use This Board's, #8232)
+    else { s.refused = (m?.message || `${e.id}: no board for it`).replace(new RegExp(`^${e.id}: `), ''); s.choose = true; if (m?.candidates) s.candidates = m.candidates; if (m?.stale) s.stale = m.stale; continue; }
     if (e.programmer === 'avrdude' && !s.device.port) { s.refused = `its board (${deviceText(s.device)}) has no serial port: arduino-cli's board list does not see it`; continue; }
     if (e.state === 'out of date') s.warning = [s.warning, `out of date (${e.reason}): its last build is programmed`].filter(Boolean).join('; ');
   }

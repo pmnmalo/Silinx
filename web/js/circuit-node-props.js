@@ -97,8 +97,37 @@ function boardFields(p, d, kind, set, field) {
     const v = id.value.trim(), u = readUsbId(v);
     set({ usb: !v ? { vendor: null, product: null } : u ? { vendor: u.vendor, product: u.product } : { vendor: v } });
   });
-  const serial = input('circ-usb-serial', p.usb?.serial, { title: 'its board told apart from another of the same kind' });
-  serial.addEventListener('change', () => { if (serial.value.trim() !== String(p.usb?.serial ?? '').trim()) set({ usb: { serial: serial.value.trim() } }); });   // (#6917)
-  out.push(field('USB id', id), field('USB serial', serial));
+  out.push(field('USB id', id), field('USB serial', serialField(p, set, input)));
   return out;
+}
+
+// the board's serial number, this computer's (#8232: server/board-serials.js, the browser's own storage in its edition; the
+// project's own, an older project's, until one is stored here, then taken off the part), its Identify… and Forget
+function serialField(p, set, input) {
+  const node = String(p.label || p.id), own = String(p.usb?.serial ?? '').trim();
+  const serial = input('circ-usb-serial', own, { title: 'its board told apart from another of the same kind, on this computer', placeholder: 'any board of its kind' });
+  let was = own;
+  const app = () => import('./app.js'), apiOf = async () => (await import('./api.js')).api;
+  // (this computer's, when it has one for it)
+  (async () => {
+    const [{ S }, api] = await Promise.all([app(), apiOf()]);
+    const { serials } = await api.boardSerials(S.project.name);
+    if (Object.hasOwn(serials, node) && document.activeElement !== serial) { was = serials[node] ?? ''; serial.value = was; }
+  })().catch(() => {});
+  const store = async v => {
+    const [{ S }, api] = await Promise.all([app(), apiOf()]);
+    try { await api.rememberBoard(S.project.name, node, v || null); } catch (e) { (await import('./console.js')).logError(`${node}: ${e.message}`); serial.value = was; return; }
+    was = v;
+    serial.value = v;
+    if (own) set({ usb: { serial: '' } });   // (the project's own taken off: this computer's now, #8232)
+  };
+  serial.addEventListener('change', () => { const v = serial.value.trim(); if (v !== was) store(v); });   // (#6917)
+  const identify = h('button', { class: 'btn circ-usb-identify', type: 'button', title: 'Which connected board is which: each gives a sign, the one chosen stored' }, 'Identify…');
+  identify.addEventListener('click', async () => {
+    const v = await (await import('./board-identify-ui.js')).identifyBoard(node);
+    if (v) { was = v; serial.value = v; if (own) set({ usb: { serial: '' } }); }
+  });
+  const forget = h('button', { class: 'btn circ-usb-forget', type: 'button', title: 'Any board of its kind' }, 'Forget');
+  forget.addEventListener('click', () => store(''));
+  return h('span', { class: 'circ-usb-serial-row' }, serial, ' ', identify, ' ', forget);
 }

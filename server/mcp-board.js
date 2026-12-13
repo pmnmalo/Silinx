@@ -35,6 +35,30 @@ async function programNodes(name, { node, connected, tool, position, force }, si
     untrusted: 'the programmers\' log, which quotes the project\'s file names' };
 }
 
+// Identify (#8232: server/board-identify.js, the interface's Identify dialog): a device's candidate boards listed
+// (identify true), one made to signal (identify N), the one picked stored on this computer (use), or forgotten (forget)
+async function identifyNode(name, { node, identify, use, forget }, signal) {
+  if (node === undefined || node === '*') throw toolError('node: the device whose boards to identify (its id, not *)');
+  const I = await import('./board-identify.js');
+  if (forget || use !== undefined) {
+    if (forget && use !== undefined) throw toolError('use or forget, not both');
+    let r;
+    try { r = await I.rememberBoard(name, { node, serial: forget ? null : use }); } catch (e) { throw toolError(e.message); }
+    return { text: r.serial ? `${node}: its board is the one with the serial number ${r.serial}, on this computer: Program takes it without asking.` : `${node}: any board of its kind (its serial number forgotten on this computer).`, data: { project: name, ...r } };
+  }
+  let c;
+  try { c = await I.identifyCandidates(name, node); } catch (e) { throw toolError(e.message); }
+  const list = c.candidates.map(x => `  ${x.number}: ${x.text}${x.of ? ` (now ${x.of}'s)` : ''}${x.sign ? `: ${x.sign}` : ''}`);
+  if (identify === true) {
+    const head = `${node} (${c.board}): ${c.candidates.length} connected board(s) of its kind${c.serial ? `; its own: serial ${c.serial}` : ''}${c.refused ? `. Identify cannot signal them: ${c.refused}` : '. identify N makes board N signal; use <serial> stores the one picked.'}`;
+    return { text: [head, ...list].join('\n'), data: { project: name, ...c } };
+  }
+  const job = await waited(() => I.startIdentify(name, { node, number: identify }), signal, 'Identify');
+  const redact = await redactor(), lines = job.lines.map(l => pathless(redact(l))), ok = job.status === 'ok', r = job.result || {};
+  return { text: [ok ? `${node}: board ${r.number} (serial ${r.serial}) signals: ${r.sign}. use '${r.serial}' stores it as ${node}'s board.` : `Identify failed: ${redact(job.error || 'see the log')}`, '', ...lines.slice(-20)].join('\n'), isError: !ok,
+    data: { project: name, node, ok, ...r, log: lines }, untrusted: 'the programmer\'s log' };
+}
+
 // a job of the server's (impl-routes.js) started and waited for, as the interface follows it: stopped when the call is
 // cancelled or after TIMEOUT_MS; a refusal to start it (an untrusted project, no file) the tool's error
 async function waited(start, signal, what) {
@@ -104,9 +128,18 @@ export const BOARD_TOOLS = [
       node: STR('A device of the bench (* every one, Program All). With none and several on the bench, which one is asked; the one alone is programmed.'),
       connected: STR('Its board by hand: a serial number or port.'),
       ps: { type: 'boolean', description: 'A Zynq\'s PS program (run_process ps\'s ELF) loaded over JTAG and started by OpenOCD (node: a device of the bench).' },
+      identify: { type: ['boolean', 'integer'], description: 'Identify (node: a device): true lists the connected boards of its kind, numbered; N makes board N signal (an FPGA loaded with Silinx\'s identifying design: its LEDs blink N in binary, its display shows "b N"). Nothing else is programmed.' },
+      use: STR('The board with this serial number stored as the device\'s (node), on this computer: Program takes it without asking (Identify\'s This One, Use This Board).'),
+      forget: { type: 'boolean', description: 'The device\'s (node) stored serial number forgotten on this computer: any board of its kind.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-    async run({ project: name, tool, position, force = false, node, connected, ps }, { signal } = {}) {
+    async run({ project: name, tool, position, force = false, node, connected, ps, identify, use, forget }, { signal } = {}) {
+      // (Identify, #8232: a device's boards told apart, the one picked stored on this computer)
+      if (identify !== undefined && identify !== false || use !== undefined || forget) {
+        if (tool !== undefined || position !== undefined || force || connected !== undefined || ps) throw toolError('identify, use and forget take node alone (no tool, position, force, connected or ps)');
+        if (identify !== undefined && identify !== false && (use !== undefined || forget)) throw toolError('identify, or use / forget: one at a time');
+        return identifyNode(name, { node, identify, use, forget }, signal);
+      }
       // (a Zynq board's PS program loaded and started by OpenOCD, #4687: server/zynq-ps-run.js, Run PS Program)
       if (ps) return runPsProgram(name, { node, tool, position, connected }, signal);
       // (a System's node, or every one, on its board, #5489, #5447: server/system-program.js, Program All / Program Node)

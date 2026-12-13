@@ -77,7 +77,7 @@ test('#5489 a board missing, two boards one node could be, one board two nodes c
     'WARNING: uno: no board connected for it (Arduino Uno, USB 2341:0043 or 2341:0001 or 2341:0243 or 2a03:0043 or 1a86:7523)',
   ]);
   // (two Unos, one node)
-  assert.deepEqual(matchBoards(sys(UNO), [UNO_A, UNO_B]).nodes, [{ id: 'uno', device: null,
+  assert.deepEqual(matchBoards(sys(UNO), [UNO_A, UNO_B]).nodes, [{ id: 'uno', device: null, candidates: [UNO_A, UNO_B],
     message: 'uno: 2 connected boards could be it (USB 2341:0043, serial A1 (port /dev/cu.usbmodem101); USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)): give it its board\'s serial number' }]);
   // (one CH340, an Uno clone's or a Nano's: either node; said once)
   const both = matchBoards(sys(UNO, NANO), [CH340]);
@@ -90,7 +90,7 @@ test('#5489 a board missing, two boards one node could be, one board two nodes c
 test('#5489 a serial number takes its own board, the others what is left; its board missing, said', () => {
   const m = matchBoards(sys({ ...UNO, usb: { serial: 'B2' } }, { ...UNO, id: 'uno2' }), [UNO_A, UNO_B]);
   assert.deepEqual(m.nodes, [{ id: 'uno', device: UNO_B, message: null }, { id: 'uno2', device: UNO_A, message: null }]);
-  assert.deepEqual(matchBoards(sys({ ...UNO, usb: { serial: 'C3' } }), [UNO_A]).nodes[0].message, 'uno: no board connected for it (Arduino Uno, USB 2341:0043 or 2341:0001 or 2341:0243 or 2a03:0043 or 1a86:7523, serial C3)');
+  assert.deepEqual(matchBoards(sys({ ...UNO, usb: { serial: 'C3' } }), []).nodes[0].message, 'uno: no board connected for it (Arduino Uno, USB 2341:0043 or 2341:0001 or 2341:0243 or 2a03:0043 or 1a86:7523, serial C3)');
   // (its own id: a Nano clone with another chip)
   const own = { ...NANO, usb: { vendor: '10c4', product: 'ea60' } };
   const cp = { vendor: '10c4', product: 'ea60', serial: '0001' };
@@ -121,3 +121,23 @@ test('#5489 the node\'s usb in the document, its edit and its check', () => {
     ['error', 'fpga: its USB vendor id \'14x3\' is not 4 hexadecimal digits'],
   ]);
 });
+
+test('#8232 its board\'s serial number not connected, another of its kind is: never taken, said (use it, or identify it); the free boards its candidates', () => {
+  // (one other Uno: named, not taken)
+  const one = matchBoards(sys({ ...UNO, usb: { serial: 'C3' } }), [UNO_A]).nodes[0];
+  assert.deepEqual(one, { id: 'uno', device: null, stale: 'C3', candidates: [UNO_A],
+    message: 'uno: its board (serial C3) is not connected; another Arduino Uno is (USB 2341:0043, serial A1 (port /dev/cu.usbmodem101)): use it, or identify it' });
+  assert.deepEqual(boardLines({ nodes: [one] }, [UNO_A]).slice(-1), [`WARNING: ${one.message}`]);
+  // (two: identify the one to use)
+  assert.equal(matchBoards(sys({ ...UNO, usb: { serial: 'C3' } }), [UNO_A, UNO_B]).nodes[0].message,
+    'uno: its board (serial C3) is not connected; 2 other boards of its kind are (USB 2341:0043, serial A1 (port /dev/cu.usbmodem101); USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)): identify the one to use');
+  // (the other Uno another node's by its serial number: no candidate, the old message)
+  const taken = matchBoards(sys({ ...UNO, usb: { serial: 'C3' } }, { ...UNO, id: 'uno2', usb: { serial: 'A1' } }), [UNO_A]).nodes;
+  assert.deepEqual(taken.map(n => [n.device?.serial ?? null, n.candidates ?? null]), [[null, []], ['A1', null]]);
+  assert.match(taken[0].message, /^uno: no board connected for it \(.*, serial C3\)$/);
+  // (a board of another kind: not a candidate)
+  assert.deepEqual(matchBoards(sys({ ...UNO, usb: { serial: 'C3' } }), [ADEPT]).nodes[0].candidates, []);
+  // (matched: no candidates)
+  assert.equal(matchBoards(sys(UNO), [UNO_A]).nodes[0].candidates, undefined);
+});
+

@@ -204,6 +204,12 @@ export const api = {
   programPlan: (name, node) => req('GET', `/api/projects/${enc(name)}/program-plan?node=${enc(node)}`),   // (a System's, #5489)
   programSystem: (name, node, chosen = {}) => req('POST', `/api/projects/${enc(name)}/program-system`, { node, chosen }),
   buildSystem: (name, node) => req('POST', `/api/projects/${enc(name)}/build`, { node }),
+  // (Identify, #8232: a device's candidate boards, one made to signal ({ job }), the one picked stored on this computer, or
+  // null: forgotten; this computer's serial numbers of the project's devices)
+  identifyCandidates: (name, node) => req('GET', `/api/projects/${enc(name)}/identify?node=${enc(node)}`),
+  identify: (name, node, number) => req('POST', `/api/projects/${enc(name)}/identify`, { node, number }),
+  rememberBoard: (name, node, serial) => req('PUT', `/api/projects/${enc(name)}/board-serial`, { node, serial }),
+  boardSerials: name => req('GET', `/api/projects/${enc(name)}/board-serials`),
   // the logic analyzer's capture on the board (#3176): { job }, its result { capture, file }
   capture: (name, opts) => req('POST', `/api/projects/${enc(name)}/capture`, captureBody(opts)),
   reports: (name, node) => req('GET', `/api/projects/${enc(name)}/reports${node ? `?node=${encodeURIComponent(node)}` : ''}`),   // (a System's FPGA node's, #5632)

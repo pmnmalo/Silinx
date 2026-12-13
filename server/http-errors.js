@@ -71,6 +71,16 @@ export const PROGRAM_SYSTEM_BODY = {
   // (a System's node, or '*' every one; the boards chosen by hand, a node's serial number or port: server/system-program.js, #5489)
   properties: { node: { type: 'string' }, chosen: { type: 'object', additionalProperties: { type: 'string' } } },
 };
+// (Identify, #8232: a device's candidate made to signal, by its serial number or its number; its board stored on this
+// computer, a serial number, or null: forgotten. server/board-identify.js)
+export const IDENTIFY_BODY = {
+  type: 'object', additionalProperties: false, required: ['node'],
+  properties: { node: { type: 'string' }, serial: { type: 'string' }, number: { type: 'integer' } },
+};
+export const BOARD_SERIAL_BODY = {
+  type: 'object', additionalProperties: false, required: ['node', 'serial'],
+  properties: { node: { type: 'string' }, serial: { type: ['string', 'null'] } },
+};
 export const CAPTURE_BODY = {
   type: 'object', additionalProperties: false,
   properties: {

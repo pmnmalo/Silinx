@@ -47,18 +47,35 @@ async function offerHex(s) {
 }
 
 // the board of the step `s` picked by the user among `devices`: its serial number or port, WEB_SERIAL (an Arduino's, over
-// Web Serial in the browser, `webSerial`), BROWSER (an STM32's, from this browser), or null (skipped)
-const WEB_SERIAL = Symbol('Web Serial'), BROWSER = Symbol('this browser');
+// Web Serial in the browser, `webSerial`), BROWSER (an STM32's, from this browser), STORED (its board stored on this
+// computer by Identify or Use This Board, #8232: the plan's match takes it), or null (skipped)
+const WEB_SERIAL = Symbol('Web Serial'), BROWSER = Symbol('this browser'), STORED = Symbol('stored');
 async function pickBoard(s, devices, webSerial = false) {
+  // (its stored board not connected, one other of its kind there: never taken silently, #8232)
+  const other = s.stale && s.candidates?.length === 1 ? s.candidates[0] : null;
+  if (other?.serial) {
+    const v = await dialog({
+      title: 'Use Another Board',
+      body: h('div', {}, h('p', {}, `${s.id}: its board (serial ${s.stale}) is not connected; another of its kind is:`), h('p', { 'data-no-i18n': 'true' }, deviceText(other)),
+        h('p', {}, 'Use it, and store it as its board on this computer?')),
+      buttons: [{ label: 'Use This Board', value: 'use', primary: true }, { label: 'Identify…', value: 'identify' }, { label: 'Skip', value: null }],
+    });
+    if (v === 'use') { try { await api.rememberBoard(S.project.name, s.id, other.serial); return STORED; } catch (e) { logError(`${s.id}: ${e.message}`); return null; } }
+    if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) ? STORED : null;
+    return null;
+  }
   const keyed = devices.filter(d => d.serial || d.port);
   if (!keyed.length && !webSerial) return null;
   const sel = keyed.length ? h('select', { class: 'sys-pick-board' }, ...keyed.map(d => h('option', { value: d.serial || d.port }, deviceText(d)))) : null;
   const v = await dialog({
     title: 'Choose the Board',
     body: h('div', {}, h('p', {}, `The board to program the node ${s.id} on:`), sel || h('p', {}, 'No connected board was found by the local server.')),
-    buttons: [...(sel ? [{ label: 'Program', value: 'pick', primary: true }] : []), ...(webSerial ? [{ label: 'Web Serial…', value: 'web', primary: !sel }] : []),
+    buttons: [...(sel ? [{ label: 'Program', value: 'pick', primary: true }] : []),
+      // (several boards of its kind: which is which, #8232)
+      ...(s.candidates?.length > 1 ? [{ label: 'Identify…', value: 'identify' }] : []), ...(webSerial ? [{ label: 'Web Serial…', value: 'web', primary: !sel }] : []),
       ...(s.programmer === 'stlink' ? [{ label: 'From This Browser…', value: 'browser', primary: !sel }] : []), { label: 'Skip', value: null }],
   });
+  if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) ? STORED : null;
   return v === 'web' ? WEB_SERIAL : v === 'browser' ? BROWSER : v ? sel.value : null;
 }
 
@@ -165,7 +182,7 @@ export async function runProgramNodes(node = '*', label = 'Program Node') {
   for (const s of plan.steps.filter(x => x.choose)) {
     const key = await pickBoard(s, plan.devices, web);
     if (key === WEB_SERIAL || key === BROWSER) return overWebSerial(name, [s.id], { [s.id]: s.image });
-    if (key != null) chosen[s.id] = key;
+    if (key != null && key !== STORED) chosen[s.id] = key;
   }
   procState.busy = true;
   const R = startRun({ process: name, source: 'impl' });

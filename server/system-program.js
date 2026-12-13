@@ -18,7 +18,8 @@ import { loadConfig } from './toolchain.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { planOf, projectSystemOf } from './system-plan.js';
 import { listUsbDevices } from './usb-devices.js';
-import { matchBoards } from '../core/system-usb.js';
+import { matchBoards, withSerials } from '../core/system-usb.js';
+import { localSerials } from './board-serials.js';
 import { programSteps, stepLine, toolBoard, summaryLines } from '../core/system-program.js';
 import { nodeBoard } from '../core/system-node.js';
 import { AVR_FQBN } from '../core/avr-compile.js';
@@ -41,7 +42,8 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
   if (node !== '*' && !plan.nodes.some(e => e.id === node)) throw new P.HttpError(400, `no device '${node}' to program on the bench of '${name}' (${plan.nodes.map(e => e.id).join(', ') || 'none'})`);
   if (!plan.nodes.length) throw new P.HttpError(400, `the bench of '${name}' has no FPGA or microcontroller to program`);
   const devices = await listUsbDevices();
-  const steps = programSteps(plan, matchBoards(sys.model, devices), devices, { node, chosen });
+  // (this computer's serial numbers of its devices in place of the project's, #8232)
+  const steps = programSteps(plan, matchBoards(withSerials(sys.model, localSerials(pj, name)), devices), devices, { node, chosen });
   // (an STM32's: whether this computer's OpenOCD programs it, `tool`; else the page offers the browser, #6647)
   if (steps.some(x => x.programmer === 'stlink' && !x.refused)) {
     const t = await (await import('./zynq-ps-run.js')).detectOpenocd();
