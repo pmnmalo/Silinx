@@ -70,7 +70,10 @@ uiTest('#7530 a drawing\'s module removed and added back from the Files view: it
   await page.rightClick('#hier .row[data-key="m:lamps"] .lbl');
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Remove' });
-  await page.dialogButton('Remove from Project');   // (one Remove, its question, #7625)
+  // (a used Library module: Make Local Copies or Remove asked first, #8231; Remove, its uses removed with it; then its question,
+  // #7625)
+  await page.dialogButton('Remove');
+  await page.dialogButton('Remove from Project');
   await page.waitFor(() => !window.Silinx.project.files.some((f) => f.path === 'lib/lamps.vhd'), [], { what: 'lib/lamps.vhd out of the project' });
   // (its uses on the bench removed with it, #7625: the chip U2 deleted)
   assert.ok(!json('bench.circ.json').parts.some((p) => p.id === 'U2'));
