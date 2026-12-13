@@ -99,7 +99,7 @@ uiTest('#5642 Implement: I/O Pin Planning alone in the tree; its Table, Board an
   await page.waitFor((d) => document.querySelector(`${d} .pp-view[data-view=text]`)?.textContent === 'Texto', [D], { what: 'Portuguese' });
   assert.deepEqual(await planner(page), { views: ['Tabela', 'Placa*', 'Texto'], tools: ['Atribuir Automaticamente pela Placa', 'Verificar', 'Limpar Tudo'], shown: ['.pp-board'] });
   assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .pp-view[data-view=text], ${d} .pp-check`)].map((b) => b.title), D),
-    ['O ficheiro de restrições em texto', 'Verificar o ficheiro de restrições: a sintaxe, as portas do módulo de topo, os pinos da placa (Verificar Restrições)']);
+    ['O ficheiro de restrições em texto', 'Verificar o ficheiro de restrições: a sintaxe, os portos do módulo de topo, os pinos da placa (Verificar Restrições)']);
   assert.ok(await page.eval(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent === 'Planeamento de Pinos de E/S')));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   noWarnings(page);

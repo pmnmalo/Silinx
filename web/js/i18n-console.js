@@ -33,7 +33,7 @@ export const CONSOLE_PT = {
   'Try it: call a routine or a function of this program, see what it did': 'Experimentar: chamar uma rotina ou uma função deste programa, ver o que fez',
   'No template made: the exercise has problems.': 'Nenhum modelo feito: o exercício tem problemas.',
   'Expected from the Reference fills a vectors test: select one.': 'Esperado da Referência preenche um teste de vetores: selecione um.',
-  'Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).': 'Anotar a Localização dos Pinos: todas as portas já têm um LOC no UCF (nada a acrescentar).',
+  'Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).': 'Anotar a Localização dos Pinos: todos os portos já têm um LOC no UCF (nada a acrescentar).',
   'Stopping…': 'A parar…',
   // (the logic analyzer's, web/js/capture-ui.js)
   'Logic Analyzer Settings: the design has no top module that elaborates: correct it first (Check Syntax).': 'Definições do Analisador Lógico: o projeto não tem um módulo de topo que elabore: corrija-o primeiro (Verificar Sintaxe).',
@@ -44,7 +44,7 @@ export const CONSOLE_PT = {
   'View the Last Capture: no capture yet: Analyze Design Using the Logic Analyzer first.': 'Ver a Última Captura: ainda não há captura: primeiro Analisar o Projeto com o Analisador Lógico.',
   'the Silinx toolchain, in the browser (no Xilinx tool)': 'o toolchain do Silinx, no navegador (nenhuma ferramenta Xilinx)',
   'Sources changed since the last implementation run: processes marked out of date.': 'As fontes mudaram desde a última implementação: processos marcados como desatualizados.',
-  'the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).': 'o projeto não tem UCF: as portas não estão ligadas à placa (use o Planeamento de Pinos de E/S).',
+  'the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).': 'o projeto não tem UCF: os portos não estão ligados à placa (use o Planeamento de Pinos de E/S).',
 };
 
 // a model's name (processes.js SIM_MODEL_NAMES), in either letter case
@@ -81,7 +81,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): no pin Silinx knows of the (.+) for (.+) \(I\/O Pin Planning\)$/, '$1: nenhum pino que o Silinx conheça do $2 para $3 (Planeamento de Pinos de E/S)'],
   [/^(\S+): no pin of the (.+) for (.+) \(I\/O Pin Planning\)$/, '$1: nenhum pino da $2 para $3 (Planeamento de Pinos de E/S)'],
   [/^(\S+): (\S+) kept, no longer its constraints file$/, '$1: $2 mantido, já não é o seu ficheiro de restrições'],
-  [/^(\S+): its constraints not written: (.+) \(I\/O Pin Planning\)$/, (m, id, why) => `${id}: as suas restrições não escritas: ${why.replace(/^no top module$/, 'sem módulo de topo').replace(/^the ports of (\S+) cannot be read$/, 'as portas de $1 não podem ser lidas')} (Planeamento de Pinos de E/S)`],
+  [/^(\S+): its constraints not written: (.+) \(I\/O Pin Planning\)$/, (m, id, why) => `${id}: as suas restrições não escritas: ${why.replace(/^no top module$/, 'sem módulo de topo').replace(/^the ports of (\S+) cannot be read$/, 'os portos de $1 não podem ser lidos')} (Planeamento de Pinos de E/S)`],
   [/^(\S+) is a (.+) already$/, '$1 já é uma $2'],
   [/^(\S+) is already the (.+)$/, '$1 já é o $2'],   // (a processor board's Change…, #7685)
   // (a processor board changed, #7604's second part: core/device-change-mcu.js)
@@ -229,10 +229,10 @@ export const CONSOLE_PT_PATTERNS = [
   // the exercises' (web/js/exercise-view.js, exercise-package.js, grade-results-view.js)
   [/^(.+): the exercise has problems\.$/, (m, w) => `${t(w)}: o exercício tem problemas.`],
   [/^no exercise made: ([\s\S]+)\.$/, (m, e) => `nenhum exercício feito: ${t(e)}.`],
-  [/^(\S+): a new exercise of (\S+), its ports from the top and a first visible test\.$/, '$1: um novo exercício de $2, as suas portas as do topo e um primeiro teste visível.'],
+  [/^(\S+): a new exercise of (\S+), its ports from the top and a first visible test\.$/, '$1: um novo exercício de $2, os seus portos os do topo e um primeiro teste visível.'],
   [/^(\S+) cannot be read: ([\s\S]*)$/, (m, p, e) => `${p} não pode ser lido: ${t(e)}`],
   [/^(\S+) is not JSON \(([\s\S]*)\): open it as a text file\.$/, '$1 não é JSON ($2): abra-o como ficheiro de texto.'],
-  [/^the ports are not taken from the top: ([\s\S]+)\.$/, (m, e) => `as portas não são tiradas do topo: ${t(e)}.`],
+  [/^the ports are not taken from the top: ([\s\S]+)\.$/, (m, e) => `os portos não são tirados do topo: ${t(e)}.`],
   [/^no reference made: ([\s\S]*)$/, (m, e) => `nenhuma referência feita: ${t(e)}`],
   [/^(\S+): test (\S+), the expected outputs of its (\d+) row\(s\) from the reference\.$/, '$1: teste $2, as saídas esperadas das suas $3 linha(s) tiradas da referência.'],
   [/^test (\S+): ([\s\S]*)$/, (m, x, e) => `teste ${x}: ${t(e)}`],
@@ -311,7 +311,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^the real board's serial port closed: the terminal shows the emulation again\.$/, 'a porta série da placa real fechou: o terminal mostra de novo a emulação.'],
   // the Symbol Editor's (web/js/symbol-editor.js) and a shared drawing's (collab-drawing.js)
   [/^(\S+): pins (added for the module's new ports|removed, the module has no such ports any more): (.+)$/,
-    (m, n, w, l) => `${n}: ${w.startsWith('added') ? 'pinos acrescentados para as novas portas do módulo' : 'pinos removidos, o módulo já não tem essas portas'}: ${l}`],
+    (m, n, w, l) => `${n}: ${w.startsWith('added') ? 'pinos acrescentados para os novos portos do módulo' : 'pinos removidos, o módulo já não tem esses portos'}: ${l}`],
   [/^(\S+): the symbol reset to the default one$/, '$1: o símbolo reposto no por omissão'],
   [/^(\S+): a (transition|connection) \((\S+)\) removed with what it connected, deleted by another participant\.$/,
     (m, p, w, id) => `${p}: ${w === 'transition' ? 'uma transição' : 'uma ligação'} (${id}) removida com o que ligava, apagado por outro participante.`],

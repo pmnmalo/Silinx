@@ -84,7 +84,7 @@ export const SYSTEM_PT = {
   'Not driven': 'Não ligado', 'Held at 0': 'Fixo a 0', 'Held at 1': 'Fixo a 1', 'Push button to 0 (GND)': 'Botão de pressão para 0 (GND)',
   'Emulate': 'Emular',
   // (an FPGA node's constraints file, #5581: web/js/system-constraints-ui.js)
-  'Its module\'s ports on its board\'s pins, written to its constraints file': 'As portas do seu módulo nos pinos da sua placa, escritas no seu ficheiro de restrições',
+  'Its module\'s ports on its board\'s pins, written to its constraints file': 'Os portos do seu módulo nos pinos da sua placa, escritos no seu ficheiro de restrições',
   'Each FPGA node\'s model:': 'O modelo de cada nó FPGA:',
   // (the System Emulator's toolbar, #5613: web/js/system-emu-view.js)
   'Run the bench at its rate until Pause': 'Correr a bancada ao seu ritmo até Pausa', 'Rate:': 'Ritmo:',
@@ -218,12 +218,12 @@ export const SYSTEM_PT_PATTERNS = [
   // (an FPGA node's constraints file, #5581)
   [/^I\/O Pin Planning \((\S+)\)$/, 'Planeamento de Pinos de E/S ($1)'],
   [/^(\S+): no constraints file (\S+) yet: its module's ports are on no pin of its board \(its I\/O Pin Planning\)$/,
-    '$1: ainda sem ficheiro de restrições $2: as portas do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)'],
+    '$1: ainda sem ficheiro de restrições $2: os portos do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)'],
   [/^(\S+): its constraints file (\S+) cannot be read: (.+)$/, '$1: o seu ficheiro de restrições $2 não pode ser lido: $3'],
   [/^(\S+): its pins (written to|set in) its constraints file (\S+)$/, (m, n, how, f) => `${n}: os seus pinos ${how === 'written to' ? 'escritos no' : 'definidos no'} seu ficheiro de restrições ${f}`],
   [/^(\S+): (\S+): its pins (written to|set in) its constraints file (\S+) \(a bench's pins are in its FPGAs' constraints files now\)\.$/,
     (m, d, n, how, f) => `${d}: ${n}: os seus pinos ${how === 'written to' ? 'escritos no' : 'definidos no'} seu ficheiro de restrições ${f} (os pinos de uma bancada estão agora nos ficheiros de restrições das suas FPGAs).`],
-  [/^(\S+): its module's ports are on no pin of its board \(its I\/O Pin Planning\)$/, '$1: as portas do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)'],
+  [/^(\S+): its module's ports are on no pin of its board \(its I\/O Pin Planning\)$/, '$1: os portos do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)'],
   // (the Emulate task's tree, #5581: a node's firmware and circuit, the System's row, a terminal's; what runs)
   [/^(\S+) \(bench\)$/, '$1 (bancada)'],
   [/^(\S+) runs with the nodes it is linked to$/, '$1 corre com os nós a que está ligado'],

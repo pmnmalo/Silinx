@@ -119,7 +119,7 @@ export const CIRCUIT_PT = {
   'Its body drawn plain again': 'O seu corpo desenhado simples outra vez', 'Remove this state and its transitions': 'Remover este estado e as suas transições',
   'Remove this transition': 'Remover esta transição', 'Add a state, its outputs as the first one\'s': 'Acrescentar um estado, com as saídas do primeiro',
   'Add a transition from the first state to the second': 'Acrescentar uma transição do primeiro estado para o segundo',
-  'The module\'s text: its ports the pins\' names in lower case, one bit each': 'O texto do módulo: as suas portas são os nomes dos pinos em minúsculas, um bit cada',
+  'The module\'s text: its ports the pins\' names in lower case, one bit each': 'O texto do módulo: os seus portos são os nomes dos pinos em minúsculas, um bit cada',
   // a part's link (#6394 phase 5)
   'Copy Part Link': 'Copiar ligação da peça', 'Add to Your Library': 'Acrescentar à sua biblioteca', 'Add to the Project': 'Acrescentar ao projeto', 'A Part from a Link': 'Uma peça de uma ligação',
   'This link gives a part with its own behaviour, as data: it was checked as an import checks it. Add it to your library, or to the open project?': 'Esta ligação dá uma peça com o seu próprio comportamento, como dados: foi verificada como uma importação a verifica. Acrescentá-la à sua biblioteca ou ao projeto aberto?',
@@ -150,17 +150,17 @@ export const CIRCUIT_PT = {
   'not connected': 'não ligado', 'contact': 'contacto', 'weak output': 'saída fraca', 'tip': 'ponta',
   // (a servo, #5347)
   "Its arm at the angle its signal's pulses ask for: 0.5 ms 0°, 2.5 ms 180°, every 20 ms (an Arduino's or an FPGA's PWM), moving at 60° in 0.1 s. Not a port of the HDL.":
-    'O seu braço no ângulo que os impulsos do sinal pedem: 0,5 ms 0°, 2,5 ms 180°, a cada 20 ms (o PWM de um Arduino ou de uma FPGA), a mover-se 60° em 0,1 s. Não é uma porta do HDL.',
+    'O seu braço no ângulo que os impulsos do sinal pedem: 0,5 ms 0°, 2,5 ms 180°, a cada 20 ms (o PWM de um Arduino ou de uma FPGA), a mover-se 60° em 0,1 s. Não é um porto do HDL.',
   // (a temperature sensor, #5342)
   "Its temperature, set while trying it (its − and +, its Properties), read on I²C at 0x48 + A2..A0: 9 bits, 0.5 °C; its OS output (open drain) over TOS (80 °C) and under THYST (75 °C). Not a port of the HDL.":
-    'A sua temperatura, escolhida ao experimentá-lo (o seu − e +, as suas Propriedades), lida por I²C em 0x48 + A2..A0: 9 bits, 0,5 °C; a sua saída OS (dreno aberto) acima de TOS (80 °C) e abaixo de THYST (75 °C). Não é uma porta do HDL.',
+    'A sua temperatura, escolhida ao experimentá-lo (o seu − e +, as suas Propriedades), lida por I²C em 0x48 + A2..A0: 9 bits, 0,5 °C; a sua saída OS (dreno aberto) acima de TOS (80 °C) e abaixo de THYST (75 °C). Não é um porto do HDL.',
   'Temperature (°C)': 'Temperatura (°C)',
   // (a character LCD, #5330)
   "Two lines of 16 characters, its HD44780 controller simulated: a write on E's falling edge, RS 0 a command, 1 a character; 8-bit or 4-bit (D7..D4) mode; off until its program turns it on. Not a port of the HDL.":
-    'Duas linhas de 16 caracteres, o seu controlador HD44780 simulado: uma escrita no flanco descendente de E, RS a 0 um comando, a 1 um carácter; modo de 8 bits ou de 4 bits (D7..D4); apagado até o seu programa o ligar. Não é uma porta do HDL.',
+    'Duas linhas de 16 caracteres, o seu controlador HD44780 simulado: uma escrita no flanco descendente de E, RS a 0 um comando, a 1 um carácter; modo de 8 bits ou de 4 bits (D7..D4); apagado até o seu programa o ligar. Não é um porto do HDL.',
   // (a graphic OLED, #5336)
   "128 × 64 pixels, its SSD1306 controller simulated on I²C at 0x3C: a control byte, then commands or its display's bytes (8 pages of 128, bit 0 a page's top row); lit while on and its charge pump on. SCL and SDA need a pull-up each. Not a port of the HDL.":
-    '128 × 64 píxeis, o seu controlador SSD1306 simulado em I²C no 0x3C: um byte de controlo, depois comandos ou os bytes do seu ecrã (8 páginas de 128, o bit 0 a linha de cima de uma página); aceso quando ligado e com a bomba de carga ligada. O SCL e o SDA precisam de um pull-up cada. Não é uma porta do HDL.',
+    '128 × 64 píxeis, o seu controlador SSD1306 simulado em I²C no 0x3C: um byte de controlo, depois comandos ou os bytes do seu ecrã (8 páginas de 128, o bit 0 a linha de cima de uma página); aceso quando ligado e com a bomba de carga ligada. O SCL e o SDA precisam de um pull-up cada. Não é um porto do HDL.',
   // (the boards, #5215)
   "the board's pin": 'pino da placa', 'supply 3.3 V': 'alimentação 3,3 V', 'Boards': 'Placas', 'Chips': 'Chips', 'Shields': 'Shields', 'Cable': 'Cabo', 'Carries': 'Leva', 'Cable: click a board on the bench': 'Cabo: clique numa placa da bancada',
   "A shield placed on an Arduino Uno, its pins the Uno's header's: LEDs D1–D4 on D13, D12, D11, D10 (lit at 0); buttons S1–S3 on A1, A2, A3 (pulled up, 0 while pressed); the buzzer on D3 (sounding at 0); a four-digit display on two 74HC595s (data D8, clock D7, latch D4: the segments' byte, active low, then the digits' select, bits 0–3); a potentiometer on A0 (not read yet). Not a port of the HDL.":
@@ -394,7 +394,7 @@ export const CIRCUIT_PT = {
   'Ten LEDs side by side, each lighting while its anode is at 1 and its cathode at 0. Outputs of the HDL.':
     'Dez LEDs lado a lado, cada um aceso enquanto o seu ânodo está a 1 e o seu cátodo a 0. Saídas do HDL.',
   'Shows the level of the net its tip touches: H (1), L (0), – (open) or X (unknown). Not a port of the HDL.':
-    'Mostra o nível da rede em que a sua ponta toca: H (1), L (0), – (no ar) ou X (desconhecido). Não é uma porta do HDL.',
+    'Mostra o nível da rede em que a sua ponta toca: H (1), L (0), – (no ar) ou X (desconhecido). Não é um porto do HDL.',
   'a wire joins two different places': 'um fio liga dois sítios diferentes',   // (#5164)
   // (a System's instruments, #6433)
   "A computer's serial terminal on the bench: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.":

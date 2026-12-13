@@ -137,8 +137,8 @@ export const PROJECT_PT_PATTERNS = [
     '$1 foi alterado fora do Silinx: gerado de novo a partir de $2, o desenho sendo a sua fonte; o ficheiro alterado não pôde ser guardado numa versão: $3.'],
   [/^the drawings' HDL files not checked: (.+)$/, 'os ficheiros HDL dos desenhos não foram verificados: $1'],
   // (a module's symbol in step with its interface, #5872: core/symbol-sync.js)
-  [/^(\S+) updated: the ports of (\S+) changed$/, '$1 atualizado: as portas de $2 mudaram'],
-  [/^(\S+) updated: the ports of (\S+) changed \((.+)\)$/, (m, f, mod, what) => `${f} atualizado: as portas de ${mod} mudaram (${what.replace(/\badded\b/g, 'acrescentadas').replace(/\bremoved\b/g, 'removidas')})`],
+  [/^(\S+) updated: the ports of (\S+) changed$/, '$1 atualizado: os portos de $2 mudaram'],
+  [/^(\S+) updated: the ports of (\S+) changed \((.+)\)$/, (m, f, mod, what) => `${f} atualizado: os portos de ${mod} mudaram (${what.replace(/\badded\b/g, 'acrescentados').replace(/\bremoved\b/g, 'removidos')})`],
   [/^(\S+): (\d+) instance\(s\) of (\S+) out of date \((.+)\): Update Symbol \(its right-click menu\) or update_symbols updates them, their wires kept\.$/,
     '$1: $2 instância(s) de $3 desatualizada(s) ($4): Atualizar Símbolo (o seu menu de botão direito) ou update_symbols atualiza-as, mantendo os seus fios.'],
   // Remove from Project (web/js/design.js)
@@ -213,5 +213,5 @@ export const PROJECT_PT_PATTERNS = [
   [/^'(.*)' is already a name of (\w+): choose another name$/, "'$1' já é um nome de $2: escolha outro nome"],
   [/^(\w+) has no signal '(.*)'$/, "$1 não tem nenhum sinal '$2'"],
   [/^(\S+): (\S+) \((\w+)\) has no pin (\w+): its symbol is out of date \(Update Symbol\)$/, '$1: $2 ($3) não tem o pino $4: o seu símbolo está desatualizado (Atualizar Símbolo)'],
-  [/^(\S+): (\d+) instance\(s\) of (\w+) connected by \.\*: its port (\w+) is now (\w+), connect it by name$/, '$1: $2 instância(s) de $3 ligada(s) por .*: a sua porta $4 é agora $5, ligue-a pelo nome'],
+  [/^(\S+): (\d+) instance\(s\) of (\w+) connected by \.\*: its port (\w+) is now (\w+), connect it by name$/, '$1: $2 instância(s) de $3 ligada(s) por .*: o seu porto $4 é agora $5, ligue-o pelo nome'],
 ];

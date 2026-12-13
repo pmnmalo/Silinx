@@ -60,7 +60,7 @@ export const PT = {
   'Implement Top Module': 'Implementar Módulo de Topo', 'Run': 'Executar', 'Check Syntax': 'Verificar Sintaxe',
   'Simulate Behavioral Model': 'Simular Modelo Comportamental', 'ASM State Machine Editor…': 'Editor de Máquinas de Estados ASM…',
   'I/O Pin Planning': 'Planeamento de Pinos de E/S', 'Open in I/O Pin Planning': 'Abrir no Planeamento de Pinos de E/S', 'Pins not set': 'Pinos por definir',
-  "The design's pins are not set yet: no port is placed on a pin of the board.": 'Os pinos do projeto ainda não estão definidos: nenhuma porta está ligada a um pino da placa.',
+  "The design's pins are not set yet: no port is placed on a pin of the board.": 'Os pinos do projeto ainda não estão definidos: nenhum porto está ligado a um pino da placa.',
   'Set them before you program the board.': 'Defina-os antes de programar a placa.', 'Set them before you emulate the design.': 'Defina-os antes de emular o projeto.', 'iMPACT (Configure Target Device)': 'iMPACT (Configurar Dispositivo)',
   'RTL Schematic': 'Esquemático RTL', 'Toolchain Settings…': 'Definições da Toolchain…',
   'Close All Documents': 'Fechar Todos os Documentos',
@@ -232,7 +232,7 @@ export const PT = {
   // editor
   'Templates ▾': 'Modelos ▾', 'Find (Ctrl+F)': 'Procurar (Ctrl+F)', 'Auto-complete': 'Completar automaticamente',
   // (the C editor's Language Templates, #1855)
-  'includes': 'includes', 'top function (ports)': 'função de topo (portas)', 'test bench (main)': 'test bench (main)', 'bits and ranges': 'bits e intervalos',
+  'includes': 'includes', 'top function (ports)': 'função de topo (portos)', 'test bench (main)': 'test bench (main)', 'bits and ranges': 'bits e intervalos',
   'for loop (PIPELINE)': 'ciclo for (PIPELINE)', 'for loop (UNROLL)': 'ciclo for (UNROLL)', 'loop of a variable count (LOOP_TRIPCOUNT)': 'ciclo de contagem variável (LOOP_TRIPCOUNT)',
   'array argument (ap_memory)': 'argumento array (ap_memory)', 'ROM (a constant table)': 'ROM (uma tabela constante)', 'static register (counter)': 'registo static (contador)',
   'struct argument': 'argumento struct', 'hls::stream (read, write)': 'hls::stream (ler, escrever)', 'DATAFLOW (two processes, a stream)': 'DATAFLOW (dois processos, um stream)',

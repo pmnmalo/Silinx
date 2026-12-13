@@ -218,8 +218,8 @@ uiTest('#2694 #2715 I/O Pin Planning on the Nexys2: a bus wider than its buttons
   assert.deepEqual(await page.eval((p) => {
     const s = document.querySelector(`${p} .pp-ports-side`);
     return [s.querySelector('.asm-cap').textContent, s.querySelector('.asm-fold').title, s.querySelector('.pp-port[data-port="led"]').title, s.querySelector('.pp-port[data-port="led"] .pp-exp').title, s.querySelector('.pp-port[data-port="go"] .pp-x').title];
-  }, P), ['Portas', 'Recolher o painel das portas', 'Arraste-a para uma peça da placa ou uma linha de Recursos da Placa', 'Expandir os seus bits', 'Retirá-la do seu pino']);
-  assert.match(await page.eval((p) => document.querySelector(`${p} .emu-board-note`).textContent, P), /Arraste uma porta para uma peça da placa$/);
+  }, P), ['Portos', 'Recolher o painel dos portos', 'Arraste-o para uma peça da placa ou uma linha de Recursos da Placa', 'Expandir os seus bits', 'Retirá-lo do seu pino']);
+  assert.match(await page.eval((p) => document.querySelector(`${p} .emu-board-note`).textContent, P), /Arraste um porto para uma peça da placa$/);
   await dragTo(page, 'y', '[data-part="sw0"]');
   await dragTo(page, 'clk', '[data-part="sw0"]');
   await page.rightClick(`${P} [data-part="sw0"]`);

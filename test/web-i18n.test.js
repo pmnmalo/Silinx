@@ -78,7 +78,7 @@ test('#8232 no label translated two ways by two dictionaries (the later one\'s w
 
 test('#8280 the five labels translated two ways: one meaning each', () => {
   assert.deepEqual(['To', '⟲ Reset', 'Ports', 'none', 'Firmware', 'Firmware: main.hex', 'No inputs', 'No outputs', 'Ports from the Top'].map((x) => t(x)),
-    ['Para', '⟲ Reiniciar', 'Portas', 'nenhum', 'Firmware', 'Firmware: main.hex', 'Sem entradas', 'Sem saídas', 'Portas do Topo']);
+    ['Para', '⟲ Reiniciar', 'Portos', 'nenhum', 'Firmware', 'Firmware: main.hex', 'Sem entradas', 'Sem saídas', 'Portos do Topo']);
 });
 
 test('t(): exact strings, patterns, surrounding whitespace, unknown text unchanged', () => {

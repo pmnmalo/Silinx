@@ -145,7 +145,7 @@ const PT_PATTERNS = [
   // the Silinx toolchain: the status of the project's device
   // I/O Pin Planning without its top (#253)
   [/^The top-level module '(.+)' is not in the project\.$/, "O módulo de topo '$1' não está no projeto."],
-  [/^The ports of the top-level module '(.+)' cannot be read: (.+)\.$/, "As portas do módulo de topo '$1' não podem ser lidas: $2."],
+  [/^The ports of the top-level module '(.+)' cannot be read: (.+)\.$/, "Os portos do módulo de topo '$1' não podem ser lidos: $2."],
   [/^Silinx toolchain for (\S+): (available|not available)$/, (m, p, a) => `Toolchain Silinx para ${p}: ${a === 'available' ? 'disponível' : 'não disponível'}`],
   [/^(\S+): device description \((shipped with Silinx|built from your ISE)\) and bit database$/, (m, p, w) => `${p}: descrição do dispositivo (${w === 'built from your ISE' ? 'construída a partir do seu ISE' : 'fornecida com o Silinx'}) e base de dados de bits`],
   [/^no bit database for (\S+) yet \(only the (.+)\)$/, 'ainda não há base de dados de bits para o $1 (só para o $2)'],

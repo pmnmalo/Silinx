@@ -161,7 +161,7 @@ uiTest('#5872 its symbol: a state diagram replaced on disk with another port: it
     const fsm = JSON.parse(await P.readFile('SymPj', 'basys2/src/traffic.fsm.json'));
     fsm.inputs.push({ name: 'hold', width: 1 });
     await P.writeFile('SymPj', 'basys2/src/traffic.fsm.json', JSON.stringify(fsm, null, 2));
-    await page.waitConsole(/src\/traffic\.sym\.json atualizado: as portas de traffic mudaram \(acrescentadas hold\)/);
+    await page.waitConsole(/src\/traffic\.sym\.json atualizado: os portos de traffic mudaram \(acrescentados hold\)/);
     await page.waitConsole(/WARNING: basys2\/src\/wrap\.sch\.json: 1 instância\(s\) de traffic desatualizada\(s\) \(S1\): Atualizar Símbolo/);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.ok(JSON.parse(await P.readFile('SymPj', 'basys2/src/traffic.sym.json')).pins.some((q) => q.name === 'hold' && q.side === 'W'));
