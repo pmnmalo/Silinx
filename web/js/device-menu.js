@@ -10,7 +10,7 @@ import { projectNodes } from '/core/project-nodes.js';
 import { noDevice, severalDevices } from '/core/project-devices.js';
 import { boardNodeId } from '/core/system-circuit.js';
 import { noFlowReason } from './design-only.js';
-import { BENCH_PATH } from '/core/system-doc.js';
+import { BENCH_PATH, mcuBoard } from '/core/system-doc.js';
 import { projectSystem } from '/core/project-system.js';
 import { designState } from './state-design.js';
 import { deviceTryItem } from './device-try.js';
@@ -53,9 +53,9 @@ export async function openPartPins(p) {
  *  inside): its node's (its sketch, main.py, main.c…, core/node-try.js), in a single device project as in a multi-device one. */
 export async function openPartProgram(p) {
   const nodes = p ? (await import('./design-system.js')).shownSystem()?.system?.nodes ?? [] : [];
-  const mcus = nodes.filter((n) => n.kind === 'mcu');
+  const mcus = nodes.filter((n) => mcuBoard(n.board));
   const node = nodes.find((n) => n.id === boardNodeId(p)) ?? (!severalDevices(S.project) && mcus.length === 1 ? mcus[0] : null);
-  if (node?.kind !== 'mcu') return;
+  if (!node || !mcuBoard(node.board)) return;
   const t = (await import('/core/node-try.js')).nodeTry(node, filesState.diskTree || filesState.fileTree || []);
   if (t.error) { (await import('./console.js')).logError(t.error); return; }
   await app.openFile(t.file);
