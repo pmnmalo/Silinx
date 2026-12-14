@@ -1,5 +1,5 @@
 // UI: I/O Pin Planning's Board view (#2694, #2715, web/js/pinplanner-board.js, pinplanner-ports.js): the board drawn as
-// the Board Emulator draws it, the design's ports dragged from the Ports panel on its left (the editors' side panel,
+// the bench draws it (its SVG drawing, #8372), its name under it, the design's ports dragged from the Ports panel on its left (the editors' side panel,
 // folded to a strip) onto its parts (a bus over a row of switches or LEDs, the segments and the anodes on a digit) or
 // onto the rows of Board Resources (the clock, VGA, a Pmod); a bus expanded, its bits dragged one by one; a bit taken
 // off its pin (its ✕, a part's or a row's right-click menu); an output on a switch warned, a part taken from another
@@ -65,7 +65,7 @@ async function openPlanner(page) {
   await page.menu('Tools', 'I/O Pin Planning');
   await page.waitFor((p) => window.Silinx.active?.id === 'pins' && document.querySelectorAll(`${p} .pp-table tr`).length === 23, [P], { what: 'the planner' });
   await page.click(`${P} .pp-bar .pp-view`, { text: 'Board' });
-  await page.waitFor((p) => !!document.querySelector(`${p} .pp-board .emu-pcb [data-part="sw0"].pp-target`), [P], { what: 'the board' });
+  await page.waitFor((p) => !!document.querySelector(`${p} .pp-board svg.pp-svg [data-part="sw0"].pp-target`), [P], { what: 'the board' });
 }
 const saved = async (page, name) => {
   await page.waitFor(() => !window.Silinx.active.tab.classList.contains('dirty'), [], { what: 'pin planning saved' });
@@ -80,10 +80,10 @@ uiTest('#2694 #2715 I/O Pin Planning on the Basys2: the Ports panel; ports onto 
     const pp = document.querySelector(p), side = pp.querySelector('.pp-ports-side'), board = pp.querySelector('.pp-board');
     return { cap: side.querySelector('.asm-cap').textContent, left: side.getBoundingClientRect().right <= board.getBoundingClientRect().left + 1,
       width: side.offsetWidth, shown: side.getClientRects().length > 0, table: !pp.querySelector('.pp-table').hidden,
-      under: [...board.children].map((e) => e.className), resFolded: pp.classList.contains('props-folded') };
+      under: [...board.children].map((e) => e.getAttribute('class')), resFolded: pp.classList.contains('props-folded') };
   }, P);
   let L = await look();
-  assert.deepEqual(L, { cap: 'Ports', left: true, width: 200, shown: true, table: false, under: ['emu-board-wrap'], resFolded: false });
+  assert.deepEqual(L, { cap: 'Ports', left: true, width: 200, shown: true, table: false, under: ['circuit-editor pp-svg'], resFolded: false });
   assert.deepEqual(await ports(page), ['→clk—', '▸→sw(3:0)0/4', '→go—', '▸←led(3:0)0/4', '▸←seg(6:0)0/7', '▸←an(3:0)0/4', '←y—']);
   // a bus on SW0: SW0..SW3; on LD4: LD4..LD7; seg and an on a digit; what each placed, in the console
   await dragTo(page, 'sw', '[data-part="sw0"]');
@@ -101,8 +101,8 @@ uiTest('#2694 #2715 I/O Pin Planning on the Basys2: the Ports panel; ports onto 
   assert.deepEqual(await said(page), ['I/O Pin Planning: clk → mclk.', 'I/O Pin Planning: y → vga_hsync.']);
   assert.deepEqual(await page.eval((p) => [...document.querySelectorAll(`${p} .pp-res .res.used`)].filter((e) => /clk|vga_hsync/.test(e.dataset.res)).map((e) => e.textContent), P),
     [`mclk${pins('basys2', 'mclk')[0]}`, `vga_hsync${pins('basys2', 'vga_hsync')[0]}`]);
-  // the parts show the bits placed on them
-  assert.deepEqual(await page.eval((p) => [...document.querySelectorAll(`${p} .pp-board .emu-port`)].map((e) => e.textContent).join(' '), P),
+  // the parts show the bits placed on them (the bench's signals at its parts)
+  assert.deepEqual(await page.eval((p) => [...document.querySelectorAll(`${p} .pp-board .circ-bd-port`)].map((e) => e.textContent).join(' '), P),
     'led<3> — led<2> — led<1> — led<0> — — sw<3> — sw<2> — sw<1> — sw<0> an<3> an<2> an<1> an<0> — — — —');
   // a bus expanded: its bits, where each is; one moved alone (the others kept), then one taken off by its ✕
   await page.click(`${P} .pp-port[data-port="led"] .pp-exp`);
@@ -126,9 +126,9 @@ uiTest('#2694 #2715 I/O Pin Planning on the Basys2: the Ports panel; ports onto 
   await dragTo(page, 'go', '[data-part="sw0"]');
   assert.deepEqual(await said(page), ['I/O Pin Planning: go → sw<0>.', 'I/O Pin Planning: sw<0> taken from sw<0>.']);
   await page.eval(() => window.SilinxApp.findDoc('pins').pinPlanner.undo());
-  assert.equal(await page.eval((p) => document.querySelector(`${p} [data-part="sw0"]`).title, P), 'sw<0> (P11): sw<0>');
+  assert.equal(await page.eval((p) => document.querySelector(`${p} [data-part="sw0"] title`).textContent, P), 'sw<0> (P11): sw<0>');
   await page.eval(() => window.SilinxApp.findDoc('pins').pinPlanner.redo());
-  assert.equal(await page.eval((p) => document.querySelector(`${p} [data-part="sw0"]`).title, P), 'sw<0> (P11): go');
+  assert.equal(await page.eval((p) => document.querySelector(`${p} [data-part="sw0"] title`).textContent, P), 'sw<0> (P11): go');
   // the Ports panel folded to a strip (Board Resources not), remembered; a click on the strip expands it
   await page.click(`${P} .pp-ports-side .asm-fold`);
   L = await look();
@@ -219,7 +219,8 @@ uiTest('#2694 #2715 I/O Pin Planning on the Nexys2: a bus wider than its buttons
     const s = document.querySelector(`${p} .pp-ports-side`);
     return [s.querySelector('.asm-cap').textContent, s.querySelector('.asm-fold').title, s.querySelector('.pp-port[data-port="led"]').title, s.querySelector('.pp-port[data-port="led"] .pp-exp').title, s.querySelector('.pp-port[data-port="go"] .pp-x').title];
   }, P), ['Portos', 'Recolher o painel dos portos', 'Arraste-o para uma peça da placa ou uma linha de Recursos da Placa', 'Expandir os seus bits', 'Retirá-lo do seu pino']);
-  assert.match(await page.eval((p) => document.querySelector(`${p} .emu-board-note`).textContent, P), /Arraste um porto para uma peça da placa$/);
+  // (the board's name under it, untranslated: its own)
+  assert.equal(await page.eval((p) => document.querySelector(`${p} .pp-board .circ-label`).textContent, P), 'Digilent Nexys2');
   await dragTo(page, 'y', '[data-part="sw0"]');
   await dragTo(page, 'clk', '[data-part="sw0"]');
   await page.rightClick(`${P} [data-part="sw0"]`);
@@ -228,4 +229,31 @@ uiTest('#2694 #2715 I/O Pin Planning on the Nexys2: a bus wider than its buttons
   assert.deepEqual(await said(page), ['I/O Pin Planning: y → sw<0>.', 'I/O Pin Planning: y is an output: sw is an input of the board.',
     'I/O Pin Planning: clk → sw<0>.', 'I/O Pin Planning: sw<0> taken from y.', 'I/O Pin Planning: removed from their pins: clk (sw<0>).']);
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('en')));
+});
+
+uiTest('#8372 I/O Pin Planning\'s Board view is the bench\'s drawing: the iCEBreaker + VGA, its module over its Pmods, its own LEDs and button targets; a port onto its green LED', E, async (page) => {
+  const device = { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' };
+  await makeProject(env, { name: 'PinBoardIce', board: 'icebreaker-vga', device, top: 'top', constraints: 'icebreaker-vga/constraints/top.pcf',
+    files: { 'icebreaker-vga/src/top.v': 'module top(input clk, input b, output g, output [4:0] led);\n  assign g = b;\n  assign led = 0;\nendmodule\n', 'icebreaker-vga/constraints/top.pcf': '' } });
+  folder = 'icebreaker-vga';
+  await page.setViewport(1366, 900);
+  await page.openProject('PinBoardIce');
+  await page.menu('Tools', 'I/O Pin Planning');
+  await page.waitFor(() => window.Silinx.active?.id === 'pins', [], { what: 'the planner' });
+  await page.click(`${P} .pp-bar .pp-view`, { text: 'Board' });
+  await page.waitFor((p) => !!document.querySelector(`${p} .pp-board svg.pp-svg .pp-target`), [P], { what: 'the board' });
+  seen = 0;
+  // the bench's drawing: one board drawn, the VGA module over it, its name under it; its parts' targets
+  assert.deepEqual(await page.eval((p) => {
+    const b = document.querySelector(`${p} .pp-board`);
+    return { arts: b.querySelectorAll('svg.emu-pcb-art').length, vga: b.querySelectorAll('.circ-vga').length, label: b.querySelector('.circ-label').textContent,
+      targets: [...b.querySelectorAll('.pp-target')].map((t) => `${t.dataset.part}=${t.dataset.res ?? 'an'}${t.dataset.idx ?? t.dataset.digit}`).sort() };
+  }, P), { arts: 1, vga: 1, label: '1BitSquared iCEBreaker + PmodVGA',
+    // (each pin of the board's LEDs and buttons, core/boards.js: led 5, btn 3, the green and red LEDs and the user button)
+    targets: [0, 1, 2].map((k) => `btn${k}=btn${k}`).concat('btn_n=btn_n0', [0, 1, 2, 3, 4].map((k) => `led${k}=led${k}`), 'ledg_n=ledg_n0', 'ledr_n=ledr_n0') });
+  // g onto the green LED: placed, its port written under it, the target ringed
+  await dragTo(page, 'g', '[data-part="ledg_n"]');
+  assert.deepEqual(await said(page), ['I/O Pin Planning: g → ledg_n.']);
+  assert.deepEqual(await page.eval((p) => [document.querySelector(`${p} [data-part="ledg_n"]`).classList.contains('pp-on'), document.querySelector(`${p} [data-part="ledg_n"] title`).textContent], P), [true, `ledg_n (${pins('icebreaker-vga', 'ledg_n')[0]}): g`]);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln.warn, #console-log .ln.err')].map((e) => e.textContent).filter((t) => /Pin Planning/.test(t))), []);
 });

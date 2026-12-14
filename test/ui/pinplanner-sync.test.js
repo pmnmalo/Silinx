@@ -38,7 +38,7 @@ async function views(page) {
     .map((r) => [r.cells[0].textContent, r.cells[3].querySelector('input').value]).filter(([, l]) => l)), D);
   const used = await usedPins(page);
   await show(page, 'board');
-  const board = await page.eval((d) => [...document.querySelectorAll(`${d} .pp-board .pp-on`)].map((e) => e.title.replace(/^.*\((\w+)\): (.*)$/, '$2 $1')).sort(), D);
+  const board = await page.eval((d) => [...document.querySelectorAll(`${d} .pp-board .pp-on`)].map((e) => e.querySelector('title').textContent.replace(/^.*\((\w+)\): (.*)$/, '$2 $1')).sort(), D);
   await show(page, 'text');
   return { table, used, board, text: await text(page) };
 }

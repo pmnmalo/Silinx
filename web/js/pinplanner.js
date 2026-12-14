@@ -16,7 +16,6 @@ import { constraintsExt, readPins, writePins } from './constraints-format.js';
 import { pinAttrsOf } from '/core/constraints-check.js';
 import { toolWide } from './editor-icons.js';
 import { mountSideFold } from './side-fold.js';
-import { mountPinBoard } from './pinplanner-board.js';
 import { mountPinPorts } from './pinplanner-ports.js';
 import { checkPins, mountPinText } from './pinplanner-text.js';
 import { followPinFile } from './pinplanner-file.js';
@@ -138,7 +137,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   const portsList = h('div', { class: 'pp-portlist' });
   const portsSide = h('aside', { class: 'pp-ports-side', hidden: true }, h('div', { class: 'asm-cap' }, 'Ports'), portsList);
   const portsView = board && mountPinPorts({ list: portsList, root, board, ports, assignments: () => asg, drop: boardDrop, remove: removeNets, readOnly });
-  // the view shown: the table, the board (its drawing loaded the first time: the emulator's module) or the text (#5642)
+  // the view shown: the table, the board (its drawing loaded the first time: the bench's, #8372) or the text (#5642)
   let view = 'table', boardView = null;
   const viewBtn = (id, label, title) => h('button', { type: 'button', class: 'asm-btn asm-wide pp-view', 'data-view': id, title, onclick: () => setView(id) }, label);
   const viewBtns = [viewBtn('table', 'Table', 'The assignments as a table'), viewBtn('board', 'Board', board ? 'Drag the ports onto the parts of the board' : 'Select a board in Design Properties'),
@@ -147,8 +146,8 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   async function setView(id) {
     if (view === 'text' && id !== 'text') textView.sync();
     if (id === 'board' && !boardView) {
-      const emulator = await import('./emulator-style.js');
-      boardView = mountPinBoard({ host: boardHost, board, title: top, assignments: () => asg, pinMenu, emulator });
+      const { mountPinBoard } = await import('./pinplanner-board.js');
+      boardView = mountPinBoard({ host: boardHost, board, assignments: () => asg, pinMenu });
     }
     view = id;
     render();

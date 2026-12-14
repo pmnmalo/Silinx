@@ -89,7 +89,7 @@ for (const board of Object.keys(PCB)) {
     await page.menu('Tools', 'I/O Pin Planning');
     await page.waitFor(() => window.Silinx.active?.id === 'pins', [], { what: 'the planner' });
     await page.click('.doc:not([hidden]) .pin-planner .pp-bar .pp-view', { text: 'Board' });
-    await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .pin-planner .pp-board .emu-pcb svg.emu-pcb-art'), [], { what: 'the board' });
+    await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .pin-planner .pp-board svg.emu-pcb-art'), [], { what: 'the board' });
     await check(2, 'the planner over the emulator');
     // back to the emulator, then to the planner
     await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));

@@ -18,7 +18,8 @@ constraints file is not a new source: I/O Pin Planning makes it. Each device kee
 (`basys2/constraints/counter.ucf`), and Set as Top Module switches to the new top's; renaming a module renames its file
 with it. In the Design pane, the top
 module's row has an **[I/O Pins]** tag: click it to open I/O Pin Planning for that device and module (its Table, Board
-and Text views). The first time a module is the top, its pins start from the board's, matched by its ports' names
+and Text views; the Board view is the board as the bench draws it, the ports dragged from its Ports panel onto its LEDs,
+switches, buttons and digits). The first time a module is the top, its pins start from the board's, matched by its ports' names
 (clk, led, sw, btn…); saving writes the file. The Files view lists the constraints files. I/O Pin Planning always opens
 on the Design page, also from the Implementation tab's processes and when Try it asks for the pins.
 

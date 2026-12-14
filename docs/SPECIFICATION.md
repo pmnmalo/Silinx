@@ -1011,6 +1011,12 @@ are:
   module said (`fpga: an FPGA node with no module`). The MCP's `pin_planning` with `node` does the same (#8301); with
   none on a bench of several devices, it asks for one.
   - Its Table and Board views show its module's ports on its board, and write the file.
+  - Its Board view draws the board as the bench draws it (#8372: its SVG drawing, `drawBoard` of
+    `web/js/circuit-draw-board.js`, one drawing of every board), its name under it and the ports at its parts and its
+    connectors' pins as the bench writes them; a port dragged from its Ports panel onto a part (an LED, a switch, a
+    button, a digit: a box over it, ringed when a bit is on it, its tip the pin and the bit) is placed there, and a
+    part's right-click menu takes the bit off its pin (`web/js/pinplanner-board.js`). What the drawing has no part for
+    is dropped on Board Resources' rows.
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
   - Its Check button checks the file against its module and its board (Check Constraints).
   - The FPGA board part on the bench names the file (its `constraints`; not in its Properties since #7594).
@@ -2146,7 +2152,7 @@ Simulate Post-… Model); its netlist models in Try it are #8118. The flow step'
 **Every FPGA runs in Try it** (#8051's phase 6b, engine B): there is no board view of its own (the Board Emulator,
 `openEmulator`, its module `emulator.js`, its toolbar, side panel, serial terminal and compiled engine's worker,
 `emulate-remote.js`, were removed). What both used stays, in modules of its own: the boards' drawings and parts (`web/js/emulator-board.js`, the
-layouts), their style and 7-segment digit (`web/js/emulator-style.js`, I/O Pin Planning's Board view's too), the compiled
+layouts), their style and 7-segment digit (`web/js/emulator-style.js`, the bench's drawing's too), the compiled
 engine's Yosys (`web/js/emulator-yosys.js`, Verify's and the exercises' too), the LEDs' look, the print view, the scope
 and the XADC panel. A view kept before (a reload, a design link's `ui=`, a followed owner's) with an old board view's document (`emulator:<top>[@<model>]`) opens nothing in its place, without a message (its other documents open as before);
 a shared project's follower follows only Try it. The console's emulation lines are Try it's, Design's (no filter of their own, #8386). Until #8118, a lone FPGA's netlist models run as waves only (Simulate Post-… Model), not on its

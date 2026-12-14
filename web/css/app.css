@@ -451,6 +451,11 @@ html[data-ui] .menu-popup .mi:has(> .sc > .collab-roles):hover { background: non
 .pin-planner .pp-target.pp-on { outline: 2px solid #ffcf66; outline-offset: 2px; border-radius: 3px; }
 .pin-planner .pp-target.pp-over { outline: 3px solid #4da3ff !important; outline-offset: 2px; }
 .pin-planner .pp-res .res.pp-target.pp-over { outline-offset: -2px; }
+/* (the board's drawing, the bench's SVG one, #8372: a part's target a box over it, ringed as the rows are) */
+.pin-planner .pp-svg { display: block; max-width: none; }
+.pin-planner .pp-svg .pp-target { fill: transparent; stroke: none; outline: none; cursor: copy; }
+.pin-planner .pp-svg .pp-target.pp-on { stroke: #ffcf66; stroke-width: 2; }
+.pin-planner .pp-svg .pp-target.pp-over { stroke: #4da3ff; stroke-width: 3; outline: none !important; }
 .pp-ghost { position: fixed; z-index: 1000; pointer-events: none; padding: 2px 8px; border-radius: 4px; background: #316ac5; color: #fff; font: 12px var(--mono, monospace); }
 
 /* impact */
