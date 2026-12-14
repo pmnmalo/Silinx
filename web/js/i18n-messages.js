@@ -87,6 +87,7 @@ export const MESSAGES_PT_PATTERNS = [
   // (iMPACT's and Program's jobs, web/js/impact.js, program-open.js)
   [/^(Programming|Verifying|Erasing|Backing up) (.+?) failed: ([\s\S]*)$/, (m, w, x, e) => `${{ Programming: 'A programação', Verifying: 'A verificação', Erasing: 'O apagamento', 'Backing up': 'A cópia de segurança' }[w]} ${of(x)} falhou: ${failure(e)}`],
   [/^Reloading the FPGA from the PROM failed: ([\s\S]*)$/, (m, e) => `O recarregamento da FPGA a partir da PROM falhou: ${failure(e)}`],
+  [/^Scanning JTAG chain failed: ([\s\S]*)$/, (m, e) => `O varrimento da cadeia JTAG falhou: ${failure(e)}`],   // (#8494)
   [/^(Browse KiCad Libraries|KiCad catalogue|Export Parts as KiCad Package|Import KiCad Part|Edit Symbol|Rename Project|I\/O Pin Planning): ([\s\S]*?)(\.?)$/,
     (m, w, e, dot) => `${{ 'KiCad catalogue': 'Catálogo KiCad' }[w] || tr(w)}: ${tr(e + dot)}`],
   // (a bench has no HDL test bench, #8219: core/bench-hdl.js)
