@@ -60,8 +60,9 @@ uiTest('#8372 the debugger on the bench\'s Try it: Pause stops the processor, it
   await stopAfter(page, n, 'stopped by Pause');
   assert.match((await lines(page)).find((l) => /^Try it: bench: uno stopped at /.test(l)), /^Try it: bench: uno stopped at uno\/blink\.asm:(11|12|13|14|15|16|17|18|19|20), at .+\.$/);
   await page.waitFor((b) => !document.querySelector(`${b} .circ-run-panels .sysemu-dbg-cap`).hidden && !!document.querySelector(`${b} .circ-run-panels .sys-frame`) && !document.querySelector(`${b} .sys-step`).hidden, [BAR], { what: 'its panels and steps' });
-  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .try-bar button`)].filter((x) => x.getClientRects().length).map((x) => x.textContent.trim()), BAR),
-    ['▶ Run', '⏭ Step', '⟲ Power cycle', 'Step Into', 'Step Over', 'Step Out', 'Run to Cursor', '⇆', '✕']);
+  // (its ⋮ by its name, When hidden's, #8476, #8521)
+  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .try-bar button`)].filter((x) => x.getClientRects().length).map((x) => x.textContent.trim() || `[${x.getAttribute('aria-label')}]`), BAR),
+    ['▶ Run', '⏭ Step', '⟲ Power cycle', 'Step Into', 'Step Over', 'Step Out', 'Run to Cursor', '[When hidden]', '⇆', '✕']);
   assert.equal(await page.eval((b) => document.querySelector(`${b} .circ-run-panels .sys-mem-row[data-addr="256"] .sys-mem-labels`)?.textContent.trim(), BAR), 'cnt+0 buf+1');
   assert.ok(await page.eval((b) => !!document.querySelector(`${b} .circ-run-panels .sys-reg-v[data-reg="PC"]`), BAR));
   // Step Into: one line on, stopped again

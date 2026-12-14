@@ -66,7 +66,8 @@ uiTest('#3742 Try it on another board\'s constraints: said, their regeneration o
   assert.doesNotMatch(ucf, /"(B8|P11|L3|M5|M11)"/);
   const after = (await lines(page)).filter((t) => /^Try it|WARNING|ERROR|regenerated/.test(t)).slice(2);
   assert.deepEqual(after, [BAD, 'mimas_v2/constraints/top.ucf regenerated for Numato Mimas V2: clk, sw, led',
-    'Try it: top on its board', 'Try it: bench: compiling…', 'Try it: bench: mimas_v2 ready, 1 board(s).',
+    'Try it: top on its board', 'Try it: bench: compiling…', 'Try it: bench: mimas_v2: Clock clk: 100 MHz on the board',   // (its clock, said its first run, #8496, #8522)
+    'Try it: bench: mimas_v2 ready, 1 board(s).',
     'Try it: bench: mimas_v2: the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; '
     + 'the event-driven engine shows X values and the design\'s messages.']);
   assert.deepEqual(page.dialogs, []);
