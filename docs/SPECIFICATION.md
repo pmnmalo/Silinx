@@ -31,7 +31,10 @@ again) and the rate against real time; its panel's body, below the bar, the old 
 each FPGA's box (its model, its engine, its timing's divider, its Watch, oscilloscope and XADC), the terminals the drawing
 does not show (a processor board's USB serial: the bench's Terminal parts show their own) and the debugger while its
 processor is stopped. The first time the panel opens, the bench's drawing is fitted once to the room it leaves, the whole
-board in view, unless it was panned or zoomed by hand (#8459, UI-GUIDELINES' Try it). The System Emulator's view of before is left only to its Print and its tests until it is removed
+board in view, unless it was panned or zoomed by hand (#8459, UI-GUIDELINES' Try it). Try it places nothing on the bench by
+itself (the maintainer's decision, #8372): no breadboard kits on a board's headers, as the old view drew them; the user
+places the bench's own parts (a logic switch, a button, an LED…) and wires them to the header pins the constraints give,
+and Try it runs them with the board. The System Emulator's view of before is left only to its Print and its tests until it is removed
 with the boards' DOM drawings (#8372's phase 6). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are devices of the bench as the bench's own are,
