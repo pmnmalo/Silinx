@@ -2038,7 +2038,13 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   at its slowest device's pace), or when its design cannot be compiled.
 - **Its box** per FPGA, in the bench's Try it panel's body (#8372 phase 4; the old view's side panel while it is left):
   Watch and the oscilloscope (on any bench, kept per device under its top module's key, silinx.json's `emulator`), its
-  model, its engine, its timing scale.
+  model, its engine, its timing scale; and, when its constraints wire them, its **VGA monitor** (640×480, its timing's
+  summary under it) and its **serial terminal** (its baud rate, Clear, a line typed sent on its RX pin) (#8372, the
+  maintainer's decision of 2026-12-14: `fpgaPanelViews` of `web/js/bench-emu-fpga.js`).
+- **Its character LCD** (the Spartan-3E's and -3A's Starter Kits', the DE2-115's) is written live on the board's
+  drawing, on its glass, its custom characters drawn from their dots, nothing while it is off (#8372, the maintainer's
+  decision of 2026-12-14, "No desenho da placa": the board's `lcd` place, `web/js/circuit-draw-board.js` `lcdCells`), as
+  the Explorer 16/32's LCD is.
 - **One list of rates** for every Try it: Real time, Max speed (the scheduler's windows run unpaced), ½, 1/10, 1/100 and
   1/1000 of real time; a bench holding one FPGA and no processor has its clock's rates too (100 kHz … 1 Hz: the FPGA's
   clock slowed).

@@ -22,7 +22,7 @@ import { h } from './ui.js';
 import { mountBoardParts } from './emulator-board.js';
 import { manualClocks } from '/core/emulate.js';
 import { mountEmuZoom } from './bench-emu-zoom.js';
-import { fpgaPeripherals } from './bench-emu-fpga.js';
+import { fpgaPeripherals, fpgaPanelViews } from './bench-emu-fpga.js';
 import { engineNotes, fpgaSideBoxes, rateSelect, setEnginePref, tryEngine } from './bench-emu-side.js';
 import { lookInto } from './bench-emu-look.js';
 import { injectStyle } from './emulator-style.js';
@@ -205,8 +205,8 @@ export function mountSystemEmulator(host, opts) {
   }
   function layout() {
     pinsOf.clear();
-    // (headless, the bench's Try it's: no boards drawn here; its FPGAs' boxes and its terminals its panels, #8372 phase 4)
-    views = opts.headless ? new Map() : new Map(boards.map(b => {
+    // (headless, the bench's Try it's: no boards drawn here; its FPGAs' boxes (their VGA monitors, serial terminals) and its terminals its panels, #8372)
+    views = opts.headless ? fpgaPanelViews(boards, { ready: () => ready, say: (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level) }) : new Map(boards.map(b => {
       if (b.kind === 'fpga') return [b.id, fpgaView(b)];
       if (b.kind === 'circuit') return [b.id, circuitView(b)];
       // (an Explorer 16/32's buttons, potentiometer and temperature sensor set through the worker, #5484)
@@ -224,6 +224,7 @@ export function mountSystemEmulator(host, opts) {
       mountEmuModules({ main: boardsEl, menu: more.menu, changed: () => paint() }); }   // (its VGA monitor, serial terminal… shown or hidden, #8135)
     fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; setEnginePref(e); restart(); },
       onScale: (id, k) => { scales[id] = k; restart(); } }));   // (its timing generics' divider, #8135)
+    if (opts.headless) for (const v of views.values()) v.mount(fpgaBoxes);   // (each FPGA's VGA monitor and serial terminal in its box, #8372)
     stopLooks = lookInto(fpgaBoxes, ready, (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level));   // (each FPGA's Watch, oscilloscope and XADC, #8051 phase 3d)
     rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period);
     terms.replaceChildren(...terminalViews({ ready, opts, reals, say }));   // (its terminals: web/js/bench-emu-terms.js)

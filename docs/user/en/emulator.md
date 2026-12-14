@@ -43,7 +43,9 @@ menu hides it (*Modules on the headers*).
   until **Zoom to Fit**; the status line says the zoom ("Zoom 61 % (fit)"). The Properties panel scrolls to its last
   box.
 - A **VGA monitor**: the 640×480 picture the design scans out, its sync timing measured and what is wrong with it
-  said.
+  said, in the board's box under the Try it bar, with its **serial terminal** when the board has one.
+- A board's **character LCD** (the Spartan-3E and Spartan-3A Starter Kits', the DE2-115's) shows its text on the
+  board's drawing.
 - A **watch list** of internal signals, and the clock rate, real time or slower. Each signal is named from the top,
   without the top's own name (`led`, `u_u1.q`; its whole path in its tip).
 - Two engines: the design **compiled** (tens of millions of cycles per second), or the **event-driven** simulation of

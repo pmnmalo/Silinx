@@ -114,6 +114,8 @@ export function s3ePlaces(board) {
     at('silk', x, SW_Y + 52, { text: `SW${k}` });
     at('port', x, SW_Y + 63, { res: 'sw', k });
   }
+  // (its character LCD's 16 x 2 cells: the bench's drawing writes its text there, #8372)
+  at('lcd', LCD.x + LCD.w / 2, LCD.y + LCD.h / 2 - 32, { cellW: LCD.cellW, cellH: LCD.cellH, cw: LCD.cw, ch: LCD.ch });
   return out;
 }
 s3eLayout.lcd = true;   // the layout shows the character LCD

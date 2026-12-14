@@ -129,3 +129,16 @@ export function fpgaPeripherals({ b, compiled, say, setBaud, sequence, power }) 
     reset() { vga?.reset(); serial?.reset(); last = null; },
   };
 }
+
+/** The bench's Try it's FPGA boards (#8372: no board drawn but the bench's, its LCD there): each one's VGA monitor and
+ *  serial terminal, when its constraints wire them, in its box of the Try it panel's body (fpgaSideBoxes' `data-node`),
+ *  painted as the System Emulator's board; a Map of node → { wantsVga(), paint(shown), mount(boxes) }. `ready()` the
+ *  run's worker, `say(text, level)` the run's message. */
+export function fpgaPanelViews(boards, { ready, say }) {
+  return new Map(boards.filter(b => b.wiring).map(b => {
+    const r = () => ready();
+    const p = fpgaPeripherals({ b, compiled: r().inputs.plan.fpga.find(f => f.id === b.id)?.engine !== 'event', setBaud: baud => r()?.baud?.(b.id, baud),
+      sequence: s => r()?.sequence?.(b.id, s), power: on => r()?.power?.(b.id, on), say });
+    return [b.id, { wantsVga: p.wantsVga, paint: s => p.paint(s), mount: boxes => { const box = boxes.querySelector(`[data-node="${CSS.escape(b.id)}"]`); if (box) p.mount(box); } }];
+  }));
+}

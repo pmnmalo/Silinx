@@ -250,6 +250,32 @@ function placed(art, q, live = null) {
   } else if (q.kind === 'power' && q.flat) art.append(sv('rect', { x: x - 31, y, width: 62, height: 20, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x + 2, y: y + 2, width: 26, height: 16, rx: 1, class: 'circ-bd-pow-knob' }));
   else if (q.kind === 'power' && q.round) art.append(sv('circle', { cx: x, cy: y + 13, r: 13, class: 'circ-bd-pow-red' }));
   else if (q.kind === 'power') art.append(sv('rect', { x: x - 8, y, width: 16, height: 36, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x - 7, y: y + 2, width: 14, height: 15, rx: 1, class: 'circ-bd-pow-knob' }));
+  else if (q.kind === 'lcd') lcdCells(art, q, live);   // (its character LCD's text, #8372)
+}
+
+// a board's character LCD on the bench's Try it (#8372: the Spartan-3E's and -3A's Starter Kits', the DE2-115's): its two
+// rows of 16 cells where the board's glass has them (q: the first cell's row's middle x, its top y; a cell's pitch and
+// size), `live.lcd` its rows' character codes (core/bench-emu.js fpgaShows'; null: off), a custom character (0–15)
+// drawn from its dots (`live.cgram`, 8 rows of 5 a character), a code past the ROM's ASCII left blank
+function lcdCells(art, q, live) {
+  const rows = live?.lcd;
+  if (!Array.isArray(rows)) return;
+  const x0 = q.x - (15 * q.cellW + q.cw) / 2, cg = live.cgram ?? [];
+  rows.slice(0, 2).forEach((line, r) => {
+    const codes = typeof line === 'string' ? [...line].map((c) => c.charCodeAt(0)) : line;
+    const y = q.y + r * q.cellH, text = codes.map((c) => (c >= 0x20 && c < 0x7e ? String.fromCharCode(c) : ' ')).join('');
+    const row = sv('g', { class: 'circ-bd-lcd', 'data-row': String(r), 'data-text': text.trimEnd() });
+    codes.forEach((c, i) => {
+      const x = x0 + i * q.cellW;
+      if (c >= 0x20 && c < 0x7e && c !== 0x20) row.append(sv('text', { x: x + q.cw / 2, y: y + q.ch * 0.8, 'text-anchor': 'middle', 'font-size': q.ch * 0.8 }, String.fromCharCode(c)));
+      else if (c < 16) {
+        // (its 5 x 8 dots, those on)
+        const dx = q.cw / 5, dy = q.ch / 8, base = (c & 7) * 8;
+        for (let j = 0; j < 8; j++) for (let k = 0; k < 5; k++) if ((cg[base + j] >> (4 - k)) & 1) row.append(sv('rect', { x: x + k * dx, y: y + j * dy, width: dx * 0.85, height: dy * 0.85 }));
+      }
+    });
+    art.append(row);
+  });
 }
 
 // the design's signal at a board's part where the Board Emulator writes it (its `port` place, under the part's silkscreen,

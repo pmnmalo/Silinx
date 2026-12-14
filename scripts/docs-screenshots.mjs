@@ -232,12 +232,17 @@ export const SHOTS = [
     async run(page, env, { lang }) {
       await example(page, env, 'vga-fpga', 'vga', { board: 'nexys3' });
       await emulate(page);
-      // (the monitor under its board, #8051: both fitted are small; zoomed in to about 70 %, the monitor brought into view)
-      for (let k = 0; k < 6 && await page.eval(() => (Number(document.querySelector('.doc:not([hidden]) .sys-emu-boards')?.style.zoom) || 1) < 0.65); k++) {
-        await page.click('.doc:not([hidden]) .sys-emu .emu-zin'); await sleep(300);
-      }
-      await page.eval(() => { document.activeElement?.blur(); document.querySelector('.doc:not([hidden]) .emu-vga').scrollIntoView({ block: 'end', inline: 'start' }); });
-      await page.mouse('mouseMoved', 1100, 600);
+      // (its monitor in its box of Try it's panel, #8372: a picture)
+      await page.waitFor(() => document.querySelector('.doc:not([hidden]) .circ-run-panels .emu-vga-nosig')?.hidden, [], { what: 'the VGA picture', timeout: 90000 });
+      // (the panel moved to the left by its ⇆, the window's height its own: the whole monitor in view, the board beside it)
+      await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .try-panel button')].find((b) => b.textContent.trim() === '⇆')?.click());
+      await sleep(800);
+      // (widened by its edge to the monitor's width)
+      const grip = await page.eval(() => { const r = document.querySelector('.doc:not([hidden]) .dock-grip').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await page.drag(grip, { x: grip.x + 260, y: grip.y });
+      await sleep(800);
+      await page.eval(() => { window.Silinx.active.circuitEditor.fit(); document.activeElement?.blur(); document.querySelector('.doc:not([hidden]) .circ-run-panels .emu-vga').scrollIntoView({ block: 'end' }); });
+      await page.mouse('mouseMoved', 1100, 300);
       await sleep(1000);
     },
   },

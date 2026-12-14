@@ -157,6 +157,8 @@
 .circuit-editor .circ-bd-pow-red { fill: #c8302a; stroke: #b9bcc0; stroke-width: 2; }
 /* the Explorer 16/32's LCD rows, R6's knob and its and the TC1047A's values on the bench's run (#8362) */
 .circuit-editor .circ-exp-lcd { font: bold 22px var(--asm-mono, monospace); fill: #1c2a08; white-space: pre; letter-spacing: 2px; }
+.circuit-editor .circ-bd-lcd text { font-family: var(--asm-mono, monospace); font-weight: bold; fill: #1c2a08; }   /* (an FPGA board's character LCD, #8372) */
+.circuit-editor .circ-bd-lcd rect { fill: #1c2a08; }
 .circuit-editor .circ-exp-knob { fill: #d8dadb; stroke: #4a4d50; }
 .circuit-editor .circ-exp-val { font: bold 9px var(--asm-mono, monospace); fill: #ffcf66; pointer-events: none; }
 .circuit-editor .circ-label, .circuit-editor .circ-supply-text { font: 10px var(--asm-mono, monospace); fill: var(--asm-fg); }

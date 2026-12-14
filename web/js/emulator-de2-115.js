@@ -115,6 +115,8 @@ export function de2115Places(board) {
     at('btn', x, KEY_Y - 20, { k, cls: 'emu-btn d2-btn', w: 40, h: 40, look: 'blue' });
     at('port', x, KEY_Y + 19, { res: 'btn', k });
   }
+  // (its character LCD's 16 x 2 cells: the bench's drawing writes its text there, #8372)
+  at('lcd', LCD.x, LCD.y, { cellW: LCD.cellW, cellH: LCD.cellH, cw: LCD.cw, ch: LCD.ch });
   return out;
 }
 // its parts' look: the small SMD LEDs, the switches' levers, the blue caps on their dark bases; the ports small (its
