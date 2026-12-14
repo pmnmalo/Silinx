@@ -35,3 +35,6 @@ In detail:
   as a board open (`isBoardRun`), as the old view's did (#5299).
 - **A button kept pressed by Shift+click (#8512):** a board's button Shift+clicked stays pressed until it is
   Shift+clicked again, then is let go at once, paused too.
+- **A board's power switch clicked twice quickly stays on (#8525):** on the bench's Try it, its drawing showed the switch
+  as the worker's last state had it, so a second click before the next state turned the board off again and its VGA
+  picture never came back. The drawing now shows it as its last click set it.

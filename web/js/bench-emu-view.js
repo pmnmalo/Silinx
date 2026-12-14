@@ -13,7 +13,7 @@
 //
 //   const v = mountSystemEmulator(host, { system, prepare(system) -> { run, inputs } | { error }, onMessage(text, level), models(),
 //     cursor(file) (its editor's cursor's line, #6627) });
-//   v.run(); v.pause(); v.step(); v.restart(); v.rate(f); v.press(node, res, idx, on); v.set(node, pin, value); v.hold(node, pin, on); v.power(node, on) (an FPGA board's power switch, as its click, #8504); v.pin(node, pin, mode); v.state(); v.boards(); v.load(); v.held(); v.destroy();
+//   v.run(); v.pause(); v.step(); v.restart(); v.rate(f); v.press(node, res, idx, on); v.set(node, pin, value); v.hold(node, pin, on); v.power(node, on) (an FPGA board's power switch, as its click, #8504); v.powered(node) (whether it is on, as its last click set it; null: no such board, #8503); v.pin(node, pin, mode); v.state(); v.boards(); v.load(); v.held(); v.destroy();
 // Its options name (its messages' run, Emulate Bench by default), headless, seen and onFrame: the bench's Try it on its own
 // drawing (#7785, web/js/circuit-try-bench.js).
 // While it is not seen (another browser tab, another document tab) it is held, as the Board Emulator (#5276:
@@ -150,7 +150,7 @@ export function mountSystemEmulator(host, opts) {
       setKnobEnd() {}, inVal: new Map(), manual: manualClocks(b.wiring), turn: p.turn, powered: p.powered, setPower: v => p.setPower(v),
     });
     p.mount(main);
-    return { el: main, wantsVga: p.wantsVga, setPower: on => p.setPower(on), paint(s) {
+    return { el: main, wantsVga: p.wantsVga, setPower: on => p.setPower(on), powered: () => p.powered(), paint(s) {
       leds.forEach((l, k) => Object.assign(l.style, ledLook(s?.leds[k] ?? 0, l.dataset.colour)));
       digits.forEach((d, k) => d && d.set(s?.digits[k] ?? null));
       p.paint(s);
@@ -364,7 +364,7 @@ export function mountSystemEmulator(host, opts) {
       if (on) { holds.press(key, { now: clock.now, busy: !!clock.busy }); ready?.set(node, pin, 1); return; }
       holds.release(key, { until, now: clock.now, go: () => { ready?.set(node, pin, 0); released?.(); } });
     },
-    power: (node, on) => views?.get(node)?.setPower?.(on), send(node, bytes) { const rb = reals.get(node); if (rb?.connected()) rb.send(bytes); else ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785; a real board's while joined, #8475)
+    power: (node, on) => views?.get(node)?.setPower?.(on), powered: (node) => views?.get(node)?.powered?.() ?? null, send(node, bytes) { const rb = reals.get(node); if (rb?.connected()) rb.send(bytes); else ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785; a real board's while joined, #8475)
     terminals: () => ready?.terminals ?? [], more: () => more.el, sequence: (node, steps) => ready?.sequence?.(node, steps),   // (its ⋮, When hidden: the bench's Try it bar's too, #8476; an FPGA board's levels in time: a knob's turn, #8496)
     /** The boards it runs (core/bench-emu.js emulationBoards'), and the rate against real time it keeps (load: its text). */
     boards: () => boards,

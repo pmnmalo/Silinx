@@ -200,7 +200,10 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
       return Object.fromEntries(model().parts.flatMap((p) => {
         const node = p.label || p.id;
         if (terms.has(node)) return [[p.id, { text: text[node] ?? '' }]];   // (a Terminal: its text received)
-        return partDefOf(p)?.kind === 'board' ? [[p.id, { ...st[node], ins: ins[node] ?? {}, knob: knobs[node] ?? 0 }]] : [];
+        // (its power switch as its last click set it, not as the worker's last state says: a click on it again before that
+        // state came turned it off again, #8525; off, dark at once, as that state is: core/bench-emu.js)
+        const on = v.powered(node), shows = on === false ? { leds: [], digits: [], off: true } : on ? { ...st[node], off: false } : st[node];
+        return partDefOf(p)?.kind === 'board' ? [[p.id, { ...shows, ins: ins[node] ?? {}, knob: knobs[node] ?? 0 }]] : [];
       }));
     },
     /** A line typed into a Terminal (its part `id`), sent with its newline, as the Emulator's terminal sends it. */

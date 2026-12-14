@@ -425,12 +425,16 @@ uiTest('Try it: the VGA monitor draws the picture the design scans out, its timi
   await widget(page, 'sw3');   // sw = 8: column 64
   await page.waitFor((x) => { const d = document.querySelector('.doc:not([hidden]) .circ-simbar .emu-vga canvas').getContext('2d').getImageData(x, 210, 1, 1).data; return d[2] === 255; }, [70], { what: 'the square at column 64' });
   assert.deepEqual(await pixel(page, 10, 210), [0, 109, 0]);
-  // power off: no signal
+  // power off: no signal (the board off at once, as its click set it, before the worker's next state: a second click before
+  // that state turned it off again, the picture never back, #8503)
+  const off = () => page.eval((n) => window.__board(n)?.off ?? null, id);
   await widget(page, 'power');
+  assert.equal(await off(), true, 'off at its click');
   await page.waitFor(NOSIG_SHOWN, [], { what: 'no signal without power' });
   assert.equal(await stat(), '');
   await widget(page, 'power');
-  await page.waitFor(() => { const e = document.querySelector('.doc:not([hidden]) .circ-simbar .emu-vga-nosig'); return getComputedStyle(e).display === 'none'; }, [], { what: 'the picture again, no "No signal" over it', timeout: 60000 });   // (its design started again: a while on CI's machines)
+  assert.equal(await off(), false, 'on at its click');
+  await page.waitFor(() => { const e = document.querySelector('.doc:not([hidden]) .circ-simbar .emu-vga-nosig'); return getComputedStyle(e).display === 'none'; }, [], { what: 'the picture again, no "No signal" over it' });
   // (a frame measured again before the pause: the first VSYNC comes up to a frame after power-up)
   await page.waitFor((e) => document.querySelector(`${e} .emu-vga-stat`)?.textContent === '640×480 · 59.52 Hz · line 32.00 µs · 525 lines', [EMU], { what: 'the timing again', timeout: 30000 });
   // no warning of the monitor (in the console, #2718)
