@@ -120,7 +120,7 @@ uiTest('#5642 #5878 #8085 #8051 Tasks ▸ Implement: I/O Pin Planning (its tree\
   await page.openProject('PinEmu');
   // (Emulate's tree, its [I/O Pins] tag, gone with its task, #8051)
   assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), [...document.querySelectorAll('.row-tag[data-tag=pins]')].filter((b) => !b.closest('#hier')).length]), [false, 0]);   // (the Design pane's top's own, #8302)
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent === 'I/O Pin Planning' && e.getClientRects().length), [], { what: 'Implement\'s processes' });
   // its tree's: on the Design page (#8085)
   await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
@@ -130,9 +130,10 @@ uiTest('#5642 #5878 #8085 #8051 Tasks ▸ Implement: I/O Pin Planning (its tree\
   await page.click(`${D} .pp-view[data-view=text]`);
   await page.waitFor(() => window.Silinx.active.pinText()?.getValue() === 'NET "led" LOC = "M5" ;\n', [], { what: 'the Text view' });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
-  // Implement: not its tab there; its device's menu's I/O Pin Planning brings the Design page forward again
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  assert.equal((await where(page)).tab, false, 'not in Implement');
+  // Design's Implementation tab (#8388: the Implement task, where it was hidden, before): Design's documents, I/O Pin
+  // Planning still in front; its device's menu's I/O Pin Planning keeps it there
+  await page.implementation();
+  assert.deepEqual(await where(page), { task: 'edit', active: 'pins', tab: true }, 'still in front on the Implementation tab');
   await runRowItem(page, '#procs', 'Basys2', 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'on the Design page' });
   assert.deepEqual(await where(page), { task: 'edit', active: 'pins', tab: true });

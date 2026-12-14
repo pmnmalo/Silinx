@@ -35,7 +35,7 @@ const oldDoc = () => {
 };
 // the FPGA node's processes in Implement's tree (#8051: the Emulate tree's before): their labels
 async function nodeProcs(page) {
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => document.querySelector('#procs li[data-proc="uc-pins-fpga"]')?.getClientRects().length > 0, [], { what: 'the FPGA node\'s processes' });
   return page.eval(() => [...document.querySelectorAll('#procs li[data-proc="impl-n-fpga"] > ul > li > .row .lbl')].map((x) => x.textContent));
 }
@@ -83,7 +83,7 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   assert.equal(JSON.parse(fs.readFileSync(file('SysPins', 'bench.circ.json'), 'utf8')).parts.find((p) => p.label === 'fpga').constraints, 'fpga/uart.ucf');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => document.querySelector('#procs li[data-proc="uc-pins-fpga"] > .row .lbl')?.textContent === 'Planeamento de Pinos de E/S', [], { what: 'Portuguese' });
   assert.ok(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^bench\.circ\.json: fpga: os seus pinos escritos no seu ficheiro de restrições fpga\/uart\.ucf/.test(l.textContent))), 'the console\'s line in Portuguese');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

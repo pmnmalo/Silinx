@@ -359,7 +359,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Implementation** with the **Silinx toolchain** (the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker, ULX3S, Tang Nano 9K, Tang Nano 20K, Tang Nano 4K, Tang Nano 1K, Tang Primer 20K, Tang Primer 25K and GateMate evaluation
   boards, the default; the Basys 3 and Nexys A7 too, an experimental family, AMD Vivado their default; in the
   browser or locally; Xilinx ISE 14.7's XST no more), or with AMD Vivado or Intel Quartus Prime for their boards, with
-  live per-step status (✓ / ⚠ / ✗) in the Implement task's tree
+  live per-step status (✓ / ⚠ / ✗) in the Design side panel's Implementation tab
   (restored when the project is reopened), *Stop*, every warning/error in the Warnings/Errors tabs,
   and utilization/timing reports in the *Design Summary*. Simulation and editing stay available
   while an implementation runs. Ports without a pin constraint get free I/O pins automatically when
@@ -467,7 +467,7 @@ On a phone (a screen under 600 px wide) Silinx is for reading, simulating and em
 tablet's and a computer's (#5121).
 
 - **One pane at a time**, the whole screen: the side panel (Start, Design, Files…; Simulate's test benches, its
-  Instances and Objects; Implement's processes), the document, or the console, switched by the bar at the bottom:
+  Instances and Objects; the Implementation tab's processes), the document, or the console, switched by the bar at the bottom:
   *Panels*, *Document*, *Console*. A new error or warning puts a dot on *Console*.
 - **The main toolbar** keeps *Open Project*, *Undo*, *Redo* and *Find in Project*; the other tools are in its
   *More tools* (⋯) menu. Menus take the whole width, dialogs and wizards the whole screen.

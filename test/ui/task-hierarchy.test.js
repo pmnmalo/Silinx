@@ -39,7 +39,7 @@ async function noWarnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter((l) => /^(WARNING|ERROR)/.test(l))), []);
 }
-const task = async (page, t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t], { what: t }); };
+const task = (page, t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
 
 uiTest('#5789 Implement and Simulate: the project, its device, the top (no badge) and its processes; each test bench and its objects; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Hier', board: 'basys2', top: 'top', files: { 'src/top.v': TOP, 'src/inv.v': INV, 'sim/tb_top.v': TB }, roles: { 'sim/tb_top.v': 'sim' } });

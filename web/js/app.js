@@ -744,10 +744,15 @@ export { openFpgaView, openImpact, openPinPlanner, openSummary, refreshSummary, 
 // ------------------------------------------------------------------ left pages
 export function showLeftPage(page, { save = true } = {}) {
   if (page === 'teaching' && !teachingOn()) page = S.project ? 'design' : 'start';   // (the Teaching tab hidden, #7391)
+  const was = panes.leftPage;
   panes.leftPage = page;
   if (save) saveViewState();   // (not while a project opens: its kept view not yet read, #5284)
   document.querySelectorAll('#left-tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.page === page));
-  document.querySelectorAll('.left-page').forEach(p => { p.hidden = p.dataset.page !== page; });
+  // (the Implementation tab, #8388: the Design page's Processes, the top's, web/js/tasks-impl.js)
+  const shown = page === 'impl' ? 'design' : page;
+  document.querySelectorAll('.left-page').forEach(p => { p.hidden = p.dataset.page !== shown; });
+  $('left').dataset.page = page;
+  if ((was === 'impl') !== (page === 'impl')) renderProcesses();
   if (page === 'start') renderStartPage();
   if (page === 'teaching') renderTeachingPage();
   if (page === 'collab') collabPage();

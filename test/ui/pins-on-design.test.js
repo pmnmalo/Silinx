@@ -23,10 +23,7 @@ async function tasksInterface(page) {
   await page.reload();
   await page.booted({ startup: true });
 }
-const toTask = async (page, t) => {
-  await page.click(`#task-switch .task-btn[data-task="${t}"]`);
-  await page.waitFor((x) => document.documentElement.dataset.task === x, [t], { what: t });
-};
+const toTask = (page, t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
 // the document `id` in front, drawn: the page shown, whether its tab is in sight
 const opened = (page, id) => page.waitFor((x) => {
   const d = window.Silinx.active;

@@ -76,9 +76,9 @@ uiTest('#3176 the logic analyzer: its settings (a problem beside the fields, the
   await page.treeRow('#procs', 'Analyze Design Using the Logic Analyzer', { dbl: true });
   await page.waitFor(() => window.SilinxApp.findDoc('capture') && document.querySelector('.doc:not([hidden]) .isim'), [], { what: 'the capture\'s window', timeout: 60000 });
   const lines = await page.eval(c => window.__console().slice(c), before);
-  // (in Implement, the task of Configure Target Device, its tab shown there, #3327)
+  // (in Design, the task of Configure Target Device since #8388, Implement's before, #3327, its tab shown there)
   const task = await page.eval(() => { const tab = window.SilinxApp.findDoc('capture').tab; return [document.documentElement.dataset.task ?? null, tab.dataset.task ?? null, getComputedStyle(tab).display !== 'none']; });
-  assert.deepEqual(task, ['impl', 'impl', true]);
+  assert.deepEqual(task, ['edit', 'edit', true]);
   assert.match(lines, /Armed: 16 samples, 2 before the trigger\.[^]*Triggered \(2 polls\); reading 16 samples\.[^]*Logic analyzer: 16 samples of u_knight\.dir, u_knight\.count, the trigger at sample 2/);
   assert.doesNotMatch(lines, /ERROR|WARNING/);
   await page.waitFor(() => window.Silinx.active?.view?.getState().markers.length && !window.Silinx.active.view.state?.running, [], { what: 'the capture run' });

@@ -19,10 +19,7 @@ async function boot(page, { theme = 'light' } = {}) {
 async function noWarnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }
-const go = async (page, t) => {
-  await page.click(`#task-switch .task-btn[data-task="${t}"]`);
-  await page.waitFor((x) => document.documentElement.dataset.task === x, [t], { what: `task ${t}` });
-};
+const go = (page, t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
 // a dialog's look: its box's corners, its title bar's height and text, its body's padding, its buttons and fields
 const look = (page, box, title, body, buttons, field) => page.eval((b, t, bd, bt, f) => {
   const vis = (e) => e && e.getClientRects().length > 0;

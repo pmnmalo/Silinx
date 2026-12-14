@@ -183,15 +183,15 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
       const d = document.documentElement.dataset;
       return { task: d.task, side: d.side, console: d.console, max: d.max };
     });
-    const TASKS = ['edit', 'sim', 'impl'];   // (no Emulate since #8051)
-    // every task: its side panel and messages folded, Design's and Implement's document maximized
+    const TASKS = ['edit', 'sim'];   // (no Emulate since #8051, no Implement since #8388)
+    // every task: its side panel and messages folded, Design's document maximized
     for (const t of TASKS) {
       await task(t);
       await page.waitFor((t) => document.documentElement.dataset.task === t, [t], { what: t });
       if ((await arranged()).side === 'open') await page.click('#task-view [data-act="side"]');
       if ((await arranged()).console === 'open') await page.click('#task-view [data-act="console"]');
-      if (t === 'edit' || t === 'impl') await page.click('#task-view [data-act="max"]');
-      assert.deepEqual(await arranged(), { task: t, side: 'folded', console: 'folded', max: t === 'edit' || t === 'impl' ? 'on' : 'off' }, t);
+      if (t === 'edit') await page.click('#task-view [data-act="max"]');
+      assert.deepEqual(await arranged(), { task: t, side: 'folded', console: 'folded', max: t === 'edit' ? 'on' : 'off' }, t);
     }
     await page.openProject(`${pj}_b`);
     await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design in front' });

@@ -34,7 +34,7 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   await page.reload();
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await create(page, 'UnoImpl', 'arduino-uno');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'View Memory Report'), [], { what: 'the Uno\'s Implement' });
   // (the Design pane's rows, #6537: the project, its board, its bench holding the board alone no row of its own, #6569; its
   // Build Plan and Connected Boards under its top)
@@ -60,7 +60,7 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
 
   // a Pico's: its MicroPython program checked and measured; its Program off, said why
   await create(page, 'PicoImpl', 'pico');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'pico'), [], { what: 'the Pico\'s Implement' });
   assert.deepEqual((await rows(page)).slice(4), ['    Build', '      View Memory Report', '    Program (off)']);
   assert.equal(await tip(page, 'Program'), 'pico: a MicroPython node is not programmed by Silinx yet: copy its .py files with mpremote');
@@ -77,7 +77,7 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Construir'), [], { what: 'Portuguese' });
   assert.deepEqual((await rows(page)).slice(4), ['    Construir', '      Ver Relatório de Memória', '    Programar (off)']);
   await page.openProject('UnoImpl');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'uno'), [], { what: 'the Uno again' });
   assert.deepEqual(await rows(page), ['UnoImpl', '  uno (Arduino Uno)', '    Plano de Construção', '    Placas Ligadas', '    Construir', '      Ver Relatório de Memória', '    Programar']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

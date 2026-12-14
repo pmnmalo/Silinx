@@ -413,6 +413,12 @@ test('#2886 decodeUi: a hostile view is left out, said; a broken one refused (#2
   assert.deepEqual(tr.dropped, ["a document 'try:../x'", "a document 'try:fpga@a b'", "a document 'try:<b>'"]);
   // (an older link's Emulate task, #8051: Design's, where Try it's board opens)
   assert.deepEqual(decodeUi(b64({ o: [], t: 'emu', s: true })).layout, { task: 'edit', side: true, console: false, max: false });
+  // (an older link's Implement task, #8388: Design's, its Implementation tab in front, whatever page it said)
+  const im = decodeUi(b64({ o: ['summary'], a: 'summary', p: 'files', t: 'impl', s: true, m: true }));
+  assert.deepEqual([im.layout, im.view.page, im.view.active, im.dropped], [{ task: 'edit', side: true, console: false, max: true }, 'impl', 'summary', []]);
+  // (the Implementation tab, a page of a link's view now; no Implement task written)
+  const tab = decodeUi(encodeUi({ open: [], page: 'impl' }, { task: 'impl', side: true }));
+  assert.deepEqual([tab.view.page, tab.layout], ['impl', null]);
   // capped
   const many = Array.from({ length: UI_LIMITS.maxOpen + 5 }, (_, i) => `file:src/f${i}.vhd`);
   const capped = decodeUi(b64({ o: many }));

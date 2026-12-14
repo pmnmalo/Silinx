@@ -46,8 +46,10 @@ async function open(page, file) {
 
 /** The console emptied: the start-up lines name this computer's tools (ISE not found, the programmers). */
 const clearConsole = (page) => page.eval(() => document.getElementById('console-clear').click());
-/** A task of the Silinx interface (edit, sim, emu, impl); none in the ISE style one. */
+/** A task of the Silinx interface (edit, sim; impl: Design's Implementation tab, the Implement task's before #8388); none in
+ *  the ISE style one. */
 async function task(page, id) {
+  if (id === 'impl') return page.implementation();
   if (await page.eval(() => document.documentElement.dataset.layout === 'tasks')) {
     await page.click(`#task-switch .task-btn[data-task="${id}"]`);
     await page.waitFor((t) => document.documentElement.dataset.task === t, [id], { what: `task ${id}` });

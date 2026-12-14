@@ -68,7 +68,7 @@ uiTest('#4627 Tasks: every task\'s side panel resized by its edge, Simulate\'s t
   await page.openProject('TasksSideResize');
   // each task in turn: its panel as wide as the last one left it, dragged wider
   let w = null;
-  for (const t of ['edit', 'impl', 'sim', 'edit']) {   // (Emulate's gone with its task, #8051)
+  for (const t of ['edit', 'sim', 'edit']) {   // (Emulate's gone with its task, #8051; Implement Design's tab, #8388)
     await task(page, t);
     const g = await side(page);
     if (w != null) assert.ok(near(g.width, w), `${t}: the width the other task left ${g.width} ${w}`);
@@ -104,14 +104,15 @@ uiTest('#4627 Tasks: every task\'s side panel resized by its edge, Simulate\'s t
   // the waves and the simulations' tabs beside it
   const gap = await page.eval(() => Math.round(document.querySelector('.doc:not([hidden]) .isim-wavewin').getBoundingClientRect().left - document.querySelector('.doc:not([hidden]) .isim-left').getBoundingClientRect().right));
   assert.ok(gap >= 0 && gap <= 6, `the waves beside the panel: ${gap}`);
-  // Implement as wide; after a reload too, Simulate's as wide
-  await task(page, 'impl');
-  assert.ok(near((await side(page)).width, w, 4), 'impl: the simulation\'s width');
+  // Design as wide, its Implementation tab in front (#8388); after a reload too, Simulate's as wide
+  await task(page, 'edit');
+  await page.implementation();
+  assert.ok(near((await side(page)).width, w, 4), 'Design: the simulation\'s width');
   await boot(page, 'tasks');
   // (once the project's documents and its task are restored: a task chosen before then is the restored one's again, #5147)
-  await page.waitFor(() => document.documentElement.dataset.task === 'impl' && document.getElementById('left')?.offsetWidth > 0
-    && window.Silinx.project?.name === 'TasksSideResize' && !('restoring' in document.documentElement.dataset) && !('starting' in document.documentElement.dataset), [], { what: 'impl again, the project restored', timeout: 30000 });
-  assert.ok(near((await side(page)).width, w, 4), 'reloaded: impl\'s width');
+  await page.waitFor(() => document.documentElement.dataset.task === 'edit' && document.getElementById('left')?.dataset.page === 'impl' && document.getElementById('left')?.offsetWidth > 0
+    && window.Silinx.project?.name === 'TasksSideResize' && !('restoring' in document.documentElement.dataset) && !('starting' in document.documentElement.dataset), [], { what: 'the Implementation tab again, the project restored', timeout: 30000 });
+  assert.ok(near((await side(page)).width, w, 4), 'reloaded: Design\'s width');
   await task(page, 'sim');
   assert.ok(near((await side(page)).width, w, 4), 'reloaded: Simulate\'s width');
   await noWarnings(page);

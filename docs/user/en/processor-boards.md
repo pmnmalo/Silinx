@@ -71,7 +71,7 @@ Select the board's row in the Design pane for its processes ([the four steps](de
   ![Try it on the traffic-pic24 example's Explorer 16/32: its program running, the cars' green on its LEDs and its LCD](../../images/pic24-board.webp)
 - **Simulate Node** runs it for a time in the simulation view: its terminal, its pins' waves (an MSP430's registers and
   globals too).
-- **Build**, in the Implement task, builds its program into its `.hex` (its **View Memory Report**: its flash and RAM
+- **Build**, on the Design side panel's Implementation tab, builds its program into its `.hex` (its **View Memory Report**: its flash and RAM
   against the device's), and **Program** loads it into the real board: an Arduino by arduino-cli's upload, or from the
   browser over Web Serial (Chrome and Edge); a PIC24 by a PICkit (Microchip's MPLAB IPE); a Pico's and an ESP32's `.py` files over
   their REPL (CircuitPython's copied to its CIRCUITPY drive), a micro:bit's onto its MICROBIT drive; an STM32 by its ST-Link; an MSP430 LaunchPad by mspdebug or

@@ -3,5 +3,5 @@
 // importing them from this module.
 export {
   OPEN_SYNTH, EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, MESSAGE_LINE, SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5,
-  SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, SILINX_MISTRAL, NO_FLOW, DESIGN_ONLY, VIVADO, TOOLS, toolOf, allTasks, hasTask, simModelsOf, processSteps, buildProcesses,
+  SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, SILINX_MISTRAL, NO_FLOW, DESIGN_ONLY, VIVADO, TOOLS, toolOf, allTasks, barTasks, hasTask, simModelsOf, processSteps, buildProcesses,
 } from '../../core/tool-descriptors.js';

@@ -906,8 +906,8 @@ project's devices (#5414, #5416's phase 2).
 - **The Design pane** (#5488, #6537, the one tree of [PROJECT.md](PROJECT.md), #7429): the project's row on top, which
   is the bench's (#7642, #7593: its `[Circuit]` badge opening `bench.circ.json`, no file named, its path the row's tip;
   no Bench row under it), and under it one branch per board with its folder's rows: an FPGA device's module and its
-  hierarchy, its folder's other modules, drawings and packages (its constraints file on Implement's Files
-  page, #6316); a microcontroller's drawings, their last badge its base language's (`[C]`, no schematic: hardware), its
+  hierarchy, its folder's other modules, drawings and packages (its constraints file on the Implementation
+  tab, above its processes, #6316, #8388); a microcontroller's drawings, their last badge its base language's (`[C]`, no schematic: hardware), its
   firmware, then its folder's sources; each module's row as anywhere (its drawing's badge first, its HDL's last). The
   project's row's menu: Open, **Check Bench**, **Try it**, and the processes no task's tree shows (#6423:
   Implement Bench). Add Source puts a source at the place of the `[Add Source]` tag clicked (the project's row, each
@@ -1006,8 +1006,8 @@ are:
   `<id>/<module><ext>`, to be made), recorded as its `constraints` once its I/O Pin Planning saves it (#8301:
   `core/bench-constraints.js` constraintsNodeOf, nodeConstraintsIn). A bench may have several FPGA devices, each with its
   own file; its top may be a Library module (#8228).
-- Its **I/O Pin Planning** edits it: from its row in the Design pane, its device's menu, and Implement's
-  tree, always opened on the Design page (#8085); never the project's (its top being the bench), a device with no top
+- Its **I/O Pin Planning** edits it: from its row in the Design pane, its device's menu, and the Implementation
+  tab's tree, always opened on the Design page (#8085); never the project's (its top being the bench), a device with no top
   module said (`fpga: an FPGA node with no module`). The MCP's `pin_planning` with `node` does the same (#8301); with
   none on a bench of several devices, it asks for one.
   - Its Table and Board views show its module's ports on its board, and write the file.
@@ -1096,11 +1096,11 @@ run what is new since the last (each wire's bytes decoded since, each terminal's
 `core/bench-report-delta.js`), and the page keeps each wire's last 200 bytes and each terminal's last 20 000
 characters, so a long run (the bench's Try it has no end) costs the same at each frame.
 
-**The Simulate and Implement tasks draw the Design pane's rows** (#6537): the project, its **Bench** (its
+**The Simulate task and Design's Implementation tab draw the Design pane's rows** (#6537; the Implement task's until #8388): the project, its **Bench** (its
 circuit's file beside it), its boards under it, the other devices under the project, in the bench's order; a processor
 board alone on its bench its Bench (or its board) under the project, with no row of its shield. One description makes them all (`core/project-device-info.js` `benchTree`, the MCP's `project_info`'s
 `tree` too; its `deviceDetails`, each device with its files and folder, and its `benchModel`, the model the engine reads the
-bench as, #7926: their old keys `nodes` and `system` kept one release, then removed). Each task puts its own runs under those rows; a device with none in a task (a terminal, a circuit in Implement)
+bench as, #7926: their old keys `nodes` and `system` kept one release, then removed). Each puts its own runs under those rows; a device with none there (a terminal, a circuit on the Implementation tab)
 keeps its row, disabled, its tip why. One device alone on its bench keeps under its top only Simulation Properties…,
 Build Plan and Connected Boards: its board's own Try it, Simulate Node, Build and Program run the whole project with its
 bench.
@@ -1854,7 +1854,7 @@ variant, module, pins, firmware or language; its part's place on the bench does 
 in its build's folder (its description and its sources' hashes, taken when it starts), whichever process started it.
 
 An FPGA device's **reports** (#5632, `web/js/bench-device-reports.js`, `server/bench-implement.js` nodeReports) are its
-build folder's, `build/nodes/<id>/build/reports.json` and its files. In Implement's tree, the device has its **Design Summary/Reports**: its own document, with its
+build folder's, `build/nodes/<id>/build/reports.json` and its files. In the Implementation tab's tree, the device has its **Design Summary/Reports**: its own document, with its
 module, device and board, its utilization and timing, and its reports' links in its build folder. Its steps' reports
 sit under them: **View Synthesis Report** under Synthesize, **View Static Timing Report** under Implement Design. A
 report not made yet is said in the console. An open device summary is read again after the device's run. The MCP's
@@ -1865,13 +1865,13 @@ is implemented in the page and programmed over WebUSB, a lone FPGA as any other 
 (`core/bench-fpga-build.js`: its folder's sources, the Library's, its constraints file's pins), with the same lines
 (`basys2: its module top on basys2 (250), its constraints basys2/constraints/top.ucf, built in
 build/nodes/basys2/.`, `basys2: done.`), its
-outputs and its `built-from.json` in `build/nodes/<id>/` and its reports in Implement's tree. Program and Program All build
+outputs and its `built-from.json` in `build/nodes/<id>/` and its reports in the Implementation tab's tree. Program and Program All build
 first a device not built or out of date (`Building basys2's bitstream first (no build/nodes/basys2/build/top.bit yet)`), then ask, in the click: **Program
 the FPGA**, `basys2: program its build/nodes/basys2/build/top.bit on the Digilent Basys2 over its USB?` (**Program** chooses the board in the browser's
 WebUSB dialog; **Skip**: `ERROR: basys2: not programmed: skipped`, counted as failed), then `basys2:
 programming build/nodes/basys2/build/top.bit.`, the programmer's lines and `basys2: programmed.`; the summary says `by the board's USB
 (WebUSB)`. A browser with no WebUSB (Safari, Firefox) programs none, saying why. Build All and the build plan's marks in
-Implement's tree stay the local server's. The MCP's `program_board` is the local server's, unchanged.
+the Implementation tab's tree stay the local server's. The MCP's `program_board` is the local server's, unchanged.
 
 - The Bench row's **Build Plan** says the plan in the console, one line a device:
   `fpga: out of date (fpga/uart.vhd changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG`.
@@ -1915,7 +1915,7 @@ file system (the Pico's 1408 KiB, the Pico W's 848 KiB, the Pico 2's 3 MiB, Circ
 MicroPython's heap at run time. A memory past its size is warned, and an AVR's static data past three quarters of its
 2048 bytes (little left for the stack).
 
-**The Implement task** of a bench of several devices (#5581's part 4, `web/js/bench-implement-tree.js`),
+**The Implementation tab** of a bench of several devices (Design's, #8388: the Implement task's before; #5581's part 4, `web/js/bench-implement-tree.js`),
 shows the bench's tree where it said "No top module is set":
 
 - the Bench's row: Build Plan, Connected Boards, Build All and Program All;
@@ -2153,13 +2153,23 @@ a shared project's follower follows only Try it. The console's emulation lines a
 board: the loss is written on #8118, with the tests to bring back with it. `core/emulate-compiled.js` stays: the
 examples' unit tests run their designs on it as a reference.
 
-**Three tasks: Design, Simulate and Implement** (#8051's phase 5b, its third part: no Emulate task): the tasks are Design, Simulate and Implement
-(`core/tool-descriptors.js`; a tool's tasks, and `hasTask`, no `emu`), the task switcher's and the narrow screen's tab bar's
-three buttons. A view kept with the old Emulate task in front reopens on Design. What that task held is
+**Two tasks: Design and Simulate** (#8051's phase 5b, its third part: no Emulate task; #8388: no Implement task, Design's
+Implementation tab): the tasks are Design and Simulate (`core/tool-descriptors.js` `barTasks`; a tool's tasks, and
+`hasTask`, no `emu`, its `impl` a page of Design's side panel, `page: true`, its tab there only when the tool has it).
+The task switcher's and the narrow screen's tab bar's buttons are **Design, Simulate, Implement, Collaborate** (#8388):
+Implement and Collaborate bring Design forward on its Implementation and Collaboration tabs, Design on its Design tab,
+each showing the side panel if it was folded; Collaborate is off with no Collaboration tab (no git and no live sharing),
+never hidden (`web/js/tasks.js` `press`, `barButton`: the button pressed by the task and the tab in front).
+With no project every button is off and the empty document area shows Start, the Start page's icon and "Open or create a
+project." (#8388; Design's button stayed on before, #1260). A view kept with the old Emulate task in front reopens on Design,
+with the old Implement task (or the Program task before it) on Design with its Implementation tab in front, and so does a design
+link's `ui=` (`core/design-link.js` decodeUi: its page `impl`). What the Emulate task held is
 elsewhere: Try
 it (a device's row, its Processes with its models, the bench's row and Processes, the toolbar), Try it Properties… (the
-bench's Processes and row menu), I/O Pin Planning (the Design page, #8085), the constraints and memory images (Implement's
-Files). Try it's board (`sysemu:…`) is a Design task's document
+bench's Processes and row menu), I/O Pin Planning (the Design page, #8085), the constraints and memory images (the
+Implementation tab, above its processes, #8388). The MCP's tools name no task: `run_process`, `get_report` and the rest
+run the implementation's processes by name, as the Implementation tab does (`web/js/tasks-impl.js`; nothing changed
+there by #8388). Try it's board (`sysemu:…`) is a Design task's document
 (`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes,
 `arrangement`'s `board`), fitted to their room (`web/js/tasks-emu.js`; #6816, #8135: one board as large as fits, at most 1.5, at least 0.3, a phone's to its width; several, side by side, their largest
 fitted, never larger than drawn; its toolbar's Zoom In, Zoom Out and Zoom to Fit, its own zoom kept until Zoom to Fit;

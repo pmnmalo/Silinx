@@ -1,54 +1,36 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// Implement's Files page (#4609; Emulate's too until #8051): a tab beside the task's own (Implementation), as Simulate's Files
-// beside Simulation (#1395, web/js/tasks-sim-files.js), listing the files of that flow beside the design (#4622; the
-// sources are the Design page's): the project's constraints and the memory images (core/flow-files.js), under the top
-// module when the project has one (#4651). A double-click
-// opens a file, its menu is the file's. The ISE style interface has none:
-// its Implementation view lists them under the top (#4591).
+// The Implementation tab's files (#8388: Design's; Implement's Files page before, a tab beside its Processes, #4609; Emulate's
+// too until #8051): above its Processes, the files of that flow beside the design (#4622; the sources are the Design
+// page's): the project's constraints and the memory images (core/flow-files.js), under the top module when the project has
+// one (#4651). A double-click opens a file, its menu is the file's. A design and simulation project has none.
 
 import { h } from './ui.js';
-import { icon, icons } from './icons.js';
+import { icon } from './icons.js';
 import { designKind } from './project-kind-flag.js';
 import { flowFiles } from '../../core/flow-files.js';
 import { filesState } from './state-files.js';
 import { fileKind } from './file-kind-icons.js';
 import { designState } from './state-design.js';
 
-let page = 'procs';   // ('procs': the task's processes; 'files')
 let app = null;
 let fileMenu = null;   // (design.js's fileContextMenu, once loaded)
 
-/** The Files tab in `tabs` (#left-tabs: after Implement's; its lists the panels' .task-flow-files). */
-export function mountFlowFiles(a, { tabs }) {
+/** The flow's files of the Implementation tab, its lists the panels' .task-flow-files (#task-impl-files). */
+export function mountFlowFiles(a) {
   app = a;
   // (design.js loaded now, not imported: tasks.js loads in Node too, test/tool-descriptors.test.js, #4843; the menu then
   // opened in the right-click itself, #4827)
   import('./design.js').then(d => { fileMenu = d.fileContextMenu; }, () => {});
-  const tab = h('div', { id: 'task-flow-files-tab', class: 'tab', role: 'tab', 'data-flow-page': 'files', title: 'Files' },
-    h('span', { class: 'ico-inline tab-ico', html: icons.mFiles }), h('span', { class: 'tab-lbl' }, 'Files'));
-  tabs.append(tab);
-  for (const t of [...tabs.querySelectorAll('#task-procs-tab')]) t.dataset.flowPage = 'procs';
-  tabs.addEventListener('click', e => { const t = e.target.closest('.tab[data-flow-page]'); if (t) show(t.dataset.flowPage); });
-  apply();
-}
-
-function show(to) { page = to; apply(); }
-// (the page in front: #left's data-flow-page, web/css/tasks.css)
-function apply() {
-  if (designKind() && page === 'files') page = 'procs';
-  const tab = document.getElementById('task-flow-files-tab');
-  if (tab) tab.hidden = designKind();
-  for (const t of document.querySelectorAll('#left-tabs .tab[data-flow-page]')) t.classList.toggle('flow-front', t.dataset.flowPage === page);
-  document.getElementById('left').dataset.flowPage = page;
   renderFlowFiles();
 }
 
-/** The Files page drawn again (the project's files changed): web/js/design.js's renderHierarchy calls it. The files under
+/** The flow's files drawn again (the project's files changed): web/js/design.js's renderHierarchy calls it. The files under
  *  the top module's row, as the ISE style's Implementation view (#4591); with no top, on their own (#4651). */
 export function renderFlowFiles() {
   const S = app?.S;
   for (const ul of document.querySelectorAll('.task-flow-files')) {
-    const files = S?.project ? flowFiles(S.project, filesState.fileTree || []) : [];
+    const files = S?.project && !designKind() ? flowFiles(S.project, filesState.fileTree || []) : [];
+    ul.hidden = !files.length;
     const top = files.length && S.project.top ? S.project.top : '';
     const topFile = top ? (designState.modules || []).find(m => m.name.toLowerCase() === top.toLowerCase())?.file || '' : '';
     const key = [top, topFile, ...files.map(f => f.path)].join();

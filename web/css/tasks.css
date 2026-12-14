@@ -68,8 +68,7 @@ html[data-layout="tasks"] #task-doc:not([hidden]) { display: inline-flex; align-
 
 /* ------------------------------------------------------------------ the current task's documents only */
 html[data-layout="tasks"][data-task="edit"] :is(#workspace > .doc, #doc-tabs .tab):not([data-task="edit"]),
-html[data-layout="tasks"][data-task="sim"] :is(#workspace > .doc, #doc-tabs .tab):not([data-task="sim"]),
-html[data-layout="tasks"][data-task="impl"] :is(#workspace > .doc, #doc-tabs .tab):not([data-task="impl"]) { display: none !important; }
+html[data-layout="tasks"][data-task="sim"] :is(#workspace > .doc, #doc-tabs .tab):not([data-task="sim"]) { display: none !important; }
 /* a task with no document: what it does and its action */
 html[data-layout="tasks"] #task-empty:not([hidden]) { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center;
   gap: 8px; padding: 24px; color: var(--m-muted); text-align: center; }
@@ -193,15 +192,20 @@ html[data-layout="tasks"] .isim-toolbar .isim-model { height: var(--m-tool-h); m
 html[data-layout="tasks"] .emu-main { flex-wrap: wrap; align-items: flex-start; }
 html[data-layout="tasks"] .emu-board-wrap { flex: none; }
 
-/* ------------------------------------------------------------------ Implement (#802, web/js/tasks-impl.js) */
-/* its side panel: the top's Processes (ISE's names and states), not the tree */
-html[data-layout="tasks"][data-task="impl"] #design-panel { display: none; }
-html[data-layout="tasks"][data-task="impl"] #proc-panel { display: flex; flex: 1; height: auto !important; }
+/* ------------------------------------------------------------------ Design's Implementation tab (#8388, web/js/tasks-impl.js) */
+/* (the Implement task's until #8388, #802) its page: the top's Processes (ISE's names and states), not the tree; the flow's
+   files above them (#4609), the Design page's Processes panel alone */
+html[data-layout="tasks"] #left[data-page="impl"] #design-panel { display: none; }
+html[data-layout="tasks"] #left[data-page="impl"] #proc-panel { display: flex; flex-direction: column; flex: 1; height: auto !important; }
+.task-flow-files { display: none; }
+html[data-layout="tasks"] #left[data-page="impl"] #proc-panel > .task-flow-files:not([hidden]) { display: block; flex: none; max-height: 35%; overflow: auto;
+  padding: 4px 0; margin: 0; border-bottom: 1px solid var(--m-border); }
+/* (its state dot Implement's, after its name, as the task buttons': .task-dot) */
 /* no top module: why the list is empty, and Set Top Module… (#1224) */
 html[data-layout="tasks"] .task-no-top { margin: 8px 10px; padding: 10px 12px; border: 1px solid var(--m-border); border-radius: 8px; background: var(--m-surface-2); color: var(--m-fg); font-size: 12px; }
 html[data-layout="tasks"] .task-no-top p { margin: 0 0 8px; }
 /* (nor the top's drawing to view or edit: Design's, #1160) */
-html[data-layout="tasks"][data-task="impl"] #procs li:is([data-proc="sch-open"], [data-proc="wiz-open"]) { display: none; }
+html[data-layout="tasks"] #left[data-page="impl"] #procs li:is([data-proc="sch-open"], [data-proc="wiz-open"]) { display: none; }
 /* its page: the Design Summary as cards */
 /* (a wrapping row, not a grid: a grid left a table's caption out of its height, and the cards overlapped: #923) */
 html[data-layout="tasks"] #workspace > .doc > .page:has(> .summary-table) { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; padding: 16px; }
@@ -216,7 +220,7 @@ html[data-layout="tasks"] .summary-table :is(th, td) { border: none; border-top:
 html[data-layout="tasks"] .task-program { display: table-row; }
 html[data-layout="tasks"] .task-program button { font-weight: 600; }
 
-/* ------------------------------------------------------------------ iMPACT, in Implement (#803, #1172, web/js/tasks-prog.js) */
+/* ------------------------------------------------------------------ iMPACT, Design's (Implement's until #8388; #803, #1172, web/js/tasks-prog.js) */
 /* iMPACT arranged for the task: the chain and Program FPGA / PROM; the board, tool and cable folded away (a board
    chooses them); every operation of the PROM shown (#1025) */
 .task-prog-settings { display: none; }
@@ -234,48 +238,32 @@ html[data-layout="tasks"] .doc.task-impact > .page > .note-box { order: 9; }
 html[data-layout="tasks"] .doc.task-impact > .page:not(.settings-open) > .imp-settings { display: none; }
 
 /* ------------------------------------------------------------------ the activity bar is Edit's (#876) */
-/* Start, Design, Files and Libraries are Edit's pages: Simulate and Emulate have their document's own side panel,
-   Program none (no left column); Implement its Processes, whichever page Edit left in front */
-html[data-layout="tasks"]:not([data-task="edit"], [data-task="impl"]) #left-tabs { display: none; }
+/* Start, Design, Implementation, Files… are Design's pages: Simulate has its document's own side panel (Implement's
+   Processes Design's Implementation tab since #8388) */
+html[data-layout="tasks"]:not([data-task="edit"]) #left-tabs { display: none; }
 html[data-layout="tasks"][data-task="sim"] :is(#left, #v-split) { display: none !important; }
-html[data-layout="tasks"][data-task="impl"] .left-page[data-page="design"] { display: flex !important; }
-html[data-layout="tasks"][data-task="impl"] .left-page:not([data-page="design"]) { display: none !important; }
 
 /* ------------------------------------------------------------------ Edit's pages: tabs at the top of its side panel (#984) */
 /* no column of their own: a row above the hierarchy (the open page's icon and name, the others' icon, their name the
-   tooltip); folded, neither. Implement's Processes under such a tab, named Implement (#1207), its only
-   one (#1160); no panel's heading under the tabs (#1159, #1160) */
+   tooltip); folded, neither. Implementation one of them, between Design and Files (#8388: Implement's only one before,
+   #1160, #1207); no panel's heading under the tabs (#1159, #1160) */
 html[data-layout="tasks"] #left-pages .ise-panel > .caption { display: none; }
-html[data-layout="tasks"]:not([data-task="impl"]) #task-procs-tab { display: none; }
-html[data-layout="tasks"][data-task="impl"] #left-tabs .tab:not(#task-procs-tab, #task-flow-files-tab) { display: none; }
-html[data-layout="tasks"][data-task="impl"] #left-tabs #task-procs-tab { flex: 1 1 auto; justify-content: flex-start; background: var(--m-accent-soft); color: var(--m-accent); font-weight: 600; }
-/* Implement's Files, a tab after its Processes (#4609, web/js/tasks-flow-files.js; Emulate's too until #8051): shown in Implement only;
-   its page in front (#left's data-flow-page) the task's tab plain, the Files tab marked and named, the panel its list */
-html[data-layout="tasks"]:not([data-task="impl"]) #task-flow-files-tab { display: none; }
-html[data-layout="tasks"] #left[data-flow-page="files"] #left-tabs #task-procs-tab { flex: 0 0 auto; background: none; color: var(--m-muted); font-weight: 500; cursor: pointer; }
-html[data-layout="tasks"] #left[data-flow-page="files"] #left-tabs #task-procs-tab .tab-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-html[data-layout="tasks"] #left[data-flow-page="files"] #left-tabs #task-flow-files-tab { flex: 1 1 auto; justify-content: flex-start; background: var(--m-accent-soft); color: var(--m-accent); font-weight: 600; }
-html[data-layout="tasks"] #left[data-flow-page="files"] #left-tabs #task-flow-files-tab .tab-lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-html[data-layout="tasks"] #left-tabs #task-flow-files-tab { cursor: pointer; }
-.task-flow-files { display: none; }
-html[data-layout="tasks"] #left[data-flow-page="files"] #proc-panel > :not(.task-flow-files) { display: none !important; }
-html[data-layout="tasks"] #left[data-flow-page="files"] #proc-panel > .task-flow-files { display: block; flex: 1; min-height: 0; overflow: auto; padding: 4px 0; margin: 0; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left { flex-direction: column; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs { order: -1; flex: none; flex-direction: row; align-items: stretch; width: auto; height: var(--m-tabs-h);
+html[data-layout="tasks"][data-task="edit"] #left { flex-direction: column; }
+html[data-layout="tasks"][data-task="edit"] #left-tabs { order: -1; flex: none; flex-direction: row; align-items: stretch; width: auto; height: var(--m-tabs-h);
   padding: 4px 6px; gap: 2px; border-right: none; border-bottom: 1px solid var(--m-border); }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab { flex: 0 0 auto; flex-direction: row; gap: 6px; padding: 0 9px; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab.active { flex: 1 1 auto; justify-content: flex-start; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab-ico, html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab-ico svg { width: 17px; height: 17px; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab-lbl { max-width: none; font-size: 12px; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab:not(.active, #task-procs-tab) .tab-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"])[data-side="folded"] #left { display: none; }
+html[data-layout="tasks"][data-task="edit"] #left-tabs .tab { flex: 0 0 auto; flex-direction: row; gap: 6px; padding: 0 9px; }
+html[data-layout="tasks"][data-task="edit"] #left-tabs .tab.active { flex: 1 1 auto; justify-content: flex-start; }
+html[data-layout="tasks"][data-task="edit"] #left-tabs .tab-ico, html[data-layout="tasks"][data-task="edit"] #left-tabs .tab-ico svg { width: 17px; height: 17px; }
+html[data-layout="tasks"][data-task="edit"] #left-tabs .tab-lbl { max-width: none; font-size: 12px; }
+html[data-layout="tasks"][data-task="edit"] #left-tabs .tab:not(.active) .tab-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-layout="tasks"][data-task="edit"][data-side="folded"] #left { display: none; }
 /* a narrow screen (an iPad in portrait): the side panel docked beside the document as on a wide one (its width as the
    viewer resized it, at most 45 % of the window, as Simulate's, #1463) */
 @media (max-width: 1023px) {
-  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left { width: min(var(--left-w, 344px), 45%) !important; min-width: 0; z-index: auto; }
-  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-pages { display: flex; position: static; width: auto; border-right: none; box-shadow: none; }
-  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #left-tabs .tab.active { background: var(--m-accent-soft); color: var(--m-accent); font-weight: 600; }
-  html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"]) #v-split { display: block; }
+  html[data-layout="tasks"][data-task="edit"] #left { width: min(var(--left-w, 344px), 45%) !important; min-width: 0; z-index: auto; }
+  html[data-layout="tasks"][data-task="edit"] #left-pages { display: flex; position: static; width: auto; border-right: none; box-shadow: none; }
+  html[data-layout="tasks"][data-task="edit"] #left-tabs .tab.active { background: var(--m-accent-soft); color: var(--m-accent); font-weight: 600; }
+  html[data-layout="tasks"][data-task="edit"] #v-split { display: block; }
 }
 
 

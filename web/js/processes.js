@@ -72,9 +72,10 @@ export const quartusMode = () => !api.standalone && quartusDevice(S.project?.dev
 export const openMode = () => !vivadoMode() && !quartusMode() && (openOnlyDevice(S.project?.device) || openIntel() || projectToolchain(S.project, { standalone: api.standalone }) === 'silinx');
 /** The project's tool (its descriptor, web/js/tool-descriptors.js): what the process tree and the tasks are built from. */
 export const projectTool = () => toolOf(S.project?.device, openMode(), { standalone: api.standalone, noDevice: noDevice(S.project), iseOnly: iseOnlyDevice(S.project?.device) });
-// Tasks ▸ Implement: the top module's processes, whatever the Design pane has selected since (#1208)
-const implTop = () => { const d = document.documentElement.dataset; return d.layout === 'tasks' && d.task === 'impl'; };
-/** The item whose processes are shown and the view: the selection's, or in Implement the top module's. */
+// Design's Implementation tab (Tasks ▸ Implement's before #8388): the top module's processes, whatever the Design pane has
+// selected (#1208)
+const implTop = () => { const d = document.documentElement.dataset; return d.layout === 'tasks' && d.task === 'edit' && panes.leftPage === 'impl'; };
+/** The item whose processes are shown and the view: the selection's, or on the Implementation tab the top module's. */
 function procsShown() {
   if (!implTop()) return { sel: panes.sel || {}, view: designState.view };
   const top = S.project?.top;

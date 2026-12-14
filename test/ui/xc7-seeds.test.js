@@ -21,7 +21,7 @@ async function props(page, proc = 'Implement Design', item = 'Process Properties
 }
 // the implementation's processes shown (the Silinx interface's task, or ISE's view)
 async function implView(page) {
-  if (await page.eval(() => !!document.querySelector('#task-switch .task-btn[data-task="impl"]'))) await page.click('#task-switch .task-btn[data-task="impl"]');
+  if (await page.eval(() => !!document.querySelector('#task-procs-tab:not([hidden])'))) await page.implementation();
   else await page.setView('impl');
 }
 const seedsField = (fields, label) => fields.slice(fields.indexOf(label), fields.indexOf(label) + 2);

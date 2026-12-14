@@ -104,7 +104,7 @@ async function enter(page, s) {
     if (h.dataset.console === 'folded') document.querySelector('#task-view [data-act=console]')?.click();
   });
 }
-// (the top module selected: the Silinx interface's Implement shows the top's)
+// (the top module selected: the Silinx interface's Implementation tab shows the top's)
 const selectTop = (page) => page.eval(() => {
   const A = window.SilinxApp, m = A.S.modules.find((x) => x.name === A.S.project?.top);
   if (m && A.S.view !== 'sim') A.select({ type: 'module', module: m.name, file: m.file });
@@ -121,12 +121,12 @@ export async function collectActions(page, files) {
       await enter(page, s);
       await selectTop(page);
       await settle(page);
-      // (a tab by its page; Implement's and Emulate's Files tab, #4609, by its flow page: the files' menus there)
-      const tabs = await page.eval(() => [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length)
-        .map((t) => (t.dataset.page ? t.dataset.page : `flow-${t.dataset.flowPage}`)));
+      // (a tab by its page: Design's Implementation tab too, its flow's files' menus there, #8388; Implement's and Emulate's
+      // Files tab before, #4609)
+      const tabs = await page.eval(() => [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length).map((t) => t.dataset.page));
       for (const tab of tabs.length ? tabs : [null]) {
         if (tab) {
-          await page.eval((p) => document.querySelector(/^flow-/.test(p) ? `#left-tabs .tab:not([data-page])[data-flow-page="${p.slice(5)}"]` : `#left-tabs .tab[data-page="${p}"]`).click(), tab);
+          await page.eval((p) => document.querySelector(`#left-tabs .tab[data-page="${p}"]`).click(), tab);
           await settle(page);
         }
         all.push(...await page.eval(scanPage, `${what} ${s.task || s.view}${tab ? `/${tab}` : ''}`, opts));

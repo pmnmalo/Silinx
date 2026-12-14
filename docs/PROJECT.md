@@ -281,9 +281,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     a double-click opening `bench.circ.json`, a bench of several devices' Implement / Check / Try it in its menu, #8051),
     each device's row (its top's tree, then its modules no top instantiates, greyed; its top's row an `[I/O Pins]` tag,
     #8302: I/O Pin Planning for that device and module, a lone FPGA's and an FPGA's on a bench of several, a processor's
-    none, a module that is not a top none; I/O Pin Planning is the Design page's from every way in, #8085: Implement's
-    tree, the pins asked for before Try it, the toolbar's alike; docs/UI-GUIDELINES.md. The constraints files are no rows
-    of it, #8069's gone: one per device and top module, the Files view lists them, Implement's Files page too; the MCP's
+    none, a module that is not a top none; I/O Pin Planning is the Design page's from every way in, #8085: the Implementation
+    tab's tree, the pins asked for before Try it, the toolbar's alike; docs/UI-GUIDELINES.md. The constraints files are no rows
+    of it, #8069's gone: one per device and top module, the Files view lists them, the Implementation tab too, above its processes, #8388; the MCP's
     `project_info` gives the top's row in `instances` its `pins`, the device's constraints file, said
     `[I/O Pins: <file>]`); its menu Open, Add Source…,
     Properties… with Change… beside it, Delete, then its processes, each group separated, #7606; double-clicked, or its

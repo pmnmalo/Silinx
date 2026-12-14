@@ -37,7 +37,7 @@ uiTest('#6646 a micro:bit\'s Implement: Program off before its Build; Build make
   await page.reload();
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await create(page, 'MbImpl', 'microbit-v2');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'microbit'), [], { what: 'the micro:bit\'s Implement' });
   // (Program off once the server's plan says its .hex is not built)
   await page.waitFor(() => [...document.querySelectorAll('#procs .row.disabled .lbl')].some((l) => l.textContent === 'Program'), [], { what: 'Program off' });

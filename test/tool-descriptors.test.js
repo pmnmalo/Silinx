@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as TD from '../core/tool-descriptors.js';
-import { processSteps, NO_FLOW, DESIGN_ONLY, SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5, SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, VIVADO, TOOLS, allTasks, buildProcesses, hasTask, simModelsOf, toolOf, MESSAGE_LINE, EXTRA_STEPS, IMPL_IDS } from '../core/tool-descriptors.js';
+import { processSteps, NO_FLOW, DESIGN_ONLY, SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5, SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, VIVADO, TOOLS, allTasks, barTasks, buildProcesses, hasTask, simModelsOf, toolOf, MESSAGE_LINE, EXTRA_STEPS, IMPL_IDS } from '../core/tool-descriptors.js';
 import { XILINX_STEPS, orderSteps } from '../packages/silinx-fpga/src/open-steps.js';
 import { ICE40_STEPS } from '../packages/silinx-fpga/src/open-flow-ice40.js';
 import { XC7_STEPS } from '../packages/silinx-fpga/src/open-flow-xc7.js';
@@ -269,9 +269,13 @@ test('#2311 each descriptor\'s programming: its process in its tree, the file it
   assert.match(read('web/js/impl-views.js'), /projectTool\(\)\.program\?\.title \|\| 'iMPACT' : 'iMPACT'/);
 });
 
-// (#8051: no Emulate task, Try it the Design pane's, the bench's and the toolbar's)
+// (#8051: no Emulate task, Try it the Design pane's, the bench's and the toolbar's; #8388: Implement a page of Design, its
+// Implementation tab, not a task of the task bar)
 test('#2311 the task list: every tool has the three tasks of a lab session, each with its button and its dot', () => {
   assert.deepEqual(allTasks().map(t => t.id), ['edit', 'sim', 'impl']);
+  assert.deepEqual(barTasks().map(t => t.id), ['edit', 'sim']);
+  assert.deepEqual(allTasks().filter(t => t.page).map(t => t.id), ['impl']);
+  assert.deepEqual(barTasks([NO_FLOW]).map(t => t.id), ['edit', 'sim']);
   for (const tool of TOOLS) {
     assert.deepEqual(tool.tasks.map(t => [t.id, t.label, t.step]), [['edit', 'Design', 'check'], ['sim', 'Simulate', 'simulate'], ['impl', 'Implement', 'implement']], tool.id);
     for (const id of ['edit', 'sim', 'impl']) assert.ok(hasTask(tool, id), `${tool.id} ${id}`);
@@ -287,7 +291,7 @@ test('#2311 a tool without a task does not have it; the list of all keeps every 
   globalThis.addEventListener ??= () => {};
   globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
   const T = await import('../web/js/tasks.js');
-  assert.deepEqual(T.TASKS, allTasks().map(t => t.id));
+  assert.deepEqual(T.TASKS, barTasks().map(t => t.id));
   // the dot: the tool's list
   assert.equal(T.taskDot('impl', { map: 'err' }, SILINX), 'err');
   const noMap = { ...SILINX, tasks: SILINX.tasks.map(t => (t.id === 'impl' ? { ...t, dots: ['par'] } : t)) };

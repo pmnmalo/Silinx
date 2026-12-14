@@ -26,7 +26,7 @@ async function noWarnings(page) {
 }
 // Implement's tree: its rows' labels, shown
 const implRows = (page) => page.eval(() => [...document.querySelectorAll('#procs li')].filter((li) => li.getClientRects().length).map((li) => li.querySelector(':scope > .row .lbl').textContent));
-const go = async (page, t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t]); };
+const go = (page, t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
 // Try it running on the bench's drawing, in front, in the Design task (#8372); stopped
 async function tried(page, what) {
   await onBench(page, { what });
@@ -39,8 +39,8 @@ uiTest('#1204 #5642 #8051 Tasks: no Emulate; the top\'s Try it in Implement\'s t
   await page.setViewport(1680, 1050);
   await tasksInterface(page);
   await page.openProject('TryProcs');
-  // no Emulate task, nor its tab, panel and tree (#8051): Design, Simulate, Implement
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'impl']);
+  // no Emulate task, nor its tab, panel and tree (#8051): Design, Simulate, Implement and Collaborate (#8388)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'impl', 'collab']);
   assert.deepEqual(await page.eval(() => [...['task-emu-tab', 'task-emu-panel', 'task-emu-files', 'task-emu-bar'].map((id) => !!document.getElementById(id)), document.querySelectorAll('.task-emu-tree').length]),
     [false, false, false, false, 0]);
   // Implement's tree: the top's I/O Pin Planning and Try it, no Emulate nor its models
@@ -72,7 +72,7 @@ uiTest('#1204 #5642 #8051 Tasks: no Emulate; the top\'s Try it in Implement\'s t
     await page.waitFor(() => document.querySelector('#procs li[data-proc="try"] > .row .lbl')?.textContent === 'Experimentar', [], { what: 'Portuguese' });
     assert.equal(await page.eval(() => document.querySelector('#procs li[data-proc="pins"] > .row .lbl').textContent), 'Planeamento de Pinos de E/S');
     assert.equal(await page.eval(() => document.querySelector('#toolbar .m-step[data-step="try"]').title), 'Experimentar: o projeto na sua placa');
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .lbl')].map((l) => l.textContent)), ['Projetar', 'Simular', 'Implementar']);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .lbl')].map((l) => l.textContent)), ['Projetar', 'Simular', 'Implementar', 'Colaborar']);   // (#8388)
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await noWarnings(page);
 }, { build: DEV, timeout: 300000 });

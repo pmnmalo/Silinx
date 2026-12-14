@@ -29,7 +29,7 @@ async function runItem(page, host, label, item) {
 }
 // the tags of the rows under `host`: [its label, [its tags' texts]]
 const tagsOf = (page, host) => page.eval((h) => [...document.querySelectorAll(`${h} .row`)].filter((r) => r.querySelector('.row-tags')).map((r) => [r.querySelector('.lbl').textContent.trim(), [...r.querySelectorAll('.row-tag')].map((b) => b.textContent)]), host);
-const go = async (page, t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t]); };
+const go = (page, t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 
 uiTest('#5878 #5939 #7606 #8051 an FPGA project: the device\'s menu in Design, Implement and Simulate; Check Design in the project\'s; no Emulate; Portuguese', E, async (page) => {

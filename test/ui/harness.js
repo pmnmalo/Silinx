@@ -489,14 +489,28 @@ class PageBase {
     }
     await this.click(`#left-tabs .tab[data-page=${name}]`);
   }
+  /** A task in front by its button (#task-switch); 'impl', Design's Implementation tab (#8388: the Implement task before);
+   *  'edit' from that tab, the Design page, as leaving Implement for Design was. */
+  async task(t) {
+    if (t === 'impl') return this.implementation();
+    await this.click(`#task-switch .task-btn[data-task="${t}"]`);
+    await this.waitFor((x) => document.documentElement.dataset.task === x, [t], { what: t });
+    if (t === 'edit' && await this.eval(() => document.getElementById('left')?.dataset.page === 'impl')) await this.click('#left-tabs .tab[data-page="design"]');
+  }
+  /** Design's Implementation tab in front (#8388: the Implement task's side panel before): Design first, then the tab. */
+  async implementation() {
+    if (!await this.eval(() => document.documentElement.dataset.task === 'edit')) await this.click('#task-switch .task-btn[data-task="edit"]');
+    await this.click('#left-tabs .tab[data-page="impl"]');
+    await this.waitFor(() => document.getElementById('left')?.dataset.page === 'impl', [], { what: 'the Implementation tab in front' });
+  }
   /** The Design pane's view, Implementation or Simulation: the Silinx interface has no views (its layout by tasks,
    *  #1149): the app's view set. */
   async setView(view) {
-    this.view = view;   // (asked for: Implement in front sets the Implementation view, tasksTreeRow sets it back)
-    // (the Silinx interface: Implement's Processes are the top's whatever is selected, #1208, so the Simulation's
-    // processes are read in Design)
-    if (view === 'sim' && await this.eval(() => document.documentElement.dataset.layout === 'tasks' && document.documentElement.dataset.task === 'impl')) {
-      await this.click('#task-switch .task-btn[data-task="edit"]');
+    this.view = view;   // (asked for: tasksTreeRow sets it back)
+    // (the Silinx interface: the Implementation tab's Processes are the top's whatever is selected, #1208, #8388, so the
+    // Simulation's processes are read on the Design page)
+    if (view === 'sim' && await this.eval(() => document.documentElement.dataset.layout === 'tasks' && document.getElementById('left')?.dataset.page === 'impl')) {
+      await this.leftTab('design');
     }
     await this.eval((v) => window.SilinxApp.setView(v), view);
   }
@@ -531,9 +545,10 @@ class PageBase {
       if (inTree) { await this.leftTab('design'); return false; }
     }
     if (right) return false;
-    // (a process Implement does not list, its Processes the top's whatever is selected, #1208: read in Design)
-    if (container === '#procs' && !await isShown() && await this.eval(() => document.documentElement.dataset.task === 'impl')) {
-      await this.click('#task-switch .task-btn[data-task="edit"]');
+    // (a process the Implementation tab does not list, its Processes the top's whatever is selected, #1208, #8388: read on
+    // the Design page)
+    if (container === '#procs' && !await isShown() && await this.eval(() => document.getElementById('left')?.dataset.page === 'impl')) {
+      await this.leftTab('design');
       if (this.view) await this.eval((v) => window.SilinxApp.setView(v), this.view);
     }
     return this.waitFor((c, l, ex, d, v) => {
@@ -542,10 +557,10 @@ class PageBase {
       if (c === '#procs') {
         const row = [...document.querySelectorAll('#procs .row')].find((r) => match(r.querySelector('.lbl')?.textContent?.trim() || ''));
         if (!row) {
-          // (Implement brought to the front meanwhile, a document of its own opening after a reload, or the view
-          // changed by it: Design and the asked view again, then looked for once more)
-          // (only for the Simulation view asked: Implement's own processes are looked for in Implement)
-          if (v === 'sim' && document.documentElement.dataset.task === 'impl') document.querySelector('#task-switch .task-btn[data-task="edit"]')?.click();
+          // (the Implementation tab brought to the front meanwhile, a reload restoring it, or the view changed by it: the
+          // Design page and the asked view again, then looked for once more)
+          // (only for the Simulation view asked: the Implementation tab's own processes are looked for there)
+          if (v === 'sim' && document.getElementById('left')?.dataset.page === 'impl') document.querySelector('#left-tabs .tab[data-page="design"]')?.click();
           if (v === 'sim' && S.view !== v) A.setView(v);
           return false;
         }

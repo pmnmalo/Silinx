@@ -140,7 +140,7 @@ uiTest('#6618 an Arduino sketch: Build keeps its ELF; a breakpoint on its .ino\'
     await app.reloadProject();
   }, INO);
   // Build: by Silinx's avr-gcc, its ELF kept
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Build'), [], { what: 'Build' });
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Build').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitConsole(/^Process "Build \(uno\)" completed successfully$/m, { timeout: 240000 });

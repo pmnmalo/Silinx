@@ -22,10 +22,7 @@ async function boot(page, { theme = 'light' } = {}) {
 async function noWarnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }
-const go = async (page, t) => {
-  await page.click(`#task-switch .task-btn[data-task="${t}"]`);
-  await page.waitFor((x) => document.documentElement.dataset.task === x, [t], { what: `task ${t}` });
-};
+const go = (page, t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
 const BARS = '.editor-bar, .doc-toolbar, .isim-toolbar, .tt-toolbar, .se-toolbar, .asm-toolbar, .emu-bar, .pp-bar';
 const CONTROLS = '.btn, .tb-btn, .se-btn, .asm-btn, select, input:not([type]), input[type=text], input[type=number]';
 // the toolbar of the document in front: its height (one row: the first row's), padding, and its controls' heights

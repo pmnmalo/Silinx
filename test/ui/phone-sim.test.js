@@ -84,7 +84,7 @@ uiTest('#5121 #8051 phone: no Emulate tab (Try it\'s board Design\'s), Design wi
   await page.setViewport(390, 844);
   await makeProject(env, { name: 'PhoneEmu', template: 'gates-fpga' });
   await page.openProject('PhoneEmu');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-tabs .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'impl']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-tabs .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'impl', 'collab']);   // (#8388: Implement and Collaborate, Design's tabs)
   await page.tap('#task-tabs .task-btn[data-task="edit"]');
   await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
   assert.deepEqual(await pane(page), ['side', ['side', 'doc', 'console']]);

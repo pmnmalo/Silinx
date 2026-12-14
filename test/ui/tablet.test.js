@@ -21,16 +21,22 @@ const fits = (page) => page.eval(() => ({
 }));
 // a task by a tap (the Silinx interface, its layout by tasks: the header's switcher, the bottom tab bar on a narrow
 // screen), then its action: the empty page's button, or the task's bar's (#1149)
+// (impl: Design's Implementation tab, tapped, #8388: the Implement task's before)
 async function tapTask(page, task) {
   const bar = await page.eval(() => (document.getElementById('task-tabs')?.getClientRects().length ? '#task-tabs' : '#task-switch'));
-  await page.tap(`${bar} .task-btn[data-task="${task}"]`);
-  await page.waitFor((t) => document.documentElement.dataset.task === t, [task], { what: `task ${task}` });
+  const t = task === 'impl' ? 'edit' : task;
+  await page.tap(`${bar} .task-btn[data-task="${t}"]`);
+  await page.waitFor((t) => document.documentElement.dataset.task === t, [t], { what: `task ${t}` });
+  if (task === 'impl') {
+    await page.tap('#left-tabs .tab[data-page="impl"]');
+    await page.waitFor(() => document.getElementById('left').dataset.page === 'impl', [], { what: 'the Implementation tab' });
+  }
 }
 async function tapAction(page) {
   // (the task's page; its document open (Implement's Design Summary): its design-flow button, no action button in the
   // task's bar since #1292)
   if (await page.eval(() => !!document.getElementById('task-sim-panel')?.getClientRects().length)) await page.tap('#task-sim-panel .task-sim-bench .row.sel');   // (Simulate's side panel, #1376)
-  else await page.eval(() => document.querySelector(`#toolbar .m-step[data-step="${{ sim: 'simulate', impl: 'implement' }[document.documentElement.dataset.task]}"]`).click());
+  else await page.eval(() => document.querySelector(`#toolbar .m-step[data-step="${document.getElementById('left').dataset.page === 'impl' ? 'implement' : 'simulate'}"]`).click());
 }
 // a box on the screen, wholly (a button a finger reaches)
 const onScreen = (page, sel) => page.eval((s) => {
@@ -126,11 +132,14 @@ for (const orientation of ['landscape', 'portrait']) {
     await page.openProject(`TabTasks${orientation}`);
     assert.deepEqual(await fits(page), { page: true, over: [] });
     const bar = orientation === 'portrait' ? '#task-tabs' : '#task-switch';
-    for (const task of ['sim', 'impl', 'edit']) {   // (no Emulate since #8051)
+    for (const task of ['sim', 'edit']) {   // (no Emulate since #8051, no Implement since #8388)
       await page.tap(`${bar} .task-btn[data-task="${task}"]`);
       await page.waitFor((t) => document.documentElement.dataset.task === t, [task], { what: `task ${task}` });
       assert.deepEqual(await fits(page), { page: true, over: [] }, task);
     }
+    // (Design's Implementation tab, #8388)
+    await page.tap('#left-tabs .tab[data-page="impl"]');
+    assert.deepEqual(await fits(page), { page: true, over: [] }, 'impl');
   }, { tablet: orientation, build: DEV });
 }
 

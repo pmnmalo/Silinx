@@ -432,7 +432,8 @@ const PATH_KEY = /^(file|sch|asm|tt|ttsch|fsm|pn|chdl):(.+)$/;
 const MODULE_KEY = /^(rtl|isim|emulator):([A-Za-z_][\w$]{0,127})(@\w{1,32})?$/;
 // (Try it's board, #8135: the project's own device's, a bench's device's, on its model: web/js/try-it.js reopenKey)
 const TRY_KEY = /^try:(?:[A-Za-z_][\w$]{0,127}(?:@\w{1,32})?)?$/;
-const PAGES = ['design', 'files', 'libs'], DESIGN_VIEWS = ['sim', 'impl'], TASK_IDS = ['edit', 'sim', 'impl'];
+// (impl: Design's Implementation tab; the Implement task, #8388, read back as Design with that tab in front)
+const PAGES = ['design', 'impl', 'files', 'libs'], DESIGN_VIEWS = ['sim', 'impl'], TASK_IDS = ['edit', 'sim'];
 const reopenKeyOk = k => typeof k === 'string' && k.length <= 300 && (['summary', 'pins', 'impact'].includes(k)
   || (MODULE_KEY.test(k) && !(k.startsWith('rtl:') && k.includes('@'))) || TRY_KEY.test(k)
   || (PATH_KEY.test(k) && safePath(PATH_KEY.exec(k)[2])));
@@ -465,8 +466,10 @@ export function decodeUi(text) {
   if (raw.length > UI_LIMITS.maxOpen) dropped.push(`${raw.length - UI_LIMITS.maxOpen} document(s) over ${UI_LIMITS.maxOpen}`);
   const view = { open, active: open.includes(st.a) ? st.a : null, split: Array.isArray(st.b) ? { b: st.b.filter(k => open.includes(k)) } : null,
     page: PAGES.includes(st.p) ? st.p : null, view: DESIGN_VIEWS.includes(st.v) ? st.v : null };
-  // (an older link's Emulate task, retired by #8051: Design's, where Try it's board opens)
-  const task = st.t === 'emu' ? 'edit' : st.t;
+  // (an older link's Emulate task, retired by #8051: Design's, where Try it's board opens; its Implement task, #8388: Design's
+  // with its Implementation tab in front)
+  const task = st.t === 'emu' || st.t === 'impl' ? 'edit' : st.t;
+  if (st.t === 'impl') view.page = 'impl';
   const layout = TASK_IDS.includes(task) ? { task, side: st.s === true, console: st.c === true, max: st.m === true } : null;
   const known = new Set(['o', 'a', 'b', 'p', 'v', 't', 's', 'c', 'm']);
   for (const k of Object.keys(st)) if (!known.has(k)) dropped.push(`'${k.slice(0, 32)}'`);

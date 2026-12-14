@@ -21,7 +21,7 @@ uiTest('#5632 a System\'s FPGA node\'s Design Summary and its steps\' reports in
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'zybo'), [], { what: 'the node' });
   // (its Implement: the Silinx interface's Implement task)
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   for (const l of ['Design Summary/Reports', 'View Synthesis Report', 'View Static Timing Report']) await has(page, l);
   // (before a build: said)
   await run(page, 'View Synthesis Report');

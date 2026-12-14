@@ -1,5 +1,5 @@
 // The Tasks interface (#782, #804), which became the Silinx one (#1149): the Silinx interface's layout, organised
-// around the tasks of a lab session: Design, Simulate, Implement (Program in Implement, #1172; Emulate retired, #8051). It has the Silinx
+// around the tasks of a lab session: Design and Simulate (Emulate retired, #8051; Implement Design's Implementation tab, #8388). It has the Silinx
 // look (<html data-ui="silinx">) and a layout of its own (data-layout="tasks", web/css/tasks.css):
 // - a task switcher in the header (a tab bar at the bottom of a narrow screen, NARROW_QUERY), each task
 //   with a state dot from its processes' status; its labels give way when the header is short of room
@@ -14,9 +14,9 @@
 //   it runs the test bench with the model chosen in the task's bar, as soon as either is chosen (no Simulate button, #1018);
 // - Try it's board (web/js/tasks-emu.js, #801; the Emulate task's until #8051, Design's since): at its proper size or
 //   larger (#1021), its side panel the emulator's Watch;
-// - Implement (web/js/tasks-impl.js, #802): its side panel the top's Processes, its page the Design Summary as cards;
-// - Implement programs the board too (#1172: no Program task): iMPACT, arranged by web/js/tasks-prog.js (#803), opens
-//   there, its Processes' Configure Target Device and the Design Summary's Program the board… open it;
+// - Design's Implementation tab (web/js/tasks-impl.js; the Implement task's until #8388, #802): the top's Processes, the
+//   Design Summary as cards; it programs the board too (#1172: no Program task): iMPACT, arranged by web/js/tasks-prog.js
+//   (#803), its Processes' Configure Target Device and the Design Summary's Program the board… open it;
 // - a task whose document is single by nature (Simulate: SSim; Program: iMPACT, one each,
 //   web/js/viewers.js) shows no tab bar: what the tab said (the module, the model) and its close are in the task's
 //   bar (#854);
@@ -35,21 +35,22 @@ import { mountSimPanel, benchTree } from './tasks-sim-panel.js';
 import { mountSimSplit } from './tasks-sim-split.js';
 import { fitSimTabs, placeSimSide, placeSimToolbar, refreshBench, simChoices, simTarget, simulate } from './tasks-sim.js';
 import { initEmulate } from './tasks-emu.js';
-import { implementationEnded, showTopProcesses } from './tasks-impl.js';
+import { IMPL_PAGE, implFront, implementationEnded, mountImplTab, refreshImplTab } from './tasks-impl.js';
 import { arrangeProgram, initProgram } from './tasks-prog.js';
 import { initCheckMessages } from './tasks-check.js';
 import { initTreeMenus } from './tasks-menus.js';
 import { mountFlowFiles } from './tasks-flow-files.js';
 import { prefKey } from './prefs.js';
 import { isNarrow } from './narrow.js';
-import { SILINX, allTasks, hasTask } from './tool-descriptors.js';
+import { SILINX, barTasks, hasTask } from './tool-descriptors.js';
 import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
 
-// the tasks, from the tools' descriptors (#2311; a tool shows its own: refreshDots)
-const TASK_DEFS = allTasks();
+// the tasks, from the tools' descriptors (#2311; a tool shows its own: refreshDots): the task bar's, not Implement's, a page of
+// Design since #8388
+const TASK_DEFS = barTasks();
 const taskField = f => Object.fromEntries(TASK_DEFS.map(t => [t.id, t[f]]));
 export const TASKS = TASK_DEFS.map(t => t.id);
 export const TASK_LABEL = taskField('label');
@@ -60,10 +61,11 @@ const NO_BENCH = 'The project has no test bench yet: create one with the wizard,
 // (a multi-device project's, #5581: its tree's Simulate Bench and Simulate Node)
 const SYSTEM_SIM = 'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.';
 const HINT = taskField('hint');
+const NO_PROJECT = 'Open or create a project.';
 const L = body => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICON = {
   edit: L('<path d="M4 20l1.2-4.8L15.5 4.9a2.1 2.1 0 0 1 3 3L8.2 18.2z"/><path d="M14 6.5l3.5 3.5"/>'),
-  sim: icons.mWave, impl: icons.mBolt,
+  sim: icons.mWave,
   max: L('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   side: icons.mPanel,
   msgs: L('<path d="M4 4h16v12H9l-5 4z"/>'),
@@ -76,7 +78,6 @@ export const DESIGN_ICON = ICON.edit;
 const DEFAULTS = {
   edit: { side: true, console: true },
   sim: { side: true, console: true },   // (its side panel shown, the Simulation tree with a simulation open too: #1408; the messages, #1429)
-  impl: { side: true, console: true },
 };
 
 /** The task of a document: the one it was opened in (doc.task: an HDL file from the Simulation tree, #1332), else its
@@ -92,11 +93,9 @@ export function taskOfDoc(id) {
   if (/^isim(:|$)/.test(s)) return 'sim';   // (one per module and model, #1161)
   // (a System's waves, #5337: as a module's; Try it's board, sysemu:, and the Board Emulator's, Design's since #8051 retired Emulate)
   if (s.startsWith('syswaves:') || s.startsWith('syssim:')) return 'sim';   // (a System simulated, #5581)
-  // (a build file: a report, #802; the RTL Schematic, Synthesize's view, as the Technology one, #1063; iMPACT, #1172; the
-  // logic analyzer's capture, Configure Target Device's, #3327)
-  // (I/O Pin Planning, pins and a System's FPGA node's pins:<node>, and the constraints files: Design's, from wherever they
-  // are opened, #8085; Implement's before, #1265, #5581, and Emulate's when opened there, #5642)
-  if (/^(summary|fpgaview|impact|capture)$/.test(s) || /^(text|tech|rtl):/.test(s) || s.startsWith('file:build/')) return 'impl';
+  // (a build file, a report, the RTL and Technology schematics, iMPACT, the capture, the Design Summary: Design's since the
+  // Implement task became its Implementation tab, #8388; Implement's before, #802, #1063, #1172, #3327; I/O Pin Planning and
+  // the constraints files Design's since #8085)
   return 'edit';
 }
 
@@ -105,9 +104,9 @@ export const STATE_V = 2;   // (the kept state's version, #1415)
 export function readState(raw) {
   let v = null;
   try { v = JSON.parse(raw); } catch { /* none kept, or not ours */ }
-  // (the Program task of before, #1172: Implement)
-  const task = v?.task === 'prog' ? 'impl' : v?.task;
-  const out = { task: TASKS.includes(task) ? task : 'edit', tasks: {} };
+  // (the Program task of before, #1172, and the Implement task, #8388: Design with its Implementation tab in front)
+  const old = v?.task === 'prog' || v?.task === 'impl';
+  const out = { task: TASKS.includes(v?.task) ? v.task : 'edit', tasks: {}, ...(old ? { page: IMPL_PAGE } : {}) };
   // (kept before the side panels of Simulate and Emulate changed (#1376, #1399, #1408): Simulate's side's state dropped, once,
   // the panels open, #1415; kept since, the version STATE_V)
   const before = !(v?.v >= STATE_V);
@@ -166,13 +165,17 @@ export function taskDot(task, status = {}, tool = SILINX) {
 }
 // a dot's meaning: the task button's tooltip (#991)
 export const DOT_TEXT = { ok: 'done, no warnings', warn: 'done with warnings', err: 'errors', stale: 'out of date (a source changed)', running: 'running…' };
-/** The tooltip of task `t`'s button with its dot `dot` (taskDot; null: no dot, its name only). */
-export const taskTitle = (t, dot) => dot ? `${TASK_LABEL[t]} — ${DOT_TEXT[dot]}` : TASK_LABEL[t];
+// the task bar's buttons (#8388): Design and Simulate, the tasks; Implement and Collaborate, Design's Implementation and
+// Collaboration tabs, Design's side panel brought forward on them; Design's brings its Design tab forward
+const BAR_LABEL = { ...TASK_LABEL, impl: 'Implement', collab: 'Collaborate' };
+const BUTTONS = [{ id: 'edit', task: 'edit', page: 'design' }, { id: 'sim', task: 'sim' }, { id: 'impl', task: 'edit', page: 'impl' }, { id: 'collab', task: 'edit', page: 'collab' }];
+/** The tooltip of the task bar's button `t` (edit, sim, impl, collab) with its dot `dot` (taskDot; null: no dot, its name only). */
+export const taskTitle = (t, dot) => dot ? `${BAR_LABEL[t]} — ${DOT_TEXT[dot]}` : BAR_LABEL[t];
 
 // ------------------------------------------------------------------ the page
 const root = () => document.documentElement;
 const on = () => root().dataset.layout === 'tasks';
-let app = null, state = readState(null), lastActive = null, shownTask = null, fitSoon = () => {}, simPanel = null;
+let app = null, state = readState(null), lastActive = null, shownTask = null, shownMsgs = null, fitSoon = () => {}, simPanel = null;
 let docsShown = { t: null, n: 0, b: 0 };   // (the current task's documents when tagDocs last ran, b: its boards)
 
 function keep() { try { localStorage.setItem(TASKS_KEY, JSON.stringify({ ...state, v: STATE_V })); } catch { /* storage unavailable */ } }
@@ -201,12 +204,9 @@ function setTask(t, { fromDoc = false } = {}) {
   state.task = t;
   keep();
   if (!fromDoc && app) {
-    const S = app.S, docs = docsState.docs.filter(d => taskOf(d) === t);
+    const docs = docsState.docs.filter(d => taskOf(d) === t);
     const want = docs.find(d => d.id === state.tasks[t].doc) || docs.at(-1);
     if (want && want !== docsState.active) app.openDoc({ id: want.id });
-    // the task's own page, cheap to open: the Design Summary, iMPACT
-    // (once it is loaded: if the viewer is still in Implement, #4021)
-    else if (!want && S.project?.top && t === 'impl') app.openSummary({ wanted: () => current() === 'impl' });   // (none with no top module: #1287)
   }
   apply();
 }
@@ -236,15 +236,19 @@ function apply() {
   if (lw) r.style.setProperty('--left-w', lw);
   const t = current(), a = arr(t);
   const changed = t !== shownTask;
-  if (changed) { shownTask = t; messagesTask(t); }
+  shownTask = t;
+  // (the messages' filter the task's; Design's Implementation tab in front, Implementation's, as Implement's was, #8388)
+  const msgs = t === 'edit' && implFront() ? 'impl' : t;
+  if (msgs !== shownMsgs) { shownMsgs = msgs; messagesTask(msgs); }
   if (t === 'sim') refreshBench(app);
   r.dataset.task = t;
-  // (Implement's Processes the top's; another task's the selection's again: drawn once the task is set, #1208)
-  if (changed && app) { if (t === 'impl') showTopProcesses(app); else app.renderProcesses(); }
+  // (the Processes drawn again once the task is set, #1208: the Implementation tab's the top's, web/js/processes.js)
+  if (changed && app) app.renderProcesses();
   r.dataset.side = a.side ? 'open' : 'folded';
   r.dataset.console = a.console ? 'open' : 'folded';
   r.dataset.max = a.max ? 'on' : 'off';
-  for (const b of document.querySelectorAll('.task-btn')) b.setAttribute('aria-current', String(b.dataset.task === t));
+  const pressed = barButton(t, panes.leftPage);
+  for (const b of document.querySelectorAll('.task-btn')) b.setAttribute('aria-current', String(b.dataset.task === pressed));
   fitHeader();
   const bar = document.getElementById('task-bar'), view = document.getElementById('task-view');
   if (bar) {
@@ -303,16 +307,20 @@ function tagDocs() {
   const empty = document.getElementById('task-empty');
   if (empty) {
     empty.hidden = !on() || mine > 0;
-    empty.querySelector('h2').textContent = TASK_LABEL[current()];
-    empty.querySelector('h2').dataset.i18nTask = 'Design';   // ("Projetar", not "Projeto": the Design pane's, #1046, #4953)
+    // (no project: Start, the Start page's icon and what to do, #8388; the task's otherwise)
+    const start = !app?.S.project;
+    empty.querySelector('h2').textContent = start ? 'Start' : TASK_LABEL[current()];
+    if (start) delete empty.querySelector('h2').dataset.i18nTask;
+    else empty.querySelector('h2').dataset.i18nTask = 'Design';   // ("Projetar", not "Projeto": the Design pane's, #1046, #4953)
+    empty.dataset.start = start ? 'on' : 'off';
     // (Simulate with no test bench yet: one to create, or a module simulated with stimuli drawn in SSim: #917, #1291)
     const sysSim = current() === 'sim' && benchTree(app.S.project);
     const noBench = current() === 'sim' && !!app.S.project && !sysSim && !simChoices(app.S.project, app.S.modules).benches.length;
-    empty.querySelector('p').textContent = sysSim ? SYSTEM_SIM : noBench ? NO_BENCH : HINT[current()];
+    empty.querySelector('p').textContent = start ? NO_PROJECT : sysSim ? SYSTEM_SIM : noBench ? NO_BENCH : HINT[current()];
     // (Simulate's side panel: the wizard's row whenever there is a design module to test, a bench or not, #1312, #1376)
     // (whenever no simulation is open: a test bench's HDL left open in Simulate beside it, #1396)
     simPanel?.refresh(on() && current() === 'sim' && !!app.S.project && !app.S.docs.some(d => /^isim:/.test(d.id)));
-    empty.querySelector('.ico').innerHTML = ICON[current()];
+    empty.querySelector('.ico').innerHTML = start ? icons.mHome : ICON[current()];
     const go = empty.querySelector('button');
     go.textContent = ACTION[current()];
     go.disabled = !mainEnabled();
@@ -367,11 +375,12 @@ function followActive() {
 let implDot = null;
 function refreshDots() {
   const st = app?.S.status || {};
-  // an implementation ended while Implement is in front: its Design Summary comes forward (#802); not on a follower's
-  // page, whose marks are the owner's run's and whose document in front is the owner's (#4862: brought forward there,
-  // it was taken for the follower's own choice, browsing alone)
+  // an implementation ended while Design's Implementation tab is in front (Implement's before #8388): its Design Summary
+  // comes forward (#802); not on a follower's page, whose marks are the owner's run's and whose document in front is the
+  // owner's (#4862: brought forward there, it was taken for the follower's own choice, browsing alone)
   const now = taskDot('impl', st);
-  if (implementationEnded(implDot, now) && on() && current() === 'impl' && app.S.project && !api.following) app.openSummary({ wanted: () => current() === 'impl' });
+  const front = () => on() && current() === 'edit' && implFront();
+  if (implementationEnded(implDot, now) && front() && app.S.project && !api.following) app.openSummary({ wanted: front });
   implDot = now;
   if (on()) arrangeProgram(true);   // (Program's iMPACT, also once its document has its task: #803)
   // no top module: no Design Summary, whether opened behind with the project or restored with its documents (#1295)
@@ -381,34 +390,54 @@ function refreshDots() {
   const none = !!app && !app.S.project;
   const tool = app?.projectTool() || SILINX;
   if (none && on() && current() !== 'edit') { setTask('edit'); app.showLeftPage('start'); }   // (its Start page, #1272)
+  // (Design's Implementation tab: there or not, its dot and its tooltip, #8388)
+  const implDotNow = taskDot('impl', st, tool);
+  if (on()) refreshImplTab(app, { tool, dot: implDotNow, title: implDotNow ? `Implementation — ${DOT_TEXT[implDotNow]}` : 'Implementation', none });
+  // (no project: every button off, the Start page in front, #8388; Design on before, #1260)
+  const collabOff = !!document.querySelector('#left-tabs .tab[data-page="collab"]')?.hidden;
   for (const b of document.querySelectorAll('.task-btn')) {
-    const off = none && b.dataset.task !== 'edit';
+    const id = b.dataset.task;
+    // (Collaborate with no Collaboration tab, no git and no live sharing (#4215): off, the bar's four buttons kept, #8388)
+    const off = none || (id === 'collab' && collabOff);
     if (b.disabled !== off) b.disabled = off;
-    const absent = !hasTask(tool, b.dataset.task);   // (a task the tool does not have: not there, #2311)
+    const absent = id !== 'collab' && !hasTask(tool, id);   // (a task the tool does not have: not there, #2311)
     if (b.hidden !== absent) b.hidden = absent;
-    const dot = taskDot(b.dataset.task, st, tool);
+    const dot = id === 'collab' ? null : taskDot(id, st, tool);
     const el = b.querySelector('.task-dot');
     if (el.dataset.state !== (dot || '')) el.dataset.state = dot || '';
-    const title = taskTitle(b.dataset.task, dot);
+    const title = taskTitle(id, dot);
     if (b.dataset.title !== title) { b.dataset.title = title; b.title = title; }   // (once per change: translated in Portuguese)
   }
 }
 
-function taskButton(t) {
-  return h('button', { class: 'task-btn', type: 'button', 'data-task': t, title: TASK_LABEL[t], 'data-i18n-task': 'Design', onclick: () => setTask(t) },
-    h('span', { class: 'ico-inline', html: ICON[t] }), h('span', { class: 'lbl' }, TASK_LABEL[t]), h('span', { class: 'task-dot' }));
+/** The task bar's button pressed: the task's, Design's that of the tab in front (Implementation, Collaboration, #8388). */
+export const barButton = (task, page) => task !== 'edit' ? task : page === IMPL_PAGE ? 'impl' : page === 'collab' ? 'collab' : 'edit';
+
+// a button of the task bar pressed: its task in front, and its tab of Design's side panel, the panel shown if it was
+// folded (#8388)
+function press({ task, page }) {
+  setTask(task);
+  if (!page || current() !== task || !app?.S.project) return;
+  if (!arr().side) arrange({ [sideKey()]: true, max: false });
+  document.querySelector(`#left-tabs .tab[data-page="${page}"]`)?.click();
+}
+
+function taskButton(b) {
+  const ico = { impl: icons.mBolt, collab: icons.mCollab }[b.id] || ICON[b.id];
+  return h('button', { class: 'task-btn', type: 'button', 'data-task': b.id, title: BAR_LABEL[b.id], 'data-i18n-task': 'Design', onclick: () => press(b) },
+    h('span', { class: 'ico-inline', html: ico }), h('span', { class: 'lbl' }, BAR_LABEL[b.id]), h('span', { class: 'task-dot' }));
 }
 
 // the task switchers, the task's bar and the page of a task with no document: there in the Tasks interface
 // only (the other interfaces' pages, their tests and their translations do not have them)
-const PARTS = ['task-switch', 'task-tabs', 'task-bar', 'task-empty', 'task-sim-panel', 'task-sim-split', 'task-procs-tab', 'task-view', 'task-impl-files', 'task-flow-files-tab'];   // (their ids)
-const PAGE_NAME = { start: 'Start', design: 'Design', test: 'Test', files: 'Files', teaching: 'Teaching', collab: 'Collaboration', procs: 'Implementation' };
+const PARTS = ['task-switch', 'task-tabs', 'task-bar', 'task-empty', 'task-sim-panel', 'task-sim-split', 'task-procs-tab', 'task-view', 'task-impl-files'];   // (their ids)
+const PAGE_NAME = { start: 'Start', design: 'Design', test: 'Test', files: 'Files', teaching: 'Teaching', collab: 'Collaboration', [IMPL_PAGE]: 'Implementation' };
 function build() {
   const $ = id => document.getElementById(id);
   if ($('task-bar')) return;
   // the toolbar in the header, then the task switch, before its search and Settings (no menu bar: #1321, #6411)
-  $('top-actions').before($('toolbar'), h('nav', { id: 'task-switch', class: 'task-switch', 'aria-label': 'Tasks' }, ...TASKS.map(taskButton)));
-  $('app').append(h('nav', { id: 'task-tabs', class: 'task-switch', 'aria-label': 'Tasks' }, ...TASKS.map(taskButton)));   // (below the console: no status bar, #6413)
+  $('top-actions').before($('toolbar'), h('nav', { id: 'task-switch', class: 'task-switch', 'aria-label': 'Tasks' }, ...BUTTONS.map(taskButton)));
+  $('app').append(h('nav', { id: 'task-tabs', class: 'task-switch', 'aria-label': 'Tasks' }, ...BUTTONS.map(taskButton)));   // (below the console: no status bar, #6413)
   const tb = (act, title, ico) => h('button', { class: 'tb-btn', type: 'button', 'data-act': act, title, 'aria-label': title, html: ICON[ico] });
   // the side panel, the messages and the document maximized: at the header's right end, after Settings (#1218, #1314)
   $('settings-btn').after(h('div', { id: 'task-view', role: 'group', 'aria-label': 'Layout' },
@@ -437,20 +466,19 @@ function build() {
   mountSimSplit(document.getElementById('task-sim-panel'));   // (its width dragged, as the other tasks' side panel's, #4627)
   // Edit's pages: tabs above the hierarchy, the closed pages' name their tooltip (web/css/tasks.css, #984); the test
   // benches a page of their own, after Design (#1016)
-  // Implement's side panel, its Processes, under a tab as Edit's pages (#1160: shown in Implement only, web/css/tasks.css)
-  $('left-tabs').append(h('div', { id: 'task-procs-tab', class: 'tab', 'data-page': 'procs', role: 'tab', 'aria-selected': 'true' },
-    h('span', { class: 'ico-inline tab-ico', html: icons.mBolt }), h('span', { class: 'tab-lbl' }, 'Implementation')));   // (#1207, #1257)
+  // Design's Implementation tab, between its Design and Files tabs (#8388: the Implement task's side panel before, #1160, #1207)
+  mountImplTab(app, $('left-tabs'));
   // (Emulate's Processes and Files, under a tab of their own, #1399, #4609: gone with the task, #8051)
   for (const t of $('left-tabs').querySelectorAll('.tab')) t.title = PAGE_NAME[t.dataset.page];
-  // Implement's Files, a tab after its Processes, as Simulate's (#4609, web/js/tasks-flow-files.js; Implement's page
-  // in its Processes panel, below)
-  mountFlowFiles(app, { tabs: $('left-tabs') });
+  // the Implementation tab's files, the constraints and the memory images under the top, above its Processes (#8388: a Files
+  // tab of Implement's before, #4609; web/js/tasks-flow-files.js)
+  mountFlowFiles(app);
   // (the Design page's Add Source (New Source and Import Source, #6417): each device's row's [Add Source], #5873, web/js/design-bench.js;
   // above the tree before, #1210, #1501; its Check Design and Close Project: the project's and the device's menus, under the
   // tree before, #1309, #5939)
-  // Implement's Processes (I/O Pin Planning and Program FPGA: the project's and the device's menus, web/js/device-menu.js, a
-  // bar above them before #5939, #1398); its Files page after them (#4609)
-  $('procs').after(h('ul', { id: 'task-impl-files', class: 'tree task-flow-files', 'aria-label': 'Files' }));
+  // the Implementation tab's Processes (I/O Pin Planning and Program FPGA: the project's and the device's menus,
+  // web/js/device-menu.js, a bar above them before #5939, #1398); its files above them (#4609, #8388)
+  $('procs').before(h('ul', { id: 'task-impl-files', class: 'tree task-flow-files', 'aria-label': 'Files' }));
   // (the Files page's Add to Project and Add Copy to Project, #1214: its files' and folders' menus, a bar above it before #5939)
   app.renderHierarchy();   // (one tree, no views: #799)
   app.renderProcesses();
@@ -476,20 +504,21 @@ function unbuild() {
   delete document.getElementById('topbar').dataset.fit;
   for (const t of document.querySelectorAll('#left-tabs .tab')) t.removeAttribute('title');
   messagesTask(null);   // (the other interfaces: every source, #925)
-  shownTask = null;
+  shownTask = shownMsgs = null;
   app.renderHierarchy();
   const r = root();
   for (const k of ['task', 'side', 'console', 'max', 'single', 'nodocs']) delete r.dataset[k];
-  delete document.getElementById('left').dataset.flowPage;   // (#4609)
 }
 
 // a reload: the task in front when the page was left, brought back once the last project is reopened at start-up, whatever
 // task its reopened documents brought forward (a simulation, Simulate's) — Implement with no top has none of its own (#1337)
-let startTask = null;
+let startTask = null, startPage = null;
 export function restoreStartTask() {
-  const t = startTask;
-  startTask = null;
+  const t = startTask, page = startPage;
+  startTask = startPage = null;
   if (on() && t) setTask(t);   // (in it already, its own document brought to the front: the reopened ones switched none, #8359)
+  // (a page kept by Implement's task, #8388: Design's Implementation tab in front)
+  if (on() && page && app.S.project) app.showLeftPage(page);
 }
 
 /** The Tasks interface's behaviour; its parts are built while it is the interface. `a` is the app (web/js/app.js). */
@@ -497,6 +526,8 @@ export function initTasks(a) {
   app = a;
   load();
   startTask = state.task;   // (the task in front when the page was left: back to it once the project reopens, #1337)
+  startPage = state.page || null;   // (Implement's of before, #8388: its tab; kept as Design's from now on)
+  if (startPage) { delete state.page; keep(); }
   initMessages(app);   // (the message centre: every interface's, #925)
   fitSoon = initEmulate(() => true);   // (a board fitted wherever it opens: Design's since #8051; the ISE style interface's, #5118)
   initProgram(() => arrangeProgram(on()));
@@ -541,6 +572,8 @@ export function initTasks(a) {
   // the documents: opened, closed, brought to the front
   new MutationObserver(followActive).observe($('doc-tabs'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   new MutationObserver(refreshDots).observe($('procs'), { childList: true, subtree: true });
+  // Design's page changed: the Implementation tab's messages (#8388)
+  new MutationObserver(apply).observe($('left'), { attributes: true, attributeFilter: ['data-page'] });
   // the interface switched (View ▸ Interface), or a narrow screen turned wide
   new MutationObserver(apply).observe(root(), { attributes: true, attributeFilter: ['data-layout'] });
   globalThis.matchMedia?.('(max-width: 1023px)').addEventListener?.('change', apply);

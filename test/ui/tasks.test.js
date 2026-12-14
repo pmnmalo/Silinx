@@ -33,11 +33,18 @@ async function tasksInterface(page) {
 // what is shown: displayed, with a size
 const shown = (page, sel) => page.eval((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 0; }, sel);
 // the current task, its arrangement and the tabs shown
+// every document closed, the Design Summary too once it has opened behind with the project (Design's since #8388)
+async function closeAll(page) {
+  await page.waitFor(() => !window.SilinxApp.S.project?.top || window.SilinxApp.findDoc('summary'), [], { what: 'the Design Summary opened behind', timeout: 5000 }).catch(() => {});   // (none for a top with no file)
+  await page.eval(async () => { for (const d of [...window.SilinxApp.S.docs]) await window.SilinxApp.closeDoc(d); });
+  await page.waitFor(() => !window.SilinxApp.S.docs.length, [], { what: 'no document' });
+}
 const state = (page) => page.eval(() => {
   const d = document.documentElement.dataset;
   const vis = (e) => e.getClientRects().length > 0;
   return {
     task: d.task, side: d.side, console: d.console, max: d.max,
+    ...(document.getElementById('left')?.dataset.page === 'impl' ? { page: 'impl' } : {}),   // (Design's Implementation tab in front, #8388)
     current: [...document.querySelectorAll('#task-switch .task-btn[aria-current="true"]')].map((b) => b.dataset.task),
     tabs: [...document.querySelectorAll('#doc-tabs > .tab')].filter(vis).map((t) => t.querySelector('.tlabel').textContent),
     empty: vis(document.getElementById('task-empty')),
@@ -66,16 +73,19 @@ uiTest('the Silinx interface: the task switcher in the header, the task\'s bar; 
     view: [...document.querySelectorAll('#task-view [title]')].map((b) => b.title),
   }));
   assert.deepEqual(L, {
-    ui: 'silinx', tasks: ['Design', 'Simulate', 'Implement'],   // (no Program: Implement's, #1172; no Emulate: Try it's, in Design, #8051)
+    ui: 'silinx', tasks: ['Design', 'Simulate', 'Implement', 'Collaborate'],   // (no Program: Implement's, #1172; no Emulate: Try it's, in Design, #8051; Implement and Collaborate Design's tabs, #8388)
     bar: ['Close'],   // (Close: a single document's, #854; Simulate's choices on its page, #1291; no action button, #1292)
     // (in the header, #1218; the Split button before Maximize, #1652, #1657)
     view: ['Show or hide the side panel', 'Show or hide the messages', 'Split the editor: two documents side by side, each side with its tabs', 'Maximize the document (double-click its tab)'],
   });
   assert.ok(await shown(page, '#task-switch'));
   assert.ok(!(await shown(page, '#task-tabs')), 'the bottom tab bar: on a narrow screen only');
-  // with no project: Edit, its page says what it does, no button (Check Design is under the tree, #1349)
+  // with no project: Edit, every task's button off, its page Start's, with the Start page's icon, what to do, no button
+  // (Check Design is under the tree, #1349; Start, #8388)
   assert.deepEqual(await state(page), { task: 'edit', side: 'open', console: 'open', max: 'off', current: ['edit'], tabs: [], empty: true });
-  assert.deepEqual(await page.eval(() => [document.querySelector('#task-empty p').textContent, document.querySelector('#task-empty .m-step').getClientRects().length]), ['Open a source from the Design panel.', 0]);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.disabled)), [true, true, true, true]);
+  assert.deepEqual(await page.eval(async () => [document.querySelector('#task-empty h2').textContent, document.querySelector('#task-empty p').textContent, document.querySelector('#task-empty .m-step').getClientRects().length,
+    document.querySelector('#task-empty .ico svg path')?.getAttribute('d') === new DOMParser().parseFromString((await import('/js/icons.js')).icons.mHome, 'image/svg+xml').querySelector('path').getAttribute('d')]), ['Start', 'Open or create a project.', 0, true]);
   // the theme menu
   assert.ok((await page.openMenu('View')).some((x) => x.label === 'Theme'));
   await page.closeMenus();
@@ -130,17 +140,24 @@ uiTest('Tasks at 1366 × 768: each task its arrangement and documents, a task wi
   assert.deepEqual([s.task, s.side, s.console, s.empty], ['edit', 'open', 'open', false]);
   assert.ok(s.tabs.includes('top.vhd') && !s.tabs.some((t) => t.startsWith('SSim')), s.tabs.join());
   assert.ok(await shown(page, '.doc:not([hidden]) .cm-editor'));
-  // Implement: the Design Summary opens by itself; iMPACT opens there too, beside it (#1172: no Program task)
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  // Design's Implementation tab (#8388: the Implement task before): its processes, the editor kept in front; its documents
+  // Design's, beside the editor: the Design Summary, iMPACT (#1172: no Program task)
+  await page.implementation();
+  s = await state(page);
+  assert.deepEqual([s.task, s.page, s.current, s.empty], ['edit', 'impl', ['impl'], false]);   // (its button Implement's, #8388)
+  assert.ok(await shown(page, '#procs') && !(await shown(page, '#hier')), 'its processes, not the hierarchy');
+  assert.equal(await page.eval(() => window.Silinx.active.title), 'top.vhd', 'the editor kept in front');
+  await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('Design Summary'), [], { what: 'the Design Summary' });
-  assert.deepEqual((await state(page)).tabs, ['Design Summary']);
   await page.eval(() => window.SilinxApp.openImpact());
   await page.waitFor(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('iMPACT'), [], { what: 'iMPACT' });
   s = await state(page);
-  assert.deepEqual([s.task, s.tabs], ['impl', ['Design Summary', 'iMPACT']]);
-  // a document of another task brought to the front (the Window menu, a link…): its task comes to the front
+  assert.deepEqual([s.task, s.page, s.tabs.filter((t) => !t.startsWith('SSim'))], ['edit', 'impl', ['Design Summary', 'top.vhd', 'iMPACT']]);   // (the Design Summary opened behind with the project, Design's, #8388)
+  // the editor brought to the front again: the task and the tab stay
   await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
-  await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Edit in front' });
+  await page.waitFor(() => window.Silinx.active?.title === 'top.vhd', [], { what: 'the editor in front' });
+  assert.deepEqual([(await state(page)).task, (await state(page)).page], ['edit', 'impl']);
+  await page.leftTab('design');
   // maximize: the document's tab double-clicked (Edit's: a task with tabs); kept for its task; the bar's button gives the space back
   await page.click('#task-switch .task-btn[data-task="edit"]');
   const tab = await page.point('#doc-tabs > .tab.active');
@@ -199,10 +216,9 @@ uiTest('Tasks on a tablet: the tab bar at the bottom in portrait, the header\'s 
   await page.dblclick('#hier .row .lbl', { text: 'gates' });
   await page.waitFor(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('gates.sch'), [], { what: 'the schematic opened' });
   assert.deepEqual(await docked(), { side: 'open', hier: true, beside: true, share: true, pressed: 'true' });
-  // Implement brought to the front: its Processes docked as well
-  await page.click('#task-tabs .task-btn[data-task="impl"]');
-  await page.waitFor(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('Design Summary'), [], { what: 'the Design Summary' });
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-tabs .task-btn[aria-current="true"]')].map((b) => b.dataset.task)), ['impl']);
+  // Design's Implementation tab (#8388: the Implement task before): its Processes docked as well
+  await page.implementation();
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-tabs .task-btn[aria-current="true"]')].map((b) => b.dataset.task)), ['impl']);   // (Implement pressed, #8388)
   assert.ok(await shown(page, '#procs'));
   // the bar's side button folds it (the document from the window's left edge) and opens it again
   await page.click('#task-view [data-act="side"]');
@@ -233,10 +249,10 @@ uiTest('Tasks in Portuguese: the switcher, the task\'s bar and its page translat
   await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="sim"] .lbl').textContent === 'Simular', [], { what: 'Portuguese' });
   const pt = await texts();
   assert.deepEqual(untranslated(en, pt), [], 'the Design task too: Projetar, its text and its tooltip (#4953)');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .lbl')].map((l) => l.textContent)), ['Projetar', 'Simular', 'Implementar']);   // (Projetar: not "Projeto", the Design pane's, #4953; no Emular, #8051)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.title)), ['Projetar', 'Simular', 'Implementar'], 'the tooltips');
-  assert.equal(await page.eval(() => document.querySelector('#task-empty h2').textContent), 'Projetar', 'the task\'s page: its name as its button\'s');
-  assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent), 'Abra uma fonte no painel Projeto.');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .lbl')].map((l) => l.textContent)), ['Projetar', 'Simular', 'Implementar', 'Colaborar']);   // (Projetar: not "Projeto", the Design pane's, #4953; no Emular, #8051; Implementar and Colaborar Design's tabs, #8388)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.title)), ['Projetar', 'Simular', 'Implementar', 'Colaborar'], 'the tooltips');
+  assert.equal(await page.eval(() => document.querySelector('#task-empty h2').textContent), 'Início', 'no project: the page Start\'s (#8388)');
+  assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent), 'Abra ou crie um projeto.');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mc-filters .filt')].map((b) => b.textContent)),
     ['Todas', 'Projeto', 'Simulação', 'Implementação']);   // (the console's filter: Projeto, not the task, #4716; no Try it tab, #8386)
   // the longer labels (the menus too) fit the header: a laptop, a tablet in landscape (the switcher's labels giving
@@ -268,7 +284,7 @@ uiTest('#839 Tasks in a development build: with the Development menu, in Portugu
     };
   });
   // English, a lab desktop's width: every label
-  assert.deepEqual(await fit(page), { fit: '', labels: ['edit', 'sim', 'impl'], inside: true });
+  assert.deepEqual(await fit(page), { fit: '', labels: ['edit', 'sim', 'impl', 'collab'], inside: true });
   assert.deepEqual(await noOverflow(page), { page: true, over: [] });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.documentElement.lang === 'pt', [], { what: 'Portuguese' });
@@ -281,7 +297,7 @@ uiTest('#839 Tasks in a development build: with the Development menu, in Portugu
     // with their tips: with no project chip, #1042, the current label may still fit)
     if (w >= 1180) assert.ok(f.labels.includes('edit'), `${w} px: the current task's label`);
     // (#1217: with no Project, Process and Tools menus every label may fit there too)
-    else assert.ok((f.fit === '' && f.labels.length === 3) || (['current', 'icons', 'tight'].includes(f.fit) && f.labels.length <= 1), `${w} px: every label, or the current label at most (${f.fit}; how short the header is depends on the system's fonts)`);
+    else assert.ok((f.fit === '' && f.labels.length === 4) || (['current', 'icons', 'tight'].includes(f.fit) && f.labels.length <= 1), `${w} px: every label, or the current label at most (${f.fit}; how short the header is depends on the system's fonts)`);
     assert.deepEqual(await noOverflow(page), { page: true, over: [] }, `${w} px`);
   }
   // narrower: the other tasks' labels give way; their names in their tips (the width it happens at depends on the
@@ -297,12 +313,12 @@ uiTest('#839 Tasks in a development build: with the Development menu, in Portugu
   // #3716)
   const last = await fit(page);
   if (current && last.fit === 'current') assert.deepEqual(last.labels, ['edit']);
-  else assert.deepEqual(last.labels, ['edit', 'sim', 'impl'], current ? `back to every label at ${current} px` : 'every label down to 1040 px');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.title)), ['Projetar', 'Simular', 'Implementar']);
+  else assert.deepEqual(last.labels, ['edit', 'sim', 'impl', 'collab'], current ? `back to every label at ${current} px` : 'every label down to 1040 px');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.title)), ['Projetar', 'Simular', 'Implementar', 'Colaborar']);
   // with room again (a lab desktop): every label
   await page.setViewport(1920, 1080);
   await page.waitFor(() => document.getElementById('topbar').dataset.fit === '', [], { what: 'every label' });
-  assert.deepEqual((await fit(page)).labels, ['edit', 'sim', 'impl']);
+  assert.deepEqual((await fit(page)).labels, ['edit', 'sim', 'impl', 'collab']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await makeProject(env, { name: 'TasksDev', template: 'gates-fpga' });
   await page.openProject('TasksDev');
@@ -337,7 +353,7 @@ uiTest('#854 #1161 #1426 #8051 Tasks: Try it in its tab in Design, no title in t
   await page.waitConsole(/^Try it: top on its board$/m, { timeout: 30000 });
   assert.equal((await state(page)).task, 'edit');
   assert.deepEqual(await docInfo(page), { tabs: true, info: null });
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.textContent)), ['VHDtop.vhd✕', 'Try it (top)✕']);   // (the source's tab its language's badge first)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.textContent)), ['Design Summary✕', 'VHDtop.vhd✕', 'Try it (top)✕']);   // (the source's tab its language's badge first; the Design Summary, opened behind with the project, Design's since #8388)
   // its tab's close: Try it closes, the source in front again, its tabs
   await page.click('#doc-tabs > .tab.active .tclose');
   await page.waitFor((d) => !window.SilinxApp.findDoc(d), [TRY_DOC], { what: 'Try it closed' });
@@ -350,7 +366,8 @@ uiTest('#854 #1161 #1426 #8051 Tasks: Try it in its tab in Design, no title in t
 // (its Simulation and Instances, #1161); Check checks the selected module
 // the task's action, as its design-flow button runs it (no button in the task's bar: #1292)
 const STEP = { edit: 'check', sim: 'simulate', impl: 'implement' };
-const taskAction = (page) => page.eval((m) => document.querySelector(`#toolbar .m-step[data-step="${m[document.documentElement.dataset.task]}"]`).click(), STEP);
+// (Design's Implementation tab in front, #8388: Implement's, the Implement task's before)
+const taskAction = (page) => page.eval((m) => document.querySelector(`#toolbar .m-step[data-step="${m[document.getElementById('left').dataset.page === 'impl' ? 'impl' : document.documentElement.dataset.task]}"]`).click(), STEP);
 const hierRows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.getClientRects().length)
   .map((r) => [r.querySelector('.lbl').textContent, ...[...r.querySelectorAll('.badge')].map((b) => b.textContent)].join(' ')));
 uiTest('#799 Tasks ▸ Edit: one design tree (the design, its constraints file last: #8069), no views; Check of the selected module', E, async (page) => {
@@ -668,8 +685,9 @@ uiTest('#3920 #8051 Tasks: Try it in Design: the emulation\'s time, load and mod
 }, { build: DEV });
 
 // #1020: Try it (the Board Emulator's until #8051 phase 6) opens with its Watch shown (the task's side panel open: Design's
-// since #8051), the design's signals to add; the side panel folded by the viewer stays folded, the Watch kept
-uiTest('#1020 #1399 #8051 Tasks: Try it in Design: the Watch shown at first; the side panel folded, it stays folded, the Watch kept', E, async (page) => {
+// since #8051), the design's signals to add; the side panel folded by the viewer, the Watch kept; the Design button shows it
+// again (#8388's open point h: it stayed folded before)
+uiTest('#1020 #1399 #8051 #8388 Tasks: Try it in Design: the Watch shown at first; the side panel folded, the Watch kept; Design\'s button shows it again', E, async (page) => {
   await makeProject(env, { name: 'TasksWatch', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -682,41 +700,42 @@ uiTest('#1020 #1399 #8051 Tasks: Try it in Design: the Watch shown at first; the
       panel: !!document.getElementById('hier')?.getClientRects().length, shown: !!w && w.getClientRects().length > 0, title: w?.querySelector('h4')?.textContent, add: w?.querySelector('.emu-watch-add option')?.textContent };
   }, EMU);
   assert.deepEqual(await watch(), { side: 'open', pressed: 'true', panel: true, shown: true, title: 'Watch', add: 'Add a signal to watch…' });
-  // the side panel folded by the viewer (the Design pane, the Watch kept, #1399): folded again when Design comes back to the
-  // front
+  // the side panel folded by the viewer (the Design pane, the Watch kept, #1399); Design's button shows it again (#8388)
   await page.click('#task-view [data-act="side"]');
+  await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'folded' });
+  assert.deepEqual(await watch(), { side: 'folded', pressed: 'false', panel: false, shown: true, title: 'Watch', add: 'Add a signal to watch…' });
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.click('#task-switch .task-btn[data-task="edit"]');
-  assert.deepEqual(await watch(), { side: 'folded', pressed: 'false', panel: false, shown: true, title: 'Watch', add: 'Add a signal to watch…' });
+  await page.waitFor(() => document.documentElement.dataset.side === 'open', [], { what: 'shown again' });
+  assert.deepEqual(await watch(), { side: 'open', pressed: 'true', panel: true, shown: true, title: 'Watch', add: 'Add a signal to watch…' });
   await noWarnings(page);
 }, { build: DEV });
 
-// #802: Implement's side panel is the top's Processes (ISE's names and states), its page the Design Summary as cards,
-// which comes forward when the implementation ends, its Programming File linking to Program, its reports in Implement
-// #1063: Synthesize ▸ View RTL Schematic opens in Implement (its process's task), as the Technology Schematic does
-uiTest('#1063 Tasks ▸ Implement: View RTL Schematic opens in Implement, not in Design', E, async (page) => {
+// #802: the Implementation tab (Design's, #8388: Implement's side panel before) is the top's Processes (ISE's names and
+// states), the Design Summary as cards, which comes forward when the implementation ends, its Programming File linking to
+// Program, its reports in Design
+// #1063: Synthesize ▸ View RTL Schematic opens in Design (Implement's until #8388), the Implementation tab kept in front
+uiTest('#1063 #8388 Tasks ▸ the Implementation tab: View RTL Schematic opens in Design, the tab kept in front', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   await makeProject(env, { name: 'TasksRtl', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksRtl');
   await page.eval(async () => { window.SilinxApp.S.toolchain = await (await import('/js/api.js')).api.toolchain(); window.SilinxApp.renderProcesses(); });
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => document.getElementById('proc-caption')?.textContent === 'Processes: gates', [], { what: 'the top\'s processes' });
   await page.treeRow('#procs', 'View RTL Schematic', { dbl: true, exact: true });
   await page.waitFor(() => String(window.SilinxApp.S.active?.id).startsWith('rtl:'), [], { what: 'the RTL Schematic', timeout: 60000 });
-  assert.equal((await state(page)).task, 'impl', 'Implement in front');
-  assert.ok((await state(page)).current.includes('impl'));
-  assert.ok(await shown(page, '#workspace > .doc:not([hidden])'), 'the RTL Schematic shown in Implement');
-  // Design does not list it: its documents are the sources
-  await page.click('#task-switch .task-btn[data-task="edit"]');
-  await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
-  assert.ok(!(await state(page)).tabs.some((t) => /RTL/.test(t)), 'not among Design\'s documents');
+  assert.deepEqual([(await state(page)).task, (await state(page)).page, (await state(page)).current], ['edit', 'impl', ['impl']], 'Design in front, the tab kept, Implement pressed');
+  assert.ok(await shown(page, '#workspace > .doc:not([hidden])'), 'the RTL Schematic shown');
+  // the Design page: still among the documents
+  await page.leftTab('design');
+  assert.ok((await state(page)).tabs.some((t) => /RTL/.test(t)), 'among Design\'s documents');
   await noWarnings(page);
 }, { build: DEV });
 
 // #1483: a document opens in the task it is asked from: View RTL Schematic from a module's menu in Design opens in Design
-uiTest('#1483 Tasks ▸ Design: View RTL Schematic from a module\'s menu opens in Design, not in Implement', E, async (page) => {
+uiTest('#1483 Tasks ▸ Design: View RTL Schematic from a module\'s menu opens in Design', E, async (page) => {
   await makeProject(env, { name: 'TasksRtlDesign', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -731,60 +750,62 @@ uiTest('#1483 Tasks ▸ Design: View RTL Schematic from a module\'s menu opens i
   assert.deepEqual(s.current, ['edit']);
   assert.ok(s.tabs.some((t) => /RTL/.test(t)), `among Design's documents: ${s.tabs}`);
   assert.ok(await shown(page, '#workspace > .doc:not([hidden])'), 'the RTL Schematic shown in Design');
-  // Implement does not list it
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.waitFor(() => document.documentElement.dataset.task === 'impl', [], { what: 'Implement' });
-  assert.ok(!(await state(page)).tabs.some((t) => /RTL/.test(t)), 'not among Implement\'s documents');
+  // the Implementation tab: the same documents, Design's (#8388: Implement listed none of Design's before), it in front
+  await page.implementation();
+  assert.ok((await state(page)).tabs.some((t) => /RTL/.test(t)) && await page.eval(() => window.SilinxApp.S.active?.id) === 'rtl:gates', 'still in front');
   await noWarnings(page);
 }, { build: DEV });
 
-uiTest('#802 Tasks ▸ Implement: the top\'s Processes, the Design Summary as cards; it comes forward, links to Program', E, async (page) => {
+uiTest('#802 #8388 Tasks ▸ the Implementation tab: the top\'s Processes, the Design Summary as cards; it comes forward, links to Program', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   await makeProject(env, { name: 'TasksImpl', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksImpl');
   await page.eval(async () => { window.SilinxApp.S.toolchain = await (await import('/js/api.js')).api.toolchain(); window.SilinxApp.renderProcesses(); });
-  // another module selected in Edit: Implement still lists the top's processes
+  // another module selected in Design: the Implementation tab still lists the top's processes
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.treeRow('#hier', 'u_knight', { exact: false });
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => document.getElementById('proc-caption')?.textContent === 'Processes: top', [], { what: 'the top\'s processes' });
   assert.ok(await shown(page, '#proc-panel') && !(await shown(page, '#design-panel')), 'the Processes, not the tree');
   const procs = await page.eval(() => [...document.querySelectorAll('#procs .lbl')].filter((l) => l.getClientRects().length).map((l) => l.textContent));
   for (const p of ['Synthesize - Yosys', 'Implement Design', 'Translate', 'Map', 'Place & Route', 'Generate Programming File', 'I/O Pin Planning'])
     assert.ok(procs.includes(p), `${p}: ${procs.join(', ')}`);
-  // the Design Summary as cards: side by side at a laptop's width
+  // the Design Summary as cards (opened by the tab: no document in front): side by side at a laptop's width
+  await page.waitFor(() => window.SilinxApp.S.active?.id === 'summary' && document.querySelectorAll('.doc:not([hidden]) .summary-table').length >= 3, [], { what: 'the Design Summary' });
   const cards = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table')].map((t) => Math.round(t.getBoundingClientRect().top)));
   assert.ok(cards.length >= 3 && new Set(cards).size < cards.length, `cards in rows: ${cards}`);
-  // Implement (the task's action): when it ends, the Design Summary in front, its programming file and the link to Program
-  // (another document opened from Implement meanwhile: I/O Pin Planning, from its process, on the Design page since #8085;
-  // Implement brought back)
+  // Implement (the tab's action, the toolbar's step): when it ends, the Design Summary in front, its programming file and the
+  // link to Program (another document opened from the tab meanwhile: I/O Pin Planning, from its process, the tab kept)
   await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'I/O Pin Planning in front' });
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.waitFor(() => document.documentElement.dataset.task === 'impl', [], { what: 'Implement again' });
+  assert.equal((await state(page)).page, 'impl', 'the tab kept in front');
   await taskAction(page);
   await page.waitConsole(/Process "Generate Programming File" (completed successfully|failed)/, { timeout: 120000 });
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'summary', [], { what: 'the summary come forward', timeout: 10000 });
   await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table caption')].some((c) => c.textContent === 'Programming File'), [], { what: 'the summary with its programming file', timeout: 30000 });
-  assert.equal((await state(page)).task, 'impl');
+  assert.deepEqual([(await state(page)).task, (await state(page)).page], ['edit', 'impl']);
   assert.ok(await shown(page, '.doc:not([hidden]) .task-program button'));
-  // a report: opened in Implement
+  // a report: opened in Design, beside the summary
   await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table a')].find((a) => a.textContent === 'Current').click());
   await page.waitFor(() => (window.SilinxApp.S.active?.id || '').startsWith('file:build/'), [], { what: 'a report' });
-  assert.equal((await state(page)).task, 'impl');
+  assert.deepEqual([(await state(page)).task, (await state(page)).page], ['edit', 'impl']);
+  // the implementation's state dot on the tab, its tooltip saying it (#991's, the Implement task's button's before)
+  assert.ok(await page.eval(() => ['ok', 'warn'].includes(document.querySelector('#task-procs-tab .task-dot').dataset.state)), 'the tab\'s dot');
+  assert.match(await page.eval(() => document.getElementById('task-procs-tab').title), /^Implementation — done(, no warnings| with warnings)$/);
   // Program the board…: Program's iMPACT
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'summary', [], { what: 'the summary' });
-  // (iMPACT opens in Implement: no Program task, #1172)
+  // (iMPACT opens in Design: no Program task, #1172; Implement's until #8388)
   await page.click('.doc:not([hidden]) .task-program button');
-  await page.waitFor(() => document.documentElement.dataset.task === 'impl' && window.SilinxApp.S.active?.id === 'impact', [], { what: 'iMPACT in Implement' });
-  // in Portuguese: the link
+  await page.waitFor(() => document.documentElement.dataset.task === 'edit' && window.SilinxApp.S.active?.id === 'impact', [], { what: 'iMPACT in Design' });
+  // in Portuguese: the link; the tab's tooltip
   await page.eval(() => window.SilinxApp.openSummary());
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .task-program button')?.textContent === 'Programar a placa…', [], { what: 'Portuguese' });
+  assert.match(await page.eval(() => document.getElementById('task-procs-tab').title), /^Implementação — concluído(, sem avisos| com avisos)$/);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
   await noWarnings(page);
@@ -792,15 +813,15 @@ uiTest('#802 Tasks ▸ Implement: the top\'s Processes, the Design Summary as ca
 
 // #803: Program arranges iMPACT: the chain and Program FPGA / PROM; the board's tool and cable folded away; every
 // operation of the PROM shown, no More… (#1025); the programming file's state no line of its own (Program FPGA asks: #1024)
-// (#1172: iMPACT in Implement, the Program task gone)
-uiTest('#803 #1172 Tasks ▸ Implement ▸ iMPACT: the chain and Program; settings folded; every PROM operation shown', E, async (page) => {
+// (#1172: iMPACT in Implement, the Program task gone; in Design since #8388)
+uiTest('#803 #1172 Tasks ▸ iMPACT: the chain and Program; settings folded; every PROM operation shown', E, async (page) => {
   await makeProject(env, { name: 'TasksProg', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksProg');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.eval(() => window.SilinxApp.openImpact());
-  await page.waitFor(() => document.documentElement.dataset.task === 'impl', [], { what: 'in Implement' });
+  await page.waitFor(() => window.SilinxApp.S.active?.id === 'impact', [], { what: 'iMPACT' });
   await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .task-prog-settings'), [], { what: 'iMPACT arranged' });
   const P = () => page.eval(() => {
     const p = document.querySelector('.doc:not([hidden]) > .page'), vis = (s) => !!p.querySelector(s)?.getClientRects().length;
@@ -836,9 +857,9 @@ uiTest('#803 #1172 Tasks ▸ Implement ▸ iMPACT: the chain and Program; settin
   await noWarnings(page);
 }, { build: DEV });
 
-// #876: the activity bar (Start, Design, Files, Libraries) is Edit's: none in the other tasks; Implement's side panel
-// its Processes whichever page Edit left in front; Program no side panel
-uiTest('#876 Tasks: the activity bar in Edit only; Implement\'s Processes whatever page Edit left', E, async (page) => {
+// #876: the activity bar (Start, Design, Implementation, Files…) is Design's: none in Simulate (#8388: Implement's side
+// panel its Processes whichever page Design left in front before, now Design's Implementation tab)
+uiTest('#876 #8388 Tasks: the activity bar in Design only, its Implementation tab', E, async (page) => {
   await makeProject(env, { name: 'TasksBar', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -861,11 +882,15 @@ uiTest('#876 Tasks: the activity bar in Edit only; Implement\'s Processes whatev
   assert.ok(await page.eval(() => document.getElementById('workspace').getBoundingClientRect().left) < 4, 'sim: no empty column');
   // (no Emulate task since #8051)
   assert.equal(await page.eval(() => document.querySelector('#task-switch .task-btn[data-task="emu"]')), null, 'no Emulate');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  assert.deepEqual(await L(), { bar: true, left: true, side: true, procs: true, files: false }, 'Implement: its Processes (under their tab, #1160), not the Files page');
-  // back to Edit: its Files page as it was left
+  // back to Design: its Design tab (#8388: the Files page as it was left before)
   await page.click('#task-switch .task-btn[data-task="edit"]');
-  assert.deepEqual(await L(), { bar: true, left: true, side: true, procs: false, files: true });
+  assert.deepEqual(await L(), { bar: true, left: true, side: true, procs: false, files: false });
+  await page.implementation();
+  assert.deepEqual(await L(), { bar: true, left: true, side: true, procs: true, files: false }, 'the Implementation tab: its Processes, not the Files page');
+  // Simulate and back: the tab as it was left
+  await page.click('#task-switch .task-btn[data-task="sim"]');
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  assert.deepEqual(await L(), { bar: true, left: true, side: true, procs: true, files: false }, 'the Implementation tab again, by Implement');
   await noWarnings(page);
 }, { build: DEV });
 
@@ -886,7 +911,7 @@ uiTest('#984 Tasks ▸ Edit: its pages are tabs at the top of the side panel; fo
       titles: [...document.querySelectorAll('#left-tabs .tab')].map((b) => b.title),
     };
   });
-  assert.deepEqual(await T(), { row: true, names: ['design'], titles: ['Start', 'Design', 'Files', 'Collaboration', 'Teaching', 'Implementation', 'Files'] });   // (no Test: Simulate's benches, #1161; Implement's tab, #1160, #1207, its Files, #4609; Emulate's gone with its task, #8051)
+  assert.deepEqual(await T(), { row: true, names: ['design'], titles: ['Start', 'Design', 'Implementation', 'Files', 'Collaboration', 'Teaching'] });   // (no Test: Simulate's benches, #1161; Emulate's gone with its task, #8051; Implementation Design's own, after Design, #8388: no Files of its own, #4609's)
   // (no column of its own: the hierarchy from the window's left edge)
   assert.ok(await page.eval(() => document.querySelector('#hier').getBoundingClientRect().left) < 12);
   await page.click('#left-tabs .tab[data-page="files"]');
@@ -914,7 +939,7 @@ uiTest('#984 Tasks ▸ Edit: its pages are tabs at the top of the side panel; fo
   await page.setViewport(1366, 768);
   // Portuguese: the tooltips
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  assert.deepEqual((await T()).titles, ['Início', 'Projeto', 'Ficheiros', 'Colaboração', 'Ensino', 'Implementação', 'Ficheiros']);
+  assert.deepEqual((await T()).titles, ['Início', 'Projeto', 'Implementação', 'Ficheiros', 'Colaboração', 'Ensino']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await noWarnings(page);
 }, { build: DEV });
@@ -1012,7 +1037,7 @@ uiTest('#923 #1172 Tasks ▸ Implement: no Emulate processes, Configure Target D
   await tasksInterface(page);
   await page.openProject('TasksCards');
   await page.eval(async () => { window.SilinxApp.S.toolchain = await (await import('/js/api.js')).api.toolchain(); window.SilinxApp.renderProcesses(); });
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => document.getElementById('proc-caption')?.textContent === 'Processes: vga', [], { what: 'the top\'s processes' });
   const procs = await procRows(page);
   // (no Generate Post-… Simulation Model: Simulate generates them, #1265)
@@ -1113,7 +1138,7 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   assert.ok(lines.length && lines.every(([src]) => ['check', 'app'].includes(src)) && lines.some(([src, t]) => src === 'check' && /^Try it: bench: basys2 ready/.test(t)), JSON.stringify(lines));
   assert.ok(!(await shown(page, '.doc:not([hidden]) .emu-log')), 'no Messages box in Try it');
   // Implement: Synthesis and Implementation; the command line outside ISim: the command palette
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   assert.deepEqual(await pressed(page), ['impl']);
   assert.equal(await page.eval(() => document.querySelector('#mc-cmd .mc-prompt').textContent), '›');
   await page.showMessages();
@@ -1216,27 +1241,27 @@ uiTest('#1162 Tasks ▸ Implement: a project with no top opened after another sh
   await makeProject(env, { name: 'ImplEmpty' });
   await tasksInterface(page);
   await page.openProject('ImplFull');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent.startsWith('Synthesize')), [], { what: 'the top\'s processes' });
   await page.eval(() => { window.SilinxApp.S.status.synth = 'ok'; window.SilinxApp.renderProcesses(); });
   await page.openProject('ImplEmpty');
   await page.click('#task-switch .task-btn[data-task="edit"]');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   assert.deepEqual(await page.eval(() => ({ caption: document.getElementById('proc-caption').textContent, rows: [...document.querySelectorAll('#procs .lbl')].map((e) => e.textContent), states: document.querySelectorAll('#procs .status svg').length })),
     { caption: 'Processes: ', rows: [], states: 0 });   // (no top: no processes, no Design Summary, #1287)
-  // Implement's page: its text, no button (the processes from the Implementation panel, #1367)
-  assert.deepEqual(await page.eval(() => [document.querySelector('#task-empty h2').textContent, document.querySelector('#task-empty .m-step').getClientRects().length]), ['Implement', 0]);
+  // no document: Design's page, its text, no button (the processes from the Implementation tab, #1367, #8388)
+  assert.deepEqual(await page.eval(() => [document.querySelector('#task-empty h2').textContent, document.querySelector('#task-empty .m-step').getClientRects().length, !!window.SilinxApp.findDoc('summary')]), ['Design', 0, false]);
   await page.eval(() => localStorage.removeItem('silinx.ui'));
 }, { build: DEV });
 
-// #1208: Implement's Processes are the top's, whatever the Design pane selects while Implement is in front (a drawing,
-// the UCF, the project; the tree redrawn, its selection restored); the selection's again in Design
-uiTest('#1208 Tasks ▸ Implement: the top\'s processes whatever is selected in the Design pane; the selection\'s in Design', E, async (page) => {
+// #1208: the Implementation tab's Processes are the top's (Implement's before #8388), whatever the Design pane selects
+// (a drawing, the UCF, the project; the tree redrawn, its selection restored); the selection's again on the Design page
+uiTest('#1208 Tasks ▸ the Implementation tab: the top\'s processes whatever is selected in the Design pane; the selection\'s on the Design page', E, async (page) => {
   await makeProject(env, { name: 'ImplSel', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('ImplSel');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   const rows = () => page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.getClientRects().length).map((r) => r.querySelector('.lbl').textContent));
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent.startsWith('Synthesize')), [], { what: 'the top\'s processes' });
   const full = await rows();
@@ -1252,48 +1277,51 @@ uiTest('#1208 Tasks ▸ Implement: the top\'s processes whatever is selected in 
   await page.eval(() => { const A = window.SilinxApp; A.S.selKey = 'project'; A.renderHierarchy(); A.S.sel = { type: 'project' }; A.renderProcesses(); });
   assert.deepEqual(await rows(), full, 'tree redrawn');
   assert.equal(await page.eval(() => document.getElementById('proc-caption').textContent), 'Processes: gates');
-  // Design: the selection's processes again (the drawing's)
+  // the Design page: the selection's processes again (the drawing's)
   await page.eval(() => { window.SilinxApp.S.sel = { type: 'sch', file: 'basys2/src/gates.sch.json' }; });
-  await page.click('#task-switch .task-btn[data-task="edit"]');
+  await page.leftTab('design');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#procs .lbl')].map((e) => e.textContent)), ['Design Summary/Reports', 'View/Edit Schematic']);
   await noWarnings(page);
 }, { build: DEV });
 
-// #1159, #1160: the side panel's tabs without a heading under them (Edit's pages: Start, Design, Files, Libraries);
-// Implement's Processes under a tab of their own, as Edit's pages, with none of the top's drawing (View/Edit Schematic:
-// Design's); in Portuguese
-// #1207: the tab named Implementation (#1257), across the panel's width
-uiTest('#1159 #1160 #1207 Tasks: no heading under the side panel\'s tabs; Implement\'s Processes under its tab, Implementation, the panel\'s width, without the top\'s drawing', E, async (page) => {
+// #1159, #1160: the side panel's tabs without a heading under them (Design's pages: Start, Design, Implementation, Files…);
+// the Implementation tab's Processes (#8388: Implement's own tab before, #1207, #1257) with none of the top's drawing
+// (View/Edit Schematic: the Design page's); in Portuguese
+// #8388: the tabs in order, Implementation between Design and Files; the one in front named, the others their icons, across
+// the panel's width
+uiTest('#1159 #1160 #8388 Tasks: no heading under the side panel\'s tabs; Start, Design, Implementation, Files; the Implementation tab\'s Processes without the top\'s drawing', E, async (page) => {
   await makeProject(env, { name: 'TasksHeads', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksHeads');
   await page.click('#task-switch .task-btn[data-task="edit"]');
   const heading = () => page.eval(() => [...document.querySelectorAll('#left-pages .ise-panel > .caption')].filter((c) => c.getClientRects().length).map((c) => c.textContent));
-  for (const p of ['start', 'design', 'files', 'collab']) {   // (no Teaching tab, #7391)
+  for (const p of ['start', 'design', 'impl', 'files', 'collab']) {   // (no Teaching tab, #7391)
     await page.click(`#left-tabs .tab[data-page=${p}]`);
     assert.deepEqual(await heading(), [], p);
   }
-  assert.equal(await shown(page, '#task-procs-tab'), false, 'not in Edit');
-  // Implement: one tab, Implement, its name shown, as wide as the panel; the processes without View/Edit Schematic
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent.startsWith('Synthesize') && e.getClientRects().length), [], { what: 'Implement\'s Processes' });
+  // the Implementation tab: its name shown, the others their icons; the processes without View/Edit Schematic
+  await page.implementation();
+  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent.startsWith('Synthesize') && e.getClientRects().length), [], { what: 'the Implementation tab\'s Processes' });
   const impl = () => page.eval(() => ({
     tabs: [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length).map((t) => [t.dataset.page, t.querySelector('.tab-lbl').getBoundingClientRect().width > 1 ? t.querySelector('.tab-lbl').textContent : '']),
     above: document.getElementById('left-tabs').getBoundingClientRect().bottom <= document.getElementById('procs').getBoundingClientRect().top + 1,
     drawing: [...document.querySelectorAll('#procs .row')].filter((r) => r.getClientRects().length).map((r) => r.querySelector('.lbl').textContent).filter((l) => /^View\/Edit/.test(l)),
   }));
-  // (its Files tab after it, its icon only: #4609)
-  assert.deepEqual(await impl(), { tabs: [['procs', 'Implementation'], [null, '']], above: true, drawing: [] });
-  // (the two tabs across the panel: Implementation's the room the Files icon leaves)
-  const width = await page.eval(() => { const b = document.getElementById('left-tabs'), cs = getComputedStyle(b); return [document.getElementById('task-flow-files-tab').getBoundingClientRect().right - document.getElementById('task-procs-tab').getBoundingClientRect().left, b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]; });
+  assert.deepEqual(await impl(), { tabs: [['start', ''], ['design', ''], ['impl', 'Implementation'], ['files', ''], ['collab', '']], above: true, drawing: [] });
+  // (the tabs across the panel: the one in front the room the icons leave)
+  const width = await page.eval(() => { const b = document.getElementById('left-tabs'), cs = getComputedStyle(b), t = [...b.querySelectorAll('.tab')].filter((x) => x.getClientRects().length); return [t.at(-1).getBoundingClientRect().right - t[0].getBoundingClientRect().left, b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]; });
   assert.ok(Math.abs(width[0] - width[1]) < 1, `the tabs across the panel: ${width}`);
   assert.deepEqual(await heading(), []);
-  // (the top selected with its drawing, as Design's tree selects it: Implement's list the top's, no drawing, #1208)
+  // (the top selected with its drawing, as Design's tree selects it: the tab's list the top's, no drawing, #1208)
   await page.eval(() => { const A = window.SilinxApp; A.S.sel = { type: 'module', module: 'gates', file: 'basys2/src/gates.vhd', sch: 'basys2/src/gates.sch.json' }; A.renderProcesses(); });
   assert.deepEqual((await impl()).drawing, []);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  assert.deepEqual((await impl()).tabs, [['procs', 'Implementação'], [null, '']]);
+  assert.deepEqual((await impl()).tabs, [['start', ''], ['design', ''], ['impl', 'Implementação'], ['files', ''], ['collab', '']]);
+  // (the Design page in front: its name, the Implementation tab its icon, its name its tooltip)
+  await page.click('#left-tabs .tab[data-page=design]');
+  assert.deepEqual((await impl()).tabs.map((t) => t[1]), ['', 'Projeto', '', '', '']);
+  assert.equal(await page.eval(() => document.getElementById('task-procs-tab').title), 'Implementação');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await noWarnings(page);
 }, { build: DEV });
@@ -1391,7 +1419,7 @@ uiTest('#1321 Tasks: the toolbar in the header in its place, without Stop, Toolc
 
 // #1337: a reload comes back to the task in front, also one with no document of its own (Implement with no top), whatever
 // task the reopened documents (a simulation) bring forward
-uiTest('#1337 Tasks: a reload in Implement with no top module comes back in Implement, not in Simulate (its simulation reopened)', E, async (page) => {
+uiTest('#1337 #8388 Tasks: a reload on the Implementation tab with no top module comes back there, not in Simulate (its simulation reopened)', E, async (page) => {
   await makeProject(env, { name: 'TasksReloadImpl', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -1400,13 +1428,13 @@ uiTest('#1337 Tasks: a reload in Implement with no top module comes back in Impl
   await page.click('#task-sim-panel .task-sim-bench .row.sel');
   await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || ''), [], { what: 'the simulation', timeout: 60000 });
   await page.eval(async () => { const A = window.SilinxApp; A.S.project.top = ''; await A.saveProjectJson(); A.renderProcesses(); });
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.waitFor(() => !!document.querySelector('#procs .task-no-top'), [], { what: 'Implement with no top' });
+  await page.implementation();
+  await page.waitFor(() => !!document.querySelector('#procs .task-no-top'), [], { what: 'the Implementation tab with no top' });
   await page.reload();
   await page.waitFor(() => window.Silinx?.project?.name === 'TasksReloadImpl' && window.SilinxApp.findDoc('isim:tb_top'), [], { what: 'the project and its simulation again', timeout: 60000 });
   await new Promise((r) => setTimeout(r, 400));
-  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'impl');
-  assert.ok(await page.eval(() => !!document.querySelector('#procs .task-no-top')), 'its note');
+  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.task, document.getElementById('left').dataset.page]), ['edit', 'impl']);
+  assert.ok(await page.eval(() => !!document.querySelector('#procs .task-no-top')?.getClientRects().length), 'its note');
   // and from Simulate: Simulate again
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.reload();
@@ -1476,8 +1504,9 @@ uiTest('#1289 Tasks: no tab bar while the task has no document open (Simulate wi
   await page.openProject('TasksNoTabs');
   const bar = () => page.eval(() => { const t = document.getElementById('doc-tabs'); return t.getClientRects().length > 0 && t.getBoundingClientRect().height > 0; });
   // Design, nothing open: no bar
-  await page.eval(() => [...window.SilinxApp.S.docs].forEach((d) => window.SilinxApp.closeDoc(d)));
+  // (the Design Summary, opened behind with the project, Design's since #8388: closed too once it is there)
   await page.click('#task-switch .task-btn[data-task="edit"]');
+  await closeAll(page);
   await page.waitFor(() => document.documentElement.dataset.nodocs === 'on', [], { what: 'Design with no document' });
   assert.equal(await bar(), false, 'Design: no tab bar');
   // Simulate with no test bench: its page alone, no bar
@@ -1493,14 +1522,82 @@ uiTest('#1289 Tasks: no tab bar while the task has no document open (Simulate wi
   await noWarnings(page);
 }, { build: DEV });
 
+// #8388: a layout kept with the Implement task in front (before #8388, or the Program task before #1172): the project reopened
+// at start-up in Design, its Implementation tab in front; Implement's own arrangement dropped, Design's kept
+uiTest('#8388 Tasks: a layout kept with Implement in front reopens on Design\'s Implementation tab', E, async (page) => {
+  await makeProject(env, { name: 'TasksOldImpl', template: 'blinky-fpga' });
+  await page.setViewport(1366, 768);
+  await tasksInterface(page);
+  await page.openProject('TasksOldImpl');
+  for (const task of ['impl', 'prog']) {
+    await page.eval((t) => localStorage.setItem('silinx.tasks', JSON.stringify({ v: 2, task: t, tasks: { impl: { side: false, max: true, doc: 'summary' }, edit: { side: true, console: true } } })), task);
+    await page.reload();
+    await page.waitFor(() => window.Silinx?.project?.name === 'TasksOldImpl' && !document.documentElement.hasAttribute('data-restoring') && document.getElementById('left')?.dataset.page === 'impl', [], { what: `${task}: reopened on the Implementation tab`, timeout: 30000 });
+    const s = await state(page);
+    assert.deepEqual([s.task, s.page, s.side, s.max], ['edit', 'impl', 'open', 'off'], task);
+    assert.ok(await shown(page, '#procs') && await page.eval(() => document.querySelector('#left-tabs .tab.active')?.dataset.page === 'impl'), `${task}: its processes, its tab active`);
+    // (kept as Design's from now on: no Implement task written back)
+    await page.leftTab('design');
+    const kept = await page.eval(() => JSON.parse(localStorage.getItem('silinx.tasks')));
+    assert.deepEqual([kept.task, 'impl' in kept.tasks, 'page' in kept], ['edit', false, false], task);
+  }
+  await noWarnings(page);
+}, { build: DEV });
+
+// #8388: the task bar's Implement and Collaborate: Design's side panel brought forward on its Implementation and
+// Collaboration tabs, Design's on its Design tab, each showing the panel folded before; the button pressed with its tab
+uiTest('#8388 Tasks: the task bar\'s Implement and Collaborate bring Design\'s Implementation and Collaboration tabs forward, Design its Design tab; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'TasksBarTabs', template: 'blinky-fpga' });
+  await page.setViewport(1366, 768);
+  await tasksInterface(page);
+  await page.openProject('TasksBarTabs');
+  const where = () => page.eval(() => [document.documentElement.dataset.task, document.getElementById('left').dataset.page, document.documentElement.dataset.side,
+    [...document.querySelectorAll('#task-switch .task-btn[aria-current="true"]')].map((b) => b.dataset.task)]);
+  const press = async (t, page_) => {
+    await page.click(`#task-switch .task-btn[data-task="${t}"]`);
+    await page.waitFor((p) => document.getElementById('left').dataset.page === p, [page_], { what: `${t}: the ${page_} tab` });
+  };
+  await page.click('#task-view [data-act="side"]');   // (the side panel folded: Implement shows it)
+  await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded' });
+  await press('impl', 'impl');
+  assert.deepEqual(await where(), ['edit', 'impl', 'open', ['impl']]);
+  assert.ok(await shown(page, '#procs'), 'its processes');
+  await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary, nothing being in front' });
+  await press('collab', 'collab');
+  assert.deepEqual(await where(), ['edit', 'collab', 'open', ['collab']]);
+  assert.ok(await shown(page, '#collab-page'), 'the Collaboration page');
+  // (Design too shows its side panel folded, #8388's open point h: folded, then Simulate, then Design)
+  await page.click('#task-view [data-act="side"]');
+  await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'Design\'s side panel folded' });
+  await page.click('#task-switch .task-btn[data-task="sim"]');
+  await page.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate' });
+  assert.deepEqual((await where())[3], ['sim']);
+  await press('edit', 'design');
+  assert.deepEqual(await where(), ['edit', 'design', 'open', ['edit']]);
+  // (a tab chosen by itself: its button pressed)
+  await page.leftTab('collab');
+  assert.deepEqual((await where())[3], ['collab']);
+  await page.leftTab('files');
+  assert.deepEqual((await where())[3], ['edit']);
+  // Portuguese: their names and tooltips
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="collab"] .lbl').textContent === 'Colaborar', [], { what: 'Portuguese' });
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => [b.querySelector('.lbl').textContent, b.title.split(' — ')[0]])),
+    [['Projetar', 'Projetar'], ['Simular', 'Simular'], ['Implementar', 'Implementar'], ['Colaborar', 'Colaborar']]);
+  await press('impl', 'impl');
+  assert.deepEqual((await where())[3], ['impl']);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  await noWarnings(page);
+}, { build: DEV });
+
 // #1265: Implement's processes: no Generate Post-… Simulation Model (Simulate generates them); the constraints' text in
 // Implement (I/O Pin Planning's Text view since #5642, Edit Constraints (Text) of before)
-uiTest('#1265 #5642 #8085 Tasks ▸ Implement: no Generate Post-… Simulation Model processes; I/O Pin Planning\'s Text view, the UCF, on the Design page', E, async (page) => {
+uiTest('#1265 #5642 #8085 Tasks ▸ the Implementation tab: no Generate Post-… Simulation Model processes; I/O Pin Planning\'s Text view, the UCF, in Design', E, async (page) => {
   await makeProject(env, { name: 'TasksImplProcs', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksImplProcs');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent.startsWith('Synthesize') && e.getClientRects().length), [], { what: 'Implement\'s Processes' });
   const labels = () => page.eval(() => [...document.querySelectorAll('#procs .lbl')].map((e) => e.textContent));
   const all = await labels();
@@ -1514,9 +1611,8 @@ uiTest('#1265 #5642 #8085 Tasks ▸ Implement: no Generate Post-… Simulation M
   await page.waitFor(() => /NET "clk"/.test(document.querySelector('.doc:not([hidden]) .pp-text .cm-content')?.textContent || ''), [], { what: 'the UCF\'s text' });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   assert.ok(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].some((t) => t.getClientRects().length && /I\/O Pin Planning/.test(t.textContent))), 'its tab in Design');
-  // in Implement: not its tab
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  assert.ok(!(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].some((t) => t.getClientRects().length && /I\/O Pin Planning/.test(t.textContent)))));
+  // the Implementation tab kept in front meanwhile (#8388: Implement's documents apart before)
+  assert.equal(await page.eval(() => document.getElementById('left').dataset.page), 'impl');
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1531,24 +1627,24 @@ uiTest('#1171 #1191 Tasks: a project opens in Design, its Design page; at start-
   await page.openProject('TasksOpenA');
   await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
   assert.deepEqual(await where(), ['edit', 'design']);
-  // Implement in front, its Design Summary, and the Files page: another project opens in Design
+  // the Implementation tab in front, its Design Summary (the Files page chosen before): another project opens on the Design page
   await page.click('#left-tabs .tab[data-page=files]');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
   await page.openProject('TasksOpenB');
   await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
   assert.deepEqual(await where(), ['edit', 'design']);
-  // Implement in front again, a reload: the app reopens the project at start-up where the user was, in Implement (#1191)
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  // the Implementation tab in front again, a reload: the app reopens the project at start-up where the user was, on that tab (#1191, #8388)
+  await page.implementation();
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
   await page.reload();
   await page.waitFor(() => window.Silinx?.project?.name === 'TasksOpenB' && window.Silinx.active?.id === 'summary', [], { what: 'the project open again', timeout: 30000 });
   await new Promise((r) => setTimeout(r, 300));
-  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'impl');
-  // a document opened right after the project opens: its task, not Design over it (#1191)
+  assert.deepEqual(await where(), ['edit', 'impl']);
+  // a document opened right after the project opens: in front, not the Design Summary over it (#1191)
   await page.openProject('TasksOpenA');
   await page.eval(() => window.SilinxApp.openImpact());
-  await page.waitFor(() => document.documentElement.dataset.task !== 'edit' && window.Silinx.active?.id === 'impact', [], { what: 'iMPACT in front' });
+  await page.waitFor(() => window.Silinx.active?.id === 'impact', [], { what: 'iMPACT in front' });
   await new Promise((r) => setTimeout(r, 300));
   assert.equal(await page.eval(() => window.Silinx.active?.id), 'impact');
   await noWarnings(page);
@@ -1565,7 +1661,9 @@ uiTest('#8359 Tasks: a project left in Implement opens in Design, never showing 
   await page.openProject('TasksBlinkA');
   await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/knight.vhd', [], { what: 'knight.vhd' });
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
+  // (its Design Summary in front: the tab opens it only when no document is, #8388)
+  await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
   await page.openProject('TasksBlinkB');
   await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
@@ -1577,9 +1675,10 @@ uiTest('#8359 Tasks: a project left in Implement opens in Design, never showing 
   await new Promise((r) => setTimeout(r, 300));
   assert.deepEqual((await page.eval(() => window.__tasks)).filter((t) => t !== 'edit'), [], 'Implement never shown');
   assert.deepEqual(await page.eval(() => [document.documentElement.dataset.task, window.Silinx.active?.id]), ['edit', 'file:basys2/src/knight.vhd']);
-  // Implement chosen: its own document, the Design Summary, in front
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary in Implement' });
+  // the Implementation tab chosen (#8388): the editor kept in front (the Design Summary brought forward only when no
+  // document is)
+  await page.implementation();
+  assert.equal(await page.eval(() => window.Silinx.active?.id), 'file:basys2/src/knight.vhd');
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1610,41 +1709,46 @@ uiTest('#1218 Tasks: the layout buttons at the top right, after the theme button
   await noWarnings(page);
 }, { build: DEV });
 
-// #1260: no project open, Design only (its Start page): Simulate and Implement off (no Emulate since #8051); a project closed
-// brings Design back
-uiTest('#1260 Tasks: with no project, Simulate and Implement are off and Design is in front; a project closed while Simulate is in front brings Design back', E, async (page) => {
+// #1260: no project open, Design in front (its Start page), every task's button off (#8388: Design's on before), no
+// Implementation tab (no Emulate since #8051); a project closed brings Design back
+uiTest('#1260 #8388 Tasks: with no project, every task button is off, no Implementation tab, Design in front; a project closed while Simulate is in front brings Design back', E, async (page) => {
   await page.eval(() => localStorage.setItem('silinx.tasks', JSON.stringify({ task: 'sim' })));   // (a task kept from before)
   await tasksInterface(page);
   const btns = () => page.eval(() => Object.fromEntries([...document.querySelectorAll('#task-switch .task-btn')].map((b) => [b.dataset.task, !b.disabled])));
   await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design in front' });
-  assert.deepEqual(await btns(), { edit: true, sim: false, impl: false });
+  assert.deepEqual(await btns(), { edit: false, sim: false, impl: false, collab: false });
+  const implTab = () => page.eval(() => !!document.getElementById('task-procs-tab')?.getClientRects().length);
+  assert.equal(await implTab(), false, 'no Implementation tab');
   // (drawn once the projects are listed: waited for, #1272)
   await page.waitFor(() => { const e = document.querySelector('#start-page .start-box'); return !!e && e.getClientRects().length > 0; }, [], { what: 'the Start page' });
   // a click on an off task does nothing
-  await page.eval(() => document.querySelector('#task-switch .task-btn[data-task="impl"]').click());
+  await page.eval(() => document.querySelector('#task-switch .task-btn[data-task="sim"]').click());
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   // a project: every task on
   await makeProject(env, { name: 'TasksNoPj', template: 'blinky-fpga' });
   await page.openProject('TasksNoPj');
   await page.waitFor(() => [...document.querySelectorAll('#task-switch .task-btn')].every((b) => !b.disabled), [], { what: 'the tasks on' });
+  assert.equal(await implTab(), true, 'the Implementation tab');
+  await page.implementation();
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.waitFor(() => document.documentElement.dataset.task === 'sim');
   // closed while Simulate is in front: Design again, the others off
   await page.eval(() => window.SilinxApp.closeProject());
   await page.waitFor(() => !window.Silinx.project && document.documentElement.dataset.task === 'edit', [], { what: 'Design after the close' });
   await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="sim"]').disabled, [], { what: 'Simulate off' });
-  assert.deepEqual(await btns(), { edit: true, sim: false, impl: false });
+  assert.deepEqual(await btns(), { edit: false, sim: false, impl: false, collab: false });
+  assert.deepEqual([await implTab(), await page.eval(() => document.getElementById('left').dataset.page)], [false, 'start'], 'its Start page, no Implementation tab');
   await noWarnings(page);
 }, { build: DEV });
 
 // #1398, #5939: Implement's I/O Pin Planning and Program FPGA, the project's and the device's menus' (a bar above its
 // Processes before #5939); Program FPGA iMPACT's (the design implemented first when it is not); Portuguese
-uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in the project\'s and the device\'s menus, no bar; Portuguese', E, async (page) => {
+uiTest('#1398 #5939 Tasks ▸ the Implementation tab: I/O Pin Planning and Program FPGA in the project\'s and the device\'s menus, no bar; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksImplBar', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksImplBar');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   const dev = 'Basys2';   // (its part its meta, as the Design pane's row's, #7660)
   await page.waitFor((d) => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent === d), [dev], { what: 'the device' });
   assert.equal(await page.eval(() => document.getElementById('task-impl-bar')), null);
@@ -1653,15 +1757,13 @@ uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in th
   const own = await rowItems(page, '#procs', dev);
   assert.deepEqual([own[0], own.includes('I/O Pin Planning')], ['Program FPGA', true]);
   await runRowItem(page, '#procs', 'TasksImplBar', 'I/O Pin Planning');
-  await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'I/O Pin Planning, on the Design page (#8085)' });
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.waitFor(() => document.documentElement.dataset.task === 'impl', [], { what: 'Implement again' });
+  await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'I/O Pin Planning, in Design (#8085)' });
   // Program FPGA: iMPACT opened beside, its Program FPGA run: not implemented yet, offered first
   await runRowItem(page, '#procs', dev, 'Program FPGA');
   await page.waitDialog('Program FPGA');
   await page.dialogButton('No');
   await page.waitNoDialog();
-  assert.deepEqual(await page.eval(() => [window.Silinx.active?.id, document.documentElement.dataset.task]), ['impact', 'impl']);
+  assert.deepEqual(await page.eval(() => [window.Silinx.active?.id, document.documentElement.dataset.task, document.getElementById('left').dataset.page]), ['impact', 'edit', 'impl']);
   // an iMPACT open from before, without its Program FPGA to run from here: opened again, and run (#1421)
   await page.eval(() => { delete window.SilinxApp.findDoc('impact').program; });
   await runRowItem(page, '#procs', dev, 'Program FPGA');
@@ -1681,7 +1783,7 @@ uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in th
 // row (as high as the documents' tabs beside it) and label, the bar above the tree and its buttons, the tree's rows and
 // how far in its first row starts; Simulate's with a simulation as with none; the Start page's buttons a bar as the
 // others', its commands' icons shown; the Files page's rows as the trees'
-for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side panels of Design, Simulate and Implement alike (width, background, text, tabs, bars, rows)`, E, async (page) => {
+for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side panels of Design, Simulate and the Implementation tab alike (width, background, text, tabs, bars, rows)`, E, async (page) => {
   await makeProject(env, { name: `TasksAlike-${theme}`, template: 'blinky-fpga' });
   await page.setViewport(1440, 900);
   await page.eval((t) => localStorage.setItem('silinx.theme', t), theme);
@@ -1700,7 +1802,7 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side 
       inset: Math.round(q(rw).getBoundingClientRect().left - q(p).getBoundingClientRect().left) };
   }, panel, tabs, lbl, bar, btn, row);
   const docTabs = () => page.eval(() => Math.round(document.getElementById('doc-tabs').getBoundingClientRect().height));
-  const go = async (t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t]); };
+  const go = (t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
   await go('edit');
   // (the side panel made wider by the viewer: every task's the same)
   await page.eval(() => { document.getElementById('left').style.width = '380px'; });
@@ -1717,7 +1819,7 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side 
   assert.equal(impl.width, 380);
   // (no task's side panel has a bar since #5939: its commands its rows' menus)
   assert.deepEqual([impl.tabs, impl.bar, impl.button, impl.row, impl.indent, impl.inset], [38, null, null, '26 13px', 8, 6]);
-  for (const [name, x] of Object.entries({ edit, sim })) assert.deepEqual(x, impl, `${name} as Implement's`);
+  for (const [name, x] of Object.entries({ edit, sim })) assert.deepEqual(x, impl, `${name} as the Implementation tab's`);
   // a simulation: its side panel as with none (its width, tabs, bar, rows), its tabs as high as the documents' beside it
   await page.click('#task-sim-panel .task-sim-bench .row');
   await page.waitFor(() => [...document.querySelectorAll('.doc .isim-left .isim-tree .row')].some((r) => r.getClientRects().length), [], { what: 'the simulation', timeout: 60000 });
@@ -1760,7 +1862,9 @@ uiTest('#1564 Tasks: the last document of a maximized task closed shows the side
     assert.ok(await shown(page, '#left') && await shown(page, '#console-body'), t);
     assert.equal(await page.eval((t) => JSON.parse(localStorage.getItem('silinx.tasks')).tasks[t].max, t), false, `${t}: kept`);
   };
-  // Design: two sources, maximized; one closed: still maximized; the last closed: the side panel and the messages
+  // Design: two sources, maximized; one closed: still maximized; the last closed: the side panel and the messages (the
+  // Design Summary opened behind with the project, Design's since #8388, closed first)
+  await closeAll(page);
   await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitForSelector('.doc:not([hidden]) .cm-editor');
   await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
@@ -1772,12 +1876,13 @@ uiTest('#1564 Tasks: the last document of a maximized task closed shows the side
   assert.deepEqual([(await state(page)).max, (await state(page)).tabs.length], ['on', 1], 'one left: maximized');
   await closeTab();
   await restored('edit');
-  // Implement: its Design Summary maximized, closed
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  // the Implementation tab (#8388: the Implement task before): its Design Summary maximized, closed
+  await page.implementation();
   await page.waitFor(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('Design Summary'), [], { what: 'the Design Summary' });
   await maximize();
   await closeTab();
-  await restored('impl');
+  await restored('edit');
+  await page.leftTab('design');
   // Try it (the Board Emulator's until #8051 phase 6; Design's since #8051): the board maximized, closed
   await tryOwn(page);
   await maximize();
@@ -1791,19 +1896,20 @@ uiTest('#2492 Tasks: a document closed brings the task\'s own last document forw
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksCloseOwn');
-  // the documents in the order: top.vhd (Design), the Design Summary (Implement), knight.vhd (Design)
-  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary opened with the project' });
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('summary')));
-  await page.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary closed' });
+  // the documents in the order: top.vhd (Design), the simulation (Simulate), knight.vhd (Design) (the Design Summary
+  // Implement's another task's before #8388: Design's since)
+  // (closed until none is left: the Design Summary opens behind with the project, maybe after the first close)
+  await closeAll(page);
   await page.eval(() => window.SilinxApp.openFile('basys2/src/top.vhd'));
   await page.waitForSelector('.doc:not([hidden]) .cm-editor');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
+  await page.click('#task-switch .task-btn[data-task="sim"]');
+  await page.click('#task-sim-panel .task-sim-bench .row.sel');
+  await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_top', [], { what: 'the simulation', timeout: 60000 });
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
   await page.waitFor(() => (window.Silinx.active?.title || '').includes('knight.vhd'), [], { what: 'the second source' });
-  assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => d.id)), ['file:basys2/src/top.vhd', 'summary', 'file:basys2/src/knight.vhd']);
-  // knight.vhd closed: top.vhd in front, its tab active, the task still Design (the summary stays behind)
+  assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => d.id)), ['file:basys2/src/top.vhd', 'isim:tb_top', 'file:basys2/src/knight.vhd']);
+  // knight.vhd closed: top.vhd in front, its tab active, the task still Design (the simulation stays behind)
   await page.click('#doc-tabs > .tab.active .tclose');
   await page.waitFor(() => !window.Silinx.docs.some((d) => d.id === 'file:basys2/src/knight.vhd'), [], { what: 'the second source closed' });
   assert.equal(await page.eval(() => window.Silinx.active?.id), 'file:basys2/src/top.vhd');
@@ -1837,14 +1943,13 @@ async function holdSummaryJs(page) {
 const front = (page) => page.eval(() => ({ task: document.documentElement.dataset.task, active: window.Silinx.active?.id,
   shown: [...document.querySelectorAll('#workspace > .doc')].filter((d) => d.getClientRects().length).length }));
 // (the constraints opened by I/O Pin Planning, Edit Constraints (Text) gone from the tree, #5642)
-uiTest('#4021 #8085 Tasks: the Design Summary loaded late takes no one back to Implement: I/O Pin Planning opened meanwhile from Implement stays in front, on the Design page', E, async (page) => {
+uiTest('#4021 #8085 #8388 Tasks: the Design Summary loaded late comes behind: I/O Pin Planning opened meanwhile from the Implementation tab stays in front', E, async (page) => {
   await makeProject(env, { name: 'TasksLateSummaryUcf', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   const hold = await holdSummaryJs(page);
   await page.openProject('TasksLateSummaryUcf');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.waitFor(() => document.documentElement.dataset.task === 'impl', [], { what: 'Implement' });
+  await page.implementation();
   assert.ok(hold.held() > 0, 'summary.js held');
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent === 'I/O Pin Planning' && e.getClientRects().length), [], { what: 'Implement\'s Processes' });
   await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
@@ -1852,17 +1957,17 @@ uiTest('#4021 #8085 Tasks: the Design Summary loaded late takes no one back to I
   await hold.release();
   assert.deepEqual(await front(page), { task: 'edit', active: 'pins', shown: 1 });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.querySelector('.tlabel').textContent).sort()),
-    ['I/O Pin Planning'], 'the summary in Implement, behind');
+    ['Design Summary', 'I/O Pin Planning'], 'the summary behind (in Design since #8388)');
   assert.ok(await page.eval(() => window.Silinx.docs.some((d) => d.id === 'summary')), 'the summary opened');
   await noWarnings(page);
 }, { build: DEV, skip: chromeOnly });
-uiTest('#4021 Tasks: the Design Summary loaded late takes no one back to Implement: the simulation started meanwhile stays in front', E, async (page) => {
+uiTest('#4021 #8388 Tasks: the Design Summary loaded late takes no one back to Design: the simulation started meanwhile stays in front', E, async (page) => {
   await makeProject(env, { name: 'TasksLateSummarySim', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   const hold = await holdSummaryJs(page);
   await page.openProject('TasksLateSummarySim');
-  const go = async (t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t], { what: t }); };
+  const go = (t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
   await go('impl');
   assert.ok(hold.held() > 0, 'summary.js held');
   await go('sim');
@@ -1873,8 +1978,8 @@ uiTest('#4021 Tasks: the Design Summary loaded late takes no one back to Impleme
   await hold.release();
   assert.deepEqual(await front(page), { task: 'sim', active: 'isim:tb_top', shown: 1 });
   assert.ok(await page.eval(simShown), 'the simulation still shown');
-  // Implement then shows its summary
+  // Design then shows the summary, behind no other of its documents
   await go('impl');
-  await page.waitFor(() => window.Silinx.active?.id === 'summary' && window.Silinx.active.el.getClientRects().length > 0, [], { what: 'Implement\'s Design Summary' });
+  await page.waitFor(() => window.Silinx.active?.id === 'summary' && window.Silinx.active.el.getClientRects().length > 0, [], { what: 'the Design Summary' });
   await noWarnings(page);
 }, { build: DEV, skip: chromeOnly });

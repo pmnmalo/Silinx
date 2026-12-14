@@ -124,11 +124,34 @@ whose question it answers, never under a name of its own.
   toolbar and the MCP's `try_it`, on one engine ([SPECIFICATION.md](SPECIFICATION.md), Emulation): a device alone is one device on its bench.
   Its properties are **Try it Properties…** (which devices run, each FPGA's model, engine and rate). It has no keyboard
   shortcut of its own. The main toolbar's Try it (its button, and its design flow's step "Try it: the design on its
-  board") is the project's: its device's, a bench of several devices' whole bench's; a device's Processes have Try it. The tasks are Design, Simulate and Implement (#8051: no Emulate task), and Try it's board opens in
+  board") is the project's: its device's, a bench of several devices' whole bench's; a device's Processes have Try it. The tasks are Design and Simulate (#8051: no Emulate task; #8388: Implement a tab of Design's), and Try it's board opens in
   the Design task, beside the design, its console's filter showing the design's checks and Try it's lines. The console's tabs are All, Design, Simulation
   and Implementation (#8386): Try it's lines (a run's, its warnings and errors, its board's messages) are Design's, shown
   under Design and All, with no tab of their own; on a
   narrow screen Design's side panel folds while a board is open (its room, #5299) and shows again once it closes.
+- **The task bar: Design | Simulate | Implement | Collaborate** (#8388, the maintainer's decisions, 2026-12-14). Design and
+  Simulate are the tasks, each with its own side panel; Implement and Collaborate are not tasks: they bring Design's side
+  panel forward on its **Implementation** and **Collaboration** tabs, and Design brings it forward on its Design tab; each
+  of the three shows the side panel if it was folded (the maintainer's answers on #8388's open points, 2026-12-14). The button pressed is the task's in Simulate, and in Design the tab's in front:
+  Implement's on the Implementation tab, Collaborate's on the Collaboration tab, Design's on any other (Start, Design,
+  Files, Teaching). Implement's button carries the implementation's state dot, its tip the dot's meaning. The bar always has
+  its four buttons: Collaborate is off when there is no Collaboration tab (no git and no live sharing). **With no project open** every button of the task bar is off, and the
+  document area shows **Start**, with the Start page's icon (the side panel's home) and "Open or create a project." (with a
+  project, the task's name and what to do, as before).
+- **Implement is a tab of Design's side panel, not a task** (#8388): Design's side panel has the tabs **Start, Design,
+  Implementation, Files, Collaboration** (then Teaching when it is shown), Implementation between Design and Files. Its page is the project's implementation
+  processes: the tree of the project, its device and its top module (the top's whatever the Design page has selected),
+  Synthesize, Implement Design and Generate Programming File with their reports, timing, power, the pins, Configure Target
+  Device and the rest, each with its state; a bench of several devices' Implement tree (Build Plan, Build All, Program
+  All, each device's); with no top module, why and Set Top Module…. Above them the flow's files (the constraints and the
+  memory images under the top, #4609: no second Files tab). The tab carries the implementation's state dot, its tip the
+  dot's meaning as a task's; a tool with no implementation flow (an experimental family) has no Implementation tab, nor
+  has a closed project. The documents it opens (the Design Summary, the reports, the RTL and Technology schematics,
+  iMPACT, the FPGA View, the capture) are Design's, in Design's document area. Choosing the tab with no document in front
+  opens the Design Summary; an implementation that ends while the tab is in front brings its Design Summary forward
+  (#802). The console's filter, when the viewer has not picked one, follows the tab: Implementation's while it is in
+  front, Design's otherwise. A layout kept or a design link's view that had the Implement task in front opens Design with
+  the Implementation tab in front; the tab in front is kept as any page of the side panel (a reload, a link's view).
 - On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
   device and cable on one time scale, Implement building every device (Build), and Program asking which device (#7925).
 - **Nothing is limited by how a project was started** (#8129, the maintainer's decision: a project is what its bench
@@ -139,7 +162,7 @@ whose question it answers, never under a name of its own.
   FPGA on the bench to implement or program it"), and enabled as soon as one is placed; it is never hidden.
 - **I/O Pin Planning is the design's, on the Design page** (#8085, the maintainer's decision): it opens there from every
   way in, its Table, Board and Text views with it: a device's top module's `[I/O Pins]` tag in the Design pane (#8302,
-  its constraints files no rows of it), a device's menu, the Processes, Implement's tree (its I/O Pin Planning row kept, ISE's User Constraints, a way in that
+  its constraints files no rows of it), a device's menu, the Processes, the Implementation tab's tree (its I/O Pin Planning row kept, ISE's User Constraints, a way in that
   brings the Design page forward), the pins asked for before Try it or before
   programming, the toolbar's, a constraints file opened as text. A document's page is its kind's
   (`web/js/tasks.js` `taskOfDoc`), never the page it was opened from.
@@ -237,13 +260,13 @@ viewer of its own:
   (#8302: I/O Pin Planning for that device and module); a module that is not a top has none.
 - **No button bars in the side panel** (#5939): each command is in the menu of the row it acts on (Check Design in the
   project's and the device's rows; New Project… and Open Project… heading Project Commands). A device's row has one menu
-  in the Design pane and in Implement and Simulate (#5878), each task's own items first.
+  in the Design pane, the Implementation tab and Simulate (#5878), each one's own items first.
 - A bench (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a bench of several devices) is never
   Assembly (#6466, which is assembly language's). The tree shows what is built, not the folders it is kept in. Every
   project is its bench (#6834, #7642): the top row is the project's, named after it, its bench's `[Circuit]` badge opening
   the bench (no file named, #7593: `bench.circ.json` its tip) and its menu the project's; a project's modules with
   no device under it (no Design device), a lone FPGA's device row under it, a bench of several devices' boards
-  under it. The Simulate and Implement trees' top row is the bench too (#7660), a device's row its
+  under it. The Simulate tree's and the Implementation tab's top row is the bench too (#7660), a device's row its
   name then its board or part as meta, their rows drawn by the Design pane's badge and meta function
   (`web/js/tree-badges.js`), one row height and indent.
 - A project with no device on its bench (its bench's devices asked, #7892: `core/project-devices.js`, not its profile;

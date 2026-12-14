@@ -34,7 +34,7 @@ uiTest('#5581 #8051 a System\'s Try it with no Emulate task: a device tried alon
   // no Emulate task, tab nor tree (#8051)
   assert.deepEqual(await page.eval(() => [!!document.querySelector('#task-switch .task-btn[data-task="emu"]'), !!document.getElementById('task-emu-panel'), document.querySelectorAll('.task-emu-tree').length]), [false, false, 0]);
   // the FPGA's Try it, its row's menu's: in Implement's tree as in the Design pane
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent === 'fpga' && l.getClientRects().length), [], { what: 'Implement\'s nodes' });
   assert.deepEqual(await rowItems(page, '#procs', 'fpga'), ['Try it', 'Add Source…', 'I/O Pin Planning', 'Properties…']);
   assert.deepEqual(await rowItems(page, '#procs', 'uno'), ['Try it', 'Add Source…', 'Properties…']);

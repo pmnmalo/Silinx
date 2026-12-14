@@ -102,8 +102,8 @@ uiTest('#3704 #8051 the Tasks interface: a Basys 3 project, no Emulate task: Imp
   await page.booted({ startup: true });
   await page.setViewport(1680, 1050);
   await basys3(page, 'Emu7Tasks');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'impl']);
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'impl', 'collab']);   // (#8388: Implement and Collaborate, Design's tabs)
+  await page.implementation();
   // Implement's processes: under the project, the device and the top module (#5789), the top's I/O Pin Planning (no User
   // Constraints folder, #5642) and its Try it (Emulate and its RTL model in the Emulate task's tree before #8051)
   await page.waitFor(() => document.querySelector('#procs li[data-proc="try"]')?.getClientRects().length > 0, [], { what: 'Implement\'s Try it' });
@@ -119,7 +119,7 @@ uiTest('#3704 #8051 the Tasks interface: a Basys 3 project, no Emulate task: Imp
   await reacts(page);
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => document.querySelector('#procs li[data-proc="try"] > .row .lbl')?.textContent === 'Experimentar', [], { what: 'Portuguese' });
   assert.deepEqual((await rowItems(page, '#procs', dev)).slice(0, 2), ['Programar FPGA', 'Experimentar']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

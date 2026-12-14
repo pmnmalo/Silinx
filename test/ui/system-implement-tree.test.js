@@ -60,7 +60,7 @@ uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark,
   await page.reload();
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await page.openProject('SysImplTree');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   // its tree, once its plan is read and its Bench known: the FPGA node out of date; the Uno's firmware given
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .status')].some((s) => s.dataset.status) && [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'uno'), [], { what: 'the marks' });
   // (the Design pane's rows, in its order, #6537: the project its Bench (its top, #6633, #7660: no System row), its boards on it;
@@ -86,7 +86,7 @@ uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark,
   assert.deepEqual(await warnings(page), ['ERROR: Program All: stubbed']);
   // the PIC24's: its firmware given, its Program Node disabled, said why on a double-click
   await page.openProject('SysImplPic');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   // (its rows drawn from the System at once, its marks once its plan is read: the PIC24's given firmware)
   await page.waitFor(() => [...document.querySelectorAll('#procs .row')].some((r) => r.querySelector('.lbl').textContent === 'pic' && r.querySelector('.status')?.dataset.status), [], { what: 'the PIC24\'s plan read' });
   const pic = await rows(page);

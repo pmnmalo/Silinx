@@ -26,7 +26,7 @@ const rows = (page, sel) => page.eval((s) => {
 }, sel);
 const row = (list, label) => list.find((r) => r[0] === label);
 // a task in front (its button, #task-switch): edit (Design), sim, impl
-const go = async (page, t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t]); };
+const go = (page, t) => page.task(t);   // (impl: Design's Implementation tab, #8388)
 async function view(page, v) {
   await go(page, v);
   await page.waitFor((s) => [...(document.querySelector(s)?.querySelectorAll('.row') ?? [])].some((r) => r.getClientRects().length), [PANEL[v]], { what: `the ${v} tree` });

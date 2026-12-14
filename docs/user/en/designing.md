@@ -20,7 +20,7 @@ with it. In the Design pane, the top
 module's row has an **[I/O Pins]** tag: click it to open I/O Pin Planning for that device and module (its Table, Board
 and Text views). The first time a module is the top, its pins start from the board's, matched by its ports' names
 (clk, led, sw, btn…); saving writes the file. The Files view lists the constraints files. I/O Pin Planning always opens
-on the Design page, also from Implement's processes and when Try it asks for the pins.
+on the Design page, also from the Implementation tab's processes and when Try it asks for the pins.
 
 ## VHDL and Verilog
 
@@ -132,11 +132,18 @@ one Undo takes it back. A project of before whose devices listed modules from el
 opens. The MCP's `project_info` reports the same modules and uses, and `move_module`, `move_to_library` and
 `make_local_copy` move them.
 
-Implement has a Files tab beside its processes' tab, with the constraints file and the memory images
-under the top module (on their own when the project has no top). The side panels of Implement and Simulate
+The task bar at the top has **Design**, **Simulate**, **Implement** and **Collaborate**. Simulate has its own side panel;
+Design, Implement and Collaborate show Design's side panel on its **Design**, **Implementation** and **Collaboration** tab.
+With no project open the four are off and the empty document area shows **Start**: open or create a project.
+Design's side panel has the tabs **Start**, **Design**, **Implementation**, **Files** and **Collaboration**. The **Implementation** tab holds
+the project's implementation processes (Synthesize, Implement Design, Generate Programming File, their reports, the
+pins, the timing, Configure Target Device…), each with its state, a dot on the tab saying how the last run went; above
+them the constraints file and the memory images, under the top module (on their own when the project has no top). Its
+documents, the Design Summary first, open beside the design; the Design Summary comes forward when an implementation
+ends while the tab is in front. The Implementation tab and Simulate's side panel
 start with the same hierarchy as the Design pane, their rows drawn as its rows: the bench (the project's name and its
 [Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design
-pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then Implement's top module with its processes
+pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then the Implementation tab's top module with its processes
 under it, or Simulate's test benches, each with its objects (the unit under test, its submodules) under it. Sources are
 added in the Design pane: these trees have no [Add].
 
@@ -160,7 +167,7 @@ one question:
   its buttons and switches clicked; the whole bench, every board on it, from the bench. Try it is the only way to run a
   design on its board: there is no Emulate. Its board opens in the Design task, beside the design.
 - **Simulate**: how does it behave over time, under a stimulus I wrote? An FPGA's test bench and its waves.
-- **Implement**: put it on the hardware. An FPGA's Synthesize, Implement Design and Generate Programming File, then the
+- **Implement**, on the Design side panel's **Implementation** tab: put it on the hardware. An FPGA's Synthesize, Implement Design and Generate Programming File, then the
   board programmed, with their reports. A processor's (an Arduino's, the Explorer 16/32's PIC24, a Pico's, an ESP32's)
   **Build**, its program compiled or assembled to its `.hex` (a MicroPython or CircuitPython program is not compiled:
   Build checks it with MicroPython's own compiler), then **Program**, written on the board. Its **View Memory Report**,

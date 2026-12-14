@@ -31,7 +31,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 // the Implement task's tree (#5581): Connected Boards under the bench, run
 const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((l) => l.textContent.trim()));
 async function implement(page) {
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Connected Boards'), [], { what: 'the Implement task\'s Connected Boards' });
 }
 const runBoards = (page) => page.treeRow('#procs', 'Connected Boards', { exact: true, dbl: true });

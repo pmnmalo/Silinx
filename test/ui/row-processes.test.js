@@ -24,9 +24,8 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 async function unreachable(page, name) {
   await page.openProject(name);
   const tasks = new Set();
-  for (const t of ['sim', 'impl']) {   // (no Emulate task since #8051)
-    await page.click(`#task-switch .task-btn[data-task="${t}"]`);
-    await page.waitFor((x) => document.documentElement.dataset.task === x, [t], { what: `the ${t} task` });
+  for (const t of ['sim', 'impl']) {   // (no Emulate task since #8051; impl: Design's Implementation tab, #8388)
+    await page.task(t);
     await pause(1000);   // (its tree drawn)
     for (const l of await taskRows(page)) tasks.add(l);
   }

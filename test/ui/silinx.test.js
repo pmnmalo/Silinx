@@ -103,11 +103,11 @@ uiTest('Silinx interface by default: the Tasks layout, header with search and th
   });
   assert.deepEqual(L.layout, ['tasks', 'edit']);
   assert.ok(L.header, 'the toolbar in the header, in one line with the title and the search');
-  assert.deepEqual(L.tasks, ['Design', 'Simulate', 'Implement']);   // (no Program: Implement's, #1172; no Emulate, #8051)
+  assert.deepEqual(L.tasks, ['Design', 'Simulate', 'Implement', 'Collaborate']);   // (no Program: Implement's, #1172; no Emulate, #8051; Implement and Collaborate Design's tabs, #8388)
   assert.deepEqual(L.pages, { dir: 'row', above: true, icons: await page.eval(() => document.querySelectorAll('#left-tabs .tab').length) });
   assert.ok(L.tabsOnTop, 'document tabs above the editor');
   assert.ok(L.consoleTabsOnTop, 'Console / Errors / Warnings above the log');
-  assert.deepEqual(L.empty, [true, 'Design'], 'the task\'s empty state when no document is open');
+  assert.deepEqual(L.empty, [true, 'Start'], 'no project: Start\'s empty state (#8388)');
   assert.equal(L.project, null, 'no project chip in the header (#1042)');
   assert.doesNotMatch(L.titlebar, /Silinx|\d+\.\d+\.\d+/, 'no product and version in the header (#987)');
   assert.equal(L.iseTitle, false);
@@ -268,8 +268,8 @@ uiTest('Portuguese: the Silinx header, buttons, empty state and palette are tran
   }));
   assert.deepEqual(T, {
     // (Projetar: the Design task, a verb as its neighbours, not the Design pane's Projeto, #4953)
-    search: 'Procurar comandos e ficheiros…', tasks: ['Projetar', 'Simular', 'Implementar'],
-    empty: 'Abra uma fonte no painel Projeto.', settings: 'Definições',
+    search: 'Procurar comandos e ficheiros…', tasks: ['Projetar', 'Simular', 'Implementar', 'Colaborar'],
+    empty: 'Abra ou crie um projeto.', settings: 'Definições',
   });
   assert.deepEqual((await subMenu(page, 'Ver', 'Tema')).map((s) => s.label), ['Sistema', 'Claro', 'Escuro']);
   // the palette in Portuguese: found by the Portuguese and by the English name

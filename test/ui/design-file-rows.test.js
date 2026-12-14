@@ -51,13 +51,12 @@ uiTest('#6125 #6126 #6316 a System\'s Arduino node (.ino, .c, .cpp, .h, .S, .asm
     'util.h': ['srcH', 'C Header'], 'fast.S': ['srcAsm', 'Assembly'] };
   await open(page, { name: 'RowsAvr', template: 'uart-avr', files: { 'uno/build/hello.hex': HEX, 'uno/morse.ino': 'void setup() {}\nvoid loop() {}\n', 'uno/util.c': 'int u(void) { return 1; }\n', 'uno/more.cpp': 'int m() { return 2; }\n', 'uno/util.h': 'int u(void);\n', 'uno/fast.S': '.global f\nf:\n  ret\n' } }, Object.keys(want));
   await check(page, want);
-  // (its FPGA node's constraints: no row of the Design pane, its top's [I/O Pins] instead, #8302; Implement's Files page's,
-  // its icon and tip, opened)
+  // (its FPGA node's constraints: no row of the Design pane, its top's [I/O Pins] instead, #8302; the Implementation tab's
+  // files', above its processes (#8388: Implement's Files page before), its icon and tip, opened)
   assert.equal(await page.eval(() => document.querySelectorAll('#hier .row[data-constraints]').length), 0);
   assert.equal(await page.eval(() => document.querySelectorAll('#hier .row .row-tag[data-tag=pins]').length), 1);
-  await page.click('#task-switch .task-btn[data-task="impl"]');
-  await page.click('#task-flow-files-tab');
-  const row = await page.waitFor(() => { const r = [...document.querySelectorAll('#task-impl-files .row')].find((x) => x.querySelector('.lbl')?.textContent === 'uart.ucf'); return r && [r.querySelector('.ico')?.dataset.ico, r.title, r.querySelector('.meta')?.textContent ?? null]; }, [], { what: 'uart.ucf on the Files page' });
+  await page.implementation();
+  const row = await page.waitFor(() => { const r = [...document.querySelectorAll('#task-impl-files .row')].find((x) => x.querySelector('.lbl')?.textContent === 'uart.ucf'); return r && [r.querySelector('.ico')?.dataset.ico, r.title, r.querySelector('.meta')?.textContent ?? null]; }, [], { what: 'uart.ucf on the Implementation tab' });
   assert.deepEqual(row.slice(0, 2), ['ucf', 'Implementation Constraints File']);
   await page.eval(() => { const r = [...document.querySelectorAll('#task-impl-files .row')].find((x) => x.querySelector('.lbl')?.textContent === 'uart.ucf'), k = r.getBoundingClientRect(); r.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: k.left + 10, clientY: k.top + 5 })); });
   await page.waitFor(() => window.SilinxApp.S.active?.title === 'uart.ucf', [], { what: 'uart.ucf opened' });

@@ -282,7 +282,7 @@ uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, su
   // (on the bench's drawing, #8372; Emulate Behavioral Model (RTL) before #8051 phase 5b)
   await run('Try it', () => window.Silinx.active?.id === 'circ:bench.circ.json' && window.Silinx.active.circuitEditor?.simulating());
   // groups collapse with their twisty and stay collapsed when the panel is redrawn (Implement's Processes)
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   const kids = () => page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Translate').getClientRects().length);
   await page.waitFor(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Translate')?.getClientRects().length, [], { what: 'Implement\'s Processes' });
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Implement Design').querySelector('.twisty').click());

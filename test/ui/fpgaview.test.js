@@ -148,7 +148,7 @@ uiTest('FPGA view: chip, modules, a site\'s logic and connections, nets, clock n
 
   // hierarchy -> chip: u1 lights up its 2 sites; the top module shows everything again (selected in Design, the chip
   // Implement's)
-  const impl = () => page.click('#task-switch .task-btn[data-task="impl"]');
+  const impl = () => page.implementation();
   await page.treeRow('#hier', 'top', { exact: false });
   await impl();
   await page.waitFor((v) => !document.querySelector(`${v} .fv-svg`).classList.contains('fv-dim'), [V]);

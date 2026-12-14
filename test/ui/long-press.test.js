@@ -131,7 +131,7 @@ uiTest('#263 a long press opens the right-click menu of a Design-pane row, its b
   await closeAll(page);
   assert.notEqual(await page.eval(() => document.querySelector('.doc:not([hidden]) .cm-editor').style.userSelect), 'none');
   // (the Processes: Implement's, under its hierarchy's rows, #5789)
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   const procRef = await rightMenu(page, '#procs .row:not(.proc-hier)');
   assert.ok(procRef.includes('Run'), procRef.join(' | '));
   await press(page, '#procs .row:not(.proc-hier)');

@@ -32,6 +32,7 @@ const shown = page => page.eval(() => {
     menuOff: ['Process', 'Tools', 'View'].flatMap(m => all(m).filter(x => off(x) && x.title).map(x => [x.label, x.title])),
     buttons: [...document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=run], [data-cmd=impact])')].filter(b => !b.hidden).map(b => b.dataset.cmd),
     tasks: [...new Set([...document.querySelectorAll('.task-btn')].filter(visible).map(b => b.dataset.task))],
+    implTab: !document.getElementById('task-procs-tab')?.hidden,
     kind: document.documentElement.dataset.projectKind || null,
   };
 });
@@ -73,7 +74,7 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, its 
   assert.deepEqual(s.menuOff, [['Implement Top Module', why], ['I/O Pin Planning', why], ['iMPACT (Configure Target Device)', why], ['Implemented Design (FPGA View)', why], ['Design Summary', why]]);
   // (every step of the toolbar shown, #8129: Simulate and Try it enabled, Implement and Program disabled with the reason)
   assert.deepEqual([s.steps, s.stepsOff, s.buttons, s.kind], [['check', 'simulate', 'implement', 'try', 'program'], [['implement', why], ['program', why]], ['run', 'impact'], 'design']);
-  assert.deepEqual(s.tasks, ['edit', 'sim', 'impl']);   // (every task, #8129)
+  assert.deepEqual([s.tasks, s.implTab], [['edit', 'sim', 'impl', 'collab'], true]);   // (every task, #8129; Implement and Collaborate Design's tabs, #8388)
   assert.deepEqual(await warnings(page), []);
 });
 

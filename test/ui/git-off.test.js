@@ -1,6 +1,6 @@
 // UI (#3968): a server whose git is turned off (SILINX_GIT=off): the Start page has no git group and no line before it,
 // though it asks git's presence each time it is drawn; the Collaboration tab's Sharing box only, and no tab with no
-// live sharing either (#4215); no warnings. (The group when git is there:
+// live sharing either (#4215), the task bar's Collaborate off then (#8388); no warnings. (The group when git is there:
 // test/ui/git-start.test.js.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,8 +37,13 @@ uiTest('#3968 #4215 SILINX_GIT=off: no git group on the Start page, the Collabor
   try {
     assert.equal(await page.eval(() => document.querySelector('#left-tabs .tab[data-page=collab]').getClientRects().length), 0);
     assert.equal(await page.eval(() => window.SilinxApp.S.leftPage), 'design');
+    // (the task bar's Collaborate: there, off, the bar's four buttons kept, #8388; on again once the tab is back)
+    await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task=collab]')?.disabled, [], { what: 'Collaborate off' });
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => [b.dataset.task, !b.hidden, !b.disabled])),
+      [['edit', true, true], ['sim', true, true], ['impl', true, true], ['collab', true, false]]);
   } finally {
     await page.eval(async () => { const { api } = await import('/js/api.js'); api.collab = window.__collab; (await import('/js/collab-tab.js')).renderCollabPage(); });
   }
+  await page.waitFor(() => !document.querySelector('#task-switch .task-btn[data-task=collab]').disabled, [], { what: 'Collaborate on again' });
   assert.deepEqual(warnings(page), []);
 });

@@ -44,12 +44,12 @@ async function sameTrees(page, { name, template, want, tree, tasks }) {
   await page.waitFor((w) => { const r = [...document.querySelectorAll('#hier .row')]; return w.every((x) => r.some((y) => `${y.querySelector('.lbl').textContent.trim()} ${y.querySelector('.meta')?.textContent.trim() ?? ''}`.trim() === x.trim().replace(/ \((System|Sistema)\)$/, ''))); }, [want], { what: `${name}'s Design pane` });
   assert.deepEqual(await designRows(page), want, `${name}: the Design pane`);
   for (const t of tasks) {
-    await page.click(`#task-switch .task-btn[data-task="${t}"]`);
+    await page.task(t);   // (impl: Design's Implementation tab, #8388)
     // (drawn once its benches are known, its plan read)
     await page.waitFor((s, w) => { const r = [...document.querySelectorAll(`${s} li`)].filter((li) => li.getClientRects().length && /^(sim|impl)-(project|device|system|bench-.+|n-.+)$/.test(li.dataset.proc ?? '')); return r.length === w.length; }, [TREES[t], tree], { what: `${name}'s ${t} tree` }).catch(() => null);
     assert.deepEqual(await taskRows(page, TREES[t]), tree, `${name}: ${t}`);
   }
-  await page.click('#task-switch .task-btn[data-task="edit"]');
+  await page.task('edit');
 }
 
 async function everyMode(page, pt) {

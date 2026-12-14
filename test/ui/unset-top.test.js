@@ -44,7 +44,7 @@ uiTest('#1220 Unset as Top Module: on the top\'s menu, the project without a top
   assert.deepEqual(await rowMenu(page, 'a'), ['Set as Top Module']);
   await page.closeMenus();
   // the Silinx interface's Implement: no processes, its note (no Design Summary either, #1287, #1305)
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => !document.querySelector('#procs .lbl') && !!document.querySelector('#procs .task-no-top'), [], { what: 'no processes' });
   await page.click('#task-switch .task-btn[data-task="edit"]');
   // set again: the top back

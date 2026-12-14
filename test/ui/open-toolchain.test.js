@@ -730,7 +730,7 @@ uiTest('#282 #2470 open mode: Optimization Fast (an example\'s) synthesizes once
   assert.doesNotMatch(log, /a small design \(\d+ LUTs\)/);
   // Process Properties: what each Optimization does
   const props = async (proc = 'Synthesize - Yosys', item = 'Process Properties…') => {
-    await page.click('#task-switch .task-btn[data-task="impl"]');
+    await page.implementation();
     await page.treeRow('#procs', proc, { right: true, exact: true });
     await page.click('body > .menu-popup .mi', { text: item });
     await page.waitForSelector('.dlg-overlay .effort-hint');
@@ -781,7 +781,7 @@ uiTest('#2137 open mode: no place and route engine to choose; a project saved wi
   await page.openProject('OpenEngine');
   await reloadToolchain(page);
   // (the Silinx interface: Implement's task, its Processes panel there)
-  if (await page.eval(() => !!document.querySelector('#task-switch .task-btn[data-task="impl"]'))) await page.click('#task-switch .task-btn[data-task="impl"]');
+  if (await page.eval(() => !!document.querySelector('#task-procs-tab:not([hidden])'))) await page.implementation();
   else await page.setView('impl');
   const props = async (proc = 'Implement Design', item = 'Process Properties…') => {
     await page.treeRow('#procs', proc, { right: true, exact: true });
@@ -827,7 +827,7 @@ uiTest('#3138 #3140 open mode: a Spartan-6 project\'s Map (nextpnr, the default,
   await makeProject(env, { name: 'OpenS6Map', template: 'blinky-fpga', board: 'nexys3' });
   await page.openProject('OpenS6Map');
   await reloadToolchain(page);
-  if (await page.eval(() => !!document.querySelector('#task-switch .task-btn[data-task="impl"]'))) await page.click('#task-switch .task-btn[data-task="impl"]');
+  if (await page.eval(() => !!document.querySelector('#task-procs-tab:not([hidden])'))) await page.implementation();
   else await page.setView('impl');
   const props = async (proc = 'Implement Design', item = 'Process Properties…') => {
     await page.treeRow('#procs', proc, { right: true, exact: true });

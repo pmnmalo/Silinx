@@ -32,7 +32,7 @@ uiTest('#1224 Tasks ▸ Implement with no top module: said so, Set Top Module…
   await tasksInterface(page);
   await page.openProject('NoTop');
   await page.eval(async () => { window.SilinxApp.S.project.top = ''; await window.SilinxApp.saveProjectJson(); window.SilinxApp.renderProcesses(); });
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => !!document.querySelector('#procs .task-no-top'), [], { what: 'the note' });
   assert.deepEqual(await rows(page), [], 'no processes, no Design Summary/Reports (#1287)');
   // nor the Design Summary itself, opened behind with the project (#1295)
@@ -49,8 +49,8 @@ uiTest('#1224 Tasks ▸ Implement with no top module: said so, Set Top Module…
   assert.equal(await note(page), null, 'no note with a top');
   assert.equal((await rows(page))[3], 'Design Summary/Reports', 'the Design Summary with a top (#1287), under the project, its device and its top (#5789)');
   assert.equal((await env.server.api('GET', '/api/projects/NoTop')).top, 'top');
-  // the Design Summary opened at once, in front, as when Implement is chosen with a top (#1372)
-  await page.waitFor(() => window.Silinx.active?.id === 'summary' && document.documentElement.dataset.task === 'impl', [], { what: 'the Design Summary in front' });
+  // the Design Summary opened at once, in front, as when the Implementation tab is chosen with a top (#1372, #8388)
+  await page.waitFor(() => window.Silinx.active?.id === 'summary' && document.getElementById('left').dataset.page === 'impl', [], { what: 'the Design Summary in front' });
   assert.ok(await page.eval(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('Design Summary')), 'its tab');
   // in Portuguese
   await page.eval(async () => { window.SilinxApp.S.project.top = ''; await window.SilinxApp.saveProjectJson(); window.SilinxApp.renderProcesses(); });
@@ -74,7 +74,7 @@ uiTest('#1422 #8051 Tasks: no Emulate task; with no top module the device\'s Try
   await page.leftTab('design');
   const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
   assert.equal((await rowItems(page, '#hier', dev))[0], 'Try it (disabled)');
-  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.implementation();
   await page.waitFor(() => !!document.querySelector('#procs .task-no-top')?.getClientRects().length, [], { what: 'the note' });
   await page.click('#procs .task-no-top button');
   await page.waitDialog('Set Top Module');
