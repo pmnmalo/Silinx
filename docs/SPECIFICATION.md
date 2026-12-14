@@ -2490,7 +2490,8 @@ Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660)
 - Run / Pause (running once ready);
 - Step: one clock cycle of its one FPGA device; with several, or none, one step of its scheduler, 100 µs (Pedro's);
 - Power cycle, in the place of a circuit's Reset (a circuit's own Try it keeps its Reset and has none of these): from time 0,
-  its devices compiled again, running again if it ran;
+  its devices compiled again, running again if it ran; its boards' switches, buttons and knobs drawn as the new run has
+  them, off and at rest, as the bench's own parts are (#8508; the run started again by a change of the design alike);
 - its rate against real time: Real time, Max speed, 1/2, 1/10, 1/100, 1/1000 of real time (a lone FPGA's clock's rates too);
 - the MCP's `try_it` runs the bench for `time_ns` and pauses at its end (`pause`): its Run, Pause and Step; the rate paces
   only what the user watches;

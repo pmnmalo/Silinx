@@ -196,6 +196,9 @@ Every editor and viewer has one status line, its last line, the Schematic editor
   Planning's pins assigned more than once, #2784), that the document was saved (the tab's mark), the read-only notice
   and "Not in sync with …" (the toolbar's), a title or a path (the tab's).
 - A read-only view has it too, the same fields; printed, it is left out (`print-doc.js`).
+- **Never cut, never covered** (#8509, the old Try it view's #918): where the line leaves a field no room, its fields go
+  on another row, each one whole (the circuit editor's: a bench's run's time and load beside its counts); nothing of
+  the document is drawn over it (Try it's panel is never shorter than its bar, wrapped on a narrow window).
 
 ## A side panel
 

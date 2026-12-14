@@ -7,6 +7,10 @@
   display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative;
   flex: 0 0 var(--dock-size, 42%); border-top: 1px solid var(--asm-border); background: var(--asm-panel); font-size: 12px;
 }
+/* (never shorter than its bar, wrapped on a narrow window: its bar and body spilled over the status line under it, #8509;
+   its body's content not counted in that height, its own scroll's; over the drawing editors' code panel's min-height 0) */
+.try-panel, .asm-editor .asm-codepanel.try-panel { min-height: min-content; }
+.try-panel > .try-bar { flex: none; }
 .try-panel.try-it { border-top-color: var(--try-it-line); background: var(--try-it-body); }
 .try-panel[hidden] { display: none; }
 .try-panel > .try-bar {
@@ -23,7 +27,7 @@
   content: ''; position: absolute; left: 0; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%; background: #20c020; box-shadow: 0 0 4px #20c020;
 }
 html[data-theme="dark"] .try-panel.try-it .try-title { color: var(--m-success, #4cc06b); }
-.try-panel > .try-body { flex: 1; min-height: 0; overflow: auto; padding: 6px 10px; }
+.try-panel > .try-body { flex: 1; min-height: 0; overflow: auto; padding: 6px 10px; contain: size; }
 .try-panel.try-it > .try-body { background: var(--try-it-body); }
 .try-panel .try-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0; }
 .try-panel .try-row > b { min-width: 64px; }

@@ -336,6 +336,7 @@ export function mountSystemEmulator(host, opts) {
   // (Power cycle: running again if it was, as the Board Emulator's)
   async function restart() {
     const was = running;
+    opts.onRestart?.();   // (its boards' switches and buttons as after power-up, as the new run has them: off, #8508)
     // (a run in flight on the old worker never answers: not busy with it any more)
     pause(); D.hideStop(); holds.flush(); stopLooks(); ready?.close(); ready = null; report = null; shown = {}; busy = false; clock.busy = false; boardsEl.replaceChildren(); terms.replaceChildren(); closeReals();
     if (await prepare() && was && !destroyed) run();

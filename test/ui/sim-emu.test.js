@@ -2,6 +2,10 @@
 // on the Basys2, Nexys2 and Spartan-3E Starter Kit (LEDs, 7-segment display, LCD, rotary knob react to switches /
 // buttons), the event-driven engine for a design the compiled one cannot run (#418), its VGA monitor (#420), the "Run
 // anyway?" question of a simulation of a netlist with a cell that has no model (Try it's: test/ui/try-run-anyway.test.js).
+// Try it on the bench's drawing (#8372 phase 6g, #8503: the old Try it view gone): its switches, buttons, knob and power
+// switch clicked on the board's drawing, its run's controls in the Try it bar, its FPGA's box (engine, Watch, VGA
+// monitor) in the Try it panel's body, the board's clock said in the console (#8496). The old view's power switch turned
+// on from the keyboard has no counterpart (the bench's parts, a circuit's alike, are the pointer's).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,7 +13,7 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject, writeWs } from './harness.js';
 import { ROOT } from '../examples-lib.mjs';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { tryOwn, TRY_DOC } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, clickOnBoard } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -83,29 +87,44 @@ begin
 end rtl;
 `;
 
-// (the project's own device in Try it, every port on its board: its node's id)
+// (the project's own device in Try it on the bench, every port on its board: its node's id; its board's drawing's
+// selector in `at.sel`; in the page, window.__board(node), what the node's board shows on the run, and window.__now(),
+// the run's time in ps)
+const at = { sel: null };
+async function onBench(page) {
+  const node = await tryOwnOnBench(page);
+  at.sel = await boardArtOf(page, node);
+  await page.eval(() => {
+    const ed = () => window.Silinx.active.circuitEditor;
+    window.__board = (n) => { const p = ed()?.getModel().parts.find((q) => (q.label || q.id) === n); return p ? ed().sim().boards()[p.id] ?? null : null; };
+    window.__now = () => ed()?.sim()?.time * 1000;
+  });
+  return node;
+}
 async function emulatorProject(page, name, board, files, top) {
   await makeProject(env, { name, board, files, top });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-  return tryOwn(page);
+  return onBench(page);
 }
-const EMU = '.doc:not([hidden]) .sys-emu';
-// a widget of the board by the start of its tooltip ("SW3: sw<3> (P11) — …")
-async function widget(page, title, opts = {}) {
-  const idx = await page.waitFor((t) => { const i = [...document.querySelectorAll('.doc:not([hidden]) [title]')].findIndex((e) => e.title.startsWith(t)); return i >= 0 ? i + 1 : 0; }, [title], { what: `widget ${title}` });
-  return page.click('.doc:not([hidden]) [title]', { index: idx - 1, ...opts });
-}
+// (the Try it panel: its bar's controls, its body's FPGA box, #8372)
+const EMU = '.doc:not([hidden]) .circuit-editor .circ-simbar', ED = '.doc:not([hidden]) .circuit-editor';
+// a part of the board's drawing clicked (sw3, btn0, rot-cw…); `hold`: a button held, let go by what it returns
+const widget = (page, part, opts = {}) => clickOnBoard(page, at.sel, part, opts);
 // (Try it's state: its time, its board `n`'s LEDs and digits)
-const now = (page) => page.eval((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.now ?? null, TRY_DOC);
-const led = (page, n, k) => page.eval((d, x, i) => window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.[x]?.leds?.[i] ?? 0, TRY_DOC, n, k);
-const waitLed = (page, n, k, on) => page.waitFor((d, x, i, o) => { const v = window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.[x]?.leds?.[i] ?? 0; return o ? v > 0.5 : v < 0.5; }, [TRY_DOC, n, k, on], { what: `LED ${k} ${on ? 'on' : 'off'}` });
-const digit = (page, n, k) => page.eval((d, x, i) => window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.[x]?.digits?.[i] || null, TRY_DOC, n, k);
+const now = (page) => page.eval(() => window.__now() ?? null);
+const led = (page, n, k) => page.eval((x, i) => window.__board(x)?.leds?.[i] ?? 0, n, k);
+const waitLed = (page, n, k, on) => page.waitFor((x, i, o) => { const v = window.__board(x)?.leds?.[i] ?? 0; return o ? v > 0.5 : v < 0.5; }, [n, k, on], { what: `LED ${k} ${on ? 'on' : 'off'}` });
+const digit = (page, n, k) => page.eval((x, i) => window.__board(x)?.digits?.[i] || null, n, k);
 // (the display as `is` says: 'a' its digit 0's segment a lit, 'not a' dark, 'dp' / 'not dp' its point, 'four' its four digits lit)
-const waitDigit = (page, n, is, what) => page.waitFor((d, x, w) => {
-  const ds = window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.[x]?.digits ?? [];
+const waitDigit = (page, n, is, what) => page.waitFor((x, w) => {
+  const ds = window.__board(x)?.digits ?? [];
   return { a: ds[0]?.seg[0] > 0.5, 'not a': ds[0]?.seg[0] < 0.5, dp: ds[0]?.dp > 0.5, 'not dp': ds[0]?.dp < 0.5, four: ds.filter(Boolean).length === 4 }[w];
-}, [TRY_DOC, n, is], { what });
+}, [n, is], { what });
+// (the console's lines)
+const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
+// (the power switch drawn on: its knob up)
+const powerUp = (page) => page.eval((s) => { const k = document.querySelector(`${s} [data-part="power"] .circ-bd-pow-knob`), r = document.querySelector(`${s} [data-part="power"] .circ-bd-sw`); return +k.getAttribute('y') < +r.getAttribute('y') + 10; }, at.sel);
 // (paused: no frame in flight any more, its time still)
 async function paused(page) {
   await page.click(`${EMU} .sysemu-run`, { text: '⏸ Pause' });
@@ -120,72 +139,70 @@ for (const [board, name] of [['basys2', 'Basys2'], ['nexys2', 'Nexys2']]) {
   uiTest(`Try it (RTL) on the ${name}: switches and buttons drive the LEDs and the 7-segment display`, E, async (page) => {
     const id = await emulatorProject(page, `Emu_${board}`, board, { 'src/emu.vhd': EMU_7SEG }, 'emu');
     assert.equal(await page.eval((e) => document.querySelector(`${e} .sysemu-engine`).value, EMU), 'compiled', 'the design compiles: the compiled engine runs it');
-    assert.match(await page.eval((e) => document.querySelector(`${e} .emu-board-note`).textContent, EMU), new RegExp(`${name}.* — ${id} · Clock clk: 50 MHz on the board`));
+    assert.ok((await lines(page)).some((l) => new RegExp(`^Try it: bench: ${id}: Clock clk: 50 MHz on the board`).test(l)), (await lines(page)).join('\n'));
     for (let k = 0; k < 8; k++) assert.ok(await led(page, id, k) < 0.5, `LD${k} off at start`);
     // the digit shows 0 (segments a..f on, g off)
     await waitDigit(page, id, 'a', 'digit 0 lit');
     let d = await digit(page, id, 0);
     assert.deepEqual(d.seg.map((x) => (x > 0.5 ? 1 : 0)), [1, 1, 1, 1, 1, 1, 0]);
     // SW3 on: LD3 on; SW0 on: the digit shows 1
-    await widget(page, 'SW3: sw<3>');
+    await widget(page, 'sw3');
     await waitLed(page, id, 3, true);
-    assert.ok(await page.eval((e) => [...document.querySelectorAll(`${e} .emu-sw.on`)].length === 1, EMU));
-    await widget(page, 'SW0: sw<0>');
+    assert.deepEqual(await page.eval((x) => Object.entries(window.__board(x).ins).filter(([, v]) => v).map(([k]) => k), id), ['sw3']);
+    await widget(page, 'sw0');
     await waitDigit(page, id, 'not a', 'digit 0 showing 1');
     d = await digit(page, id, 0);
     assert.deepEqual(d.seg.map((x) => (x > 0.5 ? 1 : 0)), [0, 1, 1, 0, 0, 0, 0]);
     assert.equal(await digit(page, id, 1), null, 'AN1 is off: digit 1 dark');
-    // BTN0 held (Shift+click latches it): LD0 on; again: off
-    await widget(page, 'BTN0: btn<0>', { modifiers: 8 });
+    // BTN0 held: LD0 on; let go: off
+    let up = await widget(page, 'btn0', { hold: true });
     await waitLed(page, id, 0, true);
-    await widget(page, 'BTN0: btn<0>', { modifiers: 8 });
+    await up();
     await waitLed(page, id, 0, false);
-    // a plain press: on while the mouse button is down
-    const p = await page.point(`${EMU} [title^="BTN1: btn<1>"]`);
-    await page.mouse('mouseMoved', p.x, p.y);
-    await page.mouse('mousePressed', p.x, p.y);
+    // BTN1: the point lit while the mouse button is down (active low)
+    up = await widget(page, 'btn1', { hold: true });
     await waitDigit(page, id, 'dp', 'DP lit while BTN1 is held (active low)');
-    await page.mouse('mouseReleased', p.x, p.y);
+    await up();
     await waitDigit(page, id, 'not dp', 'DP dark again');
     // SW3 off again; Pause / Step (one clock cycle of its one FPGA, #5613) / Power cycle
-    await widget(page, 'SW3: sw<3>');
+    await widget(page, 'sw3');
     await waitLed(page, id, 3, false);
     const t1 = await paused(page);
     await page.click(`${EMU} .sysemu-step`);
-    await page.waitFor((d0, t) => window.SilinxApp.findDoc(d0)?.emulator?.state()?.now !== t, [TRY_DOC, t1], { what: 'the step run' });
+    await page.waitFor((t) => window.__now() !== t, [t1], { what: 'the step run' });
     assert.equal(await now(page) - t1, 20000, 'one 50 MHz clock cycle');
     await page.click(`${EMU} .sysemu-restart`);
-    await page.waitFor((d0) => window.SilinxApp.findDoc(d0)?.emulator?.state()?.now === 0, [TRY_DOC], { what: 'power-cycled', timeout: 60000 });
+    await page.waitFor(() => window.__now() === 0, [], { what: 'power-cycled', timeout: 60000 });
     await page.click(`${EMU} .sysemu-run`, { text: '▶ Run' });
-    await page.waitFor((d0) => window.SilinxApp.findDoc(d0)?.emulator?.state()?.now > 0, [TRY_DOC], { what: 'running again', timeout: 60000 });
+    await page.waitFor(() => window.__now() > 0, [], { what: 'running again', timeout: 60000 });
     // a signal in the Watch box (its side panel's FPGA box, #8051 phase 3d)
     await page.waitFor((e) => document.querySelector(`${e} .emu-watch-add`), [EMU], { what: 'the Watch' });
     await page.eval((e) => { const s = document.querySelector(`${e} .emu-watch-add`); s.value = [...s.options].find((o) => o.textContent.endsWith('led')).value; s.dispatchEvent(new Event('change')); }, EMU);
     await page.waitFor((e) => /^[01X]{8}/.test(document.querySelector(`${e} .emu-watch-val`)?.textContent || ''), [EMU], { what: 'led watched' });
-    // the board's power switch: off = its LEDs and display dark (the Board Emulator's also stopped its time and disabled
-    // Run / Step / Power cycle: Try it's switch is the board's alone, its bench running on, #8051 phase 3c)
-    await widget(page, 'SW3: sw<3>');
+    // the board's power switch (on its drawing, #8505): off = its LEDs and display dark (the Board Emulator's also stopped
+    // its time and disabled Run / Step / Power cycle: Try it's switch is the board's alone, its bench running on, #8051 phase 3c)
+    await widget(page, 'sw3');
     await waitLed(page, id, 3, true);
-    await page.click(`${EMU} .emu-power`);
-    await page.waitFor((d0, x) => window.SilinxApp.findDoc(d0)?.emulator?.state()?.boards?.[x]?.off === true, [TRY_DOC, id], { what: 'power off', timeout: 30000 });
-    assert.equal(await page.eval((e) => document.querySelector(`${e} .emu-power`).getAttribute('aria-checked'), EMU), 'false');
+    assert.equal(await powerUp(page), true, 'drawn on');
+    await widget(page, 'power');
+    await page.waitFor((x) => window.__board(x)?.off === true, [id], { what: 'power off', timeout: 30000 });
+    assert.equal(await powerUp(page), false, 'drawn off');
     assert.ok(await led(page, id, 3) < 0.5, 'LD3 dark without power');
     assert.equal(await digit(page, id, 0), null, 'the display dark without power');
     // a switch moved while off (SW0 on: Try it's Power cycle above started the board again with its switches off) is read
-    // at power-up; on again (keyboard): the design starts again
-    await widget(page, 'SW0: sw<0>');
-    await page.eval((e) => document.querySelector(`${e} .emu-power`).focus(), EMU);
-    await page.key('Enter');
-    await page.waitFor((d0, x) => { const s = window.SilinxApp.findDoc(d0)?.emulator?.state()?.boards?.[x]; return s && !s.off; }, [TRY_DOC, id], { what: 'power on', timeout: 30000 });
+    // at power-up; on again: the design starts again
+    await widget(page, 'sw0');
+    await widget(page, 'power');
+    await page.waitFor((x) => { const s = window.__board(x); return s && !s.off; }, [id], { what: 'power on', timeout: 30000 });
     await waitLed(page, id, 3, true);
-    await page.waitFor((d, x) => window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.[x]?.digits?.[0]?.seg.map((v) => (v > 0.5 ? 1 : 0)).join('') === '0110000', [TRY_DOC, id], { what: 'digit 0: 1 (SW0 turned on while off)' });
+    await page.waitFor((x) => window.__board(x)?.digits?.[0]?.seg.map((v) => (v > 0.5 ? 1 : 0)).join('') === '0110000', [id], { what: 'digit 0: 1 (SW0 turned on while off)' });
     assert.equal(await page.eval((e) => document.querySelector(`${e} .sysemu-run`).textContent, EMU), '⏸ Pause');
   });
 }
 
 // the number a digit of the display shows (its segments a..g lit), null when dark or not a decimal digit
 const SEGS = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011'];
-const shown = (page, n) => page.eval((d, x) => window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.[x]?.digits?.map((g) => (g ? g.seg.map((v) => (v > 0.5 ? 1 : 0)).join('') : null)) || [], TRY_DOC, n)
+const shown = (page, n) => page.eval((x) => window.__board(x)?.digits?.map((g) => (g ? g.seg.map((v) => (v > 0.5 ? 1 : 0)).join('') : null)) || [], n)
   .then((ds) => { const m = [3, 2, 1, 0].map((k) => SEGS.indexOf(ds[k] ?? '')); return m.some((x) => x < 0) ? null : Number(m.join('')); });
 
 // #983: blinky counts the steps of its LED pattern on the 4-digit display, multiplexed (one digit per ms)
@@ -194,7 +211,7 @@ for (const [board, name] of [['basys2', 'Basys2'], ['nexys2', 'Nexys2']]) {
     await makeProject(env, { name: `EmuBlinky_${board}`, template: 'blinky-fpga', board });
     await page.openProject(`EmuBlinky_${board}`);
     assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-    const id = await tryOwn(page);
+    const id = await onBench(page);
     assert.equal(await page.eval((e) => document.querySelector(`${e} .sysemu-engine`).value, EMU), 'compiled');
     // the four digits lit (the scan reached them all), counting from 0000
     await waitDigit(page, id, 'four', 'the four digits lit');
@@ -202,13 +219,13 @@ for (const [board, name] of [['basys2', 'Basys2'], ['nexys2', 'Nexys2']]) {
     assert.ok(first !== null && first < 10, `a count from 0000: ${first}`);
     // BTN1 (faster) five times: 80 steps a second; the count goes on, past 0010
     // (each press held, then released, for 50 ms of the board's time: longer than its debounce, 3 ticks of 12.5 ms, #4377)
-    const boardWait = async () => { const t = await now(page); await page.waitFor((d, t0) => window.SilinxApp.findDoc(d).emulator.state().now > t0 + 50e9, [TRY_DOC, t], { what: '50 ms on the board' }); };
-    for (let i = 0; i < 5; i++) { await widget(page, 'BTN1: btn<1>', { modifiers: 8 }); await boardWait(); await widget(page, 'BTN1: btn<1>', { modifiers: 8 }); await boardWait(); }
+    const boardWait = async () => { const t = await now(page); await page.waitFor((t0) => window.__now() > t0 + 50e9, [t], { what: '50 ms on the board' }); };
+    for (let i = 0; i < 5; i++) { const up = await widget(page, 'btn1', { hold: true }); await boardWait(); await up(); await boardWait(); }
     let n = first;
     for (const t0 = Date.now(); Date.now() - t0 < 30000 && !(n > 10); await new Promise((r) => setTimeout(r, 100))) n = (await shown(page, id)) ?? n;
     assert.ok(n > 10, `the display counts on: ${first} -> ${n}`);
     // SW0 (reset) on: 0000
-    await widget(page, 'SW0: sw<0>');
+    await widget(page, 'sw0');
     for (const t0 = Date.now(); Date.now() - t0 < 30000 && n !== 0; await new Promise((r) => setTimeout(r, 100))) n = await shown(page, id);
     assert.equal(n, 0, 'reset: 0000');
     assert.deepEqual(page.dialogs, []);
@@ -255,19 +272,20 @@ end rtl;
 
 uiTest('Try it (RTL) on the Spartan-3E Starter Kit: LCD text after a switch, rotary knob, knob push and direction buttons', E, async (page) => {
   const id = await emulatorProject(page, 'Emu_s3e', 's3e-starter', { 'src/s3e.vhd': EMU_S3E }, 's3e');
-  const lcd = () => page.eval((e) => [...document.querySelectorAll(`${e} .emu-lcd-cell`)].map((c) => c.textContent).join('').trim(), EMU);
+  // (the LCD's rows on the drawing, none while it is off: test/ui/circuit-try-fpga-io.test.js's)
+  const lcd = () => page.eval((s) => [...document.querySelectorAll(`${s} .circ-bd-lcd`)].map((r) => r.dataset.text).join('').trim(), at.sel);
   assert.equal(await lcd(), '', 'the LCD is off before the design writes to it');
-  await widget(page, 'SW0: sw<0>');
-  await page.waitFor((e) => [...document.querySelectorAll(`${e} .emu-lcd-cell`)].map((c) => c.textContent).join('').trim() === 'HI', [EMU], { what: 'LCD shows HI' });
+  await widget(page, 'sw0');
+  await page.waitFor((s) => [...document.querySelectorAll(`${s} .circ-bd-lcd`)].map((r) => r.dataset.text).join('').trim() === 'HI', [at.sel], { what: 'LCD shows HI' });
   // power off: the LCD goes blank; on: the design starts again and writes HI (SW0 still on)
-  await page.click(`${EMU} .emu-power`);
-  await page.waitFor((e) => [...document.querySelectorAll(`${e} .emu-lcd-cell`)].every((c) => c.textContent === ''), [EMU], { what: 'LCD blank without power' });
-  await page.click(`${EMU} .emu-power`);
-  await page.waitFor((e) => [...document.querySelectorAll(`${e} .emu-lcd-cell`)].map((c) => c.textContent).join('').trim() === 'HI', [EMU], { what: 'LCD shows HI after power-up' });
-  // the knob: ⟳ counts up, ⟲ counts down (LEDs 0..5 show the count)
-  const turn = (dir) => page.click(`${EMU} .emu-rot-btn[title="Turn ${dir === 1 ? 'right (clockwise)' : 'left (counter-clockwise)'}"]`);
+  await widget(page, 'power');
+  await page.waitFor((s) => [...document.querySelectorAll(`${s} .circ-bd-lcd`)].every((r) => r.dataset.text === ''), [at.sel], { what: 'LCD blank without power' });
+  await widget(page, 'power');
+  await page.waitFor((s) => [...document.querySelectorAll(`${s} .circ-bd-lcd`)].map((r) => r.dataset.text).join('').trim() === 'HI', [at.sel], { what: 'LCD shows HI after power-up' });
+  // the knob: ↻ counts up, ↺ counts down (LEDs 0..5 show the count)
+  const turn = (dir) => widget(page, dir === 1 ? 'rot-cw' : 'rot-ccw');
   // (the count on LEDs 0..5: 2, or 63)
-  const count = (n, what) => page.waitFor((d, x, c) => { const l = window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.[x]?.leds ?? []; return c === 2 ? l[0] < 0.5 && l[1] > 0.5 : l.slice(0, 6).length === 6 && l.slice(0, 6).every((v) => v > 0.5); }, [TRY_DOC, id, n], { what });
+  const count = (n, what) => page.waitFor((x, c) => { const l = window.__board(x)?.leds ?? []; return c === 2 ? l[0] < 0.5 && l[1] > 0.5 : l.slice(0, 6).length === 6 && l.slice(0, 6).every((v) => v > 0.5); }, [id, n], { what });
   await turn(1);
   await waitLed(page, id, 0, true);
   await turn(1);
@@ -276,10 +294,10 @@ uiTest('Try it (RTL) on the Spartan-3E Starter Kit: LCD text after a switch, rot
   await turn(-1);
   await turn(-1);
   await count(63, 'count -1 = 63');
-  // the knob push (ROT_CENTER) and BTN_NORTH, latched with Shift+click (their tips Try it's: the resource and its index)
-  await widget(page, 'ROT_CENTER0: rot_center', { modifiers: 8 });
+  // the knob push (ROT_CENTER) and BTN_NORTH, held
+  await widget(page, 'rot', { hold: true });
   await waitLed(page, id, 7, true);
-  await widget(page, 'BTN_NORTH0: btn_north', { modifiers: 8 });
+  await widget(page, 'btn_north', { hold: true });
   await waitLed(page, id, 6, true);
   // Try it in Portuguese: no untranslated text
   await paused(page);
@@ -334,18 +352,18 @@ end rtl;
 // past 1 s of the board's time
 uiTest('#918 Try it: its status line whole at every window width (a row of its own when the controls leave no room)', E, async (page) => {
   await emulatorProject(page, 'EmuStat', 'basys2', { 'src/cnt.vhd': EMU_COUNT }, 'cnt');
-  await page.waitFor((e) => document.querySelectorAll(`${e} > .doc-status .ds-f`).length >= 3 && window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state()?.now > 1e12, [EMU], { what: 'the status line, past 1 s', timeout: 60000 });
+  await page.waitFor((e) => document.querySelectorAll(`${e} .doc-status .ds-f`).length >= 2 && window.__now() > 1e12, [ED], { what: 'the status line, past 1 s', timeout: 60000 });
   const cut = [];
   // (the Silinx interface: the Tasks one, #1149; its board Design's, the Emulate task's before #8051)
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   for (let w = 600; w <= 1920; w += 20) {
     await page.setViewport(w, 900);
     await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const st = await page.eval((x) => [...document.querySelectorAll(`${x} > .doc-status .ds-f`)].map((e) => {
+    const st = await page.eval((x) => [...document.querySelectorAll(`${x} .doc-status .ds-f`)].map((e) => {
       const r = e.getBoundingClientRect();
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return { text: e.textContent, whole: r.width > 0 && e.scrollWidth <= e.clientWidth + 1, inside: r.left >= 0 && r.right <= innerWidth, seen: !!hit && e.contains(hit) };
-    }), EMU);
+    }), ED);
     for (const f of st) if (!f.whole || !f.inside || !f.seen) cut.push(`${w} px: ${JSON.stringify(f)}`);
   }
   assert.deepEqual(cut, [], 'the whole status line, inside the window, not covered');
@@ -358,7 +376,7 @@ uiTest('Try it: a design with a combinational loop runs on the event-driven engi
   // (the loop's first net in Yosys's netlist: a with Yosys 0.71, b with 0.70, #5634)
   await page.waitFor((t) => document.getElementById('console-warnings').textContent.includes(t), [`${id}: the event-driven engine runs it: its module lp does not compile for the compiled engine (combinational loop through 'a': not compiled)`], { what: 'a warning' });
   // SW0 on, SW1 off: a = 1, b = 0
-  await widget(page, 'SW0: sw<0>');
+  await widget(page, 'sw0');
   await waitLed(page, id, 1, true);
   // in Portuguese: no untranslated text; its side panel's Engine translated
   await paused(page);
@@ -385,34 +403,34 @@ NET "sw<0>" LOC = "P11"; NET "sw<1>" LOC = "L3"; NET "sw<2>" LOC = "K3"; NET "sw
 NET "sw<4>" LOC = "G3"; NET "sw<5>" LOC = "F3"; NET "sw<6>" LOC = "E2"; NET "sw<7>" LOC = "N3";
 `;
 // is "No signal" shown over the picture (as laid out, not only its hidden attribute: #453)
-const NOSIG_SHOWN = () => { const e = document.querySelector('.doc:not([hidden]) .sys-emu .emu-vga-nosig'); return getComputedStyle(e).display !== 'none' && e.offsetHeight > 0; };
+const NOSIG_SHOWN = () => { const e = document.querySelector('.doc:not([hidden]) .circ-simbar .emu-vga-nosig'); return getComputedStyle(e).display !== 'none' && e.offsetHeight > 0; };
 // a pixel of the monitor's picture (the canvas): [r, g, b]
-const pixel = (page, x, y) => page.eval((px, py) => [...document.querySelector('.doc:not([hidden]) .sys-emu .emu-vga canvas').getContext('2d').getImageData(px, py, 1, 1).data.slice(0, 3)], x, y);
+const pixel = (page, x, y) => page.eval((px, py) => [...document.querySelector('.doc:not([hidden]) .circ-simbar .emu-vga canvas').getContext('2d').getImageData(px, py, 1, 1).data.slice(0, 3)], x, y);
 uiTest('Try it: the VGA monitor draws the picture the design scans out, its timing measured; the event-driven engine cannot (and in Portuguese)', E, async (page) => {
   const bars = fs.readFileSync(path.join(ROOT, 'test/fixtures/compiled-sim/vga_bars.vhd'), 'utf8');
   await makeProject(env, { name: 'EmuVga', board: 'basys2', top: 'vga_bars', constraints: 'basys2/constraints/vga.ucf', files: { 'basys2/src/vga_bars.vhd': bars, 'basys2/constraints/vga.ucf': VGA_UCF } });
   await page.openProject('EmuVga');
-  await tryOwn(page);
+  const id = await onBench(page);
   assert.equal(await page.eval((e) => document.querySelector(`${e} .sysemu-engine`).value, EMU), 'compiled');
   const stat = () => page.eval((e) => document.querySelector(`${e} .emu-vga-stat`).textContent, EMU);
   await page.waitFor((e) => document.querySelector(`${e} .emu-vga-stat`)?.textContent === '640×480 · 59.52 Hz · line 32.00 µs · 525 lines', [EMU], { what: 'the monitor\'s timing', timeout: 30000 });
   assert.equal(await page.eval(NOSIG_SHOWN), false, 'no "No signal" over the picture');
-  assert.doesNotMatch(await page.eval((e) => document.querySelector(`${e} .emu-board-note`).textContent, EMU), /not emulated/, 'the VGA connector is emulated');
+  assert.ok(!(await lines(page)).some((l) => /not emulated/.test(l)), 'the VGA connector is emulated');   // (its note in the console, #8496)
   // the bars (red across, green down: 3 bits each) and the square (blue, at column 8 * sw), two frames in at least
   await new Promise((r) => setTimeout(r, 300));   // (the next pictures drawn: 30 a second)
   assert.deepEqual(await pixel(page, 40, 30), [0, 0, 0]);
   assert.deepEqual(await pixel(page, 600, 450), [255, 255, 0]);
   assert.deepEqual(await pixel(page, 330, 100), [146, 36, 0]);
   assert.deepEqual(await pixel(page, 10, 210), [0, 109, 255], 'the square at column 0');
-  await widget(page, 'SW3: sw<3>');   // sw = 8: column 64
-  await page.waitFor((x) => { const d = document.querySelector('.doc:not([hidden]) .sys-emu .emu-vga canvas').getContext('2d').getImageData(x, 210, 1, 1).data; return d[2] === 255; }, [70], { what: 'the square at column 64' });
+  await widget(page, 'sw3');   // sw = 8: column 64
+  await page.waitFor((x) => { const d = document.querySelector('.doc:not([hidden]) .circ-simbar .emu-vga canvas').getContext('2d').getImageData(x, 210, 1, 1).data; return d[2] === 255; }, [70], { what: 'the square at column 64' });
   assert.deepEqual(await pixel(page, 10, 210), [0, 109, 0]);
   // power off: no signal
-  await page.click(`${EMU} .emu-power`);
+  await widget(page, 'power');
   await page.waitFor(NOSIG_SHOWN, [], { what: 'no signal without power' });
   assert.equal(await stat(), '');
-  await page.click(`${EMU} .emu-power`);
-  await page.waitFor(() => { const e = document.querySelector('.doc:not([hidden]) .sys-emu .emu-vga-nosig'); return getComputedStyle(e).display === 'none'; }, [], { what: 'the picture again, no "No signal" over it' });
+  await widget(page, 'power');
+  await page.waitFor(() => { const e = document.querySelector('.doc:not([hidden]) .circ-simbar .emu-vga-nosig'); return getComputedStyle(e).display === 'none'; }, [], { what: 'the picture again, no "No signal" over it' });
   // (a frame measured again before the pause: the first VSYNC comes up to a frame after power-up)
   await page.waitFor((e) => document.querySelector(`${e} .emu-vga-stat`)?.textContent === '640×480 · 59.52 Hz · line 32.00 µs · 525 lines', [EMU], { what: 'the timing again', timeout: 30000 });
   // no warning of the monitor (in the console, #2718)
@@ -428,12 +446,12 @@ uiTest('Try it: the VGA monitor draws the picture the design scans out, its timi
   assert.ok(pt.includes('Monitor VGA (640×480)') && pt.includes('640×480 · 59.52 Hz · linha de 32.00 µs · 525 linhas'), pt.filter((t) => /VGA|640/.test(t)).join(' | '));
   await setLang('en');
   const db = await env.server.api('GET', '/api/devices');
-  const id = await page.eval((d) => window.SilinxApp.findDoc(d).emulator.boards().find((b) => b.kind === 'fpga').id, TRY_DOC);
   const same = [{ test: (x) => db.boards.some((b) => b.name === x) }, new RegExp(`^(${id}|vga_bars|hsync|vsync|red|green|blue|sw|clk|tick|hc|vc|pol)\\b`), /^@?[A-Z_0-9]+:? /, /^@?[A-Z_0-9]+ = /, /^t = [\d.]+ m?s$/];   // (Try it's time: read twice, changed)
   assert.deepEqual(untranslated(en, pt, same), []);
   // the event-driven engine (its side panel's Engine: run again on it): the monitor says it needs the compiled one
   await page.eval((e) => { const s = document.querySelector(`${e} .sysemu-engine`); s.value = 'event'; s.dispatchEvent(new Event('change', { bubbles: true })); }, EMU);
-  await page.waitFor((e) => document.querySelector(`${e} .sysemu-engine`)?.value === 'event' && document.querySelector(`${e} .emu-vga-nosig`), [EMU], { what: 'the event-driven engine', timeout: 60000 });
+  // (its FPGA's box made again for the run on it: the old one's "No signal" until then)
+  await page.waitFor((e) => document.querySelector(`${e} .sysemu-engine`)?.value === 'event' && /needs the compiled engine/.test(document.querySelector(`${e} .emu-vga-nosig`)?.textContent ?? ''), [EMU], { what: 'the event-driven engine', timeout: 60000 });
   assert.equal(await page.eval((e) => document.querySelector(`${e} .emu-vga-nosig`).textContent, EMU), 'The VGA monitor needs the compiled engine (the event-driven one is too slow for a frame)');
   // (the compiled engine chosen again: the choice is remembered, try-engine.test.js)
   await page.eval((e) => { const s = document.querySelector(`${e} .sysemu-engine`); s.value = 'compiled'; s.dispatchEvent(new Event('change', { bubbles: true })); }, EMU);

@@ -56,7 +56,7 @@ export async function startBenchTry({ path, root, render, model, single = null }
     return r;
   };
   const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x, o) => prepare(x, o), models: () => R.models(),   // (o: each FPGA's engine and timing divider, #8462)
-    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render(),
+    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render(), onRestart: () => face?.reset(),
     // (Run to Cursor's line, #8372 phase 3: the cursor's of the file's editor, when it is open, as the System Emulator's)
     cursor: (file) => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; },
     // (a terminal its drawing shows, a Terminal part's (its label its node), not among the panels', #8372 phase 4)
@@ -66,7 +66,8 @@ export async function startBenchTry({ path, root, render, model, single = null }
   // (its pins read again for each run again: a single project's, its constraints', #8456)
   const stopAgain = runAgain(v, { netlist: choice?.netlist ?? null, ran, now: designNow, refresh: single ? async () => { s.system = await withOwnPins(single); } : null });
   const kept = keepForReload(path, choice?.reopen ? `bench-${choice.reopen}` : `${BENCH_REOPEN}${path}`);   // (a device's: bench-try:…)
-  return { sim: benchFace(v, model, id, render, statusPace()), stop: () => { stopAgain(); kept(); v.destroy(); } };
+  const face = benchFace(v, model, id, render, statusPace());
+  return { sim: face, stop: () => { stopAgain(); kept(); v.destroy(); } };
 }
 
 /** The bench's own Try it's key in the view kept for a reload (web/js/view-state.js; a device's: web/js/try-it.js reopenKey). */
@@ -230,6 +231,9 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
       if (o.running !== v.running()) (o.running ? v.run() : v.pause());
     },
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
+    /** Its run started again (Power cycle, the design changed): its boards' switches, buttons and knobs drawn as the new
+     *  run has them, off and at rest (#8508), as the bench's own parts' are. */
+    reset() { for (const o of [ins, presses, knobs]) for (const k of Object.keys(o)) delete o[k]; render(); },
   };
 }
 

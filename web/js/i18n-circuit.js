@@ -844,7 +844,16 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^package pin (\S+)$/, 'pino $1 do encapsulamento'], [/^Supply pins: (.+)$/, 'Pinos de alimentação: $1'],
   [/^Typical propagation delay: (\S+) ns$/, 'Atraso de propagação típico: $1 ns'], [/^An input left open reads (\S+)$/, 'Uma entrada deixada aberta lê $1'],
   [/^([\s\S]+): simulated by its model, in Try it and in the circuit's HDL\.$/, "$1: simulada pelo seu modelo, no Experimentar e no HDL do circuito."],
+  // (a part's tip in the parts panel whose title TITLE has not, #8507: the sensors, the passive parts, the instruments…;
+  // its name translated as the part's own, the last of the tips' patterns)
+  [/^(.+): click it, then the drawing \(Esc: done\)$/, (m, t) => `${partTitle(t)}: clique nela e depois no desenho (Esc: terminar)`],
 ];
+// a part's title in Portuguese: the dictionary's, else a pattern's whole match's (Resistor), else its name as it is
+function partTitle(t) {
+  if (CIRCUIT_PT[t]) return CIRCUIT_PT[t];
+  const p = CIRCUIT_PT_PATTERNS.find(([re]) => re.source !== '^(.+): click it, then the drawing \\(Esc: done\\)$' && re.test(t) && t.match(re)[0] === t);
+  return p ? t.replace(p[0], p[1]) : t;
+}
 const PIN_FN = { Clock: 'Relógio', Output: 'Saída', Input: 'Entrada', 'Clear input': 'Entrada de limpeza', 'Preset input': 'Entrada de preset', 'Data input': 'Entrada de dados',
   'Enable input': 'Entrada de ativação', 'Load input': 'Entrada de carga', 'Set input': 'Entrada de set', 'Reset input': 'Entrada de reset' };
 // (a list of pins, a net's: core/circuit-check.js pinText, core/circuit-net.js netText: "U1 1Y and U2 1Y", "U1 pin 14 (VCC)")
