@@ -16,7 +16,11 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const P = '.doc:not([hidden]) .circuit-editor .circ-simbar .circ-run-panels';
-const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
+// (the emulation slowed down to keep up: this computer's speed, not the design's, test/ui/bench-firmware-trust.test.js's; the
+// DE2-115's 24-bit VGA much slower on a slow one, #8499)
+const SLOW = /^WARNING: Try it: bench: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up$/;
+const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)))
+  .then((ls) => ls.filter((l) => !SLOW.test(l)));
 
 // a design of the board's: its LEDs 1010_0000 plus its knob's detents (ROT_A rising, ROT_B low clockwise; none on the DE2-115), its
 // LCD written (`lcd`: its interface's process, `rom` its bytes), a K on its serial port at 9600 baud once, a red 640×480
