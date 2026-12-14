@@ -13,6 +13,14 @@ const E = () => env;
 const SEL = '.dlg-overlay .wiz-main select';
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.badge'))
   .map((r) => `${r.querySelector('.lbl').textContent.trim()} ${[...r.querySelectorAll('.badge')].map((b) => `[${b.textContent}${b.classList.contains('base') ? '*' : ''}]`).join(' ')}`));
+// the Design pane's rows once they are what is expected (drawn after the project's modules are known), else as they are after 15 s (#8377)
+async function rowsSettled(page, want) {
+  for (let t = Date.now(); Date.now() - t < 15000; await new Promise((r) => setTimeout(r, 200))) {
+    const got = await rows(page);
+    if (JSON.stringify(got) === JSON.stringify(want)) return got;
+  }
+  return rows(page);
+}
 const setLanguage = (page, l) => page.eval(async (x) => (await import('/js/i18n.js')).setLanguage(x), l);
 // the last example shown (the System examples, after it, hidden for an FPGA project, #4702)
 const last = (page, text) => page.waitFor((s, t) => [...document.querySelector(s).options].filter((o) => !o.hidden).pop().textContent === t, [SEL, text], { what: text });
@@ -38,7 +46,10 @@ uiTest('#7983 New Project from the selftest example: listed last, in Portuguese 
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Selftest', [], { what: 'the project open' });
   await page.waitFor(() => ['selftest', 'display'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'every module', timeout: 30000 });
-  assert.deepEqual(await rows(page), ['Selftest [Circuit*]', 'Basys2 [VHDL-93]', 'selftest [VHDL-93*]', 'u_display : display [VHDL-93*]']);
+  // (the wizard's last step, the example's first document, its bench, opened: opened after ISim it hid ISim's tab, #8377)
+  await page.waitFor(() => !!window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor, [], { what: 'the bench open' });
+  const want = ['Selftest [Circuit*]', 'Basys2 [VHDL-93]', 'selftest [VHDL-93*]', 'u_display : display [VHDL-93*]'];
+  assert.deepEqual(await rowsSettled(page, want), want);
   // the test bench, Simulate Behavioral Model (run all)
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_selftest');
