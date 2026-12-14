@@ -17,6 +17,7 @@ const UTILIZATION = () => {
 
 const shown = async (page, name) => {
   await page.openProject(name);
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && document.querySelector('.summary-table caption'));
   return page.eval(UTILIZATION);
 };

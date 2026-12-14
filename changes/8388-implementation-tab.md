@@ -13,8 +13,9 @@ In detail:
     top's processes or the bench's Implement tree, with the flow's files above them.
   - The tab's dot and tooltip give the last run's status. It is hidden with no project, or when the tool does not
     implement.
-  - Chosen with nothing open, it opens the Design Summary. An implementation that ends while it is in front brings the
-    Summary forward (#802). The console shows Implementation's lines while it is in front.
+  - Brought forward (its tab or the Implement button), it opens the Design Summary. An implementation that ends while
+    it is in front brings the Summary forward (#802). Opening a project no longer opens the Summary: it opens in Design
+    with no extra tab. The console shows Implementation's lines while it is in front.
   - The Implement task's Files tab is gone: its list is now the tab's.
   - A layout saved with Implement (or Program) in front, or a design link with `t: impl`, opens Design on this tab.
 - **The task bar's buttons: Design, Simulate, Implement, Collaborate (#8388):** Implement and Collaborate bring Design forward on

@@ -44,6 +44,7 @@ const active = (page) => page.eval(() => window.Silinx.active?.id);
 uiTest('#6006 Rename…: a document brought to the front while the rename still reads the project stays in front, the renamed file\'s editor reopened behind it; the renamed file in front alone: in front again; no warnings', E, async (page) => {
   await makeProject(env, { name: 'RenFront', files: { 'basys2/src/top.vhd': TOP, 'basys2/src/inv.vhd': INV }, top: 'top', board: 'basys2' });
   await page.openProject('RenFront');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary in front' });
   const n = (await page.consoleText()).split('\n').length;
 

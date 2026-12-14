@@ -17,7 +17,9 @@ uiTest('#6710 Tasks: a document opened after the last one was closed comes forwa
   await makeProject(env, { name: 'TasksAfterNone', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await page.openProject('TasksAfterNone');
-  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary opened with the project' });
+  // (the Design Summary opened behind, as the project's opening did before #8388)
+  await page.eval(() => window.SilinxApp.openSummary({ background: true }));
+  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary opened behind' });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('summary')));
   await page.waitFor(() => !window.Silinx.docs.length, [], { what: 'no document left' });

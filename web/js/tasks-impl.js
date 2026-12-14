@@ -11,13 +11,12 @@
 // - The tab carries Implement's state dot; a tool with no implementation (an experimental family's) has no such tab, nor
 //   has a closed project.
 // - The Design Summary comes to the front when an implementation ends while the tab is in front (implementationEnded,
-//   web/js/tasks.js), and when the tab is chosen with no document in front (#1372's, as choosing Implement did).
+//   web/js/tasks.js), and when the tab is chosen (#1372's, as choosing Implement did); not with the project (#8388).
 // implementationEnded has no DOM and is unit tested (test/tasks.test.js).
 import { h } from './ui.js';
 import { icons } from './icons.js';
 import { hasTask } from './tool-descriptors.js';
 import { panes } from './state-panes.js';
-import { docsState } from './state-docs.js';
 
 /** The left page of the Implementation tab (panes.leftPage, #left's data-page). */
 export const IMPL_PAGE = 'impl';
@@ -33,9 +32,10 @@ export function mountImplTab(app, tabs) {
   tab.addEventListener('click', () => {
     panes.leftChosen = IMPL_PAGE;
     app.showLeftPage(IMPL_PAGE);
-    // (the Design Summary, cheap to open, when no document is in front: none with no top module, #1287; still wanted once
-    // summary.js is loaded, #4021: the tab in front, in Design)
-    if (!docsState.active && app.S.project?.top) app.openSummary({ wanted: () => implFront() && document.documentElement.dataset.task === 'edit' });
+    // (its Design Summary brought forward, as choosing the Implement task did (#1372; #8388, decided at night 2026-12-14:
+    // not opened with the project any more): none with no top module, #1287; still wanted once summary.js is loaded,
+    // #4021: the tab in front, in Design)
+    if (app.S.project?.top) app.openSummary({ wanted: () => implFront() && document.documentElement.dataset.task === 'edit' });
   });
 }
 

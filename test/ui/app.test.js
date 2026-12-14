@@ -326,6 +326,7 @@ uiTest('Check for Updates: newer release, up to date and a GitHub error (fetch s
 uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the main window have no untranslated text', E, async (page) => {
   await makeProject(env, { name: 'LangPj', template: 'blinky-fpga' });
   await page.openProject('LangPj');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && document.querySelector('.summary-table'));
   await page.eval(TEXTS);
   // data shown in the UI that is not translated (names from the project, the device database, the server)
@@ -607,7 +608,7 @@ uiTest('#339 the start-up checks answering after the last project reopened: thei
 
 // #2492 regression: the start-up reopened the last project once the project list came, also over a project opened
 // meanwhile (the start-up checks done, the list still on its way: a UI test's, or the user's from the Start page);
-// its documents (the Design Summary opened with it) were gone. The list held until that project is open.
+// its documents were gone. The list held until that project is open.
 uiTest('#2492 a project opened while the start-up is still listing the projects stays open, the last one not reopened over it', E, async (page) => {
   await makeProject(env, { name: 'StartLast', template: 'blinky-fpga' });
   await makeProject(env, { name: 'StartAsked', template: 'blinky-fpga' });
@@ -627,8 +628,9 @@ uiTest('#2492 a project opened while the start-up is still listing the projects 
   await page.openProject('StartAsked');
   await page.waitFor(() => document.documentElement.dataset.starting === undefined, [], { what: 'the start-up done' });
   assert.equal(await page.eval(() => window.__listHeld), true);
-  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary opened with the project' });
-  assert.deepEqual(await page.eval(() => [window.Silinx.project.name, window.Silinx.docs.map((d) => `${d.id}@${d.project}`), window.Silinx.leftPage]), ['StartAsked', ['summary@StartAsked'], 'design']);
+  // (its documents: none, no Design Summary opened with a project since #8388; the last project not reopened over it)
+  await new Promise((r) => setTimeout(r, 500));
+  assert.deepEqual(await page.eval(() => [window.Silinx.project.name, window.Silinx.docs.map((d) => `${d.id}@${d.project}`), window.Silinx.leftPage]), ['StartAsked', [], 'design']);
   assert.deepEqual(await page.eval(() => window.Silinx.diags.map((d) => d.message)), []);
 }, { skip: chromeOnly });   // (Page.addScriptToEvaluateOnNewDocument)
 

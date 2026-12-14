@@ -52,6 +52,8 @@ const SCH = 'sch:basys2/src/gates.sch.json', VHD = 'file:basys2/src/gates.vhd';
 uiTest('#1619 a schematic and its generated VHDL side by side: the HDL follows the schematic, a pane clicked, the divider dragged, kept, closed', E, async (page) => {
   await makeProject(env, { name: 'Split', template: 'gates-fpga' });
   await page.openProject('Split');
+  await page.eval(() => window.SilinxApp.openSummary({ background: true }));   // (behind, as a project's opening did before #8388)
+  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary' });
   await page.eval(() => window.SilinxApp.openSch('basys2/src/gates.sch.json'));
   await page.waitFor((id) => window.Silinx.active?.id === id && window.Silinx.active.schEditor, [SCH], { what: 'the schematic' });
   assert.deepEqual(await ids(page), [`-:${SCH}*`]);
@@ -69,7 +71,7 @@ uiTest('#1619 a schematic and its generated VHDL side by side: the HDL follows t
   assert.ok(s.docs[0].right <= s.docs[1].left && s.docs[1].left - s.docs[0].right <= 8, JSON.stringify(s.docs));
   assert.ok(Math.abs(s.docs[0].width - s.docs[1].width) <= 4, 'halves');
   assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'file:basys2/src/gates.vhd').editor.readOnly()), true);
-  // each side its tabs (the Design Summary, opened with the project, behind the schematic), over its pane
+  // each side its tabs (the Design Summary, opened behind, behind the schematic), over its pane
   assert.deepEqual(await tabRows(page), { a: ['Design Summary', 'gates.sch.json*'], b: ['gates.vhd+'] });
   const bar = await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab-group')].map((g) => { const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right) }; }));
   assert.ok(Math.abs(bar[0].left - s.docs[0].left) <= 4 && Math.abs(bar[1].right - s.docs[1].right) <= 4 && Math.abs(bar[1].left - s.docs[1].left) <= 8, JSON.stringify({ bar, docs: s.docs }));
@@ -133,7 +135,8 @@ uiTest('#1619 a schematic and its generated VHDL side by side: the HDL follows t
 uiTest('#1652 the Split button: the right side empty, a document opened there, a tab dragged across or moved; View ▸ Split Editor; a narrow workspace stacks the sides; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SplitAny', template: 'gates-fpga' });
   await page.openProject('SplitAny');
-  // (the Design Summary, opened with the project in the background, its module loaded first: before the test bench, #2603)
+  // (the Design Summary, opened in the background, its module loaded first: before the test bench, #2603)
+  await page.eval(() => window.SilinxApp.openSummary({ background: true }));   // (behind, as a project's opening did before #8388)
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary' });
   await page.eval(() => window.SilinxApp.openFile('basys2/sim/tb_gates.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/sim/tb_gates.vhd' && window.Silinx.active.editor);
@@ -157,10 +160,9 @@ uiTest('#1652 the Split button: the right side empty, a document opened there, a
   await page.waitFor(() => document.getElementById('workspace').classList.contains('split'), [], { what: 'split' });
   // the right side empty, worked in: how to bring a document there under a large pen (#1720), the other documents one click away
   assert.deepEqual(await ids(page), [`a:${VHD}*`]);
-  // (the Tasks interface: the Design Summary is Implement's, not a pick of Design's, #2603)
-  const tasks = await page.eval(() => !!document.getElementById('task-view'));
+  // (the Design Summary a pick of Design's: its document since #8388, Implement's before, #2603)
   const empty = await page.eval(() => { const e = document.getElementById('split-empty'); return { side: e.dataset.side, front: e.classList.contains('pane-front'), text: e.querySelector('p').textContent, icon: (() => { const r = e.querySelector('.split-ico svg')?.getBoundingClientRect(); return r ? [Math.round(r.width), Math.round(r.height), r.bottom <= e.querySelector('p').getBoundingClientRect().top] : null; })(), picks: [...e.querySelectorAll('.split-picks button')].filter((b) => b.getClientRects().length).map((b) => b.textContent) }; });
-  assert.deepEqual(empty, { side: 'b', front: true, text: 'Drag a tab here, or right-click an open tab and choose Move to the Other Side', icon: [48, 48, true], picks: tasks ? ['tb_gates.vhd'] : ['Design Summary', 'tb_gates.vhd'] });
+  assert.deepEqual(empty, { side: 'b', front: true, text: 'Drag a tab here, or right-click an open tab and choose Move to the Other Side', icon: [48, 48, true], picks: ['Design Summary', 'tb_gates.vhd'] });
   assert.equal(await page.eval(() => document.getElementById('split-btn').getAttribute('aria-pressed')), 'true');
   assert.deepEqual(await viewItems(), ['Split Editor (checked)', 'Show Schematic Beside', 'Show Verilog Beside']);
   // a document opened (the Design pane's schematic): there

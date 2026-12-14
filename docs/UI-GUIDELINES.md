@@ -147,8 +147,9 @@ whose question it answers, never under a name of its own.
   memory images under the top, #4609: no second Files tab). The tab carries the implementation's state dot, its tip the
   dot's meaning as a task's; a tool with no implementation flow (an experimental family) has no Implementation tab, nor
   has a closed project. The documents it opens (the Design Summary, the reports, the RTL and Technology schematics,
-  iMPACT, the FPGA View, the capture) are Design's, in Design's document area. Choosing the tab with no document in front
-  opens the Design Summary; an implementation that ends while the tab is in front brings its Design Summary forward
+  iMPACT, the FPGA View, the capture) are Design's, in Design's document area. The Design Summary is not opened with the
+  project (#8388, decided at night 2026-12-14): it opens, brought forward, when the Implementation tab is (its tab or the
+  Implement button) and the project has a top module, as choosing the Implement task did (#1372); an implementation that ends while the tab is in front brings its Design Summary forward
   (#802). The console's filter, when the viewer has not picked one, follows the tab: Implementation's while it is in
   front, Design's otherwise. A layout kept or a design link's view that had the Implement task in front opens Design with
   the Implementation tab in front; the tab in front is kept as any page of the side panel (a reload, a link's view).
@@ -168,8 +169,8 @@ whose question it answers, never under a name of its own.
   (`web/js/tasks.js` `taskOfDoc`), never the page it was opened from.
 - **A project opens in Design** (#1171, #8359): a document brought to the front brings its task forward, but not the
   project's documents reopened as it opens (`data-restoring`): each stays its task's, the task bar never passes through
-  another task on the way, and Design's last document is in front; another task's (a Design Summary, a simulation) is
-  in front once that task is chosen. A reload is the exception (#1337): the page comes back in the task that was in
+  another task on the way, and Design's last document is in front, with no extra document (no Design Summary, #8388);
+  another task's (a simulation) is in front once that task is chosen. A reload is the exception (#1337): the page comes back in the task that was in
   front when it was left, with that task's document in front.
 
 ## The status line

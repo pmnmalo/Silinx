@@ -164,6 +164,7 @@ uiTest('#5541 a viewer\'s press on a row while the owner selects another: browsi
 uiTest('#4865 a viewer browsing alone while the owner\'s Design Summary was opening: the viewer\'s own document stays in front', E, async (page) => {
   await makeProject(env, { name: 'GatesActLate', template: 'gates-fpga' });
   await page.openProject('GatesActLate');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the owner\'s Design Summary in front' });
   const link = await shareNow(page);
   const p = await env.newPage(env.server.url);

@@ -180,7 +180,7 @@ uiTest('#5720 Delete on a selection: Remove and Delete Files deletes them (into 
   assert.deepEqual(await pjFiles(name), ['xc3s250e/src/a.vhd', 'xc3s250e/src/c.vhd']);
   assert.deepEqual(await excluded(name), []);
   for (const f of Object.keys(before)) assert.equal(onDisk(name, f), false, `${f} deleted`);
-  assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => String(d.id))), ['summary']);
+  assert.deepEqual(await page.eval(() => window.Silinx.docs.map((d) => String(d.id))), []);   // (no Design Summary opened with the project, #8388)
   await page.waitConsole(/^Removed xc3s250e\/src\/st\.fsm\.json and its HDL file/m);
   assert.deepEqual(await consoleLines(page, /^Removed /), [
     'Removed xc3s250e/src/b.vhd from the project and deleted it (moved to the workspace\'s .trash folder).',

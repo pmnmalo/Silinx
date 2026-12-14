@@ -139,8 +139,8 @@ Design's side panel has the tabs **Start**, **Design**, **Implementation**, **Fi
 the project's implementation processes (Synthesize, Implement Design, Generate Programming File, their reports, the
 pins, the timing, Configure Target Device…), each with its state, a dot on the tab saying how the last run went; above
 them the constraints file and the memory images, under the top module (on their own when the project has no top). Its
-documents, the Design Summary first, open beside the design; the Design Summary comes forward when an implementation
-ends while the tab is in front. The Implementation tab and Simulate's side panel
+documents open beside the design. Opening a project opens no Design Summary. Bringing the Implementation tab forward
+(its tab or the Implement button) opens it, and it comes forward when an implementation ends while the tab is in front. The Implementation tab and Simulate's side panel
 start with the same hierarchy as the Design pane, their rows drawn as its rows: the bench (the project's name and its
 [Circuit] badge, which opens the bench; a multi-device project's runs and menu on it), its devices named as in the Design
 pane (`Basys2 (xc3s250e-4-cp132)`, `uno (Arduino Uno)`), then the Implementation tab's top module with its processes

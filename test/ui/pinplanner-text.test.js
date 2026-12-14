@@ -130,10 +130,10 @@ uiTest('#5642 #5878 #8085 #8051 Tasks ▸ Implement: I/O Pin Planning (its tree\
   await page.click(`${D} .pp-view[data-view=text]`);
   await page.waitFor(() => window.Silinx.active.pinText()?.getValue() === 'NET "led" LOC = "M5" ;\n', [], { what: 'the Text view' });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
-  // Design's Implementation tab (#8388: the Implement task, where it was hidden, before): Design's documents, I/O Pin
-  // Planning still in front; its device's menu's I/O Pin Planning keeps it there
+  // Design's Implementation tab (#8388: the Implement task, where it was hidden, before): its Design Summary brought
+  // forward; its device's menu's I/O Pin Planning brings I/O Pin Planning forward again
   await page.implementation();
-  assert.deepEqual(await where(page), { task: 'edit', active: 'pins', tab: true }, 'still in front on the Implementation tab');
+  await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary' });
   await runRowItem(page, '#procs', 'Basys2', 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && document.documentElement.dataset.task === 'edit', [], { what: 'on the Design page' });
   assert.deepEqual(await where(page), { task: 'edit', active: 'pins', tab: true });
