@@ -28,6 +28,9 @@ export function tryInput(t, e, { M, sim, tryIt }) {
   else if (t.input === 'bd-turn') tryIt.boardTurn(t.id, t.lever);
   // (a board's power switch, on the bench's run, #8504: off, or on again)
   else if (t.input === 'bd-power') tryIt.boardPower(t.id, !!sim.boards?.()[t.id]?.off);
+  // (a board's button Shift+clicked, on the bench's run: kept pressed until Shift+clicked again, as the old Try it view's,
+  // #8512; clicked, pressed while the pointer is down)
+  else if (t.input === 'bd-btn' && e.shiftKey) tryIt.boardInput(t.id, t.res, t.lever, !sim.boards?.()[t.id]?.ins?.[`${t.res}${t.lever}`]);
   else if (t.input === 'bd-btn') { tryIt.boardInput(t.id, t.res, t.lever, true); return { kind: 'bd-press', id: t.id, res: t.res, lever: t.lever }; }
   else if (t.input === 'switch') setInput(t.id, !sim.inputs()[t.id]);
   else if (t.input === 'dip') setInput(t.id, !sim.inputs()[t.id][t.lever], t.lever);

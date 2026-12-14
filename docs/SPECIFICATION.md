@@ -2103,6 +2103,9 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   one to its OFF side, Terasic's red push button pressed in); on again, its design started again from now (the console
   saying when the event-driven engine cannot), as the MCP's `try_it` `power` control. Every FPGA board's drawing has
   one where the old view had it, the DE0-CV's red button too (#8504: a place of its drawing, as the DE1-SoC's).
+- **A button kept pressed** (#8512, the old view's): a board's button Shift+clicked stays pressed until it is Shift+clicked
+  again (a design that needs a longer press); clicked, it is pressed while the pointer is down, then held until the design
+  has run with it (#3109, #8457); a Power cycle lets every button go (#8508).
 - **No menu while it runs** (#8506, the old view's #1985): a context menu over a part of the bench (a finger's long press
   holding a board's button on a tablet) opens none, Silinx's nor the browser's.
 - **Its clock in the console** (#8496: the old view's note under its board): once, when Try it first runs, a line per

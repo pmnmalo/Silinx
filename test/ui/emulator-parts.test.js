@@ -133,3 +133,37 @@ uiTest('#3109 a short click on a push button: held down until the design saw a r
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))),
     ['WARNING:Silinx:647 - "basys2/src/deb.vhd" Line 4: Input <btn<3:1>> is never used.']);
 }, { timeout: 300000 });
+
+// #8512 (the old view's): a push button Shift+clicked stays pressed until it is Shift+clicked again, the design seeing it
+// held all along (LED0 lit while BTN0 is down); clicked, it is pressed only while the pointer is down (#3109's)
+const FOLLOW = `library ieee; use ieee.std_logic_1164.all;
+entity follow is
+  port (btn : in std_logic_vector(3 downto 0);
+        led : out std_logic_vector(7 downto 0));
+end follow;
+architecture rtl of follow is
+begin
+  led <= "0000000" & btn(0);
+end rtl;
+`;
+uiTest('#8512 a push button Shift+clicked stays pressed until Shift+clicked again, the design seeing it held', E, async (page) => {
+  await makeProject(env, { name: 'EmuLatch', board: 'basys2', files: { 'basys2/src/follow.vhd': FOLLOW }, top: 'follow' });
+  await page.openProject('EmuLatch');
+  assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
+  const node = await tryOwnOnBench(page), sel = await boardArtOf(page, node);
+  const at = await aimAtPart(page, sel, 'btn0');
+  const shiftClick = async () => { await page.mouse('mousePressed', at.x, at.y, { modifiers: 8 }); await page.mouse('mouseReleased', at.x, at.y, { modifiers: 8 }); };
+  await shiftClick();
+  await page.waitFor((s) => document.querySelector(`${s} [data-part=led0]`).classList.contains('circ-bd-on'), [sel], { what: 'LED0 lit by BTN0 held' });
+  // (still held a second of the board's time on, ten times a real press's hold, #3109: drawn pressed, LED0 lit)
+  const t0 = await now(page);
+  await page.waitFor((t) => window.Silinx.active.circuitEditor.sim().time * 1000 >= t, [t0 + 1e12], { what: 'a second of the board\'s time', timeout: 60000 });
+  await settledNow(page);
+  assert.deepEqual([await pressed(page, sel), await lit(page, sel)], [true, true], 'BTN0 kept pressed');
+  // Shift+clicked again: let go, LED0 dark
+  await shiftClick();
+  await page.waitFor((s) => !document.querySelector(`${s} [data-part=btn0] .circ-bd-btn`).classList.contains('circ-bd-pressed') && !document.querySelector(`${s} [data-part=led0]`).classList.contains('circ-bd-on'), [sel], { what: 'BTN0 let go, LED0 dark' });
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))),
+    ['WARNING:Silinx:647 - "basys2/src/follow.vhd" Line 3: Input <btn<3:1>> is never used.']);
+}, { timeout: 300000 });
