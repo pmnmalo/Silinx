@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, TABLET, chromeOnly } from './harness.js';
+import { tryOwnOnBench, boardArtOf, benchLeds, clickOnBoard } from './try-device.js';
 
 let env;
 
@@ -91,22 +92,16 @@ for (const orientation of ['landscape', 'portrait']) {
       await tapTask(page, 'edit');
       await page.leftTab('design');
       const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
-      // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until
-      // #8372's phase 6)
+      // (on the bench's drawing, #8372; the System Emulator's view's before #8503)
       assert.ok(dev);
-      await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({}, { emu: true })); });
-      const leds = () => page.eval(() => window.Silinx.active?.emulator?.state()?.boards && Object.values(window.Silinx.active.emulator.state().boards)[0]?.leds?.map((v) => (v > 0.5 ? 1 : 0)).join(''));
-      await page.waitFor(() => window.Silinx.active?.id === 'sysemu:bench.circ.json' && window.Silinx.active.emulator?.state()?.running, [], { what: 'Try it\'s board', timeout: 60000 });
-      await page.waitFor(() => window.Silinx.active.emulator.state()?.boards && Object.values(window.Silinx.active.emulator.state().boards)[0]?.leds, [], { what: 'its LEDs' });
+      const node = await tryOwnOnBench(page);
+      const leds = async () => (await benchLeds(page, node))?.join('');
+      await page.waitFor((n) => { const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n); return ed.sim().boards()[p.id]?.leds; }, [node], { what: 'its LEDs' });
       assert.deepEqual(await fits(page), { page: true, over: [] }, 'Try it\'s board');
       const before = await leds();
-      // (SW3, by the start of its tooltip: "SW3: …" in the System Emulator's board, "SW3 = sw<3> (pin …)" in the Board
-      // Emulator's before #8051)
-      const sw3 = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) [title]')].findIndex((e) => e.title.startsWith('SW3:')));
-      assert.ok(sw3 >= 0, 'SW3 on the board');
-      assert.equal(await page.eval((i) => { const r = document.querySelectorAll('.doc:not([hidden]) [title]')[i].getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }, sw3), true, 'SW3 on the screen');
-      await page.tap('.doc:not([hidden]) [title]', { index: sw3 });
-      await page.waitFor((b) => Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => (v > 0.5 ? 1 : 0)).join('') !== b, [before], { what: 'the LEDs inverted', timeout: 10000 });
+      // (SW3, tapped with a finger where the board's drawing shows it: the view panned to it if the Try it panel covers it)
+      await clickOnBoard(page, await boardArtOf(page, node), 'sw3', { touch: true });
+      await page.waitFor((n, b) => { const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n); return ed.sim().boards()[p.id].leds.map((v) => Math.round(v)).join('') !== b; }, [node, before], { what: 'the LEDs inverted', timeout: 10000 });
       // Implement (the Silinx toolchain): the bitstream
       await tapTask(page, 'impl');
       await tapAction(page);
