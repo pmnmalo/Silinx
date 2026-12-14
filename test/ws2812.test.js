@@ -1,8 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A board's WS2812 (#8368, core/ws2812.js): its data in decoded as the datasheet times it (a 0's high 0.4 µs, a 1's 0.8 µs,
-// each ±150 ns; a bit 1.25 µs ±600 ns; a low of 50 µs or more a reset showing the 24 bits received, green, red, blue): a
-// known colour, its bits checked against the colour's own (an independent reference: the bytes written bit by bit), shown
-// only at its reset; the next frame's; a bad bit's timing said once and the colour kept; a frame of fewer bits not shown,
+// A board's WS2812 (#8368, core/ws2812.js): its data in decoded as the Worldsemi WS2812B datasheet times it (a 0's high 0.4
+// µs, a 1's 0.8 µs, read against their midpoint, 0.6 µs; a bit 1.25 µs ±600 ns; a low of 50 µs or more a reset showing the
+// 24 bits received, green, red, blue): a known colour, its bits checked against the colour's own (an independent reference:
+// the bytes written bit by bit), shown only at its reset; the next frame's; highs far from the datasheet's read by the
+// midpoint; a bad bit period said once and the colour kept; a frame of fewer bits not shown,
 // the bits after 24 passed on (not shown); then a small Verilog design sending a colour, compiled with the WS2812 watched
 // (core/compiled-watch.js) and read as the Tang Nano 20K's board (core/emulate-board-watch.js BoardReader).
 import { test } from 'node:test';
@@ -27,7 +28,7 @@ function byHand(rgb, { t0 = 400, t1 = 800, bit = 1250, from = 0, more = [] } = {
 }
 
 test('#8368 the datasheet\'s times', () => {
-  assert.deepEqual(WS2812_TIMING, { t0h: [250, 550], t1h: [650, 950], bit: [650, 1850], reset: 50000 });
+  assert.deepEqual(WS2812_TIMING, { t0h: 400, t1h: 800, mid: 600, bit: [650, 1850], reset: 50000 });
 });
 
 test('#8368 a known colour: shown at its reset, not before; its bits the colour\'s own', () => {
@@ -61,23 +62,31 @@ test('#8368 a reset between frames: each frame\'s colour in turn', () => {
   assert.equal(d.colour(), null);
 });
 
-test('#8368 a bad bit\'s timing: said once, the colour kept until a good frame', () => {
+test('#8368 a high read against the midpoint (0.6 µs): 0.3 µs and 0.56 µs a 0, 0.63 µs and 1 µs a 1', () => {
+  for (const [t0, t1] of [[300, 1000], [560, 630]]) {
+    const d = new Ws2812Decoder(P), { changes, end: e } = byHand([0xa5, 0x3c, 0x81], { t0, t1 });
+    d.feed(changes); d.flush(e + 2000);
+    assert.deepEqual([d.colour(), d.errors()], [[0xa5, 0x3c, 0x81], []], `${t0} / ${t1} ns`);
+  }
+});
+
+test('#8368 a bad bit period: said once, the colour kept until a good frame', () => {
   const d = new Ws2812Decoder(P);
   const good = ws2812Changes([[1, 2, 3]], P);
   d.feed(good); d.flush(end(good) + 2000);
   assert.deepEqual(d.colour(), [1, 2, 3]);
-  // a 0's high of 600 ns: neither a 0 nor a 1
-  const { changes, end: e } = byHand([9, 9, 9], { t0: 600, from: end(good) + 2000 });
-  d.feed(changes); d.flush(e + 2000);
-  assert.deepEqual(d.colour(), [1, 2, 3], 'the colour kept');
-  assert.deepEqual(d.errors(), ['The WS2812\'s data: a high of 0.593 µs: neither a 0 (0.4 µs ±150 ns) nor a 1 (0.8 µs ±150 ns); its colour not changed until the next reset (a low of 50 µs or more)']);
-  // a bit of 2 µs (its high right): a bad bit too
-  const slow = byHand([9, 9, 9], { bit: 2000, from: e + 2000 });
+  // bits of 2 µs (their highs right): out of 1.25 µs ±600 ns, said once
+  const slow = byHand([9, 9, 9], { bit: 2000, from: end(good) + 2000 });
   d.feed(slow.changes); d.flush(slow.end + 2000);
+  assert.deepEqual(d.colour(), [1, 2, 3], 'the colour kept');
+  assert.deepEqual(d.errors(), ['The WS2812\'s data: a bit of 2 µs, not 1.25 µs ±0.6 µs; its colour not changed until the next reset (a low of 50 µs or more)']);
+  // bits of 0.6 µs: too short
+  const fast = byHand([9, 9, 9], { bit: 600, t1: 450, t0: 200, from: slow.end + 2000 });
+  d.feed(fast.changes); d.flush(fast.end + 2000);
   assert.deepEqual(d.colour(), [1, 2, 3]);
-  assert.match(d.errors().join('\n'), /^The WS2812's data: a bit of 2 µs, not 1\.25 µs ±0\.6 µs;/);
+  assert.match(d.errors().join('\n'), /^The WS2812's data: a bit of 0\.\d+ µs, not 1\.25 µs ±0\.6 µs;/);
   // a good frame after: shown, nothing said
-  const next = byHand([7, 8, 9], { from: slow.end + 2000 });
+  const next = byHand([7, 8, 9], { from: fast.end + 2000 });
   d.feed(next.changes); d.flush(next.end + 2000);
   assert.deepEqual([d.colour(), d.errors()], [[7, 8, 9], []]);
 });

@@ -1,16 +1,18 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A WS2812 RGB LED on a board (#8368: the Tang Nano 20K's): not an LED lit by a pin's level but a serial one, its data in
 // (DIN) decoded from the pin's changes the compiled engine records (core/compiled-watch.js, watch.ws2812), as the serial
-// port's TX is (core/uart.js). Its protocol, after Worldsemi's WS2812B datasheet: each bit a high pulse then a low one, the
-// high's length its value (a 0: 0.4 µs, a 1: 0.8 µs, each ±150 ns; a bit 1.25 µs ±600 ns, 800 kHz); 24 bits, green, red,
-// blue, each most significant first; a low of 50 µs or more (a reset) shows the colour received; the bits after its 24
-// passed on to the next LED (DOUT), none here. A bit out of those times is not read: the colour then is not changed until
-// the next reset, the timing said once.
+// port's TX is (core/uart.js). Its protocol, after the Worldsemi WS2812B datasheet (its published values, not checked
+// against a copy of it here): each bit a high pulse then a low one, the high's length its value (a 0: 0.4 µs, a 1: 0.8 µs,
+// each ±150 ns; a bit 1.25 µs ±600 ns, 800 kHz); 24 bits, green, red, blue, each most significant first; a low of 50 µs or
+// more (a reset) shows the colour received; the bits after its 24 passed on to the next LED (DOUT), none here. Read as
+// tolerantly as the LED reads it: a high shorter than the midpoint, 0.6 µs, a 0, longer a 1; a bit whose whole time is
+// out of 1.25 µs ±600 ns not read, the colour then not changed until the next reset, the timing said once.
 //
 // Isomorphic ES module (browser + Node), no DOM.
 
-/** The datasheet's times (ns): a 0's high, a 1's high, a bit's whole (rising edge to rising edge), the reset's low. */
-export const WS2812_TIMING = { t0h: [250, 550], t1h: [650, 950], bit: [650, 1850], reset: 50000 };
+/** The datasheet's times (ns): a 0's high, a 1's high, the midpoint between them (a high under it a 0), a bit's whole
+ *  (rising edge to rising edge), the reset's low. */
+export const WS2812_TIMING = { t0h: 400, t1h: 800, mid: 600, bit: [650, 1850], reset: 50000 };
 const within = (t, [lo, hi]) => t >= lo && t <= hi;
 const us = (ns) => `${+(ns / 1000).toFixed(3)} µs`;
 
@@ -52,12 +54,9 @@ export class Ws2812Decoder {
     }
     this.rise = c;
   }
-  // a falling edge after a high of `t` ns: a 0 or a 1, or neither
+  // a falling edge after a high of `t` ns: a 0 under the midpoint, a 1 from it
   fell(t) {
-    if (this.bad) return;
-    if (within(t, WS2812_TIMING.t0h)) this.bits.push(0);
-    else if (within(t, WS2812_TIMING.t1h)) this.bits.push(1);
-    else this.fault(`a high of ${us(t)}: neither a 0 (0.4 µs ±150 ns) nor a 1 (0.8 µs ±150 ns)`);
+    if (!this.bad) this.bits.push(t < WS2812_TIMING.mid ? 0 : 1);
   }
   fault(why) { this.bad = why; this.said.push(`The WS2812's data: ${why}; its colour not changed until the next reset (a low of 50 µs or more)`); }
   // a reset: the first 24 bits shown (green, red, blue), a frame with a bad bit or fewer bits not
