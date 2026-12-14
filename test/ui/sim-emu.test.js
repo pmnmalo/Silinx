@@ -430,7 +430,7 @@ uiTest('Try it: the VGA monitor draws the picture the design scans out, its timi
   await page.waitFor(NOSIG_SHOWN, [], { what: 'no signal without power' });
   assert.equal(await stat(), '');
   await widget(page, 'power');
-  await page.waitFor(() => { const e = document.querySelector('.doc:not([hidden]) .circ-simbar .emu-vga-nosig'); return getComputedStyle(e).display === 'none'; }, [], { what: 'the picture again, no "No signal" over it' });
+  await page.waitFor(() => { const e = document.querySelector('.doc:not([hidden]) .circ-simbar .emu-vga-nosig'); return getComputedStyle(e).display === 'none'; }, [], { what: 'the picture again, no "No signal" over it', timeout: 60000 });   // (its design started again: a while on CI's machines)
   // (a frame measured again before the pause: the first VSYNC comes up to a frame after power-up)
   await page.waitFor((e) => document.querySelector(`${e} .emu-vga-stat`)?.textContent === '640×480 · 59.52 Hz · line 32.00 µs · 525 lines', [EMU], { what: 'the timing again', timeout: 30000 });
   // no warning of the monitor (in the console, #2718)
