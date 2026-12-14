@@ -123,18 +123,18 @@ jobs:
       fail-fast: false
       matrix:
         interface: [silinx]   # (the ISE style one retired, #6331; another interface one more value)
-        part: [1, 2, 3, 4, 5, 6]   # (six parts: one of five reached the step's 40 minutes on 2026-12-04, #7149; four did, #5836)
+        part: [1, 2, 3, 4, 5, 6, 7]   # (seven parts: two of six reached the step's 40 minutes on 2026-12-14, #8470; one of five, #7149)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    name: ui (${{ matrix.interface }}, ${{ matrix.part }}/6)
+    name: ui (${{ matrix.interface }}, ${{ matrix.part }}/7)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: UI tests (headless Chrome, ${{ matrix.interface }} interface, part ${{ matrix.part }}/6)
+      - name: UI tests (headless Chrome, ${{ matrix.interface }} interface, part ${{ matrix.part }}/7)
         run: >-
-          node scripts/test-shard.mjs "$PART/6" --ui --test-concurrency=1
+          node scripts/test-shard.mjs "$PART/7" --ui --test-concurrency=1
           --test-reporter=tap --test-reporter-destination=stdout
           --test-reporter=./scripts/test-file-times.mjs --test-reporter-destination=stdout
           --test-reporter=./scripts/test-times-reporter.mjs --test-reporter-destination=test-times.json
