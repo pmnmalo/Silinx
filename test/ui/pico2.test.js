@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest } from './harness.js';
+import { tryDeviceOnBench, boardArtOf } from './try-device.js';
 
 // (MicroPython's firmware for the Pico 2 from the tests' shared folder, as the Pico's UI tests)
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
@@ -116,17 +117,17 @@ uiTest('#7038 the Pico 2 W: New Project in Portuguese (MicroPython alone), its m
     await page.treeRow('#hier', 'pico2w');
     // (its processes: no Experimentar row, #8444, its menu's; Emulate Node's before #8051 phase 5)
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(x => x.textContent.trim() === 'Simular o Nó'), [], { what: 'its processes' });
-    // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
-    await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'pico2w' } }, { emu: true }));
-    const EMU = '.doc:not([hidden]) .sys-emu';
-    await page.waitFor((e) => !!document.querySelector(`${e} [data-node=pico2w] .emu-pcb`), [EMU], { what: 'the board', timeout: 120000 });
-    const drawn = await page.eval((e) => { const b = document.querySelector(`${e} [data-node=pico2w]`); return [b.querySelectorAll('.sys-pin').length, !!b.querySelector('.sys-pico-led'), b.querySelector('.emu-board-note').textContent, />RP2350</.test(b.innerHTML), />CYW43439</.test(b.innerHTML), />Raspberry Pi Pico 2 W</.test(b.innerHTML)]; }, EMU);
-    assert.deepEqual(drawn, [26, false, 'Raspberry Pi Pico 2 W — pico2w · RP2350, MicroPython (o seu firmware no silinx-cortexm)', true, true, true]);
+    // (its row's Try it, on the bench's drawing, #8372, #8503: the board's art, its 40 pins, no LED drawn: the Pico 2 W's on its
+    // wireless chip; the old view's board note none there)
+    await tryDeviceOnBench(page, 'pico2w');
+    const art = await boardArtOf(page, 'pico2w');
+    const drawn = await page.eval((a) => { const b = document.querySelector(a); return [b.closest('[data-id]').querySelectorAll('circle.circ-pin').length, b.querySelectorAll('.circ-bd-led').length, />RP2350</.test(b.innerHTML), />CYW43439</.test(b.innerHTML), />Raspberry Pi Pico 2 W</.test(b.innerHTML)]; }, art);
+    assert.deepEqual(drawn, [40, 0, true, true, true]);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(await warnings(page), []);
 }, { timeout: 300000 });
 
-uiTest('#6644 #7038 Try it draws the Pico 2: its pads, its LED lit by GP25 (its starter blinking it on MicroPython\'s firmware, emulated), its note; Portuguese', E, async (page) => {
+uiTest('#6644 #7038 #8503 Try it draws the Pico 2 on the bench: its pins, its LED lit by GP25 (its starter blinking it on MicroPython\'s firmware, emulated); Portuguese', E, async (page) => {
   await newPico2(page, 'PicoEmu2', L.en);
   await page.dialogButton(L.en.next);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });
@@ -136,24 +137,24 @@ uiTest('#6644 #7038 Try it draws the Pico 2: its pads, its LED lit by GP25 (its 
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicoEmu2,pico2,main.py', [], { what: 'its rows' });
   await page.treeRow('#hier', 'pico2');
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Simulate Node'), [], { what: 'its processes' });   // (no Try it row, #8444)
-  // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
-  await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'pico2' } }, { emu: true }));
-  const EMU = '.doc:not([hidden]) .sys-emu';
-  await page.waitFor((e) => !!document.querySelector(`${e} [data-node=pico2] .emu-pcb`), [EMU], { what: 'the board', timeout: 120000 });
-  const drawn = await page.eval((e) => { const b = document.querySelector(`${e} [data-node=pico2]`); return [b.querySelectorAll('.sys-pin').length, !!b.querySelector('.sys-pico-led'), b.querySelector('.emu-board-note').textContent, />RP2350</.test(b.innerHTML), />Raspberry Pi Pico 2</.test(b.innerHTML)]; }, EMU);
-  assert.deepEqual(drawn, [26, true, L.en.note, true, true]);
-  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
+  // (its row's Try it, on the bench's drawing, #8372, #8503: the board's art, its 40 pins, its LED, GP25's; the old view's
+  // board note none there)
+  await tryDeviceOnBench(page, 'pico2');
+  const art = await boardArtOf(page, 'pico2');
+  const id = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => (p.label || p.id) === 'pico2').id);
+  const drawn = await page.eval((a) => { const b = document.querySelector(a); return [b.closest('[data-id]').querySelectorAll('circle.circ-pin').length, b.querySelectorAll('.circ-bd-led').length, />RP2350</.test(b.innerHTML), />Raspberry Pi Pico 2</.test(b.innerHTML)]; }, art);
+  assert.deepEqual(drawn, [40, 1, true, true]);
   // (its LED, GP25, toggled every half second by its starter: lit, drawn lit)
-  const doc = await page.eval(() => window.Silinx.active.id);
-  await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.pico2?.led > 0.9, [doc], { what: 'the LED lit', timeout: 60000 });
-  await page.waitFor((e) => getComputedStyle(document.querySelector(`${e} [data-node=pico2] .sys-pico-led`)).boxShadow !== 'none', [EMU], { what: 'the LED drawn lit', timeout: 30000 });
-  const s = await page.eval((d) => window.SilinxApp.findDoc(d).emulator.state(), doc);
-  assert.deepEqual([Object.keys(s.boards.pico2), s.warnings, s.errors], [['pins', 'led'], [], []]);
-  await page.click(`${EMU} .sysemu-run`);
+  await page.waitFor((i) => window.Silinx.active.circuitEditor.sim().boards()[i]?.led > 0.9, [id], { what: 'the LED lit', timeout: 60000 });
+  await page.waitFor((a) => document.querySelector(`${a} .circ-bd-led`).classList.contains('circ-bd-on'), [art], { what: 'the LED drawn lit', timeout: 30000 });
+  const b = await page.eval((i) => window.Silinx.active.circuitEditor.sim().boards()[i], id);
+  assert.deepEqual([typeof b.pins, typeof b.led], ['object', 'number']);
+  await page.click('.doc:not([hidden]) .circ-simbar .sysemu-run');   // (paused)
+  // in Portuguese: its Try it panel's terminal
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor((e) => document.querySelector(`${e} [data-node=pico2] .sys-pico-led`)?.title === 'LED (pino GP25)', [EMU], { what: 'Portuguese' });
-    assert.equal(await page.eval((e) => document.querySelector(`${e} [data-node=pico2] .emu-board-note`).textContent, EMU), L.pt.note);
+    await page.waitFor(() => /TERMINAIS/.test(document.querySelector('.doc:not([hidden]) .circ-simbar .try-body')?.innerText || ''), [], { what: 'Portuguese' });
+    assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .circ-simbar .try-body').innerText), /pico2 · MicroPython REPL \(USB\)\nPlaca Real…/);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);

@@ -489,7 +489,7 @@ the Pico 2's emulated one (its RP2350 on MicroPython's own firmware, behavioural
 alone (no Python firmware to choose), its MQTT interface a client of the bench's broker (see the MQTT broker below:
 Silinx's `network` and `umqtt.simple` over its USB serial port, no CYW43439 emulated). New Project's Board Type
 Raspberry Pi Pico has it after the Pico 2; its starter `main.py` blinks its LED, `Pin("LED")`, which on the board is its
-wireless chip's, none of its pins (the bench's Try it shows none). Its drawing (`web/js/emulator-pico.js`) is the Pico
+wireless chip's, none of its pins (the bench's Try it shows none: no live LED on its drawing, the Pico W's alike, #8515). Its drawing (`web/js/emulator-pico.js`) is the Pico
 W's with the Pico 2's RP2350 and 4 MiB flash, its silkscreen "Raspberry Pi Pico 2 W"; its bench's part `pico2-w`, the
 Pico's pinout.
 
