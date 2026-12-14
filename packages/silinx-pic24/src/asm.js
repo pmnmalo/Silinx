@@ -27,7 +27,8 @@ function fail(msg) { throw new Error(msg); }
 function operand(text) {
   const t = text.trim();
   let m;
-  if (/^WREG$/i.test(t)) return { kind: 'w', n: 0, wreg: true };
+  // (WREG: the f address 0, never a W register, as xc16-as reads it; an f form's destination WREG too, #7910)
+  if (/^WREG$/i.test(t)) return { kind: 'expr', expr: '0', wreg: true };
   if ((m = /^W(\d+)$/i.exec(t)) && +m[1] < 16) return { kind: 'w', n: +m[1] };
   if (t.startsWith('#')) return { kind: 'lit', expr: t.slice(1).trim() };
   if (t.startsWith('[') && t.endsWith(']') && t.length > 1) {   // (no regular expression: [ and spaces with no ] took cubic time, #6031)
@@ -117,6 +118,8 @@ function alu(c) {
 function fileOp(c, base) {
   const { ops } = c;
   if (ops.length === 2 && !ops[1].wreg) fail(`${c.m} f, WREG: the second operand is WREG`);
+  // (WREG not the f of an arithmetic, logic, increment or shift f form: xc16-as refuses it, #7910)
+  if (ops[0].wreg) fail(`WREG is not ${c.m}'s f (xc16-as refuses it): ${c.m} f, WREG or ${c.m} Ws, Wd`);
   return base | (B(c) << 14) | (ops.length === 2 ? 0 : 0x2000) | fOf(c, ops[0]);
 }
 
@@ -124,9 +127,9 @@ function fileOp(c, base) {
 const UN = { INC: 0, INC2: 1, DEC: 2, DEC2: 3, NEG: 4, COM: 5, CLR: 6, SETM: 7 };
 function unary(c) {
   const { ops } = c, k = UN[c.m], b = B(c), sel = ((k >> 1) << 16) | ((k & 1) << 15);
-  if (ops[0].kind === 'expr') return [fileOp(c, 0xec0000 | sel)];
   // (CLR WREG, SETM WREG: xc16-as's f form, its result WREG (D = 0, f 0), not CLR W0's, #7895)
   if (k >= 6 && ops.length === 1 && ops[0].wreg) return [0xec0000 | sel | (b << 14)];
+  if (ops[0].kind === 'expr') return [fileOp(c, 0xec0000 | sel)];
   if (k >= 6) { if (ops.length !== 1) fail(`${c.m} Wd`); return [0xe80000 | sel | (b << 14) | qd(ws(ops[0]))]; }
   if (ops.length !== 2) fail(`${c.m} Ws, Wd`);
   return [0xe80000 | sel | (b << 14) | qd(ws(ops[1])) | pq(ws(ops[0]))];
@@ -170,6 +173,8 @@ function bits(c) {
   const { ops } = c, b = B(c), z = c.sfx.includes('C') ? 0 : 1;
   if (c.m === 'BSW') return [0xad0000 | (z << 15) | (reg(ops[1], 'Wb') << 11) | pq(ws(ops[0]))];
   if (ops[0].kind === 'expr') {
+    // (the f form has no .C / .Z: xc16-as refuses BTST.Z f, #bit, #7910)
+    if (c.sfx.some((x) => x === 'C' || x === 'Z')) fail(`${c.m}.${c.sfx.find((x) => x === 'C' || x === 'Z')} Ws, #bit4: no f form`);
     let f = fOf(c, ops[0]), bit = lit(c, ops[1], 0, b ? 7 : 15, 'bit');
     if (b && f & 1) { f -= 1; bit += 8; }   // (a byte's bit as its word's)
     if (f & 1) fail(`${c.m} f: f is a word's (even) address`);
@@ -194,15 +199,17 @@ function mov(c) {
     if (isW(ops[1])) return [0xbe0000 | ((ops[1].n >> 1) << 8) | pq(ws(ops[0]))];
     return movDto(ops);
   }
-  if (ops.length === 1) return [0xbf8000 | (b << 14) | 0x2000 | fOf(c, ops[0])];
+  // (WREG in MOV: MOV WREG, f and MOV f, WREG only, as xc16-as, #7910)
   const [a, d] = ops;
+  if (ops.length === 1 ? a.wreg : (a.wreg && d.kind !== 'expr') || (d.wreg && a.kind !== 'expr')) fail('MOV: WREG only in MOV WREG, f and MOV f, WREG');
+  if (ops.length === 1) return [0xbf8000 | (b << 14) | 0x2000 | fOf(c, ops[0])];
   if (a.kind === 'lit') {
     if (b) return [0xb3c000 | (lit(c, a, 0, 255, 'lit8') << 4) | reg(d)];
     return [0x200000 | ((lit(c, a, -32768, 65535, 'lit16') & 0xffff) << 4) | reg(d)];
   }
   if (a.kind === 'expr' && d.wreg) return [0xbf8000 | (b << 14) | fOf(c, a)];
-  if (a.kind === 'expr') { if (b) fail('MOV.B f, Wn: WREG only'); const f = fOf(c, a, 0xfffe); if (f & 1) fail('MOV f, Wnd: an even f'); return [0x800000 | ((f >> 1) << 4) | reg(d)]; }
   if (a.wreg && d.kind === 'expr') return [0xb7a000 | (b << 14) | fOf(c, d)];
+  if (a.kind === 'expr') { if (b) fail('MOV.B f, Wn: WREG only'); const f = fOf(c, a, 0xfffe); if (f & 1) fail('MOV f, Wnd: an even f'); return [0x800000 | ((f >> 1) << 4) | reg(d)]; }
   if (isW(a) && d.kind === 'expr') { if (b) fail('MOV.B Wn, f: WREG only'); const f = fOf(c, d, 0xfffe); if (f & 1) fail('MOV Wns, f: an even f'); return [0x880000 | ((f >> 1) << 4) | a.n]; }
   if (a.kind === 'mem' && a.mode === 'lit') return [0x900000 | offsetBits(c, a.off, b) | (b << 14) | (reg(d) << 7) | a.n];
   if (d.kind === 'mem' && d.mode === 'lit') return [0x980000 | offsetBits(c, d.off, b) | (b << 14) | (d.n << 7) | reg(a)];
@@ -283,7 +290,8 @@ function misc(c) {
       return [base | (b << 14) | qd(ws(ops[1])) | pq(ws(ops[0]))];
     }
     case 'MUL': {
-      if (ops[0].kind === 'expr') return [0xbc0000 | (b << 14) | fOf(c, ops[0])];
+      // (MUL f: no .UU / .US / .SU / .SS, the Wb, Ws forms', as xc16-as, #7910)
+      if (ops[0].kind === 'expr') { if (c.sfx.some((x) => /^(UU|US|SU|SS)$/.test(x))) fail(`MUL.${c.sfx.find((x) => /^(UU|US|SU|SS)$/.test(x))} Wb, Ws, Wnd: no f form`); return [0xbc0000 | (b << 14) | fOf(c, ops[0])]; }
       const kind = c.sfx.find((x) => /^(UU|US|SU|SS)$/.test(x)) ?? fail('MUL.UU, .US, .SU or .SS');
       const base = { UU: 0xb80000, US: 0xb88000, SU: 0xb90000, SS: 0xb98000 }[kind] | (reg(ops[0], 'Wb') << 11) | (reg(ops[2], 'Wnd') << 7);
       if (ops[1].kind === 'lit') { if (kind !== 'UU' && kind !== 'SU') fail(`MUL.${kind}: no #lit5 form`); return [base | 0x60 | lit(c, ops[1], 0, 31, 'lit5')]; }

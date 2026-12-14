@@ -59,6 +59,78 @@ test('#7907 CLR WREG and SETM WREG: xc16-as\'s file-register form, its result WR
     [0xef0000, 0xef4000, 0xef8000, 0xefc000, 0xef0000, 0xeb0000, 0xef2000, 0xef2000, 0xefa000, 0xef2002]);
 });
 
+// (#7910: xc16-as 2.10's verdict on WREG in each place, its words or null (refused, 'Invalid operands specified'), from
+// the @silinx/xc16 package's xc16-as: WREG is never a W register, Ws, Wb or Wd, as Silinx read it before (W0); it is the
+// f-forms' destination, the f of CLR, SETM, CP, CPB, CP0, the bit instructions (no .C / .Z), PUSH, POP and MUL (no
+// .UU…), and MOV's WREG, f and f, WREG)
+const WREG_XC16 = [
+  ['clr WREG', 'ef0000'],
+  ['setm.b WREG', 'efc000'],
+  ['cp WREG', 'e30000'],
+  ['cpb WREG', 'e38000'],
+  ['cp0 WREG', 'e20000'],
+  ['bset WREG, #4', 'a88000'],
+  ['bclr WREG, #12', 'a98001'],
+  ['btg WREG, #1', 'aa2000'],
+  ['btst WREG, #3', 'ab6000'],
+  ['btsts WREG, #3', 'ac6000'],
+  ['btss WREG, #10', 'ae4001'],
+  ['btsc WREG, #0', 'af0000'],
+  ['push WREG', 'f80000'],
+  ['pop WREG', 'f90000'],
+  ['mul WREG', 'bc0000'],
+  ['mov WREG, 0x800', 'b7a800'],
+  ['mov.b 0x801, WREG', 'bfc801'],
+  ['inc 0x800, WREG', 'ec0800'],
+  ['add 0x800, WREG', 'b40800'],
+  ['sl 0x800, WREG', 'd40800'],
+  ['inc WREG', null],
+  ['inc WREG, WREG', null],
+  ['com WREG, WREG', null],
+  ['neg w1, WREG', null],
+  ['add WREG', null],
+  ['add WREG, #3, w4', null],
+  ['add w1, WREG, w4', null],
+  ['sl WREG', null],
+  ['lsr WREG, #4, w3', null],
+  ['clr WREG, WREG', null],
+  ['mov WREG, w1', null],
+  ['mov w1, WREG', null],
+  ['mov WREG', null],
+  ['mov.d WREG, w4', null],
+  ['mov [w2], WREG', null],
+  ['push.d WREG', null],
+  ['repeat WREG', null],
+  ['se WREG, w2', null],
+  ['ze w1, WREG', null],
+  ['swap WREG', null],
+  ['exch WREG, w2', null],
+  ['tblrdl [w1], WREG', null],
+  ['mul.uu WREG, w3, w4', null],
+  ['mul.uu WREG', null],
+  ['mul.uu 0x800', null],
+  ['div.s w2, WREG', null],
+  ['retlw #1023, WREG', null],
+  ['btst.z WREG, #3', null],
+  ['btst.c 0x800, #3', null],
+  ['btsts.z 0x800, #3', null],
+  ['bset w1, WREG', null],
+];
+
+test('#7910 WREG where xc16-as takes it, its words; where it refuses it, refused', () => {
+  for (const [line, want] of WREG_XC16) {
+    const r = assemble([line]);
+    if (want === null) assert.equal(r.errors.length, 1, `${line}: refused`);
+    else assert.deepEqual([r.errors, [...r.words].map((x) => x.toString(16).padStart(6, '0')).join(' ')], [[], want], line);
+  }
+  // (what it says)
+  const say = (l) => assemble([l]).errors.map((e) => e.message);
+  assert.deepEqual(say('inc WREG'), ['inc WREG: WREG is not INC\'s f (xc16-as refuses it): INC f, WREG or INC Ws, Wd']);
+  assert.deepEqual(say('mov WREG, w1'), ['mov WREG, w1: MOV: WREG only in MOV WREG, f and MOV f, WREG']);
+  assert.deepEqual(say('mul.uu 0x800'), ['mul.uu 0x800: MUL.UU Wb, Ws, Wnd: no f form']);
+  assert.deepEqual(say('btst.z WREG, #3'), ['btst.z WREG, #3: BTST.Z Ws, #bit4: no f form']);
+});
+
 test('#7908 tblpage() of a program label: its page with bit 8 set, as XC16\'s linker relocates it; a constant\'s its page alone', () => {
   // (XC16's words: t at 0x20104, its page 2)
   const r = assembleProgram(program(['mov #tblpage(t), w0', 'mov #tbloffset(t), w1', 'mov #tblpage(t+2), w2', '.org 0x20000', 't: .pword 1']));
