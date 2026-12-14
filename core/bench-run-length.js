@@ -4,7 +4,7 @@
 // MIN_STEP, at most MAX_STEP. Paced by the engine's time, as its worker measures it, not by the round trip: the round
 // trip's fixed cost (its messages, the boards' state, a VGA frame, the page's thread) the same at any length, which, once
 // it passed RUN_MS, held every run at MIN_STEP (0.0001× real time, #8502). Its worker stops a run once it has taken
-// RUN_MS of its engine's time (core/bench-host.js: the scheduler's run's deadline, at a window's end, #8523): a length
+// RUN_MS of its engine's time (its run's budget, core/bench-host.js: the scheduler's run's deadline, at a window's end, #8523): a length
 // grown while the engine idled (a board powered off) is not seconds of a busy one.
 //
 //   const pace = runLength();

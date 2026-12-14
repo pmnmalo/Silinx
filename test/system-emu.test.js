@@ -112,6 +112,25 @@ test('#5909 regression: a Pico\'s and a Pico W\'s boards to emulate (none before
 });
 
 // an FPGA board's serial terminal's baud rate set through the worker (core/bench-host.js baud, #8051 phase 3a): at its
+// (#8523) the page's Try it's runs ask for a budget of engine time: stopped short of their end once it is spent; a run with
+// none (the MCP's, a step's, this file's) goes to its end
+test('#8523 the host: a run with a budget of 1 ms stops short of 40 ms of board time; without one, it reaches it', async () => {
+  const { port1, port2 } = new MessageChannel();
+  hostSystemRun(port2);
+  const got = [];
+  port1.onmessage = (e) => got.push(e.data);
+  const next = () => new Promise((ok) => { const t = setInterval(() => { if (got.length) { clearInterval(t); ok(got.shift()); } }, 5); });
+  try {
+    port1.postMessage({ type: 'init', system: sys, inputs: await inputs(), emulate: true });
+    assert.equal((await next()).type, 'ready');
+    port1.postMessage({ type: 'run', id: 1, until: 40e9, budget: 1 });
+    const cut = await next();
+    assert.ok(cut.type === 'state' && cut.report.now > 0 && cut.report.now < 40e9, `stopped at ${cut.report.now / 1e9} ms`);
+    port1.postMessage({ type: 'run', id: 2, until: 80e9 });
+    assert.equal((await next()).report.now, 80e9);
+  } finally { port1.close(); }
+});
+
 // design's 9600 the message BTN0 sends; at 1200 not (its bits read eight times too long)
 test('#8051 phase 3a the host: an FPGA board\'s serial port read at the baud rate set (baud), what it sent in its states', async () => {
   const sent = {};

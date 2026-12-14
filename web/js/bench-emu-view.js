@@ -54,7 +54,7 @@ import { headerPins } from './bench-emu-pins.js';
 import { mountEmuDebugger } from './bench-emu-debug.js';
 import { api } from './api.js';
 import { loadText, slowWarning, slowWatch } from '/core/emulation-load.js';
-import { runLength, MAX_STEP } from '/core/bench-run-length.js';
+import { runLength, MAX_STEP, RUN_MS } from '/core/bench-run-length.js';
 
 // the boards drawn by their own layout, with their emulated board and its pins' setter (a micro:bit's buttons, #6646; an
 // STM32 board's, its Nucleo's B1, #6647; an MSP430 LaunchPad's, its LEDs and buttons, #6648)
@@ -276,7 +276,7 @@ export function mountSystemEmulator(host, opts) {
   async function frameRun(target) {
     const was = ready;
     let st;
-    try { st = await was.run(Math.min(Math.max(target, report.now), report.now + pace.from(report.now)), { vga: wantsVga() }); } catch (e) { if (ready !== was) return; say(`ERROR: ${NAME}: ${e.message}`, 'error'); busy = false; pause(); return; }
+    try { st = await was.run(Math.min(Math.max(target, report.now), report.now + pace.from(report.now)), { vga: wantsVga(), budget: RUN_MS }); } catch (e) { if (ready !== was) return; say(`ERROR: ${NAME}: ${e.message}`, 'error'); busy = false; pause(); return; }
     if (ready !== was) return;   // (power-cycled meanwhile: the old run's answer dropped)
     busy = false; clock.busy = false;
     if (destroyed) return;
