@@ -24,6 +24,13 @@ export const DFU_FILTERS = [{ vendorId: 0x1209, productId: 0x5af0 }];
 /** The board's USB as the browser drives it: 'spi', a JTAG cable's name, or null (the Adept, or no board). */
 export const usbOf = board => board?.programmer?.tools?.openFPGALoader?.webusb || null;
 
+/** Whether the board's programmer is a Digilent Adept (djtgcfg's or adepttool's, as core/bench-usb.js fpgaUsbIds says it,
+ *  #8494); no board: the Adept's, the browser edition's first boards (the Basys2 / Nexys2). */
+export const adeptBoard = board => !board || !!(board.programmer?.tools?.djtgcfg || board.programmer?.tools?.adepttool);
+/** Why the browser refuses a board whose USB it drives neither by its own cable nor as an Adept's (#8494), or null. */
+export const notDrivenText = (board, what = 'program it') => (usbOf(board) || adeptBoard(board) ? null
+  : `this browser does not drive the ${board.name}'s USB: ${what} from the local server`);
+
 // (each WebUSB device's serial number read: a promise, and its value once read)
 const reading = new WeakMap(), read = new WeakMap();
 /** A WebUSB device's serial number (#8482): its USB descriptor's, else a Digilent Adept's own (core/adept.js adeptSerial,
@@ -53,18 +60,19 @@ export function grantedBoard(granted, fits, serial = null) {
  * The board's USB device as the browser asks for it (#4593): { vendor, filters } for programming `file` (op 'program'), scanning
  * the chain ('scan'), or the Adept's own operations ('prom', 'capture'); null: no device (the board is not driven from the
  * browser). The page asks for it at the click itself (web/js/api-local.js usbPick), before any await: Chrome shows its chooser only
- * then.
+ * then. The Adept's only for a Digilent Adept board (#8494): never a chooser of Digilent devices for another board.
  */
 export function usbTarget({ board = null, device = null, file = '', op = 'program' } = {}) {
   const cable = usbOf(board), t = (vendor, filters) => ({ vendor, filters });
-  if (op === 'prom' || op === 'capture') return t(ADEPT_VENDOR, ADEPT_FILTERS);
-  if (op === 'scan') return cable === 'spi' || cable === 'dfu' ? null : cable === 'ft231x' ? t(FTDI_VENDOR, FT231X_FILTERS) : CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : t(ADEPT_VENDOR, ADEPT_FILTERS);
+  const adept = () => (adeptBoard(board) ? t(ADEPT_VENDOR, ADEPT_FILTERS) : null);
+  if (op === 'prom' || op === 'capture') return adept();
+  if (op === 'scan') return cable === 'spi' || cable === 'dfu' ? null : cable === 'ft231x' ? t(FTDI_VENDOR, FT231X_FILTERS) : CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : adept();
   if (/\.bin$/i.test(file)) return t(FTDI_VENDOR, ice40Filters(board));
   if (/\.fs$/i.test(file)) return CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : null;
   if (latticeBitFamily(deviceFamily(device)) && cable === 'ft231x') return t(FTDI_VENDOR, FT231X_FILTERS);
   if (latticeBitFamily(deviceFamily(device)) && cable === 'dfu') return t(DFU_VENDOR, DFU_FILTERS);
   if (openOnlyDevice(device) && !(latticeBitFamily(deviceFamily(device)) && CABLES[cable])) return null;
-  return CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : t(ADEPT_VENDOR, ADEPT_FILTERS);
+  return CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : adept();
 }
 
 /** Scan the board's JTAG chain: { devices }. */
@@ -74,6 +82,7 @@ export async function scanUsb({ board = null, getUsb, log = () => {} }) {
   if (cable === 'dfu') fail(`${board.name} has no JTAG chain to scan over its USB: its DFU bootloader writes its SPI flash`);
   if (cable === 'ft231x') return scanFt231x(await getUsb(FTDI_VENDOR, FT231X_FILTERS), { log });
   if (CABLES[cable]) return scanFtdi(await getUsb(FTDI_VENDOR, CABLES[cable].filters), { cable, log });
+  if (notDrivenText(board)) fail(notDrivenText(board));
   return scanAdept(await getUsb(ADEPT_VENDOR, ADEPT_FILTERS), { log });
 }
 
@@ -118,5 +127,6 @@ export async function programUsb({ board = null, device = null, file = '', data,
   // (an open family's board whose USB the browser does not drive)
   if (openOnlyDevice(device)) fail(`the ${familyName(deviceFamily(device))}'s boards are not programmed from the browser yet: the local server programs them (silinx serve), with openFPGALoader`);
   if (CABLES[cable]) return programFtdiXilinx(await getUsb(FTDI_VENDOR, CABLES[cable].filters), data, { cable, part: device?.part || null, log });
+  if (notDrivenText(board)) fail(notDrivenText(board));
   return programAdept(await getUsb(ADEPT_VENDOR, ADEPT_FILTERS), data, { part: device?.part || null, log });
 }

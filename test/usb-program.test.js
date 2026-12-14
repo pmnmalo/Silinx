@@ -4,7 +4,9 @@
 // (a .bin, its flash), the Basys2's Adept; the WebUSB device asked by its vendor and product; the scans.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { grantedBoard, knownSerial, programUsb, scanUsb, usbOf, usbSerial, usbTarget } from '../core/usb-program.js';
+import { adeptBoard, grantedBoard, knownSerial, notDrivenText, programUsb, scanUsb, usbOf, usbSerial, usbTarget } from '../core/usb-program.js';
+import { BOARDS } from '../core/boards.js';
+import { fpgaUsbIds } from '../core/bench-usb.js';
 import { findBoard, resolveBoard } from '../core/devices.js';
 import { ftdiJtagBoard, xc7Bitstream } from './fixtures/ftdi-jtag-sim.js';
 import { ftdiBoard, ice40Image } from './fixtures/ftdi-sim.js';
@@ -333,4 +335,41 @@ test('#4593 usbTarget: the click asks for the device the job then asks for', asy
   assert.equal(usbTarget({ board: B('icebreaker'), op: 'scan' }), null);
   // the PROM and the logic analyzer: the Adept's (no board: the Basys2 / Nexys2's Adept, as programUsb's default)
   assert.deepEqual([usbTarget({ op: 'prom' }), usbTarget({ op: 'capture' }), usbTarget()], [ADEPT, ADEPT, ADEPT]);
+});
+
+// (#8494) the Adept's filters only for a Digilent Adept board: every FPGA board whose USB the browser drives by no cable of its
+// own gets them (its programmer djtgcfg's or adepttool's) or none, for every operation; never a chooser of Digilent devices for
+// the S3E Starter, the Mimas V2, the Intel DE boards…
+test('#8494 usbTarget: the Adept\'s filters for the Digilent Adept boards only, none for the boards the browser does not drive', () => {
+  const ADEPT = { vendor: 0x1443, filters: [{ vendorId: 0x1443 }] };
+  // (the reference: the boards whose USB is a Digilent Adept, by hand)
+  const ADEPTS = ['basys2', 'nexys2', 'nexys3', 'atlys', 'cmod-s6'];
+  const NOT = ['s3-starter', 's3e-starter', 's3a-starter', 'papilio-one', 'elbert-v2', 'edge-spartan6', 'mimas-v2', 'de0-nano', 'de10-lite', 'de2-115', 'de0-cv', 'de1-soc', 'de10-nano'];
+  const fpga = BOARDS.filter(b => b.device && !usbOf(b));
+  for (const id of [...ADEPTS, ...NOT]) assert.ok(fpga.some(b => b.id === id), id);
+  for (const b of fpga) {
+    const want = ADEPTS.includes(b.id) ? ADEPT : null;
+    assert.equal(adeptBoard(b), !!want, b.id);
+    for (const op of ['program', 'scan', 'prom', 'capture']) assert.deepEqual(usbTarget({ board: b, device: b.device, file: 'build/top.bit', op }), want, `${b.id} ${op}`);
+    // (as the bench's USB ids say it, core/bench-usb.js fpgaUsbIds)
+    if (want) assert.deepEqual(fpgaUsbIds(b), [{ vendor: '1443', product: null }], b.id);
+    assert.equal(notDrivenText(b), want ? null : `this browser does not drive the ${b.name}'s USB: program it from the local server`, b.id);
+  }
+  // (a board whose USB the browser drives: never refused as one it does not)
+  for (const b of BOARDS.filter(x => x.device && usbOf(x))) assert.equal(notDrivenText(b), null, b.id);
+  // (no board: the Adept's, as before)
+  assert.deepEqual([usbTarget(), usbTarget({ op: 'prom' }), usbTarget({ op: 'capture' })], [ADEPT, ADEPT, ADEPT]);
+  assert.equal(notDrivenText(null), null);
+  assert.equal(notDrivenText(B('mimas-v2'), 'program its PROM'), "this browser does not drive the Numato Mimas V2's USB: program its PROM from the local server");
+});
+
+test('#8494 programUsb, scanUsb: a board the browser does not drive refused, said, no device asked for', async () => {
+  const s3e = B('s3e-starter'), getUsb = async () => { throw new Error('a device asked for'); };
+  const want = /^Error: this browser does not drive the Xilinx Spartan-3E Starter Kit \(Digilent, rev D\)'s USB: program it from the local server$/;
+  await assert.rejects(programUsb({ board: s3e, device: s3e.device, file: 'build/top.bit', data: new Uint8Array(8), getUsb }), want);
+  await assert.rejects(scanUsb({ board: s3e, getUsb }), want);
+  // (an Adept board still asked for its Adept)
+  const a = chooser(new SimAdeptBoard());
+  assert.ok((await scanUsb({ board: B('nexys2'), getUsb: a.getUsb })).devices.length);
+  assert.equal(a.asked[0][0], 0x1443);
 });

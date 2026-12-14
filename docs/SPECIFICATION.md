@@ -1895,6 +1895,16 @@ programming build/nodes/basys2/build/top.bit.`, the programmer's lines and `basy
 (WebUSB)`. A browser with no WebUSB (Safari, Firefox) programs none, saying why. Build All and the build plan's marks in
 the Implementation tab's tree stay the local server's. The MCP's `program_board` is the local server's, unchanged.
 
+**The boards the browser drives** (#8494, `core/usb-program.js` `usbTarget`): the browser edition asks its WebUSB chooser for
+a board's own programmer only, by the board's tools: its openFPGALoader cable the browser drives (`webusb`: an FT2232H's,
+an FT231X's, a DFU bootloader's), else a Digilent Adept's (vendor 1443) for a Digilent Adept board only (djtgcfg's or
+adepttool's: the Basys2, the Nexys2, the Nexys3, the Atlys, the Cmod S6), as `core/bench-usb.js` `fpgaUsbIds` matches it;
+with no board, the Adept's. Any other board (the S3, S3E and S3A Starter, the Papilio One, the Elbert V2, the EDGE Spartan
+6, the Mimas V2, the Intel DE boards) opens no chooser: its Program, Initialize Chain, PROM and logic analyzer's capture are
+refused in the console before its bitstream is asked for (`this browser does not drive the Numato Mimas V2's USB: program
+it from the local server`; `… program its PROM …`, `… capture its signals …`), as its Identify is (`… identify its boards
+…`). The local server and the MCP program them with their own tools, unchanged.
+
 - The Bench row's **Build Plan** says the plan in the console, one line a device:
   `fpga: out of date (fpga/uart.vhd changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG`.
 - **Build All** builds the devices that are not up to date, in the plan's order, each said (`fpga: built,

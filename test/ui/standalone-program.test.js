@@ -10,7 +10,9 @@
 //   - the Basys 3: iMPACT's Initialize Chain finds its XC7A35T, Program FPGA loads a .bit chosen from the disk through its
 //     Digilent FT2232H (DONE); a .bit for the Nexys A7's part refused;
 //   - the ULX3S: blinky's .bit made in the browser, loaded into the ECP5's SRAM through its FT231X in bit-bang mode (DONE);
-//   - the MachXO3LF Starter Kit (#6200): blinky's .bit made in the browser, loaded into the MachXO3's SRAM through its FT2232H (DONE).
+//   - the MachXO3LF Starter Kit (#6200): blinky's .bit made in the browser, loaded into the MachXO3's SRAM through its FT2232H (DONE);
+//   - the Spartan-3E Starter Kit (#8494): its USB (an embedded Platform Cable) not driven by the browser: iMPACT's Initialize
+//     Chain and Program FPGA refused, said, no Digilent Adept asked for; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -240,3 +242,46 @@ uiTest('#6200 browser edition: the MachXO3LF Starter Kit\'s .bit made in the bro
   assert.deepEqual([sim.done, sim.errors], [true, []]);
   assert.ok(sim.bytes > 190000 && sim.bytes < 191836, String(sim.bytes));
 }, { url: () => 'about:blank', timeout: 600000 });
+
+// (#8494) a Xilinx board whose USB the browser does not drive (the S3E Starter's embedded Platform Cable): iMPACT's Initialize
+// Chain and Program FPGA refused in the console, the browser's chooser never opened (no Adept asked for in its stead)
+uiTest('#8494 browser edition: the S3E Starter\'s USB not driven: Initialize Chain and Program FPGA refused, no Adept asked for; Portuguese', E, async (page) => {
+  const asked = () => page.eval(() => window.__asked);
+  const unplugged = () => page.eval(() => {
+    window.__asked = [];
+    Object.defineProperty(navigator, 'usb', { value: { getDevices: async () => [], requestDevice: async (o) => { window.__asked.push(o); throw new DOMException('No device selected.', 'NotFoundError'); } }, configurable: true });
+  });
+  const bit = path.join(env.tmp, 's3e.bit');
+  await fs.writeFile(bit, Buffer.from([0, 9, 0x0f, 0xf0, 0x0f, 0xf0, 0x0f, 0xf0, 0x0f, 0xf0, 0, 0, 1]));
+  const NAME = 'Xilinx Spartan-3E Starter Kit (Digilent, rev D)', esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const run = async (pt) => {
+    await unplugged();
+    await page.eval(() => window.SilinxApp.openImpact());
+    await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .impact-chain'), [], { what: 'iMPACT' });
+    let before = (await page.consoleText()).length;
+    await page.click('.doc:not([hidden]) .btn', { text: pt ? 'Inicializar Cadeia (Scan)' : 'Initialize Chain (Scan)' });
+    const scan = pt ? `este browser não controla o USB da ${NAME}: programe-a a partir do servidor local` : `this browser does not drive the ${NAME}'s USB: program it from the local server`;
+    await page.waitConsole(new RegExp(esc(scan)));
+    await page.setFiles('.doc:not([hidden]) input[type=file][accept=".bit"]', [bit]);
+    await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) input[type=text]')].some((i) => i.value === 's3e.bit'), [], { what: 's3e.bit chosen' });
+    before = (await page.consoleText()).length;
+    await page.click('.doc:not([hidden]) .btn.primary', { text: pt ? 'Programar FPGA' : 'Program FPGA' });
+    // (the job's error, said once in its "… failed:" line; nothing else wrong)
+    const failed = new RegExp(`${pt ? 'A programação .+ falhou' : 'Programming FPGA \\(SRAM\\) failed'}: ${esc(scan)}`);
+    await page.waitConsole(failed);
+    const log = (await page.consoleText()).slice(before);
+    assert.deepEqual(problems(log).filter((l) => !l.includes(scan)), [], log);
+    assert.deepEqual(await asked(), []);
+  };
+  await boot(page);
+  await newProject(page, 'WebS3e', 'blinky-fpga', 's3e-starter');
+  await run(false);
+  await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
+  try {
+    await boot(page);
+    await page.waitFor(() => document.documentElement.lang === 'pt', [], { what: 'Portuguese' });
+    await page.eval(() => window.Silinx.project?.name === 'WebS3e' || window.SilinxApp.openProject('WebS3e'));
+    await page.waitFor(() => window.Silinx.project?.name === 'WebS3e', [], { what: 'WebS3e' });
+    await run(true);
+  } finally { await page.eval(() => localStorage.removeItem('silinx.lang')); }
+}, { url: () => 'about:blank', timeout: 180000 });

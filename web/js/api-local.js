@@ -30,7 +30,7 @@ import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
 import { localPsProgram } from './api-local-ps.js';
 import { localNodeImplement, localNodeReports } from './api-local-device.js';
 import { ADEPT_FILTERS, ADEPT_VENDOR, bitHeader } from '../../core/adept.js';
-import { grantedBoard, programUsb, scanUsb, usbSerial, usbTarget } from '../../core/usb-program.js';
+import { grantedBoard, notDrivenText, programUsb, scanUsb, usbSerial, usbTarget } from '../../core/usb-program.js';
 import { adeptLink, runCapture, captureRecord, captureLinkError } from '../../core/ila-link.js';
 import { promAdept, PROM_OPS } from '../../core/xcf.js';
 import { noWebUsb, usbError } from '../../core/webusb-support.js';
@@ -570,6 +570,9 @@ export const api = {
   program: async ({ project, bitfile, bitData, board, device = null, force = false, serial = null } = {}) => usbJob('program', async log => {
     const pjb = project && await projectJson(project);
     refuseFirst(log, project, pjb, 'programming the board');
+    // (a board whose USB this browser does not drive: said before its bitstream is asked for, #8494)
+    const notDriven = notDrivenText(findBoard(board || pjb?.board));
+    if (notDriven) fail(notDriven);
     const data = bitData || await bitOf(project, bitfile);
     if (!data) fail(/\.(bin|fs)$/i.test(bitfile || '') ? `no ${bitfile} in this browser: run Generate Programming File first`
       : `no bitstream ${bitfile || ''} in this browser: run Generate Programming File first, or choose a .bit file`);
@@ -581,6 +584,8 @@ export const api = {
   capture: async (name, { spec, probes, top, clock, arm = true, timeoutS = 10 } = {}) => usbJob('capture', async log => {
     if (!spec) fail('the capture\'s settings do not fit the design: Logic Analyzer Settings');
     if (captureLinkError(spec.family)) fail(captureLinkError(spec.family));
+    const notDriven = notDrivenText(findBoard((await projectJson(name).catch(() => null))?.board), 'capture its signals');   // (#8494)
+    if (notDriven) fail(notDriven);
     const link = await adeptLink(await adeptDevice(), spec, { log });
     let cap;
     try { cap = await runCapture(link, spec, { arm, timeoutMs: timeoutS * 1000, log }); } finally { await link.close(); }
@@ -595,6 +600,8 @@ export const api = {
     const pjp = project && await projectJson(project);
     refuseFirst(log, project, pjp, 'programming the PROM');
     if (!PROM_OPS.includes(op)) fail(`unknown PROM operation '${op}' (valid: ${PROM_OPS.join(', ')})`);
+    const notDriven = notDrivenText(findBoard(pjp?.board), 'program its PROM');   // (#8494)
+    if (notDriven) fail(notDriven);
     let bit = null;
     if (op === 'program' || op === 'verify') {
       bit = bitData || await bitOf(project, bitfile);

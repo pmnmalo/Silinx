@@ -615,7 +615,7 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^The connected boards of (\w+)'s kind \((.+)\):$/, 'As placas ligadas do tipo de $1 ($2):'],
   [/^The boards of (\w+)'s kind \((.+)\) this browser may use:$/, 'As placas do tipo de $1 ($2) que este browser pode usar:'],
   [/^Web Serial gives no serial number of an? (.+)'s port: in this browser its board is chosen by its port at each Program; identify its boards from the local server$/, 'O Web Serial não dá o número de série da porta de uma $1: neste browser a sua placa é escolhida pela porta em cada Programar; identifique as suas placas a partir do servidor local'],
-  [/^this browser does not drive the (.+)'s USB: identify its boards from the local server$/, 'este browser não controla o USB da $1: identifique as suas placas a partir do servidor local'],
+  [/^this browser does not drive the (.+)'s USB: (identify its boards|program it|program its PROM|capture its signals) from the local server$/, (m, b, w) => `este browser não controla o USB da ${b}: ${{ 'identify its boards': 'identifique as suas placas', 'program it': 'programe-a', 'program its PROM': 'programe a sua PROM', 'capture its signals': 'capture os seus sinais' }[w]} a partir do servidor local`],   // (#8494)
   [/^\(now (\w+)'s\)$/, '(agora de $1)'],
   [/^mspdebug and MSP430Flasher cannot pick an eZ-FET by its serial number: connect one (.+) at a time$/, 'o mspdebug e o MSP430Flasher não escolhem um eZ-FET pelo seu número de série: ligue uma $1 de cada vez'],
   [/^its sign needs OpenOCD on the local server: (.+)$/, 'o seu sinal precisa do OpenOCD no servidor local: $1'],
