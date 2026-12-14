@@ -84,6 +84,8 @@ uiTest('#7604 Change… a processor board: a Pico an ESP32 from its row, its nam
   await page.click('.dlg-overlay button', { text: 'Change' });
   // (its board its bench's part, format 6, #7925: silinx.json names none)
   await until(() => bench('ChgUno').parts.some((p) => p.type === 'arduino-nano') && !!read('ChgUno', 'nano/blinky.ino'), 'its board a Nano, its folder nano/');
+  // (and the open bench too: its Change… reads its parts, the Uno's until the project has reloaded it)
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench.circ.json')?.circuitEditor?.getModel().parts.some((p) => p.type === 'arduino-nano'), [], { what: 'the open bench\'s Nano', timeout: 30000 });
   // in Portuguese: its fields
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

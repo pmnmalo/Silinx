@@ -762,8 +762,10 @@ export const clashTip = c => (c.kind === 'same'
     ? `No HDL file: its module ${c.module} is the module of ${c.other}. Rename one of them.`
     : `No HDL file: ${c.target} holds something else. Generate HDL File… (right-click) writes its HDL to ${c.free}.`);
 export async function drawnHdlClashes() {
-  syncState.hdlClash = {};
-  if (!S.project) return;
+  // (found whole, then put in place: a row's menu opened meanwhile has the clashes of before, its Generate HDL File… too,
+  // not none while the files are read, #245, #8388)
+  if (!S.project) { syncState.hdlClash = {}; return; }
+  const found = {}, pj = S.project;
   const disk = new Set(filesState.diskTree || filesState.fileTree || []);
   const texts = {}, onBench = await benchDrawingOf();   // (a drawing of the bench: no HDL file to clash, #8219)
   const cands = [
@@ -781,7 +783,7 @@ export async function drawnHdlClashes() {
     if (c.kind === 'same' && designState.hdlToSch?.[c.file] && designState.hdlToSch[c.file] !== v.path) c = { ...c, kind: 'drawn', other: designState.hdlToSch[c.file] };
     // (#231: that file is its own HDL file, removed from the project: made again from it, once the user says so)
     else if (c.kind === 'same' && c.file === v.lost && !hdlInProject(c.file)) c = { ...c, kind: 'removed' };
-    syncState.hdlClash[v.path] = c;
+    found[v.path] = c;
     const key = `${S.project.name}|${v.path}|${c.kind}|${c.file}`;
     if (syncState.hdlClashWarned?.has(key)) continue;
     (syncState.hdlClashWarned ||= new Set()).add(key);
@@ -793,6 +795,7 @@ export async function drawnHdlClashes() {
         ? `WARNING: ${v.path} has no HDL file: its module ${c.module} is the module of ${c.other} (${c.file}). Rename one of them.`
         : `WARNING: ${v.path} has no HDL file: ${c.target} exists already and holds something else. Generate HDL File… (its right-click menu in the Design pane) writes its HDL to ${c.free}.`, 'warn');
   }
+  if (S.project === pj) syncState.hdlClash = found;
 }
 // the menu item of a drawing without its HDL file
 export const clashItem = file => (syncState.hdlClash?.[file] && syncState.hdlClash[file].kind !== 'drawn' ? { label: 'Generate HDL File…', action: () => resolveHdlClash(file) } : null);
