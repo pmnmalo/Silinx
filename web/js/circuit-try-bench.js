@@ -151,7 +151,7 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
     setSensed(id, prop, value) { const p = part(id), x = partDefOf(p)?.sense?.find((y) => y.prop === prop); if (x) set(sensePin(p, x), value); },
     /** A board's switch or button (`res`, its index `k`) on or off, as the Board Emulator's; a microcontroller board's
      *  button by its name (`res`: the Explorer 16/32's S3, #8362), as the System Emulator's. */
-    board(id, res, k, on) {
+    board(id, res, k, on, { atOnce = false } = {}) {
       const p = part(id), node = p?.label || id, b = boards().find((x) => x.id === node), key = `${res}${k}`;
       const x = b?.wiring && b.inputs.find((y) => y.res === res && y.idx === k);
       // (shown as set, a button the design leaves unused too; an FPGA's button let go shown down while the run holds it, #8457)
@@ -172,7 +172,7 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
       if (x?.kind === 'btn') {
         const n = `${node}.${key}`, press = (presses[n] ?? 0) + (on ? 1 : 0);
         if (on) presses[n] = press;
-        v.hold(node, x.pin, !!on, { fpga: true, released: () => { if (presses[n] === press) { mine[key] = false; render(); } } });
+        v.hold(node, x.pin, !!on, { fpga: true, atOnce, released: () => { if (presses[n] === press) { mine[key] = false; render(); } } });
       } else if (x) v.set(node, x.pin, on ? 1 : 0);
     },
     /** A board's rotary encoder turned a detent (`dir` 1 clockwise, -1 anticlockwise, #8496), as the Board Emulator's knob;

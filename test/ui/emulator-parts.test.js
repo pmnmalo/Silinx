@@ -160,9 +160,19 @@ uiTest('#8512 a push button Shift+clicked stays pressed until Shift+clicked agai
   await page.waitFor((t) => window.Silinx.active.circuitEditor.sim().time * 1000 >= t, [t0 + 1e12], { what: 'a second of the board\'s time', timeout: 60000 });
   await settledNow(page);
   assert.deepEqual([await pressed(page, sel), await lit(page, sel)], [true, true], 'BTN0 kept pressed');
-  // Shift+clicked again: let go, LED0 dark
+  // Shift+clicked again: let go at once (not held a real press's length, a hold the person ended), LED0 dark
   await shiftClick();
-  await page.waitFor((s) => !document.querySelector(`${s} [data-part=btn0] .circ-bd-btn`).classList.contains('circ-bd-pressed') && !document.querySelector(`${s} [data-part=led0]`).classList.contains('circ-bd-on'), [sel], { what: 'BTN0 let go, LED0 dark' });
+  await page.eval(() => new Promise((r) => requestAnimationFrame(() => r())));
+  assert.equal(await pressed(page, sel), false, 'BTN0 let go at once');
+  await page.waitFor((s) => !document.querySelector(`${s} [data-part=led0]`).classList.contains('circ-bd-on'), [sel], { what: 'LED0 dark' });
+  // paused: held by a Shift+click, let go by another at once, the board's time still (the old view's usability steps)
+  await page.click(`${BAR} .sysemu-run`);
+  await shiftClick();
+  assert.equal(await pressed(page, sel), true, 'BTN0 kept pressed while paused');
+  const t1 = await settledNow(page);
+  await shiftClick();
+  await page.eval(() => new Promise((r) => requestAnimationFrame(() => r())));
+  assert.deepEqual([await pressed(page, sel), await now(page)], [false, t1], 'BTN0 let go at once while paused');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))),
     ['WARNING:Silinx:647 - "basys2/src/follow.vhd" Line 3: Input <btn<3:1>> is never used.']);

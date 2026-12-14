@@ -38,8 +38,8 @@ const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) thro
 const emuKit = {
   actions: (page) => {
     const a = emuActions(page);
-    a.getDoc = async () => ({ cycle: await a.cycle(), held: await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .sys-emu :is(.emu-btn, .emu-sw).on')].map((b) => b.closest('[data-part]')?.dataset.part)),
-      leds: await a.leds(), display: displayText(await a.digits()), terminal: await page.eval(() => document.querySelector('.doc:not([hidden]) .sys-emu .emu-serial-out')?.textContent ?? null) });
+    a.getDoc = async () => ({ cycle: await a.cycle(), held: await a.held(),
+      leds: await a.leds(), display: displayText(await a.digits()), terminal: await page.eval(() => document.querySelector('.doc:not([hidden]) .circ-simbar .emu-serial-out')?.textContent ?? null) });
     return a;
   },
   invariants: () => ({}), hdlErrors: () => [], detached: () => [], dangling: () => [],
@@ -82,7 +82,7 @@ const num = (t) => Number(t.replace(/[^\d]/g, '') || 0);
 
 uiTest('usability: emulator: the stopwatch: started, two laps, stopped, the laps recalled, cleared; its display and LEDs the design\'s simulation\'s', E, async (page) => {
   const { s, lines, files } = await start(page, 'stopwatch', 'UsabEmuSw',
-    [...checked(['debounce', 'to_decimal', 'sevenseg', 'stopwatch'], 'stopwatch', 56, 23), 'Try it: stopwatch on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).', COMPILED]);
+    [...checked(['debounce', 'to_decimal', 'sevenseg', 'stopwatch'], 'stopwatch', 56, 23), 'Try it: stopwatch on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).', COMPILED]);
   const a = s.a, events = [], reads = [], when = {};
   // a button held down at the pause's cycle (Shift+click), the board run on 3 000 000 cycles (60 ms: the press
   // debounced), what it shows read, the button let go (`running`: the time runs, its LEDs alone read; `time`: the
@@ -138,7 +138,7 @@ const FRAME = 840000, VGA_WATCH = ['vga_hsync', 'vga_vsync', 'vga_red', 'vga_gre
 uiTest('usability: emulator: the vga: the VGA monitor\'s picture and timing the design\'s simulation\'s; SW0 on, BTN0 held: the square moved four pixels a frame', E, async (page) => {
   const { s, lines, files } = await start(page, 'vga', 'UsabEmuVga',
     // (its note: nothing of a display it has not, #5292)
-    [...checked(['vga_sync', 'vga'], 'vga', 31, 17), 'Try it: vga on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).', NOTE]);
+    [...checked(['vga_sync', 'vga'], 'vga', 31, 17), 'Try it: vga on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).', NOTE]);
   const a = s.a;
   // the picture after three frames, against the reference's first (its frame and its timing over two)
   await s.step('run', { cycles: 3 * FRAME }, async () => { await a.pause(); await a.runFor(3 * FRAME); });
@@ -173,7 +173,7 @@ uiTest('usability: emulator: the vga: the VGA monitor\'s picture and timing the 
 
 // (#5292: the emulator's note spoke of the display's digits for a design with no display wired)
 uiTest('usability: emulator: the vga: its note says nothing of a display it has not (#5292)', E, async (page) => {
-  const { lines } = await start(page, 'vga', 'UsabEmuVgaNote', [...checked(['vga_sync', 'vga'], 'vga', 31, 17), 'Try it: vga on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).', NOTE]);
+  const { lines } = await start(page, 'vga', 'UsabEmuVgaNote', [...checked(['vga_sync', 'vga'], 'vga', 31, 17), 'Try it: vga on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).', NOTE]);
   await lines([]);
 }, { timeout: 120000 });
 
@@ -182,14 +182,14 @@ const BIT = Math.floor(50e6 / 9600);
 
 uiTest('usability: emulator: the uart: a line typed in the Serial terminal echoed, BTN0\'s message; the terminal, the display and the LEDs the design\'s simulation\'s', E, async (page) => {
   const { s, lines, files } = await start(page, 'uart', 'UsabEmuUart',
-    [...checked(['uart_rx', 'uart_tx', 'debounce', 'sevenseg', 'uart'], 'uart', 38, 16), 'Try it: uart on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).', COMPILED,
+    [...checked(['uart_rx', 'uart_tx', 'debounce', 'sevenseg', 'uart'], 'uart', 38, 16), 'Try it: uart on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).', COMPILED,
       'Try it: bench: basys2: the serial terminal: TX: tx (pin A3) · RX: rx (pin J3).']);
   const a = s.a;
   const board = async () => ({ terminal: await a.terminal(), leds: await a.leds(), display: displayText(await a.digits()) });
   // a line typed and Enter: its characters and a CR sent; back as typed (the CR a line's end), the bytes counted
   await s.step('type', { line: 'Hi' }, async () => {
     await a.typeLine('Hi');
-    await page.waitFor((d) => document.querySelector(`${d} .emu-serial-out`).textContent === 'Hi\n', ['.doc:not([hidden]) .sys-emu'], { what: 'the echo', timeout: 60000 });
+    await page.waitFor((d) => document.querySelector(`${d} .emu-serial-out`).textContent === 'Hi\n', ['.doc:not([hidden]) .circ-simbar'], { what: 'the echo', timeout: 60000 });
     await a.pause();
   });
   const typed = await board();
@@ -197,7 +197,7 @@ uiTest('usability: emulator: the uart: a line typed in the Serial terminal echoe
   await s.step('run', {}, () => a.run());
   await s.step('click', { button: 'BTN0' }, async () => {
     await a.button(0);
-    await page.waitFor((d) => document.querySelector(`${d} .emu-serial-out`).textContent.endsWith('Silinx!\n'), ['.doc:not([hidden]) .sys-emu'], { what: 'the message', timeout: 60000 });
+    await page.waitFor((d) => document.querySelector(`${d} .emu-serial-out`).textContent.endsWith('Silinx!\n'), ['.doc:not([hidden]) .circ-simbar'], { what: 'the message', timeout: 60000 });
     await a.pause();
   });
   const sent = await board();

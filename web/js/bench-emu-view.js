@@ -360,8 +360,9 @@ export function mountSystemEmulator(host, opts) {
     set(node, pin, value) { ready?.set(node, pin, value); },
     /** A processor board's button (its pin: the Explorer 16/32's S3, #8362), an FPGA's (`fpga`: fpgaPressEnd, #8457) pressed
      *  (on) or let go as its click does: let go, held down for PRESS_MS (#5618), then `released()`. */
-    hold(node, pin, on, { released = null, fpga = false } = {}) {
-      const key = `${node}.${pin}`, until = fpga ? fpgaPressEnd(ready?.inputs.plan.fpga.find(f => f.id === node)?.clock.period, { max, factor, rate }) : from => from + PRESS_MS * 1e9;
+    hold(node, pin, on, { released = null, fpga = false, atOnce = false } = {}) {
+      // (`atOnce`: let go now, a hold the person made and ended, a Shift+click's, #8512)
+      const key = `${node}.${pin}`, until = atOnce ? from => from : fpga ? fpgaPressEnd(ready?.inputs.plan.fpga.find(f => f.id === node)?.clock.period, { max, factor, rate }) : from => from + PRESS_MS * 1e9;
       if (on) { holds.press(key, { now: clock.now, busy: !!clock.busy }); ready?.set(node, pin, 1); return; }
       holds.release(key, { until, now: clock.now, go: () => { ready?.set(node, pin, 0); released?.(); } });
     },

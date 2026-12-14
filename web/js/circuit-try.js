@@ -91,7 +91,7 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   }
   function stopBench() { if (bench) import('./circuit-try-terminal.js').then((m) => m.closeLine()); bench?.stop(); bench = null; }
   /** A board's switch or button (`res`, its index `k`) on or off on the bench's run (#7785). */
-  function boardInput(id, res, k, on) { if (!bench) return; sim.board(id, res, k, on); render(); }
+  function boardInput(id, res, k, on, opts) { if (!bench) return; sim.board(id, res, k, on, opts); render(); }
   function boardNudge(id, res, dir) { if (!bench) return; sim.nudge(id, res, dir); render(); }
   function boardTurn(id, dir) { if (!bench) return; sim.turn(id, dir); render(); }   // (a board's knob, #8496)
   function boardPower(id, on) { if (!bench) return; sim.power(id, on); render(); }   // (a board's power switch, #8504)
