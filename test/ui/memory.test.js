@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT, chromeOnly } from './harness.js';
-import { tryOwn, TRY_DOC, closeTry } from './try-device.js';
+import { tryOwnOnBench, stopBench } from './try-device.js';
 
 let env;
 // (forced garbage collection and heap metrics: Chrome DevTools Protocol)
@@ -152,7 +152,7 @@ uiTest('memory: ISim and Try it, run and closed, leave nothing behind', E, async
   }, { warmUp: 12 });   // the simulator's and the parsers' code is compiled and optimised over its first runs (on CI: 50 KB / run after 3; 40 after 8 once the parsers grew, #189)
   await page.setView('impl');
   // (Try it's run workers, web/js/bench-remote.js's, counted by the page's Worker: made and terminated; the Board
-  // Emulator's until #8051 phase 6)
+  // Emulator's until #8051 phase 6; the bench's Try it's since #8503: started and stopped on the bench's drawing, kept open)
   await page.eval(() => {
     if (window.__workers) return;
     const W = window.Worker, n = window.__workers = { made: 0, ended: 0 };
@@ -162,12 +162,12 @@ uiTest('memory: ISim and Try it, run and closed, leave nothing behind', E, async
     };
   });
   const live = () => page.eval(() => window.__workers.made - window.__workers.ended);
-  await noLeak(page, 'Try it: run and close', 5, async () => {
-    await tryOwn(page);
-    await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.now > 0, [TRY_DOC], { what: 'Try it\'s time advancing' });
-    // the run in a worker of its own (#427), terminated with the document
+  await noLeak(page, 'Try it: run and stop', 5, async () => {
+    await tryOwnOnBench(page);
+    await page.waitFor(() => window.Silinx.active.circuitEditor.sim().time > 0, [], { what: 'Try it\'s time advancing' });
+    // the run in a worker of its own (#427), terminated once it stops
     assert.equal(await live(), 1, 'Try it\'s worker');
-    await closeTry(page);
+    await stopBench(page);
     await page.waitFor(() => window.__workers.made === window.__workers.ended, [], { what: 'Try it\'s worker terminated', timeout: 30000 });
   }, { warmUp: 12 });   // the page code is optimised over its first runs (the Board Emulator's: KB per run 1000, 160, 76, then 17-88 up to the 11th, 0-5 from the 12th on, #517; Try it's view freed on close, #8173)
   await withinBudget(page);

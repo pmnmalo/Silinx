@@ -14,7 +14,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, tick } from './harness.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench } from './try-device.js';
 import { CONTRAST } from './contrast.js';
 
 let env;
@@ -25,9 +25,6 @@ const MIN = 3;
 
 // texts left out on purpose (a selector each, with the reason), in every theme or in one
 const EXCEPTIONS = [
-  // the board emulator's board is a picture (drawn behind the labels, which the scan cannot see):
-  // its silkscreen and port labels are coloured for the board, not for the page
-  { skip: '.emu-pcb' },
   // a pin already used in the pin planner: dimmed (and struck through) on purpose in the light theme
   { theme: 'light', skip: '.pin-planner .pp-res .res.used' },
 ];
@@ -330,8 +327,8 @@ for (const theme of ['dark', 'light']) {
     await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'ISim', timeout: 30000 });
     await check('ISim');
     await page.setView('impl');
-    await tryOwn(page);
-    await check('board emulator');
+    await tryOwnOnBench(page);   // (the bench's Try it, #8503: its board drawn on the bench, its run's panel)
+    await check('Try it on the bench');
     assert.deepEqual(bad, []);
   }, { timeout: 120000 });
 
