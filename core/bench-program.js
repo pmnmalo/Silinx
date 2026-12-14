@@ -72,14 +72,15 @@ export function stepLine(s) {
 }
 
 /** A step's board for the FPGA programmer `tool`: the request's options that pick it (djtgcfg's device by its serial
- *  number, openFPGALoader's FTDI serial), or null when the tool cannot pick a board by its serial number (the first one
+ *  number, adepttool's by its index, openFPGALoader's FTDI cable by its serial), or null when the tool cannot pick a board by its serial number (the first one
  *  it finds is programmed). */
 export function toolBoard(tool, device) {
   if (!device?.serial) return null;
   if (tool === 'djtgcfg') return { device: `SN:${device.serial}` };
   // (adepttool's basys2_prog.py: the board's index in its order, the listing's, server/adept-serials.js, #8484)
   if (tool === 'adepttool') return device.adept != null ? { device: String(device.adept) } : null;
-  if (tool === 'openFPGALoader') return { ftdiSerial: device.serial };
+  // (openFPGALoader picks an FTDI cable by its serial number only, #8485: not a DFU bootloader nor a USB-Blaster)
+  if (tool === 'openFPGALoader') return device.vendor === '0403' ? { ftdiSerial: device.serial } : null;
   return null;
 }
 

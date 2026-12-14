@@ -74,6 +74,10 @@ test('#5489 the programmer\'s option that picks a board by its serial number', (
   assert.deepEqual(toolBoard('djtgcfg', ADEPT), { device: 'SN:D1' });
   assert.deepEqual(toolBoard('openFPGALoader', { vendor: '0403', product: '6010', serial: '210183A' }), { ftdiSerial: '210183A' });
   assert.equal(toolBoard('adepttool', ADEPT), null);
+  // (#8485: openFPGALoader picks an FTDI cable only: not an OrangeCrab's DFU bootloader, not a USB-Blaster)
+  assert.equal(toolBoard('openFPGALoader', { vendor: '1209', product: '5af0', serial: 'OC1' }), null);
+  assert.equal(toolBoard('openFPGALoader', { vendor: '09fb', product: '6001', serial: 'B1' }), null);
+  assert.deepEqual(toolBoard('openFPGALoader', { vendor: '0403', product: '6015', serial: 'K1' }), { ftdiSerial: 'K1' });
   assert.equal(toolBoard('djtgcfg', { vendor: '1443', product: '0007' }), null, 'no serial number: the tool\'s first board');
 });
 

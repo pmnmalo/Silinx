@@ -1,6 +1,6 @@
 // Silinx - a System's nodes matched to the boards connected to the computer by their USB id (#5489's part 2, roadmap
-// #5479's phase 2, docs/SYSTEMS.md): each FPGA and microcontroller node's USB ids (its board's: an FPGA board's the
-// programmer's the browser drives, core/usb-program.js usbTarget; an Arduino's USB serial chips; the Explorer 16/32's
+// #5479's phase 2, docs/SYSTEMS.md): each FPGA and microcontroller node's USB ids (its board's: an FPGA board's on-board
+// programmer's, fpgaUsbIds; an Arduino's USB serial chips; the Explorer 16/32's
 // on-board debugger, Microchip's), or the node's own (`usb`: { vendor, product, serial }, its board's serial number told
 // apart from another of the same kind), matched to the devices the computer sees (server/usb-devices.js). A node with no
 // board, and a board that could be one of two nodes or two boards that could be one node, are said, their exact messages
@@ -12,7 +12,7 @@
 // Isomorphic ES module, no DOM.
 import { mcuBoard } from './bench-doc.js';
 import { nodeBoard } from './bench-fpga-project.js';
-import { usbTarget } from './usb-program.js';
+import { usbOf, usbTarget } from './usb-program.js';
 import { bitstreamExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { usbIdText } from './usb-id.js';
 
@@ -34,15 +34,35 @@ export const MCU_USB = {
   'msp-exp430fr2433': [{ vendor: '2047', product: '0013' }],
 };
 
+// (an FPGA board's on-board programmer whose USB the browser does not drive, by its tools' cable, #8485: an embedded
+// Xilinx Platform Cable (xc3sprog's xpc: Xilinx's vendor id, its product before and after its firmware), an FT2232 (the
+// EDGE Spartan 6's, the Papilio One's), an Intel board's USB-Blaster or USB-Blaster II (before and after its firmware))
+const id = (vendor, product = null) => ({ vendor, product });
+const CABLE_USB = {
+  xpc: [id('03fd')], ft2232: [id('0403', '6010')], papilio: [id('0403', '6010')],
+  'usb-blaster': [id('09fb', '6001')], 'usb-blasterII': [id('09fb', '6010'), id('09fb', '6810')],
+};
+/** An FPGA board's USB ids: its programmer's the browser drives (core/usb-program.js usbTarget); a Digilent Adept board's
+ *  (djtgcfg's or adepttool's: Digilent's vendor id); else the cable of a tool of its own programmer, not an external one
+ *  (CABLE_USB); [] when it is programmed through an external cable only (the Mimas V2's, the S3 Starter's parallel port) or
+ *  Silinx has no id of it. */
+export function fpgaUsbIds(b) {
+  if (!b) return [];
+  const t = usbOf(b) && usbTarget({ board: b, device: b.device, file: `x${bitstreamExtOf(b.device)}` });
+  if (t) return t.filters.map(f => id(hex4(f.vendorId), f.productId != null ? hex4(f.productId) : null));
+  const tools = b.programmer?.tools || {};
+  if (tools.djtgcfg || tools.adepttool) return [id('1443')];
+  const own = Object.values(tools).filter(x => x.onboard !== false).map(x => CABLE_USB[x.cable]).find(Boolean);
+  return own ? own.map(x => ({ ...x })) : [];
+}
+
 /** The USB ids a node's board may have ([{ vendor, product }]): the node's own (its usb's vendor and product) when given,
  *  else its board's; [] when neither is known (a board Silinx has no USB id of). */
 export function nodeUsbIds(node) {
   if (node?.usb?.vendor) return [{ vendor: node.usb.vendor, product: node.usb.product ?? null }];
   if (node?.kind === 'mcu') return MCU_USB[node.board] || [];
   if (node?.kind !== 'fpga') return [];
-  const b = nodeBoard(node);
-  const t = b && usbTarget({ board: b, device: b.device, file: `x${bitstreamExtOf(b.device)}` });
-  return (t?.filters || []).map(f => ({ vendor: hex4(f.vendorId), product: f.productId != null ? hex4(f.productId) : null }));
+  return fpgaUsbIds(nodeBoard(node));
 }
 
 // a device matched by an id: its vendor, and its product when the id says one

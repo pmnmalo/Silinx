@@ -47,8 +47,10 @@ async function systemNode(name, id) {
 async function fpgaTool(n) {
   const { resolveOptions } = await import('./programmer.js');
   const tool = resolveOptions({}, await loadConfig(), n.board).tool;
-  const ok = toolBoard(tool, { serial: 'x', adept: 0 });
-  return { tool, why: ok ? null : `${tool} cannot pick a board by its serial number: Identify needs djtgcfg (Digilent Adept), adepttool or openFPGALoader (the board's programming tool)` };
+  // (a board of its own USB ids, #8485: openFPGALoader picks an FTDI cable only)
+  const ok = toolBoard(tool, { serial: 'x', adept: 0, vendor: nodeUsbIds(n)[0]?.vendor });
+  return { tool, why: ok ? null : tool === 'openFPGALoader' ? 'openFPGALoader picks only an FTDI cable by its serial number, not this board\'s: connect one board of its kind at a time'
+    : `${tool} cannot pick a board by its serial number: Identify needs djtgcfg (Digilent Adept), adepttool or openFPGALoader (the board's programming tool)` };
 }
 
 /**

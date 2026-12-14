@@ -48,6 +48,15 @@ test('#5489 each node\'s USB ids: its board\'s (the FPGA board\'s programmer, th
   assert.deepEqual(nodeUsbIds({ ...UNO, board: 'explorer-1632' }), [{ vendor: '04d8', product: null }]);
   assert.deepEqual(nodeUsbIds({ ...NANO, usb: { vendor: '10c4', product: 'ea60' } }), [{ vendor: '10c4', product: 'ea60' }], 'its own');
   assert.deepEqual(nodeUsbIds({ ...FPGA, board: 'nope' }), []);
+  // (#8485: a board whose USB the browser does not drive, its own programmer's ids, never the Adept's; an external cable's: none)
+  const ids = board => nodeUsbIds({ ...FPGA, board, variant: undefined }).map(usbIdText);
+  assert.deepEqual(ids('s3e-starter'), ['03fd'], 'its embedded Platform Cable');
+  assert.deepEqual(ids('papilio-one'), ['0403:6010']);
+  assert.deepEqual(ids('edge-spartan6'), ['0403:6010']);
+  assert.deepEqual(ids('de10-lite'), ['09fb:6001'], 'its USB-Blaster');
+  assert.deepEqual(ids('de1-soc'), ['09fb:6010', '09fb:6810'], 'its USB-Blaster II, after and before its firmware');
+  assert.deepEqual([ids('mimas-v2'), ids('elbert-v2'), ids('s3-starter')], [[], [], []], 'an external JTAG cable');
+  assert.deepEqual([ids('nexys3'), ids('cmod-s6')], [['1443'], ['1443']]);
   assert.deepEqual(nodeUsbIds({ id: 'term', kind: 'terminal' }), []);
 });
 
@@ -141,3 +150,22 @@ test('#8232 its board\'s serial number not connected, another of its kind is: ne
   assert.equal(matchBoards(sys(UNO), [UNO_A]).nodes[0].candidates, undefined);
 });
 
+
+test('#8485 every FPGA board: Digilent\'s Adept id only for an Adept board (djtgcfg or adepttool), its ids its programmer\'s', async () => {
+  const { BOARDS } = await import('../core/boards.js');
+  const { fpgaUsbIds } = await import('../core/bench-usb.js');
+  const list = Array.isArray(BOARDS) ? BOARDS : Object.values(BOARDS);
+  assert.ok(list.length > 50);
+  for (const b of list) {
+    const ids = fpgaUsbIds(b), tools = b.programmer?.tools || {};
+    assert.equal(ids.some(i => i.vendor === '1443'), !!(tools.djtgcfg || tools.adepttool), `${b.id}: ${ids.map(usbIdText).join(' ')}`);
+    for (const i of ids) assert.match(usbIdText(i), /^[0-9a-f]{4}(:[0-9a-f]{4})?$/, b.id);
+  }
+  // (a connected Basys2 is no candidate of a DE10-Lite, nor of a Mimas V2)
+  const BASYS2 = { vendor: '1443', product: '0007', serial: 'D1' };
+  for (const board of ['de10-lite', 'mimas-v2', 's3e-starter']) {
+    const m = matchBoards({ nodes: [{ id: 'f', kind: 'fpga', board }] }, [BASYS2]);
+    assert.equal(m.nodes[0].device, null, board);
+    assert.deepEqual(m.nodes[0].candidates ?? [], [], board);
+  }
+});

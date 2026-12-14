@@ -204,3 +204,20 @@ test('#8484 two Basys2 with no USB serial number: their own from adepttool, boar
     await writeConfig({ mode: 'silinx', paths: { adepttool: fakes.adept, 'usb-devices': USB, 'arduino-cli': CLI } });
   }
 });
+
+test('#8485 a DE10-Lite: a connected Basys2 is not one of its boards, its USB-Blaster is; openFPGALoader cannot pick it: refused, said; the MCP\'s', { skip: POSIX_ONLY }, async () => {
+  await built('de');
+  const bench = JSON.parse(await P.readFile('de', 'bench.circ.json'));
+  const part = bench.parts.find(p => (p.label || p.id) === 'fpga');
+  part.type = 'fpga-de10-lite';
+  delete part.variant;
+  await P.writeFile('de', 'bench.circ.json', JSON.stringify(bench));
+  const B1 = { vendor: '09fb', product: '6001', serial: 'B1', name: 'USB-Blaster' };
+  boards([D1, B1]);
+  const c = await I.identifyCandidates('de', 'fpga');
+  assert.deepEqual(c.candidates.map(x => x.device), [B1], 'its USB-Blaster, not the Basys2\'s Adept');
+  assert.equal(c.refused, 'openFPGALoader picks only an FTDI cable by its serial number, not this board\'s: connect one board of its kind at a time');
+  await assert.rejects(I.startIdentify('de', { node: 'fpga', number: 1 }), { message: `fpga: ${c.refused}` });
+  const list = await tool('program_board').run({ project: 'de', device: 'fpga', identify: true });
+  assert.equal(list.text, [`fpga (Terasic DE10-Lite): 1 connected board(s) of its kind. Identify cannot signal them: ${c.refused}`, '  1: USB 09fb:6001, serial B1 (USB-Blaster) (now fpga\'s)'].join('\n'));
+});
