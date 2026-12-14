@@ -1,4 +1,4 @@
-// UI (#5383): Try it's oscilloscope on a Basys 3, its event-driven engine (#8051 phase 6b: the Board Emulator's test moved
+// UI (#5383): Try it's oscilloscope (in its panel, on the bench's drawing since #8372) on a Basys 3, its event-driven engine (#8051 phase 6b: the Board Emulator's test moved
 // to Try it): a design whose `tick` toggles every 4 clocks of 100 MHz (12.5 MHz, half the time high); CH1 on it, its time
 // base turned down to 100 ns a division: its trace, its frequency and duty cycle measured; in Portuguese. The compiled
 // engine: the channels disabled, why in their tip and once in the console when the box is used, not at its opening
@@ -7,7 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -26,7 +26,7 @@ begin
   led <= std_logic_vector(cnt);
 end rtl;
 `;
-const D = '.doc:not([hidden]) .sys-emu .emu-scope';
+const D = '.doc:not([hidden]) .try-panel .emu-scope';
 // the engine chosen for every Try it (its side panel's, remembered: web/js/bench-emu-side.js)
 const setEngine = (page, e) => page.eval(async (x) => { const [{ prefKey }, { ENGINE_KEY }] = await Promise.all([import('/js/prefs.js'), import('/core/emulate-engine.js')]); if (x) localStorage.setItem(prefKey(ENGINE_KEY), x); else localStorage.removeItem(prefKey(ENGINE_KEY)); }, e);
 // (the project's own device in Try it, on the Basys 3)
@@ -35,8 +35,8 @@ async function tryTick8(page, name, engine) {
   await makeProject(env, { name, board: 'basys3', device: resolveBoard('basys3').device, files: { 'src/tick8.vhd': TOP }, top: 'tick8', constraints: 'constraints/tick8.xdc' });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  const node = await tryOwn(page);
-  assert.equal(await page.eval((n) => document.querySelector(`.doc:not([hidden]) .sys-emu .sysemu-fpga[data-node="${n}"] .sysemu-engine`).value, node), engine);
+  const node = await tryOwnOnBench(page);
+  assert.equal(await page.eval((n) => document.querySelector(`.doc:not([hidden]) .try-panel .sysemu-fpga[data-node="${n}"] .sysemu-engine`).value, node), engine);
   await page.waitFor((d) => document.querySelector(d), [D], { what: 'the scope box', timeout: 120000 });
   return node;
 }
@@ -47,7 +47,7 @@ uiTest('#5383 Try it\'s oscilloscope: a signal\'s trace, its frequency and duty 
   await tryTick8(page, 'EmuScope', 'event');
   assert.equal(await page.eval((d) => document.querySelector(`${d} h4`).textContent, D), 'Oscilloscope');
   // the Watch first, the scope right after it (#1399, #5671)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .sys-emu .sysemu-look .emu-box > h4')].slice(0, 2).map((x) => x.textContent)), ['Watch', 'Oscilloscope']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .try-panel .sysemu-look .emu-box > h4')].slice(0, 2).map((x) => x.textContent)), ['Watch', 'Oscilloscope']);
   // CH1 on tick, 100 ns a division (from 1 µs: three steps down)
   await page.eval((d) => { const s = document.querySelector(`${d} .emu-scope-ch1`); s.value = [...s.options].find((o) => /(^|\.)tick$/.test(o.textContent)).value; s.dispatchEvent(new Event('change')); }, D);
   for (let k = 0; k < 3; k++) await knob(page, 'scope-t-down');

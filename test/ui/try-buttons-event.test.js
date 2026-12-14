@@ -1,16 +1,18 @@
 // UI: Try it's push buttons on the event-driven engine (#5849, #8134): a button clicked and let go is held down, lit, as a
 // real press (#3109) but never longer than a second of the user's time at the rate the board runs (core/emulate-press.js
-// pressEnd's rate, the System Emulator's measured rate: web/js/bench-emu-view.js fpgaView). Without it the press was
-// held until the design had seen 100 ms of the board's time, 5,000,000 cycles at 50 MHz, a minute or more of the
-// event-driven engine's, the button seen stuck (the Board Emulator's #5849, back in Try it: #8134). Every board's buttons
-// are web/js/emulator-board.js's mkButton: on the boards of every family (Spartan-3E, Spartan-6, 7-series, Zynq-7000,
-// iCE40, ECP5, Gowin, Intel; active-low buttons and LEDs too), the design's LED following its button. On the Basys2 too
-// a long press (let go at once), a release away from the button (the pointer captured) and a pointer cancel. No warnings.
+// pressEnd's rate, the run's measured rate: web/js/bench-emu-view.js). Without it the press was held until the design had
+// seen 100 ms of the board's time, 5,000,000 cycles at 50 MHz, a minute or more of the event-driven engine's, the button
+// seen stuck (the Board Emulator's #5849, back in Try it: #8134). On the bench's drawing since #8372: each board's button
+// and LED found by the design's signal drawn under it (btn<0>, led<0>), on the boards of every family (Spartan-3E,
+// Spartan-6, 7-series, Zynq-7000, iCE40, ECP5, Gowin, Intel; active-low buttons and LEDs too), the design's LED following
+// its button. On the Basys2 too a long press (let go at once), a release away from the button (the pointer captured) and
+// a pointer cancel. No warnings.
 // (The Board Emulator's own test, test/ui/emu-buttons-event.test.js, goes with it: #8051 phase 6.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
+import { tryOwnOnBench, boardArtOf } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -32,43 +34,64 @@ begin
   led <= std_logic_vector(q(23 downto 22)) & btn;
 end rtl;
 `;
-const EMU = '.doc:not([hidden]) .sys-emu';
-// (a board drawn: its part's data-part; a board with no drawing, the DE boards': the generic rows' cells, #5849)
-const part = (name, label, cls) => `${EMU} [data-part=${name}] .${cls}, ${EMU} .emu-cell[title^="${label} = "] .${cls}`;
-const BTN = part('btn0', 'BTN0', 'emu-btn');
-const LED = part('led0', 'LD0', 'emu-led');
-const down = (page) => page.eval((b) => document.querySelector(b).classList.contains('on'), BTN);
-const led0 = (page) => page.eval((l) => document.querySelector(l).style.background, LED);
-const centre = (page, sel) => page.eval((s) => {
-  const el = document.querySelector(s);
-  el.scrollIntoView({ block: 'center', inline: 'center' });
-  const r = el.getBoundingClientRect();
-  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-}, sel);
+const BAR = '.doc:not([hidden]) .try-panel';
+// the board's part the design's signal `sig` is drawn under (its [data-part] element's selector)
+let BTN = null, LED = null;
+// (a board whose LEDs draw no signal: its first LED, led0 or led_n0, where the constraints put led<0>)
+const partOf = (page, art, sig, first = []) => page.eval((a, x, f) => {
+  const t = [...document.querySelectorAll(`${a} .circ-bd-port`)].find((e) => e.textContent === x);
+  const name = t?.dataset.port ?? f.find((n) => document.querySelector(`${a} [data-part="${n}"]`));
+  return name ? `${a} [data-part="${name}"]` : null;
+}, art, sig, first);
+// a board's constraints when the generated ones put the design's ports elsewhere: the Tang Nano 9K's btn and led on its
+// header J6's breadboard parts (a kit the bench does not draw, #8372), here on its own S1, S2 and LED1..LED4 (active low)
+const CONSTRAINTS = {
+  tangnano9k: ['top.cst', ['IO_LOC "clk" 52;', 'IO_PORT "clk" IO_TYPE=LVCMOS33;', ...[['btn[0]', 3], ['btn[1]', 4], ['led[0]', 10], ['led[1]', 11], ['led[2]', 13], ['led[3]', 14]]
+    .flatMap(([p, n]) => [`IO_LOC "${p}" ${n};`, `IO_PORT "${p}" IO_TYPE=LVCMOS18;`])].join('\n') + '\n'],
+};
+const down = (page) => page.eval((b) => !!document.querySelector(b).querySelector('.circ-bd-pressed'), BTN);
+const led0 = (page) => page.eval((l) => !!document.querySelector(l).matches('.circ-bd-on, :has(.circ-bd-on)'), LED);
+// the part's centre, the view panned to bring it out from under Try it's panel if it is (a trackpad's two fingers)
+async function centre(page, sel) {
+  const where = () => page.eval((s) => {
+    const el = document.querySelector(s), r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    const c = el.closest('svg.circuit-editor, .circ-canvas svg')?.getBoundingClientRect() ?? el.ownerSVGElement.getBoundingClientRect();
+    return { x, y, seen: el.contains(document.elementFromPoint(x, y)), cx: c.x + c.width / 2, cy: c.y + c.height / 2 };
+  }, sel);
+  let at = await where();
+  if (!at.seen) {
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.cx, y: at.cy, deltaX: at.x - at.cx + 0.5, deltaY: at.y - at.cy + 0.5 });
+    at = await where();
+    assert.ok(at.seen, `${sel}: under another element`);
+  }
+  return { x: at.x, y: at.y };
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readies = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: bench: .+ ready, /.test(l.textContent)).length);
 // let go: within a second and a half (a second's hold, a frame's slack); before #8134: a minute or more
 const LET_GO_MS = 1500;
 async function letGo(page, what) {
   const t = Date.now();
-  await page.waitFor((b) => !document.querySelector(b).classList.contains('on'), [BTN], { what: `${what}: BTN0 let go`, timeout: 2 * LET_GO_MS });
+  await page.waitFor((b) => !document.querySelector(b).querySelector('.circ-bd-pressed'), [BTN], { what: `${what}: BTN0 let go`, timeout: 2 * LET_GO_MS });
   assert.ok(Date.now() - t <= LET_GO_MS + 300, `${what}: let go after ${Date.now() - t} ms`);
 }
 
-// the design tried on its board, on the event-driven engine (its FPGA's box in the side panel), at Max speed
+// the design tried on its board, on the event-driven engine (its FPGA's box in Try it's panel), at Max speed
 async function tryOn(page, board, name) {
-  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { 'src/btns.vhd': DESIGN }, top: 'btns' });
+  const [file, text] = CONSTRAINTS[board] ?? [];
+  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { 'src/btns.vhd': DESIGN, ...(file ? { [`constraints/${file}`]: text } : {}) }, top: 'btns', ...(file ? { constraints: `constraints/${file}` } : {}) });
   await page.openProject(name);
-  assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
-  await page.waitFor((e) => document.querySelector(`${e} .sysemu-engine`) && window.Silinx.active?.emulator?.state()?.running, [EMU], { what: 'Try it\'s board', timeout: 60000 });
-  await page.eval((e) => {
+  if (!file) assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
+  const node = await tryOwnOnBench(page, { timeout: 60000 }), art = await boardArtOf(page, node);
+  BTN = await partOf(page, art, 'btn<0>'); LED = await partOf(page, art, 'led<0>', ['led0', 'led_n0']);
+  assert.ok(BTN && LED, `${board}: btn<0> and led<0> drawn under its parts`);
+  await page.eval((b) => {
     // (Max speed, the Board Emulator's on the event-driven engine: unpaced, no warning that it runs slower than real time)
-    const s = document.querySelector(`${e} .sysemu-speed`); s.value = 'max'; s.dispatchEvent(new Event('change', { bubbles: true }));
-    const g = document.querySelector(`${e} .sysemu-engine`); g.value = 'event'; g.dispatchEvent(new Event('change', { bubbles: true }));
-  }, EMU);
-  await page.waitFor(async (e) => document.querySelector(`${e} .sysemu-engine`)?.value === 'event' && window.Silinx.active?.emulator?.state()?.running
-    && [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: bench: .+ ready, /.test(l.textContent)).length === 2, [EMU],
+    const s = document.querySelector(`${b} .sysemu-speed`); s.value = 'max'; s.dispatchEvent(new Event('change', { bubbles: true }));
+    const g = document.querySelector(`${b} .sysemu-engine`); g.value = 'event'; g.dispatchEvent(new Event('change', { bubbles: true }));
+  }, BAR);
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-engine`)?.value === 'event' && /Pause/.test(document.querySelector(`${b} .sysemu-run`)?.textContent ?? '')
+    && [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: bench: .+ ready, /.test(l.textContent)).length === 2, [BAR],
   { what: 'run again on the event-driven engine', timeout: 90000 });
   assert.equal(await readies(page), 2);
   await sleep(1200);   // (running a second: its rate measured)
@@ -81,14 +104,14 @@ async function click(page, what, { hold = 80 } = {}) {
   await page.mouse('mouseMoved', at.x, at.y);
   await page.mouse('mousePressed', at.x, at.y);
   assert.equal(await down(page), true, `${what}: pressed`);
-  await page.waitFor((l, r) => document.querySelector(l).style.background !== r, [LED, rest], { what: `${what}: LED0 lit by the press`, timeout: 5000 });
+  await page.waitFor((l, r) => !!document.querySelector(l).matches('.circ-bd-on, :has(.circ-bd-on)') !== r, [LED, rest], { what: `${what}: LED0 lit by the press`, timeout: 5000 });
   await sleep(hold);
   await page.mouse('mouseReleased', at.x, at.y);
   return rest;
 }
 async function backToRest(page, rest, what) {
-  await page.waitFor((l, r) => document.querySelector(l).style.background === r, [LED, rest], { what: `${what}: LED0 back`, timeout: 3000 })
-    .catch(async (e) => { throw new Error(`${e.message}: ${rest} → ${await led0(page)}, ${JSON.stringify(await page.eval(() => window.Silinx.active.emulator.state()?.boards))}`.slice(0, 900)); });
+  await page.waitFor((l, r) => !!document.querySelector(l).matches('.circ-bd-on, :has(.circ-bd-on)') === r, [LED, rest], { what: `${what}: LED0 back`, timeout: 3000 })
+    .catch(async (e) => { throw new Error(`${e.message}: ${rest} → ${await led0(page)}`); });
 }
 async function noWarnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
@@ -108,7 +131,7 @@ for (const board of ['basys2', 'nexys2', 'nexys3', 'atlys', 'mimas-v2', 'basys3'
       await backToRest(page, r2, 'clicked again');
       // a long press, two seconds: let go at once
       await click(page, 'a long press', { hold: 2000 });
-      await page.waitFor((b) => !document.querySelector(b).classList.contains('on'), [BTN], { what: 'a long press: let go at once', timeout: 300 });
+      await page.waitFor((b) => !document.querySelector(b).querySelector('.circ-bd-pressed'), [BTN], { what: 'a long press: let go at once', timeout: 300 });
       // let go away from the button: the button holds the pointer, its release its own
       const at = await centre(page, BTN);
       await page.mouse('mouseMoved', at.x, at.y);

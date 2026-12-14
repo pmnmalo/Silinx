@@ -79,7 +79,11 @@ uiTest('#8135 Try it\'s "Run anyway?" in Portuguese', E, async (page) => {
   try {
     await page.openProject('TryAnywayPt');
     await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length >= 3, [], { what: 'the nodes' });
-    await page.eval(() => { import('/js/bench-emu-open.js').then((m) => m.openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'], models: { fpga: 'postsynth' } })); });
+    // (its model the Try it Properties', set as the user does; the FPGA's Try it, its row's menu's)
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+    await postSynthesis(page, 'TryAnywayPt');
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await runRowItem(page, '#hier', 'fpga', 'Experimentar');
     await page.waitFor(() => document.querySelector('.dlg-overlay .msg-text')?.textContent, [], { what: 'the question', timeout: 60000 });
     const text = await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent);
     assert.match(text, /^O circuito tem 1 erro\(s\) de elaboração, 1 deles instâncias de células ou entidades sem modelo \(não fariam nada\):/);

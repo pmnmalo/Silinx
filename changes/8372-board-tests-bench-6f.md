@@ -1,0 +1,2 @@
+In detail:
+- Twelve more Try it tests moved from the old Try it view onto the bench's Try it: "Run anyway?" on a model with no cell's model, a device tried alone, the Watch and the oscilloscope, an FPGA board's serial terminal, the signals at a board's parts, Try it's panel, the toolbars, a release's bench, every family's buttons on the event-driven engine, Try it while hidden and its ⋮ menu (#8372 phase 6f).

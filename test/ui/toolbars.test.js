@@ -1,5 +1,5 @@
 // UI (#1409): the documents' toolbars alike in the Silinx interface (the Tasks layout): the HDL editor's, the schematic's,
-// the truth table's, the ASM and FSM editors', SSim's, the board emulator's, the pin planner's, one height, the same
+// the truth table's, the ASM and FSM editors', SSim's, Try it's bench's (the board emulator's before), the pin planner's, one height, the same
 // padding, every button, icon button and field in them as high (--m-tool-h), light and dark; a page's fields as high as
 // its buttons (Find in Project); on a touch screen every button 40 px, a tree's rows 32 px, the tools 36 px; a toolbar
 // with a menu at the right of its first line keeps the menu's place free (#2331).
@@ -7,7 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -64,9 +64,9 @@ for (const theme of ['light', 'dark']) {
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim-toolbar')?.getClientRects().length > 0, [], { what: 'the simulation', timeout: 60000 });
     bars.ssim = await toolbar(page);
     await go(page, 'edit');
-    await tryOwn(page);   // (Try it's board, #8051 phase 6: the Board Emulator's place)
+    await tryOwnOnBench(page);   // (Try it's board, #8051 phase 6: the Board Emulator's place; the bench's drawing's since #8372)
     bars.emulator = await toolbar(page);
-    await page.eval(() => document.querySelector('.doc:not([hidden]) .sys-emu .sysemu-run')?.click());   // (paused)
+    await page.eval(() => document.querySelector('.doc:not([hidden]) .try-panel .sysemu-run')?.click());   // (paused)
     await go(page, 'impl');
     await page.dblclick('#procs li[data-proc="pins"] > .row');   // (its tree's I/O Pin Planning)
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .pp-bar')?.getClientRects().length > 0, [], { what: 'the pin planner' });
@@ -76,11 +76,13 @@ for (const theme of ['light', 'dark']) {
       // (SSim's toolbar is its wave window's line in the Tasks interface: the line's height and padding)
       // (a toolbar with a menu, #2208: the menu's place kept free at the right, the same padding otherwise, #2331)
       // (SSim's menu, #2839: its place kept free at the right end of the wave window's line)
-      const want = name === 'ssim' ? { min: '0px', pad: b.menu ? '6px 32px 6px 0px' : '6px 0px', controls: [28] } : { min: '40px', pad: b.menu ? '6px 40px 6px 8px' : '6px 8px', controls: [28] };
+      // (the bench's, the circuit editor's, #8372: its ⋮ at the end of its own line, clear of the rest without the padding)
+      const want = name === 'ssim' ? { min: '0px', pad: b.menu ? '6px 32px 6px 0px' : '6px 0px', controls: [28] } : { min: '40px', pad: b.menu && name !== 'emulator' ? '6px 40px 6px 8px' : '6px 8px', controls: [28] };
       assert.deepEqual({ min: b.min, pad: b.pad, controls: b.controls }, want, `${name}: ${JSON.stringify(b)}`);
       if (b.menu) assert.ok(b.clear, `${name}: its menu clear of the other controls`);
     }
     assert.ok(bars.schematic.menu, 'the schematic toolbar\'s menu (#2208)');
+    assert.ok(bars.emulator.menu && bars.emulator.clear, 'the bench\'s ⋮ clear of its other controls');
     // a page's fields as high as its buttons: Find in Project
     await go(page, 'edit');
     await page.eval(() => window.SilinxApp.S.menus.find((m) => m.label === 'Edit').items().find((i) => i?.label === 'Find in Project…').action());

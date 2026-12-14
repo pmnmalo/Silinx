@@ -1,7 +1,8 @@
 // UI (#5202): Systems off in a release (core/build-channel.js), the local server's channel 'release'
 // (SILINX_CHANNEL): New Project's System card disabled, the reason said under it (in Portuguese too), the FPGA kind's
 // Start from with no System example; a multi-device project made in a development build: no System row in the Design
-// pane, its bench simulated (Simulate Bench), emulated (Emulate Bench) or checked (Check Bench) says why in the console
+// pane, its bench simulated (Simulate Bench) or checked (Check Bench) says why in the console, its Try it its circuit's
+// own parts alone, its boards on their device's Try it (said)
 // (no simulation, no emulator); the Circuit editor's Parts panel without its Boards in a device's circuit (#5215), a Circuit
 // project's bench offering its first board or chip, not a second (#7726); About without the Systems
 // (#6329). (In the development build:
@@ -90,10 +91,25 @@ uiTest('#5202 a release: a multi-device project\'s System not shown, its bench s
   // (Check Bench)
   await page.eval(async () => { await (await import('/js/bench-open.js')).checkBench('bench.circ.json'); });
   await page.waitConsole(/^ERROR: cannot check bench\.circ\.json: A bench of several devices is not in this release yet/m);
-  // (the System Emulator too, #5212)
-  await page.eval(async () => (await import('/js/bench-emu-open.js')).openSystemEmulator('bench.circ.json'));
-  await page.waitConsole(/^ERROR: cannot emulate bench\.circ\.json: A bench of several devices is not in this release yet/m);
-  assert.equal(await page.eval(() => !!document.querySelector('.sys-emu') || (window.Silinx.active?.id || '').startsWith('sysemu:')), false);
+  // (a bench of several devices' Try it too, #5212: on the bench's drawing since #8372; its System of before an FPGA and
+  // an Uno, migrated onto its bench, a release making none)
+  const two = JSON.stringify({ format: 'silinx-system', version: 2, name: 'two', nodes: [
+    { id: 'fpga', kind: 'fpga', board: 'basys2', interfaces: [], x: 0, y: 0 },
+    { id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
+  await makeProject(env, { name: 'TwoRel', template: 'uart-fpga', files: { 'two.sys.json': two } });
+  oldSystemProject(env, 'TwoRel');
+  await page.openProject('TwoRel');
+  await page.eval(() => window.SilinxApp.openFile('bench.circ.json'));
+  await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the bench open' });
+  const from = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
+  if (await page.eval(() => !!document.querySelector('.doc:not([hidden]) .circ-comp-btn.active'))) await page.click('.doc:not([hidden]) .circ-comp-btn');
+  await page.click('.doc:not([hidden]) .circ-sim-btn');
+  // (its circuit's own parts tried, its boards not run: said, #7550; no bench run of several devices)
+  const NOTE = 'bench.circ.json: Try it runs the circuit\'s own parts; its boards (fpga, uno) run on their device\'s Try it';
+  await page.waitFor((n, t) => [...document.querySelectorAll('#console-log .ln')].slice(n).some((l) => l.textContent === t), [from, NOTE], { what: 'its boards not run, said', timeout: 60000 });
+  await new Promise((r) => setTimeout(r, 2000));
+  assert.deepEqual(await page.eval((n) => [...document.querySelectorAll('#console-log .ln')].slice(n).map((l) => l.textContent), from), [NOTE]);
+  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .try-panel .sysemu-run')), null, 'no bench run');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 

@@ -1,14 +1,15 @@
 // UI: Try it's serial terminal (web/js/bench-emu-fpga.js; the Board Emulator's #2536 until #8051 phase 6): a UART echo
-// on a Nexys2's RS-232 port (test/fixtures/compiled-sim/uart_echo.vhd): the line typed comes back; its pins, its
-// rate, shown or hidden with the other modules, in Portuguese; the event-driven engine cannot; no terminal on a
-// board whose UCF wires no serial port.
+// on a Nexys2's RS-232 port (test/fixtures/compiled-sim/uart_echo.vhd), in its FPGA's box of Try it's panel (on the bench's
+// drawing since #8372): the line typed comes back; its pins, its rate, in Portuguese; the event-driven engine cannot; no
+// terminal on a board whose UCF wires no serial port. (Shown or hidden from the old view's Show menu before: gone with it,
+// the maintainer's decision on #8372.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -20,7 +21,7 @@ const UCF = `NET "clk" LOC = "B8"; NET "rx" LOC = "U6"; NET "tx" LOC = "P9";
 NET "led<0>" LOC = "J14"; NET "led<1>" LOC = "J15"; NET "led<2>" LOC = "K15"; NET "led<3>" LOC = "K14";
 NET "led<4>" LOC = "E17"; NET "led<5>" LOC = "P15"; NET "led<6>" LOC = "F4"; NET "led<7>" LOC = "R4";
 `;
-const EMU = '.doc:not([hidden]) .sys-emu';
+const EMU = '.doc:not([hidden]) .try-panel';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const out = (page) => page.eval((e) => document.querySelector(`${e} .emu-serial-out`).textContent, EMU);
 const type = (page, text) => page.eval((e, t) => {
@@ -37,13 +38,13 @@ uiTest('#2536 the serial terminal: a line typed comes back from a UART echo, its
   await makeProject(env, { name: 'EmuSerial', board: 'nexys2', top: 'uart_echo', constraints: 'nexys2/constraints/echo.ucf', files: { 'nexys2/src/uart_echo.vhd': ECHO, 'nexys2/constraints/echo.ucf': UCF } });
   await page.openProject('EmuSerial');
   await forget(page);
-  const node = await tryOwn(page);
+  const node = await tryOwnOnBench(page);
   assert.equal(await page.eval((e) => document.querySelector(`${e} .sysemu-engine`).value, EMU), 'compiled');
-  // the box: its title, its rate, with the board (under it, the side panel at their right, #2666); its pins (the
-  // Nexys2's RS-232 port) in the console (#2718), no note in the box
+  // the box: its title, its rate, in its FPGA's box; its pins (the Nexys2's RS-232 port) in the console (#2718), no note
+  // in the box
   assert.deepEqual(await page.eval((e) => {
     const b = document.querySelector(`${e} .emu-serial`);
-    return [b.querySelector('h4').textContent, b.querySelector('select').value, !!b.querySelector('.emu-hint'), !!b.closest('.sys-emu-board')];
+    return [b.querySelector('h4').textContent, b.querySelector('select').value, !!b.querySelector('.emu-hint'), !!b.closest('.sysemu-fpga')];
   }, EMU), ['Serial terminal', '9600', false, true]);
   await page.waitConsole(/the serial terminal: /);
   assert.ok((await lines(page)).includes(`Try it: bench: ${node}: the serial terminal: TX: tx (pin P9) · RX: rx (pin U6).`), (await lines(page)).join('\n'));
@@ -55,14 +56,6 @@ uiTest('#2536 the serial terminal: a line typed comes back from a UART echo, its
   await type(page, 'ab');
   await type(page, 'é');
   await page.waitFor((e) => document.querySelector(`${e} .emu-serial-out`).textContent === 'Hello, FPGA\nab\n<C3><A9>\n', [EMU], { what: 'two lines', timeout: 30000 });
-  // hidden: what comes is kept; shown again, there
-  assert.deepEqual(await page.eval((e) => [...document.querySelectorAll(`${e} .asm-toolbar [data-module-toggle]`)].map((c) => c.dataset.moduleToggle), EMU), ['serial']);
-  await page.eval((e) => document.querySelector(`${e} [data-module-toggle="serial"]`).click(), EMU);
-  assert.equal(await page.eval((e) => document.querySelector(`${e} .emu-serial`).offsetHeight, EMU), 0);
-  await type(page, 'x');
-  await new Promise((r) => setTimeout(r, 1500));
-  await page.eval((e) => document.querySelector(`${e} [data-module-toggle="serial"]`).click(), EMU);
-  await page.waitFor((e) => document.querySelector(`${e} .emu-serial-out`).textContent.endsWith('<A9>\nx\n'), [EMU], { what: 'kept while hidden', timeout: 30000 });
   // Clear
   await page.eval((e) => [...document.querySelectorAll(`${e} .emu-serial .btn`)].find((b) => b.textContent === 'Clear').click(), EMU);   // (the side panel may be folded: Try it's, #8138)
   assert.equal(await out(page), '');
@@ -74,7 +67,7 @@ uiTest('#2536 the serial terminal: a line typed comes back from a UART echo, its
   assert.notEqual(await out(page), 'UU\n');
   await page.eval((e) => { const s = document.querySelector(`${e} .emu-serial select`); s.value = '9600'; s.dispatchEvent(new Event('change')); }, EMU);
   // in Portuguese: no untranslated text
-  await page.click(`${EMU} .asm-toolbar button`, { text: '⏸ Pause' });
+  await page.click(`${EMU} .sysemu-run`, { text: '⏸ Pause' });
   await page.eval(TEXTS);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await setLang('en');
@@ -82,15 +75,15 @@ uiTest('#2536 the serial terminal: a line typed comes back from a UART echo, its
   await setLang('pt');
   const pt = await page.eval((e) => window.__uiTexts(document.querySelector(`${e} .emu-serial`)), EMU);
   assert.ok(pt.includes('Terminal série'), pt.join(' | '));
-  assert.match(await page.eval((e) => document.querySelector(`${e} .asm-toolbar`).textContent, EMU), /Terminal série/);
   await setLang('en');
   assert.deepEqual(untranslated(en, pt, [/^\d+ baud$/]), []);
   // the event-driven engine (its side panel's, #8051 phase 3b): Try it runs again on it, the terminal says it needs the
   // compiled one, nothing can be sent
   await page.eval((e) => { const s = document.querySelector(`${e} .sysemu-engine`); s.value = 'event'; s.dispatchEvent(new Event('change', { bubbles: true })); }, EMU);
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-engine`)?.value === 'event' && document.querySelector(`${e} .emu-serial-in`), [EMU], { what: 'the event-driven engine', timeout: 120000 });
-  assert.equal(await page.eval((e) => document.querySelector(`${e} .emu-serial-in`).disabled, EMU), true);
   await page.waitConsole(/the serial terminal needs the compiled engine/);
+  // (its box made again by the run on the new engine, #8372: waited for)
+  await page.waitFor((e) => document.querySelector(`${e} .emu-serial-in`)?.disabled === true, [EMU], { what: 'nothing can be sent', timeout: 30000 });
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)),
     [`WARNING: Try it: bench: ${node}: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).`]);
   assert.deepEqual(page.dialogs, []);
@@ -102,8 +95,7 @@ uiTest('#2536 no serial port in the UCF: no terminal', E, async (page) => {
   await makeProject(env, { name: 'EmuNoSerial', board: 'nexys2', files: { 'nexys2/src/top.vhd': RTL }, top: 'top' });
   await page.openProject('EmuNoSerial');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await tryOwn(page);
+  await tryOwnOnBench(page);
   assert.equal(await page.eval((e) => document.querySelector(`${e} .emu-serial`), EMU), null);
-  assert.doesNotMatch(await page.eval((e) => document.querySelector(`${e} .asm-toolbar`).textContent, EMU), /Serial terminal/);
   assert.doesNotMatch((await lines(page)).join('\n'), /serial terminal/);
 }, { timeout: 180000 });

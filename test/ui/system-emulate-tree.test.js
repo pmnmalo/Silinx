@@ -1,8 +1,8 @@
 // UI (#5581, #8051): a multi-device project's Try it, its Emulate task's tree retired (#8051: its System's row's Try it
 // Properties… and Try it, a row per node with its I/O Pin Planning and Try it): no Emulate task, tab nor tree; no Try it row
 // in the bench's Processes (#8444: its row's menu's); the FPGA's
-// Try it (its row's menu, in the Design pane and in Implement's tree) runs it alone in the System Emulator, in the Design
-// task, the Uno's end of their link a terminal (its warning exact, a byte typed echoed); Try it Properties… (the bench's
+// Try it (its row's menu, in the Design pane and in Implement's tree) runs it alone on the bench's drawing (#8372), in the
+// Design task, the Uno's end of their link a terminal of Try it's panel (its warning exact, a byte typed echoed); Try it Properties… (the bench's
 // Processes, web/js/bench-processes.js) ticks the FPGA alone (silinx.json), which the bench's Try it (the project's row's
 // menu) then runs, on the bench's drawing; Portuguese.
 import { before, after } from 'node:test';
@@ -11,17 +11,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { rowItems, runRowItem } from './row-menu.js';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { onBench, stopBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
-const EMU = '.doc:not([hidden]) .sys-emu';
+const BAR = '.doc:not([hidden]) .try-panel';
 const WARN = 'WARNING: Try it: fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
-const nodes = (page) => page.eval((e) => [...new Set([...document.querySelectorAll(`${e} [data-node]`)].map((n) => n.dataset.node))], EMU);   // (its board and its FPGA's parts each tagged, #8051 phase 3)
-const title = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.title ?? null);
+// (the FPGAs Try it's panel shows a box of)
+const nodes = (page) => page.eval((b) => [...document.querySelectorAll(`${b} .sysemu-fpga[data-node]`)].map((n) => n.dataset.node), BAR);
 // the bench's Processes' row `id` double-clicked (the project's row selected in the Design pane: the bench's Processes)
 const runProc = (page, id) => page.eval((x) => document.querySelector(`#procs li[data-proc="${x}"] > .row`).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), id);
 
@@ -43,20 +44,20 @@ uiTest('#5581 #8051 a System\'s Try it with no Emulate task: a device tried alon
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tag[data-tag=add]').length === 3, [], { what: 'the Design pane\'s nodes' });
   assert.equal((await rowItems(page, '#hier', 'fpga')).filter((i) => i === 'Try it').length, 1);
-  // (its Try it in the System Emulator's view, whose terminal is tested here: the row's runs on the bench's drawing since
-  // #8372, the view kept until #8372's phase 6)
-  await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'fpga' } }, { emu: true }));
-  // the FPGA alone: its board, in Design, the terminal in the Uno's place, said
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the FPGA alone', timeout: 90000 });
+  // its Try it (the row's menu's): the FPGA alone, on the bench's drawing, in Design, the terminal in the Uno's place, said
+  await runRowItem(page, '#hier', 'fpga', 'Try it');
+  await onBench(page, { what: 'the FPGA alone', timeout: 90000 });
+  await page.waitFor((b) => document.querySelector(`${b} .sys-term-in`), [BAR], { what: 'its terminal', timeout: 60000 });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
-  assert.deepEqual([await nodes(page), await title(page)], [['fpga'], 'Try it (uart_avr: fpga)']);
+  assert.deepEqual(await nodes(page), ['fpga']);
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), [WARN]);
-  assert.equal(await page.eval((e) => document.querySelector(`${e} .sys-term-cap span`)?.textContent, EMU), 'serial · 9600 8N1');
-  await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
-  await page.click(`${EMU} .sys-term-in`);
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-term-cap span`)?.textContent, BAR), 'serial · 9600 8N1');
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause', [BAR], { what: 'running once ready (#5619)', timeout: 60000 });
+  await page.click(`${BAR} .sys-term-in`);
   await page.type('A');
   await page.key('Enter');
-  await page.waitFor((e) => document.querySelector(`${e} .sys-term-out`)?.textContent === 'A\n', [EMU], { what: 'the echo', timeout: 60000 });
+  await page.waitFor((b) => document.querySelector(`${b} .sys-term-out`)?.textContent === 'A\n', [BAR], { what: 'the echo', timeout: 60000 });
+  await stopBench(page);
   // the Try it Properties (the bench's Processes, the project's row's): the FPGA alone, in silinx.json
   await page.treeRow('#hier', 'SysEmuTree', { exact: true });
   await page.waitFor(() => !!document.querySelector('#procs li[data-proc="sys-emu-props"]'), [], { what: 'the bench\'s Processes' });

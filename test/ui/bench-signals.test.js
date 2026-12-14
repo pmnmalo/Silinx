@@ -3,12 +3,12 @@
 // port is on, as the Board Emulator writes them. The bench's Basys2 (web/js/circuit-draw-board.js): its labels under its
 // parts, none over its silkscreen (#5636); its constraints file changed on disk, drawn again; its bench's Try it, still
 // there. A multi-device bench's FPGA board (uart-avr). A bare chip (#8049, web/js/circuit-draw-chip.js): its balls' ports,
-// in design and in Try it. The Board Emulator (a single device's Try it) and the System Emulator's FPGA board: their labels
-// (web/js/emulator-board.js, the same layouts). No warnings.
+// in design and in Try it. A single device's Try it and a bench FPGA's (on the bench's drawing since #8372): its board's
+// labels as in design. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, writeWs } from './harness.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench, tryDeviceOnBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -97,20 +97,16 @@ uiTest('#8070 a bare chip (#8049): its balls\' signals, in design and in Try it'
 uiTest('#8070 Try it\'s board of a single device and of a bench\'s FPGA: their parts\' signals', E, async (page) => {
   await makeProject(env, { name: 'SigEmu', template: 'gates-fpga' });
   await page.openProject('SigEmu');
-  await tryOwn(page);
-  const ports = (sel) => page.eval((s) => [...document.querySelectorAll(s)].map((e) => e.textContent), sel);
-  // (LD7, SW7 … LD0, SW0; AN3…AN0; BTN3…BTN0)
-  assert.deepEqual(await ports('.doc:not([hidden]) .sys-emu .emu-pcb .emu-port'), ['—', '—', '—', '—', '—', '—', '—', '—', '—', 'sw<3>', '—', 'sw<2>', 'led<1>', 'sw<1>', 'led<0>', 'sw<0>', '—', '—', '—', '—', '—', '—', '—', '—']);
-  // the System Emulator's FPGA board (uart-avr's): the same labels
+  await tryOwnOnBench(page);
+  const sig = await boardSignals(page);
+  assert.deepEqual(pick(sig, [...Object.keys(GATES), 'led7', 'sw7', 'btn0', 'an0']), { ...GATES, led7: '—', sw7: '—', btn0: '—', an0: '—' });
+  assert.equal(Object.keys(sig).length, 24);
+  // a bench's FPGA's (uart-avr's): the same labels as in design
   await makeProject(env, { name: 'SigSysEmu', template: 'uart-avr' });
   await page.openProject('SigSysEmu');
-  await page.click('#task-switch .task-btn[data-task="edit"]');   // (its documents shown, #5276: Design's since #8051)
-  await page.eval(async () => (await import('/js/bench-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'] }));
-  const EMU = `${ED} .sys-emu [data-node=fpga]`;
-  await page.waitFor((s) => document.querySelectorAll(`${s} .emu-port`).length > 0, [EMU], { what: 'the System Emulator', timeout: 60000 });
-  const sys = await ports(`${EMU} .emu-port`);
-  // (LD7, SW7 … LD0, SW0; AN3…AN0; BTN3…BTN0: its one-bit btn named by its port, as the emulator's wiring names it)
-  assert.deepEqual(sys, ['led<7>', '—', 'led<6>', '—', 'led<5>', '—', 'led<4>', '—', 'led<3>', '—', 'led<2>', '—', 'led<1>', '—', 'led<0>', '—', 'an<3>', 'an<2>', 'an<1>', 'an<0>', '—', '—', '—', 'btn']);
+  await tryDeviceOnBench(page, 'fpga');
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-bd-port[data-port="btn0"]`)?.textContent === 'btn<0>', [ED], { what: 'the signals drawn', timeout: 30000 });
+  assert.deepEqual(pick(await boardSignals(page), ['btn0', 'led0', 'led1', 'led7', 'an0', 'btn3', 'sw0']), { btn0: 'btn<0>', led0: 'led<0>', led1: 'led<1>', led7: 'led<7>', an0: 'an<0>', btn3: '—', sw0: '—' });
   // (the FPGA alone, as asked: the link to the Arduino a terminal, said)
   assert.deepEqual(await bad(page), ['WARNING: Try it: fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)']);
 }, { timeout: 240000 });

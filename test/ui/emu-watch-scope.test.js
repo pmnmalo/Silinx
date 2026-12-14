@@ -1,4 +1,4 @@
-// UI (#6812): Try it's Watch and oscilloscope on a Basys 3, its event-driven engine (#8051 phase 6b: the Board Emulator's
+// UI (#6812): Try it's Watch and oscilloscope (in its panel, on the bench's drawing since #8372) on a Basys 3, its event-driven engine (#8051 phase 6b: the Board Emulator's
 // test moved to Try it; its compiled engine's Watch restored: test/ui/system-emu-fpga.test.js's phase 3d): a design whose
 // `tick` is its counter's bit 2 (12.5 MHz). Each signal by its name from the top (`tick`, `cnt`, not `tick8.tick`), its whole path
 // its tip, wrapped rather than cut; a Watch row's CH1 puts `tick` on the scope, CH2's list its counter's bit `cnt(2)`;
@@ -8,7 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { tryOwn, closeTry } from './try-device.js';
+import { tryOwnOnBench, stopBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -27,13 +27,13 @@ begin
   led <= std_logic_vector(cnt);
 end rtl;
 `;
-const D = '.doc:not([hidden]) .sys-emu .emu-scope', W = '.doc:not([hidden]) .sys-emu .emu-watch';
+const D = '.doc:not([hidden]) .try-panel .emu-scope', W = '.doc:not([hidden]) .try-panel .emu-watch';   // (in Try it's panel, the bench's, #8372)
 // the engine chosen for every Try it (its side panel's, remembered: web/js/bench-emu-side.js)
 const setEngine = (page, e) => page.eval(async (x) => { const [{ prefKey }, { ENGINE_KEY }] = await Promise.all([import('/js/prefs.js'), import('/core/emulate-engine.js')]); if (x) localStorage.setItem(prefKey(ENGINE_KEY), x); else localStorage.removeItem(prefKey(ENGINE_KEY)); }, e);
 // (the project's own device in Try it, on its event-driven engine: its node's id)
 const open = async (page) => {
-  const node = await tryOwn(page);
-  assert.equal(await page.eval((n) => document.querySelector(`.doc:not([hidden]) .sys-emu .sysemu-fpga[data-node="${n}"] .sysemu-engine`).value, node), 'event');
+  const node = await tryOwnOnBench(page);
+  assert.equal(await page.eval((n) => document.querySelector(`.doc:not([hidden]) .try-panel .sysemu-fpga[data-node="${n}"] .sysemu-engine`).value, node), 'event');
   await page.waitFor((d) => document.querySelector(d), [D], { what: 'the scope box', timeout: 120000 });
   return node;
 };
@@ -74,7 +74,7 @@ uiTest('#6812 Try it: signals by their name from the top; a Watch row\'s CH1, CH
   assert.deepEqual((await env.server.api('GET', '/api/projects/EmuWatch')).emulator,
     { tick8: { watch: ['tick', 'cnt'], scope: { ch1: 'tick', ch2: 'cnt(2)', tdiv: 1e-7, vdiv: 1, source: 1, level: 1.6, edge: 'rise', mode: 'auto' } } });
   // opened again: restored; a saved name no longer in the design said
-  await closeTry(page);
+  await stopBench(page);
   await env.server.api('PUT', '/api/projects/EmuWatch', { ...(await env.server.api('GET', '/api/projects/EmuWatch')), emulator: { tick8: { watch: ['tick', 'cnt', 'gone'], scope: { ch1: 'tick', ch2: 'cnt(2)', tdiv: 1e-7 } } } });
   await page.openProject('EmuWatch');
   const node = await open(page);
