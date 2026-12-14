@@ -151,8 +151,14 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   port of no kind (`a`, `start`) goes anywhere, by direction as before. New Project from an example on another board (and
   Auto-assign from Board, Update Constraints) therefore: matches the ports by name, a bus with no resource of its name on
   its group's parts one after another (the Spartan-3E Starter Kit's `btn` on BTN_EAST, BTN_NORTH, BTN_SOUTH, BTN_WEST, each
-  pin with its own pull), the ports left by direction on the free switches, buttons and LEDs only when they are of no
-  kind or a switch's or a button's; **a port the board has no part for is left unconnected**, its bits commented out in
+  pin with its own pull; a board's buttons or switches of its own first, in the place of a header's first ones, then the
+  header's, #8479: the Tang Nano 9K's `btn` on its S1 and S2, then BTN2 and BTN3 on J6, the header's parts wired to the
+  same level as the board's, the Tang Primer 20K, the STEP-MXO2, the MachXO3LF Starter Kit and the GateMate Evaluation
+  Board alike, but a board's own part on a global clock's pin, where nextpnr routes a button through the clock network and warns: the Tang Primer 25K
+  Dock's S1, its buttons the Pmod's; a design with a port named after the board's own part too, `dip_n` beside `sw`:
+  that port on the board's part and the other on the whole header, never a pin twice; their LEDs still the header's until
+  the examples read their level, #8481), the ports left by direction on the free switches, buttons and LEDs only when they
+  are of no kind or a switch's or a button's; **a port the board has no part for is left unconnected**, its bits commented out in
   the file as before, and the console says it (`WARNING: s3e_starter/constraints/digital_clock.ucf: the Xilinx Spartan-3E
   Starter Kit (Digilent, rev D) has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a
   connector's pins)`), the MCP's `new_project_from_example` alike (its `warnings` too); the browser edition's Update

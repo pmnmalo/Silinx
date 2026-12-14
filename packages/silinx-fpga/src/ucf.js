@@ -412,6 +412,14 @@ const ALIASES = {
 // a group's resources as one for a port of `width` bits (#8356): its first when it is the only one or the port has one
 // bit, else every one of them in the board's order, its pins one after another (the Spartan-3E Starter Kit's buttons,
 // btn_east, btn_north, btn_south, btn_west: a btn bus on all four), each pin's own resource in `of` (its pull, its drive)
+// a header's resource that names the board's own parts it follows (`first`, #8479: the Tang Nano 9K's btn, its S1 and S2
+// then BTN2 and BTN3 on J6) as one: the own parts' pins in the place of the header's first ones, each pin's own resource in
+// `of`; not when a port of the design is named after those parts (theirs, never one pin twice): the header's whole
+function withOwnFirst(byName, r, named) {
+  const own = r?.first && !named?.has(r.first.toLowerCase()) && byName.get(r.first);
+  if (!own) return r;
+  return { ...r, pins: [...own.pins, ...r.pins.slice(own.pins.length)], of: new Map([...own.pins.map(pin => [pin, own]), ...r.pins.map(pin => [pin, r])]) };
+}
 function groupOf(res, group, width) {
   const all = res.filter(x => x.group === group);
   if (all.length < 2 || width < 2) return all[0];
@@ -423,10 +431,11 @@ export function boardAutoAssign(ports, board, { byDirection = false } = {}) {
   const assignments = {}, clocks = [], matched = [], unmatched = [], directed = [];
   const res = board?.resources || [];
   const byName = new Map(res.map(r => [r.name.toLowerCase(), r]));
+  const named = new Set(ports.map(p => p.name.toLowerCase()));
   for (const p of ports) {
     const key = p.name.toLowerCase();
     const alias = (Object.hasOwn(ALIASES, key) && ALIASES[key]) || key;
-    let r = byName.get(key) || byName.get(alias);
+    let r = withOwnFirst(byName, byName.get(key) || byName.get(alias), named);
     // fall back to the board's resource group (e.g. Numato boards call their switches "dip")
     const GROUP = { clk: 'Clock', led: 'LEDs', sw: 'Switches', btn: 'Buttons' };
     if (!r && Object.hasOwn(GROUP, alias)) r = res.find(x => x.group === GROUP[alias] && x.pins.length >= Math.min(p.width || 1, 2)) || groupOf(res, GROUP[alias], p.width || 1);
@@ -440,7 +449,7 @@ export function boardAutoAssign(ports, board, { byDirection = false } = {}) {
       const m = /^(.*?[a-z])_?(\d{1,3})$/.exec(key);
       const base = m && ((Object.hasOwn(ALIASES, m[1]) && ALIASES[m[1]]) || m[1]), i = m ? Number(m[2]) : -1;
       const many = x => x && x.pins.length > 1 && i < x.pins.length ? x : null;
-      r = m ? many(byName.get(m[1])) || many(byName.get(base)) || (Object.hasOwn(GROUP, base) ? res.find(x => x.group === GROUP[base] && many(x)) : null) : null;
+      r = m ? many(withOwnFirst(byName, byName.get(m[1]), named)) || many(withOwnFirst(byName, byName.get(base), named)) || (Object.hasOwn(GROUP, base) ? res.find(x => x.group === GROUP[base] && many(x)) : null) : null;
       if (r) at = i;
     }
     if (!r) { unmatched.push(p.name); continue; }

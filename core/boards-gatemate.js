@@ -22,8 +22,9 @@ const BREADBOARD = [
   { ...header('LEDs LD0..LD7 (active high)', 'the header of bank NA (IO_NA_A0..A7)'), name: 'led', pins: ['IO_NA_A0', 'IO_NA_A1', 'IO_NA_A2', 'IO_NA_A3', 'IO_NA_A4', 'IO_NA_A5', 'IO_NA_A6', 'IO_NA_A7'],
     group: 'LEDs', extra: { activeHigh: true } },
   { ...header('Switches SW0..SW7', 'the header of bank SA (IO_SA_A0..A7)', 'in'), name: 'sw', pins: ['IO_SA_A0', 'IO_SA_A1', 'IO_SA_A2', 'IO_SA_A3', 'IO_SA_A4', 'IO_SA_A5', 'IO_SA_A6', 'IO_SA_A7'], group: 'Switches' },
-  { ...header('Push buttons BTN0..BTN3 (active high)', 'the header of bank SA (IO_SA_B0..B3)', 'in'), name: 'btn', pins: ['IO_SA_B0', 'IO_SA_B1', 'IO_SA_B2', 'IO_SA_B3'],
-    group: 'Buttons', extra: { activeHigh: true } },
+  // (its own SW3 BTN0, #8479: btn the board's button first, in IO_SA_B0's place, then the header's, wired as it is)
+  { ...header('Push buttons BTN0..BTN3 (BTN0 SW3 when it is free; to GND, active low)', 'the header of bank SA (IO_SA_B0..B3)', 'in'), name: 'btn', first: 'btn_n', pins: ['IO_SA_B0', 'IO_SA_B1', 'IO_SA_B2', 'IO_SA_B3'],
+    pull: 'up', group: 'Buttons', extra: { activeLow: true } },
   { ...header('UART RX (from a USB-UART adapter)', 'the header of bank SA (IO_SA_B4)', 'in'), name: 'rx', pins: ['IO_SA_B4'], group: 'UART' },
   { ...header('UART TX (to a USB-UART adapter)', 'the header of bank SA (IO_SA_B5)'), name: 'tx', pins: ['IO_SA_B5'], group: 'UART' },
 ];

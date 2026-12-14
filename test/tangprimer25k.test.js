@@ -33,10 +33,12 @@ test('the Tang Primer 25K in the board data: its own pins, the breadboard\'s on 
   assert.deepEqual([PRIMER25K_J3.length, PRIMER25K_J3.flatMap((p, i) => (p ? [] : [i + 1]))], [40, [11, 12]]);
   assert.equal(new Set(PRIMER25K_J3.filter(Boolean)).size, 38);
   const pins = Object.fromEntries(b.resources.map(r => [r.name, r.pins]));
+  // (its btn J6's, not after its keys: S1's H11 a global clock's pin, #8479)
   const breadboard = { led: J4, sw: J5, btn: J6.slice(0, 4) };
   assert.deepEqual(pins, { ...OWN, ...breadboard, seg: [...J6.slice(4), ...J3.slice(0, 3)], dp: [J3[3]], an: J3.slice(4, 8) });
   assert.equal(new Set(Object.values(pins).flat()).size, Object.values(pins).flat().length);
   for (const n of ['seg', 'dp', 'an']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
+  assert.equal(b.resources.find(r => r.name === 'btn').first, undefined);
   for (const n of ['led_dock', 'btn_dock', 'led', 'btn']) assert.equal(b.resources.find(r => r.name === n).extra.activeHigh, true, n);
   // (every bank at 3.3 V; the keys pulled down, as Sipeed's reset)
   assert.ok(b.resources.every(r => r.iostandard === 'LVCMOS33'));

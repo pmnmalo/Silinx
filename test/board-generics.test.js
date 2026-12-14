@@ -27,6 +27,12 @@ test('#3710 the board\'s values: its clock in Hz (whole kHz), its buttons\' and 
   // (no switches: no SW_LOW; no display: no AN_LOW; the EDGE's digit enables active high, #3884)
   assert.deepEqual(v('cmod-s6'), { CLK_HZ: 8_000_000, BTN_LOW: false });
   assert.deepEqual(v('edge-spartan6'), { CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false, AN_LOW: false });
+  // (#8479: the board's own buttons and switches first, the header's wired to their level: active low)
+  assert.deepEqual(v('tangnano9k'), { CLK_HZ: 27_000_000, BTN_LOW: true, SW_LOW: false, AN_LOW: true });
+  assert.deepEqual(v('tangprimer20k'), { CLK_HZ: 27_000_000, BTN_LOW: true, SW_LOW: true, AN_LOW: true });
+  assert.deepEqual(v('tangprimer25k'), { CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false, AN_LOW: true });
+  assert.deepEqual(v('machxo3-sk'), { CLK_HZ: 12_000_000, BTN_LOW: true, SW_LOW: true, AN_LOW: true });
+  assert.deepEqual(v('gatemate-evb'), { CLK_HZ: 10_000_000, BTN_LOW: true, SW_LOW: false, AN_LOW: true });
   assert.deepEqual(boardGenericValues(null), {});
   for (const b of BOARDS) assert.ok(Number.isInteger(v(b.id).CLK_HZ) && v(b.id).CLK_HZ > 0, b.id);
 });

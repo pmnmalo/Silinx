@@ -32,7 +32,9 @@ const gpio = (what, nums, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', verifi
 const STEP_BREADBOARD = [
   { ...gpio('LEDs LD0..LD7 (active high)', 'GPIO1..8'), name: 'led', pins: ['N3', 'P2', 'N2', 'M1', 'K1', 'J1', 'H1', 'F1'], group: 'LEDs', extra: { activeHigh: true } },
   { ...gpio('Switches SW0..SW3', 'GPIO9..12', 'in'), name: 'sw', pins: ['E1', 'D1', 'C2', 'B1'], group: 'Switches' },
-  { ...gpio('Push buttons BTN0..BTN3 (active high)', 'GPIO13..16', 'in'), name: 'btn', pins: ['B2', 'A10', 'A11', 'A12'], group: 'Buttons', extra: { activeHigh: true } },
+  // (its own K1 and K2 BTN0 and BTN1, #8479: btn the board's buttons first, in GPIO13..14's place, then the header's, wired
+  // as they are)
+  { ...gpio('Push buttons BTN0..BTN3 (BTN0, BTN1 K1, K2 when they are free; to GND, active low)', 'GPIO13..16', 'in'), name: 'btn', first: 'btn_n', pins: ['B2', 'A10', 'A11', 'A12'], pull: 'up', group: 'Buttons', extra: { activeLow: true } },
   { ...gpio('UART RX (from a USB-UART adapter)', 'GPIO29', 'in'), name: 'rx', pins: ['P12'], group: 'UART' },
   { ...gpio('UART TX (to a USB-UART adapter)', 'SDA'), name: 'tx', pins: ['B8'], group: 'UART' },
 ];
@@ -62,8 +64,10 @@ const header = (what, where, dir = 'out') => ({ dir, iostandard: IO, verified: f
 // the examples' LEDs, inputs and UART (an adapter's) on J6 (bank 2), pins 3..10, 13..20, 23..26, 27..28
 const BREADBOARD = [
   { ...header('LEDs LD0..LD7 (active high)', 'J6 pins 3..10'), name: 'led', pins: ['T12', 'T14', 'R11', 'R13', 'T11', 'M11', 'P11', 'N10'], group: 'LEDs', extra: { activeHigh: true } },
-  { ...header('Switches SW0..SW7', 'J6 pins 13..20', 'in'), name: 'sw', pins: ['T10', 'P10', 'R9', 'R10', 'T9', 'N9', 'P9', 'M8'], group: 'Switches' },
-  { ...header('Push buttons BTN0..BTN3 (active high)', 'J6 pins 23..26', 'in'), name: 'btn', pins: ['T8', 'L8', 'P8', 'M6'], group: 'Buttons', extra: { activeHigh: true } },
+  // (its own DIP switch SW2 SW0..SW3 and push button SW1 BTN0, #8479: sw and btn the board's first, in the header's first
+  // pins' place, then the header's, wired as they are)
+  { ...header('Switches SW0..SW7 (SW0..SW3 the DIP switch when it is free; to GND, active low)', 'J6 pins 13..20', 'in'), name: 'sw', first: 'sw_n', pins: ['T10', 'P10', 'R9', 'R10', 'T9', 'N9', 'P9', 'M8'], pull: 'up', group: 'Switches', extra: { activeLow: true } },
+  { ...header('Push buttons BTN0..BTN3 (BTN0 SW1 when it is free; to GND, active low)', 'J6 pins 23..26', 'in'), name: 'btn', first: 'btn_n', pins: ['T8', 'L8', 'P8', 'M6'], pull: 'up', group: 'Buttons', extra: { activeLow: true } },
   { ...header('UART RX (from a USB-UART adapter)', 'J6 pin 27', 'in'), name: 'rx', pins: ['R7'], group: 'UART' },
   { ...header('UART TX (to a USB-UART adapter)', 'J6 pin 28'), name: 'tx', pins: ['R8'], group: 'UART' },
 ];

@@ -23,7 +23,8 @@ test('the Tang Nano 9K in the board data: its own pins, the breadboard\'s on its
   const breadboard = { led: J6.slice(0, 8), sw: J6.slice(8, 16), btn: J6.slice(16, 20) };
   assert.deepEqual(pins, { ...OWN, ...breadboard, seg: J7.slice(0, 7), dp: [J7[7]], an: J7.slice(8, 12) });
   assert.equal(new Set(Object.values(pins).flat()).size, Object.values(pins).flat().length);
-  for (const n of ['led_n', 'btn_n', 'seg', 'dp', 'an']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
+  assert.equal(b.resources.find(r => r.name === 'btn').first, 'btn_n');
+  for (const n of ['led_n', 'btn_n', 'btn', 'seg', 'dp', 'an']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
   // (its bank 3 at 1.8 V: the LEDs and buttons; the rest 3.3 V)
   assert.deepEqual(b.resources.filter(r => r.iostandard === 'LVCMOS18').map(r => r.name), ['led_n', 'btn_n']);
   const v = findBoard('tangnano9k-vga');

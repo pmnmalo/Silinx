@@ -22,7 +22,9 @@ const header = (what, pins, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', veri
 const BREADBOARD = [
   { ...header('LEDs LD0..LD7 (active high)', 'J6', 'out'), name: 'led', pins: ['25', '26', '27', '28', '29', '30', '33', '34'], group: 'LEDs', extra: { activeHigh: true } },
   { ...header('Switches SW0..SW7', 'J6', 'in'), name: 'sw', pins: ['40', '35', '41', '42', '51', '53', '54', '55'], group: 'Switches' },
-  { ...header('Push buttons BTN0..BTN3 (active high)', 'J6', 'in'), name: 'btn', pins: ['56', '57', '68', '69'], group: 'Buttons', extra: { activeHigh: true } },
+  // (its own S1 and S2 BTN0 and BTN1, #8479: btn the board's buttons first, in the header's first pins' place, then the
+  // header's, wired as they are)
+  { ...header('Push buttons BTN0..BTN3 (BTN0, BTN1 S1, S2 when they are free; to GND, active low)', 'J6', 'in'), name: 'btn', first: 'btn_n', pins: ['56', '57', '68', '69'], pull: 'up', group: 'Buttons', extra: { activeLow: true } },
 ];
 const BOARD = {
   vendor: 'Sipeed', device,
@@ -138,8 +140,10 @@ const PRIMER20K_OWN = [
 const pmod = (what, where, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', verified: false, label: `${what} on ${where} (a breadboard)` });
 const PRIMER20K_BREADBOARD = [
   { ...pmod('LEDs LD0..LD7 (active high)', 'Pmod 0'), name: 'led', pins: PM0, group: 'LEDs', extra: { activeHigh: true } },
-  { ...pmod('Switches SW0..SW7', 'Pmod 1', 'in'), name: 'sw', pins: PM1, group: 'Switches' },
-  { ...pmod('Push buttons BTN0..BTN3 (active high)', 'Pmod 2 (pins 1..4)', 'in'), name: 'btn', pins: PM2.slice(0, 4), group: 'Buttons', extra: { activeHigh: true } },
+  // (its own keys S1..S4 BTN0..BTN3 and DIP switch SW0..SW3, #8479: btn and sw the board's first, in the Pmods' first pins'
+  // place, then the Pmods', wired as they are)
+  { ...pmod('Switches SW0..SW7 (SW0..SW3 the DIP switch when it is free; to GND, active low)', 'Pmod 1', 'in'), name: 'sw', first: 'dip_n', pins: PM1, pull: 'up', group: 'Switches', extra: { activeLow: true } },
+  { ...pmod('Push buttons BTN0..BTN3 (the keys S1..S4 when they are free; to GND, active low)', 'Pmod 2 (pins 1..4)', 'in'), name: 'btn', first: 'btn_n', pins: PM2.slice(0, 4), pull: 'up', group: 'Buttons', extra: { activeLow: true } },
 ];
 const PRIMER20K_BOARD = {
   vendor: 'Sipeed', device: { family: 'gowin', part: 'gw2a-18c', package: 'pg256', speed: '-8' },
@@ -211,6 +215,8 @@ const PRIMER25K_OWN = [
 const PRIMER25K_BREADBOARD = [
   { ...pmod('LEDs LD0..LD7 (active high)', 'J4'), name: 'led', pins: J4P, group: 'LEDs', extra: { activeHigh: true } },
   { ...pmod('Switches SW0..SW7', 'J5', 'in'), name: 'sw', pins: J5P, group: 'Switches' },
+  // (not after its own keys S1 and S2, #8479: S1's H11 a global clock's pin, GCLKT, where nextpnr routes a button through
+  // its clock network and warns when it cannot)
   { ...pmod('Push buttons BTN0..BTN3 (active high)', 'J6 (pins 1..4)', 'in'), name: 'btn', pins: J6P.slice(0, 4), group: 'Buttons', extra: { activeHigh: true } },
 ];
 const PRIMER25K_BOARD = {

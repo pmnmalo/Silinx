@@ -86,21 +86,22 @@ uiTest('#6642 the Tang Primer 20K tried on the bench: its Pmods\' buttons and SW
   // (LD0..LD7 first, then LED0..LED5: lit when low; the keys released and the DIP switch off (its pull-up) high, the LEDs dark)
   // (BTN2 and SW0 on its Pmods: the bench's logic switches wired to their pins; its keys held, its DIP switch clicked, on
   // its drawing)
+  // (the Pmods' buttons and switches pulled up as the board's keys, #8479: BTN0, BTN1, BTN3, wired to nothing, high)
   const sw = await wireHeaderSwitches(env, page, node, ['sw<0>', 'btn<2>']), sel = await boardArtOf(page, node);
-  await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  await settled([1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   await clickBenchPart(page, sw['btn<2>']);
-  await settled([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  await settled([1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   await clickBenchPart(page, sw['sw<0>']);
-  await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  await settled([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   let release = await clickOnBoard(page, sel, 'btn_n1', { hold: true });
-  await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0]);
+  await settled([1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0]);
   await release();
   await clickOnBoard(page, sel, 'dip_n0');
-  await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
+  await settled([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
   release = await clickOnBoard(page, sel, 'rst_n', { hold: true });
-  await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1]);
+  await settled([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1]);
   await release();
-  await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
+  await settled([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
   noWarnings(page);
 });
 
