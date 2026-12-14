@@ -75,8 +75,9 @@ async function placesUsed(fn, board) {
     if (d1) { use('an_d1', +d1[1]); use('seg_d1', 6); }
     else if (q.kind === 'digit' && q.part) use(q.part, 6);   // (a digit of a hexN resource, #6762)
     else if (q.kind === 'digit') { use('an', q.k); use('seg', 6); } else if (['sw', 'btn'].includes(q.kind)) use(q.res ?? q.kind, q.k);
-    // (an LED of a resource of its own by its part's name, its index stripped: the OrangeCrab's rgb_n0..rgb_n2, #6639)
-    else if (q.kind === 'led') { const own = [q.part, q.part?.replace(/\d+$/, '')].find((n) => board.resources.some((r) => r.name === n)); use(own ?? 'led', q.k); }
+    // (an LED of a resource of its own: its res, an RGB LED's (rgbPlaces, #8363: the Cmod A7's led0_rgb, #8400), else by its
+    // part's name, its index stripped: the OrangeCrab's rgb_n0..rgb_n2, #6639)
+    else if (q.kind === 'led') { const own = [q.part, q.part?.replace(/\d+$/, '')].find((n) => board.resources.some((r) => r.name === n)); use(q.res ?? own ?? 'led', q.k); }
     else if (q.kind === 'port') use(q.res, q.k);
   }
   // and what the layout draws beside its places (the iCEBreaker's modules on its Pmods, #6620)
