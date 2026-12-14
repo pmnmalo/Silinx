@@ -20,9 +20,10 @@ const GLYPHS = { '0000000': ' ', '1111110': '0', '0110000': '1', '1101101': '2',
  *  digit: ' 3.97' (a dark digit a space). */
 export const displayText = (digits) => [...digits].reverse().map((d) => (d ? `${GLYPHS[d.seg] ?? '?'}${d.dp === '1' ? '.' : ''}` : ' ')).join('');
 
-export function emuActions(page) {
+/** `drawn`: the board's drawing's selector (boardArtOf's) when Try it was opened by the test itself, not by open(). */
+export function emuActions(page, drawn = null) {
   const view = (fn, ...a) => page.eval(fn, ...a);
-  let art = null, period = 20;   // (the board's drawing; its clock's period, ns, as the console says it, #8496)
+  let art = drawn, period = 20;   // (the board's drawing; its clock's period, ns, as the console says it, #8496)
   const now = () => view(() => window.Silinx.active.circuitEditor.sim()?.time ?? -1);
   const a = {
     /** Try it (Tools ▸ Board Emulator's before #8051): on the bench's drawing, in front, the design running on the

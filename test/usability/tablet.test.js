@@ -17,7 +17,7 @@ import { emuActions, displayText } from './lib/emu-actions.js';
 import { consoleCount } from './lib/project-actions.js';
 import { sameLines } from './lib/hier-kit.js';
 import { tr } from './lib/hdl-actions.js';
-import { tryOwn, TRY_DOC } from '../ui/try-device.js';
+import { tryOwnOnBench, boardArtOf, clickOnBoard, onBench } from '../ui/try-device.js';
 import { runRowItem } from '../ui/row-menu.js';
 
 const FILE = 'test/usability/tablet.test.js';
@@ -125,50 +125,47 @@ uiTest('usability: tablet: the traffic\'s state diagram by touch: opened from it
 // the stopwatch's opening lines: its Check Syntax, Try it's, the event-driven engine by default on a tablet (#8135)
 const parsed = ['debounce', 'to_decimal', 'sevenseg', 'stopwatch'].map((f) => `Parsing VHDL file "basys2/src/${f}.vhd" into library work`);
 const SW_CHECK = ['Started : "Check Syntax".', ...parsed, 'Elaborating top module <stopwatch>: 56 signals, 23 processes.', 'Process "Check Syntax" completed successfully'];
-const SW_READY = ['Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).'];
+const SW_READY = ['Try it: bench: compiling…', 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).'];
 const SW_EVENT = [...SW_CHECK, 'Try it: stopwatch on its board', ...SW_READY,
   'Try it: bench: basys2: the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA; each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.',
   "Try it: bench: basys2: the event-driven engine by default on this device (a phone or tablet): choose Engine ▸ Compiled to run the design at the board's real speed."];
 // (the engine chosen in its side panel: the bench run again on it, its Check not again)
-const SW_COMPILED = [...SW_READY,
+const SW_COMPILED = ['Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).',   // (its clock said once, its first run, #8496)
   "Try it: bench: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board."];
 // (Pause's line, its time: "Try it: bench: paused at 1.234 s.", in Portuguese "… em pausa a …")
 const PAUSED = /: (paused at|em pausa a) [\d.]+ m?s\.$/;
 const hundredths = (t) => Number(t.replace(/[^\d]/g, '') || 0);
 
-uiTest('usability: tablet: the stopwatch on Try it by taps: Engine ▸ Compiled, its ☰ Terminals, started, stopped (the time kept), cleared', E, async (page) => {
+uiTest('usability: tablet: the stopwatch on Try it by taps: Engine ▸ Compiled in its Try it panel, started, stopped (the time kept), cleared', E, async (page) => {
   const { T, lines } = await tabletProject(page, 'stopwatch', 'UsabTabletSw');
-  // Try it, in Design (the Emulate task's tree tapped before #8051, which retired the task: the device's Try it, below)
-  await tryOwn(page);
+  // Try it, in Design (the Emulate task's tree tapped before #8051, which retired the task: the device's Try it, below), on
+  // the bench's drawing (#8503: the System Emulator's view's before)
+  const art = await boardArtOf(page, await tryOwnOnBench(page));
   await sleep(1500);
   await lines(SW_EVENT);
-  const DOC = '.doc:not([hidden]) .sys-emu';
-  const [runL, pauseL, termsL] = await tr(page, ['▶ Run', '⏸ Pause', '☰ Terminals']);
+  const BAR = '.doc:not([hidden]) .circ-simbar';
+  const [runL, pauseL] = await tr(page, ['▶ Run', '⏸ Pause']);
   // (paused: the run in flight over, its time still)
-  const now = () => page.eval((d) => window.SilinxApp.findDoc(d).emulator.state()?.now ?? -1, TRY_DOC);
+  const now = () => page.eval(() => window.Silinx.active.circuitEditor.sim()?.time ?? -1);
   const pause = async () => {
-    await T.tap(`${DOC} .sysemu-run`, { text: pauseL });
+    await T.tap(`${BAR} .sysemu-run`, { text: pauseL });
     let c = -1;
     for (let k = 0; k < 100; k++) { await sleep(60); const n = await now(); if (n >= 0 && n === c) break; c = n; }
     await sleep(300);
   };
-  const run = () => T.tap(`${DOC} .sysemu-run`, { text: runL });
+  const run = () => T.tap(`${BAR} .sysemu-run`, { text: runL });
   await pause();
   await lines([PAUSED]);
-  // ☰ Terminals: the side panel over the board, its FPGA's Engine ▸ Compiled (the bench run again on it), and hidden again
-  const side = () => page.eval((d) => document.querySelector(d).classList.contains('side-open'), DOC);
-  const was = await side();
-  await T.tap(`${DOC} .asm-toolbar .asm-btn`, { text: termsL });
-  assert.equal(await side(), !was, '☰ Terminals');
-  await page.fill(`${DOC} .sysemu-engine`, 'compiled');
-  await page.waitFor((d, e) => document.querySelector(`${e} .sysemu-engine`)?.value === 'compiled' && window.SilinxApp.findDoc(d)?.emulator?.state()?.now === 0, [TRY_DOC, DOC], { what: 'the compiled engine', timeout: 120000 });
-  await T.tap(`${DOC} .asm-toolbar .asm-btn`, { text: termsL });
-  assert.equal(await side(), was, '☰ Terminals again');
+  // its FPGA's Engine ▸ Compiled, in its box in the Try it panel below the board (the old view's side panel behind its
+  // ☰ Terminals): the bench run again on it
+  await page.eval((b) => document.querySelector(`${b} .sysemu-engine`).scrollIntoView({ block: 'nearest' }), BAR);
+  await page.fill(`${BAR} .sysemu-engine`, 'compiled');
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-engine`)?.value === 'compiled' && window.Silinx.active.circuitEditor.sim()?.time === 0, [BAR], { what: 'the compiled engine', timeout: 120000 });
   await sleep(1500);
   await lines(SW_COMPILED);
-  const a = emuActions(page);
+  const a = emuActions(page, art);
   const shown = async () => displayText(await a.digits());
-  const tapButton = (k) => T.tap(`${DOC} [data-part="btn${k}"]`);
+  const tapButton = (k) => clickOnBoard(page, art, `btn${k}`, { touch: true });   // (a finger, where the drawing shows it)
   // (each button tapped while the board runs, as on the real board; then paused to read it)
   const press = async (k, ms) => { await run(); await tapButton(k); await sleep(ms); await pause(); return shown(); };
   // (Power cycle by the engine's change leaves it paused: run a moment, the display lit)
@@ -210,7 +207,7 @@ uiTest('usability: tablet: Try it tapped: the board on the screen, in Design (#5
   await page.leftTab('design');
   const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });
   await runRowItem(page, '#hier', dev, (await tr(page, ['Try it']))[0]);
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state()?.running, [], { what: 'Try it\'s board', timeout: 120000 });
+  await onBench(page, { what: 'Try it\'s board' });   // (on the bench's drawing, #8503)
   await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded for the board' });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   await sleep(1500);
