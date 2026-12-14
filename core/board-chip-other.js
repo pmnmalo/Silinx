@@ -8,7 +8,7 @@
 import { pinsOf, row, segments } from './board-chip-points.js';
 
 // (the Elbert V2's header of `cols` columns at (x, y): its 8 I/O on its first four columns, the top row then the bottom one)
-const elbert = (res, x, y) => Object.fromEntries(pinsOf(res, 8).map((k, i) => [k, { x: x + 11.5 + (i % 4) * 22, y: y + (i < 4 ? 13.5 : 35.5) }]));
+const elbert = (res, x, y, pads = [0, 1, 2, 3, 4, 5, 6, 7]) => Object.fromEntries(pinsOf(res, pads.length).map((k, j) => { const i = pads[j]; return [k, { x: x + 11.5 + (i % 4) * 22, y: y + (i < 4 ? 13.5 : 35.5) }]; }));
 // (the GateMate's banks NA and SA on their connectors J19 and J9, a pin by its name, IO_NA_A0 J19's pin 13, IO_SA_A0 J9's 33,
 // as its drawing's)
 const A_PINS = [13, 15, 17, 21, 23, 25, 29, 31, 33];
@@ -81,7 +81,7 @@ export const OTHER_CHIPS = {
       'clk 0': { x: 186, y: 319, exit: 'left' },
       ...row([...pinsOf('vga_red', 3), ...pinsOf('vga_green', 3), ...pinsOf('vga_blue', 2), 'vga_hsync 0', 'vga_vsync 0'], 418, 66, 11, 0, { exit: 'top' }),
       'audio 0': { x: 630, y: 63, exit: 'top' }, 'audio 1': { x: 652, y: 63, exit: 'top' },
-      ...elbert('io_p4', 233, 499), ...elbert('io_p2', 386, 499), ...elbert('io_p6', 543, 499), ...elbert('io_p1', 696, 499), ...elbert('io_p5', 95, 560),
+      ...elbert('io_p4', 233, 499), ...elbert('io_p2', 386, 499), ...elbert('io_p6', 543, 499), ...elbert('io_p1', 696, 499), ...elbert('io_p5', 95, 560, [0, 2, 3, 4, 5, 6]), ...elbert('io_p5_in', 95, 560, [1, 7]),   // (its input-only pads apart, #8216)
     },
   },
   'step-mxo2': {

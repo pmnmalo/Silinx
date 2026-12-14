@@ -734,7 +734,10 @@ export const BOARDS = [
       { name: 'io_p1', label: 'Header P1 IO_P1[0..7]', pins: ['P31', 'P32', 'P28', 'P30', 'P27', 'P29', 'P24', 'P25'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
       { name: 'io_p2', label: 'Header P2 IO_P2[0..7]', pins: ['P10', 'P11', 'P7', 'P8', 'P3', 'P5', 'P4', 'P6'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
       { name: 'io_p4', label: 'Header P4 IO_P4[0..7]', pins: ['P141', 'P143', 'P138', 'P139', 'P134', 'P135', 'P130', 'P132'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
-      { name: 'io_p5', label: 'Header P5 IO_P5[0..7]', pins: ['P125', 'P123', 'P127', 'P126', 'P131', 'P91', 'P142', 'P140'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
+      // (header P5's IO_P5[1] and [7], P123 and P140, are input-only pads of the XC3S50A TQ144, IP_0/VREF_0 and IP_0: an
+      // input resource of their own, #8216)
+      { name: 'io_p5', label: 'Header P5 IO_P5[0,2..6]', pins: ['P125', 'P127', 'P126', 'P131', 'P91', 'P142'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
+      { name: 'io_p5_in', label: 'Header P5 IO_P5[1,7] (input only)', pins: ['P123', 'P140'], dir: 'in', iostandard: 'LVCMOS33', group: 'Headers' },
       { name: 'io_p6', label: 'Header P6 IO_P6[0..7]', pins: ['P19', 'P21', 'P18', 'P20', 'P15', 'P16', 'P12', 'P13'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
     ],
   },

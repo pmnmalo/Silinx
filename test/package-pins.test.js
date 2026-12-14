@@ -230,8 +230,8 @@ test('#8212 every Spartan-3 family package by its pinout table: the datasheet\'s
       [PACKAGE_IO_S3[k].io.split(' ').sort(), PACKAGE_IO_S3[k].input.split(' ').filter(Boolean).sort()], k);
   }
   assert.equal(Object.keys(PACKAGE_IO).filter((x) => PACKAGE_IO_S3[x]).length, 4);
-  // (every board's pins a user I/O of its package, an output never on an input-only pin; but the Elbert V2's header P5,
-  // whose P123 and P140 are input only, #8216)
+  // (every board's pins a user I/O of its package, an output never on an input-only pin: the Elbert V2's header P5's P123
+  // and P140, input only, an input resource of their own, #8216)
   const onInput = [];
   for (const b of BOARDS.filter((x) => /^spartan3/.test(x.device.family))) {
     for (const v of [undefined, ...(b.variants ?? []).map((x) => x.id)]) {
@@ -245,7 +245,7 @@ test('#8212 every Spartan-3 family package by its pinout table: the datasheet\'s
       }
     }
   }
-  assert.deepEqual([...new Set(onInput)], ['elbert-v2 io_p5 P123', 'elbert-v2 io_p5 P140']);
+  assert.deepEqual([...new Set(onInput)], []);
   // (a bare chip's clock on its first GCLK P pin, its inputs on its input-only pins first)
   const bits = [{ key: 'clk', dir: 'in', clock: true }, { key: 'sw<0>', dir: 'in' }, { key: 'led<0>', dir: 'out' }];
   const q = PACKAGE_IO_S3['xc3s250e-pq208'];
