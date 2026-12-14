@@ -1,4 +1,4 @@
-// The MCP's try_it says every peripheral of an FPGA's board (#8051, phase 2: docs/SYSTEMS.md, Emulation), as Try it shows
+// The MCP's try_it says every peripheral of an FPGA's board (#8051, phase 2: docs/SPECIFICATION.md, Emulation), as Try it shows
 // them: the LCD's rows (a design of the Spartan-3E Starter Kit's: HI once SW0 is on), the bytes its serial port sent
 // (uart-fpga's message, BTN0 pressed), its VGA monitor (vga-fpga's: its timing, its colours, its frame's checksum, the frame
 // as a PNG in the exchange folder by vga_image); the warnings (none); vga_image's refusals: a file there already, no frame

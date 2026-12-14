@@ -176,7 +176,7 @@ test('an AVR and the uart example\'s FPGA by UART: each byte echoed and answered
     const sys = new SystemSim();
     sys.addNode('uno', hexNode());
     sys.addNode('fpga', await uartNode('compiled', { hz: 50e6, baud: 9600 }));
-    // (a fixed latency, the default of docs/SYSTEMS.md: exact at every quantum)
+    // (a fixed latency, the default of docs/SPECIFICATION.md: exact at every quantum)
     sys.link({ name: 'tx', from: 'uno.D1', to: 'fpga.rx', kind: 'uart', baud: 9600, latency: 1e6 });
     sys.link({ name: 'rx', from: 'fpga.tx', to: 'uno.D0', kind: 'uart', baud: 9600, latency: 1e6 });
     const end = 8e9;
