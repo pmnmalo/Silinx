@@ -39,3 +39,6 @@ In detail:
   as the worker's last state had it, so a second click before the next state turned the board off again and its VGA
   picture never came back. The drawing now shows it as its last click set it, dark at once when off, and a click's
   answer is read for that click (a second click meanwhile warned that the design was not started again).
+- **The event-driven engine's first run after the compiled one is short again (#8528):** a run started again (Power
+  cycle, an FPGA's engine changed) kept the last run's length, the compiled engine's 50 ms of board time, seconds of the
+  event-driven engine's; its length now starts again from the least.

@@ -10,6 +10,7 @@
 //   const pace = runLength();
 //   const until = now + pace.from(now);   // a run's length from `now` (ps)
 //   pace.done(st.report.now, st.ms);      // the run over: its engine's time (ms; none: the round trip's)
+//   pace.reset();                         // the run started again (#8528)
 //
 // Isomorphic ES module (browser + Node), no DOM.
 
@@ -28,5 +29,7 @@ export function runLength(clock = () => performance.now()) {
       const took = Number.isFinite(ms) && ms >= 0 ? ms : clock() - t0;
       if (now > at) ps = Math.min(MAX_STEP, Math.max(MIN_STEP, Math.min(4 * ps, (now - at) * RUN_MS / Math.max(1, took))));
     },
+    /** A run started again (Power cycle, another engine, #8528): its length from the least again, not the last run's. */
+    reset() { ps = MIN_STEP; },
   };
 }

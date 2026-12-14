@@ -129,3 +129,14 @@ test('#8523 a run cut short by its deadline leaves a stimulus\'s step not yet re
   assert.equal(r.now, 20e9, 'stopped at 20 ms');
   assert.equal(steps.length, 1, 'its step still due');
 });
+
+test('#8528 a run started again (Power cycle, another engine): its length from the least, not the last run\'s most', () => {
+  let wall = 0;
+  const pace = runLength(() => wall);
+  // (a fast engine: grown to its most)
+  let now = 0;
+  for (let i = 0; i < 20; i++) { const ps = pace.from(now); wall += 1; now += ps; pace.done(now, 0.01); }
+  assert.equal(pace.from(now), MAX_STEP);
+  pace.reset();
+  assert.equal(pace.from(0), MIN_STEP, 'the new run\'s first');
+});

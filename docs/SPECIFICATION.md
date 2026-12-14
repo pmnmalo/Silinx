@@ -2531,7 +2531,8 @@ messages, its boards' state and VGA frame and the page's thread, the same at any
 once it has taken about 50 ms of that time, at the end of its window (100 µs of the board's at most), short of its length
 (the budget the page's run asks for; a step, the MCP's run and a stimulus's go to their end):
 a run asked for while its engine idled (a board powered off, cheap then) does not take seconds once the engine is busy
-again (#8523); the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's
+again (#8523); a run started again (Power cycle, another engine) from the least again, not the last run's length (#8528);
+the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's
 `try_it` with `bench` (`simulate` before #7785) takes `controls` (`[{ node, control: btn0, on, at_ns }]`) and says what the boards show at the
 end, through the same functions.
 

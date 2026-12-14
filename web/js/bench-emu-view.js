@@ -333,11 +333,11 @@ export function mountSystemEmulator(host, opts) {
     paint();
   }
   function closeReals() { for (const rb of reals.values()) rb.close(); reals.clear(); }
-  // (Power cycle: running again if it was, as the Board Emulator's)
+  // (Power cycle: running again if it was, as the Board Emulator's; its runs' length from the least: another engine perhaps, #8528)
   async function restart() {
     const was = running; opts.onRestart?.();   // (its boards' switches and buttons drawn as the new run has them: off, #8508)
     // (a run in flight on the old worker never answers: not busy with it any more)
-    pause(); D.hideStop(); holds.flush(); stopLooks(); ready?.close(); ready = null; report = null; shown = {}; busy = false; clock.busy = false; boardsEl.replaceChildren(); terms.replaceChildren(); closeReals();
+    pause(); D.hideStop(); holds.flush(); stopLooks(); ready?.close(); ready = null; report = null; shown = {}; busy = false; clock.busy = false; pace.reset(); boardsEl.replaceChildren(); terms.replaceChildren(); closeReals();
     if (await prepare() && was && !destroyed) run();
   }
   // (running once ready, as the Board Emulator: a button let go is held until the design saw a real press, and paused it
