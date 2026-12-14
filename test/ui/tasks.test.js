@@ -8,7 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { rowItems, runRowItem } from './row-menu.js';
 import { setupUi, uiTest, makeProject, chromeOnly, tick } from './harness.js';
-import { tryOwn, TRY_DOC } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, BENCH_DOC } from './try-device.js';
 import { TEXTS, untranslated } from './i18n-check.js';
 import { newDoc, normalizeDoc, symbolPins } from '../../core/schdoc.js';
 
@@ -346,15 +346,15 @@ uiTest('#854 #1161 #1426 #8051 Tasks: Try it in its tab in Design, no title in t
   await page.click('#task-sim-panel .task-sim-bench .row.sel');
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim'), [], { what: 'ISim', timeout: 30000 });
   assert.deepEqual(await docInfo(page), { tabs: true, info: null });
-  // Try it, RTL: Design in front, its tab beside the source's
-  await tryOwn(page);
+  // Try it, RTL, on the bench's drawing (#8503): Design in front, its tab beside the source's
+  await tryOwnOnBench(page);
   await page.waitConsole(/^Try it: top on its board$/m, { timeout: 30000 });
   assert.equal((await state(page)).task, 'edit');
   assert.deepEqual(await docInfo(page), { tabs: true, info: null });
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.textContent)), ['VHDtop.vhd✕', 'Try it (top)✕']);   // (the source's tab its language's badge first)
-  // its tab's close: Try it closes, the source in front again, its tabs
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.textContent)), ['VHDtop.vhd✕', 'bench.circ.json✕']);   // (the source's tab its language's badge first)
+  // its tab's close: the drawing closes, its Try it stopped, the source in front again, its tabs
   await page.click('#doc-tabs > .tab.active .tclose');
-  await page.waitFor((d) => !window.SilinxApp.findDoc(d), [TRY_DOC], { what: 'Try it closed' });
+  await page.waitFor((d) => !window.SilinxApp.findDoc(d), [BENCH_DOC], { what: 'Try it closed' });
   assert.deepEqual(await docInfo(page), { tabs: true, info: null });
   assert.ok(await shown(page, '.doc:not([hidden]) .cm-editor'));
   await noWarnings(page);
@@ -530,173 +530,132 @@ uiTest('#800 Tasks ▸ Simulate: the waves get the screen; Simulate runs the tes
   await noWarnings(page);
 }, { build: DEV });
 
-// #801: Try it (the Board Emulator's until #8051 phase 6) gives the board the screen: zoomed to fit, its switches and
-// buttons inside the window with no scrolling (a laptop, a tablet in portrait, a lab desktop); its side panel (its FPGA's
-// box, its Watch) beside the board or, narrow, over it behind its toolbar's ☰ Terminals (#2713); in Design since the
-// Emulate task went (#8051), beside the Design pane
-const EMU = '.doc:not([hidden]) .sys-emu';
-const boardFit = (page) => page.eval((x) => {
-  const emu = document.querySelector(x), wrap = emu.querySelector('.sys-emu-boards');
-  const ctrls = [...emu.querySelectorAll('.sys-emu-board :is(.emu-btn, .emu-sw)')];
-  const inside = ctrls.every((c) => { const r = c.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; });
-  // (the pointer still aims at them: what is at a button's centre is that button)
-  const b = ctrls.find((c) => c.classList.contains('emu-btn')), r = b.getBoundingClientRect();
-  const aim = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.emu-btn') === b;
-  const side = emu.querySelector('.asm-side'), sr = side.getBoundingClientRect(), pr = emu.querySelector('.emu-pcb').getBoundingClientRect();
-  return { zoom: +wrap.style.zoom || 1, controls: ctrls.length, inside, aim, noScroll: emu.scrollHeight <= emu.clientHeight + 1,
-    side: side.getClientRects().length ? (sr.left >= pr.right - 1 ? 'beside' : sr.top >= pr.bottom - 1 ? 'below' : 'over') : 'folded' };
-}, EMU);
-uiTest('#801 #2713 #8051 Tasks: Try it in Design: the board fits, its switches and buttons on screen; its Watch beside the board or over it behind ☰ Terminals', E, async (page) => {
+// #801: Try it gives the board the screen: on the bench's drawing (#8503; the System Emulator's view's before, the Board
+// Emulator's until #8051 phase 6), zoomed to fit (at its start, #8459; by Zoom to Fit after a window's change, the view the
+// viewer's), its switches and buttons inside the canvas, under the pointer, the page not scrolling; its FPGA's box (its
+// Watch) in the Try it panel below the board; in Design since the Emulate task went (#8051), beside the Design pane
+const benchBoard = (page, sel) => page.eval((s) => {
+  const art = document.querySelector(s), wr = art.closest('.asm-canvas-wrap').getBoundingClientRect(), ar = art.getBoundingClientRect();
+  const ctrls = [...art.querySelectorAll('[data-input="bd-sw"], [data-input="bd-btn"], [data-input="bd-power"]')];
+  // (inside the canvas, the Try it panel not over them, and what is at a control's centre is that control)
+  const unaimed = ctrls.filter((c) => { const r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return !(r.top >= wr.top && r.left >= wr.left && r.bottom <= wr.bottom && r.right <= wr.right) || !c.contains(document.elementFromPoint(x, y)); }).map((c) => c.dataset.part);
+  const where = (el) => { if (!el?.getClientRects().length) return 'none'; const r = el.getBoundingClientRect(); return r.top >= ar.bottom - 1 && r.top >= wr.bottom - 1 ? 'below' : 'over'; };
+  const panel = document.querySelector('.doc:not([hidden]) .circ-simbar');
+  return { width: Math.round(ar.width), controls: ctrls.length, unaimed, watch: where(panel.querySelector('.sysemu-fpga .emu-watch')), vga: where(panel.querySelector('.sysemu-fpga .emu-vga')),
+    scrollsAcross: document.documentElement.scrollWidth > innerWidth + 1 || panel.querySelector('.try-body').scrollWidth > panel.querySelector('.try-body').clientWidth + 1 };
+}, sel);
+// (the window changed: its zoom to fit, the main toolbar's Zoom to Fit's)
+const fitNow = (page) => page.eval(() => { window.Silinx.active.circuitEditor.fit(); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
+uiTest('#801 #8051 #8503 Tasks: Try it in Design: the board fits, its switches and buttons on screen; its Watch in the Try it panel below the board', E, async (page) => {
   await makeProject(env, { name: 'TasksEmu', template: 'blinky-fpga' });
-  await page.setViewport(1680, 1050);   // (a laptop: the side panel, the board and the Watch side by side, #1399)
+  await page.setViewport(1680, 1050);   // (a laptop: the side panel beside the drawing)
   await tasksInterface(page);
   await page.openProject('TasksEmu');
-  await tryOwn(page);
-  await page.waitFor((x) => +document.querySelector(`${x} .sys-emu-boards`)?.style.zoom > 0, [EMU], { what: 'the board zoomed' });
+  const sel = await boardArtOf(page, await tryOwnOnBench(page));
   assert.ok((await state(page)).task === 'edit' && await shown(page, '#hier'), 'in Design, beside the Design pane (#8051)');
-  // its Watch, shown at first (#1020), in its side panel beside the board; the board still fits
-  await page.waitFor((x) => document.querySelector(`${x} .asm-side .emu-watch`)?.getClientRects().length > 0, [EMU], { what: 'Watch' });
-  await page.waitFor(() => new Promise((r) => requestAnimationFrame(() => r(true))));
-  // (refitted once the side panel is in place: the Watch beside the board)
-  await page.waitFor((x) => { const e = document.querySelector(x), w = e.querySelector('.asm-side').getBoundingClientRect(); return w.left >= e.querySelector('.emu-pcb').getBoundingClientRect().right - 1; }, [EMU], { what: 'the Watch beside the board' });
-  let f = await boardFit(page);
-  // (the board at its proper size at least, #1021: on a screen 768 high its note may be scrolled to)
-  assert.ok(f.controls >= 12 && f.inside && f.aim && f.side === 'beside', JSON.stringify(f));
-  // a tablet in portrait: the board at its size (#1021), the side panel behind its ☰ Terminals, over the board when
-  // shown (#2713)
+  // its Watch, shown at first (#1020), in its FPGA's box below the board
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .circ-simbar .sysemu-fpga .emu-watch')?.getClientRects().length > 0, [], { what: 'Watch' });
+  let f = await benchBoard(page, sel);
+  assert.ok(f.controls >= 12 && !f.unaimed.length && f.watch === 'below' && !f.scrollsAcross, JSON.stringify(f));
+  const laptop = f.width;
+  // a tablet in portrait: Design's side panel folded for the board (#5299, #8511); the board fitted to it
   await page.setViewport(820, 1180);
-  // (the side panel docked there, as Implement's, #1463)
-  await page.waitFor((x) => { const e = document.querySelector(x); const b = e.querySelector('.emu-pcb').getBoundingClientRect(); return !e.querySelector('.asm-side').getClientRects().length && [...e.querySelectorAll('.asm-toolbar .asm-btn')].some((t) => t.textContent === '☰ Terminals' && t.getClientRects().length) && b.right <= innerWidth; }, [EMU], { what: 'Watch behind ☰ Terminals, the board refitted' });
-  f = await boardFit(page);
-  assert.ok(f.inside && f.aim && f.side === 'folded', JSON.stringify(f));
-  const terminals = () => page.eval((x) => [...document.querySelectorAll(`${x} .asm-toolbar .asm-btn`)].find((t) => t.textContent === '☰ Terminals').click(), EMU);
-  await terminals();
-  f = await boardFit(page);
-  assert.ok(f.inside && f.side === 'over', JSON.stringify(f));
-  await terminals();
+  await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded for the board' });
+  await fitNow(page);
+  f = await benchBoard(page, sel);
+  assert.ok(!f.unaimed.length && f.watch === 'below' && !f.scrollsAcross, JSON.stringify(f));
   assert.deepEqual(await noOverflow(page), { page: true, over: [] });
-  // a lab desktop, the side panel folded (the Watch kept, beside the board, #1399): a larger board
+  // a lab desktop, the side panel folded: a larger board
   await page.setViewport(1920, 1080);
   await page.click('#task-view [data-act="side"]');
-  await page.waitFor((x) => +document.querySelector(`${x} .sys-emu-boards`).style.zoom > 1, [EMU], { what: 'a larger board' });
-  f = await boardFit(page);
-  assert.ok(f.inside && f.aim && f.side === 'beside', JSON.stringify(f));
+  await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'folded' });
+  await fitNow(page);
+  f = await benchBoard(page, sel);
+  assert.ok(f.width > laptop && !f.unaimed.length && f.watch === 'below', JSON.stringify({ ...f, laptop }));
   await noWarnings(page);
 }, { build: DEV });
 
-// #1021, #1999: the board fits the window (zoomed up on a large window; down on a smaller one, a tablet, to 0.3 at
-// least), Try it's toolbar above it, never under it; its VGA monitor under the board (in Try it part of the board's box,
-// .sys-emu-board, fitted with it: web/js/bench-emu-fpga.js; the Board Emulator's wrapped to the next row and scrolled
-// to), the area never scrolling across; its side panel (the Watch) at the board's right (#2666), behind its ☰ Terminals
-// when the window is narrow (under 1024 px, a tablet, #2713); a laptop, a tablet in landscape and in portrait
-const emuLayout = (page) => page.eval((x) => {
-  const emu = document.querySelector(x), wrap = emu.querySelector('.sys-emu-boards'), pcb = wrap.querySelector('.emu-pcb');
-  const pr = pcb.getBoundingClientRect();
-  const where = (el) => { const r = el.getBoundingClientRect(); return !el.getClientRects().length ? 'folded' : r.left >= pr.right - 1 ? 'beside' : r.top >= pr.bottom - 1 ? 'below' : 'over'; };
-  // (the board's area scrolls, the side panel beside it, or over it on a narrow window)
-  const main = emu.querySelector('.sys-emu-main'), scrolls = (k) => [emu, main].some((e) => e[`scroll${k}`] > e[`client${k}`] + 1);
-  return { zoom: +wrap.style.zoom || 1, watch: where(emu.querySelector('.asm-side')), vga: where(emu.querySelector('.emu-vga')),
-    scrollsDown: scrolls('Height'), scrollsAcross: scrolls('Width') };
-}, EMU);
-uiTest('#1021 #1999 #2666 #2713 #8051 Tasks: Try it in Design: the board fits the window, its VGA monitor below it; the Watch at its right, behind ☰ Terminals when narrow', E, async (page) => {
+// #1021, #1999: the board fits the window (Zoom to Fit's, the view the viewer's otherwise, #8459), its VGA monitor below it
+// (in its FPGA's box, in the Try it panel: on the bench's drawing since #8503, web/js/bench-emu-fpga.js), the page never
+// scrolling across; its Watch below it too; Design's side panel folded for it on a narrow window (a tablet, #5299, #8511);
+// a laptop, a tablet in landscape and in portrait
+uiTest('#1021 #1999 #8051 #8503 Tasks: Try it in Design: the board fits the window, its VGA monitor below it in the Try it panel', E, async (page) => {
   await makeProject(env, { name: 'TasksWrap', template: 'vga-fpga' });
   await page.setViewport(1280, 800);
   await tasksInterface(page);
   await page.openProject('TasksWrap');
-  await tryOwn(page);   // (in Design, #8051)
-  await page.waitFor((x) => document.querySelector(`${x} .emu-vga`), [EMU], { what: 'the VGA monitor' });
-  const at = async (w, hgt) => {
-    await page.setViewport(w, hgt);
-    await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    return emuLayout(page);
-  };
-  // a laptop: the Watch beside the board, the VGA monitor below it; a smaller one, the Design pane beside them (#8051;
-  // Emulate's Processes before, #1399)
-  const fits = (L, what, watch) => assert.ok(L.zoom >= 0.3 && watch.includes(L.watch) && L.vga === 'below' && !L.scrollsAcross, `${what}: ${JSON.stringify(L)}`);
-  const barAbove = () => page.eval((x) => { const e = document.querySelector(x); return e.querySelector('.asm-toolbar').getBoundingClientRect().bottom <= e.querySelector('.sys-emu-boards').getBoundingClientRect().top; }, EMU);
-  let L = await at(1680, 1050);
-  fits(L, 'a laptop', ['beside']);
-  L = await at(1280, 800);
-  fits(L, 'a smaller laptop', ['beside']);
-  // a tablet in landscape: the Design pane docked (#1418); the board smaller beside it, its side panel beside it (1024 px:
-  // not narrow), the VGA monitor below it; the toolbar above the board
-  L = await at(1024, 768);
-  fits(L, 'a tablet in landscape', ['beside']);
-  assert.equal(await barAbove(), true, 'the bar above the board');
+  const sel = await boardArtOf(page, await tryOwnOnBench(page));   // (in Design, #8051)
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .circ-simbar .emu-vga'), [], { what: 'the VGA monitor' });
+  const at = async (w, hgt) => { await page.setViewport(w, hgt); await fitNow(page); return benchBoard(page, sel); };
+  const fits = (L, what) => assert.ok(!L.unaimed.length && L.vga === 'below' && L.watch === 'below' && !L.scrollsAcross, `${what}: ${JSON.stringify(L)}`);
+  fits(await at(1680, 1050), 'a laptop');
+  fits(await at(1280, 800), 'a smaller laptop');
+  // a tablet in landscape: the Design pane docked (#1418) beside the drawing (1024 px: not narrow)
+  fits(await at(1024, 768), 'a tablet in landscape');
   assert.equal(await page.eval(() => document.getElementById('hier').getClientRects().length > 0), true, 'docked');
-  // a tablet in portrait (Design's side panel folded for the board, its room, as Emulate's was, #5299, #8051): the board
-  // smaller, its side panel behind ☰ Terminals, not the page scrolling
-  L = await at(768, 1024);
+  // a tablet in portrait (Design's side panel folded for the board, its room, #5299, #8511)
+  const L = await at(768, 1024);
   assert.equal(await page.eval(() => document.documentElement.dataset.side), 'folded', 'folded for the board');
-  fits(L, 'a tablet in portrait', ['folded']);
-  assert.equal(await barAbove(), true, 'the bar above the board');
+  fits(L, 'a tablet in portrait');
   assert.deepEqual(await noOverflow(page), { page: true, over: [] });
-  // the side panel folded on the smaller laptop: the Watch kept, beside the board (#1399), the VGA monitor below it
-  L = await at(1280, 800);
-  await page.click('#task-view [data-act="side"]');
-  await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  L = await emuLayout(page);
-  fits(L, 'the side panel folded', ['beside']);
   await noWarnings(page);
 }, { build: DEV });
 
-// #3920 (was #1022's place below the board): Try it's status (t = …, its load: "1 device: emulation at …× real time", each
-// FPGA's model, its zoom) in its status line, its last line, the design editors' (.doc-status); the board's line ("Digilent
-// Basys2 — basys2 · Clock clk: 50 MHz on the board") below the board; in Portuguese. (The Board Emulator's said its
-// cycles and kHz, grouped by commas or spaces: Try it has no cycles' count, #8051 phase 6)
-const emuStatus = (page) => page.eval((x) => {
-  const emu = document.querySelector(x), note = emu.querySelector('.emu-board-note');
-  const line = emu.querySelector(':scope > .doc-status'), stat = line.querySelector('.ds-f'), lr = line.getBoundingClientRect(), er = emu.getBoundingClientRect(), cs = getComputedStyle(line);
+// #3920 (was #1022's place below the board): Try it's status (t = …, its load: "1 device: emulation at …× real time") in its
+// status line, its last line, the design editors' (.doc-status): on the bench's drawing (#8503), after its counts; each FPGA's
+// model in its FPGA's box ("Model: Behavioral (RTL)"); in Portuguese. (The old view's said its model and zoom there too, and
+// the board's line below the board: the bench's clock is said once in the console, #8496; its zoom the zoom tools', the
+// circuit editor's)
+const emuStatus = (page) => page.eval(() => {
+  const ed = document.querySelector('.doc:not([hidden]) .circuit-editor'), line = ed.querySelector(':scope > .doc-status'), stat = line.querySelector('.circ-time');
+  const lr = line.getBoundingClientRect(), er = ed.getBoundingClientRect(), cs = getComputedStyle(line);
   const sr = stat.getBoundingClientRect(), hit = document.elementFromPoint(sr.left + sr.width / 2, sr.top + sr.height / 2);
-  return { last: emu.lastElementChild === line, bottom: Math.abs(lr.bottom - er.bottom) < 2,
-    look: [cs.height, cs.fontSize, cs.display], seen: !!hit && stat.contains(hit), note: note.getClientRects().length > 0,
-    fields: [...line.querySelectorAll('.ds-f')].map((f) => f.textContent), noteText: note.textContent };
-}, EMU);
-const STAT_EN = [/^t = [\d.]+ m?s$/, /^1 device: emulation at [\d.]+× real time$/, /^basys2: Behavioral \(RTL\)$/, /^Zoom \d+ % \(fit\)$/];
-const STAT_PT = [/^t = [\d.]+ m?s$/, /^1 dispositivo: emulação a [\d.]+× o tempo real$/, /^basys2: Comportamental \(RTL\)$/, /^Zoom \d+ % \(ajustado\)$/];
+  return { last: ed.lastElementChild === line, bottom: Math.abs(lr.bottom - er.bottom) < 2, look: [cs.height, cs.fontSize, cs.display], seen: !!hit && stat.contains(hit),
+    fields: [...line.querySelectorAll('.ds-f')].map((f) => f.textContent), model: ed.querySelector('.circ-simbar .sysemu-fpga .sysemu-model')?.textContent };
+});
+const STAT_EN = [/^\d+ IC\(s\) · \d+ input\(s\) · \d+ display\(s\) · \d+ wire\(s\)$/, /^t = \d+ ns$/, /^1 device: emulation at [\d.]+× real time$/];
+const STAT_PT = [/^\d+ CI\(s\) · \d+ entrada\(s\) · \d+ mostrador\(es\) · \d+ fio\(s\)$/, /^t = \d+ ns$/, /^1 dispositivo: emulação a [\d.]+× o tempo real$/];
 const statusIs = (fields, res) => fields.length === res.length && res.every((re, k) => new RegExp(re).test(fields[k]));
-uiTest('#3920 #8051 Tasks: Try it in Design: the emulation\'s time, load and model in its status line at its bottom, as the design editors\'; the board\'s line below the board; in Portuguese', E, async (page) => {
+const statusNow = (page, res, what) => page.waitFor((rs) => { const f = [...(document.querySelector('.doc:not([hidden]) .circuit-editor > .doc-status')?.querySelectorAll('.ds-f') ?? [])].map((e) => e.textContent); return f.length === rs.length && rs.every((re, k) => new RegExp(re).test(f[k])); },
+  [res.map((r) => r.source)], { what, timeout: 20000 });
+uiTest('#3920 #8051 #8503 Tasks: Try it in Design: the emulation\'s time and load in its status line at its bottom, as the design editors\'; its model in its FPGA\'s box; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksStat', template: 'blinky-fpga' });
   await page.setViewport(1280, 800);
   await tasksInterface(page);
   await page.openProject('TasksStat');
-  await tryOwn(page);   // (in Design, #8051)
+  await tryOwnOnBench(page);   // (in Design, #8051)
   // (the messages folded: the board's room on this screen, #1429)
   await page.click('#task-view [data-act="console"]');
-  await page.waitFor((x, res) => { const f = [...(document.querySelector(`${x} > .doc-status`)?.querySelectorAll('.ds-f') ?? [])].map((e) => e.textContent); return f.length === res.length && res.every((re, k) => new RegExp(re).test(f[k])); },
-    [EMU, STAT_EN.map((r) => r.source)], { what: 'the status in the status line', timeout: 20000 });
+  await statusNow(page, STAT_EN, 'the status in the status line');
   // (the look of the design editors' status line, web/css/status-line.css: 20 px high, 11 px text)
   let s = await emuStatus(page);
-  assert.deepEqual({ ...s, fields: undefined, noteText: undefined },
-    { last: true, bottom: true, look: ['20px', '11px', 'flex'], seen: true, note: true, fields: undefined, noteText: undefined }, JSON.stringify(s));
+  assert.deepEqual({ ...s, fields: undefined }, { last: true, bottom: true, look: ['20px', '11px', 'flex'], seen: true, fields: undefined, model: 'Model: Behavioral (RTL)' }, JSON.stringify(s));
   assert.ok(statusIs(s.fields, STAT_EN), JSON.stringify(s.fields));
-  assert.match(s.noteText, /^Digilent Basys2 — basys2 · Clock clk: 50 MHz on the board/);
-  assert.equal(await page.eval((x) => document.querySelectorAll(`${x} :is(.asm-toolbar, .sys-emu-boards) .ds-f`).length, EMU), 0, 'none in its toolbar nor below the board');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor((x, res) => { const f = [...(document.querySelector(`${x} > .doc-status`)?.querySelectorAll('.ds-f') ?? [])].map((e) => e.textContent); return f.length === res.length && res.every((re, k) => new RegExp(re).test(f[k])); },
-    [EMU, STAT_PT.map((r) => r.source)], { what: 'the status in Portuguese' });
+  await statusNow(page, STAT_PT, 'the status in Portuguese');
   s = await emuStatus(page);
-  assert.ok(s.last && s.bottom && s.seen && s.note, JSON.stringify(s));
+  assert.ok(s.last && s.bottom && s.seen, JSON.stringify(s));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await noWarnings(page);
 }, { build: DEV });
 
-// #1020: Try it (the Board Emulator's until #8051 phase 6) opens with its Watch shown (the task's side panel open: Design's
-// since #8051), the design's signals to add; the side panel folded by the viewer, the Watch kept; the Design button shows it
-// again (#8388's open point h: it stayed folded before)
-uiTest('#1020 #1399 #8051 #8388 Tasks: Try it in Design: the Watch shown at first; the side panel folded, the Watch kept; Design\'s button shows it again', E, async (page) => {
+// #1020: Try it opens with its Watch shown (in its FPGA's box, the Try it panel's: on the bench's drawing since #8503), the
+// design's signals to add; Design's side panel folded by the viewer, the Watch kept; the Design button shows it again
+// (#8388's open point h: it stayed folded before)
+uiTest('#1020 #1399 #8051 #8388 #8503 Tasks: Try it in Design: the Watch shown at first; the side panel folded, the Watch kept; Design\'s button shows it again', E, async (page) => {
   await makeProject(env, { name: 'TasksWatch', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksWatch');
-  await tryOwn(page);   // (in Design, #8051)
-  await page.waitFor((x) => document.querySelector(`${x} .sysemu-fpga .emu-watch h4`), [EMU], { what: 'the Watch' });
+  await tryOwnOnBench(page);   // (in Design, #8051)
+  const W = '.doc:not([hidden]) .circ-simbar .sysemu-fpga .emu-watch';
+  await page.waitFor((x) => document.querySelector(`${x} h4`), [W], { what: 'the Watch' });
   const watch = () => page.eval((x) => {
-    const side = document.querySelector(`${x} .asm-side`), w = side?.querySelector('.sysemu-fpga .emu-watch');
+    const w = document.querySelector(x);
     return { side: document.documentElement.dataset.side ?? null, pressed: document.querySelector('#task-view [data-act="side"]')?.getAttribute('aria-pressed') ?? null,
       panel: !!document.getElementById('hier')?.getClientRects().length, shown: !!w && w.getClientRects().length > 0, title: w?.querySelector('h4')?.textContent, add: w?.querySelector('.emu-watch-add option')?.textContent };
-  }, EMU);
+  }, W);
   assert.deepEqual(await watch(), { side: 'open', pressed: 'true', panel: true, shown: true, title: 'Watch', add: 'Add a signal to watch…' });
   // the side panel folded by the viewer (the Design pane, the Watch kept, #1399); Design's button shows it again (#8388)
   await page.click('#task-view [data-act="side"]');
@@ -1131,14 +1090,14 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   assert.equal(await page.eval(() => document.getElementById('mc-last').textContent), last);
   assert.ok(!(await shown(page, '#mc-cmd')) && !(await shown(page, '#mc-filters')));
   // Try it (the Board Emulator's until #8051 phase 6), Design's since the Emulate task went (#8051): its lines under
-  // Design's filter, with Check's; no messages in its window (the console's only)
-  await tryOwn(page);
+  // Design's filter, with Check's; no messages in its window (the console's only; on the bench's drawing, #8503)
+  await tryOwnOnBench(page);
   await page.waitConsole(/^Try it: bench: basys2 ready/m, { timeout: 30000 });
   assert.equal((await state(page)).task, 'edit');
   assert.deepEqual(await pressed(page), ['check']);
   lines = await shownLines(page);
   assert.ok(lines.length && lines.every(([src]) => ['check', 'app'].includes(src)) && lines.some(([src, t]) => src === 'check' && /^Try it: bench: basys2 ready/.test(t)), JSON.stringify(lines));
-  assert.ok(!(await shown(page, '.doc:not([hidden]) .emu-log')), 'no Messages box in Try it');
+  assert.ok(!(await shown(page, '.doc:not([hidden]) :is(.emu-log, .circ-simbar .emu-log)')), 'no Messages box in Try it');
   // Implement: Synthesis and Implementation; the command line outside ISim: the command palette
   await page.implementation();
   assert.deepEqual(await pressed(page), ['impl']);
@@ -1889,8 +1848,9 @@ uiTest('#1564 Tasks: the last document of a maximized task closed shows the side
   await closeTab();
   await restored('edit');
   await page.leftTab('design');
-  // Try it (the Board Emulator's until #8051 phase 6; Design's since #8051): the board maximized, closed
-  await tryOwn(page);
+  // Try it (the Board Emulator's until #8051 phase 6; Design's since #8051; on the bench's drawing, #8503): the board
+  // maximized, closed
+  await tryOwnOnBench(page);
   await maximize();
   await closeTab();
   await restored('edit');
