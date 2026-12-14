@@ -12,13 +12,14 @@
 // Isomorphic ES module (browser + Node), no DOM.
 import { portBit } from './compiled-sim.js';
 import { outputWatch, boardOutputsFromCounts, lcdFeedEdges } from './emulate.js';
-import { vgaPins, vgaPalette, vgaStatus } from './vga.js';
+import { vgaPins, vgaStatus } from './vga.js';
 import { uartPins, UartDecoder } from './uart.js';
 import { ws2812Pin, Ws2812Decoder } from './ws2812.js';
 
 /** A board's watch (`wiring`: boardWiring's; `board`: its resources, the VGA connector's widths): { watch (outputWatch's),
  *  spec (compileNetlist's watch; null with no netlist, `json` null: a model compiled already, the Board Emulator's worker's),
- *  vgaPins, palette, uartTx, ws2812 (its WS2812's data in, #8368) }. */
+ *  vgaPins, widths (its VGA connector's colours' widths: [red, green, blue], core/vga.js vgaPixels'), uartTx, ws2812 (its
+ *  WS2812's data in, #8368) }. */
 export function boardWatch(json, top, wiring, board = null) {
   const watch = outputWatch(wiring);
   const bit = (b) => (b ? portBit(json, top, b.port, b.pos) : '0');
@@ -26,7 +27,7 @@ export function boardWatch(json, top, wiring, board = null) {
   const vga = vgaPins(wiring, board);
   const uartTx = uartPins(wiring)?.tx || null, ws = ws2812Pin(wiring);
   return {
-    watch, vgaPins: vga, palette: vga ? vgaPalette(vga.widths) : null, uartTx, ws2812: ws,
+    watch, vgaPins: vga, widths: vga ? vga.widths : null, uartTx, ws2812: ws,
     spec: json && {
       levels: watch.levels.map((l) => ({ bit: bit(l.b), on: l.on })),
       pairs: watch.pairs.map(([a, b]) => [{ bit: bit(a.b), on: a.on }, { bit: bit(b.b), on: b.on }]),
@@ -69,10 +70,11 @@ export class BoardReader {
     this.edges = [];
     return fed;
   }
-  /** The VGA monitor: { fb (the rgb bits' value of each pixel), palette, status: vgaStatus's } or null (no VGA connector). */
+  /** The VGA monitor: { fb (the rgb bits' value of each pixel), widths (its colours', vgaPixels'), status: vgaStatus's } or
+   *  null (no VGA connector). Its colours' widths, not a palette of every value (64 MB a frame at 8 bits a colour, #8499). */
   vga() {
     const v = this.cs.vga;
-    return v ? { fb: v.fb, palette: this.w.palette, status: vgaStatus(v.state, this.period) } : null;
+    return v ? { fb: v.fb, widths: this.w.widths, status: vgaStatus(v.state, this.period) } : null;
   }
   /** The serial terminal's baud rate (9600 at first). */
   setBaud(baud) {

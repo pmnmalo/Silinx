@@ -77,7 +77,7 @@ for (const name of EXAMPLES) {
     const vc = b.cb.vga(), vn = b.node.board.vga();
     assert.equal(!!vn, name === 'vga-fpga', 'a VGA monitor where the UCF wires the connector');
     if (vn) {
-      assert.deepEqual([vn.status, vn.palette], [vc.status, vc.palette]);
+      assert.deepEqual([vn.status, vn.widths], [vc.status, vc.widths]);
       assert.ok(Buffer.from(vn.fb.buffer).equals(Buffer.from(vc.fb.buffer)), 'the VGA frame, pixel by pixel');
     } else assert.ok(lit > 30, `${lit} LEDs / digits lit`);
     // (a serial port's TX decoded where the constraints put the design's on the board's: the uart example's)

@@ -188,7 +188,7 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
  *  event-driven node's core/bench-sim-event.js EventBoard, #8051): { leds, digits } (boardOutputs'; its WS2812's colour, `ws2812`:
  *  [r, g, b] or null, #8368); with `more`, its LCD's text when its constraints wire one, `lcd: [row, row]`
  *  (its character codes; null: off) and `cgram` (its custom characters' dots), the bytes its serial port sent since the last, `serial: [{ byte, error }]`, and with
- *  `vga` its VGA monitor's frame, `vga: { fb, palette, status }` (a frame copied only where it is drawn). Its LCD and
+ *  `vga` its VGA monitor's frame, `vga: { fb, widths, status }` (a frame copied only where it is drawn). Its LCD and
  *  serial port read every time (what its cycles recorded not left to pile up). */
 function fpgaShows(engine, b, t0, t1, prev = null, { more = false, vga = false } = {}) {
   const r = engine?.board;

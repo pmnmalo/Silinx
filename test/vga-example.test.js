@@ -13,6 +13,7 @@ import { resolveBoard } from '../server/devices.js';
 import { boardWiring, emulatorClocks } from '../core/emulate.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { CompiledBoard } from '../core/emulate-compiled.js';
+import { vgaPixels } from '../core/vga.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { synthesizeOpen } from '../core/synth-front.js';
 import { postSynthesisModels } from '../core/sim-model.js';
@@ -67,9 +68,10 @@ for (const [target, model] of [[{ board: 'basys2', variant: '250' }, false], [{ 
     assert.deepEqual({ ...s, lineUs: round(s.lineUs, 3), hsyncUs: round(s.hsyncUs, 3), frameHz: round(s.frameHz, 2), lines: round(s.lines, 1) },
       { signal: true, frames: 2, lineUs: 32, hsyncUs: 3.84, hsyncLow: true, frameHz: 59.52, lines: 525, vsyncLines: 2, vsyncLow: true, warnings: [], summary: '59.52 Hz · line 32.00 µs · 525 lines' });
     // its colours: white, then yellow, at the top left; the square magenta over the green bar
-    assert.equal(v.palette[v.fb[1 * 640 + 1]], 0xFFFFFFFF);
-    assert.equal(v.palette[v.fb[100 * 640 + 120]], 0xFF00FFFF);
-    assert.equal(v.palette[v.fb[240 * 640 + 310]], 0xFFFF00FF);
+    const px = vgaPixels(v.fb, v.widths);
+    assert.equal(px[1 * 640 + 1], 0xFFFFFFFF);
+    assert.equal(px[100 * 640 + 120], 0xFF00FFFF);
+    assert.equal(px[240 * 640 + 310], 0xFFFF00FF);
     // BTN0 (right) held for two frames: two pixels; then BTN1 (down) with SW0 on: four a frame
     set('btn', 0b0001);
     cb.run(cb.now + 2 * FRAME);

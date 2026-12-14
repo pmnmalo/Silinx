@@ -2077,7 +2077,9 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
 - **Its box** per FPGA, in the bench's Try it panel's body (#8372 phase 4; the old view's side panel while it is left):
   Watch and the oscilloscope (on any bench, kept per device under its top module's key, silinx.json's `emulator`), its
   model, its engine, its timing scale; and, when its constraints wire them, its **VGA monitor** (640×480, its timing's
-  summary under it) and its **serial terminal** (its baud rate, Clear, a line typed sent on its RX pin) (#8372, the
+  summary under it; every colour depth of the boards' connectors, up to 8 bits a colour, each pixel's bits kept whole,
+  a frame its pixels and its colours' widths, never a table of every colour, so that a frame costs the same at any depth,
+  #8499) and its **serial terminal** (its baud rate, Clear, a line typed sent on its RX pin) (#8372, the
   maintainer's decision of 2026-12-14: `fpgaPanelViews` of `web/js/bench-emu-fpga.js`).
 - **Its character LCD** (the Spartan-3E's and -3A's Starter Kits', the DE2-115's) is written live on the board's
   drawing, on its glass, its custom characters drawn from their dots, nothing while it is off (#8372, the maintainer's

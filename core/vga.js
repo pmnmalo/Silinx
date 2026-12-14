@@ -71,9 +71,19 @@ export function vgaStatus(state, period) {
   return r;
 }
 
-/** The picture (FB: the rgb bits' value of each pixel) as RGBA words, in `out` (a Uint32Array of 640 x 480). */
-export function vgaPixels(fb, palette, out = new Uint32Array(fb.length)) {
-  const mask = palette.length - 1;
-  for (let i = 0; i < fb.length; i++) out[i] = palette[fb[i] & mask];
+// each colour's levels from its bits' value, a table each (at most 256 entries: no table of every rgb value, 16.7 million for
+// a board of 8 bits a colour, #8499), by the widths
+const ladders = new Map();
+function ladder(widths) {
+  const key = widths.join(',');
+  if (!ladders.has(key)) ladders.set(key, widths.map((w) => Uint32Array.from({ length: 1 << w }, (_, v) => (w ? Math.round((v * 255) / ((1 << w) - 1)) : 0))));
+  return ladders.get(key);
+}
+
+/** The picture (FB: the rgb bits' value of each pixel) as RGBA words, in `out` (a Uint32Array of 640 x 480), the colours'
+ *  widths `widths` ([red, green, blue]: the connector's, vgaPins'), as vgaPalette colours them. */
+export function vgaPixels(fb, widths, out = new Uint32Array(fb.length)) {
+  const [wr, wg] = widths, [R, G, B] = ladder(widths), mr = R.length - 1, mg = G.length - 1, mb = B.length - 1, sb = wr + wg;
+  for (let i = 0; i < fb.length; i++) { const v = fb[i]; out[i] = (0xFF << 24 | B[(v >>> sb) & mb] << 16 | G[(v >>> wr) & mg] << 8 | R[v & mr]) >>> 0; }
   return out;
 }

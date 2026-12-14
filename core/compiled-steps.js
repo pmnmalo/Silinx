@@ -91,7 +91,7 @@ ${V.map(i => `let ${OUT ? 'v' : 'V'}${i} = ${initOf(i)};`).join('\n')}
 ${memInit.join('\n')}
 ${dlist.map(d => `let P${d.k} = -1;`).join('\n')}
 const K = new Float64Array(${levels.length + pairs.length}), EV = [];
-${watch?.vga ? `const VG = new Float64Array(${VGA_STATE.length}).fill(-1), FB = new Uint16Array(${VGA_W * VGA_H}); VG[${VGA_STATE.indexOf('ct')}] = 0; VG[${VGA_STATE.indexOf('frames')}] = 0; VG[${VGA_STATE.indexOf('L')}] = 0;` : ''}
+${watch?.vga ? `const VG = new Float64Array(${VGA_STATE.length}).fill(-1), FB = new ${watch.vga.rgb.length > 16 ? 'Uint32Array' : 'Uint16Array'}(${VGA_W * VGA_H}); VG[${VGA_STATE.indexOf('ct')}] = 0; VG[${VGA_STATE.indexOf('frames')}] = 0; VG[${VGA_STATE.indexOf('L')}] = 0;` : ''}
 ${edges.map((_, i) => `let E${i} = -1;`).join(' ')}
 ${watch?.uart ? 'const UT = []; let U_TX = -1;' : ''}
 ${watch?.ws2812 ? 'const WT = []; let W_D = -1;' : ''}

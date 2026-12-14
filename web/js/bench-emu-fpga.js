@@ -49,7 +49,7 @@ export function fpgaPeripherals({ b, compiled, say, setBaud, sequence, power }) 
         if (v === undefined) return;   // (not asked this time: the last picture stays)
         if (!v?.status.signal || !v.fb) { dark(); return; }
         nosig.hidden = true;
-        if (px) { vgaPixels(v.fb, v.palette, px); ctx.putImageData(img, 0, 0); }
+        if (px) { vgaPixels(v.fb, v.widths, px); ctx.putImageData(img, 0, 0); }
         statEl.textContent = `640×480 · ${v.status.summary}`;
         // (its warnings in the console once they last a second, not those of the first lines it measures, as the Board Emulator's)
         const w = v.status.warnings.join('\n'), now = performance.now();

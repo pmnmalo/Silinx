@@ -30,7 +30,7 @@ export class CompiledBoard {
     this.bw = boardWatch(json, top, wiring, board);
     this.watch = this.bw.watch;
     this.vgaPins = this.bw.vgaPins;
-    this.palette = this.bw.palette;
+    this.widths = this.bw.widths;
     this.uartTx = this.bw.uartTx;
     model ??= compileNetlist(json, {
       top, clock: clock || false, watch: this.bw.spec,
@@ -48,7 +48,7 @@ export class CompiledBoard {
     this.log = [];
     this.reset();
   }
-  /** A design checked for the compiled engine, none of its code run (#4741): its warnings, palette, clock and period, and
+  /** A design checked for the compiled engine, none of its code run (#4741): its warnings, colour widths, clock and period, and
    *  what the worker compiles it from (json, top); throws what cannot be compiled. */
   static checked(opts) { return new CompiledBoard({ ...opts, model: null, check: true }); }
   /** Back to the start (the inputs kept, as the FPGA after a new configuration). */
@@ -96,7 +96,7 @@ export class CompiledBoard {
   outputs(t0, t1, prev = null) { return this.board.outputs(t0, t1, prev); }
   /** The LCD's transfers since the last call (lcdFeed): true when there were some. */
   lcd(st) { return this.board.lcd(st); }
-  /** The VGA monitor: { fb (the rgb bits' value of each pixel), palette, status: vgaStatus's } or null (no VGA connector). */
+  /** The VGA monitor: { fb (the rgb bits' value of each pixel), widths, status: vgaStatus's } or null (no VGA connector). */
   vga() { return this.board.vga(); }
   /** The serial terminal's baud rate (9600 at first). */
   setBaud(baud) { this.board.setBaud(baud); }
