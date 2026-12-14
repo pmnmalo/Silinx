@@ -39,10 +39,11 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
     await makeProject(env, { name: `PhoneTb_${w}`, template: 'gates-fpga' });
     await page.openProject(`PhoneTb_${w}`);
     assert.deepEqual(await toolbar(page), { shown: ['open', 'undo', 'redo', 'find', 'more'], over: [], page: false });
-    // More tools: the others, in their order, as enabled as their buttons (nothing selected: no Cut, Copy, Paste)
+    // More tools: the others, in their order, as enabled as their buttons (nothing selected: no Cut, Copy, Paste; no
+    // document open, no Design Summary opened with the project since #8388: no Print)
     await page.tap('#phone-more');
     const more = await menu(page);
-    assert.deepEqual(more.items, ['New Project', 'Close Project', 'Share Project', 'Print', '-', '(Cut)', '(Copy)', '(Paste)']);
+    assert.deepEqual(more.items, ['New Project', 'Close Project', 'Share Project', '(Print)', '-', '(Cut)', '(Copy)', '(Paste)']);
     assert.ok(more.left === 0 && more.width === w && more.least >= 40 && more.bottom <= h, JSON.stringify(more));
     // New Project from it: the wizard the whole screen, its current step only above its page, nothing wider than it
     await page.tap('body > .menu-popup .mi .lbl', { text: 'New Project' });
@@ -76,7 +77,7 @@ uiTest('#5121 phone: More tools in Portuguese', E, async (page) => {
   assert.equal(await page.eval(() => document.getElementById('phone-more').getAttribute('aria-label')), 'Mais ferramentas');
   await page.tap('#phone-more');
   const items = (await menu(page)).items;
-  assert.deepEqual(items.slice(0, 4), ['Novo Projeto', 'Fechar Projeto', 'Partilhar Projeto', 'Imprimir']);
+  assert.deepEqual(items.slice(0, 4), ['Novo Projeto', 'Fechar Projeto', 'Partilhar Projeto', '(Imprimir)']);   // (no document open, #8388)
   await page.closeMenus();
   assert.deepEqual((await toolbar(page)).over, [], 'the header in Portuguese');
   await noWarnings(page);

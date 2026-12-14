@@ -327,6 +327,7 @@ uiTest('open, switch and close projects (Open Project dialog, Recent Projects, S
   await page.dialogButton('Open');
   await page.waitFor(() => window.Silinx.project?.name === 'Alpha' && document.querySelector('#hier .row .lbl')?.textContent === 'Alpha');
   assert.match(await page.eval(() => document.title), /^Alpha — Silinx/);
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.SilinxApp.findDoc('summary'));
   await page.eval(() => window.SilinxApp.openFile('xc3s250e/src/alpha.vhd'));
   await page.waitFor(() => window.SilinxApp.findDoc('file:xc3s250e/src/alpha.vhd')?.editor);

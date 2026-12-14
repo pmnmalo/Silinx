@@ -39,7 +39,6 @@ import { IMPL_PAGE, implFront, implementationEnded, mountImplTab, refreshImplTab
 import { arrangeProgram, initProgram } from './tasks-prog.js';
 import { initCheckMessages } from './tasks-check.js';
 import { initTreeMenus } from './tasks-menus.js';
-import { mountFlowFiles } from './tasks-flow-files.js';
 import { prefKey } from './prefs.js';
 import { isNarrow } from './narrow.js';
 import { SILINX, barTasks, hasTask } from './tool-descriptors.js';
@@ -66,6 +65,9 @@ const L = body => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" f
 const ICON = {
   edit: L('<path d="M4 20l1.2-4.8L15.5 4.9a2.1 2.1 0 0 1 3 3L8.2 18.2z"/><path d="M14 6.5l3.5 3.5"/>'),
   sim: icons.mWave,
+  impl: icons.mBolt,   // (the task bar's Implement and Collaborate, Design's tabs, #8388)
+  collab: icons.mCollab,
+  home: icons.mHome,   // (no project: the Start page's, #8388)
   max: L('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   side: icons.mPanel,
   msgs: L('<path d="M4 4h16v12H9l-5 4z"/>'),
@@ -320,7 +322,7 @@ function tagDocs() {
     // (Simulate's side panel: the wizard's row whenever there is a design module to test, a bench or not, #1312, #1376)
     // (whenever no simulation is open: a test bench's HDL left open in Simulate beside it, #1396)
     simPanel?.refresh(on() && current() === 'sim' && !!app.S.project && !app.S.docs.some(d => /^isim:/.test(d.id)));
-    empty.querySelector('.ico').innerHTML = start ? icons.mHome : ICON[current()];
+    empty.querySelector('.ico').innerHTML = ICON[start ? 'home' : current()];
     const go = empty.querySelector('button');
     go.textContent = ACTION[current()];
     go.disabled = !mainEnabled();
@@ -423,9 +425,8 @@ function press({ task, page }) {
 }
 
 function taskButton(b) {
-  const ico = { impl: icons.mBolt, collab: icons.mCollab }[b.id] || ICON[b.id];
   return h('button', { class: 'task-btn', type: 'button', 'data-task': b.id, title: BAR_LABEL[b.id], 'data-i18n-task': 'Design', onclick: () => press(b) },
-    h('span', { class: 'ico-inline', html: ico }), h('span', { class: 'lbl' }, BAR_LABEL[b.id]), h('span', { class: 'task-dot' }));
+    h('span', { class: 'ico-inline', html: ICON[b.id] }), h('span', { class: 'lbl' }, BAR_LABEL[b.id]), h('span', { class: 'task-dot' }));
 }
 
 // the task switchers, the task's bar and the page of a task with no document: there in the Tasks interface
@@ -471,8 +472,8 @@ function build() {
   // (Emulate's Processes and Files, under a tab of their own, #1399, #4609: gone with the task, #8051)
   for (const t of $('left-tabs').querySelectorAll('.tab')) t.title = PAGE_NAME[t.dataset.page];
   // the Implementation tab's files, the constraints and the memory images under the top, above its Processes (#8388: a Files
-  // tab of Implement's before, #4609; web/js/tasks-flow-files.js)
-  mountFlowFiles(app);
+  // tab of Implement's before, #4609; web/js/tasks-flow-files.js, loaded when needed, not at start-up: test/boot-size.test.js)
+  import('./tasks-flow-files.js').then(m => m.mountFlowFiles(app), () => {});
   // (the Design page's Add Source (New Source and Import Source, #6417): each device's row's [Add Source], #5873, web/js/design-bench.js;
   // above the tree before, #1210, #1501; its Check Design and Close Project: the project's and the device's menus, under the
   // tree before, #1309, #5939)

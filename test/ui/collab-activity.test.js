@@ -181,6 +181,8 @@ uiTest('#4865 a viewer browsing alone while the owner\'s Design Summary was open
     await p.dialogButton('Follow');
     await p.waitFor(() => window.Silinx?.project?.name && window.Silinx.startupChecked, [], { what: 'the project open', timeout: 30000 });
     await p.waitFor(() => !!document.querySelector('#hier .row[data-key="project"] .lbl')?.getClientRects().length, [], { what: 'the Design pane' });
+    // (asked for once the owner's Design Summary is followed: none opened with the project since #8388)
+    for (let i = 0; i < 400 && !held.length; i++) await new Promise((r) => setTimeout(r, 25));
     assert.ok(held.length > 0, 'summary.js held');
     await p.click('#hier .row[data-key="project"] .lbl');
     await p.waitConsole(/^Browsing alone: Ana is no longer followed \(Follow Ana, in the toolbar, follows them again\)\.$/m);

@@ -249,10 +249,10 @@ uiTest('#1619 Tasks interface: the schematic and its VHDL side by side in Design
     await page.menu('View', 'Show VHDL Beside');
     await page.waitFor(() => document.getElementById('workspace').classList.contains('split'), [], { what: 'split' });
     assert.deepEqual(await ids(page), [`a:${SCH}*`, `b:${VHD}`]);
-    // the Design Summary (Implement's): alone, the pair kept for Design
+    // the Design Summary (Design's since #8388, Implement's alone before): on the side in front, the pair kept
     await page.eval(() => window.SilinxApp.openSummary());
     await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the summary' });
-    assert.deepEqual(await ids(page), ['-:summary*']);
+    assert.deepEqual(await ids(page), ['a:summary*', `b:${VHD}`]);
     await page.eval(() => window.SilinxApp.openSch('basys2/src/gates.sch.json'));
     await page.waitFor(() => document.getElementById('workspace').classList.contains('split'), [], { what: 'split again in Design' });
     assert.deepEqual(await ids(page), [`a:${SCH}*`, `b:${VHD}`]);

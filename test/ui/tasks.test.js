@@ -1675,8 +1675,12 @@ uiTest('#8359 Tasks: a project left in Implement opens in Design, never showing 
   await page.waitFor(() => window.Silinx?.project?.name === 'TasksBlinkA' && window.SilinxApp.findDoc('summary') && !document.documentElement.hasAttribute('data-restoring'), [], { what: 'reopened' });
   await new Promise((r) => setTimeout(r, 300));
   assert.deepEqual((await page.eval(() => window.__tasks)).filter((t) => t !== 'edit'), [], 'Implement never shown');
-  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.task, window.Silinx.active?.id]), ['edit', 'file:basys2/src/knight.vhd']);
-  // the Implementation tab chosen (#8388): its Design Summary brought forward, as choosing Implement did (#1372)
+  // (the document left in front, the Design Summary: Design's since #8388, Implement's before, which left knight.vhd in front)
+  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.task, window.Silinx.active?.id]), ['edit', 'summary']);
+  // the Design page, then the Implementation tab chosen (#8388): its Design Summary in front, as choosing Implement did (#1372)
+  await page.leftTab('design');
+  await page.eval(() => window.SilinxApp.openFile('basys2/src/knight.vhd'));
+  await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/knight.vhd', [], { what: 'knight.vhd' });
   await page.implementation();
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the Design Summary in front' });
   await noWarnings(page);
@@ -1933,8 +1937,7 @@ async function holdSummaryJs(page) {
       off();
       await page.send('Fetch.disable');
       for (const id of held) await page.send('Fetch.continueRequest', { requestId: id }).catch(() => {});
-      await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary opened' });
-      await tick(300);   // (and the app's next round: the tasks' refresh once a second)
+      await tick(300);   // (summary.js loaded: the Design Summary opened if it is still wanted, #4021)   // (and the app's next round: the tasks' refresh once a second)
     },
   };
 }
@@ -1953,6 +1956,7 @@ uiTest('#4021 #8085 #8388 Tasks: the Design Summary loaded late comes behind: I/
   await page.treeRow('#procs', 'I/O Pin Planning', { dbl: true, exact: true });
   await page.waitFor(() => window.Silinx.active?.id === 'pins' && window.Silinx.active.pinPlanner, [], { what: 'I/O Pin Planning' });
   await hold.release();
+  await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary opened' });
   assert.deepEqual(await front(page), { task: 'edit', active: 'pins', shown: 1 });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].filter((t) => t.getClientRects().length).map((t) => t.querySelector('.tlabel').textContent).sort()),
     ['Design Summary', 'I/O Pin Planning'], 'the summary behind (in Design since #8388)');

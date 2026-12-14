@@ -19,7 +19,6 @@ import { gitMark } from './git.js';
 import { hdlBadge, isHdlBadge } from './design-only.js';
 import { noDevice } from '/core/project-devices.js';
 import { fileKind } from './file-kind-icons.js';
-import { renderFlowFiles } from './tasks-flow-files.js';
 import { compositionOf, compositionRows } from './design-comp.js';
 import { syncState } from './state-sync.js';
 import { cState } from './state-c.js';
@@ -58,8 +57,8 @@ export function renderHierarchy() {
   const host = $('hier');
   const focused = host.contains(document.activeElement) ? (document.activeElement.closest('.badge') ? 'badge' : 'tree') : null;
   host.innerHTML = '';
-  // (the Silinx interface's Implement and Emulate Files page, #4609)
-  renderFlowFiles();
+  // (the Implementation tab's files, #4609, #8388: loaded when needed, not at start-up, test/boot-size.test.js)
+  import('./tasks-flow-files.js').then(m => m.renderFlowFiles(), () => {});
   // (no project: nothing, its Design page is not shown then: the Start page's New Project and Open Project, #5284)
   if (!S.project) return;
   const pj = S.project;

@@ -692,6 +692,7 @@ uiTest("update dialog: What's new from the release's notes, of a release with th
 uiTest('Design Summary: once closed it reopens from the Processes panel whatever is selected, in both views, and from the toolbar', E, async (page) => {
   await makeProject(env, { name: 'SumPj', template: 'blinky-fpga' });
   await page.openProject('SumPj');
+  await page.eval(() => window.SilinxApp.openSummary({ background: true }));   // (behind, as the project's opening did before #8388)
   await page.waitFor(() => window.SilinxApp.findDoc('summary'));
   const close = async () => {
     await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('summary')));
@@ -746,6 +747,7 @@ uiTest('toolbar: Print, enabled with a document in front, opens its print previe
 uiTest('a reload comes back to where the user was: the open documents, the one in front, the left pane (#160)', E, async (page) => {
   await makeProject(env, { name: 'ViewPj', template: 'blinky-fpga' });
   await page.openProject('ViewPj');
+  await page.eval(() => window.SilinxApp.openSummary({ background: true }));   // (behind, as the project's opening did before #8388)
   // (no Design view: the Silinx interface has none, #1149)
   const where = () => page.eval(() => ({ docs: window.Silinx.docs.map((d) => d.id), active: window.Silinx.active?.id,
     page: document.querySelector('#left-tabs .tab.active')?.dataset.page }));
@@ -776,11 +778,11 @@ uiTest('a reload comes back to where the user was: the open documents, the one i
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/top.vhd', [], { what: 'top.vhd in front', timeout: 30000 });
   assert.deepEqual((await where()).docs, ['summary', 'file:basys2/src/counter.v', 'file:basys2/src/top.vhd']);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay')), null, 'no message');
-  // another project, opened for the first time: its Design Summary
+  // another project, opened for the first time: no document (no Design Summary opened with it since #8388)
   await makeProject(env, { name: 'ViewPj2', template: 'blinky-fpga' });
   await page.openProject('ViewPj2');
-  await opened(['summary']);
-  assert.deepEqual((await where()).docs, ['summary']);
+  await page.waitFor(() => !document.documentElement.hasAttribute('data-restoring'), [], { what: 'ViewPj2 opened' });
+  assert.deepEqual((await where()).docs, []);
   // and back: ViewPj as it was left
   await page.openProject('ViewPj');
   await opened(['summary', 'file:basys2/src/counter.v', 'file:basys2/src/top.vhd']);
@@ -790,6 +792,7 @@ uiTest('a reload comes back to where the user was: the open documents, the one i
 uiTest('a reload comes back to the simulation (ISim) and Try it, run again for the same module (#163, #8135)', E, async (page) => {
   await makeProject(env, { name: 'ViewSim', template: 'blinky-fpga' });
   await page.openProject('ViewSim');
+  await page.eval(() => window.SilinxApp.openSummary({ background: true }));   // (behind, as the project's opening did before #8388)
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the project open', timeout: 30000 });
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_top');
@@ -837,6 +840,7 @@ uiTest('#1101 #1225 #5939 the Start page: "Project Commands" right under the pan
 uiTest('#1128 the document tabs: one width, every close button shown (not only on hover), at the same place: three clicks at one point close three tabs', E, async (page) => {
   await makeProject(env, { name: 'TabsPj', template: 'blinky-fpga' });
   await page.openProject('TabsPj');
+  await page.eval(() => window.SilinxApp.openSummary({ background: true }));   // (behind, as the project's opening did before #8388)
   // (four files: four tabs at least shown, also where the Design Summary's is another task's, #1149)
   for (const f of ['basys2/src/top.vhd', 'basys2/src/knight.vhd', 'basys2/src/speed_ctrl.vhd', 'basys2/src/counter.v']) await page.eval((p) => window.SilinxApp.openFile(p), f);
   await page.waitFor(() => document.querySelectorAll('#doc-tabs .tab').length >= 5, [], { what: 'the tabs' });

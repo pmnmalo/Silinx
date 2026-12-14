@@ -66,6 +66,7 @@ uiTest('Design Summary after a synthesis over the XC3S100E\'s block RAMs: every 
   await makeProject(env, { name: 'ResOver', template: 'blinky-fpga', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' } });
   await writeWs(env, 'ResOver', 'build/reports.json', reports({}));
   await page.openProject('ResOver');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && /after synthesis/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary after synthesis' });
   assert.equal(await page.eval(CAPTION), 'Device Utilization Summary (after synthesis)');
   assert.deepEqual(await page.eval(ROWS), [['Number of Slice Flip Flops', '0', '1920', '0%', false], ['Number of 4 input LUTs', '15', '1920', '1%', false], ['Number of occupied Slices', '-', '960', '', false],
@@ -85,6 +86,7 @@ uiTest('Design Summary after a MAP over the XC3S100E\'s block RAMs and multiplie
   await makeProject(env, { name: 'ResOverMap', template: 'blinky-fpga', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' } });
   await writeWs(env, 'ResOverMap', 'build/reports.json', reports({ map: MAP }));
   await page.openProject('ResOverMap');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary after MAP' });
   assert.equal(await page.eval(CAPTION), 'Device Utilization Summary (Silinx toolchain)');
   assert.deepEqual(await page.eval(ROWS), [['Number of Slice Flip Flops', '0', '1920', '0%', false], ['Number of 4 input LUTs', '20', '1920', '1%', false], ['Number of occupied Slices', '10', '960', '1%', false],
@@ -104,6 +106,7 @@ uiTest('#1103 Design Summary: a PERIOD on a clock with no path between two flip-
     constraints: [{ name: 'PERIOD clk', constraint: 'PERIOD 20 ns on clk', required: 20, minPeriodNs: null, maxFreqMHz: null, timingErrors: 0, slackNs: 20 }] };
   await writeWs(env, 'NoPaths', 'build/reports.json', JSON.stringify({ source: 'open', top: 'top', synthesis: SYNTH, map: MAP, timing, simModels: {}, files: {}, summary: { synthesized: true, mapped: true, routed: true } }));
   await page.openProject('NoPaths');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => /Timing \(post Place & Route/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary\'s timing' });
   const rows = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table')].find((t) => /^Timing/.test(t.caption?.textContent || ''))
     .querySelectorAll('tr').values().map((r) => [...r.children].map((c) => c.textContent)).toArray());
@@ -125,6 +128,7 @@ uiTest('#1649 Design Summary of an AMD Vivado run (a 7-series device): Vivado\'s
   await makeProject(env, { name: 'Viv7', template: 'blinky-fpga', device: { family: 'artix7', part: 'xc7a100t', package: 'csg324', speed: '-1' } });
   await writeWs(env, 'Viv7', 'build/reports.json', vivadoReports({ checks: 1, rules: [{ rule: 'CFGBVS-1', severity: 'Warning', description: 'Missing CFGBVS and CONFIG_VOLTAGE Design Properties', checks: 1 }] }));
   await page.openProject('Viv7');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && /AMD Vivado\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary of the Vivado run' });
   assert.equal(await page.eval(CAPTION), 'Device Utilization Summary (AMD Vivado)');
   assert.deepEqual(await page.eval(ROWS), [['Slice LUTs', '85', '63400', '0.13%', false], ['Slice Registers', '130', '126800', '0.1%', false], ['Slice', '51', '15850', '0.32%', false],
@@ -148,6 +152,7 @@ uiTest('#1649 Design Summary of an AMD Vivado run (a 7-series device): Vivado\'s
   // a DRC with nothing found
   await writeWs(env, 'Viv7', 'build/reports.json', vivadoReports({ checks: 0, rules: [] }));
   await page.openProject('Viv7');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor((t) => /No violations/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the DRC with no violation' });
   assert.deepEqual(await page.eval(TABLE, 'Design Rule Check'), [['DRC', 'No violations']]);
 });
@@ -165,6 +170,7 @@ uiTest('#3176 Design Summary: the logic analyzer inserted at Implement, its prob
   await makeProject(env, { name: 'Capture', template: 'blinky-fpga', board: 'basys2' });
   await writeWs(env, 'Capture', 'build/reports.json', reports({ map: MAP, capture: CAPTURE }));
   await page.openProject('Capture');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && document.querySelector('.summary-capture'), [], { what: 'the logic analyzer\'s table' });
   assert.deepEqual(await page.eval(CAPTURE_ROWS), ['Logic Analyzer', ['Probes', 'u_knight.count [8], u_knight.dir'], ['Samples', '9 bits × 1024 samples on clk, 64 before the trigger'],
     ['Trigger', 'u_knight.dir rises and u_knight.count = 20'], ['Block RAMs', '1 block RAM(s), in the utilization above'], ['Link', 'JTAG USER1 (BSCAN_SPARTAN3)']]);
@@ -180,6 +186,7 @@ uiTest('#3176 Design Summary: the logic analyzer inserted at Implement, its prob
   await makeProject(env, { name: 'NoCapture', template: 'blinky-fpga', board: 'basys2' });
   await writeWs(env, 'NoCapture', 'build/reports.json', reports({ map: MAP }));
   await page.openProject('NoCapture');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary' });
   assert.equal(await page.eval(() => document.querySelector('.summary-capture')), null);
 });
@@ -199,6 +206,7 @@ uiTest('#2300 Design Summary of an iCE40 run: nextpnr\'s resources, its timing (
   await makeProject(env, { name: 'Ice40Sum', template: 'blinky-fpga', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' }, synthTool: 'silinx' });
   await writeWs(env, 'Ice40Sum', 'build/reports.json', ICE40_REPORTS);
   await page.openProject('Ice40Sum');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   const title = 'Timing (post Place & Route, nextpnr\'s analysis)';
   await page.waitFor((x) => window.SilinxApp.findDoc('summary') && (document.querySelector('.doc:not([hidden])')?.innerText || '').includes(x), [title], { what: 'the summary\'s timing' });
   assert.equal(await page.eval(CAPTION), 'Device Utilization Summary (Silinx toolchain)');
@@ -243,6 +251,7 @@ uiTest('#4512 #4518 Design Summary of a Silinx toolchain run on the iCEBreaker, 
     await makeProject(env, { name, template: 'blinky-fpga', board });
     await writeWs(env, name, 'build/reports.json', runOf(map, board === 'nexys2' ? S3E_TIMING : undefined));
     await page.openProject(name);
+    await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
     await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: `the summary of the ${board} run` });
     assert.equal(await page.eval(CAPTION), 'Device Utilization Summary (Silinx toolchain)', board);
     assert.deepEqual(await page.eval(ROWS), rows, board);
@@ -268,12 +277,13 @@ uiTest('#4512 #4518 Design Summary of a Silinx toolchain run on the iCEBreaker, 
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, ...[...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)]), ['']);
 });
 
-// #4287: the summary drawn at the project's opening (no reports yet) is not what Design Summary shows after a run: openSummary
+// #4287: the summary drawn as the project opens (no reports yet) is not what Design Summary shows after a run: openSummary
 // resolved once the summary is drawn with the reports as they are then, and a refresh asked before it, answered after it
 // (its reports older), drawn over nothing. The reports' requests held (CDP Fetch) and answered out of order.
 uiTest('#4287 Design Summary: opened, its reports as they are now once it resolves; an older refresh answered later drawn over nothing; in Portuguese too', E, async (page) => {
   await makeProject(env, { name: 'LateReports', template: 'blinky-fpga', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' }, synthTool: 'silinx' });
   await page.openProject('LateReports');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   const none = [['Report Name', 'Status'], ['Synthesis Report (Yosys)', ''], ['Routed Design (ASC)', ''], ['Static Timing Report', '']];
   // (a table's rows read until they are `rows`)
   const shows = async (title, rows) => {
@@ -328,6 +338,7 @@ uiTest('#7538 Design Summary\'s Programming File: Generated the bitstream file\'
   const bit = (date, time) => ({ path: 'build/top.bit', size: 72000, mtime: at.toISOString(), header: { design: 'top.ncd', part: '3s250ecp132', date, time } });
   await writeWs(env, 'BitTime', 'build/reports.json', reports({ bit: bit('2026/01/01', '00:00:00') }));
   await page.openProject('BitTime');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.eval(`window.__generated = ${GENERATED}`);
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && window.__generated() !== null, [], { what: 'the Programming File' });
   assert.equal(await page.eval(GENERATED), '2026/12/06 09:05:07');
@@ -335,5 +346,6 @@ uiTest('#7538 Design Summary\'s Programming File: Generated the bitstream file\'
   await makeProject(env, { name: 'BitTimeIse', template: 'blinky-fpga', board: 'basys2' });
   await writeWs(env, 'BitTimeIse', 'build/reports.json', JSON.stringify({ ...JSON.parse(reports({ bit: bit('2025/10/01', '10:11:20') })), source: 'ise' }));
   await page.openProject('BitTimeIse');
+  await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && window.__generated() === '2025/10/01 10:11:20', [], { what: 'ISE\'s date' });
 });

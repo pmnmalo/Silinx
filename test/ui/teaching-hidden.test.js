@@ -22,7 +22,7 @@ uiTest('#7391 no Teaching tab, the development build\'s too, in English and in P
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'NoTeach', [], { what: 'the project' });
   assert.equal(await page.eval(() => document.querySelector('#left-tabs .tab[data-page=teaching]').hidden), true);
   const en = await side(page);
-  assert.deepEqual(en.shown, ['start', 'design', 'files', 'collab']);
+  assert.deepEqual(en.shown, ['start', 'design', 'impl', 'files', 'collab']);
   assert.equal(en.labels.includes('Teaching'), false);
   // (a saved view on the Teaching page: the Design page)
   await page.eval(async () => (await import('/js/app.js')).showLeftPage('teaching'));
