@@ -4,6 +4,7 @@
 // (`netlist(module)`: its word-level netlist, by Yosys, the caller's), each microcontroller's firmware read
 // (`firmware(path)`); said: each wire's decoded bytes, the terminals' text, the nodes' and the decoders' warnings.
 // Isomorphic ES module, no DOM.
+import { loadInterfaces } from '../packages/silinx-hdl/src/verilog/sv-interfaces-lazy.js';
 import { systemPlan, buildSystem, wireFrames } from './bench-build.js';
 import { compiledNodeModel, recordedPins } from './bench-sim-compiled.js';
 import { compileNetlist } from './compiled-sim.js';
@@ -170,7 +171,9 @@ const eventOutputs = (d, clock) => d.top.ports.filter(p => p.dir !== 'in' && p.n
 /** The engines of the System `sys` loaded here (avr8js for an Arduino; rp2040js and MicroPython's or CircuitPython's
  *  firmware for a Pico, #5494, #5697; an ESP32's MicroPython, #5495; a Zynq PS's Worker, #4689): each node kind's `load`
  *  (core/bench-kinds.js, #6197); `esp32`: an ESP32's back end forced ('worker', 'jspi', #5658), else the one it has here. */
-export const loadEngines = (sys, opts) => loadKinds(sys, opts);
+// (SystemVerilog's interfaces' flattening too, loaded lazily (#8034): awaited before the FPGA nodes are compiled, so the
+// System worker never compiles before its background load ends, #8075)
+export const loadEngines = async (sys, opts) => { await loadInterfaces(); return loadKinds(sys, opts); };
 
 /** A run's nodes' resources freed (an ESP32's Worker), the run over. */
 export function disposeSystem(run) { for (const n of run?.sim?.nodes?.values() ?? []) n.dispose?.(); }
