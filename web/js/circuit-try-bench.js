@@ -19,6 +19,7 @@ import { MICROBIT_BUTTONS } from './emulator-microbit-art.js';
 import { singleBenchSystem, bareChipRefusal } from '/core/project-bench-model.js';
 import { knobSteps } from '/core/bench-emu-fpga-io.js';
 import { fpgaNotes } from '/core/fpga-note.js';
+import { touchStrips } from './circuit-try-touch.js';
 
 /** The run's name in the console (as the MCP's try_it says it). */
 const BENCH_RUN = 'Try it: bench';
@@ -56,7 +57,7 @@ export async function startBenchTry({ path, root, render, model, single = null }
     return r;
   };
   const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x, o) => prepare(x, o), models: () => R.models(),   // (o: each FPGA's engine and timing divider, #8462)
-    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render(), onRestart: () => face?.reset(),
+    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => { render(); strips(); }, onRestart: () => face?.reset(),
     // (Run to Cursor's line, #8372 phase 3: the cursor's of the file's editor, when it is open, as the System Emulator's)
     cursor: (file) => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; },
     // (a terminal its drawing shows, a Terminal part's (its label its node), not among the panels', #8372 phase 4)
@@ -67,6 +68,11 @@ export async function startBenchTry({ path, root, render, model, single = null }
   const stopAgain = runAgain(v, { netlist: choice?.netlist ?? null, ran, now: designNow, refresh: single ? async () => { s.system = await withOwnPins(single); } : null });
   const kept = keepForReload(path, choice?.reopen ? `bench-${choice.reopen}` : `${BENCH_REOPEN}${path}`);   // (a device's: bench-try:…)
   const face = benchFace(v, model, id, render, statusPace());
+  // (a phone's strip of each FPGA board's switches and buttons, in its box, #8520: brought up to the run's state on every
+  // frame and on every input set, the drawing's or its own, paused too)
+  const strips = () => { if (face) touchStrips({ boxes: v.panels()[0], root, model, face, wiring: (node) => v.boards().find((b) => b.id === node)?.inputs, render }); };
+  const board = face.board;
+  face.board = function (...a) { board.apply(this, a); strips(); };
   const shown = boardShown(path);
   return { sim: face, stop: () => { stopAgain(); kept(); shown(); v.destroy(); } };
 }

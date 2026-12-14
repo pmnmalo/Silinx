@@ -358,8 +358,10 @@ drawing comes with a UI test of its size, its parts and their places (`test/ui/e
   width, a dialog the whole screen. An editor opened there is read only, with "Read-only on a phone" at the right end of
   its toolbar (`phoneOnly` / `phoneNotice` of `web/js/phone-readonly.js`): a new editor takes it as it takes a followed
   project's read-only mode. A side panel kept in the workspace (Simulate's) is the Panels pane too, its document the
-  Document pane. Try it's board is fitted to the width there, its switches and buttons repeated under it
-  for a finger (`web/js/emulator-touch.js`).
+  Document pane. Try it's board is fitted to the width there, and each FPGA board's switches and buttons are repeated,
+  large for a finger, in its box of the Try it panel (#8520, `web/js/circuit-try-touch.js`): a tap there sets the input a
+  tap on the drawing sets, and both show the same state. The Try it panel takes at least 55% of the drawing's height
+  there, its bar wrapping. A desktop's or a tablet's Try it has no such strip.
 - **A drawing's view gestures are the Schematic editor's** (`web/js/view-gestures.js`, #4291): the wheel's and the
   pinch's smooth zoom about the pointer (Safari's pinch too: its gesture events, #4296), a trackpad's scroll pans, two fingers on a touch screen, the middle button and
   Space drag the view; none of them starts a tool. A new editor or viewer of a drawing wires them and joins

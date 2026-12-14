@@ -2256,9 +2256,13 @@ there by #8388). Try it's board (`sysemu:…`) is a Design task's document
 (`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes; a drawing running the bench's Try it is one, the panel shown again once it stops, #8511, `isBoardRun`,
 `arrangement`'s `board`), fitted to their room (`web/js/tasks-emu.js`; #6816, #8135: one board as large as fits, at most 1.5, at least 0.3, a phone's to its width; several, side by side, their largest
 fitted, never larger than drawn; its toolbar's Zoom In, Zoom Out and Zoom to Fit, its own zoom kept until Zoom to Fit;
-its status line's "Zoom 70 % (fit)", `web/js/bench-emu-zoom.js`; on a phone (#5121), each
-board's switches and buttons repeated under it for a finger, 44 px at their own size, its name and the design's bit,
-`web/js/emulator-touch.js`, `web/css/phone.css`; its modules outside the board, the VGA monitor and the serial terminal,
+its status line's "Zoom 70 % (fit)", `web/js/bench-emu-zoom.js`; on a phone (#5121, on the bench's Try it #8520, the
+maintainer's decision, 2026-12-14), each FPGA board's switches and buttons repeated for a finger in its box of Try it's
+panel, 44 px each, in the board's order (its silkscreen's, left to right), each with its name (SW0, BTN1) and the design's
+bit it drives ("—" and dimmed for one the design does not use): a switch's tap toggles it, a button is held while the
+finger is down, the same input as a tap on the drawing (the run's face's `board`), both showing the run's state, paused
+too (`web/js/circuit-try-touch.js`, `web/css/phone.css`; none on a desktop or a tablet); the Try it panel at least 55% of
+the drawing's height on a phone, its bar wrapping there; its modules outside the board, the VGA monitor and the serial terminal,
 always in its FPGA's box in Try it's panel, folded and docked with it: no "Show" menu to hide one, the old view's #2522
 gone with it, the maintainer's decision on #8372, 2026-12-14), the Design task's console filter
 showing the emulation's lines with the design's checks (`web/js/messages.js`). A reload comes back to Try it's board,

@@ -3,7 +3,7 @@
 // (the Document pane, read only: a tap and a key change nothing), its bench simulated (the Silinx interface's Simulate
 // task) and its waves by touch (a tap places the cursor, a
 // pinch zooms, two fingers scroll the time: the values at the cursor the reference simulator's, lib/wave-kit.js), its
-// board tried (Try it, the Board Emulator's until #8051 phase 6: its switches and buttons' strip, BTN0 tapped: its
+// board tried (Try it, on the bench's drawing, #8503: its FPGA box's strip of switches and buttons, #8520, BTN0 tapped: its
 // message; a line typed in the Serial terminal: its echo; the terminal, LEDs and display the design's simulation's, lib/board-ref.js); the lock example's drawings read
 // (the state diagram, the ASM chart, the Petri net, the schematic: each opened by a double tap, panned by two fingers,
 // zoomed by a pinch, a finger dragged on it changing nothing). The panes switched by the bar at the bottom; the
@@ -19,7 +19,7 @@ import { boardReference, displayOf, serialOf, serialFrames } from './lib/board-r
 import { consoleCount } from './lib/project-actions.js';
 import { sameLines, diskFiles } from './lib/hier-kit.js';
 import { tr } from './lib/hdl-actions.js';
-import { tryOwn, TRY_DOC } from '../ui/try-device.js';
+import { tryOwnOnBench, boardArtOf } from '../ui/try-device.js';
 import { serialText } from '../../core/uart.js';
 
 const FILE = 'test/usability/phone.test.js';
@@ -65,14 +65,14 @@ const UART_SIM = ["Top-level simulation module set to 'tb_uart'.", 'Started : "B
   'Started : "Simulate Behavioral Model".', "Building simulation model for top 'tb_uart'...", 'Simulation model ready: 41 signals, 19 processes. Launching SSim view.',
   'SSim (Silinx behavioural simulator)', 'Time resolution is 1 ps', 'Simulator is doing circuit initialization process.', 'Finished circuit initialization process.', 'SSim> run 1 us'];
 // Try it on a phone: Check Syntax, the event-driven engine by default (#8135), its serial terminal not on it; then its
-// side panel's Engine ▸ Compiled (the bench run again on it, its Check Syntax not again)
+// FPGA box's Engine ▸ Compiled (the bench run again on it, its Check Syntax not again)
 const UART_CHECK = ['Started : "Check Syntax".', ...parsed(false), 'Elaborating top module <uart>: 38 signals, 16 processes.', 'Process "Check Syntax" completed successfully'];
-const UART_READY = ['Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).'];
+const UART_READY = ['Try it: bench: compiling…', 'Try it: bench: basys2: Clock clk: 50 MHz on the board', 'Try it: bench: basys2 ready, 1 board(s).'];
 const UART_EVENT = [...UART_CHECK, 'Try it: uart on its board', ...UART_READY,
   "Try it: bench: basys2: the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA; each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
   "Try it: bench: basys2: the event-driven engine by default on this device (a phone or tablet): choose Engine ▸ Compiled to run the design at the board's real speed.",
   'WARNING: Try it: bench: basys2: the serial terminal needs the compiled engine (the event-driven one is too slow for a frame).'];
-const UART_COMPILED = [...UART_READY,
+const UART_COMPILED = [UART_READY[0], UART_READY[2],   // (its clock said once, its first run, #8496)
   "Try it: bench: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
   'Try it: bench: basys2: the serial terminal: TX: tx (pin A3) · RX: rx (pin J3).'];
 // (Pause's line, its time: "Try it: bench: paused at 1.234 s.", in Portuguese "… em pausa a …")
@@ -126,38 +126,40 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
   await T.pane('console');
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, document.getElementById('err-count').textContent]), ['', '']);
 
-  // the board tried: Try it, in Design (the Silinx interface's Emulate task's tree tapped before #8051)
-  await tryOwn(page);
+  // the board tried: Try it, in Design (the Silinx interface's Emulate task's tree tapped before #8051), on the bench's
+  // drawing (#8503: the System Emulator's view's before)
+  const art = await boardArtOf(page, await tryOwnOnBench(page));
   await page.waitFor(() => document.documentElement.dataset.pane === 'doc', [], { what: 'Try it running, the Document pane', timeout: 120000 });
   await sleep(1500);
   await lines(UART_EVENT);
-  const DOC = '.doc:not([hidden]) .sys-emu';
-  const a0 = emuActions(page);
+  const BAR = '.doc:not([hidden]) .circ-simbar';
+  const a0 = emuActions(page, art);
   await a0.pause();
   await lines([PAUSED]);
-  // Engine ▸ Compiled, its side panel's (behind ☰ Terminals on a phone): the board's real speed, its serial terminal; run
-  const [termsL] = await tr(page, ['☰ Terminals']);
-  await T.tap(`${DOC} .asm-toolbar .asm-btn`, { text: termsL });
-  await page.fill(`${DOC} .sysemu-engine`, 'compiled');
-  await page.waitFor((d, e) => document.querySelector(`${e} .sysemu-engine`)?.value === 'compiled' && window.SilinxApp.findDoc(d)?.emulator?.state()?.now === 0, [TRY_DOC, DOC], { what: 'the compiled engine', timeout: 120000 });
-  await T.tap(`${DOC} .asm-toolbar .asm-btn`, { text: termsL });
+  // its FPGA's Engine ▸ Compiled, in its box in the Try it panel below the board (the old view's side panel behind its
+  // ☰ Terminals): the board's real speed, its serial terminal; run
+  await page.eval((b) => document.querySelector(`${b} .sysemu-engine`).scrollIntoView({ block: 'nearest' }), BAR);
+  await page.fill(`${BAR} .sysemu-engine`, 'compiled');
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-engine`)?.value === 'compiled' && window.Silinx.active.circuitEditor.sim()?.time === 0, [BAR], { what: 'the compiled engine', timeout: 120000 });
   await a0.run();
   await sleep(1500);
   await lines(UART_COMPILED);
-  const a = emuActions(page);
-  // (the strip of the switches and the buttons under the board: BTN0 last)
-  assert.ok(await page.eval((d) => document.querySelector(`${d} .emu-touch`)?.getClientRects().length > 0, DOC), 'the strip under the board');
+  const a = emuActions(page, art);
+  // (the strip of the switches and the buttons in its FPGA's box, #8520: BTN0 last)
+  assert.ok(await page.eval((b) => document.querySelector(`${b} .sysemu-fpga .emu-touch`)?.getClientRects().length > 0, BAR), 'the strip in the FPGA\'s box');
   const board = async () => ({ terminal: await a.terminal(), leds: await a.leds(), display: displayText(await a.digits()) });
   // a line typed in the Serial terminal (its field tapped, the phone's keyboard), Enter: back as typed
-  await T.tap(`${DOC} .emu-serial-in`);
+  await page.eval((b) => document.querySelector(`${b} .emu-serial-in`).scrollIntoView({ block: 'nearest' }), BAR);
+  await T.tap(`${BAR} .emu-serial-in`);
   await page.type('Hi');
   await page.key('Enter');
-  await page.waitFor((d) => document.querySelector(`${d} .emu-serial-out`).textContent === 'Hi\n', [DOC], { what: 'the echo', timeout: 60000 });
+  await page.waitFor((b) => document.querySelector(`${b} .emu-serial-out`).textContent === 'Hi\n', [BAR], { what: 'the echo', timeout: 60000 });
   await sleep(500);
   const typed = await board();
   // BTN0 tapped on the strip: the message after the echo
-  await T.tap(`${DOC} .emu-touch button:last-child`);
-  await page.waitFor((d) => document.querySelector(`${d} .emu-serial-out`).textContent.endsWith('Silinx!\n'), [DOC], { what: 'BTN0\'s message', timeout: 60000 });
+  await page.eval((b) => document.querySelector(`${b} .sysemu-fpga .emu-touch button:last-child`).scrollIntoView({ block: 'nearest' }), BAR);
+  await T.tap(`${BAR} .sysemu-fpga .emu-touch button:last-child`);
+  await page.waitFor((b) => document.querySelector(`${b} .emu-serial-out`).textContent.endsWith('Silinx!\n'), [BAR], { what: 'BTN0\'s message', timeout: 60000 });
   await a.pause();
   const sent = await board();
   await lines([PAUSED]);
