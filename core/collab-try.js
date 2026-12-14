@@ -90,7 +90,7 @@ export function followedTry(v, limits = TRY_LIMITS) {
 }
 
 // the bench's Try it as a follower takes it (#8478): { running, speed (its rate list's value: '1' real time, 'max', a
-// factor, 'hz:<rate>'), boards ({ '[node,res,k]': on }), sets ({ 'part|index': on }), knobs ({ node: turns }), detents
+// factor, 'hz:<rate>'), boards ({ '[node,res,k]': on }), sets ({ 'part|index': on }), knobs ({ part's id: turns }), detents
 // ({ part: turns }) }
 const SPEED_RE = /^(?:1|max|0\.\d{1,6}|hz:\d{1,9})$/;
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});

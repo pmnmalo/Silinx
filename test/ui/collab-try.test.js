@@ -7,10 +7,13 @@
 // switch, not its pause, not its stop (the owner's run neither paused, stopped nor started again): a viewer's and an
 // editor's alike. Its own run is its own while it browses alone, as the old Try it view's was; Follow Ana puts the
 // owner's back on it (its switches as the owner's, its run, its rate). One who joins while the owner's runs gets it as it
-// is then (its switches set, running). No warnings at either page.
+// is then (its switches set, running). The Spartan-3E Starter Kit's knob turned by the owner: the follower's as far (#8496).
+// No warnings at either page.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { resolveBoard } from '../../server/devices.js';
+import { folderBase } from '../../core/import-source.js';
 import { BENCH_DOC, boardArtOf, clickOnBoard, stopBench } from './try-device.js';
 
 let env;
@@ -53,18 +56,19 @@ const mark = (page) => page.eval((id) => { window.__run = window.SilinxApp.findD
 const ownerRun = (page) => page.eval((id) => { const ed = window.SilinxApp.findDoc(id).circuitEditor; return { simulating: ed.simulating(), same: ed.sim() === window.__run, time: ed.sim()?.time ?? 0 }; }, BENCH_DOC);
 // the owner shares gates (on the Basys2), a follower joins by `role`'s link, the owner runs Try it: both run it; `late`:
 // the follower joins once the owner's runs, `before(page, sel)` done then
-async function shared(page, name, role, { late = false, before = async () => {} } = {}) {
-  await makeProject(env, { name, template: 'gates-fpga' });
+async function shared(page, name, role, { late = false, before = async () => {}, board = 'basys2', project = { template: 'gates-fpga' } } = {}) {
+  await makeProject(env, { name, ...project });
   await page.setViewport(1440, 1000);
   await page.openProject(name);
+  if (!project.template) assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   const link = await page.eval(async (r) => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return r === 'edit' ? m.editorsLink() : m.sharedLink(); }, role);
   let fp = late ? null : await join(link, 'Rui');
   await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({})); });
   await page.waitFor((id) => window.SilinxApp.findDoc(id)?.circuitEditor?.sim()?.shared?.().running, [BENCH_DOC], { what: 'the owner\'s Try it', timeout: 120000 });
-  if (late) { await before(page, await boardArtOf(page, 'basys2')); fp = await join(link, 'Rui'); }
+  if (late) { await before(page, await boardArtOf(page, board)); fp = await join(link, 'Rui'); }
   await fp.setViewport(1440, 1000);
   await fp.waitFor((id) => window.Silinx.active?.id === id && window.SilinxApp.findDoc(id)?.circuitEditor?.sim()?.shared?.().running, [BENCH_DOC], { what: 'the follower\'s Try it', timeout: 120000 });
-  return { fp, sel: await boardArtOf(page, 'basys2'), fsel: await boardArtOf(fp, 'basys2') };
+  return { fp, sel: await boardArtOf(page, board), fsel: await boardArtOf(fp, board) };
 }
 const stopSharing = (page) => page.eval(async () => (await import('/js/collab-share.js')).stopSharing());
 // the follower's Follow Ana (its toolbar's presence menu)
@@ -175,5 +179,47 @@ uiTest('#8478 an editor joins while the owner\'s Try it runs on the bench: its r
       assert.equal(await vp.eval((id) => window.SilinxApp.findDoc(id).circuitEditor.simulating(), BENCH_DOC), false);
       assert.deepEqual(await warnings(vp), []);
     } finally { await vp.close(); }
+  } finally { await fp.close(); await stopSharing(page); }
+}, { timeout: 300000 });
+
+// (#8496) the Spartan-3E Starter Kit's knob: its LEDs its detents (ROT_A rising, ROT_B low clockwise)
+const KNOB = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity knob is
+  port (clk, rot_a, rot_b : in std_logic; led : out std_logic_vector(7 downto 0));
+end knob;
+architecture rtl of knob is
+  signal a0 : std_logic := '1';
+  signal n : unsigned(7 downto 0) := (others => '0');
+begin
+  process (clk) begin
+    if rising_edge(clk) then
+      a0 <= rot_a;
+      if a0 = '0' and rot_a = '1' then if rot_b = '0' then n <= n + 1; else n <= n - 1; end if; end if;
+    end if;
+  end process;
+  led <= std_logic_vector(n);
+end rtl;
+`;
+
+uiTest('#8478 a viewer follows the owner\'s knob on the bench (the Spartan-3E Starter Kit\'s): its detents, its LEDs, its mark', E, async (page) => {
+  const name = 'KnobShared', b = 's3e-starter';
+  const { fp, sel, fsel } = await shared(page, name, 'view', { board: folderBase(b), project: { board: b, device: resolveBoard(b).device, files: { [`${folderBase(b)}/src/knob.vhd`]: KNOB }, top: 'knob' } });
+  try {
+    const knob = (p, s) => p.eval((x) => document.querySelector(`${x} .circ-bd-knob .circ-enc-mark`)?.getAttribute('transform').match(/^rotate\(([-\d.]+) /)[1], s);
+    // two detents clockwise on the owner's board: the follower's knob turned as far, its LEDs 2
+    await clickOnBoard(page, sel, 'rot-cw');
+    await clickOnBoard(page, sel, 'rot-cw');
+    // (the owner's design's count first: its detents run on the board's time)
+    const counted = (n) => page.waitFor((id, x) => { const ed = window.SilinxApp.findDoc(id).circuitEditor, p = ed.getModel().parts.find((q) => q.type?.startsWith('fpga-')); const l = ed.sim()?.boards?.()[p.id]?.leds; return l && l.slice(0, 2).map(Math.round).join() === x; }, [BENCH_DOC, n], { what: `LEDs ${n}`, timeout: 30000 });
+    await counted('0,1');
+    const theirs = await same(page, fp, 'the knob turned twice');
+    assert.deepEqual([theirs.leds.slice(0, 2), await knob(page, sel)], [[0, 1], '36']);
+    assert.equal(await knob(fp, fsel), '36');
+    // one back: both at a detent
+    await clickOnBoard(page, sel, 'rot-ccw');
+    await counted('1,0');
+    assert.deepEqual((await same(page, fp, 'the knob turned back')).leds.slice(0, 2), [1, 0]);
+    assert.equal(await knob(fp, fsel), '18');
+    assert.deepEqual([await warnings(page), await warnings(fp)], [[], []]);
   } finally { await fp.close(); await stopSharing(page); }
 }, { timeout: 300000 });

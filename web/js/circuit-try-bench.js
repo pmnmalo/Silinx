@@ -198,8 +198,10 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
      *  memory or variables) (#8372 phase 4). */
     controls: () => v.controls(), panels: () => v.panels(), more: () => v.more(),   // (its ⋮ When hidden, #8476)
     /** Its run as a shared project's followers get it (#8478, core/collab-try.js's `bench`): running or paused, its rate,
-     *  its boards' switches and buttons and its own parts' inputs as set. */
-    shared: () => ({ running: v.running(), speed: v.rate(), boards: { ...own.boards }, sets: { ...own.sets } }),
+     *  its boards' switches and buttons and its own parts' inputs as set, its boards' knobs' detents turned (by their
+     *  parts' ids, #8496). */
+    shared: () => ({ running: v.running(), speed: v.rate(), boards: { ...own.boards }, sets: { ...own.sets },
+      knobs: Object.fromEntries(model().parts.filter((p) => knobs[p.label || p.id]).map((p) => [p.id, knobs[p.label || p.id]])) }),
     /** The owner's run `o` (shared()'s, as a follower takes it) put on this one: what differs set as a click sets it (an
      *  input the follower set on its own and the owner's has not, off). */
     follow(o) {
@@ -216,6 +218,12 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
       // (its rate one of this bench's: a lone FPGA's clock's too)
       const rates = v.controls().map((el) => (el.matches?.('select.sysemu-speed') ? el : el.querySelector?.('select.sysemu-speed'))).find(Boolean);
       if ([...(rates?.options ?? [])].some((x) => x.value === o.speed) && v.rate() !== o.speed) v.rate(o.speed);
+      // (its boards' knobs turned to the owner's detents, a detent at a time, at most 100 a follow)
+      for (const [id, n] of Object.entries(o.knobs ?? {})) {
+        const p = part(id), node = p?.label || id;
+        if (!p || !Number.isSafeInteger(n)) continue;
+        for (let d = n - (knobs[node] ?? 0), i = 0; d && i < 100; d -= Math.sign(d), i++) this.turn(id, Math.sign(d));
+      }
       if (o.running !== v.running()) (o.running ? v.run() : v.pause());
     },
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],

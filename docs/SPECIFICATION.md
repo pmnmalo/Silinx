@@ -2250,7 +2250,8 @@ follower follows the owner's Try it on the bench's drawing (#4002, #8135, #8478)
 drawing by its own key while it runs (`circ:<file>`, `web/js/view-state.js` `liveKeyOf`: its `bench-try:` / `trybench:`
 key is the owner's reload's, opening it starts nothing), and its run goes through the `try` channel as the bench's kind
 (`core/collab-try.js` `bench`: running or paused, its rate's value, each board's switches and buttons and the bench's
-own parts' inputs as set, its circuit's encoders' turns): the follower's own bench Try it started and stopped as the
+own parts' inputs as set, its boards' knobs' detents (the Spartan-3E's and -3A's Starter Kits', #8496), its circuit's
+encoders' turns): the follower's own bench Try it started and stopped as the
 owner's, those put on it as a click puts them (`web/js/circuit-try.js`, `circuit-try-bench.js` `follow`), its own time.
 A follower, a viewer or an editor alike, sends nothing of its run: its own click on its board, its Run / Pause, its rate,
 its Stop are its own, browsing alone, and never reach the owner's run, which no follower pauses, stops or starts again;
