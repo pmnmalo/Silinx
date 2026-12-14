@@ -23,6 +23,8 @@ const part = async () => JSON.parse(await readWs(env, 'Vhdl93', BENCH_PATH)).par
 async function deviceLanguage(page, v) {
   await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), BENCH_PATH);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-btn`), [ED], { what: 'the bench' });
+  // (its default view, the boards and their cables, turned on once loaded: waited for before it is turned off, #8357)
+  await page.eval(() => window.Silinx.active.circuitEditor.ready);
   if (await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED)) await page.click(`${ED} .circ-comp-btn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=F1]`), [ED], { what: 'its parts' });
   await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'F1' }));
