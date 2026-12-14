@@ -256,7 +256,7 @@ uiTest('Design hierarchy: modules, instances, files; set top by right-click; col
   assert.equal((await env.server.api('GET', '/api/projects/HierPj')).top, 'sub');
 });
 
-uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, summary, emulator, iMPACT, properties', E, async (page) => {
+uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, summary, iMPACT, properties; no Try it row (#8444)', E, async (page) => {
   await project('ProcPj', { 'basys2/constraints/top.ucf': 'NET "clk" LOC = "B8" | IOSTANDARD = LVCMOS33 ;\nNET "sw<0>" LOC = "P11" ;\n' });
   await page.openProject('ProcPj');
   await page.treeRow('#hier', 'top');
@@ -279,8 +279,8 @@ uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, su
     'WARNING:ConstraintSystem - "basys2/constraints/top.ucf" Line 2: 7 port bit(s) of \'top\' have no LOC: sw<1>, sw<2>, sw<3>, led<0>, led<1>, led<2>, led<3>']);
   await run('Design Summary/Reports', () => window.Silinx.active?.id === 'summary' && /ProcPj Project Status/.test(document.querySelector('.doc:not([hidden])').innerText));
   await run('Manage Configuration Project (iMPACT)', () => window.Silinx.active?.id === 'impact');
-  // (on the bench's drawing, #8372; Emulate Behavioral Model (RTL) before #8051 phase 5b)
-  await run('Try it', () => window.Silinx.active?.id === 'circ:bench.circ.json' && window.Silinx.active.circuitEditor?.simulating());
+  // no Try it row (#8444: the device's row's menu and the toolbar's run it, on the bench's drawing, #8372)
+  assert.ok(!(await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Try it'))), 'no Try it row');
   // groups collapse with their twisty and stay collapsed when the panel is redrawn (Implement's Processes)
   await page.implementation();
   const kids = () => page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Translate').getClientRects().length);
