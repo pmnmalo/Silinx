@@ -139,7 +139,7 @@ function mountLab(el, doc, lab) {
   const name = S.project.name;
   const io = projectIo(name);
   let all = {}, p = labProgress(all, lab), busy = false;
-  const root = h('div', { class: 'lab' });
+  const root = h('div', { class: 'asm-editor lab' });
   const btn = (label, title, cmd, onclick) => h('button', { type: 'button', class: 'asm-btn asm-wide', 'data-cmd': cmd, title, onclick }, label);
   const checkBtn = btn('Check Step', 'Check this step on the project', 'check-step', () => check());
   const prevBtn = btn('◀ Previous', 'The previous step', 'prev-step', () => go(p.step - 1));

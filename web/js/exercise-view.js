@@ -100,7 +100,7 @@ const num = n => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$
 function mountExercise(el, doc, path, ex) {
   const name = S.project.name;
   let sel = 0, results = null, busy = false;
-  const root = h('div', { class: 'ex' });
+  const root = h('div', { class: 'asm-editor ex' });
   const btn = (label, title, cmd, onclick) => h('button', { type: 'button', class: 'asm-btn asm-wide', 'data-cmd': cmd, title, onclick }, label);
   const addBtn = btn('Add Test', 'Add a visible vectors test', 'add-test', () => addTest());
   const delBtn = btn('Delete Test', 'Delete the selected test', 'delete-test', () => deleteTest());

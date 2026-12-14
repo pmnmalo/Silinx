@@ -52,7 +52,7 @@ export async function classResultsDialog(ex) {
 
 function mountResults(el, file, results, ex) {
   const s = classSummary(results, ex);
-  const root = h('div', { class: 'ex ex-results' });
+  const root = h('div', { class: 'asm-editor ex ex-results' });
   const line = statusLine();
   const csvBtn = h('button', { type: 'button', class: 'asm-btn asm-wide', 'data-cmd': 'export-csv', title: 'Save the results as a CSV, one row per student', onclick: () => exportCsv() }, 'Export CSV');
   const verdict = (v, pts) => h('td', { class: `ex-verdict ${v || ''}`, title: v ? VERDICTS[v] : 'not run' }, v ? `${v}${pts === undefined ? '' : ` ${pts}`}` : '–');

@@ -19,7 +19,8 @@ answer here.
   change the document on the left (add, delete), then zoom, then the document's settings; a spacer; the
   Properties toggle; the toolbar's ⋮ menu (`web/js/toolbar-menu.js`) at the right end of its first line for the
   commands used now and then (layout, conversion, export, analysis), its place kept free whatever wraps (#2208,
-  #2331). No ⋮ menu has a drawing's HDL language: its Source Properties choose it, as an HDL file's; #4063 had put it in the drawings' ⋮ menus, taken out since (#4159, #4168, #4240).
+  #2331). Every document's toolbar has this look, a guided lab's, an exercise's and a class's results' too (#8348: their
+  pages are styled as the editors', `asm-editor`). No ⋮ menu has a drawing's HDL language: its Source Properties choose it, as an HDL file's; #4063 had put it in the drawings' ⋮ menus, taken out since (#4159, #4168, #4240).
 - **A source's language is one of five, everywhere** (#6801, #8034): Project Preferred Language, VHDL-93, VHDL-2008,
   Verilog, SystemVerilog, in that order, from `SOURCE_LANGUAGES` of `core/preferred-language.js` (Source Properties, New
   Source, every wizard, the MCP's tools); never a list of a dialog's own, a drawing's the same five (#8034's phase 4: its
