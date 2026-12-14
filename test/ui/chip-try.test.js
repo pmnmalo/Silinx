@@ -6,6 +6,8 @@
 // Try it refused, one message, the MCP's too (core/project-bench-model.js bareChipRefusal).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
@@ -65,7 +67,9 @@ uiTest('#8049 a device with no board: the bench\'s own Try it runs its chip the 
 uiTest('#8049 a device with no board whose bench holds no chip of it: its Try it refused, one message (the MCP\'s), Portuguese', E, async (page) => {
   // (its bench gone: no device row, a project being what its bench holds; its Try it called as the row's would)
   await makeProject(env, { name: 'ChipTryNone', template: 'gates-fpga', board: null });
-  await env.server.api('DELETE', `/api/projects/ChipTryNone/file?path=${encodeURIComponent('bench.circ.json')}`);
+  // (a project of before: its file removed on disk, as the MCP's test does; the server's Delete refuses a bench holding the
+  // project's device, #7923, #8434)
+  fs.rmSync(path.join(env.server.workspace, 'ChipTryNone/bench.circ.json'));
   await page.openProject('ChipTryNone');
   const tryChip = () => page.eval(async () => (await import('/js/circuit-try-bench.js')).tryChipBench('xc3s250e'));
   assert.equal(await tryChip(), false);
