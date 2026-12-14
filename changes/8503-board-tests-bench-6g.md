@@ -37,4 +37,5 @@ In detail:
   Shift+clicked again, then is let go at once, paused too.
 - **A board's power switch clicked twice quickly stays on (#8525):** on the bench's Try it, its drawing showed the switch
   as the worker's last state had it, so a second click before the next state turned the board off again and its VGA
-  picture never came back. The drawing now shows it as its last click set it.
+  picture never came back. The drawing now shows it as its last click set it, dark at once when off, and a click's
+  answer is read for that click (a second click meanwhile warned that the design was not started again).

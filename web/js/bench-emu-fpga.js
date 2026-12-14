@@ -105,8 +105,9 @@ export function fpgaPeripherals({ b, compiled, say, setBaud, sequence, power }) 
       if (v === on) return;
       on = v;
       for (const el of switches()) { el.classList.toggle('on', on); el.setAttribute('aria-checked', String(on)); }
-      const r = await power(on);
-      if (!on) { vga?.reset(); return; }
+      // (this click's `v`, not `on` after the answer: a click again meanwhile changed it, #8525)
+      const r = await power(v);
+      if (!v) { vga?.reset(); return; }
       if (!r?.restarted) say(`${b.id}: its design not started again: the event-driven engine cannot (the toolbar's Reset does).`, 'warn');
     },
     /** Its VGA monitor and serial terminal under its board (`main`), when its constraints wire them. */
