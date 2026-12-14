@@ -2517,7 +2517,10 @@ or more). An Arduino is drawn by
 `web/js/emulator-arduino.js`, Silinx's own, an Explorer 16/32 by `web/js/emulator-explorer.js`. The terminals are in the side panel. The run follows real time, a run going
 as far as the last one's pace allows in about 50 ms of its engine's own time, as its worker measures it (at least 10 µs,
 at most 50 ms of the board's: a press seen at once on the event-driven engine too, #8134; a run's round trip, its
-messages, its boards' state and VGA frame and the page's thread, the same at any length, left out, #8502), the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's
+messages, its boards' state and VGA frame and the page's thread, the same at any length, left out, #8502), and stopped
+once it has taken about 50 ms of that time, at the end of its window (100 µs of the board's at most), short of its length:
+a run asked for while its engine idled (a board powered off, cheap then) does not take seconds once the engine is busy
+again (#8523); the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's
 `try_it` with `bench` (`simulate` before #7785) takes `controls` (`[{ node, control: btn0, on, at_ns }]`) and says what the boards show at the
 end, through the same functions.
 

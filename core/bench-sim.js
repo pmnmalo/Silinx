@@ -280,9 +280,11 @@ export class SystemSim {
   }
 
   /** Run up to `until` (ps), or until a node stops (finished: { node, why }). A system with a node whose advanceTo is
-   *  asynchronous (an ESP32's JSPI back end, #5658: `async` true) runs with runAsync. */
-  run(until) {
-    const steps = this.windows(until);
+   *  asynchronous (an ESP32's JSPI back end, #5658: `async` true) runs with runAsync. `deadline` (ms, `clock()`'s, the
+   *  page's Try it's budget of engine time, #8523): the run over at the first window's end past it, short of `until` (its
+   *  windows the same: WIDE at most). */
+  run(until, { deadline = null, clock = () => performance.now() } = {}) {
+    const steps = this.windows(until, deadline == null ? null : { deadline, clock });
     for (let r = steps.next(); ; r = steps.next(r.value)) {
       if (r.done) return r.value;
       if (typeof r.value?.then === 'function') throw new Error('this system has a node that runs asynchronously: runAsync');
@@ -290,8 +292,8 @@ export class SystemSim {
   }
 
   /** run(until), each node's advanceTo awaited (the same windows, the same order: the same run). */
-  async runAsync(until) {
-    const steps = this.windows(until);
+  async runAsync(until, { deadline = null, clock = () => performance.now() } = {}) {
+    const steps = this.windows(until, deadline == null ? null : { deadline, clock });
     for (let r = steps.next(); ; r = steps.next(await r.value)) if (r.done) return r.value;
   }
 
@@ -299,12 +301,12 @@ export class SystemSim {
   get async() { return [...this.nodes.values()].some(a => a.async); }
 
   // the run's windows: each node's advanceTo(end) yielded, its changes given back
-  *windows(until) {
+  *windows(until, budget = null) {
     if (typeof until !== 'number' || Number.isNaN(until)) throw new Error('run(until): a time in ps');
     if (!this.started) this.start();
     while (!this.finished && !this.stopped) {
       this.due();
-      if (this.now >= until) break;
+      if (this.now >= until || (budget && budget.clock() >= budget.deadline)) break;
       const end = this.windowEnd(until);
       for (const [name, a] of this.nodes) this.route(name, yield a.advanceTo(end), end);
       this.now = end;

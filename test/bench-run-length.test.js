@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runLength, MIN_STEP, MAX_STEP, RUN_MS } from '../core/bench-run-length.js';
 import { slowWatch } from '../core/emulation-load.js';
+import { SystemSim, WIDE } from '../core/bench-sim.js';
+import { runSteps } from '../core/bench-stimulus.js';
 
 // `runs` runs from 0, each taking `fixed` ms of round trip plus the engine's `perPs` ms a ps of board time: the lengths
 // (and the slow-down warning, as web/js/bench-emu-view.js measures the rate: every 500 ms of the user's, slowWatch's; each
@@ -73,4 +75,57 @@ test('#8502 the slow-down warning still said when the engine itself is slow (its
   assert.ok(warned != null && warned < 7000, `warned at ${warned} ms`);
   // (and an engine that keeps up, its fixed cost small: none)
   assert.equal(runs(400, { fixed: 10, perPs: 0.1 / 1e9 }).warned, null);
+});
+
+// (#8523) a node whose engine time a ps of board time is `cost(t)` ms at its time t (an idle board's almost none, a busy
+// one's much), on a clock of its own: what it is asked to run advances that clock
+function costly(clock, cost) {
+  let now = 0;
+  return { lookahead: 0, finished: null, nextEventTime: () => Infinity, messages: () => [], value: () => null, setPin() {},
+    advanceTo(end) { clock.ms += (end - now) * cost(now); now = end; return []; } };
+}
+// the page's runs as web/js/bench-emu-view.js makes them and core/bench-host.js runs them: each run's length from the pace,
+// its deadline RUN_MS of the engine's time from its start; each run's engine time and length asked
+function paced(n, cost, o = {}) {
+  const clock = { ms: 0 }, sim = new SystemSim(o), pace = runLength(() => clock.ms), took = [], lengths = [];
+  sim.addNode('fpga', costly(clock, cost));
+  for (let i = 0; i < n; i++) {
+    const now = sim.now, ps = pace.from(now), t0 = clock.ms;
+    runSteps({ sim }, [], now + ps, { deadline: t0 + RUN_MS, clock: () => clock.ms });
+    took.push(clock.ms - t0); lengths.push(ps);
+    pace.done(sim.now, clock.ms - t0);
+  }
+  return { took, lengths };
+}
+
+test('#8523 idle runs, then a heavy one: the length climbs to its most while idle, and the first heavy run stops near RUN_MS, not seconds later', () => {
+  // (idle for its first half second of board time: 1 ms of it in 1 µs; then busy: 1 ms of it in 60 ms, a 50 ms run 3 s)
+  const { took, lengths } = paced(40, (t) => (t < 500e9 ? 1e-3 / 1e9 : 60 / 1e9));
+  const busy = took.findIndex((t) => t > 1);
+  assert.equal(lengths[busy], MAX_STEP, 'the run asked for at its most, once idle');
+  // (over at the first window's end past RUN_MS: a window, WIDE, 6 ms of it)
+  assert.ok(took[busy] >= RUN_MS && took[busy] <= RUN_MS + WIDE * 60 / 1e9 + 1e-6, `the first heavy run: ${took[busy]} ms, not 3000`);
+  // (then each run near RUN_MS of its engine's time: its length from the heavy pace)
+  for (const t of took.slice(busy + 1)) assert.ok(t > RUN_MS / 2 && t < 2 * RUN_MS, `a heavy run: ${t} ms`);
+});
+
+test('#8523 the deadline: the run over at the first window\'s end past it, short of its end, its windows the same; none, to its end', () => {
+  const clock = { ms: 0 }, sim = new SystemSim({ wide: 10e9 }), ends = [];
+  const node = sim.addNode('fpga', costly(clock, () => 1 / 1e9));   // (1 ms of engine time a ms of board time)
+  const advance = node.advanceTo; node.advanceTo = (end) => { ends.push(end); return advance(end); };
+  const r = sim.run(160e9, { deadline: 25, clock: () => clock.ms });
+  assert.deepEqual(ends, [10e9, 20e9, 30e9], 'its windows of 10 ms, over past 25 ms');
+  assert.deepEqual([r.now, sim.now], [30e9, 30e9]);
+  ends.length = 0;
+  assert.equal(sim.run(80e9).now, 80e9, 'no deadline: to its end');
+  assert.deepEqual(ends, [40e9, 50e9, 60e9, 70e9, 80e9]);
+});
+
+test('#8523 a run cut short by its deadline leaves a stimulus\'s step not yet reached for the next run', () => {
+  const clock = { ms: 0 }, sim = new SystemSim({ wide: 10e9 });
+  sim.addNode('fpga', costly(clock, () => 1 / 1e9));
+  const steps = [{ t: 100e9, expect: 'x' }];
+  const r = runSteps({ sim, terminals: new Map() }, steps, 150e9, { deadline: 20, clock: () => clock.ms });
+  assert.equal(r.now, 20e9, 'stopped at 20 ms');
+  assert.equal(steps.length, 1, 'its step still due');
 });

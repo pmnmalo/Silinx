@@ -19,6 +19,7 @@ import { esp32Engines, setEsp32JspiBase } from './bench-sim-esp32.js';
 import { engineOf } from './bench-contract.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './bench-emu.js';
 import { setsControls, stimulusSteps, runSteps } from './bench-stimulus.js';
+import { RUN_MS } from './bench-run-length.js';
 import { sequenceInputs, setPower } from './bench-emu-fpga-io.js';
 import { watchValues, scopeWaves, setXadc } from './bench-emu-watch.js';
 
@@ -51,7 +52,8 @@ export function hostSystemRun(port) {
     async run({ id, until, vga = false }) {
       if (!run) throw new Error('no bench: init first');
       // (its stimulus's steps due on the way, #5581; awaited: an ESP32 on JSPI, #5658); its engine's time, the page's pace (#8502)
-      const t0 = performance.now(), f = await runSteps(run, steps, until), ms = performance.now() - t0;
+      // (at most about RUN_MS of it: a run asked for while its engine idled, cheap then, cut short once it is busy, #8523)
+      const t0 = performance.now(), f = await runSteps(run, steps, until, { deadline: t0 + RUN_MS }), ms = performance.now() - t0;
       // (an FPGA board's LCD and serial port too, #8051; its VGA monitor's frame when the page asks it: shown, #8051 phase 3a)
       const shows = boards ? (prev = boardStates(run.sim, boards, shown, run.sim.now, prev, { more: true, vga })) : undefined;
       // (each FPGA's watched signals' values, its oscilloscope's channels since the last state, #8051 phase 3d)

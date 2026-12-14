@@ -37,24 +37,28 @@ export function stimulusSteps(s, { boards = [], terminals = [], nodes = new Map(
 
 /** The run (systemFromInputs's: { sim, terminals }) to `until` (ps), the steps due on the way set at their times (each
  *  taken from `steps`, in order). Returns the run's last result; a promise of it when a node runs asynchronously (an
- *  ESP32's JSPI back end, #5658: the scheduler's runAsync). */
-export function runSteps(run, steps, until) {
-  if (run.sim.async) return runStepsAsync(run, steps, until);
+ *  ESP32's JSPI back end, #5658: the scheduler's runAsync). `o`: the scheduler's run's ({ deadline, clock }, #8523: a run
+ *  cut short by its deadline leaves the step it had not reached for the run that goes on). */
+export function runSteps(run, steps, until, o = {}) {
+  if (run.sim.async) return runStepsAsync(run, steps, until, o);
   while (steps.length && steps[0].t <= until) {
     // (a processor stopped on the way, #6565: the step left for the run that goes on)
-    if (steps[0].t > run.sim.now) { const r = run.sim.run(steps[0].t); if (r.stopped) return r; }
+    if (steps[0].t > run.sim.now) { const r = run.sim.run(steps[0].t, o); if (r.stopped || cut(run, steps, o)) return r; }
     step(run, steps.shift());
   }
-  return run.sim.run(until);
+  return run.sim.run(until, o);
 }
 
-async function runStepsAsync(run, steps, until) {
+async function runStepsAsync(run, steps, until, o) {
   while (steps.length && steps[0].t <= until) {
-    if (steps[0].t > run.sim.now) { const r = await run.sim.runAsync(steps[0].t); if (r.stopped) return r; }
+    if (steps[0].t > run.sim.now) { const r = await run.sim.runAsync(steps[0].t, o); if (r.stopped || cut(run, steps, o)) return r; }
     step(run, steps.shift());
   }
-  return run.sim.runAsync(until);
+  return run.sim.runAsync(until, o);
 }
+
+// (a run with a deadline stopped short of the next step's time: the step not yet, #8523)
+const cut = (run, steps, o) => o.deadline != null && !run.sim.finished && run.sim.now < steps[0].t;
 
 // a step done now: a control set, a terminal's text typed, an assertion checked
 function step(run, s) {
