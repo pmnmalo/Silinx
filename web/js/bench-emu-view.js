@@ -350,7 +350,7 @@ export function mountSystemEmulator(host, opts) {
 
   return {
     run, pause, step, restart, rate: f => rates.set(f),
-    controls: () => runControls, running: () => running,   // (its Run / Pause, Step, Power cycle and rate; whether it runs)
+    controls: () => [...runControls, ...D.steps], panels: () => [D.cap, D.el], running: () => running,   // (its Run / Pause, Step, Power cycle, rate and debugger's steps; its debugger's panels, #8372 phase 3)
     /** Pause with its processor stopped where it runs, its panels shown (#6627); a step of it. */
     pauseHere: () => D.pauseHere(), stepDebug: mode => D.stepDebug(mode),
     /** A board's switch or button set as its click does (res, idx: its resource and index; on: pressed or on). */

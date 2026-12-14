@@ -44,7 +44,9 @@ export async function startBenchTry({ path, root, render, model, single = null }
   if (!R || S.project?.name !== pj) return null;
   const { mountSystemEmulator } = await import('./bench-emu-view.js');
   const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x) => R.prepare(x), models: () => R.models(),
-    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render() });
+    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render(),
+    // (Run to Cursor's line, #8372 phase 3: the cursor's of the file's editor, when it is open, as the System Emulator's)
+    cursor: (file) => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; } });
   // (its circuit node: the bench's)
   const id = () => R.system().nodes.find((n) => n.circuit === path)?.id;
   const stopAgain = runAgain(v, choice?.netlist ?? null);
@@ -137,8 +139,9 @@ function benchFace(v, model, id) {
     /** A line typed into a Terminal (its part `id`), sent with its newline, as the Emulator's terminal sends it. */
     type(id, line) { const p = part(id); v.send(p?.label || id, [...new TextEncoder().encode(`${line}\n`)]); },
     load: () => v.load(),
-    /** The run's Run / Pause, Step, Power cycle and rate, for the Try it bar (#8372 phase 2). */
-    controls: () => v.controls(),
+    /** The run's Run / Pause, Step, Power cycle, rate and its debugger's steps, for the Try it bar (#8372 phases 2 and 3);
+     *  its debugger's panels (a stopped processor's registers, call stack, memory or variables), for its body. */
+    controls: () => v.controls(), panels: () => v.panels(),
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
   };
 }

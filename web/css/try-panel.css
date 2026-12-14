@@ -25,6 +25,10 @@ html[data-theme="dark"] .try-panel.try-it .try-title { color: var(--m-success, #
 .try-panel.try-it > .try-body { background: var(--try-it-body); }
 .try-panel .try-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0; }
 .try-panel .try-row > b { min-width: 64px; }
+/* a bench's run's debugger, its panels while its processor is stopped (#8372 phase 3) */
+.try-panel .circ-run-debug { align-items: flex-start; }
+.try-panel .circ-run-debug:empty { display: none; }
+.try-panel .circ-run-debug > .asm-cap { flex: 1 0 100%; }
 .try-panel .try-row .mono { font-family: var(--mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace); }
 /* (its buttons, as the drawing editors' asm-btn, where the editor has none of its own) */
 .try-panel .asm-btn {

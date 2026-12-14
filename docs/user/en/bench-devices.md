@@ -215,7 +215,7 @@ deterministic. It shows:
 - **the debugger**: while a processor is stopped (at a breakpoint, or by **Pause** while it runs), **Step Into** goes to
   the next line (into a routine it calls), **Step Over** to the next line in this routine (a call run through), **Step
   Out** until the routine returns, **Run to Cursor** to the line where the editor's cursor is, **Run** on to the next
-  breakpoint. The **Call stack** shows the routines entered, the innermost first, each at its line and its callers at
+  breakpoint. In Try it, on the bench, the steps are on the Try it bar and the panels below it. The **Call stack** shows the routines entered, the innermost first, each at its line and its callers at
   their calls; the **Memory** shows the data memory's rows that hold its named data and its stack's top, in hexadecimal.
   In an Arduino's sketch (.ino, .c, .cpp) the same, by its C lines, once its **Build** has run (the build keeps what the
   debugger needs): breakpoints left of its lines, the steps from line to line, the call stack by its functions, its

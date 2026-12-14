@@ -27,8 +27,8 @@ the bench and runs that device alone there (a processor board with its bench), o
 devices not run; the bench's own Try it runs every device its Try it Properties tick. The bench's Try it bar holds the
 run's controls (#8372 phase 2): Run / Pause, Step, Power cycle (in the Reset's place: from time 0, its devices compiled
 again) and the rate against real time. The System Emulator's view of before is left only to what the bench's Try it does
-not do yet, its debugger, its side panels (scope, watch, XADC, USB), each FPGA's model, engine and divider, and its Print
-(#8372's phases 3–4), then removed with the boards' DOM drawings (its phase 6). The circuits the
+not do yet, its side panels (scope, watch, XADC, USB), each FPGA's model, engine and divider, and its Print (#8372's
+phase 4; its debugger on the bench's Try it since phase 3), then removed with the boards' DOM drawings (its phase 6). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are devices of the bench as the bench's own are,
 their cables its cables; a Library circuit placed several times gives each placement its own devices, named after it
@@ -2320,9 +2320,11 @@ The bench's Try it:
 - **Try it's Pause** (#6627, #6541's phase 4d, `web/js/bench-emu-debug.js`, the panels `web/js/bench-debug-view.js`
   shared with Simulate's view): the bench's Try it's Pause stops its boards and its first processor with a source to
   debug where it runs (a window of 1 ms at most: it stops before its next instruction or line), says the stop and its
-  call stack in the console and shows its **Debugger** in the side panel (its registers, its call stack, its memory or
-  its variables) with its steps (Step Into, Step Over, Step Out, Run to Cursor), each run in real time until it stops
-  again; **Run** goes on. A Try it run keeps no calls while it runs (at full speed): its call stack is what was called
+  call stack in the console and shows its **Debugger** (its registers, its call stack, its memory or its variables) with
+  its steps (Step Into, Step Over, Step Out, Run to Cursor: the line of the file's editor's cursor), each run in real time
+  until it stops again; **Run** goes on. On the bench's drawing (#8372 phase 3) its steps are on the Try it bar, after
+  Power cycle and the rate, and its Debugger's panels in the Try it panel's body, shown only while its processor is
+  stopped (the System Emulator's view, while it is left, has them in its toolbar and its side panel). A Try it run keeps no calls while it runs (at full speed): its call stack is what was called
   since its Pause (an ESP32's whole, from its frames). The MCP: `try_it` with `device` or `bench` takes `pause` and `debug` too.
 
 **Its core** (#5212, `core/bench-emu.js`): each FPGA device's board is wired by its constraints (`boardWiring`: its module's
