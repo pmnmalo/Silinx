@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
+import { tryDeviceOnBench } from './try-device.js';
 import { PROCESSOR_EXAMPLES } from '../../core/examples.js';
 
 let env;
@@ -124,19 +125,17 @@ uiTest('#6171 #6172 New Project from uart-arduino: the Uno with its shield, its 
   assert.deepEqual([r.project.board, r.project.system], ['arduino-uno', { simulate: { stimulus: 'uart.stim.json', ms: 600 } }]);
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Simulate Node'), [], { what: 'its processes' });   // (no Try it row, #8444)
-  // (in the System Emulator's view, its terminal's: its row's Try it runs on the bench's drawing since #8372, the view kept
-  // until #8372's phase 6)
-  await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'uno' } }, { emu: true }));
-  const EMU = '.doc:not([hidden]) .sys-emu', term = `${EMU} .sys-term-out[data-term="uno.usb"]`;
-  await page.waitFor((e, t) => document.querySelector(`${e} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(t), [EMU, term], { what: 'running, its terminal', timeout: 60000 });
+  // (its row's Try it, on the bench's drawing, #8372, #8503: its USB serial terminal in its Try it panel)
+  await tryDeviceOnBench(page, 'uno');
+  const term = '.doc:not([hidden]) .circ-simbar .sys-term-out[data-term="uno.usb"]';
+  await page.waitFor((t) => document.querySelector('.doc:not([hidden]) .circ-simbar .sysemu-run')?.textContent.includes('⏸') && document.querySelector(t), [term], { what: 'running, its terminal', timeout: 60000 });
   assert.equal(await page.eval(t => document.querySelector(t).closest('.sys-term').querySelector('.sys-term-cap span').textContent, term), 'uno · Serial (USB) · 9600 8N1');
   // (once its setup() is done, Serial begun: the LCD's first row; what comes before is lost, as on the board)
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state()?.boards?.bench?.lcds?.LCD1?.lines[0] === 'Received 00     ', [], { what: 'its LCD', timeout: 30000 });
+  await page.waitFor(() => window.Silinx.active.circuitEditor.sim().lcds()?.LCD1?.lines[0] === 'Received 00     ', [], { what: 'its LCD', timeout: 30000 });
   await page.eval(t => { const i = document.querySelector(t).closest('.sys-term').querySelector('.sys-term-in'); i.value = 'ab'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }, term);
   await page.waitFor(t => document.querySelector(t)?.textContent.startsWith('ab'), [term], { what: 'the echo', timeout: 30000 });
   // ('\n' the last character, 0x0A: LD1, LD3)
-  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state(); const l = s?.boards?.bench?.leds; return l && Object.keys(l).filter(k => l[k] === 'on').join() === 'LD1,LD3'; }, [], { what: 'LD1, LD3', timeout: 30000 });
-  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state());
-  assert.deepEqual([s.warnings, s.errors], [[], []]);
+  await page.waitFor(() => { const l = window.Silinx.active.circuitEditor.sim().leds(); return l && Object.keys(l).filter(k => l[k] === 'on').join() === 'LD1,LD3'; }, [], { what: 'LD1, LD3', timeout: 30000 });
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
   assert.deepEqual(await warnings(page), []);
 });
