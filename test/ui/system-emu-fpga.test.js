@@ -1,11 +1,13 @@
 // UI (#8051, phase 3a): a bench's FPGA board in the System Emulator with the Board Emulator's peripherals. uart-fpga's
 // Basys2: its serial terminal under its board, what BTN0 makes it send shown (at 9600 baud), its pins said in the console,
 // Clear; at 1200 baud the same message is not read. vga-fpga's: its VGA monitor (640×480) drawn, its refresh rate under it.
-// No warnings; Portuguese (its boxes' names, the console's line).
+// No warnings; Portuguese (its boxes' names, the console's line). On the bench's Try it (#8372 phase 6g, #8503: the old
+// Try it view gone): its FPGA's box in the Try it panel's body, its run's controls in the Try it bar, its power switch on
+// the board's drawing.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryWholeBench } from './try-device.js';
+import { tryBenchItself, boardArtOf, clickOnBoard } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { example, exampleUcf } from '../examples-lib.mjs';
 
@@ -13,7 +15,8 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const EMU = '.doc:not([hidden]) .sys-emu';
+// (the Try it panel: its bar's controls, its body's boxes, #8372)
+const EMU = '.doc:not([hidden]) .circuit-editor .circ-simbar';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 // a multi-device project whose bench holds the example's FPGA alone, on the Basys2 with its pins (its System migrated
 // onto its bench when it opens, as a project of before format 6, #7925)
@@ -29,20 +32,27 @@ async function benchOf(name, ex, { uart = false } = {}) {
   await makeProject(env, { name, files: { ...files, 'lab.sys.json': JSON.stringify(sys, null, 2) } });
   oldSystemProject(env, name);
 }
-// (the whole bench's Try it opened, running once ready; its FPGA node's id)
+// (the bench's own Try it, running once ready; its FPGA node's id. In the page, window.__board(node): what that node's
+// board or terminal shows on the run, the editor's sim()'s; window.__now(): the run's time, ps)
 async function emulate(page) {
-  await tryWholeBench(page);
+  await tryBenchItself(page);
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready', timeout: 90000 });
-  return page.eval(() => window.Silinx.active.emulator.boards().find((b) => b.kind === 'fpga').id);
+  await page.eval(() => {
+    const ed = () => window.Silinx.active.circuitEditor;
+    window.__part = (n) => ed().getModel().parts.find((q) => (q.label || q.id) === n)?.id;
+    window.__board = (n) => ed().sim().boards()[window.__part(n)] ?? null;
+    window.__now = () => ed().sim().time * 1000;
+  });
+  return 'fpga';
 }
 // (BTN0 held until the design sent its message: the bench's terminal, on its UART at 9600 baud, has it the `k`th time)
 async function press(page, id, k) {
-  await page.eval((n) => window.Silinx.active.emulator.press(n, 'btn', 0, true), id);
-  await page.waitFor((k) => (window.Silinx.active.emulator.state()?.terminals?.term ?? '').split('Hello from Silinx!').length > k, [k], { what: `its message (${k})`, timeout: 60000 });
-  await page.eval((n) => window.Silinx.active.emulator.press(n, 'btn', 0, false), id);
+  await page.eval((n) => window.Silinx.active.circuitEditor.sim().board(window.__part(n), 'btn', 0, true), id);
+  await page.waitFor((k) => (window.__board('term')?.text ?? '').split('Hello from Silinx!').length > k, [k], { what: `its message (${k})`, timeout: 60000 });
+  await page.eval((n) => window.Silinx.active.circuitEditor.sim().board(window.__part(n), 'btn', 0, false), id);
   // (let go for 100 ms of the run's time, past its debouncer, before the next press)
-  const t0 = await page.eval(() => window.Silinx.active.emulator.state().now);
-  await page.waitFor((t) => window.Silinx.active.emulator.state().now > t + 100e9, [t0], { what: 'let go', timeout: 60000 });
+  const t0 = await page.eval(() => window.__now());
+  await page.waitFor((t) => window.__now() > t + 100e9, [t0], { what: 'let go', timeout: 60000 });
 }
 const serialOut = (page, id) => page.eval((e, n) => document.querySelector(`${e} [data-node="${n}"] .emu-serial-out`)?.textContent ?? null, EMU, id);
 
@@ -113,7 +123,7 @@ uiTest('#8051 phase 3b the System Emulator\'s side panel: an FPGA\'s model and e
   // (its time over two seconds of the wall's at a rate)
   const pick = (v) => page.eval((e, x) => { const s = document.querySelector(`${e} .sysemu-speed`); s.value = x; s.dispatchEvent(new Event('change', { bubbles: true })); }, EMU, v);
   // (from half a second after the rate is chosen: a frame in flight at the rate before lands first)
-  const over = async () => { await new Promise((r) => setTimeout(r, 500)); const a = await page.eval(() => [performance.now(), window.Silinx.active.emulator.state().now]); await new Promise((r) => setTimeout(r, 2000)); const b = await page.eval(() => [performance.now(), window.Silinx.active.emulator.state().now]); return (b[1] - a[1]) / ((b[0] - a[0]) / 1000); };
+  const over = async () => { await new Promise((r) => setTimeout(r, 500)); const a = await page.eval(() => [performance.now(), window.__now()]); await new Promise((r) => setTimeout(r, 2000)); const b = await page.eval(() => [performance.now(), window.__now()]); return (b[1] - a[1]) / ((b[0] - a[0]) / 1000); };
   await pick('hz:1000');
   const period = 20000;   // (the Basys2's 50 MHz)
   const slow = await over();
@@ -148,22 +158,25 @@ uiTest('#8051 phase 3c the System Emulator\'s FPGA board: a line typed to its RX
   await page.openProject('EmuRx');
   const id = await emulate(page);
   const B = `${EMU} [data-node="${id}"]`;
-  const leds = () => page.eval((n) => (window.Silinx.active.emulator.state()?.boards?.[n]?.leds ?? []).map((x) => (x > 0.5 ? 1 : 0)).join(''), id);
+  const leds = () => page.eval((n) => (window.__board(n)?.leds ?? []).map((x) => (x > 0.5 ? 1 : 0)).join(''), id);
   assert.deepEqual(await page.eval((b) => [document.querySelector(`${b} .emu-serial-in`).disabled, document.querySelector(`${b} .emu-serial .emu-serial-bar:last-child .btn`).textContent], B), [false, 'Send']);
   await page.fill(`${B} .emu-serial-in`, 'Z');
   await page.key('Enter');
   await page.waitFor((b) => document.querySelector(`${b} .emu-serial-out`)?.textContent.startsWith('Z'), [B], { what: 'its echo', timeout: 60000 });
   assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-serial-in`).value, B), '', 'the line sent, emptied');
   // (the CR, 0x0D, the last byte on its LEDs: LD0, LD2, LD3)
-  await page.waitFor((n) => (window.Silinx.active.emulator.state()?.boards?.[n]?.leds ?? []).map((x) => (x > 0.5 ? 1 : 0)).join('') === '10110000', [id], { what: 'the CR on its LEDs', timeout: 30000 });
-  // its power switch off: dark; on: started again, its LEDs off
-  await page.click(`${B} .emu-power`);
-  await page.waitFor((n) => window.Silinx.active.emulator.state()?.boards?.[n]?.off === true, [id], { what: 'off', timeout: 30000 });
-  assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-power`).getAttribute('aria-checked'), B), 'false');
+  await page.waitFor((n) => (window.__board(n)?.leds ?? []).map((x) => (x > 0.5 ? 1 : 0)).join('') === '10110000', [id], { what: 'the CR on its LEDs', timeout: 30000 });
+  // its power switch (on the board's drawing, #8505) off: dark, drawn down; on: started again, its LEDs off, drawn up
+  const sel = await boardArtOf(page, id);
+  const knobY = () => page.eval((s) => +document.querySelector(`${s} [data-part="power"] .circ-bd-pow-knob`).getAttribute('y'), sel);
+  const up = await knobY();
+  await clickOnBoard(page, sel, 'power');
+  await page.waitFor((n) => window.__board(n)?.off === true, [id], { what: 'off', timeout: 30000 });
+  assert.ok(await knobY() > up, 'drawn off');
   assert.equal(await leds(), '');
-  await page.click(`${B} .emu-power`);
-  await page.waitFor((n) => { const s = window.Silinx.active.emulator.state()?.boards?.[n]; return s && !s.off && s.leds.length === 8 && s.leds.every((x) => x < 0.5); }, [id], { what: 'on again, its LEDs off', timeout: 30000 });
-  assert.equal(await page.eval((b) => document.querySelector(`${b} .emu-power`).getAttribute('aria-checked'), B), 'true');
+  await clickOnBoard(page, sel, 'power');
+  await page.waitFor((n) => { const s = window.__board(n); return s && !s.off && s.leds?.length === 8 && s.leds.every((x) => x < 0.5); }, [id], { what: 'on again, its LEDs off', timeout: 30000 });
+  assert.equal(await knobY(), up, 'drawn on');
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((b) => document.querySelector(`${b} .emu-serial .emu-serial-bar:last-child .btn`)?.textContent === 'Enviar', [B], { what: 'Portuguese' });
