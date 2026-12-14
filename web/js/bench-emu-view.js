@@ -54,24 +54,12 @@ import { headerPins } from './bench-emu-pins.js';
 import { mountEmuDebugger } from './bench-emu-debug.js';
 import { api } from './api.js';
 import { loadText, slowWarning, slowWatch } from '/core/emulation-load.js';
+import { runLength, MAX_STEP } from '/core/bench-run-length.js';
 
 // the boards drawn by their own layout, with their emulated board and its pins' setter (a micro:bit's buttons, #6646; an
 // STM32 board's, its Nucleo's B1, #6647; an MSP430 LaunchPad's, its LEDs and buttons, #6648)
 const OWN_LAYOUTS = { nrf52: (o) => microbitLayout(o), stm32: (o) => stm32Layout(o), msp430: (o) => msp430Layout(o) };
 
-const MAX_STEP = 50e9;     // the most one run goes ahead (ps): 50 ms
-// (a run's length in board time from how long the last one took: a run of about RUN_MS of the user's time, so that a press
-// is seen at once on a slow engine, the event-driven one, as the Board Emulator's slices were; at least MIN_STEP, #8134)
-const MIN_STEP = 10e6, RUN_MS = 50;
-function runLength() {
-  let ps = MIN_STEP, t0 = 0, at = 0;
-  return {
-    /** How far a run from `now` goes (ps), its start noted. */
-    from(now) { t0 = performance.now(); at = now; return ps; },
-    /** The run over at `now`: the next one's length from its pace (at most four times this one's). */
-    done(now) { if (now > at) ps = Math.min(MAX_STEP, Math.max(MIN_STEP, Math.min(4 * ps, (now - at) * RUN_MS / Math.max(1, performance.now() - t0)))); },
-  };
-}
 // (the status line's rewrites while running: twice a second at most, the Board Emulator's #1106, #8135: every frame, its
 // figures changed too fast to be read; paused or stopped, at once)
 const STAT_MS = 500;
@@ -292,7 +280,7 @@ export function mountSystemEmulator(host, opts) {
     if (ready !== was) return;   // (power-cycled meanwhile: the old run's answer dropped)
     busy = false; clock.busy = false;
     if (destroyed) return;
-    report = st.report; shown = st.boards || shown; clock.now = report.now; pace.done(report.now);
+    report = st.report; shown = st.boards || shown; clock.now = report.now; pace.done(report.now, st.ms);   // (paced by its engine's time, #8502)
     holds.tick(clock.now, { settled: true });
     // (its processor stopped, a step's end, #6627: paused there, its panels shown)
     if (st.stopped) { pause(); D.showStop(st.stopped); return; }

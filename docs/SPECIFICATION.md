@@ -2498,8 +2498,9 @@ button held down until the design saw a real press (`pressHolds`), at most a sec
 time at the rate the board runs, measured (#5849, #8134: on the event-driven engine 100 ms of the board's time is a minute
 or more). An Arduino is drawn by
 `web/js/emulator-arduino.js`, Silinx's own, an Explorer 16/32 by `web/js/emulator-explorer.js`. The terminals are in the side panel. The run follows real time, a run going
-as far as the last one's pace allows in about 50 ms of the user's time (at least 10 µs, at most 50 ms of the board's: a
-press seen at once on the event-driven engine too, #8134), the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's
+as far as the last one's pace allows in about 50 ms of its engine's own time, as its worker measures it (at least 10 µs,
+at most 50 ms of the board's: a press seen at once on the event-driven engine too, #8134; a run's round trip, its
+messages, its boards' state and VGA frame and the page's thread, the same at any length, left out, #8502), the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's
 `try_it` with `bench` (`simulate` before #7785) takes `controls` (`[{ node, control: btn0, on, at_ns }]`) and says what the boards show at the
 end, through the same functions.
 

@@ -50,14 +50,15 @@ export function hostSystemRun(port) {
     },
     async run({ id, until, vga = false }) {
       if (!run) throw new Error('no bench: init first');
-      const f = await runSteps(run, steps, until);   // (its stimulus's steps due on the way, #5581; awaited: an ESP32 on JSPI, #5658)
+      // (its stimulus's steps due on the way, #5581; awaited: an ESP32 on JSPI, #5658); its engine's time, the page's pace (#8502)
+      const t0 = performance.now(), f = await runSteps(run, steps, until), ms = performance.now() - t0;
       // (an FPGA board's LCD and serial port too, #8051; its VGA monitor's frame when the page asks it: shown, #8051 phase 3a)
       const shows = boards ? (prev = boardStates(run.sim, boards, shown, run.sim.now, prev, { more: true, vga })) : undefined;
       // (each FPGA's watched signals' values, its oscilloscope's channels since the last state, #8051 phase 3d)
       const looked = Object.entries(looks).map(([node, l]) => [node, { values: watchValues(run.sim, node, l.watch ?? []), waves: scopeWaves(run.sim, node, l.scope ?? [], shown) }]);
       shown = run.sim.now;
       // (what is new since the last state alone, #6247: web/js/bench-remote.js merges it)
-      post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows,
+      post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows, ms,
         ...(looked.length ? { looks: Object.fromEntries(looked) } : {}) });
     },
     set({ node, pin, value }) {

@@ -1,7 +1,10 @@
-// UI (#8499): a board of 8 bits a colour (the DE2-115) runs its VGA monitor on the bench's Try it at real time on a slow
-// computer (its CPU throttled 6×, SILINX_UI_THROTTLE's): no "slowed down to keep up" warning, its board time keeping up
-// (a frame carried its colours' widths, no palette of their 16.7 million values cloned 30 times a second), and its colour
-// on the monitor as the design drives it, its blue too (a pixel's 24 bits kept). No warnings.
+// UI (#8499, #8500, #8502): a board of 8 bits a colour (the DE2-115) runs its VGA monitor on the bench's Try it. Each run
+// is given a fixed cost of 100 ms (the page's thread held after each run is asked of the worker: a slow computer's round
+// trip, the same at any run length), whatever the machine's speed: its run length grows past that cost (#8502: paced by
+// the engine's time; before, every run held at 10 µs, 0.0001× real time), the run at a good part of real time. The
+// worker's frames carry the colours' widths, never a palette (#8499: 64 MB a frame at 8 bits a colour), their pixels 32
+// bits (#8500); its colour on the monitor as the design drives it, its blue too. No warnings but the slow-down one, which
+// the fixed cost may well bring.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -43,29 +46,46 @@ begin
 end rtl;
 `;
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
-// (a slow computer: Chrome's CPU throttled, as SILINX_UI_THROTTLE's; a browser without it its own speed)
-const throttle = (page, rate) => Promise.resolve(page.send?.('Emulation.setCPUThrottlingRate', { rate })).catch(() => {});
+// the page's Worker: each run asked held 100 ms on the page's thread; the frames it gets back recorded (a palette in one,
+// its frame's pixels' bytes)
+const slowRuns = (page) => page.eval(() => {
+  const W = window.Worker;
+  window.__frames = { palette: false, bytes: new Set(), runs: 0 };
+  window.Worker = class extends W {
+    constructor(...a) {
+      super(...a);
+      this.addEventListener('message', (e) => {
+        for (const b of Object.values(e.data?.boards ?? {})) if (b?.vga) { window.__frames.palette ||= 'palette' in b.vga; window.__frames.bytes.add(b.vga.fb?.BYTES_PER_ELEMENT); }
+      });
+    }
+    postMessage(m, ...r) {
+      super.postMessage(m, ...r);
+      if (m?.type === 'run') { window.__frames.runs++; for (const t = performance.now(); performance.now() - t < 100;); }
+    }
+  };
+});
+const SLOW = /^WARNING: Try it: bench: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up$/;
 const boardTime = (page) => page.eval(() => window.Silinx.active.circuitEditor.sim().time);   // (ns)
 
-uiTest('#8499 the DE2-115\'s 24-bit VGA on the bench\'s Try it on a slow computer: real time, no slow-down warning; its colour, blue too', E, async (page) => {
+uiTest('#8499 #8502 the DE2-115\'s 24-bit VGA on the bench\'s Try it, each run given a fixed cost of 100 ms: its run length grows past it; no palette in its frames; its colour, blue too', E, async (page) => {
   const board = 'de2-115';
   await makeProject(env, { name: 'Vga24', board, device: resolveBoard(board).device, files: { [`${folderBase(board)}/src/hl.vhd`]: VGA24 }, top: 'hl' });
   await page.setViewport(1680, 1050);
   await page.openProject('Vga24');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await throttle(page, 6);
-  try {
-    const node = await tryOwnOnBench(page), box = `${P} .sysemu-fpga[data-node="${node}"]`;
-    await page.waitFor((b) => document.querySelector(`${b} .emu-vga-nosig`)?.hidden, [box], { what: 'a VGA picture', timeout: 120000 });
-    // its board time over 8 s of the user's: about as much (real time); far below half of it before #8499 (0.0001×)
-    const t0 = await boardTime(page), w0 = Date.now();
-    await new Promise((r) => setTimeout(r, 8000));
-    const rate = (await boardTime(page) - t0) / ((Date.now() - w0) * 1e6);
-    assert.ok(rate > 0.5, `the run at ${rate.toFixed(6)}× real time`);
-    assert.deepEqual(await lines(page), []);
-    // its colour in the monitor's middle: R 0x12, G 0x80, B 0xFF
-    assert.deepEqual(await page.eval((b) => [...document.querySelector(`${b} .emu-vga canvas`).getContext('2d').getImageData(320, 240, 1, 1).data], box), [0x12, 0x80, 0xFF, 0xFF]);
-    await stopBench(page);
-  } finally { await throttle(page, 1); }
-  assert.deepEqual(await lines(page), []);
+  await slowRuns(page);
+  const node = await tryOwnOnBench(page), box = `${P} .sysemu-fpga[data-node="${node}"]`;
+  await page.waitFor((b) => document.querySelector(`${b} .emu-vga-nosig`)?.hidden, [box], { what: 'a VGA picture', timeout: 120000 });
+  // its board time over 8 s of the user's: a good part of it (50 ms a run of 100 ms and more); 0.0001× before #8502
+  const t0 = await boardTime(page), w0 = Date.now(), n0 = await page.eval(() => window.__frames.runs);
+  await new Promise((r) => setTimeout(r, 8000));
+  const rate = (await boardTime(page) - t0) / ((Date.now() - w0) * 1e6), runs = await page.eval(() => window.__frames.runs) - n0;
+  assert.ok(runs > 5, `${runs} runs, each held 100 ms`);
+  assert.ok(rate > 0.1, `the run at ${rate.toFixed(6)}× real time`);
+  // its frames: no palette, 32 bits a pixel
+  assert.deepEqual(await page.eval(() => [window.__frames.palette, [...window.__frames.bytes]]), [false, [4]]);
+  // its colour in the monitor's middle: R 0x12, G 0x80, B 0xFF
+  assert.deepEqual(await page.eval((b) => [...document.querySelector(`${b} .emu-vga canvas`).getContext('2d').getImageData(320, 240, 1, 1).data], box), [0x12, 0x80, 0xFF, 0xFF]);
+  await stopBench(page);
+  assert.deepEqual((await lines(page)).filter((l) => !SLOW.test(l)), []);
 }, { timeout: 300000 });

@@ -1,7 +1,7 @@
 // A System's run in a Web Worker (#4701, core/bench-host.js): started from its file on the local server
 // (web/js/bench-worker.js, a module worker), from its embedded text in the browser edition (a Blob, a classic worker:
 // a file:// page cannot start a module one, #512), as the Board Emulator's engine (web/js/emulator.js). The page drives it
-// by messages, each answered: { nodes, wires, terminals, boards, run(until, { vga }) -> { report, finished, boards } (vga: an FPGA board's VGA frame too), resume(o),
+// by messages, each answered: { nodes, wires, terminals, boards, run(until, { vga }) -> { report, finished, boards, ms (its engine's time, #8502) } (vga: an FPGA board's VGA frame too), resume(o),
 // pause() (#6609), send(node,
 // bytes), set(node, pin, value) (a board's switch or button, the System Emulator's, #5212), waves() -> { design, now },
 // close() }, or { error }.
