@@ -54,8 +54,8 @@ export function mountCircuitToolbar(ctx) {
 
 /** Try it's panel (#4067; moved from mountCircuitEditor as it was, #7521; web/js/try-panel.js's, below the canvas, #8138):
  *  its Reset (from time 0) and ngspice, its ✕ (Esc too); a bench run whole (#7785), its run's Run / Pause, Step, Power cycle
- *  and rate in Reset's place, its debugger's steps after them and its panels in its body (the System Emulator's, #8372
- *  phases 2 and 3: `sim.controls()`, `sim.panels()`); its body the inputs, changed there too (#8214: `input(id, level,
+ *  and rate in Reset's place, its debugger's steps after them and its panels (its FPGAs' boxes, its terminals, its debugger's) in its body (the System Emulator's, #8372
+ *  phases 2–4: `sim.controls()`, `sim.panels()`); its body the inputs, changed there too (#8214: `input(id, level,
  *  lever)`, Try it's setInput, as a click on the part), and the outputs' levels; its time in the status line. { panel,
  *  bar, tools, body, host(canvas, { root, parts, side, fold }) (the canvas and the panel below it, the side panels
  *  collapsed while it runs: the Parts disabled, the Properties of use), show(sim, M, ngspice), destroy() }. */
@@ -64,7 +64,7 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
   // (a circuit with no inputs or no outputs: the row says so, 'none' being the masculine nenhum, #8280)
   const insB = h('b', {}, 'Inputs:'), outsB = h('b', {}, 'Outputs:');
   const runEl = h('span', { class: 'try-tools circ-run-tools' });   // (a bench's run's controls, #8372 phase 2)
-  const dbgEl = h('div', { class: 'try-row circ-run-debug' });   // (its debugger's panels, #8372 phase 3)
+  const dbgEl = h('div', { class: 'try-row circ-run-panels' });   // (its panels: its FPGAs', its terminals, its debugger's, #8372 phases 3, 4)
   const label = (b, text) => { if (b.dataset.en !== text) { b.dataset.en = text; b.textContent = text; } };
   const p = tryPanel({ btn, close: () => stop(), cls: 'circ-simbar', closeCls: 'circ-stop', closeTitle: 'Stop trying it out and go back to editing the circuit (Esc)', tools: [
     btn('Reset', 'Start the simulation again from time 0', () => reset(), 'asm-small circ-reset'),

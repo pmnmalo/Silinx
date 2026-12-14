@@ -16,7 +16,8 @@ bench of one board): Try it is the one way to run a design on its board, the sam
 board of a bench. It checks the design first (Check Syntax, the pins) and runs it again when you save a change. The
 board opens in the *Design* task, beside your sources; its messages are in the console there. The Try it bar under the
 bench holds **Run** / **Pause**, **Step** (one clock cycle of the FPGA), **Power cycle** (back to time 0) and the
-**Rate** against real time (real time, the fastest it can, or slower).
+**Rate** against real time (real time, the fastest it can, or slower). Below the bar, each FPGA has its box (its model,
+its engine, its Watch, oscilloscope and analog inputs), and a processor board its USB serial terminal.
 
 ## Boards
 
@@ -51,7 +52,7 @@ menu hides it (*Modules on the headers*).
   signal: `tick`, `led(0)`) at the board's 3.3 V, with the circuits' oscilloscope's time base (from 10 ns a division),
   scale, trigger, cursors and measurements (frequency, period, duty cycle, Vpp, mean); a channel's waveform recorded
   from when it is chosen. It needs the event-driven engine (the compiled one keeps no waveforms, as its box says).
-- **Analog inputs (XADC)** (#5385): a 7-series design that instantiates the XADC gets a box of the side panel, its die
+- **Analog inputs (XADC)** (#5385): a 7-series design that instantiates the XADC gets a box of its own below the Try it bar, its die
   temperature (°C) and an analog input's voltage (VP / VN or VAUX0..15, 0 to 1 V, as a potentiometer on the Basys 3's
   JXADC), set while it runs and kept through a power cycle. Such a design runs on the event-driven engine (the compiled
   one has no model of the XADC, said in the console). The MCP server's `simulate` sets the same values with its forces

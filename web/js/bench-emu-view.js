@@ -118,7 +118,7 @@ export function mountSystemEmulator(host, opts) {
   const D = mountEmuDebugger({ btn, say, opts, get: () => ({ ready, report, busy, running, flight }), set: o => ({ report, shown, busy } = { report, shown, busy, ...o }),
     pause: () => pause(), run: () => run(), paint: () => paint(), boards: () => shown, clock });
   const fpgaBoxes = h('div', { class: 'sysemu-fpgas' });   // (each FPGA's box, #8051 phase 3b)
-  const side = h('aside', { class: 'asm-side' }, fpgaBoxes, h('div', { class: 'asm-cap' }, 'Terminals'), terms, D.cap, D.el);
+  const termsCap = h('div', { class: 'asm-cap' }, 'Terminals'), side = h('aside', { class: 'asm-side' }, fpgaBoxes, termsCap, terms, D.cap, D.el);
   const info = statusLine();
   root.append(h('div', { class: 'asm-toolbar' }, h('div', { class: 'asm-group' }, runBtn, stepBtn, resetBtn), h('div', { class: 'asm-group' }, ...D.steps), rateEl, zoom.el,
     h('div', { class: 'asm-spacer' }), h('div', { class: 'asm-group' }, panelToggle(root, btn('☰ Terminals', 'Show / hide the terminals panel'), { key: PROPS_KEY }), more.el)),
@@ -205,8 +205,8 @@ export function mountSystemEmulator(host, opts) {
   }
   function layout() {
     pinsOf.clear();
-    if (opts.headless) { views = new Map(); rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period); paint(); return; }
-    views = new Map(boards.map(b => {
+    // (headless, the bench's Try it's: no boards drawn here; its FPGAs' boxes and its terminals its panels, #8372 phase 4)
+    views = opts.headless ? new Map() : new Map(boards.map(b => {
       if (b.kind === 'fpga') return [b.id, fpgaView(b)];
       if (b.kind === 'circuit') return [b.id, circuitView(b)];
       // (an Explorer 16/32's buttons, potentiometer and temperature sensor set through the worker, #5484)
@@ -220,8 +220,8 @@ export function mountSystemEmulator(host, opts) {
       pinsOf.set(b.id, pins);
       return [b.id, { el: h('div', { class: 'sys-emu-board', 'data-node': b.id }, a.wrap), paint: a.paint }];
     }));
-    boardsEl.replaceChildren(...[...views.values()].map(v => v.el));
-    mountEmuModules({ main: boardsEl, menu: more.menu, changed: () => paint() });   // (its VGA monitor, serial terminal… shown or hidden, #8135)
+    if (!opts.headless) { boardsEl.replaceChildren(...[...views.values()].map(v => v.el));
+      mountEmuModules({ main: boardsEl, menu: more.menu, changed: () => paint() }); }   // (its VGA monitor, serial terminal… shown or hidden, #8135)
     fpgaBoxes.replaceChildren(...fpgaSideBoxes({ ready, boards, model: modelName, onEngine: (id, e) => { engines[id] = e; setEnginePref(e); restart(); },
       onScale: (id, k) => { scales[id] = k; restart(); } }));   // (its timing generics' divider, #8135)
     stopLooks = lookInto(fpgaBoxes, ready, (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level));   // (each FPGA's Watch, oscilloscope and XADC, #8051 phase 3d)
@@ -350,7 +350,7 @@ export function mountSystemEmulator(host, opts) {
 
   return {
     run, pause, step, restart, rate: f => rates.set(f),
-    controls: () => [...runControls, ...D.steps], panels: () => [D.cap, D.el], running: () => running,   // (its Run / Pause, Step, Power cycle, rate and debugger's steps; its debugger's panels, #8372 phase 3)
+    controls: () => [...runControls, ...D.steps], panels: () => [fpgaBoxes, ...(terms.childElementCount ? [termsCap, terms] : []), D.cap, D.el], running: () => running,   // (its Run / Pause, Step, Power cycle, rate and debugger's steps; its panels: its FPGAs' boxes, its terminals, its debugger's, #8372 phases 3, 4)
     /** Pause with its processor stopped where it runs, its panels shown (#6627); a step of it. */
     pauseHere: () => D.pauseHere(), stepDebug: mode => D.stepDebug(mode),
     /** A board's switch or button set as its click does (res, idx: its resource and index; on: pressed or on). */

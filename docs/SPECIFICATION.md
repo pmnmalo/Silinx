@@ -26,9 +26,11 @@ its own; what the bench draws is what runs): a device's Try it (its row's, its P
 the bench and runs that device alone there (a processor board with its bench), on the model it was asked for, the other
 devices not run; the bench's own Try it runs every device its Try it Properties tick. The bench's Try it bar holds the
 run's controls (#8372 phase 2): Run / Pause, Step, Power cycle (in the Reset's place: from time 0, its devices compiled
-again) and the rate against real time. The System Emulator's view of before is left only to what the bench's Try it does
-not do yet, its side panels (scope, watch, XADC, USB), each FPGA's model, engine and divider, and its Print (#8372's
-phase 4; its debugger on the bench's Try it since phase 3), then removed with the boards' DOM drawings (its phase 6). The circuits the
+again) and the rate against real time; its panel's body, below the bar, the old view's side panel (#8372 phases 3, 4):
+each FPGA's box (its model, its engine, its timing's divider, its Watch, oscilloscope and XADC), the terminals the drawing
+does not show (a processor board's USB serial: the bench's Terminal parts show their own) and the debugger while its
+processor is stopped. The System Emulator's view of before is left only to its Print and its tests until it is removed
+with the boards' DOM drawings (#8372's phase 6). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are devices of the bench as the bench's own are,
 their cables its cables; a Library circuit placed several times gives each placement its own devices, named after it
@@ -2017,10 +2019,11 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   event-driven one alike.
 - **Its design** as a lone board's was built: its clock's period from its constraints (not a fixed 50 MHz), its timing
   generics scaled in its RTL (`autoTimeScale`), its model (its RTL, or one its toolchain makes) and its **engine**:
-  compiled by default, **event-driven** chosen per FPGA in its side panel (X values, the design's messages; a bench runs
+  compiled by default, **event-driven** chosen per FPGA in its box (X values, the design's messages; a bench runs
   at its slowest device's pace), or when its design cannot be compiled.
-- **Its side panel** per FPGA: Watch and the oscilloscope (on any bench, kept per device under its top module's key,
-  silinx.json's `emulator`), its model, its engine, its timing scale.
+- **Its box** per FPGA, in the bench's Try it panel's body (#8372 phase 4; the old view's side panel while it is left):
+  Watch and the oscilloscope (on any bench, kept per device under its top module's key, silinx.json's `emulator`), its
+  model, its engine, its timing scale.
 - **One list of rates** for every Try it: Real time, Max speed (the scheduler's windows run unpaced), ½, 1/10, 1/100 and
   1/1000 of real time; a bench holding one FPGA and no processor has its clock's rates too (100 kHz … 1 Hz: the FPGA's
   clock slowed).

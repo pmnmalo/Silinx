@@ -11,7 +11,8 @@ import { realBoardControl } from './bench-serial-ui.js';
 /** The terminals of the run `ready` (its `terminals`, their nodes' in `opts.system()`), each its Real Board control kept
  *  in `reals` (by node). */
 export function terminalViews({ ready, opts, reals, say }) {
-  return ready.terminals.map(id => {
+  // (the bench's Try it: those its drawing shows, its Terminal parts, left to it, #8372 phase 4)
+  return ready.terminals.filter(id => !opts.drawn?.(id)).map(id => {
     const u = opts.system().nodes.find(n => n.id === id)?.interfaces[0];
     const out = h('pre', { class: 'sys-term-out', 'data-term': id });
     const input = h('input', { type: 'text', class: 'asm-input sys-term-in', placeholder: 'Type a line, Enter sends it', spellcheck: 'false' });

@@ -46,7 +46,9 @@ export async function startBenchTry({ path, root, render, model, single = null }
   const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x) => R.prepare(x), models: () => R.models(),
     onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render(),
     // (Run to Cursor's line, #8372 phase 3: the cursor's of the file's editor, when it is open, as the System Emulator's)
-    cursor: (file) => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; } });
+    cursor: (file) => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; },
+    // (a terminal its drawing shows, a Terminal part's (its label its node), not among the panels', #8372 phase 4)
+    drawn: (node) => model().parts.some((p) => (p.label || p.id) === node) });
   // (its circuit node: the bench's)
   const id = () => R.system().nodes.find((n) => n.circuit === path)?.id;
   const stopAgain = runAgain(v, choice?.netlist ?? null);
@@ -140,7 +142,9 @@ function benchFace(v, model, id) {
     type(id, line) { const p = part(id); v.send(p?.label || id, [...new TextEncoder().encode(`${line}\n`)]); },
     load: () => v.load(),
     /** The run's Run / Pause, Step, Power cycle, rate and its debugger's steps, for the Try it bar (#8372 phases 2 and 3);
-     *  its debugger's panels (a stopped processor's registers, call stack, memory or variables), for its body. */
+     *  its panels, for its body: each FPGA's box (its model, engine, divider, Watch, oscilloscope, XADC), the terminals its
+     *  drawing does not show (a processor board's USB serial), its debugger's (a stopped processor's registers, call stack,
+     *  memory or variables) (#8372 phase 4). */
     controls: () => v.controls(), panels: () => v.panels(),
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
   };

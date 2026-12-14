@@ -53,17 +53,17 @@ uiTest('#8372 the debugger on the bench\'s Try it: Pause stops the processor, it
   await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause', [BAR], { what: 'running' });
   // no steps nor panels while it runs
   assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .sys-step, ${b} .sys-step-over, ${b} .sys-step-out, ${b} .sys-run-cursor`)].map((x) => x.hidden), BAR), [true, true, true, true]);
-  assert.equal(await page.eval((b) => document.querySelector(`${b} .circ-run-debug .sysemu-dbg-cap`).hidden, BAR), true);
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .circ-run-panels .sysemu-dbg-cap`).hidden, BAR), true);
   // Pause: stopped where it runs, said; its steps on the bar, after the run's controls; its panels in the body
   const n = (await stacks(page)).length;
   await page.click(`${BAR} .sysemu-run`);
   await stopAfter(page, n, 'stopped by Pause');
   assert.match((await lines(page)).find((l) => /^Try it: bench: uno stopped at /.test(l)), /^Try it: bench: uno stopped at uno\/blink\.asm:(11|12|13|14|15|16|17|18|19|20), at .+\.$/);
-  await page.waitFor((b) => !document.querySelector(`${b} .circ-run-debug .sysemu-dbg-cap`).hidden && !!document.querySelector(`${b} .circ-run-debug .sys-frame`) && !document.querySelector(`${b} .sys-step`).hidden, [BAR], { what: 'its panels and steps' });
+  await page.waitFor((b) => !document.querySelector(`${b} .circ-run-panels .sysemu-dbg-cap`).hidden && !!document.querySelector(`${b} .circ-run-panels .sys-frame`) && !document.querySelector(`${b} .sys-step`).hidden, [BAR], { what: 'its panels and steps' });
   assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .try-bar button`)].filter((x) => x.getClientRects().length).map((x) => x.textContent.trim()), BAR),
     ['▶ Run', '⏭ Step', '⟲ Power cycle', 'Step Into', 'Step Over', 'Step Out', 'Run to Cursor', '⇆', '✕']);
-  assert.equal(await page.eval((b) => document.querySelector(`${b} .circ-run-debug .sys-mem-row[data-addr="256"] .sys-mem-labels`)?.textContent.trim(), BAR), 'cnt+0 buf+1');
-  assert.ok(await page.eval((b) => !!document.querySelector(`${b} .circ-run-debug .sys-reg-v[data-reg="PC"]`), BAR));
+  assert.equal(await page.eval((b) => document.querySelector(`${b} .circ-run-panels .sys-mem-row[data-addr="256"] .sys-mem-labels`)?.textContent.trim(), BAR), 'cnt+0 buf+1');
+  assert.ok(await page.eval((b) => !!document.querySelector(`${b} .circ-run-panels .sys-reg-v[data-reg="PC"]`), BAR));
   // Step Into: one line on, stopped again
   const k = (await stacks(page)).length;
   await page.click(`${BAR} .sys-step`);
@@ -77,12 +77,12 @@ uiTest('#8372 the debugger on the bench\'s Try it: Pause stops the processor, it
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor((b) => document.querySelector(`${b} .circ-run-debug .sysemu-dbg-cap`)?.textContent === 'Depurador', [BAR], { what: 'Depurador' });
+    await page.waitFor((b) => document.querySelector(`${b} .circ-run-panels .sysemu-dbg-cap`)?.textContent === 'Depurador', [BAR], { what: 'Depurador' });
     assert.equal(await page.eval((b) => document.querySelector(`${b} .sys-step-over`).textContent, BAR), 'Passar');
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // Run: on in real time, its steps and panels gone
   await page.click(`${BAR} .sysemu-run`);
-  await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause' && document.querySelector(`${b} .circ-run-debug .sysemu-dbg-cap`).hidden && document.querySelector(`${b} .sys-step`).hidden, [BAR], { what: 'running again' });
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause' && document.querySelector(`${b} .circ-run-panels .sysemu-dbg-cap`).hidden && document.querySelector(`${b} .sys-step`).hidden, [BAR], { what: 'running again' });
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });
