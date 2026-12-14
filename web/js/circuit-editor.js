@@ -43,6 +43,7 @@ import { mountCircuitParts } from './circuit-parts-panel.js';
 import { mountCircuitCables } from './circuit-cables-ui.js';
 import { mountCircuitSignals } from './circuit-signals.js';
 import { printDiagram, svgSnapshot } from './print.js';
+import { BENCH_PATH } from '/core/bench-doc.js';
 import { onLayoutToggled } from './layout-fit.js';
 import { onSymbolStandard } from './symbol-standard.js';
 import { onLanguageChange } from './i18n.js';
@@ -57,7 +58,7 @@ export function mountCircuitEditor(container, opts = {}) {
   let sel = null;                       // { kind: 'part' | 'wire' | 'cable', id }: the selection's first item (#7518: pick, the others)
   let tool = 'select';                  // select | wire | cable | place:<type>
   let view = { tx: 60, ty: 120, k: 1 };
-  let drag = null, draft = null, ghost = null, fitted = false, destroyed = false, cables = null;   // (cables: circuit-cables-ui.js's)
+  let drag = null, draft = null, ghost = null, fitted = false, destroyed = false, cables = null, byHand = false, refit = 'not yet';   // (cables: circuit-cables-ui.js's; byHand: the view panned or zoomed by hand; refit: initialFit's)
   let comp = null;   // (the component view, #6590: { mod (circuit-components.js), box }, null: the parts and wires)
   const readOnly = !!opts.readOnly;
   const hist = [JSON.stringify(M)];
@@ -153,7 +154,7 @@ export function mountCircuitEditor(container, opts = {}) {
   function setInput(...a) { tryIt.setInput(...a); }
   function tryState() { return tryIt.tryState(); }
   function setTryState(...a) { return tryIt.setTryState(...a); }
-  function toggleSim() { tryIt.toggleSim(); }
+  function toggleSim() { if (opts.bench?.()?.path === BENCH_PATH && refit === 'not yet' && !tryIt.sim()) refit = 'armed'; tryIt.toggleSim(); }   // (the bench's, #8459)
 
   // ---------------------------------------------------------------- drawing
   const toWorld = (cx, cy) => { const r = svg.getBoundingClientRect(); return { x: (cx - r.left - view.tx) / view.k, y: (cy - r.top - view.ty) / view.k }; };
@@ -194,7 +195,7 @@ export function mountCircuitEditor(container, opts = {}) {
   // (the schematic's gestures, #4291: the wheel's and the pinch's smooth zoom, the trackpad's pan, Space or the middle button)
   viewGestures(svg, {
     cancel: () => { const d = drag; drag = null; pick.cancel(); if (d?.kind === 'move' || d?.kind === 'wire' || d?.kind === 'group') { M = normalizeCircuit(JSON.parse(hist[hi])); render(); } },
-    pan: (dx, dy) => { fitted = true; view.tx += dx; view.ty += dy; applyView(); },
+    pan: (dx, dy) => { fitted = byHand = true; view.tx += dx; view.ty += dy; applyView(); },
     zoom: (...a) => zoomAt(...a), keyEl: root,
   });
   svg.addEventListener('pointerdown', (e) => {
@@ -242,7 +243,7 @@ export function mountCircuitEditor(container, opts = {}) {
     if (tool.startsWith('place:')) { ghost = { id: '?', type: tool.slice(6), x: g[0], y: g[1] }; render(); return; }
     if (tool === 'wire' && draft) { render(); const last = draft[draft.length - 1]; if (last[0] !== g[0] || last[1] !== g[1]) world.append(draftSvg(M, [...draft, g])); return; }
     if (!drag) return;
-    if (drag.kind === 'pan') { view.tx = drag.tx + e.clientX - drag.x; view.ty = drag.ty + e.clientY - drag.y; applyView(); }
+    if (drag.kind === 'pan') { byHand = true; view.tx = drag.tx + e.clientX - drag.x; view.ty = drag.ty + e.clientY - drag.y; applyView(); }
     else if (drag.kind === 'band') pick.bandTo(toWorld(e.clientX, e.clientY));
     else if (drag.kind === 'group') { const m = pick.groupTo(drag, g, keep()); if (m) { M = m; render(); } }
     else if (drag.kind === 'wire') { const m = wireDragTo(drag, g); if (m) { M = m; render(); } }
@@ -271,7 +272,7 @@ export function mountCircuitEditor(container, opts = {}) {
   // (a double click on the selected wire's bend: removed, #4931; its second press, the drag it started dropped)
   svg.addEventListener('mousedown', (e) => { if (e.detail === 2 && drag?.kind === 'wire') { drag = null; const r = bendRemoved(toGrid(toWorld(e.clientX, e.clientY)), sel, M); if (r) applyEdit(r, sel); } });
   function zoomAt(f, cx, cy) {
-    fitted = true;
+    fitted = byHand = true;
     const r = svg.getBoundingClientRect(), mx = cx - r.left, my = cy - r.top;
     const k = Math.max(0.2, Math.min(4, view.k * f));
     view.tx = mx - (mx - view.tx) * k / view.k; view.ty = my - (my - view.ty) * k / view.k; view.k = k;
@@ -300,7 +301,9 @@ export function mountCircuitEditor(container, opts = {}) {
     try { snap = svgSnapshot(svg, world, bounds() || { l: 0, t: 0, r: 100, b: 100 }, ['.circ-wire-hit']); } finally { pick.set(saved[0] ?? null, saved.slice(1)); render(); }
     printDiagram({ title: `Circuit ${M.name}`, snapshot: snap, filename: `${M.name}_circuit` });
   }
-  const initialFit = () => { if (!fitted && !destroyed) fit(); };
+  // (fitted when first shown; a bench's Try it's panel opened the first time, the drawing fitted once more to the room it
+  // leaves, a view panned or zoomed by hand left as it is, #8459)
+  const initialFit = () => { if (destroyed) return; if (!fitted) fit(); else if (refit === 'armed' && tryIt.sim()) { refit = 'done'; if (!byHand) fit(); } };
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(initialFit) : null;
   ro?.observe(svg);
   const offLayout = onLayoutToggled(svg, () => fit());

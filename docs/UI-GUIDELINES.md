@@ -74,8 +74,10 @@ answer here.
      schematic's and the circuit's Properties; the ASM chart's and the Petri net's, which edit them while they run)
      stays enabled: a click on its strip expands it, its button collapses it. One of no use (the Symbols, the Parts, the
      state diagram's Properties, its diagram locked then, the part's) stays there, collapsed and disabled.
-  2. Starting Try it does not move the design: no centring, no zoom to fit; the view (its pan and its zoom, the code's
-     scroll) stays as it was.
+  2. Starting Try it does not move the design: no centring; the view (its pan and its zoom, the code's scroll) stays as
+     it was. One exception (#8459): the first time the bench's Try it panel opens, its drawing is fitted once more to the room
+     the panel leaves it, so that its boards are still whole (under the panel otherwise), unless its view was panned or
+     zoomed by hand; then it is left as it is.
   3. Ending Try it (its ✕, Esc, the toolbar's Try it again) puts each side panel back as it was before, collapsed or
      expanded.
   4. The panel is at the bottom of the editor, below what it tries out, never above it nor anywhere else; ⇆ moves it to

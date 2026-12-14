@@ -30,7 +30,8 @@ run's controls (#8372 phase 2): Run / Pause, Step, Power cycle (in the Reset's p
 again) and the rate against real time; its panel's body, below the bar, the old view's side panel (#8372 phases 3, 4):
 each FPGA's box (its model, its engine, its timing's divider, its Watch, oscilloscope and XADC), the terminals the drawing
 does not show (a processor board's USB serial: the bench's Terminal parts show their own) and the debugger while its
-processor is stopped. The System Emulator's view of before is left only to its Print and its tests until it is removed
+processor is stopped. The first time the panel opens, the bench's drawing is fitted once to the room it leaves, the whole
+board in view, unless it was panned or zoomed by hand (#8459, UI-GUIDELINES' Try it). The System Emulator's view of before is left only to its Print and its tests until it is removed
 with the boards' DOM drawings (#8372's phase 6). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are devices of the bench as the bench's own are,

@@ -4,7 +4,8 @@
 //     Run, Reset…), and at its right always ⇆ (the panel moved between the bottom and the left: dock-panel.js) and ✕;
 //     below the bar its body, what the source's Try it shows (its inputs, its outputs, its marking…);
 //   - started, the editor's side panels collapse: one of use while trying it can be expanded again, the others stay
-//     there, disabled; the view is left as it is (no centring, no zoom to fit); ended, each panel is put back as it was.
+//     there, disabled; the view is left as it is (no centring; the bench's drawing fitted once when the panel first opens,
+//     unless panned or zoomed by hand, #8459); ended, each panel is put back as it was.
 // docs/UI-GUIDELINES.md "Try it"; the look: web/css/try-panel.css.
 import { h } from './dom.js';
 import { mountDockPanel } from './dock-panel.js';
