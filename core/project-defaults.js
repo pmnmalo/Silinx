@@ -7,6 +7,7 @@ import { asDesignProject, asSystemProject, newSystemKind } from './project-kind.
 import { migrateProject } from './project-json.js';
 import { ON_BENCH } from './project-devices.js';
 import { DOCUMENTS } from './doc-envelope.js';
+import { escRegExp } from './escape.js';
 
 const PROJECT_VERSION = DOCUMENTS.find(d => d.type === 'project').version;
 
@@ -59,6 +60,6 @@ export function projectJsonText(name, pj) {
  *  #7013, #7308); or its top `top`'s, named after it and written when its I/O Pin Planning is saved
  *  (basys2/constraints/counter.ucf, a constraints file per top module, #8302, #8347). An import does not count it missing. */
 export const isDefaultConstraints = (path, device, top = '') => {
-  const names = ['top', ...(top ? [String(top).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')] : [])].join('|');
+  const names = ['top', ...(top ? [escRegExp(top)] : [])].join('|');
   return new RegExp(`^(?:[^/]+/)?constraints/(?:${names})\\${constraintsExtOf(device)}$`).test(String(path ?? ''));
 };

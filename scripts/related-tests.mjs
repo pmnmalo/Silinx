@@ -294,6 +294,8 @@ export const REPO_WIDE = [
   'test/family-conditions.test.js',     // 0.2 s: web/js's conditions on a family's name
   'test/hex-colours.test.js',           // 0.2 s: web/js's hex colours, each file under its limit (#4763)
   'test/i18n-templates.test.js',        // 0.2 s: web/js's template-literal labels translated (#4748)
+  'test/ident-escape.test.js',          // 1 s: the identifier rules', XML and RegExp escapes' copies, none written again (#4772):
+                                        // it imports no module it scans (#8392)
   'test/import-gate-coverage.test.js',  // 0.2 s: core/, server/ and web/js: every file input, drop, zip or upload through the
                                         // import gate or listed with its reason (#2830): a new importer imports nothing it checks (#6399)
   'test/import-urls.test.js',           // 0.3 s: tests' and scripts' import() of a path through a file URL (Windows, #8315)
