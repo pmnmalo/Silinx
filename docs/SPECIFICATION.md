@@ -1985,11 +1985,11 @@ chosen as the device's board on this computer, so Program takes it without askin
 - An FPGA board's sign: Silinx's identifying design, made from the board's description (its clock, LEDs, display and their
   levels) in Verilog, built once by the Silinx toolchain and kept in the configuration folder
   (`~/.silinx/identify/<board>-<part><package>-<N>/`): its LEDs blink N in binary twice a second, its seven-segment
-  display shows `b N` (b leftmost, N rightmost). It is loaded into the FPGA's SRAM only, by djtgcfg (`-d SN:<serial>`) or
-  openFPGALoader (`--ftdi-serial`): the board's design is back at its next Program or power cycle. Refused, said: a board
-  programmed into its flash (the iCE40's: Identify would overwrite its design), one with neither LEDs nor a display, and a
-  programmer that cannot pick a board by its serial number (iMPACT, xc3sprog, adepttool: `Identify needs djtgcfg (Digilent
-  Adept) or openFPGALoader`).
+  display shows `b N` (b leftmost, N rightmost). It is loaded into the FPGA's SRAM only, by djtgcfg (`-d SN:<serial>`),
+  adepttool (`--device N`, the board's index, #8484) or openFPGALoader (`--ftdi-serial`): the board's design is back at its
+  next Program or power cycle. Refused, said: a board programmed into its flash (the iCE40's: Identify would overwrite its
+  design), one with neither LEDs nor a display, and a programmer that cannot pick a board by its serial number (iMPACT,
+  xc3sprog: `Identify needs djtgcfg (Digilent Adept), adepttool or openFPGALoader`).
 - A microcontroller board's sign (`core/identify-mcu.js`, `server/board-identify-mcu.js`), its flash never written: an
   Arduino Uno's or Nano's, a reset through its serial port's DTR (its port, arduino-cli's board list's, opened and closed;
   on Windows by PowerShell's `SerialPort`): its bootloader flashes its L LED, then its sketch runs again, untouched; a port
@@ -2023,7 +2023,12 @@ chosen as the device's board on this computer, so Program takes it without askin
   no USB serial-number descriptor (WebUSB's `serialNumber` is empty), so its serial number is its own, the one Digilent's
   tools show (`djtgcfg enum`'s, `-d SN:<serial>`): read from the Adept's EEPROM by its firmware's vendor request 0xE4
   (`core/adept.js` `adeptSerial`: the device opened for the request and closed again, no interface claimed; read once a
-  device, `core/usb-program.js` `usbSerial`), for the browser's candidates and for its Program's `grantedBoard`. Nothing is
+  device, `core/usb-program.js` `usbSerial`), for the browser's candidates and for its Program's `grantedBoard`. On the local
+  server (#8484) the system's USB listing gives none either: its Adept devices with no serial number take the ones adepttool
+  lists (`server/adept-serials.js` `READ_SERIALS`, its EEPROM's, each board's index in adepttool's order with it) when adepttool is
+  installed, else `djtgcfg enum`'s, in the tool's order (a serial number the listing already has left to its device); the
+  tools run only when such a device is connected. djtgcfg then picks a board by `-d SN:<serial>`, adepttool's
+  `basys2_prog.py` by its index (`--device N`); a board adepttool did not list is not signalled among several. Nothing is
   written to that EEPROM; Show Sign and Program load the FPGA's SRAM, never its PROM. A board with no serial number at all
   (an Adept whose EEPROM holds none, a USB listing that gives none): in the browser it still signals (the browser holds its
   device), on the local server only when it is the only board of its kind (its programmer takes it unpicked; among

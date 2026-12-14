@@ -6,7 +6,8 @@
 // question nor "chosen by hand"; that board gone and another of its kind there: Use Another Board, Use This Board stores and
 // programs it; in Portuguese. Two Arduino Unos: Identify's note (a reset), Show Sign resets board 2 by its port (the reset's
 // stand-in, test/fixtures/serial-reset-stub), in Portuguese too. (Properties' USB serial, its Identify… and Forget: test/ui/circuit-node-psclocks-usb; a
-// board's context menu's Identify…: test/ui/device-change-board, test/ui/device-delete.)
+// board's context menu's Identify…: test/ui/device-change-board, test/ui/device-delete.) Two Basys2 whose Adept gives the USB
+// listing no serial number (#8484): listed by their own, djtgcfg enum's, board 2 signalled by it and stored; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,7 +26,8 @@ before(async () => {
   if (!env?.server) return;
   dir = env.server.configDir;
   const djtg = path.join(dir, 'djtgcfg');
-  fs.writeFileSync(djtg, `#!/bin/sh\necho "djtgcfg $*" >> "${path.join(dir, 'prog.log')}"\necho "Programming device. Do not touch your board. This may take a few minutes..."\necho "Programming succeeded."\n`, { mode: 0o755 });
+  // (its enum: djtg-enum.txt's, the boards' own serial numbers, #8484)
+  fs.writeFileSync(djtg, `#!/bin/sh\necho "djtgcfg $*" >> "${path.join(dir, 'prog.log')}"\nif [ "$1" = enum ]; then cat "${path.join(dir, 'djtg-enum.txt')}" 2>/dev/null; exit 0; fi\necho "Programming device. Do not touch your board. This may take a few minutes..."\necho "Programming succeeded."\n`, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ mode: 'silinx', editor: 'off', paths: { djtgcfg: djtg, 'usb-devices': USB, 'arduino-cli': CLI, 'serial-reset': RESET } }));
   fs.writeFileSync(path.join(dir, 'arduino-ports.json'), '[]');
   // (the identifying designs built before: in the cache)
@@ -142,5 +144,39 @@ uiTest('#8232 Identify: two Arduino Unos, Show Sign resets board 2 by its port; 
   await press(page, 'Cancelar');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 120000 });
+
+uiTest('#8484 Identify on the local server: two Basys2 with no USB serial number listed by their own (djtgcfg enum), board 2 signalled, stored; Portuguese', E, async (page) => {
+  if (process.platform === 'win32') return;   // (the stand-ins are scripts run by their #! line)
+  const N = { vendor: '1443', product: '0007', name: 'Digilent Adept USB Device' };
+  boards(N, N);
+  fs.writeFileSync(path.join(dir, 'djtg-enum.txt'), ['Found 2 device(s)', '', 'Device: Basys2', '    Product Name:          Digilent Basys2-250', '    Serial Number:         10146A2B3C4D', '',
+    'Device: Basys2', '    Product Name:          Digilent Basys2-250', '    Serial Number:         10146A2B3C4E', ''].join('\n'));
+  await makeProject(env, { name: 'AdeptIdent', template: 'uart-avr' });
+  await page.openProject('AdeptIdent');
+  const open = () => page.eval(() => { window.__chosen = undefined; import('/js/board-identify-ui.js').then((m) => m.identifyBoard('fpga')).then((v) => { window.__chosen = v; }); });
+  const rows = () => page.eval(() => [...document.querySelectorAll('.dlg .identify-row')].map((r) => [r.querySelector('label').textContent.trim(), r.querySelector('.identify-pick').disabled, r.querySelector('.identify-signal').disabled]));
+  await open();
+  await title(page, 'Identify the Board');
+  assert.deepEqual(await rows(), [['1 USB 1443:0007, serial 10146A2B3C4D (Digilent Adept USB Device)', false, false], ['2 USB 1443:0007, serial 10146A2B3C4E (Digilent Adept USB Device)', false, false]]);
+  await page.eval(() => document.querySelectorAll('.dlg .identify-signal')[1].click());
+  await page.waitConsole(/^Process "Identify" completed successfully$/m, { timeout: 30000 });
+  assert.match(progLog(), /^djtgcfg prog -d SN:10146A2B3C4E -i 0 -f .*identify\/basys2-xc3s250ecp132-2\/build\/identify\.bit$/m);
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  await page.eval(() => document.querySelectorAll('.dlg .identify-pick')[1].click());
+  await press(page, 'This One');
+  await page.waitFor(() => window.__chosen !== undefined, [], { what: 'the dialog closed' });
+  assert.equal(await page.eval(() => window.__chosen), '10146A2B3C4E');
+  assert.ok(Object.values(serials()).some((s) => s.fpga === '10146A2B3C4E'), JSON.stringify(serials()));
+  // in Portuguese: the stored one chosen
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  try {
+    await open();
+    await title(page, 'Identificar a Placa');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .identify-pick')].map((r) => r.checked)), [false, true]);
+    assert.deepEqual(await buttons(page), ['Esta', 'Cancelar']);
+    await press(page, 'Cancelar');
+  } finally { await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); }); }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 120000 });

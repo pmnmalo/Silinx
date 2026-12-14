@@ -12,6 +12,7 @@ import { loadConfig, which } from './toolchain.js';
 import { projectSystemOf } from './bench-plan.js';
 import { boardLines, matchBoards, withSerials } from '../core/bench-usb.js';
 import { localSerials } from './board-serials.js';
+import { adeptBoards, adeptsWithoutSerial, withAdeptSerials } from './adept-serials.js';
 
 const hex4 = v => {
   const m = /^(?:0x)?([0-9a-f]{1,4})\b/i.exec(String(v ?? '').trim());
@@ -112,8 +113,9 @@ async function listedDevices(bin) {
 }
 
 /**
- * The connected USB devices: [{ vendor, product, serial, name, port }], each once (the system's, a serial port's
- * address added from arduino-cli's list). `cfg`: config.json's (loaded when not given).
+ * The connected USB devices: [{ vendor, product, serial, name, port, adept }], each once (the system's, a serial port's
+ * address added from arduino-cli's list; a Digilent Adept board's serial number from adepttool or djtgcfg, adept its
+ * index in adepttool's order, server/adept-serials.js). `cfg`: config.json's (loaded when not given).
  */
 export async function listUsbDevices(cfg = null) {
   cfg = cfg ?? await loadConfig();
@@ -126,6 +128,10 @@ export async function listUsbDevices(cfg = null) {
       const same = devices.find(d => d.vendor === p.vendor && d.product === p.product && (d.serial ?? '') === (p.serial ?? '') && !d.port);
       if (same) { same.port = p.port; if (!same.name && p.name) same.name = p.name; } else devices.push(p);
     }
+  }
+  // (an Adept board's own serial number, which its USB descriptor lacks: adepttool's or djtgcfg's, #8484)
+  if (adeptsWithoutSerial(devices)) {
+    withAdeptSerials(devices, await adeptBoards(cfg));
   }
   return devices;
 }

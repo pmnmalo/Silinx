@@ -1,0 +1,9 @@
+#!/bin/sh
+# (server/adept-serials.js READ_SERIALS: python -c <its code>)
+if [ "$1" = -c ]; then [ -n "$FAKE_PROG_LOG" ] && echo "python -c READ_SERIALS" >> "$FAKE_PROG_LOG"; [ -n "$FAKE_ADEPT_SERIALS" ] && echo "$FAKE_ADEPT_SERIALS"; exit 0; fi
+script=$(basename "$1"); shift
+[ -n "$FAKE_PROG_LOG" ] && echo "python $script $*" >> "$FAKE_PROG_LOG"
+case "$script" in
+  basys2_prog.py) echo "Configuring FPGA..."; echo "STATUS: INIT_B=1 DONE" ;;
+esac
+exit 0

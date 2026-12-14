@@ -6,7 +6,7 @@
 // another of its kind there: never taken, said (use it, or identify it), then forgotten (any board of its kind); the
 // project's own serial number read when this computer has none; a board whose USB listing gives no serial number (#8482):
 // signalled when it is the only one of its kind, refused among several, the MCP's text; the Uno's Identify with none of its boards connected
-// (its signs: test/board-identify-mcu.test.js); the MCP's
+// (its signs: test/board-identify-mcu.test.js); two Basys2 with no USB serial number told apart by adepttool's (#8484); the MCP's
 // program_board identify, use and forget, their exact texts and refusals.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -169,4 +169,38 @@ test('#8482 a Basys2 with no serial number in the USB listing: the only one sign
   const two = await I.identifyCandidates('bare', 'fpga');
   assert.deepEqual(two.candidates.map(x => x.signal), [false, false]);
   await assert.rejects(I.startIdentify('bare', { node: 'fpga', number: 2 }), { message: 'fpga: the board USB 1443:0007, no serial number (Digilent Adept USB Device) has no serial number: its programmer cannot pick it among the others' });
+});
+
+test('#8484 two Basys2 with no USB serial number: their own from adepttool, board 2 signals by it, stored, Program takes it; the MCP\'s', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'adept.log');
+  await built('adept');
+  const N = { vendor: '1443', product: '0007', name: 'Digilent Adept USB Device' };
+  boards([N, { ...N }]);
+  process.env.FAKE_ADEPT_SERIALS = JSON.stringify([{ serial: '10146A2B3C4D', product: 'Digilent Basys2' }, { serial: '10146A2B3C4E', product: 'Digilent Basys2' }]);
+  // (adepttool's stand-in that lists them, test/fixtures/adept-serials-stub)
+  await writeConfig({ mode: 'silinx', paths: { adepttool: path.join(ROOT, 'test/fixtures/adept-serials-stub'), 'usb-devices': USB, 'arduino-cli': CLI } });
+  try {
+    const c = await I.identifyCandidates('adept', 'fpga');
+    assert.deepEqual(c.candidates.map(x => [x.text, x.signal]), [
+      ['USB 1443:0007, serial 10146A2B3C4D (Digilent Adept USB Device)', true], ['USB 1443:0007, serial 10146A2B3C4E (Digilent Adept USB Device)', true]]);
+    const j = await waitJob(jobs, (await I.startIdentify('adept', { node: 'fpga', number: 2 })).id, { timeoutMs: 30000 });
+    assert.equal(j.status, 'ok', j.lines.join('\n'));
+    assert.equal(j.result.serial, '10146A2B3C4E');
+    assert.match(progLog(), /^python -c READ_SERIALS$/m);
+    assert.match(progLog(), /^djtgcfg prog -d SN:10146A2B3C4E -i 0 -f .*identify\/basys2-xc3s250ecp132-2\/build\/identify\.bit$/m);
+    assert.deepEqual(j.lines.filter(l => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
+    const list = await tool('program_board').run({ project: 'adept', device: 'fpga', identify: true });
+    assert.deepEqual(list.text.split('\n').slice(1), [
+      '  1: USB 1443:0007, serial 10146A2B3C4D (Digilent Adept USB Device): LEDs blinking 1 (1 in binary), display "b 1"',
+      '  2: USB 1443:0007, serial 10146A2B3C4E (Digilent Adept USB Device): LEDs blinking 10 (2 in binary), display "b 2"']);
+    await I.rememberBoard('adept', { node: 'fpga', serial: '10146A2B3C4E' });
+    const s = await fpgaStep('adept');
+    assert.deepEqual([s.device.serial, s.device.adept, s.refused], ['10146A2B3C4E', 1, null]);
+    // (adepttool not listing them: neither is told apart, nor signalled)
+    process.env.FAKE_ADEPT_SERIALS = '{"error": "LIBUSB_ERROR_ACCESS"}';
+    assert.deepEqual((await I.identifyCandidates('adept', 'fpga')).candidates.map(x => [x.device.serial, x.signal]), [[undefined, false], [undefined, false]]);
+  } finally {
+    delete process.env.FAKE_ADEPT_SERIALS;
+    await writeConfig({ mode: 'silinx', paths: { adepttool: fakes.adept, 'usb-devices': USB, 'arduino-cli': CLI } });
+  }
 });

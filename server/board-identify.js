@@ -47,8 +47,8 @@ async function systemNode(name, id) {
 async function fpgaTool(n) {
   const { resolveOptions } = await import('./programmer.js');
   const tool = resolveOptions({}, await loadConfig(), n.board).tool;
-  const ok = toolBoard(tool, { serial: 'x' });
-  return { tool, why: ok ? null : `${tool} cannot pick a board by its serial number: Identify needs djtgcfg (Digilent Adept) or openFPGALoader (the board's programming tool)` };
+  const ok = toolBoard(tool, { serial: 'x', adept: 0 });
+  return { tool, why: ok ? null : `${tool} cannot pick a board by its serial number: Identify needs djtgcfg (Digilent Adept), adepttool or openFPGALoader (the board's programming tool)` };
 }
 
 /**
@@ -113,6 +113,9 @@ export async function startIdentify(name, { node, serial = null, number = null }
   if (!cand.device.serial && c.candidates.length > 1) throw new P.HttpError(400, `${node}: the board ${cand.text} has no serial number: its programmer cannot pick it among the others`);
   const { model } = await systemNode(name, node);
   const n = model.nodes.find(x => x.id === node);
+  // (an FPGA board its programmer cannot pick among several: adepttool with no index for it, #8484)
+  const tool = c.how === 'fpga' ? (await fpgaTool(n)).tool : null;
+  if (tool && cand.device.serial && !toolBoard(tool, cand.device) && c.candidates.length > 1) throw new P.HttpError(400, `${node}: ${tool} did not list the board ${cand.text}: it cannot pick it among the others`);
   return createJob('identify', async j => {
     if (c.how !== 'fpga') {
       j.log(`Identify ${node}: candidate ${cand.number}, ${cand.text}: ${cand.sign}.`);
@@ -124,7 +127,6 @@ export async function startIdentify(name, { node, serial = null, number = null }
     j.log(`Identify ${node}: candidate ${cand.number}, ${cand.text}: ${cand.sign}.`);
     const bit = await identifyBitstream(j, resolved, cand.number);
     const { programJob } = await import('./programmer.js');
-    const { tool } = await fpgaTool(n);
     await programJob(j, { board: n.board, bitfile: bit, expectDevice: resolved.device, ...toolBoard(tool, cand.device) });
     j.log(`Identify ${node}: candidate ${cand.number}${said(cand)} shows ${cand.sign}; its FPGA holds Silinx's identifying design until it is programmed again.`);
     return { node, number: cand.number, serial: cand.device.serial ?? null, sign: cand.sign };

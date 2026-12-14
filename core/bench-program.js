@@ -77,6 +77,8 @@ export function stepLine(s) {
 export function toolBoard(tool, device) {
   if (!device?.serial) return null;
   if (tool === 'djtgcfg') return { device: `SN:${device.serial}` };
+  // (adepttool's basys2_prog.py: the board's index in its order, the listing's, server/adept-serials.js, #8484)
+  if (tool === 'adepttool') return device.adept != null ? { device: String(device.adept) } : null;
   if (tool === 'openFPGALoader') return { ftdiSerial: device.serial };
   return null;
 }
