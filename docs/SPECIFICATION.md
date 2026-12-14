@@ -34,8 +34,13 @@ processor is stopped. The first time the panel opens, the bench's drawing is fit
 board in view, unless it was panned or zoomed by hand (#8459, UI-GUIDELINES' Try it). Try it places nothing on the bench by
 itself (the maintainer's decision, #8372): no breadboard kits on a board's headers, as the old view drew them; the user
 places the bench's own parts (a logic switch, a button, an LED…) and wires them to the header pins the constraints give,
-and Try it runs them with the board. The System Emulator's view of before is left only to its Print and its tests until it is removed
-with the boards' DOM drawings (#8372's phase 6). The circuits the
+and Try it runs them with the board. **Print while Try it runs prints the bench as it runs** (the maintainer's decision
+of 2026-12-14, "Imprime o bench", #8372; `web/js/circuit-print-run.js`, a circuit's run alike): the main toolbar's Print
+(File ▸ Print…, Ctrl+P) gives one page, fitted to the paper and orientation chosen, with its time (the status line's), the
+drawing as it runs (its boards' LEDs, displays and switches as shown) and what Try it's panel shows (its inputs' and
+outputs' levels, its FPGAs' boxes, its terminals' text), its commands left out; stopped, Print is the drawing's (its paper,
+tiles, SVG and PNG). The System Emulator's view of before is left only to its tests until it is removed with the boards'
+DOM drawings (#8372's phase 6). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are devices of the bench as the bench's own are,
 their cables its cables; a Library circuit placed several times gives each placement its own devices, named after it
@@ -2258,8 +2263,7 @@ The bench's Try it:
   `record` and `hold`): each pin once, its level on the board (what the device drives; an input, or one it only pulls up,
   what reaches it: a cable, a header pin or a button held by the stimulus or a click), its pins on no cable too, those that
   were ever 0 or 1. A Try it run, which has no end, records none. The stimulus file's `controls` hold a processor's
-  free header pin (`{ "node": "uno", "control": "D2", "value": 1, "at_ns": 1000000 }`, 0, 1 or `"z"`, as the Board
-  Emulator's click, #5885).
+  free header pin (`{ "node": "uno", "control": "D2", "value": 1, "at_ns": 1000000 }`, 0, 1 or `"z"`, #5885).
   Its FPGA devices' every output too (#6651: `systemFromInputs`'s `record`, `core/bench-sim-compiled.js` `recordedPins`:
   their cables' pins first, then the top's other outputs and inouts, each bit; their cabled inputs as their cables reach
   them), and each UART cable's bytes beside its line (`<link>_byte`, 8 bits: a byte from its start bit to its frame's end,
@@ -2404,11 +2408,12 @@ their own, `<id>.usb` ("uno · Serial (USB) · 9600 8N1"), when the board is alo
 GPIO cable's) uses its pins (`core/bench-usb-serial.js`: the plan's two wires and its terminal device `<id>_usb`); its baud
 and frame are the device's UART interface's when it declares one on no cable, else 9600 8N1, and a wrong baud gives garbage as
 on a real terminal. Its Real Board… joins the board's own USB serial port. A Pico's and an ESP32's USB console is their
-REPL's (`<id>.repl`). A header pin of an Arduino, a Pico or an ESP32 that no wire uses is an input
-(`core/bench-emu-pins.js`, `web/js/bench-emu-pins.js`): a click on it (or its right click, a long press) opens its menu,
-Not driven, Held at 0, Held at 1, Push button to 0 (GND) or Push button to 1 (its I/O voltage); a click on a held pin turns
-it over, a push button's pin is pressed while held down and floats when let go (its pull-up's or pull-down's level); each
-change is said in the console. The Explorer's are its buttons, and its port pins are inputs for the MCP. The MCP's
+REPL's (`<id>.repl`). On the bench's Try it these terminals are in Try it's panel, the drawing having no part for them
+(#8372). A header pin of an Arduino, a Pico or an ESP32 that no wire uses is an input (`core/bench-emu-pins.js`) with no
+menu on the bench: the user places a switch or a button and wires it to the pin, as for a board with no switches of its
+own (the maintainer's decision of 2026-12-14, in the place of the old Try it view's menu, Not driven, Held at 0, Held at 1,
+Push button); the MCP and the stimulus files keep driving it. The Explorer's are its buttons, and its port pins are inputs
+for the MCP. The MCP's
 `simulate` types into `<id>.usb` with `type` and holds a pin with a control `{ node, control: 'D2', value: 0 | 1 | 'z' }`
 (`on` for 1 or 0); the board's line says `D2 held at 0`.
 
@@ -2468,8 +2473,7 @@ its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Plac
 **Its view** (#5212, `web/js/bench-emu-view.js`): a document of its own, `sysemu:<file>`, opened by a device's Try it
 (and an old project's System document's, before its migration). An FPGA board is mounted with its board's parts
 (`mountBoardParts`; a switch or button no port is wired to does nothing when clicked, #8144;
-Print prints its boards as shown, its side panel and its time, `web/js/emulator-print.js` `sysEmuPrintView`, #8135; its
-chip marked as its variant's, an Arty A7-100's XC7A100T, #8051 phase 6b; its switches' and buttons' tips, `SW0: sw<0> (P11)`,
+its chip marked as its variant's, an Arty A7-100's XC7A100T, #8051 phase 6b; its switches' and buttons' tips, `SW0: sw<0> (P11)`,
 `SW7: not connected`, in Portuguese too, #8164), a
 button held down until the design saw a real press (`pressHolds`), at most a second of the user's
 time at the rate the board runs, measured (#5849, #8134: on the event-driven engine 100 ms of the board's time is a minute

@@ -43,6 +43,7 @@ import { mountCircuitParts } from './circuit-parts-panel.js';
 import { mountCircuitCables } from './circuit-cables-ui.js';
 import { mountCircuitSignals } from './circuit-signals.js';
 import { printDiagram, svgSnapshot } from './print.js';
+import { runPrintView } from './circuit-print-run.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { onLayoutToggled } from './layout-fit.js';
 import { onSymbolStandard } from './symbol-standard.js';
@@ -294,11 +295,11 @@ export function mountCircuitEditor(container, opts = {}) {
     view = { k, tx: (r.width - (b.r - b.l) * k) / 2 - b.l * k, ty: (r.height - (b.b - b.t) * k) / 2 - b.t * k };
     applyView();
   }
-  function print() {
+  function print(run = null) {   // (`run`: Try it running, its print view, #8372: web/js/circuit-print-run.js)
     const saved = pick.items();
     pick.set(null); render();
-    let snap;
-    try { snap = svgSnapshot(svg, world, bounds() || { l: 0, t: 0, r: 100, b: 100 }, ['.circ-wire-hit']); } finally { pick.set(saved[0] ?? null, saved.slice(1)); render(); }
+    let snap; try { snap = svgSnapshot(svg, world, bounds() || { l: 0, t: 0, r: 100, b: 100 }, ['.circ-wire-hit']); } finally { pick.set(saved[0] ?? null, saved.slice(1)); render(); }
+    if (run) return runPrintView({ title: `Circuit ${M.name}`, snapshot: snap, root });
     printDiagram({ title: `Circuit ${M.name}`, snapshot: snap, filename: `${M.name}_circuit` });
   }
   // (fitted when first shown; a bench's Try it's panel opened the first time, the drawing fitted once more to the room it
@@ -338,7 +339,7 @@ export function mountCircuitEditor(container, opts = {}) {
     canCopy: copyable, canPaste: () => !readOnly && !trying() && clip.has(), canDelete: () => !readOnly && !trying() && !!sel, deleteSelection: () => deleteSelection(),
     // its HDL file linked (generatedFile, #245): nothing else changes, Undo / Redo keep the link
     setLink(file) { M.generatedFile = file; hist.forEach((x, i) => { hist[i] = JSON.stringify(normalizeCircuit({ ...JSON.parse(x), generatedFile: file })); }); },
-    fit, ready, print, simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render(); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
+    fit, ready, print: () => print(), printView: () => (trying() ? print({}) : null), simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render(); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)
     select(ref) { if (!ref?.id || !itemOf(ref.id)) return; pick.set({ kind: ref.kind || 'part', id: ref.id }); render(); },
     // (a part selected and brought to the middle of the view, the parts' or the components', #7569)
     reveal(ref) {

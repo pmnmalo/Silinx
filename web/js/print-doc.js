@@ -19,13 +19,13 @@ const docMeta = (d) => metaLine({ project: d.project || S.project?.name || '', f
 const langOf = hdlLangOf;   // (core/file-kinds.js, #4733)
 
 // The print view of a document that is not a diagram: `{ title, meta, html, fit }`, the page printed; null for a
-// diagram (it prints from its own window). d.printView() (or its view's, its editor's), when it has one, gives `{ title, body, css, app, fit }`
+// diagram (it prints from its own window). d.printView() (or its view's, its editor's: a circuit's while Try it runs), when it has one, gives `{ title, body, css, app, fit }`
 // (app: the copy of its elements needs the application's style sheets).
 function printView(d) {
   if (!d || diagramPrint(d)) return null;
   const meta = docMeta(d);
   // (its own: the document's, or its component's: SSim's and the Board Emulator's view, the truth table's editor)
-  const own = [d, d.view, d.ttEditor].find((o) => typeof o?.printView === 'function');
+  const own = [d, d.view, d.ttEditor, d.circuitEditor].find((o) => typeof o?.printView === 'function');
   if (own) {
     const v = own.printView();
     if (v) return { title: v.title || d.title, meta, fit: v.fit, html: printPageHtml({ title: v.title || d.title, meta, body: v.body, css: v.css, app: v.app }) };
@@ -43,7 +43,7 @@ function diagramPrint(d) {
   if (d.fsmEditor) return () => d.fsmEditor.print();
   if (d.schEditor) return () => d.schEditor.print(`Schematic ${d.path || ''}`.trim());
   if (d.petriEditor?.print) return () => d.petriEditor.print();
-  if (d.circuitEditor?.print) return () => d.circuitEditor.print();   // (a circuit, #3897)
+  if (d.circuitEditor?.print && !d.circuitEditor.simulating?.()) return () => d.circuitEditor.print();   // (a circuit, #3897; while Try it runs, its print view, #8372)
   if (d.viewer?.print) return () => d.viewer.print(d.title);
   return null;
 }
