@@ -105,6 +105,7 @@ export function mountSystemEmulator(host, opts) {
   const stepBtn = btn('⏭ Step', 'Advance one clock cycle of its FPGA board (a bench of several boards: one step of its scheduler, 100 µs)', () => step(), 'sysemu-step');
   const resetBtn = btn('⟲ Power cycle', 'Power-cycle the boards: restart the bench from time 0 (its modules compiled again)', () => restart(), 'sysemu-restart');
   const rates = rateSelect(o => setRate(o));   // (its options its bench's: a lone FPGA's clock's rates too, #8051 phase 3b)
+  const rateEl = h('label', { class: 'asm-group sysemu-rate-group' }, 'Rate:', rates.el), runControls = [runBtn, stepBtn, resetBtn, rateEl];   // (headless: the bench's Try it bar's, #8372 phase 2)
   const more = toolbarMenu(menuChoice('When hidden', [{ value: 'pause', label: 'Pause' }, { value: 'run', label: 'Keep running' }], {
     value: hiddenPref(), title: 'What the emulator and every Try it do while not seen (another browser tab, a minimised window, another document tab): pause, and go on where they were when shown again, or keep running',
     onChange: v => setHiddenPref(v) }), { title: 'When hidden', btnClass: 'asm-btn' });
@@ -119,7 +120,7 @@ export function mountSystemEmulator(host, opts) {
   const fpgaBoxes = h('div', { class: 'sysemu-fpgas' });   // (each FPGA's box, #8051 phase 3b)
   const side = h('aside', { class: 'asm-side' }, fpgaBoxes, h('div', { class: 'asm-cap' }, 'Terminals'), terms, D.cap, D.el);
   const info = statusLine();
-  root.append(h('div', { class: 'asm-toolbar' }, h('div', { class: 'asm-group' }, runBtn, stepBtn, resetBtn), h('div', { class: 'asm-group' }, ...D.steps), h('div', { class: 'asm-group' }, 'Rate:', rates.el), zoom.el,
+  root.append(h('div', { class: 'asm-toolbar' }, h('div', { class: 'asm-group' }, runBtn, stepBtn, resetBtn), h('div', { class: 'asm-group' }, ...D.steps), rateEl, zoom.el,
     h('div', { class: 'asm-spacer' }), h('div', { class: 'asm-group' }, panelToggle(root, btn('☰ Terminals', 'Show / hide the terminals panel'), { key: PROPS_KEY }), more.el)),
   h('div', { class: 'asm-body' }, h('div', { class: 'asm-main sys-emu-main' }, boardsEl), side), info.el);
   host.replaceChildren(root);
@@ -204,7 +205,7 @@ export function mountSystemEmulator(host, opts) {
   }
   function layout() {
     pinsOf.clear();
-    if (opts.headless) { views = new Map(); paint(); return; }
+    if (opts.headless) { views = new Map(); rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period); paint(); return; }
     views = new Map(boards.map(b => {
       if (b.kind === 'fpga') return [b.id, fpgaView(b)];
       if (b.kind === 'circuit') return [b.id, circuitView(b)];
@@ -349,6 +350,7 @@ export function mountSystemEmulator(host, opts) {
 
   return {
     run, pause, step, restart, rate: f => rates.set(f),
+    controls: () => runControls, running: () => running,   // (its Run / Pause, Step, Power cycle and rate; whether it runs)
     /** Pause with its processor stopped where it runs, its panels shown (#6627); a step of it. */
     pauseHere: () => D.pauseHere(), stepDebug: mode => D.stepDebug(mode),
     /** A board's switch or button set as its click does (res, idx: its resource and index; on: pressed or on). */

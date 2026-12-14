@@ -53,7 +53,8 @@ export function mountCircuitToolbar(ctx) {
 }
 
 /** Try it's panel (#4067; moved from mountCircuitEditor as it was, #7521; web/js/try-panel.js's, below the canvas, #8138):
- *  its Reset (from time 0) and ngspice, its ✕ (Esc too); its body the inputs, changed there too (#8214: `input(id, level,
+ *  its Reset (from time 0) and ngspice, its ✕ (Esc too); a bench run whole (#7785), its run's Run / Pause, Step, Power cycle
+ *  and rate in Reset's place (the System Emulator's, #8372 phase 2: `sim.controls()`); its body the inputs, changed there too (#8214: `input(id, level,
  *  lever)`, Try it's setInput, as a click on the part), and the outputs' levels; its time in the status line. { panel,
  *  bar, tools, body, host(canvas, { root, parts, side, fold }) (the canvas and the panel below it, the side panels
  *  collapsed while it runs: the Parts disabled, the Properties of use), show(sim, M, ngspice), destroy() }. */
@@ -61,11 +62,12 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
   const ins = h('span', { class: 'mono circ-try-ins' }), outs = h('span', { class: 'mono circ-try-outs', 'data-no-i18n': '' });
   // (a circuit with no inputs or no outputs: the row says so, 'none' being the masculine nenhum, #8280)
   const insB = h('b', {}, 'Inputs:'), outsB = h('b', {}, 'Outputs:');
+  const runEl = h('span', { class: 'try-tools circ-run-tools' });   // (a bench's run's controls, #8372 phase 2)
   const label = (b, text) => { if (b.dataset.en !== text) { b.dataset.en = text; b.textContent = text; } };
   const p = tryPanel({ btn, close: () => stop(), cls: 'circ-simbar', closeCls: 'circ-stop', closeTitle: 'Stop trying it out and go back to editing the circuit (Esc)', tools: [
     btn('Reset', 'Start the simulation again from time 0', () => reset(), 'asm-small circ-reset'),
     // (ngspice, #5386: an analog circuit's run so far, on the local server; its lines in the console)
-    btn('ngspice', 'Simulate the run so far again with ngspice, from time 0: one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels in the console', () => ngspice(), 'asm-small circ-ngspice')],
+    btn('ngspice', 'Simulate the run so far again with ngspice, from time 0: one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels in the console', () => ngspice(), 'asm-small circ-ngspice'), runEl],
   body: [h('div', { class: 'try-row' }, insB, ins), h('div', { class: 'try-row' }, outsB, outs)] });
   let dock = null, sides = null, was = false;
   function host(canvas, { root, parts, side, fold }) {
@@ -82,6 +84,10 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
     if (!!sim !== was) { was = !!sim; if (sim) { dock?.bottom(); sides?.start(); } else sides?.end(); }
     p.panel.hidden = !sim;
     p.panel.querySelector('.circ-ngspice').hidden = !spice;
+    const run = sim?.controls?.() ?? [];
+    for (const b of run) if (b.matches('button')) b.classList.add('asm-small');   // (the bar's size)
+    p.panel.querySelector('.circ-reset').hidden = run.length > 0;
+    if (run.length !== runEl.childElementCount || run.some((el, k) => runEl.children[k] !== el)) runEl.replaceChildren(...run);
     if (!sim) return;
     now = { sim, M };
     const el = controls();

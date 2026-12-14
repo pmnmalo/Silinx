@@ -137,6 +137,8 @@ function benchFace(v, model, id) {
     /** A line typed into a Terminal (its part `id`), sent with its newline, as the Emulator's terminal sends it. */
     type(id, line) { const p = part(id); v.send(p?.label || id, [...new TextEncoder().encode(`${line}\n`)]); },
     load: () => v.load(),
+    /** The run's Run / Pause, Step, Power cycle and rate, for the Try it bar (#8372 phase 2). */
+    controls: () => v.controls(),
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
   };
 }

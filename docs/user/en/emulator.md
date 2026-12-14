@@ -14,7 +14,9 @@ runs on its own drawing, with its bench ([processor boards](processor-boards.md)
 **Try it** on the device's row (or in its Processes, or the toolbar's Try it) runs the project's top module on its board, in the same view as a bench's Try it (a
 bench of one board): Try it is the one way to run a design on its board, the same for a board alone and for every
 board of a bench. It checks the design first (Check Syntax, the pins) and runs it again when you save a change. The
-board opens in the *Design* task, beside your sources; its messages are in the console there.
+board opens in the *Design* task, beside your sources; its messages are in the console there. The Try it bar under the
+bench holds **Run** / **Pause**, **Step** (one clock cycle of the FPGA), **Power cycle** (back to time 0) and the
+**Rate** against real time (real time, the fastest it can, or slower).
 
 ## Boards
 

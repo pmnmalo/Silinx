@@ -24,9 +24,11 @@ processes are Check Bench, Simulate Bench, Try it, Implement Bench, Build All an
 the whole bench, and each device alone). Every Try it runs on the bench's own drawing (#8372: the emulator has no view of
 its own; what the bench draws is what runs): a device's Try it (its row's, its Processes', the toolbar's, a link's) opens
 the bench and runs that device alone there (a processor board with its bench), on the model it was asked for, the other
-devices not run; the bench's own Try it runs every device its Try it Properties tick. The System Emulator's view of
-before is left only to what the bench's Try it does not do yet, its debugger, its side panels (scope, watch, XADC, USB),
-its Run / Pause / Step and its Print (#8372's phases 2–4), then removed with the boards' DOM drawings (its phase 6). The circuits the
+devices not run; the bench's own Try it runs every device its Try it Properties tick. The bench's Try it bar holds the
+run's controls (#8372 phase 2): Run / Pause, Step, Power cycle (in the Reset's place: from time 0, its devices compiled
+again) and the rate against real time. The System Emulator's view of before is left only to what the bench's Try it does
+not do yet, its debugger, its side panels (scope, watch, XADC, USB), each FPGA's model, engine and divider, and its Print
+(#8372's phases 3–4), then removed with the boards' DOM drawings (its phase 6). The circuits the
 bench holds as chips (sub-circuits, at the project's root, in its `src/` or in its Library) may hold boards, chips and
 instruments too (#7716, `core/bench-flatten.js`): at any depth, they are devices of the bench as the bench's own are,
 their cables its cables; a Library circuit placed several times gives each placement its own devices, named after it
@@ -2368,14 +2370,17 @@ the rows' menus), the emulation's options and runs alone (#5597: no firmware fil
 
 Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660).
 
-**Its toolbar** (#5613) has a board's controls that a bench has, laid out as [UI-GUIDELINES.md](UI-GUIDELINES.md)
-says:
+**Its controls** (#5613), a board's that a bench has, are on the bench's Try it bar (#8372 phase 2, the circuit editor's,
+`web/js/circuit-toolbar.js` `circuitSimBar`; the System Emulator's view's toolbar's while that view is left), after "Try it":
 
-- Run / Pause;
+- Run / Pause (running once ready);
 - Step: one clock cycle of its one FPGA device; with several, or none, one step of its scheduler, 100 µs (Pedro's);
-- Power cycle;
-- its rate against real time: real time, 1/10, 1/100, 1/1000;
-- its ⋮ menu: what it does while hidden;
+- Power cycle, in the place of a circuit's Reset (a circuit's own Try it keeps its Reset and has none of these): from time 0,
+  its devices compiled again, running again if it ran;
+- its rate against real time: Real time, Max speed, 1/2, 1/10, 1/100, 1/1000 of real time (a lone FPGA's clock's rates too);
+- the MCP's `try_it` runs the bench for `time_ns` and pauses at its end (`pause`): its Run, Pause and Step; the rate paces
+  only what the user watches;
+- the old view's ⋮ menu: what it does while hidden (the choice of every Try it, the bench's too);
 - its status line: the time, its devices and its rate against real time (`6 devices: emulation at 0.3× real time`), each
   FPGA device's model; while it runs, rewritten twice a second at most (#1106, #8135: every frame, its
   figures changed too fast to be read), paused at once. One worker and one scheduler run every device (#7199, the maintainer's choice): a bench is never
