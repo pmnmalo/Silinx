@@ -8,6 +8,7 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
+// (the summary's text as written: its cards' captions are shown in capitals, #1409, now that it is shown in Design, #8388)
 
 // the utilization table's rows: [resource, available]
 const UTILIZATION = () => {
@@ -29,7 +30,7 @@ uiTest('Design Summary, not yet implemented: a Spartan-3E part\'s resources, its
   assert.ok(await page.eval(() => [...document.querySelectorAll('.summary-table caption')].some((c) => c.textContent === 'Device Utilization Summary (not yet implemented)')));
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
-    await page.waitFor(() => /Número de BUFGMUXs/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary in Portuguese' });
+    await page.waitFor(() => /Número de BUFGMUXs/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the summary in Portuguese' });
     const pt = await page.eval(UTILIZATION);
     assert.deepEqual(pt.map((r) => r[0]), ['Número de Flip Flops de Slice', 'Número de LUTs de 4 entradas', 'Número de Slices ocupadas', 'Número de IOBs ligados a pinos',
       'Número de RAMB16s', 'Número de MULT18X18SIOs', 'Número de BUFGMUXs', 'Número de DCMs']);
@@ -67,14 +68,14 @@ uiTest('Design Summary after a synthesis over the XC3S100E\'s block RAMs: every 
   await writeWs(env, 'ResOver', 'build/reports.json', reports({}));
   await page.openProject('ResOver');
   await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
-  await page.waitFor(() => window.SilinxApp.findDoc('summary') && /after synthesis/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary after synthesis' });
+  await page.waitFor(() => window.SilinxApp.findDoc('summary') && /after synthesis/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the summary after synthesis' });
   assert.equal(await page.eval(CAPTION), 'Device Utilization Summary (after synthesis)');
   assert.deepEqual(await page.eval(ROWS), [['Number of Slice Flip Flops', '0', '1920', '0%', false], ['Number of 4 input LUTs', '15', '1920', '1%', false], ['Number of occupied Slices', '-', '960', '', false],
     ['Number of bonded IOBs', '26', '83', '31%', false], ['Number of RAMB16s', '5', '4', '125%', true], ['Number of MULT18X18SIOs', '0', '4', '0%', false],
     ['Number of BUFGMUXs', '1', '24', '4%', false], ['Number of DCMs', '0', '2', '0%', false]]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
-    await page.waitFor(() => /após a síntese/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary in Portuguese' });
+    await page.waitFor(() => /após a síntese/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the summary in Portuguese' });
     assert.equal(await page.eval(CAPTION), 'Resumo da Utilização do Dispositivo (após a síntese)');
     assert.deepEqual((await page.eval(ROWS)).find((r) => r[0] === 'Número de RAMB16s'), ['Número de RAMB16s', '5', '4', '125%', true]);
   } finally {
@@ -87,7 +88,7 @@ uiTest('Design Summary after a MAP over the XC3S100E\'s block RAMs and multiplie
   await writeWs(env, 'ResOverMap', 'build/reports.json', reports({ map: MAP }));
   await page.openProject('ResOverMap');
   await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
-  await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary after MAP' });
+  await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the summary after MAP' });
   assert.equal(await page.eval(CAPTION), 'Device Utilization Summary (Silinx toolchain)');
   assert.deepEqual(await page.eval(ROWS), [['Number of Slice Flip Flops', '0', '1920', '0%', false], ['Number of 4 input LUTs', '20', '1920', '1%', false], ['Number of occupied Slices', '10', '960', '1%', false],
     ['Number of bonded IOBs', '47', '83', '57%', false], ['Number of RAMB16s', '5', '4', '125%', true], ['Number of MULT18X18SIOs', '5', '4', '125%', true],
@@ -107,7 +108,7 @@ uiTest('#1103 Design Summary: a PERIOD on a clock with no path between two flip-
   await writeWs(env, 'NoPaths', 'build/reports.json', JSON.stringify({ source: 'open', top: 'top', synthesis: SYNTH, map: MAP, timing, simModels: {}, files: {}, summary: { synthesized: true, mapped: true, routed: true } }));
   await page.openProject('NoPaths');
   await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
-  await page.waitFor(() => /Timing \(post Place & Route/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary\'s timing' });
+  await page.waitFor(() => /Timing \(post Place & Route/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the summary\'s timing' });
   const rows = await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table')].find((t) => /^Timing/.test(t.caption?.textContent || ''))
     .querySelectorAll('tr').values().map((r) => [...r.children].map((c) => c.textContent)).toArray());
   assert.deepEqual(rows, [['Timing Constraints', 'All constraints met'], ['PERIOD clk', 'PERIOD 20 ns on clk — met, no path between flip-flops to time']]);
@@ -129,7 +130,7 @@ uiTest('#1649 Design Summary of an AMD Vivado run (a 7-series device): Vivado\'s
   await writeWs(env, 'Viv7', 'build/reports.json', vivadoReports({ checks: 1, rules: [{ rule: 'CFGBVS-1', severity: 'Warning', description: 'Missing CFGBVS and CONFIG_VOLTAGE Design Properties', checks: 1 }] }));
   await page.openProject('Viv7');
   await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
-  await page.waitFor(() => window.SilinxApp.findDoc('summary') && /AMD Vivado\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary of the Vivado run' });
+  await page.waitFor(() => window.SilinxApp.findDoc('summary') && /AMD Vivado\)/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the summary of the Vivado run' });
   assert.equal(await page.eval(CAPTION), 'Device Utilization Summary (AMD Vivado)');
   assert.deepEqual(await page.eval(ROWS), [['Slice LUTs', '85', '63400', '0.13%', false], ['Slice Registers', '130', '126800', '0.1%', false], ['Slice', '51', '15850', '0.32%', false],
     ['Bonded IOB', '29', '210', '13.81%', false], ['BUFGCTRL', '1', '32', '3.13%', false]]);
@@ -137,13 +138,13 @@ uiTest('#1649 Design Summary of an AMD Vivado run (a 7-series device): Vivado\'s
     ['sys_clk_pin', 'create_clock sys_clk_pin period 10 ns — 3 errors, 10.62 ns']]);
   assert.deepEqual(await page.eval(TABLE, 'Design Rule Check'), [['CFGBVS-1', 'Warning: Missing CFGBVS and CONFIG_VOLTAGE Design Properties (1)']]);
   assert.deepEqual((await page.eval(TABLE, 'Detailed Reports')).map((r) => r[0]), ['Report Name', 'Synthesis Utilization Report', 'Utilization Report', 'Route Status Report', 'Timing Summary Report', 'DRC Report', 'Vivado Log']);
-  assert.match(await page.eval(() => document.querySelector('.doc:not([hidden])').innerText), /AMD Vivado 2025\.2 flow[\s\S]*synthesis and implementation of the 7-series use AMD Vivado 2025\.2/);
+  assert.match(await page.eval(() => document.querySelector('.doc:not([hidden])').textContent), /AMD Vivado 2025\.2 flow[\s\S]*synthesis and implementation of the 7-series use AMD Vivado 2025\.2/);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
-    await page.waitFor(() => /AMD Vivado\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || '') && /Resumo da Utilização/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary in Portuguese' });
+    await page.waitFor(() => /AMD Vivado\)/.test(document.querySelector('.doc:not([hidden])')?.textContent || '') && /Resumo da Utilização/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the summary in Portuguese' });
     assert.equal(await page.eval(CAPTION), 'Resumo da Utilização do Dispositivo (AMD Vivado)');
     assert.deepEqual(await page.eval(TABLE, 'Verificação das Regras de Projeto'), [['CFGBVS-1', 'Warning: Missing CFGBVS and CONFIG_VOLTAGE Design Properties (1)']]);
-    const text = await page.eval(() => document.querySelector('.doc:not([hidden])').innerText);
+    const text = await page.eval(() => document.querySelector('.doc:not([hidden])').textContent);
     for (const s of ['Não cumpridas (3 terminais em falha)', 'Relatório de Utilização da Síntese', 'Relatório do Estado do Encaminhamento', 'Relatório Resumo da Temporização', 'Relatório de DRC', 'Registo do Vivado', 'a síntese e a implementação da série 7 usam o AMD Vivado 2025.2'])
       assert.ok(text.includes(s), s);
   } finally {
@@ -153,7 +154,7 @@ uiTest('#1649 Design Summary of an AMD Vivado run (a 7-series device): Vivado\'s
   await writeWs(env, 'Viv7', 'build/reports.json', vivadoReports({ checks: 0, rules: [] }));
   await page.openProject('Viv7');
   await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
-  await page.waitFor((t) => /No violations/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the DRC with no violation' });
+  await page.waitFor((t) => /No violations/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the DRC with no violation' });
   assert.deepEqual(await page.eval(TABLE, 'Design Rule Check'), [['DRC', 'No violations']]);
 });
 
@@ -176,7 +177,7 @@ uiTest('#3176 Design Summary: the logic analyzer inserted at Implement, its prob
     ['Trigger', 'u_knight.dir rises and u_knight.count = 20'], ['Block RAMs', '1 block RAM(s), in the utilization above'], ['Link', 'JTAG USER1 (BSCAN_SPARTAN3)']]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
-    await page.waitFor(() => /Analisador Lógico/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the table in Portuguese' });
+    await page.waitFor(() => /Analisador Lógico/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the table in Portuguese' });
     assert.deepEqual(await page.eval(CAPTURE_ROWS), ['Analisador Lógico', ['Sondas', 'u_knight.count [8], u_knight.dir'], ['Amostras', '9 bits × 1024 amostras em clk, 64 antes do disparo'],
       ['Disparo', 'u_knight.dir sobe e u_knight.count = 20'], ['Block RAMs (memórias)', '1 RAM(s) de bloco, na utilização acima'], ['Ligação', 'JTAG USER1 (BSCAN_SPARTAN3)']]);
   } finally {
@@ -187,7 +188,7 @@ uiTest('#3176 Design Summary: the logic analyzer inserted at Implement, its prob
   await writeWs(env, 'NoCapture', 'build/reports.json', reports({ map: MAP }));
   await page.openProject('NoCapture');
   await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
-  await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary' });
+  await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the summary' });
   assert.equal(await page.eval(() => document.querySelector('.summary-capture')), null);
 });
 
@@ -208,7 +209,7 @@ uiTest('#2300 Design Summary of an iCE40 run: nextpnr\'s resources, its timing (
   await page.openProject('Ice40Sum');
   await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
   const title = 'Timing (post Place & Route, nextpnr\'s analysis)';
-  await page.waitFor((x) => window.SilinxApp.findDoc('summary') && (document.querySelector('.doc:not([hidden])')?.innerText || '').includes(x), [title], { what: 'the summary\'s timing' });
+  await page.waitFor((x) => window.SilinxApp.findDoc('summary') && (document.querySelector('.doc:not([hidden])')?.textContent || '').includes(x), [title], { what: 'the summary\'s timing' });
   assert.equal(await page.eval(CAPTION), 'Device Utilization Summary (Silinx toolchain)');
   assert.deepEqual(await page.eval(ROWS), [['ICESTORM_LC', '29', '5280', '1%', false], ['SB_GB', '2', '8', '25%', false], ['SB_IO', '4', '39', '10%', false]]);
   assert.deepEqual(await page.eval(TABLE, title), [['Timing Constraints', 'All constraints met'], ['Minimum period', '12.541 ns (maximum frequency 79.74 MHz)'],
@@ -217,7 +218,7 @@ uiTest('#2300 Design Summary of an iCE40 run: nextpnr\'s resources, its timing (
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
     const pt = 'Temporização (após Posicionar e Encaminhar, análise do nextpnr)';
-    await page.waitFor((x) => (document.querySelector('.doc:not([hidden])')?.innerText || '').includes(x), [pt], { what: 'the summary in Portuguese' });
+    await page.waitFor((x) => (document.querySelector('.doc:not([hidden])')?.textContent || '').includes(x), [pt], { what: 'the summary in Portuguese' });
     const rows = await page.eval(TABLE, pt);
     assert.deepEqual(rows, [['Restrições de Temporização', 'Todas as restrições cumpridas'], ['Período mínimo', '12.541 ns (frequência máxima 79.74 MHz)'],
       ['relógio clk', 'clk a 12 MHz (83.333 ns) — cumprida, 12.541 ns'], ['relógio slow', '120.5 MHz (8.299 ns) — sem restrição']]);
@@ -252,7 +253,7 @@ uiTest('#4512 #4518 Design Summary of a Silinx toolchain run on the iCEBreaker, 
     await writeWs(env, name, 'build/reports.json', runOf(map, board === 'nexys2' ? S3E_TIMING : undefined));
     await page.openProject(name);
     await page.eval(() => window.SilinxApp.openSummary());   // (not opened with the project since #8388)
-    await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: `the summary of the ${board} run` });
+    await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: `the summary of the ${board} run` });
     assert.equal(await page.eval(CAPTION), 'Device Utilization Summary (Silinx toolchain)', board);
     assert.deepEqual(await page.eval(ROWS), rows, board);
   }
@@ -262,7 +263,7 @@ uiTest('#4512 #4518 Design Summary of a Silinx toolchain run on the iCEBreaker, 
     ['Minimum period', '6.781 ns (maximum frequency 147.471 MHz)'], ['PERIOD clk', 'PERIOD 20 ns on clk — met, 6.781 ns']]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
-    await page.waitFor(() => /Resumo da Utilização/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary in Portuguese' });
+    await page.waitFor(() => /Resumo da Utilização/.test(document.querySelector('.doc:not([hidden])')?.textContent || ''), [], { what: 'the summary in Portuguese' });
     assert.equal(await page.eval(CAPTION), 'Resumo da Utilização do Dispositivo (toolchain Silinx)');
     assert.deepEqual((await page.eval(ROWS)).map((r) => r[0]), ['Número de Flip Flops de Slice', 'Número de LUTs de 4 entradas', 'Número de Slices ocupadas', 'Número de IOBs ligados a pinos',
       'Número de BUFGMUXs', 'Número de RAMB16s', 'Número de MULT18X18SIOs', 'Número de DCMs']);

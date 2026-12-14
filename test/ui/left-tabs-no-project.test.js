@@ -99,7 +99,10 @@ uiTest('#4257 #4322 #4619 the browser edition: the Start and Collaboration tabs 
     await page.waitNoDialog();
     // (the wizard done: its toast, after the project opened and its Design page shown)
     await page.waitFor(() => window.Silinx.project?.name === 'WebTabs' && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('WebTabs')), [], { what: 'WebTabs made' });
-    assert.deepEqual(await side(page), { row: true, tabs: ['start', 'design', 'impl', 'files', 'collab'], active: 'design', pages: ['design'] });
+    // (the Implementation tab once the task bar's refresh has seen the project's tool, #8388)
+    const want = { row: true, tabs: ['start', 'design', 'impl', 'files', 'collab'], active: 'design', pages: ['design'] };
+    for (let i = 0; i < 40 && JSON.stringify(await side(page)) !== JSON.stringify(want); i++) await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual(await side(page), want);
     await close(page);
     assert.deepEqual(await side(page), NONE);
     await noWarnings(page);

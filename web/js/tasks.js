@@ -205,7 +205,9 @@ function setTask(t, { fromDoc = false } = {}) {
   if (app && !hasTask(app.projectTool(), t)) return;   // (a task the tool does not have, #2311)
   state.task = t;
   keep();
-  if (!fromDoc && app) {
+  // (the task's document already in front stays there: a project's opening, its kept view's or the user's own document
+  // in front, not Design's last opened, the Design Summary reopened behind it, #5627, #8388)
+  if (!fromDoc && app && !(docsState.active && docsState.docs.includes(docsState.active) && taskOf(docsState.active) === t)) {
     const docs = docsState.docs.filter(d => taskOf(d) === t);
     const want = docs.find(d => d.id === state.tasks[t].doc) || docs.at(-1);
     if (want && want !== docsState.active) app.openDoc({ id: want.id });

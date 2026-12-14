@@ -6,6 +6,7 @@ import { jobLog } from './job-log.js';
 import { h, toast, confirmDlg, dialog } from './ui.js';
 import { S, app } from './app.js';
 import { commandError, logError } from './console.js';
+import { showCommandLines } from './messages.js';
 import { countEvent } from './analytics.js';
 import { runImpl } from './implement.js';
 import { programFileState, implementFirstText } from './impact-file.js';
@@ -129,6 +130,8 @@ export function mountImpact(el) {
     busy = true;
     // (its lines Implementation's, the board's, said here, not read from their phrasing, #4749)
     const own = { src: 'impl' };
+    // (shown whatever the console's filter, a command the viewer ran, #2262: iMPACT is Design's since #8388, its filter Design's)
+    showCommandLines('impl');
     app.log(`\n${title}...`, 'hdr', own);
     try {
       const { job } = await start();

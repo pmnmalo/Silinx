@@ -151,7 +151,8 @@ whose question it answers, never under a name of its own.
   project (#8388, decided at night 2026-12-14): it opens, brought forward, when the Implementation tab is (its tab or the
   Implement button) and the project has a top module, as choosing the Implement task did (#1372); an implementation that ends while the tab is in front brings its Design Summary forward
   (#802). The console's filter, when the viewer has not picked one, follows the tab: Implementation's while it is in
-  front, Design's otherwise. A layout kept or a design link's view that had the Implement task in front opens Design with
+  front, Design's otherwise; programming the board (iMPACT's, an open family's Program) shows its lines whatever the filter, as a
+  command the viewer runs does (#2262). A layout kept or a design link's view that had the Implement task in front opens Design with
   the Implementation tab in front; the tab in front is kept as any page of the side panel (a reload, a link's view).
 - On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
   device and cable on one time scale, Implement building every device (Build), and Program asking which device (#7925).

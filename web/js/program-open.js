@@ -8,6 +8,7 @@ import { jobLog } from './job-log.js';
 import { h, toast, confirmDlg } from './ui.js';
 import { S, app } from './app.js';
 import { commandError, logError } from './console.js';
+import { showCommandLines } from './messages.js';
 import { countEvent } from './analytics.js';
 import { runImpl } from './implement.js';
 import { projectTool } from './processes.js';
@@ -51,6 +52,8 @@ export function mountOpenProgram(page) {
     busy = true;
     // (its lines Implementation's, the board's, said here, not read from their phrasing, #4749)
     const own = { src: 'impl' };
+    // (shown whatever the console's filter, a command the viewer ran, #2262: Design's filter otherwise, #8388)
+    showCommandLines('impl');
     app.log(flash ? '\nProgramming the SPI flash...' : '\nProgramming the FPGA (SRAM)...', 'hdr', own);
     try {
       const { job } = await api.program({ project: pj.name, board: board?.id, bitfile: file });
