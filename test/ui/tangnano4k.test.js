@@ -1,18 +1,17 @@
 // UI: Sipeed's Tang Nano 4K (#6961): New Project's board list offers it (its GW1NSR-4C in QN48, in English and in Portuguese);
-// the Board Emulator's drawing of it (#5636): the board drawn as the real one (its size, parts and silkscreen: the USB-C and the
-// keys KEY1 and KEY2 at its left end, the camera's FPC connector, the GW1NSR-4C, its LED, the HDMI at its right end, the headers
-// P7 and P6 along its long edges, their pins' numbers; the breadboards over P7 (the display, or VGA) and under P6 (the LEDs,
-// switches, BTN2 and BTN3), each part by its pin), its controls each what is at its centre, its LEDs lit by the design at its
-// pins (the keys active low), the drawing in Portuguese (the controls' tips translated, the silkscreen as on the board); the
+// its drawing on the bench's Try it (#5636, #8372: the board alone, as the bench draws it): the board drawn as the real one (its
+// size, parts and silkscreen: the USB-C and the keys KEY1 and KEY2 at its left end, the camera's FPC connector, the GW1NSR-4C,
+// its LED, the HDMI at its right end, the headers P7 and P6 along its long edges, their pins' numbers), the + VGA's module, its
+// LEDs lit by the design at its pins (the keys active low; the switches and buttons on its headers set in the run), the
+// drawing's silkscreen in Portuguese as on the board; the
 // Circuit editor's part and its + VGA board, drawn as the emulator draws it, every pin on a pad, Part info in English and
 // Portuguese; no warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { TEXTS, untranslated } from './i18n-check.js';
 import { newCircuit } from '../../core/circuit.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, setBenchInput } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -31,106 +30,74 @@ begin
 end rtl;
 `;
 
-async function emulatorOn(page, board, name) {
+/** The project on `board` tried on the bench's drawing: its board's node. */
+async function tryOn(page, board, name) {
   await makeProject(env, { name, board, device: resolveBoard(board).device, files: { 'src/nano.vhd': NANO }, top: 'nano' });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/nano.vhd'));
-  await tryOwn(page);
+  return tryOwnOnBench(page);
 }
-/** The board's parts ([data-part]) in the board's own units: { W, H, name: { x, y, w, h } } (x, y: the centre). */
-const geometry = (page) => page.eval(() => {
-  const pcb = document.querySelector('.emu-pcb'), r0 = pcb.getBoundingClientRect(), k = pcb.offsetWidth / r0.width;
-  const g = { W: pcb.offsetWidth, H: pcb.offsetHeight };
-  for (const el of pcb.querySelectorAll('[data-part]')) {
-    const r = el.firstElementChild.getBoundingClientRect();
-    g[el.dataset.part] = { x: (r.x + r.width / 2 - r0.x) * k, y: (r.y + r.height / 2 - r0.y) * k, w: r.width * k, h: r.height * k };
-  }
-  return g;
-});
-const artTexts = (page) => page.eval(() => Object.fromEntries([...document.querySelectorAll('.emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
-const silkOf = (page, cls) => page.eval((c) => [...document.querySelectorAll(`.emu-pcb .${c}`)].map((e) => e.textContent), cls);
 const noWarnings = (page) => assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
-const leftToRight = (g, names) => names.every((n, i) => !i || g[names[i - 1]].x < g[n].x);
-const range = (n, f) => Array.from({ length: n }, (_, k) => f(k));
 const MAKERS = /sipeed|gowin|bouffalo|puya/i;
 
-// each board: its drawing's size, its LEDs, switches, buttons and digits; each control what is at its centre
-for (const [board, parts] of [['tangnano4k', [8, 4, 4, 4]], ['tangnano4k-vga', [8, 4, 4, 0]]]) {
-  uiTest(`#6961 the ${board} drawn: its PCB, LEDs, switches, buttons and digits; each control what is at its centre`, E, async (page) => {
-    await emulatorOn(page, board, `Emu-${board}`);
-    assert.deepEqual(await page.eval(() => {
-      const pcb = document.querySelector('.emu-pcb');
-      return [[pcb.offsetWidth, pcb.offsetHeight], ['.emu-led', '.emu-sw', '.emu-btn', '.emu-pcb svg[viewBox="0 0 44 64"]'].map((s) => document.querySelectorAll(s).length)];
-    }), [[895, 731], parts]);
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-pcb .emu-btn, .emu-pcb .emu-sw, .emu-pcb .emu-power')].filter((c) => {
-      c.scrollIntoView({ block: 'center', inline: 'center' });
-      const r = c.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return !(at === c || c.contains(at));
-    }).map((c) => c.title)), []);
-    assert.equal(await page.eval(() => document.querySelectorAll(`.emu-pcb-art [data-module="${document.querySelector('.emu-pcb [data-part="an0"]') ? 'display' : 'vga'}"]`).length), 1);
+// each board: its drawing's size (the board alone), its keys, no LED, switch nor digit of its own; the + VGA's module
+for (const [board, vga] of [['tangnano4k', 0], ['tangnano4k-vga', 1]]) {
+  uiTest(`#6961 the ${board} drawn on the bench: its PCB, its keys, its VGA module`, E, async (page) => {
+    const node = await tryOn(page, board, `Emu-${board}`);
+    const g = await boardGeometry(page, node), art = await boardArtOf(page, node);
+    assert.deepEqual([g.W, g.H], [895, 341]);
+    assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]', '[data-part^="an"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), art), [0, 0, 2, 0]);
+    assert.equal(await page.eval((s) => document.querySelector(s).parentElement.querySelectorAll('.circ-vga').length, art), vga);
     noWarnings(page);
   });
 }
 
-uiTest('#6961 the Tang Nano 4K drawn as the real board: its parts where they are, the breadboards by its headers\' pins', E, async (page) => {
-  await emulatorOn(page, 'tangnano4k', 'Emu-tn4-real');
-  const g = await geometry(page), T = 190, BH = 341;
-  assert.deepEqual([g.W, g.H], [895, T + BH + 200]);   // (the board 895 x 341, P7's breadboard over it, P6's under it)
-  // the emulator's power switch (the board has none) by the USB-C, upright, its LED right of it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
-  assert.ok(g.power.x > 90 && g.power.x < 160 && g.power.y > T && g.power.y < T + BH, JSON.stringify(g.power));
+uiTest('#6961 the Tang Nano 4K drawn as the real board on the bench: its parts where they are', E, async (page) => {
+  const node = await tryOn(page, 'tangnano4k', 'Emu-tn4-real');
+  const g = await boardGeometry(page, node), BH = 341;
+  assert.deepEqual([g.W, g.H], [895, BH]);
+  // its power by the USB-C
+  assert.ok(g.power.x > 90 && g.power.x < 160 && g.power.y > 0 && g.power.y < BH, JSON.stringify(g.power));
   // the keys KEY1 (by P7, the top edge) over KEY2 (by P6), at the left end
-  assert.ok(g.btn0.x < 60 && g.btn1.x < 60 && g.btn0.y < T + 100 && g.btn1.y > T + 240, JSON.stringify([g.btn0, g.btn1]));
-  // under the board: LD7..LD0 (LD0 under P6's pin 1, at the right), SW3..SW0, BTN3 and BTN2 left of them; over it the digits AN3..AN0
-  const lds = range(8, (k) => `led${7 - k}`), sws = range(4, (k) => `sw${3 - k}`), ans = range(4, (k) => `an${3 - k}`);
-  assert.ok(leftToRight(g, ['btn3', 'btn2', ...sws, ...lds]) && leftToRight(g, ans));
-  assert.ok([...lds, ...sws, 'btn2', 'btn3'].every((n) => g[n].y > T + BH), 'P6\'s breadboard under the board');
-  assert.ok(ans.every((n) => g[n].y < T), 'P7\'s breadboard over the board');
-  assert.deepEqual(await silkOf(page, 'tn4-dark'), [...range(8, (k) => `LD${7 - k}`), ...range(4, (k) => `SW${3 - k}`), 'BTN3', 'BTN2', 'AN3', 'AN2', 'AN1', 'AN0']);
-  const xs = await artTexts(page);
-  for (const t of ['GW1NSR-LV4C', 'QN48P', 'BL702', 'TANG NANO', '[4K]', 'KEY1', 'KEY2', 'USB-C', 'HDMI', 'DVP', 'LED', '27M', 'P6', 'P7', '1V8', '2V5', '3V3', '5V', 'GND',
-    '31', '14', '30', '15', 'BREADBOARD', 'CA(44)', 'DP(10)'])
+  assert.ok(g.btn0.x < 60 && g.btn1.x < 60 && g.btn0.y < 100 && g.btn1.y > 240, JSON.stringify([g.btn0, g.btn1]));
+  const xs = await boardArtTexts(page, node);
+  for (const t of ['GW1NSR-LV4C', 'QN48P', 'BL702', 'TANG NANO', '[4K]', 'KEY1', 'KEY2', 'USB-C', 'HDMI', 'DVP', 'LED', '27M', 'P6', 'P7', '1V8', '2V5', '3V3', '5V', 'GND', '31', '14', '30', '15'])
     assert.ok(t in xs, t);
   // (P7's pins along the top, its pin 1 (31) at the HDMI's end; P6's along the bottom, its 1 (30) at the same end; the parts left to right)
   assert.ok(xs['14'][0] < xs['31'][0] && xs['15'][0] < xs['30'][0] && xs['31'][1] < xs['30'][1] && xs['1V8'][1] > xs['2V5'][1]);
   assert.ok(xs['USB-C'][0] < xs.BL702[0] && xs.BL702[0] < xs.DVP[0] && xs.DVP[0] < xs['GW1NSR-LV4C'][0] && xs['GW1NSR-LV4C'][0] < xs.LED[0] && xs.LED[0] < xs.HDMI[0]);
-  assert.ok(xs.KEY1[1] < xs.KEY2[1] && xs.BREADBOARD[1] < T);
+  assert.ok(xs.KEY1[1] < xs.KEY2[1]);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
   noWarnings(page);
 });
 
-uiTest('#6961 the Tang Nano 4K emulated: its keys and the breadboard\'s buttons (active low) and SW0 on its LEDs', E, async (page) => {
-  await emulatorOn(page, 'tangnano4k', 'Emu-tn4-run');
-  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.slice(0, 8).map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+uiTest('#6961 the Tang Nano 4K tried on the bench: its keys and its headers\' buttons (active low) and SW0 on its LEDs', E, async (page) => {
+  const node = await tryOn(page, 'tangnano4k', 'Emu-tn4-run');
+  const settled = (want) => page.waitFor((n, w) => {
+    const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
+    return JSON.stringify(ed.sim().boards()[p.id]?.leds?.slice(0, 8).map((v) => Math.round(v))) === w;
+  }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
   // (the buttons released read 1, their pull-ups: the LEDs dark)
   await settled([0, 0, 0, 0, 0, 0, 0, 0]);
-  await page.click('[data-part="btn2"] .emu-btn', { modifiers: 8 });
+  await setBenchInput(page, node, 'btn', 2, true);
   await settled([0, 0, 1, 0, 0, 0, 0, 0]);
-  await page.click('[data-part="sw0"] .emu-sw');
+  await setBenchInput(page, node, 'sw', 0, true);
   await settled([0, 0, 1, 0, 1, 0, 0, 0]);
-  await page.click('[data-part="btn1"] .emu-btn', { modifiers: 8 });
+  await setBenchInput(page, node, 'btn', 1, true);
   await settled([0, 1, 1, 0, 1, 0, 0, 0]);
-  await page.click('[data-part="btn0"] .emu-btn', { modifiers: 8 });
+  await setBenchInput(page, node, 'btn', 0, true);
   await settled([1, 1, 1, 0, 1, 0, 0, 0]);
-  assert.doesNotMatch(await page.eval(() => document.querySelector('.emu-board-note').textContent), /not emulated/);
   noWarnings(page);
 });
 
-uiTest('#6961 the Tang Nano 4K in Portuguese: the controls\' tips translated, the silkscreen as on the board', E, async (page) => {
+uiTest('#6961 the Tang Nano 4K in Portuguese: its drawing\'s silkscreen as on the board', E, async (page) => {
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
-  await page.eval(TEXTS);
-  await emulatorOn(page, 'tangnano4k', 'Emu-pt-tn4');
+  const node = await tryOn(page, 'tangnano4k', 'Emu-pt-tn4');
   await setLang('en');
-  const en = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
-  const silk = await silkOf(page, 'tn4-silk');
+  const en = await boardArtTexts(page, node);
   await setLang('pt');
-  const pt = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
-  assert.deepEqual(untranslated(en, pt, [/^\w+<\d+>$/]), []);
-  assert.ok(pt.some((t) => /^@.* — (clique para comutar$|carregue e mantenha)/.test(t)), pt.filter((t) => t.startsWith('@')).slice(0, 3).join(' | '));
-  assert.deepEqual(await silkOf(page, 'tn4-silk'), silk);
+  await page.waitFor(() => document.documentElement.lang === 'pt');
+  assert.deepEqual(await boardArtTexts(page, node), en);
   await setLang('en');
   noWarnings(page);
 });

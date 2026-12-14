@@ -1,0 +1,2 @@
+In detail:
+- The tests of fifteen boards' drawings and runs moved from the old Try it view onto the bench's Try it (iCEstick, Tang Nano 1K, 4K and 20K, Tang Primer 20K and 25K, UPduino, Colorlight i5, OrangeCrab, Cmod A7, the MachXO2's and MachXO3's, Arty A7, RealDigital's, Terasic's, Arty S7 and EDGE Spartan 6): each board drawn as the real one, its parts where they are, its silkscreen, a design run on it; the parts of a board's drawing on the bench named by their part (`data-part`: `led3`, `sw0`, `an2`…), as I/O Pin Planning's Board view's (#8372 phase 6b).

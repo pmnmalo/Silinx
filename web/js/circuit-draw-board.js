@@ -218,8 +218,12 @@ function vgaBoardOver(p, over, module) {
 // one of an FPGA board's parts where the Board Emulator puts it (x its middle, y its top; emulator-pcb.js putPlaces),
 // drawn as it shows it off: an LED dark, a switch down, a button up, a digit dark, the power switch on (lying: `flat`,
 // the EDGE Spartan 6's, #6750; a red push button: `round`, Terasic's, #6758); a name dark on a white board (`ink`, the Arty S7's)
+/** A board part's name, as its board's places give it (#8372: its drawn element's `data-part`, I/O Pin Planning's
+ *  targets'): led3, sw0, btn_n, an2 (a digit), an RGB LED's rgb_red…; null for a place of no part. */
+export const partName = (q) => q.part ?? ({ led: `led${q.k}`, sw: `${q.res ?? 'sw'}${q.k}`, digit: `an${q.k}`, btn: q.res ?? `btn${q.k}`, power: 'power' })[q.kind] ?? null;
+
 function placed(art, q, live = null) {
-  const { x, y } = q;
+  const { x, y } = q, named = { 'data-part': partName(q) };
   // (tried on the bench, #7785: `live` what the board shows ({ leds, digits }, core/bench-emu.js boardStates') and its
   // switches' and buttons' states ({ sw, btn }: { res+k: on }); a switch or a button a Try it's input, its resource and
   // index its lever)
@@ -227,7 +231,7 @@ function placed(art, q, live = null) {
   if (q.kind === 'silk') art.append(sv('text', { x, y: y + 7, 'text-anchor': 'middle', class: q.ink ? 'circ-bd-silk circ-bd-silk-dark' : 'circ-bd-silk' }, q.text));
   else if (q.kind === 'led') {
     const v = live?.leds?.[q.num ?? q.k] ?? 0;
-    art.append(sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 2, class: `circ-bd-led${v > 0.05 ? ` circ-bd-on circ-bd-${q.colour ?? 'green'}` : ''}`, ...(v > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * v } : {}) }));
+    art.append(sv('rect', { ...named, x: x - q.w / 2, y, width: q.w, height: q.h, rx: 2, class: `circ-bd-led${v > 0.05 ? ` circ-bd-on circ-bd-${q.colour ?? 'green'}` : ''}`, ...(v > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * v } : {}) }));
   } else if (q.kind === 'ws2812') {
     // (a WS2812, #8368: its colour, [r, g, b] (core/ws2812.js), at its brightest hue, as bright as its brightest channel)
     const c = live?.ws2812, m = c ? Math.max(...c) : 0;
@@ -235,21 +239,21 @@ function placed(art, q, live = null) {
       ...(m ? { 'data-rgb': c.join(','), style: `fill: rgb(${c.map((v) => Math.round((v * 255) / m)).join(', ')})`, 'fill-opacity': (0.35 + (0.65 * m) / 255).toFixed(2) } : {}) }));
   } else if (q.kind === 'sw') {
     const res = q.res ?? 'sw', on = !!live?.ins?.[`${res}${q.k}`];
-    art.append(sv('g', input('bd-sw', res), sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 2, class: 'circ-bd-sw' }),
+    art.append(sv('g', { ...named, ...input('bd-sw', res) }, sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 2, class: 'circ-bd-sw' }),
       sv('rect', { x: x - q.w * 0.35, y: y + q.h * (on ? 0.07 : 0.54), width: q.w * 0.7, height: q.h * 0.39, rx: 1, class: 'circ-bd-sw-knob' })));
   } else if (q.kind === 'btn') {
     const res = q.res ?? 'btn', on = !!live?.ins?.[`${res}${q.k}`];
-    art.append(sv('g', input('bd-btn', res), sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 3, class: `circ-bd-btn circ-bd-btn-${q.look}${on ? ' circ-bd-pressed' : ''}` }),
+    art.append(sv('g', { ...named, ...input('bd-btn', res) }, sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 3, class: `circ-bd-btn circ-bd-btn-${q.look}${on ? ' circ-bd-pressed' : ''}` }),
       sv('circle', { cx: x, cy: y + q.h / 2, r: q.w * (on ? 0.22 : 0.26), class: `circ-bd-cap circ-bd-cap-${q.look}` })));
   } else if (q.kind === 'digit') {
     const dg = makeDigit(), s = dg.el, w = q.w ?? 36;
     if (live?.digits) dg.set(live.digits[q.k] ?? null);
-    s.setAttribute('x', x - w / 2); s.setAttribute('y', y);
+    s.setAttribute('x', x - w / 2); s.setAttribute('y', y); s.setAttribute('data-part', named['data-part']);
     if (q.w) { s.setAttribute('width', q.w); s.setAttribute('height', q.h); }
     art.append(s);
-  } else if (q.kind === 'power' && q.flat) art.append(sv('rect', { x: x - 31, y, width: 62, height: 20, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x + 2, y: y + 2, width: 26, height: 16, rx: 1, class: 'circ-bd-pow-knob' }));
-  else if (q.kind === 'power' && q.round) art.append(sv('circle', { cx: x, cy: y + 13, r: 13, class: 'circ-bd-pow-red' }));
-  else if (q.kind === 'power') art.append(sv('rect', { x: x - 8, y, width: 16, height: 36, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x - 7, y: y + 2, width: 14, height: 15, rx: 1, class: 'circ-bd-pow-knob' }));
+  } else if (q.kind === 'power' && q.flat) art.append(sv('rect', { ...named, x: x - 31, y, width: 62, height: 20, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x + 2, y: y + 2, width: 26, height: 16, rx: 1, class: 'circ-bd-pow-knob' }));
+  else if (q.kind === 'power' && q.round) art.append(sv('circle', { ...named, cx: x, cy: y + 13, r: 13, class: 'circ-bd-pow-red' }));
+  else if (q.kind === 'power') art.append(sv('rect', { ...named, x: x - 8, y, width: 16, height: 36, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x - 7, y: y + 2, width: 14, height: 15, rx: 1, class: 'circ-bd-pow-knob' }));
   else if (q.kind === 'lcd') lcdCells(art, q, live);   // (its character LCD's text, #8372)
 }
 

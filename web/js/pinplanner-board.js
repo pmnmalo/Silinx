@@ -6,10 +6,8 @@
 import { sv } from './dom.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 import { pinLabels } from '/core/pin-board.js';
-import { drawBoard, boardDrawing } from './circuit-draw-board.js';
+import { drawBoard, boardDrawing, partName } from './circuit-draw-board.js';
 
-// (a part's name, as the boards' places give it: led3, sw0, btn_n, an2 (a digit), the RGB LED's rgb_red…)
-const partName = (q) => q.part ?? (q.kind === 'led' ? `led${q.k}` : q.kind === 'sw' ? `${q.res ?? 'sw'}${q.k}` : q.kind === 'digit' ? `an${q.k}` : q.res ?? `btn${q.k}`);
 const PARTS = new Set(['led', 'sw', 'btn', 'digit']);
 
 /**
@@ -44,6 +42,8 @@ export function mountPinBoard({ host, board, assignments, pinMenu }) {
     const ox = -a.pin1[0] * k, oy = -a.pin1[1] * k;
     const s = sv('svg', { class: 'circuit-editor pp-svg', width: a.w, height: a.h + 20 / k, viewBox: `${ox} ${oy} ${a.w * k} ${a.h * k + 20}`, 'data-no-i18n': 'true' }, g);
     const art = g.querySelector('.circ-board-art');
+    // (the drawing's own names of its parts left to the targets: one element a part)
+    for (const el of art?.querySelectorAll('[data-part]') ?? []) el.removeAttribute('data-part');
     for (const q of places.filter((x) => PARTS.has(x.kind))) {
       const w = q.w ?? 36, ht = q.h ?? 54;
       art?.append(sv('rect', { x: q.x - w / 2 - 2, y: q.y - 2, width: w + 4, height: ht + 4, rx: 3, 'data-part': partName(q) }));

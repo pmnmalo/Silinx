@@ -1,14 +1,13 @@
-// UI: Lattice's iCEstick (#6637): New Project's board list offers it (its HX1K in TQ144, in English and in Portuguese); the
-// Board Emulator's drawing of it (#5636): a USB stick drawn as the real board (its size,
-// parts and silkscreen; LED D1..D4 red around D5 green; the breadboard's switches over J1, its buttons and display under J3
-// and the Pmod, each on its pin's side), its controls each what is at its centre, its LEDs lit by the design at its PCF's
-// pins, the drawing in Portuguese (the controls' tips translated, the silkscreen as on the board); no warning.
+// UI: Lattice's iCEstick (#6637): New Project's board list offers it (its HX1K in TQ144, in English and in Portuguese); its
+// drawing on the bench's Try it (#5636, #8372: the board alone, as the bench draws it): a USB stick drawn as the real
+// board (its size, parts and silkscreen; LED D1..D4 red around D5 green), its LEDs lit
+// by the design at its PCF's pins (its switches and buttons, on its headers, set in the run), the drawing's silkscreen
+// in Portuguese as on the board; no warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { TEXTS, untranslated } from './i18n-check.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, benchLeds, setBenchInput } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -27,107 +26,80 @@ begin
 end rtl;
 `;
 
-async function emulatorOn(page, board, name) {
+/** The project on `board` tried on the bench's drawing: its board's node. */
+async function tryOn(page, board, name) {
   await makeProject(env, { name, board, device: resolveBoard(board).device, files: { 'src/stick.vhd': STICK }, top: 'stick' });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/stick.vhd'));
-  await tryOwn(page);
+  return tryOwnOnBench(page);
 }
-/** The board's parts ([data-part]) in the board's own units: { W, H, name: { x, y, w, h } } (x, y: the centre). */
-const geometry = (page) => page.eval(() => {
-  const pcb = document.querySelector('.emu-pcb'), r0 = pcb.getBoundingClientRect(), k = pcb.offsetWidth / r0.width;
-  const g = { W: pcb.offsetWidth, H: pcb.offsetHeight };
-  for (const el of pcb.querySelectorAll('[data-part]')) {
-    const r = el.firstElementChild.getBoundingClientRect();
-    g[el.dataset.part] = { x: (r.x + r.width / 2 - r0.x) * k, y: (r.y + r.height / 2 - r0.y) * k, w: r.width * k, h: r.height * k };
-  }
-  return g;
-});
-const artTexts = (page) => page.eval(() => Object.fromEntries([...document.querySelectorAll('.emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
-const silkOf = (page, cls) => page.eval((c) => [...document.querySelectorAll(`.emu-pcb .${c}`)].map((e) => e.textContent), cls);
 const noWarnings = (page) => assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
-const leftToRight = (g, names) => names.every((n, i) => !i || g[names[i - 1]].x < g[n].x);
 const range = (n, f) => Array.from({ length: n }, (_, k) => f(k));
 const MAKERS = /lattice|ftdi|micron|vishay|digilent/i;
+const settled = (page, node, want) => page.waitFor((n, w) => {
+  const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
+  return JSON.stringify(ed.sim().boards()[p.id]?.leds?.slice(0, 5).map((v) => Math.round(v))) === w;
+}, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
 
-// each board: its drawing's size, its LEDs, switches, buttons and digits; each control what is at its centre
-for (const [board, size, parts] of [['icestick', [1000, 676], [5, 8, 4, 4]], ['icestick-vga', [1000, 676], [5, 8, 4, 0]]]) {
-  uiTest(`#6637 the ${board} drawn: its PCB, LEDs, switches, buttons and digits; each control what is at its centre`, E, async (page) => {
-    await emulatorOn(page, board, `Emu-${board}`);
-    assert.deepEqual(await page.eval(() => {
-      const pcb = document.querySelector('.emu-pcb');
-      return [[pcb.offsetWidth, pcb.offsetHeight], ['.emu-led', '.emu-sw', '.emu-btn', '.emu-pcb svg[viewBox="0 0 44 64"]'].map((s) => document.querySelectorAll(s).length)];
-    }), [size, parts]);
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-pcb .emu-btn, .emu-pcb .emu-sw, .emu-pcb .emu-power')].filter((c) => {
-      c.scrollIntoView({ block: 'center', inline: 'center' });
-      const r = c.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return !(at === c || c.contains(at));
-    }).map((c) => c.title)), []);
-    assert.equal(await page.eval(() => document.querySelectorAll(`.emu-pcb-art [data-module="${document.querySelector('.emu-pcb [data-part="an0"]') ? 'display' : 'vga'}"]`).length), 1);
+// each board: its drawing's size (the stick alone), its five LEDs, no switch, button nor digit of its own (the + VGA's
+// module on its Pmod J2 not drawn on the bench: the VGA boards of core/circuit-boards.js's VGA_BOARDS have it, #8372)
+for (const [board, vga] of [['icestick', 0], ['icestick-vga', 0]]) {
+  uiTest(`#6637 the ${board} drawn on the bench: its PCB, its LEDs`, E, async (page) => {
+    const node = await tryOn(page, board, `Emu-${board}`);
+    const g = await boardGeometry(page, node), art = await boardArtOf(page, node);
+    assert.deepEqual([g.W, g.H], [1000, 236]);
+    assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]', '[data-part^="an"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), art), [5, 0, 0, 0]);
+    assert.equal(await page.eval((s) => document.querySelector(s).parentElement.querySelectorAll('.circ-vga').length, art), vga);
     noWarnings(page);
   });
 }
 
-uiTest('#6637 the iCEstick drawn as the real board: a USB stick, its parts where they are, the breadboards on J1, J3 and the Pmod', E, async (page) => {
-  await emulatorOn(page, 'icestick', 'Emu-stick-real');
-  const g = await geometry(page), T = 190, BH = 236;
-  assert.deepEqual([g.W, g.H], [1000, T + BH + 250]);   // (the stick 1000 x 236, J1's breadboard over it, J3's under it)
-  // no power switch on the board: the emulator's on the USB plug (left end), upright, its LED right of it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
-  assert.ok(g.power.x < 200 && g.power.y > T && g.power.y < T + BH, JSON.stringify(g.power));
+uiTest('#6637 the iCEstick drawn as the real board on the bench: a USB stick, its parts where they are, its LEDs\' colours', E, async (page) => {
+  const node = await tryOn(page, 'icestick', 'Emu-stick-real');
+  const g = await boardGeometry(page, node), BH = 236;
+  assert.deepEqual([g.W, g.H], [1000, BH]);
+  // its power, on the USB plug (left end)
+  assert.ok(g.power.x < 200 && g.power.y > 0 && g.power.y < BH, JSON.stringify(g.power));
   // LED D5 (led4) in the middle of D1..D4, as on the board: D1 over, D2 right, D3 under, D4 left of it; upright
   const [d1, d2, d3, d4, d5] = range(5, (k) => g[`led${k}`]);
   assert.ok(d2.x > d5.x && d4.x < d5.x && Math.abs(d2.y - d5.y) < 1 && Math.abs(d4.y - d5.y) < 1, 'D2, D4 beside D5');
   assert.ok(d1.y < d5.y && d3.y > d5.y && Math.abs(d1.x - d5.x) < 1 && Math.abs(d3.x - d5.x) < 1, 'D1, D3 over and under D5');
-  assert.ok([d1, d2, d3, d4, d5].every((d) => d.y > T && d.y < T + BH && d.x > 750 && d.x < 880 && d.h > d.w));
-  // SW7..SW0 over the board, left to right (J1's pins 10..3, its pin 1 on the right); BTN3..BTN0 under it, then the display AN3..AN0
-  const sws = range(8, (k) => `sw${7 - k}`), btns = range(4, (k) => `btn${3 - k}`);
-  assert.ok(leftToRight(g, sws) && sws.every((n) => g[n].y < T) && leftToRight(g, [...btns, 'an3', 'an2', 'an1', 'an0']) && [...btns, 'an0'].every((n) => g[n].y > T + BH));
-  assert.deepEqual(await silkOf(page, 'ist-silk'), [...range(8, (k) => `SW${7 - k}`), ...range(4, (k) => `BTN${3 - k}`), 'AN3', 'AN2', 'AN1', 'AN0']);
-  // the LEDs' colours: D1..D4 red, D5 green (lit to be seen: SW0 and the buttons, held)
-  await page.click('[data-part="sw0"] .emu-sw');
-  for (const k of [0, 1, 2, 3]) await page.click(`[data-part="btn${k}"] .emu-btn`, { modifiers: 8 });
-  await page.waitFor(() => Object.values(window.Silinx.active.emulator.state().boards)[0].leds.slice(0, 5).every((v) => Math.round(v) === 1), [], { what: 'the five LEDs lit' });
-  const colours = await page.eval(() => [0, 1, 2, 3, 4].map((k) => {
-    const [r, gr] = getComputedStyle(document.querySelector(`[data-part="led${k}"] .emu-led`)).backgroundColor.match(/\d+/g).map(Number);
-    return r > gr ? 'red' : 'green';
-  }));
-  assert.deepEqual(colours, ['red', 'red', 'red', 'red', 'green']);
-  const xs = await artTexts(page);
-  for (const t of ['iCE40HX1K', 'TQ144', 'FT2232H', 'FLASH', 'U1', 'U2', 'U3', 'U4', 'U6', 'X1', 'J1', 'J2', 'J3', 'J4', 'D1', 'D5', 'D6', '119-112,GND,3.3V', '44,45,47,48,56,60-62,GND,3.3V', 'TP1 3.3V', 'BREADBOARD', 'CA(78)', 'DP(91)'])
+  assert.ok([d1, d2, d3, d4, d5].every((d) => d.y > 0 && d.y < BH && d.x > 750 && d.x < 880 && d.h > d.w));
+  // the LEDs' colours: D1..D4 red, D5 green (lit to be seen: SW0 and the buttons set)
+  await setBenchInput(page, node, 'sw', 0, true);
+  for (const k of [0, 1, 2, 3]) await setBenchInput(page, node, 'btn', k, true);
+  await settled(page, node, [1, 1, 1, 1, 1]);
+  const art = await boardArtOf(page, node);
+  await page.waitFor((s) => document.querySelectorAll(`${s} .circ-bd-led.circ-bd-on`).length === 5, [art], { what: 'the five LEDs drawn lit' });
+  assert.deepEqual(await page.eval((s) => [0, 1, 2, 3, 4].map((k) => document.querySelector(`${s} [data-part="led${k}"]`).getAttribute('class').match(/circ-bd-(red|green|blue|yellow|orange|white)\b/)?.[1]), art),
+    ['red', 'red', 'red', 'red', 'green']);
+  const xs = await boardArtTexts(page, node);
+  for (const t of ['iCE40HX1K', 'TQ144', 'FT2232H', 'FLASH', 'U1', 'U2', 'U3', 'U4', 'U6', 'X1', 'J1', 'J2', 'J3', 'J4', 'D1', 'D5', 'D6', '119-112,GND,3.3V', '44,45,47,48,56,60-62,GND,3.3V', 'TP1 3.3V'])
     assert.ok(t in xs, t);
   assert.ok(xs.J4[0] < xs.FT2232H[0] && xs.FT2232H[0] < xs.iCE40HX1K[0] && xs.iCE40HX1K[0] < xs.D1[0] && xs.D1[0] < xs.J2[0] && xs.J2[0] < xs.U4[0] && xs.J1[1] < xs.J3[1]);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t) && t !== 'FT2232H'), []);
   noWarnings(page);
 });
 
-uiTest('#6637 the iCEstick emulated: its PCF\'s pins, the buttons on LED1..LED4, SW0 on LED5', E, async (page) => {
-  await emulatorOn(page, 'icestick', 'Emu-stick-run');
-  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.slice(0, 5).map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
-  await settled([0, 0, 0, 0, 0]);
-  await page.click('[data-part="btn2"] .emu-btn', { modifiers: 8 });
-  await settled([0, 0, 1, 0, 0]);
-  await page.click('[data-part="sw0"] .emu-sw');
-  await settled([0, 0, 1, 0, 1]);
-  assert.doesNotMatch(await page.eval(() => document.querySelector('.emu-board-note').textContent), /not emulated/);
+uiTest('#6637 the iCEstick tried on the bench: its PCF\'s pins, the buttons on LED1..LED4, SW0 on LED5', E, async (page) => {
+  const node = await tryOn(page, 'icestick', 'Emu-stick-run');
+  await settled(page, node, [0, 0, 0, 0, 0]);
+  await setBenchInput(page, node, 'btn', 2, true);
+  await settled(page, node, [0, 0, 1, 0, 0]);
+  await setBenchInput(page, node, 'sw', 0, true);
+  await settled(page, node, [0, 0, 1, 0, 1]);
+  assert.deepEqual((await benchLeds(page, node)).slice(0, 5), [0, 0, 1, 0, 1]);
   noWarnings(page);
 });
 
-uiTest('#6637 the iCEstick in Portuguese: the controls\' tips translated, the silkscreen as on the board', E, async (page) => {
+uiTest('#6637 the iCEstick in Portuguese: its drawing\'s silkscreen as on the board', E, async (page) => {
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
-  await page.eval(TEXTS);
-  await emulatorOn(page, 'icestick', 'Emu-pt-icestick');
+  const node = await tryOn(page, 'icestick', 'Emu-pt-icestick');
   await setLang('en');
-  const en = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
-  const silk = await silkOf(page, 'ist-silk');
+  const en = await boardArtTexts(page, node);
   await setLang('pt');
-  const pt = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
-  assert.deepEqual(untranslated(en, pt, [/^\w+<\d+>$/]), []);
-  assert.ok(pt.some((t) => /^@.* — (clique para comutar$|carregue e mantenha)/.test(t)), pt.filter((t) => t.startsWith('@')).slice(0, 3).join(' | '));
-  assert.deepEqual(await silkOf(page, 'ist-silk'), silk);
+  await page.waitFor(() => document.documentElement.lang === 'pt');
+  assert.deepEqual(await boardArtTexts(page, node), en);
   await setLang('en');
   noWarnings(page);
 });

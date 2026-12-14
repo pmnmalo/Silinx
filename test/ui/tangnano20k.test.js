@@ -1,15 +1,14 @@
-// UI (#6641): the Sipeed Tang Nano 20K. New Project's board list has it (its device, the GW2AR-18C, locked with it); the Board
-// Emulator draws it as the real board (its PCB's parts where they are: the USB-C on the left, S2 over S1 beside it, the
-// GW2AR-18, LED0..LED5 in a row under it, the HDMI on the right; J5's breadboard with LD0..LD7 and SW0..SW6 over their pins,
-// J6's with SW7, BTN2, BTN3 under theirs and the display), runs a design on it (S1, S2 and its LED0, LED1), in English and in
-// Portuguese; the Circuit editor places it, its pins on its drawing's pads; Part info in both languages. No warnings.
+// UI (#6641): the Sipeed Tang Nano 20K. New Project's board list has it (its device, the GW2AR-18C, locked with it); the
+// bench's Try it draws it as the real board (#8372: the board alone, as the bench draws it; its PCB's parts where they are:
+// the USB-C on the left, S2 over S1 beside it, the GW2AR-18, LED0..LED5 in a row under it, the HDMI on the right), runs a
+// design on it (S1 and its LED0; SW0, on its header, set in the run), its silkscreen in Portuguese as on the board; the
+// Circuit editor places it, its pins on its drawing's pads; Part info in both languages. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { newCircuit } from '../../core/circuit.js';
-import { TEXTS, untranslated } from './i18n-check.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, setBenchInput } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -55,49 +54,41 @@ uiTest('#6641 New Project: the Tang Nano 20K in the board list, its device the G
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
 });
 
-uiTest('#6641 the Board Emulator: the Tang Nano 20K drawn as the real board, its breadboards on J5 and J6; a design on it; Portuguese', E, async (page) => {
+uiTest('#6641 the bench\'s Try it: the Tang Nano 20K drawn as the real board; a design on it; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'EmuTn20', board: 'tangnano20k', device: resolveBoard('tangnano20k').device, files: { 'src/tn.vhd': TN }, top: 'tn' });
   await page.openProject('EmuTn20');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/tn.vhd'));
-  await tryOwn(page);
-  const g = await page.eval(() => {
-    const pcb = document.querySelector('.emu-pcb'), r0 = pcb.getBoundingClientRect(), k = pcb.offsetWidth / r0.width;
-    const out = { W: pcb.offsetWidth, H: pcb.offsetHeight };
-    for (const el of pcb.querySelectorAll('[data-part]')) { const r = el.firstElementChild.getBoundingClientRect(); out[el.dataset.part] = { x: (r.x + r.width / 2 - r0.x) * k, y: (r.y + r.height / 2 - r0.y) * k }; }
-    return out;
-  });
+  const node = await tryOwnOnBench(page);
+  const g = await boardGeometry(page, node), sel = await boardArtOf(page, node);
   await page.screenshot(`${env.shotDir}/tangnano20k-emulator.png`);
-  const T = 190, BH = 340;
-  assert.deepEqual([g.W, g.H], [806, T + BH + 230]);
-  assert.deepEqual(await page.eval(() => ['.emu-led', '.emu-sw', '.emu-btn', 'svg[viewBox="0 0 44 64"]'].map((s) => document.querySelectorAll(`.emu-pcb ${s}`).length)), [10, 8, 4, 4]);
+  const BH = 340;
+  assert.deepEqual([g.W, g.H], [806, BH]);
+  // (its own parts: LED0 and LED1, S1 and S2, its WS2812; no switch nor digit)
+  assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]', '[data-part^="an"]', '.circ-bd-ws2812'].map((x) => document.querySelectorAll(`${s} ${x}`).length), sel), [2, 0, 2, 0, 1]);
   const ltr = (names) => names.every((n, i) => !i || g[names[i - 1]].x < g[n].x);
-  // the power switch by the USB-C; S2 over S1 left of it; LED0, LED1 in a row under the FPGA
-  assert.ok(g.power.x < 130 && g.power.y > T && g.power.y < T + BH, JSON.stringify(g.power));
+  // the power by the USB-C; S2 over S1 left of it; LED0, LED1 in a row under the FPGA
+  assert.ok(g.power.x < 130 && g.power.y > 0 && g.power.y < BH, JSON.stringify(g.power));
   assert.ok(g.btn0.x < 80 && Math.abs(g.btn0.x - g.btn1.x) < 1 && g.btn1.y < g.power.y && g.btn0.y > g.power.y);
-  assert.ok(ltr(['led_n0', 'led_n1']) && Math.abs(g.led_n0.y - g.led_n1.y) < 1 && g.led_n0.y > T + 250 && g.led_n0.y < T + BH);
-  // J5's breadboard over the board: LD0..LD7 left to right, then SW0..SW6; J6's under it: SW7, BTN2, BTN3, the display AN3..AN0
-  const leds = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `led${k}`), sws = [0, 1, 2, 3, 4, 5, 6].map((k) => `sw${k}`);
-  assert.ok(ltr([...leds, ...sws]) && [...leds, ...sws].every((n) => g[n].y < T), JSON.stringify([g.led0, g.sw0]));
-  assert.ok(ltr(['sw7', 'btn2', 'btn3', 'an3', 'an2', 'an1', 'an0']) && ['sw7', 'btn2', 'btn3', 'an0'].every((n) => g[n].y > T + BH));
-  const art = await page.eval(() => [...document.querySelectorAll('.emu-pcb-art text')].map((t) => t.textContent));
-  for (const t of ['TANG NANO', '[20K]', 'GW2AR-LV18', 'USB-C', 'HDMI', 'S1', 'S2', 'J5', 'J6', 'LED5', 'WS2812', 'UPDATE', 'LCD', 'BREADBOARD', 'CA(73)', 'DP(25)']) assert.ok(art.includes(t), t);
+  assert.ok(ltr(['led_n0', 'led_n1']) && Math.abs(g.led_n0.y - g.led_n1.y) < 1 && g.led_n0.y > 250 && g.led_n0.y < BH);
+  const art = Object.keys(await boardArtTexts(page, node));
+  for (const t of ['TANG NANO', '[20K]', 'GW2AR-LV18', 'USB-C', 'HDMI', 'S1', 'S2', 'J5', 'J6', 'LED5', 'WS2812', 'UPDATE', 'LCD']) assert.ok(art.includes(t), t);
   assert.deepEqual(art.filter((t) => /sipeed/i.test(t)), []);
   // the design: LD0 follows SW0; S1 held lights LED0 (led_n<0>, active low; the LEDs' numbers led's then led_n's)
-  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+  const settled = (want) => page.waitFor((n, w) => {
+    const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
+    return JSON.stringify(ed.sim().boards()[p.id]?.leds?.map((v) => Math.round(v))) === w;
+  }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  await page.click('[data-part="sw0"] .emu-sw');
-  await page.click('[data-part="btn0"] .emu-btn', { modifiers: 8 });
+  await setBenchInput(page, node, 'sw', 0, true);
+  await setBenchInput(page, node, 'btn', 0, true);
   await settled([1, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
-  // in Portuguese: its controls' tips translated, its silkscreen as on the board
-  await page.eval(TEXTS);
-  const en = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
-  const silk = await page.eval(() => [...document.querySelectorAll('.emu-pcb .tn20-silk')].map((e) => e.textContent));
-  assert.deepEqual(silk, ['LD7', 'LD6', 'LD5', 'LD4', 'LD3', 'LD2', 'LD1', 'LD0', 'SW7', 'SW6', 'SW5', 'SW4', 'SW3', 'SW2', 'SW1', 'SW0', 'BTN3', 'BTN2', 'AN3', 'AN2', 'AN1', 'AN0']);
+  // (LED0 drawn lit)
+  await page.waitFor((s) => document.querySelector(`${s} [data-part="led_n0"]`)?.classList.contains('circ-bd-on'), [sel], { what: 'LED0 drawn lit' });
+  // in Portuguese: its silkscreen as on the board
+  const en = await boardArtTexts(page, node);
   await setLang(page, 'pt');
-  const pt = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
-  assert.deepEqual(untranslated(en, pt, [/^\w+<\d+>$/]), []);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-pcb .tn20-silk')].map((e) => e.textContent)), silk);
+  await page.waitFor(() => document.documentElement.lang === 'pt');
+  assert.deepEqual(await boardArtTexts(page, node), en);
   await setLang(page, 'en');
   noWarnings(page);
 });

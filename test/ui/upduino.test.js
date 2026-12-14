@@ -1,7 +1,7 @@
-// UI (#6638): the UPduino v3. New Project's board list has it (its device, an iCE40UP5K-SG48, locked with it); the Board
-// Emulator draws it as the real board (its PCB's parts where they are, its RGB LED, J2's breadboard with LD0..LD7 over their
-// pins, J3's with SW0..SW7 and BTN0..BTN3 under theirs), runs a design on it (the RGB LED active low), in English and in
-// Portuguese; the Circuit editor places it across a breadboard's channel (a DIP-48, 0.7 inch), its pins on its drawing's,
+// UI (#6638): the UPduino v3. New Project's board list has it (its device, an iCE40UP5K-SG48, locked with it); the bench's
+// Try it draws it as the real board (#8372: the board alone, as the bench draws it; its PCB's parts where they are, its RGB
+// LED), runs a design on it (the RGB LED active low; the switches and buttons on J2 and J3 set in the run), its silkscreen
+// in Portuguese as on the board; the Circuit editor places it across a breadboard's channel (a DIP-48, 0.7 inch), its pins on its drawing's,
 // its 5V and GND powering the rails; Part info in both languages. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,8 +9,7 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { newCircuit } from '../../core/circuit.js';
-import { TEXTS, untranslated } from './i18n-check.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, setBenchInput } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -56,50 +55,43 @@ uiTest('#6638 New Project: the UPduino v3 in the board list, its device the iCE4
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
 });
 
-uiTest('#6638 the Board Emulator: the UPduino v3 drawn as the real board, its breadboards on J2 and J3; a design on it; Portuguese', E, async (page) => {
+uiTest('#6638 the bench\'s Try it: the UPduino v3 drawn as the real board; a design on it; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'EmuUp', board: 'upduino', device: resolveBoard('upduino').device, files: { 'src/up.vhd': UP }, top: 'up' });
   await page.openProject('EmuUp');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await page.eval(() => window.SilinxApp.openFile('src/up.vhd'));
-  await tryOwn(page);
-  const g = await page.eval(() => {
-    const pcb = document.querySelector('.emu-pcb'), r0 = pcb.getBoundingClientRect(), k = pcb.offsetWidth / r0.width;
-    const out = { W: pcb.offsetWidth, H: pcb.offsetHeight };
-    for (const el of pcb.querySelectorAll('[data-part]')) { const r = el.firstElementChild.getBoundingClientRect(); out[el.dataset.part] = { x: (r.x + r.width / 2 - r0.x) * k, y: (r.y + r.height / 2 - r0.y) * k }; }
-    return out;
-  });
+  const node = await tryOwnOnBench(page);
+  const g = await boardGeometry(page, node), sel = await boardArtOf(page, node);
   await page.screenshot(`${env.shotDir}/upduino-emulator.png`);
-  const T = 150, BH = 334;
-  assert.deepEqual([g.W, g.H], [930, T + BH + 236]);
-  assert.deepEqual(await page.eval(() => ['.emu-led', '.emu-sw', '.emu-btn'].map((s) => document.querySelectorAll(`.emu-pcb ${s}`).length)), [11, 8, 4]);
-  // LD0..LD7 over the board, right to left as their pins on J2 (23, 25, … from its pin 11); SW0..SW7 and BTN0..BTN3 under it
-  const rtl = (names) => names.every((n, i) => !i || g[names[i - 1]].x > g[n].x);
-  assert.ok(rtl([0, 1, 2, 3, 4, 5, 6, 7].map((k) => `led${k}`)) && [0, 1, 2, 3, 4, 5, 6, 7].every((k) => g[`led${k}`].y < T), JSON.stringify(g.led0));
-  assert.ok(rtl([0, 1, 2, 3, 4, 5, 6, 7].map((k) => `sw${k}`)) && rtl(['btn0', 'btn1', 'btn2', 'btn3']) && g.btn3.x > g.sw0.x);
-  assert.ok([...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `sw${k}`), 'btn0', 'btn3'].every((n) => g[n].y > T + BH));
-  // the RGB LED D3 on the board's left, the power switch by the USB on its right
-  assert.ok(['rgb_n0', 'rgb_n1', 'rgb_n2'].every((n) => g[n].x > 140 && g[n].x < 190 && g[n].y > T && g[n].y < T + BH));
-  assert.ok(g.power.x > 700 && g.power.y > T && g.power.y < T + BH);
-  const art = await page.eval(() => [...document.querySelectorAll('.emu-pcb-art text')].map((t) => t.textContent));
-  for (const t of ['UPduino 3.0', 'tinyvision.ai', 'iCE40UP5', 'FT232HQ', 'J2', 'J3', 'D3', 'D1', 'OSC', '12M', 'SS', 'R', 'G', 'B', 'VIO', 'BREADBOARD']) assert.ok(art.includes(t), t);
-  // the design: LD0 follows SW0; BTN0 held lights the RGB LED's red (rgb_n<0>, active low), the LEDs' numbers led's then rgb_n's
-  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+  const BH = 334;
+  assert.deepEqual([g.W, g.H], [930, BH]);
+  // (its own parts: the RGB LED; no LED, switch nor button of its own besides)
+  assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), sel), [3, 0, 0]);
+  // the RGB LED D3 on the board's left, the power by the USB on its right
+  assert.ok(['rgb_n0', 'rgb_n1', 'rgb_n2'].every((n) => g[n].x > 140 && g[n].x < 190 && g[n].y > 0 && g[n].y < BH), JSON.stringify(g.rgb_n0));
+  assert.ok(g.power.x > 700 && g.power.y > 0 && g.power.y < BH);
+  const art = Object.keys(await boardArtTexts(page, node));
+  for (const t of ['UPduino 3.0', 'tinyvision.ai', 'iCE40UP5', 'FT232HQ', 'J2', 'J3', 'D3', 'D1', 'OSC', '12M', 'SS', 'R', 'G', 'B', 'VIO']) assert.ok(art.includes(t), t);
+  // the design: LD0 follows SW0; BTN0..BTN2 held light the RGB LED's red, green, blue (rgb_n, active low), the LEDs' numbers
+  // led's then rgb_n's
+  const settled = (want) => page.waitFor((n, w) => {
+    const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
+    return JSON.stringify(ed.sim().boards()[p.id]?.leds?.map((v) => Math.round(v))) === w;
+  }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  await page.click('[data-part="sw0"] .emu-sw');
-  await page.click('[data-part="btn0"] .emu-btn', { modifiers: 8 });
+  await setBenchInput(page, node, 'sw', 0, true);
+  await setBenchInput(page, node, 'btn', 0, true);
   await settled([1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
-  const colours = await page.eval(() => ['rgb_n0', 'rgb_n1', 'rgb_n2'].map((n) => document.querySelector(`[data-part="${n}"] .emu-led`).dataset.colour));
+  await setBenchInput(page, node, 'btn', 1, true);
+  await setBenchInput(page, node, 'btn', 2, true);
+  await settled([1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]);
+  await page.waitFor((s) => document.querySelectorAll(`${s} rect.circ-bd-led.circ-bd-on`).length === 3, [sel], { what: 'the RGB LED drawn lit' });
+  const colours = await page.eval((s) => ['rgb_n0', 'rgb_n1', 'rgb_n2'].map((n) => document.querySelector(`${s} [data-part="${n}"]`).getAttribute('class').match(/circ-bd-(red|green|blue)\b/)?.[1]), sel);
   assert.deepEqual(colours, ['red', 'green', 'blue']);
-  // in Portuguese: its controls' tips translated, its silkscreen as on the board
-  await page.eval(TEXTS);
-  const en = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
-  const silk = await page.eval(() => [...document.querySelectorAll('.emu-pcb .upd-silk')].map((e) => e.textContent));
-  assert.deepEqual(silk, ['LD7', 'LD6', 'LD5', 'LD4', 'LD3', 'LD2', 'LD1', 'LD0', 'SW7', 'SW6', 'SW5', 'SW4', 'SW3', 'SW2', 'SW1', 'SW0', 'BTN3', 'BTN2', 'BTN1', 'BTN0']);
+  // in Portuguese: its silkscreen as on the board
+  const en = await boardArtTexts(page, node);
   await setLang(page, 'pt');
-  const pt = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
-  assert.deepEqual(untranslated(en, pt, [/^\w+<\d+>$/]), []);
-  assert.ok(pt.some((t) => /^@.* — (clique para comutar$|carregue e mantenha)/.test(t)), pt.filter((t) => t.startsWith('@')).slice(0, 3).join());
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-pcb .upd-silk')].map((e) => e.textContent)), silk);
+  await page.waitFor(() => document.documentElement.lang === 'pt');
+  assert.deepEqual(await boardArtTexts(page, node), en);
   await setLang(page, 'en');
   noWarnings(page);
 });
