@@ -62,14 +62,33 @@ async function panels(page, { side = true, console = true } = {}) {
     if (open && !want) { await page.click(`#task-view [data-act=${act}]`); await sleep(300); }
   }
 }
-/** Try it on the project's top (its RTL model, its board), running (the Board Emulator's shots before #8051). */
+/** Try it on the project's top (its RTL model, its board), running on the bench's drawing (#8372: the old Try it view's
+ *  shots before), its side panels folded, the drawing fitted. */
 async function emulate(page) {
-  await page.eval(async () => (await import('/js/try-it.js')).tryIt({}));
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state()?.running, [], { what: 'Try it running', timeout: 60000 });
+  await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({})); });
+  await onBench(page);
   await sleep(2500);
   await panels(page, { side: false, console: false });
-  await foldProps(page);
+  await foldBench(page);
 }
+/** The bench's side panels folded (its Parts and Properties: only those expanded, their buttons toggling), the drawing
+ *  fitted to the room. */
+async function foldBench(page) {
+  await page.waitFor(() => {
+    // (the drawing's panels', not those of Try it's panel: its terminals' box)
+    const open = () => [...document.querySelectorAll('.doc:not([hidden]) .asm-fold[aria-expanded="true"]')].filter((b) => !b.closest('.circ-run-panels'));
+    for (const b of open()) b.click();
+    return !open().length;
+  }, [], { what: 'the side panels folded' });
+  await sleep(300);
+  await page.eval(() => { dispatchEvent(new Event('resize')); window.Silinx.active.circuitEditor.fit(); });
+  await sleep(800);
+}
+/** Try it running on the bench's drawing, in front (its time past 0, #8372). */
+const onBench = (page) => page.waitFor(() => {
+  const a = window.Silinx.active, ed = a?.id === 'circ:bench.circ.json' ? a.circuitEditor : null;
+  return !!ed?.simulating() && (ed.sim()?.time ?? 0) > 0;
+}, [], { what: 'Try it on the bench\'s drawing', timeout: 180000 });
 /** The active document's side panels folded (their ‹ › buttons: Properties, a circuit's Parts), the drawing given
  *  the room and fitted to it again. */
 async function foldProps(page, { all = false } = {}) {
@@ -353,7 +372,7 @@ export const SHOTS = [
     async run(page, env) {
       await bench(page, env, 'traffic-pic24');
       await tryDevice(page, 'pic');
-      await page.waitFor((e) => [...document.querySelectorAll(`${e} .sys-exp-lcd-row`)].some((r) => r.textContent.trim()), [EMU], { what: 'the LCD written', timeout: 60000 });
+      await page.waitFor((e) => [...document.querySelectorAll(`${e} .circ-exp-lcd`)].some((r) => r.textContent.trim()), [BENCH_ED], { what: 'the LCD written', timeout: 60000 });
       await sleep(2500);
     },
   },
@@ -583,7 +602,7 @@ const CNT_REF = `module cnt_ref (input clk, rst, en, output [3:0] q);
 endmodule
 `;
 /** The Circuit editor (the bench), Simulate Bench's document and a device's Try it (its own tab), of the active document. */
-const BENCH_ED = '.doc:not([hidden]) .circuit-editor', BENCH_SIM = '.doc:not([hidden]) .sys-sim-doc', EMU = '.doc:not([hidden]) .sys-emu';
+const BENCH_ED = '.doc:not([hidden]) .circuit-editor', BENCH_SIM = '.doc:not([hidden]) .sys-sim-doc';
 /** An example's project made, opened, its bench open in the Circuit editor. */
 async function bench(page, env, name) {
   await example(page, env, name, name);
@@ -620,13 +639,14 @@ async function tryBench(page) {
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   await sleep(1500);
 }
-/** A device's Try it (its row's in the Design pane: its board, a processor board with its bench, in a tab of its own),
- *  running, the side panels folded. */
+/** A device's Try it (its row's in the Design pane: its board, a processor board with its bench), running on the
+ *  bench's drawing (#8372), the side panels folded, the drawing fitted. */
 async function tryDevice(page, node) {
-  await page.eval(async (n) => (await import('/js/try-it.js')).tryIt({ node: { id: n } }), node);
-  await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'Try it running', timeout: 180000 });
+  await page.eval((n) => { import('/js/try-it.js').then((m) => m.tryIt({ node: { id: n } })); }, node);
+  await onBench(page);
   await panels(page, { side: false, console: false });
-  await sleep(1500);
+  await foldBench(page);
+  await sleep(700);
 }
 /** The open bench's view on its parts of the types `types` (its wires' long runs below them left out), as its wheel moves it:
  *  their middle brought to the drawing's, then zoomed in to fill it. */
