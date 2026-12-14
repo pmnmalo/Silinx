@@ -67,7 +67,7 @@ export const asSystemProject = json => ({ ...json, board: null, constraints: nul
 /** The messages (the interface's console and dialogs and the MCP server's results say the same). */
 export const DESIGN_ONLY_MESSAGES = {
   ise: name => `the project '${name}' has no device on its bench: it is exported as a Silinx project, not as an ISE project`,
-  flow: name => `the project '${name}' has no device on its bench: place a board or a device on it to implement, try or program it`,
+  flow: name => `the project '${name}' has no device on its bench: place a board or a device on it to implement or program it`,
 };
 
 /** A Circuit example made a design project (#5757): its silinx.json with no board nor constraints, and the files to leave

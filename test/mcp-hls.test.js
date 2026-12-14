@@ -49,7 +49,7 @@ test('hls: fir\'s module, clock, ports and loop', async () => {
   const r = await ok('hls', { action: 'synthesis_report', project: 'fir', path: 'xc3s250e/src/fir.c' });
   assert.equal(r.text, ['C Synthesis Report of \'fir\' (xc3s250e/src/fir.c, VHDL)', '',
     'Module: sequential, ap_ctrl_hs (ap_clk, ap_rst, ap_start / ap_done / ap_idle / ap_ready), 4 states, 386 register bits',   // (its sum a tree, #2613: was 418)
-    'Target clock: 20 ns (the board\'s oscillator)', '', 'Ports:',
+    'Target clock: 20 ns (the default)', '', 'Ports:',   // (no board: its chip alone, #8150)
     '  ap_clk           in    1 bit', '  ap_rst           in    1 bit', '  ap_start         in    1 bit', '  ap_done          out   1 bit',
     '  ap_idle          out   1 bit', '  ap_ready         out   1 bit', '  x                in   32 bits', '  ap_return        out  32 bits',
     '', 'Loops:', '  line 12   3 iterations; in the state it is in, 0 cycles; unrolled', '  line 17   4 iterations; in the state it is in, 0 cycles; unrolled',
@@ -66,6 +66,8 @@ test('#2783 c_synthesis_report and c_cosimulation: within the device\'s multipli
     // (its device's folder, xc3s250e/ with no board, renamed basys2/ with the board, #7410)
     const r = await ok('hls', { action: 'synthesis_report', project: 'gcd', path: 'basys2/src/six.c' });
     assert.ok(r.text.includes(`\nMultipliers: ${units} units, ${blocks} multiplier blocks\n`), `${variant}: ${r.text}`);
+    // (a board: its oscillator's clock, #8150)
+    assert.ok(r.text.includes('\nTarget clock: 20 ns (the board\'s oscillator)\n'), variant);
     assert.deepEqual(r.data.warnings, []);
     for (const language of ['vhdl', 'verilog']) {
       const c = await ok('hls', { action: 'cosimulation', project: 'gcd', path: 'basys2/src/six.c', language });

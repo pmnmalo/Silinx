@@ -9,9 +9,13 @@ import { familyOf } from './c-timing.js';
 /** The clock Silinx HLS schedules a C function for (#1924): the period, in ns, of the board's oscillator (b: its record), else
  *  20 ns (50 MHz). */
 export function hlsClockOf(b) {
-  const r = b?.resources?.find((x) => x.group === 'Clock' && x.extra?.period);
-  return (r && periodNs(r.extra.period)) || 20;
+  return boardClockNs(b) || 20;
 }
+const boardClockNs = (b) => { const r = b?.resources?.find((x) => x.group === 'Clock' && x.extra?.period); return r ? periodNs(r.extra.period) : 0; };
+
+/** Where that clock comes from, as the report says it (#8150): the board's oscillator, else the default (no board, or a
+ *  board with no oscillator). */
+export const hlsClockSource = (b) => `the ${boardClockNs(b) ? 'board\'s oscillator' : 'default'}`;
 
 /** The delays Silinx HLS schedules with (#2080): those of the device's family (core/c-timing.js), else the
  *  Artix-7's. */
@@ -27,17 +31,18 @@ export function hlsMultsOf(device, part) {
   try { return resourceCount(part, familyProfile(deviceFamily(device)).multiplier || 'mult18x18') || null; } catch { return null; }
 }
 
-/** View C Synthesis Report's lines of cToHdl's result `r` (path: the C source, lang: the HDL's, clock: ns), and its
+/** View C Synthesis Report's lines of cToHdl's result `r` (path: the C source, lang: the HDL's, clock: ns, clockFrom: where it
+ *  comes from, hlsClockSource's), and its
  *  warnings (the multipliers' or a pipelined loop's path over the clock): { lines, warnings }. */
-export function cReportLines(r, { path, lang, clock }) {
+export function cReportLines(r, { path, lang, clock, clockFrom }) {
   const rep = r.report;
   const L = [`C Synthesis Report of '${r.top}' (${path}, ${lang === 'vhdl' ? 'VHDL' : 'Verilog'})`, ''];
   // (ap_ctrl_none: no ap_start / ap_done / ap_idle / ap_ready, #1900)
   const ctrl = r.ports.some((p) => p.name === 'ap_continue') ? 'ap_ctrl_chain (ap_clk, ap_rst, ap_start / ap_done / ap_continue / ap_idle / ap_ready)' : r.ports.some((p) => p.name === 'ap_start') ? 'ap_ctrl_hs (ap_clk, ap_rst, ap_start / ap_done / ap_idle / ap_ready)' : 'ap_ctrl_none (ap_clk, ap_rst: running by itself)';
   if (rep.dataflow) L.push(`Module: DATAFLOW, ${ctrl}, ${rep.processes.length} processes running at once`);
   else L.push(rep.sequential ? `Module: sequential, ${ctrl}, ${rep.states} states, ${rep.registerBits} register bits` : r.ports.some((p) => p.name === 'ap_continue') ? `Module: combinational, ${ctrl}` : 'Module: combinational');
-  // (the clock it was scheduled for: the board's, #1924)
-  L.push(`Target clock: ${clock} ns (the board's oscillator)`);
+  // (the clock it was scheduled for: the board's, #1924; with no board's oscillator the default, #8150)
+  L.push(`Target clock: ${clock} ns (${clockFrom})`);
   for (const b of r.blackboxes || []) L.push(`RTL blackbox: ${b.name} is the module ${b.module} (${b.rtl.map((f) => f.path.split('/').pop()).join(', ')})`);
   L.push('', 'Ports:');
   for (const p of r.ports) L.push(`  ${p.name.padEnd(16)} ${p.dir === 'in' ? 'in ' : 'out'} ${String(p.w).padStart(3)} bit${p.w > 1 ? 's' : ''}`);

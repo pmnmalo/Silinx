@@ -23,13 +23,14 @@ async function cContext(name, rel) {
   for (const f of [benchFileOf(tree0)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
   const refusal = hlsRefusal(rel, inCpuNode(pj, { files: tree0, texts }));
   if (refusal) throw toolError(refusal);
-  const { hlsClockOf, hlsFamilyOf, hlsMultsOf } = await import('../core/c-report.js');
+  const { hlsClockOf, hlsClockSource, hlsFamilyOf, hlsMultsOf } = await import('../core/c-report.js');
   const { resolveBoard, findPart } = await import('./devices.js');
   const { blackboxesIn } = await import('../core/c-blackbox.js');
   const tree = await P.fileTree(name);
   const hls = await blackboxesIn(tree, f => P.readFile(name, f)).catch(() => null);
   const lang = hdlLanguageOf(pj);
-  return { pj, text, tree, lang, clock: hlsClockOf(pj.board ? resolveBoard(pj.board)?.board : null), family: hlsFamilyOf(pj.device), mults: hlsMultsOf(pj.device, findPart(pj.device?.part)), hls: hls || {} };
+  const board = pj.board ? resolveBoard(pj.board)?.board : null;
+  return { pj, text, tree, lang, clock: hlsClockOf(board), clockFrom: hlsClockSource(board), family: hlsFamilyOf(pj.device), mults: hlsMultsOf(pj.device, findPart(pj.device?.part)), hls: hls || {} };
 }
 
 // the test bench's files (c-source.js tbFiles): the project's files its strings name
@@ -101,7 +102,7 @@ const HLS_ACTIONS = [
       const r = cToHdl(c.text, { file: rel, lang: c.lang, clock: c.clock, family: c.family, mults: c.mults, ...c.hls });
       const diags = r.diagnostics.map(d => `${d.severity === 'error' ? 'ERROR' : 'WARNING'}:SilinxC - "${rel}" line ${d.line}: ${d.message}`);
       if (!r.ok) return { text: [...diags, 'Process "View C Synthesis Report" failed'].join('\n'), data: { project: name, path: rel, ok: false, diagnostics: r.diagnostics }, isError: true, untrusted: QUOTES };
-      const { lines, warnings } = cReportLines(r, { path: rel, lang: c.lang, clock: c.clock });
+      const { lines, warnings } = cReportLines(r, { path: rel, lang: c.lang, clock: c.clock, clockFrom: c.clockFrom });
       return { text: [...diags, ...lines, ...warnings, 'Process "View C Synthesis Report" completed successfully'].join('\n'),
         data: { project: name, path: rel, ok: true, top: r.top, ports: r.ports, report: r.report, warnings: [...diags.filter(d => /^WARNING/.test(d)), ...warnings] } };
     },

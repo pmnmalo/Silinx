@@ -26,7 +26,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
 const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
-const FLOW = name => `the project '${name}' has no device on its bench: place a board or a device on it to implement, try or program it`;
+const FLOW = name => `the project '${name}' has no device on its bench: place a board or a device on it to implement or program it`;
 
 /** A design project with the traffic example's state diagram as its top. */
 async function designProject(name) {
@@ -118,7 +118,7 @@ test('set_design_properties: a board placed on a circuit\'s bench (#7925 A3: its
   pj = await P.readProject('d4');
   assert.deepEqual([pj.board ?? null, pj.constraints ?? null, pj.onBench], [null, null, []]);
   assert.deepEqual((await ok('project_info', { project: 'd4' })).data.devices, []);
-  await fails('run_process', { project: 'd4', process: 'synthesize' }, 'the project \'d4\' has no device on its bench: place a board or a device on it to implement, try or program it');
+  await fails('run_process', { project: 'd4', process: 'synthesize' }, 'the project \'d4\' has no device on its bench: place a board or a device on it to implement or program it');
   // (a device with no board: refused with no device on the bench, its board first, as the interface does)
   await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' is a circuit: give its board first (or place it on its bench, edit_circuit), then these');
   await fails('set_design_properties', { project: 'd4', board: 'none' }, FLOW('d4'));

@@ -42,7 +42,7 @@ A C module's processes (the C editor's buttons, its **C Synthesis (HLS)** proces
   Verilog, and their results compared with the C's: PASS or FAIL with each mismatch, and the latency in clock cycles
   (the least, the most and the average).
 - **View C Synthesis Report**: what the function is made into: combinational or sequential, the target clock (the
-  board's oscillator), the ports, the states and registers, the memories, the multipliers, and each loop's
+  board's oscillator; with no board on the bench, "the default", 20 ns), the ports, the states and registers, the memories, the multipliers, and each loop's
   iterations, II and cycles, with the warnings (an II asked that cannot be met, and why).
 - **View Generated HDL**, and for a sequential module **View State Machine (ASM)**: its machine drawn as an ASM chart.
 

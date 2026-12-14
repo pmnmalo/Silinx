@@ -5,7 +5,7 @@ import { S, findDoc, closeDoc, openDoc, openFile } from './app.js';
 import { icons } from './icons.js';
 import { log, showConsolePage, startRun } from './console.js';
 import { showCommandLines } from './messages.js';
-import { cReportLines, hlsClockOf, hlsFamilyOf, hlsMultsOf } from '/core/c-report.js';
+import { cReportLines, hlsClockOf, hlsClockSource, hlsFamilyOf, hlsMultsOf } from '/core/c-report.js';
 import { hdlBadge } from './design-only.js';
 import { blackboxModels, undeclaredBlackboxes } from '/core/c-blackbox.js';
 import { cState } from './state-c.js';
@@ -180,8 +180,12 @@ async function runCosimulation(path) {
 /** The clock Silinx HLS schedules a C function for (#1924): the period, in ns, of the project's board's oscillator, else
  *  20 ns (50 MHz). (core/c-report.js, #2674) */
 export function hlsClock() {
-  return hlsClockOf(S.devices?.boards?.find((x) => x.id === S.project?.board));
+  return hlsClockOf(hlsBoard());
 }
+const hlsBoard = () => S.devices?.boards?.find((x) => x.id === S.project?.board);
+
+/** Where that clock comes from (#8150): the board's oscillator, else the default (a bench with no board). */
+export const hlsClockFrom = () => hlsClockSource(hlsBoard());
 
 /** The delays Silinx HLS schedules with (#2080): those of the project's device family (core/c-timing.js), else the
  *  Artix-7's. */
@@ -208,7 +212,7 @@ async function runCReport(path) {
   for (const d of r.diagnostics) R.log(`${d.severity === 'error' ? 'ERROR' : 'WARNING'}:SilinxC - "${path}" line ${d.line}: ${d.message}`, d.severity === 'error' ? 'err' : 'warn');
   if (!r.ok) { R.log('\nProcess "View C Synthesis Report" failed', 'err', { diag: false }); return false; }
   // (its lines and its warnings: core/c-report.js, #2674)
-  const { lines, warnings } = cReportLines(r, { path, lang, clock });
+  const { lines, warnings } = cReportLines(r, { path, lang, clock, clockFrom: hlsClockFrom() });
   for (const l of lines) R.log(l);
   for (const w of warnings) R.log(w, 'warn');
   R.log('\nProcess "View C Synthesis Report" completed successfully', 'ok');

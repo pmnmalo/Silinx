@@ -41,7 +41,16 @@ test('the HDL rule gone (#7892): no refusal of an HDL file nor its hidden messag
   const K = await import('../core/project-kind.js');
   for (const n of ['addRefusal', 'hdlFile']) assert.equal(n in K, false, n);
   for (const n of ['hdl', 'hidden', 'language', 'notation']) assert.equal(n in M, false, n);
-  assert.equal(M.flow('d'), 'the project \'d\' has no device on its bench: place a board or a device on it to implement, try or program it');
+  assert.equal(M.flow('d'), 'the project \'d\' has no device on its bench: place a board or a device on it to implement or program it');
+});
+
+test('#8149 the flow refusal: no "try" nor "emulate" (Try it runs a bench with no device), the interface\'s words, in Portuguese too', async () => {
+  const { WIZARDS_PT_PATTERNS } = await import('../web/js/i18n-wizards.js');
+  const msg = M.flow('d');
+  assert.doesNotMatch(msg, /emulate|try/);
+  const pt = WIZARDS_PT_PATTERNS.find(([re]) => re.test(msg));
+  assert.ok(pt, 'translated');
+  assert.equal(msg.replace(pt[0], pt[1]), 'o projeto \'d\' não tem nenhum dispositivo na bancada: coloque nela uma placa ou um dispositivo para o implementar ou programar');
 });
 
 test('#7925 A3 no change of kind: its helpers and its messages gone', async () => {

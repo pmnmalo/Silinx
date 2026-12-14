@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { cToHdl } from '../core/c-hdl.js';
-import { cReportLines, hlsClockOf, hlsFamilyOf, hlsMultsOf } from '../core/c-report.js';
+import { cReportLines, hlsClockOf, hlsClockSource, hlsFamilyOf, hlsMultsOf } from '../core/c-report.js';
 import { cosimulate } from '../core/c-cosim.js';
 import { resolveBoard, findPart } from '../server/devices.js';
 
@@ -22,6 +22,17 @@ test('hlsClockOf / hlsFamilyOf / hlsMultsOf: the board\'s oscillator, the family
 
 // #2783: the device's multiplier blocks from its part record (resourceCount threw on the part's name: no limit)
 const DEV = (part, family = 'spartan3e') => ({ family, part });
+test('#8150 the target clock\'s source: the board\'s oscillator, else the default (no board: a bench with no device)', () => {
+  assert.equal(hlsClockSource(resolveBoard('basys2').board), 'the board\'s oscillator');
+  assert.equal(hlsClockSource(null), 'the default');
+  assert.equal(hlsClockSource({ resources: [] }), 'the default');
+  const path = 'src/gcd.c';
+  const r = cToHdl(fs.readFileSync(new URL(`../test-designs/gcd/${path}`, import.meta.url), 'utf8'), { file: path, lang: 'vhdl', clock: hlsClockOf(null), family: 'spartan3e', mults: null });
+  const { lines, warnings } = cReportLines(r, { path, lang: 'vhdl', clock: hlsClockOf(null), clockFrom: hlsClockSource(null) });
+  assert.equal(lines[3], 'Target clock: 20 ns (the default)');
+  assert.deepEqual(warnings, []);
+});
+
 test('#2783 hlsMultsOf: the device\'s MULT18X18s or DSP48A1s, from its part record', () => {
   for (const [part, n] of [['xc3s100e', 4], ['xc3s250e', 12], ['xc3s500e', 20], ['xc3s1200e', 28]]) assert.equal(hlsMultsOf(DEV(part), findPart(part)), n, part);
   for (const [part, n] of [['xc6slx16', 32], ['xc6slx45', 58]]) assert.equal(hlsMultsOf(DEV(part, 'spartan6'), findPart(part)), n, part);
@@ -53,7 +64,7 @@ test('cReportLines: the C Synthesis Report of fir and gcd', () => {
     const path = `src/${d}.c`;
     const r = cToHdl(fs.readFileSync(new URL(`../test-designs/${d}/${path}`, import.meta.url), 'utf8'), { file: path, lang: 'vhdl', clock: 20, family: 'spartan3e', mults: null });
     assert.ok(r.ok, d);
-    const { lines, warnings } = cReportLines(r, { path, lang: 'vhdl', clock: 20 });
+    const { lines, warnings } = cReportLines(r, { path, lang: 'vhdl', clock: 20, clockFrom: hlsClockSource(resolveBoard('basys2').board) });
     assert.deepEqual(lines.slice(0, 4), [`C Synthesis Report of '${d}' (${path}, VHDL)`, '',
       `Module: sequential, ap_ctrl_hs (ap_clk, ap_rst, ap_start / ap_done / ap_idle / ap_ready), 4 states, ${regs} register bits`, 'Target clock: 20 ns (the board\'s oscillator)']);
     assert.ok(lines.includes('Ports:'), d);
