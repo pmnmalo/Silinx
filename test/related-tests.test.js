@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_SOURCES } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -491,6 +491,41 @@ test('#6905 related tests: a board or device description\'s change selects the M
   assert.doesNotMatch(repo['test/mcp-tangprimer20k.test.js'], /boards-tangnano9k/);
   const lists = Object.keys(repo).filter((t) => /^test\/mcp[^/]*\.test\.js$/.test(t) && /'list_devices'/.test(repo[t]));
   assert.ok(lists.length >= 10 && lists.every((t) => unit.includes(t)), lists.join(' '));
+});
+
+// #8382: 8367, 8369 and 8380 changed boards' drawn parts (web/js/circuit-draw-explorer.js, web/js/emulator-cmod-a7.js,
+// web/js/emulator-de0-cv.js) and broke circuit-board-look, cmod-a7 and emu-boards on main, which import none of them: a
+// board's description, drawing or art selects the UI tests that count a board's drawn parts
+test('#8382 related tests: a board\'s description, drawing or art selects the UI tests that count a board\'s drawn parts', () => {
+  const files = {
+    'core/boards-x.js': "export const X = [{ id: 'xboard' }];\n",
+    'core/circuit-boards.js': "export const PARTS = [];\n",
+    'core/other.js': "export const O = 1;\n",
+    'web/js/emulator-xboard.js': "export const ART = '';\n",
+    'web/js/circuit-draw-board.js': "export const draw = () => {};\n",
+    'web/js/circuit-draw-lcd.js': "export const lcd = () => {};\n",
+    'test/ui/bench-look.test.js': "await page.waitFor(() => document.querySelectorAll('.circ-canvas .circ-board-art').length === 7);\n",
+    'test/ui/bench-leds.test.js': "a.querySelectorAll('rect.circ-bd-led').length;\n",
+    'test/ui/emu-counts.test.js': "['.emu-led', '.emu-sw', '.emu-btn'].map((s) => document.querySelectorAll(s).length);\n",
+    'test/ui/emu-pcb.test.js': "document.querySelectorAll(`.doc .emu-pcb .emu-led`).length;\n",
+    'test/ui/circuit-parts-panel.test.js': "const rows = (page) => page.eval(() => [...document.querySelectorAll('.circ-lib-part[data-part]')]);\n",
+    'test/ui/other.test.js': "document.querySelector('.circ-board-art');\n",
+  };
+  const counts = ['test/ui/bench-leds.test.js', 'test/ui/bench-look.test.js', 'test/ui/emu-counts.test.js', 'test/ui/emu-pcb.test.js'];
+  for (const f of ['core/boards-x.js', 'web/js/emulator-xboard.js', 'web/js/circuit-draw-board.js']) assert.deepEqual(relatedTests(files, [f]).ui, counts, f);
+  // the bench's parts: the parts panel's rows too
+  assert.deepEqual(relatedTests(files, ['core/circuit-boards.js']).ui, [...counts, 'test/ui/circuit-parts-panel.test.js'].sort());
+  // not a module that is no board's (another part's drawing), nor a test that looks at a board without counting its parts
+  assert.deepEqual(relatedTests(files, ['core/other.js']).ui, []);
+  assert.deepEqual(relatedTests(files, ['web/js/circuit-draw-lcd.js']).ui, []);
+  assert.ok(!BOARD_SOURCES.test('web/js/circuit-draw-lcd.js') && BOARD_SOURCES.test('core/boards.js') && BOARD_SOURCES.test('web/js/circuit-draw-board-chip.js'));
+  // the repository: the three changes of #8382 select the tests they broke, and the Real Digital's
+  const repo = sources();
+  for (const [f, ts] of [['web/js/circuit-draw-explorer.js', ['circuit-board-look']], ['web/js/emulator-cmod-a7.js', ['cmod-a7', 'emu-boards', 'emu-realdigital']],
+    ['web/js/emulator-de0-cv.js', ['circuit-board-look', 'emu-boards']], ['core/circuit-boards.js', ['circuit-board-look', 'circuit-parts-panel']]]) {
+    const { ui } = relatedTests(repo, [f]);
+    for (const t of ts) assert.ok(ui.includes(`test/ui/${t}.test.js`), `${f}: ${t}`);
+  }
 });
 
 test('PR tests: every pull request, its parts planned (#1982), the related-tests verdict main requires', () => {

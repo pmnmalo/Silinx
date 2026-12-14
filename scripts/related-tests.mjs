@@ -20,7 +20,8 @@
 // (untestedReach). A changed module of the MCP server's tools (server/mcp-new-source.js) selects the MCP tests that call
 // one of its tools by name (call('new_source', …): through server/mcp.js, no import of theirs, #5951); a changed board or
 // device description (core/boards*.js, core/devices*.js) the MCP tests that list them all (list_devices) and its boards'
-// and parts' own (test/mcp-<id>.test.js, #6905). And always the
+// and parts' own (test/mcp-<id>.test.js, #6905); a changed board description, board drawing or board art (BOARD_SOURCES)
+// the UI tests that count a board's drawn parts (BOARD_COUNTS, #8382). And always the
 // repository's checks (REPO_WIDE, #3461): the
 // tests that scan the whole repository, which a pull request can break with a file none of them imports.
 // The hubs (HUBS, #4166: the page scripts most of the others import, web/js/i18n.js, app.js, ui.js, drawings.js…)
@@ -168,6 +169,16 @@ export function mcpTools(text) {
   return [...String(text).matchAll(/\bname:\s*'([a-z][a-z0-9_]*)',\s*title:/g)].map(m => m[1]);
 }
 
+/** A board's description, drawing or art (#8382): its boards (core/boards*.js), its parts on the bench
+ *  (core/circuit-boards.js), its drawing on the bench (web/js/circuit-draw-board*.js, the Explorer's, a processor
+ *  board's) and in the Board Emulator (web/js/emulator-*.js). */
+export const BOARD_SOURCES = /^(?:core\/boards[^/]*|core\/circuit-boards|web\/js\/circuit-draw-(?:board[^/]*|explorer|mcu[^/]*)|web\/js\/emulator-[^/]+)\.js$/;
+
+/** A UI test that counts the parts of a board's drawing (#8382): a querySelectorAll of the bench's board
+ *  (.circ-board-art, .circ-bd-…) or the emulator's (.emu-pcb) taken by its length, or the emulator's parts counted
+ *  in a list ('.emu-led', '.emu-sw', …). */
+const BOARD_COUNTS = /querySelectorAll\([^)]*(?:circ-board-art|circ-bd-|emu-pcb)[^)]*\)\.length|'\.emu-led', '\.emu-sw'/;
+
 export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   const hub = f => hubs.includes(f);
   // (a page script's absolute import, as the server serves it: /core/… the repository's core/, /js/… web/js/, #2093)
@@ -249,6 +260,14 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     if (!/^core\/(?:boards|devices)[^/]*\.js$/.test(f) || files[f] == null) continue;
     const own = [...files[f].matchAll(/\b(?:id|part): '([a-z0-9][a-z0-9-]*)'/g)].map(m => `test/mcp-${m[1]}.test.js`);
     for (const [t, text] of Object.entries(files)) if (/^test\/mcp[^/]*\.test\.js$/.test(t) && (quoted('list_devices').test(text) || own.includes(t))) unit.add(t);
+  }
+  // the UI tests that count a board's drawn parts (#8382: 8367, 8369 and 8380 changed the Explorer's, the RGB LEDs' and
+  // the DE0-CV's drawn parts and broke circuit-board-look, cmod-a7 and emu-boards, which import none of them): a changed
+  // board description, board drawing or board art (BOARD_SOURCES) selects every UI test that counts the parts of a
+  // board's drawing (BOARD_COUNTS), and core/circuit-boards.js the parts panel's, whose rows are the boards' parts
+  if (changed.some(f => BOARD_SOURCES.test(f) && files[f] != null)) {
+    for (const [t, text] of Object.entries(files)) if (isUi(t) && BOARD_COUNTS.test(text)) ui.add(t);
+    if (changed.includes('core/circuit-boards.js') && files['test/ui/circuit-parts-panel.test.js'] != null) ui.add('test/ui/circuit-parts-panel.test.js');
   }
   // the size of every source (#405): a source changed may have grown past the limit
   if (files['test/code-size.test.js'] != null && changed.some(f => /^(core|packages\/silinx-(?:fpga|hdl|pic24)\/src|web\/js|server|scripts)\/.+\.m?js$/.test(f))) unit.add('test/code-size.test.js');
