@@ -1,15 +1,16 @@
 // UI (#8135: the Board Emulator's "Run anyway?" in Try it): a bench FPGA tried on a netlist model with a cell that has no
-// model (an empty black box): its errors in the console, one each, and the question; No: nothing opens; Yes: it runs on
-// it, its tab naming the model. Portuguese: the question translated.
+// model (an empty black box): its errors in the console, one each, and the question; No: nothing runs; Yes: it runs on
+// it, on the bench's drawing (#8372: a device's Try it runs there), the console naming the model. Portuguese: the question
+// translated.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, writeWs } from './harness.js';
+import { BENCH_DOC, onBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const EMU = '.doc:not([hidden]) .sys-emu';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 // what netgen writes for the FPGA's module (uart's ports), one cell with no model
 const NETLIST = `library IEEE; use IEEE.STD_LOGIC_1164.ALL;
@@ -49,12 +50,12 @@ uiTest('#8135 Try it on a bench FPGA\'s model with a cell that has no model: its
   };
   await ask('No');
   await page.waitConsole(/^Try it: fpga: not run \(fpga's post-synthesis model has errors\)\.$/m);
-  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('sysemu:bench.circ.json')), false, 'nothing opened');
+  assert.equal(await page.eval((d) => !!window.SilinxApp.findDoc('sysemu:bench.circ.json') || !!window.SilinxApp.findDoc(d)?.circuitEditor?.sim(), BENCH_DOC), false, 'nothing runs');
   const ls = await lines(page);
   assert.equal(ls.filter((l) => l === ERR).length, 1, `its error said once: ${ls.filter((l) => /silinx_no/.test(l)).join(' / ')}`);
   await ask('Yes');
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`), [EMU], { what: 'run on its model', timeout: 120000 });
-  assert.equal(await page.eval(() => window.SilinxApp.S.active.title), 'Try it (uart_avr: fpga, Post-Synthesis)');
+  await page.waitConsole(/^Try it: fpga on its board, its Post-Synthesis model$/m);
+  await onBench(page, { what: 'run on its model' });
   assert.deepEqual(page.errors, []);
 }, { timeout: 300000 });
 
