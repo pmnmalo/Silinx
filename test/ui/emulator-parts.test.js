@@ -43,6 +43,14 @@ uiTest('#1985 a tablet\'s long press on a push button: no context menu over the 
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await tryOwn(page);
   const BTN = `${EMU} .emu-btn`;
+  // (touched once it is what the touch would hit, at a place that held since the last poll, and drawn in a frame since:
+  // the browser's hit test of a touch is its last frame's, #8325)
+  await page.waitFor((s) => {
+    const b = document.querySelector(s), r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    const was = window.__touchAt; window.__touchAt = `${x},${y}`;
+    return was === window.__touchAt && b.contains(document.elementFromPoint(x, y));
+  }, [BTN], { what: 'the button under the touch, in place' });
+  await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const at = await page.eval((s) => { const b = document.querySelector(s).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, BTN);
   // a finger down on the button (a real touch), then the browser's long press: its contextmenu event
   await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
