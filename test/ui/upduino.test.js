@@ -1,6 +1,6 @@
 // UI (#6638): the UPduino v3. New Project's board list has it (its device, an iCE40UP5K-SG48, locked with it); the bench's
 // Try it draws it as the real board (#8372: the board alone, as the bench draws it; its PCB's parts where they are, its RGB
-// LED), runs a design on it (the RGB LED active low; the switches and buttons on J2 and J3 set in the run), its silkscreen
+// LED), runs a design on it (the RGB LED active low; the switches and buttons on J2 and J3 the bench's logic switches wired to their pins), its silkscreen
 // in Portuguese as on the board; the Circuit editor places it across a breadboard's channel (a DIP-48, 0.7 inch), its pins on its drawing's,
 // its 5V and GND powering the rails; Part info in both languages. No warnings.
 import { before, after } from 'node:test';
@@ -9,7 +9,7 @@ import { setupUi, uiTest, makeProject } from './harness.js';
 import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { newCircuit } from '../../core/circuit.js';
-import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, setBenchInput } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, clickOnBoard, wireHeaderSwitches, clickBenchPart } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -77,12 +77,14 @@ uiTest('#6638 the bench\'s Try it: the UPduino v3 drawn as the real board; a des
     const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
     return JSON.stringify(ed.sim().boards()[p.id]?.leds?.map((v) => Math.round(v))) === w;
   }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
+  // (SW0 and BTN0..BTN2 on J2 and J3: the bench's logic switches wired to their pins)
+  const sw = await wireHeaderSwitches(env, page, node, ['sw<0>', 'btn<0>', 'btn<1>', 'btn<2>']);
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'sw', 0, true);
-  await setBenchInput(page, node, 'btn', 0, true);
+  await clickBenchPart(page, sw['sw<0>']);
+  await clickBenchPart(page, sw['btn<0>']);
   await settled([1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
-  await setBenchInput(page, node, 'btn', 1, true);
-  await setBenchInput(page, node, 'btn', 2, true);
+  await clickBenchPart(page, sw['btn<1>']);
+  await clickBenchPart(page, sw['btn<2>']);
   await settled([1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]);
   await page.waitFor((s) => document.querySelectorAll(`${s} rect.circ-bd-led.circ-bd-on`).length === 3, [sel], { what: 'the RGB LED drawn lit' });
   const colours = await page.eval((s) => ['rgb_n0', 'rgb_n1', 'rgb_n2'].map((n) => document.querySelector(`${s} [data-part="${n}"]`).getAttribute('class').match(/circ-bd-(red|green|blue)\b/)?.[1]), sel);

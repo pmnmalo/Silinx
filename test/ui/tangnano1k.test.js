@@ -2,8 +2,8 @@
 // drawing on the bench's Try it (#5636, #8372: the board alone, as the bench draws it): the board drawn as the real one (its
 // size, parts and silkscreen: the USB-C and the keys A and B at its left end, the BL702, the 27 MHz crystal, the GW1NZ-LV1, its
 // RGB LED, the LCD's connector at its right end, the headers P5 and P4 along its long edges, their pins' numbers), the + VGA's
-// module, its LEDs lit by the design at its pins (the keys active low; the switches and buttons on its headers set in the
-// run), the drawing's silkscreen in Portuguese as on the board; the
+// module, its LEDs lit by the design at its pins (the keys active low, held on its drawing; the switches and buttons on its
+// headers the bench's logic switches wired to their pins), the drawing's silkscreen in Portuguese as on the board; the
 // Circuit editor's part and its + VGA board, drawn as the emulator draws it, every pin on a pad, Part info in English and
 // Portuguese; no warning.
 import { before, after } from 'node:test';
@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { newCircuit } from '../../core/circuit.js';
-import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, setBenchInput } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, clickOnBoard, wireHeaderSwitches, clickBenchPart } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -83,22 +83,27 @@ uiTest('#6984 the Tang Nano 1K drawn as the real board on the bench: its parts w
   noWarnings(page);
 });
 
-uiTest('#6984 the Tang Nano 1K tried on the bench: its keys and its headers\' buttons (active low) and SW0 on its LEDs', E, async (page) => {
+uiTest('#6984 the Tang Nano 1K tried on the bench: its keys held on its drawing, the bench\'s switches on its headers\' BTN2 (active low) and SW0, on its LEDs', E, async (page) => {
   const node = await tryOn(page, 'tangnano1k', 'Emu-tn1-run');
   const settled = (want) => page.waitFor((n, w) => {
     const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
     return JSON.stringify(ed.sim().boards()[p.id]?.leds?.slice(0, 8).map((v) => Math.round(v))) === w;
   }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
-  // (the buttons released read 1, their pull-ups: the LEDs dark)
-  await settled([0, 0, 0, 0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'btn', 2, true);
+  // (the keys released read 1, their pull-ups: LD0, LD1 dark; BTN2 and SW0 on its header: the bench's logic switches wired
+  // to their pins, off reading 0, BTN2 pressed: LD2 lit)
+  const sw = await wireHeaderSwitches(env, page, node, ['sw<0>', 'btn<2>']), sel = await boardArtOf(page, node);
   await settled([0, 0, 1, 0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'sw', 0, true);
-  await settled([0, 0, 1, 0, 1, 0, 0, 0]);
-  await setBenchInput(page, node, 'btn', 1, true);
-  await settled([0, 1, 1, 0, 1, 0, 0, 0]);
-  await setBenchInput(page, node, 'btn', 0, true);
-  await settled([1, 1, 1, 0, 1, 0, 0, 0]);
+  await clickBenchPart(page, sw['btn<2>']);
+  await settled([0, 0, 0, 0, 0, 0, 0, 0]);
+  await clickBenchPart(page, sw['sw<0>']);
+  await settled([0, 0, 0, 0, 1, 0, 0, 0]);
+  // (its keys held on its drawing, one at a time)
+  for (const k of [1, 0]) {
+    const release = await clickOnBoard(page, sel, `btn${k}`, { hold: true });
+    await settled([0, 0, 0, 0, 1, 0, 0, 0].map((v, i) => (i === k ? 1 : v)));
+    await release();
+    await settled([0, 0, 0, 0, 1, 0, 0, 0]);
+  }
   noWarnings(page);
 });
 

@@ -141,6 +141,14 @@ export function boardObstacles(d) {
   obstacles.set(id, boxes);
   return boxes;
 }
+/** A board as its variant `v` makes it (#8451: the Arty A7-100's FPGA marked XC7A100T): its device, its resources'
+ *  overrides; the board itself when it has no such variant. */
+const variantOf = (b, v) => {
+  const x = v && b?.variants?.find((q) => q.id === v);
+  if (!x) return b;
+  const ov = x.resourceOverrides ?? {};
+  return { ...b, device: { ...x.device }, resources: b.resources.map((r) => (ov[r.name] ? { ...r, ...ov[r.name] } : r)) };
+};
 /** boardObstacles' once the board's drawing is loaded (the Board Emulator's, I/O Pin Planning's). */
 export async function boardObstaclesSoon(d) {
   const id = d.art ?? d.board;
@@ -165,7 +173,7 @@ export function drawBoard(g, p, d, live = null, sig = null, { inside = false, de
   const art = sv('g', { class: 'circ-board-art', transform: `translate(${ox} ${oy}) scale(${k})`, 'data-no-i18n': 'true' });
   const fpga = FPGA[id];
   if (fpga) {
-    const board = BOARDS.find((b) => b.id === d.board);
+    const board = variantOf(BOARDS.find((b) => b.id === d.board), p.variant);
     art.append(svgEl(a.w, a.h, fpga[0](board)));
     // (its silkscreen dark on a white board, its signals too)
     const places = fpga[1](board), ink = places.some((q) => q.kind === 'silk' && q.ink);
@@ -217,7 +225,7 @@ function vgaBoardOver(p, over, module) {
 
 // one of an FPGA board's parts where the Board Emulator puts it (x its middle, y its top; emulator-pcb.js putPlaces),
 // drawn as it shows it off: an LED dark, a switch down, a button up, a digit dark, the power switch on (lying: `flat`,
-// the EDGE Spartan 6's, #6750; a red push button: `round`, Terasic's, #6758); a name dark on a white board (`ink`, the Arty S7's)
+// the EDGE Spartan 6's, #6750, the Urbana's, its middle `dx` right of x and its ON side the left, `onLeft`, #8452; a red push button: `round`, Terasic's, #6758); a name dark on a white board (`ink`, the Arty S7's)
 /** A board part's name, as its board's places give it (#8372: its drawn element's `data-part`, I/O Pin Planning's
  *  targets'): led3, sw0, btn_n, an2 (a digit), an RGB LED's rgb_red…; null for a place of no part. */
 export const partName = (q) => q.part ?? ({ led: `led${q.k}`, sw: `${q.res ?? 'sw'}${q.k}`, digit: `an${q.k}`, btn: q.res ?? `btn${q.k}`, power: 'power' })[q.kind] ?? null;
@@ -251,7 +259,7 @@ function placed(art, q, live = null) {
     s.setAttribute('x', x - w / 2); s.setAttribute('y', y); s.setAttribute('data-part', named['data-part']);
     if (q.w) { s.setAttribute('width', q.w); s.setAttribute('height', q.h); }
     art.append(s);
-  } else if (q.kind === 'power' && q.flat) art.append(sv('rect', { ...named, x: x - 31, y, width: 62, height: 20, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x + 2, y: y + 2, width: 26, height: 16, rx: 1, class: 'circ-bd-pow-knob' }));
+  } else if (q.kind === 'power' && q.flat) art.append(sv('rect', { ...named, x: x + (q.dx ?? 0) - 31, y, width: 62, height: 20, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x + (q.dx ?? 0) + (q.onLeft ? -29 : 2), y: y + 2, width: 26, height: 16, rx: 1, class: 'circ-bd-pow-knob' }));
   else if (q.kind === 'power' && q.round) art.append(sv('circle', { ...named, cx: x, cy: y + 13, r: 13, class: 'circ-bd-pow-red' }));
   else if (q.kind === 'power') art.append(sv('rect', { ...named, x: x - 8, y, width: 16, height: 36, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x - 7, y: y + 2, width: 14, height: 15, rx: 1, class: 'circ-bd-pow-knob' }));
   else if (q.kind === 'lcd') lcdCells(art, q, live);   // (its character LCD's text, #8372)

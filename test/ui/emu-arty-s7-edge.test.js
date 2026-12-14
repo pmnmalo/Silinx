@@ -8,7 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { tryOwnOnBench, stopBench, boardArtOf, boardGeometry, boardArtTexts } from './try-device.js';
+import { tryOwnOnBench, stopBench, boardArtOf, boardGeometry, boardArtTexts, clickOnBoard } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -122,11 +122,18 @@ uiTest('#6750 the EDGE Spartan 6 drawn as the real board on the bench: green, SW
   noWarnings(page);
 });
 
-uiTest('#6750 the Arty S7\'s RGB LEDs on the bench: red, green, blue, lit by the design', E, async (page) => {
-  const { node, sel } = await tryOn(page, 'arty-s7', 'Emu-arty-s7-rgb');
-  for (const k of [0, 1, 2]) await page.eval((n, x) => { const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n); ed.sim().board(p.id, 'btn', x, true); }, node, k);
-  await page.waitFor((s) => ['red', 'green', 'blue'].every((c) => document.querySelector(`${s} [data-part="ld0_${c}"]`).classList.contains('circ-bd-on')), [sel], { what: 'LD0 lit' });
-  assert.deepEqual(await page.eval((s) => ['red', 'green', 'blue'].map((c) => document.querySelector(`${s} [data-part="ld0_${c}"]`).getAttribute('class').match(/circ-bd-(red|green|blue)\b/)?.[1]), sel), ['red', 'green', 'blue']);
+uiTest('#6750 the Arty S7\'s RGB LEDs on the bench: BTN0, BTN1, BTN2 held on its drawing each light one of LD0\'s red, green, blue', E, async (page) => {
+  const { sel } = await tryOn(page, 'arty-s7', 'Emu-arty-s7-rgb');
+  const lit = [];
+  for (const b of [0, 1, 2]) {
+    const release = await clickOnBoard(page, sel, `btn${b}`, { hold: true });
+    await page.waitFor((s) => ['red', 'green', 'blue'].filter((c) => document.querySelector(`${s} [data-part="ld0_${c}"]`).classList.contains('circ-bd-on')).length === 1, [sel], { what: `BTN${b}: one of LD0's colours lit` });
+    lit.push(await page.eval((s) => { const el = document.querySelector(`${s} [data-part^="ld0_"].circ-bd-on`); return [el.dataset.part.slice(4), el.getAttribute('class').match(/circ-bd-(red|green|blue)\b/)?.[1]]; }, sel));
+    await release();
+    await page.waitFor((s) => !document.querySelector(`${s} [data-part^="ld0_"].circ-bd-on`), [sel], { what: 'LD0 dark' });
+  }
+  assert.ok(lit.every(([part, c]) => part === c), JSON.stringify(lit));
+  assert.deepEqual(lit.map(([c]) => c).sort(), ['blue', 'green', 'red']);
   noWarnings(page);
 });
 

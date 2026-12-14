@@ -71,7 +71,7 @@ export function urbanaArt(board) {
  *  over SW15..SW0, the 8 digits, the buttons, each named with its FPGA pin, RGB1 and RGB0 (#8363). */
 export function urbanaPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
-  at('power', POWER[0] - 22, POWER[1] - 8, { cls: ['ub-power'] });
+  at('power', POWER[0] - 22, POWER[1] - 8, { cls: ['ub-power'], flat: true, dx: 22, onLeft: true });   // (lying on the bench too, ON left, #8452)
   rdRowPlaces(board, at, { lx: LX, ly: LY, sx: SX, sy: SY, sw: SW });
   rdDigitPlaces(board, at, DIG, DIG_Y, DW, DH);
   rdButtonPlaces(board, at, BTNS, BS);

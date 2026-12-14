@@ -1,18 +1,18 @@
 // UI: the Colorlight i5 in its extension board (#6640): New Project's board list offers it (its LFE5U-25F in CABGA381, in
-// English and in Portuguese); the Board Emulator's drawing of it (#5636): the extension board drawn as the real one (its
-// size, its headers P1..P6 where they are, the HDMI connector on its top edge, the USB-C on its bottom one, the button PWR,
-// the i5 module in its slot), its LEDs LD0..LD7 on P5 and the modules on its headers (the switches, the buttons) on the
-// breadboard under it, each control what is at its centre; the switches lighting the LEDs at its LPF's pins, the module's
-// LED D2 (active low) lit at '0'; the drawing in Portuguese (the controls' tips translated, the silkscreen as on the
-// board); no warning. The Circuit editor's Colorlight i5 (#6899): beside a breadboard, drawn as the Board Emulator draws
-// it, every pin on a pad, its 5V and GND on the rails, Check and Try it; Part info in English and Portuguese.
+// English and in Portuguese); its drawing on the bench's Try it (#5636, #8372: the board alone, as the bench draws it): the
+// extension board drawn as the real one (its size, its headers P1..P6 where they are, the HDMI connector on its top edge,
+// the USB-C on its bottom one, the button PWR, the i5 module in its slot, its LED D2); the switches on its headers (the
+// bench's logic switches wired to their pins) lighting the LEDs at its LPF's pins, the module's LED D2 (active low) lit at
+// '0', drawn lit (#8450); the drawing's silkscreen in Portuguese as on the board; no warning. The Circuit editor's
+// Colorlight i5 (#6899): beside a breadboard, drawn as the Board Emulator draws it, every pin on a pad, its 5V and GND on
+// the rails, Check and Try it; Part info in English and Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { newCircuit } from '../../core/circuit.js';
-import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, setBenchInput } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, clickOnBoard, wireHeaderSwitches, clickBenchPart } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -50,10 +50,9 @@ uiTest('#6640 the Colorlight i5 drawn as the real board on the bench: its header
   assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), sel), [1, 0, 0]);
   // its power by the USB-C (bottom edge)
   assert.ok(g.power.y > H * 0.75 && g.power.y < H && g.power.x > 500 && g.power.x < 590, JSON.stringify(g.power));
-  // the module's LED D2 on the module (by V7.0), upright on the board, its name with its pin
+  // the module's LED D2 on the module (by V7.0), upright on the board
   const xs = await boardArtTexts(page, node);
   assert.ok(Math.abs(g.led_n0.x - xs['V7.0'][0]) < 40 && g.led_n0.y > xs['V7.0'][1] && g.led_n0.y < H / 2, JSON.stringify(g.led_n0));
-  assert.ok(await page.eval((s) => [...document.querySelectorAll(`${s} .circ-bd-silk`)].some((t) => t.textContent === 'D2(U16)'), sel), 'D2(U16)');
   // the headers where they are: P3 and P2 along the top edge, P5 and P6 along the bottom one, P4 left and P1 right; the
   // HDMI connector between P3 and P2, the USB-C between P5 and P6, the button PWR left of P6's name; the module's parts
   for (const t of ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'HDMI1', 'PWR', 'V7.0', '9A6CA', 'LATTICE', 'LFE5U-25F', 'SDRAM', 'B50612D', 'GD25Q16', '25MHz', 'SOT-89', 'Colorlight i5'])
@@ -71,10 +70,12 @@ uiTest('#6640 the Colorlight i5 tried on the bench: its LPF\'s pins, the switche
     const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
     return JSON.stringify(ed.sim().boards()[p.id]?.leds?.slice(0, 9).map((v) => Math.round(v))) === w;
   }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
+  // (SW2 and BTN0 on its Pmods: the bench's logic switches wired to their pins)
+  const sw = await wireHeaderSwitches(env, page, node, ['sw<2>', 'btn<0>']);
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'sw', 2, true);
+  await clickBenchPart(page, sw['sw<2>']);
   await settled([0, 0, 1, 0, 0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'btn', 0, true);
+  await clickBenchPart(page, sw['btn<0>']);
   await settled([0, 0, 1, 0, 0, 0, 0, 0, 1]);
   await page.waitFor((s) => document.querySelector(`${s} [data-part="led_n0"]`)?.classList.contains('circ-bd-on'), [sel], { what: 'D2 drawn lit' });
   noWarnings(page);

@@ -116,7 +116,7 @@ uiTest('#6643 the Boolean drawn as the real board on the bench: black, its power
   assert.ok(silk.includes('AN0(D5)') && silk.includes('AN0(H3)') && silk.includes('BTN0(J2)') && silk.includes('BTN3(J1)'), JSON.stringify(silk));
 });
 
-uiTest('#6643 the Urbana drawn as the real board on the bench: black, its power switch lying top right, its Pmod+ on its left edge, BTN3 BTN2 RGB1 RGB0 BTN1 BTN0 in a row', E, async (page) => {
+uiTest('#6643 #8452 the Urbana drawn as the real board on the bench: black, its power switch lying top right, its Pmod+ on its left edge, BTN3 BTN2 RGB1 RGB0 BTN1 BTN0 in a row', E, async (page) => {
   await page.setViewport(1440, 1000);
   const { node, sel } = await tryOn(page, 'urbana', 'Emu-urbana');
   await page.screenshot(`${env.shotDir}/emu-urbana.png`);

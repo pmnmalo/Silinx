@@ -1,15 +1,15 @@
 // UI (#6639): the OrangeCrab r0.2. New Project's board list has it (its device, an LFE5U-25F in csfBGA285 at speed 8, locked
 // with it); the bench's Try it draws it as the real board (#8372: the board alone, as the bench draws it; its PCB's parts
 // where they are, its orange solder mask, its silkscreen, its RGB LED and its button btn0; the + VGA's module), runs a design
-// on it (the RGB LED and the button active low; the switches and buttons on J1 and J2 set in the run), its silkscreen in
-// Portuguese as on the board. No warnings.
+// on it (the RGB LED and the button active low, held on its drawing; the switches and buttons on J1 and J2 the bench's
+// logic switches wired to their pins), its silkscreen in Portuguese as on the board. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { reopened } from './bench-view.js';
 import { resolveBoard } from '../../server/devices.js';
 import { newCircuit } from '../../core/circuit.js';
-import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, setBenchInput } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, clickOnBoard, wireHeaderSwitches, clickBenchPart } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -95,14 +95,19 @@ uiTest('#6639 the bench\'s Try it: the OrangeCrab drawn as the real board; a des
     const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
     return JSON.stringify(ed.sim().boards()[p.id]?.leds?.map((v) => Math.round(v))) === w;
   }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
+  // (SW0 and BTN0 on J1 and J2: the bench's logic switches wired to their pins; the board's button held on its drawing)
+  const sw = await wireHeaderSwitches(env, page, node, ['sw<0>', 'btn<0>']), lit = await boardArtOf(page, node);
   await settled([0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'sw', 0, true);
-  await setBenchInput(page, node, 'btn', 0, true);
-  await setBenchInput(page, node, 'btn_n', 0, true);
+  await clickBenchPart(page, sw['sw<0>']);
+  await clickBenchPart(page, sw['btn<0>']);
+  await settled([1, 0, 1, 0, 0]);
+  const release = await clickOnBoard(page, lit, 'btn_n0', { hold: true });
   await settled([1, 0, 1, 1, 0]);
-  await page.waitFor((s) => document.querySelectorAll(`${s} rect.circ-bd-led.circ-bd-on`).length === 2, [sel], { what: 'red and green drawn lit' });
+  await page.waitFor((s) => document.querySelectorAll(`${s} rect.circ-bd-led.circ-bd-on`).length === 2, [lit], { what: 'red and green drawn lit' });
   const colours = await page.eval((s) => ['rgb_n0', 'rgb_n1'].map((n) => document.querySelector(`${s} [data-part="${n}"]`).getAttribute('class').match(/circ-bd-(red|green|blue)\b/)?.[1]), sel);
   assert.deepEqual(colours, ['red', 'green']);
+  await release();
+  await settled([1, 0, 1, 0, 0]);
   // in Portuguese: its silkscreen as on the board
   const en = await boardArtTexts(page, node);
   await setLang(page, 'pt');

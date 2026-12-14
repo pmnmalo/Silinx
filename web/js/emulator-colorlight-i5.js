@@ -5,6 +5,7 @@
 // (its DAPLink) on the bottom one, the button PWR by P6; the i5 module in its SO-DIMM slot in the middle. Under it, on a
 // breadboard: the board's LEDs LD0..LD7 on P5 (its data's led, at the right end) and the modules a design's ports make on
 // its headers (an example's display, switches, buttons: core/emulate-headers.js), as the Cmod A7's.
+import { ledNumbers } from '/core/emulate.js';
 import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
 import { pmodBlocks, pmodArt, putPmods, PMOD_CSS } from './emulator-pmods.js';
 
@@ -98,17 +99,17 @@ function ledBlock(board) {
 
 /** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, the module's LED D2
  *  (led_n, active low; the circuit's Colorlight i5's too, #6899). */
-export function colorlightI5BoardPlaces() {
+export function colorlightI5BoardPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by the USB-C, its LED under it
   at('power', M(POWER[0]), M(POWER[1]) - 18, { cls: ['emu-power-v', 'ci5-power'] });
-  at('led', M(D2[0]), M(D2[1]) - 4, { k: 0, res: 'led_n', part: 'led_n0', cls: 'emu-led b2-led ci5-led', w: 10, h: 8 });
+  at('led', M(D2[0]), M(D2[1]) - 4, { k: 0, num: board ? ledNumbers(board).led_n : undefined, res: 'led_n', part: 'led_n0', cls: 'emu-led b2-led ci5-led', w: 10, h: 8 });   // (its LED's number led_n's, on the bench too, #8450)
   return out;
 }
 
 /** Its parts' places: its own (colorlightI5BoardPlaces), D2 named with its pin, its port; LD7..LD0 on the breadboard. */
 export function colorlightI5Places(board) {
-  const out = colorlightI5BoardPlaces(), at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
+  const out = colorlightI5BoardPlaces(board), at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   const pins = board.resources.find((r) => r.name === 'led_n')?.pins ?? [];
   at('silk', M(D2[0]), M(D2[1]) + 8, { text: `D2(${pins[0] ?? ''})` });
   at('port', M(D2[0]), M(D2[1]) + 22, { res: 'led_n', k: 0 });

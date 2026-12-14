@@ -1,14 +1,14 @@
 // UI (#6641): the Sipeed Tang Nano 20K. New Project's board list has it (its device, the GW2AR-18C, locked with it); the
 // bench's Try it draws it as the real board (#8372: the board alone, as the bench draws it; its PCB's parts where they are:
 // the USB-C on the left, S2 over S1 beside it, the GW2AR-18, LED0..LED5 in a row under it, the HDMI on the right), runs a
-// design on it (S1 and its LED0; SW0, on its header, set in the run), its silkscreen in Portuguese as on the board; the
+// design on it (S1 and its LED0; (SW0 on J5 the bench's logic switch wired to its pin)), its silkscreen in Portuguese as on the board; the
 // Circuit editor places it, its pins on its drawing's pads; Part info in both languages. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { newCircuit } from '../../core/circuit.js';
-import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, setBenchInput } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, clickOnBoard, wireHeaderSwitches, clickBenchPart } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -78,12 +78,17 @@ uiTest('#6641 the bench\'s Try it: the Tang Nano 20K drawn as the real board; a 
     const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
     return JSON.stringify(ed.sim().boards()[p.id]?.leds?.map((v) => Math.round(v))) === w;
   }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
+  // (SW0 on J5: the bench's logic switch wired to its pin; S1 held on the board's drawing)
+  const sw = await wireHeaderSwitches(env, page, node, ['sw<0>']), lit = await boardArtOf(page, node);
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'sw', 0, true);
-  await setBenchInput(page, node, 'btn', 0, true);
+  await clickBenchPart(page, sw['sw<0>']);
+  await settled([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const release = await clickOnBoard(page, lit, 'btn0', { hold: true });
   await settled([1, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
   // (LED0 drawn lit)
-  await page.waitFor((s) => document.querySelector(`${s} [data-part="led_n0"]`)?.classList.contains('circ-bd-on'), [sel], { what: 'LED0 drawn lit' });
+  await page.waitFor((s) => document.querySelector(`${s} [data-part="led_n0"]`)?.classList.contains('circ-bd-on'), [lit], { what: 'LED0 drawn lit' });
+  await release();
+  await settled([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   // in Portuguese: its silkscreen as on the board
   const en = await boardArtTexts(page, node);
   await setLang(page, 'pt');

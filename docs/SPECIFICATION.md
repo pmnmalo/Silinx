@@ -1426,7 +1426,9 @@ and JAB's 6 pins; their 3V3 and GND the breadboard's power), each
 as large as the board and with its real pins, drawn as
 Try it draws it (#5366: the Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards', the Tang Nano 20K's, the OrangeCrab's and the Colorlight i5's, the Tang Primer Docks' and RealDigital's, their LEDs, switches, buttons and digits where it
 puts them, each of them named by its part as the board's layout names it, `led3`, `sw0`, `btn_n0`, `an2`, `power`
-(`data-part`, `partName` of `web/js/circuit-draw-board.js`, #8372); the bench's Try it's Uno, Nano and DevKitC; `BOARD_ART`
+(`data-part`, `partName` of `web/js/circuit-draw-board.js`, #8372); a board of several variants drawn as its part's variant
+makes it, its device's marking and its resources' pins (the Arty A7-100's FPGA XC7A100T, #8451); a lying power switch drawn lying (the EDGE Spartan 6's SW3, the Urbana's SW16, ON to its
+left, #8452); the bench's Try it's Uno, Nano and DevKitC; `BOARD_ART`
 gives each drawing's size, pitch and pin 1, the part's body on the grid; the Pmods 0.9 inch apart, the Uno's headers where the real ones are). An FPGA board shows the design's signals
 always, in design and in Try it alike (#8070), as I/O Pin Planning's Board view and the bench's Try it's boards do: under each of its parts Try it labels (its LEDs, switches, buttons, digits: its layout's `port`
 places, under their silkscreen, never over it), the port its device's constraints put on that part's pin (`led<1>`,

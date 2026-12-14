@@ -86,11 +86,11 @@ export const boardArtOf = (page, node) => page.eval((n) => {
 export async function boardGeometry(page, node) {
   const sel = await boardArtOf(page, node);
   return page.eval((s) => {
-    const art = document.querySelector(s), pcb = art.querySelector('svg.emu-pcb-art'), r0 = pcb.getBoundingClientRect();
-    const W = +pcb.getAttribute('width'), k = W / r0.width, g = { W, H: +pcb.getAttribute('height') };
+    // (each part's box in the drawing's own units, its parent's: the board's art, as its places put it)
+    const art = document.querySelector(s), pcb = art.querySelector('svg.emu-pcb-art'), g = { W: +pcb.getAttribute('width'), H: +pcb.getAttribute('height') };
     for (const el of art.querySelectorAll('[data-part]')) {
-      const r = el.getBoundingClientRect();
-      g[el.dataset.part] = { x: (r.x + r.width / 2 - r0.x) * k, y: (r.y + r.height / 2 - r0.y) * k, w: r.width * k, h: r.height * k };
+      const b = el.tagName === 'svg' ? { x: +el.getAttribute('x'), y: +el.getAttribute('y'), width: +(el.getAttribute('width') ?? 36), height: +(el.getAttribute('height') ?? 54) } : el.getBBox();
+      g[el.dataset.part] = { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height };
     }
     return g;
   }, sel);
@@ -108,18 +108,60 @@ export const benchLeds = (page, node) => page.eval((n) => {
   return ed.sim().boards()[p.id]?.leds?.map((v) => Math.round(v)) ?? null;
 }, node);
 
-/** The board `node`'s input `res` `k` (a switch, a button: drawn or not, its constraints' pin) set on or off in the
- *  bench's run, as a click on it or the MCP's try_it control. */
-export const setBenchInput = (page, node, res, k, on) => page.eval(([n, r, x, v]) => {
-  const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n);
-  ed.sim().board(p.id, r, x, v);
-}, [node, res, k, on]);
-
 /** A click on the board's part `part` ([data-part]) of the drawing `sel` (boardArtOf's): a switch toggled, a button
- *  pressed and let go, as the mouse does it. */
-export async function clickOnBoard(page, sel, part) {
-  const at = await page.eval((s, p) => { const el = document.querySelector(`${s} [data-part="${p}"]`); el.scrollIntoView({ block: 'center', inline: 'center' }); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel, part);
+ *  pressed and let go, as the mouse does it; `hold`: a button held down (released by the next click elsewhere, or never). */
+export async function clickOnBoard(page, sel, part, { hold = false } = {}) {
+  const where = () => page.eval((s, p) => {
+    const el = document.querySelector(`${s} [data-part="${p}"]`), r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    const c = el.closest('svg.circuit-editor, .circ-canvas svg')?.getBoundingClientRect() ?? el.ownerSVGElement.getBoundingClientRect();
+    return { x, y, seen: el.contains(document.elementFromPoint(x, y)), cx: c.x + c.width / 2, cy: c.y + c.height / 2 };
+  }, sel, part);
+  let at = await where();
+  if (!at.seen) {
+    // (a part under the Try it bar or off the view: the view panned to bring it to the canvas's middle, as a trackpad's
+    // two fingers do)
+    const dx = at.x - at.cx + 0.5, dy = at.y - at.cy + 0.5;
+    if (page.page) { await page.page.mouse.move(at.cx, at.cy); await page.page.mouse.wheel(dx, dy); }   // (Firefox's, WebKit's: Playwright's)
+    else await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.cx, y: at.cy, deltaX: dx, deltaY: dy });
+    at = await where();
+    if (!at.seen) throw new Error(`${part}: not to be clicked, under another element`);
+  }
   await page.mouse('mouseMoved', at.x, at.y);
   await page.mouse('mousePressed', at.x, at.y);
-  await page.mouse('mouseReleased', at.x, at.y);
+  if (!hold) await page.mouse('mouseReleased', at.x, at.y);
+  return () => page.mouse('mouseReleased', at.x, at.y);   // (a held button let go)
 }
+
+/** The bench's own logic switches wired to the header pins of the board `node` (its label) where its constraints put the
+ *  ports `ports` (`sw<0>`, `btn<2>`…), as a user wires them (#8372 phase 6b: the old Try it view's breadboard kits' switches
+ *  and buttons, the bench's own parts): Try it stopped, one switch per port placed by its pin (off the board's nearer
+ *  edge), wired to it, Try it started again. Returns { port: the switch's part id }. */
+export async function wireHeaderSwitches(env, page, node, ports) {
+  const { readWs } = await import('./harness.js');
+  const { nodePinsOf } = await import('../../core/bench-constraints.js');
+  const { BOARD_PARTS } = await import('../../core/circuit-boards.js');
+  const project = await page.eval(() => window.SilinxApp.S.project.name);
+  await stopBench(page);
+  const m = await page.eval(() => window.Silinx.active.circuitEditor.getModel());
+  const F = m.parts.find((q) => (q.label || q.id) === node), def = BOARD_PARTS.find((d) => d.type === F.type);
+  const { pins } = nodePinsOf({ id: node, module: F.module, board: def.board }, await readWs(env, project, F.constraints));
+  const H = def.size?.h ?? Math.max(...def.pins.map((q) => q.dy)), ids = {};
+  ports.forEach((port, i) => {
+    const loc = pins[port], pin = def.pins.find((q) => String(q.loc ?? '').toUpperCase() === loc);
+    if (!pin) throw new Error(`${node}: ${port} (${loc}) on no pin of its part`);
+    const x = F.x + pin.dx, y = F.y + pin.dy, up = pin.dy <= H / 2, d = (up ? -1 : 1) * (3 + 3 * (i % 2)), id = `SW_${port.replace(/\W/g, '')}`;
+    m.parts.push({ id, type: 'logic-switch', x, y: y + d });
+    m.wires.push({ id: `w_${id}`, points: [[x, y + d], [x, y]] });
+    ids[port] = id;
+  });
+  await page.eval((x) => window.Silinx.active.circuitEditor.applyModel(x, { mine: true }), m);
+  await tryOwnOnBench(page);
+  return ids;
+}
+
+/** The bench's part `id` clicked in Try it (its control: a logic switch toggled, a button pressed), as the pointer does it. */
+export const clickBenchPart = (page, id) => page.eval((x) => {
+  const el = document.querySelector(`.doc:not([hidden]) [data-id="${x}"] [data-input], .doc:not([hidden]) [data-id="${x}"][data-input]`);
+  el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+  el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+}, id);

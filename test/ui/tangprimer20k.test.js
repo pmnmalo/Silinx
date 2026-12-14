@@ -2,13 +2,13 @@
 // Portuguese); its drawing on the bench's Try it (#5636, #8372: the board alone, as the bench draws it): its Dock drawn as the
 // real board (its size, parts and silkscreen: the SoM in its slot, the Pmods along the top edge, the keys S0..S4 down the left
 // edge, the DIP switch and LED0..LED5 on the right edge), the + VGA's module, its LEDs lit by the design at its pins (the
-// board's active low; the switches and buttons on its Pmods set in the run), the drawing's silkscreen in Portuguese as on
-// the board; no warning.
+// board's active low, its keys held and its DIP switch clicked on its drawing; the switches and buttons on its Pmods the
+// bench's logic switches wired to their pins), the drawing's silkscreen in Portuguese as on the board; no warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, setBenchInput } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, clickOnBoard, wireHeaderSwitches, clickBenchPart } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -84,17 +84,23 @@ uiTest('#6642 the Tang Primer 20K tried on the bench: its Pmods\' buttons and SW
     return JSON.stringify(ed.sim().boards()[p.id]?.leds?.slice(0, 14).map((v) => Math.round(v))) === w;
   }, [node, JSON.stringify(want)], { what: `LEDs ${want}` });
   // (LD0..LD7 first, then LED0..LED5: lit when low; the keys released and the DIP switch off (its pull-up) high, the LEDs dark)
+  // (BTN2 and SW0 on its Pmods: the bench's logic switches wired to their pins; its keys held, its DIP switch clicked, on
+  // its drawing)
+  const sw = await wireHeaderSwitches(env, page, node, ['sw<0>', 'btn<2>']), sel = await boardArtOf(page, node);
   await settled([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'btn', 2, true);
+  await clickBenchPart(page, sw['btn<2>']);
   await settled([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'sw', 0, true);
+  await clickBenchPart(page, sw['sw<0>']);
   await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'btn_n', 1, true);
+  let release = await clickOnBoard(page, sel, 'btn_n1', { hold: true });
   await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'dip_n', 0, true);
-  await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0]);
-  await setBenchInput(page, node, 'rst_n', 0, true);
-  await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1]);
+  await release();
+  await clickOnBoard(page, sel, 'dip_n0');
+  await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
+  release = await clickOnBoard(page, sel, 'rst_n', { hold: true });
+  await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1]);
+  await release();
+  await settled([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
   noWarnings(page);
 });
 

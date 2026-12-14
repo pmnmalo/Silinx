@@ -10,7 +10,7 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { exampleUcf } from '../examples-lib.mjs';
-import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, setBenchInput, clickOnBoard } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, clickOnBoard } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -63,13 +63,26 @@ uiTest('#6635 the Arty A7 drawn as the real board on the bench: white, JA..JD al
     const parts = ['red', 'green', 'blue'].map((c) => `ld${k}_${c}`);
     assert.ok(leftToRight(g, parts) && Math.abs(g[parts[1]].x - g[`led${k}`].x) < 1 && g[parts[1]].y > g[`led${k}`].y, `LD${k} under LD${k + 4}`);
   }
-  // the RGB LEDs' colours, lit (the buttons and the switches set, RESET held: LD0, LD1 and LD3 white; LD2 one of
-  // its colours the design's '0')
-  for (const k of [0, 1, 2, 3]) { await setBenchInput(page, node, 'btn', k, true); await setBenchInput(page, node, 'sw', k, true); }
-  await setBenchInput(page, node, 'ck_rst', 0, true);
-  await page.waitFor((s) => [0, 1, 3].every((k) => ['red', 'green', 'blue'].every((c) => document.querySelector(`${s} [data-part="ld${k}_${c}"]`).classList.contains('circ-bd-on'))), [sel], { what: 'LD0, LD1, LD3 lit' });
-  assert.deepEqual(await page.eval((s) => [0, 1, 3].map((k) => ['red', 'green', 'blue'].map((c) => document.querySelector(`${s} [data-part="ld${k}_${c}"]`).getAttribute('class').match(/circ-bd-(red|green|blue)\b/)?.[1] ?? null)), sel),
-    [0, 1, 3].map(() => ['red', 'green', 'blue']));
+  // the RGB LEDs' colours, lit by the board's switches and buttons clicked and held on its drawing: SW0..SW3 on, LD1 white;
+  // RESET held, LD3 white; BTN0, BTN1, BTN2 held one at a time, each one of LD0's colours
+  const colour = (k, c) => page.eval((s, x, y) => document.querySelector(`${s} [data-part="ld${x}_${y}"]`).getAttribute('class').match(/circ-bd-(red|green|blue)\b/)?.[1] ?? null, sel, k, c);
+  const litOf = (k) => page.eval((s, x) => ['red', 'green', 'blue'].filter((c) => document.querySelector(`${s} [data-part="ld${x}_${c}"]`).classList.contains('circ-bd-on')), sel, k);
+  for (const k of [0, 1, 2, 3]) await clickOnBoard(page, sel, `sw${k}`);
+  let release = await clickOnBoard(page, sel, 'ck_rst', { hold: true });
+  await page.waitFor((s) => [1, 3].every((k) => ['red', 'green', 'blue'].every((c) => document.querySelector(`${s} [data-part="ld${k}_${c}"]`).classList.contains('circ-bd-on'))), [sel], { what: 'LD1, LD3 lit' });
+  for (const k of [1, 3]) assert.deepEqual([await colour(k, 'red'), await colour(k, 'green'), await colour(k, 'blue')], ['red', 'green', 'blue'], `LD${k}`);
+  await release();
+  const ld0 = [];
+  for (const b of [0, 1, 2]) {
+    release = await clickOnBoard(page, sel, `btn${b}`, { hold: true });
+    await page.waitFor((s) => ['red', 'green', 'blue'].filter((c) => document.querySelector(`${s} [data-part="ld0_${c}"]`).classList.contains('circ-bd-on')).length === 1, [sel], { what: `BTN${b}: one of LD0's colours lit` });
+    const [c] = await litOf(0);
+    assert.equal(await colour(0, c), c);
+    ld0.push(c);
+    await release();
+    await page.waitFor((s) => !document.querySelector(`${s} [data-part^="ld0_"].circ-bd-on`), [sel], { what: 'LD0 dark' });
+  }
+  assert.deepEqual([...ld0].sort(), ['blue', 'green', 'red']);
   // the silkscreen: each part with its pin (LD4..LD7 the board's led[0..3])
   const silk = await silkOf(page, sel);
   for (const t of ['LD4(H5)', 'LD7(T10)', 'SW0(A8)', 'SW3(A10)', 'BTN0(D9)', 'BTN3(B8)']) assert.ok(silk.includes(t), t);
@@ -91,7 +104,7 @@ uiTest('#6635 the Arty A7 tried on the bench: SW1 clicked on the drawing lights 
   noWarnings(page);
 });
 
-uiTest('#6635 the Arty A7-100 on the bench: the same board, its FPGA marked XC7A100T', E, async (page) => {
+uiTest('#6635 #8451 the Arty A7-100 on the bench: the same board, its FPGA marked XC7A100T', E, async (page) => {
   const node = await tryOn(page, 'Emu-artya7-100', 'xc7a100t');
   const xs = await boardArtTexts(page, node);
   assert.deepEqual(['XC7A100T', 'XC7A35T', 'JD'].map((t) => t in xs), [true, false, true]);

@@ -1,13 +1,13 @@
 // UI: Lattice's iCEstick (#6637): New Project's board list offers it (its HX1K in TQ144, in English and in Portuguese); its
 // drawing on the bench's Try it (#5636, #8372: the board alone, as the bench draws it): a USB stick drawn as the real
 // board (its size, parts and silkscreen; LED D1..D4 red around D5 green), its LEDs lit
-// by the design at its PCF's pins (its switches and buttons, on its headers, set in the run), the drawing's silkscreen
+// by the design at its PCF's pins (its switches and buttons on its headers: the bench's logic switches wired to their pins), the drawing's silkscreen
 // in Portuguese as on the board; no warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, benchLeds, setBenchInput } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, boardArtTexts, benchLeds, wireHeaderSwitches, clickBenchPart } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -65,9 +65,9 @@ uiTest('#6637 the iCEstick drawn as the real board on the bench: a USB stick, it
   assert.ok(d2.x > d5.x && d4.x < d5.x && Math.abs(d2.y - d5.y) < 1 && Math.abs(d4.y - d5.y) < 1, 'D2, D4 beside D5');
   assert.ok(d1.y < d5.y && d3.y > d5.y && Math.abs(d1.x - d5.x) < 1 && Math.abs(d3.x - d5.x) < 1, 'D1, D3 over and under D5');
   assert.ok([d1, d2, d3, d4, d5].every((d) => d.y > 0 && d.y < BH && d.x > 750 && d.x < 880 && d.h > d.w));
-  // the LEDs' colours: D1..D4 red, D5 green (lit to be seen: SW0 and the buttons set)
-  await setBenchInput(page, node, 'sw', 0, true);
-  for (const k of [0, 1, 2, 3]) await setBenchInput(page, node, 'btn', k, true);
+  // the LEDs' colours: D1..D4 red, D5 green (lit to be seen: SW0 and the buttons on: the bench's switches on their pins)
+  const sw = await wireHeaderSwitches(env, page, node, ['sw<0>', 'btn<0>', 'btn<1>', 'btn<2>', 'btn<3>']);
+  for (const id of Object.values(sw)) await clickBenchPart(page, id);
   await settled(page, node, [1, 1, 1, 1, 1]);
   const art = await boardArtOf(page, node);
   await page.waitFor((s) => document.querySelectorAll(`${s} .circ-bd-led.circ-bd-on`).length === 5, [art], { what: 'the five LEDs drawn lit' });
@@ -83,10 +83,12 @@ uiTest('#6637 the iCEstick drawn as the real board on the bench: a USB stick, it
 
 uiTest('#6637 the iCEstick tried on the bench: its PCF\'s pins, the buttons on LED1..LED4, SW0 on LED5', E, async (page) => {
   const node = await tryOn(page, 'icestick', 'Emu-stick-run');
+  // (its switches and buttons on its headers: the bench's logic switches wired to their pins, J1's and J3's)
+  const sw = await wireHeaderSwitches(env, page, node, ['sw<0>', 'btn<2>']);
   await settled(page, node, [0, 0, 0, 0, 0]);
-  await setBenchInput(page, node, 'btn', 2, true);
+  await clickBenchPart(page, sw['btn<2>']);
   await settled(page, node, [0, 0, 1, 0, 0]);
-  await setBenchInput(page, node, 'sw', 0, true);
+  await clickBenchPart(page, sw['sw<0>']);
   await settled(page, node, [0, 0, 1, 0, 1]);
   assert.deepEqual((await benchLeds(page, node)).slice(0, 5), [0, 0, 1, 0, 1]);
   noWarnings(page);
