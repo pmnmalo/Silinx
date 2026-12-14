@@ -1,10 +1,12 @@
 // UI (#8135: the Board Emulator's "Run anyway?" in Try it): a bench FPGA tried on a netlist model with a cell that has no
 // model (an empty black box): its errors in the console, one each, and the question; No: nothing runs; Yes: it runs on
 // it, on the bench's drawing (#8372: a device's Try it runs there), the console naming the model. Portuguese: the question
-// translated.
+// translated. The model is the Try it Properties' (the bench row's menu), the Try it the FPGA row's menu's (#8444: a model
+// row under the FPGA's Try it in its Processes before).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, writeWs } from './harness.js';
+import { runRowItem } from './row-menu.js';
 import { BENCH_DOC, onBench } from './try-device.js';
 
 let env;
@@ -25,11 +27,20 @@ end Structure;
 `;
 const ERR = 'ERROR: Try it: fpga: fpga\'s post-synthesis model: build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd:8: module/entity \'silinx_no_such_cell\' not found (instance \'led_0_obuf\')';
 
+// the FPGA's model chosen in the Try it Properties (the bench row's menu, #5581): its Post-Synthesis model
+async function postSynthesis(page, project) {
+  await page.click('#task-switch .task-btn[data-task="edit"]');
+  await page.leftTab('design');
+  await runRowItem(page, '#hier', project, 'Try it Properties…');
+  await page.waitFor(() => document.querySelector('.dlg .sys-emu-model'), [], { what: 'its model\'s choice' });
+  await page.eval(() => { document.querySelector('.dlg .sys-emu-model').value = 'postsynth'; [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click(); });
+  await page.waitNoDialog();
+}
+// the FPGA's Try it, its row's menu's (#8444: its Post-Synthesis Model row in its Processes before)
 async function tryModel(page) {
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.leftTab('design');
-  await page.treeRow('#hier', 'fpga', { exact: true });
-  await page.treeRow('#procs', 'Post-Synthesis Model', { dbl: true, exact: true });
+  await runRowItem(page, '#hier', 'fpga', 'Try it');
 }
 
 uiTest('#8135 Try it on a bench FPGA\'s model with a cell that has no model: its errors, "Run anyway?"; No: nothing opens; Yes: it runs', E, async (page) => {
@@ -38,6 +49,7 @@ uiTest('#8135 Try it on a bench FPGA\'s model with a cell that has no model: its
   await writeWs(env, 'TryAnyway', 'build/nodes/fpga/build/netgen/synthesis/uart_synthesis.vhd', NETLIST);
   await page.openProject('TryAnyway');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length >= 3, [], { what: 'the nodes' });
+  await postSynthesis(page, 'TryAnyway');
   const ask = async (answer) => {
     await tryModel(page);
     await page.waitDialog('Try it: fpga');

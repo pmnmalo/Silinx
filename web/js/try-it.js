@@ -7,7 +7,7 @@
 // System (server/mcp-try-it.js). Loaded when it runs (the menus' and the Processes rows' actions).
 import { S, app, projectBoard } from './app.js';
 import { uiLog, logError } from './console.js';
-import { MODEL_NAMES } from '/core/bench-models.js';
+import { MODEL_NAMES, emulateModelsOf } from '/core/bench-models.js';
 import { withShield } from '/core/processor-shield.js';
 import { deviceDir } from '/core/import-source.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
@@ -78,6 +78,8 @@ async function tryNode(n, model, quiet, emu) {
   if (!node.board && node.chip) return tryIt({ bench: true });
   const nodes = withShield(s.system, node.id);
   if (!await tryChecks(s.system.nodes.filter((x) => nodes.includes(x.id)).map((x) => x.module))) return false;
+  // (no model asked (its row's menu's Try it, #8444: a model row of its Processes before): the Try it Properties' one, named)
+  model = model ?? emulateModelsOf(S.project, s.system)[node.id] ?? null;
   if (!quiet) uiLog(`Try it: ${node.id} on its board${model && model !== 'rtl' ? `, its ${MODEL_NAMES[model]} model` : ''}`);
   const models = model ? { [node.id]: model } : null, netlist = model && model !== 'rtl' ? MODEL_NAMES[model] : null;
   // (on the bench's drawing, #8372: its nodes alone run there)
