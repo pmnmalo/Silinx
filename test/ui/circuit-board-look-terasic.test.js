@@ -48,7 +48,7 @@ uiTest('#6755 Circuit editor: the DE10-Lite, the DE0-CV and the DE0-Nano drawn a
     const n = (s) => a.querySelectorAll(s).length, texts = [...a.querySelectorAll('text')].map((t) => t.textContent);
     return [texts.find((t) => /^(DE10-Lite|DE0-CV|DE0-Nano)$/.test(t)), texts.filter((t) => /^(HEX\d|JP\d|GPIO ?\d|KEY\d)$/.test(t)).join(' '), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
   }, ED, id);
-  const LOOKS = [['DE10-Lite', 'JP1 KEY0 KEY1 HEX5 HEX4 HEX3 HEX2 HEX1 HEX0', 10, 11, 2, 6], ['DE0-CV', 'GPIO 0 GPIO 1 HEX5 HEX4 HEX3 HEX2 HEX1 HEX0 KEY3 KEY2 KEY1 KEY0 KEY4', 10, 10, 4, 6],
+  const LOOKS = [['DE10-Lite', 'JP1 KEY0 KEY1 HEX5 HEX4 HEX3 HEX2 HEX1 HEX0', 10, 11, 2, 6], ['DE0-CV', 'GPIO 0 GPIO 1 HEX5 HEX4 HEX3 HEX2 HEX1 HEX0 KEY3 KEY2 KEY1 KEY0 KEY4', 10, 10, 5, 6],
     ['DE0-Nano', 'GPIO0 JP1 GPIO1 JP2 JP3 KEY0 KEY1', 8, 5, 2, 0]];
   assert.deepEqual([await look('F1'), await look('F2'), await look('F3')], LOOKS);
   // every pin of each where the drawing has it

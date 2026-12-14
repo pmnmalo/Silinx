@@ -48,7 +48,7 @@ uiTest('#6617 Circuit editor: the Lattice and Gowin boards drawn alone as the Bo
     const n = (s) => a.querySelectorAll(s).length;
     return [[...a.querySelectorAll('text')].map((t) => t.textContent).findLast((t) => /^(TANG NANO 9K|iCEBreaker|ULX3S|STEP V1.1|MachXO3LF Starter Kit)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
   }, ED, id);
-  assert.deepEqual([await look('F1'), await look('F2'), await look('F3'), await look('F4'), await look('F5')], [['TANG NANO 9K', 6, 1, 2, 0], ['iCEBreaker', 7, 1, 4, 0], ['ULX3S', 8, 5, 7, 0], ['STEP V1.1', 2, 1, 2, 0], ['MachXO3LF Starter Kit', 8, 5, 1, 0]]);
+  assert.deepEqual([await look('F1'), await look('F2'), await look('F3'), await look('F4'), await look('F5')], [['TANG NANO 9K', 6, 1, 2, 0], ['iCEBreaker', 7, 1, 4, 0], ['ULX3S', 8, 5, 7, 0], ['STEP V1.1', 8, 1, 2, 0], ['MachXO3LF Starter Kit', 8, 5, 1, 0]]);
   // every pin of each where the drawing has it
   for (const id of ['F1', 'F2', 'F3', 'F4', 'F5']) assert.deepEqual(await unmatched(page, id), [], `${id}: its pins on its drawing's`);
   // turned (R): its drawing with it, its pins still on the drawing's

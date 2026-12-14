@@ -50,7 +50,7 @@ uiTest('#5215 #7716 a release: a bench circuit\'s Parts panel has the Boards', E
   await page.eval(() => window.SilinxApp.openFile('src/c.circ.json'));
   const ed = '.doc:not([hidden]) .circuit-editor';
   await page.waitFor((e) => document.querySelector(`${e} .circ-lib-part[data-part="supply"]`), [ed], { what: 'the Parts panel' });
-  assert.deepEqual(await page.eval((e) => [document.querySelectorAll(`${e} .circ-lib-part[data-group="Boards"]`).length, [...document.querySelectorAll(`${e} .circ-lib-title > span:first-child`)].map((t) => t.textContent).includes('Boards')], ed), [67, true]);
+  assert.deepEqual(await page.eval((e) => [document.querySelectorAll(`${e} .circ-lib-part[data-group="Boards"]`).length, [...document.querySelectorAll(`${e} .circ-lib-title > span:first-child`)].map((t) => t.textContent).includes('Boards')], ed), [69, true]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 

@@ -1,0 +1,2 @@
+In detail:
+- The board drawings' UI tests follow the boards as drawn now: the Arty S7's and the Arty Z7's RGB LEDs (#8363), the STEP MXO2's, the DE0-CV's KEY4 (#8364), the Boards' 69 parts (the Explorer 16/32 and the iCEstick, #8362, #8365), blinky-fpga's ports on the S3E and S3A Starter Kits' and the UPduino's parts of their kind (#8356); the iCEstick + VGA's VGA on a breadboard, not a module over its headers (#8412).

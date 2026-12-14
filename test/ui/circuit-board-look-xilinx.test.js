@@ -47,7 +47,7 @@ uiTest('#6750 Circuit editor: the Arty S7 and the EDGE Spartan 6 drawn as the Bo
     const n = (s) => a.querySelectorAll(s).length;
     return [[...a.querySelectorAll('text')].map((t) => t.textContent).filter((t) => /^(ARTY|S7|EDGE)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
   }, ED, id);
-  assert.deepEqual([await look('F1'), await look('F2')], [[['ARTY', 'S7'], 4, 4, 4, 0], [['EDGE'], 8, 17, 5, 4]]);
+  assert.deepEqual([await look('F1'), await look('F2')], [[['ARTY', 'S7'], 10, 4, 4, 0], [['EDGE'], 8, 17, 5, 4]]);   // (the Arty S7's LD2–LD5 and its RGB LD0, LD1: three each, #8363)
   // the Arty S7's names dark on its white board, the EDGE's buttons blue
   assert.deepEqual(await page.eval((ed) => [document.querySelectorAll(`${ed} [data-id=F1] .circ-bd-silk-dark`).length, document.querySelectorAll(`${ed} [data-id=F2] .circ-bd-cap-blue`).length,
     document.querySelectorAll(`${ed} [data-id=F2] .circ-bd-silk-dark`).length], ED), [8, 5, 0]);

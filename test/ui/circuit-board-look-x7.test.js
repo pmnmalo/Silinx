@@ -48,7 +48,7 @@ uiTest('#6602 Circuit editor: the Basys 3, the Nexys A7 and the Arty Z7 drawn as
     const n = (s) => a.querySelectorAll(s).length;
     return [[...a.querySelectorAll('text')].map((t) => t.textContent).find((t) => /^(BASYS 3|NEXYS A7|Arty Z7)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
   }, ED, id);
-  assert.deepEqual([await look('F1'), await look('F2'), await look('F3')], [['BASYS 3', 16, 17, 5, 4], ['NEXYS A7', 16, 17, 6, 8], ['Arty Z7', 4, 3, 4, 0]]);
+  assert.deepEqual([await look('F1'), await look('F2'), await look('F3')], [['BASYS 3', 16, 17, 5, 4], ['NEXYS A7', 16, 17, 6, 8], ['Arty Z7', 10, 3, 4, 0]]);   // (the Arty Z7's LD0–LD3 and its RGB LD4, LD5: three each, #8363)
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} [data-id=F2] .circ-bd-cap-red`).length, ED), 1, 'the Nexys A7\'s CPU RESET red');
   // every pin of each where the drawing has it
   for (const id of ['F1', 'F2', 'F3']) assert.deepEqual(await unmatched(page, id), [], `${id}: its pins on its drawing's`);

@@ -14,7 +14,7 @@ const E = () => env;
 const ED = '.doc:not([hidden])';
 const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 // blinky-fpga on each board: its chip, its I/O's points, the wires its constraints make, one of them
-const BOARDS = [['icebreaker', 'chip:ice40up5k-sg48', 30, 24, ['LED0', 'led<0>: 27 → LED0']], ['upduino', 'chip:ice40up5k-sg48', 37, 18, ['J2_5', 'seg<0>: 41 → J2_5']]];
+const BOARDS = [['icebreaker', 'chip:ice40up5k-sg48', 30, 24, ['LED0', 'led<0>: 27 → LED0']], ['upduino', 'chip:ice40up5k-sg48', 37, 15, ['J2_11', 'led<0>: 23 → J2_11']]];
 
 const inside = (page) => page.eval((ed) => {
   const g = document.querySelector(`${ed} .circ-board-chip`);

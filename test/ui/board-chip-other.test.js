@@ -15,7 +15,7 @@ const E = () => env;
 const ED = '.doc:not([hidden])';
 const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 // blinky-fpga on each board: its chip, its I/O's points, the wires its constraints make, one of them
-const BOARDS = [['s3-starter', 'chip:xc3s200-ft256', 45, 27, ['LED0', 'led<0>: K12 → LED0']], ['s3a-starter', 'chip:xc3s700a-fg484', 112, 27, ['J18_1', 'btn<1>: AA21 → J18_1']],
+const BOARDS = [['s3-starter', 'chip:xc3s200-ft256', 45, 27, ['LED0', 'led<0>: K12 → LED0']], ['s3a-starter', 'chip:xc3s700a-fg484', 112, 27, ['J18_1', 'seg<0>: AA21 → J18_1']],
   ['elbert-v2', 'chip:xc3s50a-tq144', 86, 27, ['LED0', 'led<0>: P46 → LED0']], ['step-mxo2', 'chip:lcmxo2-1200hc-mg132', 47, 27, ['P1_7', 'led<0>: N3 → P1_7']],
   ['machxo3-sk', 'chip:lcmxo3lf-6900c-bg256', 48, 27, ['J6_3', 'led<0>: T12 → J6_3']], ['gatemate-evb', 'chip:ccgm1a1-fbga324', 48, 27, ['J17A_1', 'seg<0>: IO_NB_A0 → J17A_1']]];
 

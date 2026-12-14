@@ -39,8 +39,10 @@ uiTest('#6815 every board part\'s thumbnail its drawing, the FPGA boards\' once 
     const [drawn, n, w] = t[b];
     assert.ok(drawn && n >= 20 && w >= 25, `${b}: ${JSON.stringify(t[b])}`);
   }
-  // (the + VGA ones: their base board's drawing and their module)
-  for (const b of boards.filter((x) => /-vga$/.test(x))) assert.ok(await page.eval((q, p) => !!document.querySelector(`${q}[data-part="${p}"] svg .circ-vga`), ROWS, b), b);
+  // (the + VGA ones with a module over their headers: their base board's drawing and their module; the iCEstick + VGA's
+  // on a breadboard, not drawn on it, #8365)
+  const { VGA_OVER } = await import('../../core/circuit-boards.js');
+  for (const b of boards.filter((x) => /-vga$/.test(x) && VGA_OVER[PARTS[x].board])) assert.ok(await page.eval((q, p) => !!document.querySelector(`${q}[data-part="${p}"] svg .circ-vga`), ROWS, b), b);
   // (a card: the thumbnail enlarged, the drawing in it)
   await page.eval((q) => document.querySelector(`${q}[data-part="fpga-basys3"]`).scrollIntoView({ block: 'center' }), ROWS);
   await page.hover(await page.point(`${ROWS}[data-part="fpga-basys3"] .nm`));
