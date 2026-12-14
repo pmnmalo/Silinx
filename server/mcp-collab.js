@@ -459,8 +459,9 @@ function ownerActivity(session, paths = []) {
   const ui = followedUi(session.activity('ui')), design = followedDesign(session.activity('design')), r = followedRuns(session.activity('runs'));
   const runs = r && { ...r, messages: runMessages(r, paths) };
   const sim = followedSim(session.activity('sim')), emu = followedEmu(session.activity('emu'));
-  // (its Try it, #4244: each document's, as it shows it: its state, steps, inputs and outputs)
-  const t = followedTry(session.activity('try')), tries = t ? Object.fromEntries(Object.entries(t.docs).map(([id, d]) => [id, { kind: d.kind, ...d.sum }])) : null;
+  // (its Try it, #4244: each document's, as it shows it: its state, steps, inputs and outputs; the bench's its run, #8478)
+  const run = ({ running, speed, boards, sets, knobs, detents }) => ({ running, speed, boards, sets, knobs, detents });
+  const t = followedTry(session.activity('try')), tries = t ? Object.fromEntries(Object.entries(t.docs).map(([id, d]) => [id, d.kind === 'bench' ? { kind: d.kind, ...run(d) } : { kind: d.kind, ...d.sum }])) : null;
   if (!ui && !design && !runs && !sim && !emu && !tries) return null;
   return { view: ui?.view ?? null, layout: ui?.layout ?? null, design, runs, sim, emu, try: tries };
 }

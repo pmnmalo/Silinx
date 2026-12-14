@@ -11,7 +11,7 @@
 // the follower's Try it is its own, #4244).
 import { S, activateDoc, closeDoc, setView, showLeftPage } from './app.js';
 import { renderHierarchy } from './design.js';
-import { currentViewState, reopenDoc, viewKeyOf } from './view-state.js';
+import { currentViewState, reopenDoc, liveKeyOf } from './view-state.js';
 import { restoreSplit } from './split-view.js';
 import { applyLayout, layoutNow } from './tasks.js';
 import { encodeUi } from '/core/design-link.js';
@@ -34,7 +34,7 @@ export function ownerActivity(session) {
       if (!S.project) return;
       runs.publish();   // (its reports before its view: a report open there is known when the view comes)
       try {
-        session.publish('ui', encodeUi(currentViewState(), layoutNow()));
+        session.publish('ui', encodeUi(currentViewState(liveKeyOf), layoutNow()));   // (the bench's drawing its own while it runs, #8478)
         session.publish('design', designActivity(panes.selKey, panes.treeOpen));
         session.publish('sim', simNow());
         session.publish('emu', emuNow());
@@ -50,7 +50,7 @@ export function ownerActivity(session) {
  *  documents it opened from the owner's) }; forget() makes the next follow put it all again. */
 export function followState() {
   const st = { applied: {}, opened: new Set() };
-  st.forget = () => { st.applied = {}; };
+  st.forget = () => { st.applied = {}; st.tries = null; };   // (each Try it put again whole: the follower's own steps undone, #8478)
   return st;
 }
 
@@ -82,17 +82,17 @@ export async function followActivity(st, get, live = () => true) {
 async function applyUi(st, { view: v, layout }, get, live) {
   if (v.view && v.view !== designState.view) setView(v.view);
   if (v.page && v.page !== panes.leftPage) showLeftPage(v.page);
-  const have = new Set(docsState.docs.map(viewKeyOf));
+  const have = new Set(docsState.docs.map(liveKeyOf));
   for (const id of v.open) {
     if (!have.has(id) && (await openReport(id, get) || await reopenDoc(id))) st.opened.add(id);
     if (!live()) return;   // (the follower's own document in front meanwhile stays there, #4865)
   }
   for (const d of [...docsState.docs]) {
-    const k = viewKeyOf(d);
+    const k = liveKeyOf(d);
     if (st.opened.has(k) && !v.open.includes(k)) { st.opened.delete(k); await closeDoc(d); }
   }
   if (!live()) return;
-  const find = k => docsState.docs.find(d => viewKeyOf(d) === k);
+  const find = k => docsState.docs.find(d => liveKeyOf(d) === k);
   restoreSplit(v.split, find, v.open);
   const front = v.active && find(v.active);
   if (front && docsState.active !== front) activateDoc(front);

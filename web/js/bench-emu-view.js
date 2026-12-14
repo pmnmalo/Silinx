@@ -357,7 +357,7 @@ export function mountSystemEmulator(host, opts) {
   prepare().then(r => { if (r && !destroyed && !running) run(); });
 
   return {
-    run, pause, step, restart, rate: f => rates.set(f),
+    run, pause, step, restart, rate: f => (f === undefined ? rates.el.value : rates.set(f)),   // (its rate list's value read, a follower's, #8478)
     controls: () => [...runControls, ...D.steps], panels: () => [fpgaBoxes, ...(terms.childElementCount ? [termsCap, terms] : []), D.cap, D.el], running: () => running,   // (its Run / Pause, Step, Power cycle, rate and debugger's steps; its panels: its FPGAs' boxes, its terminals, its debugger's, #8372 phases 3, 4)
     /** Pause with its processor stopped where it runs, its panels shown (#6627); a step of it. */
     pauseHere: () => D.pauseHere(), stepDebug: mode => D.stepDebug(mode),

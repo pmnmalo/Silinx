@@ -111,6 +111,7 @@ function runAgain(v, { netlist = null, ran, now, refresh = null }) {
 function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
   let shown = 0;   // (its time as the status line shows it)
   const ins = {};   // (each board's switches and buttons as set, { node: { sw0: true } })
+  const own = { boards: {}, sets: {} };   // (the same, and its own parts' inputs, as a shared project's followers get them, #8478)
   const presses = {};   // (each FPGA button's presses counted: a let go's hold ended shows it up unless pressed again since, #8457)
   const knobs = {};   // (each board's knob's detents turned, its mark's angle, #8496)
   const boards = () => v.boards();
@@ -134,7 +135,7 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
     steppers: of('steppers'), sds: of('sds'), sonars: of('sonars'), pirs: of('pirs'), dhts: of('dhts'), serials: of('serials'),
     meters: () => ({}), lampMeans: () => ({}), pmods: () => null,
     sensed(id, prop) { const p = part(id), x = partDefOf(p)?.sense?.find((y) => y.prop === prop); return mine()?.sonars?.[id]?.[prop] ?? mine()?.dhts?.[id]?.[prop] ?? p?.[prop] ?? x?.default; },
-    set(id, value, index = 0) { set(pinFor(id, index), value ? 1 : 0); },
+    set(id, value, index = 0) { own.sets[`${id}|${index}`] = !!value; set(pinFor(id, index), value ? 1 : 0); },
     setTemp(id, t) { set(id, t); },
     setSensed(id, prop, value) { const p = part(id), x = partDefOf(p)?.sense?.find((y) => y.prop === prop); if (x) set(sensePin(p, x), value); },
     /** A board's switch or button (`res`, its index `k`) on or off, as the Board Emulator's; a microcontroller board's
@@ -145,6 +146,7 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
       // (shown as set, a button the design leaves unused too; an FPGA's button let go shown down while the run holds it, #8457)
       const mine = (ins[node] ??= {});
       if (!(x?.kind === 'btn' && !on)) mine[key] = !!on;
+      own.boards[JSON.stringify([node, res, k ?? null])] = !!on;
       if (!b?.wiring) {
         // (a button by its name or its pin, held as the System Emulator's: the Explorer's, a LaunchPad's, the Nucleo's B1,
         // #8366; a micro:bit's A and B low while pressed, on a free pin, floating once let go)
@@ -195,6 +197,27 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
      *  drawing does not show (a processor board's USB serial), its debugger's (a stopped processor's registers, call stack,
      *  memory or variables) (#8372 phase 4). */
     controls: () => v.controls(), panels: () => v.panels(), more: () => v.more(),   // (its ⋮ When hidden, #8476)
+    /** Its run as a shared project's followers get it (#8478, core/collab-try.js's `bench`): running or paused, its rate,
+     *  its boards' switches and buttons and its own parts' inputs as set. */
+    shared: () => ({ running: v.running(), speed: v.rate(), boards: { ...own.boards }, sets: { ...own.sets } }),
+    /** The owner's run `o` (shared()'s, as a follower takes it) put on this one: what differs set as a click sets it (an
+     *  input the follower set on its own and the owner's has not, off). */
+    follow(o) {
+      const idOf = (node) => model().parts.find((p) => (p.label || p.id) === node)?.id, all = (theirs, mine) => ({ ...Object.fromEntries(Object.keys(mine).map((k) => [k, false])), ...theirs });
+      for (const [key, on] of Object.entries(all(o.boards, own.boards))) {
+        let k; try { k = JSON.parse(key); } catch { continue; }
+        if (!Array.isArray(k) || k.length !== 3 || !idOf(k[0]) || (own.boards[key] ?? false) === on) continue;
+        this.board(idOf(k[0]), k[1], k[2] ?? undefined, on);
+      }
+      for (const [key, on] of Object.entries(all(o.sets, own.sets))) {
+        const i = key.lastIndexOf('|'), id = key.slice(0, i), index = Number(key.slice(i + 1));
+        if (part(id) && Number.isSafeInteger(index) && (own.sets[key] ?? false) !== on) this.set(id, on, index);
+      }
+      // (its rate one of this bench's: a lone FPGA's clock's too)
+      const rates = v.controls().map((el) => (el.matches?.('select.sysemu-speed') ? el : el.querySelector?.('select.sysemu-speed'))).find(Boolean);
+      if ([...(rates?.options ?? [])].some((x) => x.value === o.speed) && v.rate() !== o.speed) v.rate(o.speed);
+      if (o.running !== v.running()) (o.running ? v.run() : v.pause());
+    },
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
   };
 }

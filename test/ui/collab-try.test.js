@@ -1,18 +1,23 @@
-// UI (#8135: the Board Emulator's #4002 part 4 in Try it): a viewer follows the owner's Try it, two participants in one
-// test: the owner runs Try it (gates, on the Basys2): the viewer's own opens; the owner's switches (clicked) and a button
-// (kept pressed, then let go) are the viewer's board's too, its LEDs the same; the owner pauses and changes the rate (a
-// factor of real time, then a clock's rate): the viewer's Try it too; the viewer's own click on its board is browsing
-// alone (the owner's next switch not followed). No warnings at either page.
-// (The Board Emulator's own test, test/ui/collab-emu.test.js, goes with it: #8051 phase 6.)
+// UI (#8478, #8135: the Board Emulator's #4002 part 4 in Try it; the bench's Try it since #8372): a follower follows the
+// owner's Try it on the bench's drawing, two participants in one test: the owner runs Try it (gates, on the Basys2): the
+// follower's own starts on its bench's drawing; the owner's switches (clicked on the board) and a button (held, then let
+// go) are the follower's board's too, its LEDs the same; the owner pauses and changes the rate (a factor of real time,
+// then a clock's rate): the follower's Try it too; the owner stops: the follower's too. A follower's own click on its
+// board is browsing alone (the owner's next switch not followed), and nothing of a follower's reaches the owner: not its
+// switch, not its pause, not its stop (the owner's run neither paused, stopped nor started again): a viewer's and an
+// editor's alike. Its own run is its own while it browses alone, as the old Try it view's was; Follow Ana puts the
+// owner's back on it (its switches as the owner's, its run, its rate). One who joins while the owner's runs gets it as it
+// is then (its switches set, running). No warnings at either page.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { BENCH_DOC, boardArtOf, clickOnBoard, stopBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const DOC = 'sysemu:bench.circ.json', EMU = '.doc:not([hidden]) .sys-emu';
+const BAR = '.doc:not([hidden]) .circuit-editor .circ-simbar';
 
 const warnings = async (page) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l));
 async function join(link, name) {
@@ -25,68 +30,150 @@ async function join(link, name) {
   await p.waitFor(() => window.Silinx?.project?.name && window.Silinx.startupChecked, [], { what: 'the project open', timeout: 30000 });
   return p;
 }
-// the board: its switches and buttons on, its LEDs lit, running, its rate
+// the bench's run: its board's switches and buttons as set, its LEDs lit, running, its rate; null while it does not run
 const look = (id) => {
-  const d = window.SilinxApp.findDoc(id), st = d?.emulator?.state?.();
-  if (!st || !d.el.querySelector('.sys-emu .emu-sw')) return null;
-  return JSON.stringify({ inputs: [...d.el.querySelectorAll('.sys-emu :is(.emu-sw, .emu-btn)')].map((e) => e.classList.contains('on')),
-    leds: [...d.el.querySelectorAll('.sys-emu .emu-led')].map((l) => l.style.background), running: st.running, rate: d.el.querySelector('select.sysemu-speed').value });
+  const ed = window.SilinxApp.findDoc(id)?.circuitEditor, s = ed?.simulating() ? ed.sim() : null;
+  const p = ed?.getModel().parts.find((q) => q.type?.startsWith('fpga-')), leds = p && s?.boards?.()[p.id]?.leds;
+  if (!s?.shared || !leds) return null;
+  const sh = s.shared();
+  return JSON.stringify({ inputs: Object.fromEntries(Object.entries(sh.boards).sort()), leds: leds.map((v) => Math.round(v)), running: sh.running, rate: sh.speed });
 };
-const board = async (page) => JSON.parse(await page.eval(look, DOC));
-// (the viewer's board as the owner's, within 20 s)
+const board = async (page) => JSON.parse(await page.eval(look, BENCH_DOC));
+// (the follower's board as the owner's, within 20 s)
 const same = async (page, fp, what) => {
-  const want = await page.eval(look, DOC);
+  const want = await page.eval(look, BENCH_DOC);
   let got;
-  for (const end = Date.now() + 20000; Date.now() < end; await new Promise((r) => setTimeout(r, 200))) if ((got = await fp.eval(look, DOC)) === want) return JSON.parse(want);
-  assert.fail(`${what}: the viewer's ${got}, the owner's ${want}`);
+  for (const end = Date.now() + 20000; Date.now() < end; await new Promise((r) => setTimeout(r, 200))) if ((got = await fp.eval(look, BENCH_DOC)) === want) return JSON.parse(want);
+  assert.fail(`${what}: the follower's ${got}, the owner's ${want}`);
 };
 const settle = (page) => new Promise((r) => setTimeout(r, 800)).then(() => board(page));
-const sw = (k) => `${EMU} .emu-sw[title^="SW${k}: "]`;
+const on = (b, res, k) => b.inputs[JSON.stringify(['basys2', res, k])] === true;
+// the owner's run: its time, and whether it is the same run (not stopped and started again) as when `mark` was called
+const mark = (page) => page.eval((id) => { window.__run = window.SilinxApp.findDoc(id).circuitEditor.sim(); }, BENCH_DOC);
+const ownerRun = (page) => page.eval((id) => { const ed = window.SilinxApp.findDoc(id).circuitEditor; return { simulating: ed.simulating(), same: ed.sim() === window.__run, time: ed.sim()?.time ?? 0 }; }, BENCH_DOC);
+// the owner shares gates (on the Basys2), a follower joins by `role`'s link, the owner runs Try it: both run it; `late`:
+// the follower joins once the owner's runs, `before(page, sel)` done then
+async function shared(page, name, role, { late = false, before = async () => {} } = {}) {
+  await makeProject(env, { name, template: 'gates-fpga' });
+  await page.setViewport(1440, 1000);
+  await page.openProject(name);
+  const link = await page.eval(async (r) => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return r === 'edit' ? m.editorsLink() : m.sharedLink(); }, role);
+  let fp = late ? null : await join(link, 'Rui');
+  await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({})); });
+  await page.waitFor((id) => window.SilinxApp.findDoc(id)?.circuitEditor?.sim()?.shared?.().running, [BENCH_DOC], { what: 'the owner\'s Try it', timeout: 120000 });
+  if (late) { await before(page, await boardArtOf(page, 'basys2')); fp = await join(link, 'Rui'); }
+  await fp.setViewport(1440, 1000);
+  await fp.waitFor((id) => window.Silinx.active?.id === id && window.SilinxApp.findDoc(id)?.circuitEditor?.sim()?.shared?.().running, [BENCH_DOC], { what: 'the follower\'s Try it', timeout: 120000 });
+  return { fp, sel: await boardArtOf(page, 'basys2'), fsel: await boardArtOf(fp, 'basys2') };
+}
+const stopSharing = (page) => page.eval(async () => (await import('/js/collab-share.js')).stopSharing());
+// the follower's Follow Ana (its toolbar's presence menu)
+async function followAgain(fp) {
+  await fp.click('.collab-presence .collab-btn');
+  await fp.waitForSelector('body > .menu-popup');
+  await fp.click('body > .menu-popup .mi', { text: 'Follow Ana' });
+  await fp.waitConsole(/^Following Ana: their documents, views and selection\.$/m);
+}
 
-uiTest('#8135 a viewer follows the owner\'s Try it: its switches and a button, the LEDs, pause and rate; its own click browses alone', E, async (page) => {
-  await makeProject(env, { name: 'GatesTry', template: 'gates-fpga' });
-  await page.openProject('GatesTry');
-  const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });
-  const fp = await join(link, 'Rui');
+uiTest('#8478 a viewer follows the owner\'s Try it on the bench: its switches and a button, the LEDs, pause, rate and stop; its own click, pause and stop its own alone', E, async (page) => {
+  const { fp, sel, fsel } = await shared(page, 'GatesTry', 'view');
   try {
-    await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
-    await page.waitFor((id) => window.SilinxApp.findDoc(id)?.emulator?.state()?.running, [DOC], { what: 'the owner\'s Try it', timeout: 120000 });
-    await fp.waitFor((id) => window.Silinx.active?.id === id && window.SilinxApp.findDoc(id)?.emulator?.state()?.running, [DOC], { what: 'the viewer\'s Try it', timeout: 120000 });
     const first = await same(page, fp, 'the same board');
-    // the owner's switches: the viewer's too, its LEDs the same (SW1 and SW0 on: 3, a prime, gates' LEDs lit)
-    await page.click(sw(0));
-    await page.click(sw(1));
+    // the owner's switches: the follower's too, its LEDs the same (SW1 and SW0 on: 3, a prime, gates' LEDs lit)
+    await clickOnBoard(page, sel, 'sw0');
+    await clickOnBoard(page, sel, 'sw1');
     await settle(page);
     const two = await same(page, fp, 'two switches on');
-    assert.equal(two.inputs.filter(Boolean).length, 2);
+    assert.deepEqual([on(two, 'sw', 0), on(two, 'sw', 1)], [true, true]);
     assert.notDeepEqual(two.leds, first.leds, 'the switches changed the LEDs');
-    // a button kept pressed (as Shift+click keeps it), then let go
-    const press = () => page.eval((e) => document.querySelector(`${e} .emu-btn`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, shiftKey: true })), EMU);
-    await press();
+    // a button held, then let go
+    const release = await clickOnBoard(page, sel, 'btn0', { hold: true });
     await settle(page);
-    assert.equal((await same(page, fp, 'a button pressed')).inputs.filter(Boolean).length, 3);
-    await press();
+    assert.equal(on(await same(page, fp, 'a button pressed'), 'btn', 0), true);
+    await release();
     await settle(page);
-    assert.equal((await same(page, fp, 'the button let go')).inputs.filter(Boolean).length, 2);
+    assert.equal(on(await same(page, fp, 'the button let go'), 'btn', 0), false);
     // the owner pauses, then changes the rate: a factor of real time, then a clock's rate
-    await page.click(`${EMU} .sysemu-run`);
+    await page.click(`${BAR} .sysemu-run`);
     assert.equal((await same(page, fp, 'paused')).running, false);
-    const rate = (v) => page.eval((e, x) => { const s = document.querySelector(`${e} select.sysemu-speed`); s.value = x; s.dispatchEvent(new Event('change')); }, EMU, v);
+    const rate = (v) => page.eval((b, x) => { const s = document.querySelector(`${b} select.sysemu-speed`); s.value = x; s.dispatchEvent(new Event('change')); }, BAR, v);
     await rate('0.01');
     assert.equal((await same(page, fp, 'a factor of real time')).rate, '0.01');
     await rate('hz:1000');
     assert.equal((await same(page, fp, 'a clock\'s rate')).rate, 'hz:1000');
-    await page.click(`${EMU} .sysemu-run`);
+    await page.click(`${BAR} .sysemu-run`);
     assert.equal((await same(page, fp, 'running again')).running, true);
-    // the viewer's own click on its board: browsing alone; the owner's next switch not followed
-    await fp.click(sw(3));
+    // the owner stops, then runs it again: the follower's too
+    await stopBench(page);
+    await fp.waitFor((id) => !window.SilinxApp.findDoc(id)?.circuitEditor?.simulating(), [BENCH_DOC], { what: 'the follower\'s Try it stopped', timeout: 30000 });
+    await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({})); });
+    await page.waitFor((id) => window.SilinxApp.findDoc(id)?.circuitEditor?.sim()?.shared?.().running, [BENCH_DOC], { what: 'the owner\'s Try it again', timeout: 120000 });
+    await same(page, fp, 'its Try it again');
+    // the follower's own click on its board: browsing alone; nothing of it on the owner's; the owner's next switch not followed
+    await mark(page);
+    await clickOnBoard(fp, fsel, 'sw3');
     await fp.waitConsole(/^Browsing alone: Ana is no longer followed \(Follow Ana, in the toolbar, follows them again\)\.$/m);
-    await page.click(sw(2));
+    await clickOnBoard(page, sel, 'sw2');
     await new Promise((r) => setTimeout(r, 1000));
-    const on = (p, n) => p.eval((s) => document.querySelector(s).classList.contains('on'), sw(n));
-    assert.deepEqual([await on(fp, 0), await on(fp, 1), await on(fp, 2), await on(fp, 3)], [true, true, false, true], 'its own switch, not the owner\'s next');
+    const [mine, theirs] = [await board(fp), await board(page)];
+    assert.deepEqual([on(mine, 'sw', 2), on(mine, 'sw', 3)], [false, true], 'its own switch, not the owner\'s next');
+    assert.deepEqual([on(theirs, 'sw', 2), on(theirs, 'sw', 3)], [true, false], 'the follower\'s switch not the owner\'s');
+    // its own pause, then its own stop: the owner's run neither paused nor stopped, nor started again
+    const t0 = (await ownerRun(page)).time;
+    await fp.click(`${BAR} .sysemu-run`);
+    await fp.waitFor((id) => window.SilinxApp.findDoc(id)?.circuitEditor?.sim()?.shared?.().running === false, [BENCH_DOC], { what: 'the follower paused' });
+    await stopBench(fp);
+    await new Promise((r) => setTimeout(r, 1500));
+    const after = await ownerRun(page);
+    assert.deepEqual([after.simulating, after.same, (await board(page)).running], [true, true, true]);
+    assert.ok(after.time > t0, `the owner's run went on: ${t0} → ${after.time}`);
+    // Follow Ana: the owner's run on its own again, its own switch off, the owner's on
+    await followAgain(fp);
+    const again = await same(page, fp, 'the owner\'s run again');
+    assert.deepEqual([on(again, 'sw', 2), on(again, 'sw', 3), again.running], [true, false, true]);
     assert.deepEqual(await warnings(fp), []);
     assert.deepEqual(await warnings(page), []);
     assert.deepEqual(fp.errors, []);
-  } finally { await fp.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
+  } finally { await fp.close(); await stopSharing(page); }
+}, { timeout: 420000 });
+
+uiTest('#8478 an editor joins while the owner\'s Try it runs on the bench: its run as it is; its own button and stop its own alone, not the owner\'s', E, async (page) => {
+  // (SW0 on and the rate 1/10 of real time before the editor joins)
+  const { fp, fsel } = await shared(page, 'GatesTryEd', 'edit', { late: true, before: async (p, s) => {
+    await clickOnBoard(p, s, 'sw0');
+    await p.eval((b) => { const x = document.querySelector(`${b} select.sysemu-speed`); x.value = '0.1'; x.dispatchEvent(new Event('change')); }, BAR);
+    await settle(p);
+  } });
+  try {
+    const now = await same(page, fp, 'the owner\'s run as it is');
+    assert.deepEqual([on(now, 'sw', 0), now.rate, now.running], [true, '0.1', true]);
+    await mark(page);
+    const t0 = (await ownerRun(page)).time, leds = (await board(page)).leds;
+    // the editor's own button, held then let go: browsing alone, the owner's board as it was
+    const release = await clickOnBoard(fp, fsel, 'btn0', { hold: true });
+    await fp.waitConsole(/^Browsing alone: Ana is no longer followed \(Follow Ana, in the toolbar, follows them again\)\.$/m);
+    assert.equal(on(await board(fp), 'btn', 0), true);
+    await release();
+    const theirs = await board(page);
+    assert.deepEqual([on(theirs, 'btn', 0), theirs.leds], [false, leds]);
+    // its own stop: the owner's run goes on, the same one
+    await stopBench(fp);
+    await new Promise((r) => setTimeout(r, 1500));
+    const after = await ownerRun(page);
+    assert.deepEqual([after.simulating, after.same, (await board(page)).running], [true, true, true]);
+    assert.ok(after.time > t0, `the owner's run went on: ${t0} → ${after.time}`);
+    assert.deepEqual(await warnings(fp), []);
+    assert.deepEqual(await warnings(page), []);
+    assert.deepEqual(fp.errors, []);
+    // the owner stops; one who joins then: no Try it of its own (a fresh run is not the owner's)
+    await stopBench(page);
+    const link = await page.eval(async () => (await import('/js/collab-share.js')).sharedLink());
+    const vp = await join(link, 'Eva');
+    try {
+      await vp.waitFor((id) => window.Silinx.active?.id === id, [BENCH_DOC], { what: 'the bench\'s drawing in front', timeout: 60000 });
+      await new Promise((r) => setTimeout(r, 3000));
+      assert.equal(await vp.eval((id) => window.SilinxApp.findDoc(id).circuitEditor.simulating(), BENCH_DOC), false);
+      assert.deepEqual(await warnings(vp), []);
+    } finally { await vp.close(); }
+  } finally { await fp.close(); await stopSharing(page); }
 }, { timeout: 300000 });

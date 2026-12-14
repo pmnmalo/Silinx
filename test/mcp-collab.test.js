@@ -680,6 +680,8 @@ test('#4002 follow_project gives the owner\'s activity: its open documents and t
       'fsm:src/ctl.fsm.json': { kind: 'fsm', sum: { state: 'WAIT', steps: 3, inputs: { go: '1' }, outputs: { y: '01' } }, snap: { state: 's1', inputs: { go: 1 }, cycle: 3, trace: [] } },
       'sch:src/top.sch.json': { kind: 'sch', sum: { state: null, steps: 2, inputs: { sw: '0101' }, outputs: { led: '10' } }, run: 'r1', base: {}, n: 2, ops: [['set', 'P1', { $n: '5' }], ['cycles', ['P3'], 4]] },
       'file:src/top.vhd': { kind: 'fsm', sum: {} },
+      // (#8478: the bench's Try it, its run)
+      'circ:bench.circ.json': { kind: 'bench', sum: {}, running: true, speed: 'max', boards: { '["basys2","sw",0]': true }, sets: {}, knobs: {}, detents: {} },
     } });
     const link = followLink(`${base}/`, owner.room, owner.key);
     let f = await ok('follow_project', { link, name: 'Bot' });
@@ -695,6 +697,7 @@ test('#4002 follow_project gives the owner\'s activity: its open documents and t
       try: {
         'fsm:src/ctl.fsm.json': { kind: 'fsm', state: 'WAIT', steps: 3, inputs: { go: '1' }, outputs: { y: '01' } },
         'sch:src/top.sch.json': { kind: 'sch', state: null, steps: 2, inputs: { sw: '0101' }, outputs: { led: '10' } },
+        'circ:bench.circ.json': { kind: 'bench', running: true, speed: 'max', boards: { '["basys2","sw",0]': true }, sets: {}, knobs: {}, detents: {} },
       },
     });
     assert.equal(f.text, ["Following Ana's project 'act' (read only).", 'Files: src/top.vhd', 'In it:\nAna (owner)',
@@ -702,7 +705,8 @@ test('#4002 follow_project gives the owner\'s activity: its open documents and t
       'Selected in their Design pane: m:tb.', 'Their simulation tb: run to 1000 ns, the cursor at 250 ns, 2 signal(s) shown.',
       'Their Board Emulator top: running at real time, 2 of 3 switches and buttons on.',
       'Their Try it of the state diagram src/ctl.fsm.json: state WAIT; 3 step(s); inputs go = 1; outputs y = 01.',
-      'Their Try it of the schematic src/top.sch.json: 2 step(s); inputs sw = 0101; outputs led = 10.'].join('\n'));
+      'Their Try it of the schematic src/top.sch.json: 2 step(s); inputs sw = 0101; outputs led = 10.',
+      'Their Try it of the bench bench.circ.json: running at its maximum speed, 1 of 1 switches and buttons set on.'].join('\n'));
     // (as it changes; a value that is no view left out)
     owner.publish('ui', encodeUi({ open: ['file:src/top.vhd'], active: 'file:src/top.vhd', page: 'files', view: 'impl', split: null }));
     owner.publish('design', 'not one');

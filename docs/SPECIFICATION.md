@@ -2246,10 +2246,16 @@ run again on the bench's drawing (#163, #8135, #8465): while Try it runs, the be
 model (`web/js/try-it.js` `reopenKey`, `web/js/view-state.js`) or `trybench:<file>` (the bench's own Try it); stopped, its
 drawing's own again, and a reload does not run it (the old Try it view's, `try:…`, reopened in that view until it is
 removed); a device no longer on the bench is not reopened, and nothing is said. A shared project's
-follower follows the owner's Try it (#4002, #8135): its view opens it (its key in a design
-link's view, `core/design-link.js`), the owner's switches and buttons, running or paused and rate (a factor of real time,
-`f:0.01`, or a clock's rate in Hz) are put on it (`core/collab-emu.js`, `web/js/collab-emu.js`), and the follower's own
-click on its board is browsing alone. A design link's layout naming the old Emulate
+follower follows the owner's Try it on the bench's drawing (#4002, #8135, #8478): the owner's view sends the bench's
+drawing by its own key while it runs (`circ:<file>`, `web/js/view-state.js` `liveKeyOf`: its `bench-try:` / `trybench:`
+key is the owner's reload's, opening it starts nothing), and its run goes through the `try` channel as the bench's kind
+(`core/collab-try.js` `bench`: running or paused, its rate's value, each board's switches and buttons and the bench's
+own parts' inputs as set, its circuit's encoders' turns): the follower's own bench Try it started and stopped as the
+owner's, those put on it as a click puts them (`web/js/circuit-try.js`, `circuit-try-bench.js` `follow`), its own time.
+A follower, a viewer or an editor alike, sends nothing of its run: its own click on its board, its Run / Pause, its rate,
+its Stop are its own, browsing alone, and never reach the owner's run, which no follower pauses, stops or starts again;
+the MCP's `follow_project` gives the owner's run (`Their Try it of the bench …: running at …, n of m switches and buttons
+set on.`, and its data). A design link's layout naming the old Emulate
 task (`t: 'emu'`) opens on Design (`core/design-link.js` `decodeUi`); the collaboration's follower is never told of it
 (`core/collab-channels.js`). The MCP's runs are `try_it`'s; `project_info`'s tree is the Design
 pane's and Simulate's and Implement's. Decided at night (#8051, for the maintainer to revisit): Try it's board opens in the Design task (not a task of

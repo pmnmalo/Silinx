@@ -171,3 +171,18 @@ test('tryLines: the owner\'s Try it in words, per document', () => {
   ]);
   assert.deepEqual(tryLines(null), []);
 });
+
+test('#8478 the bench\'s Try it: its run, rate and inputs as set sent and taken (untrusted: what is not one left out), in words', () => {
+  const run = { kind: 'bench', running: true, speed: '0.01', boards: { '["basys2","sw",0]': true, '["basys2","btn",1]': false }, sets: { 'SW1|0': true }, knobs: { s3e: -2 }, detents: { ENC1: 3 }, sum: {} };
+  const t = followedTry(tryActivity([['circ:bench.circ.json', run]]));
+  assert.deepEqual(t.docs['circ:bench.circ.json'], { kind: 'bench', sum: { state: null, inputs: {}, outputs: {}, steps: 0 }, running: true, speed: '0.01',
+    boards: { '["basys2","sw",0]': true, '["basys2","btn",1]': false }, sets: { 'SW1|0': true }, knobs: { s3e: -2 }, detents: { ENC1: 3 } });
+  // (each rate of the list: real time, Max speed, a factor, a clock's rate in Hz; another one real time)
+  for (const [speed, want] of [['1', '1'], ['max', 'max'], ['0.001', '0.001'], ['hz:100000', 'hz:100000'], ['2', '1'], ['hz:1e9', '1'], [7, '1'], ['f:0.1', '1']]) assert.equal(followedTry({ docs: { 'circ:b': { ...run, speed } } }).docs['circ:b'].speed, want, String(speed));
+  // (not a boolean, not a whole number of turns, a running that is not true: left out, not running)
+  const bad = followedTry({ docs: { 'circ:b': { kind: 'bench', running: 'yes', boards: { a: 1, b: true, c: 'on' }, sets: [true], knobs: { k: 1.5, l: 2e6, m: 4 }, detents: null } } }).docs['circ:b'];
+  assert.deepEqual([bad.running, bad.speed, bad.boards, bad.sets, bad.knobs, bad.detents], [false, '1', { b: true }, {}, { m: 4 }, {}]);
+  assert.deepEqual(tryLines({ docs: { 'circ:bench.circ.json': run } }), ['Their Try it of the bench bench.circ.json: running at 0.01 of real time, 1 of 2 switches and buttons set on.']);
+  assert.deepEqual(tryLines({ docs: { 'circ:b.circ.json': { ...run, running: false, boards: {} } } }), ['Their Try it of the bench b.circ.json: paused, 0 of 0 switches and buttons set on.']);
+  assert.deepEqual(tryLines({ docs: { 'circ:b.circ.json': { ...run, speed: 'hz:1000' } } }), ['Their Try it of the bench b.circ.json: running at 1000 Hz, 1 of 2 switches and buttons set on.']);
+});

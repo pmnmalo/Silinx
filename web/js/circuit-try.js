@@ -2,7 +2,8 @@
 // live simulation (core/circuit-sim.js) started, run after each of its inputs set, stopped; its clock sources ticking in
 // real time while the circuit is seen; its messages (a short, an oscillation, a servo's pulses) in the console; shared
 // live as its steps (web/js/collab-try.js, #4244). A System's bench holding its devices runs whole, on its drawing, as
-// Emulate Bench runs it (#7785: web/js/circuit-try-bench.js), its boards' own inputs set (boardInput), not shared live.
+// Emulate Bench runs it (#7785: web/js/circuit-try-bench.js), its boards' own inputs set (boardInput), shared live as its
+// run (#8478: running or paused, its rate, its inputs as set; a follower's own run given them).
 import { adoptOps, recordCircuit, replayCircuit, replayPlan, tryOps } from '/core/collab-try.js';
 import { checkCircuit } from '/core/circuit-check.js';
 import { boardsNote } from '/core/circuit-parts.js';
@@ -37,6 +38,7 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   let wakeTimer = null, seen = 0;       // (a device's own wake-up, its timer; the real time last caught up with, #5456)
   let rec = null, views = {};           // (the oscilloscopes' recording, and each one's settings and cursors while trying it, #5383)
   let bench = null, starting = false;   // (the bench's whole run, #7785, and whether it is being prepared)
+  let following = null;                // (a shared project's owner's bench run, put on this one once it runs, #8478)
   // (a single FPGA project's bench its own System, #7785: its board's node the project's device, core/project-bench-model.js)
   const benchHere = () => {
     const b = opts.bench?.(), single = b && !b.system && b.path === BENCH_PATH && systemsOn() ? singleBenchSystem(b.project, M(), b.path) : null;
@@ -84,6 +86,7 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     if (!r) { render(); return; }
     if (destroyed()) { r.stop(); return; }
     bench = r; sim = r.sim; detents = {};
+    if (following) followBench();
     render();
   }
   function stopBench() { if (bench) import('./circuit-try-terminal.js').then((m) => m.closeLine()); bench?.stop(); bench = null; }
@@ -139,13 +142,19 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
   // (shared live, #4244, web/js/collab-try.js: the owner's Try it as its steps, replayed by its follower, its own clocks
   // stopped: the owner's ticks are among them)
   function tryState() {
-    if (!sim || !steps || bench) return null;
+    if (bench) return { kind: 'bench', ...sim.shared(), detents: { ...detents } };   // (the bench's run, #8478)
+    if (!sim || !steps) return null;
     const lv = (v) => (Array.isArray(v) ? v.map((x) => (x ? '1' : '0')).join('') : v ? '1' : '0');
     return { kind: 'circ', sum: { state: null, steps: steps.n, inputs: Object.fromEntries(Object.entries(sim.inputs()).slice(0, 64).map(([k, v]) => [k, lv(v)])), outputs: sim.outputs() }, ...steps.wire() };
   }
   function setTryState(o, applied) {
-    if (bench) return null;
-    if (!o) { if (sim) stopSim(); return null; }
+    if (!o) { following = null; if (sim || bench) stopSim(); return null; }
+    // (the bench's run, #8478: this bench's own started once, the owner's run put on it as it goes)
+    if (o.kind === 'bench' || bench) {
+      following = o.kind === 'bench' ? o : null;
+      if (bench) { if (following) followBench(); } else if (following && !starting) { const b = benchHere(); if (b) startBench(b); }
+      return null;
+    }
     if (!sim) startSim();
     if (!sim) return null;
     stopTicks();
@@ -155,6 +164,12 @@ export function mountCircuitTry({ M, opts, root, status, render, destroyed }) {
     adoptOps(steps, o);
     runSim();
     return plan;
+  }
+  // the owner's bench run put on this one: its run, rate and inputs, then its circuit's encoders' turns
+  function followBench() {
+    sim.follow(following);
+    for (const [id, n] of Object.entries(following.detents).filter(([id]) => M().parts.some((p) => p.id === id))) for (let d = n - (detents[id] ?? 0), i = 0; d && i < 100; d -= Math.sign(d), i++) turn(id, Math.sign(d));
+    render();
   }
   function toggleSim() { if (sim || bench) stopSim(); else { startSim(); if (sim) sayBoards(); } }
   // (a bench's boards and devices' chips are not run by Try it, #7550: their designs and programs run in Emulate Bench; said

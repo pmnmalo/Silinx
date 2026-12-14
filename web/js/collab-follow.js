@@ -34,7 +34,7 @@ import { drawingText } from '/core/collab-model.js';
 import { followRoom, colorOf } from '/core/collab-client.js';
 import { parseFollowLink, relayUrl, relayAddress } from '/core/collab-link.js';
 import { followActivity, followState, watchOwnActions } from './collab-activity.js';
-import { viewKeyOf } from './view-state.js';
+import { liveKeyOf } from './view-state.js';   // (the bench's drawing one document while its Try it runs, #8478)
 import { watchLeave, canKeep, keepCopy, followEnded } from './collab-leave.js';
 import { selectionOfDoc, showPeerSelection } from './collab-select-draw.js';
 import { selectionAt } from '/core/collab-select.js';
@@ -311,7 +311,7 @@ async function track() {
     const v = owner?.view;
     const mine = docPath(docsState.active);
     // (another document brought to the front by the follower: they browse alone)
-    if (fol.following && fol.settled && fol.front !== undefined && viewKeyOf(docsState.active) !== fol.front) setFollowing(false);
+    if (fol.following && fol.settled && fol.front !== undefined && liveKeyOf(docsState.active) !== fol.front) setFollowing(false);
     // (the owner's activity, #4002: its documents, the one in front, its views, its selection)
     if (fol.following && S.project?.name === collab.project) await followActivity(fol.act, ch => fol.session.activity(ch), () => fol.following);
     if (fol.following && v?.path && S.project?.name === collab.project) {
@@ -326,7 +326,7 @@ async function track() {
         fol.driven = v;
       }
     }
-    fol.front = viewKeyOf(docsState.active);
+    fol.front = liveKeyOf(docsState.active);
     // (the open text editors, live, #3182: an editor's own files to edit, the others read only)
     keepBound(fol.bound, docsState.docs, fol.session.doc.getMap('files'), p => !!d0(p) && api.shown(p));
     // (an editor's drawings edited live, #3183: a merged model shown once it passes the import gate, as any file, #3361)

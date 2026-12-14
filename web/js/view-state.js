@@ -48,6 +48,10 @@ async function tryReopenable(node) {
 const reopenKey = d => d.reopen || d.id;
 /** A document's key as a view state has it (`file:<path>`, `isim:<module>`, `summary`…). */
 export const viewKeyOf = d => (d ? reopenKey(d) : null);
+/** A document's key as a shared project's followers get it (#8478): the bench's drawing its own while its Try it runs
+ *  (`trybench:…`, `bench-try:…` its view state's, run again at a reload), its run theirs through the `try` channel
+ *  (web/js/collab-try.js), not started by opening it. */
+export const liveKeyOf = d => (d ? (/^(?:trybench|bench-try):/.test(d.reopen ?? '') ? d.id : reopenKey(d)) : null);
 /** Opens a document of a view state (#4002: one the followed owner has open): false when it is of no kind REOPEN
  *  opens, or does not open in this project. */
 export async function reopenDoc(id) {
@@ -63,10 +67,12 @@ export async function closeAllDocs() {
   return true;
 }
 /** The open project's view state now: { open, active, page, view, split } (kept per project; a design link's, #2886). */
-export function currentViewState() {
-  const open = docsState.docs.filter(d => d.project === S.project.name && REOPEN.some(([re]) => re.test(reopenKey(d)))).map(reopenKey);
-  const active = docsState.active && reopenKey(docsState.active);
-  return { open, active: open.includes(active) ? active : null, page: panes.leftPage || null, view: designState.view, split: splitKeys(reopenKey, open) };
+/** Where the user is: the open documents (their keys: `key`, viewKeyOf, or a follower's, liveKeyOf), the one in front,
+ *  the left pane's page, the Design view, the split. */
+export function currentViewState(key = reopenKey) {
+  const open = docsState.docs.filter(d => d.project === S.project.name && REOPEN.some(([re]) => re.test(key(d)))).map(key);
+  const active = docsState.active && key(docsState.active);
+  return { open, active: open.includes(active) ? active : null, page: panes.leftPage || null, view: designState.view, split: splitKeys(key, open) };
 }
 export function saveViewState() {
   if (keepView || !S.project) return;

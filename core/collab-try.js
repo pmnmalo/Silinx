@@ -5,12 +5,14 @@
 // its state (`snap`: the present state, the inputs, the cycle, the trace, the marking…); a schematic's and a circuit's
 // as the steps taken since it started (`ops`, from its inputs' values then, `base`), which the follower's own
 // simulation replays (it is deterministic); and, for everyone, what it shows in words (`sum`: the state, the inputs, the
-// outputs, the steps: the MCP's follow_project). Each value as the owner makes it (BigInts as { $n: digits }, capped)
-// and as a follower takes it (untrusted input: what is not one left out).
+// outputs, the steps: the MCP's follow_project). The bench's Try it, its devices run whole on its drawing (#8478, `bench`):
+// running or paused, its rate, its boards' switches and buttons, its own parts' inputs and its knobs' and encoders' turns as
+// set (the follower's own run given them, its own time). Each value as the owner makes it (BigInts as { $n: digits },
+// capped) and as a follower takes it (untrusted input: what is not one left out).
 
 /** The limits: the documents, a value's depth, an object's keys, an array's items, a string's length, the steps kept. */
 export const TRY_LIMITS = Object.freeze({ docs: 8, depth: 6, keys: 512, items: 512, string: 1024, ops: 500 });
-const TRY_KINDS = Object.freeze(['fsm', 'asm', 'pn', 'sch', 'circ']);
+const TRY_KINDS = Object.freeze(['fsm', 'asm', 'pn', 'sch', 'circ', 'bench']);
 const DOC_RE = /^(fsm|asm|pn|sch|ttsch|circsch|circ|rtl):[^\0]{1,512}$/;
 const BIG_RE = /^-?\d{1,400}$/;
 const KEY_RE = /^[^\0]{1,256}$/;
@@ -75,7 +77,8 @@ export function followedTry(v, limits = TRY_LIMITS) {
     if (!DOC_RE.test(id) || !d || typeof d !== 'object' || !TRY_KINDS.includes(d.kind)) continue;
     const x = fromWire(d, limits);
     const out = { kind: d.kind, sum: summary(x.sum) };
-    if (d.kind === 'sch' || d.kind === 'circ') {
+    if (d.kind === 'bench') Object.assign(out, benchRun(x));
+    else if (d.kind === 'sch' || d.kind === 'circ') {
       out.run = typeof x.run === 'string' && x.run.length <= 64 ? x.run : '';
       out.base = x.base && typeof x.base === 'object' && !Array.isArray(x.base) ? x.base : {};
       out.ops = Array.isArray(x.ops) ? x.ops.slice(-limits.ops).filter(Array.isArray) : [];
@@ -85,6 +88,16 @@ export function followedTry(v, limits = TRY_LIMITS) {
   }
   return { docs };
 }
+
+// the bench's Try it as a follower takes it (#8478): { running, speed (its rate list's value: '1' real time, 'max', a
+// factor, 'hz:<rate>'), boards ({ '[node,res,k]': on }), sets ({ 'part|index': on }), knobs ({ node: turns }), detents
+// ({ part: turns }) }
+const SPEED_RE = /^(?:1|max|0\.\d{1,6}|hz:\d{1,9})$/;
+const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+const ons = v => Object.fromEntries(Object.entries(plain(v)).filter(([, x]) => typeof x === 'boolean'));
+const turns = v => Object.fromEntries(Object.entries(plain(v)).filter(([, x]) => Number.isSafeInteger(x) && Math.abs(x) <= 1e6));
+const benchRun = x => ({ running: x.running === true, speed: typeof x.speed === 'string' && SPEED_RE.test(x.speed) ? x.speed : '1',
+  boards: ons(x.boards), sets: ons(x.sets), knobs: turns(x.knobs), detents: turns(x.detents) });
 
 /** A schematic's or a circuit's Try it's steps, as the owner records them: { run (this Try it's id), base, n (the
  *  steps taken), ops (the last TRY_LIMITS.ops) }; push(op) a step (a clock's cycles one after another: one step, its
@@ -122,6 +135,8 @@ export function replayPlan(applied, o) {
 }
 
 const KIND_NAMES = { fsm: 'state diagram', asm: 'ASM chart', pn: 'Petri net', sch: 'schematic', circ: 'circuit' };
+const RATE_NAMES = { 1: 'real time', max: 'its maximum speed' };
+const rateName = s => RATE_NAMES[s] ?? (s.startsWith('hz:') ? `${s.slice(3)} Hz` : `${s} of real time`);
 /** The owner's Try it in words (the MCP's follow_project). */
 export function tryLines(v) {
   const t = followedTry(v);
@@ -129,6 +144,8 @@ export function tryLines(v) {
   const list = o => Object.entries(o).map(([k, x]) => `${k} = ${x}`).join(', ');
   return Object.entries(t.docs).map(([id, d]) => {
     const s = d.sum;
+    // (the bench's: running or paused, its boards' switches and buttons on, #8478)
+    if (d.kind === 'bench') return `Their Try it of the bench ${id.replace(/^[a-z]+:/, '')}: ${d.running ? `running at ${rateName(d.speed)}` : 'paused'}, ${Object.values(d.boards).filter(Boolean).length} of ${Object.keys(d.boards).length} switches and buttons set on.`;
     return `Their Try it of the ${KIND_NAMES[d.kind]} ${id.replace(/^[a-z]+:/, '')}: ${[
       s.state !== null ? `state ${s.state}` : null, `${s.steps} step(s)`,
       Object.keys(s.inputs).length ? `inputs ${list(s.inputs)}` : null, Object.keys(s.outputs).length ? `outputs ${list(s.outputs)}` : null,
