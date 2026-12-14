@@ -45,8 +45,8 @@ export async function startBenchTry({ path, root, render, model, single = null }
   const pj = S.project?.name;
   const R = await (await import('./bench-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes, models: choice?.models ?? null, as: 'Try it', reopen: false });
   if (!R || S.project?.name !== pj) return null;
-  const { mountSystemEmulator } = await import('./bench-emu-view.js');
-  const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x) => R.prepare(x), models: () => R.models(),
+  const { mountSystemEmulator, statusPace } = await import('./bench-emu-view.js');
+  const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x, o) => R.prepare(x, o), models: () => R.models(),   // (o: each FPGA's engine and timing divider, #8462)
     onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render(),
     // (Run to Cursor's line, #8372 phase 3: the cursor's of the file's editor, when it is open, as the System Emulator's)
     cursor: (file) => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; },
@@ -57,7 +57,7 @@ export async function startBenchTry({ path, root, render, model, single = null }
   // (its pins read again for each run again: a single project's, its constraints', #8456)
   const stopAgain = runAgain(v, { netlist: choice?.netlist ?? null, ran, now: designNow, refresh: single ? async () => { s.system = await withOwnPins(single); } : null });
   const kept = keepForReload(path, choice?.reopen ? `bench-${choice.reopen}` : `${BENCH_REOPEN}${path}`);   // (a device's: bench-try:…)
-  return { sim: benchFace(v, model, id, render), stop: () => { stopAgain(); kept(); v.destroy(); } };
+  return { sim: benchFace(v, model, id, render, statusPace()), stop: () => { stopAgain(); kept(); v.destroy(); } };
 }
 
 /** The bench's own Try it's key in the view kept for a reload (web/js/view-state.js; a device's: web/js/try-it.js reopenKey). */
@@ -99,7 +99,8 @@ function runAgain(v, { netlist = null, ran, now, refresh = null }) {
 
 // the circuit editor's simulation's face of the run `v` (`model()` the bench's circuit, `id()` its node's): what it draws
 // and sets
-function benchFace(v, model, id, render = () => {}) {
+function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
+  let shown = 0;   // (its time as the status line shows it)
   const ins = {};   // (each board's switches and buttons as set, { node: { sw0: true } })
   const presses = {};   // (each FPGA button's presses counted: a let go's hold ended shows it up unless pressed again since, #8457)
   const boards = () => v.boards();
@@ -112,6 +113,9 @@ function benchFace(v, model, id, render = () => {}) {
   const part = (id) => model().parts.find((p) => p.id === id);
   return {
     get time() { return Math.round((v.state()?.now ?? 0) / 1000); },
+    /** Its time (ns) as the status line shows it: rewritten twice a second at most while it runs, at once paused (the
+     *  Board Emulator's #1106, #8135: every frame, its figures changed too fast to be read). */
+    get shownTime() { const t = this.time; pace(!v.running(), () => { shown = t; }); return shown; },
     analog: false,
     inputs: () => mine()?.inputs ?? {},
     outputs: () => ({}),

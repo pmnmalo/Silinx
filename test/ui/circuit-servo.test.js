@@ -5,7 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryWholeBench } from './try-device.js';
+import { tryBenchItself } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { newCircuit } from '../../core/circuit.js';
 import { PARTS } from '../../core/circuit-parts.js';
@@ -47,7 +47,7 @@ uiTest('#5347 Circuit editor: a servo placed from the Parts panel\'s Outputs, it
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 180000 });
 
-const EMU = '.doc:not([hidden]) .sys-emu';
+const D = '.doc:not([hidden])', BAR = `${D} .try-panel`;
 const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
 const CIRC = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'M1', type: 'servo-sg90', x: 30, y: 30 }],
   wires: [{ id: 'g', points: [uno('GND'), [30, 30]], color: 'black' }, { id: 'v', points: [uno('5V'), [31, 30]], color: 'red' }, { id: 's', points: [uno('D9'), [32, 30]], color: 'blue' }] };
@@ -59,16 +59,17 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/servo.hex', interfaces: [], x: 0, y: 0 },
   { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
-uiTest('#5347 Try it: bench: an Arduino\'s Timer1 PWM moving a circuit node\'s servo to 135°, its arm drawn', E, async (page) => {
+uiTest('#5347 the bench\'s Try it: an Arduino\'s Timer1 PWM moving the bench\'s servo to 135°, its arm drawn', E, async (page) => {
   await makeProject(env, { name: 'CoServo', template: 'uart-fpga', files: { 'emu.sys.json': SYS, [BENCH]: JSON.stringify(CIRC, null, 2), 'fw/servo.hex': intelHex(avrAssemble(PROG)) } });
   oldSystemProject(env, 'CoServo');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoServo');
-  await tryWholeBench(page);
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=M1] .circ-servo-arm`), [EMU], { what: 'the circuit', timeout: 60000 });
-  await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=M1] .circ-servo-arm`)?.dataset.angle === '135', [EMU], { what: 'the arm at 135°', timeout: 60000 });
-  await page.click(`${EMU} .sysemu-run`);
-  const s = await page.eval((id) => window.SilinxApp.findDoc(id).emulator.state(), `sysemu:${BENCH}`);
-  assert.deepEqual([s.boards.bench.servos.M1.target, s.warnings, s.errors], [135, [], []]);
+  const from = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
+  await tryBenchItself(page);
+  await page.waitFor((d) => document.querySelector(`${d} [data-id=M1] .circ-servo-arm`), [D], { what: 'the circuit', timeout: 60000 });
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause', [BAR], { what: 'running once ready (#5619)', timeout: 60000 });
+  await page.waitFor((d) => document.querySelector(`${d} [data-id=M1] .circ-servo-arm`)?.dataset.angle === '135', [D], { what: 'the arm at 135°', timeout: 60000 });
+  await page.click(`${BAR} .sysemu-run`);
+  assert.equal(await page.eval((d) => document.querySelector(`${d} [data-id=M1] .circ-servo-arm`).dataset.angle, D), '135', 'still at 135° paused');
+  assert.deepEqual((await page.eval((n) => [...document.querySelectorAll('#console-log .ln')].slice(n).map((l) => l.textContent), from)).filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'Try it\'s lines: no warnings');
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 180000 });

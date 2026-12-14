@@ -75,6 +75,13 @@ export async function tryOwnOnBench(page, { timeout = 120000 } = {}) {
   return page.eval(() => { const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => q.type?.startsWith('fpga-')); return p ? p.label || p.id : null; });
 }
 
+/** The bench's device `id` tried on the bench's drawing (its row's Try it, the other devices not run), once it runs. */
+export async function tryDeviceOnBench(page, id, { timeout = 120000 } = {}) {
+  await page.waitFor(async (x) => !!(await import('/js/design-bench.js')).shownSystem()?.system?.nodes.some((n) => n.id === x), [id], { what: 'the bench\'s device', timeout: 60000 });
+  await page.eval(async (x) => { const s = (await import('/js/design-bench.js')).shownSystem(); (await import('/js/try-it.js')).tryIt({ node: s.system.nodes.find((n) => n.id === x) }); }, id);
+  await onBench(page, { timeout });
+}
+
 /** The bench's board part of the node `node` (its label): its drawing's selector, `.circ-board-art` of its part. */
 export const boardArtOf = (page, node) => page.eval((n) => {
   const p = window.Silinx.active.circuitEditor.getModel().parts.find((q) => (q.label || q.id) === n);
@@ -183,3 +190,20 @@ export const clickBenchPart = (page, id) => page.eval((x) => {
   el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
   el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
 }, id);
+
+/** The bench's own Try it (its toolbar's, every device its Try it Properties tick, #8372): the bench's drawing opened, as its
+ *  parts (a multi-device bench drawn as its components at first, #6590), its Try it clicked; once it runs. */
+export async function tryBenchItself(page, { timeout = 120000 } = {}) {
+  const ed = '.doc:not([hidden]) .circuit-editor';
+  await page.eval(async (p) => { await (await import('/js/drawings.js')).openCircuit(p); }, BENCH_DOC.slice('circ:'.length));
+  await page.waitFor((d, e) => window.Silinx.active?.id === d && !!document.querySelector(`${e} .circ-sim-btn`), [BENCH_DOC, ed], { what: 'the bench open', timeout: 60000 });
+  // (its parts view, then its Try it: again while the drawing's load puts its components view back)
+  for (const t0 = Date.now(); !(await page.eval((e) => window.Silinx.active.circuitEditor.simulating(), ed));) {
+    const st = await page.eval((e) => ({ comp: !!document.querySelector(`${e} .circ-comp-btn.active`), off: document.querySelector(`${e} .circ-sim-btn`).disabled }), ed);
+    if (st.comp) await page.click(`${ed} .circ-comp-btn`);
+    else if (!st.off) await page.click(`${ed} .circ-sim-btn`);
+    if (Date.now() - t0 > 60000) throw new Error('the bench\'s Try it not started');
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  await onBench(page, { timeout });
+}

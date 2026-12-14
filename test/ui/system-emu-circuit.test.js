@@ -1,19 +1,20 @@
 // UI (#5322): a circuit node in the System Emulator. A multi-device project (the uart example's module on its Basys2, its
 // btn on JB1 and its led<0> on JB3; a serial terminal; a circuit, the Basys2's JB1 driven by a logic switch S1, its JB3
 // lighting the LED D2, in bench.circ.json: its System document migrated onto that bench, the terminal's part T1
-// added): the whole bench's Try it draws the circuit beside the board as the Circuit editor draws it; Run: S1 clicked in it presses
-// the FPGA's button (its message in the terminal), the LED D2 lit as LD0; the console's lines, no warnings. Portuguese.
+// added): the whole bench's Try it (its own, on its drawing since #8372) runs the circuit with the board; a line typed on the
+// terminal T1 echoed; S1 clicked presses the FPGA's button (its message on T1), the LED D2 lit as LD0; the console's lines,
+// no warnings. Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryWholeBench } from './try-device.js';
+import { tryBenchItself, clickBenchPart, benchLeds } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const EMU = '.doc:not([hidden]) .sys-emu';
+const D = '.doc:not([hidden])', BAR = `${D} .try-panel`;
 const BENCH = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',
   parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 30, label: 'fpga' }, { id: 'S1', type: 'logic-switch', x: 8, y: 25 }, { id: 'D2', type: 'led', x: 12, y: 26, color: 'green' }],
   wires: [{ id: 'w1', points: [[8, 25], [9, 30]], color: 'blue' }, { id: 'w5', points: [[11, 30], [12, 26]], color: 'blue' }, { id: 'w6', points: [[13, 26], [4, 30]], color: 'black' }] };
@@ -22,45 +23,37 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
   { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 300, y: 200 },
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
-// the whole bench in the System Emulator (test/ui/try-device.js; the Emulate task's tree's before #8051) once its System is read
-const emulateBench = async (page) => {
-  await page.waitFor(async () => !!(await import('/js/design-bench.js')).shownSystem()?.system, [], { what: 'the System read' });
-  await tryWholeBench(page);
-};
-const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state() ?? null);
-
-uiTest('#5322 Emulate: a circuit node drawn beside the board, its switch clicked presses the FPGA\'s button, its LED lit as LD0; Portuguese', E, async (page) => {
+uiTest('#5322 Try it: a circuit with the board on the bench, a line typed on its terminal, its switch clicked presses the FPGA\'s button, its LED lit as LD0; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoEmuCirc', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'bench.circ.json': JSON.stringify(BENCH, null, 2) } });
   oldSystemProject(env, 'CoEmuCirc');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoEmuCirc');
-  await emulateBench(page);
-  // the circuit drawn: the Basys2's Pmods, the switch, the LED (dark)
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} [data-node=bench] .sys-emu-circ [data-id=S1]`), [EMU], { what: 'the boards', timeout: 60000 });
-  assert.deepEqual(await page.eval((e) => { const c = document.querySelector(`${e} [data-node=bench]`); return [c.querySelector('.sys-emu-cap').textContent, c.classList.contains('circuit-editor'), [...c.querySelectorAll('[data-kind=part]')].map((g) => g.dataset.id), !!c.querySelector('[data-id=D2] .circ-led.lit')]; }, EMU),
-    ['bench', true, ['F1', 'S1', 'D2', 'T1'], false]);
-  await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
-  await page.click(`${EMU} .sys-term-in`);
+  await tryBenchItself(page);
+  // the circuit with the board on the bench's drawing: the Basys2, the switch, the LED, the terminal
+  assert.deepEqual(await page.eval((d) => window.Silinx.active.circuitEditor.getModel().parts.map((p) => p.id).filter((id) => document.querySelector(`${d} .circ-canvas [data-id="${id}"]`)), D), ['F1', 'S1', 'D2', 'T1']);
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause', [BAR], { what: 'running once ready (#5619)', timeout: 60000 });
+  // a line typed on T1 (its screen clicked, the line over it): echoed
+  await page.click(`${D} [data-id=T1] [data-input=term]`);
+  await page.waitFor(() => document.activeElement?.classList.contains('circ-term-line'), [], { what: 'T1\'s line open' });
   await page.type('A');
   await page.key('Enter');
-  await page.waitFor((e) => document.querySelector(`${e} .sys-term-out`)?.textContent === 'A\n', [EMU], { what: 'the echo', timeout: 60000 });
+  await page.waitFor(() => window.Silinx.active.circuitEditor.sim().boards().T1?.text === 'A\n', [], { what: 'the echo', timeout: 60000 });
+  await page.waitFor((d) => [...document.querySelectorAll(`${d} [data-id=T1] .circ-term-text`)].some((t) => t.textContent === 'A'), [D], { what: 'the echo on T1\'s screen' });
   // S1 clicked: on, the FPGA's button held, its message
-  await page.eval((e) => document.querySelector(`${e} [data-node=bench] [data-id=S1] [data-input], ${e} [data-node=bench] [data-id=S1][data-input]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })), EMU);
-  await page.waitFor((e) => /Hello from Silinx!/.test(document.querySelector(`${e} .sys-term-out`)?.textContent || ''), [EMU], { what: 'the FPGA\'s message', timeout: 60000 });
-  const s = await emu(page);
-  assert.equal(s.boards.bench.inputs.S1, true);
+  await clickBenchPart(page, 'S1');
+  await page.waitFor(() => /Hello from Silinx!/.test(window.Silinx.active.circuitEditor.sim().boards().T1?.text ?? ''), [], { what: 'the FPGA\'s message', timeout: 60000 });
+  await page.waitFor((d) => document.querySelector(`${d} [data-id=S1] .circ-sw-knob.on`), [D], { what: 'S1 drawn on' });
   // (D2 as LD0: the last byte's bit 0, drawn so)
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=S1] .circ-sw-knob.on`), [EMU], { what: 'S1 drawn on' });
-  const lit = await page.eval((e) => !!document.querySelector(`${e} [data-node=bench] [data-id=D2] .circ-led.lit`), EMU);
-  assert.equal(lit, (await emu(page)).boards.bench.leds.D2 === 'on');
-  assert.deepEqual([s.warnings, s.errors], [[], []]);
-  await page.click(`${EMU} .sysemu-run`);
+  await new Promise((r) => setTimeout(r, 500));
+  await page.click(`${BAR} .sysemu-run`);
+  await page.waitFor((b) => /Run/.test(document.querySelector(`${b} .sysemu-run`).textContent), [BAR], { what: 'paused' });
+  const lit = await page.eval((d) => !!document.querySelector(`${d} [data-id=D2] .circ-led.lit`), D);
+  assert.equal(lit, (await benchLeds(page, 'fpga'))[0] === 1, 'D2 as LD0');
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
   assert.ok(lines.includes('Try it: bench: fpga, term, bench ready, 2 board(s).'), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
-  // in Portuguese: the emulator's labels, the circuit's ids as they are
+  // in Portuguese: Try it's labels, the circuit's ids as they are
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '▶ Executar', [EMU], { what: 'Portuguese' });
-  assert.equal(await page.eval((e) => document.querySelector(`${e} [data-node=bench] .sys-emu-cap`).textContent, EMU), 'bench');
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '▶ Executar', [BAR], { what: 'Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

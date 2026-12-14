@@ -1,6 +1,6 @@
 // UI (#7787): a microcontroller's firmware built before it runs. The uart-avr example with no .hex (as the examples ship
-// none): Emulate Node of its uno builds it first (its line, then Build's run, Silinx's AVR assembler, its .hex written),
-// then opens the System Emulator; again: nothing built; the browser edition (its page's own build) the same, with the
+// none): the uno's Try it (its row's, on the bench's drawing since #8372) builds it first (its line, then Build's run,
+// Silinx's AVR assembler, its .hex written), then runs it; again: nothing built; the browser edition (its page's own build) the same, with the
 // record of its build kept so an .asm edited since is built again, said why; in Portuguese too; the run's one warning (uno alone: its serial link's FPGA not run).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,18 +8,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { browserEdition } from './browser-edition.mjs';
+import { tryDeviceOnBench, stopBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const EMU = '.doc:not([hidden]) .sys-emu';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const said = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
 // (the console keeps every run's lines: the n-th time a line is written)
 const count = (page, text) => page.eval((t) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length, text);
 const nth = (page, text, n) => page.waitFor((t, k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length >= k, [text, n], { what: `${text} (${n})`, timeout: 60000 });
-const emulate = (page) => page.eval(async () => (await import('/js/bench-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['uno'] }));
+const emulate = async (page) => { await stopBench(page); await tryDeviceOnBench(page, 'uno'); };   // (its row's Try it, the bench's run stopped first)
 // (the page's own write: its file cache follows, as an edit in its editor)
 const edit = (page, more) => page.eval(async (m) => { const { api } = await import('/js/api.js'); const { S } = await import('/js/app.js'); await api.writeFile(S.project.name, 'uno/hello.asm', `${await api.readFile(S.project.name, 'uno/hello.asm')}${m}`); }, more);
 // (uno alone: its serial link's other end, the FPGA, not run: the terminal here, the run's one warning)
@@ -34,7 +34,6 @@ uiTest('#7787 Try it builds a node\'s missing firmware first, then runs it, its 
   await page.openProject('FwFirst');
   // the local server's: built first by its Build, then emulated
   await emulate(page);
-  await page.waitFor((e) => document.querySelector(e), [EMU], { what: 'the System Emulator', timeout: 60000 });
   const all = await lines(page);
   const at = all.indexOf(FIRST);
   assert.ok(at >= 0, all.join('\n'));

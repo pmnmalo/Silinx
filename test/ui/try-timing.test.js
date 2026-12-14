@@ -1,15 +1,16 @@
-// UI (#8135: the Board Emulator's Timing list in Try it): an FPGA's box in Try it's side panel lists its timing generics'
+// UI (#8135: the Board Emulator's Timing list in Try it; the bench's Try it since #8372): an FPGA's box in Try it's panel lists its timing generics'
 // divider (a counter's DIV, 5 000 000: real on the compiled engine); ÷1000 chosen: run again, its generics divided (their values
 // shown, the console says it), the list keeps it; real again: not divided. Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryOwnOnBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const EMU = '.doc:not([hidden]) .sys-emu';
+const BAR = '.doc:not([hidden]) .try-panel';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 // (a counter at its real timing generic, the Board Emulator's test's, test/ui/sim-emu.test.js)
 const COUNT = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
@@ -36,9 +37,9 @@ uiTest('#8135 Try it\'s timing generics divided by the FPGA box\'s Timing list: 
   await page.setViewport(1440, 900);
   await page.openProject('TryTiming');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-  await page.eval(async () => (await import('/js/try-it.js')).tryProject({ emu: true }));
-  const box = `${EMU} .sysemu-fpga`;
-  await page.waitFor((b) => document.querySelector(`${b} .sysemu-timing`) && window.Silinx.active?.emulator?.state()?.running, [box], { what: 'Try it running, its Timing list', timeout: 120000 });
+  await tryOwnOnBench(page);
+  const box = `${BAR} .sysemu-fpga`;
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-timing`), [box], { what: 'Try it running, its Timing list', timeout: 120000 });
   const look = () => page.eval((b) => ({ value: document.querySelector(`${b} .sysemu-timing`).value, options: [...document.querySelectorAll(`${b} .sysemu-timing option`)].map((o) => o.textContent),
     head: document.querySelector(`${b} h4 + h4, ${b} h4:nth-of-type(2)`)?.textContent, used: [...document.querySelectorAll(`${b} table tr`)].map((r) => [...r.cells].map((c) => c.textContent)) }), box);
   const first = await look();
@@ -46,7 +47,7 @@ uiTest('#8135 Try it\'s timing generics divided by the FPGA box\'s Timing list: 
   assert.equal(first.head, 'Timing generics');
   assert.ok(first.used.some(([n, v]) => n === 'div' && v === '5,000,000'), JSON.stringify(first.used));
   // ÷1000: run again, divided, said
-  const pick = (k) => page.eval((b, v) => { const s = document.querySelector(`${b} .sysemu-timing`); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, box, k);
+  const pick = (k) => page.fill(`${box} .sysemu-timing`, k);   // (chosen as a user does)
   const n0 = await ready(page);
   await pick('1000');
   await page.waitFor((n) => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Try it: .+ ready, /.test(l.textContent)).length > n, [n0], { what: 'run again', timeout: 120000 });

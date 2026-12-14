@@ -1,10 +1,10 @@
 // UI (#8386): the console's tabs are All, Design, Simulation and Implementation, in English and in Portuguese, no Try it
 // tab (Try it is part of Design since #8051): a Try it run's lines (its board's too) are Design's, shown under Design
-// and under All, hidden under Simulation and Implementation.
+// and under All, hidden under Simulation and Implementation (Try it on the bench's drawing since #8372).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -27,7 +27,7 @@ uiTest('#8386 the console\'s tabs: All, Design, Simulation, Implementation (Engl
   assert.deepEqual(await tabs(page), [['all', 'Todas'], ['check', 'Projeto'], ['sim', 'Simulação'], ['impl', 'Implementação']]);
   await setLang(page, 'en');
   // Try it: its lines Design's, shown in the Design task's filter
-  await tryOwn(page);
+  await tryOwnOnBench(page);
   await page.waitConsole(/^Try it: bench: basys2 ready/m, { timeout: 30000 });
   await page.showMessages();
   let ls = await tryLines(page);

@@ -75,7 +75,7 @@ function runLength() {
 // (the status line's rewrites while running: twice a second at most, the Board Emulator's #1106, #8135: every frame, its
 // figures changed too fast to be read; paused or stopped, at once)
 const STAT_MS = 500;
-function statusPace() {
+export function statusPace() {
   let at = -Infinity;
   return (now, fn) => { const t = performance.now(); if (now || t - at >= STAT_MS) { at = t; fn(); } };
 }

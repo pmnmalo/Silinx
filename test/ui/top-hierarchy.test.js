@@ -1,12 +1,12 @@
 // UI: a module with errors outside the top's hierarchy (#4421): Check Syntax still says its error, but Synthesize (the
-// Silinx toolchain), the Board Emulator and the test bench's simulation run, the file left out with a warning; a module
+// Silinx toolchain), Try it (on the bench's drawing, #8372) and the test bench's simulation run, the file left out with a warning; a module
 // with errors inside the hierarchy still stops them. The exact warnings and errors. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
-import { tryOwn, TRY_DOC } from './try-device.js';
+import { tryOwnOnBench, BENCH_DOC } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -37,7 +37,7 @@ async function open(page, name, files) {
 }
 const lines = async page => (await page.consoleText()).split('\n').length;
 
-uiTest('#4421 a broken module outside the top\'s hierarchy: Check Syntax says its error; Synthesize, the Board Emulator and the simulation run, the module left out', E, async (page) => {
+uiTest('#4421 a broken module outside the top\'s hierarchy: Check Syntax says its error; Synthesize, Try it and the simulation run, the module left out', E, async (page) => {
   await open(page, 'Outside', { 'basys2/src/broken.vhd': BROKEN });
   // Check Syntax as before: every file's errors
   let from = await lines(page);
@@ -51,9 +51,9 @@ uiTest('#4421 a broken module outside the top\'s hierarchy: Check Syntax says it
   const synth = await problems(page, from);
   assert.deepEqual([await page.eval(() => window.SilinxApp.S.status.synth), synth], ['warn', [leftOut('top'),
     'WARNING: basys2/src/broken.vhd is not in the hierarchy of the top module \'top\': left out, its 1 error not checked (Check Syntax shows them)']]);
-  // the Board Emulator runs
+  // Try it runs (on the bench's drawing, #8372)
   from = await lines(page);
-  await tryOwn(page);
+  await tryOwnOnBench(page);
   assert.deepEqual(await problems(page, from), [leftOut('top')]);
   // the test bench's simulation runs: its hierarchy, the test bench's
   from = await lines(page);
@@ -62,7 +62,7 @@ uiTest('#4421 a broken module outside the top\'s hierarchy: Check Syntax says it
   assert.deepEqual(await problems(page, from), [leftOut('tb_top')]);
 });
 
-uiTest('#4421 a broken module inside the top\'s hierarchy still stops Synthesize and the Board Emulator', E, async (page) => {
+uiTest('#4421 a broken module inside the top\'s hierarchy still stops Synthesize and Try it', E, async (page) => {
   const knight = fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/src/knight.vhd'), 'utf8').replace(/end\s+Behavioral\s*;\s*$/i, 'x <= ;\n$&');
   await open(page, 'Inside', { 'basys2/src/broken.vhd': BROKEN, 'basys2/src/knight.vhd': knight });
   let from = await lines(page);
@@ -72,7 +72,7 @@ uiTest('#4421 a broken module inside the top\'s hierarchy still stops Synthesize
   assert.ok(synth.some(l => /^ERROR:HDLCompiler - "basys2\/src\/knight\.vhd" Line \d+: /.test(l)), synth.join('\n'));
   assert.ok(synth.includes(leftOut('top')) && !synth.includes(ERROR), synth.join('\n'));
   from = await lines(page);
-  await page.eval(async () => (await import('/js/try-it.js')).tryIt({}, { emu: true }));
+  await page.eval(async () => (await import('/js/try-it.js')).tryIt({}));
   await page.waitConsole(/Process "Check Syntax" failed/);
-  assert.equal(await page.eval((d) => !!window.SilinxApp.findDoc(d), TRY_DOC), false);
+  assert.equal(await page.eval((d) => !!window.SilinxApp.findDoc(d)?.circuitEditor?.simulating(), BENCH_DOC), false, 'Try it not started');
 });

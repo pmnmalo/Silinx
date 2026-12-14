@@ -1,12 +1,12 @@
 // UI (#5336): the graphic OLED 128×64 (SSD1306, I²C). A System: an Arduino Uno on its bench (the Uno, labelled uno, the
 // OLED on its A5 and A4, a pull-up on each line; the project's System document of before moved onto it when it opens,
-// #6477), the Uno's firmware writing to the OLED over its TWI; Try it: bench: the bench drawn, the OLED's pixels lit as
-// the Uno writes them, no warnings. The bench in the Circuit editor (its parts view): the OLED's row in the Parts panel's
+// #6477), the Uno's firmware writing to the OLED over its TWI; the bench's own Try it (on its drawing since #8372): the
+// OLED's pixels lit as the Uno writes them, no warnings. The bench in the Circuit editor (its parts view): the OLED's row in the Parts panel's
 // Outputs, drawn dark (not simulated), its Part info; Check with no warnings; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryWholeBench } from './try-device.js';
+import { tryBenchItself } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { PARTS } from '../../core/circuit-parts.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
@@ -16,7 +16,7 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const EMU = '.doc:not([hidden]) .sys-emu';
+const D = '.doc:not([hidden])', BAR = `${D} .try-panel`;
 const CED = '.doc:not([hidden]) .circuit-editor';
 const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
 const CIRC = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',
@@ -42,17 +42,18 @@ uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in the whole be
   await env.server.api('PUT', `/api/projects/CoOled/file?path=${encodeURIComponent(BENCH)}`, JSON.stringify(CIRC, null, 2));
   await page.setViewport(1440, 900);
   await page.openProject('CoOled');
-  await tryWholeBench(page);
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] .sys-emu-circ [data-id=OLED1] .circ-oled-glass`), [EMU], { what: 'the circuit drawn', timeout: 60000 });
-  // (no "dark before the run": the System Emulator runs as soon as it is ready, #5619)
-  await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=OLED1] .circ-oled-px`), [EMU], { what: 'its pixels lit', timeout: 60000 });
-  const s = await page.eval((id) => window.SilinxApp.findDoc(id).emulator.state(), `sysemu:${BENCH}`);
-  assert.deepEqual([s.boards.bench.oleds.OLED1.on, s.boards.bench.oleds.OLED1.lit], [true, 14]);
-  // (its path, a run of lit pixels each: rows 0 and 7 one run of 2, rows 1 and 6 one pixel, rows 2..5 two runs)
-  assert.equal(await page.eval((e) => (document.querySelector(`${e} [data-node=bench] [data-id=OLED1] .circ-oled-px`).getAttribute('d').match(/M/g) || []).length, EMU), 12);
-  assert.deepEqual([s.warnings, s.errors], [[], []]);
-  await page.click(`${EMU} .sysemu-run`);
+  await tryBenchItself(page);
+  // (no "dark before the run": Try it runs as soon as it is ready, #5619)
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause', [BAR], { what: 'running once ready (#5619)', timeout: 60000 });
+  await page.waitFor((d) => document.querySelector(`${d} [data-id=OLED1] .circ-oled-px`), [D], { what: 'its pixels lit', timeout: 60000 });
+  // (its path, a run of lit pixels each: rows 0 and 7 one run of 2, rows 1 and 6 one pixel, rows 2..5 two runs: 14 pixels)
+  const px = await page.eval((d) => document.querySelector(`${d} [data-id=OLED1] .circ-oled-px`).getAttribute('d'), D);
+  assert.equal((px.match(/M/g) || []).length, 12);
+  assert.equal(Math.round([...px.matchAll(/h([\d.]+)v/g)].reduce((n, m) => n + +m[1], 0) / 1.2), 14, '14 pixels lit');
+  await page.click(`${BAR} .sysemu-run`);
+  assert.deepEqual((await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  await page.click(`${D} .circ-sim-btn`);   // (Try it ended: the drawing as edited)
+  await page.waitFor(() => !window.Silinx.active.circuitEditor.simulating(), [], { what: 'Try it ended' });
   // the bench in its editor, its parts view: its row, dark, its Part info; Check
   await page.eval((f) => window.SilinxApp.openFile(f), BENCH);
   // (its parts view: a bench of one Uno and its OLED drawn as its parts at once, format 6, #7925; as its components, left)

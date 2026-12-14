@@ -175,7 +175,7 @@ export function mountCircuitEditor(container, opts = {}) {
     root.classList.toggle('circ-simulating', !!sim);
     showCables(); compBtn.classList.toggle('active', !!cv);
     tools.wire.disabled = simBtn.disabled = !!cv; if (cv) rotBtn.disabled = true;   // (the parts' tools: the parts view's)
-    info.set(cv ? cv.counts : [circuitCounts(M), sim ? { text: `t = ${sim.time} ns`, cls: 'circ-time', noI18n: true } : null, sim?.load?.() ? { text: sim.load(), cls: 'circ-load' } : null].filter(Boolean));
+    info.set(cv ? cv.counts : [circuitCounts(M), sim ? { text: `t = ${sim.shownTime ?? sim.time} ns`, cls: 'circ-time', noI18n: true } : null, sim?.load?.() ? { text: sim.load(), cls: 'circ-load' } : null].filter(Boolean));
     renderSide();
     if (!readOnly) parts.renderParts();
   }
@@ -258,14 +258,14 @@ export function mountCircuitEditor(container, opts = {}) {
       }
     }
   });
-  svg.addEventListener('pointerup', () => {
+  for (const type of ['pointerup', 'pointercancel']) svg.addEventListener(type, (e) => {   // (a touch cancelled: a button let go, a move undone, #8463)
     const d = drag;
     drag = null;
     if (d?.kind === 'press' && tryIt.sim()) setInput(d.id, false, d.lever);
     if (d?.kind === 'bd-press') tryIt.boardInput(d.id, d.res, d.lever, false);   // (a board's button let go, on the bench's run, #7785)
     if (d?.kind === 'band') { pick.bandEnd(); render(); }
     if (d?.kind === 'group' && !d.moved) pick.set(d.item);
-    if (d?.kind === 'move' || d?.kind === 'wire' || d?.kind === 'group') { if (d.moved) commit(); else { M = d.base; render(); } }
+    if (d?.kind === 'move' || d?.kind === 'wire' || d?.kind === 'group') { if (d.moved && e.type === 'pointerup') commit(); else { M = d.base; render(); } }
     if (d?.refused) status(d.refused, true);
   });
   svg.addEventListener('dblclick', () => { if (tool === 'wire' && draft) endWire(); });

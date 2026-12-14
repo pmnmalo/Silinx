@@ -1,0 +1,2 @@
+In detail:
+- Fourteen more Try it tests moved from the old Try it view onto the bench's Try it: the console's tabs, the status line, a manual clock, the engine's choice, the print, a bench FPGA's buttons, the timing divider, a finger's buttons, a circuit and a terminal with the board, an OLED, a servo, a module outside the top's hierarchy, a firmware built first, an FPGA on its models (#8372 phase 6d).
