@@ -1,4 +1,5 @@
-// UI: Try it's note on its FPGA's engine (#5292; #8051 phase 6b: the Board Emulator's test moved to Try it): the
+// UI: Try it's note on its FPGA's engine (#5292; #8051 phase 6b: the Board Emulator's test moved to Try it, on the bench's
+// Try it since #8372, its engine chosen in its FPGA's box of the Try it panel): the
 // display's persistence (each digit keeps its last pattern between its refreshes) said only for a design that drives the
 // board's display (a digit's anode on a pin), on the compiled engine and on the event-driven one; a design with no display
 // wired (LEDs and switches only) has the note without it. In Portuguese the whole line, its prefix and its note, in
@@ -6,7 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryOwn, closeTry } from './try-device.js';
+import { tryOwnOnBench, stopBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -47,7 +48,7 @@ const PT_EVENT = 'o projeto é simulado a partir do seu HDL (RTL comportamental)
 const ptNote = (node, digits) => `Experimentar: bancada: ${node}: ${PT_EVENT}${digits ? `; ${PT_PERSIST[0].toLowerCase()}${PT_PERSIST.slice(1)}` : '.'}`;
 const note = (engine, digits) => engine === 'compiled' ? `${COMPILED}${digits ? ` Each ${PERSIST}` : ''}` : `${EVENT}${digits ? `; each ${PERSIST}` : '.'}`;
 
-const EMU = '.doc:not([hidden]) .sys-emu';
+const EMU = '.doc:not([hidden]) .try-panel';   // (each FPGA's box in the bench's Try it panel, #8372)
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const setLang = (page, l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
 const forget = (page) => page.eval(async () => { const [{ prefKey }, { ENGINE_KEY }] = await Promise.all([import('/js/prefs.js'), import('/core/emulate-engine.js')]); localStorage.removeItem(prefKey(ENGINE_KEY)); });
@@ -68,8 +69,8 @@ async function notesOf(page, name, src) {
   await forget(page);
   await page.eval(() => document.getElementById('console-log').replaceChildren());
   const got = {};
-  const node = await tryOwn(page);
-  assert.equal(await page.eval((e, n) => document.querySelector(`${e} .sysemu-fpga[data-node="${n}"] .sysemu-engine`).value, EMU, node), 'compiled');
+  const node = await tryOwnOnBench(page);
+  assert.equal(await page.waitFor((e, n) => document.querySelector(`${e} .sysemu-fpga[data-node="${n}"] .sysemu-engine`)?.value, [EMU, node], { what: 'its box\'s engine' }), 'compiled');
   got.compiled = await waitNote(page, node, /^the design is compiled/, 'the compiled engine\'s note');
   // the event-driven engine chosen in its side panel: run again on it
   await page.eval((e, n) => { const s = document.querySelector(`${e} .sysemu-fpga[data-node="${n}"] .sysemu-engine`); s.value = 'event'; s.dispatchEvent(new Event('change', { bubbles: true })); }, EMU, node);
@@ -80,7 +81,7 @@ async function notesOf(page, name, src) {
   assert.equal(pt.findLast((t) => /^Experimentar: bancada: .+: o projeto é simulado/.test(t)), ptNote(node, /Each|each/.test(got.event)), pt.join('\n'));
   await setLang(page, 'en');
   assert.equal(await waitNote(page, node, /^the design is simulated/, 'in English again'), got.event, 'in English again');
-  await closeTry(page);
+  await stopBench(page);
   await forget(page);
   return got;
 }

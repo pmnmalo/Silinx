@@ -1,14 +1,15 @@
-// UI: the Board Emulator on the 7-series' boards (#3704): a Basys 3 project has Try it (Emulate, Emulate on Board before
-// #5789, its RTL model only: the flow makes no simulation model) in its processes, the Silinx toolbar's Try it and, in the
-// Tasks interface, Implement's tree's (the Emulate task's before #8051); the
-// emulator opens on the board drawn as the real one (#3706), its pins the XDC's, and reacts: the
-// switches and the centre button drive the LEDs, SW0 the digit. In Portuguese; both interfaces and the Tasks interface. Its warnings Check Syntax's only.
+// UI: Try it on the 7-series' boards (#3704; the Board Emulator's until #8051, on the bench's Try it since #8372): a Basys 3
+// project has Try it (Emulate, Emulate on Board before #5789, its RTL model only: the flow makes no simulation model), not
+// in its processes (#8444), the Silinx toolbar's Try it and, in the Tasks interface, Implement's tree's (the Emulate task's
+// before #8051); Try it runs on the bench's drawing of the board, drawn as the real one (#3706), its pins the XDC's, and
+// reacts: the switches clicked and the centre button held on the drawing drive the LEDs, SW0 the digit. In Portuguese; the
+// Tasks interface. Its warnings Check Syntax's only, said once (#8455).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { rowItems, runRowItem } from './row-menu.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, clickOnBoard } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -31,15 +32,15 @@ end rtl;
 `;
 const warnings = async (page) => {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
-  // (the console's: the Check Syntax the emulator runs first, its inputs the design does not read)
+  // (the console's: the Check Syntax Try it runs first, once (#8455), its inputs the design does not read)
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), [
     'WARNING:Silinx:647 - "basys3/src/emu7.vhd" Line 3: Input <clk> is never used.', 'WARNING:Silinx:647 - "basys3/src/emu7.vhd" Line 3: Input <btn<4:1>> is never used.']);
 };
-// what the board shows: the LEDs (rounded), the rightmost digit's lit segments (a..g)
-const settled = (page, want, what) => page.waitFor((w) => {
-  const o = Object.values(window.Silinx.active?.emulator?.state()?.boards ?? {})[0];   // (Try it's board, #8051 phase 6b)
-  return o && JSON.stringify({ leds: o.leds.map((v) => Math.round(v)), digit: o.digits[0] ? o.digits[0].seg.map((v) => Math.round(v)).join('') : null }) === w;
-}, [JSON.stringify(want)], { what });
+// what the board shows on the bench's run: the LEDs (rounded), the rightmost digit's lit segments (a..g)
+const settled = (page, node, want, what) => page.waitFor((n, w) => {
+  const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n), o = ed.sim()?.boards()[p.id];
+  return o && JSON.stringify({ leds: o.leds.map((v) => Math.round(v)), digit: o.digits?.[0] ? o.digits[0].seg.map((v) => Math.round(v)).join('') : null }) === w;
+}, [node, JSON.stringify(want)], { what });
 const ZERO = '1111110', ONE = '0110000';
 // (the LEDs the design drives: its led's 8, LD0..LD7)
 const LEDS = (...on) => Array.from({ length: 8 }, (_, k) => (on.includes(k) ? 1 : 0));
@@ -52,25 +53,23 @@ async function basys3(page, name) {
   assert.match(await readWs(env, name, 'basys3/constraints/emu7.xdc'), /set_property -dict \{ PACKAGE_PIN V17 IOSTANDARD LVCMOS33 \} \[get_ports \{sw\[0\]\}\]/);
 }
 
-/** The emulator running, and reacting: SW0 and SW2 on, BTNC held; then all released. */
+/** Try it on the bench running, and reacting: SW0 and SW2 clicked on, BTNC held, on the board's drawing. */
 async function reacts(page) {
-  // the Basys 3 drawn as the real board (#3706): its name and the device's (Try it's), 4 digits, 16 LEDs, 16 switches, 5 buttons; its clock the XDC's
-  assert.deepEqual(await page.eval(() => {
-    const b = document.querySelector('.doc:not([hidden]) .emu-board-wrap');
-    return [b?.querySelector('.emu-board-note [data-no-i18n]').textContent, !!b.querySelector('.emu-pcb'), ...['svg[viewBox="0 0 44 64"]', '.emu-led', '.emu-sw', '.emu-btn'].map((s) => b.querySelectorAll(s).length)];
-  }), ['Digilent Basys 3 — basys3', true, 4, 16, 16, 5]);
-  assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-board-note').textContent), /Clock clk: 100 MHz on the board/);
-  await settled(page, { leds: LEDS(), digit: ZERO }, 'at rest');
+  const node = await tryOwnOnBench(page), sel = await boardArtOf(page, node);
+  // the Basys 3 drawn as the real board (#3706): 4 digits, 16 LEDs, 16 switches, 5 buttons
+  assert.deepEqual(await page.eval((s) => ['svg[viewBox="0 0 44 64"]', 'rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), sel), [4, 16, 16, 5]);
+  await settled(page, node, { leds: LEDS(), digit: ZERO }, 'at rest');
   // (the parts by their names on the board: sw0, btn0 = BTNC)
-  const click = (part, opts) => page.click(`.doc:not([hidden]) [data-part="${part}"] > *`, opts?.shift ? { modifiers: 8 } : {});
-  await click('sw0');
-  await settled(page, { leds: LEDS(0), digit: ONE }, 'SW0 on: LD0, the digit 1');
-  await click('sw2');
-  await settled(page, { leds: LEDS(0, 2), digit: ONE }, 'SW2 on: LD2');
-  await click('btn0', { shift: true });
-  await settled(page, { leds: LEDS(0, 2, 4), digit: ONE }, 'BTNC held: LD4');
-  await click('sw0');
-  await settled(page, { leds: LEDS(2, 4), digit: ZERO }, 'SW0 off: the digit 0');
+  await clickOnBoard(page, sel, 'sw0');
+  await settled(page, node, { leds: LEDS(0), digit: ONE }, 'SW0 on: LD0, the digit 1');
+  await clickOnBoard(page, sel, 'sw2');
+  await settled(page, node, { leds: LEDS(0, 2), digit: ONE }, 'SW2 on: LD2');
+  const release = await clickOnBoard(page, sel, 'btn0', { hold: true });
+  await settled(page, node, { leds: LEDS(0, 2, 4), digit: ONE }, 'BTNC held: LD4');
+  await release();
+  await settled(page, node, { leds: LEDS(0, 2), digit: ONE }, 'BTNC let go');
+  await clickOnBoard(page, sel, 'sw0');
+  await settled(page, node, { leds: LEDS(2), digit: ZERO }, 'SW0 off: the digit 0');
 }
 
 uiTest('#3704 a Basys 3 project: Try it (Emulate before #8051), the toolbar\'s Try it; the emulator on the XDC\'s pins, reacting; in Portuguese', E, async (page) => {
@@ -85,7 +84,6 @@ uiTest('#3704 a Basys 3 project: Try it (Emulate before #8051), the toolbar\'s T
   if (await page.eval(() => !!document.querySelector('#toolbar .m-step[data-step="try"]'))) {
     assert.equal(await page.eval(() => document.querySelector('#toolbar .m-step[data-step="try"]').disabled), false);
   }
-  await tryOwn(page);
   await reacts(page);
   // in Portuguese: no Experimentar row (#8444), nor Emular
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -117,7 +115,6 @@ uiTest('#3704 #8051 the Tasks interface: a Basys 3 project, no Emulate task: Imp
   // (the device's menu: Implement's own, then its Try it, #7785)
   assert.deepEqual((await rowItems(page, '#procs', dev)).slice(0, 3), ['Program FPGA', 'Try it', 'Add Source…']);
   // the Board Emulator (its view, until it is retired), in Design
-  await tryOwn(page);
   await reacts(page);
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

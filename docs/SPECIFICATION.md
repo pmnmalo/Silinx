@@ -1140,7 +1140,9 @@ toolbar's and the Bench's menu's Try it, `tryBench`; its Processes' too before #
 in the bench's Try it's worker, its view mounted headless (`mountSystemEmulator` with `headless`, `name: 'Try it:
 bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from its own simulation (`benchFace`: the
 bench's circuit device's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
-and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the run. An Explorer 16/32 on the bench (#8362,
+and the boards' switches and buttons (`data-input="bd-sw|bd-btn"`) set in the run, an FPGA board's button let go held
+down, drawn pressed, until the design has run with it (as the Board Emulator's: 100 ms of the user's time at the set rate,
+a click while paused taken on Run, #8457). An Explorer 16/32 on the bench (#8362,
 `web/js/circuit-draw-explorer.js`) has its own parts drawn where the board has them (`EXPLORER_PLACES`): its LEDs D3–D10,
 its buttons S3, S6, S5, S4, its LCD's glass, R6's knob, the TC1047A; on the run its LEDs lit, its LCD's rows, a button
 pressed while held (by its name, `bd-btn`; let go, held until the PIC24 has had it for a real press, the System
@@ -2130,7 +2132,7 @@ device's row, the bench's row, its toolbar's Try it, a link's) checks first: the
 ("Pins not set", I/O Pin Planning one click away) and its constraints its board's (another board's: said, their
 regeneration offered); then the firmware and the models made, as before. It runs again when the design changes (a
 source saved with a change, a drawing, its pins): "Try it: the design changed: run again." (the bench's "Try it: bench:
-…"), its checks first and quietly, its engines and its rate kept, the document in front kept in front (one the person brings
+…", its pins read again, the constraints' as they are then, #8456), its checks first and quietly, its engines and its rate kept, the document in front kept in front (one the person brings
 forward while it runs stays there, #8175); a netlist model's
 run is not, said once ("the design changed — the <model> model tried is the one before; try it again to update it.").
 A netlist model with a cell or an entity that has no model (it would run as an empty black box) is said, each error an

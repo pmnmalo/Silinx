@@ -108,9 +108,20 @@ export const benchLeds = (page, node) => page.eval((n) => {
   return ed.sim().boards()[p.id]?.leds?.map((v) => Math.round(v)) ?? null;
 }, node);
 
+/** Until the board `node`'s LEDs on the bench's run (benchLeds') pass `ok` (a test run here, in node): them. */
+export async function untilBenchLeds(page, node, ok, { what = 'the board\'s LEDs', timeout = 20000 } = {}) {
+  const t0 = Date.now();
+  for (let l; ; await new Promise((r) => setTimeout(r, 50))) {
+    l = await benchLeds(page, node);
+    if (l && ok(l)) return l;
+    if (Date.now() - t0 > timeout) throw new Error(`timed out after ${timeout} ms waiting for ${what} (last: ${JSON.stringify(l)})`);
+  }
+}
+
 /** A click on the board's part `part` ([data-part]) of the drawing `sel` (boardArtOf's): a switch toggled, a button
- *  pressed and let go, as the mouse does it; `hold`: a button held down (released by the next click elsewhere, or never). */
-export async function clickOnBoard(page, sel, part, { hold = false } = {}) {
+ *  pressed and let go, as the mouse does it (`touch`: a finger, Chrome only); `hold`: a button held down, let go by what
+ *  it returns. */
+export async function clickOnBoard(page, sel, part, { hold = false, touch = false } = {}) {
   const where = () => page.eval((s, p) => {
     const el = document.querySelector(`${s} [data-part="${p}"]`), r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
     const c = el.closest('svg.circuit-editor, .circ-canvas svg')?.getBoundingClientRect() ?? el.ownerSVGElement.getBoundingClientRect();
@@ -125,6 +136,13 @@ export async function clickOnBoard(page, sel, part, { hold = false } = {}) {
     else await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.cx, y: at.cy, deltaX: dx, deltaY: dy });
     at = await where();
     if (!at.seen) throw new Error(`${part}: not to be clicked, under another element`);
+  }
+  if (touch) {
+    // (a finger's tap, Chrome's touch events: CDP's)
+    const lift = () => page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y, id: 1, radiusX: 1, radiusY: 1, force: 1 }] });
+    if (!hold) await lift();
+    return lift;
   }
   await page.mouse('mouseMoved', at.x, at.y);
   await page.mouse('mousePressed', at.x, at.y);

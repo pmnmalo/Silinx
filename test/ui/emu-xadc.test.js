@@ -1,4 +1,4 @@
-// UI (#5385, #8166; the Board Emulator's until #8051 phase 6): Try it's analog inputs on a Basys 3: a design reading its XADC's VAUX6 (test/xadc-design.mjs)
+// UI (#5385, #8166; the Board Emulator's until #8051 phase 6, on the bench's Try it since #8372): Try it's analog inputs on a Basys 3: a design reading its XADC's VAUX6 (test/xadc-design.mjs)
 // runs on the event-driven engine (the compiled one has no model of the XADC: said in the console); the side panel's
 // "Analog inputs (XADC)": VAUX6's knob at 0.5 V, then 1 V, the LEDs the code's top bits; the die temperature set; in
 // Portuguese. Both interfaces.
@@ -7,13 +7,16 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { XADC_TOP } from '../xadc-design.mjs';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench, benchLeds } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const leds = (page) => page.eval(() => Object.values(window.Silinx.active?.emulator?.state()?.boards ?? {})[0]?.leds.slice(0, 8).map((v) => Math.round(v)).join(''));
+let node = null;
+// (the bench's board `n`'s LD0..LD7, LD0 first, are `want`)
+const LIT = (n, want) => { const ed = window.Silinx.active.circuitEditor, p = ed.getModel().parts.find((q) => (q.label || q.id) === n); return ed.sim().boards()[p.id]?.leds?.slice(0, 8).map((v) => Math.round(v)).join('') === want; };
+const leds = async (page) => (await benchLeds(page, node))?.slice(0, 8).join('');
 const knob = (page, v) => page.eval((x) => { const k = document.querySelector('.doc:not([hidden]) .emu-xadc-volts'); k.value = String(x); k.dispatchEvent(new Event('input')); }, v);
 
 uiTest('#5385 #8166 Try it: an XADC\'s VAUX6 set by its knob, the LEDs its code; its temperature; Portuguese', E, async (page) => {
@@ -22,17 +25,16 @@ uiTest('#5385 #8166 Try it: an XADC\'s VAUX6 set by its knob, the LEDs its code;
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.setView('impl');
   await page.treeRow('#hier', 'adcled');
-  await tryOwn(page);
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .emu-xadc'), [], { what: 'its XADC box', timeout: 60000 });
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .emu-xadc'), [], { what: 'emulator running, its XADC box' });
+  node = await tryOwnOnBench(page);
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .emu-xadc'), [], { what: 'its XADC box in the Try it panel', timeout: 60000 });
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-xadc h4').textContent), 'Analog inputs (XADC)');
   // VAUX6 at 0.5 V: 2048, its top 8 bits 1000 0000 (LD7 lit; the LEDs listed from LD0)
   await page.eval(() => { const s = document.querySelector('.doc:not([hidden]) .emu-xadc-in'); s.value = 'vaux6'; s.dispatchEvent(new Event('change')); });
   await knob(page, 0.5);
-  await page.waitFor((want) => Object.values(window.Silinx.active.emulator.state().boards)[0].leds.slice(0, 8).map((v) => Math.round(v)).join('') === want, ['00000001'], { what: 'LD7 lit', timeout: 20000 });
+  await page.waitFor(LIT, [node, '00000001'], { what: 'LD7 lit', timeout: 20000 });
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-xadc-v').textContent), '0.500 V');
   await knob(page, 1);
-  await page.waitFor((want) => Object.values(window.Silinx.active.emulator.state().boards)[0].leds.slice(0, 8).map((v) => Math.round(v)).join('') === want, ['11111111'], { what: 'all lit', timeout: 20000 });
+  await page.waitFor(LIT, [node, '11111111'], { what: 'all lit', timeout: 20000 });
   // the die temperature: its model's signal
   await page.fill('.doc:not([hidden]) .emu-xadc-temp', '60');
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-xadc-temp').value), '60');

@@ -1,11 +1,11 @@
-// UI: Try it's compiled engine with Xilinx primitives (#429; the Board Emulator's until #8051 phase 6, #8167: Try it
+// UI: Try it's compiled engine with Xilinx primitives (#429; the Board Emulator's until #8051 phase 6, on the bench's Try it since #8372; #8167: Try it
 // elaborated the design without its primitives, its LEDs off): a design on a DCM's 25 MHz clock
 // (CLKFX = CLKIN / 2) reading a block RAM ROM (RAMB16_S9, INIT_00) runs on the compiled engine, at the
 // board's speed; its LEDs show the ROM's bytes in turn.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench, untilBenchLeds } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -43,12 +43,11 @@ uiTest('#8167 Try it: a design with a DCM and a block RAM runs on the compiled e
   await makeProject(env, { name: 'EmuPrims', board: 'basys2', files: { 'src/prm.vhd': EMU_PRIMS }, top: 'prm' });
   await page.openProject('EmuPrims');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
-  await tryOwn(page);
-  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .sysemu-engine').value), 'compiled', 'the DCM and the RAMB16 have models: the compiled engine runs it');
+  const node = await tryOwnOnBench(page);
+  assert.equal(await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-engine')?.value, [], { what: 'its box\'s engine in the Try it panel' }), 'compiled', 'the DCM and the RAMB16 have models: the compiled engine runs it');
   // the ROM's first byte (FF: every LED on), then the next ones (02: LD1 only, then 04…) at 10 a second
-  const leds = () => page.eval(() => Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => (v > 0.5 ? 1 : 0)).join(''));
-  await page.waitFor(() => Object.values(window.Silinx.active.emulator.state().boards)[0].leds.every((v) => v > 0.5), [], { what: 'the ROM byte FF on the LEDs' });
-  await page.waitFor(() => { const l = Object.values(window.Silinx.active.emulator.state().boards)[0].leds; return l[1] > 0.5 && l.filter((v) => v > 0.5).length === 1; }, [], { what: 'the ROM byte 02 on the LEDs', timeout: 30000 });
-  assert.match(await leds(), /^[01]{8}$/);
+  await untilBenchLeds(page, node, (l) => l.every((v) => v === 1), { what: 'the ROM byte FF on the LEDs' });
+  const l = await untilBenchLeds(page, node, (x) => x[1] === 1 && x.filter((v) => v === 1).length === 1, { what: 'the ROM byte 02 on the LEDs', timeout: 30000 });
+  assert.match(l.join(''), /^[01]{8}$/);
   assert.deepEqual(page.dialogs, []);
 });

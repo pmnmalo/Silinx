@@ -1,10 +1,11 @@
-// UI (#1401): Try it follows the design (#8051 phase 6b: the Board Emulator's test moved to Try it): a source saved with a
+// UI (#1401): Try it follows the design (#8051 phase 6b: the Board Emulator's test moved to Try it; on the bench's Try it
+// since #8372, its pins read again, #8456: the LED lit by SW0 clicked on the drawing the one on its new pin): a source saved with a
 // change, or the constraints (the pins) changed, run it again, its settings kept, behind the document in front (whose
 // task stays in front); a save with no change runs nothing again. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryOwn, TRY_DOC } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, clickOnBoard, BENCH_DOC } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -13,15 +14,19 @@ const E = () => env;
 
 const INV = 'library ieee; use ieee.std_logic_1164.all;\nentity inv is port (sw : in std_logic; led : out std_logic); end inv;\narchitecture r of inv is begin led <= not sw; end r;\n';
 const UCF = 'NET "sw" LOC = "P11";\nNET "led" LOC = "M5";\n';
-const AGAIN = 'Try it: the design changed: run again.';
+const AGAIN = 'Try it: bench: the design changed: run again.';
 const runs = (page) => page.eval((t) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length, AGAIN);
-const ran = (page, n, what, timeout = 60000) => page.waitFor((t, k, d) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length === k
-  && window.SilinxApp.findDoc(d)?.emulator?.boards().length === 1, [AGAIN, n, TRY_DOC], { what, timeout });
+const ran = (page, n, what, timeout = 60000) => page.waitFor((t, k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length === k
+  && window.Silinx.active?.circuitEditor?.simulating?.() !== false, [AGAIN, n], { what, timeout });
+const readies = (page, n, what) => page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => / ready, 1 board\(s\)\.$/.test(l.textContent)).length === k, [n], { what, timeout: 60000 });
+// (the board's drawn LD0 and LD1 lit: led on M5 is LD0, on M11 LD1)
+const drawn = (page, sel, want, what) => page.waitFor((s, w) => ['led0', 'led1'].map((p) => (document.querySelector(`${s} [data-part="${p}"]`)?.classList.contains('circ-bd-on') ? 1 : 0)).join('') === w, [sel, want], { what, timeout: 30000 });
 
 uiTest('#1401 Try it runs the design again when a source or the constraints change, behind the document in front', E, async (page) => {
   await makeProject(env, { name: 'EmuRefresh', top: 'inv', board: 'basys2', files: { 'basys2/src/inv.vhd': INV, 'basys2/constraints/inv.ucf': UCF }, constraints: 'basys2/constraints/inv.ucf' });
   await page.openProject('EmuRefresh');
-  await tryOwn(page);
+  const node = await tryOwnOnBench(page), sel = await boardArtOf(page, node);
+  await drawn(page, sel, '10', 'LD0 lit: led <= not sw, sw off');
   // the source opened in front, saved with no change: nothing run again
   await page.eval(() => window.SilinxApp.openFile('basys2/src/inv.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/src/inv.vhd', [], { what: 'the source' });
@@ -37,11 +42,14 @@ uiTest('#1401 Try it runs the design again when a source or the constraints chan
   await page.waitFor(() => window.Silinx.active?.id === 'file:basys2/constraints/inv.ucf', [], { what: 'the UCF' });
   await page.eval(async () => { const d = window.Silinx.active; d.editor.setValue(d.editor.getValue().replace('M5', 'M11')); await d.save(); });
   // (run again with them: by a run of their own, or already by the source's when they were saved while it checked the
-  // design, the pins read after its Check Syntax: on a slow machine; its LED on its new pin either way)
-  await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.running
-    && window.SilinxApp.findDoc(d).emulator.boards()[0]?.wiring.bits.find((b) => b.port === 'led')?.loc === 'M11', [TRY_DOC], { what: 'run again with the new pins', timeout: 60000 });
-  assert.ok(await runs(page) >= 1);
+  // design, the pins read after its Check Syntax: on a slow machine; its LED on its new pin either way: SW0 on lights LD1)
+  await ran(page, 2, 'run again with the new pins');
+  await readies(page, 3, 'run again ready');
   assert.equal(await page.eval(() => window.Silinx.active.id), 'file:basys2/constraints/inv.ucf');
+  // (the bench brought to the front, SW0 clicked on its drawing: LD1 lit, the LED on its new pin)
+  await page.eval((d) => window.SilinxApp.activateDoc(window.SilinxApp.findDoc(d)), BENCH_DOC);
+  await clickOnBoard(page, sel, 'sw0');
+  await drawn(page, sel, '01', 'led on M11: LD1 lit by SW0');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 240000 });
@@ -49,12 +57,19 @@ uiTest('#1401 Try it runs the design again when a source or the constraints chan
 // #8177: the run again held after it has read its pins from disk (web/js/try-it.js withOwnPins), the constraints changed
 // then and read again by a check (processes.js loadUcfText, as the debounced check does): the design as run is the one
 // before that change, so the change runs again, on its new pins
-const loc = (page) => page.eval((d) => window.SilinxApp.findDoc(d)?.emulator?.boards()[0]?.wiring.bits.find((b) => b.port === 'led')?.loc ?? null, TRY_DOC);
+// (SW0 clicked on the bench's drawing, the bench in front: the LED lit on its pin, LD0 on M5, LD1 on M11; clicked again)
+async function ledOn(page, sel, want, what) {
+  await page.eval((d) => window.SilinxApp.activateDoc(window.SilinxApp.findDoc(d)), BENCH_DOC);
+  await clickOnBoard(page, sel, 'sw0');
+  await drawn(page, sel, want, what);
+  await clickOnBoard(page, sel, 'sw0');
+  await drawn(page, sel, '00', `${what}: SW0 off again`);
+}
 uiTest('#8177 Try it: constraints changed while a run again is being prepared run again, on the new pins', E, async (page) => {
   await makeProject(env, { name: 'EmuHold', top: 'inv', board: 'basys2', files: { 'basys2/src/inv.vhd': INV, 'basys2/constraints/inv.ucf': UCF }, constraints: 'basys2/constraints/inv.ucf' });
   await page.openProject('EmuHold');
-  const node = await tryOwn(page);
-  await page.waitFor((d, n) => Math.round(window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.[n]?.leds?.[0] ?? 0) === 1, [TRY_DOC, node], { what: 'LD0 lit: led <= not sw, sw off' });
+  const node = await tryOwnOnBench(page), sel = await boardArtOf(page, node);
+  await drawn(page, sel, '10', 'LD0 lit: led <= not sw, sw off');
   // (the next pins' read of a run held, until released)
   await page.eval(async () => {
     const { api } = await import('/js/api.js');
@@ -81,12 +96,12 @@ uiTest('#8177 Try it: constraints changed while a run again is being prepared ru
   }, UCF.replace('M5', 'M11'));
   // the held run ends, on the pins it read (M5: LD0, off now, led <= sw); the change's check then runs it again, on M11
   await page.eval(() => window.__hold.release());
-  await page.waitFor((d, n) => Math.round(window.SilinxApp.findDoc(d)?.emulator?.state()?.boards?.[n]?.leds?.[0] ?? 1) === 0, [TRY_DOC, node], { what: 'the held run running, LD0 off', timeout: 60000 });
-  assert.equal(await loc(page), 'M5');
+  await readies(page, 2, 'the held run ready');
+  await drawn(page, sel, '00', 'the held run running, LD0 off');
+  await ledOn(page, sel, '10', 'the held run on the pins it read: M5, LD0');
   await page.eval(() => dispatchEvent(new CustomEvent('silinx:design-changed')));
-  await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.running
-    && window.SilinxApp.findDoc(d).emulator.boards()[0]?.wiring.bits.find((b) => b.port === 'led')?.loc === 'M11', [TRY_DOC], { what: 'run again with the new pins', timeout: 60000 });
-  assert.equal(await loc(page), 'M11');
+  await readies(page, 3, 'run again with the new pins');
+  await ledOn(page, sel, '01', 'run again on the new pins: M11, LD1');
   assert.ok(await runs(page) >= 2, 'run again for the change saved while it was prepared');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

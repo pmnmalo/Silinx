@@ -11,7 +11,6 @@
 import { S, findDoc } from './app.js';
 import { api } from './api.js';
 import { uiLog, logError } from './console.js';
-import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { partDefOf, sensePin } from '/core/circuit-parts.js';
 import { emulateNodesOf } from '/core/bench-alone.js';
@@ -33,12 +32,16 @@ export async function startBenchTry({ path, root, render, model, single = null }
   asked = null;
   const { tryChecks, withOwnPins } = await import('./try-it.js');
   const { shownSystem } = await import('./design-bench.js');
+  const { designNow } = await import('./bench-emu-open.js');
+  // (the design as run, taken before the run reads it, its pins too: a change saved meanwhile runs again, #8177, #8456)
+  const ran = designNow();
   // (a single FPGA project's bench: its own System, `single`, its board's node the project's device; every node runs)
   const s = single ? { file: path, system: await withOwnPins(single) } : shownSystem();
   if (!s?.system) { logError(`${BENCH_RUN}: ${s ? `${s.file} is not read` : 'the project has no bench of devices'}`); return null; }
   const nodes = choice?.nodes ?? (single ? null : emulateNodesOf(S.project, s.system));
   // (Try it's checks first, #8051 phase 4: its documents saved, its drawings' code made, each FPGA that runs checked)
-  if (!await tryChecks(s.system.nodes.filter((n) => !nodes || nodes.includes(n.id)).map((n) => n.module))) return null;
+  // (once: a device's Try it ran them before it asked, #8455)
+  if (!choice?.checked && !await tryChecks(s.system.nodes.filter((n) => !nodes || nodes.includes(n.id)).map((n) => n.module))) return null;
   const pj = S.project?.name;
   const R = await (await import('./bench-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes, models: choice?.models ?? null, as: 'Try it', reopen: false });
   if (!R || S.project?.name !== pj) return null;
@@ -51,37 +54,41 @@ export async function startBenchTry({ path, root, render, model, single = null }
     drawn: (node) => model().parts.some((p) => (p.label || p.id) === node) });
   // (its circuit node: the bench's)
   const id = () => R.system().nodes.find((n) => n.circuit === path)?.id;
-  const stopAgain = runAgain(v, choice?.netlist ?? null);
-  return { sim: benchFace(v, model, id), stop: () => { stopAgain(); v.destroy(); } };
+  // (its pins read again for each run again: a single project's, its constraints', #8456)
+  const stopAgain = runAgain(v, { netlist: choice?.netlist ?? null, ran, now: designNow, refresh: single ? async () => { s.system = await withOwnPins(single); } : null });
+  return { sim: benchFace(v, model, id, render), stop: () => { stopAgain(); v.destroy(); } };
 }
 
-// the bench's run `v` run again when the design changes (#8051 phase 4, as a device's Try it: a source saved, a drawing):
-// its devices compiled again, the bench's drawing as it is; a `netlist` model's (a device's Try it on its Post-Synthesis…
-// model, #8372) said instead, as the Board Emulator's; what stops it
-function runAgain(v, netlist = null) {
-  const now = () => JSON.stringify(designState.sources.map((x) => [x.path, x.text]));
-  let ran = now(), soon = null, said = false;
+// the bench's run `v` run again when the design changes (#8051 phase 4, as a device's Try it: a source saved, a drawing, its
+// pins, #8456): its devices compiled again, the bench's drawing as it is, `refresh()` first (its pins read again); `now()`
+// the design as it is (bench-emu-open.js designNow, the constraints read again first), `ran` as it runs; a `netlist`
+// model's (a device's Try it on its Post-Synthesis… model, #8372) said instead, as the Board Emulator's; what stops it
+function runAgain(v, { netlist = null, ran, now, refresh = null }) {
+  let soon = null, said = false, stopped = false;
   const changed = () => {
     clearTimeout(soon);
-    soon = setTimeout(() => {
-      if (now() === ran) return;
+    soon = setTimeout(async () => {
+      await (await import('./processes.js')).loadUcfText();
+      if (stopped || now() === ran) return;
       if (netlist) {
         if (!said) { said = true; uiLog(`WARNING: ${BENCH_RUN}: the design changed — the ${netlist} model tried is the one before; try it again to update it.`, 'warn'); }
         return;
       }
       ran = now();
       uiLog(`${BENCH_RUN}: the design changed: run again.`);
-      v.restart();
+      await refresh?.();
+      if (!stopped) v.restart();
     }, 800);
   };
   addEventListener('silinx:design-changed', changed);
-  return () => { clearTimeout(soon); removeEventListener('silinx:design-changed', changed); };
+  return () => { stopped = true; clearTimeout(soon); removeEventListener('silinx:design-changed', changed); };
 }
 
 // the circuit editor's simulation's face of the run `v` (`model()` the bench's circuit, `id()` its node's): what it draws
 // and sets
-function benchFace(v, model, id) {
+function benchFace(v, model, id, render = () => {}) {
   const ins = {};   // (each board's switches and buttons as set, { node: { sw0: true } })
+  const presses = {};   // (each FPGA button's presses counted: a let go's hold ended shows it up unless pressed again since, #8457)
   const boards = () => v.boards();
   const bench = () => boards().find((b) => b.id === id());
   const mine = () => { const b = bench(); return b ? v.state()?.boards?.[b.id] ?? null : null; };
@@ -106,8 +113,11 @@ function benchFace(v, model, id) {
     /** A board's switch or button (`res`, its index `k`) on or off, as the Board Emulator's; a microcontroller board's
      *  button by its name (`res`: the Explorer 16/32's S3, #8362), as the System Emulator's. */
     board(id, res, k, on) {
-      const p = part(id), node = p?.label || id, b = boards().find((x) => x.id === node);
-      (ins[node] ??= {})[`${res}${k}`] = !!on;   // (shown as set, a button the design leaves unused too)
+      const p = part(id), node = p?.label || id, b = boards().find((x) => x.id === node), key = `${res}${k}`;
+      const x = b?.wiring && b.inputs.find((y) => y.res === res && y.idx === k);
+      // (shown as set, a button the design leaves unused too; an FPGA's button let go shown down while the run holds it, #8457)
+      const mine = (ins[node] ??= {});
+      if (!(x?.kind === 'btn' && !on)) mine[key] = !!on;
       if (!b?.wiring) {
         // (a button by its name or its pin, held as the System Emulator's: the Explorer's, a LaunchPad's, the Nucleo's B1,
         // #8366; a micro:bit's A and B low while pressed, on a free pin, floating once let go)
@@ -117,9 +127,13 @@ function benchFace(v, model, id) {
         if (!y && mb && b?.inputs.some((x) => x.kind === 'pin' && x.pin === mb)) v.set(node, mb, on ? 0 : null);
         return;
       }
-      const x = b.inputs.find((y) => y.res === res && y.idx === k);
-      // (pressed 1, let go 0: an active-low button's level the run's, core/bench-emu.js, #8364)
-      if (x) v.set(node, x.pin, on ? 1 : 0);
+      // (pressed 1, let go 0: an active-low button's level the run's, core/bench-emu.js, #8364; a button let go held down
+      // until the design has run with it, PRESS_MS of the board's time, as the Board Emulator's, #3109, #5331, #8457)
+      if (x?.kind === 'btn') {
+        const n = `${node}.${key}`, press = (presses[n] ?? 0) + (on ? 1 : 0);
+        if (on) presses[n] = press;
+        v.hold(node, x.pin, !!on, { fpga: true, released: () => { if (presses[n] === press) { mine[key] = false; render(); } } });
+      } else if (x) v.set(node, x.pin, on ? 1 : 0);
     },
     /** A board's analog part (`res`: the Explorer 16/32's R6, its TC1047A, #8362) a step down (dir −1) or up (1): R6 a
      *  twentieth of its travel, the temperature a degree, within their ranges. */
@@ -155,14 +169,15 @@ let asked = null;
 
 /** A device's Try it on the bench's drawing (#8372: the emulator's view of its own gone, Try it runs on the circuit): the
  *  bench opened, its Try it (re)started with `nodes` alone (the ids of the nodes that run; null: the Try it Properties')
- *  on `models` (their FPGAs' models; null: the Try it Properties'), `netlist` the model's name when it is a netlist's.
+ *  on `models` (their FPGAs' models; null: the Try it Properties'), `netlist` the model's name when it is a netlist's;
+ *  `checked`: Try it's checks run already (the device's Try it's, not run again, #8455).
  *  Whether it started. */
-export async function tryOnBench({ nodes = null, models = null, netlist = null } = {}) {
+export async function tryOnBench({ nodes = null, models = null, netlist = null, checked = false } = {}) {
   await (await import('./drawings.js')).openCircuit(BENCH_PATH);
   const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;
   if (!ed) return false;
   if (ed.simulating()) ed.toggleSim();
-  asked = { nodes, models, netlist };
+  asked = { nodes, models, netlist, checked };
   ed.toggleSim();
   return true;
 }

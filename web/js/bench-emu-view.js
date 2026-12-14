@@ -39,7 +39,7 @@ import { statusLine } from './status-line.js';
 import { mountSideFold } from './side-fold.js';
 import { panelToggle, PROPS_KEY } from './narrow.js';
 import { emulationBoards, pinOf } from '/core/bench-emu.js';
-import { pressHolds, PRESS_MS } from '/core/emulate-press.js';
+import { pressHolds, pressEnd, PRESS_MS } from '/core/emulate-press.js';
 import { runTimeText, esp32EngineText, readyText } from '/core/bench-run.js';
 import { unsaid } from '/core/bench-said.js';
 import { nextFrame, watchSeen, hiddenPref, setHiddenPref } from './when-hidden.js';
@@ -81,6 +81,13 @@ function statusPace() {
 }
 const STEP_PS = 100e6;     // Step in a System of several FPGA nodes or none: one step of its scheduler (ps), 100 µs
 const BEHIND = 200e9;      // behind real time by more (ps): the backlog dropped
+
+// an FPGA board's button let go: when the run lets it go (from its press's board time), as the Board Emulator's
+// (core/emulate-press.js pressEnd, #8457): PRESS_MS of the user's time at a set rate (`factor` of real time, in cycles a
+// second of its clock, `period` ps), of the board's own at Max speed or real time; at most HOLD_MAX_MS at the run's
+// measured `rate` (of real time); at least a clock cycle
+const fpgaPressEnd = (period = 20000, { max, factor, rate }) => from => pressEnd({ from, period,
+  speed: max || factor === 1 ? 'real' : factor * 1e12 / period, rate: rate ? rate * 1e12 / period : 0 });
 
 export function mountSystemEmulator(host, opts) {
   injectStyle();
@@ -362,12 +369,12 @@ export function mountSystemEmulator(host, opts) {
     },
     /** A board's or a circuit's input set to `value` (its pin: core/bench-emu.js setBoardInput's), as its click does. */
     set(node, pin, value) { ready?.set(node, pin, value); },
-    /** A processor board's button (its pin: the Explorer 16/32's S3, #8362) pressed (on) or let go as the System Emulator's
-     *  click does: let go, held down until its processor has had it for PRESS_MS of the boards' time (#5618). */
-    hold(node, pin, on) {
-      const key = `${node}.${pin}`;
+    /** A processor board's button (its pin: the Explorer 16/32's S3, #8362), an FPGA's (`fpga`: fpgaPressEnd, #8457) pressed
+     *  (on) or let go as its click does: let go, held down for PRESS_MS (#5618), then `released()`. */
+    hold(node, pin, on, { released = null, fpga = false } = {}) {
+      const key = `${node}.${pin}`, until = fpga ? fpgaPressEnd(ready?.inputs.plan.fpga.find(f => f.id === node)?.clock.period, { max, factor, rate }) : from => from + PRESS_MS * 1e9;
       if (on) { holds.press(key, { now: clock.now, busy: !!clock.busy }); ready?.set(node, pin, 1); return; }
-      holds.release(key, { until: from => from + PRESS_MS * 1e9, now: clock.now, go: () => ready?.set(node, pin, 0) });
+      holds.release(key, { until, now: clock.now, go: () => { ready?.set(node, pin, 0); released?.(); } });
     },
     send(node, bytes) { ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785)
     terminals: () => ready?.terminals ?? [],
