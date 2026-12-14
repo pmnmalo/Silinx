@@ -2103,6 +2103,8 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   one to its OFF side, Terasic's red push button pressed in); on again, its design started again from now (the console
   saying when the event-driven engine cannot), as the MCP's `try_it` `power` control. Every FPGA board's drawing has
   one where the old view had it, the DE0-CV's red button too (#8504: a place of its drawing, as the DE1-SoC's).
+- **No menu while it runs** (#8506, the old view's #1985): a context menu over a part of the bench (a finger's long press
+  holding a board's button on a tablet) opens none, Silinx's nor the browser's.
 - **Its clock in the console** (#8496: the old view's note under its board): once, when Try it first runs, a line per
   FPGA, `Try it: bench: <node>: Clock clk: 50 MHz on the board` (assumed when its constraints have none, a manual clock's
   buttons, or no clock), and after it `· not emulated: …` the parts its design wires that the run does not show (not its

@@ -43,8 +43,10 @@ export function mountPartMenu({ svg, readOnly, trying, select, render, deleteSel
   svg.addEventListener('contextmenu', (e) => {
     // (the element under the pointer: the canvas holds the pointer since its press, its event's target the canvas)
     const g = (document.elementFromPoint(e.clientX, e.clientY) ?? e.target).closest?.('[data-kind=part]');
-    if (!g || trying()) return;
+    if (!g) return;
     e.preventDefault();
+    // (while trying it, no menu: the browser's neither, a finger's long press on a board's button holding it, #8506)
+    if (trying()) return;
     select(g.dataset.id);
     render();
     const info = { label: 'Part Info…', action: () => showPartInfo(svg.closest('.circuit-editor') ?? svg.parentElement, part?.(g.dataset.id)?.type) };
