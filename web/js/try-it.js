@@ -97,6 +97,9 @@ async function tryOwn(quiet, emu) {
   if (!await tryChecks([top])) return false;
   const { loadUcfText } = await import('./processes.js');
   const ucf = await loadUcfText();
+  // (the design as run: as it is before the run reads its pins from disk (ownSystem), a change saved meanwhile run again,
+  // at worst once more than needed, #8177)
+  const ran = (await import('./bench-emu-open.js')).designNow();
   // (no pins set: said first, I/O Pin Planning one click away; a run again on a change says nothing, as the Board
   // Emulator's, #1508)
   if (!quiet && !await (await import('./pins-check.js')).pinsReady(ucf, 'emulate', () => app.openPinPlanner(top), S.project.device)) return false;
@@ -107,7 +110,7 @@ async function tryOwn(quiet, emu) {
   if (!quiet) uiLog(`Try it: ${top} on its board`);
   // (on the bench's drawing, #8372: the bench's own Try it, its board's node the project's device, its pins its constraints')
   if (!emu) return (await import('./circuit-try-bench.js')).tryOnBench();
-  await (await import('./bench-emu-open.js')).openSystemEmulator(BENCH_PATH, () => sys, { as: AS, title: `${AS} (${top})`, quiet, again: () => tryOwn(true, true), reopen: reopenKey() });
+  await (await import('./bench-emu-open.js')).openSystemEmulator(BENCH_PATH, () => sys, { as: AS, title: `${AS} (${top})`, quiet, again: () => tryOwn(true, true), reopen: reopenKey(), ran });
   return true;
 }
 

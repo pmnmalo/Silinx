@@ -115,14 +115,16 @@ export async function prepareBenchRun(path, model = null, { nodes = null, models
 
 // the design as a run reads it (#1401, as the Board Emulator's): its sources (HDL, drawings' code, firmware), its circuits
 // and its constraints
-const designNow = () => JSON.stringify([designState.sources.map(s => [s.path, s.text]), Object.entries(designState.viewTexts || {}), filesState.ucfText || '']);
+export const designNow = () => JSON.stringify([designState.sources.map(s => [s.path, s.text]), Object.entries(designState.viewTexts || {}), filesState.ucfText || '']);
 
 /** The System of `path` emulated (`model()`: the System to run; else as saved); `nodes`: the ids of the
  *  nodes that run (null: every node); `as`: its title's process ('Try it': a device's Try it, #7785), `title` its tab's
  *  title (else the System's and its nodes'); `again()`: its run again when the design changes (#8051 phase 4: Try it's,
  *  its settings kept; its `netlist` model's said instead, as the Board Emulator's), `quiet`: such a run, the document in
- *  front kept in front; `reopen`: its key in the view kept for a reload (web/js/view-state.js: Try it's `try:…`, #8135). */
-export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Try it', title = null, again = null, netlist = null, quiet = false, reopen = null } = {}) {
+ *  front kept in front; `reopen`: its key in the view kept for a reload (web/js/view-state.js: Try it's `try:…`, #8135);
+ *  `ran`: the design as it runs (designNow()), taken before the run reads it (its pins too), so that a change saved while it
+ *  is prepared runs again (#8177). */
+export async function openSystemEmulator(path, model = null, { nodes = null, models = null, as = 'Try it', title = null, again = null, netlist = null, quiet = false, reopen = null, ran = designNow() } = {}) {
   const id = `sysemu:${path}`;
   const pj = S.project.name;
   const R = await prepareBenchRun(path, model, { nodes, models, as });
@@ -134,7 +136,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
     open.run = { model, sys, nodes, mods, nets };
     open.title = name;
     open.again = again;
-    open.ran = designNow();
+    open.ran = ran;
     if (reopen) open.reopen = reopen;
     const label = open.tab?.querySelector('.tlabel');
     if (label) label.textContent = open.title;
@@ -149,7 +151,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
     create(el, d) {
       d.run = { model, sys, nodes, mods, nets };
       d.again = again;
-      d.ran = designNow();
+      d.ran = ran;
       // (the System as it is now, cut to the nodes that run: the document's run, a second one's after a restart)
       const run = Object.assign(Object.create(R), { run: () => d.run });
       const v = mountSystemEmulator(el, { name: R.said, system: () => run.system(), prepare: (s, o) => run.prepare(s, o), onMessage: (text, level) => uiLog(text, level),   // (#6274; its messages' name the run's, #8051)
