@@ -134,7 +134,8 @@ whose question it answers, never under a name of its own.
   the Design task, beside the design, its console's filter showing the design's checks and Try it's lines. The console's tabs are All, Design, Simulation
   and Implementation (#8386): Try it's lines (a run's, its warnings and errors, its board's messages) are Design's, shown
   under Design and All, with no tab of their own; on a
-  narrow screen Design's side panel folds while a board is open (its room, #5299) and shows again once it closes.
+  narrow screen Design's side panel folds while a board is open (its room, #5299; the bench's drawing while its Try it
+  runs, #8511) and shows again once it closes (stops).
 - **The task bar: Design | Simulate | Implement | Collaborate** (#8388, the maintainer's decisions, 2026-12-14). Design and
   Simulate are the tasks, each with its own side panel; Implement and Collaborate are not tasks: they bring Design's side
   panel forward on its **Implementation** and **Collaboration** tabs, and Design brings it forward on its Design tab; each

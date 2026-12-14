@@ -88,6 +88,9 @@ const taskOf = d => d.task || taskOfDoc(d.id);
 
 /** Whether a document is a board run: Try it's (sysemu:). */
 export const isBoardDoc = id => String(id || '').startsWith('sysemu:');
+/** Whether a document shows a board running: Try it's view, or a drawing running the bench's Try it (`boardRun`,
+ *  web/js/circuit-try-bench.js, #8503: its board the room it takes, as the view's, #5299). */
+export const isBoardRun = d => isBoardDoc(d?.id) || !!d?.boardRun;
 
 /** The task a document belongs to, by its id (web/js/app.js openDoc and its callers). */
 export function taskOfDoc(id) {
@@ -185,7 +188,7 @@ function load() { try { state = readState(localStorage.getItem(TASKS_KEY)); } ca
 const current = () => state.task;
 // a design link's layout (#2886): over the kept arrangement, in this page only, until the viewer changes it
 let linkLayout = {};
-const boardOpen = () => docsState.docs.some(d => isBoardDoc(d.id) && taskOf(d) === 'edit');
+const boardOpen = () => docsState.docs.some(d => isBoardRun(d) && taskOf(d) === 'edit');
 const arr = (t = current()) => ({ ...arrangement(t, state.tasks[t], isNarrow(), boardOpen()), ...(linkLayout[t] || {}) });
 // the field the side button sets: the narrow screen's own while a board is open in Design (#5299)
 const sideKey = () => (isNarrow() && current() === 'edit' && boardOpen() ? 'narrowSide' : 'side');
@@ -279,7 +282,7 @@ function tagDocs() {
     const t = taskOf(d);
     if (d.el.dataset.task !== t) d.el.dataset.task = t;
     if (d.tab.dataset.task !== t) d.tab.dataset.task = t;
-    if (t === current()) { mine++; only = d; if (isBoardDoc(d.id)) boards++; }
+    if (t === current()) { mine++; only = d; if (isBoardRun(d)) boards++; }
   }
   // (the task's last document closed while maximized: maximize left, the side panel and the messages shown again, kept,
   // #1564)
@@ -540,6 +543,8 @@ export function initTasks(a) {
   $('console-tabs').addEventListener('click', () => { if (on() && !arr().console) toggle({ console: true }); });
   // a new error or warning opens the messages (their Errors or Warnings tab in front, web/js/console.js, #2733)
   document.addEventListener('silinx:console-problems', () => { if (on() && !arr().console) arrange({ console: true }); });
+  // the bench's Try it started or stopped on a drawing: a board shown or gone (#5299, #8503)
+  addEventListener('silinx:board-run', () => { if (on()) tagDocs(); });
   // maximize: a document's tab double-clicked, or Ctrl/Cmd+Shift+Enter
   $('doc-tabs').addEventListener('dblclick', e => { if (on() && e.target.closest('.tab') && !e.target.closest('.tclose')) toggle({ max: !arr().max }); });
   addEventListener('keydown', e => {

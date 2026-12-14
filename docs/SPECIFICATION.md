@@ -2250,7 +2250,7 @@ I/O Pin Planning (the Design page, #8085), the constraints and memory images (th
 no list of them above its processes after #8444, the maintainer's: it holds the project's tree and its processes alone). The MCP's tools name no task: `run_process`, `get_report` and the rest
 run the implementation's processes by name, as the Implementation tab does (`web/js/tasks-impl.js`; nothing changed
 there by #8388). Try it's board (`sysemu:…`) is a Design task's document
-(`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes,
+(`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes; a drawing running the bench's Try it is one, the panel shown again once it stops, #8511, `isBoardRun`,
 `arrangement`'s `board`), fitted to their room (`web/js/tasks-emu.js`; #6816, #8135: one board as large as fits, at most 1.5, at least 0.3, a phone's to its width; several, side by side, their largest
 fitted, never larger than drawn; its toolbar's Zoom In, Zoom Out and Zoom to Fit, its own zoom kept until Zoom to Fit;
 its status line's "Zoom 70 % (fit)", `web/js/bench-emu-zoom.js`; on a phone (#5121), each

@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, chromeOnly } from './harness.js';
+import { BENCH_DOC, onBench } from './try-device.js';
 
 let env;
 
@@ -265,24 +266,24 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
 }
 
 // #5299, #8051: on a tablet in portrait Try it's board opens in the Design task, which folds its side panel for the board
-// (its room, as Emulate's did, #1463); the board closed shows it again, the Design pane in it
-uiTest('narrow screen 820×1180: Try it\'s board in Design folds the side panel; closed, the Design pane shown again (#5299, #8051)', E, async (page) => {
+// (its room, as Emulate's did, #1463); the board stopped shows it again, the Design pane in it (on the bench's drawing, #8503)
+uiTest('narrow screen 820×1180: Try it\'s board in Design folds the side panel; stopped, the Design pane shown again (#5299, #8051, #8503)', E, async (page) => {
   await makeProject(env, { name: 'Narrow_emu', template: 'blinky-fpga' });
   await page.setViewport(820, 1180);
   await page.openProject('Narrow_emu');
   const from = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
   assert.equal(await page.eval(() => document.querySelector('.task-btn[data-task="emu"]')), null, 'no Emulate task');
   assert.equal(await page.eval(() => document.documentElement.dataset.side), 'open');
-  // the device's Try it in the System Emulator's view (its row's menu's runs on the bench's drawing since #8372; the view
-  // kept until #8372's phase 6)
+  // the device's Try it on the bench's drawing (#8372; the System Emulator's view's before #8503)
   await page.leftTab('design');
-  await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({}, { emu: true })); });
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench.circ.json')?.emulator?.state()?.running, [], { what: 'Try it\'s board', timeout: 60000 });
+  await page.eval(() => { import('/js/try-it.js').then((m) => m.tryIt({})); });
+  await onBench(page, { what: 'Try it\'s board' });
   await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded for the board' });
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   assert.deepEqual(await noSideScroll(page), { page: true, over: [] });
-  await page.click('#doc-tabs > .tab.active .tclose');
-  await page.waitFor(() => !window.SilinxApp.findDoc('sysemu:bench.circ.json'), [], { what: 'the board closed' });
+  // (stopped by its panel's ✕: the drawing stays, the board gone)
+  await page.click('.doc:not([hidden]) .circ-simbar .try-close');
+  await page.waitFor((d) => !window.SilinxApp.findDoc(d).circuitEditor.simulating(), [BENCH_DOC], { what: 'the board stopped' });
   await page.waitFor(() => document.documentElement.dataset.side === 'open', [], { what: 'the side panel shown again' });
   assert.ok(await shown(page, '#hier'), 'the Design pane shown again');
   const log = await page.eval((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).map((l) => l.textContent).filter((t) => t.trim()), from);
@@ -291,7 +292,8 @@ uiTest('narrow screen 820×1180: Try it\'s board in Design folds the side panel;
     const [x, n] = f.split(':');
     return x === 'v' ? `Analyzing Verilog file "basys2/src/${n}.v" into library work` : `Parsing VHDL file "basys2/src/${n}.vhd" into library work`;
   }), 'Elaborating top module <top>: 53 signals, 26 processes.', 'Process "Check Syntax" completed successfully',
-  'Try it: top on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2 ready, 1 board(s).',
+  'Try it: top on its board', 'Try it: bench: compiling…', 'Try it: bench: basys2: Clock clk: 50 MHz on the board',   // (its clock said once, #8496)
+  'Try it: bench: basys2 ready, 1 board(s).',
   // (its engine said, #8135)
   'Try it: bench: basys2: the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design\'s messages. Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.']);
   await noWarnings(page);

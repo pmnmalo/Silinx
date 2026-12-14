@@ -67,7 +67,17 @@ export async function startBenchTry({ path, root, render, model, single = null }
   const stopAgain = runAgain(v, { netlist: choice?.netlist ?? null, ran, now: designNow, refresh: single ? async () => { s.system = await withOwnPins(single); } : null });
   const kept = keepForReload(path, choice?.reopen ? `bench-${choice.reopen}` : `${BENCH_REOPEN}${path}`);   // (a device's: bench-try:…)
   const face = benchFace(v, model, id, render, statusPace());
-  return { sim: face, stop: () => { stopAgain(); kept(); v.destroy(); } };
+  const shown = boardShown(path);
+  return { sim: face, stop: () => { stopAgain(); kept(); shown(); v.destroy(); } };
+}
+
+// (its drawing a board running while it runs, as Try it's view was, web/js/tasks.js isBoardRun: on a narrow screen Design's
+// side panel folded for it, shown again once it stops, #5299, #8503) Returns what takes it away.
+function boardShown(path) {
+  const d = findDoc(`circ:${path}`), say = () => dispatchEvent(new Event('silinx:board-run'));
+  if (!d) return () => {};
+  d.boardRun = true; say();
+  return () => { delete d.boardRun; say(); };
 }
 
 /** The bench's own Try it's key in the view kept for a reload (web/js/view-state.js; a device's: web/js/try-it.js reopenKey). */

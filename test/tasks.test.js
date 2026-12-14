@@ -37,6 +37,9 @@ test('taskOfDoc: each kind of document belongs to one task (the editors and the 
   // Design's side panel, #5299: isBoardDoc; the Board Emulator's document, `emulator`, none since #8051 retired it)
   assert.deepEqual(['emulator', 'sysemu:bench.circ.json', 'sysemu:x.sys.json', 'syssim:bench.circ.json', 'circ:bench.circ.json', 'file:emulator', undefined].map(T.isBoardDoc),
     [false, true, true, false, false, false, false]);
+  // (a drawing running the bench's Try it: a board too, its `boardRun` while it runs, #8503; the bench drawing alone not)
+  assert.deepEqual([{ id: 'sysemu:bench.circ.json' }, { id: 'circ:bench.circ.json', boardRun: true }, { id: 'circ:bench.circ.json' },
+    { id: 'file:top.vhd', boardRun: false }, null, undefined].map(T.isBoardRun), [true, true, false, false, false, false]);
   // (an unknown id, or none: Edit, where the documents of the design are)
   assert.equal(T.taskOfDoc('something-new'), 'edit');
   assert.equal(T.taskOfDoc(undefined), 'edit');
