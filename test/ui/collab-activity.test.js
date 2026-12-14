@@ -31,8 +31,17 @@ async function join(link, name, { pt = false } = {}) {
   // (#6141: its project shown, the Start page gone: its name is set as its opening starts, before the page leaves the Start
   // page, which on a slow machine came after the owner's first activity)
   await p.waitFor(() => !document.getElementById('start-page')?.getClientRects().length && document.querySelector('#hier .row[data-key="project"]'), [], { what: 'the project shown', timeout: 30000 });
+  // (#8076: its presses recorded, said when a test of it fails: where each landed, what was on top there)
+  await p.eval(() => { window.__presses = []; document.addEventListener('pointerdown', (e) => { const t = e.target, top = document.elementFromPoint(e.clientX, e.clientY); window.__presses.push(`${Math.round(e.clientX)},${Math.round(e.clientY)} ${e.isTrusted ? 'trusted' : 'synthetic'} ${e.pointerType} button ${e.button} on ${t.tagName?.toLowerCase()}.${t.className || ''}${t.closest?.('#hier .row') ? ` (row ${t.closest('#hier .row').dataset.key})` : ' (no row)'}, on top ${top?.tagName?.toLowerCase()}.${top?.className || ''}`); }, true); });
   return p;
 }
+// (#8076, flaky: a follower's own press not taken for browsing alone, not reproduced since: its presses, its console's last
+// lines and its presence said with the failure)
+const explained = async (fp, e) => {
+  const seen = await fp.eval(() => ({ presses: window.__presses, presence: document.querySelector('.collab-presence .collab-btn')?.textContent ?? null })).catch(() => ({}));
+  e.message += `\n  the follower's presses: ${JSON.stringify(seen.presses)}; its presence: ${seen.presence}\n  its console's last lines:\n${(await fp.consoleText().catch(() => '')).split('\n').slice(-12).join('\n')}`;
+  throw e;
+};
 const shareNow = (page) => page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });
 // a module's row of the Design pane: its key (the first of that module's)
 const rowKey = (page, mod) => page.waitFor((m) => document.querySelector(`#hier .row[data-module="${m}"]`)?.dataset.key || null, [mod], { what: `${mod}'s row` });
@@ -89,7 +98,7 @@ uiTest('#4002 a viewer follows the owner\'s Design pane, simulation, documents a
     assert.deepEqual(await warnings(fp), []);
     assert.deepEqual(await warnings(page), []);
     assert.deepEqual(fp.errors, []);
-  } finally { await fp.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
+  } catch (e) { await explained(fp, e); } finally { await fp.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });
 
 uiTest('#4002 in Portuguese: the viewer follows the owner\'s selection; its own click browses alone (Seguir Ana), Seguir Ana follows again', E, async (page) => {
@@ -115,7 +124,7 @@ uiTest('#4002 in Portuguese: the viewer follows the owner\'s selection; its own 
     await fp.waitFor((k) => window.SilinxApp.S.selKey === k && document.querySelector('.collab-presence .collab-btn')?.textContent === 'A seguir Ana', [key], { what: 'following again' });
     assert.deepEqual(await warnings(fp), []);
     assert.deepEqual(fp.errors, []);
-  } finally { await fp.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
+  } catch (e) { await explained(fp, e); } finally { await fp.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });
 
 // #5541: the owner's selection arriving while the viewer's button is down on a row of its own: the viewer's Design pane
@@ -146,7 +155,7 @@ uiTest('#5541 a viewer\'s press on a row while the owner selects another: browsi
     assert.deepEqual(await warnings(fp), []);
     assert.deepEqual(await warnings(page), []);
     assert.deepEqual(fp.errors, []);
-  } finally { await fp.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
+  } catch (e) { await explained(fp, e); } finally { await fp.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });
 
 // #4865: the viewer's own click while the owner's document was still opening at the viewer's (its Design Summary, its
