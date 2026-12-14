@@ -139,6 +139,6 @@ export function fpgaPanelViews(boards, { ready, say }) {
     const r = () => ready();
     const p = fpgaPeripherals({ b, compiled: r().inputs.plan.fpga.find(f => f.id === b.id)?.engine !== 'event', setBaud: baud => r()?.baud?.(b.id, baud),
       sequence: s => r()?.sequence?.(b.id, s), power: on => r()?.power?.(b.id, on), say });
-    return [b.id, { wantsVga: p.wantsVga, paint: s => p.paint(s), mount: boxes => { const box = boxes.querySelector(`[data-node="${CSS.escape(b.id)}"]`); if (box) p.mount(box); } }];
+    return [b.id, { wantsVga: p.wantsVga, paint: s => p.paint(s), setPower: on => p.setPower(on), mount: boxes => { const box = boxes.querySelector(`[data-node="${CSS.escape(b.id)}"]`); if (box) p.mount(box); } }];
   }));
 }

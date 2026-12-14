@@ -1,11 +1,14 @@
-// UI: the Board Emulator's boards drawn as the real ones (web/js/emulator-layouts.js and its boards' modules, #2478):
-// the layouts out of emulator.js (which still exports BOARD_LAYOUTS), each board's PCB with its parts.
+// UI: the boards drawn as the real ones (web/js/emulator-layouts.js and its boards' modules, #2478), on the bench's Try it
+// (#8372 phase 6g, #8503: the old Try it view's board gone): every board's drawing, its size, its parts' counts and places,
+// its silkscreen and its art's texts, each control what is at its centre, its power switch a control. The old view's
+// power LED (its widget's, not the boards') and its breadboard kits (no kits on the bench, the maintainer's decision of
+// 2026-12-14) have no counterpart.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { resolveBoard, BOARDS } from '../../server/devices.js';
+import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, clickOnBoard, stopBench, benchLeds, untilBenchLeds } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -72,15 +75,20 @@ end rtl;
 `;
 const DESIGNS = { 'papilio-one': { files: { 'src/pap.vhd': PAPILIO }, top: 'pap' }, 'cmod-s6': { files: { 'src/cmod.vhd': CMOD }, top: 'cmod' }, 'icebreaker-vga': { files: { 'src/ice.vhd': ICE }, top: 'ice' } };
 
-/** The emulator open on `board` with the counter, or the board's own design (or `files`, `top`). */
+/** Try it on the bench on `board` with the counter, or the board's own design (or `files`, `top`): its board's node. */
 async function emulatorOn(page, board, name, { files = DESIGNS[board]?.files ?? { 'src/blink.vhd': BLINK }, top = DESIGNS[board]?.top ?? 'blink' } = {}) {
   // (the Spartan-6 and iCE40 boards' device: the default device list has the Spartan-3E boards only)
   await makeProject(env, { name, board, device: resolveBoard(board).device, files, top });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval((f) => window.SilinxApp.openFile(f), Object.keys(files)[0]);
-  await tryOwn(page);
+  const node = await tryOwnOnBench(page), sel = await boardArtOf(page, node);
+  await page.eval((x) => { window.__art = x; }, sel);
+  Object.assign(at, { node, sel, board });
+  return node;
 }
+// (the board tried: its node and its drawing's selector)
+const at = { node: null, sel: null, board: null };
 
 uiTest('#2478 the board layouts in a module of their own (the Board Emulator\'s, which exported them too, gone: #8051)', E, async (page) => {
   assert.deepEqual(await page.eval(async () => {
@@ -89,34 +97,51 @@ uiTest('#2478 the board layouts in a module of their own (the Board Emulator\'s,
   }), [true, ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'icebreaker', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'cmod-a7', 'icebreaker-vga', 'icestick', 'icestick-vga', 'ulx3s', 'ulx3s-vga', 'colorlight-i5', 'tangnano9k', 'tangnano9k-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'tangprimer25k', 'tangprimer25k-vga', 'tangnano4k', 'tangnano4k-vga', 'tangnano1k', 'tangnano1k-vga', 'upduino', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'papilio-one', 'elbert-v2', 'zybo-z7', 'arty-z7', 'gatemate-evb', 'gatemate-evb-vga', 'arty-s7', 'edge-spartan6', 'de10-lite', 'de0-cv', 'de0-nano', 'de1-soc', 'de10-nano', 'de2-115', 'arty-a7', 'orangecrab', 'orangecrab-vga', 'boolean', 'urbana'], ['s3e-starter', 's3a-starter', 'de2-115']]);   // (the Arty S7 and the EDGE Spartan 6, #6750; the Arty A7, #6635; the OrangeCrab, #6639; the Boolean and the Urbana, #6643; the Tang Nano 20K, #6641)
 });
 
+// (the boards alone: the old view's breadboard kits, the ULX3S's, the iCEBreaker's, the Tang Nanos' and the GateMate's
+// extra LEDs, switches, buttons and digits, are not on the bench, the maintainer's decision of 2026-12-14; nor the old
+// frame's strip of the design's ports under the Terasic boards, their drawings' own height)
 for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexys2', [860, 720], [8, 8, 4, 4]], ['s3e-starter', [860, 736], [8, 4, 5, 0]],
   ['nexys3', [900, 930], [8, 8, 5, 4]], ['atlys', [1100, 780], [8, 8, 6, 4]], ['basys3', [900, 600], [16, 16, 5, 4]], ['nexys-a7', [900, 820], [16, 16, 6, 8]],
   ['s3a-starter', [820, 890], [8, 4, 5, 0]], ['mimas-v2', [900, 600], [8, 8, 6, 3]], ['s3-starter', [900, 565], [8, 8, 4, 4]],
-  ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [1010, 683], [7, 0, 4, 0]],
-  ['ulx3s', [1240, 508], [8, 4, 7, 4]], ['ulx3s-vga', [1240, 508], [8, 4, 7, 0]],
-  ['tangnano9k', [1100, 830], [14, 8, 6, 4]], ['tangnano9k-vga', [1100, 830], [14, 8, 6, 0]], ['tangnano20k', [806, 760], [10, 8, 4, 4]], ['tangnano4k', [895, 731], [8, 4, 4, 4]], ['tangnano1k', [871, 718], [8, 4, 4, 4]],
-  ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 650], [8, 8, 6, 3]], ['gatemate-evb', [1120, 1130], [16, 8, 5, 4]], ['edge-spartan6', [928, 710], [8, 16, 5, 4]],
-  ['de10-lite', [878, 756], [10, 10, 2, 6]], ['de0-cv', [908, 741], [10, 10, 5, 6]], ['de0-nano', [902, 644], [8, 4, 2, 0]], ['de1-soc', [915, 717], [10, 10, 4, 6]], ['de10-nano', [898, 567], [8, 4, 2, 0]], ['de2-115', [996, 737], [27, 18, 4, 8]]]) {
+  ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [1010, 493], [7, 0, 4, 0]],
+  ['ulx3s', [940, 508], [8, 4, 7, 0]], ['ulx3s-vga', [940, 508], [8, 4, 7, 0]],
+  ['tangnano9k', [1100, 380], [6, 0, 2, 0]], ['tangnano9k-vga', [1100, 380], [6, 0, 2, 0]], ['tangnano20k', [806, 340], [2, 0, 2, 0]], ['tangnano4k', [895, 341], [0, 0, 2, 0]], ['tangnano1k', [871, 318], [0, 0, 2, 0]],
+  ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 650], [8, 8, 6, 3]], ['gatemate-evb', [1120, 700], [8, 0, 1, 0]], ['edge-spartan6', [928, 710], [8, 16, 5, 4]],
+  ['de10-lite', [878, 720], [10, 10, 2, 6]], ['de0-cv', [908, 705], [10, 10, 5, 6]], ['de0-nano', [902, 588], [8, 4, 2, 0]], ['de1-soc', [915, 717], [10, 10, 4, 6]], ['de10-nano', [898, 567], [8, 4, 2, 0]], ['de2-115', [996, 737], [27, 18, 4, 8]]]) {
   uiTest(`#2478 the ${board} drawn: its PCB, LEDs, switches, buttons and digits`, E, async (page) => {
     await emulatorOn(page, board, `Emu-${board}`);
-    assert.deepEqual(await page.eval(() => {
-      const pcb = document.querySelector('.emu-pcb');   // (its own size: the view may scale it to fit)
-      return [[pcb.offsetWidth, pcb.offsetHeight], ['.emu-led', '.emu-sw', '.emu-btn', '.emu-pcb svg[viewBox="0 0 44 64"]'].map((s) => document.querySelectorAll(s).length)];
-    }), [size, parts]);
+    const g = await geometry(page);
+    assert.deepEqual([[g.W, g.H], await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-sw"]', '[data-input="bd-btn"]', '[data-part^="an"], [data-part^="hex"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), at.sel)], [size, parts]);
+    // its power switch a control (#8504: the DE0-CV's too)
+    assert.equal(await page.eval((s) => document.querySelectorAll(`${s} [data-part="power"]`).length, at.sel), 1);
     assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
   });
 }
 
-/** The board's parts ([data-part]) in the board's own units (the view may scale it): { W, H, name: { x, y, w, h } } (x, y: the centre). */
-const geometry = (page, root = '') => page.eval((at) => {
-  const pcb = document.querySelector(`${at} .emu-pcb`), r0 = pcb.getBoundingClientRect(), k = pcb.offsetWidth / r0.width;
-  const g = { W: pcb.offsetWidth, H: pcb.offsetHeight };
-  for (const el of pcb.querySelectorAll('[data-part]')) {
-    const r = el.firstElementChild.getBoundingClientRect();
-    g[el.dataset.part] = { x: (r.x + r.width / 2 - r0.x) * k, y: (r.y + r.height / 2 - r0.y) * k, w: r.width * k, h: r.height * k };
-  }
+/** The board's parts ([data-part]) in the drawing's own units (try-device.js boardGeometry): { W, H, name: { x, y, w, h } }
+ *  (x, y: the centre); its LCD's box too (`lcd`, drawn with no part's name) and its knob's as `rot_center` (its part `rot`). */
+async function geometry(page) {
+  const g = await boardGeometry(page, at.node);
+  // (its LCD's glass, from its place: its two rows of 16 cells, drawn only while it is on)
+  const lcd = await page.eval(async (id) => {
+    const b = (await import('/core/boards.js')).BOARDS.find((x) => x.id === id), d = await (await import('/js/circuit-draw-board.js')).boardDrawing(id);
+    const q = d?.[1](b).find((x) => x.kind === 'lcd');
+    return q ? { x: q.x, y: q.y + (q.cellH + q.ch) / 2, w: 15 * q.cellW + q.cw, h: q.cellH + q.ch } : null;
+  }, at.board);
+  if (lcd) g.lcd = lcd;
+  if (g.rot) g.rot_center = g.rot;
   return g;
-}, root);
+}
+/** The board's controls (its switches, buttons, knob and power) that are not what is at their centres: their names. */
+async function unaimed(page) {
+  const out = [];
+  for (const part of await page.eval((s) => [...document.querySelectorAll(`${s} [data-input="bd-sw"], ${s} [data-input="bd-btn"], ${s} [data-part="power"]`)].map((e) => e.dataset.part), at.sel)) {
+    // (each brought into view as a click brings it: clickOnBoard's pan, its check that the part is what is there)
+    try { await aimAt(page, part); } catch { out.push(part); }
+  }
+  return out;
+}
+const aimAt = (page, part) => clickOnBoard(page, at.sel, part, { hold: true }).then((up) => up());
 // the makers' names, which the drawings do not show (nor their logos): the boards' and parts' names only
 const MAKERS = /xilinx|digilent|beyond theory|micron|intel|smsc|atmel|^st$|linear|texas/i;
 const leftToRight = (g, names) => names.every((n, i) => !i || g[names[i - 1]].x < g[n].x);
@@ -126,9 +151,8 @@ uiTest('#2478 the Spartan-3E Starter Kit drawn as the real board: its parts wher
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [860, 736]);   // (the board's proportions: 1 px = 0.16 mm)
   // the power switch: upright, in the top-left corner beside the 5 V jack, its LED in the corner
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledLeftAbove: l.right < s.left && l.bottom < s.top }; });
-  assert.deepEqual(sw, { upright: true, ledLeftAbove: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.2 && g.power.y < g.H * 0.2, JSON.stringify(g.power));
   // the knob among the four buttons, in the bottom-left corner
   assert.ok(g.rot_center.x < g.W * 0.3 && g.rot_center.y > g.H * 0.8, JSON.stringify(g.rot_center));
@@ -136,11 +160,7 @@ uiTest('#2478 the Spartan-3E Starter Kit drawn as the real board: its parts wher
   for (const b of ['btn_north', 'btn_south']) assert.ok(Math.abs(g[b].x - g.rot_center.x) < 5, b);
   for (const b of ['btn_west', 'btn_east']) assert.ok(Math.abs(g[b].y - g.rot_center.y) < 5, b);
   // the pointer aims at each control: what is at its centre is that control (the knob too, between ⟲ and ⟳)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-pcb .emu-btn, .emu-pcb .emu-sw, .emu-pcb .emu-rot-btn, .emu-pcb .emu-power')].filter((c) => {
-    c.scrollIntoView({ block: 'center', inline: 'center' });   // (in view: off the window, nothing is at a point)
-    const r = c.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return !(at === c || c.contains(at));
-  }).map((c) => c.title)), []);
+  assert.deepEqual(await unaimed(page), []);
   // the LCD at the bottom, between the buttons and the LEDs
   assert.ok(g.lcd.x > g.btn_east.x && g.lcd.x < g.led7.x && g.lcd.y > g.H * 0.8, JSON.stringify(g.lcd));
   // LED7..LED0 in a row, left to right, over SW3..SW0, upright switches, in the bottom-right corner
@@ -150,19 +170,19 @@ uiTest('#2478 the Spartan-3E Starter Kit drawn as the real board: its parts wher
   assert.ok(sws.every((n) => g[n].h > 1.5 * g[n].w && g[n].x > g.W * 0.75 && g[n].y > g.H * 0.85));
   assert.ok(g.led7.x <= g.sw3.x && g.led0.x > g.sw1.x);   // (the LEDs over the switches, LED0 by SW0)
   // the silkscreen: the boards' names of the parts
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-pcb .s3e-silk')].map((e) => e.textContent)),
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll(window.__art + ' .circ-bd-silk')].map((e) => e.textContent)),
     ['BTN_NORTH', 'BTN_SOUTH', 'BTN_WEST', 'BTN_EAST', 'SW3', 'SW2', 'SW1', 'SW0']);
-  const art = await page.eval(() => [...document.querySelectorAll('.emu-pcb-art text')].map((t) => t.textContent));
+  const art = await page.eval(() => [...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => t.textContent));
   for (const t of ['VGA', 'PS/2', 'RS-232 DCE', 'RS-232 DTE', 'ETHERNET', 'USB', 'FX2', 'J1', 'J2', 'J4', '50 MHz', 'SMA', 'PROG', 'LD7', 'LD0']) assert.ok(art.includes(t), t);
   // the board's name, none of its makers' names or logos
   assert.ok(art.includes('SPARTAN-3E'));
   assert.deepEqual(art.filter((t) => MAKERS.test(t)), []);
   // the top edge, left to right: VGA, PS/2, DCE, DTE
-  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll('.emu-pcb-art text')].map((t) => [t.textContent, +t.getAttribute('x')])));
+  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => [t.textContent, +t.getAttribute('x')])));
   assert.ok(xs.VGA < xs['PS/2'] && xs['PS/2'] < xs['RS-232 DCE'] && xs['RS-232 DCE'] < xs['RS-232 DTE']);
   // it still works: the power switch turns the board off
-  await page.eval(() => document.querySelector('.emu-power').click());
-  await page.waitFor(() => Object.values(window.Silinx.active.emulator.state().boards)[0].off === true, [], { what: 'Power off' });
+  await clickOnBoard(page, at.sel, 'power');
+  await page.waitFor(() => Object.values(window.Silinx.active.circuitEditor.sim().boards()).find((b) => b.leds)?.off === true, [], { what: 'Power off' });
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
@@ -171,9 +191,8 @@ uiTest('#2479 the Basys2 drawn as the real board: its parts where they are, as t
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [840, 556]);   // (the board's proportions)
   // the power switch SW8: upright, in the bottom-left corner, left of SW7, its STATUS LED over it and to its right
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRightAbove: l.left > s.right && l.bottom < s.top }; });
-  assert.deepEqual(sw, { upright: true, ledRightAbove: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.06 && g.power.y > g.H * 0.7 && g.power.x < g.sw7.x, JSON.stringify(g.power));
   // SW7..SW0 left to right along the bottom edge (left part), upright, each under its LED
   const sws = [7, 6, 5, 4, 3, 2, 1, 0].map((k) => `sw${k}`);
@@ -185,15 +204,15 @@ uiTest('#2479 the Basys2 drawn as the real board: its parts where they are, as t
   // (the display over the row of buttons, the buttons a little to the left of the digits, as on the board)
   assert.ok(digits.every((d) => btns.every((b) => g[d].y < g[b].y)) && g.btn3.x < g.an3.x && g.an3.x < g.btn2.x && g.btn0.x < g.an0.x);
   // the silkscreen: the parts' names with their FPGA pins, as on the board
-  const silk = await page.eval(() => [...document.querySelectorAll('.emu-pcb .b2-silk')].map((e) => e.textContent));
-  const art = await page.eval(() => [...document.querySelectorAll('.emu-pcb-art text')].map((t) => t.textContent));
+  const silk = await page.eval(() => [...document.querySelectorAll(window.__art + ' .circ-bd-silk')].map((e) => e.textContent));
+  const art = await page.eval(() => [...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => t.textContent));
   for (const t of ['SW7-N3', 'SW0-P11', 'LD7', 'LD0', 'BTN3-A7', 'BTN0-G12', 'AN3(K14)', 'AN0(F12)']) assert.ok(silk.includes(t), t);
   // the board's name, none of its makers' names or logos
   assert.ok(art.includes('BASYS 2'));
   assert.deepEqual(art.filter((t) => MAKERS.test(t)), []);
   for (const t of ['(B2)', '(A3)', '(J3)', '(B5)', 'POWER', 'SW8', 'STATUS', 'BATTERY', 'JP3', 'JP4', 'IC6', 'DISP1', 'CA(L14)', 'DP(N13)']) assert.ok(silk.includes(t) || art.includes(t), t);
   // the connectors on their edges: JA..JD along the top, the PS/2 (J1) over the mini-USB (J3) on the left, the VGA (J2) on the right
-  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll('.emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
+  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
   assert.ok(xs.JA[0] < xs.JB[0] && xs.JB[0] < xs.JC[0] && xs.JC[0] < xs.JD[0] && xs.JD[1] < g.H * 0.15);
   assert.ok(xs.J1[0] < g.W * 0.05 && xs.J3[0] < g.W * 0.05 && xs.J1[1] < xs.J3[1] && xs.J3[1] < g.power.y, JSON.stringify([xs.J1, xs.J3]));
   assert.ok(xs.VGA[0] > g.W * 0.8 && xs.VGA[1] > g.H * 0.2 && xs.VGA[1] < g.H * 0.6, JSON.stringify(xs.VGA));
@@ -205,9 +224,8 @@ uiTest('#2480 the Nexys2 drawn as the real board: its parts where they are, as t
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [860, 720]);   // (the board's proportions)
   // the power switch: upright, on the top edge beside the 5 V jack (top left), its LED beside it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right && l.top > s.top && l.bottom < s.bottom + 10 }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.3 && g.power.y < g.H * 0.1, JSON.stringify(g.power));
   // SW7..SW0 left to right along the bottom edge (left part), upright, each under its LED
   const sws = [7, 6, 5, 4, 3, 2, 1, 0].map((k) => `sw${k}`);
@@ -218,13 +236,13 @@ uiTest('#2480 the Nexys2 drawn as the real board: its parts where they are, as t
   assert.ok(leftToRight(g, btns) && leftToRight(g, digits) && g.btn3.x > g.sw0.x && g.btn0.x < g.W * 0.85 && btns.every((n) => g[n].y > g.H * 0.85));
   for (let k = 0; k < 4; k++) assert.ok(g[`an${k}`].y < g[`btn${k}`].y && Math.abs(g[`an${k}`].x - g[`btn${k}`].x) < 1, `AN${k} over BTN${k}`);
   // the silkscreen: the parts' names, their FPGA pins in brackets
-  const silk = await page.eval(() => [...document.querySelectorAll('.emu-pcb .nx2-silk')].map((e) => e.textContent));
+  const silk = await page.eval(() => [...document.querySelectorAll(window.__art + ' .circ-bd-silk')].map((e) => e.textContent));
   for (const t of ['LD7', '(R4)', 'SW7 (R17)', 'SW0 (G18)', 'BTN3', '(H13)', 'BTN0', '(B18)']) assert.ok(silk.includes(t), t);
-  const art = await page.eval(() => [...document.querySelectorAll('.emu-pcb-art text')].map((t) => t.textContent));
+  const art = await page.eval(() => [...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => t.textContent));
   assert.ok(art.includes('NEXYS 2'));
   assert.deepEqual(art.filter((t) => MAKERS.test(t)), []);
   // the connectors on their edges: JA..JD along the top, RESET top right, VGA over RS-232 over USB over PS2 on the left, FX2 on the right
-  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll('.emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
+  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
   assert.ok(xs.JA[0] < xs.JB[0] && xs.JB[0] < xs.JC[0] && xs.JC[0] < xs.JD[0] && xs.JD[1] < g.H * 0.15 && xs.JA[0] > g.power.x);
   assert.ok(xs.RESET[0] > g.W * 0.9 && xs.RESET[1] < g.H * 0.2);
   assert.ok(['VGA', 'RS-232', 'USB', 'PS2'].every((t, i, a) => xs[t][0] < g.W * 0.12 && (!i || xs[a[i - 1]][1] < xs[t][1])), JSON.stringify(xs));
@@ -237,9 +255,8 @@ uiTest('#2481 the Nexys3 drawn as the real board: its parts where they are, as t
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [900, 930]);   // (the board nearly square, as it is)
   // the power switch: upright, on the left edge at the top, by the 5 V jack; its LED (POWER good) right of it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.06 && g.power.y < g.H * 0.15, JSON.stringify(g.power));
   // SW7..SW0 left to right along the bottom edge, upright, each under its LED
   const sws = [7, 6, 5, 4, 3, 2, 1, 0].map((k) => `sw${k}`);
@@ -250,13 +267,13 @@ uiTest('#2481 the Nexys3 drawn as the real board: its parts where they are, as t
   assert.ok(g.btn1.y < g.btn0.y && g.btn3.y > g.btn0.y && g.btn2.x < g.btn0.x && g.btn4.x > g.btn0.x);
   for (const b of ['btn1', 'btn3']) assert.ok(Math.abs(g[b].x - g.btn0.x) < 1, b);
   for (const b of ['btn2', 'btn4']) assert.ok(Math.abs(g[b].y - g.btn0.y) < 1, b);
-  const silk = await page.eval(() => [...document.querySelectorAll('.emu-pcb .nx3-silk')].map((e) => e.textContent));
+  const silk = await page.eval(() => [...document.querySelectorAll(window.__art + ' .circ-bd-silk')].map((e) => e.textContent));
   for (const t of ['LD7(T11)', 'LD0(U16)', 'SW7(T5)', 'SW0(T10)', 'BTNS(B8)', 'BTNU(A8)', 'BTNL(C4)', 'BTND(C9)', 'BTNR(D9)']) assert.ok(silk.includes(t), t);
-  const art = await page.eval(() => [...document.querySelectorAll('.emu-pcb-art text')].map((t) => t.textContent));
+  const art = await page.eval(() => [...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => t.textContent));
   assert.ok(art.includes('NEXYS 3'));
   assert.deepEqual(art.filter((t) => MAKERS.test(t)), []);
   // the connectors on their edges: JA..JD along the top, USB PROG / ETHERNET / VGA / USB HOST down the left edge, VHDC and UART on the right
-  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll('.emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
+  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
   assert.ok(xs.JA[0] < xs.JB[0] && xs.JB[0] < xs.JC[0] && xs.JC[0] < xs.JD[0] && xs.JD[1] < g.H * 0.15);
   assert.ok(['USB PROG', 'ETHERNET', 'VGA', 'USB HOST'].every((t, i, a) => xs[t][0] < g.W * 0.2 && (!i || xs[a[i - 1]][1] < xs[t][1])), JSON.stringify(xs));
   assert.ok(xs.VHDC[0] > g.W * 0.85 && xs.UART[0] > g.W * 0.85 && xs.VHDC[1] < xs.UART[1]);
@@ -268,9 +285,8 @@ uiTest('#2481 the Atlys drawn as the real board: its parts where they are, as th
   const g = await geometry(page), BW = 860;   // (the board 860 x 780, the 7-segment module on its right)
   assert.deepEqual([g.W, g.H], [1100, 780]);
   // the power switch: upright, on the top edge beside the 5 V jack (top left), its LED beside it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < BW * 0.2 && g.power.y < g.H * 0.1, JSON.stringify(g.power));
   // SW7..SW0 left to right along the bottom edge (right part), upright, each under its LED
   const sws = [7, 6, 5, 4, 3, 2, 1, 0].map((k) => `sw${k}`);
@@ -281,23 +297,24 @@ uiTest('#2481 the Atlys drawn as the real board: its parts where they are, as th
   assert.ok(g.btn_reset.y < g.btn3.y && Math.abs(g.btn_reset.x - g.btn3.x) < 10 && g.btn_reset.y > g.btn0.y - 20);
   // the display on the module plugged into the VHDCI connector, right of the board
   assert.ok(leftToRight(g, ['an3', 'an2', 'an1', 'an0']) && ['an3', 'an0'].every((n) => g[n].x > BW));
-  const art = await page.eval(() => [...document.querySelectorAll('.emu-pcb-art text')].map((t) => t.textContent));
+  const art = await page.eval(() => [...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => t.textContent));
   for (const t of ['ATLYS', 'HDMI OUT', 'HDMI IN', 'HP OUT', 'LINE OUT', 'LINE IN', 'MIC', 'ETHERNET', 'VHDCI', 'JB', 'PROG', 'HOST', 'UART', 'CA(U16)', 'DP(M10)']) assert.ok(art.includes(t), t);
   assert.deepEqual(art.filter((t) => MAKERS.test(t)), []);
   // the top edge, left to right: HDMI OUT, the audio jacks, HDMI IN, Ethernet; the left edge, top to bottom: PROG, HOST, UART
-  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll('.emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
-  const top = await page.eval((h) => [...document.querySelectorAll('.emu-pcb-art text')].filter((t) => +t.getAttribute('y') < h && +t.getAttribute('y') > 40).sort((p, q) => p.getAttribute('x') - q.getAttribute('x')).map((t) => t.textContent), g.H * 0.15);
+  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
+  const top = await page.eval((h) => [...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].filter((t) => +t.getAttribute('y') < h && +t.getAttribute('y') > 40).sort((p, q) => p.getAttribute('x') - q.getAttribute('x')).map((t) => t.textContent), g.H * 0.15);
   assert.deepEqual(top.filter((t) => /HDMI|OUT|IN$|MIC|ETHERNET/.test(t)), ['HDMI OUT', 'HP OUT', 'LINE OUT', 'LINE IN', 'MIC', 'HDMI IN', 'ETHERNET']);
   // (the other HDMI IN on the left edge, at the bottom)
   assert.ok(['PROG', 'HOST', 'UART', 'HDMI IN'].every((t, i, a) => xs[t][0] < BW * 0.15 && (!i || xs[a[i - 1]][1] < xs[t][1])), JSON.stringify(xs));
-  const silk = await page.eval(() => [...document.querySelectorAll('.emu-pcb .at-silk')].map((e) => e.textContent));
+  const silk = await page.eval(() => [...document.querySelectorAll(window.__art + ' .circ-bd-silk')].map((e) => e.textContent));
   for (const t of ['RESET', 'BTNU', 'BTNC', 'LD7', '(N12)', 'SW0', 'AN3']) assert.ok(silk.includes(t), t);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
 // the 7-series boards' (#3706): the texts of the PCB's drawing and where they are; the silkscreen's spans
-const artTexts = (page) => page.eval(() => Object.fromEntries([...document.querySelectorAll('.emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
-const silkOf = (page, cls) => page.eval((c) => [...document.querySelectorAll(`.emu-pcb .${c}`)].map((e) => e.textContent), cls);
+const artTexts = (page) => page.eval(() => Object.fromEntries([...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
+// (the drawing's silkscreen: every board's in one class, .circ-bd-silk, where the old view had one per board)
+const silkOf = (page) => page.eval(() => [...document.querySelectorAll(window.__art + ' .circ-bd-silk')].map((e) => e.textContent));
 const noWarnings = (page) => assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 // LD15..LD0 over SW15..SW0 along the bottom edge, left to right, upright, each LED over its switch
 function ledsOverSwitches(g, n = 16) {
@@ -318,16 +335,15 @@ uiTest('#3706 the Basys 3 drawn as the real board: its parts where they are, as 
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [900, 600]);   // (the board's proportions)
   // the power switch: upright, on the top edge near the left corner, its LED (the power good LED) in the corner left of it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledLeft: l.right < s.left }; });
-  assert.deepEqual(sw, { upright: true, ledLeft: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.2 && g.power.y < g.H * 0.12, JSON.stringify(g.power));
   ledsOverSwitches(g);
   // the 4-digit display AN3..AN0 left of the cross of buttons, both over the LEDs, the buttons right of the middle
   assert.ok(leftToRight(g, ['an3', 'an2', 'an1', 'an0']) && g.an0.x < g.btn2.x && g.an3.y < g.led0.y && g.btn3.y < g.led0.y);
   assert.ok(g.btn0.x > g.W * 0.6 && g.btn0.x < g.W * 0.85 && g.an3.x < g.W * 0.3);
   buttonCross(g);
-  const silk = await silkOf(page, 'b3-silk');
+  const silk = await silkOf(page);
   for (const t of ['LD15', 'LD0', '(U16)', '(L1)', 'SW0(V17)', 'SW15(R2)', 'BTNC(U18)', 'BTNU(T18)', 'BTNL(W19)', 'BTND(U17)', 'BTNR(T17)', 'AN0(U2)', 'AN3(W4)']) assert.ok(silk.includes(t), t);
   // the connectors on their edges: PROG UART, VGA, USB HOST along the top, left to right; JA over JXADC on the left
   // edge, JB over JC on the right; PROG and DONE in the top-right corner
@@ -346,9 +362,8 @@ uiTest('#3706 the Nexys A7 drawn as the real board: its parts where they are, as
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [900, 820]);   // (the board nearly square, as it is)
   // the power switch: upright, on the top edge beside the 5 V jack (top left), its LED under it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledBelow: l.top > s.bottom }; });
-  assert.deepEqual(sw, { upright: true, ledBelow: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.25 && g.power.y < g.H * 0.1, JSON.stringify(g.power));
   ledsOverSwitches(g);
   // the 8 digits AN7..AN0 left to right, in two displays, over the LEDs; the cross of buttons right of them, CPU RESET
@@ -359,7 +374,7 @@ uiTest('#3706 the Nexys A7 drawn as the real board: its parts where they are, as
   assert.ok(g.an0.x < g.btn2.x && g.btn0.x > g.W * 0.7 && g.btn0.x < g.W * 0.85 && g.btn3.y < g.an0.y + g.an0.h / 2);
   buttonCross(g);
   assert.ok(g.cpu_resetn.y < g.btn1.y && g.cpu_resetn.x < g.btn1.x && g.cpu_resetn.x > g.W * 0.6, JSON.stringify(g.cpu_resetn));
-  const silk = await silkOf(page, 'nxa7-silk');
+  const silk = await silkOf(page);
   for (const t of ['CPU RESET', 'LD15', 'LD0', '(H17)', '(V11)', 'SW0(J15)', 'SW15(V10)', 'BTNC(N17)', 'BTNU(M18)', 'BTNL(P17)', 'BTND(P18)', 'BTNR(M17)']) assert.ok(silk.includes(t), t);
   // the connectors on their edges: USB HOST, ETHERNET, VGA, AUDIO OUT along the top, left to right; PROG UART, JD over JC
   // on the left edge; JXADC, JA, JB down the right edge
@@ -377,9 +392,8 @@ uiTest('#3745 the Spartan-3A Starter Kit drawn as the real board: its parts wher
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [820, 890]);   // (the board's proportions, after UG334's photos)
   // the power switch: upright, in the top-left corner under the 5 V jack, its LED right of it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.1 && g.power.y < g.H * 0.2, JSON.stringify(g.power));
   // the knob among the four buttons, in the bottom-right corner (left of the accessory headers)
   assert.ok(g.rot_center.x > g.W * 0.75 && g.rot_center.x < g.W * 0.9 && g.rot_center.y > g.H * 0.8, JSON.stringify(g.rot_center));
@@ -394,7 +408,7 @@ uiTest('#3745 the Spartan-3A Starter Kit drawn as the real board: its parts wher
   assert.ok(sws.every((n) => g[n].h > 1.5 * g[n].w && g[n].y > g.H * 0.85 && g[n].x < g.btn_west.x));
   assert.ok(g.led7.x <= g.sw3.x && g.led0.x >= g.sw0.x - g.sw0.w);   // (the LEDs over the switches)
   // the silkscreen: the parts' names with their FPGA pins
-  assert.deepEqual(await silkOf(page, 's3a-silk'), ['NORTH(T14)', 'SOUTH(T15)', 'WEST(U15)', 'EAST(T16)', 'SW3(T9)', 'SW2(U8)', 'SW1(U10)', 'SW0(V8)']);
+  assert.deepEqual(await silkOf(page), ['NORTH(T14)', 'SOUTH(T15)', 'WEST(U15)', 'EAST(T16)', 'SW3(T9)', 'SW2(U8)', 'SW1(U10)', 'SW0(V8)']);
   // the connectors on their edges: VGA, PS/2, RS-232 DCE, RS-232 DTE, AUDIO along the top, left to right; ETHERNET over
   // USB on the left edge; the FX2 connector, J20 over J18 on the right edge
   const xs = await artTexts(page);
@@ -411,9 +425,8 @@ uiTest('#3745 the Mimas V2 drawn as the real board: its parts where they are, as
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [900, 600]);   // (the board's proportions, after Numato's connection diagram)
   // no power switch on the board: the emulator's on the left edge, under the USB, upright, its LED under it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledBelow: l.top > s.bottom }; });
-  assert.deepEqual(sw, { upright: true, ledBelow: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.08 && g.power.y > g.H * 0.6, JSON.stringify(g.power));
   // the 3 digits S1..S3 (AN2..AN0) on the left, D1..D8 (LED0..LED7) left to right in the middle, both over the headers
   assert.ok(leftToRight(g, ['an2', 'an1', 'an0']) && g.an2.x < g.W * 0.2 && g.an0.x < g.led0.x);
@@ -426,7 +439,7 @@ uiTest('#3745 the Mimas V2 drawn as the real board: its parts where they are, as
   // the DIP switch in the bottom-right corner: positions 1..8 = DPSwitch7..0, left to right, upright toggles
   const dip = [7, 6, 5, 4, 3, 2, 1, 0].map((k) => `sw${k}`);
   assert.ok(leftToRight(g, dip) && dip.every((n) => g[n].x > g.W * 0.75 && g[n].y > g.btn2.y && g[n].h > 1.5 * g[n].w));
-  assert.deepEqual(await silkOf(page, 'mv2-silk'), ['S1(B3)', 'S2(A2)', 'S3(B2)', 'D8', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1',
+  assert.deepEqual(await silkOf(page), ['S1(B3)', 'S2(A2)', 'S3(B2)', 'D8', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1',
     'SW6(K18)', 'SW5(K17)', 'SW4(L17)', 'SW3(M16)', 'SW2(L18)', 'SW1(M18)']);
   // the connectors on their edges: JTAG, VGA, AUDIO, MICRO SD along the top, left to right; the DC jack over the mini USB
   // on the left edge; the headers P6..P9 along the bottom, left to right
@@ -444,9 +457,8 @@ uiTest('#3745 the Elbert V2 drawn as the real board: its parts where they are, i
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [900, 650]);   // (the board's proportions, after Numato's connection diagram)
   // no power switch on the board: the emulator's on the left, right of the USB, upright, its LED under it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledBelow: l.top > s.bottom }; });
-  assert.deepEqual(sw, { upright: true, ledBelow: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.12 && g.power.y > g.H * 0.3 && g.power.y < g.H * 0.5, JSON.stringify(g.power));
   // the 3 digits bottom left, each where its enable's pin is (Numato's diagram: P120 the left one, S3; P124 the right
   // one, S1); D1..D8 (LED0..LED7) right to left, right of the middle
@@ -463,7 +475,7 @@ uiTest('#3745 the Elbert V2 drawn as the real board: its parts where they are, i
   // the DIP switch upright on the right edge under the buttons: DPSwitch0 at the top, sideways toggles
   const dip = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `dip${k}`);
   assert.ok(dip.every((n, i) => g[n].x > g.W * 0.9 && g[n].y > g.btn4.y && g[n].w > 1.5 * g[n].h && (!i || g[dip[i - 1]].y < g[n].y)));
-  assert.deepEqual(await silkOf(page, 'elb-silk'), [...an].reverse().map((p) => ({ P120: 'S3', P121: 'S2', P124: 'S1' })[p]).concat(['D8', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'SW6', 'SW5', 'SW4', 'SW3', 'SW2', 'SW1']));
+  assert.deepEqual(await silkOf(page), [...an].reverse().map((p) => ({ P120: 'S3', P121: 'S2', P124: 'S1' })[p]).concat(['D8', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'SW6', 'SW5', 'SW4', 'SW3', 'SW2', 'SW1']));
   // the connectors on their edges: VGA, STEREO JACK, MICRO SD along the top, left to right; the DC jack over the USB on
   // the left edge; the headers P4, P2, P6, P1 along the bottom, left to right, P5 and JTAG (P3) bottom left
   const xs = await artTexts(page);
@@ -482,9 +494,8 @@ uiTest('#3745 the Spartan-3 Starter Board drawn as the real board: its parts whe
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [900, 565]);   // (the board's proportions, after UG130's figure 1-2)
   // no power switch on the board: the emulator's by the power jack on the left edge, its LED (the POWER LED) right of it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.2 && g.power.y > g.H * 0.4 && g.power.y < g.H * 0.65, JSON.stringify(g.power));
   // LED7..LED0 over BTN3..BTN0 (bottom left), the 4 digits AN3..AN0 over SW7..SW0 (bottom right)
   const leds = [7, 6, 5, 4, 3, 2, 1, 0].map((k) => `led${k}`), btns = ['btn3', 'btn2', 'btn1', 'btn0'], sws = [7, 6, 5, 4, 3, 2, 1, 0].map((k) => `sw${k}`);
@@ -492,7 +503,7 @@ uiTest('#3745 the Spartan-3 Starter Board drawn as the real board: its parts whe
   assert.ok(leds.every((n) => g[n].y < g.btn0.y && g[n].x < g.sw7.x) && btns.every((n) => g[n].y > g.H * 0.85 && g[n].x < g.sw7.x));
   assert.ok(sws.every((n) => g[n].h > 1.5 * g[n].w && g[n].y > g.H * 0.8 && g[n].x > g.W * 0.45) && g.sw0.x < g.W * 0.9);
   assert.ok(['an3', 'an2', 'an1', 'an0'].every((n) => g[n].y < g.sw0.y - g.sw0.h / 2 && g[n].x > g.W * 0.55));
-  assert.deepEqual(await silkOf(page, 's3sb-silk'), ['AN3(E13)', 'AN2(F14)', 'AN1(G14)', 'AN0(D14)', 'LED7', 'LED6', 'LED5', 'LED4', 'LED3', 'LED2', 'LED1', 'LED0',
+  assert.deepEqual(await silkOf(page), ['AN3(E13)', 'AN2(F14)', 'AN1(G14)', 'AN0(D14)', 'LED7', 'LED6', 'LED5', 'LED4', 'LED3', 'LED2', 'LED1', 'LED0',
     'BTN3(L14)', 'BTN2(L13)', 'BTN1(M14)', 'BTN0(M13)', 'SW7', 'SW6', 'SW5', 'SW4', 'SW3', 'SW2', 'SW1', 'SW0']);
   // the connectors on their edges: A1, A2 along the top; VGA, POWER, RS-232 down the left edge; B1 and PS/2 on the right
   const xs = await artTexts(page);
@@ -509,128 +520,110 @@ uiTest('#3745 the Cmod S6 drawn as the real board: a DIP module, its parts where
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [936, 252]);   // (2.6" x 0.7", 360 px to the inch)
   // no power switch on the board: the emulator's by the micro USB on the left end, its LED (the POWER LED) right of it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < g.W * 0.15, JSON.stringify(g.power));
   // LD3..LD0 in a column, top to bottom, right of the FPGA; BTN0 and BTN1 right of them, side by side
   assert.ok([3, 2, 1, 0].every((k, i, a) => Math.abs(g[`led${k}`].x - g.led0.x) < 1 && (!i || g[`led${a[i - 1]}`].y < g[`led${k}`].y)));
   assert.ok(g.led0.x > g.W * 0.65 && g.btn0.x > g.led0.x && g.btn1.x > g.btn0.x && Math.abs(g.btn0.y - g.btn1.y) < 1 && g.btn1.x < g.W * 0.95);
-  assert.deepEqual(await silkOf(page, 'cs6-silk'), ['LD3(P4)', 'LD2(N4)', 'LD1(P3)', 'LD0(N3)', 'BTN1(P9)', 'BTN0(P8)']);
+  assert.deepEqual(await silkOf(page), ['LD3(P4)', 'LD2(N4)', 'LD1(P3)', 'LD0(N3)', 'BTN1(P9)', 'BTN0(P8)']);
   // the DIP pins along both long edges (48), the board's name, the FPGA; no maker's name
   const xs = await artTexts(page);
   for (const t of ['Cmod S6', 'SPARTAN-6', 'XC6SLX4', 'POWER', 'J4', '8MHz', 'QSPI', '1', '24', '25', '48']) assert.ok(t in xs, t);
   assert.ok(xs['24'][0] < xs['1'][0] && xs['1'][1] < xs['48'][1] && xs['25'][0] < xs['48'][0]);
-  assert.equal(await page.eval(() => document.querySelectorAll('.emu-pcb-art circle[r="9"]').length), 48);
+  assert.equal(await page.eval(() => document.querySelectorAll(window.__art + ' .emu-pcb-art circle[r="9"]').length), 48);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
   noWarnings(page);
 });
 
-uiTest('#3745 the iCEBreaker + PmodVGA drawn as the real board: the iCEBreaker\'s drawing, the PmodVGA over PMOD1A and PMOD1B', E, async (page) => {
+uiTest('#3745 the iCEBreaker + PmodVGA drawn: the iCEBreaker\'s drawing, its FPGA\'s box', E, async (page) => {
   await emulatorOn(page, 'icebreaker-vga', 'Emu-icevga-real');
-  const g = await geometry(page), TOP = 190;
-  assert.deepEqual([g.W, g.H], [1010, 493 + TOP]);   // (the iCEBreaker drawn TOP lower, the module over it)
-  // the board's parts where they are on the iCEBreaker, under the module
-  assert.ok(g.power.y > TOP && g.btn_n.y > TOP + 300 && g.led0.x > 712 && g.btn0.x > 712, JSON.stringify(g));
-  // the PmodVGA: its VGA connector on its far edge, over the board, its pins (R1..R3, G1..G3, B2..B3, HS, VS)
+  // (the old view's PmodVGA over PMOD1A and PMOD1B, its kit's: none on the bench, its monitor in the FPGA's box)
+  const g = await geometry(page);
+  assert.deepEqual([g.W, g.H], [1010, 493]);
+  assert.ok(g.power.y < 150 && g.btn_n.y > 300 && g.led0.x > 712 && g.btn0.x > 712, JSON.stringify(g));
   const xs = await artTexts(page);
-  for (const t of ['VGA (PMOD)', 'R(2 47 45)', 'G(38 34 31)', 'B(46 44)', 'HS(42) VS(36)', 'PMOD1A', 'PMOD1B', 'iCEBreaker']) assert.ok(t in xs, t);
-  assert.ok(xs['VGA (PMOD)'][1] < TOP && xs.PMOD1A[0] < xs['VGA (PMOD)'][0] && xs['VGA (PMOD)'][0] < xs.PMOD1B[0]);
-  assert.equal(await page.eval(() => document.querySelectorAll('.emu-pcb-art [data-module="vga"]').length), 1);
+  for (const t of ['PMOD1A', 'PMOD1B', 'iCEBreaker']) assert.ok(t in xs, t);
+  // (its FPGA's box there, no monitor: the design wires no VGA pin; a monitor's picture: circuit-try-fpga-io.test.js's vga-fpga)
+  assert.deepEqual(await page.eval((n) => ['', ' .emu-vga'].map((x) => document.querySelectorAll(`.doc:not([hidden]) .circuit-editor .circ-simbar .circ-run-panels .sysemu-fpga[data-node="${n}"]${x}`).length), at.node), [1, 0]);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
   noWarnings(page);
 });
 
-uiTest('#3745 the ULX3S drawn as the real board: its parts where they are, the breadboard on J1', E, async (page) => {
+uiTest('#3745 the ULX3S drawn as the real board: its parts where they are', E, async (page) => {
   await emulatorOn(page, 'ulx3s', 'Emu-ulx3s-real');
-  const g = await geometry(page), X0 = 300;
-  assert.deepEqual([g.W, g.H], [X0 + 940, 508]);   // (the board after its top view, the breadboard on its left)
-  // no power switch on the board: the emulator's by US2 (top right), upright, its LED under it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledBelow: l.top > s.bottom }; });
-  assert.deepEqual(sw, { upright: true, ledBelow: true });
-  assert.ok(g.power.x > X0 + 940 * 0.85 && g.power.y < 508 * 0.25, JSON.stringify(g.power));
+  // (the board after its top view; the old view's breadboard on J1, its kit's display, not on the bench)
+  const g = await geometry(page);
+  assert.deepEqual([g.W, g.H], [940, 508]);
+  // the power switch upright, by US2 (top right) (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
+  assert.ok(g.power.x > 940 * 0.85 && g.power.y < 508 * 0.25, JSON.stringify(g.power));
   // D7..D0 left to right top left, F1 and F2 under them; the DIP switch SW1 (positions 1..4) and PWR top right; UP over
   // DOWN, LEFT and RIGHT beside DOWN, bottom right
   const leds = [7, 6, 5, 4, 3, 2, 1, 0].map((k) => `led${k}`);
-  assert.ok(leftToRight(g, leds) && leds.every((n) => g[n].x < X0 + 300 && g[n].y < g.btn0.y));
-  assert.ok(g.btn0.x < g.btn1.x && Math.abs(g.btn0.y - g.btn1.y) < 1 && g.btn1.x < X0 + 300);
-  assert.ok(leftToRight(g, ['sw0', 'sw1', 'sw2', 'sw3', 'btn_pwr_n']) && ['sw0', 'sw3', 'btn_pwr_n'].every((n) => g[n].y < 508 * 0.3 && g[n].x > X0 + 600));
+  assert.ok(leftToRight(g, leds) && leds.every((n) => g[n].x < 300 && g[n].y < g.btn0.y));
+  assert.ok(g.btn0.x < g.btn1.x && Math.abs(g.btn0.y - g.btn1.y) < 1 && g.btn1.x < 300);
+  assert.ok(leftToRight(g, ['sw0', 'sw1', 'sw2', 'sw3', 'btn_pwr_n']) && ['sw0', 'sw3', 'btn_pwr_n'].every((n) => g[n].y < 508 * 0.3 && g[n].x > 600));
   assert.ok(g.btn2.y < g.btn3.y && Math.abs(g.btn2.x - g.btn3.x) < 1 && g.btn4.x < g.btn3.x && g.btn5.x > g.btn3.x && Math.abs(g.btn4.y - g.btn3.y) < 1 && Math.abs(g.btn5.y - g.btn3.y) < 1);
-  assert.ok(g.btn3.y > 508 * 0.85 && g.btn5.x > X0 + 700);
-  // the breadboard's 4 digits AN3..AN0 left of the board
-  assert.ok(leftToRight(g, ['an3', 'an2', 'an1', 'an0']) && g.an0.x < X0);
-  assert.deepEqual(await silkOf(page, 'ulx-silk'), ['D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'D0',
-    'RIGHT(H16)', 'LEFT(U1)', 'DOWN(V1)', 'UP(R18)', 'F2(T1)', 'F1(R1)', 'AN3', 'AN2', 'AN1', 'AN0']);
+  assert.ok(g.btn3.y > 508 * 0.85 && g.btn5.x > 700);
+  assert.deepEqual(await silkOf(page), ['D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'D0', 'RIGHT(H16)', 'LEFT(U1)', 'DOWN(V1)', 'UP(R18)', 'F2(T1)', 'F1(R1)']);
   // the connectors on the top edge: US1, GPDI1, US2 left to right; J1 and J2 down the long edges
   const xs = await artTexts(page);
-  for (const t of ['ULX3S', 'ECP5', 'LFE5U-85F', 'SDRAM', 'ADC', 'Y1', 'SW1', 'B0', 'PWR', 'LCD1', 'J4', 'J5', 'SD', 'BREADBOARD', 'CA(B11)', 'DP(A6)']) assert.ok(t in xs, t);
+  for (const t of ['ULX3S', 'ECP5', 'LFE5U-85F', 'SDRAM', 'ADC', 'Y1', 'SW1', 'B0', 'PWR', 'LCD1', 'J4', 'J5', 'SD']) assert.ok(t in xs, t);
   assert.ok(['US1', 'GPDI1', 'US2'].every((t, i, a) => xs[t][1] < 120 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
   assert.ok(xs.J1[0] < 120 && xs.J2[0] > 800);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t) || /radiona|fer|mard/i.test(t)), []);
   noWarnings(page);
 });
 
-uiTest('#3745 the ULX3S + VGA drawn: the VGA connector on the breadboard, wired to J1', E, async (page) => {
+uiTest('#3745 the ULX3S + VGA drawn: the ULX3S\'s drawing, its FPGA\'s box', E, async (page) => {
   await emulatorOn(page, 'ulx3s-vga', 'Emu-ulx3svga-real');
+  // (the old view's VGA connector on a breadboard wired to J1, its kit's: none on the bench, its monitor in the FPGA's box)
   const g = await geometry(page);
-  assert.deepEqual([g.W, g.H], [1240, 508]);
-  const xs = await artTexts(page);
-  for (const t of ['VGA', 'R(B11 A10 A9)', 'G(B9 A7 C8)', 'B(C6 A6)', 'HS(C11) VS(A11)', 'BREADBOARD']) assert.ok(t in xs, t);
-  assert.ok(xs.VGA[0] < 300);
-  assert.equal(await page.eval(() => document.querySelectorAll('.emu-pcb-art [data-module="vga"]').length), 1);
+  assert.deepEqual([g.W, g.H], [940, 508]);
+  assert.ok('ULX3S' in await artTexts(page));
+  // (its FPGA's box there, no monitor: the design wires no VGA pin; a monitor's picture: circuit-try-fpga-io.test.js's vga-fpga)
+  assert.deepEqual(await page.eval((n) => ['', ' .emu-vga'].map((x) => document.querySelectorAll(`.doc:not([hidden]) .circuit-editor .circ-simbar .circ-run-panels .sysemu-fpga[data-node="${n}"]${x}`).length), at.node), [1, 0]);
   noWarnings(page);
 });
 
-uiTest('#3745 the Tang Nano 9K drawn as the real board: its parts where they are, the breadboards on J7 and J6', E, async (page) => {
+uiTest('#3745 the Tang Nano 9K drawn as the real board: its parts where they are', E, async (page) => {
   await emulatorOn(page, 'tangnano9k', 'Emu-tn9k-real');
-  const g = await geometry(page), T = 200, BH = 380;
-  assert.deepEqual([g.W, g.H], [1100, T + BH + 250]);   // (the board turned a quarter, J7's breadboard over it, J6's under it)
-  // no power switch on the board: the emulator's by the USB-C (left end), upright, its LED right of it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
-  assert.ok(g.power.x < 150 && g.power.y > T && g.power.y < T + BH, JSON.stringify(g.power));
+  // (the board turned a quarter; the old view's breadboards on J7 and J6, its kit's, not on the bench)
+  const g = await geometry(page), BH = 380;
+  assert.deepEqual([g.W, g.H], [1100, BH]);
+  // the power switch upright, by the USB-C (left end) (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
+  assert.ok(g.power.x < 150 && g.power.y > 0 && g.power.y < BH, JSON.stringify(g.power));
   // S1 over S2 by the USB-C; LED1..LED6 in a column, top to bottom, left of the middle
   assert.ok(g.btn_n0.x < 100 && Math.abs(g.btn_n0.x - g.btn_n1.x) < 1 && g.btn_n0.y < g.power.y && g.btn_n1.y > g.power.y);
-  assert.ok([0, 1, 2, 3, 4, 5].every((k) => Math.abs(g[`led_n${k}`].x - g.led_n0.x) < 1 && (!k || g[`led_n${k - 1}`].y < g[`led_n${k}`].y) && g[`led_n${k}`].y > T));
-  // J6's breadboard under the board: LD0..LD7, SW0..SW7, BTN0..BTN3 left to right, each under its pin; J7's display over it
-  const io = [...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `led${k}`)], ins = [...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `sw${k}`), 'btn0', 'btn1', 'btn2', 'btn3'];
-  assert.ok(leftToRight(g, io) && leftToRight(g, ins) && [...io, ...ins].every((n) => g[n].y > T + BH) && g.led7.x < g.sw0.x);
-  assert.ok(leftToRight(g, ['an3', 'an2', 'an1', 'an0']) && g.an0.y < T);
-  assert.deepEqual(await silkOf(page, 'tn9-silk'), ['LED6', 'LED5', 'LED4', 'LED3', 'LED2', 'LED1', 'LD7', 'LD6', 'LD5', 'LD4', 'LD3', 'LD2', 'LD1', 'LD0',
-    'SW7', 'SW6', 'SW5', 'SW4', 'SW3', 'SW2', 'SW1', 'SW0', 'BTN3', 'BTN2', 'BTN1', 'BTN0', 'AN3', 'AN2', 'AN1', 'AN0']);
+  assert.ok([0, 1, 2, 3, 4, 5].every((k) => Math.abs(g[`led_n${k}`].x - g.led_n0.x) < 1 && (!k || g[`led_n${k - 1}`].y < g[`led_n${k}`].y)));
+  assert.deepEqual(await silkOf(page), ['LED6', 'LED5', 'LED4', 'LED3', 'LED2', 'LED1']);
   const xs = await artTexts(page);
-  for (const t of ['TANG NANO 9K', 'GW1NR-9', 'USB-C', 'HDMI', 'S1', 'S2', 'J6', 'J7', '27MHz', 'LCD', 'BREADBOARD', 'CA(63)', 'DP(80)']) assert.ok(t in xs, t);
+  for (const t of ['TANG NANO 9K', 'GW1NR-9', 'USB-C', 'HDMI', 'S1', 'S2', 'J6', 'J7', '27MHz', 'LCD']) assert.ok(t in xs, t);
   assert.ok(xs['USB-C'][0] < xs.HDMI[0] && xs.HDMI[0] > 800);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t) || /sipeed/i.test(t)), []);
   noWarnings(page);
 });
 
-uiTest('#6748 the GateMate Evaluation Board drawn as the real board: its parts where they are, the breadboards on its Pmods and its banks NA\'s and SA\'s headers', E, async (page) => {
+uiTest('#6748 the GateMate Evaluation Board drawn as the real board: its parts where they are', E, async (page) => {
   await emulatorOn(page, 'gatemate-evb', 'Emu-gatemate-real');
-  const g = await geometry(page), T = 200, BH = 700;
-  assert.deepEqual([g.W, g.H], [1120, T + BH + 230]);   // (the board 160 x 100 mm, 7 pixels a millimetre; a breadboard over it, one under it)
-  // no power switch on the board: the emulator's right of the power USB J5 (its left edge, top), upright, its LED right of it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
-  assert.ok(g.power.x < 150 && g.power.y > T && g.power.y < T + 200, JSON.stringify(g.power));
+  // (the board 160 x 100 mm, 7 pixels a millimetre; the old view's breadboards over and under it, its kit's, not on the bench)
+  const g = await geometry(page), BH = 700;
+  assert.deepEqual([g.W, g.H], [1120, BH]);
+  // the power switch upright, right of the power USB J5 (its left edge, top) (the old view's power LED beside it: its
+  // widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
+  assert.ok(g.power.x < 150 && g.power.y < 200, JSON.stringify(g.power));
   // D8 (top) .. D1 in a column on the right, 1.7 mm apart, SW3 under them
   assert.ok([0, 1, 2, 3, 4, 5, 6, 7].every((k) => Math.abs(g[`led_n${k}`].x - g.led_n0.x) < 1 && (!k || g[`led_n${k}`].y < g[`led_n${k - 1}`].y)), 'D1..D8 upward');
-  assert.ok(g.led_n0.x > 980 && Math.abs(g.led_n0.y - g.led_n1.y - 11.7) < 0.5 && g.led_n7.y > T + 200);
-  assert.ok(g.btn_n0.y > g.led_n0.y && Math.abs(g.btn_n0.x - g.led_n0.x) < 40 && g.btn_n0.y < T + 400, JSON.stringify(g.btn_n0));
-  // the breadboard over it: LD0..LD7 left to right, the display AN3..AN0 over the Pmods; under it SW0..SW7 then BTN0..BTN3
-  const lds = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `led${k}`), ins = [...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `sw${k}`), 'btn0', 'btn1', 'btn2', 'btn3'];
-  assert.ok(leftToRight(g, lds) && lds.every((n) => g[n].y < T) && leftToRight(g, ['an3', 'an2', 'an1', 'an0']) && g.an0.y < T && g.an3.x > g.led7.x);
-  assert.ok(leftToRight(g, ins) && ins.every((n) => g[n].y > T + BH));
-  assert.deepEqual(await silkOf(page, 'gm-silk'), ['LD7', 'LD6', 'LD5', 'LD4', 'LD3', 'LD2', 'LD1', 'LD0', 'AN3', 'AN2', 'AN1', 'AN0',
-    'SW7', 'SW6', 'SW5', 'SW4', 'SW3', 'SW2', 'SW1', 'SW0', 'BTN3', 'BTN2', 'BTN1', 'BTN0']);
+  assert.ok(g.led_n0.x > 980 && Math.abs(g.led_n0.y - g.led_n1.y - 11.7) < 0.5 && g.led_n7.y > 200);
+  assert.ok(g.btn_n0.y > g.led_n0.y && Math.abs(g.btn_n0.x - g.led_n0.x) < 40 && g.btn_n0.y < 400, JSON.stringify(g.btn_n0));
   const xs = await artTexts(page);
-  for (const t of ['PMODA', 'PMODB', 'J17A', 'J17B', 'J18', 'J19', 'J1', 'J2', 'J9', 'J10', 'J3', 'J4', 'SW1', 'SW2', 'SW3', 'D1', 'D8', 'JP4', 'JP14', 'GateMate', 'CCGM1A1',
-    'Power', 'PROG', 'CFG MODE', 'CFG_MODE', 'JTAG', 'SPI', 'VCORE', '1V2', '10MHz', 'X1', 'SerDes', 'GPIO Bank NA', 'GPIO Bank SA / 2.5V', 'GPIO Bank EB', 'BREADBOARD', 'CA(IO_NB_A0)', 'DP(IO_NB_B3)']) assert.ok(t in xs, t);
-  // (the Pmods on the top edge, J17A left of J17B, right of the middle; the USBs on the left edge, the power one over PROG; the oscillator on the bottom edge)
-  assert.ok(xs.PMODA[0] < xs.PMODB[0] && xs.PMODA[0] > 560 && xs.PMODA[1] < 60 && xs.Power[1] < xs.PROG[1] && xs.PROG[0] < 120 && xs['10MHz'][1] > 640, JSON.stringify([xs.PMODA, xs.Power, xs.PROG]));
+  for (const t of ['PMODA', 'PMODB', 'J17A', 'J17B', 'J18', 'J19', 'J1', 'J2', 'J9', 'J10', 'J3', 'J4', 'SW1', 'SW2', 'JP14',
+    'Power', 'PROG', 'CFG MODE', 'CFG_MODE', 'JTAG', 'SPI', 'VCORE', '1V2', 'X4', 'GPIO Bank NA', 'GPIO Bank SA / 2.5V', 'GPIO Bank EB']) assert.ok(t in xs, t);
+  // (the Pmods on the top edge, J17A left of J17B, right of the middle; the USBs on the left edge, the power one over PROG)
+  assert.ok(xs.PMODA[0] < xs.PMODB[0] && xs.PMODA[0] > 560 && xs.PMODA[1] < 60 && xs.Power[1] < xs.PROG[1] && xs.PROG[0] < 120, JSON.stringify([xs.PMODA, xs.Power, xs.PROG]));
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t) || /cologne/i.test(t)), []);
   noWarnings(page);
 });
@@ -640,15 +633,14 @@ uiTest('#3745 the Papilio One drawn as the real board: its wings with the design
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [800, 782]);   // (the board after its datasheet's photo)
   // no power switch on the board: the emulator's by the DC jack (top left), upright, its LED (the PWR LED) right of it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < 250 && g.power.y < 120, JSON.stringify(g.power));
   // the wings' pins 0..15 numbered, the design's ports on them: wing_a<15..0> on A's (the counter), B's and C's free
-  const ports = await page.eval(() => [...document.querySelectorAll('.emu-pcb .pap-port')].map((e) => [e.textContent, e.classList.contains('nc')]));
+  const ports = await page.eval(() => [...document.querySelectorAll(window.__art + ' .circ-bd-port')].map((e) => [e.querySelector('title')?.textContent ?? e.textContent, e.classList.contains('nc')]));
   assert.equal(ports.length, 48);
   assert.deepEqual(ports.filter(([, nc]) => !nc).map(([t]) => t).sort(), Array.from({ length: 16 }, (_, k) => `wing_a<${k}>`).sort());
-  assert.equal((await silkOf(page, 'pap-silk')).length, 32);
+  assert.equal((await silkOf(page)).length, 32);
   const xs = await artTexts(page);
   for (const t of ['Papilio One', 'SPARTAN-3E', 'XC3S500E', 'PWR', 'USB', 'X1', 'RX', 'TX', 'TMS', 'REF', 'VCCO', '32MHz', 'OSC', 'U7', 'WING1', 'WING2', 'A', 'B', 'C']) assert.ok(t in xs, t);
   assert.ok(xs.C[0] < 100 && xs.B[0] > 650 && xs.A[0] > xs.B[0] && xs.USB[1] < 80);
@@ -656,21 +648,21 @@ uiTest('#3745 the Papilio One drawn as the real board: its wings with the design
   noWarnings(page);
 });
 
-uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the Mimas V2, the Spartan-3 Starter Board, the Cmod S6, the ULX3S, the Tang Nano 9K, the Elbert V2, the GateMate Evaluation Board and the Terasic boards in Portuguese: the controls\' tips translated, the silkscreen as on the board', E, async (page) => {
+uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the Mimas V2, the Spartan-3 Starter Board, the Cmod S6, the ULX3S, the Tang Nano 9K, the Elbert V2, the GateMate Evaluation Board and the Terasic boards in Portuguese: nothing of the drawing left in English, the silkscreen as on the board', E, async (page) => {
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await page.eval(TEXTS);
-  for (const [board, cls] of [['basys3', 'b3-silk'], ['nexys-a7', 'nxa7-silk'], ['s3a-starter', 's3a-silk'], ['mimas-v2', 'mv2-silk'], ['s3-starter', 's3sb-silk'], ['cmod-s6', 'cs6-silk'], ['ulx3s', 'ulx-silk'], ['tangnano9k', 'tn9-silk'], ['elbert-v2', 'elb-silk'], ['gatemate-evb', 'gm-silk'], ['de10-lite', 'tsc-silk'], ['de0-cv', 'tsc-silk'], ['de0-nano', 'tsc-silk']]) {
+  for (const board of ['basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'ulx3s', 'tangnano9k', 'elbert-v2', 'gatemate-evb', 'de10-lite', 'de0-cv', 'de0-nano']) {
     await emulatorOn(page, board, `Emu-pt-${board}`);
     await setLang('en');
-    const en = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
-    const silk = await silkOf(page, cls);
+    const en = await page.eval(() => window.__uiTexts(document.querySelector(window.__art)));
+    const silk = await silkOf(page);
     await setLang('pt');
-    const pt = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
+    const pt = await page.eval(() => window.__uiTexts(document.querySelector(window.__art)));
     assert.deepEqual(untranslated(en, pt, [/^\w+<\d+>$/]), [], board);   // (the design's ports on the parts: its names)
-    assert.ok(pt.some((t) => /^@.* — (clique para comutar$|carregue e mantenha)/.test(t)), `${board}: ${pt.filter((t) => t.startsWith('@')).slice(0, 3)}`);
-    assert.deepEqual(await silkOf(page, cls), silk, `${board}: the silkscreen`);
+    // (the old view's controls' tips, its widgets' "— click to toggle", have no counterpart: the drawing's parts have none)
+    assert.deepEqual(await silkOf(page), silk, `${board}: the silkscreen`);
     await setLang('en');
-    await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));
+    await stopBench(page);
   }
   noWarnings(page);
 });
@@ -680,11 +672,7 @@ uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the M
 for (const board of ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'papilio-one', 'elbert-v2', 'de10-lite', 'de0-cv', 'de0-nano', 'gatemate-evb']) {
   uiTest(`#2481 the ${board}'s controls: each one is what is at its centre`, E, async (page) => {
     await emulatorOn(page, board, `Emu-aim-${board}`);
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-pcb .emu-btn, .emu-pcb .emu-sw, .emu-pcb .emu-rot-btn, .emu-pcb .emu-power')].filter((c) => {
-      c.scrollIntoView({ block: 'center', inline: 'center' });
-      const r = c.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return !(at === c || c.contains(at));
-    }).map((c) => c.title)), []);
+    assert.deepEqual(await unaimed(page), []);
   });
 }
 
@@ -695,15 +683,14 @@ uiTest('#6755 the DE10-Lite, the DE0-CV and the DE0-Nano drawn as the real board
   // no power switch on the board: the emulator's by the USB-Blaster port (the left edge), upright, its LED right of it
   await emulatorOn(page, 'de10-lite', 'Emu-de10-real');
   let g = await geometry(page);
-  assert.deepEqual([g.W, g.H], [878, 720 + 36]);   // (97.5 x 80 mm, 9 pixels a millimetre; the ports under it)
+  assert.deepEqual([g.W, g.H], [878, 720]);   // (97.5 x 80 mm, 9 pixels a millimetre; the old frame's ports under it not on the bench)
   const sws = Array.from({ length: 10 }, (_, i) => `sw${9 - i}`);
   assert.ok(leftToRight(g, sws) && sws.every((n) => g[n].h > 2 * g[n].w && g[n].y > 600 && g[n].y < 720), JSON.stringify(g.sw9));
   for (let k = 0; k < 10; k++) assert.ok(Math.abs(g[`led${k}`].x - g[`sw${k}`].x) < 1 && g[`led${k}`].y < g[`sw${k}`].y - 30, `LEDR${k} over SW${k}`);
   assert.ok(g.sw9.x > 440 && g.btn0.x > 780 && g.btn0.y < g.btn1.y && Math.abs(g.btn0.x - g.btn1.x) < 1, JSON.stringify([g.btn0, g.btn1]));
   assert.ok(g.power.x < 150 && g.power.y > 150 && g.power.y < 280, JSON.stringify(g.power));
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
-  assert.deepEqual(sw, { upright: true, ledRight: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   let xs = await artTexts(page);
   for (const t of ['DE10-Lite', 'JP1', 'GPIO', 'J1', 'LOAD', 'CONF', 'SCL', 'SDA', 'USB-BLASTER', 'MAX II', 'SDRAM', 'DC 5V', 'MAX 10', '10M50DAF484C7G', 'VGA', 'KEY0', 'KEY1',
     'HEX5', 'HEX0', 'LEDR9', 'LEDR0', 'SW9', 'SW0']) assert.ok(t in xs, t);
@@ -711,27 +698,31 @@ uiTest('#6755 the DE10-Lite, the DE0-CV and the DE0-Nano drawn as the real board
   assert.ok(xs.JP1[1] < 60 && xs.HEX5[0] < xs.HEX0[0] && xs.HEX0[0] < g.sw9.x && xs.VGA[0] > 700, JSON.stringify([xs.JP1, xs.HEX0, xs.VGA]));
   Object.assign(xs0, xs);
   noWarnings(page);
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));
+  await stopBench(page);
   // the DE0-CV: LEDR9..LEDR0 over SW9..SW0 under HEX5..HEX0, KEY3..KEY0 right of them; its red power button on its left
   // edge (the emulator's power switch); GPIO 0 and GPIO 1 upright on its right
   await emulatorOn(page, 'de0-cv', 'Emu-dcv-real');
   g = await geometry(page);
-  assert.deepEqual([g.W, g.H], [908, 705 + 36]);
+  assert.deepEqual([g.W, g.H], [908, 705]);
   assert.ok(leftToRight(g, sws) && leftToRight(g, ['btn3', 'btn2', 'btn1', 'btn0']) && g.btn3.x > g.sw0.x && Math.abs(g.btn0.y - g.btn3.y) < 1, JSON.stringify([g.sw0, g.btn3]));
   for (let k = 0; k < 10; k++) assert.ok(Math.abs(g[`led${k}`].x - g[`sw${k}`].x) < 1 && g[`led${k}`].y < g[`sw${k}`].y - 20, `LEDR${k} over SW${k}`);
   assert.ok(g.power.x < 60 && g.power.y > 100 && g.power.y < 200, JSON.stringify(g.power));
+  // (its red power button a control, #8504: pressed, the board off, drawn pressed in)
+  await clickOnBoard(page, at.sel, 'power');
+  await page.waitFor(() => Object.values(window.Silinx.active.circuitEditor.sim().boards()).find((b) => b.leds)?.off === true, [], { what: 'the DE0-CV off' });
+  await page.waitFor((s) => +document.querySelector(`${s} [data-part="power"] circle`).getAttribute('r') < 13, [at.sel], { what: 'its power button drawn pressed' });
   xs = await artTexts(page);
   for (const t of ['DE0-CV', 'DC 5V', 'J14', 'J5 CPLD ISP', 'J13', 'USB BLASTER', 'VGA', 'J9', 'J12', 'MICRO SDCARD', '50 MHz', 'CYCLONE V', '5CEBA4F23C7N', 'GPIO 0', 'GPIO 1',
     'SW10', 'RUN', 'PROG', 'HEX5', 'HEX0', 'LEDR9', 'SW0', 'SDRAM', 'KEY3', 'KEY0', 'KEY4', 'FPGA_RESET']) assert.ok(t in xs, t);
   assert.ok(xs['GPIO 0'][0] < xs['GPIO 1'][0] && xs['GPIO 1'][0] > 850 && xs.VGA[1] < 150 && xs.HEX5[0] < xs.HEX0[0], JSON.stringify([xs['GPIO 0'], xs.VGA]));
   Object.assign(xs0, xs);
   noWarnings(page);
-  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sysemu:bench.circ.json')));
+  await stopBench(page);
   // the DE0-Nano: LED7..LED0 under JP1, KEY1 and KEY0 right of them; the DIP switch SW[3..0] bottom left, SW3 left; the
   // emulator's power switch by the mini USB
   await emulatorOn(page, 'de0-nano', 'Emu-dn-real');
   g = await geometry(page);
-  assert.deepEqual([g.W, g.H], [902, 588 + 56]);   // (75.2 x 49 mm, 12 pixels a millimetre; the DIP switch's ports under it)
+  assert.deepEqual([g.W, g.H], [902, 588]);   // (75.2 x 49 mm, 12 pixels a millimetre)
   const leds = Array.from({ length: 8 }, (_, i) => `led${7 - i}`);
   assert.ok(leftToRight(g, leds) && leds.every((n) => Math.abs(g[n].y - g.led0.y) < 1 && g[n].y < 140) && leftToRight(g, ['led0', 'btn1', 'btn0']), JSON.stringify(g.led0));
   assert.ok(leftToRight(g, ['sw3', 'sw2', 'sw1', 'sw0']) && g.sw3.x < 300 && g.sw0.y > 430 && g.sw0.y < 520, JSON.stringify(g.sw0));
@@ -747,14 +738,14 @@ uiTest('#6755 the DE10-Lite, the DE0-CV and the DE0-Nano drawn as the real board
 
 uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, the snap-off part on PMOD2', E, async (page) => {
   await emulatorOn(page, 'icebreaker', 'Emu-icebreaker-real', { files: { 'src/ice.vhd': ICE }, top: 'ice' });
-  // (the main board 712 x MH, the snap-off part on its right; TOP lower, under the Pmods' display and switches, #2517)
-  const g = await geometry(page), MW = 712, MH = 493, TOP = 190;
+  // (the main board 712 x MH, the snap-off part on its right; the old view's Pmods' display and switches over it, #2517,
+  // its breadboard kit's: none on the bench, TOP 0)
+  const g = await geometry(page), MW = 712, MH = 493, TOP = 0;
   assert.deepEqual([g.W, g.H], [1010, MH + TOP]);
-  assert.deepEqual(await page.eval(() => ['.emu-led', '.emu-btn', '.emu-power', '.emu-sw'].map((s) => document.querySelectorAll(`.emu-pcb ${s}`).length)), [7, 4, 1, 4]);   // (LED1..LED5, G, R; SW0..SW3)
+  assert.deepEqual(await page.eval((s) => ['rect.circ-bd-led', '[data-input="bd-btn"]', '[data-part="power"]', '[data-input="bd-sw"]'].map((x) => document.querySelectorAll(`${s} ${x}`).length), at.sel), [7, 4, 1, 0]);   // (LED1..LED5, G, R; BTN_N, Button 1..3)
   // no power switch on the board (the USB powers it): the emulator's by the USB, upright, its LED the PWR LED under it
-  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
-    return { upright: s.height > 2 * s.width, ledBelow: l.top > s.bottom }; });
-  assert.deepEqual(sw, { upright: true, ledBelow: true });
+  // the power switch upright (the old view's power LED beside it: its widget's, the drawing has none)
+  assert.ok(g.power.h > 2 * g.power.w, JSON.stringify(g.power));
   assert.ok(g.power.x < MW * 0.06 && g.power.y > TOP && g.power.y < TOP + MH * 0.3, JSON.stringify(g.power));
   // the user button BTN_N on the left edge, under the USB
   assert.ok(g.btn_n.x < MW * 0.1 && g.btn_n.y > TOP + MH * 0.65, JSON.stringify(g.btn_n));
@@ -765,84 +756,33 @@ uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, 
   for (const k of [3, 4]) assert.ok(Math.abs(led[k].x - led[0].x) < 1, `LED${k + 1} over or under LED1`);
   assert.ok(g.btn0.y < g.btn1.y && g.btn1.y < g.btn2.y && [0, 1, 2].every((k) => g[`btn${k}`].x > led[2].x && Math.abs(g[`btn${k}`].x - g.btn0.x) < 1));
   // the silkscreen and the connectors: PMOD1A, +5V, PMOD1B along the top, PMOD2 on the right edge, USB on the left
-  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll('.emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
+  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll(window.__art + ' .emu-pcb-art text')].map((t) => [t.textContent, [+t.getAttribute('x'), +t.getAttribute('y')]])));
   assert.ok(xs.PMOD1A[0] < xs['+5V'][0] && xs['+5V'][0] < xs.PMOD1B[0] && xs.PMOD1B[1] < TOP + MH * 0.2, JSON.stringify(xs));
   assert.ok(xs.PMOD2[0] > MW * 0.8 && xs.PMOD2[0] < MW && xs.USB[0] < MW * 0.15);
   for (const t of ['iCEBreaker', 'PWR', 'UBUTTON', 'RGBLED', 'CDONE', 'CRESET', 'FLASH', '12MHz']) assert.ok(t in xs, t);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
-  const silk = await page.eval(() => [...document.querySelectorAll('.icb-silk')].map((e) => e.textContent));
-  assert.deepEqual(silk, ['LED1 (27)', 'Button 3', 'Button 2', 'Button 1', 'AN3', 'AN2', 'AN1', 'AN0', 'SW3', 'SW2', 'SW1', 'SW0']);
-  // each control is what is at its centre (scrolled into view: the board under the Pmods' modules is taller than the ISE
-  // style interface's emulator window)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-btn, .emu-power, .emu-sw')].filter((c) => {
-    c.scrollIntoView({ block: 'center', inline: 'center' });
-    const r = c.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return !(at === c || c.contains(at));
-  }).map((c) => c.title)), []);
+  assert.deepEqual(await silkOf(page), ['LED1 (27)', 'Button 3', 'Button 2', 'Button 1']);
+  // each control is what is at its centre
+  assert.deepEqual(await unaimed(page), []);
 });
 
 uiTest('#2511 the iCEBreaker emulated: its PCF\'s pins, BTN_N active low, the red and green LEDs lit when low', E, async (page) => {
   await emulatorOn(page, 'icebreaker', 'Emu-icebreaker-run', { files: { 'src/ice.vhd': ICE }, top: 'ice' });
-  const leds = () => page.eval(() => Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => Math.round(v)));
-  const settled = (want) => page.waitFor((w) => JSON.stringify(Object.values(window.Silinx.active.emulator.state().boards)[0].leds.map((v) => Math.round(v))) === w, [JSON.stringify(want)], { what: `LEDs ${want}` });
+  const leds = () => benchLeds(page, at.node);
+  const settled = (want) => untilBenchLeds(page, at.node, (l) => JSON.stringify(l) === JSON.stringify(want), { what: `LEDs ${want}` });
   // at rest: BTN_N released (high), so LED1 and the red LED dark; Button 1 released, so the green LED dark
   await settled([0, 0, 0, 0, 0, 0, 0]);
-  // BTN_N held (Shift+click keeps it): LED1 and the red LED (LEDR_N = BTN_N, low) lit
-  await page.click('[data-part="btn_n"] .emu-btn', { modifiers: 8 });
+  // BTN_N held: LED1 and the red LED (LEDR_N = BTN_N, low) lit
+  await clickOnBoard(page, at.sel, 'btn_n', { hold: true });
   await settled([1, 0, 0, 0, 0, 1, 0]);
   // Button 1 too: LED2 and the green LED
-  await page.click('[data-part="btn0"] .emu-btn', { modifiers: 8 });
+  await clickOnBoard(page, at.sel, 'btn0', { hold: true });
   await settled([1, 1, 0, 0, 0, 1, 1]);
   // the LEDs drawn: LED1 and R red, the others green
-  const colours = await page.eval(() => Object.fromEntries(['led0', 'led1', 'ledr_n', 'ledg_n'].map((n) => {
-    const [r, g] = getComputedStyle(document.querySelector(`[data-part="${n}"] .emu-led`)).backgroundColor.match(/\d+/g).map(Number);
-    return [n, r > g ? 'red' : 'green'];
-  })));
+  const colours = await page.eval((s) => Object.fromEntries(['led0', 'led1', 'ledr_n', 'ledg_n'].map((n) => [n, document.querySelector(`${s} [data-part="${n}"]`).getAttribute('class').match(/circ-bd-(red|green)\b/)?.[1] ?? null])), at.sel);
   assert.deepEqual(colours, { led0: 'red', led1: 'green', ledr_n: 'red', ledg_n: 'green' });
-  // nothing of the board is left 'not emulated' (the red and green LEDs are)
-  assert.doesNotMatch(await page.eval(() => document.querySelector('.emu-board-note').textContent), /not emulated/);
+  // nothing of the board is left 'not emulated' (the red and green LEDs are): its note in the console (#8496)
+  assert.ok(!(await page.consoleText()).split('\n').some((l) => /not emulated/.test(l)));
   assert.deepEqual(await leds(), [1, 1, 0, 0, 0, 1, 1]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
-});
-
-// #2297: the iCEBreaker with its modules on PMOD1A / PMOD1B (the examples' 4-digit display on a breadboard, 4 switches),
-// as the board data will have them; drawn alone (web/js/emulator-board.js mountBoardParts, no design), the emulator's
-// style in place (a Basys2's emulator opened first)
-async function partsAlone(page, board) {
-  await emulatorOn(page, 'basys2', `Emu-style-${board.id}`);
-  await page.eval(async (b) => {
-    const [{ mountBoardParts }, { h }] = await Promise.all([import('/js/emulator-board.js'), import('/js/dom.js')]);
-    const main = h('div', { id: 'alone', style: { position: 'fixed', left: '0', top: '0', zIndex: '1000', background: '#fff' } });
-    document.body.append(main);
-    mountBoardParts({
-      board: b, title: '', after() {}, bitFor: () => undefined, compiled: () => false, hasLcd: false, inVal: new Map(), knobEnd: () => 0,
-      lcdView: () => null, main, manual: [], period: 83333, powered: () => true, refresh() {}, resLabel: {},
-      resOf: (n) => b.resources.find((r) => r.name === n), runCycles() {}, running: () => false, setInputBit() {}, setPower() {},
-      sim: {}, tip: (res, k = 0) => `${res}${k}`, wiring: { bits: [], clocks: [] }, setKnobEnd() {}, setLcdView() {},
-    });
-  }, board);
-}
-// (#2517) the iCEBreaker's display and switches on its Pmods, as the board data has them
-const ICE_PMODS = BOARDS.find((x) => x.id === 'icebreaker');
-
-uiTest('#2297 the iCEBreaker with the display on a breadboard and the 4 switches on its Pmods: over PMOD1A and PMOD1B, the board under them', E, async (page) => {
-  await partsAlone(page, ICE_PMODS);
-  const g = await geometry(page, '#alone'), TOP = 190;
-  assert.deepEqual([g.W, g.H], [1010, 493 + TOP]);   // (the board drawn TOP lower, the modules over it)
-  assert.deepEqual(await page.eval(() => ['.emu-led', '.emu-btn', '.emu-sw', '.emu-power', 'svg[viewBox="0 0 44 64"]'].map((s) => document.querySelectorAll(`#alone ${s}`).length)), [7, 4, 4, 1, 4]);
-  // the digits AN3..AN0 left to right over PMOD1A, the switches SW3..SW0 left to right over PMOD1B, upright, all over the board
-  const digits = ['an3', 'an2', 'an1', 'an0'], sws = ['sw3', 'sw2', 'sw1', 'sw0'];
-  assert.ok(leftToRight(g, digits) && leftToRight(g, sws));
-  assert.ok([...digits, ...sws].every((n) => g[n].y < TOP), JSON.stringify(g));
-  assert.ok(g.an0.x < g.sw3.x && sws.every((n) => g[n].h > 1.5 * g[n].w));
-  // the board's parts under them, as without the modules (TOP lower)
-  assert.ok(g.power.y > TOP && g.btn_n.y > TOP + 300 && g.led0.y > TOP);
-  const xs = await page.eval(() => Object.fromEntries([...document.querySelectorAll('#alone .emu-pcb-art text')].map((t) => [t.textContent, +t.getAttribute('y')])));
-  for (const t of ['BREADBOARD', 'SWITCHES (PMOD)', 'CA(4)', 'CG(46)', 'DP(44)']) assert.ok(t in xs, t);
-  assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
-  // each control is what is at its centre
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#alone .emu-btn, #alone .emu-sw, #alone .emu-power')].filter((c) => {
-    const r = c.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return !(at === c || c.contains(at));
-  }).map((c) => c.title)), []);
 });

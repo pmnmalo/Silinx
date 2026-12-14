@@ -32,10 +32,6 @@ const POWER = [27, 146];
  *  LEDR9..LEDR0 and SW9..SW0 along the bottom edge, the SDRAM, KEY3..KEY0 and KEY4 (FPGA_RESET) right of them. */
 export function de0CvLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
   const { put, wrap } = boardFrame({ h, W, H, art: de0CvArt(board), board, title, clockNote });
-  // (the power button: the emulator's power switch, round and red as the board's; its LED right of it)
-  const p = put(mkPower(), POWER[0], POWER[1] - 20);
-  p.dataset.part = 'power';
-  p.firstChild.classList.add('dcv-power');
   putPlaces(de0CvPlaces(board), { h, put, mkDigit, silk: 'emu-silk tsc-silk', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
   return wrap;
 }
@@ -76,9 +72,11 @@ export function de0CvArt() {
 }
 
 /** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): LEDR9 .. LEDR0 over
- *  SW9 .. SW0, KEY3 .. KEY0, KEY4 (RESET_N, #8364), the design's ports under the board. */
+ *  SW9 .. SW0, KEY3 .. KEY0, KEY4 (RESET_N, #8364), the design's ports under the board; its power button first. */
 export function de0CvPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
+  // (the power button, round and red as the board's, a place as the DE1-SoC's: the bench's drawing's control too, #8504)
+  at('power', POWER[0], POWER[1] - 13, { cls: ['dcv-power'], round: true });
   // HEX5..HEX0, the emulator's digits on their faces (#6762)
   for (let i = 0; i < 6; i++) at('digit', HEX_X(i) + 29, HEX_Y + 12.2, { k: 5 - i, part: `hex${5 - i}`, w: 52, h: 75.6 });
   const n = ledNumbers(board);

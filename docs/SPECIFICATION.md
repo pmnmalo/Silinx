@@ -2099,6 +2099,10 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   where the board has it, pressed as a button (ROT_CENTER), and ↺ / ↻ beside it, as a circuit's encoder turns: a click a
   detent (ROT_A and ROT_B in quadrature, `core/bench-emu-fpga-io.js` `knobSteps`, the MCP's `try_it` `rot` control's),
   its mark turned 18° a detent; a knob its design does not read does not turn.
+- **Its power switch** is clicked on the board's drawing (#8505): off, the board dark and its switch drawn down (a lying
+  one to its OFF side, Terasic's red push button pressed in); on again, its design started again from now (the console
+  saying when the event-driven engine cannot), as the MCP's `try_it` `power` control. Every FPGA board's drawing has
+  one where the old view had it, the DE0-CV's red button too (#8504: a place of its drawing, as the DE1-SoC's).
 - **Its clock in the console** (#8496: the old view's note under its board): once, when Try it first runs, a line per
   FPGA, `Try it: bench: <node>: Clock clk: 50 MHz on the board` (assumed when its constraints have none, a manual clock's
   buttons, or no clock), and after it `· not emulated: …` the parts its design wires that the run does not show (not its

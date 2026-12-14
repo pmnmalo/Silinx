@@ -150,7 +150,7 @@ export function mountSystemEmulator(host, opts) {
       setKnobEnd() {}, inVal: new Map(), manual: manualClocks(b.wiring), turn: p.turn, powered: p.powered, setPower: v => p.setPower(v),
     });
     p.mount(main);
-    return { el: main, wantsVga: p.wantsVga, paint(s) {
+    return { el: main, wantsVga: p.wantsVga, setPower: on => p.setPower(on), paint(s) {
       leds.forEach((l, k) => Object.assign(l.style, ledLook(s?.leds[k] ?? 0, l.dataset.colour)));
       digits.forEach((d, k) => d && d.set(s?.digits[k] ?? null));
       p.paint(s);
@@ -364,6 +364,8 @@ export function mountSystemEmulator(host, opts) {
       if (on) { holds.press(key, { now: clock.now, busy: !!clock.busy }); ready?.set(node, pin, 1); return; }
       holds.release(key, { until, now: clock.now, go: () => { ready?.set(node, pin, 0); released?.(); } });
     },
+    /** An FPGA board's power switch turned on or off (#8504), as its click does. */
+    power(node, on) { views?.get(node)?.setPower?.(on); },
     send(node, bytes) { const rb = reals.get(node); if (rb?.connected()) rb.send(bytes); else ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785; a real board's while joined, #8475)
     terminals: () => ready?.terminals ?? [], more: () => more.el, sequence: (node, steps) => ready?.sequence?.(node, steps),   // (its ⋮, When hidden: the bench's Try it bar's too, #8476; an FPGA board's levels in time: a knob's turn, #8496)
     /** The boards it runs (core/bench-emu.js emulationBoards'), and the rate against real time it keeps (load: its text). */

@@ -260,9 +260,7 @@ function placed(art, q, live = null) {
     s.setAttribute('x', x - w / 2); s.setAttribute('y', y); s.setAttribute('data-part', named['data-part']);
     if (q.w) { s.setAttribute('width', q.w); s.setAttribute('height', q.h); }
     art.append(s);
-  } else if (q.kind === 'power' && q.flat) art.append(sv('rect', { ...named, x: x + (q.dx ?? 0) - 31, y, width: 62, height: 20, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x + (q.dx ?? 0) + (q.onLeft ? -29 : 2), y: y + 2, width: 26, height: 16, rx: 1, class: 'circ-bd-pow-knob' }));
-  else if (q.kind === 'power' && q.round) art.append(sv('circle', { ...named, cx: x, cy: y + 13, r: 13, class: 'circ-bd-pow-red' }));
-  else if (q.kind === 'power') art.append(sv('rect', { ...named, x: x - 8, y, width: 16, height: 36, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x - 7, y: y + 2, width: 14, height: 15, rx: 1, class: 'circ-bd-pow-knob' }));
+  } else if (q.kind === 'power') powerSwitch(art, q, { ...named, ...input('bd-power', 'power') }, !live?.off);
   else if (q.kind === 'lcd') lcdCells(art, q, live);   // (its character LCD's text, #8372)
   else if (q.kind === 'knob') knobPart(art, q, live);   // (its rotary encoder, #8496)
 }
@@ -286,6 +284,17 @@ function knobPart(art, q, live) {
 // rows of 16 cells where the board's glass has them (q: the first cell's row's middle x, its top y; a cell's pitch and
 // size), `live.lcd` its rows' character codes (core/bench-emu.js fpgaShows'; null: off), a custom character (0–15)
 // drawn from its dots (`live.cgram`, 8 rows of 5 a character), a code past the ROM's ASCII left blank
+// a board's power switch (#8504: a control of the bench's run, `on` drawn up, off down; lying, `flat`, its ON side the
+// left with `onLeft`; a red push button, `round`, pressed when off)
+function powerSwitch(art, q, named, on) {
+  const { x, y } = q;
+  if (q.flat) {
+    const left = on === !!q.onLeft, dx = q.dx ?? 0;
+    art.append(sv('g', named, sv('rect', { x: x + dx - 31, y, width: 62, height: 20, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x + dx + (left ? -29 : 2), y: y + 2, width: 26, height: 16, rx: 1, class: 'circ-bd-pow-knob' })));
+  } else if (q.round) art.append(sv('g', named, sv('circle', { cx: x, cy: y + 13, r: on ? 13 : 11, class: 'circ-bd-pow-red' })));
+  else art.append(sv('g', named, sv('rect', { x: x - 8, y, width: 16, height: 36, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x - 7, y: y + (on ? 2 : 19), width: 14, height: 15, rx: 1, class: 'circ-bd-pow-knob' })));
+}
+
 function lcdCells(art, q, live) {
   const rows = live?.lcd;
   if (!Array.isArray(rows)) return;

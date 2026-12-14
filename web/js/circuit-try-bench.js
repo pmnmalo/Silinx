@@ -172,6 +172,9 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
       v.sequence(node, knobSteps(dir, pin('rot_a'), pin('rot_b')));   // (core/bench-emu-fpga-io.js: the MCP's rot control's)
       knobs[node] = (knobs[node] ?? 0) + dir;
     },
+    /** A board's power switch turned on or off (#8504), as the Board Emulator's: off, the board dark; on, its design
+     *  started again (the console saying when the event-driven engine cannot). */
+    power(id, on) { const node = part(id)?.label || id; if (boards().some((x) => x.id === node && x.wiring)) v.power(node, !!on); },
     /** A board's analog part (`res`: the Explorer 16/32's R6, its TC1047A, #8362) a step down (dir −1) or up (1): R6 a
      *  twentieth of its travel, the temperature a degree, within their ranges. */
     nudge(id, res, dir) {
