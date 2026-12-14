@@ -34,7 +34,7 @@ async function remove(page, hdl) {
 async function addBack(page, file) {
   await page.leftTab('files');
   const [out, add] = await page.eval(async () => { const { t } = await import('/js/i18n.js'); return [t('Not in project'), t('Add to Project')]; });
-  const i = await page.waitFor((f, o) => { const r = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === f && tr.cells[1]?.textContent === o); return r >= 0 ? r + 1 : 0; }, [file, out], { what: `the row ${file}, not in the project` }) - 1;
+  const i = await page.waitFor((f, o) => { const r = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === f && tr.cells[1]?.textContent === o); return r >= 0 ? r + 1 : 0; }, [file, out], { what: `the row ${file}, not in the project` }) - 1;
   await page.rightClick('#files-page tr', { index: i });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: add });

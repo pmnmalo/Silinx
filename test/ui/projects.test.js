@@ -473,7 +473,7 @@ uiTest('Import Source (Add Copy of Source): new files, association, overwrite co
   await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'xc3s250e/src/syn_only.v')?.role === 'impl', [], { what: 'syn_only.v implementation only' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'syn_only'), [], { what: 'syn_only in the Design pane' });
   await page.leftTab('files');
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/syn_only.v' && r.cells[1]?.textContent === 'Implementation'), [], { what: 'Files view: Implementation' });
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.dataset.file === 'xc3s250e/src/syn_only.v' && r.cells[1]?.textContent === 'Implementation'), [], { what: 'Files view: Implementation' });
   await page.leftTab('design');
   // Yes: replaced, and the open editor of that file shows the new text after reopening
   await add(['inv.vhd'], 'design', 'Yes');
@@ -482,7 +482,7 @@ uiTest('Import Source (Add Copy of Source): new files, association, overwrite co
   assert.equal(await readWs(env, 'Copies', 'xc3s250e/src/inv.vhd'), changed);
   // Files view: every file with its association
   await page.leftTab('files');
-  const rows = await page.eval(() => [...document.querySelectorAll('#files-page tr')].slice(1).map((r) => [...r.cells].map((c) => c.textContent).join('|')));
+  const rows = await page.eval(() => [...document.querySelectorAll('#files-page tr')].slice(1).map((r) => [r.dataset.file, ...[...r.cells].slice(1).map((c) => c.textContent)].join('|')));
   assert.ok(rows.includes('xc3s250e/src/inv.vhd|All|vhdl') && rows.includes('xc3s250e/src/buf2.v|All|verilog') && rows.includes('xc3s250e/sim/tb_buf2.v|Simulation|verilog'), rows.join('\n'));
 });
 
@@ -490,7 +490,7 @@ uiTest('#2973 Files view: Rename to a name the import gate refuses (CON.vhd): th
   await makeProject(env, { name: 'GateRen', top: 'a', files: { 'xc3s250e/src/a.vhd': 'entity a is end;\narchitecture r of a is begin end r;\n' } });
   await page.openProject('GateRen');
   await page.leftTab('files');
-  const i = await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'xc3s250e/src/a.vhd') + 1) - 1;
+  const i = await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === 'xc3s250e/src/a.vhd') + 1) - 1;
   await page.rightClick('#files-page tr', { index: i });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Rename…' });
@@ -514,7 +514,7 @@ uiTest('Files view: rename a file into another folder (its device\'s, lib/ as ty
   });
   await page.openProject('FilesPj');
   await page.leftTab('files');
-  const row = (text) => page.waitFor((t) => { const r = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === t); return r >= 0 ? r + 1 : 0; }, [text]).then((i) => i - 1);
+  const row = (text) => page.waitFor((t) => { const r = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === t); return r >= 0 ? r + 1 : 0; }, [text]).then((i) => i - 1);
   // rename xc3s250e/src/a.vhd -> rtl/core/a.vhd: in its device's folder, xc3s250e/rtl/core/a.vhd, the console naming it (#7409)
   await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/a.vhd') });
   await page.waitForSelector('body > .menu-popup');
@@ -558,12 +558,12 @@ uiTest('Files view: rename a file into another folder (its device\'s, lib/ as ty
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await page.waitConsole(/^Removed xc3s250e\/src\/b\.v from the project \(the file is kept in the project folder\)\.$/m);
   await fs.access(path.join(env.server.workspace, 'FilesPj', 'xc3s250e/src/b.v'));   // still on disk
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'Not in project'), [], { what: 'Not in project row' });
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.dataset.file === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'Not in project'), [], { what: 'Not in project row' });
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#hier .lbl')].map((e) => e.textContent))).includes('b'));
   // Undo (the toast button): back in the project
   await page.click('.toast .toast-action', { text: 'Undo' });
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v' && f.role === 'design'), [], { what: 'undo: b.v back' });
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.dataset.file === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
   // remove again, then Edit ▸ Undo Remove from Project
   await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
@@ -573,7 +573,7 @@ uiTest('Files view: rename a file into another folder (its device\'s, lib/ as ty
   assert.equal(await page.dialogCount(), 0, 'no question (#7399)');
   await page.menu('Edit', 'Undo Remove');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Edit undo: b.v back' });
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.dataset.file === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
   // remove again, then the toolbar's Undo button
   await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
@@ -603,7 +603,7 @@ uiTest('Files view: rename a file into another folder (its device\'s, lib/ as ty
   await page.menu('Edit', 'Undo Remove');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'xc3s250e/src/b.v'), [], { what: 'Edit undo: back' });
   assert.ok(await inPj());
-  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
+  await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.dataset.file === 'xc3s250e/src/b.v' && r.cells[1]?.textContent === 'All'), [], { what: 'b.v row in the project again' });
   // remove once more, then right-click the "Not in project" row ▸ Add to Project
   await page.rightClick('#files-page tr', { index: await row('xc3s250e/src/b.v') });
   await page.waitForSelector('body > .menu-popup');
@@ -1090,7 +1090,7 @@ uiTest('Remove from Project of a diagram (ASM chart): it leaves the hierarchy, t
   const inHier = () => page.eval(() => [...document.querySelectorAll('#hier .row')].some((r) => (r.textContent + r.title).includes('ctl.asm.json')));
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => (r.textContent + r.title).includes('ctl.asm.json')), [], { what: 'chart in the hierarchy' });
   await page.leftTab('files');
-  const idx = await page.waitFor(() => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'xc3s250e/src/ctl.asm.json'); return i >= 0 ? i + 1 : 0; }) - 1;
+  const idx = await page.waitFor(() => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === 'xc3s250e/src/ctl.asm.json'); return i >= 0 ? i + 1 : 0; }) - 1;
   await page.rightClick('#files-page tr', { index: idx });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Remove' });

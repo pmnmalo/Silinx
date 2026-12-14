@@ -13,7 +13,7 @@ const E = () => env;
 
 // the Files view's Rename… of `from`, typed `to`
 async function rename(page, from, to, [title, ok] = ['Rename', 'Rename']) {
-  const i = await page.waitFor((t) => { const r = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === t); return r >= 0 ? r + 1 : 0; }, [from], { what: from }) - 1;
+  const i = await page.waitFor((t) => { const r = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === t); return r >= 0 ? r + 1 : 0; }, [from], { what: from }) - 1;
   await page.rightClick('#files-page tr', { index: i });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: (await page.eval(async () => (await import('/js/i18n.js')).t('Rename…'))) });
