@@ -125,10 +125,10 @@ export async function untilBenchLeds(page, node, ok, { what = 'the board\'s LEDs
   }
 }
 
-/** A click on the board's part `part` ([data-part]) of the drawing `sel` (boardArtOf's): a switch toggled, a button
- *  pressed and let go, as the mouse does it (`touch`: a finger, Chrome only); `hold`: a button held down, let go by what
- *  it returns. */
-export async function clickOnBoard(page, sel, part, { hold = false, touch = false } = {}) {
+/** The board's part `part` ([data-part]) of the drawing `sel` (boardArtOf's) brought where the pointer reaches it: its
+ *  centre ({ x, y }) where it is what is there, the view panned to it if it is under the Try it bar or off the view; throws
+ *  when it is under another element. */
+export async function aimAtPart(page, sel, part) {
   const where = () => page.eval((s, p) => {
     const el = document.querySelector(`${s} [data-part="${p}"]`), r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
     const c = el.closest('svg.circuit-editor, .circ-canvas svg')?.getBoundingClientRect() ?? el.ownerSVGElement.getBoundingClientRect();
@@ -144,6 +144,23 @@ export async function clickOnBoard(page, sel, part, { hold = false, touch = fals
     at = await where();
     if (!at.seen) throw new Error(`${part}: not to be clicked, under another element`);
   }
+  return at;
+}
+
+/** The controls of the board drawn at `sel` (its switches, buttons, knob and power switch) that are not what is at their
+ *  centres, brought into view as a click brings them (no label, no other part over them): their names. */
+export async function unaimedControls(page, sel) {
+  const parts = await page.eval((s) => [...document.querySelectorAll(`${s} [data-input="bd-sw"], ${s} [data-input="bd-btn"], ${s} [data-input="bd-power"]`)].map((e) => e.dataset.part), sel);
+  const out = [];
+  for (const part of parts) await aimAtPart(page, sel, part).catch(() => out.push(part));
+  return out;
+}
+
+/** A click on the board's part `part` ([data-part]) of the drawing `sel` (boardArtOf's): a switch toggled, a button
+ *  pressed and let go, as the mouse does it (`touch`: a finger, Chrome only); `hold`: a button held down, let go by what
+ *  it returns. */
+export async function clickOnBoard(page, sel, part, { hold = false, touch = false } = {}) {
+  const at = await aimAtPart(page, sel, part);
   if (touch) {
     // (a finger's tap, Chrome's touch events: CDP's)
     const lift = () => page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-import { tryOwnOnBench, boardArtOf, boardGeometry, clickOnBoard, stopBench, benchLeds, untilBenchLeds } from './try-device.js';
+import { tryOwnOnBench, boardArtOf, boardGeometry, clickOnBoard, unaimedControls, stopBench, benchLeds, untilBenchLeds } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -132,16 +132,6 @@ async function geometry(page) {
   if (g.rot) g.rot_center = g.rot;
   return g;
 }
-/** The board's controls (its switches, buttons, knob and power) that are not what is at their centres: their names. */
-async function unaimed(page) {
-  const out = [];
-  for (const part of await page.eval((s) => [...document.querySelectorAll(`${s} [data-input="bd-sw"], ${s} [data-input="bd-btn"], ${s} [data-part="power"]`)].map((e) => e.dataset.part), at.sel)) {
-    // (each brought into view as a click brings it: clickOnBoard's pan, its check that the part is what is there)
-    try { await aimAt(page, part); } catch { out.push(part); }
-  }
-  return out;
-}
-const aimAt = (page, part) => clickOnBoard(page, at.sel, part, { hold: true }).then((up) => up());
 // the makers' names, which the drawings do not show (nor their logos): the boards' and parts' names only
 const MAKERS = /xilinx|digilent|beyond theory|micron|intel|smsc|atmel|^st$|linear|texas/i;
 const leftToRight = (g, names) => names.every((n, i) => !i || g[names[i - 1]].x < g[n].x);
@@ -160,7 +150,7 @@ uiTest('#2478 the Spartan-3E Starter Kit drawn as the real board: its parts wher
   for (const b of ['btn_north', 'btn_south']) assert.ok(Math.abs(g[b].x - g.rot_center.x) < 5, b);
   for (const b of ['btn_west', 'btn_east']) assert.ok(Math.abs(g[b].y - g.rot_center.y) < 5, b);
   // the pointer aims at each control: what is at its centre is that control (the knob too, between ⟲ and ⟳)
-  assert.deepEqual(await unaimed(page), []);
+  assert.deepEqual(await unaimedControls(page, at.sel), []);
   // the LCD at the bottom, between the buttons and the LEDs
   assert.ok(g.lcd.x > g.btn_east.x && g.lcd.x < g.led7.x && g.lcd.y > g.H * 0.8, JSON.stringify(g.lcd));
   // LED7..LED0 in a row, left to right, over SW3..SW0, upright switches, in the bottom-right corner
@@ -672,7 +662,7 @@ uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the M
 for (const board of ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'papilio-one', 'elbert-v2', 'de10-lite', 'de0-cv', 'de0-nano', 'gatemate-evb']) {
   uiTest(`#2481 the ${board}'s controls: each one is what is at its centre`, E, async (page) => {
     await emulatorOn(page, board, `Emu-aim-${board}`);
-    assert.deepEqual(await unaimed(page), []);
+    assert.deepEqual(await unaimedControls(page, at.sel), []);
   });
 }
 
@@ -763,7 +753,7 @@ uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, 
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
   assert.deepEqual(await silkOf(page), ['LED1 (27)', 'Button 3', 'Button 2', 'Button 1']);
   // each control is what is at its centre
-  assert.deepEqual(await unaimed(page), []);
+  assert.deepEqual(await unaimedControls(page, at.sel), []);
 });
 
 uiTest('#2511 the iCEBreaker emulated: its PCF\'s pins, BTN_N active low, the red and green LEDs lit when low', E, async (page) => {
