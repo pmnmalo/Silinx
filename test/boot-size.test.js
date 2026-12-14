@@ -19,7 +19,8 @@ import { bootSize, why } from '../scripts/boot-size.mjs';
 // Lattice's, the GateMate's) loaded on first use (#7107, core/unisim-lazy.js): 700 → 679 modules, 3,800 → 3,608 KiB
 // then 682 modules, 3,644 KiB on 2026-12-07 (the budget's last module taken); the Collaboration tab's module (git's and
 // live sharing's pages, collab-tab.js) loaded as the app starts, not statically (#7728): 682 → 664 modules, 3,644 →
-// 3,594 KiB, the budget kept as it was
+// 3,594 KiB, the budget kept as it was; on 2026-12-14 main at 3,651 KiB, the shared project's path checks out of
+// core/collab-doc.js (#8432): 3,644 KiB
 const BUDGET = { modules: 682, eagerKiB: 3650 };
 
 const size = bootSize();
@@ -85,6 +86,12 @@ test('#6302 a PIC24 node\'s assembly program found at start-up (the build plan, 
   for (const heavy of ['core/pic24-asm-device.js', 'packages/silinx-pic24/src/asm.js']) {
     assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
   }
+});
+
+test('#8432 the follower\'s state checks its paths without the shared document\'s module (Yjs, the import gate)', async () => {
+  const r = await size;
+  assert.ok(why(r.graph, 'core/collab-shared-paths.js'));
+  assert.equal(why(r.graph, 'core/collab-doc.js'), null, `core/collab-doc.js loads at start-up: ${why(r.graph, 'core/collab-doc.js')?.join(' → ')}`);
 });
 
 test('#5093 why: the static chain from app.js to a module', () => {

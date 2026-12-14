@@ -14,20 +14,13 @@ import * as Y from 'yjs';
 import { gateFile, GateError } from './import-gate.js';
 import { syncDrawings, drawingObjects, DRAWING_OBJECTS_MAX } from './collab-model.js';
 import { updateRoots } from './collab-roots.js';
-import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
+import { sharedPath, editablePath } from './collab-shared-paths.js';
 import { withoutSerials } from './usb-id.js';
+
+export { sharedPath, editablePath } from './collab-shared-paths.js';
 
 const LAYOUT_VERSION = 1;
 export const FILE_MAX = 1 << 20;
-const PATH_MAX = 512;
-
-/** A path a shared project may hold: relative, inside it, not of its build nor hidden (a follower trusts no other). */
-export function sharedPath(p) {
-  if (typeof p !== 'string' || !p || p.length > PATH_MAX || /[\\\0]/.test(p) || p.startsWith('/') || /^[A-Za-z]:/.test(p)) return false;
-  const parts = p.split('/');
-  if (parts.some(s => !s || s === '.' || s === '..' || s.startsWith('.'))) return false;
-  return parts[0].toLowerCase() !== 'build' && p.toLowerCase() !== 'silinx.json';
-}
 
 /** A new document (for the owner, or the copy a follower receives). */
 export const projectDoc = () => new Y.Doc();
@@ -49,11 +42,6 @@ export function setText(yt, text) {
 }
 
 const shareable = (path, text) => sharedPath(path) && typeof text === 'string' && text.length <= FILE_MAX;
-
-/** The text files an editor may change (#3182, phase 2): HDL, constraints, C / C++ (Silinx HLS), notes; never a
- *  drawing (phase 3, #3183) nor the project's settings. */
-const EDITABLE_RE = new RegExp(`\\.(vhd|vhdl|v|vh|sv|${CONSTRAINTS_ALT}|c|cc|cpp|h|hpp|txt|md)$`, 'i');   // (every family's constraints, #4733: the formats' registry's, #6071)
-export const editablePath = p => sharedPath(p) && EDITABLE_RE.test(String(p));
 
 /** An editor's text of a file, at the owner's, before it is written (#3355): through the import gate, as any file from
  *  outside (core/import-gate.js gateFile: its sizes, its content), the text to write; or a GateError, its `reason` the

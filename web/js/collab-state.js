@@ -2,7 +2,7 @@
 // page shares its project (the owner) or follows another's (a follower, read only; an editor, its text files too,
 // #3182, its drawings edited live too, #3183), and the follower's notice.
 import { h } from './dom.js';
-import { editablePath } from '/core/collab-doc.js';
+import { editablePath } from '/core/collab-shared-paths.js';
 import { liveDrawing } from '/core/collab-kinds.js';
 
 export const collab = {
