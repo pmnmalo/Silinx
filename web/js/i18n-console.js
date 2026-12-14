@@ -64,6 +64,8 @@ const serialPin = p => (p === 'not connected in the UCF' ? 'não ligado no UCF' 
 const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 
 export const CONSOLE_PT_PATTERNS = [
+  // (the bench holding the project's device, not deleted, #7923: core/device-settings.js)
+  [/^bench\.circ\.json holds the project's device \(its board, device and settings\): not deleted; take the device off the bench first$/, 'bench.circ.json tem o dispositivo do projeto (a sua placa, dispositivo e definições): não apagado; retire primeiro o dispositivo da bancada'],
   // (a module's constraints files deleted with it, #8302: core/top-constraints.js constraintsDeletedMessage)
   // (I/O Pin Planning of a top with no file yet, its board's pins, #8302)
   // (after "I/O Pin Planning: ", i18n-messages.js's)

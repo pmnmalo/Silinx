@@ -468,7 +468,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   always there; with **exactly one FPGA** (a board's or a chip's) and nothing else,
   that FPGA's Toolchain and programmer are the project's. The last device taken off the bench turns the flow off at once,
   one placed again turns it on (the project read again); no file is deleted, and the project is what its bench then holds
-  (format 6, #7925).
+  (format 6, #7925). The bench itself, `bench.circ.json`, is not deleted while its one FPGA's part holds the
+  project's board, device and settings (Delete File… and the MCP's `delete_file` refuse it, said: take the device off the
+  bench first, #7923); a bench with no device is deleted as any file, made again as the project opens.
   `project_info` and `list_projects` say them (`devices`). A project of at most one device is read from its bench too
   (`core/project-bench-model.js`, the engine's one device): with no device on it, a design one (drawings simulated, no
   board), the kind of device of its files and of Add Source's `design`; else its FPGA's, the settings that its

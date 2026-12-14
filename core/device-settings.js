@@ -13,7 +13,7 @@
 // read from its bench too, silinx.json without its top, profile, board and device (BENCH_FIELDS): no device on its bench, a
 // circuit (its top the bench's own `module`); one FPGA or chip, a single device (its part's, as above); one processor board,
 // its board its part's, its program its part's firmware (#7197); several, or an instrument, a multi-device project.
-import { partNodeKind, mcuBoard } from './bench-doc.js';
+import { BENCH_PATH, partNodeKind, mcuBoard } from './bench-doc.js';
 import { isSystemProject } from './project-kind.js';
 import { describedShape } from './project-migrations.js';
 import { ON_BENCH } from './project-devices.js';
@@ -77,6 +77,12 @@ export function settingsPart(m) {
   if (devs.length !== 1 || !['fpga', 'chip'].includes(devs[0].kind)) return null;
   const p = m.parts.find((x) => x.id === devs[0].id);
   return p && partNodeKind(p, partDefOf(p)) === 'fpga' ? p : null;
+}
+
+/** Why the bench (its text `benchText`) is not deleted (#7923): its single device's part holds the project's board, device
+ *  and settings, which would go with it (its bench made again with none); else null. */
+export function benchDeleteRefusal(benchText) {
+  return settingsPart(read(benchText)) ? `${BENCH_PATH} holds the project's device (its board, device and settings): not deleted; take the device off the bench first` : null;
 }
 
 // whether the project `pj`'s settings may be its single device's part's: a project of one device (not a multi-device

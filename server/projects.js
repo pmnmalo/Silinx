@@ -24,7 +24,7 @@ import { PROJECT_NAME_RE, projectNameError, sameProject } from '../core/project-
 import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newFpgaKind, newSystemKind } from '../core/project-kind.js';
 import { exampleName } from '../core/examples.js';
 import { newSystemFiles, BENCH_PATH, FOLDER_BENCH_PATH } from '../core/bench-doc.js';
-import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings } from '../core/device-settings.js';
+import { projectFromBench, benchFromProject, benchSettingsKey, leftSettings, benchDeleteRefusal } from '../core/device-settings.js';
 import { ON_BENCH } from '../core/project-devices.js';
 import { withBenchDevices } from '../core/bench-shape.js';
 import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText } from '../core/project-defaults.js';
@@ -960,6 +960,9 @@ export async function deleteFile(name, rel, { trash = false, mustExist = false }
     await refuseHiddenInside(dir, rel, full, 'deleted');
     const there = await fs.lstat(full).then(() => true, () => false);
     if (mustExist && !there) throw new HttpError(404, `no file or folder '${key}' in the project '${name}'`);
+    // (the bench whose part holds the project's device: not deleted, #7923)
+    const refusal = key === BENCH_PATH && there ? benchDeleteRefusal(await fs.readFile(full, 'utf8').catch(() => null)) : null;
+    if (refusal) throw new HttpError(409, refusal);
     noteRemoved(full);
     try {
       if (trash && there) trashed = await toTrash(dir, full, key);

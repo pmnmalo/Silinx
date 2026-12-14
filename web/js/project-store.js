@@ -913,6 +913,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const p = await loaded(name);
       path = notDescriptor(await spelled(p, cleanPath(path)));
       writable(name, p, path);
+      // (the bench whose part holds the project's device: not deleted, as the server's, #7923)
+      const refusal = path === BENCH_PATH && p.files[BENCH_PATH] != null ? (await deviceSettings()).benchDeleteRefusal(p.files[BENCH_PATH]) : null;
+      if (refusal) throw Object.assign(new Error(refusal), { status: 409 });
       const trashed = (await S().removePath(name, path, { trash })) || null;
       const json = clone(p.json);
       deleteEntries(json, path);   // (core/project-entries.js, as the server's, #4766)
