@@ -110,9 +110,11 @@ uiTest('#8232 the browser edition\'s Identify: Add a Board… asks the chooser, 
 }, { timeout: 120000 });
 
 // the page's WebUSB: one Basys2 as Chrome lists a real one (its Adept: no USB serial number, "Digilent Adept USB Device"),
-// a simulated Adept (test/fixtures/adept-sim.js, loaded from its text); the toolchain's run a stand-in writing a bitstream
-const BASYS2 = async (sim) => {
-  const { SimAdeptBoard } = await import(URL.createObjectURL(new Blob([sim], { type: 'text/javascript' })));
+// a simulated Adept (test/fixtures/adept-sim.js, its text evaluated in the page: the server serves no test file, and the
+// page's policy imports no blob); the toolchain's run a stand-in writing a bitstream
+const SIM = () => `window.__SimAdeptBoard = (() => { ${fs.readFileSync(path.join(ROOT, 'test/fixtures/adept-sim.js'), 'utf8').replace(/^export /gm, '')}; return SimAdeptBoard; })();`;
+const BASYS2 = async () => {
+  const SimAdeptBoard = window.__SimAdeptBoard;
   const { api } = await import('/js/api.js');
   const { localIdentify } = await import('/js/api-local-identify.js');
   window.__board = Object.assign(new SimAdeptBoard({ serial: '10146A2B3C4D' }), { serialNumber: '', productName: 'Digilent Adept USB Device' });
@@ -131,7 +133,8 @@ const BASYS2 = async (sim) => {
     for (const f of pj.fileTree || []) files[f] ??= '';
     return { json: pj, files };
   };
-  const L = localIdentify({ load, serials: () => ({}), sleep: async () => {},
+  // (this browser's serial numbers: the ones the server stored, as the browser edition's storage gives them back)
+  const L = localIdentify({ load, serials: () => window.__serials || {}, sleep: async () => {},
     run: async (o) => { o.onWrite('build/identify.bit', bit); return { ok: true }; },
     job: (kind, run) => {
       const id = `web-${++seq}`, j = { status: 'running', lines: [] };
@@ -147,7 +150,8 @@ const BASYS2 = async (sim) => {
 uiTest('#8482 the browser edition\'s Identify: a Basys2 whose Adept gives no USB serial number selectable, signalled, stored; Portuguese', E, async (page) => {
   await env.server.api('POST', '/api/projects', { name: 'B2Web', template: 'uart-avr' });
   await page.openProject('B2Web');
-  await page.eval(BASYS2, fs.readFileSync(path.join(ROOT, 'test/fixtures/adept-sim.js'), 'utf8'));
+  await page.eval(SIM());
+  await page.eval(BASYS2);
   const open = () => page.eval(() => { window.__chosen = undefined; import('/js/board-identify-ui.js').then((m) => m.identifyBoard('fpga')).then((v) => { window.__chosen = v; }); });
   const state = () => page.eval(() => [...document.querySelectorAll('.dlg .identify-row')].map((r) => [r.querySelector('.identify-pick').disabled, r.querySelector('.identify-signal').disabled]));
   await open();
@@ -168,6 +172,7 @@ uiTest('#8482 the browser edition\'s Identify: a Basys2 whose Adept gives no USB
   assert.equal(await page.eval(() => window.__chosen), '10146A2B3C4D');
   assert.deepEqual((await env.server.api('GET', '/api/projects/B2Web/board-serials')).serials, { fpga: '10146A2B3C4D' });
   // in Portuguese: the same row, chosen, its controls enabled
+  await page.eval((s) => { window.__serials = s; }, (await env.server.api('GET', '/api/projects/B2Web/board-serials')).serials);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
     await open();
