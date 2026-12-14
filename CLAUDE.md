@@ -115,7 +115,9 @@ the code and the lessons learnt.
   of a changed page script; for a data file (the bit database, a device description, an example), the tests of
   the modules that read it and of their importers, #772; for an MCP tool's module (`server/mcp*.js`), the
   `test/mcp*.test.js` that call one of its tools by name, #5951; for a board or device description (`core/boards*.js`,
-  `core/devices*.js`), the MCP tests that call `list_devices` and its boards' own `test/mcp-<id>.test.js`, #6905; and always
+  `core/devices*.js`), the MCP tests that call `list_devices` and its boards' own `test/mcp-<id>.test.js`, #6905; for a board's description or drawing (`core/circuit-boards.js`,
+  `web/js/circuit-draw-board*.js`, `web/js/emulator-*.js`), the UI tests that draw every board and an emulator's board's own UI
+  test, #8382; and always
   the repository-wide tests, `REPO_WIDE`,
   #3461: the fast checks that scan the whole repository, code size, translations, unused exports, colours, the MCP
   tools' size, docs, workflows, pins…, seconds each);

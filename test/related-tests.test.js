@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS, BOARD_LOOKS, BOARD_LOOK_TESTS } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -491,6 +491,44 @@ test('#6905 related tests: a board or device description\'s change selects the M
   assert.doesNotMatch(repo['test/mcp-tangprimer20k.test.js'], /boards-tangnano9k/);
   const lists = Object.keys(repo).filter((t) => /^test\/mcp[^/]*\.test\.js$/.test(t) && /'list_devices'/.test(repo[t]));
   assert.ok(lists.length >= 10 && lists.every((t) => unit.includes(t)), lists.join(' '));
+});
+
+// #8382: PRs 8367 and 8369 changed boards' drawn parts (web/js/circuit-draw-board.js, the emulators' drawings) and broke
+// test/ui/circuit-board-look.test.js and test/ui/cmod-a7.test.js, which load those drawings in the page, no import of theirs
+test('#8382 related tests: a board\'s description or drawing selects the UI tests that draw the boards, an emulator\'s its board\'s', () => {
+  const files = {
+    'web/js/circuit-draw-board.js': 'export const draw = 1;\n',
+    'web/js/emulator-xboard.js': 'export const art = 1;\n',
+    'web/js/emulator-yboard.js': 'export const art = 1;\n',
+    'web/js/other.js': 'export const o = 1;\n',
+    'core/circuit-boards.js': 'export const BOARD_ART = {};\n',
+    'test/ui/circuit-board-look.test.js': "await import('/core/circuit.js');\n",
+    'test/ui/circuit-board-look-s6.test.js': "await import('/core/circuit.js');\n",
+    'test/ui/circuit-parts-panel.test.js': "await import('/core/circuit.js');\n",
+    'test/ui/xboard.test.js': "await import('/core/circuit.js');\n",
+    'test/ui/emu-yboard.test.js': "await import('/core/circuit.js');\n",
+    'test/ui/circuit-wires.test.js': "await import('/core/circuit.js');\n",
+  };
+  const looks = ['test/ui/circuit-board-look-s6.test.js', 'test/ui/circuit-board-look.test.js', 'test/ui/circuit-parts-panel.test.js'];
+  assert.deepEqual(relatedTests(files, ['web/js/circuit-draw-board.js']).ui, looks);
+  assert.deepEqual(relatedTests(files, ['core/circuit-boards.js']).ui, looks);
+  // an emulator's drawing: the boards' looks and its board's own test (test/ui/<id>.test.js or test/ui/emu-<id>.test.js)
+  assert.deepEqual(relatedTests(files, ['web/js/emulator-xboard.js']).ui, [...looks, 'test/ui/xboard.test.js'].sort());
+  assert.deepEqual(relatedTests(files, ['web/js/emulator-yboard.js']).ui, [...looks, 'test/ui/emu-yboard.test.js'].sort());
+  // another page script: none of them
+  assert.deepEqual(relatedTests(files, ['web/js/other.js']).ui, []);
+  for (const f of ['core/boards.js', 'core/boards-ulx3s.js', 'core/circuit-boards.js', 'web/js/circuit-draw-board-chip.js', 'web/js/circuit-draw-explorer.js', 'web/js/emulator-pcb.js'])
+    assert.match(f, BOARD_LOOKS, f);
+  for (const f of ['core/board-constraints.js', 'web/js/circuit-draw-wires.js', 'web/js/emulator-pcb.css']) assert.doesNotMatch(f, BOARD_LOOKS, f);
+  assert.doesNotMatch('test/ui/circuit-wires.test.js', BOARD_LOOK_TESTS);
+  // the repository: the two pull requests' changes select the tests they broke
+  const repo = sources();
+  const pr8367 = ['web/js/bench-emu-view.js', 'web/js/circuit-draw-board.js', 'web/js/circuit-draw-explorer.js', 'web/js/circuit-try.js', 'web/js/emulator-explorer.js'];
+  const pr8369 = ['web/js/emulator-arty-a7.js', 'web/js/emulator-cmod-a7.js', 'web/js/emulator-pcb.js', 'web/js/emulator-realdigital.js'];
+  assert.ok(relatedTests(repo, pr8367).ui.includes('test/ui/circuit-board-look.test.js'));
+  const ui = relatedTests(repo, pr8369).ui;
+  for (const t of ['test/ui/cmod-a7.test.js', 'test/ui/emu-realdigital.test.js', 'test/ui/emu-arty-a7.test.js', 'test/ui/circuit-board-look.test.js', 'test/ui/circuit-parts-panel.test.js'])
+    assert.ok(ui.includes(t), t);
 });
 
 test('PR tests: every pull request, its parts planned (#1982), the related-tests verdict main requires', () => {
