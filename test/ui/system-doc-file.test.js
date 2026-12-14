@@ -28,7 +28,7 @@ uiTest('#6678 a System document its migration refused: a file, no System run fro
   assert.deepEqual(await page.eval(() => [[...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'lab')]), [false, false]);
   // its row of the Files view: its menu's Open
   await page.leftTab('files');
-  const i = await page.waitFor(() => { const r = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'lab.sys.json'); return r >= 0 ? r + 1 : 0; }, [], { what: 'its row' }) - 1;
+  const i = await page.waitFor(() => { const r = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === 'lab.sys.json'); return r >= 0 ? r + 1 : 0; }, [], { what: 'its row' }) - 1;
   await page.rightClick('#files-page tr', { index: i });
   await page.waitForSelector('body > .menu-popup');
   // (its menu a file's: nothing of the bench run from it, #7925)

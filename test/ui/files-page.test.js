@@ -78,3 +78,19 @@ uiTest('#7387 no Libraries tab nor page in the side panel, in English and in Por
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
   assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
 });
+
+// (#8383) a file under its folder rows shows its own name, not its path (the indent says where it is); its path is the
+// row's title and its data-file; a file at the root shows its name. Labels unchanged (no new text to translate).
+uiTest('#8383 the Files page: a file under its folder rows by its own name, its path its title', E, async (page) => {
+  await makeProject(env, { name: 'FilesNames', top: 'a', files: { 'xc3s250e/src/a.vhd': A, 'xc3s250e/sim/lib/b.v': B, 'notes.txt': 'x\n' } });
+  await page.openProject('FilesNames');
+  await page.waitFor(() => window.SilinxApp.S.project?.name === 'FilesNames' && window.SilinxApp.S.modules?.length, [], { what: 'the project' });
+  await page.eval(async () => (await import('/js/app.js')).showLeftPage('files'));
+  await page.waitFor(() => !!document.querySelector('#files-page tr[data-file="xc3s250e/sim/lib/b.v"]'), [], { what: 'the Files page' });
+  const got = await page.eval(() => Object.fromEntries([...document.querySelectorAll('#files-page tr[data-file]')]
+    .filter((tr) => ['xc3s250e/src/a.vhd', 'xc3s250e/sim/lib/b.v', 'notes.txt'].includes(tr.dataset.file))
+    .map((tr) => [tr.dataset.file, [tr.cells[0].textContent, tr.title]])));
+  assert.deepEqual(got, { 'xc3s250e/src/a.vhd': ['a.vhd', 'xc3s250e/src/a.vhd'], 'xc3s250e/sim/lib/b.v': ['b.v', 'xc3s250e/sim/lib/b.v'], 'notes.txt': ['notes.txt', 'notes.txt'] });
+  const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
+  assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+});

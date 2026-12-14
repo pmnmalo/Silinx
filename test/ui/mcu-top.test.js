@@ -14,7 +14,7 @@ const firmware = (pj) => JSON.parse(fs.readFileSync(path.join(env.server.workspa
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 // a file's menu in the Files view: its items
 async function fileMenu(page, file) {
-  const i = await page.waitFor((f) => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === f) + 1, [file], { what: file }) - 1;
+  const i = await page.waitFor((f) => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === f) + 1, [file], { what: file }) - 1;
   await page.rightClick('#files-page tr', { index: i });
   await page.waitForSelector('body > .menu-popup');
   return page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((x) => x.textContent));

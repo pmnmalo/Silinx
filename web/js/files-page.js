@@ -1,6 +1,6 @@
 // Silinx - the Files page of the left panel (#6281: moved from web/js/app.js as it was; the Libraries page removed, #7387):
 // the project's files by path, each folder a row of its own (Rename Folder…, Delete Folder…: moveFolder, dropFolder, a
-// System node's folder too, #5488).
+// System node's folder too, #5488), each file under it by its own name, its path the row's title (#8383).
 import { api } from './api.js';
 import { icon } from './icons.js';
 import { h, confirmDlg, promptDlg, popupMenu, longPressMenu } from './ui.js';
@@ -35,8 +35,8 @@ export function renderFilesPage() {
     }
     const f = reg.get(path);
     const pad = { paddingLeft: `${4 + (parts.length - 1) * 14}px` };
-    tbl.append(h('tr', { 'data-file': path, ondblclick: () => openFile(path), oncontextmenu: e => { e.preventDefault(); fileContextMenu(e, path, { files: true }); } },
-      h('td', { style: pad }, path),
+    tbl.append(h('tr', { 'data-file': path, title: path, ondblclick: () => openFile(path), oncontextmenu: e => { e.preventDefault(); fileContextMenu(e, path, { files: true }); } },
+      h('td', { style: pad }, parts.at(-1)),   // (its own name under its folder rows; its path the row's title, #8383)
       h('td', {}, !inProject.has(path) ? 'Not in project' : f ? (f.role === 'sim' ? 'Simulation' : f.role === 'impl' ? 'Implementation' : 'All') : path === S.project.constraints ? 'Implementation' : '—'),
       h('td', {}, f ? f.lang : path.split('.').pop())));
   }

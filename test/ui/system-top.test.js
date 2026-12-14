@@ -27,7 +27,7 @@ uiTest('#5402 #6714 #7925 the Files view\'s menu of a System document of before 
   const before = await project(page);
   for (const [lang, item, open] of [['en', 'Set as Top Module', 'Open'], ['pt', 'Definir como Módulo de Topo', 'Abrir']]) {
     await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, lang);
-    const i = await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === 'lab.sys.json') + 1) - 1;
+    const i = await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === 'lab.sys.json') + 1) - 1;
     await page.rightClick('#files-page tr', { index: i });
     await page.waitForSelector('body > .menu-popup');
     const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((m) => m.textContent.trim()));

@@ -51,7 +51,7 @@ const badgeRight = async (page, label, text) => {
   }, [label, text], { what: `badge ${text} of ${label}` });
   return page.click(at, { button: 'right' });
 };
-const filesRow = (page, file) => page.waitFor((f) => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === f); return i >= 0 ? i + 1 : 0; }, [file], { what: `${file} in the Files view` }).then((i) => i - 1);
+const filesRow = (page, file) => page.waitFor((f) => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === f); return i >= 0 ? i + 1 : 0; }, [file], { what: `${file} in the Files view` }).then((i) => i - 1);
 // the question of Remove from Project: its text; answered
 const answer = async (page, button = 'Remove from Project', title = 'Remove Source') => {
   await page.waitDialog(title);

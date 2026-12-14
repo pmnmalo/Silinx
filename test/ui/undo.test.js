@@ -185,7 +185,7 @@ uiTest('Edit ▸ Undo / Redo reach every editor: text, truth table, pin planner 
   await page.openProject('UndoEd');
   // a project command, then an edit in the text editor: Undo undoes the edit first
   await page.eval(() => window.SilinxApp.showLeftPage('files'));
-  const row = (f) => page.eval((x) => [...document.querySelectorAll('#files-page tr')].findIndex((r) => r.cells[0]?.textContent === x), f);
+  const row = (f) => page.eval((x) => [...document.querySelectorAll('#files-page tr')].findIndex((r) => r.dataset.file === x), f);
   await page.rightClick('#files-page tr', { index: await row('basys2/src/inv.vhd') });
   await page.waitForSelector('body > .menu-popup');
   await page.click('body > .menu-popup .mi', { text: 'Rename…' });

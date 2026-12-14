@@ -241,7 +241,7 @@ const TIP_RM = 'No HDL file: its HDL file xc3s250e/src/ctl.vhd was removed from 
 const pjFiles = async (name) => (await env.server.api('GET', `/api/projects/${encodeURIComponent(name)}`)).files.map((f) => f.path);
 // Remove from Project of one file in the Files view: a drawing's HDL file alone (the Design pane's
 // removes the drawing with it, #234)
-const filesRow = (page, file) => page.waitFor((f) => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.cells[0]?.textContent === f); return i >= 0 ? i + 1 : 0; }, [file], { what: `${file} in the Files view` }).then((i) => i - 1);
+const filesRow = (page, file) => page.waitFor((f) => { const i = [...document.querySelectorAll('#files-page tr')].findIndex((tr) => tr.dataset.file === f); return i >= 0 ? i + 1 : 0; }, [file], { what: `${file} in the Files view` }).then((i) => i - 1);
 const removeInFiles = async (page, file) => {
   await page.leftTab('files');
   await page.rightClick('#files-page tr', { index: await filesRow(page, file) });
