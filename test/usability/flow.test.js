@@ -9,7 +9,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
 import { SchSession, RUN } from './lib/session.js';
-import { tryOwn } from '../ui/try-device.js';
+import { emuActions } from './lib/emu-actions.js';
 
 const FILE = 'test/usability/flow.test.js';
 let env;
@@ -62,23 +62,23 @@ uiTest('usability: flow: Try it on the gates example: every number of the switch
   await makeProject(env, { name: 'UsabEmu', template: 'gates-fpga' });
   await page.openProject('UsabEmu');
   if (RUN.lang !== 'en') await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, RUN.lang);
-  await tryOwn(page);
-  // (the board's switches and LEDs as on the Basys2: SW7 … SW0 and LD7 … LD0 from the left; SW0 found by its tip,
-  // "SW0: sw<0> (P11) — …"; Try it's board, .sys-emu-board, the Board Emulator's parts)
-  const swIndex = await page.eval(() => [0, 1, 2, 3].map((b) => [...document.querySelectorAll('.emu-sw')].findIndex((e) => e.title.startsWith(`SW${b}: `))));
-  assert.deepEqual(swIndex, [7, 6, 5, 4]);
-  const ledOf = (k) => 7 - k;
-  const lit = () => page.eval((ix) => ix.map((i) => { const l = document.querySelectorAll('.emu-led')[i]; return !!l.style.boxShadow && l.style.boxShadow !== 'none'; }), [ledOf(0), ledOf(1)]);
-  const sw = () => page.eval((ix) => ix.map((i) => document.querySelectorAll('.emu-sw')[i].classList.contains('on')), swIndex);
+  // (Try it on the bench's drawing, #8503: the board's switches clicked where it draws them, its LEDs read off it)
+  const a = emuActions(page);
+  await a.open();
+  // (the board's switches as on the Basys2: SW7 … SW0 from the left)
+  const order = await page.eval((d) => [...document.querySelectorAll(`${d} [data-input="bd-sw"]`)].sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left).map((e) => e.dataset.part), a.art());
+  assert.deepEqual(order, ['sw7', 'sw6', 'sw5', 'sw4', 'sw3', 'sw2', 'sw1', 'sw0']);
+  const sw = async () => { const on = await a.held(); return [0, 1, 2, 3].map((b) => on.includes(`sw${b}`)); };
+  const lit = async () => { const l = await a.leds(); return [l[7] === '1', l[6] === '1']; };   // (LD0, LD1: LD7..LD0's last two)
   const PRIMES = new Set([2, 3, 5, 7, 11, 13]);
   for (let n = 0; n < 16; n++) {
     // the switches flipped where they differ from n's bits (SW0 its least significant), with a click each
     const now = await sw();
-    for (let b = 0; b < 4; b++) if (now[b] !== !!((n >> b) & 1)) await page.click('.emu-sw', { index: swIndex[b] });
+    for (let b = 0; b < 4; b++) if (now[b] !== !!((n >> b) & 1)) await a.switch(b);
     assert.deepEqual(await sw(), [0, 1, 2, 3].map((b) => !!((n >> b) & 1)), `the switches at ${n}`);
     // both LEDs (its two ways of making F: sum of products and NANDs) lit for a prime, dark otherwise
     const want = PRIMES.has(n);
-    await page.waitFor((w, ix) => ix.every((i) => { const l = document.querySelectorAll('.emu-led')[i]; return (!!l.style.boxShadow && l.style.boxShadow !== 'none') === w; }), [want, [ledOf(0), ledOf(1)]], { what: `the LEDs at ${n}: ${want ? 'lit' : 'dark'}`, timeout: 5000 });
+    for (let k = 0; k < 100 && (await lit()).some((x) => x !== want); k++) await new Promise((r) => setTimeout(r, 100));
     assert.deepEqual(await lit(), [want, want], `n = ${n}`);
   }
   assert.deepEqual(warningsOf(await page.eval(() => document.getElementById('console-log').innerText)), [], 'no warnings');
