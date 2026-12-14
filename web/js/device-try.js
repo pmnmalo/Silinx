@@ -10,7 +10,7 @@ const tried = async () => import('./try-it.js');
 
 /** The node `n` of the shown System (the bench's) tried on its board, on the model `model` (an FPGA's: 'rtl', null, or one
  *  its toolchain makes); a processor board's with its bench. Whether it opened. */
-export async function tryDevice(n, { model = null } = {}) {
+async function tryDevice(n, { model = null } = {}) {
   return (await tried()).tryIt({ node: n, model });
 }
 

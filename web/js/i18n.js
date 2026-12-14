@@ -336,7 +336,7 @@ Object.assign(PT, {
 // the ISE style title bar (web/js/project.js updateTitle, #987): "<project> - [Design Summary]", its name translated (#1007)
 PT_PATTERNS.push([/^(.+) - \[Design Summary\]$/, (m, pj) => `${pj} - [${PT['Design Summary']}]`]);
 // a task's button with its dot (web/js/tasks.js taskTitle, #991): "Implement — done with warnings"
-PT_PATTERNS.push([/^(Design|Simulate|Implement|Implementation) — (done, no warnings|done with warnings|errors|out of date \(a source changed\)|running…)$/, (m, a, b) => `${a === 'Design' ? TASK_PT.Design : PT[a]} — ${PT[b]}`]);   // (the Design task: Projetar, #4953; Design's Implementation tab, #8388)
+PT_PATTERNS.push([/^(Design|Simulate|Implement) — (done, no warnings|done with warnings|errors|out of date \(a source changed\)|running…)$/, (m, a, b) => `${a === 'Design' ? TASK_PT.Design : PT[a]} — ${PT[b]}`]);   // (the Design task: Projetar, #4953; Design's Implementation tab's too, #8388, until #8444)
 PT_PATTERNS.push(
   [/^Stopped: (.*)$/s, 'Parado: $1'],
   [/^Simulation stopped: (.*)$/s, 'Simulação parada: $1'],

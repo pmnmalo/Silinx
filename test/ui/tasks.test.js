@@ -791,9 +791,11 @@ uiTest('#802 #8388 Tasks ▸ the Implementation tab: the top\'s Processes, the D
   await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table a')].find((a) => a.textContent === 'Current').click());
   await page.waitFor(() => (window.SilinxApp.S.active?.id || '').startsWith('file:build/'), [], { what: 'a report' });
   assert.deepEqual([(await state(page)).task, (await state(page)).page], ['edit', 'impl']);
-  // the implementation's state dot on the tab, its tooltip saying it (#991's, the Implement task's button's before)
-  assert.ok(await page.eval(() => ['ok', 'warn'].includes(document.querySelector('#task-procs-tab .task-dot').dataset.state)), 'the tab\'s dot');
-  assert.match(await page.eval(() => document.getElementById('task-procs-tab').title), /^Implementation — done(, no warnings| with warnings)$/);
+  // the implementation's state dot on the task bar's Implement button alone, its tooltip saying it (#991); none on the
+  // Implementation tab, its tooltip its name (#8444, the maintainer's: the tab's too after #8388)
+  assert.ok(await page.eval(() => ['ok', 'warn'].includes(document.querySelector('#task-switch .task-btn[data-task="impl"] .task-dot').dataset.state)), 'the button\'s dot');
+  assert.match(await page.eval(() => document.querySelector('#task-switch .task-btn[data-task="impl"]').title), /^Implement — done(, no warnings| with warnings)$/);
+  assert.deepEqual(await page.eval(() => [document.querySelectorAll('#task-procs-tab .task-dot').length, document.getElementById('task-procs-tab').title]), [0, 'Implementation'], 'no dot on the tab');
   // Program the board…: Program's iMPACT
   await page.implementation();
   await page.eval(() => window.SilinxApp.openSummary());
@@ -801,11 +803,12 @@ uiTest('#802 #8388 Tasks ▸ the Implementation tab: the top\'s Processes, the D
   // (iMPACT opens in Design: no Program task, #1172; Implement's until #8388)
   await page.click('.doc:not([hidden]) .task-program button');
   await page.waitFor(() => document.documentElement.dataset.task === 'edit' && window.SilinxApp.S.active?.id === 'impact', [], { what: 'iMPACT in Design' });
-  // in Portuguese: the link; the tab's tooltip
+  // in Portuguese: the link; the button's tooltip, the tab's its name
   await page.eval(() => window.SilinxApp.openSummary());
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .task-program button')?.textContent === 'Programar a placa…', [], { what: 'Portuguese' });
-  assert.match(await page.eval(() => document.getElementById('task-procs-tab').title), /^Implementação — concluído(, sem avisos| com avisos)$/);
+  assert.match(await page.eval(() => document.querySelector('#task-switch .task-btn[data-task="impl"]').title), /^Implementar — concluído(, sem avisos| com avisos)$/);
+  assert.equal(await page.eval(() => document.getElementById('task-procs-tab').title), 'Implementação');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
   await noWarnings(page);

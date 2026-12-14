@@ -146,9 +146,10 @@ whose question it answers, never under a name of its own.
   processes: the tree of the project, its device and its top module (the top's whatever the Design page has selected),
   Synthesize, Implement Design and Generate Programming File with their reports, timing, power, the pins, Configure Target
   Device and the rest, each with its state; a bench of several devices' Implement tree (Build Plan, Build All, Program
-  All, each device's); with no top module, why and Set Top Module…. Above them the flow's files (the constraints and the
-  memory images under the top, #4609: no second Files tab). The tab carries the implementation's state dot, its tip the
-  dot's meaning as a task's; a tool with no implementation flow (an experimental family) has no Implementation tab, nor
+  All, each device's); with no top module, why and Set Top Module…. Nothing else (#8444, the maintainer's): no list of the
+  flow's files above them (the constraints and the memory images, under the top, #4609: the Files view's), no Try it
+  row, and no state dot on the tab, its tip its name (the implementation's state is the task bar's Implement button's
+  dot, its tip the dot's meaning); a tool with no implementation flow (an experimental family) has no Implementation tab, nor
   has a closed project. The documents it opens (the Design Summary, the reports, the RTL and Technology schematics,
   iMPACT, the FPGA View, the capture) are Design's, in Design's document area. The Design Summary is not opened with the
   project (#8388, decided at night 2026-12-14): it opens, brought forward, when the Implementation tab is (its tab or the

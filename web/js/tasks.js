@@ -394,9 +394,8 @@ function refreshDots() {
   const none = !!app && !app.S.project;
   const tool = app?.projectTool() || SILINX;
   if (none && on() && current() !== 'edit') { setTask('edit'); app.showLeftPage('start'); }   // (its Start page, #1272)
-  // (Design's Implementation tab: there or not, its dot and its tooltip, #8388)
-  const implDotNow = taskDot('impl', st, tool);
-  if (on()) refreshImplTab(app, { tool, dot: implDotNow, title: implDotNow ? `Implementation — ${DOT_TEXT[implDotNow]}` : 'Implementation', none });
+  // (Design's Implementation tab: there or not, #8388; no state dot, the Implement button's alone, #8444)
+  if (on()) refreshImplTab(app, { tool, none });
   // (no project: every button off, the Start page in front, #8388; Design on before, #1260)
   const collabOff = !!document.querySelector('#left-tabs .tab[data-page="collab"]')?.hidden;
   for (const b of document.querySelectorAll('.task-btn')) {

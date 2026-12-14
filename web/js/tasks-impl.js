@@ -9,8 +9,9 @@
 //   (web/css/tasks.css: #left[data-page]).
 // - Its documents are Design's: the Design Summary as cards, its Programming File linking to Program (web/js/summary.js),
 //   the reports, iMPACT.
-// - The tab carries Implement's state dot; a tool with no implementation (an experimental family's) has no such tab, nor
-//   has a closed project.
+// - The tab has no state dot (#8444, the maintainer's: Implement's, the task bar's Implement button's alone; the tab
+//   carried it too after #8388); a tool with no implementation (an experimental family's) has no such tab, nor has a
+//   closed project.
 // - The Design Summary comes to the front when an implementation ends while the tab is in front (implementationEnded,
 //   web/js/tasks.js), and when the tab is chosen (#1372's, as choosing Implement did); not with the project (#8388).
 // implementationEnded has no DOM and is unit tested (test/tasks.test.js).
@@ -27,7 +28,7 @@ export const implFront = () => panes.leftPage === IMPL_PAGE;
 /** The Implementation tab, after the Design tab of `tabs` (#left-tabs); chosen, its page in front. */
 export function mountImplTab(app, tabs) {
   const tab = h('div', { id: 'task-procs-tab', class: 'tab', 'data-page': IMPL_PAGE, role: 'tab', tabindex: '0' },
-    h('span', { class: 'ico-inline tab-ico', html: icons.mBolt }), h('span', { class: 'tab-lbl' }, 'Implementation'), h('span', { class: 'task-dot' }));
+    h('span', { class: 'ico-inline tab-ico', html: icons.mBolt }), h('span', { class: 'tab-lbl' }, 'Implementation'));
   const design = tabs.querySelector('.tab[data-page="design"]');
   if (design) design.after(tab); else tabs.append(tab);
   tab.addEventListener('click', () => {
@@ -41,15 +42,13 @@ export function mountImplTab(app, tabs) {
 }
 
 /** The Implementation tab as the project and its tool have it (`tool`: projectTool(); `none`: no project): there only when
- *  the tool implements, its dot `dot` (web/js/tasks.js taskDot) and `title` its tooltip; its page left for the Design page when it goes. */
-export function refreshImplTab(app, { tool, dot, title, none }) {
+ *  the tool implements (no state dot, #8444: the Implement button's); its page left for the Design page when it goes. */
+export function refreshImplTab(app, { tool, none }) {
   const tab = document.getElementById('task-procs-tab');
   if (!tab) return;
   const absent = none || !hasTask(tool, 'impl');
   if (tab.hidden !== absent) tab.hidden = absent;
-  const el = tab.querySelector('.task-dot');
-  if (el.dataset.state !== (dot || '')) el.dataset.state = dot || '';
-  if (tab.dataset.title !== title) { tab.dataset.title = title; tab.title = title; }   // (once per change: translated in Portuguese)
+  // (its tooltip its name, as the other tabs': web/js/tasks.js's mount, PAGE_NAME)
   if (absent && implFront()) app.showLeftPage(none ? 'start' : 'design');
 }
 
