@@ -2203,9 +2203,11 @@ board's switches and buttons repeated under it for a finger, 44 px at their own 
 shown or hidden from its toolbar's menu under "Show", the choice remembered per module and the design going on, #2522,
 `web/js/emulator-modules.js`), the Design task's console filter
 showing the emulation's lines with the design's checks (`web/js/messages.js`). A reload comes back to Try it's board,
-run again (#163, #8135): its key in the view kept is `try:` (the project's own device),
-`try:<node>` (a bench's device), `try:<node>@<model>` on a netlist model (`web/js/try-it.js` `reopenKey`,
-`web/js/view-state.js`); a device no longer on the bench is not reopened, and nothing is said. A shared project's
+run again on the bench's drawing (#163, #8135, #8465): while Try it runs, the bench's key in the view kept is
+`bench-try:` (the project's own device), `bench-try:<node>` (a bench's device), `bench-try:<node>@<model>` on a netlist
+model (`web/js/try-it.js` `reopenKey`, `web/js/view-state.js`) or `trybench:<file>` (the bench's own Try it); stopped, its
+drawing's own again, and a reload does not run it (the old Try it view's, `try:…`, reopened in that view until it is
+removed); a device no longer on the bench is not reopened, and nothing is said. A shared project's
 follower follows the owner's Try it (#4002, #8135): its view opens it (its key in a design
 link's view, `core/design-link.js`), the owner's switches and buttons, running or paused and rate (a factor of real time,
 `f:0.01`, or a clock's rate in Hz) are put on it (`core/collab-emu.js`, `web/js/collab-emu.js`), and the follower's own

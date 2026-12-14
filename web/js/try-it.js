@@ -83,7 +83,7 @@ async function tryNode(n, model, quiet, emu) {
   if (!quiet) uiLog(`Try it: ${node.id} on its board${model && model !== 'rtl' ? `, its ${MODEL_NAMES[model]} model` : ''}`);
   const models = model ? { [node.id]: model } : null, netlist = model && model !== 'rtl' ? MODEL_NAMES[model] : null;
   // (on the bench's drawing, #8372: its nodes alone run there)
-  if (!emu) return (await import('./circuit-try-bench.js')).tryOnBench({ nodes, models, netlist, checked: true });
+  if (!emu) return (await import('./circuit-try-bench.js')).tryOnBench({ nodes, models, netlist, checked: true, reopen: reopenKey(node.id, model) });
   await (await import('./bench-emu-open.js')).openSystemEmulator(s.file, null, { nodes, models, as: AS, quiet,
     again: () => tryNode(n, model, true, true), netlist, reopen: reopenKey(node.id, model) });
   return true;
@@ -111,7 +111,7 @@ async function tryOwn(quiet, emu) {
   if (!sys) { logError(`Try it: ${top}: its board is not on its bench (View/Edit Bench)`); return false; }
   if (!quiet) uiLog(`Try it: ${top} on its board`);
   // (on the bench's drawing, #8372: the bench's own Try it, its board's node the project's device, its pins its constraints')
-  if (!emu) return (await import('./circuit-try-bench.js')).tryOnBench({ checked: true });
+  if (!emu) return (await import('./circuit-try-bench.js')).tryOnBench({ checked: true, reopen: reopenKey() });
   await (await import('./bench-emu-open.js')).openSystemEmulator(BENCH_PATH, () => sys, { as: AS, title: `${AS} (${top})`, quiet, again: () => tryOwn(true, true), reopen: reopenKey(), ran });
   return true;
 }

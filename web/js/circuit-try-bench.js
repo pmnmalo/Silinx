@@ -56,7 +56,20 @@ export async function startBenchTry({ path, root, render, model, single = null }
   const id = () => R.system().nodes.find((n) => n.circuit === path)?.id;
   // (its pins read again for each run again: a single project's, its constraints', #8456)
   const stopAgain = runAgain(v, { netlist: choice?.netlist ?? null, ran, now: designNow, refresh: single ? async () => { s.system = await withOwnPins(single); } : null });
-  return { sim: benchFace(v, model, id, render), stop: () => { stopAgain(); v.destroy(); } };
+  const kept = keepForReload(path, choice?.reopen ? `bench-${choice.reopen}` : `${BENCH_REOPEN}${path}`);   // (a device's: bench-try:…)
+  return { sim: benchFace(v, model, id, render), stop: () => { stopAgain(); kept(); v.destroy(); } };
+}
+
+/** The bench's own Try it's key in the view kept for a reload (web/js/view-state.js; a device's: web/js/try-it.js reopenKey). */
+export const BENCH_REOPEN = 'trybench:';
+
+// (the bench's document's key in the view kept for a reload while its Try it runs: `key`, a reload runs it again, as the
+// old Try it view's did, #163, #8135; its drawing's own again once it stops) Returns what puts it back.
+function keepForReload(path, key) {
+  const d = findDoc(`circ:${path}`), save = () => import('./view-state.js').then((m) => m.saveViewState());
+  if (!d) return () => {};
+  d.reopen = key; save();
+  return () => { if (d.reopen === key) { delete d.reopen; save(); } };
 }
 
 // the bench's run `v` run again when the design changes (#8051 phase 4, as a device's Try it: a source saved, a drawing, its
@@ -170,14 +183,15 @@ let asked = null;
 /** A device's Try it on the bench's drawing (#8372: the emulator's view of its own gone, Try it runs on the circuit): the
  *  bench opened, its Try it (re)started with `nodes` alone (the ids of the nodes that run; null: the Try it Properties')
  *  on `models` (their FPGAs' models; null: the Try it Properties'), `netlist` the model's name when it is a netlist's;
- *  `checked`: Try it's checks run already (the device's Try it's, not run again, #8455).
+ *  `checked`: Try it's checks run already (the device's Try it's, not run again, #8455); `reopen` its key in the view kept
+ *  for a reload (web/js/try-it.js reopenKey: a reload runs it again, #163, #8135).
  *  Whether it started. */
-export async function tryOnBench({ nodes = null, models = null, netlist = null, checked = false } = {}) {
+export async function tryOnBench({ nodes = null, models = null, netlist = null, checked = false, reopen = null } = {}) {
   await (await import('./drawings.js')).openCircuit(BENCH_PATH);
   const ed = findDoc(`circ:${BENCH_PATH}`)?.circuitEditor;
   if (!ed) return false;
   if (ed.simulating()) ed.toggleSim();
-  asked = { nodes, models, netlist, checked };
+  asked = { nodes, models, netlist, checked, reopen };
   ed.toggleSim();
   return true;
 }
