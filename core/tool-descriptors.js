@@ -56,7 +56,7 @@ const XILINX_TREE = [
     ]),
   ]),
   proc('bitgen', 'Generate Programming File', { ...implement, flow: upTo('bitgen') }),
-  { part: 'emulate' },
+  // (no Try it: the device's menu's and the toolbar's, not the Implementation tab's, #8444; a row here before, #8051)
   proc('config', 'Configure Target Device', { ico: 'impact' }, [
     proc('impact', 'Manage Configuration Project (iMPACT)', { ico: 'impact' }),
     // the logic analyzer (#3176: the Silinx toolchain's, which inserts its core at Implement; ISE's tree has ChipScope)
@@ -327,14 +327,15 @@ export const SILINX_MACHXO2 = {
 };
 
 /** An experimental family's (#3142): its constraints (XDC) and the design's checks, no implementation, no programming yet:
- *  no step, no report, and the tasks without Implement; Try it, which needs no flow (the HDL on the board's pins, #3704). */
+ *  no step, no report, and the tasks without Implement; Try it, which needs no flow (the HDL on the board's pins, #3704),
+ *  the device's menu's (no row of the tree since #8444). */
 export const NO_FLOW = {
   id: 'no-flow', name: 'No implementation flow yet (experimental family)', open: false,
   steps: [], reports: [],
   constraints: XDC,
   messages: LOG_MESSAGES,
   program: null,
-  tree: [{ part: 'summary' }, { part: 'constraints' }, proc('rtl', 'View RTL Schematic', { ico: 'schematic' }), proc('check', 'Check Syntax'), { part: 'emulate' }],
+  tree: [{ part: 'summary' }, { part: 'constraints' }, proc('rtl', 'View RTL Schematic', { ico: 'schematic' }), proc('check', 'Check Syntax')],
   tasks: LAB_TASKS.filter(t => t.id !== 'impl'),
 };
 /** The Intel families' (#5376): NO_FLOW's, their constraints QSF. */
@@ -471,7 +472,7 @@ export function processSteps(tool, id) {
 
 /**
  * The process tree of a tool: its descriptor's nodes with what they run.
- * parts: the interface's own ({ summary, constraints, emulate }: process definitions); actions: { <id>: run } of the nodes
+ * parts: the interface's own ({ summary, constraints }: process definitions); actions: { <id>: run } of the nodes
  * with neither `flow` nor `part`; runFlow(steps): what a `flow` node runs. A node with no action throws, but an `optional` one.
  */
 export function buildProcesses(tool, { parts = {}, actions = {}, runFlow }) {

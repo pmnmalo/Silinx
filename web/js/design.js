@@ -57,8 +57,6 @@ export function renderHierarchy() {
   const host = $('hier');
   const focused = host.contains(document.activeElement) ? (document.activeElement.closest('.badge') ? 'badge' : 'tree') : null;
   host.innerHTML = '';
-  // (the Implementation tab's files, #4609, #8388: loaded when needed, not at start-up, test/boot-size.test.js)
-  import('./tasks-flow-files.js').then(m => m.renderFlowFiles(), () => {});
   // (no project: nothing, its Design page is not shown then: the Start page's New Project and Open Project, #5284)
   if (!S.project) return;
   const pj = S.project;

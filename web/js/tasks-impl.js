@@ -4,8 +4,9 @@
 //   Place & Route, Generate Programming File), each with its state, run by a double-click, its other processes
 //   (simulation models, timing, power, the FPGA view) in its menu, under the project, its device and its top
 //   (web/js/processes.js implTop: the top's whatever the Design page has selected); a multi-device project's its bench's
-//   Implement tree (web/js/bench-implement-tree.js); above them the flow's files, the constraints and the memory images
-//   (web/js/tasks-flow-files.js). It shows the Design page's Processes panel alone (web/css/tasks.css: #left[data-page]).
+//   Implement tree (web/js/bench-implement-tree.js); nothing above them (the flow's files, the constraints and the memory
+//   images, a list there before #8444: the Files view's). It shows the Design page's Processes panel alone
+//   (web/css/tasks.css: #left[data-page]).
 // - Its documents are Design's: the Design Summary as cards, its Programming File linking to Program (web/js/summary.js),
 //   the reports, iMPACT.
 // - The tab carries Implement's state dot; a tool with no implementation (an experimental family's) has no such tab, nor

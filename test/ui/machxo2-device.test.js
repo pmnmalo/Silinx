@@ -41,8 +41,8 @@ uiTest('#6184 a MachXO3 project: its processes, Generate Programming File to its
   await page.treeRow('#hier', 'blinky');
   const labels = await page.eval(() => [...document.querySelectorAll('#procs .row')].map((x) => x.textContent.trim().replace(/^▾/, '')));
   // (Configure Target Device: its SRAM, #6200, test/ui/program-open.test.js)
-  for (const present of ['Implement Design', 'Generate Programming File', 'Generate Post-Place & Route Static Timing', 'Try it', 'Configure Target Device']) assert.ok(labels.includes(present), `${present}: ${labels}`);
-  for (const absent of ['Map', 'Generate Post-Synthesis Simulation Model', 'Generate Post-Place & Route Simulation Model', 'Emulate Post-Synthesis Model']) {
+  for (const present of ['Implement Design', 'Generate Programming File', 'Generate Post-Place & Route Static Timing', 'Configure Target Device']) assert.ok(labels.includes(present), `${present}: ${labels}`);
+  for (const absent of ['Try it', 'Map', 'Generate Post-Synthesis Simulation Model', 'Generate Post-Place & Route Simulation Model', 'Emulate Post-Synthesis Model']) {
     assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
   }
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });

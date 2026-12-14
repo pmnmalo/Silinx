@@ -138,8 +138,9 @@ Design, Implement and Collaborate show Design's side panel on its **Design**, **
 With no project open the four are off and the empty document area shows **Start**: open or create a project.
 Design's side panel has the tabs **Start**, **Design**, **Implementation**, **Files** and **Collaboration**. The **Implementation** tab holds
 the project's implementation processes (Synthesize, Implement Design, Generate Programming File, their reports, the
-pins, the timing, Configure Target Device…), each with its state, a dot on the tab saying how the last run went; above
-them the constraints file and the memory images, under the top module (on their own when the project has no top). Its
+pins, the timing, Configure Target Device…), each with its state, a dot on the tab saying how the last run went, and
+nothing else: the constraints file and the memory images are in the Files view, and Try it is in the device's menu and
+on the toolbar. Its
 documents open beside the design. Opening a project opens no Design Summary. Bringing the Implementation tab forward
 (its tab or the Implement button) opens it, and it comes forward when an implementation ends while the tab is in front. The Implementation tab and Simulate's side panel
 start with the same hierarchy as the Design pane, their rows drawn as its rows: the bench (the project's name and its

@@ -71,8 +71,8 @@ uiTest('#2302 an ECP5 project: its processes, its constraints LPF, Implement giv
   for (const absent of ['Map', 'Generate Text Power Report', 'Back-annotate Pin Locations']) assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
   assert.ok(labels.includes('Configure Target Device'), String(labels));   // (#2298)
   // Emulate (#3704): the HDL on the board's pins; its RTL model, its Post-Synthesis and Post-Place & Route models too (#2299)
-  for (const present of ['Try it']) assert.ok(labels.includes(present), `${present}: ${labels}`);
-  for (const absent of ['Emulate', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Behavioral Model (RTL)']) assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
+  // (no Try it row: the device's menu's and the toolbar's, #8444)
+  for (const absent of ['Try it', 'Emulate', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Behavioral Model (RTL)']) assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
 
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
   await page.waitConsole(/Process "Generate Programming File" (completed successfully|failed)/, { timeout: 120000 }).catch(async (e) => { throw new Error(`${e.message}\n${(await page.consoleText()).slice(-2500)}`); });

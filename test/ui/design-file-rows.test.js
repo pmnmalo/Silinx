@@ -2,7 +2,7 @@
 // editor, a .hex as text, as an FPGA's memory images), its icon is its kind's (C, H, ASM, PY, HEX, LD, DAT…: an HDL
 // file's VHD / V, a constraints file's UCF) on the row and on its tab, its tip the kind's name. A PIC24's and an
 // Arduino's node, a Pico's and an ESP32's single device projects, a Zynq's PS, an FPGA node's constraints, an FPGA Board
-// project's constraints (the reference); in Portuguese. The console's warnings and errors none.
+// project's constraints (the reference: the Files view's, opened, #8444); in Portuguese. The console's warnings and errors none.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -51,15 +51,14 @@ uiTest('#6125 #6126 #6316 a System\'s Arduino node (.ino, .c, .cpp, .h, .S, .asm
     'util.h': ['srcH', 'C Header'], 'fast.S': ['srcAsm', 'Assembly'] };
   await open(page, { name: 'RowsAvr', template: 'uart-avr', files: { 'uno/build/hello.hex': HEX, 'uno/morse.ino': 'void setup() {}\nvoid loop() {}\n', 'uno/util.c': 'int u(void) { return 1; }\n', 'uno/more.cpp': 'int m() { return 2; }\n', 'uno/util.h': 'int u(void);\n', 'uno/fast.S': '.global f\nf:\n  ret\n' } }, Object.keys(want));
   await check(page, want);
-  // (its FPGA node's constraints: no row of the Design pane, its top's [I/O Pins] instead, #8302; the Implementation tab's
-  // files', above its processes (#8388: Implement's Files page before), its icon and tip, opened)
+  // (its FPGA node's constraints: no row of the Design pane, its top's [I/O Pins] instead, #8302; the Files view's (the
+  // Implementation tab's list above its processes gone, #8444), opened, its tab's icon the UCF's)
   assert.equal(await page.eval(() => document.querySelectorAll('#hier .row[data-constraints]').length), 0);
   assert.equal(await page.eval(() => document.querySelectorAll('#hier .row .row-tag[data-tag=pins]').length), 1);
-  await page.implementation();
-  const row = await page.waitFor(() => { const r = [...document.querySelectorAll('#task-impl-files .row')].find((x) => x.querySelector('.lbl')?.textContent === 'uart.ucf'); return r && [r.querySelector('.ico')?.dataset.ico, r.title, r.querySelector('.meta')?.textContent ?? null]; }, [], { what: 'uart.ucf on the Implementation tab' });
-  assert.deepEqual(row.slice(0, 2), ['ucf', 'Implementation Constraints File']);
-  await page.eval(() => { const r = [...document.querySelectorAll('#task-impl-files .row')].find((x) => x.querySelector('.lbl')?.textContent === 'uart.ucf'), k = r.getBoundingClientRect(); r.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: k.left + 10, clientY: k.top + 5 })); });
-  await page.waitFor(() => window.SilinxApp.S.active?.title === 'uart.ucf', [], { what: 'uart.ucf opened' });
+  await page.leftTab('files');
+  const ucf = await page.waitFor(() => [...document.querySelectorAll('#files-page tr[data-file]')].map((r) => r.dataset.file).find((f) => /\/uart\.ucf$/.test(f)), [], { what: 'uart.ucf in the Files view' });
+  await page.eval((f) => window.SilinxApp.openFile(f), ucf);
+  await page.waitFor(() => { const t = [...document.querySelectorAll('.tab')].find((x) => x.querySelector('.tlabel')?.textContent === 'uart.ucf' && x.getAttribute('aria-selected') === 'true'); return t?.querySelector('.ico')?.dataset.ico === 'ucf'; }, [], { what: 'uart.ucf opened, its tab\'s icon the UCF\'s' });
   assert.deepEqual(await problems(page), []);
 });
 
@@ -94,14 +93,17 @@ uiTest('#6125 #6126 a Zynq\'s PS (a System\'s node): its .c, .h, .S and .ld open
   }
 });
 
-uiTest('#6126 an FPGA single device project (the reference): its constraints file\'s UCF icon and tip, its memory image\'s MEM; opened by a double-click', E, async (page) => {
-  const want = { 'gates.ucf': ['ucf', 'Implementation Constraints File'], 'rom.mem': ['srcMem', 'Memory Initialization File (.mem)'], 'rom.hex': ['srcHex', 'Memory Image'] };
+uiTest('#6126 #8444 an FPGA single device project (the reference): its constraints file and memory images in the Files view, opened, their tabs\' icons the UCF\'s, the MEM\'s and the HEX\'s', E, async (page) => {
+  const want = { 'gates.ucf': 'ucf', 'rom.mem': 'srcMem', 'rom.hex': 'srcHex' };
   await makeProject(env, { name: 'RowsFpga', template: 'gates-fpga', files: { 'src/rom.mem': '00\n01\n', 'src/rom.hex': '00\n' } });
   await page.openProject('RowsFpga');
-  // (the Silinx interface: the flow's files are the Implementation task's list, not the Design pane's rows, #4591)
-  await page.waitFor(() => document.querySelectorAll('.task-flow-files .row[data-file]').length >= 3, [], { what: 'the flow\'s files' });
-  const got = await page.eval(() => Object.fromEntries([...document.querySelectorAll('.task-flow-files .row[data-file]')].map((r) => [r.querySelector('.lbl').textContent, [r.querySelector('.ico').dataset.ico, r.getAttribute('title')]])));
-  assert.deepEqual(got, want);
+  // (the flow's files no rows of the Design pane nor of the Implementation tab, #8444: the Files view's)
+  await page.leftTab('files');
+  const paths = await page.waitFor((ns) => { const fs = [...document.querySelectorAll('#files-page tr[data-file]')].map((r) => r.dataset.file); const got = ns.map((n) => fs.find((f) => f.split('/').pop() === n)); return got.every(Boolean) ? got : null; }, [Object.keys(want)], { what: 'the flow\'s files in the Files view' });
+  for (const [i, [name, ico]] of Object.entries(want).entries()) {
+    await page.eval((f) => window.SilinxApp.openFile(f), paths[i]);
+    await page.waitFor((n, x) => { const t = [...document.querySelectorAll('.tab')].find((y) => y.querySelector('.tlabel')?.textContent === n && y.getAttribute('aria-selected') === 'true'); return t?.querySelector('.ico')?.dataset.ico === x; }, [name, ico], { what: `${name} opened, its tab's icon ${ico}` });
+  }
 });
 
 uiTest('#6315 a circuit whose description has two lines (lock-circuit\'s synchroniser): its IC\'s module no row of the Design pane, its IC its instance (#8223)', E, async (page) => {

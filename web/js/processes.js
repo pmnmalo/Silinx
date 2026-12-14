@@ -151,7 +151,7 @@ function selectionProcesses(sel, view) {
     ] : []),
     ...(sel.wizard ? [{ id: 'wiz-open', label: wizardProcessOf(sel.file), ico: 'template', run: () => openWizardModule(sel.file) }] : []),
     ...buildProcesses(projectTool(), {
-      parts: { summary: SUMMARY_PROC, constraints: constraintsProcs(mod), emulate: tryProcs(top, 'runs') },
+      parts: { summary: SUMMARY_PROC, constraints: constraintsProcs(mod) },
       runFlow: steps => runImpl(top, steps),
       actions: {
         rtl: () => openSchematic(mod), tech: () => openTechSchematic(top), check: () => checkSyntax(mod),
@@ -172,9 +172,7 @@ function selectionProcesses(sel, view) {
 // board and the text (Edit Constraints (Text) of before), its Check Check Constraints (#5642); opened on the Design page
 // from either tree (#8085)
 const constraintsProcs = mod => ({ id: 'pins', label: 'I/O Pin Planning', ico: 'pins', run: () => openPinPlanner(mod) });
-// Try it (Emulate and its models before #8051 phase 5b): the project's own device on its board, its top module's (onTop,
-// as Emulate's); on its behavioral model, as the MCP's try_it: its netlist models are simulated (Simulate Post-… Model)
-const tryProcs = (top, onTop) => ({ id: 'try', label: 'Try it', ico: 'board', onTop, run: async () => (await import('./try-it.js')).tryIt() });
+// (no Try it row, #8444: the device's menu's and the toolbar's, a process of the tree before, Emulate's before #8051)
 // (drawn again whenever a process's state changes: said, for the toolbar's steps to follow it, #4764)
 export function renderProcesses() {
   drawProcesses();

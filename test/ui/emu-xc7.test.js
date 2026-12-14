@@ -105,13 +105,14 @@ uiTest('#3704 #8051 the Tasks interface: a Basys 3 project, no Emulate task: Imp
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'impl', 'collab']);   // (#8388: Implement and Collaborate, Design's tabs)
   await page.implementation();
   // Implement's processes: under the project, the device and the top module (#5789), the top's I/O Pin Planning (no User
-  // Constraints folder, #5642) and its Try it (Emulate and its RTL model in the Emulate task's tree before #8051)
-  await page.waitFor(() => document.querySelector('#procs li[data-proc="try"]')?.getClientRects().length > 0, [], { what: 'Implement\'s Try it' });
+  // Constraints folder, #5642); no Try it row (the device's menu's, #8444; Emulate and its RTL model in the Emulate task's tree
+  // before #8051)
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent === 'I/O Pin Planning'), [], { what: 'Implement\'s processes' });
   // (the device's row: its board's name, its device beside it as its meta, #6895, #7660)
   const dev = 'Basys 3';
   const rows = await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((x) => x.textContent));
   assert.deepEqual(rows.slice(0, 3), ['Emu7Tasks', dev, 'emu7']);
-  assert.ok(rows.includes('I/O Pin Planning') && rows.includes('Try it') && !rows.some((l) => /^Emulate/.test(l)), String(rows));
+  assert.ok(rows.includes('I/O Pin Planning') && !rows.includes('Try it') && !rows.some((l) => /^Emulate/.test(l)), String(rows));
   // (the device's menu: Implement's own, then its Try it, #7785)
   assert.deepEqual((await rowItems(page, '#procs', dev)).slice(0, 3), ['Program FPGA', 'Try it', 'Add Source…']);
   // the Board Emulator (its view, until it is retired), in Design
@@ -120,7 +121,7 @@ uiTest('#3704 #8051 the Tasks interface: a Basys 3 project, no Emulate task: Imp
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.implementation();
-  await page.waitFor(() => document.querySelector('#procs li[data-proc="try"] > .row .lbl')?.textContent === 'Experimentar', [], { what: 'Portuguese' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent === 'Planeamento de Pinos de E/S'), [], { what: 'Portuguese' });
   assert.deepEqual((await rowItems(page, '#procs', dev)).slice(0, 2), ['Programar FPGA', 'Experimentar']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await page.eval(() => localStorage.removeItem('silinx.ui'));

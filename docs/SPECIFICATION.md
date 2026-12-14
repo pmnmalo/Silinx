@@ -2177,9 +2177,10 @@ project." (#8388; Design's button stayed on before, #1260). A view kept with the
 with the old Implement task (or the Program task before it) on Design with its Implementation tab in front, and so does a design
 link's `ui=` (`core/design-link.js` decodeUi: its page `impl`). What the Emulate task held is
 elsewhere: Try
-it (a device's row, its Processes with its models, the bench's row and Processes, the toolbar), Try it Properties… (the
-bench's Processes and row menu), I/O Pin Planning (the Design page, #8085), the constraints and memory images (the
-Implementation tab, above its processes, #8388). The MCP's tools name no task: `run_process`, `get_report` and the rest
+it (a device's row's menu; a bench of several devices' Processes, an FPGA's models under it; the bench's row and Processes;
+the toolbar; no row of a lone FPGA's Implementation tab, #8444), Try it Properties… (the bench's Processes and row menu),
+I/O Pin Planning (the Design page, #8085), the constraints and memory images (the Files view; the Implementation tab held
+no list of them above its processes after #8444, the maintainer's: it holds the project's tree and its processes alone). The MCP's tools name no task: `run_process`, `get_report` and the rest
 run the implementation's processes by name, as the Implementation tab does (`web/js/tasks-impl.js`; nothing changed
 there by #8388). Try it's board (`sysemu:…`) is a Design task's document
 (`web/js/tasks.js` `taskOfDoc`); on a narrow screen (under 1024 px) a board open folds Design's side panel, its room (#1463, #5299: the viewer's choice kept while one is open, the panel shown again once the last closes,

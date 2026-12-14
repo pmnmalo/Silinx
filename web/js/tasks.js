@@ -433,7 +433,7 @@ function taskButton(b) {
 
 // the task switchers, the task's bar and the page of a task with no document: there in the Tasks interface
 // only (the other interfaces' pages, their tests and their translations do not have them)
-const PARTS = ['task-switch', 'task-tabs', 'task-bar', 'task-empty', 'task-sim-panel', 'task-sim-split', 'task-procs-tab', 'task-view', 'task-impl-files'];   // (their ids)
+const PARTS = ['task-switch', 'task-tabs', 'task-bar', 'task-empty', 'task-sim-panel', 'task-sim-split', 'task-procs-tab', 'task-view'];   // (their ids)
 const PAGE_NAME = { start: 'Start', design: 'Design', test: 'Test', files: 'Files', teaching: 'Teaching', collab: 'Collaboration', [IMPL_PAGE]: 'Implementation' };
 function build() {
   const $ = id => document.getElementById(id);
@@ -473,15 +473,13 @@ function build() {
   mountImplTab(app, $('left-tabs'));
   // (Emulate's Processes and Files, under a tab of their own, #1399, #4609: gone with the task, #8051)
   for (const t of $('left-tabs').querySelectorAll('.tab')) t.title = PAGE_NAME[t.dataset.page];
-  // the Implementation tab's files, the constraints and the memory images under the top, above its Processes (#8388: a Files
-  // tab of Implement's before, #4609; web/js/tasks-flow-files.js, loaded when needed, not at start-up: test/boot-size.test.js)
-  import('./tasks-flow-files.js').then(m => m.mountFlowFiles(app), () => {});
+  // (the Implementation tab holds the project's tree and its processes alone: no list of the flow's files above them, the
+  // constraints and the memory images under the top, #4609, #8388, gone with #8444; the Files view lists them)
   // (the Design page's Add Source (New Source and Import Source, #6417): each device's row's [Add Source], #5873, web/js/design-bench.js;
   // above the tree before, #1210, #1501; its Check Design and Close Project: the project's and the device's menus, under the
   // tree before, #1309, #5939)
   // the Implementation tab's Processes (I/O Pin Planning and Program FPGA: the project's and the device's menus,
-  // web/js/device-menu.js, a bar above them before #5939, #1398); its files above them (#4609, #8388)
-  $('procs').before(h('ul', { id: 'task-impl-files', class: 'tree task-flow-files', 'aria-label': 'Files' }));
+  // web/js/device-menu.js, a bar above them before #5939, #1398)
   // (the Files page's Add to Project and Add Copy to Project, #1214: its files' and folders' menus, a bar above it before #5939)
   app.renderHierarchy();   // (one tree, no views: #799)
   app.renderProcesses();

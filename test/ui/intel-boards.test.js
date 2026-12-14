@@ -70,13 +70,14 @@ uiTest('#5376 Design Properties: the DE boards, experimental; the DE0-CV\'s pins
   assert.match(qsf, /\nset_location_assignment PIN_AA1 -to led\[1\]\nset_instance_assignment -name IO_STANDARD "3\.3-V LVTTL" -to led\[1\]\n\n# Timing constraints \(Quartus reads them from the SDC Silinx writes\)\n# create_clock -name \{clk\} -period 20\.000 \[get_ports \{clk\}\]\n$/);
 
   // the processes: Intel Quartus Prime's (#5378): its synthesis, Place & Route (the Fitter) and its timing, the programming file;
-  // no Translate nor Map, no simulation model, no technology view, no FPGA view; Configure Target Device (#5379); Emulate
+  // no Translate nor Map, no simulation model, no technology view, no FPGA view; Configure Target Device (#5379); no Try it
+  // row (the device's menu's, #8444; Emulate before #8051)
   await page.setView('impl');
   await page.treeRow('#hier', 'top');
   const labels = await procLabels(page);
-  for (const present of ['I/O Pin Planning', 'Synthesize - Quartus', 'View RTL Schematic', 'Check Syntax', 'Implement Design', 'Place & Route', 'Generate Post-Place & Route Static Timing', 'Generate Programming File', 'Configure Target Device', 'Try it'])
+  for (const present of ['I/O Pin Planning', 'Synthesize - Quartus', 'View RTL Schematic', 'Check Syntax', 'Implement Design', 'Place & Route', 'Generate Post-Place & Route Static Timing', 'Generate Programming File', 'Configure Target Device'])
     assert.ok(labels.includes(present), `${present}: ${labels}`);
-  for (const absent of ['Synthesize - Yosys', 'Synthesize - XST', 'Translate', 'Map', 'View Technology Schematic', 'Generate Post-Synthesis Simulation Model'])
+  for (const absent of ['Try it', 'Synthesize - Yosys', 'Synthesize - XST', 'Translate', 'Map', 'View Technology Schematic', 'Generate Post-Synthesis Simulation Model'])
     assert.ok(!labels.some(l => l.startsWith(absent)), `${absent}: ${labels}`);
   // Synthesize with no Quartus here: said so, the Quartus project generated all the same
   await page.eval(async () => (await import('/js/implement.js')).runImpl('top', ['synth']));
@@ -124,9 +125,9 @@ uiTest('#5377 the Silinx toolchain on the DE0-CV: its processes, Generate Progra
   await page.setView('impl');
   await page.treeRow('#hier', 'top');
   const labels = await procLabels(page);
-  for (const present of ['Synthesize - Yosys', 'Implement Design', 'Generate Post-Place & Route Static Timing', 'Generate Programming File', 'Configure Target Device', 'Try it'])
+  for (const present of ['Synthesize - Yosys', 'Implement Design', 'Generate Post-Place & Route Static Timing', 'Generate Programming File', 'Configure Target Device'])
     assert.ok(labels.includes(present), `${present}: ${labels}`);
-  for (const absent of ['Synthesize - Quartus', 'Synthesize - XST', 'Map', 'Generate Post-Synthesis Simulation Model', 'Generate Post-Place & Route Simulation Model'])
+  for (const absent of ['Try it', 'Synthesize - Quartus', 'Synthesize - XST', 'Map', 'Generate Post-Synthesis Simulation Model', 'Generate Post-Place & Route Simulation Model'])
     assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
   await page.waitConsole(/Process "Generate Programming File" (completed successfully|failed)/, { timeout: 300000 }).catch(async (e) => { throw new Error(`${e.message}\n${(await page.consoleText()).slice(-2500)}`); });

@@ -80,7 +80,7 @@ uiTest('#1422 #8051 Tasks: no Emulate task; with no top module the device\'s Try
   await page.waitDialog('Set Top Module');
   await page.eval(() => { document.querySelector('.dlg-overlay select').value = 'top'; });
   await page.dialogButton('OK');
-  await page.waitFor(() => window.Silinx.project.top === 'top' && document.querySelector('#procs li[data-proc="try"]')?.getClientRects().length > 0, [], { what: 'its processes, its Try it' });
+  await page.waitFor(() => window.Silinx.project.top === 'top' && document.querySelector('#procs li[data-proc="pins"]')?.getClientRects().length > 0, [], { what: 'its processes (no Try it row, #8444)' });
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.leftTab('design');
   assert.equal((await rowItems(page, '#hier', dev))[0], 'Try it');

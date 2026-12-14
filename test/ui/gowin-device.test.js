@@ -61,8 +61,8 @@ uiTest('#2303 a Gowin project: its processes, its constraints CST, Generate Prog
   assert.ok(!labels.includes('Map'), String(labels));
   assert.ok(labels.includes('Configure Target Device'), String(labels));   // (#2298)
   // Emulate (#3704): the HDL on the board's pins; its RTL model, its Post-Synthesis and Post-Place & Route models too (#2299, #4362)
-  for (const present of ['Try it']) assert.ok(labels.includes(present), `${present}: ${labels}`);
-  for (const absent of ['Emulate', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Behavioral Model (RTL)']) assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
+  // (no Try it row: the device's menu's and the toolbar's, #8444)
+  for (const absent of ['Try it', 'Emulate', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Behavioral Model (RTL)']) assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
   // (the models' Simulate rows, the Simulation view's: #4362's Post-Place & Route one too)
   await page.setView('sim');
   await page.treeRow('#hier', 'blinky');

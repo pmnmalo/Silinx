@@ -193,13 +193,10 @@ html[data-layout="tasks"] .emu-main { flex-wrap: wrap; align-items: flex-start; 
 html[data-layout="tasks"] .emu-board-wrap { flex: none; }
 
 /* ------------------------------------------------------------------ Design's Implementation tab (#8388, web/js/tasks-impl.js) */
-/* (the Implement task's until #8388, #802) its page: the top's Processes (ISE's names and states), not the tree; the flow's
-   files above them (#4609), the Design page's Processes panel alone */
+/* (the Implement task's until #8388, #802) its page: the top's Processes (ISE's names and states), not the tree; the Design
+   page's Processes panel alone (no list of the flow's files above them since #8444) */
 html[data-layout="tasks"] #left[data-page="impl"] #design-panel { display: none; }
 html[data-layout="tasks"] #left[data-page="impl"] #proc-panel { display: flex; flex-direction: column; flex: 1; height: auto !important; }
-.task-flow-files { display: none; }
-html[data-layout="tasks"] #left[data-page="impl"] #proc-panel > .task-flow-files:not([hidden]) { display: block; flex: none; max-height: 35%; overflow: auto;
-  padding: 4px 0; margin: 0; border-bottom: 1px solid var(--m-border); }
 /* (its state dot Implement's, after its name, as the task buttons': .task-dot) */
 /* no top module: why the list is empty, and Set Top Module… (#1224) */
 html[data-layout="tasks"] .task-no-top { margin: 8px 10px; padding: 10px 12px; border: 1px solid var(--m-border); border-radius: 8px; background: var(--m-surface-2); color: var(--m-fg); font-size: 12px; }

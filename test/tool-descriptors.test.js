@@ -17,7 +17,7 @@ import { vivadoDevice, openFlowDevice, openOnlyDevice, isIseFamily, noOpenFlowMe
 const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const ids = t => t.flatMap(n => [n.id, ...ids(n.children || [])]);
 const allActions = tool => Object.fromEntries(ids(tool.tree).filter(Boolean).map(id => [id, () => `ran ${id}`]));
-const PARTS = { summary: { id: 'summary' }, constraints: { id: 'constraints' }, emulate: { id: 'emulate' } };
+const PARTS = { summary: { id: 'summary' }, constraints: { id: 'constraints' } };
 const shape = n => (n.children ? { [n.id]: n.children.map(shape) } : n.id);
 const built = (tool, more = {}) => buildProcesses(tool, { parts: PARTS, actions: allActions(tool), runFlow: s => s, ...more });
 const find = (t, id) => { for (const n of t) { if (n.id === id) return n; const c = find(n.children || [], id); if (c) return c; } return null; };
@@ -27,7 +27,7 @@ const XILINX_SHAPE = (extra, config = ['impact']) => [
   { synth: ['rtl', 'tech', 'check', 'cmodel', 'postsynth'] },
   ...extra,
   { impl: [{ translate: ['posttrans'] }, { map: ['postmap'] }, { par: ['trce', 'xpwr', 'postpar', 'pin2ucf', 'fpgaview'] }] },
-  'bitgen', 'emulate', { config },
+  'bitgen', { config },
 ];
 // (the Silinx toolchain's Configure Target Device: the logic analyzer too, #3176; not ISE's, Vivado's or the iCE40's)
 const SILINX_CONFIG = ['impact', { capture: ['capture-settings', 'capture-view'] }];
@@ -53,7 +53,7 @@ test('#2311 the Silinx toolchain: the Xilinx flow\'s tree, Synthesize is Yosys, 
 
 test('#2302 the ECP5: the iCE40\'s tree (Emulate there, #3704; its simulation models, #2299); its steps, reports, LPF; its .bit loaded into the SRAM (#2298)', () => {
   const t = built(SILINX_ECP5);
-  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] }, { impl: [{ translate: [] }, { par: ['trce', 'postpar'] }] }, 'bitgen', 'emulate', { config: ['impact'] }]);
+  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] }, { impl: [{ translate: [] }, { par: ['trce', 'postpar'] }] }, 'bitgen', { config: ['impact'] }]);
   assert.equal(toolOf({ part: 'lfe5u-85f' }, true), SILINX_ECP5);
   assert.equal(toolOf({ part: 'lfe5um5g-45f' }, false), SILINX_ECP5, 'its back end whatever the open mode (ISE\'s no more, #6940)');
   assert.deepEqual(SILINX_ECP5.steps.map(({ produces, ...s }) => s), ECP5_STEPS);
@@ -74,7 +74,7 @@ test('#2302 the ECP5: the iCE40\'s tree (Emulate there, #3704; its simulation mo
 
 test('#2303 the Gowin: the ECP5\'s tree, its post-synthesis and post-place & route models (#2299, #4362); its steps (gowin_pack\'s .fs), reports, CST; its .fs loaded into the SRAM (#2298)', () => {
   const t = built(SILINX_GOWIN);
-  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] }, { impl: [{ translate: [] }, { par: ['trce', 'postpar'] }] }, 'bitgen', 'emulate', { config: ['impact'] }]);
+  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] }, { impl: [{ translate: [] }, { par: ['trce', 'postpar'] }] }, 'bitgen', { config: ['impact'] }]);
   assert.deepEqual(['postsynth', 'postpar'].map(id => SILINX_GOWIN.steps.find(s => s.id === id).produces), [['netgen/synthesis/{top}_synthesis.v'], ['netgen/par/{top}_timesim.v']]);
   assert.equal(find(t, 'postpar').label, 'Generate Post-Place & Route Simulation Model');
   assert.equal(toolOf({ part: 'gw1nr-9c' }, true), SILINX_GOWIN);
@@ -92,7 +92,7 @@ test('#2303 the Gowin: the ECP5\'s tree, its post-synthesis and post-place & rou
 
 test('#2431 the GateMate: the Gowin\'s tree, its post-synthesis model only, no Configure Target Device (its board openFPGALoader\'s, outside Silinx); its steps (gmpack\'s .bit), reports, CCF', () => {
   const t = built(SILINX_GATEMATE);
-  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] }, { impl: [{ translate: [] }, { par: ['trce'] }] }, 'bitgen', 'emulate']);
+  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] }, { impl: [{ translate: [] }, { par: ['trce'] }] }, 'bitgen']);
   assert.deepEqual(SILINX_GATEMATE.steps.find(s => s.id === 'postsynth').produces, ['netgen/synthesis/{top}_synthesis.v']);
   assert.equal(toolOf({ part: 'ccgm1a1' }, true), SILINX_GATEMATE);
   assert.deepEqual(SILINX_GATEMATE.steps.map(({ produces, ...s }) => s), GATEMATE_STEPS);
@@ -109,7 +109,7 @@ test('#2431 the GateMate: the Gowin\'s tree, its post-synthesis model only, no C
 
 test('#6184 #6200 the MachXO2 and MachXO3: no simulation models, Configure Target Device its SRAM\'s; its steps (ecppack\'s .bit), reports, LPF', () => {
   const t = built(SILINX_MACHXO2);
-  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel'] }, { impl: [{ translate: [] }, { par: ['trce'] }] }, 'bitgen', 'emulate', { config: ['impact'] }]);
+  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel'] }, { impl: [{ translate: [] }, { par: ['trce'] }] }, 'bitgen', { config: ['impact'] }]);
   for (const part of ['lcmxo2-1200hc', 'lcmxo3lf-6900c']) assert.equal(toolOf({ part }, true), SILINX_MACHXO2, part);
   assert.deepEqual(SILINX_MACHXO2.steps.map(s => [s.id, s.produces]), [['synth', ['open/{top}.json', 'open/{top}_stat.txt']], ['translate', []],
     ['par', ['open/routed.config', 'open/nextpnr-report.json']], ['trce', ['open/timing.txt', 'open/paths.json']], ['bitgen', ['{top}.bit']]]);
@@ -122,7 +122,7 @@ test('#6184 #6200 the MachXO2 and MachXO3: no simulation models, Configure Targe
 
 test('#2311 the iCE40: what it does not have is absent, not disabled (its post-synthesis and post-place & route models, #2299)', () => {
   const t = built(SILINX_ICE40);
-  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] }, { impl: [{ translate: [] }, { par: ['trce', 'postpar'] }] }, 'bitgen', 'emulate', { config: ['impact'] }]);
+  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] }, { impl: [{ translate: [] }, { par: ['trce', 'postpar'] }] }, 'bitgen', { config: ['impact'] }]);
   assert.deepEqual(['postsynth', 'postpar'].map(id => SILINX_ICE40.steps.find(s => s.id === id).produces), [['netgen/synthesis/{top}_synthesis.v'], ['netgen/par/{top}_timesim.v']]);
   for (const id of ids(t)) assert.equal(find(t, id).disabled, undefined, id);
   assert.equal(find(t, 'synth').label, 'Synthesize - Yosys');
@@ -217,7 +217,7 @@ test('#3142 an experimental family\'s tool: no step, no report, nothing to progr
   // (the Virtex-7: no free edition of Vivado has it, #3895; ISE's before, none since #6940, processes.js's iseOnly)
   assert.equal(toolOf({ part: 'xc7v585t' }, false, { iseOnly: true }).id, 'no-flow');
   assert.deepEqual([NO_FLOW.steps, NO_FLOW.reports, NO_FLOW.program, NO_FLOW.open], [[], [], null, false]);
-  assert.deepEqual(built(NO_FLOW).map(shape), ['summary', 'constraints', 'rtl', 'check', 'emulate']);   // (#3704: Emulate needs no flow)
+  assert.deepEqual(built(NO_FLOW).map(shape), ['summary', 'constraints', 'rtl', 'check']);   // (#3704: Try it needs no flow, the device's menu's, no row of the tree, #8444)
   assert.deepEqual(NO_FLOW.tasks.map(t => t.id), ['edit', 'sim']);
   assert.ok(!TOOLS.includes(NO_FLOW) && NO_FLOW.tasks.every(t => allTasks().includes(t)), 'its tasks the others\'');
   assert.equal(hasTask(NO_FLOW, 'impl'), false);
@@ -319,7 +319,7 @@ test('#1649 AMD Vivado on the Artix-7 (the local server): ISE\'s step names, Viv
   assert.equal(toolOf({ part: 'xc3s250e' }, true, { standalone: false }), SILINX);
   const t = built(VIVADO);
   assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel'] },
-    { impl: [{ translate: [] }, { map: [] }, { par: ['trce', 'xpwr', 'pin2ucf'] }] }, 'bitgen', 'emulate', { config: ['impact'] }]);
+    { impl: [{ translate: [] }, { map: [] }, { par: ['trce', 'xpwr', 'pin2ucf'] }] }, 'bitgen', { config: ['impact'] }]);
   assert.equal(find(t, 'synth').label, 'Synthesize - Vivado');
   for (const id of ['synth', 'impl', 'bitgen']) assert.equal(find(t, id).title, 'AMD Vivado', id);
   assert.deepEqual(VIVADO.steps.map(s => s.id), ['synth', 'translate', 'map', 'par', 'trce', 'pin2ucf', 'xpwr', 'bitgen']);
@@ -382,7 +382,7 @@ test('#3146 the Silinx toolchain on the Artix-7 (the project\'s synthesis tool S
   assert.equal(toolOf({ part: 'xc7v585t' }, true), SILINX, 'the Virtex-7: not the 7-series back end\'s');
   const t = built(SILINX_XC7);
   assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel', 'postsynth'] },
-    { impl: [{ translate: [] }, { par: ['trce', 'postpar'] }] }, 'bitgen', 'emulate', { config: SILINX_CONFIG }]);   // (the logic analyzer, #3767)
+    { impl: [{ translate: [] }, { par: ['trce', 'postpar'] }] }, 'bitgen', { config: SILINX_CONFIG }]);   // (the logic analyzer, #3767)
   assert.equal(find(t, 'postsynth').label, 'Generate Post-Synthesis Simulation Model');
   assert.equal(find(t, 'postsynth').run(), 'ran postsynth');
   assert.deepEqual(SILINX_XC7.steps.find(s => s.id === 'postsynth').produces, ['netgen/synthesis/{top}_synthesis.v']);
@@ -403,8 +403,9 @@ test('#3146 the Silinx toolchain on the Artix-7 (the project\'s synthesis tool S
   assert.equal(SILINX_XC7.messages.line, MESSAGE_LINE);
 });
 
-test('#3704 Try it (Emulate before #8051) in every flow, on the HDL and the board\'s pins; the models the ones the tool generates (#2299, #4362: the iCE40\'s, ECP5\'s, Gowin\'s and 7-series\' two)', () => {
-  for (const tool of [...TOOLS, SILINX_XC7, VIVADO, SILINX_ECP5, SILINX_GOWIN, NO_FLOW]) assert.ok(tool.tree.some(n => n.part === 'emulate'), `${tool.id}: Try it`);
+test('#3704 #8444 Try it (Emulate before #8051) no row of any flow\'s tree (the device\'s menu\'s and the toolbar\'s, #8444); the models the ones the tool generates (#2299, #4362: the iCE40\'s, ECP5\'s, Gowin\'s and 7-series\' two)', () => {
+  const tryRow = ns => ns.some(n => n.part === 'emulate' || n.id === 'try' || (n.children && tryRow(n.children)));
+  for (const tool of [...TOOLS, SILINX_XC7, VIVADO, SILINX_ECP5, SILINX_GOWIN, NO_FLOW]) assert.ok(!tryRow(tool.tree), `${tool.id}: no Try it`);
   assert.deepEqual(simModelsOf(SILINX), ['postsynth', 'posttrans', 'postmap', 'postpar']);
   assert.deepEqual(simModelsOf(SILINX), ['postsynth', 'posttrans', 'postmap', 'postpar']);
   for (const tool of [SILINX_ICE40, SILINX_ECP5, SILINX_GOWIN, SILINX_XC7]) assert.deepEqual(simModelsOf(tool), ['postsynth', 'postpar'], tool.id);
