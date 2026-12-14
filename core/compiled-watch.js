@@ -58,6 +58,8 @@ export function mountWatch(ctx) {
   const pinsCode = (watch?.pins || []).map((b, i) => `{ const t = ${sig([b], 'n')}; if (t !== q${i}) { PT.push(UB + cy, ${i}, t); q${i} = t; } }`).join('\n');
   const uartCode = [
     watch?.uart ? `{ const t = ${sig([watch.uart.tx], 'n')}; if (t !== u_tx) { UT.push(UB + cy, t); u_tx = t; } }` : '',
+    // (a WS2812's data in, #8368: each change too, core/ws2812.js)
+    watch?.ws2812 ? `{ const t = ${sig([watch.ws2812.din], 'n')}; if (t !== w_d) { WT.push(UB + cy, t); w_d = t; } }` : '',
     pinsCode,
   ].join('\n');
 

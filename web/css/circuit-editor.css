@@ -136,6 +136,9 @@
 .circuit-editor .circ-bd-led.circ-bd-on.circ-bd-green { fill: #39ff5a; stroke: #063; }
 .circuit-editor .circ-bd-led.circ-bd-on.circ-bd-yellow { fill: #ffd21f; stroke: #430; }
 .circuit-editor .circ-bd-led.circ-bd-on.circ-bd-blue { fill: #3aa0ff; stroke: #023; }
+/* a WS2812 (#8368): its lens dark, lit in the colour its data sent (its fill set by circuit-draw-board.js) */
+.circuit-editor .circ-bd-ws2812 { fill: #dcdcdc; stroke: #999; }
+.circuit-editor .circ-bd-ws2812.circ-bd-on { stroke: #fff; }
 .circuit-editor .circ-simulating [data-input^="bd-"] { cursor: pointer; }
 .circuit-editor .circ-bd-sw { fill: #111; stroke: #000; }
 .circuit-editor .circ-bd-sw-knob { fill: #4a4a4a; stroke: #000; }

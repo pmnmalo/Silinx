@@ -228,6 +228,11 @@ function placed(art, q, live = null) {
   else if (q.kind === 'led') {
     const v = live?.leds?.[q.num ?? q.k] ?? 0;
     art.append(sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 2, class: `circ-bd-led${v > 0.05 ? ` circ-bd-on circ-bd-${q.colour ?? 'green'}` : ''}`, ...(v > 0.05 ? { 'fill-opacity': 0.3 + 0.7 * v } : {}) }));
+  } else if (q.kind === 'ws2812') {
+    // (a WS2812, #8368: its colour, [r, g, b] (core/ws2812.js), at its brightest hue, as bright as its brightest channel)
+    const c = live?.ws2812, m = c ? Math.max(...c) : 0;
+    art.append(sv('circle', { cx: x, cy: y + q.h / 2, r: q.w / 2, class: `circ-bd-ws2812${m ? ' circ-bd-on' : ''}`, 'data-part': q.part,
+      ...(m ? { 'data-rgb': c.join(','), style: `fill: rgb(${c.map((v) => Math.round((v * 255) / m)).join(', ')})`, 'fill-opacity': (0.35 + (0.65 * m) / 255).toFixed(2) } : {}) }));
   } else if (q.kind === 'sw') {
     const res = q.res ?? 'sw', on = !!live?.ins?.[`${res}${q.k}`];
     art.append(sv('g', input('bd-sw', res), sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 2, class: 'circ-bd-sw' }),

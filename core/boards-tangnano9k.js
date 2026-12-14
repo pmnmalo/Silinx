@@ -91,7 +91,7 @@ export const TANGNANO20K_BOARDS = [
       { name: 'led_n', label: 'LEDs LED0, LED1 (active low)', pins: ['15', '16'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeLow: true } },
       { name: 'rx', label: 'UART RX (from the BL616)', pins: ['70'], dir: 'in', iostandard: 'LVCMOS33', group: 'UART' },
       { name: 'tx', label: 'UART TX (to the BL616)', pins: ['69'], dir: 'out', iostandard: 'LVCMOS33', group: 'UART' },
-      { name: 'rgb_led', label: 'WS2812 RGB LED (its serial data in)', pins: ['79'], dir: 'out', iostandard: 'LVCMOS33', group: 'RGB LED' },
+      { name: 'rgb_led', label: 'WS2812 RGB LED (its serial data in)', pins: ['79'], dir: 'out', iostandard: 'LVCMOS33', group: 'RGB LED', extra: { ws2812: true } },
       { ...header20k('LEDs LD0..LD7 (active high)', 'J5'), name: 'led', pins: [3, 4, 5, 6, 7, 8, 9, 10].map(J5), group: 'LEDs', extra: { activeHigh: true } },
       { ...header20k('Switches SW0..SW7', 'J5 and J6', 'in'), name: 'sw', pins: [...[11, 12, 13, 17, 18, 19, 20].map(J5), J6(11)], group: 'Switches' },
       // S1 and S2 the first two (Sipeed's hdmi.cst: PULL_MODE=DOWN), the others on J6

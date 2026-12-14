@@ -187,7 +187,7 @@ export function portBit(json, top, name, pos = 0) {
  * watch: { levels: [{ bit, on }] (the cycles a bit is at `on`), pairs: [[{ bit, on }, { bit, on }]] (the cycles
  *   both are), edges: [{ bit, capture: [bits] }] (each falling edge of the bit: the cycle and the captured
  *   bits' value, up to 32), vga: { hs, vs, rgb: [bits] } (a VGA monitor: VGA_CODE), uart: { tx } (each change of the bit:
- *   its cycle and level, #2536), pins: [bits] (each change of each bit: its cycle, its index, its level, #4696) }, the bits as in the
+ *   its cycle and level, #2536), ws2812: { din } (a WS2812's data in: each change, as uart's, #8368), pins: [bits] (each change of each bit: its cycle, its index, its level, #4696) }, the bits as in the
  *   netlist (portBit), sampled in every cycle before its clock edge (the values the cycle shows).
  */
 export function compileNetlist(json, { top, clock = null, wide = false, watch = null, activity = true, profile = PROFILE, split: splitAt = SPLIT, chunk = CHUNK } = {}) {
@@ -336,6 +336,8 @@ export class CompiledSim {
   get vga() { return this.inst.vga || null; }
   /** The serial port's TX (compileNetlist's watch.uart): its changes since the last take(), [cycle, level…] (the cycles from the start), or null. */
   get uart() { return this.inst.uart || null; }
+  /** A WS2812's data in (compileNetlist's watch.ws2812, #8368): its changes since the last take(), [cycle, level…], or null. */
+  get ws2812() { return this.inst.ws2812 || null; }
   /** The pins' changes (compileNetlist's watch.pins) since the last take(), [cycle, index, level…] (the cycles from the start), or null. */
   get pins() { return this.inst.pins || null; }
   /** The value of a port or a named net (BigInt). */

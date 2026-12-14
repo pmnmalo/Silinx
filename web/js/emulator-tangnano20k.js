@@ -98,7 +98,8 @@ export function tangnano20kArt() {
     <rect x="668" y="50" width="138" height="240" rx="4" fill="#c3c7cd" stroke="#6b7079"/><rect x="700" y="78" width="100" height="184" rx="4" fill="#9da2a9"/>${text(686, 170, 'HDMI', { size: 11, rotate: true })}`;
 }
 
-/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, S1 and S2, LED0 and LED1. */
+/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, S1 and S2, LED0 and LED1,
+ *  the WS2812 (#8368: its lens, lit in its colour on the bench, circuit-draw-board.js). */
 export function tangnano20kPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by the USB-C, its LED right of it
@@ -112,6 +113,7 @@ export function tangnano20kPlaces(board) {
   // LED0, LED1 (led_n[0..1], active low); LED2..LED5 drawn (an's lines)
   const n = ledNumbers(board);
   for (let k = 0; k < 2; k++) at('led', LED_X(k), LED_Y - 6, { k, num: n.led_n + k, part: `led_n${k}`, cls: 'emu-led b2-led tn20-led', w: 10, h: 14 });
+  at('ws2812', 404.5, 88.5, { res: 'rgb_led', k: 0, part: 'rgb_led', w: 14, h: 14 });
   return out;
 }
 

@@ -25,16 +25,14 @@ const { stm32Art } = await import('../web/js/emulator-stm32.js');
 const { mcuPlaces, drawMcuParts } = await import('../web/js/circuit-draw-mcu.js');
 
 // the gaps the audit found (#8362), by board: what is not drawn on the bench, each with its issue
-const KNOWN_FPGA = {
-  // (#8368: the Tang Nano 20K's WS2812, its art's: a serial LED, not lit by a pin's level)
-  tangnano20k: ['rgb_led'],
-};
+// (none since #8368: the Tang Nano 20K's WS2812 a place of its own, lit by its data)
+const KNOWN_FPGA = {};
 // (the processor boards: none since #8366)
 const KNOWN_MCU = {};
 
 // the kinds of a resource's group drawn as a place of one of those kinds (a button's place a switch's on a few boards, a
 // reset its power button's)
-const KINDS = { LEDs: ['led'], 'RGB LED': ['led'], Switches: ['sw', 'btn'], Buttons: ['btn', 'sw', 'power'], Reset: ['btn', 'power'] };
+const KINDS = { LEDs: ['led'], 'RGB LED': ['led', 'ws2812'], Switches: ['sw', 'btn'], Buttons: ['btn', 'sw', 'power'], Reset: ['btn', 'power'] };
 // a resource that is a module's or a breadboard kit's (its label says so), not the board's own
 const OFF_BOARD = /breadboard|on Pmod|PmodSWT|on the header|on J\d/i;
 const hit = (q, r, i, kinds) => kinds.includes(q.kind) && (q.part === `${r.name}${i}` || (q.part === r.name && r.pins.length === 1)

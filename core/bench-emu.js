@@ -185,7 +185,8 @@ export function boardStates(sim, boards, t0, t1, prev = {}, { more = false, vga 
 }
 
 /** What an FPGA board shows over [t0, t1] (its node's engine's board, `board`: core/emulate-board-watch.js BoardReader, an
- *  event-driven node's core/bench-sim-event.js EventBoard, #8051): { leds, digits } (boardOutputs'); with `more`, its LCD's text when its constraints wire one, `lcd: [row, row]`
+ *  event-driven node's core/bench-sim-event.js EventBoard, #8051): { leds, digits } (boardOutputs'; its WS2812's colour, `ws2812`:
+ *  [r, g, b] or null, #8368); with `more`, its LCD's text when its constraints wire one, `lcd: [row, row]`
  *  (its character codes; null: off) and `cgram` (its custom characters' dots), the bytes its serial port sent since the last, `serial: [{ byte, error }]`, and with
  *  `vga` its VGA monitor's frame, `vga: { fb, palette, status }` (a frame copied only where it is drawn). Its LCD and
  *  serial port read every time (what its cycles recorded not left to pile up). */
@@ -193,8 +194,12 @@ function fpgaShows(engine, b, t0, t1, prev = null, { more = false, vga = false }
   const r = engine?.board;
   if (!r) return { leds: [], digits: [] };
   const out = r.outputs(t0, t1, prev);
+  // (its WS2812, #8368: the colour its data last latched, its data's faults in the run's messages)
+  const rgb = r.ws2812?.();
+  for (const text of rgb?.errors ?? []) engine.log?.push({ kind: 'warning', time: t1, text });
   // (its power switch off, #8051 phase 3c: dark, what it sent not shown)
   if (b.off) { if (r.decoder) r.serial(); return { leds: [], digits: [], off: true }; }
+  if (rgb) out.ws2812 = rgb.colour;
   const lcd = r.hasLcd ? (r.lcd(b.lcd), lcdText(b.lcd)) : undefined;
   const serial = r.decoder ? r.serial() : undefined;
   if (!more) return out;

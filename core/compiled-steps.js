@@ -94,8 +94,9 @@ const K = new Float64Array(${levels.length + pairs.length}), EV = [];
 ${watch?.vga ? `const VG = new Float64Array(${VGA_STATE.length}).fill(-1), FB = new Uint16Array(${VGA_W * VGA_H}); VG[${VGA_STATE.indexOf('ct')}] = 0; VG[${VGA_STATE.indexOf('frames')}] = 0; VG[${VGA_STATE.indexOf('L')}] = 0;` : ''}
 ${edges.map((_, i) => `let E${i} = -1;`).join(' ')}
 ${watch?.uart ? 'const UT = []; let U_TX = -1;' : ''}
+${watch?.ws2812 ? 'const WT = []; let W_D = -1;' : ''}
 ${pins.length ? `const PT = []; let ${pins.map((_, i) => `Q${i} = -1`).join(', ')};` : ''}
-${watch?.uart || pins.length ? 'let UB = 0;' : ''}
+${watch?.uart || watch?.ws2812 || pins.length ? 'let UB = 0;' : ''}
 ${dcmTables}
 ${counted ? flushFn : ''}
 function run(n) {
@@ -106,6 +107,7 @@ function run(n) {
   ${edges.length ? `let ${edges.map((_, i) => `e${i} = E${i}`).join(', ')};` : ''}
   ${watch?.vga ? `let ${VGA_STATE.map((k, i) => `g_${k} = VG[${i}]`).join(', ')};` : ''}
   ${watch?.uart ? 'let u_tx = U_TX;' : ''}
+  ${watch?.ws2812 ? 'let w_d = W_D;' : ''}
   ${pins.length ? `let ${pins.map((_, i) => `q${i} = Q${i}`).join(', ')};` : ''}
   let ph = 0, cy = 0, it = 0, ch = false@@decl@@;${dcmLocals}@@fns@@
   ${counted ? `let R = 0${watched.map(v => `, l${v} = v${v}`).join('')}; ${flush}` : ''}
@@ -132,14 +134,14 @@ ${fire(negMain, 'f')}
   ${dlist.map(d => `P${d.k} = p${d.k};`).join(' ')}${dcmSave}
   ${edges.map((_, i) => `E${i} = e${i};`).join(' ')}
   ${watch?.vga ? VGA_STATE.map((k, i) => `VG[${i}] = g_${k};`).join(' ') : ''}
-  ${watch?.uart ? 'U_TX = u_tx;' : ''} ${pins.map((_, i) => `Q${i} = q${i};`).join(' ')}
-  ${watch?.uart || pins.length ? 'UB += cy;' : ''}
+  ${watch?.uart ? 'U_TX = u_tx;' : ''} ${watch?.ws2812 ? 'W_D = w_d;' : ''} ${pins.map((_, i) => `Q${i} = q${i};`).join(' ')}
+  ${watch?.uart || watch?.ws2812 || pins.length ? 'UB += cy;' : ''}
 }
 // the counts and the edges since the last take (the counts back to 0)
 function take() { const counts = Array.from(K); K.fill(0); return { counts, edges: EV.splice(0) }; }
 function set(k, x) { switch (k) { ${inputs.map(p => `case ${p.v}: ${OUT ? 'v' : 'V'}${p.v} = x; break;`).join(' ')} } }
 function vals() { return [${V.map(i => `${OUT ? 'v' : 'V'}${i}`).join(', ')}]; }
-return { run, set, vals, take, mems: [${mems.map(m => `M${m.k}`).join(', ')}]${watch?.vga ? ', vga: { state: VG, fb: FB }' : ''}${watch?.uart ? ', uart: { take: () => UT.splice(0) }' : ''}${pins.length ? ', pins: { take: () => PT.splice(0) }' : ''} };
+return { run, set, vals, take, mems: [${mems.map(m => `M${m.k}`).join(', ')}]${watch?.vga ? ', vga: { state: VG, fb: FB }' : ''}${watch?.uart ? ', uart: { take: () => UT.splice(0) }' : ''}${watch?.ws2812 ? ', ws2812: { take: () => WT.splice(0) }' : ''}${pins.length ? ', pins: { take: () => PT.splice(0) }' : ''} };
 `;
 
   return { memChars, templateOf };

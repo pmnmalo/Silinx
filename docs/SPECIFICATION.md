@@ -1142,7 +1142,14 @@ are known, each its issue (#8368). The processor boards' own LEDs and buttons ar
 while pressed, on a pin no wire uses; floating once let go), the MSP430 LaunchPads' LEDs (the G2ET's D1, D2 and RGB D3, its
 three colours side by side; the FR2433's LED1 and LED2) and buttons (S1; S1 and S2), the Nucleo-F401RE's B1, each button
 pressed while held and held for its processor as the Explorer's (`bd-btn`, by its name). A board's RGB LEDs are places of its board too (#8363: red, green and
-blue, numbered after its LEDs), drawn and lit on the bench as its other LEDs. A circuit that is not the bench, or
+blue, numbered after its LEDs), drawn and lit on the bench as its other LEDs. A board's WS2812 (#8368: the Tang Nano 20K's,
+its `rgb_led`, marked `extra.ws2812`) is no LED lit by its pin's level but a serial LED: its pin's changes recorded by the
+compiled engine (`watch.ws2812`) and decoded as Worldsemi's WS2812B datasheet times them (`core/ws2812.js`: a 0's high
+0.4 µs, a 1's 0.8 µs, each ±150 ns; a bit 1.25 µs ±600 ns; 24 bits, green, red, blue, most significant first; a low of
+50 µs or more a reset showing them, the bits after 24 another LED's, not shown), its lens drawn in the colour shown (its hue
+at its brightest, as bright as its brightest channel), dark before its first frame and once the board is off and on; a bit
+out of those times not read, the colour then kept until the next reset, and said once in the console as a warning. A
+circuit that is not the bench, or
 a bench with no device on it, keeps its own Try it. The MCP's `try_it` with the bench's file runs the bench (`bench`).
 A lone FPGA's bench (its board on it, or its device's own chip, #8049) runs the same, read as any bench
 (`singleBenchSystem`, `core/project-bench-model.js`: the board's or the chip's part the device, its top module,
