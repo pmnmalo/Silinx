@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
-import { tryDevice } from './try-device.js';
+import { tryDeviceOnBench, boardArtOf, clickOnBoard } from './try-device.js';
 import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
 import { nodeMsp430 } from '../../core/bench-plan.js';
@@ -22,7 +22,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const EMU = '.doc:not([hidden]) .sys-emu', BOARD = `${EMU} [data-node=g2et]`, ED = '.doc:not([hidden]) .circuit-editor';
+const ED = '.doc:not([hidden]) .circuit-editor';
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 // a board part's pins with no pin of its drawing under them (as test/ui/stm32-board.test.js's)
 const unmatched = (page, id) => page.eval((ed, pid) => {
@@ -88,37 +88,38 @@ uiTest('#6648 New Project in Portuguese: an MSP-EXP430FR2433\'s Board project, i
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#6648 #8051 Try it: the G2ET drawn, D1 blinking; S1 held read by the program; Portuguese', E, async (page) => {
+uiTest('#6648 #8051 #8503 Try it: the G2ET drawn on the bench, D1 blinking; S1 held read by the program; Portuguese', E, async (page) => {
   const STARTER = (await import('../../core/processor-board.js')).msp430Starter('msp-exp430g2et');
   await buildHex('LpG', 'g2et', 'msp-exp430g2et', STARTER);
   await page.openProject('LpG');
-  await tryDevice(page);
-  await page.waitFor((b) => !!document.querySelector(`${b} .emu-pcb`), [BOARD], { what: 'the board', timeout: 120000 });
-  const drawn = await page.eval((b) => { const e = document.querySelector(b); return [e.querySelectorAll('.sys-pin').length, [...e.querySelectorAll('.sys-mb-btn')].map(x => x.dataset.button), [...e.querySelectorAll('[data-led]')].map(x => x.dataset.led), e.querySelector('.emu-board-note').textContent]; }, BOARD);
-  assert.deepEqual(drawn, [16, ['S1'], ['D1', 'D2', 'D3 red', 'D3 green', 'D3 blue'], 'MSP-EXP430G2ET — g2et · MSP430G2553, its program on silinx-msp430']);
-  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
+  // (its Try it, on the bench's drawing, #8372, #8503: the board's LEDs and S1 its places, its pins the circuit's at their
+  // levels, #8514; the old view's board note none there)
+  await tryDeviceOnBench(page, 'g2et');
+  let art = await boardArtOf(page, 'g2et');
+  const pin = (a, n) => page.eval((x, m) => { const c = [...document.querySelector(x).closest('[data-id]').querySelectorAll('circle.circ-pin')].find((e) => e.querySelector('title')?.textContent.includes(`(${m})`)); return ['lv1', 'lv0'].find((k) => c.classList.contains(k)) ?? null; }, a, n);
+  const until = async (a, n, lv, what) => { for (let k = 0; k < 400; k++) { if (await pin(a, n) === lv) return; await new Promise((r) => setTimeout(r, 300)); } throw new Error(`timed out waiting for ${what}`); };
+  const drawn = await page.eval((a) => { const e = document.querySelector(a); return [e.closest('[data-id]').querySelectorAll('circle.circ-pin').length, [...e.querySelectorAll('[data-input=bd-btn]')].map(x => x.dataset.part), [...e.querySelectorAll('.circ-bd-led')].map(x => `${x.dataset.part}${x.dataset.k ? ` ${x.dataset.k}` : ''}`)]; }, art);
+  assert.deepEqual(drawn, [22, ['S1'], ['D1', 'D3 red', 'D3 green', 'D3 blue', 'D2']]);   // (its 22 header pins; D3 its three colours)
   // (P1.0 high, then low: D1 blinking)
-  await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=P1_0]`).classList.contains('high'), [BOARD], { what: 'D1 on', timeout: 120000 });
-  await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=P1_0]`).classList.contains('low'), [BOARD], { what: 'D1 off', timeout: 120000 });
-  await page.click(`${EMU} .sysemu-run`);
+  await until(art, 'P1_0', 'lv1', 'D1 on');
+  await until(art, 'P1_0', 'lv0', 'D1 off');
+  await page.click('.doc:not([hidden]) .circ-simbar .sysemu-run');
   // (a program that lights D1 while S1 is pressed)
   await buildHex('LpG', 'g2et', 'msp-exp430g2et', '#include <msp430.h>\nint main(void) {\n    WDTCTL = WDTPW | WDTHOLD;\n    P1DIR |= BIT0;\n    for (;;) P1OUT = (P1IN & BIT3) ? 0 : BIT0;\n}\n');
   await page.openProject('LpG');
-  await tryDevice(page);
-  await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-btn[data-button=S1]`), [BOARD], { what: 'the board again', timeout: 120000 });
-  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=P1_0]`).classList.contains('low'), [BOARD], { what: 'D1 off, S1 released', timeout: 120000 });
-  const box = await page.eval((b) => { const r = document.querySelector(`${b} .sys-mb-btn[data-button=S1]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, BOARD);
-  await page.mouse('mouseMoved', box.x, box.y);
-  await page.mouse('mousePressed', box.x, box.y);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=P1_0]`).classList.contains('high'), [BOARD], { what: 'D1 on, S1 held', timeout: 60000 });
-  await page.mouse('mouseReleased', box.x, box.y);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=P1_0]`).classList.contains('low'), [BOARD], { what: 'D1 off again', timeout: 60000 });
-  await page.click(`${EMU} .sysemu-run`);
+  await tryDeviceOnBench(page, 'g2et');
+  art = await boardArtOf(page, 'g2et');
+  await until(art, 'P1_0', 'lv0', 'D1 off, S1 released');
+  const release = await clickOnBoard(page, art, 'S1', { hold: true });
+  await until(art, 'P1_0', 'lv1', 'D1 on, S1 held');
+  await release();
+  await until(art, 'P1_0', 'lv0', 'D1 off again');
+  await page.click('.doc:not([hidden]) .circ-simbar .sysemu-run');
   await page.screenshot(`${env.shotDir}/msp430-g2et-emulate.png`);
+  // in Portuguese: its Try it panel
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-btn[data-button=S1]`)?.title === 'S1 (P1.3, 0 enquanto premido)', [BOARD], { what: 'Portuguese' });
+    await page.waitFor(() => /DEPURADOR|Sem entradas/.test(document.querySelector('.doc:not([hidden]) .circ-simbar .try-body')?.innerText || ''), [], { what: 'Portuguese' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
