@@ -114,8 +114,8 @@ uiTest('#7038 the Pico 2 W: New Project in Portuguese (MicroPython alone), its m
     await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /main\.py/.test(t.textContent)), [], { what: 'its main.py open' });
     await page.waitFor(() => document.querySelector('#console-log')?.textContent.includes('Projeto de dispositivo único \'PicoDoisW\' criado para a Raspberry Pi Pico 2 W: o seu firmware pico2w/main.py, que faz piscar o seu LED.'), [], { what: 'the console\'s line' });
     await page.treeRow('#hier', 'pico2w');
-    // (its Try it, Experimentar: Emulate Node's before #8051 phase 5)
-    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(x => x.textContent.trim() === 'Experimentar'), [], { what: 'its processes' });
+    // (its processes: no Experimentar row, #8444, its menu's; Emulate Node's before #8051 phase 5)
+    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(x => x.textContent.trim() === 'Simular o Nó'), [], { what: 'its processes' });
     // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
     await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'pico2w' } }, { emu: true }));
     const EMU = '.doc:not([hidden]) .sys-emu';
@@ -135,7 +135,7 @@ uiTest('#6644 #7038 Try it draws the Pico 2: its pads, its LED lit by GP25 (its 
   await page.waitFor(() => window.Silinx.project?.name === 'PicoEmu2' && window.Silinx.project.board === 'pico2', [], { what: 'PicoEmu2 open, on the Pico 2' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'PicoEmu2,pico2,main.py', [], { what: 'its rows' });
   await page.treeRow('#hier', 'pico2');
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Try it'), [], { what: 'its processes' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Simulate Node'), [], { what: 'its processes' });   // (no Try it row, #8444)
   // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
   await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'pico2' } }, { emu: true }));
   const EMU = '.doc:not([hidden]) .sys-emu';

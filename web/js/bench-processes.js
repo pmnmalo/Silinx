@@ -1,13 +1,13 @@
-// The Processes pane of a multi-device project's rows (#5414, #5416's phase 2): its System's row (View/Edit, Check, Try it,
-// as the row's menu) and each node's (its bench; an FPGA node's module checked and its RTL
+// The Processes pane of a multi-device project's rows (#5414, #5416's phase 2): its System's row (View/Edit, Check, as the
+// row's menu; no Try it, #8444: the row's menu's and the toolbar's) and each node's (its bench; an FPGA node's module checked and its RTL
 // schematic; its Synthesize, Implement Design and Generate Programming File on its own board, #5446), and its FPGA nodes'
 // modules' (#5443: the same, no flow on the project's default device); the System's Implement Bench; a processor node's
 // Build, View Memory Report and Program (#5503, #6542: web/js/bench-implement-tree.js's); the System's Build Plan and Build All
 // (#5489: the nodes not up to date built, the FPGAs first), Connected Boards and Program All; an FPGA node's
-// Program Node (#5489's part 3, #5447: on its board, matched by its USB id). The bench's Try it runs the devices its Try it
-// Properties tick, a device's Try it that device alone (#5581, #8051), a processor board's with its bench (#5898). A Board
-// project's rows have no View/Edit Bench (#6322: its System is its storage), its Bench's row its bench and the board's
-// Try it and Simulate Node.
+// Program Node (#5489's part 3, #5447: on its board, matched by its USB id). No Try it row (#8444, the maintainer's): the
+// bench's Try it (the devices its Try it Properties tick) and a device's (that device alone, a processor board's with its
+// bench, #5581, #5898, #8051) are their rows' menus' and the toolbar's. A Board project's rows have no View/Edit Bench
+// (#6322: its System is its storage), its Bench's row its bench and the board's Simulate Node.
 import { S } from './app.js';
 import { systemTop, shownSystem } from './design-bench.js';
 import { openView } from './drawings.js';
@@ -17,7 +17,6 @@ import { buildRow, canBuild, programRow, unprogrammed, planEntry } from './bench
 import { psProcesses } from './zynq-ps-ui.js';
 import { nodeStepReports, nodeSummaryRow } from './bench-device-reports.js';
 import { withShield } from '/core/processor-shield.js';
-import { MODEL_NAMES, nodeModels } from '/core/bench-models.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { canAddShield, addShieldUi } from './processor-shield-ui.js';
 
@@ -37,22 +36,9 @@ const program = node => async () => (await import('./bench-program-ui.js')).runP
 const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => openView(file) });
 // (a single device project's: none, #6322)
 const boardProject = () => !!processorBoardOf(S.project);
-// a device's Try it (#7785): the device on its board, on one of its models (an FPGA's: its RTL, those its board's
-// toolchain makes, #5612), as its menu's (web/js/device-try.js)
-const DEVICE_KINDS = ['fpga', 'mcu'];
-const tryIt = (sel, model) => async () => (await import('./device-try.js')).tryDevice(nodeOf(sel), { model });
-// (the models a device is tried on, by its kind: an FPGA's, #5612)
-const TRY_MODELS = { fpga: sel => ['rtl', ...nodeModels({ id: sel.node, kind: sel.kind, board: sel.board, variant: sel.variant })] };
-const deviceTry = sel => {
-  const models = TRY_MODELS[sel.kind]?.(sel) ?? [];
-  return { id: 'node-try', label: 'Try it', ico: 'board', run: tryIt(sel, null),
-    ...(models.length ? { children: models.map(m => ({ id: `node-try-${m}`, label: m === 'rtl' ? 'Behavioral Model (RTL)' : `${MODEL_NAMES[m]} Model`, ico: 'board', run: tryIt(sel, m) })) } : {}) };
-};
-// a node's Try it and Simulate Node (`sel` its row's selection): the node with its bench, a processor board's
+// a node's Simulate Node (`sel` its row's selection): the node with its bench, a processor board's (no Try it row, #8444:
+// a device's Try it its row's menu's, web/js/device-try.js; its models under it before, #5612, #7785)
 const runProcs = sel => [
-  // (its Try it, #7785: a device's, the device on its board (web/js/device-try.js), an FPGA's models under it (#5612); a
-  // circuit's, its circuit's live simulation, #6651: web/js/device-try-ui.js)
-  ...(DEVICE_KINDS.includes(sel.kind) ? [deviceTry(sel)] : RUN_KINDS.includes(sel.kind) ? [{ id: 'node-try', label: 'Try it', ico: 'sim', run: async () => (await import('./device-try-ui.js')).tryNode(nodeOf(sel)) }] : []),
   // (the node alone in its Simulate document, #5581)
   ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-simulate', label: 'Simulate Node', ico: 'sim', run: async () => (await import('./bench-simulate-ui.js')).simulateNodes(sel.file, runIds(sel)) }] : []),
 ];
@@ -70,8 +56,7 @@ export function systemProcesses(sel, view, { check, rtl }) {
   if (sel.type === 'file' && sel.system) return [
     editSystem(sel.file),
     { id: 'sys-check', label: 'Check Bench', ico: 'process', run: async () => (await import('./bench-open.js')).checkBench(sel.file) },
-    // (its Try it on its own drawing, #7785: web/js/circuit-try-bench.js)
-    { id: 'sys-try', label: 'Try it', ico: 'board', run: async () => (await import('./try-it.js')).tryIt({ bench: true }) },
+    // (no Try it row, #8444: the bench row's menu's and the toolbar's, web/js/design-bench.js)
     // (the nodes its Simulation Properties tick, for their time, their stimulus file applied, #5581: web/js/bench-simulate-ui.js)
     { id: 'sys-simulate', label: 'Simulate Bench', ico: 'sim', run: async () => (await import('./bench-simulate-ui.js')).simulateSystem() },
     { id: 'sys-sim-props', label: 'Simulation Properties…', ico: 'process', run: async () => (await import('./bench-simulate-ui.js')).simulationProperties() },

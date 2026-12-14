@@ -1,5 +1,6 @@
 // UI (#5581, #8051): a multi-device project's Try it, its Emulate task's tree retired (#8051: its System's row's Try it
-// Properties… and Try it, a row per node with its I/O Pin Planning and Try it): no Emulate task, tab nor tree; the FPGA's
+// Properties… and Try it, a row per node with its I/O Pin Planning and Try it): no Emulate task, tab nor tree; no Try it row
+// in the bench's Processes (#8444: its row's menu's); the FPGA's
 // Try it (its row's menu, in the Design pane and in Implement's tree) runs it alone in the System Emulator, in the Design
 // task, the Uno's end of their link a terminal (its warning exact, a byte typed echoed); Try it Properties… (the bench's
 // Processes, web/js/bench-processes.js) ticks the FPGA alone (silinx.json), which the bench's Try it (the project's row's
@@ -59,7 +60,7 @@ uiTest('#5581 #8051 a System\'s Try it with no Emulate task: a device tried alon
   // the Try it Properties (the bench's Processes, the project's row's): the FPGA alone, in silinx.json
   await page.treeRow('#hier', 'SysEmuTree', { exact: true });
   await page.waitFor(() => !!document.querySelector('#procs li[data-proc="sys-emu-props"]'), [], { what: 'the bench\'s Processes' });
-  assert.deepEqual(await page.eval(() => ['sys-emu-props', 'sys-try'].map((x) => document.querySelector(`#procs li[data-proc="${x}"] > .row .lbl`)?.textContent)), ['Try it Properties…', 'Try it']);
+  assert.deepEqual(await page.eval(() => ['sys-emu-props', 'sys-try'].map((x) => document.querySelector(`#procs li[data-proc="${x}"] > .row .lbl`)?.textContent ?? null)), ['Try it Properties…', null]);   // (no Try it row, #8444: the row's menu's)
   await runProc(page, 'sys-emu-props');
   await page.waitFor(() => document.querySelector('.dlg .sys-emu-props'), [], { what: 'the dialog' });
   assert.equal(await page.eval(() => document.querySelector('.dlg .dlg-title span')?.textContent), 'Try it Properties');
@@ -79,7 +80,7 @@ uiTest('#5581 #8051 a System\'s Try it with no Emulate task: a device tried alon
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor(() => document.querySelector('#procs li[data-proc="sys-emu-props"] > .row .lbl')?.textContent === 'Propriedades do Experimentar…', [], { what: 'Portuguese' });
-    assert.equal(await page.eval(() => document.querySelector('#procs li[data-proc="sys-try"] > .row .lbl').textContent), 'Experimentar');
+    assert.equal(await page.eval(() => document.querySelector('#procs li[data-proc="sys-try"]')), null);   // (#8444)
     assert.ok((await rowItems(page, '#hier', 'SysEmuTree')).includes('Experimentar'));
     assert.equal((await rowItems(page, '#hier', 'fpga')).filter((i) => i === 'Experimentar').length, 1);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }

@@ -78,7 +78,8 @@ uiTest('#3704 a Basys 3 project: Try it (Emulate before #8051), the toolbar\'s T
   await page.setView('impl');
   await page.treeRow('#hier', 'emu7');
   const labels = await page.eval(() => [...document.querySelectorAll('#procs .row')].map((x) => x.textContent.trim().replace(/^▾/, '')));
-  for (const present of ['Try it']) assert.ok(labels.includes(present), `${present}: ${labels}`);
+  // (no Try it row, #8444: the device's menu's and the toolbar's)
+  assert.ok(labels.includes('Generate Programming File') && !labels.includes('Try it'), String(labels));
   assert.ok(!labels.some((l) => /^Emulate Post-/.test(l)), String(labels));
   // (the Silinx interface's toolbar: its Try it on, the Emulate step's before #8051)
   if (await page.eval(() => !!document.querySelector('#toolbar .m-step[data-step="try"]'))) {
@@ -86,12 +87,12 @@ uiTest('#3704 a Basys 3 project: Try it (Emulate before #8051), the toolbar\'s T
   }
   await tryOwn(page);
   await reacts(page);
-  // in Portuguese: the process's name
+  // in Portuguese: no Experimentar row (#8444), nor Emular
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.setView('impl');
   await page.treeRow('#hier', 'emu7');
   const pt = await page.eval(() => [...document.querySelectorAll('#procs .row')].map((x) => x.textContent.trim().replace(/^▾/, '')));
-  assert.ok(pt.includes('Experimentar') && !pt.includes('Emular'), String(pt));
+  assert.ok(pt.includes('Gerar Ficheiro de Programação') && !pt.includes('Experimentar') && !pt.includes('Emular'), String(pt));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await warnings(page);
 });

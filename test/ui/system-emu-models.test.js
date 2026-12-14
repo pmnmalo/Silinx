@@ -1,5 +1,6 @@
-// UI (#5612, #8051): a System's FPGA node tried on its models. Its Try it in its Processes (the Design pane's, the node's
-// row selected; the Emulate task's tree's before #8051) has its RTL and the four models its Basys2's toolchain makes under it; its Post-Synthesis Model makes the model first (its
+// UI (#5612, #8051, #8444): a System's FPGA node tried on its models. Its Processes (the Design pane's, the node's row
+// selected) have no Try it nor its models (#8444: its Try it its row's menu's, its models Try it Properties'; under its Try
+// it in its Processes before, the Emulate task's tree's before #8051); its Post-Synthesis Model makes the model first (its
 // node's flow, its run's lines) and runs the node alone on it: its tab and its status line name the model, a byte typed
 // comes back and its LEDs show it as the RTL's. Try it Properties… chooses each FPGA node's model (silinx.json), the bench's
 // Try it runs it. Portuguese.
@@ -31,20 +32,19 @@ async function run(page, row, label) {
   await page.eval((l) => [...document.querySelectorAll('#procs .row')].find((x) => x.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), label);
 }
 
-uiTest('#5612 an FPGA node emulated on its models: listed under its Try it; Post-Synthesis made first and run (its tab, its status line, a byte echoed); the Try it Properties\' model; Portuguese', E, async (page) => {
+uiTest('#5612 #8444 an FPGA node emulated on its models: no Try it nor model rows in its Processes; Post-Synthesis made first and run (its tab, its status line, a byte echoed); the Try it Properties\' model; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysModels', template: 'uart-avr' });
   await page.setViewport(1680, 1050);
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await page.openProject('SysModels');
-  // its models under its Try it (#8051: Emulate Node's before)
+  // no Try it nor its models in its Processes (#8444: under its Try it before; Emulate Node's before #8051)
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length >= 3, [], { what: 'the nodes' });
-  const procs = await procsOf(page, 'fpga', 'Post-Map Model');
-  assert.deepEqual(procs.slice(procs.indexOf('Try it'), procs.indexOf('Try it') + 6), ['Try it', ...MODELS]);
+  const procs = await procsOf(page, 'fpga', 'Program Node');
+  for (const p of ['Try it', ...MODELS]) assert.ok(!procs.includes(p), `no ${p} row: ${procs}`);
   // its Post-Synthesis Model: made first by its node's flow, then the node alone on it
   // (in the System Emulator's view, its row's runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
-  await procsOf(page, 'fpga', 'Post-Synthesis Model');
   await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'fpga' }, model: 'postsynth' }, { emu: true }));
   await page.waitConsole(/^Process "Generate Post-Synthesis Simulation Model \(fpga\)" completed successfully$/m, { timeout: 180000 });
   assert.ok((await lines(page)).includes('Try it: fpga: fpga\'s post-synthesis model is not made yet: its flow makes it first.'));
@@ -69,7 +69,8 @@ uiTest('#5612 an FPGA node emulated on its models: listed under its Try it; Post
   assert.deepEqual(json().system, { emulate: { models: { fpga: 'postmap' } } });
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await procsOf(page, 'fpga', 'Modelo Pós-Síntese');
+  const pt = await procsOf(page, 'fpga', 'Ver Esquemático RTL');
+  assert.ok(!pt.includes('Experimentar') && !pt.includes('Modelo Pós-Síntese'), String(pt));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l) && !/^WARNING: Try it: fpga: link serial:/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

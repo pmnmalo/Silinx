@@ -124,9 +124,10 @@ whose question it answers, never under a name of its own.
   toolbar and the MCP's `try_it`, on one engine ([SPECIFICATION.md](SPECIFICATION.md), Emulation): a device alone is one device on its bench.
   Its properties are **Try it Properties…** (which devices run, each FPGA's model, engine and rate). It has no keyboard
   shortcut of its own. The main toolbar's Try it (its button, and its design flow's step "Try it: the design on its
-  board") is the project's: its device's, a bench of several devices' whole bench's; a device's row's menu has Try it, and so
-  do a bench of several devices' Processes, but the Implementation tab's tree of a lone FPGA has no Try it row (#8444, the
-  maintainer's: a row after Generate Programming File before; the tab holds the implementation's processes alone). The tasks are Design and Simulate (#8051: no Emulate task; #8388: Implement a tab of Design's), and Try it's board opens in
+  board") is the project's: its device's, a bench of several devices' whole bench's; a device's row's menu and the bench's
+  row's menu have Try it, but no process tree has a Try it row (#8444, the maintainer's: a lone FPGA's after Generate
+  Programming File, a bench's and its devices', an FPGA device's models under it, before; the Processes hold the
+  implementation's processes, an FPGA device's model is Try it Properties'). The tasks are Design and Simulate (#8051: no Emulate task; #8388: Implement a tab of Design's), and Try it's board opens in
   the Design task, beside the design, its console's filter showing the design's checks and Try it's lines. The console's tabs are All, Design, Simulation
   and Implementation (#8386): Try it's lines (a run's, its warnings and errors, its board's messages) are Design's, shown
   under Design and All, with no tab of their own; on a

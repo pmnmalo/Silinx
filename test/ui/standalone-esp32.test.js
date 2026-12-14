@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest } from './harness.js';
+import { runRowItem } from './row-menu.js';
 import { buildSite } from './site-lib.js';
 import { MICROPYTHON_JSPI_FILES, MICROPYTHON_JSPI_RELEASE } from '../../core/micropython-jspi.js';
 
@@ -58,7 +59,7 @@ uiTest('#7784 regression: the browser edition\'s Try it runs an ESP32 on JSPI, i
   // (its board's Try it: the board with its bench, #5898; Emulate Node's before #8051 phase 5; on the bench's drawing, #8372)
   // (its run's lines the bench's, Try it: bench, #8372)
   await page.treeRow('#hier', 'esp32');
-  await page.treeRow('#procs', 'Try it', { dbl: true, exact: true });
+  await runRowItem(page, '#hier', 'esp32', 'Try it');   // (its row's menu's: no Try it row of its Processes, #8444)
   await page.waitFor(`(${BOARDS})()?.some((b) => b.pins)`, [], { what: 'the board', timeout: 60000 });
   // (LD0's pin, GPIO13, high then low: the knight rider runs)
   for (const level of [1, 0]) await page.waitFor(`(${BOARDS})()?.some((b) => b.pins?.GPIO13 === ${level})`, [], { what: `GPIO13 ${level ? 'high' : 'low'}`, timeout: 60000 });

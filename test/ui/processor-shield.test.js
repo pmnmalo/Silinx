@@ -35,7 +35,7 @@ async function boardRow(page, node, has) {
 uiTest('#5898 #6322 a Pico\'s single device project: Add Bench, its circuit opened with the Pico drawn, the project row its bench, the board under it (#6314, #6834); Try it runs both', E, async (page) => {
   await made(page, 'PicoS', 'pico');
   await boardRow(page, 'pico', 'Add Bench');
-  assert.deepEqual(await procs(page), ['Build', 'View Memory Report', 'Program', 'Add Bench', 'Try it', 'Simulate Node']);   // (no View/Edit Bench, #6322)
+  assert.deepEqual(await procs(page), ['Build', 'View Memory Report', 'Program', 'Add Bench', 'Simulate Node']);   // (no Try it row, #8444; no View/Edit Bench, #6322)
   await page.treeRow('#procs', 'Add Bench', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
   await page.waitConsole(/PicoS: a bench for its Raspberry Pi Pico, bench\.circ\.json: place parts and shields on it and wire them to the board's pins; its Try it runs the board with it\./);
@@ -46,15 +46,15 @@ uiTest('#5898 #6322 a Pico\'s single device project: Add Bench, its circuit open
   // folder row, no file row bench.circ.json, #6158, #6223, #6314, #6834)
   assert.deepEqual(await rows(page), ['PicoS', 'pico', 'main.py']);
   // (no second shield)
-  await boardRow(page, 'pico', 'Try it');
+  await boardRow(page, 'pico', 'Simulate Node');
   assert.ok(!(await procs(page)).includes('Add Bench'));
   // (the project's row, its bench: its bench, the board's Simulate Node and Emulate Node, #6322, #6834)
   await page.treeRow('#hier', 'PicoS', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Open Bench'), [], { what: 'the bench\'s processes' });
-  assert.deepEqual(await procs(page), ['Open Bench', 'Try it', 'Simulate Node']);
-  await boardRow(page, 'pico', 'Try it');
-  // (Emulate Node: the board with its shield, the circuit drawn in the System Emulator)
-  await page.treeRow('#procs', 'Try it', { exact: true, dbl: true });
+  assert.deepEqual(await procs(page), ['Open Bench', 'Simulate Node']);   // (no Try it row, #8444)
+  await boardRow(page, 'pico', 'Simulate Node');
+  // (its Try it, its row's menu's (#8444: a row of its Processes before): the board with its shield, on the bench's drawing)
+  await runRowItem(page, '#hier', 'pico', 'Try it');
   await page.waitFor(() => window.Silinx.active?.id === 'circ:bench.circ.json' && window.Silinx.active.circuitEditor?.simulating(), [], { what: 'the shield tried, on the bench\'s drawing (#8372)', timeout: 60000 });
   assert.deepEqual(await warnings(page), []);
 });
@@ -93,7 +93,7 @@ uiTest('#6423 an Arduino\'s new single device project: its board row\'s menu off
 
 uiTest('#5898 the Explorer 16/32 has no Add Bench (its own buttons and display)', E, async (page) => {
   await made(page, 'ExpS', 'explorer-1632');
-  await boardRow(page, 'pic', 'Try it');
+  await boardRow(page, 'pic', 'Simulate Node');
   assert.ok(!(await procs(page)).includes('Add Bench'));
   assert.deepEqual(await warnings(page), []);
 });
@@ -114,12 +114,12 @@ uiTest('#5898 #6322 #6466 in Portuguese: an Arduino\'s Add Bench (Criar Bancada)
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row[data-key="project"] .badge')].map(b => b.textContent)), ['Circuito']);
     await page.treeRow('#hier', 'UnoPt', { exact: true });
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Abrir a Bancada'), [], { what: 'the bench\'s processes' });
-    assert.deepEqual(await procs(page), ['Abrir a Bancada', 'Experimentar', 'Simular o Nó']);
+    assert.deepEqual(await procs(page), ['Abrir a Bancada', 'Simular o Nó']);   // (no Try it row, #8444)
     // (Abrir a Bancada: the bench's circuit, the tab already open, no second one)
     await page.treeRow('#procs', 'Abrir a Bancada', { exact: true, dbl: true });
     assert.equal(await shieldTabs(), 1);
     // (the board's row: Criar Bancada gone)
-    await boardRow(page, 'uno', 'Experimentar');
+    await boardRow(page, 'uno', 'Simular o Nó');
     assert.ok(!(await procs(page)).includes('Criar Bancada'));
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

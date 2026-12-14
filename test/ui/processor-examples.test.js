@@ -123,7 +123,7 @@ uiTest('#6171 #6172 New Project from uart-arduino: the Uno with its shield, its 
   const r = await make(page, { name: 'UartUno', example: 'uart-arduino', tab: 'uart.ino', type: 'avr' });
   assert.deepEqual([r.project.board, r.project.system], ['arduino-uno', { simulate: { stimulus: 'uart.stim.json', ms: 600 } }]);
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Try it'), [], { what: 'its processes' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Simulate Node'), [], { what: 'its processes' });   // (no Try it row, #8444)
   // (in the System Emulator's view, its terminal's: its row's Try it runs on the bench's drawing since #8372, the view kept
   // until #8372's phase 6)
   await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'uno' } }, { emu: true }));

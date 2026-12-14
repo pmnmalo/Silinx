@@ -20,9 +20,10 @@ network), any device to any device:
 in the Circuit editor. Its board and instrument parts are its devices (a part's label its device's name and its
 folder's), its **cables** drawn with the Cable tool; a part's Properties hold its device's settings and
 interfaces, a cable's its wiring pin by pin; the editor's **component view** draws the bench as blocks and cables. Its
-processes are Check Bench, Simulate Bench, Try it, Implement Bench, Build All and Program All (#7927, #8051: Try it runs
-the whole bench, and each device alone). Every Try it runs on the bench's own drawing (#8372: the emulator has no view of
-its own; what the bench draws is what runs): a device's Try it (its row's, its Processes', the toolbar's, a link's) opens
+processes are Check Bench, Simulate Bench, Implement Bench, Build All and Program All (#7927; its Try it, which runs the
+whole bench, and each device's, which runs that device alone, #8051, are their rows' menus' and the toolbar's, no process
+row since #8444). Every Try it runs on the bench's own drawing (#8372: the emulator has no view of
+its own; what the bench draws is what runs): a device's Try it (its row's menu's, the toolbar's, a link's) opens
 the bench and runs that device alone there (a processor board with its bench), on the model it was asked for, the other
 devices not run; the bench's own Try it runs every device its Try it Properties tick. The bench's Try it bar holds the
 run's controls (#8372 phase 2): Run / Pause, Step, Power cycle (in the Reset's place: from time 0, its devices compiled
@@ -1120,8 +1121,9 @@ there or for 1 000 000 cycles: its cycles (the RET's or RETURN's in), the regist
 memory it changed (its stack's left out; by its `.dseg` / `.bss` label), the board's pins it changed. The MCP's
 `try_it` (the core set, #7785; `try_routine` before, in the `verify` set) does the same.
 
-**A device's Try it** (#7785, `web/js/device-try.js`): a device's row's Try it (its menu, and the Processes of a bench's
-device, an FPGA's models under it) runs the device on its board: the bench's run with the device alone (a processor
+**A device's Try it** (#7785, `web/js/device-try.js`): a device's row's Try it (its menu; a row of a bench's device's
+Processes, an FPGA's models under it, before #8444: the maintainer's, no Try it in any process tree; an FPGA's model is
+Try it Properties') runs the device on its board: the bench's run with the device alone (a processor
 board's with its bench, `withShield`), titled Try it, on the one engine of every Try it (below, Emulation, #8051); a
 lone device the same, one device on its bench (#8051's phase 4: its bench, `bench.circ.json`, its board's part the
 device, in the bench's Try it, titled "Try it (<top>)"). The MCP's `try_it` with `device` runs it the same (`server/mcp-try-it.js`: the bench's
@@ -1134,7 +1136,7 @@ message, the interface's and the MCP's (`bareChipRefusal`, `core/project-bench-m
 circuit device's Try it now.
 
 **The bench's Try it** (#7785, phase 3, `web/js/circuit-try-bench.js`): Try it on a project's bench drawing (its
-toolbar's, the Bench's menu's and Processes' Try it, `tryBench`) runs the whole bench on that drawing (#8051): the same run (`prepareBenchRun` in `web/js/bench-emu-open.js`: built first, the Try it Properties' devices and models)
+toolbar's and the Bench's menu's Try it, `tryBench`; its Processes' too before #8444) runs the whole bench on that drawing (#8051): the same run (`prepareBenchRun` in `web/js/bench-emu-open.js`: built first, the Try it Properties' devices and models)
 in the bench's Try it's worker, its view mounted headless (`mountSystemEmulator` with `headless`, `name: 'Try it:
 bench'`, `onFrame`), its pace and load; the circuit editor draws from it as from its own simulation (`benchFace`: the
 bench's circuit device's lamps and displays, each board part's LEDs, digits and L LED, `drawBoard`'s `live`), its inputs
@@ -2120,7 +2122,7 @@ takes `watch` (`{ id: [signal] }`: their values at the end, its text's "<id>'s W
 waveforms are the view's (simulate gives a run's waves).
 
 **Try it's one front door** (#8051's phase 4, `web/js/try-it.js` `tryIt`): every Try it of a device or of the bench (a
-device's row, the Processes' Try it and its models, the bench's row, its toolbar's Try it) checks first: the open documents saved, the drawings' missing code made, each FPGA that runs through its Check Syntax
+device's row, the bench's row, its toolbar's Try it, a link's) checks first: the open documents saved, the drawings' missing code made, each FPGA that runs through its Check Syntax
 (its hierarchy's errors in the console and the Errors tab, nothing run); a lone FPGA also its pins
 ("Pins not set", I/O Pin Planning one click away) and its constraints its board's (another board's: said, their
 regeneration offered); then the firmware and the models made, as before. It runs again when the design changes (a
@@ -2145,13 +2147,13 @@ rate, or its HDL at a reduced rate) and, with a 7-segment display, the display's
 `web/js/bench-emu-side.js` `tryEngine`, `engineNotes`). Decided at night (#8135, for the maintainer to revisit): the
 engine is the user's preference, not the project's (not kept in Try it Properties).
 
-**A lone device's Try it: its Processes, the toolbar and the flow** (#8051's phase 5b, its second part): a lone device's
-Processes (the Design pane's, Implement's) have **Try it**, its top module's (another module selected: "Try it runs the top module '<top>', not the selected module
-'<sel>'.", OK or Cancel). The main toolbar's **Try it** and its design flow's step **Try it** ("Try it: the design on its
+**A lone device's Try it: the toolbar and the flow** (#8051's phase 5b, its second part): a lone device's Try it runs its
+top module (another module selected: "Try it runs the top module '<top>', not the selected module '<sel>'.", OK or
+Cancel); its Processes (the Design pane's, Implement's) have no Try it row (#8444, the maintainer's: they had one). The main toolbar's **Try it** and its design flow's step **Try it** ("Try it: the design on its
 board") are the project's Try it (`web/js/try-it.js` `tryProject`), a
 lone device on its board, a bench of several devices' whole bench; enabled with a top module or a bench,
-hidden in a project with no device, as before. The Tools menu has no board view of its own (Try it is the device's row's, the
-Processes' and the toolbar's), nor has the MCP. Decided at night (#8051, for the maintainer to revisit): a
+hidden in a project with no device, as before. The Tools menu has no board view of its own (Try it is the device's row's menu's and the
+toolbar's), nor has the MCP. Decided at night (#8051, for the maintainer to revisit): a
 lone device's Try it runs its behavioral model only, as the MCP's `try_it` already did (its netlist models simulated:
 Simulate Post-… Model); its netlist models in Try it are #8118. The flow step's key is `try` (`emulate` before #8051).
 
@@ -2402,8 +2404,9 @@ change is said in the console. The Explorer's are its buttons, and its port pins
 its `[Circuit]` badge; each device's row its name, its board or part as meta; no button bar, #5939: the commands in
 the rows' menus), the emulation's options and runs alone (#5597: no firmware file, no Build or Compile Firmware):
 
-- the bench's row and Processes: Try it Properties… (`web/js/bench-emulate-ui.js`) and Try it, the bench's;
-- each device's row: its Try it; an FPGA device's I/O Pin Planning on the Design page (#5611, #8085).
+- the bench's row and Processes: Try it Properties… (`web/js/bench-emulate-ui.js`); the bench's Try it its row's menu's
+  (no Try it row of the Processes, #8444);
+- each device's row: its Try it, its menu's; an FPGA device's I/O Pin Planning on the Design page (#5611, #8085).
 
 Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660).
 
@@ -2427,7 +2430,8 @@ Simulate and Implement have the same kind of tree (#5581's parts 3 and 4, #7660)
 **An FPGA device's models** (#5612, `core/bench-models.js`): an FPGA device is emulated on its RTL or on one of the models
 its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as a lone FPGA's Try it is.
 
-- Its Try it has them under it, in its Processes (`Post-Synthesis Model`…: its Try it on that model).
+- Its Processes list no models nor Try it (#8444: its Try it had them under it before, `Post-Synthesis Model`…); its model
+  is the Try it Properties' (below), and the MCP's `try_it` takes one.
 - The Try it Properties choose each FPGA device's model for the bench's Try it (`silinx.json`'s `system.emulate.models`).
 - A model is read from its device's build (`build/nodes/<id>/build/reports.json`), made first by the device's flow when it is
   not there. Its netlist runs with the device's primitives in place of the device's RTL.

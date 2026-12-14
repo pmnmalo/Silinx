@@ -257,12 +257,11 @@ not return is stopped after 50 ms of the board's time.
 
 ### Try it a device
 
-**Try it** runs whatever it is started on. A device's Try it, in its row's menu in the Design pane (and in the Processes
-of its row), runs the device on its board: an FPGA's top module on its board, a microcontroller's
-program on its board with its bench. Its tab is titled Try it. An FPGA's Try it has its models under it in the
-Processes: **Behavioral Model (RTL)** and those its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map,
-Post-Place & Route), each made first when it is not made yet. A lone device has the same Try it in
-its row's menu. A program's routine or function is tried in its code editor, by the editor's own **Try it** (above); a
+**Try it** runs whatever it is started on. A device's Try it, in its row's menu in the Design pane, runs the device on its
+board: an FPGA's top module on its board, a microcontroller's program on its board with its bench. Its tab is titled Try
+it. An FPGA runs on the model its **Try it Properties…** choose: **Behavioral Model (RTL)** or one its board's toolchain
+makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), made first when it is not made yet. A lone device
+has the same Try it in its row's menu, and the toolbar's Try it runs it too. The Processes have no Try it. A program's routine or function is tried in its code editor, by the editor's own **Try it** (above); a
 drawing by its editor's.
 
 Every Try it of a device or of the bench checks the design first: it saves what is open, makes the drawings' code, and

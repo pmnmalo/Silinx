@@ -51,13 +51,13 @@ uiTest('#5414 a multi-device project\'s nodes as the Design pane\'s branches, ea
   // the processes: the bench's, a microcontroller's, an FPGA node's
   await page.treeRow('#hier', 'Nodes', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Bench'), [], { what: 'the System\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit Bench', 'Check Bench', 'Try it', 'Simulate Bench', 'Simulation Properties…', 'Try it Properties…', 'Implement Bench', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);   // (Implement Bench, #5446; Build Plan, Build All, #5489)
+  assert.deepEqual(await procs(page), ['View/Edit Bench', 'Check Bench', 'Simulate Bench', 'Simulation Properties…', 'Try it Properties…', 'Implement Bench', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);   // (no Try it row, #8444; Implement Bench, #5446; Build Plan, Build All, #5489)
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => ![...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Bench'), [], { what: 'the node\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit Bench', 'Build', 'View Memory Report', 'Program', 'Try it', 'Simulate Node']);   // (its sketch's, #5503)
+  assert.deepEqual(await procs(page), ['View/Edit Bench', 'Build', 'View Memory Report', 'Program', 'Simulate Node']);   // (no Try it row, #8444; its sketch's, #5503)
   await page.treeRow('#hier', 'fpga', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Syntax'), [], { what: 'the FPGA node\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit Bench', 'I/O Pin Planning', 'Check Syntax', 'View RTL Schematic', 'Synthesize', 'View Synthesis Report', 'Implement Design', 'View Static Timing Report', 'Generate Programming File', 'Program Node', 'Try it', 'Behavioral Model (RTL)', 'Post-Synthesis Model', 'Post-Translate Model', 'Post-Map Model', 'Post-Place & Route Model', 'Simulate Node']);   // (on its own board, #5446)
+  assert.deepEqual(await procs(page), ['View/Edit Bench', 'I/O Pin Planning', 'Check Syntax', 'View RTL Schematic', 'Synthesize', 'View Synthesis Report', 'Implement Design', 'View Static Timing Report', 'Generate Programming File', 'Program Node', 'Simulate Node']);   // (no Try it row, #8444; on its own board, #5446)
   await page.treeRow('#procs', 'Check Syntax', { exact: true, dbl: true });
   await page.waitConsole(/^Process "Check Syntax" completed successfully$/m);
   // (its module's row: its node's processes, no flow on the project's default device, #5443)
@@ -69,7 +69,7 @@ uiTest('#5414 a multi-device project\'s nodes as the Design pane\'s branches, ea
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Ver/Editar Bancada'), [], { what: 'the processes in Portuguese' });
-  assert.deepEqual(await procs(page), ['Ver/Editar Bancada', 'Planeamento de Pinos de E/S', 'Verificar Sintaxe', 'Ver Esquemático RTL', 'Sintetizar', 'Ver o Relatório de Síntese', 'Implementar Projeto', 'Ver o Relatório de Temporização Estática', 'Gerar Ficheiro de Programação', 'Programar Nó', 'Experimentar', 'Modelo Comportamental (RTL)', 'Modelo Pós-Síntese', 'Modelo Pós-Translate', 'Modelo Pós-Map', 'Modelo Pós-Place & Route', 'Simular o Nó']);
+  assert.deepEqual(await procs(page), ['Ver/Editar Bancada', 'Planeamento de Pinos de E/S', 'Verificar Sintaxe', 'Ver Esquemático RTL', 'Sintetizar', 'Ver o Relatório de Síntese', 'Implementar Projeto', 'Ver o Relatório de Temporização Estática', 'Gerar Ficheiro de Programação', 'Programar Nó', 'Simular o Nó']);   // (no Try it row, #8444)
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(await warnings(page), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

@@ -71,8 +71,8 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.leftTab('design');
   // (the project its bench, its top row, #6834, #6877)
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"]')?.title === 'bench.circ.json', [], { what: 'the System\'s bench, its top row' });
-  // (a node's Program Node before its Emulate Node, #5581)
-  for (const [row, last, tail] of [['fpga', 'Program Node', ['Program Node', 'Try it', 'Behavioral Model (RTL)', 'Post-Synthesis Model', 'Post-Translate Model', 'Post-Map Model', 'Post-Place & Route Model', 'Simulate Node']], ['uno', 'Program', ['Program', 'Try it', 'Simulate Node']], ['SysProg', 'Program All', ['Program All']]]) {
+  // (a node's Program Node before its Simulate Node, #5581; no Try it row between them, #8444)
+  for (const [row, last, tail] of [['fpga', 'Program Node', ['Program Node', 'Simulate Node']], ['uno', 'Program', ['Program', 'Simulate Node']], ['SysProg', 'Program All', ['Program All']]]) {
     await page.treeRow('#hier', row, { exact: true });
     await page.waitFor((last) => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === last), [last], { what: `${row}'s processes` });
     assert.deepEqual((await procs(page)).slice(-tail.length), tail, row);

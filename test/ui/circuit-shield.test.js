@@ -68,7 +68,7 @@ uiTest('#6321 Try it: the Uno and its Multi-function Shield in the System Emulat
   await open(page, 'ShieldEmu');
   await page.leftTab('design');
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Try it'), [], { what: 'its processes' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Simulate Node'), [], { what: 'its processes' });   // (no Try it row, #8444)
   // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
   await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'uno' } }, { emu: true }));
   // (the emulator in the Design task, where Try it was run: the Emulate task's before #8051)
