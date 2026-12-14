@@ -19,6 +19,9 @@ const question = (page) => page.eval(() => {
   const d = [...document.querySelectorAll('.dlg-overlay')].pop();
   return { title: d.querySelector('.dlg-title span').textContent, text: [...d.querySelectorAll('.msg-text > div')].map((x) => x.textContent), buttons: [...d.querySelectorAll('.dlg-buttons button')].map((b) => b.textContent) };
 });
+// the toolbar's Try it step clicked (in the DOM: the tasks layout hides the steps, web/css/tasks.css; Try it no row of the
+// Processes since #8444)
+const tryStep = (page) => page.eval(() => document.querySelector('#toolbar .m-step[data-step="try"]').click());
 const processLabels = (page) => page.eval(() => [...document.querySelectorAll('#procs .lbl')].map((l) => l.textContent));
 
 uiTest('the processes on the top module (#223): with another module selected, Generate Programming File, Synthesize, Implement Design and the toolbar\'s Try it say they work on the top (Cancel: nothing; OK: the top)', E, async (page) => {
@@ -29,7 +32,7 @@ uiTest('the processes on the top module (#223): with another module selected, Ge
   const synth = (await processLabels(page)).find((l) => /^Synthesize - /.test(l));
   for (const [proc, verb] of [['Generate Programming File', 'implements'], [synth, 'synthesizes'], ['Implement Design', 'implements'], ['Try it', 'runs']]) {
     // (Try it the toolbar's: no row of the tree, #8444)
-    if (proc === 'Try it') await page.click('#toolbar .m-step[data-step="try"]');
+    if (proc === 'Try it') await tryStep(page);
     else await page.treeRow('#procs', proc, { dbl: true, exact: true });
     await page.waitDialog(proc);
     assert.deepEqual(await question(page), { title: proc, text: [`${proc} ${verb} the top module 'top', not the selected module 'timer'.`, HINT], buttons: ['OK', 'Cancel'] });
@@ -42,7 +45,7 @@ uiTest('the processes on the top module (#223): with another module selected, Ge
   assert.equal(await page.eval(() => window.Silinx.project.top), 'top');
   // OK: Try it runs the top
   assert.ok(!(await processLabels(page)).includes('Try it'), 'no Try it row (#8444)');
-  await page.click('#toolbar .m-step[data-step="try"]');
+  await tryStep(page);
   await page.waitDialog('Try it');
   await page.dialogButton('OK');
   await onBench(page, { what: 'the top\'s Try it, on the bench\'s drawing (#8372)' });
@@ -54,7 +57,7 @@ uiTest('the processes on the top module (#223): with another module selected, Ge
   await page.treeRow('#hier', 'top', { exact: true });
   await page.waitFor(() => window.Silinx.sel?.module === 'top');
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
-  await page.click('#toolbar .m-step[data-step="try"]');
+  await tryStep(page);
   await onBench(page, { what: 'the top\'s Try it, on the bench\'s drawing (#8372)' });
   assert.deepEqual(page.dialogs, []);
   assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false);
@@ -89,7 +92,7 @@ uiTest('the processes on the top module (#223): the Silinx header\'s Implement a
     });
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
-    await page.click('#toolbar .m-step[data-step="try"]');   // (the toolbar's: no row of the tree, #8444)
+    await tryStep(page);   // (the toolbar's: no row of the tree, #8444)
     await page.waitDialog('Experimentar');
     assert.deepEqual((await question(page)).text[0], "Experimentar executa o módulo de topo 'top', não o módulo selecionado 'timer'.");
     await page.dialogButton('Cancelar');
