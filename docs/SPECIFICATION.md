@@ -2135,7 +2135,7 @@ Simulate Post-… Model); its netlist models in Try it are #8118. The flow step'
 layouts), their style and 7-segment digit (`web/js/emulator-style.js`, I/O Pin Planning's Board view's too), the compiled
 engine's Yosys (`web/js/emulator-yosys.js`, Verify's and the exercises' too), the LEDs' look, the print view, the scope
 and the XADC panel. A view kept before (a reload, a design link's `ui=`, a followed owner's) with an old board view's document (`emulator:<top>[@<model>]`) opens nothing in its place, without a message (its other documents open as before);
-a shared project's follower follows only Try it. The console's emulation lines are Try it's (the Emulation filter's). Until #8118, a lone FPGA's netlist models run as waves only (Simulate Post-… Model), not on its
+a shared project's follower follows only Try it. The console's emulation lines are Try it's, Design's (no filter of their own, #8386). Until #8118, a lone FPGA's netlist models run as waves only (Simulate Post-… Model), not on its
 board: the loss is written on #8118, with the tests to bring back with it. `core/emulate-compiled.js` stays: the
 examples' unit tests run their designs on it as a reference.
 
@@ -2165,8 +2165,9 @@ click on its board is browsing alone. A design link's layout naming the old Emul
 task (`t: 'emu'`) opens on Design (`core/design-link.js` `decodeUi`); the collaboration's follower is never told of it
 (`core/collab-channels.js`). The MCP's runs are `try_it`'s; `project_info`'s tree is the Design
 pane's and Simulate's and Implement's. Decided at night (#8051, for the maintainer to revisit): Try it's board opens in the Design task (not a task of
-its own); on a narrow screen Design's side panel folds for the board; Design's console filter shows Try it's lines (not a filter of their own for the board); the console's filter of Try it's
-lines is named Try it (Emulation before, the maintainer's decision, #7925).
+its own); on a narrow screen Design's side panel folds for the board; Design's console filter shows Try it's lines. The console's tabs are All, Design, Simulation and Implementation (the
+maintainer's decision, #8386): Try it's lines are Design's, with no tab of their own (a Try it tab, Emulation before
+#7925, until #8386).
 
 **Try it's links and labs** (#8051's phase 5a, #7927's answers 2, 3 and 6): a design link has no `emulate`
 view any more (`core/design-link.js` `LINK_VIEWS`: `try`, `simulate`; an old link with `view=emulate` refused as any

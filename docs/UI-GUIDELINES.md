@@ -124,8 +124,9 @@ whose question it answers, never under a name of its own.
   Its properties are **Try it Properties…** (which devices run, each FPGA's model, engine and rate). It has no keyboard
   shortcut of its own. The main toolbar's Try it (its button, and its design flow's step "Try it: the design on its
   board") is the project's: its device's, a bench of several devices' whole bench's; a device's Processes have Try it. The tasks are Design, Simulate and Implement (#8051: no Emulate task), and Try it's board opens in
-  the Design task, beside the design, its console's filter showing the design's checks and Try it's lines (the console's filters: All, Design, Simulation, Try
-  it, Implementation, #7925); on a
+  the Design task, beside the design, its console's filter showing the design's checks and Try it's lines. The console's tabs are All, Design, Simulation
+  and Implementation (#8386): Try it's lines (a run's, its warnings and errors, its board's messages) are Design's, shown
+  under Design and All, with no tab of their own; on a
   narrow screen Design's side panel folds while a board is open (its room, #5299) and shows again once it closes.
 - On the bench the steps are the bench's: Try it the whole bench (its emulation) or a device alone, Simulate every
   device and cable on one time scale, Implement building every device (Build), and Program asking which device (#7925).

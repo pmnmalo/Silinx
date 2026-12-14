@@ -5,8 +5,8 @@
 // console reading nothing back from the line drawn. The MCP's results hold their messages as data (messageData: step 4
 // of #4749): check_syntax's, simulate's, run_process's, follow_project's runs'. A message:
 //   severity: 'error' | 'warning' | 'info' | 'ok' | 'header' | 'text' (the console's classes: err, warn, info, ok, hdr, none)
-//   source:   'check' | 'sim' | 'emu' | 'impl' | 'app' (the console's filters, web/js/messages.js; 'app': the application's,
-//             shown under every filter)
+//   source:   'check' | 'sim' | 'impl' | 'app' (the console's filters, web/js/messages.js; 'app': the application's,
+//             shown under every filter; Try it's lines are 'check', Design's: 'emu' of before, #8386, is read as it)
 //   text:     the line, in English (translated where it is drawn)
 //   tool:     the tool that said it ("Xst:528" of "ERROR:Xst:528 - …", "Par"), or null
 //   location: { file, line, col? } of the project, or null
@@ -20,7 +20,10 @@ import { MESSAGE_LINE } from './tool-descriptors.js';
 import { messageLocation, projectPath } from './message-location.js';
 
 export const SEVERITIES = Object.freeze(['error', 'warning', 'info', 'ok', 'header', 'text']);
-export const MESSAGE_SOURCES = Object.freeze(['check', 'sim', 'emu', 'impl', 'app']);
+export const MESSAGE_SOURCES = Object.freeze(['check', 'sim', 'impl', 'app']);
+/** A message's source: one of MESSAGE_SOURCES, Try it's of before ('emu': its tab retired, #8386) Design's, any other
+ *  the application's. */
+export const messageSource = src => (src === 'emu' ? 'check' : MESSAGE_SOURCES.includes(src) ? src : 'app');
 // the console's line classes (web/js/console.js log's `cls`) and their severities
 const OF_CLASS = Object.freeze({ err: 'error', warn: 'warning', info: 'info', ok: 'ok', hdr: 'header', '': 'text' });
 
@@ -33,7 +36,7 @@ export function makeMessage({ text = '', severity = 'text', source = 'app', tool
     ? { file: location.file, line: location.line, ...(Number.isInteger(location.col) && location.col > 0 ? { col: location.col } : {}) } : null;
   return {
     severity: SEVERITIES.includes(severity) ? severity : 'text',
-    source: MESSAGE_SOURCES.includes(source) ? source : 'app',
+    source: messageSource(source),
     text: String(text),
     tool: typeof tool === 'string' && tool ? tool : null,
     location: loc,

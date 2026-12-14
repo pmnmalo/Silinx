@@ -1,7 +1,7 @@
 // The message centre (#798, #782; in every interface since #925): the bottom panel as the one place of every
 // flow's messages (web/js/tasks.js starts it; its look: web/css/messages.css).
-// - Each line of the Console says where it comes from (data-src): Check Syntax (Design), Simulation, Emulation,
-//   Implementation (synthesis, implementation, the constraints' checks (#2692) and programming the board: one filter,
+// - Each line of the Console says where it comes from (data-src): Check Syntax and Try it (Design: Try it's part of it
+//   since #8051, no filter of its own since #8386), Simulation, Implementation (synthesis, implementation, the constraints' checks (#2692) and programming the board: one filter,
 //   #1173), or the application
 //   ('app'), or the one its writer gave it (data-own-src: the collaboration's messages, Design's, #4632); the others'
 //   from the processes' headers ("Started : …", "=== SILINX STEP …", iMPACT's "Programming FPGA (SRAM)..."): the lines
@@ -13,7 +13,7 @@
 //   process started whose source the viewer's filter hides turns that filter to its source (#1852, #1867); a C
 //   module's commands, run where it is edited, turn the task's filter too (#2262).
 // - Folded (tasks.js), the panel shows its last line of the current filter.
-// - SSim's console and the emulator's Messages box are hidden; their lines come here (Simulation, Emulation).
+// - SSim's console and the emulator's Messages box are hidden; their lines come here (Simulation, Design).
 // - One command line: SSim's commands while simulating (SSim> run 1 us; Simulate in front, or an SSim window in the
 //   other interfaces; its history on ↑ / ↓), else the command palette.
 // - A line outside a process (after its result, before the next header) is the application's, as a line its writer
@@ -24,12 +24,12 @@
 
 import { h } from './ui.js';
 
-export const SOURCES = ['check', 'sim', 'emu', 'impl'];
-export const SOURCE_LABEL = { all: 'All', check: 'Design',   // (the design's checks: Check Syntax, Check Schematic, #994; a UCF's are Implementation's, #2692)
-  sim: 'Simulation', emu: 'Try it', impl: 'Implementation' };   // (Implementation: synthesis, implementation and the board's, #1173)
+// (the console's tabs: All, Design, Simulation, Implementation, #8386: Try it's lines are Design's, no tab of their own)
+export const SOURCES = ['check', 'sim', 'impl'];
+export const SOURCE_LABEL = { all: 'All', check: 'Design',   // (the design's checks: Check Syntax, Check Schematic, #994; a UCF's are Implementation's, #2692; Try it's, #8386)
+  sim: 'Simulation', impl: 'Implementation' };   // (Implementation: synthesis, implementation and the board's, #1173)
 // the sources a task shows when the viewer has not picked a filter
-// (Design's the emulation's too, #8051: Try it's board opens there, the Emulate task retired)
-const TASK_SOURCES = { edit: ['check', 'emu'], sim: ['sim'], impl: ['impl'], prog: ['impl'] };
+const TASK_SOURCES = { edit: ['check'], sim: ['sim'], impl: ['impl'], prog: ['impl'] };
 
 /** The source of a Console line: the process a header starts, else `cur` (the lines after a header are
  *  its process's; before any, and after its end, the application's: endsProcess). An unknown process is the
@@ -50,8 +50,8 @@ export function sourceOf(line, cur = 'app') {
     return 'app';
   }
   if (/^=== SILINX STEP \w+/.test(s)) return 'impl';
-  // (Try it's board's lines too, its warnings with them: the emulation's, #8134)
-  if (/^((ERROR|WARNING): )?Try it:/.test(s)) return 'emu';
+  // (Try it's board's lines too, its warnings with them, #8134: Design's, #8386)
+  if (/^((ERROR|WARNING): )?Try it:/.test(s)) return 'check';
   if (/^(Scanning JTAG chain|Programming |Verifying |Erasing |Backing up |Reloading the FPGA from the PROM)\S*.*\.\.\.$/.test(s)) return 'impl';   // (the board's: Implementation's, #1173)
   if (/^Project ".*" (opened|closed)|^Toolchain: |^Programmers found: |^Silinx \S+ (is up to date|Project Navigator)|^Browser edition: /.test(s)) return 'app';
   return cur;
@@ -173,8 +173,8 @@ function follow() {
     if (followed.has(logEl)) continue;
     followed.add(logEl);
     const cls = el => (el.classList.contains('error') ? 'err' : el.classList.contains('warning') ? 'warn' : '');
-    for (const el of logEl.children) mirror(el.textContent, cls(el), 'emu', el);
-    new MutationObserver(ms => { if (built) for (const m of ms) for (const el of m.addedNodes) if (el.nodeType === 1) mirror(el.textContent, cls(el), 'emu', el); }).observe(logEl, { childList: true });
+    for (const el of logEl.children) mirror(el.textContent, cls(el), 'check', el);   // (Design's, #8386)
+    new MutationObserver(ms => { if (built) for (const m of ms) for (const el of m.addedNodes) if (el.nodeType === 1) mirror(el.textContent, cls(el), 'check', el); }).observe(logEl, { childList: true });
   }
 }
 

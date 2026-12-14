@@ -226,9 +226,9 @@ uiTest('Tasks in Portuguese: the switcher, the task\'s bar and its page translat
   await page.eval(TEXTS);
   const texts = () => page.eval(() => ['task-switch', 'task-bar', 'task-empty', 'mc-filters', 'mc-cmd'].flatMap((id) => window.__uiTexts(document.getElementById(id))));
   const en = await texts();
-  // the console's filters: Try it's lines its own (Emulation's before, #7925)
+  // the console's filters: no Try it tab, its lines Design's (#8386; Emulation's before #7925, then Try it's own)
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mc-filters .filt')].map((b) => b.textContent)),
-    ['All', 'Design', 'Simulation', 'Try it', 'Implementation']);
+    ['All', 'Design', 'Simulation', 'Implementation']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#task-switch .task-btn[data-task="sim"] .lbl').textContent === 'Simular', [], { what: 'Portuguese' });
   const pt = await texts();
@@ -238,7 +238,7 @@ uiTest('Tasks in Portuguese: the switcher, the task\'s bar and its page translat
   assert.equal(await page.eval(() => document.querySelector('#task-empty h2').textContent), 'Projetar', 'the task\'s page: its name as its button\'s');
   assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent), 'Abra uma fonte no painel Projeto.');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#mc-filters .filt')].map((b) => b.textContent)),
-    ['Todas', 'Projeto', 'Simulação', 'Experimentar', 'Implementação']);   // (the console's filter: Projeto, not the task, #4716)
+    ['Todas', 'Projeto', 'Simulação', 'Implementação']);   // (the console's filter: Projeto, not the task, #4716; no Try it tab, #8386)
   // the longer labels (the menus too) fit the header: a laptop, a tablet in landscape (the switcher's labels giving
   // way once the header has measured itself, #839)
   for (const [w, hgt] of [[1280, 800], [1180, 820], [1025, 768]]) {
@@ -1067,7 +1067,7 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   await page.waitFor(() => document.querySelector('#toolbar .m-step[data-step="check"]')._enabled(), [], { what: 'Check enabled' });
   await taskAction(page);
   await page.waitConsole(/Process "Check Syntax" completed successfully(?! with)/);
-  assert.deepEqual(await pressed(page), ['check', 'emu']);   // (Design's: Check's and the emulation's, Try it's board Design's, #8051)
+  assert.deepEqual(await pressed(page), ['check']);   // (Design's: Check's and Try it's, its board Design's, #8051; one source, #8386)
   let lines = await shownLines(page);
   assert.ok(lines.filter(([src]) => src === 'check').length >= 4 && lines.every(([src]) => src === 'check' || src === 'app'), JSON.stringify(lines));
   assert.ok(lines.some(([, t]) => t === 'Started : "Check Syntax".'));
@@ -1108,9 +1108,9 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   await tryOwn(page);
   await page.waitConsole(/^Try it: bench: basys2 ready/m, { timeout: 30000 });
   assert.equal((await state(page)).task, 'edit');
-  assert.deepEqual(await pressed(page), ['check', 'emu']);
+  assert.deepEqual(await pressed(page), ['check']);
   lines = await shownLines(page);
-  assert.ok(lines.length && lines.every(([src]) => ['check', 'emu', 'app'].includes(src)) && lines.some(([src, t]) => src === 'emu' && /^Try it: bench: basys2 ready/.test(t)), JSON.stringify(lines));
+  assert.ok(lines.length && lines.every(([src]) => ['check', 'app'].includes(src)) && lines.some(([src, t]) => src === 'check' && /^Try it: bench: basys2 ready/.test(t)), JSON.stringify(lines));
   assert.ok(!(await shown(page, '.doc:not([hidden]) .emu-log')), 'no Messages box in Try it');
   // Implement: Synthesis and Implementation; the command line outside ISim: the command palette
   await page.click('#task-switch .task-btn[data-task="impl"]');

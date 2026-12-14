@@ -3,7 +3,7 @@
 // sources are the console's filters' (web/js/messages.js: test/messages.test.js) and the application's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeMessage, severityOfClass, lineMessage, entryOf, SEVERITIES, MESSAGE_SOURCES } from '../core/message.js';
+import { makeMessage, severityOfClass, lineMessage, entryOf, SEVERITIES, MESSAGE_SOURCES, messageSource } from '../core/message.js';
 
 test('#4749 a message: its fields, a field out of its values its default', () => {
   const run = () => true;
@@ -25,7 +25,10 @@ test('#4749 the console\'s classes and their severities; the sources the filters
   assert.equal(severityOfClass('bogus'), 'text');
   assert.equal(severityOfClass(undefined), 'text');
   assert.deepEqual([...SEVERITIES].sort(), pairs.map(([, s]) => s).sort());
-  assert.deepEqual(MESSAGE_SOURCES, ['check', 'sim', 'emu', 'impl', 'app']);   // (the filters' own: test/messages.test.js)
+  assert.deepEqual(MESSAGE_SOURCES, ['check', 'sim', 'impl', 'app']);   // (the filters' own: test/messages.test.js; no Try it, #8386)
+  // (Try it's source of before, #8386: Design's; an unknown one the application's)
+  assert.deepEqual(['emu', 'check', 'sim', 'impl', 'app', 'bogus', undefined].map(messageSource), ['check', 'check', 'sim', 'impl', 'app', 'app', 'app']);
+  assert.equal(makeMessage({ text: 'Try it: top on its board', source: 'emu' }).source, 'check');
 });
 
 

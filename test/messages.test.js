@@ -24,7 +24,7 @@ const SESSION = [
   ['Simulation model ready: 49 signals, 19 processes. Launching SSim view.', 'sim'],
   ['Started : "Behavioral Check Syntax".', 'check'],
   ['Process "Check Syntax" completed successfully', 'check'],
-  ['Try it: pong on its board', 'emu'],   // (the Board Emulator's line before #8051)
+  ['Try it: pong on its board', 'check'],   // (the Board Emulator's line before #8051; Design's, #8386)
   ['Started : "Generate Programming File" (Silinx toolchain).', 'impl'],
   ['Silinx implementation with the Silinx toolchain (no ISE): pong top=pong device=xc3s250ecp132-4', 'impl'],
   ['=== SILINX STEP synth ===', 'impl'],
@@ -41,12 +41,12 @@ const SESSION = [
   ['Programming FPGA (SRAM)...', 'impl'],
   ['\'1\': Programmed successfully.', 'impl'],
   ['Programming XCF02S...', 'impl'],
-  ['ERROR: Try it: cannot build the design', 'emu'],
+  ['ERROR: Try it: cannot build the design', 'check'],
   // (Try it's board's lines, its warnings and errors: the emulation's, #8134)
-  ['Try it: top on its board', 'emu'],
-  ['Try it: bench: basys2 ready, 1 board(s).', 'emu'],
-  ['WARNING: Try it: bench: the emulation runs at 0.021× real time (1 device), slowed down to keep up', 'emu'],
-  ['ERROR: Try it: bench: cannot build the design', 'emu'],
+  ['Try it: top on its board', 'check'],
+  ['Try it: bench: basys2 ready, 1 board(s).', 'check'],
+  ['WARNING: Try it: bench: the emulation runs at 0.021× real time (1 device), slowed down to keep up', 'check'],
+  ['ERROR: Try it: bench: cannot build the design', 'check'],
   ['Silinx 15.11.3 is up to date (latest release on GitHub: 15.11.3).', 'app'],   // (the update check, at any time)
 ];
 
@@ -93,11 +93,13 @@ test('sourceOf: the processes\' headers', () => {
 
 // (#1173: synthesis, implementation and the board's lines one filter, Implementation; Emulation)
 test('filterSources: a picked filter, All, or the task\'s own sources (Implement: Implementation)', () => {
-  assert.deepEqual(M.SOURCES, ['check', 'sim', 'emu', 'impl']);
-  assert.deepEqual(['all', ...M.SOURCES].map((s) => M.SOURCE_LABEL[s]), ['All', 'Design', 'Simulation', 'Try it', 'Implementation']);
+  // (the console's tabs: no Try it, #8386: its lines Design's)
+  assert.deepEqual(M.SOURCES, ['check', 'sim', 'impl']);
+  assert.deepEqual(['all', ...M.SOURCES].map((s) => M.SOURCE_LABEL[s]), ['All', 'Design', 'Simulation', 'Implementation']);
   assert.equal(M.filterSources('all', 'sim'), null);
-  assert.deepEqual(M.filterSources('emu', 'sim'), ['emu']);
-  assert.deepEqual(M.filterSources(null, 'edit'), ['check', 'emu']);   // (Try it's board opens in Design, #8051: the Emulate task gone)
+  assert.deepEqual(M.filterSources('check', 'sim'), ['check']);
+  assert.deepEqual(M.filterSources('emu', 'edit'), ['check']);   // (the Try it tab of before, #8386: none, the task's)
+  assert.deepEqual(M.filterSources(null, 'edit'), ['check']);   // (Try it's board opens in Design, #8051: the Emulate task gone)
   assert.deepEqual(M.filterSources(null, 'sim'), ['sim']);
   assert.equal(M.filterSources(null, 'emu'), null);   // (no Emulate task since #8051: every source)
   assert.deepEqual(M.filterSources(null, 'impl'), ['impl']);
@@ -108,7 +110,7 @@ test('filterSources: a picked filter, All, or the task\'s own sources (Implement
 test('#1852 filterForProcess: a process started whose source the viewer\'s filter hides turns it to its source; one shown, or the task\'s filter, left', () => {
   assert.equal(M.filterForProcess('sim', 'check', null), 'sim');   // (Design picked: a C Simulation shown)
   assert.equal(M.filterForProcess('impl', 'sim', 'impl'), 'impl');
-  assert.equal(M.filterForProcess('emu', null, 'edit'), null);     // (the task's filter stays the task's: Try it's lines in Design, #8051)
+  assert.equal(M.filterForProcess('check', null, 'edit'), null);   // (the task's filter stays the task's: Try it's lines in Design, #8051, #8386)
   assert.equal(M.filterForProcess('sim', 'all', null), 'all');
   assert.equal(M.filterForProcess('sim', null, null), null);       // (no task, nothing picked: every source)
   assert.equal(M.filterForProcess('check', 'check', 'sim'), 'check');
@@ -183,7 +185,7 @@ test('#4729 lineSource: the lines after a process\'s result are the application\
     ['WARNING:Xst:647 - Input <sw> is never used.', 'impl'],
     ['Process failed: see log', 'impl'],
     ['Merge Contribution: nothing differs.', 'app'],
-    ['Try it: pong on its board', 'emu'],
+    ['Try it: pong on its board', 'check'],
     ['Project "pong" opened (xc3s250e-4-cp132).', 'app'],
     ['Started : "Generate Programming File".', 'impl'],
     ['Process "Generate Programming File" completed successfully', 'impl'],
@@ -234,10 +236,10 @@ test('#4729 the application\'s own messages state their source: logError / logWa
   assert.match(read('web/js/messages.js'), /app\.log\(text, cls, \{ diag: false, src, location: el\?\.message\?\.location \?\? null, link: false \}\);/);
 });
 
-test('sourceOf: Try it\'s board\'s lines are the emulation\'s, whatever came before them (#8134)', () => {
+test('sourceOf: Try it\'s board\'s lines are Design\'s, whatever came before them (#8134, #8386)', () => {
   for (const cur of ['app', 'check', 'sim', 'impl']) {
     for (const line of ['Try it: top on its board', 'Try it: bench: basys2 ready, 1 board(s).', 'WARNING: Try it: bench: the emulation runs at 0.021× real time (1 device), slowed down to keep up', 'ERROR: Try it: bench: cannot build the design']) {
-      assert.equal(M.sourceOf(line, cur), 'emu', `${cur}: ${line}`);
+      assert.equal(M.sourceOf(line, cur), 'check', `${cur}: ${line}`);
     }
     // (a process named Try it, a schematic's: its header still Check's, #4729)
     assert.equal(M.sourceOf('Started : "Try it".', cur), 'check');

@@ -48,6 +48,9 @@ test('runs taken back: what is not one left out; not one at all: null', () => {
     { id: 2, status: { synth: 'ok' }, from: 5, lines: [['a', 'err', 'impl'], ['c', '', 'app'], ['d', 'ok', 'app']], summary: null });
   for (const bad of [null, 'x', [], { id: -1 }, { id: 1.5 }, { status: {} }]) assert.equal(followedRuns(bad), null, JSON.stringify(bad));
   assert.deepEqual(followedRuns({ id: 0, from: -3 }), { id: 0, status: {}, from: 0, lines: [], summary: null });
+  // (an owner on a Silinx of before: Try it's lines of its own source, Design's since #8386)
+  assert.deepEqual(followedRuns({ id: 1, lines: [['Try it: top on its board', '', 'emu']] }).lines, [['Try it: top on its board', '', 'check']]);
+  assert.deepEqual(runsActivity({ id: 1, lines: [['Try it: top on its board', '', 'emu']] }).lines, [['Try it: top on its board', '', 'check']]);
   const v = runsActivity({ id: 1, status: { synth: 'ok' }, lines: [['Started : "Synthesize".', 'hdr']], summary: { top: 't' } });
   assert.deepEqual(followedRuns(v), v, 'the owner\'s value taken as it is');
 });

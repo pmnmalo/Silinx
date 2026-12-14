@@ -57,7 +57,7 @@ uiTest('#4729 the application\'s lines (the Trust Project notice, its informatio
     c.logError('Another operation is running');
   }, SIM_LINE);
   for (const task of [null, 'edit', 'sim', 'impl', 'prog']) {   // (no Emulate task since #8051)
-    for (const filter of [null, 'all', 'check', 'sim', 'emu', 'impl']) {
+    for (const filter of [null, 'all', 'check', 'sim', 'impl']) {   // (no Try it tab, #8386)
       await page.eval(async (t) => (await import('/js/messages.js')).messagesTask(t), task);
       if (filter) await page.click(`#mc-filters .filt[data-src=${filter}]`);
       const simShown = filter === 'sim' || filter === 'all' || (!filter && (task === null || task === 'sim'));
