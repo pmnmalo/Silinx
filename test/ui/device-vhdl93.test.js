@@ -22,7 +22,10 @@ const part = async () => JSON.parse(await readWs(env, 'Vhdl93', BENCH_PATH)).par
 // the FPGA's HDL language set in its Properties (the bench open on its parts, F1 selected), saved
 async function deviceLanguage(page, v) {
   await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), BENCH_PATH);
-  await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-btn`), [ED], { what: 'the bench' });
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-btn`) && window.Silinx.active?.circuitEditor, [ED], { what: 'the bench' });
+  // (its default view, the components', set once its module has loaded, #7623: the button read only then, or the parts'
+  // view left before the components' came and F1 never drawn, #8357)
+  await page.eval(() => window.Silinx.active.circuitEditor.ready);
   if (await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED)) await page.click(`${ED} .circ-comp-btn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=F1]`), [ED], { what: 'its parts' });
   await page.eval(() => window.Silinx.active.circuitEditor.select({ id: 'F1' }));
