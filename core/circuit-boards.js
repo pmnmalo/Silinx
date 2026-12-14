@@ -20,7 +20,8 @@ const power = (pins) => {
   return [...new Set(pins.filter((p) => p.supply).map((p) => p.name))].map(of).flatMap((ns) => ns.slice(1).map((n) => [ns[0], n]));
 };
 
-/** The boards' drawings (#5366): { w, h } in pixels, its pitch in pixels, pin1 the part's pin at dx 0, dy 0 on it. */
+/** The boards' drawings (#5366): { w, h } in pixels, its pitch in pixels, pin1 the part's pin at dx 0, dy 0 on it; `lcd`: its
+ *  character LCD written on it in Try it (#8372, #8496). */
 export const BOARD_ART = {
   'arduino-uno': { w: 486, h: 378, pitch: 18, pin1: [151.2, 18] },     // (2.7 x 2.1 inch; SCL 0.84 inch from its left edge)
   'arduino-nano': { w: 415.2, h: 175.2, pitch: 24, pin1: [39.6, 159.6] },   // (1.73 x 0.73 inch)
@@ -67,9 +68,9 @@ export const BOARD_ART = {
   // (#6610, the Spartan-3 boards: the S3A Starter's pin 1 J18's 1, the top of its right edge's accessory header, its
   // headers 0.1 inch a 10.5 pixels; the Papilio One's wing A's top hole, its rows 0.1 inch a 19.4; the S3E Starter, the
   // S3 Starter and the Elbert V2 no pins (their headers not in their descriptions): their top left corner)
-  's3a-starter': { w: 820, h: 890, pitch: 10.5, pin1: [783, 743] },
+  's3a-starter': { w: 820, h: 890, pitch: 10.5, pin1: [783, 743], lcd: true },
   'papilio-one': { w: 800, h: 782, pitch: 19.4, pin1: [757.8, 283] },
-  's3e-starter': { w: 860, h: 736, pitch: 10.5, pin1: [0, 0] },
+  's3e-starter': { w: 860, h: 736, pitch: 10.5, pin1: [0, 0], lcd: true },
   's3-starter': { w: 900, h: 565, pitch: 10, pin1: [0, 0] },
   'elbert-v2': { w: 900, h: 650, pitch: 22, pin1: [0, 0] },
   // (#6612: the Mimas V2's headers 0.1 inch a 19.5 pixels, the Cmod S6's DIP pins a 36; no pins either)
@@ -116,7 +117,7 @@ export const BOARD_ART = {
   // (210.8 x 156 mm: a pitch 12)
   'de1-soc': { w: 915, h: 717, pitch: 14, pin1: [768, 224] },
   'de10-nano': { w: 898, h: 567, pitch: 22, pin1: [185, 33] },
-  'de2-115': { w: 996, h: 737, pitch: 12, pin1: [866, 234] },
+  'de2-115': { w: 996, h: 737, pitch: 12, pin1: [866, 234], lcd: true },
   // (#6638: the UPduino v3, 62 x 22.2 mm at 15 pixels a millimetre, its pin 1 J3's pin 24, the left end of its bottom row)
   upduino: { w: 930, h: 334, pitch: 38.1, pin1: [28.5, 300] },
   // (#6893: the OrangeCrab r0.2, 50.8 x 22.86 mm at 18 pixels a millimetre, its pin 1 J2's pin 1, the left end of its bottom row)

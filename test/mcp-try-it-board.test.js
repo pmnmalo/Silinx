@@ -179,6 +179,8 @@ test('#8051 phase 3c try_it controls: an FPGA board\'s rotary encoder (rot), a l
   const r = await ok({ project: 'io', device: d, time_ns: 12e6, controls: [{ node: d, control: 'rot', value: 2, at_ns: 1e5 }, { node: d, control: 'rot', value: -1, at_ns: 1e5 }, { node: d, control: 'rx', value: 'A', baud: 115200, at_ns: 1e6 }] });
   assert.deepEqual(counted(r.data.boards[d].leds), [3, falls]);
   assert.deepEqual([r.data.warnings, r.data.errors], [[], []]);
+  // (its clock and what a run does not show, as the bench's Try it says it, #8496: core/fpga-note.js)
+  assert.deepEqual(r.data.notes, [`${d}: Clock clk: 50 MHz on the board`]);   // (its RX its serial terminal's)
   // the power switch off: the board dark; off and on again: its design started again, a detent after it counted from 0
   const off = await ok({ project: 'io', device: d, time_ns: 12e6, controls: [{ node: d, control: 'rot', value: 1, at_ns: 1e5 }, { node: d, control: 'power', on: false, at_ns: 5e5 }] });
   assert.deepEqual([off.data.boards[d].off, off.data.boards[d].leds], [true, []]);

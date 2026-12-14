@@ -17,6 +17,8 @@ import { emulateNodesOf } from '/core/bench-alone.js';
 import { BENCH_PATH } from '/core/bench-doc.js';
 import { MICROBIT_BUTTONS } from './emulator-microbit-art.js';
 import { singleBenchSystem, bareChipRefusal } from '/core/project-bench-model.js';
+import { knobSteps } from '/core/bench-emu-fpga-io.js';
+import { fpgaNotes } from '/core/fpga-note.js';
 
 /** The run's name in the console (as the MCP's try_it says it). */
 const BENCH_RUN = 'Try it: bench';
@@ -46,7 +48,14 @@ export async function startBenchTry({ path, root, render, model, single = null }
   const R = await (await import('./bench-emu-open.js')).prepareBenchRun(s.file, single ? () => s.system : null, { nodes, models: choice?.models ?? null, as: 'Try it', reopen: false });
   if (!R || S.project?.name !== pj) return null;
   const { mountSystemEmulator, statusPace } = await import('./bench-emu-view.js');
-  const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x, o) => R.prepare(x, o), models: () => R.models(),   // (o: each FPGA's engine and timing divider, #8462)
+  // (each FPGA's clock and what the run does not show, said once, its first run, #8496: core/fpga-note.js)
+  let noted = false;
+  const prepare = async (x, o) => {
+    const r = await R.prepare(x, o);
+    if (!noted && r && !r.error) { noted = true; for (const line of fpgaNotes(r.system ?? x, r.inputs)) uiLog(`${BENCH_RUN}: ${line}`, 'info'); }
+    return r;
+  };
+  const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x, o) => prepare(x, o), models: () => R.models(),   // (o: each FPGA's engine and timing divider, #8462)
     onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => render(),
     // (Run to Cursor's line, #8372 phase 3: the cursor's of the file's editor, when it is open, as the System Emulator's)
     cursor: (file) => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; },
@@ -103,6 +112,7 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
   let shown = 0;   // (its time as the status line shows it)
   const ins = {};   // (each board's switches and buttons as set, { node: { sw0: true } })
   const presses = {};   // (each FPGA button's presses counted: a let go's hold ended shows it up unless pressed again since, #8457)
+  const knobs = {};   // (each board's knob's detents turned, its mark's angle, #8496)
   const boards = () => v.boards();
   const bench = () => boards().find((b) => b.id === id());
   const mine = () => { const b = bench(); return b ? v.state()?.boards?.[b.id] ?? null : null; };
@@ -152,6 +162,14 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
         v.hold(node, x.pin, !!on, { fpga: true, released: () => { if (presses[n] === press) { mine[key] = false; render(); } } });
       } else if (x) v.set(node, x.pin, on ? 1 : 0);
     },
+    /** A board's rotary encoder turned a detent (`dir` 1 clockwise, -1 anticlockwise, #8496), as the Board Emulator's knob;
+     *  a knob its design does not read stays where it is. */
+    turn(id, dir) {
+      const node = part(id)?.label || id, b = boards().find((x) => x.id === node && x.wiring), pin = (res) => b?.inputs.find((x) => x.res === res)?.pin;
+      if (!pin('rot_a') || !pin('rot_b')) return;
+      v.sequence(node, knobSteps(dir, pin('rot_a'), pin('rot_b')));   // (core/bench-emu-fpga-io.js: the MCP's rot control's)
+      knobs[node] = (knobs[node] ?? 0) + dir;
+    },
     /** A board's analog part (`res`: the Explorer 16/32's R6, its TC1047A, #8362) a step down (dir −1) or up (1): R6 a
      *  twentieth of its travel, the temperature a degree, within their ranges. */
     nudge(id, res, dir) {
@@ -166,7 +184,7 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
       return Object.fromEntries(model().parts.flatMap((p) => {
         const node = p.label || p.id;
         if (terms.has(node)) return [[p.id, { text: text[node] ?? '' }]];   // (a Terminal: its text received)
-        return partDefOf(p)?.kind === 'board' ? [[p.id, { ...st[node], ins: ins[node] ?? {} }]] : [];
+        return partDefOf(p)?.kind === 'board' ? [[p.id, { ...st[node], ins: ins[node] ?? {}, knob: knobs[node] ?? 0 }]] : [];
       }));
     },
     /** A line typed into a Terminal (its part `id`), sent with its newline, as the Emulator's terminal sends it. */

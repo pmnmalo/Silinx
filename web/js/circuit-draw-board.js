@@ -35,6 +35,7 @@ import { basys2Art, basys2Places } from './emulator-basys2.js';
 import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
 import { makeDigit } from './emulator-style.js';
 import { resourceSignal } from '/core/bench-signals.js';
+import { ENCODER_DETENTS } from '/core/circuit-encoder.js';
 import { headerSignals } from './board-header-signals.js';
 import { drawBoardChip, hasBoardChip } from './circuit-draw-board-chip.js';
 
@@ -263,6 +264,22 @@ function placed(art, q, live = null) {
   else if (q.kind === 'power' && q.round) art.append(sv('circle', { ...named, cx: x, cy: y + 13, r: 13, class: 'circ-bd-pow-red' }));
   else if (q.kind === 'power') art.append(sv('rect', { ...named, x: x - 8, y, width: 16, height: 36, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x - 7, y: y + 2, width: 14, height: 15, rx: 1, class: 'circ-bd-pow-knob' }));
   else if (q.kind === 'lcd') lcdCells(art, q, live);   // (its character LCD's text, #8372)
+  else if (q.kind === 'knob') knobPart(art, q, live);   // (its rotary encoder, #8496)
+}
+
+// a board's rotary encoder on the bench (#8496: the Spartan-3E's and -3A's Starter Kits'), turned as a circuit's encoder
+// is (web/js/circuit-draw-encoder.js): its knob, its mark at its angle (`live.knob` its detents, a detent 18°), pushed
+// while held (rot_center, a button's input), ↺ and ↻ on its sides a detent each way (data-input bd-turn, data-lever −1 or
+// 1; tried on the bench only); q its middle x and its top y, `r` its radius
+function knobPart(art, q, live) {
+  const { x, r } = q, cy = q.y + r, on = !!live?.ins?.rot_center0, angle = (((live?.knob ?? 0) % ENCODER_DETENTS) * 360) / ENCODER_DETENTS;
+  const input = (kind, res, lever) => (live ? { 'data-input': kind, 'data-res': res, 'data-lever': String(lever) } : {});
+  art.append(sv('g', { class: `circ-enc-knob circ-bd-knob${on ? ' down' : ''}`, 'data-part': 'rot', ...input('bd-btn', 'rot_center', 0) },
+    sv('circle', { cx: x, cy, r }),
+    sv('line', { x1: x, y1: cy, x2: x, y2: cy - r * 0.85, class: 'circ-enc-mark', transform: `rotate(${angle} ${x} ${cy})` })));
+  if (live) art.append(...[['↺', -1, 'rot-ccw'], ['↻', 1, 'rot-cw']].map(([glyph, dir, part]) => sv('g', { class: 'circ-enc-turn circ-bd-turn', 'data-part': part, ...input('bd-turn', 'rot', dir) },
+    sv('circle', { cx: x + dir * r * 1.75, cy: cy - r * 1.1, r: r * 0.45 }),
+    sv('text', { x: x + dir * r * 1.75, y: cy - r * 1.1 + r * 0.22, 'text-anchor': 'middle', 'data-no-i18n': 'true', style: `font-size: ${Math.round(r * 0.6)}px` }, glyph))));
 }
 
 // a board's character LCD on the bench's Try it (#8372: the Spartan-3E's and -3A's Starter Kits', the DE2-115's): its two

@@ -116,6 +116,8 @@ export function s3ePlaces(board) {
   }
   // (its character LCD's 16 x 2 cells: the bench's drawing writes its text there, #8372)
   at('lcd', LCD.x + LCD.w / 2, LCD.y + LCD.h / 2 - 32, { cellW: LCD.cellW, cellH: LCD.cellH, cw: LCD.cw, ch: LCD.ch });
+  // (its rotary encoder's knob, in its body's middle: turned on the bench as a circuit's encoder is, #8496)
+  if (board.resources.some((r) => r.name === 'rot_a')) at('knob', KNOB[0], KNOB[1] - 16, { r: 16 });
   return out;
 }
 s3eLayout.lcd = true;   // the layout shows the character LCD

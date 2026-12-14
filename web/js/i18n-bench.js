@@ -207,6 +207,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(Try it: [\w$]+(?:, [\w$]+)*): ([A-Za-z]\w*): ((?:the design is (?:compiled|simulated) |the event-driven engine by default )[\s\S]+)$/, (m, w, id, x) => `${runName(w)}: ${id}: ${t(x)}`],
   // (an FPGA's Watch: its signals no longer in the design, #8170)
   [/^(Try it: [\w$]+(?:, [\w$]+)*): ([A-Za-z]\w*): (the Watch's signals .+: no longer in the design, left out\.)$/, (m, w, id, x) => `${runName(w)}: ${id}: ${t(x)}`],
+  // (each FPGA's clock and what the run does not show, #8496: core/fpga-note.js; the note as under the old view's board)
+  [/^(Try it: [\w$]+(?:, [\w$]+)*): ([A-Za-z]\w*): ((?:Clock .+ MHz on the board|Manual clock .+: one edge per press|No clock input found)[\s\S]*)$/, (m, w, id, x) => `${runName(w)}: ${id}: ${t(x)}`],
   [/^Try it \((.+)\)$/, 'Experimentar ($1)'], [/^Simulate \((.+)\)$/, 'Simular ($1)'], [/^1\/(\d+) of real time$/, '1/$1 do tempo real'],
   [/^(\S+): (Behavioral \(RTL\)|Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)$/, (m, n, x) => `${n}: ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[x]}`],
   // (the System's run's time, its Simulation Properties', #5581)

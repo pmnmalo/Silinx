@@ -5,7 +5,7 @@
 import { partDef, nudged } from '/core/circuit-parts.js';
 
 /** The input t ({ id, input, lever }: the part's under the pointer) of the pointer event e set in the simulation `sim` (M:
- *  the circuit; tryIt: its Try it's { setInput, runSim, turn, scopeInput, boardInput, boardNudge, terminalLine }): a button's press, { kind: 'press', id,
+ *  the circuit; tryIt: its Try it's { setInput, runSim, turn, scopeInput, boardInput, boardNudge, boardTurn, terminalLine }): a button's press, { kind: 'press', id,
  *  lever } (a board's, 'bd-press', its res), the drag that releases it; else null. */
 export function tryInput(t, e, { M, sim, tryIt }) {
   const { setInput, runSim } = tryIt;
@@ -24,6 +24,8 @@ export function tryInput(t, e, { M, sim, tryIt }) {
   else if (t.input === 'term') { e.preventDefault(); tryIt.terminalLine(t.id, e.target.closest('[data-input=term]')); }
   // (a board's part set by its − and +, on the bench's run: the Explorer 16/32's R6 and TC1047A, #8362)
   else if (t.input === 'bd-nudge') tryIt.boardNudge(t.id, t.res, t.lever);
+  // (a board's knob's ↺ and ↻, on the bench's run, #8496: a detent each way, as an encoder's)
+  else if (t.input === 'bd-turn') tryIt.boardTurn(t.id, t.lever);
   else if (t.input === 'bd-btn') { tryIt.boardInput(t.id, t.res, t.lever, true); return { kind: 'bd-press', id: t.id, res: t.res, lever: t.lever }; }
   else if (t.input === 'switch') setInput(t.id, !sim.inputs()[t.id]);
   else if (t.input === 'dip') setInput(t.id, !sim.inputs()[t.id][t.lever], t.lever);

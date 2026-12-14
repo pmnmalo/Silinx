@@ -2083,6 +2083,16 @@ Try it and a device's Try it are this section's runs (#8051's phase 5).
   drawing, on its glass, its custom characters drawn from their dots, nothing while it is off (#8372, the maintainer's
   decision of 2026-12-14, "No desenho da placa": the board's `lcd` place, `web/js/circuit-draw-board.js` `lcdCells`), as
   the Explorer 16/32's LCD is.
+- **Its rotary encoder** (the Spartan-3E's and -3A's Starter Kits') is turned on the board's drawing (#8496): its knob
+  where the board has it, pressed as a button (ROT_CENTER), and ↺ / ↻ beside it, as a circuit's encoder turns: a click a
+  detent (ROT_A and ROT_B in quadrature, `core/bench-emu-fpga-io.js` `knobSteps`, the MCP's `try_it` `rot` control's),
+  its mark turned 18° a detent; a knob its design does not read does not turn.
+- **Its clock in the console** (#8496: the old view's note under its board): once, when Try it first runs, a line per
+  FPGA, `Try it: bench: <node>: Clock clk: 50 MHz on the board` (assumed when its constraints have none, a manual clock's
+  buttons, or no clock), and after it `· not emulated: …` the parts its design wires that the run does not show (not its
+  LEDs, digits, switches, buttons, knob, its LCD when its drawing writes it, its VGA monitor, its serial port's lines);
+  an information, no warning (`core/fpga-note.js`; the MCP's `try_it` gives the same in its result's `notes`). The bench's
+  Try it mounts no board of the old view: it runs its boards headless.
 - **One list of rates** for every Try it: Real time, Max speed (the scheduler's windows run unpaced), ½, 1/10, 1/100 and
   1/1000 of real time; a bench holding one FPGA and no processor has its clock's rates too (100 kHz … 1 Hz: the FPGA's
   clock slowed).

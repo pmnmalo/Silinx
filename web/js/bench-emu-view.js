@@ -377,7 +377,7 @@ export function mountSystemEmulator(host, opts) {
       holds.release(key, { until, now: clock.now, go: () => { ready?.set(node, pin, 0); released?.(); } });
     },
     send(node, bytes) { const rb = reals.get(node); if (rb?.connected()) rb.send(bytes); else ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785; a real board's while joined, #8475)
-    terminals: () => ready?.terminals ?? [], more: () => more.el,   // (its ⋮, When hidden: the bench's Try it bar's too, #8476)
+    terminals: () => ready?.terminals ?? [], more: () => more.el, sequence: (node, steps) => ready?.sequence?.(node, steps),   // (its ⋮, When hidden: the bench's Try it bar's too, #8476; an FPGA board's levels in time: a knob's turn, #8496)
     /** The boards it runs (core/bench-emu.js emulationBoards'), and the rate against real time it keeps (load: its text). */
     boards: () => boards,
     load: () => (rate != null && running ? loadText(devices(), rate) : null),

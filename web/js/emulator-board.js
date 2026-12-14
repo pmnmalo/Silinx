@@ -10,6 +10,7 @@ import { ledNumbers } from '/core/emulate.js';
 import { mountTouchControls } from './emulator-touch.js';
 import { noMenu } from './emulator-pcb.js';
 import { headerSignalsOn } from './board-header-signals.js';
+import { fpgaNote } from '/core/fpga-note.js';
 
 /** { digits, leds, powerSwitches, vgaWired } of mountEmulator (compiled(), knobEnd(), lcdView(), powered(), running(): its current values;
  *  vgaDrawn(): whether its VGA monitor is drawn, its pins then not listed as not emulated, compiled() by default: the System
@@ -121,12 +122,8 @@ export function mountBoardParts(ctx) {
     return el;
   };
   const vgaWired = vgaPins(wiring, board);
-  const notEmulated = board.resources.filter((r) => !['led', 'sw', 'btn', 'seg', 'dp', 'an', 'hex', 'rot'].includes(wiring.bits.find((b) => b.res === r)?.kind) && r.group !== 'Clock'
-    && !(r.group === 'LCD' && BOARD_LAYOUTS[board.id]?.lcd) && !(r.group === 'VGA' && vgaWired && (ctx.vgaDrawn ?? compiled)())
-    && wiring.bits.some((b) => b.res === r)).map((r) => r.name);
-  const clockNote = (wiring.clocks.length ? `Clock ${wiring.clocks.map((c) => c.port).join(', ')}: ${+(1e6 / period).toFixed(3)} MHz on the board${wiring.clocks[0].guessed ? ' (not in the UCF: assumed)' : ''}`
-    : manual.length ? `Manual clock ${manual.map((b) => `${b.port} (${b.res.name.toUpperCase()})`).join(', ')}: one edge per press` : 'No clock input found')
-    + (notEmulated.length ? ` · not emulated: ${notEmulated.join(', ')}` : '');
+  // (its clock and what it does not show: core/fpga-note.js, the bench's console line's too, #8496)
+  const clockNote = fpgaNote({ board, wiring, period, manual, lcd: !!BOARD_LAYOUTS[board.id]?.lcd, vga: (ctx.vgaDrawn ?? compiled)() });
 
   const layout = BOARD_LAYOUTS[board.id];
   if (layout) {
