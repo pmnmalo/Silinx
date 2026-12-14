@@ -1166,7 +1166,10 @@ pressed while held and held for its processor as the Explorer's (`bd-btn`, by it
 its pin, as the old Try it view's (#8517, `web/js/circuit-draw-tips.js`): the Explorer's "LED D3 (RA0)", "Button S3
 (RD6)", its LCD's (its PMP's pins), R6's and the TC1047A's; a LaunchPad's "D1 (P1.0)", "S1 (P1.3, 0 while pressed)"; the
 Nucleo's "B1 USER (PC13, 0 while pressed)"; the micro:bit's "Button A (P5)"; a board's own LED, "LED L (D13)", "LED (GP25)",
-"LD2 (PA5)", and its power LED, "Power"; in Portuguese too. A board's RGB LEDs are places of its board too (#8363: red, green and
+"LD2 (PA5)", and its power LED, "Power"; in Portuguese too. A board's header pins show their
+levels while it runs (#8514, the old Try it view's): each pin drawn high or low as its program drives it (an ESP32's GPIO2
+set high, its UART's TX idle high), with no level when nothing drives it, by the pin's name (GPIO2, GP0, D13), as the circuit's
+own pins are. A board's RGB LEDs are places of its board too (#8363: red, green and
 blue, numbered after its LEDs), drawn and lit on the bench as its other LEDs. A board's WS2812 (#8368: the Tang Nano 20K's,
 its `rgb_led`, marked `extra.ws2812`) is no LED lit by its pin's level but a serial LED: its pin's changes recorded by the
 compiled engine (`watch.ws2812`) and decoded as the Worldsemi WS2812B datasheet times them (`core/ws2812.js`, its

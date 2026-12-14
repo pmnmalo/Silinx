@@ -147,7 +147,9 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
     analog: false,
     inputs: () => mine()?.inputs ?? {},
     outputs: () => ({}),
-    pin: () => null,
+    /** A board's header pin's level (its part `id`'s pin `n`, by its name: GPIO2, GP0, D13), '1' or '0' as its run drives
+     *  it (the circuit's levels), null when nothing does, as the old Try it view's header showed it (#8514); a chip's none. */
+    pin(id, n) { const p = part(id), name = partDefOf(p)?.pins?.find((q) => q.n === n)?.name, lv = v.state()?.boards?.[p?.label || id]?.pins?.[name]; return lv === 0 || lv === 1 ? String(lv) : null; },
     leds: of('leds'), lcds: of('lcds'), oleds: of('oleds'), sensors: of('sensors'), servos: of('servos'), buzzers: of('buzzers'), shields: of('shields'),
     steppers: of('steppers'), sds: of('sds'), sonars: of('sonars'), pirs: of('pirs'), dhts: of('dhts'), serials: of('serials'),
     meters: () => ({}), lampMeans: () => ({}), pmods: () => null,

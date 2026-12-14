@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { newSystem } from '../../core/bench-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { tryWholeBench } from './try-device.js';
+import { tryBenchItself, boardArtOf } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { benchSaved } from './system-helpers.js';
 
@@ -252,26 +252,31 @@ uiTest('#5495 the uart-fpga-esp32 example: Simulate Bench, its hello echoed by t
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-uiTest('#5495 Try it: bench: the ESP32 DevKitC drawn, its headers\' pins each its level (its program\'s GPIO2 high, its UART\'s TX idle high), its power LED; Portuguese', E, async (page) => {
-  const EMU = '.doc:not([hidden]) .sys-emu';
+// (on the bench's drawing since #8503: the board's art, its headers' pins the circuit's, each at its level, #8514; the old
+// view's board note "ESP32 DevKitC — esp32 · ESP32-WROOM-32, MicroPython (behavioural)" none there, the console says how
+// its program runs)
+uiTest('#5495 #8514 Try it: bench: the ESP32 DevKitC drawn, its headers\' pins each its level (its program\'s GPIO2 high, its UART\'s TX idle high), its power LED; Portuguese', E, async (page) => {
   await benchProject(page, 'EspEmu', ['from machine import Pin, UART', 'import time', 'u = UART(2, 9600)', 'Pin(2, Pin.OUT).value(1)', 'Pin(4, Pin.OUT).value(0)', 'while True:', '    time.sleep_ms(1)', '    u.any()', ''].join('\n'));
-  await tryWholeBench(page);
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=esp32] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the board', timeout: 60000 });
-  assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench.circ.json');
-  assert.deepEqual(await page.eval((e) => { const b = document.querySelector(`${e} [data-node=esp32]`), r = b.querySelector('.emu-pcb').getBoundingClientRect(), svg = b.querySelector('.emu-pcb svg').innerHTML;
-    return [b.querySelectorAll('.sys-pin').length, Math.round(r.width), Math.round(r.height), b.querySelector('.emu-board-note').textContent, !!b.querySelector('.sys-esp-power'),
-      ['ESP32-WROOM-32', 'ESP32-DevKitC V4', 'EN', 'BOOT', '>VP<', '>TX<', '>CLK<'].filter((t) => !svg.includes(t.startsWith('>') ? t : `>${t}<`))]; }, EMU),
-  [26, 704, 362, 'ESP32 DevKitC — esp32 · ESP32-WROOM-32, MicroPython (behavioural)', true, []]);   // (fitted to Try it's room: its side panels folded while it runs, #8138)
-  await page.waitFor((e) => ['GPIO2', 'GPIO17'].every((p) => document.querySelector(`${e} [data-node=esp32] .sys-pin[data-pin=${p}]`)?.classList.contains('high'))
-    && document.querySelector(`${e} [data-node=esp32] .sys-pin[data-pin=GPIO4]`)?.classList.contains('low'), [EMU], { what: 'its pins\' levels', timeout: 60000 });
-  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench.circ.json').emulator.state());
-  assert.deepEqual([s.boards.esp32.pins.GPIO2, s.boards.esp32.pins.GPIO4, s.boards.esp32.pins.GPIO5, s.boards.esp32.led, s.warnings, s.errors], [1, 0, null, undefined, [], []]);
-  // (a pin's dot under its header's pad: GPIO2 the 15th of J3, along the top edge)
-  assert.deepEqual(await page.eval((e) => { const b = document.querySelector(`${e} [data-node=esp32] .emu-pcb`).getBoundingClientRect(), d = document.querySelector(`${e} [data-node=esp32] .sys-pin[data-pin=GPIO2]`).getBoundingClientRect();
-    return [Math.round(d.x + d.width / 2 - b.x), Math.round(d.y + d.height / 2 - b.y)]; }, EMU), [41 + 14 * 24, 12].map((v) => Math.round(v * 704 / 514)));   // (the board's units at its drawn width)
+  await tryBenchItself(page);
+  const id = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => (p.label || p.id) === 'esp32').id);
+  const art = await boardArtOf(page, 'esp32');
+  const part = `.doc:not([hidden]) .circ-canvas [data-id="${id}"]`;
+  assert.deepEqual(await page.eval((a, s) => { const svg = document.querySelector(a).innerHTML;
+    return [document.querySelectorAll(`${s} circle.circ-pin`).length, [...document.querySelectorAll(`${a} .circ-bd-led`)].map((e) => e.getAttribute('class')),
+      ['ESP32-WROOM-32', 'ESP32-DevKitC V4', 'EN', 'BOOT', '>VP<', '>TX<', '>CMD<'].filter((t) => !svg.includes(t.startsWith('>') ? t : `>${t}<`))]; }, art, part),
+  [38, ['circ-bd-led circ-bd-on'], []]);   // (its 38 header pins; its power LED lit, no LED of its own)
+  // (a header pin's level, by its name in its tip: "<id> pin n (GPIO2)…")
+  const levels = () => page.eval((s) => ['GPIO2', 'GPIO17', 'GPIO4', 'GPIO5'].map((n) => { const c = [...document.querySelectorAll(`${s} circle.circ-pin`)].find((e) => e.querySelector('title')?.textContent.includes(`(${n})`)); return ['lv1', 'lv0', 'lvz', 'lvx'].find((k) => c.classList.contains(k)) ?? null; }), part);
+  for (let k = 0; k < 100 && JSON.stringify(await levels()) !== '["lv1","lv1","lv0",null]'; k++) await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(await levels(), ['lv1', 'lv1', 'lv0', null]);   // (GPIO2 high, GPIO17 its UART's TX idle high, GPIO4 low, GPIO5 none)
+  const b = await page.eval((i) => window.Silinx.active.circuitEditor.sim().boards()[i], id);
+  assert.deepEqual([b.pins.GPIO2, b.pins.GPIO4, b.pins.GPIO5, b.led], [1, 0, null, undefined]);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^Try it/.test(t))),
+    ['Try it: bench: compiling…', 'Try it: bench: esp32, term ready, 1 board(s).', 'Try it: bench: ESP32 esp32: MicroPython on this thread (JSPI).']);
+  // in Portuguese: its Try it panel's terminals
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor((e) => /comportamental/.test(document.querySelector(`${e} [data-node=esp32] .emu-board-note`)?.textContent || ''), [EMU], { what: 'Portuguese' });
-  assert.equal(await page.eval((e) => document.querySelector(`${e} [data-node=esp32] .emu-board-note`).textContent, EMU), 'ESP32 DevKitC — esp32 · ESP32-WROOM-32, MicroPython (comportamental)');
+  await page.waitFor(() => /TERMINAIS/.test(document.querySelector('.doc:not([hidden]) .circ-simbar .try-body')?.innerText || ''), [], { what: 'Portuguese' });
+  assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .circ-simbar .try-body').innerText), /esp32 · MicroPython REPL \(USB\)\nPlaca Real…\nterm · 9600 8N1\nPlaca Real…/);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
