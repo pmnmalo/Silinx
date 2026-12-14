@@ -2157,8 +2157,9 @@ rate, or its HDL at a reduced rate) and, with a 7-segment display, the display's
 engine is the user's preference, not the project's (not kept in Try it Properties).
 
 **A lone device's Try it: the toolbar and the flow** (#8051's phase 5b, its second part): a lone device's Try it runs its
-top module (another module selected: "Try it runs the top module '<top>', not the selected module '<sel>'.", OK or
-Cancel); its Processes (the Design pane's, Implement's) have no Try it row (#8444, the maintainer's: they had one). The main toolbar's **Try it** and its design flow's step **Try it** ("Try it: the design on its
+top module, whatever module the Design pane has selected, with no question (#8467, the maintainer's: #223 asked
+first, OK or Cancel). The Implementation tab's processes and the device's row menu always run the top, the tree's row naming it, and so do the
+toolbar's Implement and Try it; its Processes (the Design pane's, Implement's) have no Try it row (#8444, the maintainer's: they had one). The main toolbar's **Try it** and its design flow's step **Try it** ("Try it: the design on its
 board") are the project's Try it (`web/js/try-it.js` `tryProject`), a
 lone device on its board, a bench of several devices' whole bench; enabled with a top module or a bench,
 hidden in a project with no device, as before. The Tools menu has no board view of its own (Try it is the device's row's menu's and the

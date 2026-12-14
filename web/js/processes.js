@@ -137,8 +137,8 @@ function selectionProcesses(sel, view) {
     { id: 'tb-wiz', label: 'Create Test Bench (Wizard)…', ico: 'template', run: () => testBench(mod) },
     ...(cp.length ? [] : [{ id: 'cmodel-sim', label: 'View C Model', ico: 'process', run: () => openCModel(mod) }]),   // (#1530)
   ];
-  // synthesis, implementation and emulation work on the project's top module (onTop: what they do to
-  // it, said before running when another module is selected, #223)
+  // synthesis, implementation and emulation work on the project's top module (the selected one's no question since
+  // #8467: the Implementation tab's tree and the device's menu run the top, its row naming it; #223 asked before)
   const top = S.project.top || mod;
   return [
     ...cp,
@@ -290,25 +290,8 @@ function renderProcessTree(host, defs) {
 const ISE_PROCS = FLOW_PROCS;
 export async function runProcess(p) {
   if (procState.busy && ISE_PROCS.includes(p.id)) { logError('An implementation is already running (use Stop to cancel it)'); return; }
-  if (p.onTop && !await topConfirmed(p.label, p.onTop)) return;
   try { await p.run(); }
   catch (e) { uiLog(`ERROR: ${e.message}`, 'err'); console.error(e); }
-}
-
-// Synthesis, implementation and emulation work on the project's top module (#223): when the module
-// selected in the Design pane is another one, the user is told first (OK runs it on the top, Cancel
-// does nothing). title: the process; verb: what it does to the top ('implements', 'synthesizes', 'emulates').
-export async function topConfirmed(title, verb) {
-  const top = S.project?.top, sel = panes.sel?.module;
-  if (implTop()) return true;   // (Implement's processes are the top's, #1208)
-  if (!top || !sel || sel.toLowerCase() === top.toLowerCase()) return true;
-  return !!await dialog({
-    title, width: 460,
-    body: h('div', { class: 'msg msg-warn' }, h('div', { class: 'msg-icon' }, '!'), h('div', { class: 'msg-text' },
-      h('div', {}, `${title} ${verb} the top module '${top}', not the selected module '${sel}'.`),
-      h('div', { class: 'hint' }, 'Another module becomes the top with Set as Top Module (its right-click menu).'))),
-    buttons: [{ label: 'OK', value: true, primary: true }, { label: 'Cancel', value: null }],
-  });
 }
 
 export function setStatus(id, st) { procState.status[id] = st; renderProcesses(); }

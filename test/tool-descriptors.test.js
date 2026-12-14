@@ -129,17 +129,18 @@ test('#2311 the iCE40: what it does not have is absent, not disabled (its post-s
   assert.equal(find(t, 'par').label, 'Place & Route');
 });
 
-test('#2311 a node\'s labels, icons and what it says to the top, as they were', () => {
+test('#2311 a node\'s labels and icons, as they were (nothing said to the top since #8467: #223\'s question gone)', () => {
   const t = built(SILINX);
-  const f = id => { const { label, ico, onTop } = find(t, id); return [label, ico, onTop]; };
-  assert.deepEqual(f('rtl'), ['View RTL Schematic', 'schematic', undefined]);
-  assert.deepEqual(f('tech'), ['View Technology Schematic', 'schematic', 'synthesizes']);
-  assert.deepEqual(f('check'), ['Check Syntax', 'process', undefined]);
-  assert.deepEqual(f('synth'), ['Synthesize - Yosys', 'process', 'synthesizes']);
-  assert.deepEqual(f('impl'), ['Implement Design', 'process', 'implements']);
-  assert.deepEqual(f('fpgaview'), [EXTRA_STEPS.fpgaview, 'chip', 'implements']);
-  assert.deepEqual(f('config'), ['Configure Target Device', 'impact', undefined]);
-  assert.deepEqual(f('bitgen'), ['Generate Programming File', 'process', 'implements']);
+  const f = id => { const { label, ico } = find(t, id); return [label, ico]; };
+  assert.deepEqual(f('rtl'), ['View RTL Schematic', 'schematic']);
+  assert.deepEqual(f('tech'), ['View Technology Schematic', 'schematic']);
+  assert.deepEqual(f('check'), ['Check Syntax', 'process']);
+  assert.deepEqual(f('synth'), ['Synthesize - Yosys', 'process']);
+  assert.deepEqual(f('impl'), ['Implement Design', 'process']);
+  assert.deepEqual(f('fpgaview'), [EXTRA_STEPS.fpgaview, 'chip']);
+  assert.deepEqual(f('config'), ['Configure Target Device', 'impact']);
+  assert.deepEqual(f('bitgen'), ['Generate Programming File', 'process']);
+  for (const id of ids(t)) assert.equal(find(t, id).onTop, undefined, id);
   for (const id of Object.keys(EXTRA_STEPS)) assert.equal(find(t, id).label, EXTRA_STEPS[id], id);
 });
 

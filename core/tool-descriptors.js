@@ -32,30 +32,29 @@ const upTo = step => CHAIN.slice(0, CHAIN.indexOf(step) + 1);
 // (the Design Summary, the User Constraints, the Board Emulator); else what it runs is the action of its id; `optional`,
 // not every source or interface has that action (the node is left out then).
 const proc = (id, label, more = {}, children) => ({ id, label, ico: 'process', ...more, ...(children && { children }) });
-const simModel = (id, onTop) => proc(id, EXTRA_STEPS[id], { onTop, optional: true });
-const implement = { onTop: 'implements' };
+const simModel = id => proc(id, EXTRA_STEPS[id], { optional: true });
 const XILINX_TREE = [
   { part: 'summary' },
   { part: 'constraints' },
-  proc('synth', 'Synthesize', { onTop: 'synthesizes', flow: upTo('synth') }, [
+  proc('synth', 'Synthesize', { flow: upTo('synth') }, [
     proc('rtl', 'View RTL Schematic', { ico: 'schematic' }),
-    proc('tech', 'View Technology Schematic', { ico: 'schematic', onTop: 'synthesizes' }),
+    proc('tech', 'View Technology Schematic', { ico: 'schematic' }),
     proc('check', 'Check Syntax'),
     proc('cmodel', 'View C Model', { optional: true }),
-    simModel('postsynth', 'synthesizes'),
+    simModel('postsynth'),
   ]),
-  proc('impl', 'Implement Design', { ...implement, flow: upTo('par') }, [
-    proc('translate', 'Translate', { ...implement, flow: upTo('translate') }, [simModel('posttrans', 'implements')]),
-    proc('map', 'Map', { ...implement, flow: upTo('map') }, [simModel('postmap', 'implements')]),
-    proc('par', 'Place & Route', { ...implement, flow: upTo('par') }, [
-      proc('trce', EXTRA_STEPS.trce, implement),
-      proc('xpwr', EXTRA_STEPS.xpwr, implement),
-      simModel('postpar', 'implements'),
-      proc('pin2ucf', EXTRA_STEPS.pin2ucf, implement),
-      proc('fpgaview', EXTRA_STEPS.fpgaview, { ...implement, ico: 'chip' }),
+  proc('impl', 'Implement Design', { flow: upTo('par') }, [
+    proc('translate', 'Translate', { flow: upTo('translate') }, [simModel('posttrans')]),
+    proc('map', 'Map', { flow: upTo('map') }, [simModel('postmap')]),
+    proc('par', 'Place & Route', { flow: upTo('par') }, [
+      proc('trce', EXTRA_STEPS.trce),
+      proc('xpwr', EXTRA_STEPS.xpwr),
+      simModel('postpar'),
+      proc('pin2ucf', EXTRA_STEPS.pin2ucf),
+      proc('fpgaview', EXTRA_STEPS.fpgaview, { ico: 'chip' }),
     ]),
   ]),
-  proc('bitgen', 'Generate Programming File', { ...implement, flow: upTo('bitgen') }),
+  proc('bitgen', 'Generate Programming File', { flow: upTo('bitgen') }),
   // (no Try it: the device's menu's and the toolbar's, not the Implementation tab's, #8444; a row here before, #8051)
   proc('config', 'Configure Target Device', { ico: 'impact' }, [
     proc('impact', 'Manage Configuration Project (iMPACT)', { ico: 'impact' }),

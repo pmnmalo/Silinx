@@ -43,7 +43,7 @@ const PARTS = {
     'convertToSchematic', 'drawingsAsBase', 'setViewAsTop', 'viewSel', 'topOfView', 'schContextMenu'],
   'processes.js': ['STATUS_ICON', 'SUMMARY_PROC', 'openMode',
     'processDefs', 'selectionProcesses', 'renderProcesses', 'ISE_PROCS', 'runProcess',
-    'topConfirmed', 'setStatus', 'markStale', 'diagsFor', 'saveAll', 'checkSyntax', 'checkSyntaxInner',
+    'setStatus', 'markStale', 'diagsFor', 'saveAll', 'checkSyntax', 'checkSyntaxInner',
     'hdlDiagnostics', 'checkFileSyntax', 'SIM_MODEL_NAMES', 'STATUS_FILE',
     'sourcesFingerprint', 'synthFingerprint', 'loadUcfText', 'saveImplStatus', 'restoreImplStatus'],
   'design.js': ['renderHierarchy', 'clashBadge', 'viewOfModule', 'treeItem', 'selectRow', 'markSelRow', 'treeKeys',

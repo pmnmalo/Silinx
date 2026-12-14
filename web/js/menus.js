@@ -19,7 +19,7 @@ import { appLog, commandError, log } from './console.js';
 import { openProject, closeProject, recent, clearRecent, storageMenuItems } from './project.js';
 import { runImpl, stopProcesses } from './implement.js';
 import { setViewAsTop, topOfView, viewSel } from './drawings.js';
-import { checkSyntax, projectTool, runProcess, saveAll, topConfirmed } from './processes.js';
+import { checkSyntax, projectTool, runProcess, saveAll } from './processes.js';
 import { hasTask } from './tool-descriptors.js';
 import { flowOnly, noFlowReason } from './design-only.js';
 import { noDevice } from '/core/project-devices.js';
@@ -282,8 +282,8 @@ export function setupToolbar() {
     step('mCheck', 'Check', 'Check Syntax of the selected module', () => checkSyntax(mod(), designState.view === 'sim'), () => !!S.project && !!mod()),
     // (a project with no device and no module selected: its bench's circuit simulated, #8129)
     step('mWave', 'Simulate', 'Simulate Behavioral Model of the selected module', () => (mod() ? runSimulation(mod()) : runBench()), () => !!S.project && (!!mod() || noDevice(S.project))),
-    step('mBolt', 'Implement', 'Implement Top Module', async () => await topConfirmed('Implement', 'implements') && runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen']), () => !!S.project?.top && !procState.busy && toolHas('impl') && !noDevice(S.project)),
-    step('mBoard', 'Try it', 'Try it: the design on its board', async () => await topConfirmed('Try it', 'runs') && tryProject(), canTry, 'try'),   // (the Emulate task's step before #8051)
+    step('mBolt', 'Implement', 'Implement Top Module', () => runImpl(S.project.top, ['synth', 'translate', 'map', 'par', 'bitgen']), () => !!S.project?.top && !procState.busy && toolHas('impl') && !noDevice(S.project)),
+    step('mBoard', 'Try it', 'Try it: the design on its board', () => tryProject(), canTry, 'try'),   // (the Emulate task's step before #8051)
     step('mUpload', 'Program', 'Configure Target Device (iMPACT)', () => openImpact(), () => !S.project || !!projectTool().program),
   ));
   refreshSteps();

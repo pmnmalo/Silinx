@@ -102,7 +102,6 @@ export const PT = {
   // I/O Pin Planning without its top (#253)
   'Set the top module (a module\'s right-click menu: Set as Top Module), then open I/O Pin Planning again.': 'Defina o módulo de topo (no menu do botão direito de um módulo: Definir como Módulo de Topo) e abra de novo o Planeamento de Pinos de E/S.',
   'Correct its errors (Check Syntax), then open I/O Pin Planning again.': 'Corrija os seus erros (Verificar Sintaxe) e abra de novo o Planeamento de Pinos de E/S.',
-  'Another module becomes the top with Set as Top Module (its right-click menu).': 'Outro módulo passa a ser o de topo com Definir como Módulo de Topo (no seu menu do botão direito).',
   'Table': 'Tabela', 'Algebra': 'Álgebra', 'Base: its HDL is generated from it': 'Base: o seu HDL é gerado a partir daqui',
   'Generated from the schematic': 'Gerado a partir do esquemático', 'Generated from the state machine': 'Gerado a partir da máquina de estados',
   'Generated from the state diagram': 'Gerado a partir do diagrama de estados', 'Generated from the Boolean algebra': 'Gerado a partir da álgebra booleana',
