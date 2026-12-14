@@ -4,7 +4,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { BOARDS } from '../../server/devices.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -22,7 +22,8 @@ const forget = (page) => page.eval(async () => {
 const toggles = (page, root) => page.eval((r) => [...document.querySelectorAll(`${r} [data-module-toggle]`)].map((c) => [c.dataset.moduleToggle, c.getAttribute('aria-checked') === 'true', c.textContent.replace(/^✓/, '')]), root);   // (checkable menu items, #2846)
 const toggle = (page, root, id) => page.eval((r, i) => document.querySelector(`${r} [data-module-toggle="${i}"]`).click(), root, id);
 
-// the iCEBreaker with its Pmod modules, drawn alone (the boards' style in place: a Basys2's Try it opened first)
+// the iCEBreaker with its Pmod modules, drawn alone (the boards' style in place: a Basys2's Try it, on the bench's
+// drawing since #8372, run first)
 const ICE = BOARDS.find((x) => x.id === 'icebreaker');
 const mountAlone = (page) => page.eval(async (b) => {
   const [{ mountBoardParts }, { mountEmuModules }, { h }] = await Promise.all([import('/js/emulator-board.js'), import('/js/emulator-modules.js'), import('/js/dom.js')]);
@@ -46,7 +47,7 @@ uiTest('#2522 the iCEBreaker\'s modules: each hidden alone with its wires and pa
   await makeProject(env, { name: 'EmuModIce', board: 'basys2', files: { 'basys2/src/cnt.vhd': COUNTER }, top: 'cnt' });
   await page.openProject('EmuModIce');
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
-  await tryOwn(page);
+  await tryOwnOnBench(page);
   await mountAlone(page);
   assert.deepEqual(await toggles(page, '#alone'), [['display', true, 'Display'], ['switches', true, 'Switches']]);
   const state = () => page.eval(() => ({

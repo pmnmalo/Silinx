@@ -1,13 +1,13 @@
 // UI (#8074): the design's signals at an FPGA board's Pmod and header pins, everywhere the board is drawn, in design and
 // in Try it: uart-fpga's tx on the Basys2's JA2 (A3) and rx on its JA3 (J3) (web/js/board-header-signals.js). The bench's
 // Basys2 (web/js/circuit-draw-board.js): by its pins, none over its silkscreen nor over one another (#5636), the port in
-// the pin's tip; its bench's Try it, still there. The Board Emulator and I/O Pin Planning's Board view (their frames: an
-// SVG over the drawing), the System Emulator's FPGA board (uart-avr's). A board whose Pmods have two rows (the Arty A7:
+// the pin's tip; its bench's Try it, still there. A device's Try it (on the bench's drawing, #8372) and I/O Pin
+// Planning's Board view (an SVG over the drawing), a bench device's Try it (uart-avr's FPGA). A board whose Pmods have two rows (the Arty A7:
 // its outer row toward its edge, its inner row toward the board; a pin with no room, its port in its tip). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench, tryDeviceOnBench, boardArtOf, stopBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -45,27 +45,27 @@ uiTest('#8074 the bench\'s Basys2: tx and rx at its Pmod JA\'s pins, in design a
   assert.deepEqual(await bad(page), []);
 }, { timeout: 240000 });
 
-uiTest('#8074 Try it\'s board, I/O Pin Planning\'s Board view and the System Emulator\'s FPGA board: tx and rx at JA', E, async (page) => {
+uiTest('#8074 Try it\'s board, I/O Pin Planning\'s Board view and a bench FPGA\'s Try it: tx and rx at JA', E, async (page) => {
   await makeProject(env, { name: 'PmodEmu', template: 'uart-fpga' });
   await page.openProject('PmodEmu');
-  await tryOwn(page);
-  await waitPins(page, `${ED} .emu-pcb`, 'Try it\'s Pmods');
-  assert.deepEqual(await pinSignals(page, `${ED} .emu-pcb`), UART);
-  assert.deepEqual(await overlaps(page, `${ED} .emu-pcb`), []);
+  const node = await tryOwnOnBench(page), sel = await boardArtOf(page, node);
+  await waitPins(page, sel, 'Try it\'s Pmods');
+  assert.deepEqual(await pinSignals(page, sel), UART);
+  assert.deepEqual(await overlaps(page, sel), []);
+  await stopBench(page);
   // I/O Pin Planning's Board view
   await page.menu('Tools', 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins', [], { what: 'the planner' });
   await page.click(`${ED} .pin-planner .pp-bar .pp-view`, { text: 'Board' });
   await waitPins(page, `${ED} .pin-planner .pp-board`, 'the planner\'s Pmods');
   assert.deepEqual(await pinSignals(page, `${ED} .pin-planner .pp-board`), UART);
-  // the System Emulator's FPGA board (uart-avr's)
+  // a bench FPGA's Try it (uart-avr's)
   await makeProject(env, { name: 'PmodSysEmu', template: 'uart-avr' });
   await page.openProject('PmodSysEmu');
-  await page.click('#task-switch .task-btn[data-task="edit"]');   // (Try it's documents Design's, #8051)
-  await page.eval(async () => (await import('/js/bench-emu-open.js')).openSystemEmulator('bench.circ.json', null, { nodes: ['fpga'] }));
-  const EMU = `${ED} .sys-emu [data-node=fpga]`;
-  await waitPins(page, EMU, 'the System Emulator\'s Pmods');
-  assert.deepEqual(await pinSignals(page, EMU), UART);
+  await tryDeviceOnBench(page, 'fpga');
+  const fpga = await boardArtOf(page, 'fpga');
+  await waitPins(page, fpga, 'the bench FPGA\'s Pmods');
+  assert.deepEqual(await pinSignals(page, fpga), UART);
   assert.deepEqual(await bad(page), ['WARNING: Try it: fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)']);
 }, { timeout: 240000 });
 

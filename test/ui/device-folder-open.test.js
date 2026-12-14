@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest } from './harness.js';
-import { tryOwn } from './try-device.js';
+import { tryOwnOnBench } from './try-device.js';
 import { projectFromBench } from '../../core/device-settings.js';
 
 let env;
@@ -81,7 +81,7 @@ uiTest('An example\'s project in basys2/: synthesized, emulated and simulated fr
   await page.eval(async () => (await import('/js/implement.js')).runImpl('top', ['synth']));
   await page.waitFor(() => ['ok', 'warn', 'err'].includes(window.SilinxApp.S.status.synth), [], { what: 'the synthesis done', timeout: 300000 });
   assert.equal(await page.eval(() => window.SilinxApp.S.status.synth), 'ok');
-  await tryOwn(page);
+  await tryOwnOnBench(page);   // (Try it, on the bench's drawing, #8372)
   await page.eval(() => window.SilinxApp.runSimulation('tb_top'));
   await page.waitFor(() => !!window.SilinxApp.findDoc('isim:tb_top'), [], { what: 'the simulation open', timeout: 60000 });
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);

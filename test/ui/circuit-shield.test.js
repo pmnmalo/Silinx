@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { tryDeviceOnBench } from './try-device.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -64,21 +65,21 @@ uiTest('#6321 Circuit editor: the Multi-function Shield on the Uno: the Parts pa
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
-uiTest('#6321 Try it: the Uno and its Multi-function Shield in the System Emulator, a button pressed there', E, async (page) => {
+uiTest('#6321 Try it: the Uno and its Multi-function Shield on the bench\'s drawing, a button pressed there', E, async (page) => {
   await open(page, 'ShieldEmu');
   await page.leftTab('design');
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Simulate Node'), [], { what: 'its processes' });   // (no Try it row, #8444)
-  // (in the System Emulator's view: its row's Try it runs on the bench's drawing since #8372, the view kept until #8372's phase 6)
-  await page.eval(async () => (await import('/js/try-it.js')).tryIt({ node: { id: 'uno' } }, { emu: true }));
-  // (the emulator in the Design task, where Try it was run: the Emulate task's before #8051)
+  // (its row's Try it, on the bench's drawing, #8372)
+  await tryDeviceOnBench(page, 'uno');
+  // (in the Design task, where Try it was run: the Emulate task's before #8051)
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
-  const EMU = '.doc:not([hidden]) .sys-emu-circuit[data-node="bench"]';
-  await page.waitFor((e) => document.querySelector(`${e} [data-id=SH1] .circ-sh-pcb`), [EMU], { what: 'the shield emulated', timeout: 60000 });
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent.includes('⏸'), [], { what: 'running', timeout: 60000 });
-  await press(page, EMU, 0, 'pointerdown');
-  await page.waitFor((e) => document.querySelector(`${e} [data-id=SH1] [data-lever="0"] .circ-btn-cap.down`), [EMU], { what: 'S1 down', timeout: 20000 });
+  await page.waitFor((e) => document.querySelector(`${e} [data-id=SH1] .circ-sh-pcb`), [ED], { what: 'the shield', timeout: 60000 });
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .try-panel .sysemu-run')?.textContent.includes('⏸'), [], { what: 'running', timeout: 60000 });
+  await press(page, ED, 0, 'pointerdown');
+  await page.waitFor((e) => document.querySelector(`${e} [data-id=SH1] [data-lever="0"] .circ-btn-cap.down`), [ED], { what: 'S1 down', timeout: 20000 });
   await page.eval(() => window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
-  await page.waitFor((e) => !document.querySelector(`${e} [data-id=SH1] [data-lever="0"] .circ-btn-cap.down`), [EMU], { what: 'S1 up', timeout: 20000 });
+  await page.eval((ed) => document.querySelector(`${ed} .circ-canvas svg`)?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })), ED);
+  await page.waitFor((e) => !document.querySelector(`${e} [data-id=SH1] [data-lever="0"] .circ-btn-cap.down`), [ED], { what: 'S1 up', timeout: 20000 });
   assert.deepEqual(await problems(page), []);
 }, { timeout: 180000 });

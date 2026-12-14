@@ -49,7 +49,7 @@ import { sv } from './dom.js';
 import { drawCircuit } from './circuit-draw.js';
 import { encoderTurn } from '/core/circuit-encoder.js';
 import { nudged, sensePin, partDefOf } from '/core/circuit-parts.js';
-import { terminalViews } from './bench-emu-terms.js';
+import { terminalViews, termTexts } from './bench-emu-terms.js';
 import { headerPins } from './bench-emu-pins.js';
 import { mountEmuDebugger } from './bench-emu-debug.js';
 import { api } from './api.js';
@@ -234,14 +234,14 @@ export function mountSystemEmulator(host, opts) {
     if (opts.headless) for (const v of views.values()) v.mount(fpgaBoxes);   // (each FPGA's VGA monitor and serial terminal in its box, #8372)
     stopLooks = lookInto(fpgaBoxes, ready, (t, level) => say(level === 'warn' ? `WARNING: ${NAME}: ${t}` : `${NAME}: ${t}`, level));   // (each FPGA's Watch, oscilloscope and XADC, #8051 phase 3d)
     rates.fill(boards, ready.inputs.plan.fpga[0]?.clock.period);
-    terms.replaceChildren(...terminalViews({ ready, opts, reals, say }));   // (its terminals: web/js/bench-emu-terms.js)
+    terms.replaceChildren(...terminalViews({ ready, opts, reals, say, changed: () => opts.onFrame?.() }));   // (its terminals: web/js/bench-emu-terms.js)
     paint();
   }
   // (whether a run brings the FPGA boards' VGA frames: one of them draws one, at most 30 times a second; a step always, #8051)
   function wantsVga(always = false) { let w = false; for (const v of views.values()) if (v.wantsVga?.() || (always && v.wantsVga)) w = true; return w; }
   function paint() {
     for (const [id, v] of views) v.paint(shown[id]);
-    for (const [id, text] of Object.entries(report?.terminals || {})) { if (reals.get(id)?.connected()) continue; const el = terms.querySelector(`[data-term="${CSS.escape(id)}"]`); if (el && el.textContent !== text) { el.textContent = text; el.scrollTop = el.scrollHeight; } }
+    for (const [id, text] of Object.entries(report?.terminals || {})) { if (reals.get(id)?.connected()) continue; const el = terms.querySelector(`.sys-term-out[data-term="${CSS.escape(id)}"]`); if (el && el.textContent !== text) { el.textContent = text; el.scrollTop = el.scrollHeight; } }
     status(!running, () => info.set([report && `t = ${runTimeText(report.now)}`, rate != null && running && { text: loadText(devices(), rate), cls: 'sysemu-rate' },   // (its load, #7199)
       ...boards.filter(b => b.kind === 'fpga').map(b => ({ text: `${b.id}: ${modelName(b.id)}`, cls: 'sysemu-model' })), zoom.field()]));
     // (each line once: the report's lists rebuilt every time, a new one not always last, #6248)
@@ -376,14 +376,14 @@ export function mountSystemEmulator(host, opts) {
       if (on) { holds.press(key, { now: clock.now, busy: !!clock.busy }); ready?.set(node, pin, 1); return; }
       holds.release(key, { until, now: clock.now, go: () => { ready?.set(node, pin, 0); released?.(); } });
     },
-    send(node, bytes) { ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785)
-    terminals: () => ready?.terminals ?? [],
+    send(node, bytes) { const rb = reals.get(node); if (rb?.connected()) rb.send(bytes); else ready?.send(node, bytes); },   // (a terminal's line typed: the bench's Try it's, #7785; a real board's while joined, #8475)
+    terminals: () => ready?.terminals ?? [], more: () => more.el,   // (its ⋮, When hidden: the bench's Try it bar's too, #8476)
     /** The boards it runs (core/bench-emu.js emulationBoards'), and the rate against real time it keeps (load: its text). */
     boards: () => boards,
     load: () => (rate != null && running ? loadText(devices(), rate) : null),
     /** A processor board's header pin driven as its menu does (#5885: float, low, high, press-low, press-high). */
     pin(node, pin, mode) { const p = pinsOf.get(node); if (!p) throw new Error(`no header pins to drive on ${node}`); p.mode(pin, mode); },
-    state: () => (report ? { now: report.now, running, boards: shown, terminals: report.terminals, warnings: report.warnings, errors: report.errors, stopped: D.stopped() } : null),
+    state: () => (report ? { now: report.now, running, boards: shown, terminals: termTexts(report, reals), warnings: report.warnings, errors: report.errors, stopped: D.stopped() } : null),
     /** Held while not seen (#5276). */
     held: () => running && seen.held(),
     destroy() { destroyed = true; running = false; next?.(); seen.destroy(); stopLooks(); ready?.close(); closeReals(); host.replaceChildren(); },

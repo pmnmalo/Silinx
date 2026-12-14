@@ -1,13 +1,13 @@
 // UI: the pages' style sheets under the narrower Content-Security-Policy (#6926, server/csp.js): no inline <style> is
 // applied but the page's own (by hash), so the application's style sheets built at run time are constructed and adopted
 // (web/js/adopt-style.js), CodeMirror's too (web/js/style-mod-adopted.js, by the import map's scope); style="…"
-// attributes stay allowed. An HDL editor, the Board Emulator, a drawing's comparison and a print view: each styled, no
+// attributes stay allowed. An HDL editor, Try it's panel (on the bench's drawing, #8372), a drawing's comparison and a print view: each styled, no
 // <style> element in the page, no violation of the policy; a <style> injected into the page is not applied. Trusted
 // Types are reported, not enforced: h()'s HTML goes through the policy silinx (no report), a raw string sink is reported.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryOwn, closeTry } from './try-device.js';
+import { tryOwnOnBench, stopBench } from './try-device.js';
 import { capturePrints, confirmPrint, printed } from './print-helpers.js';
 
 let env;
@@ -19,7 +19,7 @@ const E = () => env;
 const RECORD = `window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push({ directive: e.effectiveDirective, disposition: e.disposition, sample: e.sample }));`;
 const violations = (page, disposition) => page.eval((d) => window.__csp.filter((v) => v.disposition === d), disposition);
 
-uiTest('#6926 style sheets: CodeMirror, the emulator, a comparison and a print view styled by adopted sheets, no <style>, no violation; an injected one not applied', E, async (page) => {
+uiTest('#6926 style sheets: CodeMirror, Try it, a comparison and a print view styled by adopted sheets, no <style>, no violation; an injected one not applied', E, async (page) => {
   await makeProject(env, { name: 'CspSt', template: 'blinky-fpga' });
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: RECORD });
   await page.reload();
@@ -34,10 +34,13 @@ uiTest('#6926 style sheets: CodeMirror, the emulator, a comparison and a print v
     adopted: document.adoptedStyleSheets.some((s) => [...s.cssRules].some((r) => /\.cm-gutters/.test(r.selectorText || ''))),
   }));
   assert.deepEqual(cm, { gutters: 'flex', scroller: 'flex', adopted: true });
-  // the Board Emulator's own style
-  await tryOwn(page);
-  assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.doc:not([hidden]) .sys-emu .emu-pcb')).position), 'relative');
-  await closeTry(page);
+  // Try it's own style (its FPGA's box in its panel, web/js/emulator-style.js's sheet, built at run time)
+  await tryOwnOnBench(page);
+  assert.deepEqual(await page.eval(() => {
+    const h = document.querySelector('.doc:not([hidden]) .try-panel .sysemu-fpga h4');
+    return [getComputedStyle(h).fontSize, document.adoptedStyleSheets.some((s) => [...s.cssRules].some((r) => r.selectorText === '.emu-box h4'))];
+  }), ['12px', true]);
+  await stopBench(page);
   // a drawing's comparison: its marks' sheet adopted while it is open, removed with it
   const marks = () => page.eval(() => document.adoptedStyleSheets.filter((s) => [...s.cssRules].some((r) => /^\.diff-(before|after) /.test(r.selectorText || ''))).length);
   const fsm = JSON.stringify({ format: 'silinx-fsm', version: 1, name: 'm', states: [{ id: 's0', name: 's0', x: 0, y: 0 }], transitions: [] });

@@ -1,0 +1,3 @@
+In detail:
+- Thirteen more Try it tests moved from the old Try it view onto the bench's Try it: the run's load, a device folder's Try it, the page's style sheets under its security policy, the Pmod modules' drawing, the run's worker, an LM75's temperature, the Multi-function Shield, a Zynq's PS, the signals at the Pmod pins, a phone's touch, the board fitted to its room, Try it's bar and a terminal on a real board (#8372 phase 6e).
+- The old Try it view's "Show" menu (a VGA monitor or a serial terminal hidden) has no counterpart on the bench's Try it, whose modules live in its foldable, dockable panel: the maintainer's decision (#8372).

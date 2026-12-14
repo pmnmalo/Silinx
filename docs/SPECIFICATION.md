@@ -2201,8 +2201,8 @@ fitted, never larger than drawn; its toolbar's Zoom In, Zoom Out and Zoom to Fit
 its status line's "Zoom 70 % (fit)", `web/js/bench-emu-zoom.js`; on a phone (#5121), each
 board's switches and buttons repeated under it for a finger, 44 px at their own size, its name and the design's bit,
 `web/js/emulator-touch.js`, `web/css/phone.css`; its modules outside the board, the VGA monitor and the serial terminal,
-shown or hidden from its toolbar's menu under "Show", the choice remembered per module and the design going on, #2522,
-`web/js/emulator-modules.js`), the Design task's console filter
+always in its FPGA's box in Try it's panel, folded and docked with it: no "Show" menu to hide one, the old view's #2522
+gone with it, the maintainer's decision on #8372, 2026-12-14), the Design task's console filter
 showing the emulation's lines with the design's checks (`web/js/messages.js`). A reload comes back to Try it's board,
 run again on the bench's drawing (#163, #8135, #8465): while Try it runs, the bench's key in the view kept is
 `bench-try:` (the project's own device), `bench-try:<node>` (a bench's device), `bench-try:<node>@<model>` on a netlist
@@ -2479,7 +2479,8 @@ end, through the same functions.
 Web Serial is in Chrome, Edge and Firefox. It is not in Safari nor on the iPad, which have no WebUSB either.
 
 **A real board's serial terminal** (#5449, `core/serial-line.js`): a bench terminal's **Real Board…** in the bench's
-Try it (`web/js/bench-serial-ui.js`) opens a board's USB serial port through Web Serial, at the terminal's cable's baud
+Try it (`web/js/bench-serial-ui.js`; a terminal its drawing shows, a Terminal part, has a row of its own in Try it's
+panel with it, its text and its line the drawn Terminal's, #8475) opens a board's USB serial port through Web Serial, at the terminal's cable's baud
 and frame (7 or 8 data bits: a serial port's). The port chooser offers the ports of the board at the cable's other end (an
 Arduino's USB ids, `MCU_USB`; every port for an FPGA board, whose USB-UART is an adapter). While joined, the terminal
 shows the board's bytes as the simulation's text (`bytesText`), so a class compares the simulation, the emulation and the

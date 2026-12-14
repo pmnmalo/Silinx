@@ -54,7 +54,7 @@ export function mountCircuitToolbar(ctx) {
 
 /** Try it's panel (#4067; moved from mountCircuitEditor as it was, #7521; web/js/try-panel.js's, below the canvas, #8138):
  *  its Reset (from time 0) and ngspice, its ✕ (Esc too); a bench run whole (#7785), its run's Run / Pause, Step, Power cycle
- *  and rate in Reset's place, its debugger's steps after them and its panels (its FPGAs' boxes, its terminals, its debugger's) in its body (the System Emulator's, #8372
+ *  and rate in Reset's place, its ⋮ When hidden at the bar's right (#8476: `sim.more()`), its debugger's steps after them and its panels (its FPGAs' boxes, its terminals, its debugger's) in its body (the System Emulator's, #8372
  *  phases 2–4: `sim.controls()`, `sim.panels()`); its body the inputs, changed there too (#8214: `input(id, level,
  *  lever)`, Try it's setInput, as a click on the part), and the outputs' levels; its time in the status line. { panel,
  *  bar, tools, body, host(canvas, { root, parts, side, fold }) (the canvas and the panel below it, the side panels
@@ -64,13 +64,15 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
   // (a circuit with no inputs or no outputs: the row says so, 'none' being the masculine nenhum, #8280)
   const insB = h('b', {}, 'Inputs:'), outsB = h('b', {}, 'Outputs:');
   const runEl = h('span', { class: 'try-tools circ-run-tools' });   // (a bench's run's controls, #8372 phase 2)
-  const dbgEl = h('div', { class: 'try-row circ-run-panels' });   // (its panels: its FPGAs', its terminals, its debugger's, #8372 phases 3, 4)
+  const dbgEl = h('div', { class: 'try-row circ-run-panels' });
+  const moreEl = h('span', { class: 'try-more' });   // (a bench run's ⋮, When hidden, at the bar's right before ⇆ and ✕, #8476)   // (its panels: its FPGAs', its terminals, its debugger's, #8372 phases 3, 4)
   const label = (b, text) => { if (b.dataset.en !== text) { b.dataset.en = text; b.textContent = text; } };
   const p = tryPanel({ btn, close: () => stop(), cls: 'circ-simbar', closeCls: 'circ-stop', closeTitle: 'Stop trying it out and go back to editing the circuit (Esc)', tools: [
     btn('Reset', 'Start the simulation again from time 0', () => reset(), 'asm-small circ-reset'),
     // (ngspice, #5386: an analog circuit's run so far, on the local server; its lines in the console)
     btn('ngspice', 'Simulate the run so far again with ngspice, from time 0: one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels in the console', () => ngspice(), 'asm-small circ-ngspice'), runEl],
   body: [h('div', { class: 'try-row' }, insB, ins), h('div', { class: 'try-row' }, outsB, outs), dbgEl] });
+  p.bar.insertBefore(moreEl, p.bar.lastElementChild);
   let dock = null, sides = null, was = false;
   function host(canvas, { root, parts, side, fold }) {
     const main = h('div', { class: 'asm-main' }, canvas, p.panel);
@@ -91,6 +93,8 @@ export function circuitSimBar({ btn, reset, ngspice, stop, input }) {
     p.panel.querySelector('.circ-reset').hidden = run.length > 0;
     const same = (el, xs) => xs.length === el.childElementCount && xs.every((x, k) => el.children[k] === x);
     if (!same(runEl, run)) runEl.replaceChildren(...run);
+    const more = sim?.more?.() ?? null;
+    if (moreEl.firstChild !== more) moreEl.replaceChildren(...(more ? [more] : []));
     const dbg = sim?.panels?.() ?? [];
     if (!same(dbgEl, dbg)) dbgEl.replaceChildren(...dbg);
     if (!sim) return;

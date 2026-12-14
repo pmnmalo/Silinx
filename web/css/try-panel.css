@@ -15,6 +15,8 @@
 }
 .try-panel.try-it > .try-bar { background: var(--try-it-bar); border-bottom-color: var(--try-it-line); }
 .try-panel .try-tools { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 4px; }
+.try-panel .try-more { display: inline-flex; align-items: center; flex: none; }   /* (a bench run's ⋮, When hidden, #8476: */
+.try-panel .try-more .tb-more { position: relative; top: auto; right: auto; }   /* in the bar's line, not over its tools) */
 /* (the panel shared with another view, the FSM's Tables, the Petri net's Analysis: its title plain there) */
 .try-panel.try-it .try-title { position: relative; padding-left: 14px; font-family: inherit; font-size: 12px; font-weight: bold; color: #1b5e1b; white-space: nowrap; }
 .try-panel.try-it .try-title::before {
@@ -67,6 +69,9 @@ html[data-theme="dark"] .try-panel.try-it .try-title { color: var(--m-success, #
 }
 .try-host .try-bar.dock-bar { cursor: move; touch-action: none; }
 .try-host .try-bar.dock-bar :is(button, select, input, label) { cursor: default; }
+/* (its ⋮'s menu as every toolbar's, #8476: its text the menus' colour, its items a pointer in the draggable bar) */
+.try-panel .try-bar .tb-more-menu { color: var(--m-fg, inherit); }
+.try-host .try-bar.dock-bar .tb-more-menu .tb-menu-item { cursor: pointer; }
 .try-host > .dock-preview { position: absolute; z-index: 6; pointer-events: none; border: 2px dashed var(--accent, #4f9cf9); background: color-mix(in srgb, var(--accent, #4f9cf9) 16%, transparent); }
 .try-host > .dock-preview[hidden] { display: none; }
 .try-host > .dock-preview.to-bottom { left: 0; right: 0; bottom: 0; height: var(--dock-size, 42%); }

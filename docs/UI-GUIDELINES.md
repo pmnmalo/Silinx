@@ -85,7 +85,8 @@ answer here.
      maintainer's decision, 2026-12-12).
   5. Its bar is the light green one (`--try-it-bar`): a green dot and "Try it", then its own buttons (the Petri net's
      Clock step, Random, Run and Reset; the schematic's Reset, its clocks and its buses' format; the bench's Run / Pause,
-     Step, Power cycle and Rate, and its processor's steps while it is stopped, #8372; a program's routine and Call…), and at its right always ⇆ and ✕. Below the bar its body (`--try-it-body`, a lighter green): what the
+     Step, Power cycle and Rate, and its processor's steps while it is stopped, #8372; a program's routine and Call…), and at its right always ⇆ and ✕ (the bench's ⋮ before them, its When hidden: Pause or
+     Keep running, #8476). Below the bar its body (`--try-it-body`, a lighter green): what the
      source's Try it shows, its inputs, its outputs, its marking, its time. The Petri net's panel is the reference. No
      hint line in it (the maintainer's decision, 2026-12-12): what a click does is a tip (the Petri net's transitions')
      and the Help's.

@@ -176,7 +176,7 @@ function benchFace(v, model, id, render = () => {}, pace = (now, fn) => fn()) {
      *  its panels, for its body: each FPGA's box (its model, engine, divider, Watch, oscilloscope, XADC), the terminals its
      *  drawing does not show (a processor board's USB serial), its debugger's (a stopped processor's registers, call stack,
      *  memory or variables) (#8372 phase 4). */
-    controls: () => v.controls(), panels: () => v.panels(),
+    controls: () => v.controls(), panels: () => v.panels(), more: () => v.more(),   // (its ⋮ When hidden, #8476)
     run() {}, advance() {}, nextWake: () => null, servoWarnings: () => [],
   };
 }

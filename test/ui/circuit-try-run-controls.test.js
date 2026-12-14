@@ -21,10 +21,13 @@ uiTest('#8372 the bench\'s Try it bar: Run / Pause, Step (one FPGA clock), Power
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'BenchRun' && window.SilinxApp.S.modules?.length, [], { what: 'the project' });
   await page.eval(async () => (await import('/js/circuit-try-bench.js')).tryOnBench());
   await onBench(page, { what: 'running on the bench' });
-  // its bar: Run (running: Pause), Step, Power cycle, Rate: …, ⇆ and ✕; Reset and ngspice not shown
+  // its bar: Run (running: Pause), Step, Power cycle, Rate: …, its ⋮ (When hidden, #8476: the toolbars' ⋮ icon, named by
+  // its tip and its label), ⇆ and ✕; Reset and ngspice not shown
   await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause', [BAR], { what: 'running once ready' });
-  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .try-bar button`)].filter((x) => x.getClientRects().length).map((x) => x.textContent.trim()), BAR),
-    ['⏸ Pause', '⏭ Step', '⟲ Power cycle', '⇆', '✕']);
+  assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .try-bar button`)].filter((x) => x.getClientRects().length).map((x) => x.textContent.trim() || `[${x.getAttribute('aria-label')}]`), BAR),
+    ['⏸ Pause', '⏭ Step', '⟲ Power cycle', '[When hidden]', '⇆', '✕']);
+  const more = (b) => { const x = document.querySelector(`${b} .try-bar .tb-more-btn`); return [x.querySelectorAll('svg circle').length, x.title, x.getAttribute('aria-label')]; };
+  assert.deepEqual(await page.eval(more, BAR), [3, 'When hidden', 'When hidden']);
   assert.deepEqual(await page.eval((b) => [...document.querySelector(`${b} .sysemu-speed`).options].map((o) => o.textContent), BAR),
     ['Real time', 'Max speed', '1/2 of real time', '1/10 of real time', '1/100 of real time', '1/1000 of real time', '100 kHz', '10 kHz', '1 kHz', '100 Hz', '10 Hz', '1 Hz']);   // (a lone FPGA's clock's rates too, filled as its run is made, before its time passes 0)
   // Pause: its time stands still; Power cycle: back to 0, paused; Step: one clock cycle of the Basys2 (50 MHz: 20 ns), twice
@@ -47,6 +50,7 @@ uiTest('#8372 the bench\'s Try it bar: Run / Pause, Step (one FPGA clock), Power
     await page.waitFor((b) => document.querySelector(`${b} .sysemu-step`)?.textContent === '⏭ Passo', [BAR], { what: 'Portuguese' });
     assert.deepEqual(await page.eval((b) => [document.querySelector(`${b} .sysemu-run`).textContent, document.querySelector(`${b} .sysemu-restart`).textContent, document.querySelector(`${b} .sysemu-rate-group`).firstChild.textContent], BAR),
       ['⏸ Pausa', '⟲ Desligar/ligar', 'Ritmo:']);
+    assert.deepEqual(await page.eval(more, BAR), [3, 'Quando oculto', 'Quando oculto']);
     assert.deepEqual(await page.eval((b) => [...document.querySelector(`${b} .sysemu-speed`).options].slice(0, 3).map((o) => o.textContent), BAR), ['Tempo real', 'Velocidade máxima', '1/2 do tempo real']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await stopBench(page);

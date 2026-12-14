@@ -6,7 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryWholeBench } from './try-device.js';
+import { tryBenchItself } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 
 let env;
@@ -61,24 +61,22 @@ uiTest('#5342 Circuit editor: the LM75\'s + and − in Try it, its OS lighting a
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 180000 });
 
-const EMU = '.doc:not([hidden]) .sys-emu';
+const BAR = '.doc:not([hidden]) .try-panel';
 const BENCH = 'bench.circ.json';
 // (the project's System document of before, moved onto its bench when it opens, #6477)
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', nodes: [
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
   { id: 'bench', kind: 'circuit', circuit: 'bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
-uiTest('#5342 Try it: bench: a circuit node\'s LM75, its + clicked, its temperature the run\'s', E, async (page) => {
+uiTest('#5342 the bench\'s Try it: its LM75, its + clicked, its temperature the run\'s', E, async (page) => {
   await makeProject(env, { name: 'CoTemp', template: 'uart-fpga', files: { 'emu.sys.json': SYS, [BENCH]: JSON.stringify(CIRC, null, 2) } });
   oldSystemProject(env, 'CoTemp');   // (a multi-device project of before format 6, its System migrated onto its bench, #7925)
   await page.openProject('CoTemp');
-  await tryWholeBench(page);
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=U1] .circ-temp`), [EMU], { what: 'the circuit', timeout: 60000 });
-  await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
-  await page.eval((e) => document.querySelector(`${e} [data-node=bench]`).scrollIntoView({ block: 'center' }), EMU);
-  await page.eval((e) => document.querySelector(`${e} [data-node=bench] [data-id=U1] [data-input="temp-up"] rect`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })), EMU);
-  await page.waitFor((id) => window.SilinxApp.findDoc(id)?.emulator?.state()?.boards?.bench?.sensors?.U1?.temp === 80, [`sysemu:${BENCH}`], { what: '80 °C', timeout: 30000 });
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=U1] .circ-temp`)?.textContent === '80.0 °C', [EMU], { what: 'drawn' });
-  await page.click(`${EMU} .sysemu-run`);
+  await tryBenchItself(page);
+  await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '⏸ Pause', [BAR], { what: 'running once ready (#5619)', timeout: 60000 });
+  // (its + clicked on the bench's drawing)
+  await page.click(await centre(page, `${ED} [data-id=U1] [data-input="temp-up"] rect`));
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=U1] .circ-temp`)?.textContent === '80.0 °C', [ED], { what: '80 °C drawn', timeout: 30000 });
+  await page.click(`${BAR} .sysemu-run`);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 180000 });

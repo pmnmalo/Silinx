@@ -1,7 +1,7 @@
 // UI (#4689, part 5b of #4688): a Zynq's PS simulated in the local server's page (cross-origin isolated): the uart-zynq
 // example's bench, Simulate Bench (syssim:bench.circ.json): its PS's program run by the C interpreter in a Worker
 // (web/js/zynq-ps-worker.js), its hello on the terminal its PS UART is linked to, the wire's bytes said; no warnings.
-// Try it: bench: the same hello on its terminal. The regs-zynq example (part 5c): its PS drives its PL's counter through
+// The bench's Try it (on its drawing, #8372): the same hello on its terminal. The regs-zynq example (part 5c): its PS drives its PL's counter through
 // the register map, the counts it reads back on the terminal.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { tryWholeBench } from './try-device.js';
+import { tryBenchItself } from './try-device.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -51,14 +51,15 @@ uiTest('#4689 the uart-zynq example: Simulate Bench, its PS\'s program run in a 
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-uiTest('#4689 the uart-zynq example: the whole bench\'s Try it (#8051), its PS\'s hello on the terminal; no warnings', E, async (page) => {
-  const EMU = '.doc:not([hidden]) .sys-emu';
+uiTest('#4689 the uart-zynq example: the bench\'s Try it, its PS\'s hello on the terminal; no warnings', E, async (page) => {
   await openBench(page, 'ZynqEmu');
   await page.waitFor(async () => !!(await import('/js/design-bench.js')).shownSystem()?.system, [], { what: 'the System read' });
-  await tryWholeBench(page);
-  await page.waitFor((e, hello) => [...document.querySelectorAll(`${e} .sys-term-out`)].some((t) => t.textContent === hello), [EMU, HELLO], { what: 'the hello', timeout: 120000 });
-  const s = await page.eval((id) => window.SilinxApp.findDoc(id).emulator.state(), `sysemu:${BENCH}`);
-  assert.deepEqual([s.warnings, s.errors], [[], []]);
+  const from = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
+  await tryBenchItself(page);
+  // (its terminal: the bench's Terminal part's text, or the panel's terminal of one its drawing does not show)
+  await page.waitFor((hello) => Object.values(window.Silinx.active.circuitEditor.sim().boards()).some((b) => b.text === hello)
+    || [...document.querySelectorAll('.doc:not([hidden]) .try-panel .sys-term-out')].some((t) => t.textContent === hello), [HELLO], { what: 'the hello', timeout: 120000 });
+  assert.deepEqual((await page.eval((n) => [...document.querySelectorAll('#console-log .ln')].slice(n).map((l) => l.textContent), from)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 

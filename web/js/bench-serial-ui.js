@@ -5,7 +5,7 @@
 // unplugged, gives it back to the emulation. Its messages in the console; a browser with no Web Serial (Safari, the
 // iPad) said there.
 //
-//   const rb = realBoardControl({ id, system, out, say });   // rb.el: its button; rb.connected(); rb.send(bytes); rb.close()
+//   const rb = realBoardControl({ id, system, out, say });   // rb.el: its button; rb.connected(); rb.text(); rb.send(bytes); rb.close()
 import { h } from './ui.js';
 import { usbSerialOf } from '/core/bench-usb-serial.js';
 import { SerialLine, portFilters, serialPortText, terminalPeer, webSerialMissing } from '/core/serial-line.js';
@@ -13,12 +13,13 @@ import { SerialLine, portFilters, serialPortText, terminalPeer, webSerialMissing
 const LABEL = 'Real Board…', TITLE = 'Join this terminal to a real board\'s USB serial port (Web Serial), at its link\'s baud and frame';
 
 /** The Real Board button of the terminal `id` (system(): the System; out: its text's element; say(text, level): the
- *  console; nav: the browser's navigator). */
-export function realBoardControl({ id, system, out, say, nav = globalThis.navigator }) {
+ *  console; nav: the browser's navigator; changed(): its text or its state changed, for a terminal drawn elsewhere: the
+ *  bench's drawing's, #8475). */
+export function realBoardControl({ id, system, out, say, nav = globalThis.navigator, changed = () => {} }) {
   let line = null, busy = false;
   const el = h('button', { type: 'button', class: 'asm-btn sys-term-real', title: TITLE, onclick: () => (line ? close() : connect()) }, LABEL);
-  const show = () => { out.textContent = line.text(); out.scrollTop = out.scrollHeight; };
-  const settle = () => { el.textContent = line ? 'Disconnect' : LABEL; el.title = line ? 'Give the terminal back to the emulation' : TITLE; out.classList.toggle('sys-term-real-on', !!line); };
+  const show = () => { out.textContent = line.text(); out.scrollTop = out.scrollHeight; changed(); };
+  const settle = () => { el.textContent = line ? 'Disconnect' : LABEL; el.title = line ? 'Give the terminal back to the emulation' : TITLE; out.classList.toggle('sys-term-real-on', !!line); changed(); };
 
   async function connect() {
     if (busy) return;
@@ -58,6 +59,8 @@ export function realBoardControl({ id, system, out, say, nav = globalThis.naviga
   return {
     el,
     connected: () => !!line,
+    /** The board's text while joined (null: not joined). */
+    text: () => line?.text() ?? null,
     /** The bytes typed, written on the board's port. */
     send(bytes) { line.write(bytes).catch(e => say(`ERROR: Serial terminal ${id}: ${e.message}`, 'error')); },
     close,
