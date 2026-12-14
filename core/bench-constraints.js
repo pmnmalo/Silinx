@@ -1,4 +1,4 @@
-// Silinx - a System's FPGA node's constraints file (#5581's part 2, docs/SYSTEMS.md): each FPGA node's pins are in a
+// Silinx - a System's FPGA node's constraints file (#5581's part 2, docs/SPECIFICATION.md): each FPGA node's pins are in a
 // constraints file of its folder, in its board's family's format (`fpga/uart.ucf`; a 7-series' .xdc, an iCE40's .pcf…),
 // as an FPGA project's are, named by the node's `constraints` (else `<id>/<module><ext>`). I/O Pin Planning and Edit
 // Constraints (Text) edit it; the System's check, its runs (Simulate, Emulate) and its builds (Implement) read the

@@ -1,4 +1,4 @@
-// Silinx - an ESP32 node's MicroPython modules (#5495, docs/SYSTEMS.md, The ESP32): `machine` (Pin, UART, Timer, PWM,
+// Silinx - an ESP32 node's MicroPython modules (#5495, docs/SPECIFICATION.md, The ESP32): `machine` (Pin, UART, Timer, PWM,
 // ADC, SPI, SoftSPI, I2C, SoftI2C) and `time` of Silinx's own, behavioural, over the bridge `_silinx`
 // (core/esp32-engine.js: the node's virtual time, its pins, its UARTs, its buses: core/esp32-buses.js), put into
 // sys.modules before the program runs; and the trace that gives each line of the program its time. The same program

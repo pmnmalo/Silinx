@@ -1,5 +1,5 @@
 // Silinx - a System's nodes matched to the boards connected to the computer by their USB id (#5489's part 2, roadmap
-// #5479's phase 2, docs/SYSTEMS.md): each FPGA and microcontroller node's USB ids (its board's: an FPGA board's on-board
+// #5479's phase 2, docs/SPECIFICATION.md): each FPGA and microcontroller node's USB ids (its board's: an FPGA board's on-board
 // programmer's, fpgaUsbIds; an Arduino's USB serial chips; the Explorer 16/32's
 // on-board debugger, Microchip's), or the node's own (`usb`: { vendor, product, serial }, its board's serial number told
 // apart from another of the same kind), matched to the devices the computer sees (server/usb-devices.js). A node with no

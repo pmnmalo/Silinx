@@ -14,7 +14,7 @@ export const PY_BOARDS = {
   },
   pico: { name: 'Raspberry Pi Pico', prefix: 'GP', vio: 3.3, gpios: [...range(0, 22), ...range(26, 28)], free: [...range(2, 22), ...range(26, 28)], serial: [], flash: [], inputOnly: [] },
 };
-export const PY_BOARD = 'esp32';   // the default: the co-design's MicroPython board (docs/SYSTEMS.md)
+export const PY_BOARD = 'esp32';   // the default: the co-design's MicroPython board (docs/SPECIFICATION.md)
 
 /** A pin's GPIO number on the board (GPIO4, IO4, GP4, 4), or null when the board has no such GPIO. */
 export function gpioOf(name, board = PY_BOARD) {

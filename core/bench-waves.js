@@ -1,4 +1,4 @@
-// Silinx - a System's waves (#4699, docs/SYSTEMS.md): one set of waves for the whole system, from what the
+// Silinx - a System's waves (#4699, docs/SPECIFICATION.md): one set of waves for the whole system, from what the
 // co-simulation scheduler recorded (core/bench-sim.js: each link's changes at its source, `sent`, and at its other
 // ends, `trace`): a scope per node with its linked pins (an output as it drove the link, an input as the link reached
 // it, later by the link's lag; a processor's in a Simulate run each once, as it is on the board, linked or not: #6550),

@@ -1,4 +1,4 @@
-// Simulate Bench on the MCP server (#4701, #2674, docs/SYSTEMS.md): `simulate` of a multi-device project, or of a System
+// Simulate Bench on the MCP server (#4701, #2674, docs/SPECIFICATION.md): `simulate` of a multi-device project, or of a System
 // document (server/mcp-hdl.js; `<file>#a,b` its nodes a and b alone, #5581: core/bench-alone.js), runs the System as Simulate Bench does (core/bench-run.js): each FPGA node's module elaborated and compiled (Yosys, the compiled engine), each
 // microcontroller's firmware read, the terminals' text typed at the start, run for a time; each wire's decoded bytes, the
 // terminals' text, the warnings, and the System's waves written as a VCD (build/<name>.vcd).

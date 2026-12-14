@@ -1,4 +1,4 @@
-// An STM32 board's node programmed from the browser (#6647, phase 5b, docs/SYSTEMS.md): its Program in the browser
+// An STM32 board's node programmed from the browser (#6647, phase 5b, docs/SPECIFICATION.md): its Program in the browser
 // edition, and in the local server's when the user chooses the browser for its board (the server does not see it, or has
 // no OpenOCD). Its firmware (a .hex, or an .elf: the node's) read, then either through an ST-Link over WebUSB (the
 // Nucleo's own ST-Link/V2-1, a Blue Pill's ST-Link V2 dongle: core/stlink.js, core/stm32-program.js: the part halted,

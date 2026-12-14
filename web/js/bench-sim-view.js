@@ -1,4 +1,4 @@
-// The System's simulation view (#4701, docs/SYSTEMS.md): Simulate Bench's and Simulate Node's document. Its System
+// The System's simulation view (#4701, docs/SPECIFICATION.md): Simulate Bench's and Simulate Node's document. Its System
 // made ready (core/bench-run.js: the FPGA nodes' modules compiled by Yosys, the firmware read: `prepare`, the page's),
 // then run in its Web Worker (web/js/bench-remote.js) in slices (Run, Pause, Run 100 ms, Restart), its time in the
 // panel's bar; a

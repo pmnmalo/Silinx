@@ -1,5 +1,5 @@
 // silinx-cortexm - an STM32 part as a node of a System (#6647, phase 3): its time in ps from HCLK, the scheduler's
-// run(t1, inputEvents) (Silinx's docs/SYSTEMS.md, "The node contract"), as silinx-pic24's Pic24Node does: each input
+// run(t1, inputEvents) (Silinx's docs/SPECIFICATION.md, "The device contract"), as silinx-pic24's Pic24Node does: each input
 // event { pin, t, value } (0, 1, null: nothing drives it) applied at its time, the pins' changes the part drives coming
 // back in time order. With no debugger attached, a BKPT is a HardFault, as on the board. A lockup stops the core: the
 // node's time goes on, its pins as they were, said once. An input event that is the echo of the part's own drive (its

@@ -1,4 +1,4 @@
-// Silinx - the nodes of a System that run (#5581, docs/SYSTEMS.md, Emulation): the System Emulator runs every node, or the ones
+// Silinx - the nodes of a System that run (#5581, docs/SPECIFICATION.md, Emulation): the System Emulator runs every node, or the ones
 // the project's Emulation Properties tick, or one node alone (its Emulate Node). The System is cut to them, and each link
 // to a node that does not run has its open end replaced: a UART's by a serial terminal (the user reads what the node sends
 // and types what it receives, at the link's baud and frame), a GPIO input's held at 0 (the cut System's `held`, its ends:

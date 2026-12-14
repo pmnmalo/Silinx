@@ -1,5 +1,5 @@
 // Silinx - a System's FPGA node as a project of its own, to implement it on its own board (#5446, roadmap #4695's
-// phase 3, docs/SYSTEMS.md): its module the top, its board and variant the device, its constraints made from its pins
+// phase 3, docs/SPECIFICATION.md): its module the top, its board and variant the device, its constraints made from its pins
 // (port bit -> package pin) in the device's format, each pin with what its board's resource says of it (pull, drive,
 // slew, a clock's period and its route), as Update Constraints writes a board's (core/board-constraints.js). The
 // project's own description is not changed: the node's is derived, its build its own (server/bench-implement.js:

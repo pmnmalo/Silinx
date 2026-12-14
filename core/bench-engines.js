@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A bench's FPGA's engine and timing in Try it (#8051, docs/SYSTEMS.md, Emulation), as the Board Emulator chose them for a
+// A bench's FPGA's engine and timing in Try it (#8051, docs/SPECIFICATION.md, Emulation), as the Board Emulator chose them for a
 // lone board (web/js/viewers.js openEmulator): the compiled engine by default, the event-driven one when it is chosen or
 // when the design cannot be compiled; its timing generics (core/emulate.js timingGenerics: dividers, debouncers) divided
 // by its scale, by default none with the compiled engine and the automatic one with the event-driven engine. An

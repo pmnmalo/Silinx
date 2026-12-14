@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A BBC micro:bit v2 node's MicroPython modules (#6646, docs/SYSTEMS.md, The micro:bit): `microbit` of Silinx's own,
+// A BBC micro:bit v2 node's MicroPython modules (#6646, docs/SPECIFICATION.md, The micro:bit): `microbit` of Silinx's own,
 // behavioural, as the micro:bit port's (pin0…pin20, button_a and button_b, display, Image, accelerometer and its
 // gestures, compass, pin_logo, sleep, running_time, temperature; their values the node's sensors, core/microbit-sense.js), on the ESP32's engine and its bridge `_silinx` (core/esp32-engine.js, its pins named P0…P20), after the
 // ESP32's prelude (core/esp32-python.js: its `time`, its Timers, which run a display's animation while the program goes

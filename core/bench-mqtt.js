@@ -1,4 +1,4 @@
-// Silinx - a System's network links and its MQTT broker node (#5500, roadmap #4695's phase 4, docs/SYSTEMS.md): a
+// Silinx - a System's network links and its MQTT broker node (#5500, roadmap #4695's phase 4, docs/SPECIFICATION.md): a
 // network link carries messages, each a value of the scheduler's link (core/bench-sim.js) at its time, after the link's
 // latency (its lookahead: exact and deterministic). A broker node is a JS model of an MQTT broker (version 3.1.1's
 // semantics, QoS 0): its clients connect, subscribe to topic filters (+ and # wildcards), publish (retained messages

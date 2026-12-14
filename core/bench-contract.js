@@ -1,4 +1,4 @@
-// Silinx - a System node's contract (#5485, roadmap #5479, docs/SYSTEMS.md "The node contract"), in the spirit of
+// Silinx - a System node's contract (#5485, roadmap #5479, docs/SPECIFICATION.md "The device contract"), in the spirit of
 // SystemC/TLM's loosely-timed models and FMI's co-simulation: every engine (the FPGA's compiled and event-driven
 // engines, the AVR, the PIC24, the circuit, the terminal, a stimulus) meets it.
 //

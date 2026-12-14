@@ -1,4 +1,4 @@
-// Silinx - a PIC24 node's program compiled by XC16 (#5482, roadmap #5479's phase 1, docs/SYSTEMS.md): what the local
+// Silinx - a PIC24 node's program compiled by XC16 (#5482, roadmap #5479's phase 1, docs/SPECIFICATION.md): what the local
 // server's Compile Firmware needs besides XC16 itself (server/xc16-compile.js): the node's sources (its folder's C and
 // assembly), its device's options, the commands that make its .hex (xc16-gcc compiles and links to an ELF, xc16-bin2hex
 // writes its Intel HEX), and the compiler's messages as the console says them, by the project's file and line.

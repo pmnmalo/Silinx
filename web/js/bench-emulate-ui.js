@@ -1,4 +1,4 @@
-// The bench's Try it Properties (#5581, #8051: the Emulation Properties before; docs/SYSTEMS.md, Emulation): the nodes the
+// The bench's Try it Properties (#5581, #8051: the Emulation Properties before; docs/SPECIFICATION.md, Emulation): the nodes the
 // bench's Try it runs (silinx.json's system.emulate.nodes, core/bench-alone.js, the key kept, #8051's D5) and each FPGA's
 // model (#5612). The Emulate task's tree of a multi-device project, Emulate Bench and
 // Emulate Node are gone (#8051 phase 5: the bench's and the devices' Try it, in the Design pane and their Processes).

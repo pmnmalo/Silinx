@@ -1,4 +1,4 @@
-// Silinx - an Arduino node's program compiled (#5503, roadmap #4695's phase 5, docs/SYSTEMS.md): what the local server's
+// Silinx - an Arduino node's program compiled (#5503, roadmap #4695's phase 5, docs/SPECIFICATION.md): what the local server's
 // Compile Firmware needs besides arduino-cli itself (server/avr-compile.js): the node's sketch (its folder's C and C++,
 // a hand-written sketch or the one a drawing generates, core/drawing-code.js), its board's FQBN, the .hex it makes, and
 // the compiler's messages as the console says them, by the project's file and line. Isomorphic ES module, no DOM.

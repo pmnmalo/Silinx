@@ -1,4 +1,4 @@
-// A multi-device project's System document (`<name>.sys.json`, roadmap #4695, #4697, docs/SYSTEMS.md): the project's one
+// A multi-device project's System document (`<name>.sys.json`, roadmap #4695, #4697, docs/SPECIFICATION.md): the project's one
 // System, its top, a canvas of nodes and the typed links between their interfaces. Its format read and written here; its
 // check is core/bench-check.js. Isomorphic module (browser + Node).
 //

@@ -1,4 +1,4 @@
-// Silinx - a real board's serial port (#5449, roadmap #4695's phase 3, docs/SYSTEMS.md, Real boards): the System's serial
+// Silinx - a real board's serial port (#5449, roadmap #4695's phase 3, docs/SPECIFICATION.md, Real boards): the System's serial
 // terminal joined to a board's USB serial port (an Arduino's, an FPGA board's USB-UART), at its link's baud and frame. The
 // port is the browser's Web Serial one (`navigator.serial`, Chrome and Edge) or anything with its shape ({ open(options),
 // readable, writable, getInfo(), close() }: a test's fake); the local server's is arduino-cli's monitor

@@ -1,4 +1,4 @@
-// The Simulate task of a multi-device project (#5581's part 3, docs/SYSTEMS.md, Simulating everything together): its panel's
+// The Simulate task of a multi-device project (#5581's part 3, docs/SPECIFICATION.md, Simulating everything together): its panel's
 // tree (web/js/processes.js draws it, as Emulate's): the System's row, its Simulation Properties (silinx.json's
 // system.simulate: the nodes Simulate Bench runs, its run's time, its stimulus file: core/bench-alone.js,
 // core/bench-stimulus.js) and Simulate Bench; a row per node, its simulation's runs only (as Emulate's, #5597): an FPGA

@@ -1,4 +1,4 @@
-// Silinx - the System's node kinds (#6183, the architecture audit #5902 §11.3, docs/SYSTEMS.md "The node contract"):
+// Silinx - the System's node kinds (#6183, the architecture audit #5902 §11.3, docs/SPECIFICATION.md "The device contract"):
 // one entry per kind of node, or per microcontroller's architecture, registered once. Each makes its node of the
 // contract (core/bench-contract.js: run, save, restore, messages, its typed ports and fidelity notes) as the scheduler
 // drives it (an adapter: advanceTo, setPin…), and says what it shows as a terminal and what pulls a pin it drives.

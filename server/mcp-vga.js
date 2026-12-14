@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// An FPGA board's VGA monitor as the MCP's try_it says it (#8051, docs/SYSTEMS.md, Emulation): what the monitor measured
+// An FPGA board's VGA monitor as the MCP's try_it says it (#8051, docs/SPECIFICATION.md, Emulation): what the monitor measured
 // (core/vga.js vgaStatus), the colours of its last frame and the frame's checksum, and the frame as a PNG image (the
 // exchange folder's, by try_it's vga_image).
 //

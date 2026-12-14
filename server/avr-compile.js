@@ -1,5 +1,5 @@
 // Silinx - a System's Arduino node's firmware compiled by the local server (#5503, roadmap #4695's phase 5,
-// docs/SYSTEMS.md): its node's Compile Firmware, for the interface (POST /projects/:p/firmware with { node }) and the
+// docs/SPECIFICATION.md): its node's Compile Firmware, for the interface (POST /projects/:p/firmware with { node }) and the
 // MCP's run_process (process firmware, node). An assembly program (its folder's .asm, no .ino) is assembled by Silinx's AVR
 // assembler (#5933, core/avr-asm.js), as the browser edition does; else arduino-cli, which the user installs with its
 // Arduino AVR core (Silinx installs nothing), compiles the node's sketch (its folder's .ino, C and C++: core/avr-compile.js; the

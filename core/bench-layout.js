@@ -1,5 +1,5 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A multi-device project's layout (#5488, roadmap #5479, docs/SYSTEMS.md "The general model"): a node is a folder of the one
+// A multi-device project's layout (#5488, roadmap #5479, docs/SPECIFICATION.md "The general model"): a node is a folder of the one
 // multi-device project, never a sub-project. Each node's files (an FPGA node's modules and constraints, a microcontroller's
 // C, .py, .hex) live in `<id>/`, the folder named by the node's id (an identifier, core/ident.js isName); the System
 // document is at the project's root. Each node has its base language, stored with it in the System document: its new

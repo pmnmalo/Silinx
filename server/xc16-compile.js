@@ -1,4 +1,4 @@
-// Silinx - a System's PIC24 node's firmware compiled by XC16 (#5482, roadmap #5479's phase 1, docs/SYSTEMS.md): its
+// Silinx - a System's PIC24 node's firmware compiled by XC16 (#5482, roadmap #5479's phase 1, docs/SPECIFICATION.md): its
 // node's Compile Firmware (server/avr-compile.js's startFirmwareCompile, which hands a PIC24 node here; Build All's,
 // server/bench-build-all.js). XC16 is the user's, as ISE is (Silinx installs nothing, ships nothing of it), found in one
 // of two places (detectXc16):

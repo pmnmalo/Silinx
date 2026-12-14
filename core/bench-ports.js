@@ -1,4 +1,4 @@
-// Silinx - a System node's typed ports (#5485, roadmap #5479, docs/SYSTEMS.md "The node contract"): each port of a
+// Silinx - a System node's typed ports (#5485, roadmap #5479, docs/SPECIFICATION.md "The device contract"): each port of a
 // node with its direction, its kind (what crosses it: a pin's levels, a bus's transactions, a memory-mapped bus's reads
 // and writes, an analog voltage, a network's messages) and its electrical level (3.3 V or 5 V: the check compares them,
 // #5498, whatever the nodes are). The link kinds that join them: core/bench-links.js; the node contract:

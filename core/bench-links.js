@@ -1,4 +1,4 @@
-// Silinx - a System's link kinds as types (#5485, roadmap #5479, docs/SYSTEMS.md "The link kinds"): what crosses each
+// Silinx - a System's link kinds as types (#5485, roadmap #5479, docs/SPECIFICATION.md "The cable kinds"): what crosses each
 // kind of link, the protocols of each, the port kinds it joins (core/bench-ports.js) and its lookahead, the latency that
 // bounds the scheduler's windows (core/bench-sim.js: no window is longer than a link's latency, so that the run is the
 // same at every quantum). Isomorphic module (browser + Node).

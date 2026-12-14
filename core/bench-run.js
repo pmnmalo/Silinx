@@ -1,4 +1,4 @@
-// Silinx - Simulate Bench (#4701, docs/SYSTEMS.md): a multi-device project's System made ready to run, then its run said,
+// Silinx - Simulate Bench (#4701, docs/SPECIFICATION.md): a multi-device project's System made ready to run, then its run said,
 // one set of steps and messages for the System's simulation view (web/js/bench-sim-view.js) and the MCP server's
 // simulate of a System (server/mcp-bench-sim.js). Ready: the plan (core/bench-build.js), each FPGA node's module compiled for the compiled engine
 // (`netlist(module)`: its word-level netlist, by Yosys, the caller's), each microcontroller's firmware read

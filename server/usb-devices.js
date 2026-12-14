@@ -1,4 +1,4 @@
-// Silinx - the USB devices connected to the local server's computer (#5489's part 2, docs/SYSTEMS.md): what a System's
+// Silinx - the USB devices connected to the local server's computer (#5489's part 2, docs/SPECIFICATION.md): what a System's
 // nodes are matched to by their USB id (core/bench-usb.js), for the System row's Connected Boards (GET
 // /projects/:p/boards) and the MCP's check_drawing on the bench (boards). Listed by the operating system, read only, nothing opened:
 // macOS's system_profiler (SPUSBHostDataType, SPUSBDataType before macOS 15), Linux's /sys/bus/usb/devices, Windows's

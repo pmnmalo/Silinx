@@ -1,4 +1,4 @@
-// Silinx - a MicroPython node's network, behavioural (#5500, docs/SYSTEMS.md): Silinx's own `network` (a WLAN that
+// Silinx - a MicroPython node's network, behavioural (#5500, docs/SPECIFICATION.md): Silinx's own `network` (a WLAN that
 // connects at once) and `umqtt.simple` (MicroPython's MQTT client's API: connect, publish, subscribe, set_callback,
 // check_msg, wait_msg, disconnect), put into its sys.modules before its program runs. A message goes out as a
 // frame on the node's USB serial port (its REPL's: RS, its JSON, LF), which the node's adapter takes off its console and

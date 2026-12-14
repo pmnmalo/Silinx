@@ -1,4 +1,4 @@
-// Silinx - a System's build plan on the local server (#5489, roadmap #5479's phase 2, docs/SYSTEMS.md): the plan of
+// Silinx - a System's build plan on the local server (#5489, roadmap #5479's phase 2, docs/SPECIFICATION.md): the plan of
 // core/bench-plan.js from the project's files (their hashes, the images there, each node's record of its last build),
 // for the System row's Build Plan (GET /projects/:p/build-plan), the MCP's check_drawing on the bench (plan) and Build All. A node's
 // record, `built-from.json`, is written by its build (server/bench-implement.js: build/nodes/<id>/; server/avr-compile.js:

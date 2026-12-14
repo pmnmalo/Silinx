@@ -47,7 +47,7 @@ const runProcs = sel => [
  *  'node' }), else null; `check` and `rtl` an FPGA node's module's Check Syntax and RTL schematic. */
 export function systemProcesses(sel, view, { check, rtl }) {
   // (a module of a System's FPGA node, its System the project's top, #5443: what works on its node now; implementing it on
-  // its node's board is docs/SYSTEMS.md's phase 3, not the project's default device's flow)
+  // its node's board is docs/SPECIFICATION.md's Phases, phase 3, not the project's default device's flow)
   if (sel.type === 'module' && view !== 'sim' && systemTop()) return [
     ...(sel.sch ? [{ id: 'sch-open', label: 'View/Edit Drawing', ico: 'schematic', run: () => openView(sel.sch) }] : []),
     { id: 'check', label: 'Check Syntax', ico: 'process', run: () => check(sel.module) },

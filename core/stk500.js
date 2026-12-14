@@ -1,4 +1,4 @@
-// Silinx - an Arduino's firmware loaded through its bootloader (#5448, roadmap #4695's phase 3, docs/SYSTEMS.md, Real
+// Silinx - an Arduino's firmware loaded through its bootloader (#5448, roadmap #4695's phase 3, docs/SPECIFICATION.md, Real
 // boards): the STK500 version 1 protocol, as Optiboot (the Uno's, the Nano's) and avrdude's `arduino` programmer speak it.
 // The board reset by DTR and RTS, the bootloader's sync, its signature checked against the node's chip, then each page
 // loaded (its word address) and programmed, read back and compared, and the bootloader left (the program starts). Over a

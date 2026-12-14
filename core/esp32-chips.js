@@ -1,4 +1,4 @@
-// Silinx - the ESP32 chips an ESP32 node's MicroPython knows (#6645, docs/SYSTEMS.md, The ESP32): what MicroPython's
+// Silinx - the ESP32 chips an ESP32 node's MicroPython knows (#6645, docs/SPECIFICATION.md, The ESP32): what MicroPython's
 // esp32 port gives a program on each, as its machine module checks it and chooses its defaults (ports/esp32: machine_pin.c,
 // machine_adc.c, machine_hw_spi.c, machine_i2c.c, machine_uart.c): the GPIOs Pin() takes (`gpio`; another "invalid
 // pin"), the ADC's pins (`adc`), the hardware SPI buses and their default SCK, MOSI and MISO (`spi`: { id: [sck, mosi,

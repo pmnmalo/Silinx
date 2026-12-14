@@ -1,4 +1,4 @@
-// The MCP server's check of a multi-device project's System (#4697, #2674, docs/SYSTEMS.md): checkBench, check_drawing's on the
+// The MCP server's check of a multi-device project's System (#4697, #2674, docs/SPECIFICATION.md): checkBench, check_drawing's on the
 // bench (#6590), the System's Check (core/bench-check.js), with the project's modules (their ports, the FPGA nodes' modules
 // elaborated) and its files (the firmware), each message as the console says it, after the System described
 // (core/bench-edit.js). Its tools of before, check_system and edit_system, removed with no alias (#7925): check_drawing

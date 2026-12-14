@@ -1,5 +1,5 @@
 // silinx-msp430 - an MSP430 as a node of a System (#6648, phase 4a): its time in ps (the MCLK cycles at the clocks'
-// frequencies, clocks.js), the scheduler's run(t1, inputEvents) (Silinx's docs/SYSTEMS.md, "The node contract"), as
+// frequencies, clocks.js), the scheduler's run(t1, inputEvents) (Silinx's docs/SPECIFICATION.md, "The device contract"), as
 // silinx-pic24's Pic24Node and silinx-cortexm's Stm32Node do: each input event { pin, t, value } (0, 1, null: nothing
 // drives it) applied at its time, the pins' changes the device drives coming back in time order (a UART's frames, a
 // timer's PWM, a port's outputs). The CPU off with nothing to wake it (LPM4, its interrupts off): its time goes on to t1,

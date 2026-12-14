@@ -1,4 +1,4 @@
-// Silinx - the RP2040 node's firmware (#5494, docs/SYSTEMS.md): MicroPython's own firmware for the Raspberry Pi Pico
+// Silinx - the RP2040 node's firmware (#5494, docs/SPECIFICATION.md): MicroPython's own firmware for the Raspberry Pi Pico
 // (its .uf2, MIT, micropython.org's), CircuitPython's (#5697: its .uf2, MIT, Adafruit's) and the RP2040's bootrom
 // (Raspberry Pi's, revision B1; BSD-3-Clause but its float library, mufplib, Mark Owen's: for the RP2040 alone or under
 // GPLv2); the Pico 2's MicroPython (#7038: its RPI_PICO2 .uf2, MIT, micropython.org's, run on silinx-cortexm's RP2350,

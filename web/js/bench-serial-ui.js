@@ -1,4 +1,4 @@
-// A System terminal joined to a real board (#5449, docs/SYSTEMS.md, Real boards): the System Emulator's terminal's Real
+// A System terminal joined to a real board (#5449, docs/SPECIFICATION.md, Real boards): the System Emulator's terminal's Real
 // Board button opens a board's USB serial port through Web Serial (an Arduino's chosen among its boards' USB ids; an FPGA
 // board's USB-UART among every port), at the terminal's link's baud and frame (core/serial-line.js). While joined the
 // terminal shows what the board sends, as the simulation's text, and its line goes to the board; Disconnect, or the board

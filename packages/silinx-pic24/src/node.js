@@ -1,5 +1,5 @@
 // silinx-pic24 - the PIC24 as a node of a System (#5480): its time in ps from its instruction clock, the scheduler's
-// run(t1, inputEvents) (docs/SYSTEMS.md, "The node contract"), the pins' hooks the peripherals fill (#5481), its
+// run(t1, inputEvents) (docs/SPECIFICATION.md, "The device contract"), the pins' hooks the peripherals fill (#5481), its
 // state saved and restored. Silinx's adapter (#5484) wraps it as core/bench-sim-avr.js wraps avr8js.
 //
 //   const node = new Pic24Node({ hex });               // XC16's .hex; or { program } (the program words)

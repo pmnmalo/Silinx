@@ -1,4 +1,4 @@
-// Silinx - a System built by its plan (#5489, roadmap #5479's phase 2, docs/SYSTEMS.md): the System row's Build All
+// Silinx - a System built by its plan (#5489, roadmap #5479's phase 2, docs/SPECIFICATION.md): the System row's Build All
 // (POST /projects/:p/build with { node: '*' }) and the MCP's run_process build (node: its id, or *). The plan first
 // (server/bench-plan.js, one line a node), then each node it builds in its order, the FPGA nodes first: an FPGA node
 // to its bitstream by the Silinx toolchain (server/bench-implement.js implementOne), an Arduino node's sketch to its

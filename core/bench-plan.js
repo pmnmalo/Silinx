@@ -1,4 +1,4 @@
-// Silinx - a System's build and programming plan (#5489, roadmap #5479's phase 2, docs/SYSTEMS.md): each node's steps,
+// Silinx - a System's build and programming plan (#5489, roadmap #5479's phase 2, docs/SPECIFICATION.md): each node's steps,
 // the FPGA nodes first, then the microcontrollers (which leave reset once the FPGAs are configured): its build (the
 // Silinx toolchain to its bitstream, Silinx's avr-gcc or arduino-cli to its sketch's .hex (the one that builds it here,
 // #6123), XC16 to a PIC24's C's, #5482), its image, its programmer, and its state: up to
