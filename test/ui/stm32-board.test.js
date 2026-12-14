@@ -6,7 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, writeWs, makeProject } from './harness.js';
-import { tryDevice } from './try-device.js';
+import { tryDeviceOnBench, boardArtOf, clickOnBoard } from './try-device.js';
 import { partsView } from './bench-view.js';
 import { newCircuit } from '../../core/circuit.js';
 import { clangRun } from '../stm32-lib.mjs';
@@ -18,7 +18,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const EMU = '.doc:not([hidden]) .sys-emu', BOARD = `${EMU} [data-node=nucleo]`, ED = '.doc:not([hidden]) .circuit-editor';
+const ED = '.doc:not([hidden]) .circuit-editor';
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 // a board part's pins with no pin of its drawing under them (as test/ui/microbit.test.js's)
 const unmatched = (page, id) => page.eval((ed, pid) => {
@@ -84,38 +84,39 @@ uiTest('#6647 New Project in Portuguese: a Blue Pill\'s Board project, its line'
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#6647 #8051 Try it: the Nucleo drawn, LD2 blinking; B1 held read by the program; Portuguese', E, async (page) => {
+uiTest('#6647 #8051 #8503 Try it: the Nucleo drawn on the bench, LD2 blinking; B1 held read by the program; Portuguese', E, async (page) => {
   const STARTER = (await import('../../core/processor-board.js')).stm32Starter('nucleo-f401re');
   await buildHex('NuB', 'nucleo', 'nucleo-f401re', STARTER);
   await page.openProject('NuB');
-  await tryDevice(page);
-  await page.waitFor((b) => !!document.querySelector(`${b} .emu-pcb`), [BOARD], { what: 'the board', timeout: 120000 });
-  const drawn = await page.eval((b) => { const e = document.querySelector(b); return [e.querySelectorAll('.sys-pin').length, [...e.querySelectorAll('.sys-mb-btn')].map(x => x.dataset.button), e.querySelector('.emu-board-note').textContent]; }, BOARD);
-  assert.deepEqual(drawn, [44, ['B1'], 'Nucleo-F401RE — nucleo · STM32F401RE, its program on silinx-cortexm']);
-  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
+  // (its Try it, on the bench's drawing, #8372, #8503: the board's B1 its place, its pins the circuit's at their levels,
+  // #8514; the old view's board note none there)
+  await tryDeviceOnBench(page, 'nucleo');
+  let art = await boardArtOf(page, 'nucleo');
+  const pin = (a, n) => page.eval((x, m) => { const c = [...document.querySelector(x).closest('[data-id]').querySelectorAll('circle.circ-pin')].find((e) => e.querySelector('title')?.textContent.includes(`(${m})`)); return ['lv1', 'lv0'].find((k) => c.classList.contains(k)) ?? null; }, a, n);
+  const until = async (a, n, lv, what) => { for (let k = 0; k < 400; k++) { if (await pin(a, n) === lv) return; await new Promise((r) => setTimeout(r, 300)); } throw new Error(`timed out waiting for ${what}`); };
+  const drawn = await page.eval((a) => { const e = document.querySelector(a); return [e.closest('[data-id]').querySelectorAll('circle.circ-pin').length, [...e.querySelectorAll('[data-input=bd-btn]')].map(x => x.dataset.part)]; }, art);
+  assert.deepEqual(drawn, [76, ['B1']]);   // (its Arduino and Morpho headers' 76 pins; B1 its button)
   // (PA5 high, then low: LD2 blinking)
-  await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=PA5]`).classList.contains('high'), [BOARD], { what: 'LD2 on', timeout: 120000 });
-  await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=PA5]`).classList.contains('low'), [BOARD], { what: 'LD2 off', timeout: 120000 });
-  await page.click(`${EMU} .sysemu-run`);
+  await until(art, 'PA5', 'lv1', 'LD2 on');
+  await until(art, 'PA5', 'lv0', 'LD2 off');
+  await page.click('.doc:not([hidden]) .circ-simbar .sysemu-run');
   // (a program that copies B1 to LD2: B1 held, LD2 lit)
   await buildHex('NuB', 'nucleo', 'nucleo-f401re', '#include "stm32.h"\nint main(void) {\n  RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOCEN;\n  GPIOA->MODER |= GPIO_MODER_MODER5_0;\n'
     + '  for (;;) { if (GPIOC->IDR & (1UL << 13)) GPIOA->BSRR = GPIO_BSRR_BR5; else GPIOA->BSRR = GPIO_BSRR_BS5; }\n}\n');
   await page.openProject('NuB');
-  await tryDevice(page);
-  await page.waitFor((b) => !!document.querySelector(`${b} .sys-mb-btn[data-button=B1]`), [BOARD], { what: 'the board again', timeout: 120000 });
-  if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=PA5]`).classList.contains('low'), [BOARD], { what: 'LD2 off, B1 released', timeout: 120000 });
-  const box = await page.eval((b) => { const r = document.querySelector(`${b} .sys-mb-btn[data-button=B1]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, BOARD);
-  await page.mouse('mouseMoved', box.x, box.y);
-  await page.mouse('mousePressed', box.x, box.y);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=PA5]`).classList.contains('high'), [BOARD], { what: 'LD2 on, B1 held', timeout: 60000 });
-  await page.mouse('mouseReleased', box.x, box.y);
-  await page.waitFor((b) => document.querySelector(`${b} .sys-pin[data-pin=PA5]`).classList.contains('low'), [BOARD], { what: 'LD2 off again', timeout: 60000 });
-  await page.click(`${EMU} .sysemu-run`);
+  await tryDeviceOnBench(page, 'nucleo');
+  art = await boardArtOf(page, 'nucleo');
+  await until(art, 'PA5', 'lv0', 'LD2 off, B1 released');
+  const release = await clickOnBoard(page, art, 'B1', { hold: true });
+  await until(art, 'PA5', 'lv1', 'LD2 on, B1 held');
+  await release();
+  await until(art, 'PA5', 'lv0', 'LD2 off again');
+  await page.click('.doc:not([hidden]) .circ-simbar .sysemu-run');
   await page.screenshot(`${env.shotDir}/stm32-nucleo-emulate.png`);
+  // in Portuguese: its Try it panel
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor((b) => document.querySelector(`${b} .sys-mb-btn[data-button=B1]`)?.title === 'B1 USER (PC13, 0 enquanto premido)', [BOARD], { what: 'Portuguese' });
+    await page.waitFor(() => /DEPURADOR|Sem entradas/.test(document.querySelector('.doc:not([hidden]) .circ-simbar .try-body')?.innerText || ''), [], { what: 'Portuguese' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
