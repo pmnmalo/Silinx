@@ -167,10 +167,10 @@ export const SHOTS = [
       await example(page, env, 'breadboard', 'breadboard-circuit');
       await open(page, 'bench.circ.json');
       const ed = '.doc:not([hidden]) .circuit-editor';
-      // (Try it folds the drawing's panels itself; folded before it starts, its circuit stands still, #8350)
+      await panels(page, { side: false, console: false });
+      await foldProps(page, { all: true });
       await page.click(`${ed} .circ-sim-btn`);
       await page.waitFor((e) => document.querySelector(e).classList.contains('circ-simulating'), [ed], { what: 'Try it' });
-      await panels(page, { side: false, console: false });
       await sleep(300);
       await page.eval(() => window.Silinx.active.circuitEditor.fit());
       const at = (sel) => page.eval((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
