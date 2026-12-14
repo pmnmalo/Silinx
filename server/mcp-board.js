@@ -57,7 +57,8 @@ async function identifyNode(name, { node, identify, use, forget }, signal) {
   }
   const job = await waited(() => I.startIdentify(name, { node, number: identify }), signal, 'Identify');
   const redact = await redactor(), lines = job.lines.map(l => pathless(redact(l))), ok = job.status === 'ok', r = job.result || {};
-  return { text: [ok ? `${node}: board ${r.number} (serial ${r.serial}) signals: ${r.sign}. use '${r.serial}' stores it as ${node}'s board.` : `Identify failed: ${redact(job.error || 'see the log')}`, '', ...lines.slice(-20)].join('\n'), isError: !ok,
+  return { text: [ok ? (r.serial ? `${node}: board ${r.number} (serial ${r.serial}) signals: ${r.sign}. use '${r.serial}' stores it as ${node}'s board.`
+    : `${node}: board ${r.number} (no serial number) signals: ${r.sign}. The only board of its kind: Program takes it without asking (forget clears a stored one).`) : `Identify failed: ${redact(job.error || 'see the log')}`, '', ...lines.slice(-20)].join('\n'), isError: !ok,
     data: { project: name, device: node, node, ok, ...r, log: lines }, untrusted: 'the programmer\'s log' };
 }
 

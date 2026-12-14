@@ -61,7 +61,7 @@ async function pickBoard(s, devices, webSerial = false) {
       buttons: [{ label: 'Use This Board', value: 'use', primary: true }, { label: 'Identify…', value: 'identify' }, { label: 'Skip', value: null }],
     });
     if (v === 'use') { try { await api.rememberBoard(S.project.name, s.id, other.serial); return STORED; } catch (e) { logError(`${s.id}: ${e.message}`); return null; } }
-    if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) ? STORED : null;
+    if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) != null ? STORED : null;
     return null;
   }
   const keyed = devices.filter(d => d.serial || d.port);
@@ -75,7 +75,7 @@ async function pickBoard(s, devices, webSerial = false) {
       ...(s.candidates?.length > 1 ? [{ label: 'Identify…', value: 'identify' }] : []), ...(webSerial ? [{ label: 'Web Serial…', value: 'web', primary: !sel }] : []),
       ...(s.programmer === 'stlink' ? [{ label: 'From This Browser…', value: 'browser', primary: !sel }] : []), { label: 'Skip', value: null }],
   });
-  if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) ? STORED : null;
+  if (v === 'identify') return (await (await import('./board-identify-ui.js')).identifyBoard(s.id)) != null ? STORED : null;
   return v === 'web' ? WEB_SERIAL : v === 'browser' ? BROWSER : v ? sel.value : null;
 }
 

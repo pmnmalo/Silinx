@@ -3,10 +3,14 @@
 // STM32F401REs (the Cortex-M emulator). The page's api takes the browser edition's Identify (its project read through the
 // local server; its jobs the page's). A Nucleo's Identify lists the one board granted before, with Add a Board…; its
 // click asks the browser's chooser (its Nucleos' filters) at once, and the dialog lists both; Show Sign makes board 2 blink
-// LD2 twice a round (a run in the console); This One stores board 2's serial number. In Portuguese.
+// LD2 twice a round (a run in the console); This One stores board 2's serial number. In Portuguese. A real Basys2's Adept
+// gives WebUSB no serial number (#8482): its own, read from its EEPROM (a simulated Adept, test/fixtures/adept-sim.js),
+// makes its row selectable, signalled and stored, in English and Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest } from './harness.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setupUi, uiTest, ROOT } from './harness.js';
 import { processorProject } from '../../core/processor-board.js';
 
 let env;
@@ -99,6 +103,78 @@ uiTest('#8232 the browser edition\'s Identify: Add a Board… asks the chooser, 
     await open();
     await title(page, 'Identificar a Placa');
     assert.equal(await page.eval(() => document.querySelector('.dlg .dlg-body p').textContent), 'As placas do tipo de nucleo (Nucleo-F401RE) que este browser pode usar:');
+    assert.deepEqual(await buttons(page), ['Esta', 'Acrescentar uma Placa…', 'Cancelar']);
+    await press(page, 'Cancelar');
+  } finally { await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); }); }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 120000 });
+
+// the page's WebUSB: one Basys2 as Chrome lists a real one (its Adept: no USB serial number, "Digilent Adept USB Device"),
+// a simulated Adept (test/fixtures/adept-sim.js, loaded from its text); the toolchain's run a stand-in writing a bitstream
+const BASYS2 = async (sim) => {
+  const { SimAdeptBoard } = await import(URL.createObjectURL(new Blob([sim], { type: 'text/javascript' })));
+  const { api } = await import('/js/api.js');
+  const { localIdentify } = await import('/js/api-local-identify.js');
+  window.__board = Object.assign(new SimAdeptBoard({ serial: '10146A2B3C4D' }), { serialNumber: '', productName: 'Digilent Adept USB Device' });
+  Object.defineProperty(navigator, 'usb', { configurable: true, value: { async getDevices() { return [window.__board]; }, requestDevice() { return Promise.reject(new DOMException('none', 'NotFoundError')); } } });
+  // (a bitstream for the Basys2's XC3S250E: its header, the sync word, its data)
+  const field = (k, v) => [k.charCodeAt(0), 0, v.length + 1, ...[...v].map((c) => c.charCodeAt(0)), 0];
+  const head = [0, 9, 0x0f, 0xf0, 0x0f, 0xf0, 0x0f, 0xf0, 0x0f, 0xf0, 0, 0, 1, ...field('a', 'identify.ncd;UserID=0xFFFFFFFF'), ...field('b', '3s250ecp132'),
+    ...field('c', '2026/12/14'), ...field('d', '02:00:00'), 0x65, 0, 0, 0x0f, 0xb0];
+  const bit = Uint8Array.from([...head, 255, 255, 255, 255, 255, 255, 255, 255, 0xaa, 0x99, 0x55, 0x66, ...Array.from({ length: 4000 }, (_, i) => (i * 37 + 11) & 0xff)]);
+  const jobs = new Map();
+  let seq = 0;
+  const load = async (name) => {
+    const pj = await api.project(name);
+    const files = {};
+    for (const f of (pj.fileTree || []).filter((p) => /\.(circ|sys)\.json$/i.test(p))) files[f] = await api.readFile(name, f);
+    for (const f of pj.fileTree || []) files[f] ??= '';
+    return { json: pj, files };
+  };
+  const L = localIdentify({ load, serials: () => ({}), sleep: async () => {},
+    run: async (o) => { o.onWrite('build/identify.bit', bit); return { ok: true }; },
+    job: (kind, run) => {
+      const id = `web-${++seq}`, j = { status: 'running', lines: [] };
+      jobs.set(id, j);
+      run((l) => j.lines.push(l)).then((r) => Object.assign(j, { status: 'ok', result: r }), (e) => { j.lines.push(`ERROR: ${e.message}`); Object.assign(j, { status: 'error', error: e.message }); });
+      return { job: id };
+    } });
+  const job = api.job;
+  Object.assign(api, { identifyCandidates: L.identifyCandidates, identify: L.identify,
+    job: async (id, since = 0) => (jobs.has(id) ? { ...jobs.get(id), lines: jobs.get(id).lines.slice(since), next: jobs.get(id).lines.length } : job(id, since)) });
+};
+
+uiTest('#8482 the browser edition\'s Identify: a Basys2 whose Adept gives no USB serial number selectable, signalled, stored; Portuguese', E, async (page) => {
+  await env.server.api('POST', '/api/projects', { name: 'B2Web', template: 'uart-avr' });
+  await page.openProject('B2Web');
+  await page.eval(BASYS2, fs.readFileSync(path.join(ROOT, 'test/fixtures/adept-sim.js'), 'utf8'));
+  const open = () => page.eval(() => { window.__chosen = undefined; import('/js/board-identify-ui.js').then((m) => m.identifyBoard('fpga')).then((v) => { window.__chosen = v; }); });
+  const state = () => page.eval(() => [...document.querySelectorAll('.dlg .identify-row')].map((r) => [r.querySelector('.identify-pick').disabled, r.querySelector('.identify-signal').disabled]));
+  await open();
+  await title(page, 'Identify the Board');
+  assert.deepEqual(await rows(page), ['1 USB 1443:0007, serial 10146A2B3C4D (Digilent Adept USB Device)']);
+  assert.deepEqual(await state(page), [[false, false]], 'its choice and Show Sign enabled');
+  // Show Sign: its FPGA's SRAM loaded with the identifying design, a run of its own
+  await page.eval(() => document.querySelector('.dlg .identify-signal').click());
+  await page.waitConsole(/^Process "Identify" completed successfully$/m, { timeout: 30000 });
+  const all = await lines(page);
+  assert.ok(all.includes('Identify fpga: candidate 1 (serial 10146A2B3C4D) shows LEDs blinking 1 (1 in binary), display "b 1"; its FPGA holds Silinx\'s identifying design until it is programmed again.'), all.join('\n'));
+  assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.equal(await page.eval(() => window.__board.done), true, 'its FPGA configured');
+  // This One: its serial number stored
+  await page.eval(() => document.querySelector('.dlg .identify-pick').click());
+  await press(page, 'This One');
+  await page.waitFor(() => window.__chosen !== undefined, [], { what: 'the dialog closed' });
+  assert.equal(await page.eval(() => window.__chosen), '10146A2B3C4D');
+  assert.deepEqual((await env.server.api('GET', '/api/projects/B2Web/board-serials')).serials, { fpga: '10146A2B3C4D' });
+  // in Portuguese: the same row, chosen, its controls enabled
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  try {
+    await open();
+    await title(page, 'Identificar a Placa');
+    assert.deepEqual(await state(page), [[false, false]]);
+    assert.equal(await page.eval(() => document.querySelector('.dlg .identify-pick').checked), true, 'its stored board chosen');
+    assert.equal(await page.eval(() => document.querySelector('.dlg .identify-signal').textContent), 'Mostrar Sinal');
     assert.deepEqual(await buttons(page), ['Esta', 'Acrescentar uma Placa…', 'Cancelar']);
     await press(page, 'Cancelar');
   } finally { await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); }); }

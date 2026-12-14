@@ -17,7 +17,7 @@ import { findBoard, resolveBoard } from '../../core/devices.js';
 import { isTrusted, untrustedMessage } from '../../core/trust.js';
 import { identifyProject, identifyRefusal, identifySign } from '../../core/identify-design.js';
 import { mcuIdentifyHow, mcuIdentifyRefusal, mcuIdentifySign, stm32IdentifyOps, runStm32Ops } from '../../core/identify-mcu.js';
-import { usbTarget, programUsb } from '../../core/usb-program.js';
+import { usbTarget, programUsb, usbSerial } from '../../core/usb-program.js';
 import { STLINK_FILTERS, openStLink } from '../../core/stlink.js';
 import { haltAtReset, runAfterReset } from '../../core/stm32-program.js';
 import { noWebUsb, usbError } from '../../core/webusb-support.js';
@@ -25,8 +25,11 @@ import { noWebUsb, usbError } from '../../core/webusb-support.js';
 const CIRCUIT = /\.circ\.json$/i;
 const hex4 = v => Number(v).toString(16).padStart(4, '0');
 // a WebUSB device as the USB listing gives one ({ vendor, product, serial, name }: core/bench-usb.js's)
-const listed = d => ({ vendor: hex4(d.vendorId), product: hex4(d.productId), serial: d.serialNumber || null, name: d.productName || null });
+// (its serial number its USB descriptor's, or a Digilent Adept's own, read from its EEPROM, #8482)
+const listed = async d => ({ vendor: hex4(d.vendorId), product: hex4(d.productId), serial: await usbSerial(d), name: d.productName || null });
 const fitsFilters = filters => d => filters.some(f => f.vendorId === d.vendorId && (f.productId == null || f.productId === d.productId));
+// a candidate's serial number as its lines say it (a board with none still signals: the browser holds its device itself)
+const said = c => (c.device.serial ? ` (serial ${c.device.serial})` : '');
 // (the identifying bitstreams built in this session: board, part, package and candidate -> its bytes)
 const built = new Map();
 
@@ -77,10 +80,10 @@ export function localIdentify({ load, serials, job, run, resources = () => null,
     const devices = w.filters.length && usb() ? (await usb().getDevices()).filter(fitsFilters(w.filters)) : [];
     const of = s => (s ? model.nodes.find(m => m.usb?.serial === s)?.id ?? null : null);
     const sign = i => (w.refused ? null : w.resolved ? identifySign(w.resolved, i) : mcuIdentifySign(n.board, i));
-    const candidates = devices.map((d, i) => {
-      const dev = listed(d);
+    const candidates = await Promise.all(devices.map(async (d, i) => {
+      const dev = await listed(d);
       return { number: i + 1, device: dev, text: deviceText(dev), of: of(dev.serial), sign: sign(i + 1), usb: d };
-    });
+    }));
     const board = nodeBoard(n)?.name || mcuBoard(n.board)?.name || n.board;
     return { n, w, out: { node: n.id, board, serial: n.usb?.serial ?? null, how: w.how, refused: w.refused, add: w.refused ? null : w.filters, candidates } };
   }
@@ -112,12 +115,11 @@ export function localIdentify({ load, serials, job, run, resources = () => null,
       if (w.refused) throw new Error(`${node}: ${w.refused}`);
       const cand = out.candidates.find(x => x.number === number);
       if (!cand) throw new Error(`${node}: no ${out.board} numbered ${number} in this browser (${out.candidates.map(x => `${x.number}: ${x.text}`).join('; ') || 'none: Add a Board…'})`);
-      if (!cand.device.serial) throw new Error(`${node}: the board ${cand.text}: it cannot be told apart from the others`);
       push(`Identify ${node}: candidate ${cand.number}, ${cand.text}: ${cand.sign}.`);
       if (w.how === 'fpga') {
         const data = await bitstream(w.resolved, cand.number, push);
         await programUsb({ board: findBoard(n.board), device: w.resolved.device, file: 'identify.bit', data, getUsb: async () => cand.usb, log: push });
-        push(`Identify ${node}: candidate ${cand.number} (serial ${cand.device.serial}) shows ${cand.sign}; its FPGA holds Silinx's identifying design until it is programmed again.`);
+        push(`Identify ${node}: candidate ${cand.number}${said(cand)} shows ${cand.sign}; its FPGA holds Silinx's identifying design until it is programmed again.`);
       } else {
         let link;
         try { link = await openStLink(cand.usb); } catch (e) { throw new Error(usbError(e)); }
@@ -127,7 +129,7 @@ export function localIdentify({ load, serials, job, run, resources = () => null,
           await runStm32Ops(link, stm32IdentifyOps(n.board, cand.number), sleep);
           await runAfterReset(link);
         } finally { await cand.usb.close?.().catch(() => {}); }
-        push(`Identify ${node}: candidate ${cand.number} (serial ${cand.device.serial}) shows ${cand.sign}.`);
+        push(`Identify ${node}: candidate ${cand.number}${said(cand)} shows ${cand.sign}.`);
       }
       return { node, number: cand.number, serial: cand.device.serial, sign: cand.sign };
     }),

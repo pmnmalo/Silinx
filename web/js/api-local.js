@@ -30,7 +30,7 @@ import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
 import { localPsProgram } from './api-local-ps.js';
 import { localNodeImplement, localNodeReports } from './api-local-device.js';
 import { ADEPT_FILTERS, ADEPT_VENDOR, bitHeader } from '../../core/adept.js';
-import { grantedBoard, programUsb, scanUsb, usbTarget } from '../../core/usb-program.js';
+import { grantedBoard, programUsb, scanUsb, usbSerial, usbTarget } from '../../core/usb-program.js';
 import { adeptLink, runCapture, captureRecord, captureLinkError } from '../../core/ila-link.js';
 import { promAdept, PROM_OPS } from '../../core/xcf.js';
 import { noWebUsb, usbError } from '../../core/webusb-support.js';
@@ -166,7 +166,8 @@ function fakeJob(kind, lines, status = 'error', error) {
 // cannot wait for getDevices().
 let granted = [];
 let picked = null;   // the chooser the last click opened: { vendor, filters, device: a promise }
-const refreshGranted = () => globalThis.navigator?.usb?.getDevices?.().then(d => { granted = d; }, () => {});
+// (an Adept's serial number read ahead too, for a click's grantedBoard: its USB descriptor has none, #8482)
+const refreshGranted = () => globalThis.navigator?.usb?.getDevices?.().then(d => { granted = d; return Promise.all(d.map(usbSerial)); }).catch(() => {});
 if (globalThis.navigator?.usb?.addEventListener) {
   for (const ev of ['connect', 'disconnect']) globalThis.navigator.usb.addEventListener(ev, refreshGranted);
 }
@@ -196,6 +197,7 @@ async function adeptDevice(vendor = ADEPT_VENDOR, filters = ADEPT_FILTERS, seria
   try {
     // (the device's board stored by Identify, or the only one this browser may use: taken without asking, #8232)
     known = (await usb.getDevices()).filter(fits(vendor, filters));
+    await Promise.all(known.map(usbSerial));   // (an Adept's serial number read before the job opens it, #8482)
     const own = grantedBoard(known, () => true, serial);
     if (own) return own;
     if (serial) log(`Its board (serial ${serial}) is not among the boards this browser may use: the one chosen in the browser's list is programmed.`);

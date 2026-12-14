@@ -4,7 +4,8 @@
 // candidates numbered, board 2 made to signal (djtgcfg on its serial number, the cached identifying design), the one
 // picked stored on this computer (never in the project) and Program taking it without asking; that board gone and
 // another of its kind there: never taken, said (use it, or identify it), then forgotten (any board of its kind); the
-// project's own serial number read when this computer has none; the Uno's Identify with none of its boards connected
+// project's own serial number read when this computer has none; a board whose USB listing gives no serial number (#8482):
+// signalled when it is the only one of its kind, refused among several, the MCP's text; the Uno's Identify with none of its boards connected
 // (its signs: test/board-identify-mcu.test.js); the MCP's
 // program_board identify, use and forget, their exact texts and refusals.
 import { test, before, after } from 'node:test';
@@ -70,8 +71,8 @@ test('#8232 two Basys2 boards: the candidates numbered, board 2 signals, the one
   boards([D1, D2]);
   const c = await I.identifyCandidates('id', 'fpga');
   assert.deepEqual(c, { node: 'fpga', board: 'Digilent Basys2', serial: null, how: 'fpga', refused: null, candidates: [
-    { number: 1, device: D1, text: 'USB 1443:0007, serial D1 (Digilent USB Device)', of: null, sign: 'LEDs blinking 1 (1 in binary), display "b 1"' },
-    { number: 2, device: D2, text: 'USB 1443:0007, serial D2 (Digilent USB Device)', of: null, sign: 'LEDs blinking 10 (2 in binary), display "b 2"' }] });
+    { number: 1, device: D1, text: 'USB 1443:0007, serial D1 (Digilent USB Device)', of: null, sign: 'LEDs blinking 1 (1 in binary), display "b 1"', signal: true },
+    { number: 2, device: D2, text: 'USB 1443:0007, serial D2 (Digilent USB Device)', of: null, sign: 'LEDs blinking 10 (2 in binary), display "b 2"', signal: true }] });
   // (board 2 signals: its identifying design, by djtgcfg on its serial number)
   const j = await waitJob(jobs, (await I.startIdentify('id', { node: 'fpga', number: 2 })).id, { timeoutMs: 30000 });
   assert.equal(j.status, 'ok', j.lines.join('\n'));
@@ -145,4 +146,27 @@ test('#8232 a microcontroller\'s Identify with none of its boards connected; the
   await assert.rejects(pb.run({ project: 'mcp', device: 'fpga', use: 'D1', forget: true }), { message: 'use or forget, not both' });
   await assert.rejects(pb.run({ project: 'mcp', device: 'fpga', identify: true, connected: 'D1' }), { message: 'identify, use and forget take device alone (no tool, position, force, connected or ps)' });
   await assert.rejects(pb.run({ project: 'mcp', device: 'uno', identify: 1 }), { message: 'uno: no connected Arduino Uno numbered 1 (none connected)' });
+});
+
+test('#8482 a Basys2 with no serial number in the USB listing: the only one signals (its programmer takes it unpicked), several refused; the MCP\'s', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'bare.log');
+  await built('bare');
+  const N = { vendor: '1443', product: '0007', name: 'Digilent Adept USB Device' };
+  boards([N]);
+  const c = await I.identifyCandidates('bare', 'fpga');
+  assert.deepEqual(c.candidates, [{ number: 1, device: N, text: 'USB 1443:0007, no serial number (Digilent Adept USB Device)', of: 'fpga', sign: 'LEDs blinking 1 (1 in binary), display "b 1"', signal: true }]);
+  const j = await waitJob(jobs, (await I.startIdentify('bare', { node: 'fpga', number: 1 })).id, { timeoutMs: 30000 });
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.result, { node: 'fpga', number: 1, serial: null, sign: 'LEDs blinking 1 (1 in binary), display "b 1"' });
+  assert.match(progLog(), /^djtgcfg prog -d Basys2 -i 0 -f .*identify\/basys2-xc3s250ecp132-1\/build\/identify\.bit$/m);
+  assert.equal(j.lines.at(-1), 'Identify fpga: candidate 1 shows LEDs blinking 1 (1 in binary), display "b 1"; its FPGA holds Silinx\'s identifying design until it is programmed again.');
+  assert.deepEqual(j.lines.filter(l => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
+  const sig = await tool('program_board').run({ project: 'bare', device: 'fpga', identify: 1 });
+  assert.equal(sig.isError, false);
+  assert.equal(sig.text.split('\n')[0], 'fpga: board 1 (no serial number) signals: LEDs blinking 1 (1 in binary), display "b 1". The only board of its kind: Program takes it without asking (forget clears a stored one).');
+  // (two with none: neither can be picked)
+  boards([N, { ...N }]);
+  const two = await I.identifyCandidates('bare', 'fpga');
+  assert.deepEqual(two.candidates.map(x => x.signal), [false, false]);
+  await assert.rejects(I.startIdentify('bare', { node: 'fpga', number: 2 }), { message: 'fpga: the board USB 1443:0007, no serial number (Digilent Adept USB Device) has no serial number: its programmer cannot pick it among the others' });
 });

@@ -44,16 +44,21 @@ async function signal(node, number) {
 }
 
 /** The Identify dialog of the device `node` (its id): the serial number of the board the user chose, stored on this
- *  computer as its board (This One), or null (Cancel). */
+ *  computer as its board (This One; '' the only board of its kind, which has none: any board of its kind, #8482), or null
+ *  (Cancel). */
 export async function identifyBoard(node) {
   let c;
   try { c = await api.identifyCandidates(S.project.name, node); } catch (e) { logError(`Identify ${node}: ${e.message}`); return null; }
   if (!c.candidates.length && !c.add) { logError(`Identify ${node}: no ${c.board} connected`); return null; }
+  // (a board's key: its serial number; one with none, the only one of its kind: '' (any board of its kind: Program takes
+  // the only one), #8482; several with none: not stored)
+  const keyOf = x => x.device.serial || (c.candidates.length === 1 ? '' : null);
   let chosen = c.candidates.find(x => x.device.serial && x.device.serial === c.serial)?.device.serial ?? null;
   const rows = c.candidates.map(x => {
-    const radio = h('input', { type: 'radio', name: 'identify-board', value: x.device.serial || '', class: 'identify-pick', disabled: !x.device.serial, checked: !!chosen && x.device.serial === chosen });
-    radio.addEventListener('change', () => { chosen = x.device.serial; });
-    const sig = h('button', { class: 'btn identify-signal', type: 'button', disabled: !!c.refused || !x.device.serial, title: x.sign || '' }, 'Show Sign');
+    const key = keyOf(x);
+    const radio = h('input', { type: 'radio', name: 'identify-board', value: key ?? '', class: 'identify-pick', disabled: key == null, checked: chosen != null && key === chosen });
+    radio.addEventListener('change', () => { chosen = key; });
+    const sig = h('button', { class: 'btn identify-signal', type: 'button', disabled: !!c.refused || x.signal === false, title: x.sign || '' }, 'Show Sign');
     sig.addEventListener('click', async () => { sig.disabled = true; try { await signal(node, x.number); } finally { sig.disabled = false; } });
     return h('div', { class: 'identify-row' }, h('label', {}, radio, ' ', h('b', { 'data-no-i18n': 'true' }, `${x.number}`), ' ', h('span', { 'data-no-i18n': 'true' }, x.text),
       x.of ? h('span', { class: 'identify-of' }, ' ', `(now ${x.of}'s)`) : null), ' ', sig, x.sign ? h('div', { class: 'identify-sign', 'data-no-i18n': 'true' }, x.sign) : null);
@@ -65,13 +70,13 @@ export async function identifyBoard(node) {
   let asked = null;
   const add = () => { try { asked = Promise.resolve(globalThis.navigator.usb.requestDevice({ filters: c.add })); } catch (e) { asked = Promise.reject(e); } return 'add'; };
   const v = await dialog({ title: 'Identify the Board', body, width: 560,
-    buttons: [...(c.candidates.length ? [{ label: 'This One', value: 'pick', primary: true, validate: () => !!chosen }] : []),
+    buttons: [...(c.candidates.length ? [{ label: 'This One', value: 'pick', primary: true, validate: () => chosen != null }] : []),
       ...(c.add ? [{ label: 'Add a Board…', value: add, primary: !c.candidates.length }] : []), { label: 'Cancel', value: null }] });
   if (v === 'add') {
     try { await asked; } catch (e) { if (e?.name !== 'NotFoundError') logError(`Identify ${node}: ${e.message}`); }
     return identifyBoard(node);
   }
-  if (v !== 'pick' || !chosen) return null;
-  try { await api.rememberBoard(S.project.name, node, chosen); } catch (e) { logError(`Identify ${node}: ${e.message}`); return null; }
+  if (v !== 'pick' || chosen == null) return null;
+  try { await api.rememberBoard(S.project.name, node, chosen || null); } catch (e) { logError(`Identify ${node}: ${e.message}`); return null; }
   return chosen;
 }

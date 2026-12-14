@@ -9,7 +9,7 @@
 //           programEcp5Sram; the OrangeCrab's: its DFU bootloader writes it into its SPI flash, core/dfu.js), a MachXO2's or MachXO3's (an FT2232H's or FT232H's MPSSE, 'ft2232' or 'ft232': core/ftdi-jtag.js
 //           programMachxoSram, #6200); a Xilinx FPGA's SRAM: through the FT2232H's JTAG (the 7-series) or the Adept's (core/adept.js)
 // getUsb(vendor, filters): the WebUSB device (web/js/api-local.js asks the browser for it).
-import { ADEPT_FILTERS, ADEPT_VENDOR, scanAdept, programAdept } from './adept.js';
+import { ADEPT_FILTERS, ADEPT_VENDOR, adeptSerial, scanAdept, programAdept } from './adept.js';
 import { FTDI_VENDOR, ice40Filters, programIce40Flash } from './ftdi-ice40.js';
 import { CABLES, scanFtdi, programFtdiXilinx, programGowinSram, programMachxoSram } from './ftdi-jtag.js';
 import { FT231X_FILTERS, scanFt231x, programEcp5Sram } from './ft231x-jtag.js';
@@ -24,6 +24,19 @@ export const DFU_FILTERS = [{ vendorId: 0x1209, productId: 0x5af0 }];
 /** The board's USB as the browser drives it: 'spi', a JTAG cable's name, or null (the Adept, or no board). */
 export const usbOf = board => board?.programmer?.tools?.openFPGALoader?.webusb || null;
 
+// (each WebUSB device's serial number read: a promise, and its value once read)
+const reading = new WeakMap(), read = new WeakMap();
+/** A WebUSB device's serial number (#8482): its USB descriptor's, else a Digilent Adept's own (core/adept.js adeptSerial,
+ *  read once a device), or null. */
+export function usbSerial(d) {
+  if (d.serialNumber) return Promise.resolve(d.serialNumber);
+  if (d.vendorId !== ADEPT_VENDOR) return Promise.resolve(null);
+  if (!reading.has(d)) reading.set(d, adeptSerial(d).then(s => { read.set(d, s); if (s == null) reading.delete(d); return s; }));
+  return reading.get(d);
+}
+/** The serial number of a WebUSB device as known now (synchronous, at a click): its descriptor's, or the one usbSerial read. */
+export const knownSerial = d => d.serialNumber || read.get(d) || null;
+
 /**
  * The WebUSB device a program takes without asking (#8232, never another board silently), among the devices the browser
  * may use (`granted`) that `fits`: the device's stored board's (`serial`, its USB serial number), else the one fitting when
@@ -32,7 +45,7 @@ export const usbOf = board => board?.programmer?.tools?.openFPGALoader?.webusb |
  */
 export function grantedBoard(granted, fits, serial = null) {
   const mine = (granted || []).filter(fits);
-  if (serial) return mine.find(d => d.serialNumber === serial) || null;
+  if (serial) return mine.find(d => knownSerial(d) === serial) || null;
   return mine.length === 1 ? mine[0] : null;
 }
 

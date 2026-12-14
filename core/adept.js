@@ -34,6 +34,24 @@ const bytesOf = dv => new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
 const text = b => new TextDecoder().decode(b).replace(/\0[\s\S]*$/, '').trim();
 const fail = msg => { throw new Error(`Adept USB: ${msg}`); };
 
+/**
+ * The Adept board's own serial number (#8482), the one Digilent's tools show (djtgcfg's `SN:`): its firmware's vendor
+ * request 0xE4, read from its EEPROM, since the Adept chip gives no USB serial-number descriptor (WebUSB's serialNumber is
+ * empty). A device this page holds open is read as it is; one closed is opened for the request and closed again (no
+ * interface claimed). null: it cannot be read (another program holds the board, a request refused).
+ */
+export async function adeptSerial(usb) {
+  const was = !!usb.opened;
+  try {
+    if (!was) await usb.open();
+    const [req, len] = CTRL.serial;
+    const r = await usb.controlTransferIn({ requestType: 'vendor', recipient: 'device', request: req, value: 0, index: 0 }, len);
+    return r.status === 'ok' && r.data.byteLength === len ? text(bytesOf(r.data)) || null : null;
+  } catch { return null; } finally {
+    if (!was) try { await usb.close(); } catch { /* not opened */ }
+  }
+}
+
 /** The Adept firmware's commands (adepttool/device.py). */
 export class Adept {
   constructor(usb) { this.usb = usb; }

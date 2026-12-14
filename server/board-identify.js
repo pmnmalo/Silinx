@@ -28,6 +28,8 @@ import { mcuToolRefusal, signalMcu } from './board-identify-mcu.js';
 import { usbError } from '../core/usb-id.js';
 import { NODE_FIELDS } from '../core/bench-node.js';
 
+// a candidate's serial number as its lines say it
+const said = c => (c.device.serial ? ` (serial ${c.device.serial})` : '');
 const fits = (d, id) => d.vendor === id.vendor && (!id.product || d.product === id.product);
 
 // the project's System, this computer's serial numbers in it, and its node `id` (an FPGA's or a microcontroller's)
@@ -53,7 +55,8 @@ async function fpgaTool(n) {
  * The candidates of the device `node` of the project `name`: { node, board, serial (its own now, this computer's or the
  * project's, or null), how ('fpga', 'reset': an Arduino's, 'openocd': an STM32's LED, or null), refused (why it cannot
  * signal, or null), candidates: [{ number, device, text, of (the device it
- * is matched to now, or null), sign (what it shows when it signals) }] }.
+ * is matched to now, or null), sign (what it shows when it signals), signal (whether Show Sign can pick it: a serial number,
+ * or the only one of its kind, #8482) }] }.
  */
 export async function identifyCandidates(name, node) {
   const { model, n } = await systemNode(name, node);
@@ -72,7 +75,7 @@ export async function identifyCandidates(name, node) {
     refused = mcuIdentifyRefusal(n.board) || await mcuToolRefusal(n);
   }
   const sign = i => (refused ? null : resolved ? identifySign(resolved, i) : mcuIdentifySign(n.board, i));
-  const candidates = mine.map((d, i) => ({ number: i + 1, device: d, text: deviceText(d), of: of(d), sign: sign(i + 1) }));
+  const candidates = mine.map((d, i) => ({ number: i + 1, device: d, text: deviceText(d), of: of(d), sign: sign(i + 1), signal: !!d.serial || mine.length === 1 }));
   return { node: n.id, board: nodeBoard(n)?.name || mcuBoard(n.board)?.name || n.board, serial: n.usb?.serial ?? null, how, refused, candidates };
 }
 
@@ -106,15 +109,16 @@ export async function startIdentify(name, { node, serial = null, number = null }
   if (c.refused) throw new P.HttpError(400, `${node}: ${c.refused}`);
   const cand = c.candidates.find(x => (serial != null ? x.device.serial === serial : x.number === number));
   if (!cand) throw new P.HttpError(400, `${node}: no connected ${c.board} ${serial != null ? `with the serial number ${serial}` : `numbered ${number}`} (${c.candidates.map(x => `${x.number}: ${x.text}`).join('; ') || 'none connected'})`);
-  if (!cand.device.serial) throw new P.HttpError(400, `${node}: the board ${cand.text} has no serial number: its programmer cannot pick it among the others`);
+  // (a board with no serial number signals when it is the only one of its kind: its programmer takes it unpicked, #8482)
+  if (!cand.device.serial && c.candidates.length > 1) throw new P.HttpError(400, `${node}: the board ${cand.text} has no serial number: its programmer cannot pick it among the others`);
   const { model } = await systemNode(name, node);
   const n = model.nodes.find(x => x.id === node);
   return createJob('identify', async j => {
     if (c.how !== 'fpga') {
       j.log(`Identify ${node}: candidate ${cand.number}, ${cand.text}: ${cand.sign}.`);
       await signalMcu(j, n, cand);
-      j.log(`Identify ${node}: candidate ${cand.number} (serial ${cand.device.serial}) shows ${cand.sign}.`);
-      return { node, number: cand.number, serial: cand.device.serial, sign: cand.sign };
+      j.log(`Identify ${node}: candidate ${cand.number}${said(cand)} shows ${cand.sign}.`);
+      return { node, number: cand.number, serial: cand.device.serial ?? null, sign: cand.sign };
     }
     const resolved = resolveBoard(n.board, { variant: n.variant, part: nodeBoard(n)?.device?.part });
     j.log(`Identify ${node}: candidate ${cand.number}, ${cand.text}: ${cand.sign}.`);
@@ -122,8 +126,8 @@ export async function startIdentify(name, { node, serial = null, number = null }
     const { programJob } = await import('./programmer.js');
     const { tool } = await fpgaTool(n);
     await programJob(j, { board: n.board, bitfile: bit, expectDevice: resolved.device, ...toolBoard(tool, cand.device) });
-    j.log(`Identify ${node}: candidate ${cand.number} (serial ${cand.device.serial}) shows ${cand.sign}; its FPGA holds Silinx's identifying design until it is programmed again.`);
-    return { node, number: cand.number, serial: cand.device.serial, sign: cand.sign };
+    j.log(`Identify ${node}: candidate ${cand.number}${said(cand)} shows ${cand.sign}; its FPGA holds Silinx's identifying design until it is programmed again.`);
+    return { node, number: cand.number, serial: cand.device.serial ?? null, sign: cand.sign };
   }, { meta: { project: name, node } });
 }
 

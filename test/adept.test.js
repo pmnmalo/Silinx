@@ -3,7 +3,7 @@
 // Spartan-3E and a Platform Flash): the chain scanned, a bitstream configured, the errors.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scanAdept, programAdept, byterev, bitHeader, Adept, Djtg, Chain, JtagSeq, RTI_PAIRS, DR_TDI_BITS } from '../core/adept.js';
+import { adeptSerial, scanAdept, programAdept, byterev, bitHeader, Adept, Djtg, Chain, JtagSeq, RTI_PAIRS, DR_TDI_BITS } from '../core/adept.js';
 import { SimAdeptBoard } from './fixtures/adept-sim.js';
 import { WINUSB_HINT } from '../core/webusb-support.js';   // (its own text asserted in webusb-support.test.js, #5472)
 
@@ -182,4 +182,25 @@ test('open() that fails after claiming the board releases it: the next attempt f
   const windows = new SimAdeptBoard();
   windows.open = async () => { throw new Error('Access denied.'); };
   await assert.rejects(new Adept(windows).open(), { message: `Adept USB: the board cannot be opened (Access denied.): another program may be using it (Digilent Adept, iMPACT, the Silinx application); ${WINUSB_HINT}` });
+});
+
+test('#8482 adeptSerial: the board\'s own serial number (its EEPROM\'s, request 0xE4), a closed device opened and closed again', async () => {
+  const board = new SimAdeptBoard({ serial: '10146A2B3C4D' });
+  assert.equal(board.serialNumber, undefined, 'no USB serial-number descriptor (WebUSB\'s serialNumber)');
+  assert.equal(await adeptSerial(board), '10146A2B3C4D');
+  assert.equal(board.opened, false, 'closed again');
+  assert.ok(!board.claimed, 'no interface claimed');
+  // (a device the page holds open: read as it is, left open)
+  await board.open();
+  assert.equal(await adeptSerial(board), '10146A2B3C4D');
+  assert.equal(board.opened, true);
+  // (an empty serial, a refused request, a board another program holds: null, the device closed)
+  assert.equal(await adeptSerial(new SimAdeptBoard({ serial: '' })), null);
+  const stalled = new SimAdeptBoard();
+  stalled.controlTransferIn = async () => ({ status: 'stall', data: new DataView(new ArrayBuffer(0)) });
+  assert.equal(await adeptSerial(stalled), null);
+  assert.equal(stalled.opened, false);
+  const held = new SimAdeptBoard();
+  held.open = async () => { throw new Error('Access denied.'); };
+  assert.equal(await adeptSerial(held), null);
 });

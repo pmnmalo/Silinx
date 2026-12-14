@@ -2019,8 +2019,18 @@ chosen as the device's board on this computer, so Program takes it without askin
   (serial D2) is not among the boards this browser may use: the one chosen in the browser's list is programmed.`) and the
   browser's chooser asks at the click, as it does when several boards of its kind fit and none is stored (an FPGA's
   Program, Initialize Chain, the PROM's; an STM32 board's chooser asks every time but for its stored board).
+- **A board's key is its serial number** (#8482, the maintainer's decision): a Basys2's or Nexys2's Digilent Adept chip gives
+  no USB serial-number descriptor (WebUSB's `serialNumber` is empty), so its serial number is its own, the one Digilent's
+  tools show (`djtgcfg enum`'s, `-d SN:<serial>`): read from the Adept's EEPROM by its firmware's vendor request 0xE4
+  (`core/adept.js` `adeptSerial`: the device opened for the request and closed again, no interface claimed; read once a
+  device, `core/usb-program.js` `usbSerial`), for the browser's candidates and for its Program's `grantedBoard`. Nothing is
+  written to that EEPROM; Show Sign and Program load the FPGA's SRAM, never its PROM. A board with no serial number at all
+  (an Adept whose EEPROM holds none, a USB listing that gives none): in the browser it still signals (the browser holds its
+  device), on the local server only when it is the only board of its kind (its programmer takes it unpicked; among
+  several, refused: `the board … has no serial number: its programmer cannot pick it among the others`); its row is chosen
+  only when it is the only one of its kind, and This One then stores none (any board of its kind: Program takes the only one).
 - The MCP's `program_board` with `device` and `identify` (`true`: the boards listed, numbered, each with its sign; `N`: board N
-  signals), `use` (a serial number stored as the device's board on this computer) and `forget`.
+  signals, a board with no serial number said so: `board 1 (no serial number) signals: …`), `use` (a serial number stored as the device's board on this computer) and `forget`.
 
 The local server lists the devices, read only (`server/usb-devices.js`): macOS's `system_profiler`, Linux's
 `/sys/bus/usb/devices`, Windows's `Get-PnpDevice`, and arduino-cli's `board list` for a serial port's address (an

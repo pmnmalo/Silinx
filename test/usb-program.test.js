@@ -4,7 +4,7 @@
 // (a .bin, its flash), the Basys2's Adept; the WebUSB device asked by its vendor and product; the scans.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { grantedBoard, programUsb, scanUsb, usbOf, usbTarget } from '../core/usb-program.js';
+import { grantedBoard, knownSerial, programUsb, scanUsb, usbOf, usbSerial, usbTarget } from '../core/usb-program.js';
 import { findBoard, resolveBoard } from '../core/devices.js';
 import { ftdiJtagBoard, xc7Bitstream } from './fixtures/ftdi-jtag-sim.js';
 import { ftdiBoard, ice40Image } from './fixtures/ftdi-sim.js';
@@ -33,6 +33,33 @@ test('#8232 the board a browser\'s program takes without asking: the stored one,
   assert.equal(grantedBoard([D1, D2], fits), null);
   assert.equal(grantedBoard([other], fits), null);
   assert.equal(grantedBoard(null, fits), null);
+});
+
+test('#8482 a Basys2\'s serial number: its Adept\'s own (no USB descriptor\'s), read once; the board stored by it taken without asking', async () => {
+  const A1 = new SimAdeptBoard({ serial: '10146A2B3C4D' }), A2 = new SimAdeptBoard({ serial: '10146A2B3C4E' });
+  const fits = d => d.vendorId === 0x1443;
+  // (not read yet: not known at a click; its stored board not taken, nor another)
+  assert.equal(knownSerial(A1), null);
+  assert.equal(grantedBoard([A1, A2], fits, '10146A2B3C4E'), null);
+  assert.deepEqual(await Promise.all([A1, A2].map(usbSerial)), ['10146A2B3C4D', '10146A2B3C4E']);
+  assert.equal(knownSerial(A2), '10146A2B3C4E');
+  assert.equal(grantedBoard([A1, A2], fits, '10146A2B3C4E'), A2);
+  assert.equal(grantedBoard([A1, A2], fits, 'D9'), null);
+  // (read once a device: the same promise; a USB descriptor's serial number first; another vendor's with none: null)
+  let reads = 0;
+  const A3 = new SimAdeptBoard({ serial: 'S3' }), real = A3.controlTransferIn.bind(A3);
+  A3.controlTransferIn = (...a) => { reads++; return real(...a); };
+  await Promise.all([usbSerial(A3), usbSerial(A3)]);
+  await usbSerial(A3);
+  assert.equal(reads, 1);
+  assert.equal(await usbSerial(Object.assign(new SimAdeptBoard({ serial: 'EE' }), { serialNumber: 'USB1' })), 'USB1');
+  assert.equal(await usbSerial({ vendorId: 0x0403, serialNumber: '' }), null);
+  // (one that cannot be read: null, read again next time)
+  const busy = new SimAdeptBoard({ serial: 'B1' });
+  busy.open = async () => { throw new Error('Access denied.'); };
+  assert.equal(await usbSerial(busy), null);
+  delete busy.open;
+  assert.equal(await usbSerial(busy), 'B1');
 });
 
 test('the boards\' USB as the browser drives it', () => {

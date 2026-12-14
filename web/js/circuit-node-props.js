@@ -125,7 +125,7 @@ function serialField(p, set, input) {
   const identify = h('button', { class: 'btn circ-usb-identify', type: 'button', title: 'Which connected board is which: each gives a sign, the one chosen stored' }, 'Identify…');
   identify.addEventListener('click', async () => {
     const v = await (await import('./board-identify-ui.js')).identifyBoard(node);
-    if (v) { was = v; serial.value = v; if (own) set({ usb: { serial: '' } }); }
+    if (v != null) { was = v; serial.value = v; if (own) set({ usb: { serial: '' } }); }
   });
   const forget = h('button', { class: 'btn circ-usb-forget', type: 'button', title: 'Any board of its kind' }, 'Forget');
   forget.addEventListener('click', () => store(''));

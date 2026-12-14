@@ -4,8 +4,8 @@
 // emulator). The uart-avr example's Basys2: its candidates numbered in the browser's order, board 2 loaded with the
 // identifying design (the toolchain's run a stand-in: the bitstream it writes), built once a session; a Nucleo's board 2
 // blinking LD2 twice a round (its GPIOA's ODR read at each pause), its program run again; the Arduino's refused (Web
-// Serial gives no serial number), an MSP430 LaunchPad's too; a board with no serial number, a number out of range, an
-// untrusted project, no WebUSB: said.
+// Serial gives no serial number), an MSP430 LaunchPad's too; a number out of range, an untrusted project, no WebUSB: said;
+// a real Basys2's Adept, which gives WebUSB no serial number: its own read from its EEPROM (#8482).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -91,11 +91,33 @@ test('#8232 the browser: two Basys2 boards, board 2 loaded with the identifying 
   assert.equal(again.status, 'ok');
   assert.equal(runs.length, 1);
   assert.ok(again.lines.includes('Identify: Silinx\'s identifying design for the Digilent Basys2, candidate 2, built before (this session).'));
-  // (a number out of range; a board with no serial number)
+  // (a number out of range)
   assert.equal((await signal('id', 'fpga', 3)).error, 'fpga: no Digilent Basys2 numbered 3 in this browser (1: USB 1443:0007, serial D1 (Digilent Basys2); 2: USB 1443:0007, serial D2 (Digilent Basys2))');
-  const bare = browser({ id: await loaded('id') }, [adept('')]);
-  assert.equal((await bare.signal('id', 'fpga', 1)).error, 'fpga: the board USB 1443:0007, no serial number (Digilent Basys2): it cannot be told apart from the others');
   t.diagnostic('the FPGA board signalled through the simulated Adept');
+});
+
+test('#8482 the browser: a Basys2\'s Adept gives no USB serial number: its own read from its EEPROM; one with none still signals', async () => {
+  // (as Chrome lists a real Basys2: serialNumber empty, productName "Digilent Adept USB Device")
+  const real = serial => Object.assign(new SimAdeptBoard({ serial }), { serialNumber: '', productName: 'Digilent Adept USB Device' });
+  const B1 = real('10146A2B3C4D'), B2 = real('10146A2B3C4E');
+  const { I, signal } = browser({ id: await loaded('id') }, [B1, B2], { serials: { id: { fpga: '10146A2B3C4E' } } });
+  const c = await I.identifyCandidates('id', 'fpga');
+  assert.deepEqual(c.candidates.map(x => [x.device.serial, x.text, x.of]), [
+    ['10146A2B3C4D', 'USB 1443:0007, serial 10146A2B3C4D (Digilent Adept USB Device)', null],
+    ['10146A2B3C4E', 'USB 1443:0007, serial 10146A2B3C4E (Digilent Adept USB Device)', 'fpga']]);
+  assert.equal(B1.opened, false, 'closed after its serial number is read');
+  const j = await signal('id', 'fpga', 1);
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.result, { node: 'fpga', number: 1, serial: '10146A2B3C4D', sign: 'LEDs blinking 1 (1 in binary), display "b 1"' });
+  assert.ok(B1.done && !B2.done, 'board 1 configured (its FPGA\'s SRAM), board 2 untouched');
+  // (an Adept whose EEPROM holds none: listed with none, still signalled, the browser holding its device)
+  const bare = browser({ id: await loaded('id') }, [real('')]);
+  assert.deepEqual((await bare.I.identifyCandidates('id', 'fpga')).candidates.map(x => x.text), ['USB 1443:0007, no serial number (Digilent Adept USB Device)']);
+  const b = await bare.signal('id', 'fpga', 1);
+  assert.equal(b.status, 'ok', b.lines.join('\n'));
+  assert.equal(b.result.serial, null);
+  assert.equal(b.lines.at(-1), 'Identify fpga: candidate 1 shows LEDs blinking 1 (1 in binary), display "b 1"; its FPGA holds Silinx\'s identifying design until it is programmed again.');
+  assert.deepEqual(b.lines.filter(l => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
 });
 
 test('#8232 the browser: two Nucleos, board 2\'s LD2 blinking twice a round through its ST-Link, its program run again', async () => {
