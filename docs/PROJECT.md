@@ -284,7 +284,7 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
     node) is not moved with it but removed, and its own made where it goes, an FPGA's, the bench's or the Library's HDL
     or another microcontroller's code, said in the console (`core/moved-code.js`).
   - **The Design pane** (#7429) shows one tree: the project's row, which is the bench's (#7642: its `[Circuit]` badge,
-    a double-click opening `bench.circ.json`, a bench of several devices' Implement / Check / Try it in its menu, #8051),
+    whatever the bench holds, a processor board alone on it too, the Explorer 16/32's examples', #8555; a double-click opening `bench.circ.json`, a bench of several devices' Implement / Check / Try it in its menu, #8051),
     each device's row (its top's tree, then its modules no top instantiates, greyed; its top's row an `[I/O Pins]` tag,
     #8302: I/O Pin Planning for that device and module, a lone FPGA's and an FPGA's on a bench of several, a processor's
     none, a module that is not a top none; I/O Pin Planning is the Design page's from every way in, #8085: the Implementation

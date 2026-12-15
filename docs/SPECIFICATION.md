@@ -1580,7 +1580,9 @@ Bench, #6466, Create Assembly and Add Shield before, #6322; the MCP's `run_proce
 breadboard, its supply and the board below it). A new project of one board opens on its bench, its board alone on it
 (`bench.circ.json`, #6494): Add Bench completes that bench, its half breadboard and supply around the board, the
 board's part and its settings kept (#6539). The board stays the bench's one device: its bench has no cables and no
-component view, its Design pane's top row is its Bench (#6314: the shield's circuit, the bench), the board under it and the
+component view, its Design pane's top row is its Bench (#6314: the shield's circuit, the bench; the project's row, #6834),
+the board alone on it too (#8555: before, the board's row was the top till Add Bench, and an Explorer 16/32's, which has
+none, always), the board under it and the
 board's program under the board, the board's double-click opening the bench, its part selected (#7569; its program
 opened by its own row); the board's Try it
 and Simulate Node, and the Simulate page's, run the board with its bench (`withShield`); another device placed on the

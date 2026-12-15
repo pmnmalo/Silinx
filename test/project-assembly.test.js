@@ -30,11 +30,11 @@ test('#6447 the examples\' paths as a project\'s file tree gives them: with /, n
   assert.deepEqual(files.filter(f => f.includes('\\')), []);
 });
 
-test('#6477 a single device project\'s bench holding its board alone is no assembly (Add Bench makes it one); with a part more, it is', () => {
+test('#6477 #8555 a single device project\'s bench holding its board alone is its assembly (the project\'s top; before #8555, none till Add Bench); with a part more, too', () => {
   const nodes = [{ id: 'pico', kind: 'mcu', board: 'pico', files: [] }, { id: 'bench', kind: 'circuit', board: null, files: ['bench.circ.json'] }];
   const bench = (parts, wires = []) => ({ 'bench.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts, wires }) });
   const alone = bench([{ id: 'P1', type: 'pico', x: 0, y: 0, label: 'pico' }]);
-  assert.deepEqual(projectAssemblies(nodes, alone, { board: 'pico' }), []);
+  assert.deepEqual(projectAssemblies(nodes, alone, { board: 'pico' }), [{ node: 'bench', circuit: 'bench.circ.json', devices: ['pico'] }]);
   assert.deepEqual(projectAssemblies(nodes, alone), [{ node: 'bench', circuit: 'bench.circ.json', devices: ['pico'] }]);   // (a System's: its bench)
   const more = bench([{ id: 'P1', type: 'pico', x: 0, y: 0, label: 'pico' }, { id: 'D1', type: 'led', x: 9, y: 0 }]);
   assert.deepEqual(projectAssemblies(nodes, more, { board: 'pico' }), [{ node: 'bench', circuit: 'bench.circ.json', devices: ['pico'] }]);

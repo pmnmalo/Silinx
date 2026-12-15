@@ -17,9 +17,10 @@ const circuitOf = n => n.files?.find(f => /\.circ\.json$/i.test(f)) ?? null;
  * The assemblies of a project's nodes (core/project-device-info.js's): [{ node (the circuit's node's id), circuit (its path),
  * devices (the ids of the nodes its board parts name, each on that part's board, in the circuit's order) }]. `texts` the
  * project's texts (its circuits' at least). A circuit that cannot be read, or holds no board naming such a node, is no
- * assembly; a device sits in one assembly, the first that holds it. `board`: a single device project's processor board, whose
- * bench holding that board alone (no other part, no wire: a new single device project's, #6477) is no assembly yet (Add Bench
- * makes it one, #6539).
+ * assembly; a device sits in one assembly, the first that holds it. `board`: a single device project's processor board, its
+ * bench at its root holding no board no assembly. A bench holding that board alone (no other part, no wire: a new single
+ * device project's, an Explorer 16/32's example's) is its assembly too, the project's top (#8555: before, none till Add Bench,
+ * #6477, and the Explorer 16/32, which has no Add Bench, never had its bench as its top); Add Bench completes it (#6539).
  */
 export function projectAssemblies(nodes = [], texts = {}, { board = null } = {}) {
   const placed = new Set(), out = [];
@@ -37,7 +38,6 @@ export function projectAssemblies(nodes = [], texts = {}, { board = null } = {})
     // (a multi-device project's bench at its root holding no board yet, #7547: its assembly still, the Design pane's top as
     // once it holds one)
     if (!on.length && (board || circuit !== BENCH_PATH || !Array.isArray(m?.parts))) continue;
-    if (board && m.parts.length === 1 && m.parts[0].type === board && !(m.wires ?? []).length) continue;
     on.forEach(id => placed.add(id));
     out.push({ node: n.id, circuit, devices: on });
   }
