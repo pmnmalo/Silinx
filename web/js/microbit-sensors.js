@@ -1,9 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The micro:bit's sensors' controls (#6646, #7097, #7098): its accelerometer's x, y and z (mg) and the gesture they make, a
 // Shake held while pressed, its compass's field x, y and z (nT) and its heading, the light on its display, its microphone's
-// sound level, its temperature; its speaker's tone and its radio said. The old Try it view's, under its board
-// (web/js/emulator-microbit.js); on the bench's Try it (#8536) in the micro:bit's box of its panel, as an FPGA's VGA
-// monitor and serial terminal are in its box (web/js/bench-emu-fpga.js), each set through the run's worker
+// sound level, its temperature; its speaker's tone and its radio said. The old Try it view's, under its board (its
+// emulator-microbit.js, gone with #8372 phase 6); on the bench's Try it (#8536) in the micro:bit's box of its panel, as
+// an FPGA's VGA monitor and serial terminal are in its box (web/js/bench-emu-fpga.js), each set through the run's worker
 // (core/bench-emu-microbit.js), as the MCP's try_it controls set them.
 //
 //   const views = microbitPanelViews(boards, { set(node, name, value) });   // a view by node: { paint(shown), mount(boxes) }
@@ -12,7 +12,7 @@ import { t } from './i18n.js';
 import { MICROBIT_SENSES } from '/core/microbit-sense.js';
 
 // a press held on `el`: `down()` on the press, `up()` once let go
-export function holdable(el, down, up) {
+function holdable(el, down, up) {
   const off = () => { if (el.classList.contains('pressed')) { el.classList.remove('pressed'); up(); } };
   el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { /* (a test's event) */ } el.classList.add('pressed'); down(); });
   el.addEventListener('pointerup', off);
@@ -21,7 +21,7 @@ export function holdable(el, down, up) {
 
 // the sensors' controls, under the board: a slider each (the accelerometer's axes, the light), the temperature's number,
 // Shake held; their values kept as the board's state says them
-export function sensorControls(h, set) {
+function sensorControls(h, set) {
   const inputs = new Map();
   const slider = (name, label, step) => {
     const d = MICROBIT_SENSES[name];
