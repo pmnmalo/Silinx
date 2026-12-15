@@ -61,6 +61,8 @@ uiTest('#7710 a VHDL-93 FPGA in a VHDL-2008 project: its modules and a new drawi
     await page.waitNoDialog();
     await page.waitFor((f) => (window.Silinx.fileTree || []).includes(f), [PN], { what: PN, timeout: 30000 });
     await page.waitFor(() => (window.Silinx.fileTree || []).includes('fpga/ctl.vhd'), [], { what: 'its HDL', timeout: 30000 });
+    // (its editor, opened by Add Source and not waited for there: open before the bench is, #8591)
+    await page.waitFor((f) => String(window.Silinx.active?.id || '').endsWith(`:${f}`), [PN], { what: 'its editor', timeout: 30000 });
     // (VHDL-93: no standard in its model, its badge, its HDL with no process(all))
     assert.equal((await model()).vhdlStandard, undefined);
     await page.waitFor(() => { const r = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.lbl')?.textContent.trim() === 'ctl'); return [...(r?.querySelectorAll('.badge') ?? [])].some((b) => b.textContent === 'VHDL-93'); }, [], { what: 'ctl\'s badge VHDL-93', timeout: 30000 });

@@ -39,6 +39,11 @@ const project = (name) => env.server.api('GET', `/api/projects/${encodeURICompon
 const pjFiles = async (name) => (await project(name)).files.map((f) => f.path);
 const excluded = async (name) => (await project(name)).excluded || [];
 const linkedTo = (page, hdl, file) => page.waitFor((h, f) => window.Silinx.hdlToSch?.[h] === f, [hdl, file], { what: `${file} linked to ${hdl}` });
+// the rows, waited for: the link back is set before the Design pane is drawn again (#8590)
+const rowsBe = async (page, want) => {
+  for (let t = Date.now(); JSON.stringify(await rows(page)) !== JSON.stringify(want) && Date.now() - t < 30000;) await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(await rows(page), want);
+};
 const noRows = (page) => page.waitFor(() => document.querySelectorAll('#hier .row').length === 2, [], { what: 'the module out of the Design pane' });
 // the badge `text` of the row `label` (a right-click)
 const badgeRight = async (page, label, text) => {
@@ -80,7 +85,7 @@ async function openDrawn(page, name, k) {
   await page.openProject(name);
   const hdl = `xc3s250e/src/${k.mod}.vhd`;
   await linkedTo(page, hdl, k.file);
-  assert.deepEqual(await rows(page), ROWS(name, k));
+  await rowsBe(page, ROWS(name, k));
   assert.deepEqual(await pjFiles(name), [hdl]);
   return hdl;
 }
@@ -117,7 +122,7 @@ for (const k of DRAWN) {
     // one Undo (Edit menu): both back, linked
     await page.menu('Edit', 'Undo Remove');
     await linkedTo(page, hdl, k.file);
-    assert.deepEqual(await rows(page), ROWS(name, k));
+    await rowsBe(page, ROWS(name, k));
     assert.deepEqual(await pjFiles(name), [hdl]);
     assert.deepEqual(await excluded(name), []);
     // Redo (Edit menu): both out again, no question
@@ -129,7 +134,7 @@ for (const k of DRAWN) {
     // Undo again (the toolbar's): back
     await page.click('#toolbar .tb-btn[title=Undo]');
     await linkedTo(page, hdl, k.file);
-    assert.deepEqual(await rows(page), ROWS(name, k));
+    await rowsBe(page, ROWS(name, k));
     assert.deepEqual(await consoleLines(page, /^(Removed|Undo:|Redo:) /), [REMOVED(k.file, hdl), 'Undo: Remove.', 'Redo: Remove.', 'Undo: Remove.']);
     assert.deepEqual(await warnings(page), []);
     assert.equal(await readWs(env, name, k.file), drawing);
@@ -163,7 +168,7 @@ uiTest('#234 Remove from Project from the drawing\'s badge and from the HDL\'s b
   await page.waitFor(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Removed ctl.pn.json and ctl.vhd from the project')), [], { what: 'the toast' });
   await page.click('.toast .toast-action', { text: 'Undo' });
   await linkedTo(page, hdl, k.file);
-  assert.deepEqual(await rows(page), ROWS('R_badges', k));
+  await rowsBe(page, ROWS('R_badges', k));
   // the HDL's badge: the module's menu, the same command
   await badgeRight(page, 'ctl', 'VHDL-93');
   await page.click('body > .menu-popup .mi', { text: 'Remove' });
