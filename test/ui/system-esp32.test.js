@@ -18,6 +18,7 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { tryBenchItself, boardArtOf } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { benchSaved } from './system-helpers.js';
+import { cableTool } from './bench-view.js';
 
 // (Silinx's MicroPython build for the JSPI back end, #5658: downloaded once into the tests' shared folder)
 process.env.SILINX_MICROPYTHON_JSPI_CACHE ??= path.join(os.tmpdir(), 'silinx-micropython-jspi');
@@ -115,8 +116,7 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
   await page.eval((ed) => { const el = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`); el.value = 'esp32/main.py'; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
   await untilSaved((x) => x.nodes.find((n) => n.id === 'esp32')?.firmware, 'its program');
   // the Cable tool: its UART2 to the terminal's serial (once its devices are read as its System, format 6, #7925)
-  await page.waitFor((ed) => document.querySelector(`${ed} .circ-cable-tool`) && !document.querySelector(`${ed} .circ-cable-tool`).hidden, [ED], { what: 'the Cable tool' });
-  await page.click(`${ED} .circ-cable-tool`);
+  await cableTool(page, ED);   // (in the component view, #8552)
   await pressPart(page, esp.id);
   assert.deepEqual(await menu(page), [['UART2 (UART)', false]]);
   await choose(page, 'UART2 (UART)');

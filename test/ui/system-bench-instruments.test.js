@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { cableTool, partsView } from './bench-view.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -56,10 +57,11 @@ uiTest('#6433 a System\'s bench: the Terminal and the MQTT broker placed from th
   // (the Cable tool: the Uno's Serial to the Terminal's UART, once their nodes are in the System, their rows in the Design
   // pane: the Cable tool reads the System, #7776)
   await page.waitFor(() => ['uno', 'term'].every((id) => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === id)), [], { what: 'the Uno\'s and the terminal\'s nodes' });
-  await page.click(`${ED} .circ-cable-tool`);
+  await cableTool(page, ED);   // (in the component view, #8552)
   const choose = async (label) => { await page.waitFor((l) => [...document.querySelectorAll('body > .menu-popup .mi')].some((x) => x.textContent.trim() === l), [label], { what: label }); await page.click('body > .menu-popup .mi', { text: label }); };
   await press(page, 'A1'); await choose('Serial (UART)');
   await press(page, 'T1'); await choose('serial (UART)');
+  await partsView(page, ED);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=c1] .circ-cable-label`)?.textContent === 'c1 · UART · 9600 8N1', [ED], { what: 'the cable' });
   assert.deepEqual(await problems(page), []);
   // in Portuguese: the group, the line of a Terminal placed, its Part info

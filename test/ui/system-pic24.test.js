@@ -9,6 +9,7 @@ import { newSystem } from '../../core/bench-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { oldSystemProject } from './old-system.js';
 import { benchSaved } from './system-helpers.js';
+import { cableTool } from './bench-view.js';
 import { echoHex } from '../pic24-node-lib.mjs';
 
 let env;
@@ -104,7 +105,7 @@ uiTest('#5484 the Explorer 16/32 on the bench: placed, its .hex, linked to a ter
   await page.waitFor(() => ['pic', 'term'].every((id) => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === id)), [], { what: 'the board\'s and the terminal\'s nodes' });
   // (both in sight: the Properties beside the canvas covered the terminal, which a real click then missed, #7795)
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
-  await page.click(`${CED} .circ-cable-tool`);
+  await cableTool(page, CED);   // (in the component view, #8552)
   await pressPart(page, 'X1');
   assert.deepEqual(await menu(page), [['UART (UART)', false]]);
   await choose(page, 'UART (UART)');

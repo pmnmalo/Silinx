@@ -40,8 +40,9 @@ async function bench(page, name) {
     await page.waitFor((l) => [...document.querySelectorAll('#hier .row .lbl')].some((x) => x.textContent.trim() === l), [n], { what: `${n} in the Design pane` });
   }
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
-  if (await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED)) await page.click(`${ED} .circ-comp-btn`);
-  await page.waitFor((ed) => !document.querySelector(`${ed} .circ-components`), [ED], { what: 'its parts' });
+  // (its component view, where its cables are edited, #8552)
+  if (!(await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED))) await page.click(`${ED} .circ-comp-btn`);
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-components .circ-comp`).length === 3, [ED], { what: 'its components' });
   return page.eval(() => Object.fromEntries(window.Silinx.active.circuitEditor.getModel().parts.map((p) => [p.label, p.id])));
 }
 

@@ -34,6 +34,11 @@ answer here.
   items within it, Shift / Ctrl-click adds or removes one, and the group moves, deletes, copies and pastes together, one
   Undo each, in the Schematic, Circuit, state diagram, ASM chart and Petri net editors alike (#7707,
   `web/js/drawing-select.js`; the MCP's `edit_fsm` `delete_items`, `move_items`).
+- **One view, one kind of connection** (#8552): an editor with two views of one document edits each kind of connection
+  in one view only, the bench's cables in its component view and its wires in its parts view. The other view's add tool
+  is not in the toolbar, and the add tool of the view takes its place, so the toolbar does not move. The other view's
+  connections are drawn and can be selected (their Properties, read-only), but not added, deleted or dragged; Del says in
+  the console where they are edited.
 - **A ⋮ menu holds menu items, never form fields** (#2846): no `<select>`, input or check box in it. A choice is a
   section title and its options, checkable items with a ✓ on the current one (`menuChoice`); a setting on or off is one
   checkable item (`menuCheck`); an option that can't be chosen is disabled, its reason its tip. They are

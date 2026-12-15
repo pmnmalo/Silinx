@@ -41,6 +41,7 @@ import { mountCircuitToolbar, circuitSimBar, readOnlyTools } from './circuit-too
 import { mountCircuitSide } from './circuit-side.js';
 import { mountCircuitParts } from './circuit-parts-panel.js';
 import { mountCircuitCables } from './circuit-cables-ui.js';
+import { circuitViewTools, CABLES_THERE } from './circuit-view-tools.js';
 import { mountCircuitSignals } from './circuit-signals.js';
 import { printDiagram, svgSnapshot } from './print.js';
 import { runPrintView } from './circuit-print-run.js';
@@ -105,10 +106,10 @@ export function mountCircuitEditor(container, opts = {}) {
   cables = mountCircuitCables({ M: () => M, bench: opts.bench, applyEdit: (...a) => applyEdit(...a), setTool: (...a) => setTool(...a), status }); const signals = mountCircuitSignals({ bench: opts.bench, M: () => M, render: () => render() });   // (the signals at its boards and chips, #8070)
   // (the Cable tool and the component view, #6590 (a multi-device project's bench's, its default there; its module loaded
   // on first use): shown while the bench is a System's, known at each drawing, #7632)
-  const showCables = () => { const on = cables.available(); tools.cable.hidden = readOnly || !on; for (const e of [compBtn.parentElement, compBtn.parentElement.nextElementSibling]) e.hidden = !on; };
+  const vt = circuitViewTools({ tools, compBtn, cables: () => cables, readOnly, comp: () => comp, M: () => M });   // (cables edited in the component view alone, wires in the parts view alone, #8552)
   async function toggleComponents(on = !comp, keep = false) {   // (keep, its default view's: the tool chosen while it loads, #6676)
     if (tryIt.sim()) stopSim();
-    comp = on ? comp ?? { mod: await import('./circuit-components.js'), box: null } : null; if (!keep) setTool('select'); render(); fit();   // (drawn as it is now, its default view's too, #7632)
+    comp = on ? comp ?? { mod: await import('./circuit-components.js'), box: null } : null; if (!keep || !vt.fits(tool)) setTool('select'); render(); fit();   // (drawn as it is now, its default view's too, #7632)
   }
   const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, count: () => pick.items().length, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, cableWiring: (id) => cables?.cables()?.find((c) => c.cable === id)?.wiring ?? null, benchPath: () => opts.bench?.()?.path, hdl: () => opts.hdl?.() ?? {}, benchOwn: () => !!opts.bench?.()?.own, deviceRename: () => opts.bench?.()?.deviceRename ?? null });
 
@@ -132,17 +133,17 @@ export function mountCircuitEditor(container, opts = {}) {
   const applyEdit = (r, select) => { if (trying()) return false; if (r.error) { status(r.error, true); return false; } M = r.model; if (select) pick.set(select); commit(); return true; };
 
   function setTool(t) {
-    tool = t; draft = null; ghost = null; cables?.reset();
+    tool = t = vt.fits(t) ? t : 'select';   // (the other view's tool: none, #8552) draft = null; ghost = null; cables?.reset();
     for (const [k, b] of Object.entries(tools)) b.classList.toggle('active', k === t);
     svg.classList.toggle('circ-adding', t !== 'select');
     render();
   }
   // (several items, #7518: deleted together, one Undo)
-  // (a bench's device: its sources asked about, the project's command, #7570: opts.deleteDevices)
-  async function deleteSelection() { if (!sel || readOnly || trying()) return; const ids = pick.ids(); if (await opts.deleteDevices?.(ids)) { pick.set(null); render(); return; } pick.set(null); applyEdit(ids.length > 1 ? deleteItems(M, ids) : deleteItem(M, ids[0])); }
+  // (a bench's device: its sources asked about, the project's command, #7570: opts.deleteDevices; a cable kept in the parts view, #8552)
+  async function deleteSelection() { if (!sel || readOnly || trying()) return; const ids = deletable(); if (!ids.length) { status(CABLES_THERE, true); return; } if (await opts.deleteDevices?.(ids)) { pick.set(null); render(); return; } pick.set(null); applyEdit(ids.length > 1 ? deleteItems(M, ids) : deleteItem(M, ids[0])); }
   // (any part, a breadboard with the parts on it, #4065; its wires' ends with it while Keep connections, #4059; several items
   // together about the first part's pin 1, #7518)
-  const turnable = () => (pick.many() ? pick.items().some((x) => x.kind !== 'cable') : sel?.kind === 'part');
+  const deletable = () => vt.deletable(pick.ids()), turnable = () => (pick.many() ? pick.items().some((x) => x.kind !== 'cable') : sel?.kind === 'part');
   function rotateSelection() { if (turnable() && !readOnly && !trying()) applyEdit(pick.many() ? rotateItems(M, pick.ids(), 1, { keep: keep() }) : rotatePart(M, sel.id, 1, { keep: keep() })); }
   const copyable = () => !trying() && (pick.many() ? pick.items().some((x) => x.kind !== 'cable') : sel?.kind === 'part');
   const clip = mountCircuitClip({ M: () => M, sel: () => sel, items: () => pick.items(), select: (...a) => pick.set(...a), readOnly, applyEdit, refusal: (type) => opts.partRefusal?.(type, M) ?? null });
@@ -169,13 +170,13 @@ export function mountCircuitEditor(container, opts = {}) {
     if (cv) { comp.box = cv.box; world.replaceChildren(cv.g); }
     else world.replaceChildren(drawCircuit({ ...M, wireStyle: wireStyle() }, { sel, many: pick.many() ? new Set(pick.ids()) : null, draft, ghost, inside: inside(), hops: hops(), handles: !readOnly && !sim, levels: sim ? (id, n) => sim.pin(id, n) : null, leds: sim?.leds(), lcds: sim?.lcds(), oleds: sim?.oleds(), sensors: sim?.sensors(), servos: sim?.servos(), buzzers: sim?.buzzers(), shields: sim?.shields?.(), cables: cables?.cables(), steppers: sim?.steppers(), sds: sim?.sds(), sonars: sim?.sonars(), pirs: sim?.pirs(), dhts: sim?.dhts(), serials: sim?.serials(), analog: sim ? { volts: sim.meters(), mA: sim.lampMeans(), sensed: (id, prop) => sim.sensed(id, prop), pmods: sim.pmods() } : null, scopes: tryIt.scopes(), inputs: sim?.inputs(), encoders: tryIt.detents(), boards: sim?.boards?.(), signals: signals.shown(), devices: signals.devices?.() }));
     sync();   // (the Wires' ✓: an undo, a model set)
-    for (const b of [delBtn]) b.disabled = !sel || !!sim;
+    for (const b of [delBtn]) b.disabled = !sel || !!sim || !deletable().length;
     rotBtn.disabled = !turnable() || !!sim;
     simBtn.classList.toggle('active', !!sim);
     simBar.show(sim, M, !!sim?.analog && !!opts.ngspice);   // (ngspice: an analog circuit, on the local server, #5386)
     root.classList.toggle('circ-simulating', !!sim);
-    showCables(); compBtn.classList.toggle('active', !!cv);
-    tools.wire.disabled = simBtn.disabled = !!cv; if (cv) rotBtn.disabled = true;   // (the parts' tools: the parts view's)
+    vt.show(); compBtn.classList.toggle('active', !!cv);
+    simBtn.disabled = !!cv; if (cv) rotBtn.disabled = true;   // (the parts' tools: the parts view's)
     info.set(cv ? cv.counts : [circuitCounts(M), sim ? { text: `t = ${sim.shownTime ?? sim.time} ns`, cls: 'circ-time', noI18n: true } : null, sim?.load?.() ? { text: sim.load(), cls: 'circ-load' } : null].filter(Boolean));
     renderSide();
     if (!readOnly) parts.renderParts();
@@ -226,7 +227,7 @@ export function mountCircuitEditor(container, opts = {}) {
       pick.set({ kind: t.kind, id: t.id });
       const p = M.parts.find((x) => x.id === t.id);
       // (the selected wire's end or bend dragged, #4930, #4931, a cable's route, #7818: circuit-wire-drag.js)
-      drag = (!readOnly && !sim && wireDragStart(e, sel, M, g)) || (p && !readOnly && !sim ? { kind: 'move', id: p.id, dx: g[0] - p.x, dy: g[1] - p.y, at: [p.x, p.y], base: M, moved: false } : null);
+      drag = (!readOnly && !sim && !(sel?.kind === 'cable' && vt.locked()) && wireDragStart(e, sel, M, g)) || (p && !readOnly && !sim ? { kind: 'move', id: p.id, dx: g[0] - p.x, dy: g[1] - p.y, at: [p.x, p.y], base: M, moved: false } : null);
     } else if (!comp && !sim) {
       // (the empty canvas: a box selecting the items all within it, #7518, as the schematic's; the view panned by Space, the
       // middle button, two fingers, the trackpad)
@@ -336,7 +337,7 @@ export function mountCircuitEditor(container, opts = {}) {
     busy: () => ['move', 'wire', 'group'].includes(drag?.kind) || !!draft || side.contains(document.activeElement),
     // (Cut, Copy and Paste, #4066: circuit-clip.js)
     copy: () => clip.copy(), cut: () => clip.copy(true), paste: () => clip.paste(),
-    canCopy: copyable, canPaste: () => !readOnly && !trying() && clip.has(), canDelete: () => !readOnly && !trying() && !!sel, deleteSelection: () => deleteSelection(),
+    canCopy: copyable, canPaste: () => !readOnly && !trying() && clip.has(), canDelete: () => !readOnly && !trying() && !!sel && deletable().length > 0, deleteSelection: () => deleteSelection(),
     // its HDL file linked (generatedFile, #245): nothing else changes, Undo / Redo keep the link
     setLink(file) { M.generatedFile = file; hist.forEach((x, i) => { hist[i] = JSON.stringify(normalizeCircuit({ ...JSON.parse(x), generatedFile: file })); }); },
     fit, ready, print: () => print(), printView: () => (trying() ? print({}) : null), simulating: () => !!tryIt.sim(), toggleSim, sim: tryIt.sim, partsChanged: () => { if (!destroyed) render(); },   // (partsChanged: its Parts panel drawn again, the project's modules' parts changed, #6839)

@@ -15,6 +15,7 @@ import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { tryBenchItself } from './try-device.js';
 import { oldSystemProject } from './old-system.js';
 import { benchSaved } from './system-helpers.js';
+import { cableTool } from './bench-view.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let env;
@@ -112,8 +113,7 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
   await setProp(page, 'firmware', 'pico/main.py');
   await untilSavedIn('PicoSys', (x) => x.nodes.find((n) => n.id === 'pico')?.firmware, 'its program');
   // the Cable tool: its UART0 to the terminal's serial (once its devices are read as its System, format 6, #7925)
-  await page.waitFor((ed) => document.querySelector(`${ed} .circ-cable-tool`) && !document.querySelector(`${ed} .circ-cable-tool`).hidden, [ED], { what: 'the Cable tool' });
-  await page.click(`${ED} .circ-cable-tool`);
+  await cableTool(page, ED);   // (in the component view, #8552)
   await pressPart(page, pico.id);
   assert.deepEqual(await menu(page), [['UART0 (UART)', false], ['UART1 (UART)', false]]);
   await choose(page, 'UART0 (UART)');

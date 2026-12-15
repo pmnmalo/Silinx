@@ -1413,6 +1413,18 @@ line counts the components, the cables and the parts not drawn. A click selects 
 with the same Properties as in the parts view; the Cable tool joins two blocks. It is a bench of several devices' first
 view; a bench of one device and any other circuit open on their parts and wires, and have no Components button.
 
+**Cables in the component view, wires in the parts view** (#8552, the maintainer's rule, 2026-12-15): a bench's cables
+are edited in its component view only, and its wires in its parts view only. The toolbar shows **Cable** in the component
+view and **Wire** in the parts view, one in the other's place, so the toolbar does not move when the view changes. In the
+parts view a cable is drawn and can be selected (its Properties, read-only, as in the component view), but cannot be
+added, deleted (Del and Delete refuse it, and the console says *Cables are edited in the Components view: Components, on
+the toolbar*; in a selection of several items the other items are deleted) or have its route dragged. In the component
+view a cable is added with the Cable tool and deleted with Del, and no wire can be drawn. If the other view's tool was
+chosen when the view changes, the tool goes back to the arrow. A circuit with no Components view (a bench of one device,
+a circuit of a design) has Wire and no Cable, as before. The MCP's `edit_circuit` edits the bench's model, which has no
+views, so its `cable` and `reshape` operations are not restricted (#2674: the views are how the interface shows that
+model).
+
 **The boards as the circuit's parts** (#5215, `core/circuit-boards.js`): the Circuit editor's Parts panel has a Boards
 group, the Arduino Uno and Nano, the ESP32 DevKitC (#5495), the Raspberry Pi Pico, Pico W and Pico 2 (#5898, #6644: a DIP-40 across a
 breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it), the Basys2, the Nexys2, the Zybo Z7 (#6433: its Pmods JE, JD and JC along its
@@ -1523,10 +1535,10 @@ hot (`⚠`), its warning its tip. Its wires are the check's (`analyzeSystem` of 
 the warnings cannot disagree. The MCP server's `check_drawing` says them too, a line each after the bench described
 (`wiringLines`), and gives them in its data (`wires`).
 
-**A cable's route** (#7818, `core/circuit-cables.js` setCableBend, `web/js/circuit-wire-drag.js`): the selected cable,
-dragged in the parts view, moves its route, one Undo; kept in the bench's circuit as the cable's `bend` (its middle moved
-by `[dx, dy]` grid steps from its own, so it follows its boards when they move). The MCP's `edit_circuit` `reshape
-{ id, bend }` does the same. A selected cable highlights every one of its wires (a serial cable's TX and RX), each
+**A cable's route** (#7818, `core/circuit-cables.js` setCableBend): kept in the bench's circuit as the cable's `bend`
+(its middle moved by `[dx, dy]` grid steps from its own, so it follows its boards when they move), and drawn so in the
+parts view, set by the MCP's `edit_circuit` `reshape { id, bend }`. In the parts view a cable cannot be edited (#8552),
+so its route is not dragged there (#7818 dragged it until then). A selected cable highlights every one of its wires (a serial cable's TX and RX), each
 outlined and drawn thicker, the outlines all under the wires (`web/js/circuit-draw-cables.js`).
 
 **The bench's own circuit** (#5215, `core/bench-circuit.js`, `core/bench-sim-circuit.js`): to the engine the bench's

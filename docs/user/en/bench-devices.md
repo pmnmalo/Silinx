@@ -70,17 +70,19 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
   **+ I²C**, each with its fields (a UART's TX and RX, its baud and frame). **Remove Interface** removes one.
   Its top module is set by Set as Top Module in the Design pane, its constraints by I/O Pin Planning, and its modules are
   its folder's and the Library's (#7594).
-- **Cables join the boards.** The **Cable** tool: click a board, choose one of its interfaces in the menu, then click
+- **Cables join the boards**, in the component view (below): the parts view shows the cables but does not edit them,
+  and has **Wire** where the component view has **Cable**. The **Cable** tool: click a board, choose one of its interfaces in the menu, then click
   another board: the cable joins it to that board's interface of the same kind (Esc cancels). A board with no
   interface yet (an FPGA before you add one) shows the kinds it can take instead (**+ UART**, **+ GPIO**…): the one you
   choose is added to it, as its Properties would (Undo takes it off), and the cable goes on from it. A cable is drawn as a
   bundle of wires between the two boards, labelled with its kind and settings (`serial · UART · 9600 8N1`). Selected,
-  every wire of it is highlighted; drag it to move its route out of the way (Undo puts it back): the route is kept with
-  the bench and follows the boards when they move.
+  every wire of it is highlighted. Del deletes it in the component view; in the parts view, Del says to use the component
+  view.
 - **Components** in the toolbar flips the bench between its parts and wires and its **component view**, the view a
   bench of several devices opens on: each board and instrument a block (its name, its board, its top module or firmware), its
   interfaces its ports, each cable a line between two ports. The other parts are not drawn; the status line counts
-  them. A click selects a board or a cable as in the parts view, and the Cable tool joins two blocks.
+  them. A click selects a board or a cable as in the parts view, and the Cable tool joins two blocks. Wires are drawn in
+  the parts view only.
 - **A cable's wiring**: select a cable and its Properties show what it carries, its two ends and its **Wiring**, pin by
   pin: a row for each wire with its signal (TX, SCK, SDA…), the pin at each end (an FPGA's port and its package pin,
   `rx · J3`, what the board says that pin is in its tip; an Arduino's `D1`), the levels and an arrow towards the input. A

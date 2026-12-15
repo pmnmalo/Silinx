@@ -20,3 +20,16 @@ export async function reopened(page, act, ed = BENCH_ED) {
   await act();
   await page.waitFor((e) => { const x = document.querySelector(e); return x && !x.dataset.beforeReopen && x.querySelector('.circ-world'); }, [ed], { what: 'the project reopened' });
 }
+
+/**
+ * The Cable tool chosen: the bench turned to its component view first, where its cables are edited (#8552: the circuit view
+ * has Wire in Cable's place).
+ */
+export async function cableTool(page, ed = BENCH_ED) {
+  await page.waitFor((e) => document.querySelector(`${e} .circ-comp-btn`) && !document.querySelector(`${e} .circ-comp-btn`).closest('.asm-group').hidden, [ed], { what: 'the bench\'s Components' });
+  // (its default view drawn first, #7623: a click while it loads flipped it back)
+  await page.eval(async () => { await window.Silinx.active.circuitEditor.ready; });
+  if (!(await page.eval((e) => document.querySelector(`${e} .circ-comp-btn`).classList.contains('active'), ed))) await page.click(`${ed} .circ-comp-btn`);
+  await page.waitFor((e) => document.querySelector(`${e} .circ-components`) && !document.querySelector(`${e} .circ-cable-tool`).hidden, [ed], { what: 'the Cable tool' });
+  await page.click(`${ed} .circ-cable-tool`);
+}

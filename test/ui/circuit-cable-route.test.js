@@ -1,8 +1,8 @@
-// UI (#7818): a bench's communication cable selected and moved with the mouse. uart-fpga-esp32 on a bench, its UART a
-// cable c1 of two wires (TX crossed with RX) between the ESP32 and the Basys2. Clicked: selected, every wire of it
-// highlighted (each its outline, all the outlines under the wires: none over another wire), in the parts view and in the
-// component view; dragged: its route moved (its middle where the pointer went), kept as its `bend` in the saved bench;
-// Undo: its own route again. No warnings.
+// UI (#7818): a bench's communication cable selected with the mouse. uart-fpga-esp32 on a bench, its UART a cable c1 of two
+// wires (TX crossed with RX) between the ESP32 and the Basys2. Clicked: selected, every wire of it highlighted (each its
+// outline, all the outlines under the wires: none over another wire), in the parts view and in the component view. In the
+// parts view it is read-only (#8552): dragged, its route stays; Delete refused, the console says where cables are edited. In
+// the component view: Delete deletes it, saved; Undo brings it back. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -39,7 +39,7 @@ async function until(f, what) {
   for (let v; ; await new Promise((r) => setTimeout(r, 100))) { v = await f(); if (v) return v; if (Date.now() - t0 > 15000) throw new Error(`timed out waiting for ${what}`); }
 }
 
-uiTest('#7818 a bench\'s cable: clicked, every wire highlighted (parts view, component view); dragged, its route moved and saved; Undo', () => env, async (page) => {
+uiTest('#7818 a bench\'s cable: clicked, every wire highlighted (parts view, component view); dragged or deleted in the parts view: refused (#8552)', () => env, async (page) => {
   await makeProject(env, { name: 'Route', template: 'uart-fpga-esp32', files: { 'bench.circ.json': BENCH } });
   await page.setViewport(1440, 900);
   await page.openProject('Route');
@@ -55,20 +55,15 @@ uiTest('#7818 a bench\'s cable: clicked, every wire highlighted (parts view, com
   await page.click(await onCable(page));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection h3`)?.textContent === 'Cable c1', [ED], { what: 'its Properties' });
   assert.deepEqual(await look(page), { sel: true, outlines: [true, true], widths: ['3.4px', '3.4px'], under: true });
-  // dragged: its middle where the pointer went, as the label shows it; saved; one Undo
-  const a = await onCable(page), label = () => page.eval((ed) => { const r = document.querySelector(`${ed} .circ-canvas [data-id=c1] .circ-cable-label`).getBoundingClientRect(); return [r.x, r.y]; }, ED);
-  // (the view's scale: screen pixels per drawing unit, a grid step 20 of them)
-  const [k, l0] = [await page.eval((ed) => document.querySelector(`${ed} .circ-canvas .circ-cable[data-id=c1]`).getScreenCTM().a, ED), await label()];
+  // dragged: its route left as it is, its cable read-only in the parts view (#8552: edited in the component view); Delete
+  // refused, the console says where
+  const a = await onCable(page);
   await page.drag(a, { x: a.x + 120, y: a.y + 80 });
-  const bend = (await model(page)).cables[0].bend;
-  assert.deepEqual(bend, [Math.round(120 / (20 * k)), Math.round(80 / (20 * k))]);
-  const l1 = await label();
-  assert.ok(Math.abs(l1[0] - l0[0] - bend[0] * 20 * k) < 1 && Math.abs(l1[1] - l0[1] - bend[1] * 20 * k) < 1, `its label moved with it: ${l0} -> ${l1}`);
+  assert.equal((await model(page)).cables[0].bend, undefined);
   assert.deepEqual(await look(page), { sel: true, outlines: [true, true], widths: ['3.4px', '3.4px'], under: true });
-  assert.deepEqual(await until(async () => { const c = await savedCable(); return c?.[0]?.bend ? c : null; }, 'the bend saved'), [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart', bend }]);
-  await page.key('z', { modifiers: 2 });   // (Ctrl + Z)
-  await page.waitFor(() => !window.Silinx.active.circuitEditor.getModel().cables[0].bend, [], { what: 'Undo: its own route' });
-  assert.deepEqual(await until(async () => { const c = await savedCable(); return c && !c[0].bend ? c : null; }, 'its own route saved'), [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
+  await page.key('Delete');
+  await page.waitConsole(/Cables are edited in the Components view: Components, on the toolbar$/m);
+  assert.deepEqual((await model(page)).cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
   // the component view: its link clicked, highlighted
   await page.click(`${ED} .circ-comp-btn`);
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-components .circ-comp`).length === 2, [ED], { what: 'its components' });
@@ -76,6 +71,13 @@ uiTest('#7818 a bench\'s cable: clicked, every wire highlighted (parts view, com
   await page.click(`${ED} .circ-components .circ-comp-link[data-id=c1] .circ-cable-label`);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-components .circ-comp-link[data-id=c1]`)?.classList.contains('circ-sel'), [ED], { what: 'its link selected' });
   assert.equal(await page.eval((ed) => getComputedStyle(document.querySelector(`${ed} .circ-components .circ-comp-link[data-id=c1] .circ-cable-hit`)).strokeOpacity, ED), '0.35');
-  assert.deepEqual(await problems(page), []);
+  // (deleted there, #8552: saved; Undo)
+  await page.key('Delete');
+  await page.waitFor((ed) => !document.querySelector(`${ed} .circ-components .circ-comp-link[data-id=c1]`), [ED], { what: 'its link deleted' });
+  assert.deepEqual(await until(async () => { const c = await savedCable(); return c === undefined || c.length === 0 ? 'gone' : null; }, 'the bench saved with no cable'), 'gone');
+  await page.key('z', { modifiers: 2 });   // (Ctrl + Z)
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-components .circ-comp-link[data-id=c1]`), [ED], { what: 'Undo: the cable back' });
+  assert.deepEqual(await until(async () => { const c = await savedCable(); return c?.length ? c : null; }, 'the cable saved again'), [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
+  assert.deepEqual(await problems(page), ['WARNING: bench.circ.json: Cables are edited in the Components view: Components, on the toolbar']);   // (its Del refused, #8552)
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

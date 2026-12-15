@@ -1,12 +1,14 @@
 // UI (#7795): the Cable tool with a real mouse (pressed, released, clicked: not a pointerdown dispatched alone). A new
 // multi-device project's bench, two Arduino Unos placed on it; the Cable tool's click on a board opens the menu of its
 // interfaces, which stays open (the press's mousedown closed it as it opened); Serial chosen, the other board clicked,
-// its Serial chosen: the cable drawn. In the parts view, then again in the component view (the cable deleted first).
+// its Serial chosen: the cable drawn, in the component view (where cables are edited, #8552), and shown in the parts view;
+// deleted there and drawn again.
 // No warnings. A board pressed while its placement is still being saved (#7867): its menu once it is. A board placed while
 // the bench is being saved (#7867): that save does not write the bench of before over its own, the bench saved again.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { cableTool } from './bench-view.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -25,7 +27,7 @@ async function cableEnd(page, id) {
 }
 const cabled = (page) => page.waitFor(() => (window.Silinx.active.circuitEditor.getModel().cables ?? []).some((c) => c.a === 'uno.Serial' && c.b === 'uno2.Serial'), [], { what: 'the cable drawn' });
 
-uiTest('#7795 the Cable tool with the mouse: a board\'s menu stays open, an interface chosen, the other board: the cable drawn, in the parts view and the component view', () => env, async (page) => {
+uiTest('#7795 the Cable tool with the mouse: a board\'s menu stays open, an interface chosen, the other board: the cable drawn in the component view, shown in the parts view', () => env, async (page) => {
   await makeProject(env, { name: 'CableClick', kind: 'system' });
   await page.setViewport(1440, 900);
   await page.openProject('CableClick');
@@ -37,21 +39,22 @@ uiTest('#7795 the Cable tool with the mouse: a board\'s menu stays open, an inte
     await page.waitFor((l) => [...document.querySelectorAll('#hier .row .lbl')].some((x) => x.textContent.trim() === l), [n], { what: `${n} in the Design pane` });
   }
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
-  // the parts view
-  if (await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED)) await page.click(`${ED} .circ-comp-btn`);
-  await page.waitFor((ed) => !document.querySelector(`${ed} .circ-components`) && document.querySelector(`${ed} .circ-canvas [data-id=A2]`), [ED], { what: 'its parts' });
-  await page.click(`${ED} .circ-cable-tool`);
+  // the component view
+  await cableTool(page, ED);
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-components .circ-comp`).length === 2, [ED], { what: 'its components' });
   await cableEnd(page, 'A1');
   await page.waitConsole(/Cable: from uno\.Serial; now click the other board/);
   await cableEnd(page, 'A2');
   await cabled(page);
+  // (shown in the parts view)
+  await page.click(`${ED} .circ-comp-btn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=c1] .circ-cable-label`)?.textContent === 'c1 · UART · 9600 8N1', [ED], { what: 'the cable' });
-  // the component view: the cable deleted, then drawn again
+  // the component view again: the cable deleted, then drawn again
+  await page.click(`${ED} .circ-comp-btn`);
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-components .circ-comp`).length === 2, [ED], { what: 'its components' });
   await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'cable', id: 'c1' }));
   await page.key('Delete');
   await page.waitFor(() => !(window.Silinx.active.circuitEditor.getModel().cables ?? []).length, [], { what: 'the cable deleted' });
-  await page.click(`${ED} .circ-comp-btn`);
-  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-components .circ-comp`).length === 2, [ED], { what: 'its components' });
   await page.click(`${ED} .circ-cable-tool`);
   await cableEnd(page, 'A1');
   await cableEnd(page, 'A2');
@@ -79,8 +82,7 @@ uiTest('#7867 a board pressed with the Cable tool while its placement is still b
   await page.click(`${ED} .circ-lib-part[data-part="arduino-uno"]`);
   await page.click(await at(page, 0.75, 0.4));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=A2]`), [ED], { what: 'the second board' });
-  if (await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED)) await page.click(`${ED} .circ-comp-btn`);
-  await page.click(`${ED} .circ-cable-tool`);
+  await cableTool(page, ED);   // (in the component view, #8552)
   await cableEnd(page, 'A1');
   await page.click(`${ED} .circ-canvas [data-id="A2"]`);
   await page.waitFor(() => document.querySelector('body > .menu-popup'), [], { what: 'its menu, once its node is saved', timeout: 15000 });
@@ -131,8 +133,7 @@ uiTest('#7867 a board placed while the bench is being saved: the save does not w
   assert.deepEqual(saved.map((p) => p[1]).sort(), ['arduino-uno', 'arduino-uno', 'led']);
   assert.deepEqual(saved.filter((p) => p[1] === 'arduino-uno').map((p) => p[2]), ['uno', 'uno2']);
   // (and the Cable tool takes it)
-  if (await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED)) await page.click(`${ED} .circ-comp-btn`);
-  await page.click(`${ED} .circ-cable-tool`);
+  await cableTool(page, ED);   // (in the component view, #8552)
   await cableEnd(page, 'A1');
   await cableEnd(page, 'A2');
   await cabled(page);
