@@ -151,13 +151,19 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
   port of no kind (`a`, `start`) goes anywhere, by direction as before. New Project from an example on another board (and
   Auto-assign from Board, Update Constraints) therefore: matches the ports by name, a bus with no resource of its name on
   its group's parts one after another (the Spartan-3E Starter Kit's `btn` on BTN_EAST, BTN_NORTH, BTN_SOUTH, BTN_WEST, each
-  pin with its own pull; a board's buttons or switches of its own first, in the place of a header's first ones, then the
-  header's, #8479: the Tang Nano 9K's `btn` on its S1 and S2, then BTN2 and BTN3 on J6, the header's parts wired to the
-  same level as the board's, the Tang Primer 20K, the STEP-MXO2, the MachXO3LF Starter Kit and the GateMate Evaluation
-  Board alike, but a board's own part on a global clock's pin, where nextpnr routes a button through the clock network and warns: the Tang Primer 25K
-  Dock's S1, its buttons the Pmod's; a design with a port named after the board's own part too, `dip_n` beside `sw`:
-  that port on the board's part and the other on the whole header, never a pin twice; their LEDs still the header's until
-  the examples read their level, #8481), the ports left by direction on the free switches, buttons and LEDs only when they
+  pin with its own pull; **a board's own LEDs, buttons or switches first only for a top that declares the level generic of
+  their kind** (#8479, #8481, #8542, the maintainer's decision: `LED_LOW` for `led`, `BTN_LOW` for `btn`, `SW_LOW` for
+  `sw`, an example's top: its levels then the board's own parts'): in the place of a header's first ones, then the
+  header's, every bit of the bus at the board's own parts' level, active low, a header's input pulled up (one polarity per
+  bus, the Board Emulator's too): the Tang Nano 9K's `btn` on its S1 and S2, then BTN2 and BTN3 on J6; the Tang Primer
+  20K's switches, keys and LED0..LED5, the STEP-MXO2's K1, K2 and LD1, LD2, the MachXO3LF Starter Kit's DIP switch, SW1
+  and D9..D2, the GateMate Evaluation Board's SW3 and D1..D8, the Tang Nano 20K's LED0 and LED1, the Colorlight i5's D2
+  alike; a top without it (a schematic's, gates-fpga's) keeps the header's pins, active high as the header is, so that
+  what it reads and lights is what it means; not a board's own part on a global clock's pin, where nextpnr routes a button
+  through the clock network and warns (the Tang Primer 25K Dock's S1: its buttons the Pmod's), nor the Tang Nano 9K's
+  LEDs, in bank 3 at 1.8 V where the display's J7 pins drive at 3.3 V (gowin_pack takes one output standard per bank: its
+  LEDs the header's); a design with a port named after the board's own part too, `dip_n` beside `sw`: that port on the
+  board's part and the other on the whole header, never a pin twice), the ports left by direction on the free switches, buttons and LEDs only when they
   are of no kind or a switch's or a button's; **a port the board has no part for is left unconnected**, its bits commented out in
   the file as before, and the console says it (`WARNING: s3e_starter/constraints/digital_clock.ucf: the Xilinx Spartan-3E
   Starter Kit (Digilent, rev D) has no part for seg<0..6>, an<0..3>, dp: left unconnected (I/O Pin Planning puts them on a
@@ -573,8 +579,9 @@ and its bench, `bench.circ.json`, the Nexys2 it is made for: its part `{ "id": "
 * **An FPGA example's project follows the device and the design flow chosen** (#7930, replacing #6270's and #6898's
   example's own): in New Project, choosing an example (before or after the board, the device or the Preferred Language)
   changes none of them; the project is made for the board and device the user set (None Specified: no board, its chip
-  on its bench), its pins the board's and its top's generics the board's clock and levels (#36, #3710; its test bench
-  sets in its instance the clock it gives, CLK_HZ, and the levels it drives and reads, BTN_LOW, SW_LOW, AN_LOW, so it
+  on its bench), its pins the board's and its top's generics the board's clock and levels (#36, #3710; the LEDs' level,
+  LED_LOW, #8481: true where the board's own LEDs come first, active low, an example's LEDs then lit at '0'; its test bench
+  sets in its instance the clock it gives, CLK_HZ, and the levels it drives and reads, BTN_LOW, SW_LOW, LED_LOW, AN_LOW, so it
   passes whatever the board's or the bench's, #8122), and in the
   Preferred Language the user set (by default Settings ▸ Device Languages' FPGA one, #7192): its drawings follow it, their
   HDL made again in it, its HDL written by hand stays as the example has it, a VHDL file in the example's own standard

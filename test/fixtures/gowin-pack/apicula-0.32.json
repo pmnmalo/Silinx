@@ -39,8 +39,8 @@
       "fsBytes": 2069320
     },
     "isqrt-fpga": {
-      "routed": "4e47c3e8018fadbef650ccf510ce268b9b1e578a4c6eefbb07e0b19681319809",
-      "fs": "3bfb99fac38135a28c1560d715c2cb5b48c2e8078b51f9ad2ea8ba6122d9fbf8",
+      "routed": "e35bb05c25845f3716ebb95d25a3e86b761c01a7570574dac471399c15095588",
+      "fs": "d5a14fe41afafd9cfc85f137b308ba2e57ad87e271f3555370ecd08dbf7ddd43",
       "fsBytes": 2069320
     },
     "uart-fpga": {

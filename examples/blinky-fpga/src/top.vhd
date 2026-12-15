@@ -22,6 +22,7 @@ entity top is
               REFRESH  : integer := 0;              -- display: cycles per digit (1 ms): 0 for CLK_HZ / 1000
               BTN_LOW : boolean := false;           -- true: the board's buttons read '0' when pressed
               SW_LOW  : boolean := false;           -- true: the board's switches read '0' when on
+              LED_LOW : boolean := false;           -- true: the board's LEDs light at '0'
               AN_LOW  : boolean := true );          -- true: the board's digit enables light a digit at '0'
     -- speed after reset: level 5 of speed_ctrl = 80 / 2**5 = 2.5 steps per second
     Port ( clk : in  STD_LOGIC;
@@ -86,5 +87,6 @@ begin
         port map ( clk => clk, digits => digits, points => "0000", seg => seg, dp => dp, an => an );
 
     step <= speed_step and not swOn(2);                -- swOn(2): pause
-    led  <= leds xor (7 downto 0 => swOn(3));          -- swOn(3): invert
+    led  <= leds xnor (7 downto 0 => swOn(3)) when LED_LOW else   -- at the board's level (LED_LOW: lit at '0')
+            leds xor (7 downto 0 => swOn(3));          -- swOn(3): invert
 end Structural;

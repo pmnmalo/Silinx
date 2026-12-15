@@ -20,11 +20,13 @@ const OWN = [
 const header = (what, pins, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', verified: false, label: `${what} on the header ${pins} (a breadboard)` });
 // the examples' inputs and LEDs on J6 (its pins 36..39 are the SD card's: left out)
 const BREADBOARD = [
+  // (not after its own LED1..LED6, #8481: they are bank 3's, at 1.8 V, where the display's pins on J7 drive at 3.3 V, and
+  // gowin_pack takes one output standard per bank)
   { ...header('LEDs LD0..LD7 (active high)', 'J6', 'out'), name: 'led', pins: ['25', '26', '27', '28', '29', '30', '33', '34'], group: 'LEDs', extra: { activeHigh: true } },
   { ...header('Switches SW0..SW7', 'J6', 'in'), name: 'sw', pins: ['40', '35', '41', '42', '51', '53', '54', '55'], group: 'Switches' },
-  // (its own S1 and S2 BTN0 and BTN1, #8479: btn the board's buttons first, in the header's first pins' place, then the
-  // header's, wired as they are)
-  { ...header('Push buttons BTN0..BTN3 (BTN0, BTN1 S1, S2 when they are free; to GND, active low)', 'J6', 'in'), name: 'btn', first: 'btn_n', pins: ['56', '57', '68', '69'], pull: 'up', group: 'Buttons', extra: { activeLow: true } },
+  // (its own S1 and S2 BTN0 and BTN1, #8479: a top with BTN_LOW, btn the board's buttons first, in the header's first
+  // pins' place, then the header's, all at their level; a top without it the header's, active high)
+  { ...header('Push buttons BTN0..BTN3 (active high; with BTN_LOW: BTN0, BTN1 S1, S2, all active low)', 'J6', 'in'), name: 'btn', first: 'btn_n', pins: ['56', '57', '68', '69'], group: 'Buttons', extra: { activeHigh: true } },
 ];
 const BOARD = {
   vendor: 'Sipeed', device,
@@ -67,7 +69,7 @@ export const TANGNANO9K_BOARDS = [
 // IOT34A is 75, IOB6A 25). The board's own resources: the 27 MHz clock, LED0..LED5 (active low), S1 and S2 (active high, pulled
 // down), the BL616's UART, the WS2812. Its headers hold 34 of the FPGA's pins, 6 of them LED0..LED5's lines, and the examples
 // need 32: their display on J6, its anodes (active low, as the LEDs) on LED2..LED5's lines (those LEDs light with their digits),
-// their LEDs and switches on J5 (SW7 on J6), BTN0 and BTN1 S1 and S2, BTN2 and BTN3 on J6. No VGA: the
+// their LEDs (LED0 and LED1 first, #8481) and switches on J5 (SW7 on J6), BTN0 and BTN1 S1 and S2, BTN2 and BTN3 on J6. No VGA: the
 // board's HDMI is not one (vga-fpga is not built on it). None verified on a board; programming it from Silinx not verified.
 /** Its headers, pin 1 (at the USB-C's end) first: J5 along the edge of S2, J6 along the edge of S1 and the LEDs. */
 export const TANG20K_J5 = ['5V', 'GND', '76', '80', '42', '41', '56', '54', '51', '48', '55', '49', '86', '79', 'GND', '3V3', '72', '71', '53', '52'];
@@ -94,7 +96,9 @@ export const TANGNANO20K_BOARDS = [
       { name: 'rx', label: 'UART RX (from the BL616)', pins: ['70'], dir: 'in', iostandard: 'LVCMOS33', group: 'UART' },
       { name: 'tx', label: 'UART TX (to the BL616)', pins: ['69'], dir: 'out', iostandard: 'LVCMOS33', group: 'UART' },
       { name: 'rgb_led', label: 'WS2812 RGB LED (its serial data in)', pins: ['79'], dir: 'out', iostandard: 'LVCMOS33', group: 'RGB LED', extra: { ws2812: true } },
-      { ...header20k('LEDs LD0..LD7 (active high)', 'J5'), name: 'led', pins: [3, 4, 5, 6, 7, 8, 9, 10].map(J5), group: 'LEDs', extra: { activeHigh: true } },
+      // (its own LED0 and LED1 LD0 and LD1, #8481: a top with LED_LOW, led the board's LEDs first, in the header's
+      // first pins' place, then the header's, all at their level; a top without it the header's, active high)
+      { ...header20k('LEDs LD0..LD7 (active high; with LED_LOW: LD0, LD1 LED0, LED1, all active low)', 'J5'), name: 'led', first: 'led_n', pins: [3, 4, 5, 6, 7, 8, 9, 10].map(J5), group: 'LEDs', extra: { activeHigh: true } },
       { ...header20k('Switches SW0..SW7', 'J5 and J6', 'in'), name: 'sw', pins: [...[11, 12, 13, 17, 18, 19, 20].map(J5), J6(11)], group: 'Switches' },
       // S1 and S2 the first two (Sipeed's hdmi.cst: PULL_MODE=DOWN), the others on J6
       { name: 'btn', label: 'Push buttons BTN0, BTN1 (S1, S2), BTN2, BTN3 on J6 (a breadboard) (active high)', pins: ['88', '87', J6(12), J6(13)], dir: 'in', iostandard: 'LVCMOS33', verified: false, group: 'Buttons', extra: { activeHigh: true } },
@@ -112,7 +116,7 @@ export const TANGNANO20K_BOARDS = [
 // basics-graphics-music's board file has them (boards/tang_primer_20k_dock_hdmi_tm1638). The Dock's own resources: the 27 MHz
 // clock, LED0..LED5, the keys S0 (rst_n, the reset of Sipeed's examples) and S1..S4 and 4 of the DIP switch's 5 (active low; S1..S4
 // and the switches in the DDR3's banks, at 1.5 V), the BL702's UART. The examples' LEDs, switches, buttons and display on the Pmods (a breadboard, as the Tang
-// Nano 9K's headers): the LEDs on Pmod 0, the switches on Pmod 1, the buttons and the display on Pmods 2 and 3; vga's VGA on
+// Nano 9K's headers): the LEDs on Pmod 0 (its LED0..LED5 first, #8481), the switches on Pmod 1, the buttons and the display on Pmods 2 and 3; vga's VGA on
 // Pmods 2 and 3 (tangprimer20k-vga); none verified on a board. Its .fs from gowin_pack (Silinx's port, the GW2A-18C, #6642).
 // The Tang Primer 25K below (its GW5A-25A, #6864).
 const PRIMER20K_SOURCE = 'Sipeed\'s sipeed_tang_primer_20k.cst (sipeed/TangPrimer-20K-example), LiteX\'s sipeed_tang_primer_20k.py and its Dock\'s Pmods';
@@ -139,11 +143,14 @@ const PRIMER20K_OWN = [
 ];
 const pmod = (what, where, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', verified: false, label: `${what} on ${where} (a breadboard)` });
 const PRIMER20K_BREADBOARD = [
-  { ...pmod('LEDs LD0..LD7 (active high)', 'Pmod 0'), name: 'led', pins: PM0, group: 'LEDs', extra: { activeHigh: true } },
-  // (its own keys S1..S4 BTN0..BTN3 and DIP switch SW0..SW3, #8479: btn and sw the board's first, in the Pmods' first pins'
-  // place, then the Pmods', wired as they are)
-  { ...pmod('Switches SW0..SW7 (SW0..SW3 the DIP switch when it is free; to GND, active low)', 'Pmod 1', 'in'), name: 'sw', first: 'dip_n', pins: PM1, pull: 'up', group: 'Switches', extra: { activeLow: true } },
-  { ...pmod('Push buttons BTN0..BTN3 (the keys S1..S4 when they are free; to GND, active low)', 'Pmod 2 (pins 1..4)', 'in'), name: 'btn', first: 'btn_n', pins: PM2.slice(0, 4), pull: 'up', group: 'Buttons', extra: { activeLow: true } },
+  // (its own LED0..LED5 LD0..LD5, #8481: a top with LED_LOW, led the board's LEDs first, in Pmod 0's first pins' place,
+  // then Pmod 0's, all at their level; a top without it the Pmods', active high)
+  { ...pmod('LEDs LD0..LD7 (active high; with LED_LOW: LD0..LD5 LED0..LED5, all active low)', 'Pmod 0'), name: 'led', first: 'led_n', pins: PM0, group: 'LEDs', extra: { activeHigh: true } },
+  // (its own keys S1..S4 BTN0..BTN3 and DIP switch SW0..SW3, #8479: a top with BTN_LOW and SW_LOW, btn and sw the
+  // board's first, in the Pmods' first pins' place, then the Pmods', all at their level; a top without it the Pmods',
+  // active high)
+  { ...pmod('Switches SW0..SW7 (with SW_LOW: SW0..SW3 the DIP switch, all active low)', 'Pmod 1', 'in'), name: 'sw', first: 'dip_n', pins: PM1, group: 'Switches' },
+  { ...pmod('Push buttons BTN0..BTN3 (active high; with BTN_LOW: the keys S1..S4, all active low)', 'Pmod 2 (pins 1..4)', 'in'), name: 'btn', first: 'btn_n', pins: PM2.slice(0, 4), group: 'Buttons', extra: { activeHigh: true } },
 ];
 const PRIMER20K_BOARD = {
   vendor: 'Sipeed', device: { family: 'gowin', part: 'gw2a-18c', package: 'pg256', speed: '-8' },
@@ -333,7 +340,7 @@ export const TANGNANO4K_BOARDS = [
 // and the examples need 26: their display's anodes AN0..AN2 on the RGB LED's lines (active low, as the LEDs: R, G and B light with
 // their digits), AN3, the segments, DP, BTN2 and BTN3 on P4, their LEDs and four switches on P5, BTN0 and BTN1 the keys (active
 // low: BTN2 and BTN3 on P4 to GND, pulled up; BTN3 on P4_13, P4_2 a clock's pin that nextpnr routes an input from by its dedicated
-// wires, CG there). Not isqrt nor micro80 (8 switches), nor stopwatch (1262 LUTs), nor uart (no UART); vga's VGA on P4's pins
+// wires, CG there). Not isqrt nor micro80 (8 switches), nor stopwatch (1261 LUTs), nor uart (no UART); vga's VGA on P4's pins
 // (tangnano1k-vga, no LEDs: BTN2 and BTN3 on P5). None verified on a board. Its .fs from gowin_pack (Silinx's port, Apicula's
 // GW1NZ-1).
 /** Its headers, pin 1 (at the LCD connector's end) first, as its schematic numbers them: P4 along the edge of KEY_A, P5 along

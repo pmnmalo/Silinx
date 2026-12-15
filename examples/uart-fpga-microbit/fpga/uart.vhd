@@ -23,6 +23,7 @@ entity uart is
               STABLE  : integer := 0;              -- button debounce (20 ms): 0 for CLK_HZ / 50
               REFRESH : integer := 0;              -- display: cycles per digit (1 ms): 0 for CLK_HZ / 1000
               BTN_LOW : boolean := false;          -- true: the board's buttons read '0' when pressed
+              LED_LOW : boolean := false;          -- true: the board's LEDs light at '0'
               AN_LOW  : boolean := true );         -- true: the board's digit enables light a digit at '0'
     Port ( clk : in  STD_LOGIC;                  -- the board's clock (CLK_HZ)
            rx  : in  STD_LOGIC;
@@ -109,7 +110,7 @@ begin
         end if;
     end process;
 
-    led <= last;
+    led <= not last when LED_LOW else last;            -- at the board's level (LED_LOW)
     digits <= std_logic_vector(count) & last;
 
     display : entity work.sevenseg

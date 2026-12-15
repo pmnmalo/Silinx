@@ -13,10 +13,11 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])';
 const bad = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
-// blinky-fpga on each board: its chip, its I/O's points, the wires its constraints make, one of them
-const BOARDS = [['tangnano9k', 'chip:gw1nr-9c-qn88', 56, 27, ['J7_1', 'seg<0>: 63 → J7_1']], ['tangnano20k', 'chip:gw2ar-18c-qn88', 39, 27, ['J5_3', 'led<0>: 76 → J5_3']],
+// blinky-fpga on each board: its chip, its I/O's points, the wires its constraints make, one of them (led<0> on the board's own
+// LED where it comes first, #8481)
+const BOARDS = [['tangnano9k', 'chip:gw1nr-9c-qn88', 56, 27, ['J7_1', 'seg<0>: 63 → J7_1']], ['tangnano20k', 'chip:gw2ar-18c-qn88', 39, 27, ['J6_6', 'led<0>: 15 → J6_6']],
   ['tangnano4k', 'chip:gw1nsr-4c-qn48', 39, 27, ['P7_1', 'an<3>: 31 → P7_1']], ['tangnano1k', 'chip:gw1nz-1-qn48', 29, 27, ['P5_1', 'led<0>: 31 → P5_1']],
-  ['tangprimer20k', 'chip:gw2a-18c-pg256', 50, 27, ['PMOD0_1', 'led<0>: P6 → PMOD0_1']], ['tangprimer25k', 'chip:gw5a-25a-mg121', 69, 27, ['J3_1', 'seg<4>: K2 → J3_1']]];
+  ['tangprimer20k', 'chip:gw2a-18c-pg256', 50, 27, ['LED_N0', 'led<0>: L16 → LED_N0']], ['tangprimer25k', 'chip:gw5a-25a-mg121', 69, 27, ['J3_1', 'seg<4>: K2 → J3_1']]];
 
 const inside = (page) => page.eval((ed) => {
   const g = document.querySelector(`${ed} .circ-board-chip`);

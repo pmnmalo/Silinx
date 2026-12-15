@@ -61,9 +61,9 @@ test('#6640 the Colorlight i5 in the board data: its LFE5U-25F, LiteX\'s pins, t
   }
   assert.deepEqual(I5_PMODS.map(([h]) => h), ['P2', 'P2', 'P3', 'P3', 'P4', 'P4', 'P5', 'P5', 'P6', 'P6']);
   assert.deepEqual(b.resources.filter(r => r.group === 'Headers').map(r => r.name), ['pmodc', 'pmodd', 'pmode', 'pmodf', 'pmodg', 'pmodh', 'pmodj', 'pmodk', 'pmodl']);
-  // the levels: D2 active low; the LEDs on P5 active high, a breadboard's (not verified)
+  // the levels: D2 active low; the LEDs on P5 after it (led's LD0 D2, #8481), wired to its level, a breadboard's (not verified)
   const r = n => b.resources.find(x => x.name === n);
-  assert.deepEqual([r('led_n').extra, r('led').extra, r('led').verified, r('clk').extra], [{ activeLow: true }, { activeHigh: true }, false, { period: '40 ns' }]);
+  assert.deepEqual([r('led_n').extra, r('led').extra, r('led').first, r('led').verified, r('clk').extra], [{ activeLow: true }, { activeHigh: true }, 'led_n', false, { period: '40 ns' }]);
   for (const n of ['clk', 'led_n', 'rx', 'tx', 'pmodc', 'pmodl']) assert.equal(r(n).verified, true, n);
   assert.equal(b.sourceUrl, 'https://github.com/litex-hub/litex-boards/blob/master/litex_boards/platforms/colorlight_i5.py');
 });

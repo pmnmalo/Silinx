@@ -16,6 +16,7 @@ entity isqrt_top is
     Generic ( CLK_HZ  : integer := 50_000_000;     -- the board's clock, in Hz (50 MHz on the Basys2 / Nexys2)
               REFRESH : integer := 0;              -- display: cycles per digit (1 ms): 0 for CLK_HZ / 1000
               SW_LOW  : boolean := false;          -- true: the board's switches read '0' when on
+              LED_LOW : boolean := false;          -- true: the board's LEDs light at '0'
               AN_LOW  : boolean := true );         -- true: the board's digit enables light a digit at '0'
     Port ( clk : in  STD_LOGIC;                   -- the board's clock (CLK_HZ)
            sw  : in  STD_LOGIC_VECTOR (7 downto 0);
@@ -58,8 +59,11 @@ architecture Behavioral of isqrt_top is
     end function;
     -- the switches as '1' when on, whatever the board's level
     signal swOn  : STD_LOGIC_VECTOR (7 downto 0);
+    -- the LEDs as '1' when lit, at the board's level on led (LED_LOW)
+    signal ledOn : STD_LOGIC_VECTOR (1 downto 0);
 begin
     swOn  <= not sw when SW_LOW else sw;
+    led   <= not ledOn when LED_LOW else ledOn;
 
     process (clk)
     begin
@@ -75,7 +79,7 @@ begin
     rst <= '1' when boot /= "11" else '0';
 
     sqrt: entity work.isqrt
-        port map ( ap_clk => clk, ap_rst => rst, ap_start => '1', ap_done => done, ap_idle => led(0), ap_ready => led(1),
+        port map ( ap_clk => clk, ap_rst => rst, ap_start => '1', ap_done => done, ap_idle => ledOn(0), ap_ready => ledOn(1),
                    n => n, remainder => rem_now, remainder_ap_vld => rem_vld, ap_return => root_now );
 
     digits <= decimal(root) & decimal(remainder);

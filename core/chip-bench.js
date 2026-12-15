@@ -8,8 +8,9 @@
 // circuit's ports, core/circuit-io.js) and wired to the chip's pin the example's constraints give it (its LOC), when
 // that pin is the chip's; one whose pin is not (another package) placed, not wired, and said. Inputs on the chip's left,
 // outputs on its right, the displays beyond the LEDs; every wire's two ends alone join (core/circuit-net.js). The top's
-// levels follow the parts, active high (BTN_LOW, SW_LOW, AN_LOW false: core/board-generics.js). Shared by the server's
-// New Project (server/projects.js), the browser edition's (web/js/project-store.js) and so the MCP's. Isomorphic module.
+// levels follow the parts, active high (BTN_LOW, SW_LOW, LED_LOW, AN_LOW false: core/board-generics.js). Shared by the
+// server's New Project (server/projects.js), the browser edition's (web/js/project-store.js) and so the MCP's. Isomorphic
+// module.
 import { normalizeCircuit } from './circuit.js';
 import { partPins, CLOCK_HZ, partDefOf, chipType } from './circuit-parts.js';
 import { circuitNets } from './circuit-net.js';
@@ -26,7 +27,7 @@ const COM = 8;
 // (the header that says a constraints file's pins Silinx's default ones, #8049)
 const CHOSEN = 'Pins chosen by Silinx';
 /** The levels of a bench's parts, active high, as the top's generics' defaults (core/board-generics.js). */
-export const BENCH_LEVELS = Object.freeze({ BTN_LOW: false, SW_LOW: false, AN_LOW: false });
+export const BENCH_LEVELS = Object.freeze({ BTN_LOW: false, SW_LOW: false, LED_LOW: false, AN_LOW: false });
 
 /** A port's bits: [{ key, label }] (key: the constraints' name, sw<0>; label: the circuit's port, sw[0]), lsb first. */
 export function portBits(p) {

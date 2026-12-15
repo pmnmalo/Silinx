@@ -42,7 +42,7 @@ function hooks(name, lines) {
     say: (...l) => lines.push(...l),
     async ports(top, label) {
       if (!top) return { line: `${label}: no top module: its constraints not written (set_top, then pin_planning auto)` };
-      try { return { ports: await (await import('./mcp-pin-planning.js')).topPorts(name, await readProject(name), top) }; } catch (e) { return { line: `WARNING: ${label}: its constraints not written: ${e.message}` }; }
+      try { return await (await import('./mcp-pin-planning.js')).topPorts(name, await readProject(name), top); } catch (e) { return { line: `WARNING: ${label}: its constraints not written: ${e.message}` }; }
     },
     moveFolder: async (from, to) => (await import('./bench-folders.js')).applyNodeFolders(name, { renames: [{ from, to }], removed: [] }),
     afterLanguage: async (model, id) => (await import('./mcp-circuit.js')).drawingsAfterLanguage(name, model, id),

@@ -141,8 +141,8 @@ export const ORANGECRAB_BOARDS = [
 // litex-boards, colorlight_i5.py: the module's own resources, as smunaut documented them; the extension board's headers as
 // its Pmods, after the board's schematic and pinout) and the extension board's pinout (doc/i5-extboard-pinout.png). Its own
 // resources: the 25 MHz oscillator, the module's LED D2 (active low), the extension board's DAPLink's serial port. The
-// examples' 8 LEDs on a breadboard on the Pmod P5 (LiteX's pmodi: active high, as the other boards' led; D2 left to the
-// user's designs, its level the other one). Its headers P2..P6 (2 x 15, each two Pmods and four more pins; P1 is the
+// examples' 8 LEDs on a breadboard on the Pmod P5 (LiteX's pmodi), active high; a top with LED_LOW's the module's D2 first
+// (LD0), then the Pmod's, all active low (#8481). Its headers P2..P6 (2 x 15, each two Pmods and four more pins; P1 is the
 // Ethernet's) as LiteX's other Pmods, but the pins the module's LED (U16), the button K18 (LiteX's cpu_reset_n) and the
 // serial port (J17, H18) share: the examples' display, switches, buttons and VGA on them (group 'Headers', #3709). None
 // verified on a board.
@@ -201,7 +201,7 @@ export const COLORLIGHT_I5_BOARDS = [
     source: I5_SOURCE, sourceUrl: I5_SOURCE_URL,
     resources: [
       { name: 'clk', label: '25 MHz oscillator (clk25)', pins: ['P3'], dir: 'in', iostandard: IO, group: 'Clock', extra: { period: '40 ns' } },
-      { name: 'led', label: 'LEDs LD0..LD7 on the Pmod P5 (LiteX\'s pmodi; a breadboard)', pins: I5_PMODS[6][2], dir: 'out', iostandard: IO, group: 'LEDs', verified: false, extra: { activeHigh: true } },
+      { name: 'led', label: 'LEDs LD0..LD7 on the Pmod P5 (LiteX\'s pmodi; a breadboard; active high; with LED_LOW: LD0 the module\'s D2, all active low)', first: 'led_n', pins: I5_PMODS[6][2], dir: 'out', iostandard: IO, group: 'LEDs', verified: false, extra: { activeHigh: true } },
       { name: 'led_n', label: 'The module\'s LED D2 (user_led_n; active low)', pins: ['U16'], dir: 'out', iostandard: IO, group: 'LEDs', extra: { activeLow: true } },
       { name: 'rx', label: 'UART RX (serial rx, from the DAPLink)', pins: ['H18'], dir: 'in', iostandard: IO, group: 'UART' },
       { name: 'tx', label: 'UART TX (serial tx, to the DAPLink)', pins: ['J17'], dir: 'out', iostandard: IO, group: 'UART' },

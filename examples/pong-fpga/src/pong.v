@@ -1,5 +1,5 @@
 // Silinx example: LED Pong, a game for two players on the Basys2 / Nexys2 (and other boards: CLK_HZ, BTN_LOW, SW_LOW,
-// AN_LOW).
+// LED_LOW, AN_LOW).
 // The ball is the lit LED. The right player has BTN0 (at LD0), the left player BTN3 (at LD7).
 //   - the server's LED blinks: the server presses their button to serve;
 //   - the ball runs along the LEDs; when it reaches your end LED, press your button to send it back
@@ -18,6 +18,7 @@ module pong #(
     parameter WIN      = 5,                   // points to win a game
     parameter BTN_LOW  = 0,                   // 1: the board's buttons read 0 when pressed
     parameter SW_LOW   = 0,                   // 1: the board's switches read 0 when on
+    parameter LED_LOW  = 0,                   // 1: the board's LEDs light at 0
     parameter AN_LOW   = 1                    // 1: the board's digit enables light a digit at 0
 ) (
     input  wire       clk,
@@ -143,14 +144,26 @@ module pong #(
         end
     end
 
-    always @(*) begin
-        case (state)
-            SERVE:   led = beat ? (8'd1 << pos) : 8'd0;
-            PLAY:    led = 8'd1 << pos;
-            POINT:   led = (pointTo == LEFT) ? 8'hF0 : 8'h0F;
-            default: led = beat ? ((scoreL == WIN) ? 8'hF0 : 8'h0F) : 8'd0;
-        endcase
-    end
+    // the LEDs at the board's level: as they are, or inverted, lit at 0 (LED_LOW)
+    generate if (LED_LOW) begin : ledLow
+        always @(*) begin
+            case (state)
+                SERVE:   led = beat ? ~(8'd1 << pos) : 8'hFF;
+                PLAY:    led = ~(8'd1 << pos);
+                POINT:   led = (pointTo == LEFT) ? 8'h0F : 8'hF0;
+                default: led = beat ? ((scoreL == WIN) ? 8'h0F : 8'hF0) : 8'hFF;
+            endcase
+        end
+    end else begin : ledHigh
+        always @(*) begin
+            case (state)
+                SERVE:   led = beat ? (8'd1 << pos) : 8'd0;
+                PLAY:    led = 8'd1 << pos;
+                POINT:   led = (pointTo == LEFT) ? 8'hF0 : 8'h0F;
+                default: led = beat ? ((scoreL == WIN) ? 8'hF0 : 8'h0F) : 8'd0;
+            endcase
+        end
+    end endgenerate
 
     sevenseg #(.REFRESH(REFRESH), .AN_LOW(AN_LOW)) display (.clk(clk),
         .digits({scoreL, paused ? 8'hAA : 8'hFF, scoreR}), .seg(seg), .an(an));

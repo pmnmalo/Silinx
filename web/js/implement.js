@@ -221,7 +221,7 @@ export async function regenerateUcf(board = projectBoard()) {
   const design = elaborate(designState.lib, pj.top);
   if (!design.top) return false;
   // (core/board-constraints.js: the file the MCP's set_top update_constraints writes, #4732)
-  const { text, matched, unmatched } = boardConstraintsFile(pj.top, design.top.ports.map(ucfPort), board);
+  const { text, matched, unmatched } = boardConstraintsFile(pj.top, design.top.ports.map(ucfPort), board, design.top.params.map(g => g.name));
   pj.constraints ||= `constraints/top${constraintsExt(board.device)}`;
   await api.writeFile(pj.name, pj.constraints, text);
   await saveProjectJson();

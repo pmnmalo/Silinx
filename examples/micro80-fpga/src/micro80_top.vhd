@@ -21,6 +21,7 @@ entity micro80_top is
               TICK    : integer := 0;              -- cycles per tick (1/8 s): 0 for CLK_HZ / 8
               REFRESH : integer := 0;              -- display: cycles per digit (1 ms): 0 for CLK_HZ / 1000
               SW_LOW  : boolean := false;          -- true: the board's switches read '0' when on
+              LED_LOW : boolean := false;          -- true: the board's LEDs light at '0'
               AN_LOW  : boolean := true );         -- true: the board's digit enables light a digit at '0'
     Port ( clk : in  STD_LOGIC;                   -- the board's clock (CLK_HZ)
            sw  : in  STD_LOGIC_VECTOR (7 downto 0);
@@ -117,7 +118,7 @@ begin
     end process;
 
     data_in <= io_data when io_last = '1' else mem_data;
-    led     <= leds;
+    led     <= not leds when LED_LOW else leds;        -- at the board's level (LED_LOW)
 
     display: entity work.sevenseg
         generic map ( REFRESH => REFRESH_N, AN_LOW => AN_LOW )

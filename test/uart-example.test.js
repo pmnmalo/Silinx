@@ -27,7 +27,7 @@ for (const [what, file, from, to] of [
   ['the receiver samples at the start of each bit, not in its middle', 'src/uart_rx.vhd', 'count <= BIT_T / 2;', 'count <= 0;'],
   ['no stop bit: a frame a bit short', 'src/uart_tx.vhd', 'if bitn = 9 then', 'if bitn = 8 then'],
   ['the byte received while busy is lost', 'src/uart.vhd', "pending <= '1';", "pending <= not tx_busy;"],
-  ['the LEDs do not show the last byte', 'src/uart.vhd', 'led <= last;', 'led <= not last;'],
+  ['the LEDs do not show the last byte', 'src/uart.vhd', 'when LED_LOW else last;', 'when LED_LOW else not last;'],
   ['the count of bytes on the display stays', 'src/uart.vhd', 'count <= count + 1;', 'count <= count;'],
   ['the message loses its last character', 'src/uart.vhd', 'if msg_i = 19 then', 'if msg_i = 18 then'],
   ['BTN0 does nothing', 'src/uart.vhd', "if press = '1' and sending = '0' then", "if press = '1' and sending = '1' then"],

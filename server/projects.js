@@ -631,8 +631,8 @@ async function recordMade(dir, { fromOutside, madeBy }) {
   await trustStore.record(dir, null);
 }
 
-/** Writes the board's values (its clock, CLK_HZ; its buttons' and switches' levels, BTN_LOW, SW_LOW; its digit enables'
- *  level, AN_LOW, #3884) as the defaults of the generics of a project's top that has them (core/board-generics.js,
+/** Writes the board's values (its clock, CLK_HZ; its buttons', switches' and LEDs' levels, BTN_LOW, SW_LOW, LED_LOW;
+ *  its digit enables' level, AN_LOW, #3884) as the defaults of the generics of a project's top that has them (core/board-generics.js,
  *  #3710): topForBoard's result and the board's name, or null (nothing changed). */
 export async function boardGenerics(dir, pj) {
   const r = resolveBoard(pj.board, { part: pj.device?.part });
@@ -673,7 +673,7 @@ export async function boardConstraints(dir, pj) {
   try { design = elaborate(compile([...primitiveSources(sources), ...sources]), pj.top); } catch { return; }
   if (!design?.top) return;
   // (core/board-constraints.js: the interface's Update Constraints, the ports no board name matches by direction, #4732)
-  const { text } = boardConstraintsFile(pj.top, design.top.ports.map(ucfPort), { ...r.board, device: r.device, resources: r.resources });
+  const { text } = boardConstraintsFile(pj.top, design.top.ports.map(ucfPort), { ...r.board, device: r.device, resources: r.resources }, design.top.params.map(g => g.name));
   // (the project's own paths, as every other: inside its folder, #479; its folder made, as a test design has none, #1746)
   const file = safeJoin(dir, pj.constraints || `constraints/top${constraintsExtOf(r.device)}`);
   await fs.mkdir(path.dirname(file), { recursive: true });

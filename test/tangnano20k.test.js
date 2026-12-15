@@ -35,10 +35,13 @@ test('the Tang Nano 20K in the board data: its own pins, the examples\' on its h
   });
   const all = Object.values(pins).flat();
   assert.equal(new Set(all).size, all.length, 'a pin twice');
-  // (every bank at 3.3 V; the LEDs, the display's segments and anodes active low, the buttons and the breadboard's LEDs high)
+  // (every bank at 3.3 V; its own LEDs, the display's segments and anodes active low, the buttons high; the breadboard's
+  // LEDs active high, after its own LED0 and LED1 for a top with LED_LOW, #8481)
   assert.ok(b.resources.every(r => r.iostandard === 'LVCMOS33'));
+  assert.equal(b.resources.find(r => r.name === 'led').first, 'led_n');
   for (const n of ['led_n', 'seg', 'dp', 'an']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
-  for (const n of ['led', 'btn']) assert.equal(b.resources.find(r => r.name === n).extra.activeHigh, true, n);
+  assert.deepEqual(b.resources.find(r => r.name === 'led').extra, { activeHigh: true });
+  assert.equal(b.resources.find(r => r.name === 'btn').extra.activeHigh, true);
   // (the board's own verified by Sipeed's files; what is on its headers, or shares its LEDs' lines, not)
   assert.deepEqual(b.resources.filter(r => r.verified === false).map(r => r.name), ['led', 'sw', 'btn', 'seg', 'dp', 'an']);
   // (the WS2812's serial data line not an LED lit by its level: a WS2812, decoded, #8368)

@@ -211,12 +211,12 @@ export function withOldLanguage(r) {
 /**
  * A device's constraints remapped onto its new board (#7604, decision 6): `text` its constraints (the old device
  * `fromDevice`'s format, or null), `from` / `to` the old and new boards (resolveTarget's board, or null for a device's own
- * chip), `connectors` (remapInterfaces': an interface's connector moved), `top` and `ports` its module's (I/O Pin
- * Planning's). Each port bit on a pin the new board names as the old one did (a connector's JA2, a resource's led<0>),
+ * chip), `connectors` (remapInterfaces': an interface's connector moved), `top`, `ports` and `generics` its module's (I/O
+ * Pin Planning's). Each port bit on a pin the new board names as the old one did (a connector's JA2, a resource's led<0>),
  * then Auto-assign from Board for the others (by their names, then by direction), in the new device's format:
  * { text, kept (bits on a pin of the same name), auto (bits Auto-assign placed), unassigned (bits on no pin) }.
  */
-export function remapConstraints({ text = null, fromDevice = null, from = null, to, connectors = new Map(), top, ports }) {
+export function remapConstraints({ text = null, fromDevice = null, from = null, to, connectors = new Map(), top, ports, generics = [] }) {
   const pins = {};
   if (text != null && fromDevice) {
     let a = {};
@@ -237,10 +237,10 @@ export function remapConstraints({ text = null, fromDevice = null, from = null, 
     }
   }
   // (Auto-assign for the others: its pins taken by a kept bit given up)
-  const auto = planPins({ device: to.device, board: to, top, ports, auto: true });
+  const auto = planPins({ device: to.device, board: to, top, ports, generics, auto: true });
   const taken = new Set(Object.values(pins));
   const off = Object.fromEntries(Object.entries(auto.assignments).filter(([net, x]) => !Object.hasOwn(pins, net) && taken.has(UP(x.loc))).map(([net]) => [net, '']));
-  const r = planPins({ device: to.device, board: to, top, ports, auto: true, pins: { ...off, ...pins } });
+  const r = planPins({ device: to.device, board: to, top, ports, generics, auto: true, pins: { ...off, ...pins } });
   const kept = Object.keys(pins);
   return { text: r.text, kept, auto: Object.keys(r.assignments).filter((n) => !kept.includes(n)), unassigned: r.unassigned };
 }

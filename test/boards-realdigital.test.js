@@ -43,7 +43,7 @@ test('#6643 the Boolean and the Urbana: an XC7S50 (CSGA324, -1 and -2), AMD Viva
     assert.deepEqual(b.resources.map(r => r.name), ['clk', 'led', 'sw', 'btn', 'rgb0', 'rgb1', 'seg', 'dp', 'an', 'seg_d1', 'dp_d1', 'an_d1', 'uart_rx', 'uart_tx',
       ...(id === 'boolean' ? ['ja', 'jb', 'jc', 'jd'] : ['ja', 'jb', 'jab'])]);
     // the examples' generics: 100 MHz, the buttons and switches active high, the anodes active low
-    assert.deepEqual(boardGenericValues(dev.resolveBoard(id)), { CLK_HZ: 100_000_000, BTN_LOW: false, SW_LOW: false, AN_LOW: true });
+    assert.deepEqual(boardGenericValues(dev.resolveBoard(id)), { CLK_HZ: 100_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false, AN_LOW: true });
     // the LEDs: LD0..LD15, then RGB0's and RGB1's three
     assert.deepEqual(ledNumbers(b), { led: 0, rgb0: 16, rgb1: 19 });
   }

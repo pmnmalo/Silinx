@@ -31,7 +31,7 @@ async function constraints(P, name, r, { text, fromDevice, wasDevice = fromDevic
   if (!r.target.board) { if (text != null) H.say(...await chipConstraints(P, name, r.target.device, { text, fromDevice: wasDevice, top, path, oldPath, label }, H)); return; }
   const q = await H.ports(top, label);
   if (!q.ports) { H.say(q.line); return; }
-  const c = C.remapConstraints({ text, fromDevice, from, to: r.target.board, connectors: r.interfaces.connectors, top, ports: q.ports });
+  const c = C.remapConstraints({ text, fromDevice, from, to: r.target.board, connectors: r.interfaces.connectors, top, ports: q.ports, generics: q.generics });
   await P.writeFile(name, path, c.text);
   H.say(...C.constraintsLines(label, path, c, r.target.board.name), ...(text != null && oldPath !== path ? [`${label}: ${oldPath} kept, no longer its constraints file`] : []));
 }

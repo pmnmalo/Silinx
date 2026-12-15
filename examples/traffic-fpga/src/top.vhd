@@ -30,6 +30,7 @@ entity top is
               REFRESH : integer := 0;              -- display: cycles per digit (1 ms): 0 for CLK_HZ / 1000
               BTN_LOW : boolean := false;          -- true: the board's buttons read '0' when pressed
               SW_LOW  : boolean := false;          -- true: the board's switches read '0' when on
+              LED_LOW : boolean := false;          -- true: the board's LEDs light at '0'
               AN_LOW  : boolean := true );         -- true: the board's digit enables light a digit at '0'
     Port ( clk : in  STD_LOGIC;
            sw  : in  STD_LOGIC_VECTOR (1 downto 0);
@@ -106,7 +107,9 @@ begin
         port map ( phase2 => phase(2), phase1 => phase(1), phase0 => phase(0), blink => blink,
                    car_r => car_r, car_y => car_y, car_g => car_g, walk_r => walk_r, walk_g => walk_g );
 
-    led <= car_r & car_y & car_g & "000" & walk_r & walk_g;
+    -- (at the board's level: LED_LOW, lit at '0')
+    led <= not (car_r & car_y & car_g & "000" & walk_r & walk_g) when LED_LOW else
+           car_r & car_y & car_g & "000" & walk_r & walk_g;
 
     -- the seconds left on the right digit (F: blank); the other digits blank
     digits <= x"FFFF" when left = "0000" else x"FFF" & left;

@@ -400,6 +400,7 @@ export function portAssignments(parsed, names, { oneBitBuses = [] } = {}) {
 // Board-driven assignment: match top-level ports to board resources by name
 // (clk/clock -> the board clock, led/leds -> LEDs, sw/switches, btn/buttons, seg, an, ...).
 // ports: [{ name, dir, width, msb, lsb }]; board: an entry of BOARDS (server/devices.js).
+// generics: the names of the top's generics (its LED_LOW, BTN_LOW, SW_LOW: the board's own parts first, withOwnFirst).
 // Returns { assignments, clocks, matched: [portName], unmatched: [portName] }.
 const ALIASES = {
   clock: 'clk', clk_50mhz: 'clk', mclk: 'clk', sysclk: 'clk', clk_in: 'clk',
@@ -414,11 +415,26 @@ const ALIASES = {
 // btn_east, btn_north, btn_south, btn_west: a btn bus on all four), each pin's own resource in `of` (its pull, its drive)
 // a header's resource that names the board's own parts it follows (`first`, #8479: the Tang Nano 9K's btn, its S1 and S2
 // then BTN2 and BTN3 on J6) as one: the own parts' pins in the place of the header's first ones, each pin's own resource in
-// `of`; not when a port of the design is named after those parts (theirs, never one pin twice): the header's whole
-function withOwnFirst(byName, r, named) {
-  const own = r?.first && !named?.has(r.first.toLowerCase()) && byName.get(r.first);
+// `of`, the header's at the own parts' level (their pull, one polarity per bus); only for a top that declares the level
+// generic of its kind (LEVEL, #8481: its parts' level is then the board's, the examples'), the header's whole else (a
+// schematic's, gates', wired as the header is, active high); and not when a port of the design is named after those parts
+// (theirs, never one pin twice)
+const LEVEL = { led: 'led_low', btn: 'btn_low', sw: 'sw_low' };
+function withOwnFirst(byName, r, named, levels) {
+  const own = r?.first && levels.has(LEVEL[r.name]) && !named.has(r.first.toLowerCase()) && byName.get(r.first);
   if (!own) return r;
-  return { ...r, pins: [...own.pins, ...r.pins.slice(own.pins.length)], of: new Map([...own.pins.map(pin => [pin, own]), ...r.pins.map(pin => [pin, r])]) };
+  const at = atLevelOf(r, own);
+  return { ...at, pins: [...own.pins, ...r.pins.slice(own.pins.length)], of: new Map([...own.pins.map(pin => [pin, own]), ...r.pins.map(pin => [pin, at])]) };
+}
+/** A header's resource `r` at the level of the board's own parts `own` it follows (its `first`): their activeLow /
+ *  activeHigh, an input's pulled up when they are active low (off when nothing drives it, as #8479 wired the headers;
+ *  their pull else) (the emulator's too, core/emulate.js boardWiring, #8481). */
+export function atLevelOf(r, own) {
+  const { activeLow, activeHigh, ...extra } = r.extra || {};
+  const level = { ...(own.extra?.activeLow ? { activeLow: true } : {}), ...(own.extra?.activeHigh ? { activeHigh: true } : {}) };
+  const { pull, ...rest } = r;
+  const up = r.dir === 'in' && own.extra?.activeLow ? 'up' : own.pull;
+  return { ...rest, ...(up ? { pull: up } : {}), extra: { ...extra, ...level } };
 }
 function groupOf(res, group, width) {
   const all = res.filter(x => x.group === group);
@@ -427,15 +443,15 @@ function groupOf(res, group, width) {
   return { ...all[0], name: group, pins, of: new Map(all.flatMap(x => x.pins.map(pin => [pin, x]))) };
 }
 
-export function boardAutoAssign(ports, board, { byDirection = false } = {}) {
+export function boardAutoAssign(ports, board, { byDirection = false, generics = [] } = {}) {
   const assignments = {}, clocks = [], matched = [], unmatched = [], directed = [];
   const res = board?.resources || [];
   const byName = new Map(res.map(r => [r.name.toLowerCase(), r]));
-  const named = new Set(ports.map(p => p.name.toLowerCase()));
+  const named = new Set(ports.map(p => p.name.toLowerCase())), levels = new Set(generics.map(g => String(g).toLowerCase()));
   for (const p of ports) {
     const key = p.name.toLowerCase();
     const alias = (Object.hasOwn(ALIASES, key) && ALIASES[key]) || key;
-    let r = withOwnFirst(byName, byName.get(key) || byName.get(alias), named);
+    let r = withOwnFirst(byName, byName.get(key) || byName.get(alias), named, levels);
     // fall back to the board's resource group (e.g. Numato boards call their switches "dip")
     const GROUP = { clk: 'Clock', led: 'LEDs', sw: 'Switches', btn: 'Buttons' };
     if (!r && Object.hasOwn(GROUP, alias)) r = res.find(x => x.group === GROUP[alias] && x.pins.length >= Math.min(p.width || 1, 2)) || groupOf(res, GROUP[alias], p.width || 1);
@@ -449,7 +465,7 @@ export function boardAutoAssign(ports, board, { byDirection = false } = {}) {
       const m = /^(.*?[a-z])_?(\d{1,3})$/.exec(key);
       const base = m && ((Object.hasOwn(ALIASES, m[1]) && ALIASES[m[1]]) || m[1]), i = m ? Number(m[2]) : -1;
       const many = x => x && x.pins.length > 1 && i < x.pins.length ? x : null;
-      r = m ? many(withOwnFirst(byName, byName.get(m[1]), named)) || many(withOwnFirst(byName, byName.get(base), named)) || (Object.hasOwn(GROUP, base) ? res.find(x => x.group === GROUP[base] && many(x)) : null) : null;
+      r = m ? many(withOwnFirst(byName, byName.get(m[1]), named, levels)) || many(withOwnFirst(byName, byName.get(base), named, levels)) || (Object.hasOwn(GROUP, base) ? res.find(x => x.group === GROUP[base] && many(x)) : null) : null;
       if (r) at = i;
     }
     if (!r) { unmatched.push(p.name); continue; }

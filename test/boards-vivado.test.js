@@ -78,10 +78,10 @@ test('the boards\' resources against the master XDCs: the clock, the LEDs, switc
     const db = loadBitDbXc7(part);
     for (const r of board(id).resources) for (const p of r.pins) assert.ok(db.pins[p] && ['34', '35'].includes(db.tileBank.get(db.pins[p][0])), `${id} ${part} ${r.name} ${p}`);
   }
-  // the examples' generics (#3710): the board's clock, its buttons and switches active high, no display
-  assert.deepEqual(boardGenericValues(dev.resolveBoard('arty-s7')), { CLK_HZ: 12_000_000, BTN_LOW: false, SW_LOW: false });
-  assert.deepEqual(boardGenericValues(dev.resolveBoard('zybo-z7')), { CLK_HZ: 125_000_000, BTN_LOW: false, SW_LOW: false });
-  assert.deepEqual(boardGenericValues(dev.resolveBoard('arty-z7')), { CLK_HZ: 125_000_000, BTN_LOW: false, SW_LOW: false });
+  // the examples' generics (#3710): the board's clock, its buttons, switches and LEDs active high (#8481), no display
+  assert.deepEqual(boardGenericValues(dev.resolveBoard('arty-s7')), { CLK_HZ: 12_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false });
+  assert.deepEqual(boardGenericValues(dev.resolveBoard('zybo-z7')), { CLK_HZ: 125_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false });
+  assert.deepEqual(boardGenericValues(dev.resolveBoard('arty-z7')), { CLK_HZ: 125_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false });
 });
 
 test('every example on the boards: each port a pin (the ones the board lacks on its Pmods), the XDC Vivado reads back', () => {

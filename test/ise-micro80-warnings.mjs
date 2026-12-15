@@ -4,7 +4,7 @@
 // and test/ise/xise-interop.test.js (its exported project in ISE's project flow, #2688), sorted as they sort ISE's.
 
 /** The line of the light8080 instance in micro80_top.vhd, where XST reports its unconnected ports. */
-export const MICRO80_CPU_LINE = 77;
+export const MICRO80_CPU_LINE = 78;
 
 /** On the Spartan-3E: XST's; srcDir, the folder ISE read the top's VHDL from ('/work/src/src', '/work/src'). */
 export const micro80S3eWarnings = srcDir => [

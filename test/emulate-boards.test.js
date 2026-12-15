@@ -86,6 +86,43 @@ for (const board of BOARDS) {
   });
 }
 
+// (#8481, #8479's regression) gates, a schematic with no level generic, on the boards whose own parts come first only for a
+// top with one: its switches and LEDs the header's, active high as they are; each switch on at its pin's level, a prime
+// lights LD0 and LD1 (#8479 had put its switches on the board's own, active low: the opposite read)
+for (const board of ['tangprimer20k', 'machxo3-sk', 'tangnano20k', 'gatemate-evb']) {
+  test(`#8481 gates on the ${board}: its switches and LEDs the header's, active high; a switch on reads 1, a prime lights LD0 and LD1`, async () => {
+    const b = await emulated('gates-fpga', board);
+    assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);
+    assert.deepEqual(b.wiring.bits.map((x) => [x.bit, x.res.name, !!x.res.extra?.activeLow]).sort(), [['led<0>', 'led', false], ['led<1>', 'led', false],
+      ['sw<0>', 'sw', false], ['sw<1>', 'sw', false], ['sw<2>', 'sw', false], ['sw<3>', 'sw', false]]);
+    // (the switches' pins as the board drives them: on, at their level)
+    const low = b.wiring.bits.filter((x) => x.port === 'sw').reduce((m, x) => m | (x.res.extra?.activeLow ? 1 << Number(/<(\d+)>/.exec(x.bit)[1]) : 0), 0);
+    for (let n = 0; n < 16; n++) {
+      b.force('sw', BigInt(n ^ low));
+      const st = b.window(4);
+      const prime = [2, 3, 5, 7, 11, 13].includes(n) ? 1 : 0;
+      assert.deepEqual(st.ev.prev.leds.slice(0, 2), [prime, prime], `${n}: the event-driven engine`);
+      alike(st, `${n}: the compiled engine`);
+    }
+  });
+}
+
+// (#8481) the examples, whose tops declare LED_LOW, BTN_LOW and SW_LOW, on those boards: their LEDs, buttons and switches
+// the board's own first, then the header's, every bit at the own parts' level, active low (one polarity per bus)
+test('#8481 blinky and traffic on the boards whose own parts come first: theirs first, then the header\'s at their level', async () => {
+  for (const [name, board] of [['blinky-fpga', 'tangprimer20k'], ['traffic-fpga', 'machxo3-sk'], ['blinky-fpga', 'tangnano20k'], ['traffic-fpga', 'gatemate-evb']]) {
+    const b = await emulated(name, board), res = boardOf(board).resources;
+    for (const port of ['led', 'sw', 'btn']) {
+      const bits = b.wiring.bits.filter((x) => x.port === port);
+      const header = res.find((r) => r.name === port), own = header?.first && res.find((r) => r.name === header.first);
+      if (!own || !bits.length) continue;
+      const want = bits.map((x) => [x.bit, Number(/<(\d+)>/.exec(x.bit)[1]) < own.pins.length ? own.name : port, true]);
+      assert.deepEqual(bits.map((x) => [x.bit, x.res.name, !!x.res.extra?.activeLow]), want, `${name} ${board} ${port}`);
+      assert.ok(bits.some((x) => x.res.name === own.name), `${name} ${board} ${port}: its own parts`);
+    }
+  }
+});
+
 // each board's clock (ps): 100 MHz, the Cmod A7's 12 MHz (#6636: its BTN0 its own, the display on its DIP pins), the Arty
 // S7's 12 MHz (#6842: its display on its Pmods)
 const CLOCK_PS = { 'cmod-a7': 83330, 'arty-s7': 83333 };

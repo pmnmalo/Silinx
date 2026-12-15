@@ -3,7 +3,7 @@
 // STEP's STEP-MXO2 V1.1 (its LCMXO2-1200HC-4MG132C), its pins from its schematic (fpga_board.pdf, 2016/5/31) and its wiki's
 // tables (wiki.stepfpga.com, STEP-MXO2 第一代): a board in a DIP-40's size for a breadboard. Its own resources: the 25 MHz
 // oscillator X1 on C1, the LEDs LD1 and LD2, the RGB LEDs LED1 and LED2 and the buttons K1 and K2 (all active low); every
-// bank at 3.3 V. The examples' LEDs, switches (4 of the 8: the header has 29 GPIOs and the I2C's two), buttons, display and
+// bank at 3.3 V. The examples' LEDs (LD1 and LD2 first, #8481), switches (4 of the 8: the header has 29 GPIOs and the I2C's two), buttons, display and
 // UART on its header's GPIOs, vga's VGA on the display's (step-mxo2-vga); its configuration SPI port's pins left out. Its
 // micro USB powers it alone: the STEP-FT232H module on its JTAG header P3 programs it (#6200: openFPGALoader -b step-mxo2_v1.1 on the
 // local server, the browser over WebUSB through the module's FT232H).
@@ -12,7 +12,8 @@
 // LCMXO3L-6900C of the MachXO3L Starter Kit, the same board), its pins from Lattice's user guide EB95 (v1.2: its schematic,
 // Rev A, its tables of the LEDs, the DIP switch and the headers J3, J4, J6 and J8). The board's own resources: the FT2232H's
 // 12 MHz on C8 (an input only: an output there stops the USB), 8 red LEDs D9..D2 and the push button SW1 (active low), the
-// 4-way DIP switch SW2 (closed reads 0); every bank at 3.3 V. Its headers are landings: the examples' LEDs, switches,
+// 4-way DIP switch SW2 (closed reads 0); every bank at 3.3 V. Its headers are landings: the examples' LEDs (its own when
+// they are free, #8481), switches,
 // buttons and UART on J6, their seven-segment display on J8 (a breadboard, as the iCEBreaker's Pmods, #2517), vga's VGA on
 // the same pins of J8 (machxo3-sk-vga); none verified on a board. Its .bit from ecppack, loaded into the FPGA's SRAM through
 // the on-board FT2232H (#6200: openFPGALoader -b machXO3SK on the local server, the browser over WebUSB).
@@ -30,11 +31,13 @@ const STEP_OWN = [
 const gpio = (what, nums, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', verified: false, label: `${what} on the header's ${nums} (a breadboard)` });
 // the header's GPIO1..29 and SDA, SCL: the examples' LEDs on 1..8, switches 9..12, buttons 13..16, the display 17..28, the UART 29 and SDA
 const STEP_BREADBOARD = [
-  { ...gpio('LEDs LD0..LD7 (active high)', 'GPIO1..8'), name: 'led', pins: ['N3', 'P2', 'N2', 'M1', 'K1', 'J1', 'H1', 'F1'], group: 'LEDs', extra: { activeHigh: true } },
+  // (its own LD1 and LD2 LD0 and LD1, #8481: a top with LED_LOW, led the board's LEDs first, in GPIO1..2's place, then
+  // the header's, all at their level; a top without it the header's, active high)
+  { ...gpio('LEDs LD0..LD7 (active high; with LED_LOW: LD0, LD1 the board\'s LD1, LD2, all active low)', 'GPIO1..8'), name: 'led', first: 'led_n', pins: ['N3', 'P2', 'N2', 'M1', 'K1', 'J1', 'H1', 'F1'], group: 'LEDs', extra: { activeHigh: true } },
   { ...gpio('Switches SW0..SW3', 'GPIO9..12', 'in'), name: 'sw', pins: ['E1', 'D1', 'C2', 'B1'], group: 'Switches' },
-  // (its own K1 and K2 BTN0 and BTN1, #8479: btn the board's buttons first, in GPIO13..14's place, then the header's, wired
-  // as they are)
-  { ...gpio('Push buttons BTN0..BTN3 (BTN0, BTN1 K1, K2 when they are free; to GND, active low)', 'GPIO13..16', 'in'), name: 'btn', first: 'btn_n', pins: ['B2', 'A10', 'A11', 'A12'], pull: 'up', group: 'Buttons', extra: { activeLow: true } },
+  // (its own K1 and K2 BTN0 and BTN1, #8479: a top with BTN_LOW, btn the board's buttons first, in GPIO13..14's place,
+  // then the header's, all at their level; a top without it the header's, active high)
+  { ...gpio('Push buttons BTN0..BTN3 (active high; with BTN_LOW: BTN0, BTN1 K1, K2, all active low)', 'GPIO13..16', 'in'), name: 'btn', first: 'btn_n', pins: ['B2', 'A10', 'A11', 'A12'], group: 'Buttons', extra: { activeHigh: true } },
   { ...gpio('UART RX (from a USB-UART adapter)', 'GPIO29', 'in'), name: 'rx', pins: ['P12'], group: 'UART' },
   { ...gpio('UART TX (to a USB-UART adapter)', 'SDA'), name: 'tx', pins: ['B8'], group: 'UART' },
 ];
@@ -63,11 +66,14 @@ const OWN = [
 const header = (what, where, dir = 'out') => ({ dir, iostandard: IO, verified: false, label: `${what} on ${where} (a breadboard)` });
 // the examples' LEDs, inputs and UART (an adapter's) on J6 (bank 2), pins 3..10, 13..20, 23..26, 27..28
 const BREADBOARD = [
-  { ...header('LEDs LD0..LD7 (active high)', 'J6 pins 3..10'), name: 'led', pins: ['T12', 'T14', 'R11', 'R13', 'T11', 'M11', 'P11', 'N10'], group: 'LEDs', extra: { activeHigh: true } },
-  // (its own DIP switch SW2 SW0..SW3 and push button SW1 BTN0, #8479: sw and btn the board's first, in the header's first
-  // pins' place, then the header's, wired as they are)
-  { ...header('Switches SW0..SW7 (SW0..SW3 the DIP switch when it is free; to GND, active low)', 'J6 pins 13..20', 'in'), name: 'sw', first: 'sw_n', pins: ['T10', 'P10', 'R9', 'R10', 'T9', 'N9', 'P9', 'M8'], pull: 'up', group: 'Switches', extra: { activeLow: true } },
-  { ...header('Push buttons BTN0..BTN3 (BTN0 SW1 when it is free; to GND, active low)', 'J6 pins 23..26', 'in'), name: 'btn', first: 'btn_n', pins: ['T8', 'L8', 'P8', 'M6'], pull: 'up', group: 'Buttons', extra: { activeLow: true } },
+  // (its own LEDs D9..D2 LD0..LD7, #8481: a top with LED_LOW, led the board's LEDs when they are free, else the
+  // header's, all at their level; a top without it the header's, active high)
+  { ...header('LEDs LD0..LD7 (active high; with LED_LOW: D9..D2, all active low)', 'J6 pins 3..10'), name: 'led', first: 'led_n', pins: ['T12', 'T14', 'R11', 'R13', 'T11', 'M11', 'P11', 'N10'], group: 'LEDs', extra: { activeHigh: true } },
+  // (its own DIP switch SW2 SW0..SW3 and push button SW1 BTN0, #8479: a top with SW_LOW and BTN_LOW, sw and btn the
+  // board's first, in the header's first pins' place, then the header's, all at their level; a top without it the
+  // header's, active high)
+  { ...header('Switches SW0..SW7 (with SW_LOW: SW0..SW3 the DIP switch, all active low)', 'J6 pins 13..20', 'in'), name: 'sw', first: 'sw_n', pins: ['T10', 'P10', 'R9', 'R10', 'T9', 'N9', 'P9', 'M8'], group: 'Switches' },
+  { ...header('Push buttons BTN0..BTN3 (active high; with BTN_LOW: BTN0 SW1, all active low)', 'J6 pins 23..26', 'in'), name: 'btn', first: 'btn_n', pins: ['T8', 'L8', 'P8', 'M6'], group: 'Buttons', extra: { activeHigh: true } },
   { ...header('UART RX (from a USB-UART adapter)', 'J6 pin 27', 'in'), name: 'rx', pins: ['R7'], group: 'UART' },
   { ...header('UART TX (to a USB-UART adapter)', 'J6 pin 28'), name: 'tx', pins: ['R8'], group: 'UART' },
 ];

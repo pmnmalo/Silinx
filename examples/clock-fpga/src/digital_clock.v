@@ -1,5 +1,5 @@
 // Silinx example: a digital clock on the Basys2 / Nexys2 (and other boards: CLK_HZ, BTN_LOW, SW_LOW,
-// AN_LOW), set with the buttons.
+// LED_LOW, AN_LOW), set with the buttons.
 //   display : hours and minutes, HH.MM (the decimal point blinks every second, as a clock's colon)
 //   BTN3    : hours + 1
 //   BTN2    : minutes + 1
@@ -18,6 +18,7 @@ module digital_clock #(
     parameter REFRESH = CLK_HZ / 1000,        // display: cycles per digit (1 ms)
     parameter BTN_LOW = 0,                    // 1: the board's buttons read 0 when pressed
     parameter SW_LOW  = 0,                    // 1: the board's switches read 0 when on
+    parameter LED_LOW = 0,                    // 1: the board's LEDs light at 0
     parameter AN_LOW  = 1                     // 1: the board's digit enables light a digit at 0
 ) (
     input  wire       clk,
@@ -107,5 +108,10 @@ module digital_clock #(
     sevenseg #(.REFRESH(REFRESH), .AN_LOW(AN_LOW)) display (.clk(clk),
         .digits(secView ? {m, s} : {h10, h[3:0], m}), .points({1'b0, half, 2'b00}), .seg(seg), .dp(dp), .an(an));
 
-    assign led = {half, swOn[1] & pm, sec};
+    // the LEDs at the board's level: as they are, or inverted, lit at 0 (LED_LOW)
+    generate if (LED_LOW) begin : ledLow
+        assign led = ~{half, swOn[1] & pm, sec};
+    end else begin : ledHigh
+        assign led = {half, swOn[1] & pm, sec};
+    end endgenerate
 endmodule

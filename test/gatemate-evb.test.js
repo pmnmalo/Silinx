@@ -26,8 +26,10 @@ test('the GateMate evaluation board in the board data: its own pins, the breadbo
   const pins = Object.fromEntries(b.resources.map(r => [r.name, r.pins]));
   assert.deepEqual(pins, { ...OWN, ...BREADBOARD, seg: PMODA.slice(0, 7), dp: [PMODA[7]], an: PMODB });
   assert.equal(new Set(Object.values(pins).flat()).size, Object.values(pins).flat().length);
-  assert.equal(b.resources.find(r => r.name === 'btn').first, 'btn_n');
-  for (const n of ['led_n', 'btn_n', 'btn', 'seg', 'dp', 'an']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
+  // (its own button and LEDs first for a top with BTN_LOW, LED_LOW, #8479, #8481; the header's active high, as they are)
+  assert.deepEqual(['btn', 'led'].map(n => b.resources.find(r => r.name === n).first), ['btn_n', 'led_n']);
+  for (const n of ['led_n', 'btn_n', 'seg', 'dp', 'an']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
+  for (const n of ['btn', 'led']) assert.deepEqual(b.resources.find(r => r.name === n).extra, { activeHigh: true }, n);
   assert.equal(b.resources.find(r => r.name === 'clk').extra.period, '100 ns');
   // (no I/O standard: a CCF has none, its bank's voltage)
   assert.deepEqual(b.resources.filter(r => r.iostandard), []);

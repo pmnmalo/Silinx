@@ -16,23 +16,24 @@ import { compile, elaborate } from '../core/compile.js';
 import { Simulator } from '../core/simulator.js';
 import { EXAMPLES, example } from './examples-lib.mjs';
 
-test('#3710 the board\'s values: its clock in Hz (whole kHz), its buttons\' and switches\' levels', () => {
+test('#3710 the board\'s values: its clock in Hz (whole kHz), its buttons\', switches\' and LEDs\' levels', () => {
   const v = id => boardGenericValues(resolveBoard(id));
-  assert.deepEqual(v('basys2'), { CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false, AN_LOW: true });
-  assert.deepEqual(v('nexys3'), { CLK_HZ: 100_000_000, BTN_LOW: false, SW_LOW: false, AN_LOW: true });
-  assert.deepEqual(v('mimas-v2'), { CLK_HZ: 100_000_000, BTN_LOW: true, SW_LOW: true, AN_LOW: true });
+  assert.deepEqual(v('basys2'), { CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false, AN_LOW: true });
+  assert.deepEqual(v('nexys3'), { CLK_HZ: 100_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false, AN_LOW: true });
+  assert.deepEqual(v('mimas-v2'), { CLK_HZ: 100_000_000, BTN_LOW: true, SW_LOW: true, LED_LOW: false, AN_LOW: true });
   // (its DIP switches are "dip": the board's Switches, as boardAutoAssign finds them)
-  assert.deepEqual(v('elbert-v2'), { CLK_HZ: 12_000_000, BTN_LOW: true, SW_LOW: true, AN_LOW: true });
-  assert.deepEqual(v('icebreaker'), { CLK_HZ: 12_000_000, BTN_LOW: false, SW_LOW: false, AN_LOW: true });
+  assert.deepEqual(v('elbert-v2'), { CLK_HZ: 12_000_000, BTN_LOW: true, SW_LOW: true, LED_LOW: false, AN_LOW: true });
+  assert.deepEqual(v('icebreaker'), { CLK_HZ: 12_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false, AN_LOW: true });
   // (no switches: no SW_LOW; no display: no AN_LOW; the EDGE's digit enables active high, #3884)
-  assert.deepEqual(v('cmod-s6'), { CLK_HZ: 8_000_000, BTN_LOW: false });
-  assert.deepEqual(v('edge-spartan6'), { CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false, AN_LOW: false });
-  // (#8479: the board's own buttons and switches first, the header's wired to their level: active low)
-  assert.deepEqual(v('tangnano9k'), { CLK_HZ: 27_000_000, BTN_LOW: true, SW_LOW: false, AN_LOW: true });
-  assert.deepEqual(v('tangprimer20k'), { CLK_HZ: 27_000_000, BTN_LOW: true, SW_LOW: true, AN_LOW: true });
-  assert.deepEqual(v('tangprimer25k'), { CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false, AN_LOW: true });
-  assert.deepEqual(v('machxo3-sk'), { CLK_HZ: 12_000_000, BTN_LOW: true, SW_LOW: true, AN_LOW: true });
-  assert.deepEqual(v('gatemate-evb'), { CLK_HZ: 10_000_000, BTN_LOW: true, SW_LOW: false, AN_LOW: true });
+  assert.deepEqual(v('cmod-s6'), { CLK_HZ: 8_000_000, BTN_LOW: false, LED_LOW: false });
+  assert.deepEqual(v('edge-spartan6'), { CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false, AN_LOW: false });
+  // (#8479, #8481: the board's own buttons, switches and LEDs, active low, first for a top with the generics: their level;
+  // the Tang Nano 9K's LEDs on its header)
+  assert.deepEqual(v('tangnano9k'), { CLK_HZ: 27_000_000, BTN_LOW: true, SW_LOW: false, LED_LOW: false, AN_LOW: true });
+  assert.deepEqual(v('tangprimer20k'), { CLK_HZ: 27_000_000, BTN_LOW: true, SW_LOW: true, LED_LOW: true, AN_LOW: true });
+  assert.deepEqual(v('tangprimer25k'), { CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false, LED_LOW: false, AN_LOW: true });
+  assert.deepEqual(v('machxo3-sk'), { CLK_HZ: 12_000_000, BTN_LOW: true, SW_LOW: true, LED_LOW: true, AN_LOW: true });
+  assert.deepEqual(v('gatemate-evb'), { CLK_HZ: 10_000_000, BTN_LOW: true, SW_LOW: false, LED_LOW: true, AN_LOW: true });
   assert.deepEqual(boardGenericValues(null), {});
   for (const b of BOARDS) assert.ok(Number.isInteger(v(b.id).CLK_HZ) && v(b.id).CLK_HZ > 0, b.id);
 });
@@ -294,5 +295,84 @@ test('#3884 the stopwatch\'s display from a VHDL test bench, on the Basys2 and t
     assert.ok(log.some(l => /Simulation finished OK/.test(l)), `${board}: ${log.slice(-3).join('\n')}`);
     // (sampled at the other level: never a single digit on)
     assert.ok(displayRun(ex, top.path, text, vhdlTb(!high)).log.some(l => /ERROR: not a single digit on/.test(l)), `${board}, the other level`);
+  }
+});
+
+// (#8481) the LEDs' level, LED_LOW: the board's own LEDs' where they come first for a top with it (active low; the header
+// at their level), else the led resource's; every example with LEDs made for the Tang Nano 20K elaborated with it, and its
+// LEDs simulated at both levels: the one the complement of the other, at every sample
+test('#8481 the LEDs\' level: LED_LOW true on the boards whose own LEDs come first, active low; the led resource\'s on every board', () => {
+  const LOW = ['colorlight-i5', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'tangnano20k', 'tangprimer20k', 'tangprimer20k-vga', 'gatemate-evb', 'gatemate-evb-vga'];
+  for (const b of BOARDS) {
+    const r = resolveBoard(b.id), led = r.resources.find(x => x.name === 'led');
+    if (!led) continue;
+    assert.equal(boardGenericValues(r).LED_LOW, LOW.includes(b.id), b.id);
+    // (the board's own LEDs it puts first active low, the header active high as it is, a top without LED_LOW's)
+    if (led.first) assert.deepEqual([r.resources.find(x => x.name === led.first).extra.activeLow, led.extra.activeHigh], [true, true], b.id);
+  }
+  assert.deepEqual(BOARDS.filter(b => resolveBoard(b.id).resources.find(x => x.name === 'led')?.first).map(b => b.id).sort(), [...LOW].sort());
+  assert.deepEqual(boardGenericValues({ resources: [{ name: 'led', pins: ['A1'], dir: 'out', group: 'LEDs', extra: { activeLow: true } }] }), { LED_LOW: true });
+  assert.deepEqual(boardGenericValues({ resources: [{ name: 'led', pins: ['A1'], dir: 'out', group: 'LEDs' }] }), { LED_LOW: false });
+});
+
+// the examples with LEDs (vga-fpga has none; gates-fpga, a schematic, takes no generic)
+const WITH_LEDS = ['traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga', 'selftest-fpga'];
+
+test('#8481 every example with LEDs made for the Tang Nano 20K: LED_LOW true, in VHDL and Verilog, elaborated with no error or warning', () => {
+  const nano = resolveBoard('tangnano20k');
+  for (const name of EXAMPLES) {
+    const ex = example(name);
+    const top = topForBoard(ex.design, ex.project.top, nano);
+    if (name === 'gates-fpga') { assert.equal(top, null, name); continue; }
+    assert.equal(top.changed.includes('LED_LOW'), WITH_LEDS.includes(name), name);
+    if (!WITH_LEDS.includes(name)) continue;
+    assert.match(top.text, top.lang === 'verilog' ? /parameter LED_LOW\s+= 1,/ : /LED_LOW : boolean := true;/, name);
+    assert.match(topForBoardText(top, 'Sipeed Tang Nano 20K'), /, LED_LOW = (true|1), the Sipeed Tang Nano 20K's clock, inputs and LEDs \(the defaults of its generics\)\.$/, name);
+    const sources = ex.design.map(s => (s.path === top.path ? { ...s, text: top.text } : s));
+    const lib = compile(sources);
+    const des = elaborate(lib, ex.project.top);
+    assert.deepEqual([...lib.errors, ...des.diags].map(d => `${d.severity}: ${d.message}`), [], name);
+  }
+});
+
+// a Verilog test bench of an example's top: its LEDs' width (isqrt-fpga's 2), its inputs at 0 (uart's rx idle, 1), its LEDs shown 8 times, 25 cycles apart (displayRun: 5 us)
+const ledsTb = (top, inputs, width) => ({ path: 'tb.v', lang: 'verilog', text: `\`timescale 1ns / 1ps
+module tb;
+    reg clk = 1'b0;
+    wire [${width - 1}:0] led;
+    integer i;
+    ${top} #(.REFRESH(8)) uut (.clk(clk), ${inputs.map(p => `.${p}(${p === 'rx' ? "1'b1" : '0'})`).join(', ')}, .led(led));
+    always #10 clk = ~clk;
+    initial begin
+        for (i = 0; i < 8; i = i + 1) begin
+            #500;
+            $display("led=%b", led);
+        end
+        $finish;
+    end
+endmodule
+` });
+
+test('#8481 every example\'s LEDs at both levels: LED_LOW false (the Basys2), an LED lit at 1; true (the Tang Nano 20K), the same at 0', () => {
+  const INPUTS = { 'traffic-fpga': ['sw', 'btn'], 'blinky-fpga': ['sw', 'btn'], 'pong-fpga': ['sw', 'btn'], 'stopwatch-fpga': ['sw', 'btn'], 'clock-fpga': ['sw', 'btn'], 'isqrt-fpga': ['sw'], 'uart-fpga': ['rx', 'btn'], 'micro80-fpga': ['sw'], 'lock-fpga': ['sw', 'btn'], 'selftest-fpga': ['sw', 'btn'] };
+  assert.deepEqual(Object.keys(INPUTS), WITH_LEDS);
+  const flip = l => l.replace(/[01]/g, b => (b === '1' ? '0' : '1'));
+  for (const [name, inputs] of Object.entries(INPUTS)) {
+    const ex = example(name), f = topFileOf(ex.design, ex.project.top);
+    const low = setGenericDefaults(f.text, f.lang, { LED_LOW: true });
+    assert.deepEqual(low.changed, ['LED_LOW'], name);
+    const leds = text => {
+      const { warnings, log } = displayRun(ex, f.path, text, ledsTb(ex.project.top, inputs, name === 'isqrt-fpga' ? 2 : 8));
+      // (the outputs it leaves open: the display's)
+      assert.deepEqual(warnings, [], name);
+      return log.filter(l => /^led=/.test(l));
+    };
+    const high = leds(f.text), lowLog = leds(low.text);
+    assert.equal(high.length, 8, name);
+    // (every bit a 0 or a 1, but a register not yet set (clock-fpga's tick, unknown until its first second), and at the
+    // other level its complement)
+    for (const l of high) assert.match(l, name === 'isqrt-fpga' ? /^led=[01x]{2}$/ : /^led=[01x]{8}$/, name);
+    assert.ok(high.every(l => /[01]/.test(l)), `${name}: ${high.join(' ')}`);
+    assert.deepEqual(lowLog, high.map(l => `led=${flip(l.slice(4))}`), name);
   }
 });

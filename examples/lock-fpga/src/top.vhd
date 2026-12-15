@@ -34,6 +34,7 @@ entity top is
               STABLE  : integer := 0;              -- buttons: cycles a press must last (20 ms): 0 for CLK_HZ / 50
               BTN_LOW : boolean := false;          -- true: the board's buttons read '0' when pressed
               SW_LOW  : boolean := false;          -- true: the board's switches read '0' when on
+              LED_LOW : boolean := false;          -- true: the board's LEDs light at '0'
               AN_LOW  : boolean := true );         -- true: the board's digit enables light a digit at '0'
     Port ( clk : in  STD_LOGIC;
            sw  : in  STD_LOGIC_VECTOR (3 downto 0);
@@ -117,7 +118,8 @@ begin
     u_typed : entity work.typed
         port map ( ap_clk => clk, ap_rst => rst, call => call, clear => clear, digit => digit,
                    shown => shown_now, shown_ap_vld => shown_vld );
-    led <= digit & '0' & locked & alarm & opened;
+    led <= not (digit & '0' & locked & alarm & opened) when LED_LOW else   -- at the board's level (LED_LOW: lit at '0')
+           digit & '0' & locked & alarm & opened;
 
     -- the alarm: blank; the seconds left of a lock-out on the right digit (F: blank); else the digits typed
     digits <= x"FFFF" when alarm = '1' else x"FFF" & left when left /= "0000" else shown;

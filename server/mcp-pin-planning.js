@@ -13,7 +13,8 @@ const ATTRIBUTES = { type: 'object', additionalProperties: { type: 'object', pro
   description: 'The attributes of nets on a pin, those the format writes: { net: { iostandard, pull, drive, slew } }, e.g. { "led<0>": { "drive": "8" } }; "none" takes one off.' };
 const GONE = 'WARNING: constraints_wizard is deprecated (#5877): pin_planning edits the project\'s constraints file.';
 
-// the top's ports as I/O Pin Planning reads them, or the error that stops it (change_device's too, #7604)
+// the top's ports as I/O Pin Planning reads them and its generics' names (#8481), { ports, generics }, or the error that
+// stops it (change_device's too, #7604)
 export async function topPorts(name, pj, top) {
   const { compile, elaborate } = await import('../core/compile.js');
   const { primitiveSources } = await import('../core/unisim.js');
@@ -22,7 +23,8 @@ export async function topPorts(name, pj, top) {
   const lib = compile([...primitiveSources(design), ...design]);
   const d = elaborate(lib, top);
   if (!d.top) throw toolError(`The ports of '${top}' cannot be read: ${(d.diags || []).find(x => x.severity === 'error')?.message || 'it does not elaborate'}.`);
-  return d.top.ports.map(p => { const t = p.sig.t; const bus = t.w > 1 || (t.kind === 'logic' && !t.scalar); return { name: p.name, dir: p.dir, width: t.w, msb: bus ? t.left : null, lsb: bus ? t.right : null, bus }; });
+  const ports = d.top.ports.map(p => { const t = p.sig.t; const bus = t.w > 1 || (t.kind === 'logic' && !t.scalar); return { name: p.name, dir: p.dir, width: t.w, msb: bus ? t.left : null, lsb: bus ? t.right : null, bus }; });
+  return { ports, generics: d.top.params.map(g => g.name) };
 }
 
 /** I/O Pin Planning's edits of project `name`'s constraints file; path: the file made when the project has none
@@ -36,7 +38,7 @@ async function planProject(name, { clear = false, auto = false, pins = {}, attri
   if (!pj.top) throw toolError(`the project '${name}' has no top module: set_top first`);
   const { constraintsExtOf } = await import('../packages/silinx-fpga/src/parts.js');
   const { planPins } = await import('../core/pin-planning.js');
-  const ports = await topPorts(name, pj, pj.top);
+  const { ports, generics } = await topPorts(name, pj, pj.top);
   const { resolveBoard } = await import('./devices.js');
   const b = pj.board ? resolveBoard(pj.board, { part: pj.device.part }) : null;
   const board = b ? { ...b.board, device: b.device, resources: b.resources } : null;
@@ -47,7 +49,7 @@ async function planProject(name, { clear = false, auto = false, pins = {}, attri
   const text = has ? await P.readFile(name, pj.constraints) : null;
   let r;
   // (no file yet, the first time a module is top: the board's pins by its ports' names, as the interface's, #8302)
-  try { r = planPins({ device: pj.device, board, top: pj.top, ports, text, clear, auto: auto || (!has && !!board), pins, attributes }); } catch (e) { throw toolError(e.message); }
+  try { r = planPins({ device: pj.device, board, top: pj.top, ports, generics, text, clear, auto: auto || (!has && !!board), pins, attributes }); } catch (e) { throw toolError(e.message); }
   await P.writeFile(name, path, r.text);
   if (!pj.constraints) await P.updateProject(name, x => ({ ...x, constraints: path }));
   const { lines, n } = planLines(r, { path, has, top: pj.top, board });
@@ -91,9 +93,9 @@ async function planNode(name, pj, node, { clear, auto, pins, attributes }) {
   const device = nodeDevice(n), board = nodeBoard(n);
   if (!device) throw toolError(`${n.id}: no FPGA board '${n.board}'`);
   const tree = await P.fileTree(name), path = nodeConstraintsIn(n, tree), has = tree.includes(path);
-  const ports = await topPorts(name, pj, n.module);
+  const { ports, generics } = await topPorts(name, pj, n.module);
   let r;
-  try { r = planPins({ device, board, top: n.module, ports, text: has ? await P.readFile(name, path) : null, clear, auto: auto || (!has && !!board), pins, attributes }); } catch (e) { throw toolError(e.message); }
+  try { r = planPins({ device, board, top: n.module, ports, generics, text: has ? await P.readFile(name, path) : null, clear, auto: auto || (!has && !!board), pins, attributes }); } catch (e) { throw toolError(e.message); }
   await P.writeFile(name, path, r.text);
   const { lines, n: count } = planLines(r, { path, has, top: n.module, board });
   if (n.constraints !== path) {

@@ -31,8 +31,11 @@ test('the Tang Primer 20K in the board data: its own pins, the breadboard\'s on 
   const breadboard = { led: P0, sw: P1, btn: P2.slice(0, 4) };
   assert.deepEqual(pins, { ...OWN, ...breadboard, seg: [...P2.slice(4), ...P3.slice(0, 3)], dp: [P3[3]], an: P3.slice(4) });
   assert.equal(new Set(Object.values(pins).flat()).size, Object.values(pins).flat().length);
-  assert.deepEqual(['sw', 'btn'].map(n => b.resources.find(r => r.name === n).first), ['dip_n', 'btn_n']);
-  for (const n of ['led_n', 'rst_n', 'btn_n', 'dip_n', 'sw', 'btn', 'seg', 'dp', 'an']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
+  // (its own switches, keys and LEDs first for a top with SW_LOW, BTN_LOW, LED_LOW, #8479, #8481; the Pmods' active high, as
+  // they are)
+  assert.deepEqual(['sw', 'btn', 'led'].map(n => b.resources.find(r => r.name === n).first), ['dip_n', 'btn_n', 'led_n']);
+  for (const n of ['led_n', 'rst_n', 'btn_n', 'dip_n', 'seg', 'dp', 'an']) assert.equal(b.resources.find(r => r.name === n).extra.activeLow, true, n);
+  assert.deepEqual(['sw', 'btn', 'led'].map(n => [b.resources.find(r => r.name === n).extra, b.resources.find(r => r.name === n).pull]), [[undefined, undefined], [{ activeHigh: true }, undefined], [{ activeHigh: true }, undefined]]);
   // (the keys S1..S4 and the DIP switch in the DDR3's banks 4 and 6, at 1.5 V; the rest 3.3 V)
   assert.deepEqual(b.resources.filter(r => r.iostandard === 'LVCMOS15').map(r => r.name), ['btn_n', 'dip_n']);
   assert.ok(b.resources.filter(r => r.iostandard !== 'LVCMOS15').every(r => r.iostandard === 'LVCMOS33'));

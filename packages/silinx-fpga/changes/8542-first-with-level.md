@@ -1,0 +1,2 @@
+In detail:
+- `boardAutoAssign`: a resource's `first` (the board's own parts before a header's) is taken only for a top that declares the level generic of its kind, given in the new option `generics` (the names of the top's generics: `LED_LOW` for `led`, `BTN_LOW` for `btn`, `SW_LOW` for `sw`); the header's pins then at the own parts' level, an input pulled up when they are active low. `atLevelOf(resource, own)`, new, gives a header's resource at that level (#8542).

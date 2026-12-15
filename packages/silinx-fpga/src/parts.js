@@ -11,7 +11,7 @@ export { usedOfReport, primitiveInstances, deviceChangeIssues } from './resource
 // the constraints
 export { boardConstraintsText } from './board-constraints.js';
 export { UCF, readConstraints } from './constraints.js';
-export { parseUcf, generateUcf, checkUcf, bitName, boardAutoAssign, periodNs, ucfPlacesPins, backAnnotateUcf, locsNotOnBoard } from './ucf.js';
+export { parseUcf, generateUcf, checkUcf, bitName, boardAutoAssign, atLevelOf, periodNs, ucfPlacesPins, backAnnotateUcf, locsNotOnBoard } from './ucf.js';
 
 export { CONSTRAINTS_FORMATS, CONSTRAINTS_EXTS, CONSTRAINTS_ALT, constraintsFormat } from './constraints-formats.js';
 export { PCF } from './pcf.js';

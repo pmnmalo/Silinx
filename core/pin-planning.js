@@ -66,10 +66,10 @@ export function portNets(ports) {
 const put = (o, k, v) => Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
 
 /** The constraints file's text after the edits, as I/O Pin Planning makes them, in its order: the file's pins read
- *  (text, null: no file yet), Clear All (clear), Auto-assign from Board (auto), the pins given ({ net: pin }, '' takes
+ *  (text, null: no file yet), Clear All (clear), Auto-assign from Board (auto; `generics` the top's generics' names, boardAutoAssign's), the pins given ({ net: pin }, '' takes
  *  it off), the attributes (applyAttributes'). board: { name, resources, device } or null. Returns { text, assignments,
  *  nets, unassigned, auto (boardAutoAssign's, or null) }; throws an edit's error, or the text's (pinsError). */
-export function planPins({ device, board = null, top, ports, text = null, clear = false, auto = false, pins = {}, attributes }) {
+export function planPins({ device, board = null, top, ports, generics = [], text = null, clear = false, auto = false, pins = {}, attributes }) {
   const nets = portNets(ports);
   let assignments = {}, clocks = [], other = [];
   if (text != null) {
@@ -84,7 +84,7 @@ export function planPins({ device, board = null, top, ports, text = null, clear 
   let r = null;
   if (auto) {
     if (!board) throw new Error('auto: the project has no board to assign its pins from');
-    r = boardAutoAssign(ports, board, { byDirection: true });
+    r = boardAutoAssign(ports, board, { byDirection: true, generics });
     for (const [net, a] of Object.entries(r.assignments)) put(assignments, net, { ...own(net), ...a, ...(cst && !a.iostandard && standardOf(a.loc) ? { iostandard: standardOf(a.loc) } : {}) });
     for (const c of r.clocks) if (!clocks.some(x => x.net === c.net)) clocks.push(c);
   }

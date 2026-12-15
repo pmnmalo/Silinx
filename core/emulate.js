@@ -4,6 +4,7 @@
 //
 // Isomorphic ES module (browser + Node), no DOM.
 import { withHeaderModules } from './emulate-headers.js';
+import { atLevelOf } from '../packages/silinx-fpga/src/parts.js';
 
 /** Index of bit `i` of a port (as written in the UCF, e.g. opcode<3>) inside its value (bit 0 = LSB). */
 function bitPos(t, i) {
@@ -88,8 +89,23 @@ export function boardWiring({ ports, assignments = {}, board: given }) {
       bits.push(entry);
       if (entry.kind === 'clk' && port.dir === 'in') clocks.push({ ...entry, period: periodPs(hit.res.extra?.period) });
     }
+    atOwnLevel(bits.filter(b => b.port === port.name), board);
   }
   return { bits, clocks, unmapped, board };
+}
+
+// a port's bits on a header's resource whose board's own parts come first (`first`) when some of them are on those parts:
+// at their level, as boardAutoAssign wires them (one polarity per bus, #8481: the Tang Nano 20K's led, LED0 and LED1 then
+// J5's, all active low); a port on the header alone keeps its level
+const leveled = new WeakMap();
+function atOwnLevel(bits, board) {
+  const names = new Set(bits.map(b => b.res.name));
+  for (const b of bits) {
+    const own = b.res.first && names.has(b.res.first) && board.resources.find(r => r.name === b.res.first);
+    if (!own) continue;
+    if (!leveled.has(b.res)) leveled.set(b.res, atLevelOf(b.res, own));
+    b.res = leveled.get(b.res);
+  }
 }
 
 /**

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateUcf, parseUcf, expandPort, normalizePort, periodNs, bitName, ucfPortName, boardAutoAssign, pinsUcf, backAnnotateUcf, ucfPlacesPins } from '../packages/silinx-fpga/src/ucf.js';
+import { generateUcf, parseUcf, expandPort, normalizePort, periodNs, bitName, ucfPortName, boardAutoAssign, atLevelOf, pinsUcf, backAnnotateUcf, ucfPlacesPins } from '../packages/silinx-fpga/src/ucf.js';
 
 test('bus naming: led[7:0] bit 3 -> led<3>', () => {
   assert.equal(bitName('led', 3), 'led<3>');
@@ -558,11 +558,12 @@ test('#5765 boardAutoAssign: a port named after a button, an LED, a switch or a 
     { name: 'SW2', dir: 'in', width: 1 }, { name: 'an2', dir: 'out', width: 1 }, { name: 'buttons_1', dir: 'in', width: 1 }];
   for (const id of ['basys2', 'nexys2', 'nexys3', 'basys3', 'icebreaker', 'ulx3s', 'tangnano9k']) {
     const b = resolveBoard(id);
-    // (a bus's bit i: its `first`'s pins, the board's own, in the place of the resource's first ones, #8479)
+    // (a bus's bit i: its `first`'s pins, the board's own, in the place of the resource's first ones, for a top with the
+    // level generics, #8479, #8481)
     const res = b.resources, own = (r) => res.find(x => x.name === r.first)?.pins ?? [];
     const pinsOf = (r) => r && [...own(r), ...r.pins.slice(own(r).length)];
     const pin = (name, i) => pinsOf(res.find(r => r.name === name))?.[i];
-    const r = boardAutoAssign(ports, { ...b.board, device: b.device, resources: res });
+    const r = boardAutoAssign(ports, { ...b.board, device: b.device, resources: res }, { generics: ['BTN_LOW', 'SW_LOW', 'LED_LOW'] });
     const want = { btn0: pin('btn', 0), btn3: pin('btn', 3), led_1: pin('led', 1), SW2: pin('sw', 2), an2: pin('an', 2), buttons_1: pin('btn', 1) };
     for (const [port, loc] of Object.entries(want)) {
       if (loc && pinsOf(res.find(x => x.name === port.toLowerCase().replace(/_?\d+$/, '').replace('buttons', 'btn')))?.length > 1) assert.deepEqual(r.assignments[port], { ...r.assignments[port], loc }, `${id} ${port}`);
@@ -606,30 +607,45 @@ test('#8356 boardAutoAssign: a group\'s one-pin parts for a bus; no display, ser
   assert.deepEqual(d.unmatched, ['seg', 'tx', 'rx', 'clk', 'sw[1..]']);
 });
 
-// (#8479) a header's resource that names the board's own parts it follows (`first`): a port of its name takes the board's
-// pins first, then the header's, each pin with its own resource's pull; on a made-up board, then on the boards that do
-test('#8479 boardAutoAssign: a resource\'s `first`, the board\'s own buttons and switches before the header\'s', async () => {
+// (#8479) a header's resource that names the board's own parts it follows (`first`): for a top that declares the level
+// generic of its kind (BTN_LOW, SW_LOW, #8481), a port of its name takes the board's pins first, then the header's, each pin
+// with its own resource's pull, the header's at the own parts' (one level per bus); a top without it (a schematic's, gates')
+// the header's whole, as it is; on a made-up board, then on the boards that do
+test('#8479 boardAutoAssign: a resource\'s `first`, the board\'s own buttons and switches before the header\'s for a top with BTN_LOW, SW_LOW', async () => {
   const board = { name: 'Kit', resources: [
-    { name: 'btn_n', pins: ['A1', 'A2'], dir: 'in', group: 'Buttons', extra: { activeLow: true } },
-    { name: 'btn', first: 'btn_n', pins: ['H0', 'H1', 'H2', 'H3'], dir: 'in', pull: 'up', group: 'Buttons', extra: { activeLow: true } },
+    { name: 'btn_n', pins: ['A1', 'A2'], dir: 'in', pull: 'up', group: 'Buttons', extra: { activeLow: true } },
+    { name: 'btn', first: 'btn_n', pins: ['H0', 'H1', 'H2', 'H3'], dir: 'in', group: 'Buttons', extra: { activeHigh: true } },
   ] };
-  const d = boardAutoAssign([{ name: 'btn', dir: 'in', width: 4, msb: 3, lsb: 0 }], board, { byDirection: true });
-  assert.deepEqual(d.assignments, { 'btn<0>': { loc: 'A1' }, 'btn<1>': { loc: 'A2' }, 'btn<2>': { loc: 'H2', pull: 'up' }, 'btn<3>': { loc: 'H3', pull: 'up' } });
+  const LOW = { generics: ['CLK_HZ', 'BTN_LOW'] };
+  const d = boardAutoAssign([{ name: 'btn', dir: 'in', width: 4, msb: 3, lsb: 0 }], board, { byDirection: true, ...LOW });
+  assert.deepEqual(d.assignments, { 'btn<0>': { loc: 'A1', pull: 'up' }, 'btn<1>': { loc: 'A2', pull: 'up' }, 'btn<2>': { loc: 'H2', pull: 'up' }, 'btn<3>': { loc: 'H3', pull: 'up' } });
   assert.deepEqual([d.matched, d.unmatched], [['btn'], []]);
+  // (a top without BTN_LOW: the header's whole, as it is; a generic of another kind's, or VHDL's lower case, the same)
+  const header = { 'btn<0>': { loc: 'H0' }, 'btn<1>': { loc: 'H1' }, 'btn<2>': { loc: 'H2' }, 'btn<3>': { loc: 'H3' } };
+  assert.deepEqual(boardAutoAssign([{ name: 'btn', dir: 'in', width: 4, msb: 3, lsb: 0 }], board, { byDirection: true }).assignments, header);
+  assert.deepEqual(boardAutoAssign([{ name: 'btn', dir: 'in', width: 4, msb: 3, lsb: 0 }], board, { generics: ['SW_LOW', 'LED_LOW'] }).assignments, header);
+  assert.deepEqual(boardAutoAssign([{ name: 'btn', dir: 'in', width: 4, msb: 3, lsb: 0 }], board, { generics: ['btn_low'] }).assignments, d.assignments);
+  // (the header's resource at the own parts' level: their activeLow, an input pulled up then, its own kept; an output's
+  // with no pull, an active-high one's its own parts' pull)
+  assert.deepEqual(atLevelOf(board.resources[1], board.resources[0]), { name: 'btn', first: 'btn_n', pins: ['H0', 'H1', 'H2', 'H3'], dir: 'in', pull: 'up', group: 'Buttons', extra: { activeLow: true } });
+  assert.deepEqual(atLevelOf(board.resources[1], { ...board.resources[0], pull: undefined }).pull, 'up');
+  assert.deepEqual(atLevelOf({ name: 'led', pins: ['H0'], dir: 'out', extra: { activeHigh: true } }, { name: 'led_n', pins: ['A1'], dir: 'out', extra: { activeLow: true } }), { name: 'led', pins: ['H0'], dir: 'out', extra: { activeLow: true } });
+  assert.deepEqual(atLevelOf({ name: 'sw', pins: ['H0'], dir: 'in', pull: 'up' }, { name: 'sw_hi', pins: ['A1'], dir: 'in', pull: 'down', extra: { activeHigh: true } }), { name: 'sw', pins: ['H0'], dir: 'in', pull: 'down', extra: { activeHigh: true } });
   // (in the place of the header's first ones: a bit past the header's last unmatched, as a bus wider than a resource's is)
-  assert.deepEqual(boardAutoAssign([{ name: 'btn', dir: 'in', width: 5, msb: 4, lsb: 0 }], board).unmatched, ['btn[4..]']);
+  assert.deepEqual(boardAutoAssign([{ name: 'btn', dir: 'in', width: 5, msb: 4, lsb: 0 }], board, LOW).unmatched, ['btn[4..]']);
   // (a one-bit port by its index: the board's own first)
-  assert.deepEqual(boardAutoAssign([{ name: 'btn2', dir: 'in', width: 1 }], board).assignments, { btn2: { loc: 'H2', pull: 'up' } });
+  assert.deepEqual(boardAutoAssign([{ name: 'btn2', dir: 'in', width: 1 }], board, LOW).assignments, { btn2: { loc: 'H2', pull: 'up' } });
   // (a design that names the board's own parts too: those its own, btn the header's whole, no pin twice, no bit left out)
-  const both = boardAutoAssign([{ name: 'btn', dir: 'in', width: 4, msb: 3, lsb: 0 }, { name: 'btn_n', dir: 'in', width: 2, msb: 1, lsb: 0 }], board);
+  const both = boardAutoAssign([{ name: 'btn', dir: 'in', width: 4, msb: 3, lsb: 0 }, { name: 'btn_n', dir: 'in', width: 2, msb: 1, lsb: 0 }], board, LOW);
   assert.deepEqual(Object.fromEntries(Object.entries(both.assignments).map(([k, a]) => [k, a.loc])), { 'btn<0>': 'H0', 'btn<1>': 'H1', 'btn<2>': 'H2', 'btn<3>': 'H3', 'btn_n<0>': 'A1', 'btn_n<1>': 'A2' });
   assert.deepEqual(both.unmatched, []);
-  assert.deepEqual(boardAutoAssign([{ name: 'btn2', dir: 'in', width: 1 }, { name: 'btn_n', dir: 'in', width: 2, msb: 1, lsb: 0 }], board).assignments.btn2, { loc: 'H2', pull: 'up' });
-  // the boards: btn and sw on their own parts first (their names, the header's after), no bit left out
+  assert.deepEqual(boardAutoAssign([{ name: 'btn2', dir: 'in', width: 1 }, { name: 'btn_n', dir: 'in', width: 2, msb: 1, lsb: 0 }], board, LOW).assignments.btn2, { loc: 'H2' });
+  // the boards: btn and sw on their own parts first for a top with the generics (their names, the header's after), no bit
+  // left out; the header's whole for one without
   const { resolveBoard } = await import('../server/devices.js');
   const ports = [{ name: 'btn', dir: 'in', width: 4, msb: 3, lsb: 0 }, { name: 'sw', dir: 'in', width: 8, msb: 7, lsb: 0 }];
-  const own = (id) => {
-    const b = resolveBoard(id), a = boardAutoAssign(ports, b, { byDirection: true }).assignments;
+  const own = (id, generics = ['BTN_LOW', 'SW_LOW']) => {
+    const b = resolveBoard(id), a = boardAutoAssign(ports, b, { byDirection: true, generics }).assignments;
     const res = (pin) => b.resources.find((r) => r.pins.includes(pin)).name;
     return ['btn', 'sw'].map((n) => Object.keys(a).filter((k) => k.startsWith(`${n}<`)).map((k) => res(a[k].loc)).join(' '));
   };
@@ -641,9 +657,41 @@ test('#8479 boardAutoAssign: a resource\'s `first`, the board\'s own buttons and
   assert.deepEqual(own('step-mxo2'), ['btn_n btn_n btn btn', 'sw sw sw sw']);
   assert.deepEqual(own('machxo3-sk'), ['btn_n btn btn btn', 'sw_n sw_n sw_n sw_n sw sw sw sw']);
   assert.deepEqual(own('gatemate-evb'), ['btn_n btn btn btn', 'sw sw sw sw sw sw sw sw']);
-  // (the boards' own polarity, the header's wired to the same: one level per bus)
+  for (const id of ['tangnano9k', 'tangnano9k-vga', 'tangprimer20k', 'step-mxo2', 'machxo3-sk', 'gatemate-evb']) {
+    assert.deepEqual(own(id, []).map((x) => [...new Set(x.split(' '))]), [['btn'], ['sw']], id);
+    assert.deepEqual(own(id, ['LED_LOW']).map((x) => [...new Set(x.split(' '))]), [['btn'], ['sw']], id);
+  }
+  // (the boards' own parts active low, their headers active high as they are: a top without the generic reads them so)
   for (const id of ['tangnano9k', 'tangprimer20k', 'step-mxo2', 'machxo3-sk', 'gatemate-evb']) {
     const b = resolveBoard(id), btn = b.resources.find((r) => r.name === 'btn');
-    assert.equal(btn.extra.activeLow, b.resources.find((r) => r.name === btn.first).extra.activeLow, id);
+    assert.deepEqual([btn.extra.activeHigh, btn.pull, b.resources.find((r) => r.name === btn.first).extra.activeLow], [true, undefined, true], id);
+  }
+});
+
+// (#8481) the LEDs alike: led on the board's own active-low LEDs first for a top with LED_LOW, then the header's at their level; the Tang
+// Nano 9K's on its header (its own LEDs in bank 3 at 1.8 V, the display's J7 pins there at 3.3 V)
+test('#8481 boardAutoAssign: led on the board\'s own LEDs before the header\'s, one level per bus', async () => {
+  const { resolveBoard } = await import('../server/devices.js');
+  const ports = [{ name: 'led', dir: 'out', width: 8, msb: 7, lsb: 0 }];
+  const own = (id, generics = ['LED_LOW']) => {
+    const b = resolveBoard(id), a = boardAutoAssign(ports, b, { byDirection: true, generics });
+    assert.deepEqual(a.unmatched, [], id);
+    return Object.keys(a.assignments).map((k) => b.resources.find((r) => r.pins.includes(a.assignments[k].loc)).name).join(' ');
+  };
+  assert.equal(own('tangnano9k'), 'led led led led led led led led');
+  assert.equal(own('tangnano20k'), 'led_n led_n led led led led led led');
+  assert.equal(own('tangprimer20k'), 'led_n led_n led_n led_n led_n led_n led led');
+  assert.equal(own('step-mxo2'), 'led_n led_n led led led led led led');
+  assert.equal(own('machxo3-sk'), 'led_n led_n led_n led_n led_n led_n led_n led_n');
+  assert.equal(own('gatemate-evb'), 'led_n led_n led_n led_n led_n led_n led_n led_n');
+  assert.equal(own('colorlight-i5'), 'led_n led led led led led led led');
+  // (a design that names the board's LEDs too: those its own, led the header's whole)
+  const b = resolveBoard('tangprimer20k'), both = boardAutoAssign([...ports, { name: 'led_n', dir: 'out', width: 6, msb: 5, lsb: 0 }], b, { generics: ['LED_LOW'] });
+  assert.deepEqual(Object.keys(both.assignments).filter((k) => k.startsWith('led<')).map((k) => both.assignments[k].loc), b.resources.find((r) => r.name === 'led').pins);
+  for (const id of ['tangnano20k', 'tangprimer20k', 'step-mxo2', 'machxo3-sk', 'gatemate-evb', 'colorlight-i5']) {
+    const r = resolveBoard(id), led = r.resources.find((x) => x.name === 'led');
+    assert.deepEqual([led.first, led.extra.activeHigh, r.resources.find((x) => x.name === 'led_n').extra.activeLow], ['led_n', true, true], id);
+    // (a top without LED_LOW, gates': the header's whole, active high as it is)
+    assert.equal(own(id, []), 'led led led led led led led led', id);
   }
 });

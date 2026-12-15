@@ -3,8 +3,8 @@
 // orangecrab-vga), built by the Silinx toolchain to its .bit through nextpnr-ecp5 and ecppack, the board's clock met; the
 // ports the board has no pin for warned, by Silinx and by nextpnr (the ULX3S: isqrt's and micro80's sw<4..7>; the
 // OrangeCrab: led<2..7>, btn<2..3>, sw<4..7> and the UART), every other example with no warning. The Colorlight i5 (#6640, its
-// LFE5U-25F): every port of every example (vga's too) on its extension board's Pmods (the LEDs on P5's, the module's D2 not
-// used), no warning.
+// LFE5U-25F): every port of every example (vga's too) on its extension board's Pmods (the LEDs the module's D2, then P5's,
+// #8481), no warning.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -47,14 +47,18 @@ test('the examples\' ports on the ECP5\'s boards: every one with a pin but those
 });
 
 const I5 = ECP5_TARGETS.find(t => t.board === 'colorlight-i5');
-test('#6640 the examples\' ports on the Colorlight i5: every one with a pin, the LEDs on P5, none on the module\'s D2', () => {
+test('#6640 the examples\' ports on the Colorlight i5: every one with a pin, the LEDs the module\'s D2 then P5\'s for a top with LED_LOW (#8481, #8542)', () => {
   for (const name of EXAMPLES) {
     const t = exampleBoard(name, I5);
     assert.deepEqual(t, { board: 'colorlight-i5' }, name);
     const u = exampleUcf(name, t);
     assert.deepEqual(u.unmatched, [], name);
-    assert.doesNotMatch(u.text, /SITE "U16"/, name);
-    if (/"led\[0\]"/.test(u.text)) assert.match(u.text, /LOCATE COMP "led\[0\]" SITE "D18";/, name);
+    // (D2, U16, led<0>'s alone for a top with LED_LOW; led<1>, P5's second pin; gates', a schematic with none, P5's whole,
+    // #8542)
+    const own = /"led\[0\]"/.test(u.text) && name !== 'gates-fpga';
+    assert.equal([...u.text.matchAll(/SITE "U16"/g)].length, own ? 1 : 0, name);
+    if (own) assert.match(u.text, /LOCATE COMP "led\[0\]" SITE "U16";/, name);
+    if (/"led\[1\]"/.test(u.text)) assert.match(u.text, /LOCATE COMP "led\[1\]" SITE "G5";/, name);
   }
   // (vga's colours and syncs on the Pmods, each pin once)
   const vga = exampleUcf('vga-fpga', I5).text;

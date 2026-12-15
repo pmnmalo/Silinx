@@ -13,8 +13,9 @@ const LOCK_LED3 = 'WARNING: [Synth 8-3917] design top has port led[3] driven by 
 
 test('lock-fpga\'s top drives led(3) with a constant \'0\' (the reference of its warning)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'examples/lock-fpga/src/top.vhd'), 'utf8');
-  // led <= digit & '0' & locked & alarm & opened: digit's 4 bits, then led(3)
-  const m = /^\s*led\s*<=\s*digit\s*&\s*'0'\s*&\s*locked\s*&\s*alarm\s*&\s*opened\s*;/m.exec(src);
+  // led <= digit & '0' & locked & alarm & opened (at LED_LOW false, the boards' Vivado builds on, #8481): digit's 4 bits,
+  // then led(3)
+  const m = /^\s*led\s*<=.*when\s+LED_LOW\s+else\b[^\n]*\n\s*digit\s*&\s*'0'\s*&\s*locked\s*&\s*alarm\s*&\s*opened\s*;/m.exec(src);
   assert.ok(m, 'led(3) is \'0\'');
   assert.match(src, /digit\s*:\s*(?:out\s+)?STD_LOGIC_VECTOR\s*\(\s*3\s+downto\s+0\s*\)/i);
 });

@@ -23,6 +23,7 @@ entity selftest is
               REFRESH : integer := 0;              -- display: cycles per digit (1 ms): 0 for CLK_HZ / 1000
               BTN_LOW : boolean := false;          -- true: the board's buttons read '0' when pressed
               SW_LOW  : boolean := false;          -- true: the board's switches read '0' when on
+              LED_LOW : boolean := false;          -- true: the board's LEDs light at '0'
               AN_LOW  : boolean := true );         -- true: the board's digit enables light a digit at '0'
     Port ( clk : in  STD_LOGIC;                  -- the board's clock (CLK_HZ)
            sw  : in  STD_LOGIC_VECTOR (7 downto 0);
@@ -101,11 +102,21 @@ begin
     end process;
 
     blink <= "01010101" when step(0) = '0' else "10101010";
-    with mode select led <=
-        swSync when "00",
-        (others => '1') when "01",
-        std_logic_vector(shift_left(to_unsigned(1, 8), to_integer(step(2 downto 0)))) when "10",
-        blink when others;
+    -- the LEDs at the board's level: as they are, or inverted, lit at '0' (LED_LOW)
+    ledHigh: if not LED_LOW generate
+        with mode select led <=
+            swSync when "00",
+            (others => '1') when "01",
+            std_logic_vector(shift_left(to_unsigned(1, 8), to_integer(step(2 downto 0)))) when "10",
+            blink when others;
+    end generate;
+    ledLow: if LED_LOW generate
+        with mode select led <=
+            not swSync when "00",
+            (others => '0') when "01",
+            not std_logic_vector(shift_left(to_unsigned(1, 8), to_integer(step(2 downto 0)))) when "10",
+            not blink when others;
+    end generate;
 
     -- the display: the switches in hexadecimal; every segment; one segment, the step's (digit step / 8, segment
     -- step mod 8); the step's hexadecimal digit on the four

@@ -1,10 +1,11 @@
 // Silinx - an example's top made for another board (#3710): the examples take the board's clock as a generic, CLK_HZ
 // (their timing generics default from it: TICK := CLK_HZ, REFRESH := CLK_HZ / 1000…), and the level of its buttons and
-// switches as BTN_LOW and SW_LOW (true: they read '0' when pressed or on, as the Numato boards' do), and the level of its
+// switches as BTN_LOW and SW_LOW (true: they read '0' when pressed or on, as the Numato boards' do), the level of its
+// LEDs as LED_LOW (true: an LED lights at '0', as the Tang Nano 20K's own do, #8481), and the level of its
 // 7-segment display's digit enables as AN_LOW (true: a digit is on at '0', as the Basys2's is; false on the EDGE
 // Spartan 6, #3884). A project made from an example for another board than the example's gets them written as the
-// defaults of its top's generics, from the board's pin table: its clock's period, the activeLow of its buttons and
-// switches, the activeHigh of its digit enables. Shared by the server's New
+// defaults of its top's generics, from the board's pin table: its clock's period, the activeLow of its buttons,
+// switches and LEDs, the activeHigh of its digit enables. Shared by the server's New
 // Project (server/projects.js), the browser edition's (web/js/project-store.js) and the tests' example projects.
 //
 // Isomorphic ES module (browser + Node), no DOM.
@@ -14,7 +15,7 @@ import { definesUnit } from './hdl-defines.js';
 // a board resource by its name, else the first of its group (as boardAutoAssign finds a port's: Numato's "dip")
 const resourceOf = (resources, name, group) => resources.find(r => r.name === name) || resources.find(r => r.group === group) || null;
 
-/** The values of a board (resolveBoard's { resources }): { CLK_HZ, BTN_LOW, SW_LOW, AN_LOW }, each only when the board has
+/** The values of a board (resolveBoard's { resources }): { CLK_HZ, BTN_LOW, SW_LOW, LED_LOW, AN_LOW }, each only when the board has
  *  the resource (a board with no clock has no CLK_HZ). */
 export function boardGenericValues(resolved) {
   const res = resolved?.resources || [];
@@ -22,9 +23,14 @@ export function boardGenericValues(resolved) {
   const clk = resourceOf(res, 'clk', 'Clock');
   // (in whole kHz: the iCEBreaker's 83.333 ns is 12 MHz)
   if (clk) out.CLK_HZ = Math.round(1e6 / periodNs(clk.extra?.period || '20 ns')) * 1000;
-  const btn = resourceOf(res, 'btn', 'Buttons'), sw = resourceOf(res, 'sw', 'Switches');
+  // (a header's resource that the board's own parts come first in, `first`: theirs, as a top with the generic takes them,
+  // #8481, packages/silinx-fpga/src/ucf.js boardAutoAssign)
+  const own = r => (r?.first && res.find(x => x.name === r.first)) || r;
+  const btn = own(resourceOf(res, 'btn', 'Buttons')), sw = own(resourceOf(res, 'sw', 'Switches'));
   if (btn) out.BTN_LOW = !!btn.extra?.activeLow;
   if (sw) out.SW_LOW = !!sw.extra?.activeLow;
+  const led = own(resourceOf(res, 'led', 'LEDs'));
+  if (led) out.LED_LOW = !!led.extra?.activeLow;
   // (the digit enables: active low unless the board says activeHigh, #3884)
   const an = res.find(r => r.name === 'an');
   if (an) out.AN_LOW = !an.extra?.activeHigh;
@@ -88,6 +94,7 @@ export function topForBoard(sources, top, resolved) {
 
 /** The console's line of a top made for a board (topForBoard's result): its generics' new defaults. */
 export function topForBoardText(r, boardName) {
-  const what = r.changed.includes('AN_LOW') ? 'clock, inputs and display' : 'clock and inputs';
+  const parts = ['clock', 'inputs', ...(r.changed.includes('LED_LOW') ? ['LEDs'] : []), ...(r.changed.includes('AN_LOW') ? ['display'] : [])];
+  const what = `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
   return `${r.path}: ${r.changed.map(n => `${n} = ${literal(r.values[n], r.lang)}`).join(', ')}, the ${boardName}'s ${what} (the defaults of its generics).`;
 }

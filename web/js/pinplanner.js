@@ -283,7 +283,7 @@ export function mountPinPlanner(el, doc, top, target = null, { view: first = 'ta
   // switches and buttons, outputs on the LEDs (packages/silinx-fpga/src/ucf.js boardAutoAssign)
   function autoAssign() {
     textView.sync();
-    const r = boardAutoAssign(ports.map(p => ({ name: p.name, dir: p.dir, width: p.width, msb: p.msb, lsb: p.lsb })), board, { byDirection: true });
+    const r = boardAutoAssign(ports.map(p => ({ name: p.name, dir: p.dir, width: p.width, msb: p.msb, lsb: p.lsb })), board, { byDirection: true, generics: design.top.params.map(g => g.name) });
     for (const [net, a] of Object.entries(r.assignments)) asg[net] = { ...(asg[net] || {}), ...a };
     for (const c of r.clocks) if (!clocks.some(x => x.net === c.net)) clocks.push(c);
     changed();

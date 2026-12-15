@@ -34,7 +34,8 @@ test('convert_module to a schematic: stopwatch\'s and blinky\'s top, the schemat
   await ok('new_project_from_example', { name: 's', example: 'stopwatch-fpga' });
   await passes('s', 2000000, ['Simulation finished OK']);
   const r = await ok('convert_module', { project: 's', module: 'stopwatch', to: 'schematic' });
-  assert.equal(r.text, '\'stopwatch\' converted to the schematic basys2/src/stopwatch.sch.json (11 symbols drawn, 7 HDL blocks keeping the HDL that is not drawn): it is now the module\'s base, basys2/src/stopwatch.vhd generated from it.');
+  // (its LEDs at the board's level two generate blocks, LED_LOW's and not, #8481: 8 HDL blocks)
+  assert.equal(r.text, '\'stopwatch\' converted to the schematic basys2/src/stopwatch.sch.json (11 symbols drawn, 8 HDL blocks keeping the HDL that is not drawn): it is now the module\'s base, basys2/src/stopwatch.vhd generated from it.');
   assert.equal(JSON.parse(read('s', 'basys2/src/stopwatch.sch.json')).generatedFile, 'basys2/src/stopwatch.vhd');
   // (the project's VHDL-2008, #6841: the drawing in it, nothing for the check to make again)
   assert.equal(JSON.parse(read('s', 'basys2/src/stopwatch.sch.json')).vhdlStandard, '2008');
