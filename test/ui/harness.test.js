@@ -68,6 +68,16 @@ test('loadFailure: WebKit\'s refused fetch and module import, Firefox\'s failed 
   assert.equal(loadFailure([...load, 'uncaught: TypeError: undefined is not an object (evaluating \'a.b\')'], 'webkit'), false);
   assert.equal(loadFailure(['uncaught: Fetch API cannot load https://example.org/x due to access control checks.'], 'webkit'), false);
   assert.equal(loadFailure(['console.error: Importing a module script failed.'], 'webkit'), false);
+  // (#8565) WebKit's console line for a module script's refused load and the import's uncaught error with no name (CI's
+  // WebKit job of 2026-12-15, a reload of app's test); the line from another host, or in another browser, not
+  const refused = ['console.error: Cannot load http://127.0.0.1:41177/vendor/yowasp-yosys/gen/bundle.js due to access control checks.',
+    'console.error: Cannot load http://127.0.0.1:41177/packages/silinx-fpga/src/index.js due to access control checks.', 'uncaught: : Importing a module script failed.'];
+  assert.equal(loadFailure(refused, 'webkit'), true);
+  assert.equal(loadFailure([refused[0].replace('http://', 'http: /')], 'webkit'), true);
+  assert.equal(loadFailure([refused[0].replace('127.0.0.1:41177', 'example.org')], 'webkit'), false);
+  assert.equal(loadFailure([...refused, 'console.error: Cannot load the project'], 'webkit'), false);
+  assert.equal(loadFailure(refused, 'firefox'), false);
+  assert.equal(loadFailure(refused, 'chrome'), false);
   // (#7173) the same failed import caught by the app and logged by console.error (CI's WebKit job of 2026-12-03); Firefox's
   // too; alone only, never in Chrome, never another console.error
   const logged = 'console.error: TypeError: Importing a module script failed.';
