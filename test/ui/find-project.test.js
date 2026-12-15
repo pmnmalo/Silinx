@@ -16,8 +16,10 @@ const results = (page) => page.eval((d) => ({
   files: [...document.querySelectorAll(`${d} .fp-file .fp-path`)].map((e) => e.textContent),
 }), DOC);
 const search = async (page, text, opts = {}) => {
+  // (the last search's status cleared first: the panel writes this search's when it ends, its results with it, #8585)
   await page.eval((d, t, o) => {
     for (const [k, v] of Object.entries({ case: false, word: false, regex: false, ...o })) document.querySelector(`${d} .fp-${k}`).checked = v;
+    document.querySelector(`${d} .fp-status`).textContent = '';
     const f = document.querySelector(`${d} .fp-find`); f.value = t; f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
   }, DOC, text, opts);
   await page.waitFor((d) => document.querySelector(`${d} .fp-status`).textContent !== '', [DOC], { what: 'the results' });
