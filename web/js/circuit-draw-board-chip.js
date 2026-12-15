@@ -5,11 +5,12 @@
 // connector's pins its pads), filled where a port of the design is, hollow where none is, and a wire from each pin a port
 // is on to its point (core/board-chip-route.js), an input's, an output's or a connector's colour; each with its tip (its
 // port, its pin, its I/O). Read only: no wire is the circuit's; a double click on the chip opens I/O Pin Planning
-// (web/js/circuit-part-menu.js). In the board's drawing's coordinates (web/js/circuit-draw-board.js draws it).
+// (web/js/circuit-part-menu.js). A chip the drawing turns, turned as much (#8553). In the board's drawing's coordinates
+// (web/js/circuit-draw-board.js draws it).
 import { sv } from './dom.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
 import { BOARD_CHIP, chipWiring } from '/core/board-chip-wiring.js';
-import { chipPads, routeWires } from '/core/board-chip-route.js';
+import { chipPads, routeWires, turnPoint, turnedBox } from '/core/board-chip-route.js';
 
 // (the Board Emulator's places a connection point is by: a part's kind and its resource)
 const PLACED = { led: 'led', sw: 'sw', btn: 'btn', digit: 'an' };
@@ -47,19 +48,24 @@ export function drawBoardChip(art, d, places, sig = null, device = null) {
   const pads = w && chipPads(w.chip.type, c.chip);
   if (!pads) return;
   const r = c.chip, at = chipPoints(d, w.io, places), key = (x) => (x.header ? x.name : `${x.res} ${x.k}`);
-  const g = sv('g', { class: 'circ-board-chip', 'data-chip': w.chip.type });
+  // (a chip the drawing turns, #8553: its body turned and mirrored as it is, its pins turned with it (chipPads), its
+  // marking above the box it covers, its wires out of that box's sides)
+  const box = turnedBox(r), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const turn = [r.rot ? `rotate(${r.rot} ${cx} ${cy})` : '', r.mirror ? `translate(${2 * cx} 0) scale(-1 1)` : ''].filter(Boolean).join(' ');
+  const g = sv('g', { class: 'circ-board-chip', 'data-chip': w.chip.type, ...(r.rot ? { 'data-rot': r.rot } : {}), ...(r.mirror ? { 'data-mirror': 'true' } : {}) });
   // (its body over the drawing's, its marking above it, its pin 1's dot)
-  g.append(sv('rect', { x: r.x - 1, y: r.y - 1, width: r.w + 2, height: r.h + 2, rx: 2, class: 'circ-board-chip-body' }),
-    sv('text', { x: r.x + r.w / 2, y: r.y - 3, 'text-anchor': 'middle', class: 'circ-board-chip-name' }, `${w.chip.device} ${w.chip.package}${c.ref ? ` (${c.ref})` : ''}`),
+  g.append(sv('rect', { x: r.x - 1, y: r.y - 1, width: r.w + 2, height: r.h + 2, rx: 2, class: 'circ-board-chip-body', ...(turn ? { transform: turn } : {}) }),
+    sv('text', { x: box.x + box.w / 2, y: box.y - 3, 'text-anchor': 'middle', class: 'circ-board-chip-name' }, `${w.chip.device} ${w.chip.package}${c.ref ? ` (${c.ref})` : ''}`),
     sv('title', {}, `${w.chip.device} ${w.chip.package}`));
   const wired = w.wires.filter((x) => at[key(x)] && pads.pins.has(x.loc));
-  const paths = routeWires(r, wired.map((x) => ({ from: pads.pins.get(x.loc), to: at[key(x)] })));
+  const paths = routeWires(box, wired.map((x) => ({ from: pads.pins.get(x.loc), to: at[key(x)] })));
   wired.forEach((x, n) => g.append(sv('polyline', { points: paths[n].map(([px, py]) => `${+px.toFixed(2)},${+py.toFixed(2)}`).join(' '), class: `circ-chip-wire circ-chip-${x.dir === 'in' ? 'in' : x.dir === 'out' ? 'out' : 'io'}`, 'data-pin': x.loc, 'data-io': x.name },
     sv('title', {}, `${x.port}: ${x.loc} → ${x.name}`))));
   // (its pins over the wires: a ball's or a lead's, lit where a port is)
   const used = new Set(wired.map((x) => x.loc)), rad = Math.max(0.6, pads.pitch * 0.32);
   for (const [name, [x, y]] of pads.pins) g.append(sv('circle', { cx: +x.toFixed(2), cy: +y.toFixed(2), r: +rad.toFixed(2), class: `circ-board-chip-pin${used.has(name) ? ' used' : ''}` }, sv('title', {}, name)));
-  g.append(sv('circle', { cx: r.x + 1.5, cy: r.y + 1.5, r: 0.8, class: 'circ-board-chip-dot' }));
+  const [dx, dy] = turnPoint(r, [r.x + 1.5, r.y + 1.5]);
+  g.append(sv('circle', { cx: +dx.toFixed(2), cy: +dy.toFixed(2), r: 0.8, class: 'circ-board-chip-dot' }));
   for (const x of w.io) {
     const p = at[key(x)];
     if (!p) continue;

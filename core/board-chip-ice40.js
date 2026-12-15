@@ -7,7 +7,7 @@
 
 export const ICE40_CHIPS = {
   icebreaker: {
-    chip: { x: 368, y: 165, w: 112, h: 112 },
+    chip: { x: 368, y: 165, w: 112, h: 112, rot: 45 },   // (turned 45 degrees, as its drawing has it, #8553)
     points: {
       // (its 12 MHz crystal's right edge; the FT2232H's UART on its right edge)
       'clk 0': { x: 116, y: 116 },
@@ -24,7 +24,7 @@ export const ICE40_CHIPS = {
     },
   },
   upduino: {
-    chip: { x: 214.7, y: 108.8, w: 105, h: 105 },
+    chip: { x: 214.7, y: 107.8, w: 105, h: 105, rot: -90 },   // (a quarter turn back, as its drawing has it, #8553)
     points: {
       // (the FT232H's UART on its left edge; the RGB LED's bottoms, from lanes left of the chip)
       'rx 0': { x: 589.5, y: 140 }, 'tx 0': { x: 589.5, y: 154 },

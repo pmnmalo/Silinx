@@ -20,7 +20,9 @@ import { INTEL_CHIPS } from './board-chip-intel.js';
 import { mcuInsideData, mcuInsideLines } from './board-chip-mcu.js';
 
 const up = (s) => String(s ?? '').toUpperCase();
-// each board drawn with its chip, by family (each file's header says how its chip and its points are written)
+// each board drawn with its chip, by family (each file's header says how its chip and its points are written; a chip the
+// board's drawing turns, its `rot`, degrees clockwise about its centre, and `mirror`, left to right before it, #8553:
+// core/board-chip-route.js turnPoint)
 export const BOARD_CHIP = { ...S3_CHIPS, ...S6_CHIPS, ...ICE40_CHIPS, ...ECP5_CHIPS, ...GOWIN_CHIPS, ...XC7_CHIPS, ...OTHER_CHIPS, ...INTEL_CHIPS };
 
 /** The board `id`'s (core/boards.js) own chip as a part's type (chip:<part>-<package>): `device` its project's ({ part,

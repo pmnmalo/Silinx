@@ -1,29 +1,51 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The geometry of a board's chip under Show inside (#8225, core/board-chip-wiring.js): its pins' places over the chip's
-// place on the board's drawing (a BGA's balls on their grid, centred; a QFP's and a QFN's on its edges), and each wire's
-// path from its pin to its connection point: horizontal and vertical lines, out of the chip by its side toward the point
-// (or the point's own `exit`), along a lane of that side (the nearest points the innermost lanes), along the point's
-// `via` lanes, then to the point. In the board's drawing's coordinates. Isomorphic module.
+// place on the board's drawing (a BGA's balls on their grid, centred; a QFP's and a QFN's on its edges; turned as the
+// drawing turns the chip, #8553), and each wire's path from its pin to its connection point: horizontal and vertical
+// lines, out of the chip by its side toward the point (or the point's own `exit`), along a lane of that side (the nearest
+// points the innermost lanes), along the point's `via` lanes, then to the point. In the board's drawing's coordinates. Isomorphic module.
 import { partDef } from './circuit-parts.js';
 
 const LANE0 = 5, LANE = 3.2;   // (a side's first lane off the chip, the step between two)
 
+/** The point [x, y] of the chip's rectangle `r` ({ x, y, w, h, rot, mirror }) where the board's drawing has it (#8553):
+ *  mirrored left to right about its centre (`mirror`), then turned `rot` degrees about its centre (SVG's rotate: clockwise
+ *  on the screen), as the drawing turns its chip; unturned, as it is. */
+export function turnPoint(r, [x, y]) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, mx = r.mirror ? 2 * cx - x : x;
+  if (!r.rot) return [mx, y];
+  const a = (r.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), dx = mx - cx, dy = y - cy;
+  // (a quarter turn's sines exact: the UPduino's -90's pins on its grid)
+  const k = (v) => (Math.abs(v - Math.round(v)) < 1e-12 ? Math.round(v) : v);
+  return [cx + k(c) * dx - k(s) * dy, cy + k(s) * dx + k(c) * dy];
+}
+
+/** The box ({ x, y, w, h }) the chip's rectangle `r` covers turned (turnPoint's): its corners' bounds; `r` unturned. The
+ *  wires leave the chip by its sides (routeWires). */
+export function turnedBox(r) {
+  if (!r.rot) return { x: r.x, y: r.y, w: r.w, h: r.h };
+  const cs = [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]].map((p) => turnPoint(r, p));
+  const xs = cs.map((p) => p[0]), ys = cs.map((p) => p[1]), x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
 /** The places of the chip `type`'s pins (chip:<part>-<package>, core/circuit-parts.js) over the rectangle `r` ({ x, y,
- *  w, h }): { pins: Map(name → [x, y]), pitch (a BGA's between two balls), form }; null for no such chip. */
+ *  w, h, rot, mirror }), turned as the board's drawing turns its chip (turnPoint, #8553): { pins: Map(name → [x, y]),
+ *  pitch (a BGA's between two balls), form }; null for no such chip. */
 export function chipPads(type, r) {
   const d = partDef(type);
   if (d?.kind !== 'chip' || !d.pins?.length) return null;
   const xs = d.pins.map((q) => q.dx), ys = d.pins.map((q) => q.dy);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), nx = Math.max(...xs) - x0, ny = Math.max(...ys) - y0;
-  const pins = new Map();
+  const pins = new Map(), set = (n, p) => pins.set(n, turnPoint(r, p));
   if (d.form === 'bga') {
     // (its balls on a square grid, half a pitch and more inside the body's edges)
     const pitch = Math.min(r.w / (nx + 2), r.h / (ny + 2)), ox = r.x + (r.w - nx * pitch) / 2, oy = r.y + (r.h - ny * pitch) / 2;
-    for (const q of d.pins) pins.set(q.name, [ox + (q.dx - x0) * pitch, oy + (q.dy - y0) * pitch]);
+    for (const q of d.pins) set(q.name, [ox + (q.dx - x0) * pitch, oy + (q.dy - y0) * pitch]);
     return { pins, pitch, form: d.form };
   }
   // (a QFP's leads, a QFN's pads: its outermost ones on its edges)
-  for (const q of d.pins) pins.set(q.name, [r.x + (nx ? ((q.dx - x0) / nx) * r.w : r.w / 2), r.y + (ny ? ((q.dy - y0) / ny) * r.h : r.h / 2)]);
+  for (const q of d.pins) set(q.name, [r.x + (nx ? ((q.dx - x0) / nx) * r.w : r.w / 2), r.y + (ny ? ((q.dy - y0) / ny) * r.h : r.h / 2)]);
   return { pins, pitch: Math.min(nx ? r.w / nx : r.w, ny ? r.h / ny : r.h), form: d.form };
 }
 

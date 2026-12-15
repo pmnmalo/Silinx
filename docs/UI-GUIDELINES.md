@@ -329,7 +329,9 @@ the bench's SVG drawing, which Try it and I/O Pin Planning's Board view draw too
   toward the board's nearest edge (a second row's toward the board, else along its row), over the connector, never over
   the silkscreen, the board's parts nor another label; cut where room lacks, a pin with no room its port in its tip.
 - its own chip under the Circuit editor's Show inside (#8225, the maintainer's rule, 2026-12-13; every FPGA board, a family at a time): the
-  real chip in its real package over the drawing's, its pins drawn; a connection point on each of the board's I/O (its
+  real chip in its real package over the drawing's, its pins drawn, turned (and mirrored) exactly as the drawing turns
+  its chip (#8553: the STEP MXO2's, the Arty A7's and the iCEBreaker's 45 degrees, the UPduino's a quarter turn back),
+  its balls where the turned chip has them, its wires out of the box the turned chip covers; a connection point on each of the board's I/O (its
   LEDs, switches, buttons, display's segments and anodes, clocks, connectors' pins), filled where a port is, hollow where
   none is; a wire from each pin a port is on to its point, by the constraints, horizontal and vertical; read only (only I/O
   Pin Planning changes them, which a double click on the chip opens); Show inside off, the board as before. A

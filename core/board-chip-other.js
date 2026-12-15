@@ -85,7 +85,7 @@ export const OTHER_CHIPS = {
     },
   },
   'step-mxo2': {
-    chip: { x: 460, y: 120, w: 120, h: 120 },
+    chip: { x: 460, y: 120, w: 120, h: 120, rot: 45 },   // (turned 45 degrees, as its drawing has it, #8553)
     points: {
       // (its clock by the chip; the RGB LEDs' right edges; K1's and K2's left sides; LD1's and LD2's tops, from lanes over
       // the keys)

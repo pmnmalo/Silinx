@@ -57,7 +57,7 @@ export const XC7_CHIPS = {
     },
   },
   'arty-a7': {
-    chip: { x: 487, y: 321, w: 110, h: 110 },
+    chip: { x: 487, y: 321, w: 110, h: 110, rot: 45 },   // (turned 45 degrees, as its drawing has it, #8553)
     points: {
       led: { dx: -12, y: 5 }, sw: { dx: 19, y: 4 }, btn: { y: 0 },
       ck_rst: { dx: -12, y: 12, exit: 'right', via: [{ v: 47 }] },
