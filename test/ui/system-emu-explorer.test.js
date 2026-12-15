@@ -11,6 +11,9 @@ import { tryBenchItself, boardArtOf, clickOnBoard, aimAtPart } from './try-devic
 import { oldSystemProject } from './old-system.js';
 import { explorerHex, buttonsHex } from '../pic24-node-lib.mjs';
 
+// (the bench's slow-down warning: whether it is said depends on the machine, a CI runner's speed; every other warning
+// asserted, as test/ui/bench-firmware-trust.test.js does)
+const SLOW = /^WARNING: Try it: bench: the emulation runs at [\d.]+× real time \(1 device\), slowed down to keep up$/;
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
@@ -94,7 +97,7 @@ uiTest('#5484 #8503 Try it: the Explorer 16/32 drawn on the bench, its LCD\'s ro
   await page.click(`${BAR} .sysemu-run`);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
   assert.ok(lines.includes('Try it: bench: pic ready, 1 board(s).'), lines.join('\n'));
-  assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
+  assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l) && !SLOW.test(l)), []);
   // in Portuguese: its Try it bar
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((b) => document.querySelector(`${b} .sysemu-run`)?.textContent === '▶ Executar', [BAR], { what: 'Portuguese' });
@@ -117,7 +120,7 @@ uiTest('#5484 #8503 the uart-fpga-pic24 example on the bench\'s Try it: the PIC2
   await page.click(`${BAR} .sysemu-run`);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
   assert.ok(lines.includes('Try it: bench: pic, fpga ready, 2 board(s).'), lines.join('\n'));
-  assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
+  assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l) && !SLOW.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
@@ -164,6 +167,6 @@ uiTest('#5618 #8503 regression: the Explorer 16/32\'s buttons S3 to S6 clicked o
   }
   await page.eval(async () => (await import('/js/silinx.js')).setTheme('light'));
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
+  assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l) && !SLOW.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
