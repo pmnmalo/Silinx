@@ -1,6 +1,7 @@
 // The boards' look and the compiled engine's Yosys, out of the Board Emulator (#8051 phase 6b), which is gone:
 // web/js/emulator-style.js (injectStyle, makeDigit) and web/js/emulator-yosys.js (emulatorYosys); the style adopted once,
-// a digit's segments lit by their brightness. The Board Emulator's module, web/js/emulator.js, no longer served.
+// a digit's segments lit by their brightness. The Board Emulator's module, web/js/emulator.js, no longer served; nor its
+// layouts' registry and breadboard kits (#8540), their rules out of the sheet.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -13,7 +14,7 @@ const E = () => env;
 uiTest('#8051 phase 6b the boards\' style, digit and Yosys in their own modules, the Board Emulator\'s gone', E, async (page) => {
   const r = await page.eval(async () => {
     const [style, yos, client] = await Promise.all([import('/js/emulator-style.js'), import('/js/emulator-yosys.js'), import('/js/yosys-client.js')]);
-    const gone = await Promise.all(['emulator', 'emulator-toolbar', 'emulator-side', 'emulator-serial', 'emulator-worker'].map((m) => fetch(`/js/${m}.js`).then((r) => r.status)));
+    const gone = await Promise.all(['emulator', 'emulator-toolbar', 'emulator-side', 'emulator-serial', 'emulator-worker', 'emulator-layouts', 'emulator-pmods'].map((m) => fetch(`/js/${m}.js`).then((r) => r.status)));
     // (the style: its sheets adopted, once)
     const n0 = document.adoptedStyleSheets.length;
     style.injectStyle();
@@ -30,15 +31,15 @@ uiTest('#8051 phase 6b the boards\' style, digit and Yosys in their own modules,
     d.set(null);
     return {
       names: [Object.keys(style).sort(), Object.keys(yos)], gone,
-      sheets: [n1 - n0, n2 - n1], css: ['.emu-pcb', '.emu-serial-out'].map((c) => css.includes(c)),
+      sheets: [n1 - n0, n2 - n1], css: ['.emu-pcb-art', '.emu-serial-out', '.emu-watch', '.emu-bar', '.emu-sw', '.b2-sw', '.bs2-sw', '.emu-power'].map((c) => css.includes(`${c} `)),
       digit: [d.el.tagName, dark, lit.map((x) => Math.round(x * 100) / 100), op()],
       yosys: (await yos.emulatorYosys(false)) === client.yosysBrowser,
     };
   });
   assert.deepEqual(r.names, [['injectStyle', 'makeDigit'], ['emulatorYosys']]);
-  assert.deepEqual(r.gone, [404, 404, 404, 404, 404]);
-  assert.deepEqual(r.sheets, [2, 0]);   // (the parts' and the layouts', once)
-  assert.deepEqual(r.css, [true, true]);
+  assert.deepEqual(r.gone, [404, 404, 404, 404, 404, 404, 404]);
+  assert.deepEqual(r.sheets, [1, 0]);   // (the Try it panel's boxes' and a drawing's art's, once: the layouts' gone, #8540)
+  assert.deepEqual(r.css, [true, true, true, false, false, false, false, false]);
   const D = 0.08;
   assert.deepEqual(r.digit, ['svg', Array(8).fill(D), [1, D, 0.54, D, D, D, 1, 1], Array(8).fill(D)]);
   assert.equal(r.yosys, true);
