@@ -289,7 +289,10 @@ test('workflows: every job has a time limit; the Playwright browsers cached by i
     assert.ok(body.slice(save, tests).includes(`path: ~/apt-archives\n          key: ${key}\n`), name);
     assert.match(body, /Dir::Cache::Archives "%s";.*' ~\/apt-archives/, name);
     assert.match(body, /for attempt in 1 2; do\n\s+if timeout 10m npx playwright install /, name);
-    assert.match(body, /npx playwright install [^\n]+\n(?:.*\n){3}\s+exit 1\n\s+timeout-minutes: 25\n/, `${name}: the step's limit past its two attempts`);
+    assert.match(body, /npx playwright install [^\n]+\n(?:.*\n){6}\s+exit 1\n\s+timeout-minutes: 25\n/, `${name}: the step's limit past its two attempts`);
+    // (a stopped attempt's apt-get, root's, which timeout does not stop, stopped and waited for before dpkg's repair and
+    // the next attempt: it kept dpkg's lock, #8563)
+    assert.match(body, /\n\s+sudo pkill -x apt-get \|\| true\n\s+while pgrep -x apt-get > \/dev\/null \|\| pgrep -x dpkg > \/dev\/null; do sleep 2; done\n\s+sudo dpkg --configure -a\n\s+done\n/, name);
   }
   // the browsers job's limit past its steps' own (the install's 25 minutes, the tests' 30), so a step's fires
   assert.match(j.browsers.join('\n'), /^ {4}timeout-minutes: 60$/m);

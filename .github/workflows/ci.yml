@@ -195,6 +195,9 @@ jobs:
           for attempt in 1 2; do
             if timeout 10m npx playwright install --with-deps webkit; then sudo chown -R "$USER" ~/apt-archives; exit 0; fi
             echo "::warning::WebKit and its system packages: attempt $attempt stopped or failed (#2921)"
+            # (timeout stops npx, not the apt-get it ran as root, which kept dpkg's lock: stopped, then waited for, #8563)
+            sudo pkill -x apt-get || true
+            while pgrep -x apt-get > /dev/null || pgrep -x dpkg > /dev/null; do sleep 2; done
             sudo dpkg --configure -a
           done
           exit 1
@@ -272,6 +275,9 @@ jobs:
           for attempt in 1 2; do
             if timeout 10m npx playwright install --with-deps "$BROWSER"; then sudo chown -R "$USER" ~/apt-archives; exit 0; fi
             echo "::warning::$BROWSER and its system packages: attempt $attempt stopped or failed (#2921)"
+            # (timeout stops npx, not the apt-get it ran as root, which kept dpkg's lock: stopped, then waited for, #8563)
+            sudo pkill -x apt-get || true
+            while pgrep -x apt-get > /dev/null || pgrep -x dpkg > /dev/null; do sleep 2; done
             sudo dpkg --configure -a
           done
           exit 1

@@ -203,7 +203,7 @@ test('CodeQL (#498): a workflow of its own, nightly on main when its code change
 test('CI: WebKit and its system packages installed in a step of their own, its time apart from the tests\' (#1559)', () => {
   const w = jobs(read('.github/workflows/ci.yml'))['webkit-standalone'].join('\n');
   // (an install that stalls stopped at 10 minutes and run once more, within the step's 25, #2921)
-  assert.match(w, /- name: WebKit and its system packages\n\s+run: \|\n(?:.*\n)*?\s+if timeout 10m npx playwright install --with-deps webkit; then .*\n(?:.*\n){3}\s+exit 1\n\s+timeout-minutes: 25\n/);
+  assert.match(w, /- name: WebKit and its system packages\n\s+run: \|\n(?:.*\n)*?\s+if timeout 10m npx playwright install --with-deps webkit; then .*\n(?:.*\n){6}\s+exit 1\n\s+timeout-minutes: 25\n/);
   assert.match(w, /- name: Memory in WebKit \(Safari's engine\)\n\s+run: npm run test:webkit\n\s+timeout-minutes: 15\n/);
   const job = +w.match(/^    timeout-minutes: (\d+)$/m)[1];
   assert.ok(job >= 25 + 15, `the job's ${job} minutes hold both steps`);
