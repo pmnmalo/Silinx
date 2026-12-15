@@ -48,16 +48,10 @@ const EXAMPLES = {
   // (Try it's one front door, #8051 phase 4: its name `name` / `as`, the Board Emulator's or Try it)
   'WARNING: ${name}: ${pj.constraints} uses ${bad.length} pin(s) that are not on the ${board.name} (constraints made for another board): ${list}': 'WARNING: Try it: basys2.ucf uses 2 pin(s) that are not on the Digilent Basys2 (constraints made for another board): led<0>=U16, led<1>=E19',
   "${name}: not run: ${pj.constraints} is another board's; regenerate it for the ${board.name} (Update Constraints) or set its pins in I/O Pin Planning.": "Try it: not run: basys2.ucf is another board's; regenerate it for the Digilent Basys2 (Update Constraints) or set its pins in I/O Pin Planning.",
-  'WARNING: ${as}: the design changed — the ${netlist} model tried is the one before; try it again to update it.': 'WARNING: Try it: the design changed — the Post-Synthesis model tried is the one before; try it again to update it.',
   // (a device's Try it on the bench's drawing on a netlist model, #8372)
   'WARNING: ${BENCH_RUN}: the design changed — the ${netlist} model tried is the one before; try it again to update it.': 'WARNING: Try it: bench: the design changed — the Post-Synthesis model tried is the one before; try it again to update it.',
   // (a device deleted from the bench, #7570: core/device-remove.js removedText)
   'Delete: ${removedText(x)}.': 'Delete: fpga: its sources fpga/uart.vhd leave the project; its folder fpga/ stays on the disk and in the Files view (Add to Project, or a device named fpga placed again, brings them back).',
-  // (a micro:bit's buttons, #6646)
-  'Button ${name} (${pin})': 'Button A (P5)',
-  'B1 USER (${pin}, 0 while pressed)': 'B1 USER (PC13, 0 while pressed)',
-  // (an MSP430 LaunchPad's button, #6648)
-  "${name} (${pin.replace('_', '.')}, 0 while pressed)": 'S1 (P1.3, 0 while pressed)',
   '${lone.id}: ${why}: program it from this browser?': 'nucleo: the local server does not see its board: program it from this browser?',   // (#6647)   // (the Nucleo-F401RE's, #6647)
   // (Run to Cursor's line past the program, #6609)
   'ERROR: ${NAME()}: Run to Cursor: ${r.error}': 'ERROR: Simulate Node uno: Run to Cursor: uno/blink.asm: no instruction at line 40 or after it',
@@ -147,8 +141,6 @@ const EXAMPLES = {
   "Replace the contents of ${ttPath.split('/').pop()} by the truth table of '${mod}' (${t.inputs.length} input(s), ${t.outputs.length} output(s))?": "Replace the contents of fa.bool.json by the truth table of 'fa' (3 input(s), 2 output(s))?",
   'cannot open ${ttPath}: ${e.message}': 'cannot open src/fa.bool.json: Unexpected end of JSON input',
   'cannot open ${asmPath}: ${e.message}': 'cannot open src/t.asm.json: Unexpected end of JSON input',
-  '${tip(res, k)} — click to toggle': 'SW0 = sw(0) (pin P11) — click to toggle',
-  '${tip(res, k)} — press and hold (Shift+click keeps it pressed)': 'BTN0 = btn(0) (pin A7) — press and hold (Shift+click keeps it pressed)',
   "address ${a.toString(2).padStart(Math.log2(size), '0')} → ${b}": 'address 0101 → 1',
   "initial value ${init === 'INIT1' ? '1' : '0'}": 'initial value 1',
   'State diagram ${M().name}': 'State diagram traffic',
@@ -205,7 +197,7 @@ const EXAMPLES = {
 // the console translates the message (appText, #6274), its own pattern's
 const PASSED_ON = (tpl) => /^(?:(?:ERROR|WARNING|INFO): )?\$\{[^{}]*\}(?:: \$\{[^{}]*\})*$/.test(tpl);
 const SAME = new Set(['kmap:${n}',   // (truthtable.js note()'s key, not its text: its text is the second argument)
-  "WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${b} baud', 'LED ${d} (${pin})', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
+  "WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${b} baud', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
   // (Print's summary and the Design Summary's bitstream: a file and its size; the rest of Print's line is translated with it)
   "${n} page${n > 1 ? 's' : ''} (${L.cols} across × ${L.rows} down), ${paper.value} ${L.land ? 'landscape' : 'portrait'}; ",
   'build/${pj.top}${bitstreamExtOf(pj.device)} (${Math.round(rep.bit.size / 1024)} KB)', 'build/${pj.top}.bit (${Math.round(rep.bit.size / 1024)} KB)',

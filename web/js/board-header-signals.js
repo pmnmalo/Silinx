@@ -3,8 +3,8 @@
 // with a package pin, core/circuit-boards.js BOARD_PARTS) that the design's constraints put a port on, that port written
 // by the pin toward the board's nearest edge, over the connector's body, else away from it, cut shorter where it would
 // cover something: never over the silkscreen nor the board's parts; in the Board Emulator's yellow, outlined (read on
-// any board's colour). In the drawing's own coordinates (core/circuit-boards.js BOARD_ART), so that the bench (web/js/circuit-draw-board.js), the Board Emulator and the System Emulator
-// (web/js/emulator-board.js) and I/O Pin Planning's Board view (web/js/pinplanner-board.js) draw them alike.
+// any board's colour). In the drawing's own coordinates (core/circuit-boards.js BOARD_ART), so that the bench
+// (web/js/circuit-draw-board.js) and I/O Pin Planning's Board view (web/js/pinplanner-board.js) draw them alike.
 import { sv } from './dom.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 
@@ -57,26 +57,3 @@ export function headerSignals(d, portAt, keep = null) {
   return out;
 }
 
-/** The board `id`'s bench part (its connectors' pins), or null. */
-const boardPartOf = (id) => BOARD_PARTS.find((x) => x.type === `fpga-${id}`) ?? null;
-
-/** The signals at the connector pins of the board `id` over its drawing `pcb` (the Board Emulator's or I/O Pin Planning's
- *  frame), once its boxes to keep off are measured (web/js/circuit-draw-board.js boardObstaclesSoon). */
-export function headerSignalsOn(pcb, id, portAt) {
-  const d = boardPartOf(id);
-  if (!pcb || !d) return;
-  import('./circuit-draw-board.js').then((m) => m.boardObstaclesSoon(d)).then((keep) => {
-    const over = headerSignalsOver(id, portAt, keep);
-    pcb.querySelector(':scope > .bd-pin-ports')?.remove();
-    if (over) pcb.append(over);
-  }).catch(() => {});
-}
-
-/** An SVG over a board's drawing (its Board Emulator's or I/O Pin Planning's frame, as large as its BOARD_ART's drawing)
- *  with the signals at its connector pins (headerSignals', `keep` its boxes to keep off), or null. */
-function headerSignalsOver(id, portAt, keep = null) {
-  const d = boardPartOf(id), a = BOARD_ART[id];
-  const texts = d && a ? headerSignals(d, portAt, keep) : [];
-  if (!texts.length) return null;
-  return sv('svg', { class: 'bd-pin-ports', width: a.w, height: a.h, viewBox: `0 0 ${a.w} ${a.h}`, 'data-no-i18n': 'true' }, ...texts);
-}

@@ -12,8 +12,8 @@
 //   following the task;
 // - Simulate (web/js/tasks-sim.js, #800): the waves get the screen, its side panel SSim's Instances and Objects;
 //   it runs the test bench with the model chosen in the task's bar, as soon as either is chosen (no Simulate button, #1018);
-// - Try it's board (web/js/tasks-emu.js, #801; the Emulate task's until #8051, Design's since): at its proper size or
-//   larger (#1021), its side panel the emulator's Watch;
+// - Try it's board: on the bench's drawing, the circuit editor's zoom (#8372; its own view, web/js/tasks-emu.js's fit, #801,
+//   #1021, gone with its phase 6);
 // - Design's Implementation tab (web/js/tasks-impl.js; the Implement task's until #8388, #802): the top's Processes, the
 //   Design Summary as cards; it programs the board too (#1172: no Program task): iMPACT, arranged by web/js/tasks-prog.js
 //   (#803), its Processes' Configure Target Device and the Design Summary's Program the board… open it;
@@ -34,7 +34,6 @@ import { messagesTask, initMessages } from './messages.js';
 import { mountSimPanel, benchTree } from './tasks-sim-panel.js';
 import { mountSimSplit } from './tasks-sim-split.js';
 import { fitSimTabs, placeSimSide, placeSimToolbar, refreshBench, simChoices, simTarget, simulate } from './tasks-sim.js';
-import { initEmulate } from './tasks-emu.js';
 import { IMPL_PAGE, implFront, implementationEnded, mountImplTab, refreshImplTab } from './tasks-impl.js';
 import { arrangeProgram, initProgram } from './tasks-prog.js';
 import { initCheckMessages } from './tasks-check.js';
@@ -86,17 +85,15 @@ const DEFAULTS = {
  *  id's. */
 const taskOf = d => d.task || taskOfDoc(d.id);
 
-/** Whether a document is a board run: Try it's (sysemu:). */
-export const isBoardDoc = id => String(id || '').startsWith('sysemu:');
-/** Whether a document shows a board running: Try it's view, or a drawing running the bench's Try it (`boardRun`,
- *  web/js/circuit-try-bench.js, #8503: its board the room it takes, as the view's, #5299). */
-export const isBoardRun = d => isBoardDoc(d?.id) || !!d?.boardRun;
+/** Whether a document shows a board running: a drawing running the bench's Try it (`boardRun`, web/js/circuit-try-bench.js,
+ *  #8503: its board the room it takes, as Try it's own view's did, #5299, gone with #8372 phase 6). */
+export const isBoardRun = d => !!d?.boardRun;
 
 /** The task a document belongs to, by its id (web/js/app.js openDoc and its callers). */
 export function taskOfDoc(id) {
   const s = String(id || '');
   if (/^isim(:|$)/.test(s)) return 'sim';   // (one per module and model, #1161)
-  // (a System's waves, #5337: as a module's; Try it's board, sysemu:, and the Board Emulator's, Design's since #8051 retired Emulate)
+  // (a System's waves, #5337: as a module's)
   if (s.startsWith('syswaves:') || s.startsWith('syssim:')) return 'sim';   // (a System simulated, #5581)
   // (a build file, a report, the RTL and Technology schematics, iMPACT, the capture, the Design Summary: Design's since the
   // Implement task became its Implementation tab, #8388; Implement's before, #802, #1063, #1172, #3327; I/O Pin Planning and
@@ -180,7 +177,7 @@ export const taskTitle = (t, dot) => dot ? `${BAR_LABEL[t]} — ${DOT_TEXT[dot]}
 // ------------------------------------------------------------------ the page
 const root = () => document.documentElement;
 const on = () => root().dataset.layout === 'tasks';
-let app = null, state = readState(null), lastActive = null, shownTask = null, shownMsgs = null, fitSoon = () => {}, simPanel = null;
+let app = null, state = readState(null), lastActive = null, shownTask = null, shownMsgs = null, simPanel = null;
 let docsShown = { t: null, n: 0, b: 0 };   // (the current task's documents when tagDocs last ran, b: its boards)
 
 function keep() { try { localStorage.setItem(TASKS_KEY, JSON.stringify({ ...state, v: STATE_V })); } catch { /* storage unavailable */ } }
@@ -267,7 +264,6 @@ function apply() {
   tagDocs();
   // (the editors, the waves and the board measure their space again)
   dispatchEvent(new Event('resize'));
-  fitSoon();
   fitSimTabs();
   arrangeProgram(true);
 }
@@ -532,7 +528,6 @@ export function initTasks(a) {
   startPage = state.page || null;   // (Implement's of before, #8388: its tab; kept as Design's from now on)
   if (startPage) { delete state.page; keep(); }
   initMessages(app);   // (the message centre: every interface's, #925)
-  fitSoon = initEmulate(() => true);   // (a board fitted wherever it opens: Design's since #8051; the ISE style interface's, #5118)
   initProgram(() => arrangeProgram(on()));
   // (its Errors, else Warnings tab in front, #2803: console.js, imported when used, as tasks.js is in node's tests)
   initCheckMessages((diags) => { import('./console.js').then((c) => c.showProblems(diags)); if (on() && !arr().console) arrange({ console: true }); }, (...a) => app.log(...a));

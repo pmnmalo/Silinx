@@ -339,8 +339,9 @@ drawing, which Try it and I/O Pin Planning's Board view draw too, #8372) are **a
   header pins and parts (its LED, its reset button, its crystal, its USB serial chip, its supply: red), out of the chip by
   the pin's side, never across it; drawn whatever the program does; a double click on the chip opens the program.
 
-A board with no drawing yet is drawn as rows of parts (`web/js/emulator-board.js`) until it has one; a new board's
-drawing comes with a UI test of its size, its parts and their places (`test/ui/emu-boards.test.js`).
+Every board has its drawing (`test/registries-agree.test.js`; the old view's rows of parts for a board with none,
+`emulator-board.js`, gone with #8372 phase 6); a new board's drawing comes with a UI test of its size, its parts
+and their places (`test/ui/emu-boards.test.js`).
 
 ## Everywhere
 

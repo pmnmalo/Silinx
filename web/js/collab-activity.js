@@ -6,9 +6,9 @@
 // own), the same one in front, the same view, page and task, the same rows expanded and selected. What the follower
 // does on its own there (a row selected or expanded, another page, view or task) is browsing alone (onOwn), as bringing
 // another document to the front is (web/js/collab-follow.js). The processes the owner runs: collab-runs.js; its
-// simulations: collab-sim.js (a click, a key or the wheel in the follower's SSim is its own too); its Board Emulators:
-// collab-emu.js (a click on the follower's board is its own); its Try it: collab-try.js (a click, a key or an input in
-// the follower's Try it is its own, #4244).
+// simulations: collab-sim.js (a click, a key or the wheel in the follower's SSim is its own too); its Try it:
+// collab-try.js (a click, a key or an input in the follower's Try it is its own, #4244; the bench's run too, #8478). No
+// `emu` channel since #8372 phase 6 (collab-emu.js, Try it's own view's boards, gone with it).
 import { S, activateDoc, closeDoc, setView, showLeftPage } from './app.js';
 import { renderHierarchy } from './design.js';
 import { currentViewState, reopenDoc, liveKeyOf } from './view-state.js';
@@ -18,7 +18,6 @@ import { encodeUi } from '/core/design-link.js';
 import { designActivity, followedDesign, followedUi } from '/core/collab-channels.js';
 import { followRuns, openReport, runsPublisher } from './collab-runs.js';
 import { followSim, simNow } from './collab-sim.js';
-import { emuNow, followEmu, watchBoards } from './collab-emu.js';
 import { followTry, tryNow } from './collab-try.js';
 import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
@@ -28,7 +27,6 @@ import { designState } from './state-design.js';
  *  publish() in its sharing's tracking; stop() at its end. */
 export function ownerActivity(session) {
   const runs = runsPublisher(session);
-  const unwatch = watchBoards(() => out.publish());   // (a board's switch or button: sent at once)
   const out = {
     publish() {
       if (!S.project) return;
@@ -37,11 +35,10 @@ export function ownerActivity(session) {
         session.publish('ui', encodeUi(currentViewState(liveKeyOf), layoutNow()));   // (the bench's drawing its own while it runs, #8478)
         session.publish('design', designActivity(panes.selKey, panes.treeOpen));
         session.publish('sim', simNow());
-        session.publish('emu', emuNow());
         session.publish('try', tryNow());   // (its Try it, #4244)
       } catch { /* (too large: not sent, the followers keep the last one) */ }
     },
-    stop: () => { runs.stop(); unwatch(); },
+    stop: () => runs.stop(),
   };
   return out;
 }
@@ -75,7 +72,6 @@ export async function followActivity(st, get, live = () => true) {
   }
   await followSim(st, get);
   if (!live()) return;
-  followEmu(get);
   await followTry(st, get);
 }
 
@@ -111,7 +107,7 @@ function applyDesign(d) {
 // what a follower does there on its own: a click (a row, its twisty, a page, a view, a task) or the Design tree's keys
 // (#4244: in a Try it, its panel, its strip or a circuit tried out; the button that opens or closes it)
 const TRY = '.try-it, .try-it-body, .se-simbar, [data-lv], .circ-simulating .circ-canvas, .try-btn, .se-btn[data-act=sim]';
-const OWN = `#hier .row, #left-tabs .tab, .task-btn, .isim, .emu, .sys-emu, ${TRY}`;   // (Try it's board too, #8135)
+const OWN = `#hier .row, #left-tabs .tab, .task-btn, .isim, ${TRY}`;   // (the bench's Try it's board too, #8478: TRY)
 const TREE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
 /** Calls onOwn() at the follower's own action on what the owner's activity drives. */
 export function watchOwnActions(onOwn) {

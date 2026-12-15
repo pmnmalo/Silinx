@@ -1,4 +1,4 @@
-// Silinx - the System Emulator's Explorer 16/32 (#5484): Silinx's own drawing of the board, as the Arduino's
+// Silinx - the Explorer 16/32 (#5484): Silinx's own drawing of the board, as the Arduino's
 // (web/js/emulator-arduino.js), after the real DM240001-2, top view: its parts' places, sizes and silkscreen names measured
 // on the Explorer 16/32 User's Guide's figure of its features (DS50002574, page 3: the board 636 x 459 of its pixels,
 // its top left at (57, 44); 1.113 of ours a pixel, the 0.1 inch of its headers' pitch 11.4 of ours, the board about 6.0 x
@@ -14,12 +14,10 @@
 // top right, the I/O pin access headers J46 and J48 (2x25; J47 and J49 their footprints), the JTAG footprint J13, the
 // PICtail Plus edge connector and the prototype area on the right. Its parts' names are data (core/bench-emu-explorer.js,
 // silinx-pic24's EXPLORER_1632); what they do is the worker's.
-import { boardFrame, svgText, ic } from './emulator-pcb.js';
+import { svgText, ic } from './emulator-pcb.js';
 import { esc } from './dom.js';
-import { ledLook } from './emulator-paint.js';
-import { PRESS_MS } from '/core/emulate-press.js';
 
-// the board's colours: the stylesheet's (web/css/system-editor.css, .sys-emu's --exp-*: the board's own, the same in every
+// the board's colours: the stylesheet's (web/css/system-editor.css, .circ-board-art's --exp-*: the board's own, the same in every
 // theme), none written here (#5575, test/hex-colours.test.js)
 const C = Object.fromEntries(['pcb', 'edge', 'trace', 'metal', 'metal-edge', 'black', 'gold', 'silk', 'lcd', 'lcd-frame', 'pim', 'slider'].map((k) => [k.replace(/-(\w)/g, (_, c) => c.toUpperCase()), `var(--exp-${k})`]));
 // (the User's Guide's figure's places, at 1.113: each part's rectangle or centre measured on it)
@@ -29,12 +27,10 @@ const POT = { x: 145, y: 149, w: 200, h: 35 };
 const LED_Y = 451, LED_X0 = 241, LED_DX = 18;   // (D10 at LED_X0, D3 the last)
 const ledX = (k) => LED_X0 + (7 - k) * LED_DX;   // (D3 + k's)
 const BTN_Y = 488, BTN_XS = [240, 295, 351, 417];
-const TEMP = { x: 392, y: 404 };
 // the mikroBUS sockets: their outlines, their two 8-pin rows' x; their Pmod footprints' first hole's x, the footprints'
 // names (JA J16, JB J17) and where the names are
 const MIKRO = [{ x: 395, w: 120, rows: [401, 502], name: 'A', ref: 'J20', pmod: 444, pmodName: ['JA', 409], pmodRef: ['J16', 429] },
   { x: 526, w: 123, rows: [532, 637], name: 'B', ref: 'J21', pmod: 546, pmodName: ['JB', 634], pmodRef: ['J17', 613] }];
-// (each part put by its centre's x and its top's y: emulator-pcb.js boardFrame's put)
 
 /** The board's own parts, where they are (#8362: the bench's drawing, web/js/circuit-draw-explorer.js), each by its
  *  silkscreen name (`part`, the board's I/O list's: silinx-pic24's EXPLORER_1632) and its centre's x and its top's y:
@@ -120,69 +116,3 @@ export function explorerArt() {
     + rect(26, 476, 28, 28, 'black', 3) + cap(40, 490) + silk(22, 490, 'S7', 7, 'end') + silk(40, 507, 'Power', 6);
 }
 
-/** The board drawn: { wrap, paint(shown) } (emu: core/bench-emu-explorer.js explorerBoard's, shown: its explorerState's);
- *  set(part, value): a button pressed (1) or let go (0), R6 (0 to 1) or the TC1047A (°C) set; holds and clock: the System
- *  Emulator's (core/emulate-press.js pressHolds, the boards' time: { now, busy }), a button let go held down until the
- *  PIC24 has had it for a real press (#5618). */
-export function explorerLayout({ h, emu, title, set, holds, clock }) {
-  const board = emu.board, buttonPins = Object.fromEntries(emu.inputs.filter((i) => i.kind === 'button').map((i) => [i.pin, i.nodePin]));
-  const { put, wrap } = boardFrame({ h, W, H, art: explorerArt(), board, title, clockNote: `${board.mcu}, its 8 MHz crystal` });
-  // the LCD's rows
-  const rows = [0, 1].map((r) => h('div', { class: 'sys-exp-lcd-row', 'data-row': String(r), 'data-no-i18n': 'true' }, ''));
-  put(h('div', { class: 'sys-exp-lcd', title: 'LCD 16x2 (the PMP: PMD0-7 RE0-RE7, RS RB15, E RD4)' }, ...rows), GLASS.x + GLASS.w / 2, GLASS.y + 14);
-  // the LEDs, D3 to D10 (D10 at the left)
-  const leds = new Map();
-  Object.entries(emu.leds).forEach(([d, pin], k) => {
-    const el = h('div', { class: 'emu-led sys-exp-led', 'data-part': d, title: `LED ${d} (${pin})` });
-    leds.set(d, el);
-    put(el, ledX(k), LED_Y - 8);
-  });
-  // the buttons, S3 S6 S5 S4 as on the board, each held down while pressed; let go, held down until the PIC24 has had it
-  // for PRESS_MS of the boards' time, from when the press reached it (a click's press and release both sent before the
-  // worker's next run: the PIC24 never saw it, #5618; the Board Emulator's buttons, #3109)
-  const buttons = new Map();
-  ['S3', 'S6', 'S5', 'S4'].forEach((s, k) => {
-    const pin = buttonPins[s];
-    const el = h('div', { class: 'b2-btn sys-exp-btn', 'data-part': s, title: pin ? `Button ${s} (${pin})` : `Button ${s}: its pin is a link's` });
-    if (!pin) el.classList.add('nc');
-    let down = false;
-    const up = () => {
-      if (!down) return;
-      down = false;
-      holds.release(el, { until: (from) => from + PRESS_MS * 1e9, now: clock.now, go: () => set(s, 0) });
-    };
-    el.addEventListener('pointerdown', (e) => {
-      if (!pin) return;
-      e.preventDefault();
-      holds.press(el, { now: clock.now, busy: !!clock.busy });
-      down = true;
-      set(s, 1);
-      try { el.setPointerCapture(e.pointerId); } catch { /* (a pointer the page does not know: a test's event) */ }
-    });
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
-    buttons.set(s, el);
-    put(el, BTN_XS[k], BTN_Y - 16);
-  });
-  // the potentiometer (its share of its travel) and the temperature sensor (°C)
-  const pot = h('input', { type: 'range', class: 'sys-exp-pot', min: '0', max: '100', value: '50', title: 'Potentiometer R6 (AN5): 0 to 3.3 V' });
-  pot.addEventListener('input', () => set('R6', Number(pot.value) / 100));
-  put(pot, POT.x + POT.w / 2, POT.y + 10);
-  const temp = h('input', { type: 'number', class: 'asm-input sys-exp-temp', min: '-40', max: '125', step: '1', value: '25', title: 'Temperature sensor TC1047A (AN4), °C' });
-  temp.addEventListener('change', () => set('TC1047A', Number(temp.value)));
-  put(temp, TEMP.x, TEMP.y);
-  let shownKey = '';
-  return {
-    wrap,
-    paint(s) {
-      const key = s ? JSON.stringify(s) : '';
-      if (key === shownKey) return;
-      shownKey = key;
-      for (const [d, el] of leds) Object.assign(el.style, ledLook(s?.leds?.[d] ?? 0, true));
-      for (const [b, el] of buttons) el.classList.toggle('on', !!s?.held?.[b]);
-      rows.forEach((el, r) => { const t = s?.lcd?.[r] ?? ''; if (el.textContent !== t) el.textContent = t; });
-      if (s?.analog && document.activeElement !== pot) pot.value = String(Math.round(s.analog.R6 * 100));
-      if (s?.analog && document.activeElement !== temp) temp.value = String(s.analog.TC1047A);
-    },
-  };
-}

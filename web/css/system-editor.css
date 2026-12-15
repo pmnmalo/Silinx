@@ -1,65 +1,39 @@
-/* A System's simulation (web/js/bench-sim-view.js, #4701) and its emulator (web/js/bench-emu-view.js, #5212): the shared look of
-   asm-editor.css (the System editor that drew its nodes and links, #4700, is gone: #6678). */
+/* A System's simulation (web/js/bench-sim-view.js, #4701) and the bench's Try it's panels (web/js/bench-emu-view.js, #5212,
+   #8372): the shared look of asm-editor.css (the System editor that drew its nodes and links, #4700, is gone: #6678; the
+   System Emulator's own view, .sys-emu, with #8372 phase 6). */
 /* the simulation view (web/js/bench-sim-view.js, #4701): its bar, the terminals, the link inspector */
 .system-editor .sys-sim-host { display: flex; flex-direction: column; min-height: 0; overflow: auto; color: var(--asm-fg); }
 .system-editor .sys-sim-bar { display: flex; gap: 6px; align-items: center; padding: 4px 8px; flex-wrap: wrap; }
 .system-editor .sys-sim-time { margin-left: 8px; font: 12px var(--asm-mono); color: var(--asm-muted); }
 .system-editor .sys-sim-body { display: flex; gap: 10px; padding: 4px 8px 8px; flex-wrap: wrap; align-items: flex-start; }
-:is(.system-editor, .sys-emu, .circ-run-panels) .sys-term, .system-editor .sys-wire { border: 1px solid var(--asm-border, color-mix(in srgb, var(--asm-fg) 20%, transparent)); border-radius: 4px; padding: 4px 6px; min-width: 260px; flex: 1 1 260px; }
-:is(.system-editor, .sys-emu, .circ-run-panels) .sys-term-cap, .system-editor .sys-wire-cap { font: 600 12px system-ui, -apple-system, "Segoe UI", sans-serif; margin-bottom: 4px; }
-:is(.system-editor, .sys-emu, .circ-run-panels) .sys-term-out { margin: 0 0 4px; min-height: 4em; max-height: 12em; overflow: auto; font: 12px var(--asm-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--asm-bg); padding: 4px; }
-:is(.system-editor, .sys-emu, .circ-run-panels) .sys-term-in { width: 100%; box-sizing: border-box; }
-:is(.sys-emu, .circ-run-panels) .sys-term-cap { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-:is(.sys-emu, .circ-run-panels) .sys-term-real { font-weight: normal; }
-:is(.sys-emu, .circ-run-panels) .sys-term-out.sys-term-real-on { outline: 2px solid var(--asm-accent); outline-offset: -2px; }
+:is(.system-editor, .circ-run-panels) .sys-term, .system-editor .sys-wire { border: 1px solid var(--asm-border, color-mix(in srgb, var(--asm-fg) 20%, transparent)); border-radius: 4px; padding: 4px 6px; min-width: 260px; flex: 1 1 260px; }
+:is(.system-editor, .circ-run-panels) .sys-term-cap, .system-editor .sys-wire-cap { font: 600 12px system-ui, -apple-system, "Segoe UI", sans-serif; margin-bottom: 4px; }
+:is(.system-editor, .circ-run-panels) .sys-term-out { margin: 0 0 4px; min-height: 4em; max-height: 12em; overflow: auto; font: 12px var(--asm-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--asm-bg); padding: 4px; }
+:is(.system-editor, .circ-run-panels) .sys-term-in { width: 100%; box-sizing: border-box; }
+.circ-run-panels .sys-term-cap { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.circ-run-panels .sys-term-real { font-weight: normal; }
+.circ-run-panels .sys-term-out.sys-term-real-on { outline: 2px solid var(--asm-accent); outline-offset: -2px; }
 .system-editor .sys-wire-text { font: 12px var(--asm-mono); white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 4px; }
 .system-editor .sys-wire-bytes { display: flex; flex-wrap: wrap; gap: 3px; max-height: 8em; overflow: auto; }
 .system-editor .sys-byte { font: 11px var(--asm-mono); padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--asm-accent) 14%, transparent); }
 .system-editor .sys-byte.err { background: color-mix(in srgb, var(--asm-warn) 35%, transparent); }
 
-/* the System Emulator (#5212): the boards side by side, an Arduino's pins' levels */
-.sys-emu .sys-emu-main { overflow: auto; }
-.sys-emu .sys-emu-boards { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; padding: 12px; }
-/* a circuit node (#5322): the Circuit editor's drawing, on the editors' background */
-.sys-emu .sys-emu-circuit { background: var(--asm-bg); border: 1px solid var(--asm-border); border-radius: 6px; padding: 6px; }
-.sys-emu .sys-emu-circuit .sys-emu-cap { font: 12px var(--asm-mono, monospace); color: var(--asm-fg); margin-bottom: 4px; }
-.sys-emu .sys-emu-circ { display: block; max-width: 100%; height: auto; touch-action: none; }
-.sys-emu .sys-pin { width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--asm-muted); background: transparent; }
-.sys-emu .sys-pin.low { background: var(--asm-muted); }
-.sys-emu .sys-pin.high { background: var(--sys-hot); border-color: var(--sys-hot); }
-/* a header pin driven from outside (#5885): pointable when free, its ring the accent while held, square as a push button */
-.sys-emu .sys-pin.sys-pin-free { cursor: pointer; touch-action: none; }
-.sys-emu .sys-pin.sys-pin-in { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.sys-emu .sys-pin.sys-pin-btn { border-radius: 2px; }
-.sys-emu .sys-pin.sys-pin-btn.pressed { transform: scale(0.85); }
-/* a micro:bit (#6646): its colours (web/js/emulator-microbit-art.js), its display's LEDs, its buttons A and B and its
-   touch logo held, its sensors' controls (in its box of the bench's Try it panel too, #8539) */
-.sys-emu, .circ-board-art { --mb-pcb: #161616; --mb-silk: #c4c8cc; --mb-gold: #c9a54a; --mb-metal: #c3c7c9; --mb-cap: #121212;
+/* a micro:bit (#6646): its colours (web/js/emulator-microbit-art.js) on its drawing; its sensors' controls in its box of the
+   Try it panel (#8536, #8539) */
+.circ-board-art { --mb-pcb: #161616; --mb-silk: #c4c8cc; --mb-gold: #c9a54a; --mb-metal: #c3c7c9; --mb-cap: #121212;
   --mb-led: #e6ddd0; --mb-hole: #050505; --mb-breakout: #262a2e; --mb-pin: #d6b45c; }
-.sys-emu .sys-mb-led { width: 7px; height: 14px; border-radius: 1px; border-width: 0; background: transparent; }
-.sys-emu .sys-mb-btn { width: 28px; height: 28px; border-radius: 50%; background: transparent; cursor: pointer; touch-action: none; }
-.sys-emu .sys-mb-btn.pressed { box-shadow: inset 0 0 0 3px var(--accent); }
-.sys-emu .sys-mb-btn.sys-mb-btn-off { cursor: default; }
-.sys-emu .sys-mb-logo { border-radius: 20px; cursor: pointer; touch-action: none; }
-.sys-emu .sys-mb-logo.on, .sys-emu .sys-mb-logo.pressed { box-shadow: 0 0 0 3px var(--accent); }
-:is(.sys-emu, .circ-run-panels) .sys-mb-sensors { display: grid; gap: 4px; margin-top: 8px; max-width: 413px; font-size: 12px; }
-:is(.sys-emu, .circ-run-panels) .sys-mb-row { display: flex; align-items: center; gap: 8px; }
-:is(.sys-emu, .circ-run-panels) .sys-mb-row > span:first-child { min-width: 150px; }
-:is(.sys-emu, .circ-run-panels) .sys-mb-sense { flex: 1; }
-:is(.sys-emu, .circ-run-panels) .sys-mb-temp { width: 64px; }
-:is(.sys-emu, .circ-run-panels) .sys-mb-gesture { min-width: 70px; font-weight: bold; }
-:is(.sys-emu, .circ-run-panels) .sys-mb-shake:is(.on, .pressed) { box-shadow: inset 0 0 0 2px var(--accent); }
-.sys-emu .asm-side { width: 300px; }
+.circ-run-panels .sys-mb-sensors { display: grid; gap: 4px; margin-top: 8px; max-width: 413px; font-size: 12px; }
+.circ-run-panels .sys-mb-row { display: flex; align-items: center; gap: 8px; }
+.circ-run-panels .sys-mb-row > span:first-child { min-width: 150px; }
+.circ-run-panels .sys-mb-sense { flex: 1; }
+.circ-run-panels .sys-mb-temp { width: 64px; }
+.circ-run-panels .sys-mb-gesture { min-width: 70px; font-weight: bold; }
+.circ-run-panels .sys-mb-shake.on, .circ-run-panels .sys-mb-shake.pressed { box-shadow: inset 0 0 0 2px var(--accent); }
 /* an Explorer 16/32 (#5484): its board's colours (its own, the same in every theme, #5575: web/js/emulator-explorer.js reads
-   them; the circuits' drawing of it too, web/js/circuit-draw-board.js, #6568), its LCD's rows, its buttons, its
-   potentiometer and temperature sensor */
-.sys-emu, .circ-board-art { --exp-pcb: #2a7a3f; --exp-edge: #1b5a2b; --exp-trace: #3a8f4f; --exp-metal: #c3c7c9; --exp-metal-edge: #7d8286;
+   them; the circuits' drawing of it, web/js/circuit-draw-board.js, #6568) */
+.circ-board-art { --exp-pcb: #2a7a3f; --exp-edge: #1b5a2b; --exp-trace: #3a8f4f; --exp-metal: #c3c7c9; --exp-metal-edge: #7d8286;
   --exp-black: #151515; --exp-gold: #c9a54a; --exp-silk: #f2f5ef; --exp-lcd: #c6cdbd; --exp-lcd-frame: #26315c; --exp-pim: #1d6a33;
   --exp-slider: #3a3a3a; }
-.sys-emu .sys-exp-lcd { width: 270px; color: #1c2a08; font: bold 20px/26px var(--asm-mono, monospace); white-space: pre; letter-spacing: 1px; }
-.sys-emu .sys-exp-btn.nc { opacity: .45; cursor: default; }
-.sys-emu .sys-exp-pot { width: 170px; }
-.sys-emu .sys-exp-temp { width: 64px; }
 
 /* a register map's editor (web/js/regmap-editor.js, #5288): its registers in a table, a row selected */
 .regmap-editor .regs-body { flex: 1; min-height: 0; overflow: auto; padding: 8px; background: var(--asm-bg); }

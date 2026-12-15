@@ -185,13 +185,6 @@ html[data-layout="tasks"] .isim-toolbar .isim-model { height: var(--m-tool-h); m
   html[data-layout="tasks"] #topbar #task-doc .task-doc-mod { flex-shrink: 0.1; }   /* (the model shortened first) */
 }
 
-/* ------------------------------------------------------------------ Try it's board (#801, web/js/tasks-emu.js) */
-/* the board gets the screen at its proper size at least (zoomed up by tasks-emu.js, never down: #1021); its side
-   panel (Watch, timing generics) at its right (#1020, #2666), the VGA monitor beside the board or, when the width runs
-   short, below it, the board's area scrolling (the Emulate task's until #8051, in Design since) */
-html[data-layout="tasks"] .emu-main { flex-wrap: wrap; align-items: flex-start; }
-html[data-layout="tasks"] .emu-board-wrap { flex: none; }
-
 /* ------------------------------------------------------------------ Design's Implementation tab (#8388, web/js/tasks-impl.js) */
 /* (the Implement task's until #8388, #802) its page: the top's Processes (ISE's names and states), not the tree; the Design
    page's Processes panel alone (no list of the flow's files above them since #8444) */

@@ -11,7 +11,6 @@ globalThis.addEventListener ??= () => {};
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
 const T = await import('../web/js/tasks.js');
 const SIM = await import('../web/js/tasks-sim.js');
-const EMU = await import('../web/js/tasks-emu.js');
 const IMPL = await import('../web/js/tasks-impl.js');
 const CHECK = await import('../web/js/tasks-check.js');
 
@@ -26,20 +25,18 @@ test('the two tasks, in the order of a lab session, with the names of the Silinx
 
 test('taskOfDoc: each kind of document belongs to one task (the editors and the viewers of the design to Edit)', () => {
   const cases = {
-    isim: 'sim', emulator: 'edit', impact: 'edit', capture: 'edit', 'syswaves:CoSim': 'sim', 'sysemu:emu.sys.json': 'edit', 'sysemu:bench.circ.json': 'edit', 'syssim:bench.circ.json': 'sim', 'circ:bench.circ.json': 'edit', 'file:emu.sys.json': 'edit',   // (#5337; the bench, #6678)
+    isim: 'sim', emulator: 'edit', impact: 'edit', capture: 'edit', 'syswaves:CoSim': 'sim', 'syssim:bench.circ.json': 'sim', 'circ:bench.circ.json': 'edit', 'file:emu.sys.json': 'edit',   // (#5337; the bench, #6678)
     summary: 'edit', pins: 'edit', 'pins:fpga': 'edit', fpgaview: 'edit', 'text:pong.pwr': 'edit', 'tech:pong': 'edit', 'rtl:pong': 'edit',   // (Design's since #8388, Implement's before, #802)
     'file:src/pong.v': 'edit', 'file:constraints/top.ucf': 'edit', 'file:pins.UCF': 'edit', 'file:fpga/top.xdc': 'edit', 'file:src/ucf.v': 'edit',   // (the constraints Design's, #8085; Implement's before, #1265)
     'asm:src/speed_ctrl.asm.json': 'edit', 'sch:src/gates.sch.json': 'edit', 'fsm:src/traffic.fsm.json': 'edit',
     'tt:src/lamps.bool.json': 'edit', 'ttsch:src/lamps.bool.json': 'edit', 'pn:src/net.pn.json': 'edit',
   };
   for (const [id, task] of Object.entries(cases)) assert.equal(T.taskOfDoc(id), task, id);
-  // (Try it's board and the Board Emulator's: Design's, #8051, the Emulate task's before; on a narrow screen they fold
-  // Design's side panel, #5299: isBoardDoc; the Board Emulator's document, `emulator`, none since #8051 retired it)
-  assert.deepEqual(['emulator', 'sysemu:bench.circ.json', 'sysemu:x.sys.json', 'syssim:bench.circ.json', 'circ:bench.circ.json', 'file:emulator', undefined].map(T.isBoardDoc),
-    [false, true, true, false, false, false, false]);
-  // (a drawing running the bench's Try it: a board too, its `boardRun` while it runs, #8503; the bench drawing alone not)
+  // (a drawing running the bench's Try it: a board, its `boardRun` while it runs, #8503; the bench drawing alone not; Try
+  // it's own view's document, sysemu:, gone with #8372 phase 6: a board no more)
   assert.deepEqual([{ id: 'sysemu:bench.circ.json' }, { id: 'circ:bench.circ.json', boardRun: true }, { id: 'circ:bench.circ.json' },
-    { id: 'file:top.vhd', boardRun: false }, null, undefined].map(T.isBoardRun), [true, true, false, false, false, false]);
+    { id: 'file:top.vhd', boardRun: false }, null, undefined].map(T.isBoardRun), [false, true, false, false, false, false]);
+  assert.equal('isBoardDoc' in T, false);
   // (an unknown id, or none: Edit, where the documents of the design are)
   assert.equal(T.taskOfDoc('something-new'), 'edit');
   assert.equal(T.taskOfDoc(undefined), 'edit');
@@ -158,34 +155,6 @@ test('#917 simChoices: the test benches, then the design\'s modules with the top
   assert.deepEqual(SIM.simChoices({ top: 'top' }, mods), { benches: ['tb_a', 'tb_top'], design: ['top', 'counter', 'knight'] });
   assert.deepEqual(SIM.simChoices({ top: 'knight' }, mods).design, ['knight', 'counter', 'top']);
   assert.deepEqual(SIM.simChoices(null, []), { benches: [], design: [] });
-});
-
-test('#801 #1021 #1999 #6816 boardZoom: as large as fits the room, at most 1.5, at least 0.3 (the whole board in a short frame); nothing to measure: 1', () => {
-  const board = { w: 700, h: 520 };
-  assert.equal(EMU.boardZoom({ w: 1400, h: 1040 }, board), 1.5);                       // (a lab desktop: larger, not huge)
-  assert.equal(EMU.boardZoom({ w: 1000, h: 520 }, board), 1);
-  assert.equal(EMU.boardZoom({ w: 1000, h: 650 }, board), 1.25);                       // (the height decides)
-  assert.equal(EMU.boardZoom({ w: 900, h: 1000 }, board), 1.28);                       // (the width: to the hundredth below, 1.2857…)
-  // (a room too small: smaller, down to 0.3, then the task's area scrolls; #801 made it 0.75, 0.5, 0.3, #1021 never
-  // below 1, #1999 0.7, which cut a tall board in a short frame, #6816)
-  assert.equal(EMU.boardZoom({ w: 1300, h: 390 }, board), 0.75);
-  assert.equal(EMU.boardZoom({ w: 630, h: 1000 }, board), 0.9);
-  assert.equal(EMU.boardZoom({ w: 350, h: 1000 }, board), 0.5);
-  assert.equal(EMU.boardZoom({ w: 1000, h: 260 }, board), 0.5);                        // (a short frame: the height decides)
-  assert.equal(EMU.boardZoom({ w: 70, h: 52 }, board), 0.3);
-  assert.equal(EMU.MIN_ZOOM, 0.3);
-  // (a zoom of the user's own, #6816: by steps of 1.25, to the hundredth, from 0.3 to 3; the status line's text)
-  assert.deepEqual([EMU.zoomStep(1, 1), EMU.zoomStep(1, -1), EMU.zoomStep(0.7, 1), EMU.zoomStep(2.8, 1), EMU.zoomStep(0.35, -1)], [1.25, 0.8, 0.88, 3, 0.3]);
-  assert.deepEqual([EMU.zoomText(0.7, true), EMU.zoomText(1.25, false)], ['Zoom 70 % (fit)', 'Zoom 125 %']);
-  // (a phone, #5121: to the width alone, the room's height unbounded, down to 0.3: a Basys2's 840 px in a 375 px screen)
-  assert.equal(EMU.PHONE_MIN_ZOOM, 0.3);
-  assert.equal(EMU.boardZoom({ w: 335, h: Infinity }, { w: 840, h: 556 }, EMU.PHONE_MIN_ZOOM), 0.39);
-  assert.equal(EMU.boardZoom({ w: 390, h: Infinity }, { w: 860, h: 720 }, EMU.PHONE_MIN_ZOOM), 0.45);
-  assert.equal(EMU.boardZoom({ w: 100, h: Infinity }, board, EMU.PHONE_MIN_ZOOM), 0.3);
-  assert.equal(EMU.boardZoom({ w: 2000, h: Infinity }, board, EMU.PHONE_MIN_ZOOM), 1.5);
-  assert.equal(EMU.boardZoom({ w: 0, h: 500 }, board), 1);
-  assert.equal(EMU.boardZoom({ w: 800, h: 600 }, { w: 0, h: 0 }), 1);
-  assert.equal(EMU.boardZoom(null, board), 1);
 });
 
 test('#802 implementationEnded: Implement\'s dot from running to done, with or without warnings', () => {

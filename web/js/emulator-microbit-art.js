@@ -33,13 +33,6 @@ export const microbitLedAt = (x, y) => ({ x: mm(17.8 + 4 * x), y: mm(14 + 4 * y)
 export const MICROBIT_BUTTONS = [['A', 'P5', mm(5.86), mm(21.04)], ['B', 'P11', mm(45.74), mm(21.04)]];
 /** The touch logo's centre and size in pixels. */
 export const MICROBIT_LOGO = { x: mm(25.8), y: mm(7.95), w: mm(8.6), h: mm(4.9) };
-/** A pin's place on the edge connector, in pixels: its ring's middle, else its strip's (the first of its name). */
-export function microbitPinAt(pin) {
-  if (RINGS[pin] != null) return { x: mm(RINGS[pin]), y: mm(RING_Y) };
-  const s = STRIPS.find(([p]) => p === pin);
-  return s ? { x: mm(s[1]), y: mm(39.6) } : null;
-}
-
 // the board's outline: rounded at the top (2.3 mm), at the bottom (1.2 mm), notched under each ring (3 mm wide, 0.6 mm
 // deep: a crocodile clip's grip)
 function mbOutline() {

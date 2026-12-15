@@ -1,5 +1,5 @@
-// Silinx - Board Emulator: the boards drawn as the real ones, by board id (#405, #2478: out of emulator.js); a board
-// without a layout is drawn as rows of parts (emulator-board.js).
+// Silinx - Board Emulator: the boards drawn as the real ones, by board id (#405, #2478: out of emulator.js); every board
+// has one (test/registries-agree.test.js). Their parts' styles (`css`) are web/js/emulator-style.js's.
 import { artyS7Layout } from './emulator-arty-s7.js';
 import { artyA7Layout } from './emulator-arty-a7.js';
 import { artyZ7Layout } from './emulator-arty-z7.js';

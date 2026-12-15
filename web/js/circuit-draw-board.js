@@ -123,7 +123,7 @@ function loadArt(id) {
 // drawing's coordinates, measured once in the page (none where there is no page)
 const obstacles = new Map();
 /** The boxes a board part `d`'s connector signals keep off (its drawing's), or null while its drawing is not loaded. */
-export function boardObstacles(d) {
+function boardObstacles(d) {
   const id = d.art ?? d.board;
   if (obstacles.has(id)) return obstacles.get(id);
   const fpga = FPGA[id];
@@ -151,12 +151,6 @@ const variantOf = (b, v) => {
   const ov = x.resourceOverrides ?? {};
   return { ...b, device: { ...x.device }, resources: b.resources.map((r) => (ov[r.name] ? { ...r, ...ov[r.name] } : r)) };
 };
-/** boardObstacles' once the board's drawing is loaded (the Board Emulator's, I/O Pin Planning's). */
-export async function boardObstaclesSoon(d) {
-  const id = d.art ?? d.board;
-  if (LAZY[id] && !FPGA[id]) await loadArt(id);
-  return boardObstacles(d);
-}
 
 /** The body of a board part, appended to g (its pins are circuit-draw.js's); `sig` the design's signals at its package
  *  pins (core/bench-signals.js partSignals', #8070), each drawn at its part as the Board Emulator does; `inside` (Show

@@ -419,7 +419,7 @@ extension list `ucf|pcf|lpf|cst|ccf|xdc|qsf` is written by hand in at least 16 p
   pinouts in `core/circuit-boards.js`, USB ids in `core/bench-usb.js`, `NODE_ID`/`BOARD_TYPES` in
   `core/processor-board.js`.
 - A resource's role (LED, switch, 7-segment, clock) is never a field: at least five modules derive it from the English
-  `group` label or the resource's name (`core/emulate.js:27-35`, `web/js/emulator-board.js:118,159`,
+  `group` label or the resource's name (`core/emulate.js:27-35`, `emulator-board.js:118,159` (removed with #8372 phase 6),
   `core/emulate-headers.js`, `ucf.js`'s `ALIASES`, `core/board-generics.js`).
 - The Basys2's JA header pinout is copied by hand in `core/circuit-boards.js:90`.
 - The board resolvers (#5092, `resolveBoard`, `projectBoardOf`) are sound and used at 28 sites; 23 direct

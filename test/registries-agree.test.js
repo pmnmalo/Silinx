@@ -65,22 +65,23 @@ test('#6053 every FPGA board has its Board Emulator drawing, but those drawn as 
   assert.deepEqual(LAYOUTS.filter(k => !ids.includes(k)), [], 'a drawing of no board');
 });
 
-// each microcontroller architecture's System Emulator drawing (web/js/emulator-<x>.js's layout, web/js/bench-emu-view.js's)
-const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoLayout'], pic24: ['emulator-explorer.js', 'explorerLayout'], rp2040: ['emulator-pico.js', 'picoLayout'], esp32: ['emulator-esp32.js', 'esp32Layout'], rp2350: ['emulator-pico.js', 'picoLayout'], nrf52: ['emulator-microbit.js', 'microbitLayout'] , stm32: ['emulator-stm32.js', 'stm32Layout'], msp430: ['emulator-msp430.js', 'msp430Layout'] };
+// each microcontroller architecture's drawing on the bench (web/js/emulator-<x>.js's art, web/js/circuit-draw-board.js's;
+// the System Emulator's layouts gone with #8372 phase 6)
+const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoArt'], pic24: ['emulator-explorer.js', 'explorerArt'], rp2040: ['emulator-pico.js', 'picoArt'], esp32: ['emulator-esp32.js', 'esp32BoardArt'], rp2350: ['emulator-pico.js', 'picoArt'], nrf52: ['emulator-microbit-art.js', 'microbitArt'], stm32: ['emulator-stm32.js', 'stm32Art'], msp430: ['emulator-msp430.js', 'msp430Art'] };
 const PROGRAMMERS = Object.keys(Object.fromEntries([...read('core/bench-plan.js').match(/const PROGRAMMERS = \{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m => [m[1], 1])));
 
-test('#6053 every microcontroller board has its engine, its System Emulator board and drawing, and its build plan\'s programmer', () => {
+test('#6053 every microcontroller board has its engine, its bench run\'s board and drawing, and its build plan\'s programmer', () => {
   assert.deepEqual([...new Set(MCU_BOARDS.map(b => b.arch))].sort(), Object.keys(DRAWINGS).sort(), 'an architecture with no drawing listed here: draw it and list it');
-  const view = read('web/js/bench-emu-view.js');
+  const view = read('web/js/circuit-draw-board.js');
   for (const [arch, [file, layout]] of Object.entries(DRAWINGS)) {
-    assert.match(read(`web/js/${file}`), new RegExp(`export function ${layout}\\b`), `${arch}: ${file}'s ${layout}`);
-    assert.match(view, new RegExp(`\\b${layout}\\(`), `${arch}: the System Emulator draws it`);
+    assert.match(read(`web/js/${file}`), new RegExp(`export (function|const) ${layout}\\b`), `${arch}: ${file}'s ${layout}`);
+    assert.match(view, new RegExp(`\\b${layout}\\(`), `${arch}: the bench draws it`);
     assert.ok(fs.existsSync(path.join(ROOT, `core/system-sim-${arch}.js`)), `${arch}: its engine's adapter, core/system-sim-${arch}.js`);
   }
   for (const b of MCU_BOARDS) {
     const sys = addNode(newSystem('s'), { kind: 'mcu', id: 'm', board: b.id }).system;
     const emu = emulationBoards(sys, { plan: { wires: [] }, netlists: {} });
-    assert.deepEqual(emu.map(e => [e.id, e.kind]), [['m', 'mcu']], `${b.id}: its board in the System Emulator`);
+    assert.deepEqual(emu.map(e => [e.id, e.kind]), [['m', 'mcu']], `${b.id}: its board in the bench's run`);
     const plan = systemBuildPlan(sys, { files: ['m/main.py', 'm/m.ino', 'm/main.c'], exists: new Set() }).nodes[0];
     assert.ok(PROGRAMMERS.includes(plan.programmer), `${b.id}: its programmer (${plan.programmer}) one of ${PROGRAMMERS.join(', ')}`);
   }

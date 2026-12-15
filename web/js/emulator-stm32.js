@@ -7,10 +7,8 @@
 // connectors CN7 and CN10 by its edges, its Arduino headers (CN6, CN8 on the left; CN5, CN9 on the right), its user
 // button B1 (blue) and reset button B2 (black), its LD2 (green, PA5) and its power LED LD3. Their pins are where the
 // circuit's part has them (core/circuit-boards.js: BOARD_ART, the part's pins), and this drawing is the circuit editor's
-// (web/js/circuit-draw-board.js). The System Emulator draws it too (stm32Layout): each pin's level shown (lit high, dark
-// low, hollow floating), the LED lit by its pin, the Nucleo's B1 held while pressed.
-import { boardFrame, svgText, ic } from './emulator-pcb.js';
-import { ledLook } from './emulator-paint.js';
+// (web/js/circuit-draw-board.js; the System Emulator's own drawing of it, stm32Layout, gone with #8372 phase 6).
+import { svgText, ic } from './emulator-pcb.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 
 const GOLD = '#d4b25a', METAL = '#c7ccd0', METAL_EDGE = '#868c91';
@@ -102,38 +100,3 @@ export const STM32_ARTS = ['bluepill', 'nucleo-f401re'];
 /** A board's drawing by its id (bluepill, nucleo-f401re): the circuit editor's and the emulator's. */
 export const stm32Art = (id) => (id === 'bluepill' ? bluePillArt() : nucleoArt());
 
-/** The board in the System Emulator: { wrap, paint(shown) } (shown: core/bench-emu.js boardStates' { pins, led }); `emu`
- *  its emulated board (its button an input, `set(pin, value)` presses it: 1 pressed, 0 released). */
-export function stm32Layout({ h, emu, title, set }) {
-  const board = emu.board, { art, W, H, at, l, b1 } = stm32Art(board.id);
-  const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote: `${board.mcu}, its program on silinx-cortexm` });
-  const dots = new Map();
-  for (const p of board.pins) {
-    const { x, y } = at(p);
-    const dot = h('div', { class: 'sys-pin', 'data-pin': p, title: p });
-    dots.set(p, dot);
-    put(dot, x, y - 6);
-  }
-  const led = h('div', { class: 'emu-led sys-pico-led', title: `${board.id === 'bluepill' ? 'LED' : 'LD2'} (${board.led})` });
-  put(led, l.x, l.y - 8);
-  const pin = board.buttons?.B1;
-  if (pin && b1) {
-    const btn = h('div', { class: 'sys-mb-btn', 'data-button': 'B1', title: `B1 USER (${pin}, 0 while pressed)` });
-    const off = () => { if (btn.classList.contains('pressed')) { btn.classList.remove('pressed'); set(pin, 0); } };
-    btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch { /* (a test's event) */ } btn.classList.add('pressed'); set(pin, 1); });
-    btn.addEventListener('pointerup', off);
-    btn.addEventListener('pointercancel', off);
-    put(btn, b1.x, b1.y - 14);
-  }
-  let shownKey = '';
-  return {
-    wrap,
-    paint(s) {
-      const key = s ? JSON.stringify(s) : '';
-      if (key === shownKey) return;
-      shownKey = key;
-      for (const [p, dot] of dots) { const v = s?.pins?.[p]; dot.classList.toggle('high', v === 1); dot.classList.toggle('low', v === 0); }
-      Object.assign(led.style, ledLook(s?.led ?? 0));
-    },
-  };
-}

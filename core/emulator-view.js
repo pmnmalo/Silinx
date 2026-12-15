@@ -7,7 +7,7 @@ import { SCOPE_PROPS, scopeSettingError } from './circuit-scope.js';
 import * as V from './values.js';
 
 /** A watched signal's value as the Watch shows it (`w` its width): a vector's bits and its hex, a bit's 0 / 1 / X; ? when
- *  unknown (#8051 phase 3d: the System Emulator's and try_it's, as web/js/emulator-paint.js's). */
+ *  unknown (#8051 phase 3d: the bench's Try it's and try_it's). */
 export const watchText = (v, w) => (v == null || Array.isArray(v) ? '?' : w > 1 ? `${V.toBin(v)}${v.x ? '' : ` (${v.v.toString(16).toUpperCase()}h)`}` : v.x ? 'X' : v.v.toString());
 
 const WATCH_MAX = 64, BITS_MAX = 64;

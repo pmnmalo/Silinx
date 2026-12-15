@@ -27,9 +27,9 @@ other boards get a generic panel. On the Zybo Z7 and the Arty Z7 the processing 
 buttons, PS-SRST) are drawn but not emulated. On Terasic's boards the LEDs, slide switches, KEYs, 7-segment displays (one
 port each, not multiplexed, #6762) and the DE2-115's character LCD (its 8-bit bus) are emulated, not the processor
 systems' parts. What an example needs and such a board lacks (the Zybo Z7's, the Arty Z7's
-and the Arty S7's 4-digit display, LEDs and switches past their own), which the constraints put on its Pmods, is drawn
-on a breadboard under the board, each module named with its Pmods, and emulated as the board's own parts; the toolbar's
-menu hides it (*Modules on the headers*).
+and the Arty S7's 4-digit display, LEDs and switches past their own), which the constraints put on its Pmods, is not
+drawn for you: place the bench's own parts (LEDs, switches, a display) and wire them to the Pmod pins the constraints
+give.
 
 | A Nexys3 and its VGA monitor (the vga-fpga example) | An iCEBreaker and its Pmods (the clock-fpga example) |
 |---|---|
@@ -38,10 +38,8 @@ menu hides it (*Modules on the headers*).
 ## What it shows
 
 - The LEDs, the multiplexed 7-segment display (its persistence of vision), the switches and buttons.
-- The board **fitted to its frame**, as large as fits and as small as needed (down to 30 %), fitted again when the
-  window, the console or the side panel changes; the toolbar's **Zoom In** and **Zoom Out** set a zoom of your own, kept
-  until **Zoom to Fit**; the status line says the zoom ("Zoom 61 % (fit)"). The Properties panel scrolls to its last
-  box.
+- The board on the bench's drawing, fitted to the room the Try it panel leaves when it first opens, then zoomed and
+  panned as any drawing. The Try it panel scrolls to its last box.
 - A **VGA monitor**: the 640×480 picture the design scans out, its sync timing measured and what is wrong with it
   said, in the board's box under the Try it bar, with its **serial terminal** when the board has one.
 - A board's **character LCD** (the Spartan-3E and Spartan-3A Starter Kits', the DE2-115's) shows its text on the

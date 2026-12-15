@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The bench's Try it on its own drawing (#7785, its decision 1: the bench's Try it runs on the bench as every drawing's
 // does): the whole bench run as Emulate Bench runs it (its devices, its devices' chips and its sub-circuits, one scheduler,
-// in its Web Worker: web/js/bench-emu-view.js mountSystemEmulator, headless, its run's engine and pace; the Try it
+// in its Web Worker: web/js/bench-emu-view.js mountSystemEmulator, its run's engine and pace; the Try it
 // Properties' devices and models, web/js/bench-emu-open.js prepareBenchRun), what it shows painted on the bench's
 // drawing: its parts as Try it shows them (the run's circuit node's lamps, displays, inputs), each board's own LEDs,
 // digits, switches and buttons on its drawing (web/js/circuit-draw-board.js), its time and its load in the status line,
@@ -56,8 +56,8 @@ export async function startBenchTry({ path, root, render, model, single = null }
     if (!noted && r && !r.error) { noted = true; for (const line of fpgaNotes(r.system ?? x, r.inputs)) uiLog(`${BENCH_RUN}: ${line}`, 'info'); }
     return r;
   };
-  const v = mountSystemEmulator(document.createElement('div'), { system: () => R.system(), prepare: (x, o) => prepare(x, o), models: () => R.models(),   // (o: each FPGA's engine and timing divider, #8462)
-    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, headless: true, seen: root, onFrame: () => { render(); strips(); }, onRestart: () => face?.reset(),
+  const v = mountSystemEmulator({ system: () => R.system(), prepare: (x, o) => prepare(x, o), models: () => R.models(),   // (o: each FPGA's engine and timing divider, #8462)
+    onMessage: (text, level) => uiLog(text, level), name: BENCH_RUN, seen: root, onFrame: () => { render(); strips(); }, onRestart: () => face?.reset(),
     // (Run to Cursor's line, #8372 phase 3: the cursor's of the file's editor, when it is open, as the System Emulator's)
     cursor: (file) => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; },
     // (a terminal its drawing shows, a Terminal part's (its label its node), not among the panels', #8372 phase 4)

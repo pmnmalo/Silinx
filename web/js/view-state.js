@@ -46,8 +46,6 @@ async function tryReopenable(node) {
   return !!(await import('./design-bench.js')).shownSystem()?.system?.nodes.some(n => n.id === node);
 }
 const reopenKey = d => d.reopen || d.id;
-/** A document's key as a view state has it (`file:<path>`, `isim:<module>`, `summary`…). */
-export const viewKeyOf = d => (d ? reopenKey(d) : null);
 /** A document's key as a shared project's followers get it (#8478): the bench's drawing its own while its Try it runs
  *  (`trybench:…`, `bench-try:…` its view state's, run again at a reload), its run theirs through the `try` channel
  *  (web/js/collab-try.js), not started by opening it. */
@@ -67,7 +65,7 @@ export async function closeAllDocs() {
   return true;
 }
 /** The open project's view state now: { open, active, page, view, split } (kept per project; a design link's, #2886). */
-/** Where the user is: the open documents (their keys: `key`, viewKeyOf, or a follower's, liveKeyOf), the one in front,
+/** Where the user is: the open documents (their keys: `key`, a view state's, or a follower's, liveKeyOf), the one in front,
  *  the left pane's page, the Design view, the split. */
 export function currentViewState(key = reopenKey) {
   const open = docsState.docs.filter(d => d.project === S.project.name && REOPEN.some(([re]) => re.test(key(d)))).map(key);

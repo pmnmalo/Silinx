@@ -1,10 +1,8 @@
-// Silinx - the System Emulator's Arduino Uno and Nano (#5212): Silinx's own drawing, as the FPGA boards' (web/js/
-// emulator-pcb.js): the board, its microcontroller, its USB connector, its headers with each pin's level (lit high,
-// dark low, hollow floating: a pin no program drives and nothing links), its LED L (D13) and its power LED. The pins'
+// Silinx - the Arduino Uno and Nano (#5212): Silinx's own drawing, as the FPGA boards' (web/js/emulator-pcb.js): the
+// board, its microcontroller, its USB connector, its headers, its LED L (D13) and its power LED. The pins'
 // names are data (the board's, core/bench-doc.js MCU_BOARDS). Its headers are where the circuit's part has its pins
 // (core/circuit-boards.js: BOARD_ART, the part's pins), and its drawing (arduinoArt) is the circuit editor's too (#5366).
-import { boardFrame, svgText, ic, mountingHoles } from './emulator-pcb.js';
-import { ledLook } from './emulator-paint.js';
+import { svgText, ic, mountingHoles } from './emulator-pcb.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 
 const C = { pcb: '#00748a', edge: '#004f5e', metal: '#b9bec2', metalEdge: '#7d8286', black: '#151515', dark: '#202020', silk: '#eaf6f8' };
@@ -58,31 +56,3 @@ export function arduinoArt(board) {
   return { art, W, H, at, l, on };
 }
 
-/** The board drawn: { wrap, paint(shown) } (shown: core/bench-emu.js boardStates' { pins, led } of the board). */
-export function arduinoLayout({ h, board, title }) {
-  const { art, W, H, at, l, on } = arduinoArt(board);
-  const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote: `${board.mcu} at ${board.clockHz / 1e6} MHz` });
-  const dots = new Map();
-  for (const p of board.pins) {
-    const { x, y } = at(p);
-    const dot = h('div', { class: 'sys-pin', 'data-pin': p, title: p });
-    dots.set(p, dot);
-    put(dot, x, y - 6);
-  }
-  const led = h('div', { class: 'emu-led sys-led-l', title: 'LED L (D13)' });
-  put(led, l.x, l.y - 8);
-  const power = h('div', { class: 'emu-led on', title: 'Power' });
-  put(power, on.x, on.y - 8);
-  Object.assign(power.style, ledLook(1));
-  let shownKey = '';
-  return {
-    wrap,
-    paint(s) {
-      const key = s ? JSON.stringify(s) : '';
-      if (key === shownKey) return;
-      shownKey = key;
-      for (const [p, dot] of dots) { const v = s?.pins?.[p]; dot.classList.toggle('high', v === 1); dot.classList.toggle('low', v === 0); }
-      Object.assign(led.style, ledLook(s?.led ?? 0));
-    },
-  };
-}

@@ -671,6 +671,7 @@ test('#4002 follow_project gives the owner\'s activity: its open documents and t
   try {
     owner.publish('ui', encodeUi({ open: ['file:src/top.vhd', 'isim:tb'], active: 'isim:tb', page: 'design', view: 'sim', split: null }, { task: 'sim', side: true, console: true, max: false }));
     owner.publish('design', { sel: 'm:tb', open: [['m:tb', true], [7, true]] });
+    // (an older page's `emu` channel, its Board Emulator's and Try it's own view's boards: left out since #8372 phase 6)
     owner.publish('emu', { docs: { 'emulator:top': { inputs: [true, false, true], powered: true, running: true, speed: 'real' }, 'emulator:../x': { inputs: [] } } });
     // (#4002 part 3: an open simulation)
     owner.publish('sim', { docs: { 'isim:tb': { now: 1000000, stim: null, forces: [], view: { rows: [{ kind: 'sig', path: 'tb.a', radix: 'default', expanded: false }, { kind: 'sig', path: 'tb.y', radix: 'hex', expanded: false }], cursor: 250000, markers: [], t0: 0, scale: 1000, fit: true, curInst: 'tb' } } } });
@@ -686,14 +687,13 @@ test('#4002 follow_project gives the owner\'s activity: its open documents and t
     const link = followLink(`${base}/`, owner.room, owner.key);
     let f = await ok('follow_project', { link, name: 'Bot' });
     // (the owner's activity comes after the document, which follow_project waits for: each channel once it is there)
-    for (let t = Date.now(); Date.now() - t < 5000 && !(f.data.ownerActivity?.emu && f.data.ownerActivity?.sim && f.data.ownerActivity?.try);) { await new Promise(r => setTimeout(r, 50)); f = await ok('follow_project', { link }); }
+    for (let t = Date.now(); Date.now() - t < 5000 && !(f.data.ownerActivity?.sim && f.data.ownerActivity?.try);) { await new Promise(r => setTimeout(r, 50)); f = await ok('follow_project', { link }); }
     assert.deepEqual(f.data.ownerActivity, {
       view: { open: ['file:src/top.vhd', 'isim:tb'], active: 'isim:tb', split: null, page: 'design', view: 'sim' },
       layout: { task: 'sim', side: true, console: true, max: false },
       design: { sel: 'm:tb', open: [['m:tb', true]] },
       runs: null,
       sim: { docs: { 'isim:tb': { now: 1000000, stim: null, forces: [], view: { rows: [{ kind: 'sig', path: 'tb.a', radix: 'default', expanded: false }, { kind: 'sig', path: 'tb.y', radix: 'hex', expanded: false }], cursor: 250000, markers: [], t0: 0, scale: 1000, fit: true, curInst: 'tb' } } } },
-      emu: { docs: { 'emulator:top': { inputs: [true, false, true], powered: true, running: true, speed: 'real' } } },
       try: {
         'fsm:src/ctl.fsm.json': { kind: 'fsm', state: 'WAIT', steps: 3, inputs: { go: '1' }, outputs: { y: '01' } },
         'sch:src/top.sch.json': { kind: 'sch', state: null, steps: 2, inputs: { sw: '0101' }, outputs: { led: '10' } },
@@ -703,7 +703,6 @@ test('#4002 follow_project gives the owner\'s activity: its open documents and t
     assert.equal(f.text, ["Following Ana's project 'act' (read only).", 'Files: src/top.vhd', 'In it:\nAna (owner)',
       'The owner is in the Simulate task, the Simulation view, the design page.', 'Their open documents: file:src/top.vhd, isim:tb (in front).',
       'Selected in their Design pane: m:tb.', 'Their simulation tb: run to 1000 ns, the cursor at 250 ns, 2 signal(s) shown.',
-      'Their Board Emulator top: running at real time, 2 of 3 switches and buttons on.',
       'Their Try it of the state diagram src/ctl.fsm.json: state WAIT; 3 step(s); inputs go = 1; outputs y = 01.',
       'Their Try it of the schematic src/top.sch.json: 2 step(s); inputs sw = 0101; outputs led = 10.',
       'Their Try it of the bench bench.circ.json: running at its maximum speed, 1 of 1 switches and buttons set on.'].join('\n'));
@@ -714,8 +713,8 @@ test('#4002 follow_project gives the owner\'s activity: its open documents and t
     owner.publish('emu', null);
     owner.publish('try', { docs: null });
     // (every channel's new value: each comes in a message of its own, the emulator's after the view's, #4999)
-    const g = await until(async () => { const r = await ok('follow_project', { link }), a = r.data.ownerActivity; return a?.view?.view === 'impl' && ['layout', 'design', 'sim', 'emu', 'try'].every((k) => a[k] === null) && r; }, 'the activity changed');
-    assert.deepEqual(g.data.ownerActivity, { view: { open: ['file:src/top.vhd'], active: 'file:src/top.vhd', split: null, page: 'files', view: 'impl' }, layout: null, design: null, runs: null, sim: null, emu: null, try: null });
+    const g = await until(async () => { const r = await ok('follow_project', { link }), a = r.data.ownerActivity; return a?.view?.view === 'impl' && ['layout', 'design', 'sim', 'try'].every((k) => a[k] === null) && r; }, 'the activity changed');
+    assert.deepEqual(g.data.ownerActivity, { view: { open: ['file:src/top.vhd'], active: 'file:src/top.vhd', split: null, page: 'files', view: 'impl' }, layout: null, design: null, runs: null, sim: null, try: null });
     assert.match(g.text, /\nThe owner is in the Implementation view, the files page\.\nTheir open documents: file:src\/top\.vhd \(in front\)\.$/);
     await ok('follow_project', { link, stop: true });
   } finally { await owner.close(); }

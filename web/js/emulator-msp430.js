@@ -7,10 +7,9 @@
 // red (P1.6) and J7. The MSP-EXP430FR2433 (2.39 x 3.17 inch): its MSP430FR2433 (4 x 4 mm), S1 (P2.3) on its left edge and
 // S2 (P2.7) on its right, the 32 kHz crystal, at the bottom LED1 red (P1.0), the supercapacitor's place, LED2 green
 // (P1.1). Their pins are where the circuit's part has them (core/circuit-boards.js: BOARD_ART, the part's pins); this
-// drawing is the circuit editor's (web/js/circuit-draw-board.js) and the System Emulator's (msp430Layout): each pin's
-// level shown (lit high, dark low, hollow floating), each LED lit by its pin, a button held while pressed.
-import { boardFrame, svgText, ic } from './emulator-pcb.js';
-import { ledLook } from './emulator-paint.js';
+// drawing is the circuit editor's (web/js/circuit-draw-board.js; the System Emulator's own drawing of it, msp430Layout,
+// gone with #8372 phase 6).
+import { svgText, ic } from './emulator-pcb.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 
 const GOLD = '#d4b25a', METAL = '#c7ccd0', METAL_EDGE = '#868c91';
@@ -103,44 +102,3 @@ export const MSP430_ARTS = ['msp-exp430g2et', 'msp-exp430fr2433'];
 /** A board's drawing by its id: the circuit editor's and the emulator's. */
 export const msp430Art = (id) => (id === 'msp-exp430g2et' ? g2etArt() : fr2433Art());
 
-/** The board in the System Emulator: { wrap, paint(shown) } (shown: core/bench-emu.js boardStates' { pins, lights }); `emu`
- *  its emulated board (its buttons inputs, `set(pin, value)` presses one: 1 pressed, 0 released). */
-export function msp430Layout({ h, emu, title, set }) {
-  const board = emu.board, { art, W, H, at, leds, buttons } = msp430Art(board.id);
-  const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote: `${board.mcu}, its program on silinx-msp430` });
-  const dots = new Map();
-  for (const p of board.pins) {
-    const { x, y } = at(p);
-    const dot = h('div', { class: 'sys-pin', 'data-pin': p, title: p.replace('_', '.') });
-    dots.set(p, dot);
-    put(dot, x, y - 6);
-  }
-  // (each LED by its name; the RGB D3's three in one place, their colours side by side)
-  const lamps = new Map();
-  Object.entries(board.leds).forEach(([name, [pin, colour]]) => {
-    const rgb = name.startsWith('D3 '), dx = rgb ? { red: -6, green: 0, blue: 6 }[colour] : 0;
-    const led = h('div', { class: 'emu-led sys-pico-led', 'data-led': name, title: `${name} (${pin.replace('_', '.')})` });
-    lamps.set(name, { led, colour });
-    put(led, leds[name].x + dx, leds[name].y - 8);
-  });
-  for (const [name, pin] of Object.entries(board.buttons)) {
-    const at = buttons[name];
-    const btn = h('div', { class: 'sys-mb-btn', 'data-button': name, title: `${name} (${pin.replace('_', '.')}, 0 while pressed)` });
-    const off = () => { if (btn.classList.contains('pressed')) { btn.classList.remove('pressed'); set(pin, 0); } };
-    btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch { /* (a test's event) */ } btn.classList.add('pressed'); set(pin, 1); });
-    btn.addEventListener('pointerup', off);
-    btn.addEventListener('pointercancel', off);
-    put(btn, at.x, at.y - 14);
-  }
-  let shownKey = '';
-  return {
-    wrap,
-    paint(s) {
-      const key = s ? JSON.stringify(s) : '';
-      if (key === shownKey) return;
-      shownKey = key;
-      for (const [p, dot] of dots) { const v = s?.pins?.[p]; dot.classList.toggle('high', v === 1); dot.classList.toggle('low', v === 0); }
-      for (const [name, { led, colour }] of lamps) Object.assign(led.style, ledLook(s?.lights?.[name] ?? 0, colour));
-    },
-  };
-}

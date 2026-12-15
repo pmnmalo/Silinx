@@ -42,7 +42,6 @@ import { followedCopy, copyName } from '../core/collab-keep.js';
 import { runsActivity, followedRuns, runLines, runMessages, redact, redactAll } from '../core/collab-runs.js';
 import { ownerSecrets } from './owner-secrets.js';
 import { followedSim, simLines } from '../core/collab-sim.js';
-import { followedEmu, emuLines } from '../core/collab-emu.js';
 import { followedTry, tryLines } from '../core/collab-try.js';
 import { severityOf } from '../core/log-severity.js';
 import { ownerVersions, followVersion } from './mcp-collab-versions.js';
@@ -425,7 +424,6 @@ export const COLLAB_TOOLS = [
         ...activityLines(ch => cur.session.activity(ch)),
         ...runLines(cur.session.activity('runs')),
         ...simLines(cur.session.activity('sim')),
-        ...emuLines(cur.session.activity('emu')),
         ...tryLines(cur.session.activity('try')),
         ...changed.map(t => `${t.replace(/\.$/, '')} (merged as this participant's edit${cur.session.connected() ? '' : ', sent once the connection is back'}).`),
         ...(write !== undefined ? [`Wrote ${write.path} (merged as this participant's edit${cur.session.connected() ? '' : ', sent once the connection is back'}).`, ...(wrote ? [wrote] : [])] : []),
@@ -458,12 +456,13 @@ async function keptCopy(doc) {
 function ownerActivity(session, paths = []) {
   const ui = followedUi(session.activity('ui')), design = followedDesign(session.activity('design')), r = followedRuns(session.activity('runs'));
   const runs = r && { ...r, messages: runMessages(r, paths) };
-  const sim = followedSim(session.activity('sim')), emu = followedEmu(session.activity('emu'));
+  // (no `emu` channel since #8372 phase 6: Try it's own view's boards gone with it; an older page's left out)
+  const sim = followedSim(session.activity('sim'));
   // (its Try it, #4244: each document's, as it shows it: its state, steps, inputs and outputs; the bench's its run, #8478)
   const run = ({ running, speed, boards, sets, knobs, detents }) => ({ running, speed, boards, sets, knobs, detents });
   const t = followedTry(session.activity('try')), tries = t ? Object.fromEntries(Object.entries(t.docs).map(([id, d]) => [id, d.kind === 'bench' ? { kind: d.kind, ...run(d) } : { kind: d.kind, ...d.sum }])) : null;
-  if (!ui && !design && !runs && !sim && !emu && !tries) return null;
-  return { view: ui?.view ?? null, layout: ui?.layout ?? null, design, runs, sim, emu, try: tries };
+  if (!ui && !design && !runs && !sim && !tries) return null;
+  return { view: ui?.view ?? null, layout: ui?.layout ?? null, design, runs, sim, try: tries };
 }
 
 /** A project this MCP server shares, as project_info gives it (#4643): { mode, connected, followers (each with its

@@ -30,7 +30,6 @@ const REVIEWED = {
   'web/js/asm-render.js': 3,          // text through esc; types and encodings from fixed lists; points numbers
   'web/js/editor-icons.js': 1,        // a constant icon and the editor's own label
   'web/js/editor.js': 1,              // a tooltip: names through esc
-  'web/js/emulator-board.js': 1,      // an LCD's dots: numbers of the simulation
   'web/js/emulator-pcb.js': 1,        // the board's own art, its text through svgText
   'web/js/fsm-editor.js': 1,          // constant definitions, a counter in their ids
   'web/js/isim-menu.js': 1,           // the item's label through esc

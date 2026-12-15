@@ -1,12 +1,11 @@
-// Silinx - the System Emulator's ESP32 DevKitC (#5495): Espressif's ESP32-DevKitC V4 drawn as it is (#5636), seen from
+// Silinx - the ESP32 DevKitC (#5495): Espressif's ESP32-DevKitC V4 drawn as it is (#5636), seen from
 // above, its antenna on the left: its black PCB, its ESP32-WROOM-32 module (its shield, its antenna's trace), its
 // micro-USB socket, its EN and BOOT buttons, its USB-UART chip and regulator, its red power LED, and its two headers,
 // J3 along the top edge and J2 along the bottom, 1 inch apart, each pin's silkscreen name beside it (VP, VN, TX, RX, 23…)
-// and its level shown (lit high, dark low, hollow floating). It has no LED of its program's. Its headers are where the
+// It has no LED of its program's. Its headers are where the
 // circuit's part has its pins (core/circuit-boards.js: BOARD_ART, its J2 and J3), and its drawing (esp32Art, esp32BoardArt's) is the
 // circuit editor's too.
-import { boardFrame, svgText, ic } from './emulator-pcb.js';
-import { ledLook } from './emulator-paint.js';
+import { svgText, ic } from './emulator-pcb.js';
 import { BOARD_ART, BOARD_PARTS } from '/core/circuit-boards.js';
 import { esp32DevkitArt } from './emulator-esp32-devkit.js';
 
@@ -50,28 +49,3 @@ function esp32Art() {
 /** An ESP32 board's drawing: the DevKitC's, or the ESP32-C3's or ESP32-S3's DevKit's (#6645). */
 export const esp32BoardArt = (id) => (id === 'esp32-devkitc' ? esp32Art() : esp32DevkitArt(id));
 
-/** The board drawn: { wrap, paint(shown) } (shown: core/bench-emu.js boardStates' { pins } of the board). */
-export function esp32Layout({ h, board, title }) {
-  const { art, W, H, at, on } = esp32BoardArt(board.id);
-  const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote: `${board.mcu}, MicroPython (behavioural)` });
-  const dots = new Map();
-  for (const p of board.pins) {
-    const { x, y } = at(p);
-    const dot = h('div', { class: 'sys-pin', 'data-pin': p, title: p });
-    dots.set(p, dot);
-    put(dot, x, y - 6);
-  }
-  const power = h('div', { class: 'emu-led on sys-esp-power', title: 'Power' });
-  put(power, on.x, on.y - 8);
-  Object.assign(power.style, ledLook(1, 'red'));
-  let shownKey = '';
-  return {
-    wrap,
-    paint(s) {
-      const key = s ? JSON.stringify(s) : '';
-      if (key === shownKey) return;
-      shownKey = key;
-      for (const [p, dot] of dots) { const v = s?.pins?.[p]; dot.classList.toggle('high', v === 1); dot.classList.toggle('low', v === 0); }
-    },
-  };
-}

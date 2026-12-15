@@ -8,7 +8,7 @@ const runName = n => { const m = /^Simulate Node (\S+)$/.exec(n), y = /^Try it: 
 
 export const SYSTEM_PT = {
   // toolbar
-  'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'ESP32-WROOM-32, MicroPython (behavioural)': 'ESP32-WROOM-32, MicroPython (comportamental)', 'Terminal': 'Terminal', 'Link': 'Ligação',
+  'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'Terminal': 'Terminal', 'Link': 'Ligação',
   'ESP32': 'ESP32',   // (#5495)
   'Pico': 'Pico',   // (#5494)
   'MQTT broker': 'broker MQTT', "Click the canvas to add an MQTT broker: the Pico Ws' messages, published and subscribed": 'Clique na tela para acrescentar um broker MQTT: as mensagens dos Pico W, publicadas e subscritas',   // (#5500)
@@ -80,8 +80,6 @@ export const SYSTEM_PT = {
   'Wiring': 'Fios',
   'No wires: no link joins two resolved interfaces': 'Sem fios: nenhuma ligação junta duas interfaces resolvidas',
   // the System Emulator (#5212)
-  // (a processor board's header pins as inputs, #5885: web/js/bench-emu-pins.js)
-  'Not driven': 'Não ligado', 'Held at 0': 'Fixo a 0', 'Held at 1': 'Fixo a 1', 'Push button to 0 (GND)': 'Botão de pressão para 0 (GND)',
   'Emulate': 'Emular',
   // (an FPGA node's constraints file, #5581: web/js/bench-constraints-ui.js)
   'Its module\'s ports on its board\'s pins, written to its constraints file': 'Os portos do seu módulo nos pinos da sua placa, escritos no seu ficheiro de restrições',
@@ -100,8 +98,7 @@ export const SYSTEM_PT = {
   'Open Bench': 'Abrir a Bancada', 'Add Bench': 'Criar Bancada', 'Try it Properties…': 'Propriedades do Experimentar…', 'Try it Properties': 'Propriedades do Experimentar',
   'The devices Try it runs:': 'Os dispositivos que o Experimentar corre:',
   'the project has no bench of devices': 'o projeto não tem uma bancada de dispositivos',
-  'Terminals': 'Terminais', '☰ Terminals': '☰ Terminais', 'Show / hide the terminals panel': 'Mostrar / ocultar o painel dos terminais',
-  'Collapse the terminals panel': 'Recolher o painel dos terminais', 'Expand the terminals panel': 'Expandir o painel dos terminais',
+  'Terminals': 'Terminais',
   // (a terminal joined to a real board over Web Serial, #5449: web/js/bench-serial-ui.js)
   'Real Board…': 'Placa Real…', 'Disconnect': 'Desligar', 'Give the terminal back to the emulation': 'Devolver o terminal à emulação',
   "Join this terminal to a real board's USB serial port (Web Serial), at its link's baud and frame": 'Ligar este terminal à porta série USB de uma placa real (Web Serial), com o baud e a trama da sua ligação',
@@ -111,7 +108,7 @@ export const SYSTEM_PT = {
   // a Raspberry Pi Pico 2's (#6644)
   'RP2350, MicroPython (its firmware on silinx-cortexm)': 'RP2350, MicroPython (o seu firmware no silinx-cortexm)',
   // a BBC micro:bit's (#6646)
-  'micro:bit': 'micro:bit', 'nRF52833, MicroPython (behavioural)': 'nRF52833, MicroPython (comportamental)', 'Button A (P5)': 'Botão A (P5)', 'Button B (P11)': 'Botão B (P11)',
+  'micro:bit': 'micro:bit', 'Button A (P5)': 'Botão A (P5)', 'Button B (P11)': 'Botão B (P11)',
   'Accelerometer x, mg': 'Acelerómetro x, mg', 'Accelerometer y, mg': 'Acelerómetro y, mg', 'Accelerometer z, mg': 'Acelerómetro z, mg', 'Gesture:': 'Gesto:',
   'Compass x, nT': 'Bússola x, nT', 'Compass y, nT': 'Bússola y, nT', 'Compass z, nT': 'Bússola z, nT', 'Heading:': 'Rumo:',
   'Shake': 'Abanar', 'Shake (held while pressed)': 'Abanar (enquanto premido)', 'Light level': 'Nível de luz', 'Temperature, °C': 'Temperatura, °C',

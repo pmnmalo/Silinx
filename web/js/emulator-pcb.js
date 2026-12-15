@@ -18,8 +18,8 @@ export function scopeIds(body, n) {
 }
 let drawn = 0;
 /** No context menu over the emulated board: on a tablet a long press is one, and it released a push button held down
- *  (#1985). (Here, not in emulator-board.js, so that this module imports no emulator: the circuit's boards, #5366.) */
-export const noMenu = (el) => el.addEventListener('contextmenu', (e) => e.preventDefault());
+ *  (#1985). (Here, so that this module imports no emulator: the circuit's boards, #5366.) */
+const noMenu = (el) => el.addEventListener('contextmenu', (e) => e.preventDefault());
 
 /** A board's drawing, an <svg> w x hgt of its own ids: the emulators' and the circuit editor's boards' (#5366). */
 export function svgEl(w, hgt, body) {
