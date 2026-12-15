@@ -161,7 +161,7 @@ uiTest('#8556 #8557 the browser edition: no Toolchain Settings in its menus, Abo
     assert.ok(!(await page.openMenu('Tools')).some((i) => i.label === 'Toolchain Settings…'));
     await page.closeMenus();
     // About: the Silinx toolchain's families, where Vivado and Quartus run
-    await page.eval(async () => (await import('/js/wizards.js')).aboutDialog());
+    await page.eval(async () => { (await import('/js/wizards.js')).aboutDialog(); });   // (not awaited: it answers when closed)
     await page.waitDialog('About Silinx');
     await page.waitFor(() => /Spartan-3E/.test(document.querySelector('.dlg-overlay .about-toolchain')?.textContent || ''), [], { what: 'About\'s toolchain row' });
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .about-toolchain').innerText.replace(/\s+/g, ' ').trim()),
